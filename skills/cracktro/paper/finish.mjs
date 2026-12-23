@@ -176,6 +176,7 @@ export async function finish({ revision, extract, records, scores, slides, metap
     delete summary.path;
     const currentLiveness = summary.liveness ?? liveness;
     const pass = result.status === 0 && !summary.errors?.length && summary.below?.length === 0 &&
+      summary.distributionPass === true && summary.boringnessFailures?.length === 0 &&
       summary.missing?.length === 0 && currentLiveness?.complete === true && currentLiveness.pass === true &&
       finale.score !== null && finale.score >= 90;
     const report = {
@@ -191,6 +192,8 @@ export async function finish({ revision, extract, records, scores, slides, metap
     if (!pass) {
       const reasons = [];
       if (summary.below?.length) reasons.push(`below: ${summary.below.join(", ")}`);
+      if (summary.distributionPass === false) reasons.push(`85+ distribution: ${summary.targetCount}/${summary.ranked} slides, need ${summary.targetRequired}`);
+      if (summary.boringnessFailures?.length) reasons.push(`boringness: ${summary.boringnessFailures.join(", ")}`);
       if (summary.missing?.length) reasons.push(`missing: ${summary.missing.join(", ")}`);
       if (currentLiveness?.complete !== true || currentLiveness.pass !== true) reasons.push("liveness did not pass");
       if (summary.errors?.length) reasons.push(...summary.errors);

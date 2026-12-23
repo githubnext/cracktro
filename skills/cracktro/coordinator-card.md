@@ -29,8 +29,8 @@ After verification: `playtest/SKILL.md`, then `optimize/SKILL.md`.
    slides. Verifier, not coordinator, runs `verify/ci.mjs --serve --tests`.
    Report [deck liveness](story-rank.md#deck-liveness) and the
    [impacted-slide mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
-   Require `--require-ranks` to pass with empty `below` and `missing`.
-   Report `belowTarget`. Run the [finale gate](story-rank-procedure.md#finale-gate).
+   Require `--require-ranks` and 85+ share; empty `below`, `boringnessFailures`, `missing`.
+   Run the [finale gate](story-rank-procedure.md#finale-gate).
    Re-rank failures (`story-rank-remake.md` §Near misses).
    Check any explicitly requested minimum against the ranked rows.
    Missing extract or independent review: report blocked, never invent scores or treat

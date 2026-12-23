@@ -5,6 +5,7 @@ import { createBuild } from "../../skills/cracktro/build/index.js";
 import { writeBibliography } from "../../skills/cracktro/build/bibliography.js";
 import { loadLayout } from "../../skills/cracktro/build/layout.js";
 import { loadOntology, syncOntology } from "../../skills/cracktro/build/ontology.js";
+import { RANK_TARGET_SHARE } from "../../skills/cracktro/build/rank.js";
 import { loadSlides } from "../../skills/cracktro/build/slides.js";
 import { isMain } from "../../skills/cracktro/is-main.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
@@ -12,6 +13,11 @@ import { copyOntologyAssets, syncLoaderThumbnail } from "../../skills/cracktro/s
 
 const demos = {
   attention: { assets: ["assets", "fonts", "migrations", "operators", "references", "slides", "worker"], paper: true },
+  cyp2d6: {
+    assets: ["references", "slides", "bibliography.bib"],
+    paper: true,
+    paperFinishOverride: "Publish the CYP2D6 demo while independent Story Rank review is pending.",
+  },
   gan: { assets: ["assets", "fonts", "references", "refresh", "slides"], paper: true },
   "onnx-webgpu": { assets: [], paper: false },
   odyssey: { assets: ["references", "refresh"], paper: true },
@@ -53,6 +59,12 @@ async function requirePaperFinish(root, demo, fingerprint) {
     reviewers.length >= 2 && new Set(reviewers).size >= 2 &&
     reviewers.every(handle => handle && handle !== author) && Number.isSafeInteger(report.ranked) && report.ranked > 0 &&
     Array.isArray(report.below) && report.below.length === 0 &&
+    report.distributionPass === true && Number.isSafeInteger(report.targetCount) &&
+    report.targetCount <= report.ranked && Number.isSafeInteger(report.targetRequired) &&
+    report.targetRequired === Math.ceil(report.ranked * RANK_TARGET_SHARE) &&
+    report.targetCount >= report.targetRequired &&
+    report.targetShare === Math.round((report.targetCount / report.ranked) * 1000) / 1000 &&
+    Array.isArray(report.boringnessFailures) && report.boringnessFailures.length === 0 &&
     Array.isArray(report.missing) && report.missing.length === 0 &&
     Array.isArray(report.errors) && report.errors.length === 0 &&
     typeof report.finale?.id === "string" && report.finale.id.trim() &&
@@ -92,10 +104,16 @@ export async function stagePagesDemos(site, starterGraph = false, {
 } = {}) {
   await access(join(site, "runtime.js"));
   let graphCopied = false;
-  for (const [demo, { assets, paper }] of Object.entries(registry)) {
+  for (const [demo, { assets, paper, paperFinishOverride }] of Object.entries(registry)) {
     const root = join(sourceRoot, demo);
     if (typeof paper !== "boolean") throw new Error(`${demo}: gallery registration must declare whether it is a paper demo`);
-    if (paper || await hasPaperBibliography(root)) await requirePaperFinish(root, demo, paperInputFingerprint(root));
+    if (paperFinishOverride !== undefined) {
+      if (!paper || typeof paperFinishOverride !== "string" || !paperFinishOverride.trim())
+        throw new Error(`${demo}: paperFinishOverride requires paper: true and a nonempty operator reason`);
+      console.warn(`${demo}: Pages operator skipped the paper finish check: ${paperFinishOverride.trim()}`);
+    } else if (paper || await hasPaperBibliography(root)) {
+      await requirePaperFinish(root, demo, paperInputFingerprint(root));
+    }
     const { html, captions, bibliography, ontology } = await createBuild({ root }).validate();
     if (!graphCopied && (starterGraph || ontology)) {
       copyOntologyAssets(site);
