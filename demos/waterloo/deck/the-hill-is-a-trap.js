@@ -35,7 +35,7 @@ window.CracktroDeck.slide({
       id: "the-hill-is-a-trap", group: "trap", kicker: "Mont-Saint-Jean, cut open", title: "The hill hides an army",
       alt: "The ridge of Mont-Saint-Jean",
       side,
-      first: 600, ms: 3400, infantry: true,
+      first: 600, ms: 3400,
       foot: "Height exaggerated: the real ridge is low. Historians disagree on how much of the left was hidden.",
       notes: [
         { at: 1, to: 5, title: "He was warned", text: "Reille had fought Wellington in Spain. He told Napoleon how stubborn British infantry was in a prepared position." },

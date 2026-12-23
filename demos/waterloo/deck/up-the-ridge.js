@@ -19,7 +19,7 @@ window.CracktroDeck.slide({
     const guns = [-15, -10, -5, -2, 3, 7, 12, 16];
     const front = k => 6 - 6 * k(0) - 7 * k.raw[1];
     return diorama({
-      id: "up-the-ridge", group: "battle", battle: true, infantry: false,
+      id: "up-the-ridge", group: "battle", battle: true,
       kicker: "Mont-Saint-Jean", title: "Charge!",
       first: 4800, ms: 4800, live: true, disc: { at: [.31, .29, -1], size: .085 },
       beats: [

@@ -14,7 +14,6 @@ window.CracktroDeck.slide({
     const controls = h("div", { class: "wl-controls", role: "group", "aria-label": "Your guess" }, h("span", {}, "Your guess:"), buttons);
     return diorama({
       id: "count-the-enemy", group: "hook", kicker: "18 June 1815", title: "How many men are on that hill?",
-      infantry: true,
       alt: "From beside the French command standard, a gold-edged tricolour, you look across a wide valley to a thin line of red coats and a few guns on the far ridge.",
       controls: [controls],
       beats: [

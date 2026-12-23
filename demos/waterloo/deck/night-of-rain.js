@@ -13,11 +13,15 @@ window.CracktroDeck.slide({
     // Only blanket, pack and hat show, so a sleeping man never reads as a fallen one.
     function sleeper(brush, x, z, yaw, i) {
       brush.at(x, ground(x, z), z, yaw, .95);
-      brush.box(0, .05, 0, .95, .1, 1.7, shade(C.rye, .9)).box(0, .2, .12, .5, .24, 1.05, BLANKET[i % 3]).box(0, .33, .02, .36, .12, .66, shade(BLANKET[i % 3], 1.12));
+      brush.box(0, .05, 0, .95, .1, 1.7, shade(C.rye, .9));
+      brush.figureAt(x, brush.y, z, yaw, .95, .16, .022)
+        .box(0, .2, .12, .5, .24, 1.05, BLANKET[i % 3]).box(0, .33, .02, .36, .12, .66, shade(BLANKET[i % 3], 1.12));
+      brush.at(x, ground(x, z), z, yaw, .95);
       brush.box(0, .22, -.72, .42, .26, .26, C.wood).box(0, .24, -.5, .2, .18, .2, C.skin).box(.46, .2, -.62, .24, .24, .24, C.dark).box(.46, .33, -.62, .06, .12, .06, C.red);
     }
     function sitter(brush, x, z, yaw, i) {
-      brush.at(x, ground(x, z), z, yaw, .95).box(0, .1, .34, .36, .16, .6, C.white).box(0, .36, 0, .5, .52, .4, BLANKET[i % 3]);
+      brush.at(x, ground(x, z), z, yaw, .95).box(0, .1, .34, .36, .16, .6, C.white);
+      brush.figureAt(x, brush.y, z, yaw, .95, .16).box(0, .36, 0, .5, .52, .4, BLANKET[i % 3]);
       brush.box(0, .7, .03, .2, .18, .2, C.skin).box(0, .88, .02, .27, .22, .27, C.dark).box(0, 1.02, .02, .06, .12, .06, C.red);
     }
     function stack(brush, x, z) {
@@ -25,7 +29,8 @@ window.CracktroDeck.slide({
     }
     function heave(brush, x, z, yaw, lean) {
       brush.at(x, ground(x, z), z, yaw, .9, lean);
-      brush.box(-.1, .2, .04, .13, .4, .15, C.white).box(.1, .2, -.16, .13, .4, .15, C.white, .5).box(0, .58, 0, .36, .42, .24, C.french);
+      brush.box(-.1, .2, .04, .13, .4, .15, C.white).box(.1, .2, -.16, .13, .4, .15, C.white, .5);
+      brush.figureAt(x, brush.y, z, yaw, .9, .36, .028, lean).box(0, .58, 0, .36, .42, .24, C.french);
       brush.box(-.22, .66, .24, .1, .1, .48, C.french).box(.22, .66, .24, .1, .1, .48, C.french).box(0, .56, -.15, .24, .24, .08, C.wood);
       brush.box(0, .87, .01, .2, .17, .2, C.skin).box(0, 1.02, .01, .3, .16, .28, C.dark).box(.12, 1.1, .08, .06, .16, .06, C.red);
     }
@@ -69,7 +74,8 @@ window.CracktroDeck.slide({
     const emperor2 = (brush, x, y, z) => brush.emperor(x, y, z, .25, 1.75);
     // A staff officer: blue coat, gold shoulders, hat with a plume. His right arm reaches for the map.
     function staffOfficer(brush, x, y, z, yaw, reach) {
-      brush.at(x, y, z, yaw, 1.6).box(-.1, .2, 0, .14, .4, .17, C.white).box(.1, .2, 0, .14, .4, .17, C.white).box(0, .64, 0, .38, .5, .26, C.guard).box(0, .64, .14, .1, .44, .02, C.gold);
+      brush.at(x, y, z, yaw, 1.6).box(-.1, .2, 0, .14, .4, .17, C.white).box(.1, .2, 0, .14, .4, .17, C.white);
+      brush.figureAt(x, y, z, yaw, 1.6).box(0, .64, 0, .38, .5, .26, C.guard).box(0, .64, .14, .1, .44, .02, C.gold);
       brush.box(-.24, .86, 0, .16, .07, .2, C.gold).box(.24, .86, 0, .16, .07, .2, C.gold).box(.25, .64, 0, .1, .38, .13, C.guard).box(-.24, .76, .12 + reach * .12, .1, .1, .2 + reach * .36, C.guard);
       brush.box(0, .98, .01, .21, .18, .2, C.skin).box(0, 1.1, 0, .3, .1, .6, C.dark).box(0, 1.17, 0, .24, .1, .4, C.dark).box(0, 1.24, 0, .1, .06, .44, C.white);
     }
@@ -77,7 +83,7 @@ window.CracktroDeck.slide({
     return diorama({
       id: "night-of-rain", group: "road", key: "campaign-rations", kicker: "17 to 18 June 1815", title: "Your guns sink into the mud",
       alt: "The French camp behind its guns on a ridge",
-      first: 600, ms: 3600, live: true, infantry: true,
+      first: 600, ms: 3600, live: true,
       foot: "Times are approximate. The 09:00 scene illustrates one account. The marker shows progress, not an exact position.",
       notes: [
         { at: 1, to: 2, title: "When did it stop?", text: "The rain began on the afternoon of 17 June. Witnesses put its end anywhere from 06:00 to 09:00 on 18 June. That left little time for the ground to dry." },
@@ -118,10 +124,11 @@ window.CracktroDeck.slide({
         drops.begin();
         if (wet > 0) rain(drops, k.ambientTime, { cx: -9, cz: 21, amount: wet, count: 1100, size: 30, top: 14, color: DROP });
         drops.end();
-        // Only the rain moves on its own. Everything else waits for a step.
+        // Reuse the camp poses when only the rain needs repainting.
         const state = k.raw.join();
-        if (army.state === state) return;
+        if (army.state === state && army.motion === army.figureMotion) return;
         army.state = state;
+        army.motion = army.figureMotion;
         army.begin(); glow.begin();
         battery(army, k);
         const awake = k.raw[2] >= .5;
@@ -144,7 +151,8 @@ window.CracktroDeck.slide({
           emperor(army);
           for (const [i, x] of [.5, 1.7].entries()) {
             const z = 13.7 + i * .25, nod = Math.sin(k(3) * Math.PI * 4) * .06 * +(k(3) < 1);
-            army.at(x, ground(x, z), z, SOUTH + .45, 1.15, nod).box(-.1, .2, 0, .13, .4, .15, C.white).box(.1, .2, 0, .13, .4, .15, C.white).box(0, .58, 0, .36, .42, .24, C.french).box(0, .58, .13, .1, .36, .02, C.white);
+            army.at(x, ground(x, z), z, SOUTH + .45, 1.15, nod).box(-.1, .2, 0, .13, .4, .15, C.white).box(.1, .2, 0, .13, .4, .15, C.white);
+            army.figureAt(x, army.y, z, SOUTH + .45, 1.15, .36, .055, nod).box(0, .58, 0, .36, .42, .24, C.french).box(0, .58, .13, .1, .36, .02, C.white);
             army.box(-.22, .6, .02, .1, .36, .13, C.french).box(.24, .66, .14, .1, .1, .36, C.french).box(0, .87, .01, .2, .17, .2, C.skin).box(0, 1.04, .01, .28, .24, .28, C.dark).box(0, 1.2, .08, .06, .14, .06, C.red);
           }
         }

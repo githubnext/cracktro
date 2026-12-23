@@ -45,7 +45,7 @@ window.CracktroDeck.slide({
     const slide = diorama({
       id: "sixty-paces", group: "trap", kicker: "A Prussian firing test", title: "A musket needs you close",
       alt: "A firing range seen from the side: a line of soldiers on the left, three wide targets to the right",
-      first: 500, ms: 3000, infantry: true,
+      first: 500, ms: 3000,
       foot: "Distances to scale; men and targets are not. A test on a range, not a hit rate in battle.",
       notes: [
         { at: 2, to: 3, title: "A huge target", text: "The target was 100 feet wide and 6 feet high, about the size of a group of soldiers. One man is far harder to hit." },

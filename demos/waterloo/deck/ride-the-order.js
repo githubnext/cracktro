@@ -20,11 +20,11 @@ window.CracktroDeck.slide({
       statics({ ground }) {
         terrain(ground, { heightAt: () => 0, soil: false, colorAt: (x, z) => Math.abs(z) < 1 ? C.cream : C.grass });
         ground.house(-4, 0, -2, 0, { w: 2.6, h: 1.3, d: 1.6, wall: C.plaster, roof: C.brick });
-        for (let i = 0; i < 5; i++) for (let r = 0; r < 4; r++)
-          ground.soldier(2.7 + i * .65, 0, -1.3 - r * .7, 0, { scale: 1, lod: 2 });
       },
       paint({ army }, k) {
         army.begin();
+        for (let i = 0; i < 5; i++) for (let r = 0; r < 4; r++)
+          army.soldier(2.7 + i * .65, 0, -1.3 - r * .7, 0, { scale: 1, lod: 2 });
         const x = -4 + k(1) * 8;
         army.rider(x, 0, 0, Math.PI / 2, { kind: "courier", scale: 1.25, phase: x + 4 });
         army.at(x - .4, 1, .36).box(0, 0, 0, .5, .34, .1, C.cream).box(0, 0, .06, .1, .1, .04, C.red);

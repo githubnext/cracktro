@@ -39,7 +39,9 @@ window.CracktroDeck.slide({
     const lantern = (brush, x, y, z, s = 1) => brush.at(x, y, z, 0, s).box(0, .22, 0, .26, .3, .26, C.lantern).box(0, .42, 0, .34, .1, .34, C.woodDark).box(0, .03, 0, .34, .08, .34, C.woodDark);
     /** A man sitting up and waiting, a grey blanket round his shoulders and over his legs. */
     function resting(brush, x, z, yaw, coat) {
-      brush.at(x, 0, z, (yaw - 1.35) * .8, 1.45).box(0, .2, .5, .66, .34, 1.05, C.coat).box(0, .62, -.1, .6, .86, .4, coat).box(0, .6, -.3, .82, .84, .2, C.coat);
+      const heading = (yaw - 1.35) * .8;
+      brush.at(x, 0, z, heading, 1.45).box(0, .2, .5, .66, .34, 1.05, C.coat);
+      brush.figureAt(x, 0, z, heading, 1.45, .3).box(0, .62, -.1, .6, .86, .4, coat).box(0, .6, -.3, .82, .84, .2, C.coat);
       brush.box(.36, .62, -.08, .14, .78, .44, C.coat).box(-.36, .62, -.08, .14, .78, .44, C.coat).box(0, 1.24, -.1, .36, .4, .36, C.skin).box(0, 1.5, -.1, .42, .2, .42, C.dark);
     }
     const person = (brush, x, z, yaw, army, options) => brush.soldier(x, 0, z, yaw, { army, pose: "none", scale: SIZE, lod: 1, ...options });
@@ -75,6 +77,7 @@ window.CracktroDeck.slide({
       const z = -1.4, cover = known ? 0 : 1;
       brush.at(one.x, 0, z).box(0, .3, 0, 3.7, .4, 1.7, C.thatch).box(0, .52, 0, 3.4, .08, 1.5, C.wheat);
       if (picked) brush.box(0, .16, .95, 4, .3, .2, C.gold).box(0, .16, -.95, 4, .3, .2, C.gold).box(-1.95, .16, 0, .2, .3, 2, C.gold).box(1.95, .16, 0, .2, .3, 2, C.gold);
+      brush.figureAt(one.x, 0, z, 0, 1, .82, i === 1 ? .016 : .035);
       if (i === 1) {
         brush.box(-1.35, .72, 0, .66, .3, 1, C.white).box(-1.3, 1, 0, .56, .5, .56, C.skin).box(-1.56, 1.05, 0, .18, .5, .6, C.woodDark);
         brush.box(-.55, .86, 0, .95, .56, .96, cover ? C.coat : one.coat).box(.75, .82, 0, 1.75, .46, 1.12, C.coat);
@@ -160,7 +163,9 @@ window.CracktroDeck.slide({
         if (!taken && !after) {
           pool(glow, FIRST[0] + 1, FIRST[1], 5.2);
           resting(glow, FIRST[0] - .6, FIRST[1] - .8, 1.35, C.french);
-          glow.at(FIRST[0] + 1.6, 0, FIRST[1] - 2, .1, SIZE).box(0, .5, 0, .4, .56, .3, C.french).box(0, .9, 0, .22, .2, .22, C.skin).box(0, 1.06, 0, .26, .2, .26, C.dark).box(0, .16, .3, .4, .2, .6, C.white);
+          glow.at(FIRST[0] + 1.6, 0, FIRST[1] - 2, .1, SIZE).box(0, .16, .3, .4, .2, .6, C.white);
+          glow.figureAt(FIRST[0] + 1.6, 0, FIRST[1] - 2, .1, SIZE, .2)
+            .box(0, .5, 0, .4, .56, .3, C.french).box(0, .9, 0, .22, .2, .22, C.skin).box(0, 1.06, 0, .26, .2, .26, C.dark);
           lantern(glow, FIRST[0] + 2.6, 0, FIRST[1] + .2, 1.5);
         }
         if (!after) {

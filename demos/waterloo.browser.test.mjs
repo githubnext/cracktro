@@ -71,6 +71,45 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  for (const [id, selector] of [
+    ["ride-the-order", ".wl-view"],
+    ["read-the-drums", ".drum-player"],
+    ["before-elba", ".bust"],
+    ["grognards", ".bust"],
+  ]) await t.test(`${id} has idle figure motion independent of the beats`, async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 1280, height: 720 } });
+    try {
+      await page.goto(`${url}#${id}`);
+      const slide = page.locator(`.wl-${id}.active`);
+      const figure = slide.locator(selector);
+      await figure.locator(".wl-world[data-rendered]").waitFor();
+      if (id === "ride-the-order") {
+        const poses = await page.evaluate(() => {
+          const node = { id: "horse-test", instances: new Float32Array(64 * 19), version: 0 };
+          const horse = new window.WaterlooArmies.Brush(node);
+          return [null, { time: 1, strength: .65 }, { time: 2, strength: .65 }].map(motion => {
+            horse.figureMotion = motion;
+            horse.begin().horse(0, 0, 0, Math.PI / 2, { phase: .4, tilt: .1 }).end();
+            const boxes = Array.from({ length: node.count }, (_, i) => Array.from(node.instances.slice(i * 19, (i + 1) * 19)));
+            return { head: boxes[5], hooves: boxes.slice(-12).filter((_, i) => i % 3 === 2) };
+          });
+        });
+        assert.notDeepEqual(poses[1].head, poses[2].head, "the resting horse did not nod");
+        assert.deepEqual(poses.map(p => p.hooves), Array(3).fill(poses[0].hooves), "idle motion altered the authored trot pose");
+      }
+      const before = await figure.screenshot();
+      await page.waitForTimeout(750);
+      assert.ok(!before.equals(await figure.screenshot()), "the figure froze at rest");
+
+      await page.keyboard.press("q");
+      await page.waitForFunction(() => document.documentElement.classList.contains("motion-off"));
+      await page.waitForTimeout(500);
+      const still = await figure.screenshot();
+      await page.waitForTimeout(750);
+      assert.ok(still.equals(await figure.screenshot()), "the figure kept moving with motion off");
+    } finally { await page.close(); }
+  });
+
   await t.test("temperature marks follow the graph through a reveal and rewind", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
@@ -282,7 +321,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
-  await t.test("only the sky keeps moving above the completed Lion’s Mound", async () => {
+  await t.test("the sky keeps moving without shifting the completed Lion’s Mound", async () => {
     const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
     try {
       await page.goto(`${url}#la-butte-du-lion`);
@@ -290,7 +329,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       for (let i = 1; i <= 3; i++) await page.keyboard.press("ArrowRight");
       await page.locator('.slide.active[style*="--reveal-3: 1;"] .wl-world[data-rendered] canvas').waitFor();
       const sky = { x: 305, y: 10, width: 650, height: 155 };
-      const slope = { x: 350, y: 220, width: 260, height: 100 };
+      const slope = { x: 350, y: 220, width: 70, height: 100 };
       const before = await page.screenshot({ clip: sky });
       const ground = await page.screenshot({ clip: slope });
       assert.ok(!before.equals(await page.screenshot({ clip: sky })), "sky froze after the reveal");

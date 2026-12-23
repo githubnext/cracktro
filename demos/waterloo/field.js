@@ -324,7 +324,8 @@ window.WaterlooField = (() => {
   }
 
   const SKY = "sky";
-  function scene(el, { host, layers, camera, light, disc, volumes = [], brush: Kind, statics, paint, paintAmbient, live, draw, pixel = 2 }) {
+  function scene(el, { host, layers, camera, light, disc, volumes = [], brush: Kind, statics, paint, paintAmbient,
+    figures = false, ambientTargets = {}, live, draw, pixel = 2 }) {
     // Terrain shares the scene's render target; medium caps even full-size scenes at 1280px.
     const details = statics ? landscape(Kind, layers, statics, volumes, pixel === 1 ? "high" : "medium") : new Map();
 
@@ -344,13 +345,13 @@ window.WaterlooField = (() => {
         smoke: { program: "smoke", blend: true, opacity: .86, uniforms: base },
       },
       objects: [{ id: SKY, material: "sky", scale: [500, 500, 500] },
-        ...Object.entries(layers).map(([id, { capacity, glow }]) => {
+        ...Object.entries(layers).map(([id, { capacity, glow, ambient, pivot }]) => {
           const instances = details.has(id) ? details.get(id).length / 19 : capacity;
-          return instances ? { id, material: glow ? "glow" : "solid", instances } : { id, children: [] };
+          return instances ? { id, material: glow ? "glow" : "solid", instances, ...(ambient && { ambient, pivot }) } : { id, children: [] };
         }),
         { id: "smoke", geometry: "plane", material: "smoke", instances: 2048 }],
     };
-    let brushes, smoke, owner, key, revision = 0;
+    let brushes, smoke, owner, key, revision = 0, figureTime, figureStrength;
     function update(view, sample) {
       // Every visit and every restored WebGL context starts with empty buffers.
       if (owner !== view) {
@@ -375,9 +376,18 @@ window.WaterlooField = (() => {
       relight(view, light(), typeof disc === "function" ? disc(frame) : disc);
       // Ambient layers can keep moving without rebuilding the held terrain.
       paintAmbient?.(brushes, sample);
+      const strength = figures ? sample?.ambient?.figures?.strength ?? 0 : 0;
+      const time = strength ? sample.ambientTime : 0;
+      const figureChanged = figures && (time !== figureTime || strength !== figureStrength)
+        && Object.values(brushes).some(brush => brush.figureIndex > 0);
       const next = `${Object.values(values).join()}|${revision}|${live ? t : ""}`;
-      if (next === key) return;
+      if (next === key && !figureChanged) return;
       key = next;
+      figureTime = time; figureStrength = strength;
+      if (figures) {
+        const motion = strength ? { time, strength } : null;
+        for (const brush of Object.values(brushes)) brush.figureMotion = motion;
+      }
       smoke.begin();
       paint?.(brushes, frame, view);
       smoke.end();
@@ -389,7 +399,8 @@ window.WaterlooField = (() => {
       } } } : {}) };
     const compiled = volumes.length ? window.CracktroVoxels.compile({ scene: spec, volumes }, options) : { scene: spec, options };
     const hooks = window.CracktroDeck.scene3D(el, compiled.scene, compiled.options);
-    return { ...hooks, redraw() { revision++; } };
+    return { ...hooks, ...(figures && { ambient: { targets: { figures: "breathe", ...ambientTargets } } }),
+      redraw() { revision++; } };
   }
 
   return { rgb, palette, clamp, mix, mix3, smooth, span, hash, shade, lights, blendLight, glyph, Brush, terrain, grid, rain, scene };

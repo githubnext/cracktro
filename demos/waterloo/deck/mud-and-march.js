@@ -20,7 +20,7 @@ window.CracktroDeck.slide({
     const slide = diorama({
       id: "mud-and-march", group: "finale", title: "You waited for the mud to dry",
       alt: "One muddy field at sunset, split down the middle",
-      ms: 4200, first: 400, infantry: true,
+      ms: 4200, first: 400,
       disc: { at: [0, .075, -1], size: .2 },
       beats: [
         { light: "evening", cam: { p: [0, 2.5, 15], t: [0, 3.35, 0], f: 36 }, say: "",
