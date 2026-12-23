@@ -1,29 +1,59 @@
 # Cracktro
 
-Cracktro is a skill to create interactive data stories about your code.
+Cracktro is a coding agent skill that turns a repository or research paper into
+an interactive browser presentation. Walk through a code change, trace a claim
+back to its source, or let the audience test a prediction.
+
+[Open the starter deck](https://githubnext.github.io/cracktro/) · [Get started](#get-started) · [Browse demos](#playable-demos)
+
+## Try two interactive slides
+
+| [Trace an agent's answer](https://githubnext.github.io/cracktro/demos/tokengeist/#trace-lab) | [Compare steady and gusty winds](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab) |
+| --- | --- |
+| [![A four-hop trace reaches both the build ID and the budget cap at a cutoff of 0.85.](docs/trace-lab.jpg)](https://githubnext.github.io/cracktro/demos/tokengeist/#trace-lab) | [![Equal wind changes produce unequal losses and gains in gas transfer velocity.](docs/gust-lab.jpg)](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab) |
+| Set **Depth limit** to **4 hops**, then raise the cutoff to **0.95**. Which source disappears? | Move **Gust size**, predict whether the changes cancel, then advance one step to see the result. |
 
 ## Features
 
-- **Repository-aware deck creation:** Discover a repository's docs and publishing
-  setup, then scaffold and maintain a talk deck in its layout.
-- **Interactive presentations:** Navigate staged slides with the keyboard, use
-  speaker notes and presentation controls, and choose automatic or fixed light
-  and dark themes.
-- **Rich storytelling:** Add diagrams and graphs, animated scenes, data
-  visualizations, and worker-backed micro-simulations.
-- **Spatial explanations:** Build up a structure, slice through a model or
-  follow a signal through a population with [CracktroVoxels](skills/cracktro/voxels.md)
-  and ordinary [Cracktro3D meshes](skills/cracktro/cracktro3d.md).
-- **Sound and accessibility:** Give each deck a [continuous game tune](skills/cracktro/soundtrack.md)
-  and action sounds. Add captions or recorded voice and check accessibility with sound off.
-- **Audience participation and sharing:** Run live quizzes and votes with
-  [room mode](skills/cracktro/room.md), export selected slides to PDF, and
-  integrate deck assets with host builds.
-- **Viewing without JavaScript:** A landing page explains how to open the
-  interactive deck and links to a [pre-generated PDF](skills/cracktro/pdf.md#viewing-without-javascript)
-  when you publish one.
-- **Verification:** Check slides and publishing output with browser-based
-  validation tools and optional performance checks.
+### Build a story from evidence
+
+- **Start in your repository.** Discover its [docs and publishing layout](skills/cracktro/setup.md),
+  scaffold a deck, and [refresh the runtime](skills/cracktro/update.md) without rewriting the slides.
+- **Explain what changed.** Compare modules across milestones in a
+  [Git history heatmap](skills/cracktro/git-history-visualization.md), then open a diff that shows the change.
+- **Present a paper.** Turn a study into an [interactive talk](skills/cracktro/paper/SKILL.md)
+  with experiments, source citations and a [bibliography](skills/cracktro/bibliography.md).
+- **Keep measurements current.** Record [how to reproduce a chart](skills/cracktro/data-refresh.md),
+  present a saved snapshot or run [live queries](skills/cracktro/data-refresh-live.md) on stage.
+
+### Let the audience explore
+
+- **Navigate a system.** Follow a request through a dependency graph with a
+  [guided tour](skills/cracktro/graph-tours.md), or compare directory sizes in a
+  [treemap](skills/cracktro/treemap.md).
+- **Show structure and motion.** Animate diagrams, slice through a
+  [voxel model](skills/cracktro/voxels.md) or assemble a scene from
+  [3D meshes](skills/cracktro/cracktro3d.md).
+- **Run experiments.** Give viewers controls for a [simulation running in a Web Worker](skills/cracktro/simulator.md)
+  or let them investigate a stalled pull request in [RepoTown](skills/cracktro/repotown.md).
+- **Bring the room into the talk.** Run [live quizzes, votes and leaderboards](skills/cracktro/room-activities.md).
+
+### Present, check and share
+
+- **Control the pace.** Reveal a slide one step at a time, jump between sections
+  with the slide map and follow [speaker notes](skills/cracktro/speaker-notes.md).
+- **Choose the look and sound.** Switch [skins](skills/cracktro/theme-skins.md)
+  and light or dark themes. Add [music that responds to the slide](skills/cracktro/soundtrack.md),
+  captions and [recorded narration](skills/cracktro/voice.md). Viewers can mute sound and reduce motion independently.
+- **Rehearse in a browser.** [Playtest the deck](skills/cracktro/playtest/SKILL.md),
+  check [accessibility](skills/cracktro/a11y.md) and measure [performance](skills/cracktro/perf.md).
+- **Publish and export.** [Integrate the deck with your site build](skills/cracktro/setup-build.md)
+  or export selected slides to PDF. The landing page links to a
+  [published PDF for readers without JavaScript](skills/cracktro/pdf.md#viewing-without-javascript).
+
+## Starter deck screenshots
+
+Select a screenshot to open that slide in the live deck.
 
 <!-- cracktro-gallery:start -->
 <!-- Generated by the cracktro skill (verify/gallery.mjs); rerun it instead of editing. -->
@@ -100,6 +130,8 @@ Each panel serves just `demo/` on a temporary read-only loopback port. Cloud
 sessions need a host that routes canvas loopback traffic to the sandbox. If
 canvas tools or routing are unavailable, use a [private forwarded browser
 preview](skills/cracktro/README.md#preview-automation) instead.
+
+## Playable demos
 
 The [starter demo directory](https://githubnext.github.io/cracktro/#feature-demos)
 links to playable examples, including [Generative Adversarial Nets](https://githubnext.github.io/cracktro/demos/gan/),
