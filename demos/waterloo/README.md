@@ -1,0 +1,56 @@
+# Waterloo
+
+An interactive Cracktro story about 18 June 1815, told to "you": Napoleon.
+You lose to three things you cannot see: the ground, the hill and the clock.
+No military or history background is needed.
+
+From the repository root, run:
+
+```sh
+node skills/cracktro/serve.mjs --dir demos/waterloo --serve . --port 0
+```
+
+Open the printed URL. **Right** or **Space** plays the next beat, **G** opens
+the slide map, **M** mutes the drums, and **Q** stops the motion.
+
+## What is in it
+
+- The battlefield uses [CracktroVoxels](../../skills/cracktro/voxels.md).
+  `field.js` packs the terrain into quarter-unit cells. The worker prepares
+  each volume for WebGL2. Articulated troops, weather and fine details share
+  its depth buffer, so cutting the ridge away reveals the hidden infantry.
+  The gold-edged French standard marks your position.
+- The chrome title, range demonstration and memorial lights use cell models.
+  In the memorial, each step reveals blocks of 100 lights, one light per ten
+  people. Going back restores the previous count.
+- `armies.js` adds soldiers, horses and guns, `scenes.js` the shared
+  formations, and `stage.js` the march clock, field notes and stepped camera.
+- [`hour-by-hour`](deck/hour-by-hour.js) uses the history widget to lay the
+  whole day on one clock.
+- [`theories`](deck/theories.js) asks the audience to judge four claims before
+  revealing the evidence, one at a time. Use Left to hide the last verdict.
+- Troop blocks are illustrations. A block stands for a unit, not a head count,
+  unless the slide says otherwise.
+- Soldiers who fall leave as a puff of smoke. There is no casualty imagery.
+
+## Sound
+
+French drums sit in the centre, the Allied fife on the left and the Prussian
+drums on the right. `score.js` holds the music. The drum patterns are original,
+written in the style of the time; **they are not transcriptions of period
+calls**. Two tunes are written from memory: the opening of *La Marseillaise*
+and a fife line after *The British Grenadiers*.
+
+Where a drum pattern gives an order, the slide names it in words, such as
+"Drums: attack", so the deck also reads on mute.
+
+## Sources
+
+[Slide notes and captions](slides.md) give the source for each claim. Where
+historians disagree, the slide says so or leaves the claim out.
+[The climate refresh plan](refresh/hadcet-summer.md) documents how to check the
+summer temperatures.
+
+## Fonts
+
+Mona Sans and Monaspace Neon ship with their licences in [`fonts/`](fonts/).

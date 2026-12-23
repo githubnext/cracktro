@@ -152,7 +152,9 @@ a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgp
 [Into the Radio Shadow](https://githubnext.github.io/cracktro/demos/odyssey/), which explores how mobile apps adapt to falling bandwidth
 ([source and preview](demos/odyssey/README.md)),
 [The Weight of a Gust](https://githubnext.github.io/cracktro/demos/wanninkhof/), which shows why two winds with the same average can yield different ocean gas transfer estimates
-([source and preview](demos/wanninkhof/README.md)), and
+([source and preview](demos/wanninkhof/README.md)),
+[Waterloo](https://githubnext.github.io/cracktro/demos/waterloo/), which uses CracktroVoxels to reveal the army hidden behind a ridge
+([source and preview](demos/waterloo/README.md)), and
 [The Hidden Carbon Bill](https://githubnext.github.io/cracktro/demos/ocean-carbon/), which follows carbon through marine microbes and back into the water
 ([source and preview](demos/ocean-carbon/README.md)).
 

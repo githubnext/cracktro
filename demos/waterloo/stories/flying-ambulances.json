@@ -1,0 +1,233 @@
+{
+  "id": "flying-ambulances",
+  "workflows": ["waterloo-medicine"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "The wounded lie across a dark field and care is in one lit barn. The slide needs the distance between the two places, and it needs to return to the field to show who is still there.",
+    "recipe": "guided-spatial-tour",
+    "camera-purpose": "Follow one lantern and one cart from the field to the barn, stop at the three patients and the tray of instruments, then return to the first view of the field in the morning.",
+    "beats": [
+      "Night field: men under blankets and a comrade with one lantern.",
+      "A light two-wheeled cart takes one wounded man to a lit barn.",
+      "Inside the barn, three patients wait under grey blankets. The viewer chooses, then the blankets come down and show their uniforms.",
+      "Close view of a tray: saw, knives, tourniquet and linen.",
+      "Next morning, the first view of the field again. The cart and the lantern have gone and the men are still there."
+    ],
+    "description": "Larrey's light carts take wounded men from the field to a surgeon. The surgeon treats the most dangerously wounded first, so a British private with a weak pulse goes before a French officer. At the tray, viewers learn how many amputations surgeons may have performed and how infection could kill weeks later. The next morning, many French wounded are still on the field.",
+    "still": "Morning light on the same field as the first step, with men still lying under blankets and no cart or lantern. The caption says that your army has run and many of its wounded are still on the field. Two notes tell what happened to Larrey."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": [
+      "Waterloo deck plan, slide flying-ambulances: battlefield medicine, told with respect",
+      "slides.md, #flying-ambulances"
+    ],
+    "problem": "Stories of the battle often stop when the fighting stops. The wounded, and the people who treat them, are left out.",
+    "outcome": "The viewer can state Larrey's rule for choosing who is treated first, and knows that many men waited for days.",
+    "mechanism": "A light cart moves wounded men to a surgeon, and the surgeon chooses by need, without regard to rank or distinction.",
+    "beneficiaries": "Viewers who know the battle as a story of commanders",
+    "success": [
+      "The viewer makes the choice before seeing any uniform or rank",
+      "No wound or blood is shown",
+      "The last view returns to the field, so the cart does not look like a solution for everyone"
+    ],
+    "questions": [
+      "How long did wounded men wait?",
+      "Who was treated first?",
+      "What could a surgeon use?",
+      "How many amputations did surgeons perform, and why did many wounded men die later?",
+      "What happened to the French wounded and to Larrey?"
+    ],
+    "evolution": []
+  },
+  "evidence": [
+    {
+      "id": "waited-days",
+      "level": "context",
+      "source": "https://storage.imrpress.com/IMR/hmed/application/10.12968/hmed.2015.76.6.363.pdf",
+      "claim": "Many wounded men lay untreated on the battlefield for days."
+    },
+    {
+      "id": "flying-ambulance",
+      "level": "mechanism",
+      "source": "https://litfl.com/dominique-jean-larrey/",
+      "claim": "Larrey created the flying ambulances, to bring care close to the fighting."
+    },
+    {
+      "id": "need-first",
+      "level": "mechanism",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11246613/",
+      "claim": "Larrey's rule was to treat the most dangerously wounded first, without regard to rank or distinction."
+    },
+    {
+      "id": "rcs-waterloo-campaign",
+      "level": "context",
+      "source": "https://publishing.rcseng.ac.uk/doi/pdfplus/10.1308/rcsbull.2016.70",
+      "claim": "Surgeons performed perhaps 500 amputations on Allied troops at Waterloo on 18 June and roughly 2,000 across Ligny, Quatre Bras, Wavre and Waterloo combined."
+    },
+    {
+      "id": "age-of-revolution-infection",
+      "level": "context",
+      "source": "https://ageofrevolution.waterlooassociation.org.uk/200-object/bone-with-embedded-musket-ball/",
+      "claim": "Many wounded men died of infection days or weeks later."
+    },
+    {
+      "id": "no-ether",
+      "level": "context",
+      "source": "https://storage.imrpress.com/IMR/hmed/application/10.12968/hmed.2013.74.1.41.pdf",
+      "claim": "Ether anaesthesia was introduced in 1846, about thirty years after the battle."
+    },
+    {
+      "id": "french-left",
+      "level": "context",
+      "source": "https://warontherocks.com/why-napoleons-makeshift-army-ultimately-lost-the-most-famous-battle-in-european-history/",
+      "claim": "French wounded were left on the field."
+    },
+    {
+      "id": "larrey-captured",
+      "level": "context",
+      "source": "https://cutover.rcseng.ac.uk/library-and-publications/library/blog/dominique-jean-larrey-surgeon-in-chief-of-napoleons-armies/",
+      "claim": "The Prussians captured Larrey, and accounts say that Blücher spared him because Larrey had once treated his son."
+    },
+    {
+      "id": "mistaken-identity",
+      "level": "context",
+      "source": "https://www.labrujulaverde.com/en/2024/02/larrey-the-french-surgeon-who-created-the-first-ambulance-service-treating-allies-and-foes-at-waterloo/",
+      "claim": "One account says that Larrey was taken for Napoleon."
+    },
+    {
+      "id": "uxbridge",
+      "level": "context",
+      "source": "https://en.wikipedia.org/wiki/Lord_Uxbridge%27s_leg",
+      "claim": "An anecdote about Lord Uxbridge's amputation says that he remarked on blunt knives."
+    }
+  ],
+  "narrative": {
+    "patterns": ["struggle", "unfinished"],
+    "thesis": "Larrey's rule puts need before rank, but one cart and one lantern cannot reach everyone on the field.",
+    "structure": "tension",
+    "techniques": ["juxtaposition", "callback", "specificity"],
+    "beats": [
+      {
+        "assertion": "The fighting is over, and wounded men wait on the field.",
+        "evidence": ["waited-days"],
+        "visual": "A dark field with men under blankets and one lantern"
+      },
+      {
+        "assertion": "A light cart takes a wounded man to a surgeon.",
+        "evidence": ["flying-ambulance"],
+        "visual": "A two-wheeled cart arrives at a lit barn"
+      },
+      {
+        "assertion": "Need decides who goes first, not rank or side.",
+        "evidence": ["need-first"],
+        "visual": "Three patients under the same grey blankets, a choice, then the uniforms"
+      },
+      {
+        "assertion": "Without ether, surgeons performed perhaps 500 amputations on Allied troops at Waterloo on 18 June. Many wounded men died of infection days or weeks later.",
+        "evidence": ["no-ether", "rcs-waterloo-campaign", "age-of-revolution-infection"],
+        "visual": "A labelled tray of instruments and an open field note distinguishing the four-battle estimate from Waterloo alone"
+      },
+      {
+        "assertion": "By morning, many French wounded are still on the field.",
+        "evidence": ["french-left", "waited-days"],
+        "visual": "The first view of the field again, in daylight, without the cart"
+      }
+    ],
+    "limits": [
+      "The three patients are invented examples. Only the rule for choosing is Larrey's.",
+      "The barn, the cart and the number of men in the scene are drawn, not copied from a record.",
+      "The slide does not say how many men the ambulances carried at Waterloo.",
+      "The estimates count amputations, not deaths. The Waterloo figure covers Allied troops only. The slide gives no infection death rate.",
+      "The stories of Larrey's capture come from later accounts, and one of them rests on a single account."
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Larrey's rules in a list",
+      "metaphor": "none",
+      "mechanics": "Reveal a short table with the cart, the rule for choosing and the instruments, each with one line of explanation.",
+      "scores": { "intent": 2, "mapping": 2, "evidence": 3, "surprise": 0, "comprehension": 2, "originality": 0, "feasibility": 3 },
+      "visual": {
+        "techniques": ["table"],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": { "perception": 2, "accuracy": 3, "memorability": 0, "accessibility": 3, "originality": 0, "performance": 3 }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Field, cart and barn as lanes",
+      "metaphor": "none",
+      "mechanics": "Draw three flat lanes for the field, the cart and the barn. Move three patients along them and sort them by need at the barn.",
+      "scores": { "intent": 2, "mapping": 3, "evidence": 2, "surprise": 1, "comprehension": 3, "originality": 1, "feasibility": 3 },
+      "visual": {
+        "techniques": ["swimlane"],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": { "perception": 3, "accuracy": 2, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3 }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "One lantern, one cart, one barn",
+      "metaphor": "none",
+      "mechanics": "Follow a lantern and a cart from the field to the barn, let the viewer choose a patient before any uniform is visible, then return to the same field in the morning.",
+      "scores": { "intent": 3, "mapping": 2, "evidence": 2, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 2 },
+      "visual": {
+        "techniques": ["3d:guided-spatial-tour"],
+        "composition": "sequential",
+        "animation": "staged-transition",
+        "scores": { "perception": 2, "accuracy": 2, "memorability": 3, "accessibility": 2, "originality": 2, "performance": 2 }
+      },
+      "selected": true,
+      "rationale": "The lanes explain the order of care more directly, but every patient in them reaches the barn. The tour leaves most of the men behind in the field and returns to them in the morning, which is the part of the story the lanes lose. The blankets also let the viewer choose before rank is visible."
+    }
+  ],
+  "metaphor": { "world": "none" },
+  "layout": "custom: lantern tour from field to barn and back",
+  "interaction": "The viewer chooses which of three patients the surgeon treats first: broken arm, weak pulse or cut hand. The next step shows who they are and which one Larrey's rule puts first. Two notes about Larrey can be opened at the end.",
+  "band": {
+    "id": "the-aftermath",
+    "role": "Turn from the commanders to the wounded after the fighting stops"
+  },
+  "visualization": {
+    "takeaway": "The surgeon chooses by need, not by rank, and many men are still waiting in the morning.",
+    "audience": "General viewers with no medical or military knowledge",
+    "data": "Larrey's rule, the date for ether, estimates of amputations, accounts of infection and waiting, and three invented patients. No counts are plotted.",
+    "intent": ["flow", "comparison"],
+    "patterns": ["journey", "contrast"],
+    "inventory": "Other slides in this deck use the voxel ground for armies in daylight. This slide uses it at night, for a small number of people, with the choice made in ordinary buttons."
+  },
+  "review": {
+    "stage": "slide",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 2,
+      "grounding": 2,
+      "significance": 3,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 2
+    },
+    "tests": {
+      "removal": "Pass: without the scene, the rule for choosing remains but the men left on the field are only a sentence.",
+      "substitution": "Pass with a limit: the choice by need could fit other battlefield hospitals. The cart, Larrey and the return to this field belong to this story.",
+      "causality": "Pass: the slide states a rule and a situation. It does not claim that the ambulances reduced deaths at Waterloo.",
+      "diversity": "Pass: the alternatives were a list of rules, a flat lane diagram and a tour that returns to its first view.",
+      "encoding": "Pass with a limit: grey blankets hide rank until the choice is made, and place shows who has care. The number of figures is not a count, and the slide says that the three patients are invented."
+    }
+  },
+  "reconsider": [
+    "A source gives the number of men the ambulances carried at Waterloo",
+    "A source contradicts the reported rule for choosing",
+    "Viewers take the three invented patients for real people",
+    "The first or last view of the field changes, so the return no longer matches"
+  ]
+}

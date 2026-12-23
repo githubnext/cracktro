@@ -2,11 +2,11 @@
 
 #### Summary
 
-The demo directory links to The Last Chlorine, Attention is all you need, Generative Adversarial Nets, Organizational Path Dependence, Inside the token factory, Tokengeist, Into the Radio Shadow, Self-determination theory, The Weight of a Gust, The Hidden Carbon Bill, Same Beat, Less Power, and PharmVar GeneFocus: CYP2D6. Two interactive examples in this deck cover review policy and RepoTown.
+The demo directory links to The Last Chlorine, Attention is all you need, Generative Adversarial Nets, Organizational Path Dependence, Inside the token factory, Tokengeist, Into the Radio Shadow, Self-determination theory, The Weight of a Gust, The Hidden Carbon Bill, Same Beat, Less Power, and PharmVar GeneFocus: CYP2D6. In Waterloo, use CracktroVoxels to cut away the ridge and reveal Wellington’s hidden troops. Two interactive examples in this deck cover review policy and RepoTown.
 
 #### Keywords
 
-demo, examples, gallery, The Last Chlorine, carbon tracer, Attention, Transformer, GAN, generative adversarial nets, mode collapse, path dependence, lock-in, ONNX Runtime, WebGPU, Tokengeist, attribution, Odyssey, mobile adaptation, self-determination theory, motivation, wind, gas exchange, Wanninkhof, marine microbes, carbon demand, Duarte, CMOS, switching energy, timing, pipelining, parallelism, CYP2D6, PharmVar, pharmacogenomics, star alleles, statistics, RepoTown
+demo, examples, gallery, The Last Chlorine, carbon tracer, Attention, Transformer, GAN, generative adversarial nets, mode collapse, path dependence, lock-in, ONNX Runtime, WebGPU, Tokengeist, attribution, Odyssey, mobile adaptation, self-determination theory, motivation, wind, gas exchange, Wanninkhof, marine microbes, carbon demand, Duarte, CMOS, switching energy, timing, pipelining, parallelism, CYP2D6, PharmVar, pharmacogenomics, star alleles, Waterloo, CracktroVoxels, statistics, RepoTown
 
 #### Captions
 

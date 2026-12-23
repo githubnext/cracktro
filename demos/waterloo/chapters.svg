@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 440" shape-rendering="crispEdges">
+  <defs>
+    <path id="sun" d="M-7-33H7v1h5v2h4v2h3v2h3v2h2v2h2v3h2v3h2v4h2v5h1V7h-1v5h-2v4h-2v3h-2v3h-2v2h-2v2h-3v2h-3v2h-4v2H7v1H-7v-1h-5v-2h-4v-2h-3v-2h-3v-2h-2v-2h-2v-3h-2v-3h-2v-4h-2V7h-1V-7h1v-5h2v-4h2v-3h2v-3h2v-2h2v-2h3v-2h3v-2h4v-2h5Z"/>
+    <linearGradient id="light" x2="0" y2="1">
+      <stop stop-color="#fff2a5"/>
+      <stop offset=".5" stop-color="#ffb634"/>
+      <stop offset="1" stop-color="#ff583a"/>
+    </linearGradient>
+    <g id="sky">
+      <path fill="#211934" d="M0 0H320V110H0Z"/>
+      <path fill="var(--high)" d="M0 24H320V85H0Z"/>
+      <path fill="var(--mid)" d="M0 38H320V85H0Z"/>
+      <path fill="var(--low)" d="M0 54H320V85H0Z"/>
+      <path fill="var(--edge)" d="M0 69H320V85H0Z"/>
+      <use href="#sun" x="247" y="62" fill="url(#light)"/>
+      <path fill="var(--low)" d="M212 54h70v1h-70zm0 8h70v2h-70z"/>
+      <path fill="var(--edge)" d="M212 70h70v3h-70zm0 8h70v4h-70z"/>
+      <path fill="#ffebcd" opacity=".7" d="M175 20h1v1h-1zm39 1h1v1h-1zm19 6h1v1h-1zm45-5h1v1h-1zm34-2h1v1h-1z"/>
+      <path fill="#f9b38f" opacity=".35" d="M149 45h30v-2h8v-1h5v2h6v1h14v1h-63zm135-9h11v-2h8v-1h6v1h7v1h4v2h-36zm-23 11h16v1h-16zm-70-16h16v1h-16z"/>
+    </g>
+    <g id="hills">
+      <path fill="#503354" d="M0 76h146v-3h16v-2h13v-3h12v1h7v2h8v2h11v2h16v2h24v-2h12v-2h9v-3h9v-2h13v2h7v2h17v38H0Z"/>
+      <path fill="#302444" d="M0 82h193v-2h10v-2h10v1h8v2h13v2h21v-2h12v-2h20v-2h14v-2h19v35H0Z"/>
+      <path fill="#1f1a33" d="M0 87h138v-3h29v-1h21v2h14v2h9v2h23v2h17v-2h13v-2h21v-3h21v-3h14v29H0Z"/>
+    </g>
+    <g id="tree">
+      <path fill="#141326" d="M-1 0v-6h-2v-2h-2v-6h1v-3h2v-3h4v2h2v3h1v7H3v2H1v6Z"/>
+      <path fill="#4e3550" d="M-4-14v-3h2v-3h4v2h-3v3h-2v1Z"/>
+    </g>
+    <g id="farm">
+      <path fill="#773849" d="M0 0v-9h30V0Z"/>
+      <path fill="#ffbf77" d="M0 0v-9h9V0Zm11-7h2v3h-2zm12 0h2v3h-2z"/>
+      <path fill="#231830" d="M-2-8v-2h2v-2h2v-2h2v-2h21v-3h3v7h2v2h2v2H9v-2H7v-2H5v2H3v2ZM3 0v-5h3v5zm13 0v-6h5v6Z"/>
+    </g>
+    <path id="grass" fill="#12121d" d="M0 97h145v-2h16v1h10v-3h1v2h2v-4h1v4h2v-1h1v2h7v-1h6v2h13v2h21v2h32v-2h11v-2h12v-1h4v-3h1v2h2v-5h1v5h2v-2h1v2h10v-2h19v17H0Z"/>
+  </defs>
+
+  <!-- The road: a tricolour above the winding track. -->
+  <g style="--high:#392247;--mid:#6b3054;--low:#a83d43;--edge:#d9693f">
+    <use href="#sky"/>
+    <use href="#hills"/>
+    <use href="#farm" transform="translate(267 80) scale(.55)"/>
+    <use href="#tree" x="288" y="82"/>
+    <use href="#tree" x="302" y="88"/>
+    <use href="#grass"/>
+    <path fill="#aa5d3d" d="M263 81h5v2h-6v2h-9v2h-6v2h8v1h10v2h6v4h-5v3h-10v2h-9v3h-6v2h-4v4h-42v-3h9v-3h10v-3h11v-2h12v-2h11v-2h9v-2h-8v-2h-9v-1h-2v-3h5v-2h11v-2h9Z"/>
+    <path fill="#ffc655" d="M262 81h3v1h-3zm-9 3h5v1h-5zm-10 2h4v1h-4zm1 3h6v1h-6zm12 2h6v1h-6zm1 4h7v2h-7zm-15 3h9v2h-9zm-17 4h11v2h-11zm-19 5h13v3h-13z"/>
+    <path fill="#100f20" d="M202 97V32h-2v-4h2v-3h2v3h2v4h-1v65Z"/>
+    <path fill="#f7c044" d="M203 25h1v3h2v3h-2v2h-2v-2h-2v-3h2v-3Zm1 8h2v58h-2Z"/>
+    <path fill="#243d99" d="M206 35h5v-1h6v-1h6v24h-6v1h-6v1h-5Z"/>
+    <path fill="#537aff" d="M206 35h5v-1h6v-1h6v21h-6v1h-6v1h-5Z"/>
+    <path fill="#e9e6f3" d="M223 33h5v1h5v2h5v24h-5v-2h-5v-1h-5Z"/>
+    <path fill="#ff4946" d="M238 36h6v-1h5v-2h5v24h-5v2h-5v1h-6Z"/>
+    <path fill="#942639" d="M238 57h6v-1h5v-2h5v3h-5v2h-5v1h-6Z"/>
+  </g>
+
+  <!-- The trap: the farm and the hidden slope. -->
+  <g transform="translate(0 110)" style="--high:#283256;--mid:#50517b;--low:#ab7180;--edge:#f59e68">
+    <use href="#sky"/>
+    <use href="#hills"/>
+    <path fill="#383656" d="M137 90h23v-4h16v-3h11v-4h11v-3h9v-4h11v-3h13v-3h16v-2h32v2h9v3h10v2h11v2h11v30H137Z"/>
+    <path fill="#d87343" d="M170 86h6v-3h11v-4h11v-3h9v-4h11v-3h13v-3h16v-2h32v2h9v3h10v2h-12v-2h-20v1h-29v2h-14v3h-12v4h-10v3h-12v3h-10v2h-9Z"/>
+    <use href="#tree" x="214" y="75"/>
+    <use href="#tree" x="224" y="72"/>
+    <use href="#farm" transform="translate(236 68) scale(1.5)"/>
+    <use href="#tree" transform="translate(283 68) scale(1.5)"/>
+    <use href="#tree" x="295" y="72"/>
+    <path fill="#151529" d="M148 106V90h16v2h18v2h17v-3h20v-3h13v-2h15v-2h12v-3h14v-2h18v-2h29v29Z"/>
+    <path fill="#83505a" d="M212 95v-9h2v2h10v-4h2v2h10v-4h2v2h10v-4h2v2h10v-4h2v2h10v-4h2v2h10v-4h2v10h-2v-4h-10v5h-2v-3h-10v4h-2v-2h-10v4h-2v-2h-10v4h-2v-2h-10v4h-2v-2h-10v5Z"/>
+    <use href="#grass"/>
+  </g>
+
+  <!-- The battle: a field gun in silhouette. -->
+  <g transform="translate(0 220)" style="--high:#482037;--mid:#8b2839;--low:#c84330;--edge:#fc7932">
+    <use href="#sky"/>
+    <use href="#hills"/>
+    <path fill="#9d5657" d="M271 76V52h6V41h4v-4h4v-4h10v-3h12v3h6v5h7v44h-17v-8h-7v3Z"/>
+    <path fill="#f49552" d="M277 70V42h7v-4h9v5h10v4h7v8h-6v6h-7v7h-9v2Z"/>
+    <path fill="#ffe775" d="M267 64v-9h6v-5h5v-4h6v-5h4v7h-3v5h13v-2h8v3h-7v3h-9v2h-6v3h4v3h4v4h-5v-2h-7v-2h-7v-2Z"/>
+    <path fill="#fff7d7" d="M271 62v-7h6v-3h3v5h8v2h-8v3Z"/>
+    <use href="#grass"/>
+    <path fill="#120f20" d="M182 100v-5h9v-4h9v-4h10v-5h7v-3h6v-5h-4v-6h5v-4h8v-2h8v-2h8v-2h8v-2h6v-3h7v4h2v7h2v3h-8v-1h-6v2h-7v2h-7v2h-7v9h-13v6h-12v5h-11v5h-8v3Z"/>
+    <path fill="#956248" d="M225 65h7v-2h8v-2h8v-2h8v-2h8v2h-6v2h-8v2h-8v2h-8v2h-9zm40-11h3v4h2v7h-3v-6h-2Z"/>
+    <path fill="#1b1326" stroke="#0e0e1a" stroke-width="2" d="M227 68h12v2h4v3h3v4h2v12h-2v4h-3v3h-4v2h-12v-2h-4v-3h-3v-4h-2V77h2v-4h3v-3h4Z"/>
+    <path fill="#b05f39" d="M228 69h10v2h5v3h2v4h2v10h-2v4h-2v3h-5v2h-10v-2h-5v-3h-2v-4h-2V78h2v-4h2v-3h5Z"/>
+    <path fill="#251a31" d="M229 72h8v2h4v4h3v10h-3v4h-4v2h-8v-2h-4v-4h-3V78h3v-4h4Z"/>
+    <path stroke="#b05f39" stroke-width="2" d="M233 71v24m-12-12h24m-20-8 16 16m0-16-16 16"/>
+    <path fill="#efaf58" d="M231 81h4v4h-4Z"/>
+  </g>
+
+  <!-- The aftermath: a single ship at sea. -->
+  <g transform="translate(0 330)" style="--high:#28264e;--mid:#4e3969;--low:#a84e67;--edge:#f98a53">
+    <use href="#sky"/>
+    <path fill="#372e59" d="M0 76h320v34H0Z"/>
+    <path fill="#ba5c67" d="M214 76h66v1h-66zm12 2h48v2h-48zm-7 4h54v1h-54zm11 3h34v2h-34zm5 5h24v1h-24zm3 4h18v2h-18z"/>
+    <path fill="#ffc865" d="M232 76h27v1h-27zm-12 4h29v1h-29zm27 3h19v1h-19zm-9 4h14v1h-14z"/>
+    <path fill="#16132a" d="M195 74h53v-2h9v2h-5v3h-6v4h-4v2h-34v-2h-6v-3h-4v-2h-3zm16 0V44h2v30zm14 0V33h2v41zm13 0V45h2v29Z"/>
+    <path fill="#faf0cd" d="M204 50h14v4h-1v4h-15v-5h2zm-2 11h16v4h-2v6h-17v-4h2v-3h1zm19-19h12v4h-1v3h-13v-4h2zm0 9h14v3h-1v5h-15v-4h2zm0 10h15v5h-1v5h-17v-6h2v-3h1zm20-10h2v5h2v4h2v4h2v3h3v3h-11Z"/>
+    <path fill="#ff9761" d="M225 34v4h-9v1h-5v-3h6v-2Z"/>
+    <path fill="#211d3a" d="M0 85h194v1h22v2h-32v2h38v2h13v2h-11v3h35v-3h18v-2h-11v-2h26v-2h-12v-1h40v23H0Z"/>
+    <path fill="#16142a" d="M264 97V85h14v-4h8v-4h4v-6h4v-4h2v-2h5v-3h4v-3h8v2h7v36Z"/>
+    <path fill="#12121d" d="M0 96h167v-2h21v3h22v3h27v2h22v-1h22v-2h14v-4h25v15H0Z"/>
+  </g>
+</svg>

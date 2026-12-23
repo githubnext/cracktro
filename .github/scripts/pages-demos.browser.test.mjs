@@ -90,6 +90,13 @@ test("the starter directory opens staged demos in new tabs with working presente
   assert.equal(new URL(chlorine.url()).pathname, chlorineUrl.pathname);
   await chlorine.close();
 
+  const waterlooCard = page.locator(".slide.active").getByRole("link", { name: /Waterloo/ });
+  assert.equal(await waterlooCard.getAttribute("href"), "./demos/waterloo/");
+  const [waterloo] = await Promise.all([page.waitForEvent("popup"), waterlooCard.click()]);
+  await waterloo.locator(".slide.active").getByRole("heading", { name: "Waterloo", exact: true }).waitFor();
+  assert.equal(new URL(waterloo.url()).pathname, new URL("demos/waterloo/", url).pathname);
+  await waterloo.close();
+
   const onnx = await context.newPage();
   onnx.setDefaultTimeout(7500);
   await onnx.goto(new URL("demos/onnx-webgpu/#chunked-default", url).href);
