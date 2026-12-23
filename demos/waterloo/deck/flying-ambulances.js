@@ -4,7 +4,7 @@ window.CracktroDeck.slide({
   css: `
     .wl-flying-ambulances .wl-tag { text-align: center; }
   `,
-  build({ h, C, diorama, mix, mix3, smooth, clamp, hash, shade }) {
+  build({ h, hbib, C, diorama, mix, mix3, smooth, clamp, hash, shade }) {
     const FIELD = { p: [-12, 7.4, 18], t: [-11.4, .4, -3], f: 38 }, ROAD = { p: [5, 8.4, 27], t: [5.4, .6, -3], f: 46 };
     const WARD = { p: [15, 4.6, 14], t: [15, .7, -3], f: 38 }, TRAY = { p: [20, 4.7, -.3], t: [20, 1.35, -5.3], f: 38 };
     const NIGHT = { sun: [.4, .46, .68], amb: [.34, .38, .6], top: [.03, .04, .12], low: [.12, .15, .3], fog: [34, 95], dir: [-.4, .8, .5] };
@@ -108,7 +108,8 @@ window.CracktroDeck.slide({
     slide = diorama({
       id: "flying-ambulances", group: "after", kicker: "After the battle", title: "Surgeons race the clock too", ms: 3200,
       alt: "A dark field with wounded men under blankets, and one lantern",
-      foot: "The three patients are invented examples. The rule for choosing is Larrey's.",
+      foot: ["The three patients are invented examples. The rule for choosing is ",
+        hbib("pmc-triage", "Larrey's"), "."],
       controls: [controls],
       notes: [
         { at: 4, to: 4, title: "Across four battles", text: "The estimate of 2,000 amputations covers Ligny, Quatre Bras, Wavre and Waterloo together. Many wounded men died of infection days or weeks later." },

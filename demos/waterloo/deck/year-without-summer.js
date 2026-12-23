@@ -24,7 +24,7 @@ window.CracktroDeck.slide({
     .wl-year-without-summer .summer li:nth-child(1) { border-color: #ffab7a; } .wl-year-without-summer .summer li:nth-child(2) { border-color: #f2c230; }
     .wl-year-without-summer .summer li:nth-child(3) { border-color: #8fd6ff; }
   `,
-  build({ h, s, C, diorama, terrain, rain, smooth, mix, hash, shade, lights }) {
+  build({ h, hbib, s, C, diorama, terrain, rain, smooth, mix, hash, shade, lights }) {
     // Met Office HadCET, June to August means in °C. See refresh/hadcet-summer.md before changing a value.
     const SUMMERS = { 1805: 15.23, 1806: 15.52, 1807: 16.09, 1808: 16.66, 1809: 14.55, 1810: 14.81, 1811: 14.88, 1812: 13.86, 1813: 14.38,
       1814: 14.33, 1815: 14.84, 1816: 13.38, 1817: 14.27, 1818: 16.64, 1819: 15.76, 1820: 14.68, 1821: 14.53, 1822: 15.96 };
@@ -88,7 +88,8 @@ window.CracktroDeck.slide({
     const slide = diorama({
       id: "year-without-summer", group: "road", kicker: "Tambora, 1815", title: "Tambora erupted before Waterloo",
       alt: "A tall volcano on a green island in a dark sea", live: true, first: 1200, ms: 3000,
-      foot: "Met Office, Central England temperature series. One region, not the world.",
+      foot: [hbib("hadcet-seasonal", "Met Office, Central England temperature series"),
+        ". One region, not the world."],
       notes: [
         { at: 3, title: "An earlier volcano", text: "An unidentified eruption, dated to 1808 or 1809, helped make the 1810s exceptionally cold." },
         { at: 4, title: "How much colder?", text: "Reconstructions suggest a yearly average about 0.4 to 0.8 °C lower across the tropics and the Northern Hemisphere." },

@@ -1,6 +1,6 @@
 # Authoring a bibliography
 
-Inline and footer citation buttons have opaque, theme-aware surfaces so slide
+Inline citation buttons and footer links have opaque, theme-aware surfaces so slide
 graphics cannot show through their text.
 
 Use this for “cite this paper”, “where did this number come from?”, research
@@ -111,7 +111,8 @@ applicable targets. Put the marker beside a specific
 item with `display: inline` and a matching `element`; use `footer` for the
 whole slide. Both markers scale with the slide text as the viewport or slide
 zoom changes. Displayed uses of the same work on a slide share one marker,
-visible from the earliest use's step; its dialog retains all displayed uses.
+visible from the earliest use's step. Inline markers open a detail dialog;
+footer links open the bibliography at the cited work with all its uses.
 If their placements differ, the shared marker appears in the footer. For
 example, with a registered `alce-code` and that element:
 
@@ -123,11 +124,24 @@ example, with a registered `alce-code` and that element:
   locator: lines 355-376
 ```
 
+Use `hbib(ref, label)` in a slide builder or `CracktroDeck.hbib` outside it.
+Pass an ID cited on this slide; omitting the label displays the ID. Link
+each credit separately and keep caveats outside the links:
+
+```js
+h("footer", {}, hbib("alce", "Gao et al."), " · ",
+  hbib("alce-code", "Evaluator"), " · Schematic, not data")
+```
+
+Cracktro resolves the index slide ID, including custom or suffixed IDs.
+Clear the bibliography search to see all references. In single-slide embeds
+credits remain text.
+
 If the slide already has a visible source line, put `data-bibliography-refs`
 on that element in the slide module (for example,
 `{ "data-bibliography-refs": "alce alce-code" }` in `h(...)`). List the
 bibliography IDs credited by that line, separated by spaces. The authored
-line stays as written, including page numbers and caveats, and Cracktro omits
+line links to those works together (unless already interactive), and Cracktro omits
 the automatic footer chips for those works. Other footer chips and inline
 markers still render, and all registered citations remain in the bibliography
 and reading view. Use this on source lines that are visible throughout the

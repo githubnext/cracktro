@@ -774,6 +774,7 @@ declare namespace CracktroDeck {
 
   interface Services {
     h: API["h"];
+    hbib: API["hbib"];
     s: API["s"];
     letters: API["letters"];
     resetIndex: API["resetIndex"];
@@ -1865,6 +1866,8 @@ declare namespace CracktroDeck {
       /** Number of calls awaiting replies, including the running call. */
       pending(): number;
     };
+    /** Link to a work cited on this slide. The label defaults to its bibliography ID. */
+    hbib(ref: string, label?: Child): HTMLAnchorElement;
     /** Create an SVG root. Use s() for its SVG children. */
     h(tag: "svg", attrs?: ElementAttrs, ...children: Child[]): SVGSVGElement;
     /** Append children in order, recursively flattening arrays and omitting null and undefined. */

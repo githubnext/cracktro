@@ -95,6 +95,12 @@ test("the starter directory opens staged demos in new tabs with working presente
   const [waterloo] = await Promise.all([page.waitForEvent("popup"), waterlooCard.click()]);
   await waterloo.locator(".slide.active").getByRole("heading", { name: "Waterloo", exact: true }).waitFor();
   assert.equal(new URL(waterloo.url()).pathname, new URL("demos/waterloo/", url).pathname);
+  for (const [name, ref] of [["Connaître la Wallonie", "wallonie-butte"], ["Comité Royal de Waterloo", "waterloo-butte"]]) {
+    await waterloo.goto(new URL("demos/waterloo/#la-butte-du-lion", url).href);
+    await waterloo.locator(".slide.active").getByRole("link", { name }).click();
+    await waterloo.locator(`.slide.active .cr-bib-item[data-ref="${ref}"]`).waitFor();
+    assert.equal(await waterloo.locator(".slide.active .cr-bib-item:visible").count(), 1);
+  }
   await waterloo.close();
 
   const onnx = await context.newPage();
@@ -262,7 +268,7 @@ test("Wanninkhof keeps slide graphics and source notes clear of citation links",
   const page = await browser.newPage({ reducedMotion: "reduce" });
   page.setDefaultTimeout(7500);
   const slide = page.locator(".slide.active.gust");
-  const citations = slide.getByRole("button", { name: /^Show reference/ });
+  const citations = slide.getByRole("link", { name: /^Show reference/ });
   for (const viewport of [{ width: 1280, height: 720 }, { width: 568, height: 320 }]) {
     await page.setViewportSize(viewport);
     for (const [id, count] of [["finale", 2], ["gust-lab", 1], ["title", 1]]) {
@@ -307,7 +313,7 @@ test("Wanninkhof keeps slide graphics and source notes clear of citation links",
   assert.ok(results.y + results.height < dock.y, "bibliography links must scroll above the dock");
   await index.getByRole("link", { name: /Square resolved winds before averaging/ }).last().click();
   await citations.nth(1).click();
-  await page.getByRole("dialog").getByRole("link", { name: "https://doi.org/10.4319/lom.2014.12.351" }).waitFor();
+  await index.getByRole("link", { name: "https://doi.org/10.4319/lom.2014.12.351" }).waitFor();
 });
 
 test("Wanninkhof reveals the tank pair and distinguishes lake siting from tracer averages", async t => {

@@ -72,7 +72,7 @@
     solo: { intro: "Opening", route: "Reaction pathway", tracing: "Tracer evidence", limits: "Perturbations", finale: "Takeaway" },
     last: "finale",
     captions: window.CracktroCaptions,
-    kit: ({ h }) => ({
+    kit: ({ h, hbib }) => ({
       lcFrame({ kicker, title, lead, visual, readout, source, heading = "h2" }) {
         return h("section", { class: "slide lc" },
           h("header", { class: "lc-header" },
@@ -81,7 +81,7 @@
           h("div", { class: "lc-stage" }, visual),
           readout ?? h("div", { "aria-hidden": "true" }),
           h("footer", { class: "lc-footer" },
-            h("a", { href: "https://pmc.ncbi.nlm.nih.gov/articles/PMC203047/", "data-bibliography-refs": "freedman-gossett-1989" }, "Freedman & Gossett, 1989"),
+            hbib("freedman-gossett-1989", "Freedman & Gossett, 1989"),
             ` · ${source}`));
       },
       lcReadout() {
