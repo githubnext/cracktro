@@ -10,6 +10,10 @@ list instead. In a fresh deck, `slides.md` orders the links and each
 
 ## Try the interactive examples
 
+On **Features · demo directory**, browse the gallery and scroll
+within it to reach additional talks. Tab through the links to open a demo or
+jump to an example in this deck.
+
 Sound is on by default after your first interaction. Click the dock speaker
 or press **M** to mute; the deck remembers your choice.
 Use the right arrow to reveal each example.
