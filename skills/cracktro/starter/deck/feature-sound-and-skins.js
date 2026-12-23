@@ -4,6 +4,7 @@ window.CracktroDeck.slide({
   build: ({ h, s, head, em, steps }) => {
     // CracktroDeck.aw draws agentic workflow nodes: engine discs (aw.agent) and mascot people (aw.maintainer).
     const { aw } = window.CracktroDeck;
+    /** @type {{ y: number, engine: CracktroDeck.Engine, task: string, result: string, decision: string, back?: boolean }[]} */
     const rows = [
       { y: 122, engine: "copilot", task: "Investigate the issue", result: "FINDINGS", decision: "✓ Accept findings" },
       { y: 272, engine: "claude", task: "Draft a fix", result: "PULL REQUEST", decision: "✓ Merge the fix" },

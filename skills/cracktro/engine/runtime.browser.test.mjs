@@ -244,6 +244,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       return res.end(monaAssets.get(req.url));
     }
     if (req.url === "/mona-engine/runtime.js") return res.setHeader("Content-Type", "text/javascript"), res.end(runtime);
+    if (req.url.startsWith("/interactive?worker")) return res.setHeader("Content-Type", "text/html"), res.end(html.replace('src="/runtime.js"', 'src="/mona-engine/runtime.js"'));
     if (req.url.startsWith("/mona-fixture/")) return res.setHeader("Content-Type", "text/html"), res.end(`<!doctype html>
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <body>

@@ -764,6 +764,7 @@ export function copyEngineFiles(dir, files, release = installedRelease()) {
 // Literal module and worker URLs resolve relative to the file containing them, not runtime.js.
 function pageFiles(dir) {
   const files = new Set();
+  if (existsSync(join(dir, "workers"))) files.add("slide-worker.js");
   function scan(base, source) {
     const add = path => {
       const file = relative(dir, resolve(base, path)).split(sep).join("/");
@@ -788,6 +789,13 @@ function pageFiles(dir) {
   return files;
 }
 
+function relocateCardFonts(html, from, to) {
+  for (const font of ["MonaSansVF.woff2", "MonaspaceNeonVF.woff"]) {
+    html = html.replaceAll(`url("${from}fonts/${font}")`, () => `url("${to}fonts/${font}")`);
+  }
+  return html;
+}
+
 // A filename alone isn't proof of ownership: a deck can have its own scenes.js, for example.
 function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
   const html = readFileSync(join(dir, "index.html"), "utf8");
@@ -809,8 +817,7 @@ function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
   if (existsSync(card)) {
     checkNoSymlinkAncestors(dir, card);
     const original = readFileSync(card, "utf8");
-    const updated = runtimeOnly ? original : original.replace(/url\("\.\/fonts\/(MonaSansVF\.woff2|MonaspaceNeonVF\.woff)"\)/g,
-      (_, font) => `url("${prefix}fonts/${font}")`);
+    const updated = runtimeOnly ? original : relocateCardFonts(original, "./", prefix);
     if (original !== updated) writeFileSync(card, updated);
     if (/url\(\s*["']?(?:\.\/)?fonts\//.test(updated)) {
       for (const file of CORE_ENGINE) if (file.startsWith("fonts/")) keep.add(file);
@@ -890,6 +897,7 @@ export async function stageDeck({
   const people = peopleMode(layout.people);
   const engines = enginesMode(layout.engines);
   let html = syncMeta(syncPeopleMeta(readFileSync(config.indexFile, "utf8"), people), "engines", engines);
+  const sourcePrefix = scriptPrefix(html);
   html = syncEngineScripts(html, optionalModules(sources, selected), "./", dir);
   const ids = slideFiles(dir, readSlidesMarkdown(slidesFile));
   if (syncScripts) html = syncSlideScripts(html, ids);
@@ -912,6 +920,13 @@ export async function stageDeck({
     for (const file of slideSourceFiles(slidesFile)) authoring.add(resolve(file));
   }
   cpSync(dir, stagedDeck, { recursive: true, filter: path => !authoring.has(resolve(path)) });
+  const card = join(stagedDeck, "og.html");
+  if (sourcePrefix && sourcePrefix !== "./" && existsSync(card)) {
+    checkNoSymlinkAncestors(stagedDeck, card);
+    const original = readFileSync(card, "utf8");
+    const updated = relocateCardFonts(original, sourcePrefix, "./");
+    if (updated !== original) writeFileSync(card, updated);
+  }
   for (const file of voiceFiles) {
     mkdirSync(voiceDir, { recursive: true });
     copyFileSync(join(voiceSource, file), join(voiceDir, file));

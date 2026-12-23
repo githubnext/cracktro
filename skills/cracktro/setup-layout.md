@@ -49,7 +49,9 @@ Writes `.github/cracktro.md` after [discovery](setup-discover.md).
   Literal imports and worker model URLs that resolve beside the deck (for example,
   `import("./loop.js")` in `deck.js` or `new URL("../physics2d.js", document.currentScript.src)`
   in a slide) still need local files. Scaffold maintains those dependencies without rewriting slide code.
-  `--dir` selects a standalone deck. `--stage` makes a standalone copy with local engine links
+  Decks with a `workers/` directory keep the small `slide-worker.js` bootstrap beside it so
+  `registerWorker` always loads that deck's own code.
+  `--dir` selects a standalone deck. `--stage` makes a standalone copy with local engine links and social-card fonts
   without changing the source, including when combined with `--dir`.
 
 | Key | Values |

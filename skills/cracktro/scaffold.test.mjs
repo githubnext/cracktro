@@ -71,6 +71,12 @@ test("--typecheck checks a shared deck with installed declarations and reports s
   assert.match(invalid.stdout + invalid.stderr, /title\.js\(1,\d+\): error TS2322/);
 });
 
+test("--typecheck accepts the full generated tutorial", t => {
+  if (spawnSync("tsc", ["--version"]).error?.code === "ENOENT") return t.skip("requires tsc on PATH");
+  const root = fixture(t);
+  execFileSync(process.execPath, [SCAFFOLD, "--dir", "tutorial", "--typecheck"], { cwd: root });
+});
+
 test("source validation requires existing deck files and rejects symlinks", t => {
   const dir = fixture(t);
   const deck = join(dir, "website/static/cracktro");
@@ -1145,8 +1151,10 @@ test("a shared deck keeps slide-relative worker models and standalone host modul
     import("./graph.js");
   `);
   writeFileSync(join(dir, "deck.js"), 'import { createLoop } from "./loop.js";');
+  mkdirSync(join(dir, "workers"));
+  writeFileSync(join(dir, "workers/total.js"), "CracktroWorker.register(values => values.length);");
   run();
-  for (const file of ["physics2d.js", "loop.js", "applier.js", "protocol.js", "worker/index.js", "worker/runtime.js",
+  for (const file of ["slide-worker.js", "physics2d.js", "loop.js", "applier.js", "protocol.js", "worker/index.js", "worker/runtime.js",
     "worker/validate.js", "worker/tracks.js", "worker/expression.js", "migrations/index.js", "operators/Ambient.js"]) {
     assert.deepEqual(readFileSync(join(dir, file)), readFileSync(join(ENGINE_DIR, file)), file);
   }
@@ -1206,7 +1214,11 @@ test("staging a shared deck restores local engine links without changing the sou
   writeFileSync(index, source);
   assert.equal(source.match(/src="\.\.\/sim\.js"/g)?.length, 1);
   assert.ok(!existsSync(join(root, "site/talk/sim.js")));
+  const card = readFileSync(join(root, "site/talk/og.html"), "utf8");
+  assert.match(card, /\.\.\/fonts\/MonaSansVF\.woff2/);
   run("--stage", "dist");
+  assert.equal(readFileSync(join(root, "dist/talk/og.html"), "utf8"), card.replaceAll("../fonts/", "./fonts/"));
+  assert.equal(readFileSync(join(root, "site/talk/og.html"), "utf8"), card);
   const html = readFileSync(join(root, "dist/talk/index.html"), "utf8");
   assert.match(html, /src="\.\/runtime\.js"[\s\S]*src="\.\/sim\.js"/);
   assert.match(html, /src="\.\/scenes\.js"/);

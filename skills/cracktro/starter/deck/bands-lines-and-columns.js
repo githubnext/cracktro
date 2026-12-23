@@ -140,8 +140,9 @@ window.CracktroDeck.slide({
       }
       if (!map.offsetWidth) return; // not laid out yet: measure on a later tick
       built = true;
-      const rowEls = [...map.querySelectorAll(".ct-blc-row")],
-        mains = groups.map(g => list.filter(s => s.group === g && !s.parent)),
+      /** @type {NodeListOf<HTMLDivElement>} */
+      const rowEls = map.querySelectorAll(".ct-blc-row");
+      const mains = groups.map(g => list.filter(s => s.group === g && !s.parent)),
         box = el => ({ x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2, s: el.offsetWidth / 2 }),
         r = groups.indexOf(mine),
         main = list.filter(s => !s.parent);
@@ -162,8 +163,9 @@ window.CracktroDeck.slide({
       const ladder = [];
       for (let i = 0; i + 1 < firsts.length; i++) {
         const a = firsts[i],
-          b = firsts[i + 1],
-          end = [b.x, b.y - b.s - 6];
+          b = firsts[i + 1];
+        /** @type {[number, number]} */
+        const end = [b.x, b.y - b.s - 6];
         ladder.push(
           s("path", { class: "ln", pathLength: 1, d: `M${a.x} ${a.y + a.s + 6}V${end[1]}` }),
           s("path", { class: "tip", d: tip(end, [0, 1]) })

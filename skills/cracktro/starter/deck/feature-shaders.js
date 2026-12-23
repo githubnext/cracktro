@@ -175,8 +175,8 @@ window.CracktroDeck.slide({
         st.enter(dir);
         ready = shader.enter(dir);
       },
-      leave() {
-        shader.leave();
+      leave(dir) {
+        shader.leave(dir);
       },
       tick(t) {
         paint(t);

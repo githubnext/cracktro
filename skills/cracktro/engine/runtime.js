@@ -6430,7 +6430,8 @@
     const call = (...args) => new Promise((resolve, reject) => {
       if (!active) throw new DOMException(`Slide worker ${name} is inactive`, "InvalidStateError");
       if (!worker) {
-        const current = new Worker(new URL("slide-worker.js", RUNTIME_SRC), { name });
+        // The bootstrap imports the authored workers/<name>.js relative to itself.
+        const current = new Worker(new URL("slide-worker.js", location.href), { name });
         worker = current;
         addEventListener("pagehide", unload);
         current.onerror = event => {

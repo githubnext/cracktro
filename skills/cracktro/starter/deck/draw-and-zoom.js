@@ -45,9 +45,8 @@ window.CracktroDeck.slide({
     // A mock slide in 860 x 484 units (0.448 of the 1920 x 1080 stage). The arrow follows the engine's ink: its head
     // is the press point, the tail is dragged out, size W/30 and a white outline under the colour, all scaled.
     const K = 860 / 1920;
-    const HEAD = [540, 150],
-      TAIL = [660, 210],
-      PTR = [506, 168]; // where the pointer rests on the bar to zoom
+    /** @type {[number, number][]} */
+    const [HEAD, TAIL, PTR] = [[540, 150], [660, 210], [506, 168]]; // PTR rests on the bar to zoom
     const len = Math.hypot(TAIL[0] - HEAD[0], TAIL[1] - HEAD[1]),
       ux = (TAIL[0] - HEAD[0]) / len,
       uy = (TAIL[1] - HEAD[1]) / len,
