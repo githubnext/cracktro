@@ -87,6 +87,8 @@ verdicts or scores.
   `{ uid, url }` for unique SVG `<defs>` ids. See `arrows.md` §Prefer markers. Use theme tokens,
   one chrome accent, ≤3 vivid hues total. Dark-band colours auto-remap in light mode; explicit `.light`
   rules and `light-dark()` do not. Check both schemes.
+- On an assigned acronym introduction, [highlight only the first occurrence](mechanics-slides.md#inline-acronym-definitions)
+  as a button that opens its definition. Leave later mentions plain, including repeats on the same slide.
 - Prefer `...reveal(el, total, { onStep, describe })` or `...stepper(total, { onStep, describe, el })`
   so `enter(dir)` (0 forward, `total` back), `onNext`, `onPrev`, `steps()` and `still()` stay in
   sync. `steps()` counts consumable presses (`done < total` while Next consumes). Supply

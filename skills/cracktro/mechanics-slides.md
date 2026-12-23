@@ -65,6 +65,36 @@ window.CracktroDeck.slide({
   registered throws.
 - Registering an `id` twice, or returning a different `id` from `build`, throws.
 
+## Inline acronym definitions
+
+For an acronym unfamiliar to the audience, highlight the first visible occurrence in deck
+reading order (including reveal order within a slide). Use a native text button with a
+persistent underline and a visible keyboard focus outline; don't rely on color or hover alone.
+Click, tap, Enter or Space opens a labeled modal with the expansion and a short explanation
+in context. Don't open it automatically or require it to proceed. Close or Escape dismisses it
+and returns focus to the button, which remains available on revisit.
+
+Build the trigger and dialog as DOM nodes in the introducing slide's `build` function:
+
+```js
+const labelId = uid("ci-definition");
+const dialog = h("dialog", { "aria-labelledby": labelId, onclose: () => trigger.focus() },
+  h("p", { id: labelId }, "CI: Continuous integration"),
+  h("p", {}, "Automated checks run whenever code changes."),
+  h("button", { type: "button", autofocus: true, onclick: () => dialog.close() }, "Close"),
+);
+const trigger = h("button", {
+  class: "ci-term", type: "button", "aria-haspopup": "dialog",
+  onclick: () => dialog.showModal(),
+}, "CI");
+el.append(h("p", {}, trigger, " catches integration problems early."), dialog);
+```
+
+Style `.ci-term` to fit the surrounding text and check the highlight and focus in both color
+schemes. Spell out the acronym on first use in the reading equivalent so it doesn't depend on
+the dialog. Leave every later on-slide occurrence as ordinary text, even on the introduction slide.
+After edits or reordering, check that only the new first occurrence opens the definition.
+
 ## Definition slides
 
 A definition slide defines one term as a dictionary entry: headword, pronunciation, part of speech, numbered

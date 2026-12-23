@@ -115,6 +115,9 @@ backfill the layout before planning (`setup-layout.md` "Mine the audience"); do 
 user. Explicit user direction overrides mined assumptions.
 
 - Structure around the readers' goal or decision; introduce prerequisites before use.
+- For each acronym unfamiliar to the audience, make only its first on-slide occurrence in
+  deck reading order a [clickable definition](mechanics-slides.md#inline-acronym-definitions).
+  Name the introduction slide in the relevant producer briefs; later occurrences stay plain text.
 - Use a [project ontology](repo-analysis.md#map-the-project-before-outlining) to understand unfamiliar terms,
   trace dependencies and choose a story path, even when the public explorer is off.
 - Match tone, terminology, code depth, chart literacy, text density and pacing to their
