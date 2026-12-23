@@ -1,17 +1,17 @@
 # Cracktro3D
 
-Use depth when it explains a relationship: which layer blocks another,
-where jobs accumulate, or how two fields combine. For text and controls use
-HTML. For routes and precise comparisons prefer SVG. If one fragment shader
-can paint the whole effect, use [shaders.md](shaders.md). Most slides need no 3D.
+Use 3D to reveal depth, occlusion or structure. Otherwise prefer HTML for
+text and controls, SVG for comparisons, [shaders](shaders.md) for flat effects.
 
 ## Full screen in one call
 
-Spread `CracktroDeck.scene3D(el, scene)` into the slide. The transparent
-canvas fills the **whole slide** behind the author's content, follows the
-stage into full screen and stays in the PDF. No wrapper, script tag, browser
-fullscreen permission or extra frame loop. The scaffold detects the call;
-refresh the engine after adding it (or select `--with 3d`). Serve over HTTP(S).
+**Full slide:** spread `...CracktroDeck.scene3D(el, scene)` into the slide.
+Transparent canvas behind HTML/SVG. No wrapper or script tag.
+
+**Embedded:** `...CracktroDeck.scene3D(el, scene, { host })`.
+Size and position `host` inside `el`.
+
+Rerun scaffold (auto-detect or `--with 3d`). Serve over HTTP(S).
 
 ```js
 CracktroDeck.slide({
@@ -35,55 +35,42 @@ CracktroDeck.slide({
 });
 ```
 
-For an **embedded** illustration append a sized, positioned `host` to `el`
-and use `scene3D(el, scene, { host })`. Leave room in the composition for
-HTML or SVG labels. The canvas ignores pointer events and is hidden from
-assistive technology. Keep the explanation and changing counts in HTML;
-use a labelled figure for a diagram. Hide only a redundant visual fallback
-with `[data-rendered] .fallback { display:none }`. The attribute belongs to
-the host (by default `el`) and disappears on loss, failure, forced colors or leave.
+**Fallback:** keep labels, counts and controls in HTML. Canvas is `aria-hidden`
+and pointer-transparent. Hide only duplicate art: `[data-rendered] .fallback { display:none }`.
+The host loses `data-rendered` on failure, context loss, forced colors or leave.
+See [starter](starter/deck/feature-cracktro3d.js): `#feature-cracktro3d`, press right twice.
 
 ## Compose the still first
 
-- Use a distinct silhouette and one accent per role. Y is up. The camera
-  looks from `position` toward `target`, default `[4,3,6]` toward the origin.
-  Perspective `fov` is vertical degrees (42); move back before widening it.
-  Use `type: "orthographic", height: 8` for equal-sized marks at different
-  depths. Keep `near` and `far` (defaults .05 and 200) around the subject.
-  Use the camera to reveal a hidden relationship on a step, then hold it.
-- Each object requires a unique `id`. A leaf defaults to a unit `box`.
-  `children` makes a transform group; add `geometry` to draw the parent too.
-  Apply local `scale`, `rotation` (XYZ radians), then `position`, all triples.
-  Parent transforms and visibility affect descendants. Don't spin idle objects.
-- `geometry` names a unit `box`, XY `plane`, `sphere`, Y-axis `cylinder`,
-  `lines` (one segment), `points` (origin), or an entry in `geometries`.
-  Example: `geometries: { path: { mode: "lines", positions: [0,0,0, 1,2,3] } }`.
-  Modes are `triangles` (default), `lines` (pairs), `points`. Supply flat XYZ
-  triples, optional matching `normals` and optional zero-based `indices`.
-- `material` names `lit`, `unlit` or an entry such as
-  `materials: { glass: { program: "lit", color: "#3388ff", opacity: .5 } }`.
-  Geometry without normals defaults to unlit. Set scene `light` to a direction
-  toward the light. Object `color` overrides the material (`#rrggbb` or RGB
-  floats 0–1). `depth` defaults on, `blend` and back-face `cull` off.
-  Opacity below 1 enables blending. Draw opaque objects first, then translucent
-  ones far to near; blended meshes don't write depth. No automatic sorting.
+Distinct silhouettes. One accent per role. Move the camera to reveal, then hold.
+No idle spin.
 
-## One frame, two possible inputs
+| Field | Contract |
+|---|---|
+| `camera` | Y up. `position: [4,3,6]`, `target: [0,0,0]`, `near: .05`, `far: 200`. Perspective: back up before widening vertical `fov` (42 degrees). Equal sizes: `type: "orthographic", height: 8`. |
+| `objects` | Unique `id`. Local XYZ triples: `scale`, `rotation` (radians), `position`, in that order. `children` inherit transforms and visibility. Groups draw only with explicit `geometry`. |
+| `geometry` | `box` (default), XY `plane`, `sphere`, Y-axis `cylinder`, `lines`, `points` or a key in `geometries`. Reuse by name. |
+| `geometries` | `{ path: { mode: "lines", positions: [0,0,0, 1,2,3] } }`. Flat XYZ triples; optional matching `normals`, zero-based `indices`. Modes: `triangles` (default), `lines` (pairs), `points`. |
+| `material` | `lit` (default with normals), `unlit` or a key in `materials`. Scene `light` points toward the light. Object `color` overrides material: `#rrggbb` or RGB floats 0–1. |
+| `materials` | `{ glass: { program: "lit", color: "#3388ff", opacity: .5 } }`. `depth` on; `cull`, `blend` off. Opacity below 1 enables blending. Draw opaque first, then translucent far to near. No sorting or blended depth writes. |
 
-Use ordinary [tracks, cues, expressions and StepRise](animation-graph.md).
-An object's `bind` maps `position.x`, `rotation.y`, `scale.z` (any axis),
-`color.r/g/b` (one channel per key), `opacity`, `pointSize`, `visible`
-(positive means shown), or `uniforms.gain` to a `--name` in `frame.values`.
-Declare float uniforms in the named material, e.g. `uniforms: { gain: 1 }`.
-When materials share a program, omitted float uniforms reset to zero.
-Camera bindings accept `position` and `target` axes. Missing samples use
-the authored values. The graph owns motion preference, loop cap, seeks,
-step timing and `stillMs`. Keep `steps`, `onNext` and `onPrev` on the slide;
-compose rather than overwrite `enter`, `leave`, `tick`, `remaining` and `still`.
+## Bind motion
 
-For [CracktroSim](simulator-slides.md), attach the slide as usual. In the
-worker handle's `onFrame`, retain only the latest accepted snapshot for the
-current visit. Pass **reviewed slide options** separately from scene data:
+`bind: { "position.x": "--offset" }` reads `frame.values["--offset"]`.
+Missing value: use authored default. [Graph](animation-graph.md) owns tracks,
+cues, expressions, StepRise, seeks, reduced motion and `stillMs`. No other clock.
+
+- Objects: `position`, `rotation`, `scale` axes; `color.r`, `.g`, `.b`;
+  `opacity`, `pointSize`, `visible` (>0), `uniforms.gain`.
+- Materials: declare floats (`uniforms: { gain: 1 }`). Omitted floats reset to zero.
+- Camera: `position` and `target` axes.
+- Steps: keep `steps`, `onNext`, `onPrev`. Chain shared hooks (`enter`,
+  `leave`, `tick`, `remaining`, `still`); don't overwrite them.
+
+## Show simulation state
+
+[CracktroSim](simulator-slides.md) owns time and outcomes. In `onFrame`, keep
+only the latest accepted snapshot for this visit. Pass hooks outside scene JSON:
 
 ```js
 // Scene leaf: { id: "jobs", instances: 200, color: "#ffffff" }
@@ -98,70 +85,66 @@ const view = CracktroDeck.scene3D(el, scene, {
 });
 ```
 
-Size capacity for the model bound. `instance(index, position, rgb, scale,
-rotation)` writes a matrix and tint into reusable storage. `count` selects
-the active prefix. For particles or deforming geometry, overwrite the shared
-`geometry.positions` and optional `normals` arrays, then increment
-`geometry.version` once. Topology is fixed. Assign transforms and
-`node.uniforms.gain` directly. `update` runs after graph bindings and before
-matrices; use absolute values, including an empty initial state, not deltas
-or time. Repeated input references skip rendering. Don't mutate snapshots.
-For export, wait for the **matching snapshot**, not just the seek response.
-No worker, no invented result. See [backlog](cracktro3d/examples/deck/backlog.js).
+- `instances`: model capacity. `count`: active prefix.
+  `instance(index, position, rgb, scale, rotation)` takes finite triples.
+- `update`: after bindings, before matrices. Set absolute transforms and
+  `node.uniforms.gain`. Handle empty state. Never mutate snapshots or accumulate deltas.
+- Particles: overwrite `geometry.positions` and optional `normals`; increment
+  `geometry.version` once. Keep topology fixed.
+- Unchanged inputs skip redraw. Export waits for the matching snapshot, not seek acknowledgement.
 
 ## Below the slide adapter
 
-The [whole engine](engine/cracktro3d.js) is one optional classic script.
-After loading, `Cracktro3D.slide(host, spec, options)` supplies the direct
-hooks. For manual ownership in reviewed code:
+[Direct adapter](engine/cracktro3d.js): `Cracktro3D.slide(host, spec, options)`.
+Entry prepares resources. First `tick` or `still` draws. Adapter owns canvas,
+resize, context recovery and cleanup. For manual control:
 
 ```js
 const scene = new Cracktro3D.Scene({ camera: { position: [0, 2, 6] } });
 scene.add({ id: "rack", children: [] });
 const disk = scene.add({ id: "disk", geometry: "cylinder" }, "rack");
 const renderer = new Cracktro3D.Renderer(canvas, scene, options);
-renderer.resize(960, 540);
-renderer.render(frame, snapshot);
-// On teardown (including failed visits):
-renderer.dispose();
+try {
+  renderer.resize(960, 540);
+  renderer.render(frame, snapshot);
+} finally {
+  renderer.dispose();
+}
 ```
 
-`Scene` validates and copies descriptions. `scene.nodes`, `geometries` and
-`materials` are Maps. Add meshes before constructing the renderer, or call
-`renderer.prepare()` after adding more. A renderer owns its programs,
-VAOs and shared buffers; the slide adapter also owns its canvas and rebuilds
-from the description and latest inputs on context restoration. Manual
-owners handle loss and resize themselves.
+`Scene` validates and copies data into `nodes`, `geometries`, `materials` Maps.
+Late `add` requires `renderer.prepare()`. Manual owners handle resize and context loss.
 
-**Custom program.** Pass `options.programs = new Map([["water", { vertex,
-fragment }]])` and select `program: "water"` in a material. GLSL ES 3.00
-attribute locations are position 0, normal 1, instance matrix 2–5, tint 6.
-Reserved uniforms are `mat4 viewProjection, world`, `bool instanced, lit`,
-`vec3 color, light`, `float opacity, pointSize`. Only declare what you use.
-Use reviewed constants in same-origin deck source, never shader strings,
-callbacks, modules or URLs supplied by scene JSON, a client or a participant.
-There is no source loader or code evaluation in the renderer.
+## Custom GLSL and native passes
 
-**Native pass.** `options.pass` may define `setup(ctx)`, `draw(ctx, frame)`
-after the meshes and `dispose(ctx)`. `ctx` is the renderer: `gl`, `width`,
-`height`, `scene`, `camera.view`, `.projection`, `.viewProjection`, `frame`,
-`snapshot`, `meshes.get(disk)` (VAO, buffers and program), `disk.world`.
-Use `program.handle` and `program.uniform(name)`. `ctx.project([x,y,z])`
-returns host-local CSS pixels for a world point or null outside the depth
-range. Use that to move a label, not to draw text in perspective.
+**Reviewed, same-origin deck source only.** Never load code, shaders or URLs
+from JSON, clients or participants. Scene data selects names only.
 
-The pass starts on the default framebuffer with a full viewport, depth test
-and writes on, no blending or culling, and no bound program or VAO. The
-renderer resets its draw state even if the pass throws. Treat framework
-handles as borrowed: never change their storage, attachments or VAO layout.
-Bind your own textures, samplers, VAOs, buffers, framebuffers and programs;
-end queries and transform feedback, restore any extra state you use, and
-delete owned handles in `dispose` (also called on loss or partial setup).
-Use no independent clock. See [interference](cracktro3d/examples/deck/interference.js).
+Set `options.programs = new Map([["water", { vertex, fragment }]])`.
+Material: `program: "water"`. GLSL ES 3.00:
+
+- Locations: position 0, normal 1, instance matrix 2–5, tint 6.
+- Reserved uniforms: `mat4 viewProjection, world`, `bool instanced, lit`,
+  `vec3 color, light`, `float opacity, pointSize`. Declare only what you use.
+
+`options.pass`: `setup(ctx)`, `draw(ctx, frame)` after meshes, `dispose(ctx)`.
+`ctx` is the renderer:
+
+- `gl`, `width`, `height`, `scene`, `frame`, `snapshot`.
+- `camera.view`, `.projection`, `.viewProjection`, `disk.world`.
+- `meshes.get(disk)`: VAO, buffers, `program.handle`, `program.uniform(name)`.
+- `project([x,y,z])`: world to host CSS pixels; null outside depth range. Label in HTML.
+
+**GL boundary:** default framebuffer, full viewport, depth test/writes on,
+blend/cull off, no program or VAO. Renderer resets draw state even on throw.
+Never modify borrowed resources. Bind your own textures, samplers, VAOs,
+buffers, framebuffers and programs. End queries and transform feedback.
+Restore extra state. Delete owned handles in `dispose`, including after
+context loss or partial setup.
 
 ## Examples and checks
 
-From the repository root:
+Repository root:
 
 ```sh
 node skills/cracktro/serve.mjs --dir skills/cracktro/cracktro3d/examples --serve skills/cracktro --port 0
@@ -169,33 +152,13 @@ node --test skills/cracktro/engine/cracktro3d*.test.mjs skills/cracktro/engine/l
 node skills/cracktro/perf/perf.mjs --root skills/cracktro --path /cracktro3d/examples/index.html
 ```
 
-Step through [replicas](cracktro3d/examples/deck/replicas.js) to move the
-camera and reveal two copies, [backlog](cracktro3d/examples/deck/backlog.js)
-to compare three worker checkpoints, and [interference](cracktro3d/examples/deck/interference.js)
-for full-screen indexed geometry and native line strips. Use the preview URL
-with `verify/shoot.mjs` and `perf/graph-fps.mjs <url>#interference --phase 4`.
-Check [performance](perf.md) at 1080p (target 60, floor 30), back/forward,
-rapid restarts, scheme changes, Q, PDF, and [accessibility](a11y.md) with
-WebGL disabled. Look at the final still: check silhouettes, occlusion,
-contrast over the brightest frame and legibility without motion.
+[Camera steps](cracktro3d/examples/deck/replicas.js) ·
+[Worker snapshots](cracktro3d/examples/deck/backlog.js) ·
+[GLSL + native lines](cracktro3d/examples/deck/interference.js) ·
+[Sources and design decisions](cracktro3d/references.md)
 
-## Design references and limits
-
-See the [source register](cracktro3d/references.md) for exact revisions,
-passages and the Cracktro integration points used to build and test this engine.
-
-- [OGL](https://github.com/oframe/ogl): keep geometry, program and transform
-  visible at the draw boundary. [Three.js](https://github.com/mrdoob/three.js):
-  use familiar parent transforms and mesh composition, not its animation loop.
-- [A-Frame](https://github.com/aframevr/aframe): make composition declarative.
-  A small nested data tree suffices; no custom elements or component registry.
-- [PicoGL](https://github.com/tsherif/picogl.js): explicit WebGL2 buffers,
-  VAOs and program ownership. [TWGL](https://github.com/greggman/twgl.js):
-  concentrate repetition in attribute setup and cached uniform lookups.
-
-These are design references, not dependencies. As with Cracktro's existing
-shader layers, preserve the canvas for export. Unlike the graph viewer,
-there is no layout engine. Unlike a simulator, this engine only presents
-samples. Leave physics, import pipelines, skeletal animation, physically
-based shading, shadows, post-processing frameworks, ECS, editors, WebXR,
-WebGPU and domain metaphors outside the core.
+- [Performance](perf.md): 1080p, target 60 FPS, floor 30.
+  Run `perf/graph-fps.mjs <url>#interference --phase 4` from the skill directory.
+- [Accessibility](a11y.md): verify both themes, Q, forced colors and WebGL off.
+- Capture every step (`verify/shoot.mjs`) and PDF. Check occlusion, brightest-frame
+  contrast and still readability. Navigate rapidly; verify cleanup on leave.
