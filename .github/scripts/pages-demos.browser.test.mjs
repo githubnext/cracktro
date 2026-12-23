@@ -193,6 +193,21 @@ test("the starter directory opens staged demos in new tabs with working presente
   await finale.getByText("Where would you put the new can now?", { exact: true }).waitFor();
   await sdt.goto(new URL("#bibliography", sdtUrl).href);
   await sdt.locator(".slide.active").getByRole("link", { name: "https://doi.org/10.1037/0003-066X.55.1.68" }).waitFor();
+
+  const cmosCard = page.locator(".slide.active").getByRole("link", { name: /Same Beat, Less Power/ });
+  const directory = page.locator(".slide.active .ct-demo-directory");
+  assert.equal(await cmosCard.getAttribute("href"), "./demos/low-power-cmos/");
+  const [lastCard, map] = await Promise.all([
+    directory.locator("li").last().boundingBox(),
+    page.locator(".slide.active .ct-demo-map").boundingBox(),
+  ]);
+  assert.ok(lastCard.y + lastCard.height <= map.y + map.height, "the last demo row must fit inside the directory");
+  const [cmos] = await Promise.all([page.waitForEvent("popup"), cmosCard.click()]);
+  const cmosUrl = new URL("demos/low-power-cmos/", url);
+  await cmos.locator(".slide.active").getByRole("heading", { name: "Same Beat, Less Power" }).waitFor();
+  assert.equal(new URL(cmos.url()).pathname, cmosUrl.pathname);
+  await cmos.goto(new URL("#square-law", cmosUrl).href);
+  await cmos.locator(".slide.active").getByRole("slider", { name: "Supply voltage" }).waitFor();
 });
 
 test("Wanninkhof keeps slide graphics and source notes clear of citation links", async t => {
