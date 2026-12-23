@@ -5,9 +5,13 @@
   const zero = [0, 0, 0], one = [1, 1, 1];
   const matrix = () => new Float32Array(16);
   const finite = x => Number.isFinite(x) && Number.isFinite(Math.fround(x));
-  const numbers = a => (Array.isArray(a) || ArrayBuffer.isView(a)) && a.length && a.every(finite);
+  function numbers(a, length) {
+    if (!(Array.isArray(a) || ArrayBuffer.isView(a)) || !a.length || (length && a.length !== length)) return false;
+    for (let i = 0; i < a.length; i++) if (!finite(a[i])) return false;
+    return true;
+  }
   function vector(value, path) {
-    if (!numbers(value) || value.length !== 3) fail(`${path}: expected three finite numbers`);
+    if (!numbers(value, 3)) fail(`${path}: expected three finite numbers`);
     return new Float32Array(value);
   }
   function color(value, path) {
@@ -197,6 +201,8 @@
         node.version = 0;
         node.instance = (index, position, rgb = one, scale = one, rotation = zero) => {
           if (!Number.isInteger(index) || index < 0 || index >= instances) fail(`${id}: instance outside capacity`);
+          if (!numbers(position, 3) || !numbers(rgb, 3) || !numbers(scale, 3) || !numbers(rotation, 3))
+            fail(`${id}: instance ${index} needs finite position, RGB, scale and rotation triples`);
           compose(node.instances, position, rotation, scale, index*19);
           node.instances.set(rgb, index*19+16);
           node.version++;
@@ -291,7 +297,10 @@
         this.resize(canvas.width, canvas.height);
         this.prepare();
         this.pass = options.pass;
-        this.pass?.setup?.(this);
+        if (this.pass?.setup) {
+          this.reset();
+          this.pass.setup(this);
+        }
       } catch (error) {
         this.dispose();
         throw error;
@@ -359,7 +368,9 @@
       const gl = this.gl;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.drawBuffers([gl.BACK]);
+      gl.readBuffer(gl.BACK);
       gl.bindVertexArray(null);
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
       gl.useProgram(null);
       gl.viewport(0, 0, this.width, this.height);
       gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.RASTERIZER_DISCARD);
@@ -452,25 +463,32 @@
 
   function slide(host, spec, options = {}) {
     const forced = window.matchMedia("(forced-colors: active)");
-    let canvas, renderer, observer, frame, snapshot, dirty, isolation;
+    let canvas, renderer, observer, frame, snapshot, dirty, sampled, isolation;
     function release() {
       host.removeAttribute("data-rendered");
       const previous = renderer;
       renderer = undefined;
       previous?.dispose();
     }
-    function paint() {
+    function draw(time, sample) {
+      if (!canvas) return;
+      sampled = true;
+      const changed = sample !== frame;
+      frame = sample;
       if (!renderer) return;
-      canvas.hidden = forced.matches;
-      if (forced.matches) {
-        host.removeAttribute("data-rendered");
-        dirty = false;
-        return;
-      }
-      const width = host.clientWidth, height = host.clientHeight;
-      if (!width || !height) return;
-      if (renderer.width !== width || renderer.height !== height) renderer.resize(width, height);
       try {
+        const next = options.snapshot?.();
+        if (!dirty && !changed && next === snapshot) return;
+        snapshot = next;
+        canvas.hidden = forced.matches;
+        if (forced.matches) {
+          host.removeAttribute("data-rendered");
+          dirty = false;
+          return;
+        }
+        const width = host.clientWidth, height = host.clientHeight;
+        if (!width || !height) return;
+        if (renderer.width !== width || renderer.height !== height) renderer.resize(width, height);
         renderer.render(frame, snapshot);
       } catch (error) {
         release();
@@ -489,7 +507,8 @@
         canvas.height = host.clientHeight || 1;
         canvas.hidden = false;
         renderer = new Renderer(canvas, new Scene(spec), options);
-        paint();
+        refresh();
+        if (sampled) draw(0, frame);
       } catch (error) {
         release();
         console.warn("Cracktro3D: using slide fallback", error);
@@ -511,14 +530,6 @@
         canvas = frame = snapshot = observer = undefined;
       }
     }
-    function draw(time, sample) {
-      if (!canvas) return;
-      const next = options.snapshot?.();
-      if (!dirty && sample === frame && next === snapshot) return;
-      frame = sample;
-      snapshot = next;
-      paint();
-    }
     return {
       enter() {
         leave();
@@ -534,7 +545,8 @@
         window.addEventListener("cracktro:scheme", refresh);
         observer = new ResizeObserver(refresh);
         observer.observe(host);
-        snapshot = options.snapshot?.();
+        // The animation worker may not have delivered this visit's first frame yet.
+        sampled = false;
         restore();
       },
       tick: draw,

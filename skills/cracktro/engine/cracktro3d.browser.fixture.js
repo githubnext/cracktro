@@ -24,6 +24,7 @@ function resources() {
   let framebuffer, texture, passBuffer, passArray, passProgram;
   const pass = {
     setup({ gl }) {
+      check(gl.isEnabled(gl.DEPTH_TEST) && !gl.getParameter(gl.ARRAY_BUFFER_BINDING), "setup inherited mesh state");
       framebuffer = gl.createFramebuffer(); texture = gl.createTexture(); passBuffer = gl.createBuffer();
       passArray = gl.createVertexArray(); passProgram = gl.createProgram();
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -31,6 +32,8 @@ function resources() {
     },
     draw({ gl, frame, snapshot }) {
       check(frame.t === 2 && snapshot.state.x === 1, "missing pass inputs");
+      check(!gl.getParameter(gl.ARRAY_BUFFER_BINDING), "pass inherited a mesh buffer");
+      gl.readBuffer(gl.NONE);
       gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
       gl.bindVertexArray(passArray); gl.viewport(0,0,1,1);
       gl.enable(gl.RASTERIZER_DISCARD); gl.enable(gl.SCISSOR_TEST);
@@ -89,12 +92,13 @@ async function lifecycle() {
   const hooks = Cracktro3D.slide(host, {
     camera: { position: [0,0,3] },
     objects: [{ id: "face", geometry: "plane", color: "#ff0000", material: "unlit", bind: { "color.g": "--green" } }],
-  }, { pass: { draw() { draws++; } } });
+  }, { pass: { draw(ctx, frame) { check(frame?.values["--green"] === 1, "missing first frame"); draws++; } } });
   hooks.enter(); hooks.enter();
   const canvas = host.querySelector("canvas"), gl = canvas.getContext("webgl2");
   check(host.querySelectorAll("canvas").length === 1 && canvas.getAttribute("aria-hidden") === "true", "repeated entry");
   const sample = Object.freeze({ values: Object.freeze({ "--green": 1 }) });
   hooks.tick(1, sample);
+  check(draws === 1 && host.hasAttribute("data-rendered"), "rendering failed before the first graph sample");
   const before = draws;
   hooks.tick(2, sample);
   check(draws === before, "unchanged frame redrawn");

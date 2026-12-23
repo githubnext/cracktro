@@ -80,12 +80,14 @@ test("validate scene data before drawing and diagnose the offending resource", (
     [{ objects: [{ id: "x", geometry: "missing" }] }, /x: unknown geometry missing/],
     [{ objects: [{ id: "x", material: "toString" }] }, /x: unknown material/],
     [{ objects: [{ id: "x", scale: [NaN,0,1] }] }, /x.scale/],
+    [{ objects: [{ id: "x", position: [0,,1] }] }, /x.position/],
     [{ objects: [{ id: "x", bind: { "__proto__.a": "--x" } }] }, /invalid binding/],
     [{ camera: { far: -1 } }, /camera/],
     [{ geometries: { edge: { mode: "lines", positions: triangle } } }, /edge/],
     [{ geometries: { bad: { positions: triangle, indices: [0,1,3] } } }, /bad.indices/],
     [{ geometries: { bad: { positions: triangle, normals: [0,1,0] } } }, /bad.normals/],
     [{ geometries: { bad: { positions: [1,2,Infinity] } } }, /bad.positions/],
+    [{ geometries: { bad: { positions: triangle, indices: [0,,2] } } }, /bad.indices/],
     [{ materials: { bad: { uniforms: { u: NaN } } } }, /bad.uniforms.u/],
     [{ materials: { bad: { fragment: "void main() {}" } } }, /unknown field fragment/],
     [{ pass: { draw() {} } }, /unknown field pass/],
@@ -109,4 +111,9 @@ test("a snapshot writes instance TRS, tint and dynamic particles into stable typ
   assert.deepEqual([...storage.slice(31,38)], [2,0,0,1,0,1,0]);
   assert.equal(dust.positions[0], 1);
   assert.throws(() => row.instance(3, [0,0,0]), /capacity/);
+  const before = storage.slice();
+  assert.throws(() => row.instance(0, [9,0,0], [1,0,0,0]), /row.*instance/);
+  assert.throws(() => row.instance(0, [9,0,0], [1,0]), /row.*instance/);
+  assert.throws(() => row.instance(0, [9,Infinity,0]), /row.*instance/);
+  assert.deepEqual(storage, before);
 });
