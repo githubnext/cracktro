@@ -82,7 +82,7 @@ window.CracktroDeck.slide({
     .ev-result p:first-child { font:700 34px/1.13 Georgia,serif; }
     .ev-result p + p { font-size:26px; line-height:1.22; color:var(--muted); }
   `,
-  build({ h, s, stepper, sdtFoot, sdtReveal }) {
+  build({ hbib, h, s, stepper, sdtFoot, sdtReveal }) {
     const art = (width, ...parts) => s("svg", { viewBox:`0 0 ${width} 465`, "aria-hidden":"true" }, ...parts);
     const shape = (d, fill, stroke = "none", width = 1) =>
       s("path", { d, fill, stroke, "stroke-width":width });
@@ -147,7 +147,7 @@ window.CracktroDeck.slide({
       h("div", { class:"ev-table" },
         h("div", { class:"ev-object" }, jig, lab),
         h("div", { class:"ev-object ev-book-object" }, book, diary)),
-      sdtFoot(h, "Ryan & Deci (2000) · Lab p. 74 / Diary pp. 75–76 · Schematic, not data"));
+      sdtFoot(h, [hbib("ryan-deci-2000", "Ryan & Deci (2000)"), " · Lab p. 74 / Diary pp. 75–76 · Schematic, not data"]));
     return {
       group:"context", el,
       ...stepper(2, {

@@ -42,7 +42,7 @@ window.CracktroDeck.slide({
     }
     .gan-diagnose-source { display:flex; flex-wrap:wrap; gap:.3em 1em; align-items:baseline; }
   `,
-  build: ({ h, s, stepper, uid, url, frame }) => {
+  build: ({ h, hbib, s, stepper, uid, url, frame }) => {
     const text = (x, y, label, cls, anchor = "start") =>
       s("text", { x, y, class: cls, "text-anchor": anchor }, label);
     const mono = (x, y, label, color = "", anchor = "start") =>
@@ -132,10 +132,7 @@ window.CracktroDeck.slide({
       "Real traces include steady runs and bursts. The generated bursts look plausible. What do you check next?", art,
       h("div", { class: "gan-diagnose-source" },
         h("span", {}, "Chance: a matched mix with optimal D, or a weak judge."),
-        h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=5", target: "_blank", rel: "noopener noreferrer",
-          "aria-label": "Goodfellow et al. (2014), Theorem 1, PDF page 5 (opens in a new tab)" }, "Thm. 1, p. 5"),
-        h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=7", target: "_blank", rel: "noopener noreferrer",
-          "aria-label": "Goodfellow et al. (2014), Table 2, PDF page 7 (opens in a new tab)" }, "Table 2, p. 7")));
+        hbib("goodfellow-2014", "Goodfellow et al."), "Thm. 1, p. 5 · Table 2, p. 7"));
     const scenario = "Synthetic telemetry: real steady and bursty traces, generated plausible bursts but no steady examples shown. The training discriminator scores about 50 percent on a balanced test.";
     const describe = [
       "Check coverage independently of D. Label many fresh generator samples and held-out real runs by the same regime rule. Missing steady runs suggest low diversity.",

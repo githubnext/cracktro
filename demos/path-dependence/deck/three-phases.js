@@ -33,7 +33,7 @@ window.CracktroDeck.slide({
     .tp-def cite { display: block; margin-top: 14px; font: 650 22px/1.2 var(--mono); color: var(--pd-muted); font-style: normal; }
     .tp-x.cr-still .tp-wipe, .tp-x.cr-still .tp-pop { transition: none; }
   `,
-  build({ h, s, stepper, uid, url, frame }) {
+  build({ hbib, h, s, stepper, uid, url, frame }) {
     const X0 = 96, CJ = 560, LI = 1200, XE = 1650, MID = 222;
     const text = (x, y, label, size, extra = {}) => s("text", { x, y, style: `font-size:${size}px`, ...extra }, label);
     const mono = (x, y, label, size, extra = {}) => text(x, y, label, size, { ...extra, class: `tp-mono ${extra.class || ""}` });
@@ -158,12 +158,12 @@ window.CracktroDeck.slide({
         [h("strong", {}, "Newcomers adopt it;"), " ordinary choices can’t dislodge the core practice"]));
     const def = h("div", { class: "tp-def" },
       h("blockquote", {}, "Path dependence: “a ", h("span", { class: "k3" }, "rigidified, potentially inefficient"), " action pattern”"),
-      h("cite", {}, "Sydow, Schreyögg & Koch (2009), PDF p. 8"));
+      h("cite", {}, [hbib("sydow-2009", "Sydow, Schreyögg & Koch (2009)"), ", PDF p. 8"]));
     const stage = h("div", { class: "tp-stage" }, svg, cards, def);
 
     const el = frame("Figure 1, redrawn", "Each wave of reinforcement shrinks the choices until only a corridor is left",
       "The band’s top-to-bottom width is the choice still open. It narrows over time.", stage,
-      h("span", {}, "Figure 1 redrawn · Sydow et al. 2009, PDF pp. 3–8"));
+      h("span", {}, ["Figure 1 redrawn · ", hbib("sydow-2009", "Sydow et al. 2009"), ", PDF pp. 3–8"]));
     el.classList.add("tp-x");
     const descriptions = [
       "Phase I, Preformation: a wide field of option stars over a lightly tapering purple shading, the institutional imprint. It ends at the critical juncture, where one option, the trigger, is marked in amber.",

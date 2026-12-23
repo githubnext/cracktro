@@ -36,8 +36,8 @@
   `;
   const head = (h, kicker, heading, lead) => h("header", {},
     h("p", { class:"cyp-kicker" }, kicker), h("h2", {}, heading), lead ? h("p", { class:"cyp-lead" }, lead) : null);
-  const foot = (h, text) => h("p", { class:"cyp-foot", "data-bibliography-refs":"nofziger-2020" },
-    /Nofziger/.test(text) ? text : `Nofziger et al., 2020 · ${text}`);
+  const foot = (h, text, credit = "Nofziger et al., 2020", prefix = "") =>
+    h("p", { class:"cyp-foot" }, prefix, CracktroDeck.hbib("nofziger-2020", credit), " · ", text);
   const star = (h, text) => h("span", { class:"star" }, text);
   const glide = (el, transform, ms = 800, easing = "cubic-bezier(.3,1.2,.5,1)") => {
     const from = el.style.transform;

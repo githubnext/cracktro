@@ -247,13 +247,13 @@
     if (card.graphic !== undefined) return graphic(card.graphic);
     return null;
   }
-  function scene({ h, frame, stepper }, { group, title, lead, notes, cards, hero, native = false }) {
+  function scene({ h, hbib, frame, stepper }, { group, title, lead, notes, cards, hero, native = false }) {
     const copy = h("div", { class: "atlas-copy", role: "status" });
     const paper = h("figure", { class: "atlas-paper", ...(native ? {} : { "data-cr-chart": "" }) });
-    const source = h("a", { target: "_blank", rel: "noopener noreferrer" }, "v2 PDF");
+    const source = h("span");
     const layout = h("div", { class: native ? "atlas-layout atlas-native" : "atlas-layout" }, copy, paper);
     const el = frame(h, "Evidence atlas / reported paper figures", title, lead, layout,
-      h("p", { class: "atlas-credit" }, "Tang, Barke & Agarwal · ", source,
+      h("p", { class: "atlas-credit" }, hbib("tokengeist-v2", "Tang, Barke & Agarwal"), " · ", source,
         " · ", h("a", { href: "https://creativecommons.org/licenses/by/4.0/", target: "_blank", rel: "noopener noreferrer" }, "CC BY 4.0"),
         " · cropped to the artwork; focus outlines added"));
     cards.forEach(card => getImage(h, card));
@@ -295,7 +295,7 @@
         paper.replaceChildren(magnified ? detail() : full());
       });
       paper.replaceChildren(full());
-      source.href = `https://arxiv.org/pdf/2607.22610v2#page=${card.page}`;
+      source.textContent = `v2, p. ${card.page}`;
     };
     return { group, el, notes,
       ...stepper(cards.length - 1, {

@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "silicon-receipt",
   scope: true,
-  build({ h, frame, art, text, label, rect, line, reveal, plot, plotMark }) {
+  build({ hbib, h, frame, art, text, label, rect, line, reveal, plot, plotMark }) {
     const designs = [
       { name: "Basic", volts: 5, area: 1, power: 1, step: 0 },
       { name: "Pipeline", volts: 2.9, area: 1.3, power: .39, step: 1 },
@@ -55,7 +55,7 @@ window.CracktroDeck.slide({
       kicker: "ARCHITECTURE / 02",
       title: "What did lower voltage cost in area?",
       lead, visual,
-      source: "TABLE II, P. 481 · 2 µm PROCESS · SAME THROUGHPUT · LAYOUT CALCULATIONS, NOT CHIP POWER MEASUREMENTS",
+      source: [hbib("chandrakasan-1992", "TABLE II, P. 481"), " · 2 µm PROCESS · SAME THROUGHPUT · LAYOUT CALCULATIONS, NOT CHIP POWER MEASUREMENTS"],
       steps: descriptions.slice(1),
       onStep(n) {
         lead.textContent = leads[n];

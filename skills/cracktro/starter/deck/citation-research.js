@@ -18,7 +18,7 @@ window.CracktroDeck.slide({
       }
     }
   `,
-  build: ({ h, head, em, entryLoop }) => {
+  build: ({ h, hbib, head, em, entryLoop }) => {
     const cue = delay => ({ delay, duration: 450, bezier: [0, 0, .58, 1] });
     const el = h("section", { class: "slide ct cite" },
       head("Cite sources · research", ["A citation can ", em("leave gaps")], "How often did the best models in the ALCE study lack complete citation support on ELI5?"),
@@ -35,7 +35,7 @@ window.CracktroDeck.slide({
             h("span", { class: "ct-citation-field ct-citation-scope" }, "ELI5"),
             ".\n  locator: ", h("span", { class: "ct-citation-field ct-citation-page" }, "page 6465"),
             "\n  display: footer"),
-          h("p", { class: "ct-note ct-citation-prompt" }, "Open the footer citation to check the scope of the finding."))));
+          h("footer", { class: "ct-note ct-citation-prompt" }, "Check the scope: ", hbib("alce", "Gao et al. (2023)"), ", page 6465."))));
     return {
       id: "citation-research",
       group: "cite",

@@ -11,7 +11,7 @@ The Release workflow files those bullets under the new tag.
 - Bibliography footer markers now link to the index instead of opening a
   dialog. Update integrations targeting `.cr-bib-footer button` to use
   `.cr-bib-footer a` and inspect the linked entry. Inline citations still
-  open dialogs. Mark individual source names with `data-bibliography-refs`.
+  open dialogs. Link individual source names with [`hbib(ref, label)`](bibliography.md#migrate-existing-credits).
 
 - `CracktroArt.compile` now returns `options.passes` for scenes with native
   passes or volumes. Pass `directed.options` intact to `scene3D`. If inspecting

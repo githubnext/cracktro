@@ -4,7 +4,7 @@ window.CracktroDeck.slide({
   css: `
     svg .lake-mast { fill: none; stroke: var(--mist); stroke-width: 3; }
   `,
-  build({ h, art, slide, label, text, line, dot, rect, reveal, plot, plotMark, graph, trace }) {
+  build({ hbib, h, art, slide, label, text, line, dot, rect, reveal, plot, plotMark, graph, trace }) {
     const { x, y, axes } = graph({
       left: 80, top: 94, width: 1030, height: 342, xmax: 8, ymax: 10,
       xticks: [0, 2, 4, 6, 8], yticks: [0, 2, 4, 6, 8, 10],
@@ -79,7 +79,7 @@ window.CracktroDeck.slide({
     ]);
     return { ...slide({
       tag: "06 / Check the instrument", title, lead, visual,
-      source: "WANNINKHOF (1992), P. 7375 · FIG. 3 AND SEPARATE MEASUREMENT-SITE COMPARISON",
+      source: [hbib("wanninkhof-1992", "WANNINKHOF (1992)"), ", P. 7375 · FIG. 3 AND SEPARATE MEASUREMENT-SITE COMPARISON"],
       steps: [descriptions[1]],
       onStep(n) {
         title.textContent = n ? "The shore wind was nearly twice the raft’s." : "Similar winds, different lake transfer.";

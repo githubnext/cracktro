@@ -48,7 +48,7 @@ window.CracktroDeck.slide({
       title: "Carbon has two exits",
       lead: "Bacteria take up dissolved organic carbon (DOC). Some of that carbon becomes new cells.",
       graphic,
-      source: "Duarte 2010 · PDF pp. 8–9",
+      source: "PDF pp. 8–9",
       steps: ["Trace respiration: carbon returns to the water as dissolved inorganic carbon."],
       group: "The carbon split",
     });

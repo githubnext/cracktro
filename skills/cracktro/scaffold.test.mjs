@@ -1680,7 +1680,8 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const h = (tag, attrs, ...children) => new TestElement(tag, attrs, children);
   const compare = (el, { sides, extra = [], onStep }) => reveal(el, sides.length + extra.length - 1, { onStep });
   const splitSlide = (content, visual) => h("section", { class: "slide" }, content, visual);
-  const services = { h, s: h, letters: text => text, resetIndex: () => {}, reveal, compare, splitSlide, ...slideParts(h) };
+  const hbib = (ref, label = ref) => h("a", { "data-bibliography-refs": ref }, label);
+  const services = { h, hbib, s: h, letters: text => text, resetIndex: () => {}, reveal, compare, splitSlide, ...slideParts(h) };
   const kit = { ...services, ...config.kit(services) };
   return modules.map(mod => mod.build(kit));
 }
@@ -1862,6 +1863,15 @@ function entrance(slide) {
     },
   };
 }
+
+test("both citation examples link the paper separately from the inline code marker", () => {
+  const slides = loadStarter();
+  for (const id of ["citation-research", "citation-software"]) {
+    const nodes = slides.find(slide => slide.id === id).el.descendants();
+    const links = nodes.filter(node => node.tag === "a");
+    assert.deepEqual(links.map(link => link.attrs["data-bibliography-refs"]), ["alce"]);
+  }
+});
 
 test("citation entrance traces the fields in order and exports the complete prompt", () => {
   const { at, stillMs } = entrance(loadStarter().find(slide => slide.id === "citation-research"));

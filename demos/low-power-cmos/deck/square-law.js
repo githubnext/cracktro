@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "square-law",
   scope: true,
-  build({ h, frame, art, text, label, rect, line, dot, reveal, plot, plotMark }) {
+  build({ hbib, h, frame, art, text, label, rect, line, dot, reveal, plot, plotMark }) {
     const floor = 2.5;
     const reference = 5;
     const energy = volts => (volts / reference) ** 2;
@@ -94,7 +94,7 @@ window.CracktroDeck.slide({
       lead: "Keep the load the same. Predict how much energy one transition uses at 2.5 V instead of 5 V.",
       visual,
       controls,
-      source: "CHANDRAKASAN ET AL. (1992) · P. 474 EQ. 2 · P. 477 FIG. 2 (TREND ONLY)",
+      source: [hbib("chandrakasan-1992", "CHANDRAKASAN ET AL. (1992)"), " · P. 474 EQ. 2 · P. 477 FIG. 2 (TREND ONLY)"],
       steps: ["The square-law curve appears. At the 2.5-volt floor, switching energy is 25 percent of the 5-volt reference; the slider moves the model point."],
       onStep(n) { step = n; update(); },
     });

@@ -8,7 +8,7 @@ window.CracktroDeck.slide({
     @keyframes finale-join { from { opacity: 0; } to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .finale-tile { animation: none; } }
   `,
-  build({ art, slide, label, line, rect, text, reveal, plot, plotMark }) {
+  build({ hbib, art, slide, label, line, rect, text, reveal, plot, plotMark }) {
     const winds = [2, 10, 2, 10];
     const mean = winds.reduce((sum, u) => sum + u, 0) / winds.length;
     const squared = winds.map(u => u ** 2);
@@ -79,7 +79,8 @@ window.CracktroDeck.slide({
     return { ...slide({
       tag: "09 / The field rule", title: "Square resolved winds before averaging.",
       lead: "Keep the wind record: its average alone leaves out the variance.", visual,
-      source: "WIND STATISTICS, NOT TRANSFER RATES  /  SEE [2] FOR THE 2014 REVISION",
+      source: ["WIND STATISTICS, NOT TRANSFER RATES  /  ", hbib("wanninkhof-1992", "1992 FIT"),
+        "  /  ", hbib("wanninkhof-2014", "2014 REVISION")],
       steps: [
         "Each wind strip grows into a square. Compare the area of a gust with the area of a lull.",
         "Group the pooled tiles in fours to divide by the number of intervals. The aligned grids show 52 versus 36. The outlined 16 is wind variance, not a transfer rate.",

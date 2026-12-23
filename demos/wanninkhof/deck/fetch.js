@@ -11,7 +11,7 @@ window.CracktroDeck.slide({
     html.motion-off .tank-survey :is(.draw,.reveal),
     .cr-still .tank-survey :is(.draw,.reveal) { animation: none; }
   `,
-  build({ h, s, art, slide, label, text, line, trace, rect, reveal, plot, plotMark }) {
+  build({ hbib, h, s, art, slide, label, text, line, trace, rect, reveal, plot, plotMark }) {
     const start = 110;
     const end = 1330;
     const alongTank = meters => start + (end - start) * meters / 100;
@@ -72,7 +72,7 @@ window.CracktroDeck.slide({
     return { ...slide({
       tag: "05 / Check the tank", title,
       lead, visual,
-      source: "WANNINKHOF (1992) · FIG. 2, P. 7374 · VALUES ESTIMATED FROM PLOTTED MARKS",
+      source: [hbib("wanninkhof-1992", "WANNINKHOF (1992)"), " · FIG. 2, P. 7374 · VALUES ESTIMATED FROM PLOTTED MARKS"],
       steps: descriptions.slice(1),
       onStep(n) {
         title.textContent = n === 2 ? "At the same wind, the station read higher." : opening;

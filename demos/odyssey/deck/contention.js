@@ -30,7 +30,7 @@ window.CracktroDeck.slide({
     @keyframes contention-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     @keyframes contention-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   `,
-  build({ h, art, text, mono, rect, path, disc, at, see, range, frame }) {
+  build({ hbib, h, art, text, mono, rect, path, disc, at, see, range, frame }) {
     const policies = [
       { name: "Odyssey", estimate: "OS estimates each app’s share", fidelity: "0.25", drops: 1018, sd: "48.6", web: "0.54", webDetail: "0.47", grid: 3 },
       { name: "Laissez-faire", estimate: "Apps estimate independently", fidelity: "0.39", drops: 2249, sd: "80.2", web: "0.95", webDetail: "0.93", grid: 6 },
@@ -126,7 +126,7 @@ window.CracktroDeck.slide({
       h("span", { ...webStep, class: `${webStep.class} contention-description`, role: "img", "aria-label": web }));
     const slide = frame("The shared link", "06 / Three apps at once", "Odyssey cut detail and dropped fewer frames",
       "The same test link, three ways to estimate what each app can use.",
-      visual, "Noble et al. · Figures 13–14 · Five trials per policy · 1997 NetBSD prototype", 2);
+      visual, [hbib("odyssey", "Noble et al."), " · Figures 13–14 · Five trials per policy · 1997 NetBSD prototype"], 2);
     return {
       ...slide,
       notes: "What: Compare each policy’s video fidelity and dropped frames on the same programmed link trace.\nWhy: The policy that estimated each app’s share had the lowest video fidelity and fewest drops; the Web still missed its solo target.\nWhen: Name the estimators, reveal the video comparison, then follow the Web’s remaining gap.",

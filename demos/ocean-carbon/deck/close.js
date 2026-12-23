@@ -54,7 +54,7 @@ window.CracktroDeck.slide({
       title: "Close the boundary before the budget",
       lead: "Before comparing a carbon budget, match the boundary, time window, and units.",
       graphic,
-      source: "Duarte 2010 · PDF pp. 49, 60",
+      source: "PDF pp. 49, 60",
       steps: ["Set the boundary and balance the ledger: any net gain or loss changes the stock."],
       group: "Close the ledger",
     });

@@ -7,7 +7,8 @@ window.CracktroDeck.slide({
     .wmt-slide .kicker { margin-bottom:18px; color:light-dark(#18314a,#61dafb);
       background:light-dark(#eaf5ff,#102740); width:max-content; border-radius:4px; padding:5px 8px; }
     .wmt-slide h2 { max-width:none; font-size:76px; }
-    .wmt-stage { height:740px; margin-top:12px; background:#102740; border-radius:22px; }
+    .wmt-stage { position:relative; height:740px; margin-top:12px; background:#102740; border-radius:22px; }
+    .wmt-stage footer { position:absolute; left:42px; bottom:10px; color:#cbe0ea; font-size:22px; font-weight:500; }
     .wmt-stage svg { width:100%; height:100%; }
     .wmt-stage [data-beat]:not(.active) { visibility:hidden; }
     .wmt-stage .active .wmt-mark { animation:wmt-land 640ms ease-out both; }
@@ -15,7 +16,7 @@ window.CracktroDeck.slide({
     :is(.still,.cr-still,.motion-off) .wmt-stage .active .wmt-mark { animation:none; }
     @media (prefers-reduced-motion:reduce) { .wmt-stage .active .wmt-mark { animation:none; } }
   `,
-  build:({h,s,stepper})=>{
+  build:({h,hbib,s,stepper})=>{
     const ink="#edf8ff", muted="#cbe0ea", cyan="#61dafb", gold="#ffd166", grid="#658da1";
     const text=(x,y,label,size=27,fill=ink,weight=600,anchor="start")=>
       s("text",{x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":anchor},label);
@@ -63,12 +64,12 @@ window.CracktroDeck.slide({
       plot(220,"English → German",27.3,26.36,28.4,0),
       line(32,329,1668,329),
       plot(467,"English → French",38.1,41.29,41.8,1,41),
-      text(32,687,"BLEU measures overlap with reference translations; it does not judge meaning or fluency directly.",25,muted),
-      text(32,724,"Vaswani et al. (2017), WMT 2014 newstest2014 · Table 2 and §6",22,muted,500));
+      text(32,687,"BLEU measures overlap with reference translations; it does not judge meaning or fluency directly.",25,muted));
     const el=h("section",{class:"slide attention wmt-slide"},
       h("p",{class:"kicker"},"Reported translation results"),
       h("h2",{},"Even Transformer base beats the German ensemble"),
-      h("div",{class:"wmt-stage"},stage));
+      h("div",{class:"wmt-stage"},stage,
+        h("footer",{},hbib("transformer-paper","Vaswani et al. (2017)"),", WMT 2014 newstest2014 · Table 2 and §6")));
     const german="For English to German, the prior ConvS2S ensemble scored 26.36 BLEU, Transformer base 27.3, and Transformer big 28.4.";
     const french="For English to French, base scored 38.1, the prior ensemble 41.29, and big 41.8 in Table 2. Section 6 gives 41.0, below the prior ensemble.";
     return {

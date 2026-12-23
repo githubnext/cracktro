@@ -20,7 +20,7 @@ window.CracktroDeck.slide({
       .gan-mc .mc-ink { transition: none; }
     }
   `,
-  build({ h, s, stepper, uid, url, frame, inks }) {
+  build({ h, hbib, s, stepper, uid, url, frame, inks }) {
     const text = (x, y, label, size, className = "", extra = {}) => s("text", {
       x, y, class: className, style: `font-size:${size}px`, ...extra,
     }, label);
@@ -113,9 +113,7 @@ window.CracktroDeck.slide({
         text(367, 562, "Realistic circles still omit every diamond.", 28)));
     const el = frame("Stress test / mode collapse", "Good samples can hide a missing mode",
       "Keep the real target fixed. Change G, then retest with a better judge.", stage,
-      h("span", {}, "Goodfellow et al. (2014) · ",
-        h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=7" }, "§6, p. 7"), " · ",
-        h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=4" }, "§4.1, Prop. 1, p. 4")));
+      h("span", {}, hbib("goodfellow-2014", "Goodfellow et al. (2014)"), " · §6, p. 7 · §4.1, Prop. 1, p. 4"));
     const descriptions = [
       "Synthetic starting point: both the real target and the generator are half circles and half diamonds. On balanced real and generated draws even the optimal judge is at chance, 50 percent accuracy.",
       "Different latent inputs now all make circles. The real target is unchanged, and the blind judge guesses for 50 percent accuracy. Realistic circles still omit the diamond category, half of the target probability mass.",

@@ -85,7 +85,7 @@ window.CracktroDeck.slide({
       h("div", { class: "result-scope" },
         h("p", {}, h("b", {}, "Same reader and scorer in both traces"), "Qwen2.5-7B-Instruct with average attention. A different model generated the transcript."),
         h("p", {}, h("b", {}, "One evaluation comparison"), "TauBench, 3,099 targets as printed · Mean of three runs · ",
-          h("a", { href: "https://arxiv.org/pdf/2607.22610v2#page=7", target: "_blank", rel: "noopener noreferrer" }, "v2, Table 2"))));
+          CracktroDeck.hbib("tokengeist-v2", "v2, Table 2"))));
     return { group: "story", el,
       notes: "What: Show a fixed slice of Table 2, not a rerun or a model-wide range.\nWhy: Identifying source nodes differs from recovering all directed edges.\nWhen: Ask which metric will improve more before building the recursive bars.",
       ...stepper(1, { el, describe: ["With recursion, source recall is 88.5 percent and edge F1 is 55 percent."],
