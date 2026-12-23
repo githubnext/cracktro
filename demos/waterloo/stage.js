@@ -22,9 +22,10 @@ window.WaterlooStage = services => {
     const words = h("span", { class: "wl-clock-words" });
     const el = h("div", { class: "wl-clock", role: "group", "aria-label": "March clock" }, time,
       h("div", { class: "wl-march" }, h("div", { class: "wl-road" }, marker, bicorne()), words));
-    const set = ({ time: at, march = 0, words: text }) => {
+    const set = ({ time: at, march = 0, words: text }, step = 0, from = march) => {
       time.textContent = at;
-      marker.style.setProperty("--march", String(march));
+      marker.style.setProperty("--march", from === march ? String(march) :
+        `calc(${from} + ${march - from} * round(down, min(1, var(--reveal-${step}, 0) * var(--beat-seconds) / 1.1) * 12, 1) / 12)`);
       words.textContent = text ?? (march <= 0 ? "Blücher: not moving yet" : march >= 1 ? "Blücher: here" : "Blücher: on the march");
     };
     set(initial);
@@ -87,6 +88,7 @@ window.WaterlooStage = services => {
       h("header", { class: "wl-head" }, kicker ? h("p", { class: "wl-kicker" }, kicker) : null, h("h2", {}, title)),
       clock?.el ?? null, right,
       h("div", { class: "wl-foot" }, trap?.el ?? null, controls, h("div", { class: "wl-say" }, beatTag, h("div", {}, line, order)), foot ? h("p", { class: "wl-source" }, foot) : null));
+    el.style.setProperty("--beat-seconds", String(ms / 1000));
     let beat = 0;
     const steps = stepper(count, { el, describe: beats.slice(1).map(b => [[b.when, b.say].filter(Boolean).join(": "), b.drums && `Drums: ${b.drums}.`].filter(Boolean).join(" ")), onStep(n) {
       beat = n;
@@ -97,7 +99,7 @@ window.WaterlooStage = services => {
       line.closest(".wl-say").hidden = !line.textContent;
       order.textContent = now.drums ? `Drums: ${now.drums}` : ""; order.hidden = !now.drums;
       description.replaceChildren(h("span", {}, now.alt ?? alt), ...(now.alt ? [] : [". ", h("span", {}, now.say ?? "")]));
-      if (clock) clock.set(now);
+      if (clock) clock.set(now, n, beats[n - 1]?.march);
       if (field) field.step(n);
       if (trap) trap.set(now.badges);
     } });
@@ -160,10 +162,13 @@ window.WaterlooStage = services => {
       } : undefined,
     });
     if (labels.length) window.addEventListener("cracktro:language", () => view.redraw());
-    const graph = {
-      operators: count ? { beats: { op: "StepRise", params: { count } } } : { pulse: { op: "StepRise", params: { count: 1 } } },
+    const graph = count ? {
+      operators: { beats: { op: "StepRise", params: { count } } },
       tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: { reveal: [{ row: 0, value: 0, interp: "linear" }, { row: ms, value: 1 }] } },
       stepMs: ms, stillMs: first,
+    } : {
+      operators: { pulse: { op: "Loop", params: { host: true }, context: { "--seconds": "expr:t" } } },
+      stillMs: first,
     };
     return {
       id, group, key, under, el, graph, ...view, onNext: steps.onNext, onPrev: steps.onPrev, steps: steps.steps, describe: steps.describe,

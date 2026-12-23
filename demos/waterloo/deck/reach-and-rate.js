@@ -9,13 +9,15 @@ window.CracktroDeck.slide({
     .wl-reach-and-rate .bar { position: absolute; left: 276px; top: 52px; height: 28px; overflow: hidden; }
     .wl-reach-and-rate .bar i { position: absolute; top: 0; height: 28px; }
     .wl-reach-and-rate .bar .tip { right: 0; width: 26px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-    .wl-reach-and-rate .reach :is(p,.bar) { transition: clip-path .7s steps(14) .35s, opacity .3s; clip-path: inset(0 0 0 0); }
-    .wl-reach-and-rate .reach li:not([data-on]) .bar { clip-path: inset(0 100% 0 0); }
+    .wl-reach-and-rate .reach .bar {
+      --progress: clamp(0, (var(--reach) * var(--beat-seconds) - .35) / .7, 1);
+      clip-path: inset(0 calc(100% - round(down, var(--progress) * 14, 1) * 100% / 14) 0 0);
+    }
     .wl-reach-and-rate .reach li:not([data-on]) p span { opacity: 0; }
-    .wl-reach-and-rate .reach li[data-off] { background: rgba(0,0,36,.68); }
-    .wl-reach-and-rate .reach li[data-off] :is(p,.bar) { opacity: .4; }
+    .wl-reach-and-rate .reach li[data-off] { background: rgba(0,0,36,.68); --hill: calc(var(--reveal-5, 0) * var(--beat-seconds)); }
+    .wl-reach-and-rate .reach li[data-off] :is(p,.bar) { opacity: max(.4, 1 - var(--hill) * 2); }
     .wl-reach-and-rate .reach em { position: absolute; left: 700px; top: 46px; padding: 5px 14px 6px; background: var(--gold); color: #1b1405; font: 800 25px/1.2 var(--sans); opacity: 0; }
-    .wl-reach-and-rate .reach li[data-off] em { opacity: 1; transition: opacity .2s linear .5s; }
+    .wl-reach-and-rate .reach li[data-off] em { opacity: calc((var(--hill) - .5) / .2); }
     .wl-reach-and-rate .axis { position: absolute; left: 0; top: 206px; width: 1920px; height: 580px; }
     .wl-reach-and-rate .axis text { font: 700 24px/1 var(--mono); fill: var(--text); }
     .wl-reach-and-rate .axis .key { font-family: var(--sans); font-weight: 600; fill: var(--soft); }
@@ -30,7 +32,7 @@ window.CracktroDeck.slide({
       { name: "12-pounder, canister", rest: "to about 600 m, about 1 shot a minute", tint: "#ffdb49", solid: 600, at: 3, gun: true },
       { name: "12-pounder, roundshot", rest: "to about 900 m, about 1 shot a minute. Extreme range 1,800 m, off this scale", tint: "#ffdb49", solid: 900, far: 1080, off: true, at: 4, gun: true },
     ];
-    const rows = weapons.map((w, i) => h("li", { style: { top: `${TOP + i * ROW}px` } },
+    const rows = weapons.map((w, i) => h("li", { style: { top: `${TOP + i * ROW}px`, "--reach": `var(--reveal-${w.at}, 0)` } },
       h("p", {}, h("b", {}, w.name), h("span", {}, w.rest)),
       h("div", { class: "bar", "data-cr-chart-mark": "", style: { width: `${(w.far ?? w.solid) * PX}px` } },
         h("i", { style: { left: 0, width: `${w.solid * PX}px`, background: w.tint } }),

@@ -9,6 +9,12 @@ import { launchBrowser, loadPlaywright, walkSlides } from "../skills/cracktro/ve
 import { readFile } from "node:fs/promises";
 import { compileLocalization } from "../skills/cracktro/build/localization.js";
 import { checkLocalizations } from "../skills/cracktro/build/localization-files.js";
+import { lintDeck } from "../skills/cracktro/build/lint.js";
+
+test("Waterloo has no animation clocks outside the graph", () => {
+  const { findings } = lintDeck(fileURLToPath(new URL("waterloo/", import.meta.url)), undefined, { animations: true });
+  assert.deepEqual(findings.filter(f => f.rule === "deck/animation-clock"), []);
+});
 
 test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   let chromium;
@@ -62,6 +68,29 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       const still = await line();
       await page.waitForTimeout(750);
       assert.ok(still.equals(await line()), "the rank kept moving with motion off");
+    } finally { await page.close(); }
+  });
+
+  await t.test("temperature marks follow the graph through a reveal and rewind", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}?lang=fr#year-without-summer`);
+      const slide = page.locator(".wl-year-without-summer.active");
+      await slide.locator(".wl-world[data-rendered]").waitFor();
+      const late = () => slide.locator(".late").evaluateAll(nodes => nodes.map(node => getComputedStyle(node).opacity));
+      for (let i = 1; i <= 3; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
+      }
+      assert.equal(await slide.locator(".dot").last().evaluate(node => getComputedStyle(node).opacity), "1");
+      assert.ok(await slide.locator(".summer > svg").getByText("moyenne", { exact: true }).isVisible());
+      assert.deepEqual(await late(), ["0", "0", "0"]);
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-4: 1;"]').waitFor();
+      assert.deepEqual(await late(), ["1", "1", "1"]);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-4: 0;"]').waitFor();
+      assert.deepEqual(await late(), ["0", "0", "0"]);
     } finally { await page.close(); }
   });
 

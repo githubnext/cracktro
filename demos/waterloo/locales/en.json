@@ -868,6 +868,7 @@
   "year-without-summer.note.8": "We transcribed the summer temperatures from search excerpts of the Met Office’s Central England Temperature (HadCET) series, not from the complete file.",
   "year-without-summer.text.9": "Show evidence",
   "year-without-summer.text.10": "Central England, June to August mean",
+  "year-without-summer.average": "average",
   "year-without-summer.text.11": "Each square is one summer, in °C above or below the 1805 to 1822 average of {value1} °C.",
   "year-without-summer.text.12": "Order of events",
   "year-without-summer.text.13": "1. 10 April 1815: main blast",
