@@ -60,13 +60,13 @@ window.CracktroDeck.slide({
         s("g", { class:"ca-outcome" },
           node(952, 126),
           node(952, 430),
-          label("ca-kicker", 999, 57, "DOES THE CORE INCLUDE E410K?"),
+          label("ca-kicker", 999, 57, "TWO CORE DEFINITIONS COMPARED"),
           label("ca-star", 999, 149, "*41"),
           label("ca-title", 1163, 145, "E410K not in core"),
           label("ca-detail", 1163, 194, "Decreased function"),
           label("ca-star", 999, 453, "*32"),
           label("ca-title", 1163, 449, "E410K in core"),
-          label("ca-detail ca-limit", 1163, 498, "Added effect on function unknown"),
+          label("ca-detail ca-limit", 1163, 498, "Added effect of E410K: unknown"),
           label("ca-detail", 0, 350, "On this signal alone, *41 can be a miscall."))),
       node(609, 278));
     const flow = h("div", { class:"ca-flow" }, svg);
