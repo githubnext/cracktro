@@ -58,8 +58,12 @@ node --test skills/cracktro/build/visualization.test.mjs
 To refresh this repository's social cards, edit `skills/cracktro/starter/og.html`
 or `demos/<demo>/og.html`, then run `node .github/scripts/render-social-cards.mjs`
 with Playwright and Chromium. Inspect the resulting `og.png` files before committing.
-Pages publishes the tutorial and the registered demos with their cards. The paper
-finish check is advisory during staging: missing, failed or stale evidence
+Pages publishes the tutorial and the registered demos with their cards and favicons.
+Gallery decks and their social previews link to their own `favicon.svg`; examples
+inside the skill can reuse `starter/favicon.svg`. Check those links with
+`node --test .github/scripts/demo-favicons.test.mjs`.
+
+The paper finish check is advisory during staging: missing, failed or stale evidence
 is logged without blocking a valid build or certifying the deck as complete.
 Record outstanding review in the [generation journal and report](skills/cracktro/story-rank-procedure.md#generation-report).
 The [minimal](skills/cracktro/starter/minimal/og.png) and

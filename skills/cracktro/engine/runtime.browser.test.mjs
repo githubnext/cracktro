@@ -207,6 +207,9 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     ["split-slide.browser.fixture.js", "text/javascript"],
     ["split-slide-actions.svg", "image/svg+xml"],
   ].map(([file, type]) => [`/${file}`, { type, body: readFileSync(new URL(`./${file}`, import.meta.url)) }]));
+  splitFixture.set("/starter/favicon.svg", {
+    type: "image/svg+xml", body: readFileSync(new URL("../starter/favicon.svg", import.meta.url)),
+  });
   const workerScripts = new Map([
     ["/slide-worker.js", readFileSync(new URL("./slide-worker.js", import.meta.url), "utf8")],
     ["/workers/traffic.js", `
