@@ -4,3 +4,8 @@
 {"version":1,"run":"c3600a0d-7b88-488a-af45-e674a090e507","phase":"design","status":"passed"}
 {"version":1,"run":"c3600a0d-7b88-488a-af45-e674a090e507","phase":"production","status":"passed"}
 {"version":1,"run":"c3600a0d-7b88-488a-af45-e674a090e507","phase":"integration","status":"passed"}
+{"version":1,"phase":"verification","status":"passed","run":"c3600a0d-7b88-488a-af45-e674a090e507","revision":"a95c022b5e80211466d9f9ce3c41e1d023a32782"}
+{"version":1,"phase":"rank","status":"blocked","reason":"missing-evidence","round":0,"rank":{"ranked":0,"liveness":true,"slides":[{"position":2,"criteria":["missing"]},{"position":3,"criteria":["missing"]},{"position":4,"criteria":["missing"]},{"position":5,"criteria":["missing"]},{"position":6,"criteria":["missing"]},{"position":7,"criteria":["missing"]},{"position":8,"criteria":["missing"]}]},"run":"c3600a0d-7b88-488a-af45-e674a090e507","revision":"a95c022b5e80211466d9f9ce3c41e1d023a32782"}
+{"version":1,"phase":"pages-staging","status":"passed","run":"c3600a0d-7b88-488a-af45-e674a090e507","revision":"a95c022b5e80211466d9f9ce3c41e1d023a32782"}
+{"version":1,"phase":"publishing","status":"skipped","reason":"not-requested","run":"c3600a0d-7b88-488a-af45-e674a090e507","revision":"a95c022b5e80211466d9f9ce3c41e1d023a32782"}
+{"version":1,"phase":"completion","status":"blocked","reason":"missing-evidence","run":"c3600a0d-7b88-488a-af45-e674a090e507","revision":"a95c022b5e80211466d9f9ce3c41e1d023a32782"}
