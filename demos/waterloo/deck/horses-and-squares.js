@@ -156,7 +156,7 @@ window.CracktroDeck.slide({
         { at: 2, to: 3, title: "The horses", text: "Nobody counted the horses that died that day. Estimates run from about 7,000 to 20,000." },
       ],
       beats: [
-        { when: "About 16:00", time: "16:00", march: .8, light: "noon", cam: { p: [2.8, 5, 13.4], t: [-.2, .2, -6], f: 34 },
+        { when: "About 16:00", time: "16:00", march: .8, cam: { p: [2.8, 5, 13.4], t: [-.2, .2, -6], f: 34 },
           say: "Marshal Ney seems to think Wellington is leaving. He sends cuirassiers: horsemen in steel breastplates.",
           alt: "Low behind a mass of French horsemen in steel breastplates, galloping up the slope towards the crest." },
         { time: "16:00", march: .8, badges: ["hides", "blinds"], cam: { p: [-4, 20.5, 5], t: [-.4, 0, -13.6], f: 40 },

@@ -85,14 +85,14 @@ window.CracktroDeck.slide({
         { at: 4, to: 4, title: "Why the late start?", text: "One account says General Drouot advised Napoleon to wait for drier ground. Historians disagree about how much the mud delayed the attack." },
       ],
       beats: [
-        { time: "22:00", march: 0, words: "Prussians: near Wavre", light: "rain", cam: { p: [-17, 9.5, 31], t: [-4, 1, 13], f: 36 }, say: "The storm began this afternoon. Rain still lashes your camp. Wellington's army waits on the next ridge." },
+        { time: "22:00", march: 0, words: "Prussians: near Wavre", cam: { p: [-17, 9.5, 31], t: [-4, 1, 13], f: 36 }, say: "The storm began this afternoon. Rain still lashes your camp. Wellington's army waits on the next ridge." },
         { time: "02:00", march: 0, words: "Prussians: near Wavre", cam: { p: [-15, 5, 19.6], t: [-7.6, 2.5, 15.1], f: 40 }, say: "The rain eases, then pours down again. Your men sleep in flattened rye, a tall grain. Your heavy guns sink into the mud.",
           alt: "Crews push at guns with sunken wheels. Behind them, men sleep under blankets in the rain." },
-        { time: "08:00", march: 0, words: "Prussians: you see none", light: "dawn", cam: { p: [12.6, 7, 38.5], t: [10, 2.75, 29.4], f: 34 }, drums: "wake up", say: "Breakfast at a farm called Le Caillou. Soult, your chief of staff, wants Grouchy's 33,000 men called back. You wave it off.",
+        { time: "08:00", march: 0, words: "Prussians: you see none", cam: { p: [12.6, 7, 38.5], t: [10, 2.75, 29.4], f: 34 }, drums: "wake up", say: "Breakfast at a farm called Le Caillou. Soult, your chief of staff, wants Grouchy's 33,000 men called back. You wave it off.",
           alt: "In the farmhouse, the gold-edged French command flag marks your place at the map table. A staff officer reaches for the block that represents Grouchy's men." },
         { time: "09:00", march: .1, words: "Prussians: on the road", cam: { p: [6.4, 6.6, 25], t: [3.6, 3.1, 13], f: 34 }, say: "The rain has stopped, but the ground is still soft. In one account, your gunners advise you to wait for it to dry.",
           alt: "Two gunners face your gold-edged command flag. The rain has stopped, but puddles still surround the cannons." },
-        { time: "11:30", march: .5, words: "Prussians: halfway to you", light: "noon", cam: { p: [.6, 9.4, 27.5], t: [.4, -1.1, -4], f: 38 }, say: "Your guns open fire across the valley. You can see Wellington's ridge. You can't see the road from Wavre.",
+        { time: "11:30", march: .5, words: "Prussians: halfway to you", cam: { p: [.6, 9.4, 27.5], t: [.4, -1.1, -4], f: 38 }, say: "Your guns open fire across the valley. You can see Wellington's ridge. You can't see the road from Wavre.",
           alt: "The guns fire across the valley at a thin red line on the far ridge. The Prussian marker is halfway along its road." },
       ],
       labels: [
