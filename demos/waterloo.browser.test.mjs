@@ -413,6 +413,37 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the 11:30 battery sounds once per gun and stays quiet on muted replay", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
+    try {
+      await page.goto(`${url}#night-of-rain`);
+      await page.locator(".wl-night-of-rain.active .wl-world[data-rendered]").waitFor();
+      await page.evaluate(() => {
+        window.CracktroDeck.deck().sound(true);
+        const scene = document.querySelector(".wl-night-of-rain");
+        window.booms = [];
+        const ramp = AudioParam.prototype.exponentialRampToValueAtTime;
+        AudioParam.prototype.exponentialRampToValueAtTime = function (value, end) {
+          // The kick's pitch sweep ends at 48 Hz.
+          if (value === 48) window.booms.push(Number(scene.style.getPropertyValue("--reveal-4")));
+          return ramp.call(this, value, end);
+        };
+      });
+      for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+      const settled = page.locator('.slide.active[style*="--reveal-4: 1;"]');
+      await settled.waitFor();
+      const shots = await page.evaluate(() => window.booms);
+      assert.equal(shots.length, 6);
+      assert.ok(shots.every(v => v > .38 && v < 1), `unexpected volley timing: ${shots}`);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-4: 0;"]').waitFor();
+      await page.evaluate(() => window.CracktroDeck.deck().sound(false));
+      await page.keyboard.press("ArrowRight");
+      await settled.waitFor();
+      assert.deepEqual(await page.evaluate(() => window.booms), shots);
+    } finally { await page.close(); }
+  });
+
   await t.test("the French gun crew renders at full resolution and replays in reduced motion", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
     try {
