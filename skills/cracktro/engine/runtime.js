@@ -2073,7 +2073,9 @@
   const cssVal = v => String(v).replace(/[{};<>]/g, "");
   const typeCss = t => {
     const faces = (t.faces || []).map(f => {
-      const src = /\b(url|local)\(/.test(f.src) ? cssVal(f.src) : `url(${JSON.stringify(String(f.src))})`;
+      const face = /\b(url|local)\(/.test(f.src) ? cssVal(f.src) : `url(${JSON.stringify(String(f.src))})`;
+      const src = face.replace(/url\("(fonts\/(?:MonaSansVF\.woff2|MonaspaceNeonVF\.woff))"\)/g,
+        (_, file) => `url(${JSON.stringify(assetBase + file)})`);
       const opt = [
         ["font-weight", f.weight],
         ["font-stretch", f.stretch],
@@ -2334,10 +2336,12 @@
   };
   // People are only mascots: mona (maintainer), ducky (community contributor) and the RepoTown residents (portraits
   // vendored from githubnext/repotown, MIT). Roles default to mona or ducky; unassigned people rotate through all of them.
+  const runtimePath = document.currentScript?.getAttribute("src") || "";
+  const assetBase = runtimePath.replace(/[^/]*$/, "").replace(/^\.\//, "");
   /** @type {Record<CracktroDeck.Mascot, string>} */
   const AW_MASCOT_NAMES = { mona: "Mona", ducky: "Ducky", waypoint: "Waypoint", tusk: "Professor Tusk", pip: "Pip", patch: "Patch", beacon: "Beacon", howl: "Howl" };
   const AW_MASCOTS = /** @type {CracktroDeck.Mascot[]} */ (Object.keys(AW_MASCOT_NAMES));
-  const AW_AVATARS = /** @type {Record<CracktroDeck.Mascot, string>} */ (Object.fromEntries(AW_MASCOTS.map(m => [m, `assets/avatars/${m}.jpg`])));
+  const AW_AVATARS = /** @type {Record<CracktroDeck.Mascot, string>} */ (Object.fromEntries(AW_MASCOTS.map(m => [m, `${assetBase}assets/avatars/${m}.jpg`])));
   const AW_ROLES = {
     developer: { label: "Developer", avatar: "mona", pill: "b", ring: "#4493f8" },
     maintainer: { label: "Maintainer", avatar: "mona", pill: "b", ring: "#4493f8" },

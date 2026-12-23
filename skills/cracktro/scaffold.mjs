@@ -711,33 +711,23 @@ export const checkNoSymlinkAncestors = (base, target) => {
 export function copyRuntime(dir, modules, { release = installedRelease(), optionalOnly = false } = {}) {
   if (modules.includes("ontology")) checkOntologyAssets(ENGINE_DIR);
   const files = engineFiles("", modules).filter(file => !optionalOnly || !CORE_ENGINE.includes(file));
-  copyEngineFiles(dir, files, release);
+  return copyEngineFiles(dir, files, release);
 }
 
-function copyEngineFiles(dir, files, release) {
+export function copyEngineFiles(dir, files, release = installedRelease()) {
+  const writes = [];
   for (const file of files) {
     const target = join(dir, file);
     checkNoSymlinkAncestors(dir, target);
+    const source = readFileSync(join(ENGINE_DIR, file));
+    const content = file === "runtime.js" && release.tag ? Buffer.from(stampRuntime(source.toString("utf8"), release.tag)) : source;
+    if (!existsSync(target) || !readFileSync(target).equals(content)) writes.push({ target, content });
+  }
+  for (const { target, content } of writes) {
     mkdirSync(dirname(target), { recursive: true });
-    if (file === "runtime.js" && release.tag) {
-      writeFileSync(target, stampRuntime(readFileSync(join(ENGINE_DIR, file), "utf8"), release.tag));
-    } else {
-      copyFileSync(join(ENGINE_DIR, file), target);
-    }
+    writeFileSync(target, content);
   }
-}
-
-// CSS URLs, fetches and literal imports authored relative to the deck don't follow a moved script tag.
-function pageFiles(sources, modules) {
-  const paths = new Set([...sources.matchAll(/\b(?:import\s*\(?|from)\s*["']\.\.?\/([^"']+\.js)["']/g)].map(match => match[1]));
-  const imports = modules.filter(name => OPTIONAL_ENGINE[name].files.some(file => paths.has(file)));
-  const local = new Set(engineFiles("", imports).filter(file => !CORE_ENGINE.includes(file)));
-  for (const file of engineFiles("", modules)) {
-    if ((file.startsWith("fonts/") && sources.includes("fonts/")) ||
-        (file.startsWith("assets/") && sources.includes(file)) ||
-        file.startsWith("assets/avatars/")) local.add(file);
-  }
-  return local;
+  return writes.map(({ target }) => relative(dir, target));
 }
 
 /**
@@ -957,15 +947,21 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   }
   try {
     const groups = new Map();
+    const owners = new Set();
     const release = installedRelease();
     for (const root of roots) {
-      const { runtime, modules } = await scaffold(root, roots, o, selected, release);
+      const { dir, runtime, modules } = await scaffold(root, o, selected, release);
+      if (dir === runtime) owners.add(dir);
       if (!groups.has(runtime)) groups.set(runtime, new Set());
       for (const name of modules) groups.get(runtime).add(name);
     }
     for (const [runtime, modules] of groups) {
-      copyRuntime(runtime, [...modules], { release });
-      if (o["runtime-only"]) console.log(`cracktro: refreshed ${runtime} (optional: ${[...modules].join(", ") || "none"})`);
+      if (!owners.has(runtime)) {
+        console.log(`cracktro: using external runtime ${runtime} (include its layout with --root to refresh it)`);
+        continue;
+      }
+      const changed = copyRuntime(runtime, [...modules], { release });
+      if (o["runtime-only"]) console.log(`cracktro: ${runtime}: ${changed.length ? `updated ${changed.length} runtime file(s)` : "runtime already current"}`);
     }
   } catch (error) {
     console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
@@ -973,7 +969,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   }
 }
 
-async function scaffold(root, roots, o, selected, release) {
+async function scaffold(root, o, selected, release) {
   const layoutFile = join(root, LAYOUT);
   const layout = existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {};
   if (!o.dir && !layout.deck) {
@@ -1026,21 +1022,10 @@ async function scaffold(root, roots, o, selected, release) {
     console.log("cracktro: source files validated");
     process.exit(0);
   }
-  if (shared && (!o["sync-scripts"] || o.reading)) {
-    let base = roots.find(base => within(base, runtime));
-    if (!base) {
-      const checkout = repoRoot();
-      if (within(checkout, root) && within(checkout, runtime)) base = checkout;
-    }
-    if (!base) {
-      throw new Error(`runtime outside the checkout; include its layout with --root: ${runtime}`);
-    }
-    checkNoSymlinkAncestors(base, runtime);
-  }
   if (o["runtime-only"]) {
     const html = readFileSync(index, "utf8");
     const ontology = html.includes('<template id="cracktro-ontology">') || (snapshot && loadOntology(snapshot, loadSlides(slidesFile)));
-    return { runtime, modules: optionalModules(deckSources(dir), ontology ? [...selected, "ontology"] : selected) };
+    return { dir, runtime, modules: optionalModules(deckSources(dir), ontology ? [...selected, "ontology"] : selected) };
   }
   const loadReadingSlides = () => {
     const slides = loadSlides(slidesFile);
@@ -1086,7 +1071,7 @@ async function scaffold(root, roots, o, selected, release) {
         console.warn(`scaffold: ${relative(root, file)} is missing; creating metadata for #${o.only} only. Run --reading without --only for a full deck preview.`);
       }
       const graph = o.only === undefined && existsSync(index) && loadOntology(snapshot, slides);
-      if (graph) copyOntologyAssets(runtime);
+      if (graph && runtime === dir) copyOntologyAssets(dir);
       writeFileSync(file, generated);
       if (o.only === undefined && existsSync(index)) {
         const original = readFileSync(index, "utf8");
@@ -1194,7 +1179,6 @@ async function scaffold(root, roots, o, selected, release) {
   const graph = loadOntology(snapshot, slides);
   const sources = deckSources(dir);
   const modules = optionalModules(sources, graph ? [...selected, "ontology"] : selected);
-  if (runtime !== dir) copyEngineFiles(dir, pageFiles(sources, modules), release);
   if (write(join(dir, "README.md"), deckReadme())) wrote.push(relative(root, join(dir, "README.md")));
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   if (!existsSync(captionsFile)) {
@@ -1210,5 +1194,5 @@ async function scaffold(root, roots, o, selected, release) {
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, runtime)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
   if (indexWritten && !o.dir) console.log(`publishing: customize favicon.svg${thumbnails ? " and og.html" : ""}${layout.url && (thumbnails || layout["social-image"]) ? ", check layout social-image-alt" : ""}, then run node ${shellQuote(join(HERE, "verify/social-card.mjs"))} --root ${shellQuote(root)} --write`);
   console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);
-  return { runtime, modules };
+  return { dir, runtime, modules };
 }

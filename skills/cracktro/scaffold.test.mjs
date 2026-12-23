@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -1017,7 +1017,8 @@ test("scaffold groups repeated roots by runtime and keeps each page's own depend
   ], { cwd: root });
   run();
   assert.equal(loadLayout(demo).runtime, starter);
-  assert.ok(existsSync(join(demo, "fonts/MonaSansVF.woff2")));
+  assert.ok(!existsSync(join(demo, "fonts")));
+  assert.ok(existsSync(join(starter, "fonts/MonaSansVF.woff2")));
   assert.ok(!existsSync(join(demo, "runtime.js")));
   assert.ok(existsSync(join(local, "runtime.js")));
   writeFileSync(join(demo, "deck/title.js"), "CracktroSim.pipeline();");
@@ -1035,12 +1036,32 @@ test("scaffold groups repeated roots by runtime and keeps each page's own depend
   }
   assert.ok(!existsSync(join(local, "sim.js")));
   assert.ok(!existsSync(join(starter, "measurements.js")));
+  const runtime = join(starter, "runtime.js");
+  utimesSync(runtime, 1000000000, 1000000000);
   run();
+  assert.equal(statSync(runtime).mtimeMs, 1000000000000);
   assert.equal(page(demo), html);
   writeFileSync(join(demo, "deck/title.js"), "CracktroMeasurements.scale();");
   run("--runtime-only");
   assert.ok(existsSync(join(starter, "measurements.js")));
   assert.equal(page(demo), html);
+});
+
+test("a runtime reference never creates or refreshes another deck's engine without its owner", t => {
+  const root = fixture(t);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: gallery\nserve: .\nruntime: starter\n---\n");
+  const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, "--title", "Gallery", "--with", "sim", ...args], { cwd: root });
+  run();
+  assert.match(readFileSync(join(root, "gallery/index.html"), "utf8"), /src="\.\.\/starter\/runtime\.js"/);
+  assert.ok(!existsSync(join(root, "starter")));
+  assert.deepEqual(ENGINE.filter(file => existsSync(join(root, "gallery", file))), []);
+  mkdirSync(join(root, "starter"));
+  writeFileSync(join(root, "starter/runtime.js"), "// separately managed");
+  run();
+  run("--runtime-only");
+  assert.deepEqual(readdirSync(join(root, "starter")), ["runtime.js"]);
+  assert.equal(readFileSync(join(root, "starter/runtime.js"), "utf8"), "// separately managed");
 });
 
 test("staging a shared deck restores local engine links without changing the source", t => {

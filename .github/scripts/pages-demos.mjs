@@ -12,19 +12,19 @@ import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
 import { copyRuntime, deckSources, optionalModules, relocateRuntime, syncLoaderThumbnail } from "../../skills/cracktro/scaffold.mjs";
 
 const demos = {
-  attention: { assets: ["assets", "fonts", "references", "slides"], paper: true },
+  attention: { assets: ["references", "slides"], paper: true },
   cyp2d6: { assets: ["references", "slides", "bibliography.bib"], paper: true },
-  gan: { assets: ["assets", "fonts", "references", "refresh", "slides"], paper: true },
+  gan: { assets: ["references", "refresh", "slides"], paper: true },
   "low-power-cmos": { assets: ["references", "refresh", "slides"], paper: true },
   "ocean-carbon": { assets: ["references", "refresh"], paper: true },
   "the-last-chlorine": { assets: ["references", "refresh", "slides"], paper: true },
   "onnx-webgpu": { assets: [], paper: false },
   odyssey: { assets: ["references", "refresh"], paper: true },
-  "path-dependence": { assets: ["assets", "fonts", "references", "refresh", "sim", "slides"], paper: true },
+  "path-dependence": { assets: ["references", "refresh", "sim", "slides"], paper: true },
   "self-determination": { assets: ["references", "slides", "bibliography.bib"], paper: true },
   tokengeist: { assets: ["figures", "references", "slides"], paper: true },
   wanninkhof: { assets: ["references", "refresh", "slides"], paper: true },
-  waterloo: { assets: ["armies.js", "chapters.svg", "field.js", "fonts", "references", "refresh", "scenes.js", "score.js", "stage.js"], paper: false },
+  waterloo: { assets: ["armies.js", "chapters.svg", "field.js", "references", "refresh", "scenes.js", "score.js", "stage.js"], paper: false },
 };
 
 async function paperFinishIssue(root) {

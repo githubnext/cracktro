@@ -121,6 +121,8 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   assert.match(await readFile(join(pathDemo, "bibliography.csl.json"), "utf8"), /amr\.2009\.44885978/);
   assert.match(await readFile(join(pathDemo, "sim", "urn.js"), "utf8"), /CracktroSim\.simulator/);
   await assert.rejects(access(join(pathDemo, "sim.js")), { code: "ENOENT" });
+  await assert.rejects(access(join(pathDemo, "fonts")), { code: "ENOENT" });
+  await assert.rejects(access(join(pathDemo, "assets/avatars")), { code: "ENOENT" });
   await access(join(site, "knobs.js"));
   assert.match(await readFile(join(pathDemo, "index.html"), "utf8"), /src="\.\.\/\.\.\/sim\.js"/);
   const sdt = join(site, "demos", "self-determination");

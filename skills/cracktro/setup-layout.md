@@ -38,9 +38,12 @@ Writes `.github/cracktro.md` after [discovery](setup-discover.md).
   Omit it for a self-contained deck. For example, if the root layout has `deck: demo` and `serve: .`,
   a layout in `demos/example/` can use `deck: .`, `serve: ../..` and `runtime: ../../demo`.
   Run `node <skill-dir>/scaffold.mjs --root . --root demos/example` from the checkout root.
-  Repeat `--root` for every layout. Scaffold groups decks by runtime directory, copies the union of
-  their required modules and dependencies, and links only each page's own engine scripts.
-  Slides, captions, voice and page-relative assets stay local. A single-deck `--stage` makes
+  Repeat `--root` for every layout, including the deck that owns the runtime. Scaffold copies the
+  combined dependencies once for that owner and links only each page's own engine scripts.
+  Without the owner, `runtime` is a read-only reference: scaffold does not create or update that directory.
+  Unchanged engine files are not rewritten. Consumers keep slides, captions, voice and authored assets
+  locally, but no engine copies. Resolve custom engine assets against the runtime URL, not the page.
+  A single-deck `--stage` makes
   a standalone copy with local engine links. `--dir` overrides the layout with a standalone deck.
 
 | Key | Values |

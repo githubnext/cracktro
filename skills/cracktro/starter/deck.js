@@ -144,7 +144,8 @@
     // reveal mirrors the step on the section (data-step) for slide CSS and calls onStep after every change.
     const steps = (el, n, options) => reveal(el, n, options);
     return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon, entryLoop,
-      simLab: engineeringLab.kit({ h }, true), shaderPlate };
+      simLab: engineeringLab.kit({ h }, true), shaderPlate,
+      shaderBase: new URL(".", document.querySelector('script[src$="/runtime.js"]').src).href.replace(/\/$/, "") };
   };
 
   // ---------- sound: Shuttle runs from first input to finale (M to mute) ----------

@@ -128,24 +128,21 @@ window.CracktroDeck.slide({
       colors = null;
       drawn = "";
     }
-    function start() {
+    const wait = h("p", { class: "ct-note", hidden: true });
+    el.append(wait);
+    const shader = deck.lazyEngine("shader", {
+      el, wait, steps: 2,
+      error: message => `Factory burst shader unavailable: ${message}`,
+      mount: base => ({ enter: () => start(base), leave: release }),
+    });
+    async function start(base) {
       const entry = (load = new AbortController());
-      ready = (async () => {
-        try {
-          const { loadShaderLayer } = await import("../shaders.js");
-          if (entry.signal.aborted) return;
-          const next = await loadShaderLayer(lanes, "./assets/shaders/factory-burst.frag", { signal: entry.signal });
-          if (entry.signal.aborted) return next?.dispose();
-          layer = next;
-          readColors();
-          paint(deck.now());
-        } catch (error) {
-          if (!entry.signal.aborted) {
-            release();
-            console.warn("Factory burst shader unavailable; showing the SVG board.", error);
-          }
-        }
-      })();
+      const fragment = new URL("assets/shaders/factory-burst.frag", base).href;
+      const next = await window.CracktroShaders.loadShaderLayer(lanes, fragment, { signal: entry.signal });
+      if (entry.signal.aborted) return next?.dispose();
+      layer = next;
+      readColors();
+      paint(deck.now());
     }
 
     const labels = [
@@ -176,10 +173,10 @@ window.CracktroDeck.slide({
       enter(dir) {
         release();
         st.enter(dir);
-        start();
+        ready = shader.enter(dir);
       },
       leave() {
-        release();
+        shader.leave();
       },
       tick(t) {
         paint(t);
