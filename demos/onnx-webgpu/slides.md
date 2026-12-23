@@ -296,20 +296,29 @@ ranked: 2026-12-21
 why: One load moves before the lines branch to the eight rows. The stencil analogy makes it clear what is reused.
 fix: Add a predict-reveal asking which rows can reuse the stencil in 'Eight rows can share one weight read.'
 
-### Fix the cost the user actually waits on {#finale}
+### Measure the wait you want to fix {#finale}
 
 #### Summary
 
-Choose precision for the numerical failure, choose the kernel for the actual shape, and distinguish faster kernel work from faster answers.
+Measure time to first token for the wait on the prompt, or decode tokens per second for the pace of the answer. Diagnose accuracy and kernel work separately, then remeasure the wait on the same workload.
 
 #### Keywords
 
-wrap-up, benchmarks, pull requests, baselines, next steps
+prefill, first token, decode cadence, throughput, diagnosis, baselines
 
 #### Captions
 
-- If you take one technique away, work backwards from the user-visible wait. Ask whether the limiting factor is numerical error, wasted motion, or the wrong kernel for the shape.
-- Open the source of the change you would try first. Don't add the benchmark gains together: every comparison has its own starting point.
+- Where would you start if an answer takes too long to appear?
+- Time the prompt to the first token. Check attention accuracy separately; wider sums fix error, while chunking and fixed vectors change how the prompt runs.
+- What if the first token arrives, but the rest trickle out?
+- Measure decode tokens per second. Check repeated cache reads and small-batch kernels. TopK showed why you remeasure the answer rather than assume a faster kernel means faster output.
+- Pick the wait you want to fix and measure it again on the same workload. The PRs use separate baselines; their gains don't add up.
+
+#### Steps
+
+- At the prefill station, separate numerical accuracy from prompt-kernel work.
+- Follow the repeating decode line and check cache reuse, draft selection, or the verification kernel for the shape.
+- Compare the two user-facing metrics, without inferring either from kernel time.
 
 #### Reading
 
@@ -317,10 +326,11 @@ deck
 
 #### Visualization
 
-slide-type: guide
-techniques: custom:source-field-notes
+slide-type: diagram
+techniques: custom:token-conveyor
 composition: single
 animation: progressive-reveal
+devices: direct-labels
 
 #### Rank
 
