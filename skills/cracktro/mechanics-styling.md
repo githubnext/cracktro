@@ -120,7 +120,10 @@ exhaustive list or a styling API):
   `repotown-city-sound` in localStorage) are keyed by the deck's directory, e.g.
   `aw-skin@/repo/` or `aw-skin@/repo/talks/a/` (GitHub Pages shares one origin
   per owner, and one site may host several decks); a site-root deck keeps bare
-  names.
+  names. On localhost, `serve.mjs` supplies a hash of the resolved deck
+  directory, so a different project on the same port starts fresh. Other
+  local static servers use a hash of the page path and title. Slide links,
+  query parameters and `/index.html` don't change that identity.
 
 For a continuous [adaptive soundtrack](soundtrack.md) that starts on
 interaction, use `synth({ muted: false, soundtrack })`. For short themes and effects, build `create`'s

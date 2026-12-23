@@ -589,7 +589,7 @@ declare namespace CracktroDeck {
   type SoundtrackCue = { step: number } | { beat: number } | { row: number } |
     { source: `--${string}`; above: number; hysteresis?: number; cooldown?: number };
   interface SoundtrackLayer {
-    instrument: "pad" | "air" | "drone" | "pluck" | "glass" | "bell" | "pulse" | "texture" | "mechanical";
+    instrument: "pad" | "air" | "drone" | "bloom" | "pluck" | "glass" | "bell" | "pulse" | "texture" | "mechanical";
     notes?: number[];
     /** A phrase, or alternatives from quiet to busy when bound to intensity. */
     motif?: string | string[];

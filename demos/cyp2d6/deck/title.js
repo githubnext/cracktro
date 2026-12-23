@@ -2,7 +2,7 @@ window.CracktroDeck.slide({
   id:"title",
   experience:{ soundtrack:{
     bed:{ instrument:"pad", notes:[50, 57], gain:.011, cutoff:760 },
-    question:{ instrument:"glass", motif:"footnote", everyBars:4, gain:.009, cutoff:2200 },
+    question:{ instrument:"glass", motif:"footnote", everyBars:2, gain:.009, cutoff:2200 },
   } },
   scope:true,
   css:`

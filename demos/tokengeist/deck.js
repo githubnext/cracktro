@@ -118,7 +118,11 @@
   const { academic } = window.CracktroDeck.skins;
   const sound = window.CracktroDeck.synth({ muted: false, soundtrack: {
     key: "A", bpm: 75,
-    motifs: { backward: { degrees: [null, 9, null, 5, null, null, 1] } },
+    motifs: {
+      backward: { degrees: [null, 9, null, 5, null, null, 1] },
+      trace: { degrees: [12, 10, null, 8, 10, 12, null, 13, 12, null, 10] },
+      imprint: { degrees: [10, null, 8, 10, 12, null, 15, 13, 12, 10, 8] },
+    },
   } });
   window.CracktroDeck.create({
     width: 1920, height: 1080, css, scheme: "light",

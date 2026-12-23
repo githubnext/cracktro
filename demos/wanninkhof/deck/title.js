@@ -33,7 +33,8 @@ window.CracktroDeck.slide({
     ], "0 0 768 640");
     const soundtrack = {
       ...sea,
-      gusts: { instrument: "glass", motif: "spells", everyBars: 12, probability: .45, gain: .018 },
+      tide: { instrument: "bloom", motif: ["swell", "ebb"], everyBars: 3, gain: .075, cutoff: 950 },
+      gusts: { instrument: "glass", motif: "spells", everyBars: 3, gain: .018 },
     };
     return { group: "The question", experience: { soundtrack }, el: h("section", { class: "slide gust gust-cover" },
       h("div", { class: "copy" },

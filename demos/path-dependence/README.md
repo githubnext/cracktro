@@ -20,7 +20,7 @@ to toggle motion. The final **Bibliography** links back to the slides and the
 paper.
 
 **One Strand** starts on the first click or keypress unless muted.
-Try `#urn-lab`: the title's four notes sound together, one per practice.
+Try `#urn-lab`: the cover melody continues over four notes sounding together, one per practice.
 Each voice follows its share of adopters, leveling off at 55%. Change the
 seed to hear another note dominate, then weaken feedback to hear the chord
 reopen, with a fifth voice for entrant E. The original chord returns once

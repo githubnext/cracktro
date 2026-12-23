@@ -23,7 +23,8 @@ reduced motion. No audience responses are collected.
 
 **Carbon Copy** starts on the first click or keypress unless muted.
 Two matching plucked figures frame the tickets; both slips get the same
-paper sound. At `#support` a low G stays with the pinned sheet.
+paper sound. At `#support` the opening melody returns above a low G that
+stays with the pinned sheet.
 Try the buttons in any order: the surrounding cards bring different notes
 of the same chord forward, without ranking the supports or judging motives.
 The category map, evidence, final question and references stay silent.

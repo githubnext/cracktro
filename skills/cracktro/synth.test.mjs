@@ -6,7 +6,7 @@ import vm from "node:vm";
 const RUNTIME = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
 
 // Load runtime.js in a bare context with a WebAudio mock that logs every node call in creation order.
-const load = (stored = {}, pathname = "/") => {
+const load = (stored = {}, pathname = "/", { hostname = "example.org", title = "", dataset = {} } = {}) => {
   const log = [];
   let clock = 0;
   const param = (id, name) => {
@@ -50,10 +50,10 @@ const load = (stored = {}, pathname = "/") => {
   const any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => "" : any), apply: () => any, construct: () => any });
   const ctx = {
     AudioContext,
-    location: { hash: "", search: "", pathname },
+    location: { hash: "", search: "", pathname, hostname },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
-    document: any,
+    document: { title, currentScript: null, documentElement: { dataset }, createElement: any },
     navigator: {},
     URLSearchParams,
     URL,
@@ -181,6 +181,24 @@ test("saved choices are keyed with the deck's directory", () => {
   assert.equal(load({ "aw-mute@/repo-a/": "1" }, "/repo-b/").synth({}).muted, false);
   assert.equal(load({ "k@/repo-a/": "1" }, "/repo-a/index.html").synth({ storage: "k" }).muted, true, "a custom key is scoped too");
   assert.equal(load({ "aw-mute": "1" }, "/index.html").synth({}).muted, true, "a site-root deck keeps the bare key");
+});
+
+test("static localhost decks isolate choices by path and title; a preview identity survives edits", () => {
+  for (const hostname of ["localhost", "127.0.0.1", "[::1]"]) {
+    const local = (title, pathname, stored, scope) =>
+      load(stored, pathname, { hostname, title, dataset: { cracktroStorageScope: scope } });
+    const first = local("First", "/demos/a/");
+    first.synth({}).toggle();
+    const saved = Object.fromEntries(first.store);
+    assert.equal(local("First", "/demos/a/index.html", saved).synth({}).muted, true);
+    assert.equal(local("Second", "/demos/a/", saved).synth({}).muted, false);
+    assert.equal(local("First", "/demos/b/", saved).synth({}).muted, false);
+    const preview = local("First", "/", saved, "preview/a");
+    preview.synth({}).toggle();
+    const settings = Object.fromEntries(preview.store);
+    assert.equal(local("Edited", "/", settings, "preview/a").synth({}).muted, true);
+    assert.equal(local("First", "/", settings, "preview/b").synth({}).muted, false);
+  }
 });
 
 test("mute default, saved choice, extend and unknown voices", () => {

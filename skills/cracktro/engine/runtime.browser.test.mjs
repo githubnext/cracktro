@@ -339,6 +339,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     };
     await evaluate(() => {
       if (!window.CracktroDeck?.deck()) throw new Error(`Runtime did not start: ${window.errors.join("; ")}`);
+      window.preference = name => `${name}@/${document.documentElement.dataset.cracktroStorageScope}/`;
       return window.CracktroDeck.deck().whenSettled();
     });
     return {
@@ -603,7 +604,7 @@ ${tags}
       assert.deepEqual(await p.evaluate(() => CracktroDeck.deck().learning.state()), { visited: ["first"], completed: [], competencies: [] });
       const result = await p.evaluate(async () => {
         const d = CracktroDeck.deck();
-        const display = localStorage.getItem("cracktro-display-mode");
+        const display = localStorage.getItem(preference("cracktro-display-mode"));
         const before = d.learning.activities("safety");
         d.setView("reading");
         d.go("light");
@@ -612,8 +613,8 @@ ${tags}
         const afterCompletion = d.learning.state();
         d.learning.demonstrate("basics");
         d.setView("stage");
-        if (display === null) localStorage.removeItem("cracktro-display-mode");
-        else localStorage.setItem("cracktro-display-mode", display);
+        if (display === null) localStorage.removeItem(preference("cracktro-display-mode"));
+        else localStorage.setItem(preference("cracktro-display-mode"), display);
         return { before, afterCompletion, ready: d.learning.activities("safety") };
       });
       assert.deepEqual(result.before.map(a => a.ready), [false, false]);
@@ -656,7 +657,7 @@ ${tags}
         await d.whenSettled();
         await d.capture("light", { image: false });
         return [new URLSearchParams(location.hash.split("&").slice(1).join("&")).get("tour"), d.state().id, d.list().find(s => s.id === "tour-only").heading,
-          localStorage.getItem("cracktro-tour:/calendar/:short")];
+          localStorage.getItem(`cracktro-tour:@/${document.documentElement.dataset.cracktroStorageScope}/:short`)];
       });
       assert.deepEqual(enteredTour, ["short", "first", "Slide locked", null], "exporting a stop does not complete it");
       await p.evaluate(() => { setTimeout(() => CracktroDeck.deck().next(), 0); });
@@ -1155,7 +1156,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
     await t.test("WebMCP drives deck playback and presentation controls", async () => {
       const p = await page("?webmcp=mock&motion=off");
       assert.equal(await p.evaluate(() => webMcpTools.size), 7, "all tools register without waitForToolsUntil");
-      const savedMode = await p.evaluate(() => localStorage.getItem("cracktro-display-mode"));
+      const savedMode = await p.evaluate(() => localStorage.getItem(preference("cracktro-display-mode")));
       const call = (name, input = {}) => p.evaluate(async ({ name, input }) => {
         const tool = webMcpTools.get("cracktro_" + name);
         return await tool.execute(input, { signal: new AbortController().signal });
@@ -1207,7 +1208,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
 
       assert.equal((await call("set_mode", { mode: "reading" })).mode, "reading");
       assert.deepEqual(await p.evaluate(() => ({
-        saved: localStorage.getItem("cracktro-display-mode"),
+        saved: localStorage.getItem(preference("cracktro-display-mode")),
         query: new URL(location.href).searchParams.get("view"),
         reader: !document.querySelector(".cracktro-reader").hidden,
       })), { saved: savedMode, query: null, reader: true });
@@ -1528,7 +1529,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(await p.evaluate(() => CracktroDeck.deck().scheme()), "light", "leaving the classic skin restores the viewer's pick");
       await p.evaluate(() => {
         CracktroDeck.deck().scheme(null);
-        localStorage.removeItem("aw-skin");
+        localStorage.removeItem(preference("aw-skin"));
       });
     });
     await t.test("the tutorial defaults to the GitHub skin in both color schemes", async () => {
@@ -1572,7 +1573,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(after.scheme, "dark", "leaving the skin restores the viewer's preference");
       assert.equal(after.canvas, "", "the skin's tokens are removed");
       assert.equal(after.css, false, "the skin's css is removed");
-      await p.evaluate(() => localStorage.removeItem("aw-skin"));
+      await p.evaluate(() => localStorage.removeItem(preference("aw-skin")));
     });
     await t.test("presentation skins switch typography and release their scheme and styling on exit", async () => {
       const p = await page("tutorial?motion=off&skin=academic", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
@@ -1654,7 +1655,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.doesNotMatch(github.heading, /Georgia|Helvetica|^"Segoe UI"/);
       assert.equal(github.up, "");
       assert.doesNotMatch(github.numerals, /tabular-nums/);
-      await p.evaluate(() => localStorage.removeItem("aw-skin"));
+      await p.evaluate(() => localStorage.removeItem(preference("aw-skin")));
     });
     await t.test("Koka styles the stage and ANSI code and releases the viewer's dark preference on exit", async () => {
       const p = await page("tutorial?motion=off&skin=koka", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
@@ -1697,7 +1698,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(night.scheme, "dark");
       assert.equal(night.margin, "none");
       assert.notEqual(night.panel, koka.panel);
-      await p.evaluate(() => localStorage.removeItem("aw-skin"));
+      await p.evaluate(() => localStorage.removeItem(preference("aw-skin")));
     });
     await t.test("Dracula code tour steps through stops and device frames keep their shape in both schemes", async () => {
       const p = await page("dracula-fixture/?motion=off#tour", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
@@ -2010,7 +2011,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         const b = document.querySelector(".cr-smp .cr-smp-scheme");
         return {
           label: b.textContent, disabled: b.disabled, title: b.title, scheme: document.documentElement.dataset.scheme,
-          saved: localStorage.getItem("aw-scheme"), timer: [...document.querySelectorAll(".cr-smp-bar button")].some(x => /break timer/i.test(x.textContent)),
+          saved: localStorage.getItem(preference("aw-scheme")), timer: [...document.querySelectorAll(".cr-smp-bar button")].some(x => /break timer/i.test(x.textContent)),
         };
       });
       assert.deepEqual(await sw(), { label: "Light mode", disabled: false, title: "Switch to light mode", scheme: "dark", saved: null, timer: false });
@@ -2027,7 +2028,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       // the pick survives a reload; scheme(null) follows the system again
       const again = await page("?motion=0&scheme=auto", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
       assert.equal(await again.evaluate(() => document.documentElement.dataset.scheme), "dark");
-      assert.deepEqual(await again.evaluate(() => [CracktroDeck.deck().scheme(null), localStorage.getItem("aw-scheme")]), ["light", null]);
+      assert.deepEqual(await again.evaluate(() => [CracktroDeck.deck().scheme(null), localStorage.getItem(preference("aw-scheme"))]), ["light", null]);
       const fixed = await page("?motion=0&scheme=dark", 1280, 720);
       assert.deepEqual(await fixed.evaluate(() => [!!document.querySelector(".cr-smp-scheme"), CracktroDeck.deck().scheme("light")]), [false, "dark"], "only auto decks switch");
     });
@@ -2063,7 +2064,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
           active: document.body.classList.contains("cr-color-vision"),
           inline: q(".inl").color, alpha: q(".inl").borderTopColor,
           gradient: q(".gradient-bg").backgroundImage, chrome: q(".cr-progress").backgroundColor,
-          saved: localStorage.getItem("aw-color-vision"), errors: window.errors,
+          saved: localStorage.getItem(preference("aw-color-vision")), errors: window.errors,
         };
       };
       await p.evaluate(() => {
@@ -2132,8 +2133,8 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         try { CracktroDeck.deck().colorVision("unknown"); } catch (error) { return error.message; }
       }), 'CracktroDeck: unknown color vision family "unknown"');
       await p.evaluate(() => {
-        localStorage.removeItem("aw-scheme");
-        localStorage.removeItem("aw-color-vision");
+        localStorage.removeItem(preference("aw-scheme"));
+        localStorage.removeItem(preference("aw-color-vision"));
       });
     });
     await t.test("a toolbar button opens a deck-owned editor without leaking shortcuts or navigation", async () => {

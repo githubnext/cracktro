@@ -2,8 +2,8 @@ window.CracktroDeck.slide({
   id: "takeaway",
   experience: {
     soundtrack: {
-      return: { instrument: "glass", motif: ["echo", "route"], transpose: -12, beats: 2,
-        everyBars: 8, probability: .7, gain: .023, cutoff: 800 },
+      return: { instrument: "bloom", motif: ["echo", "route"], transpose: -12, beats: 2,
+        everyBars: 3, gain: .067, cutoff: 800 },
     },
   },
   build({ art, text, mono, rect, path, disc, g, draw, see, frame, pipe }) {

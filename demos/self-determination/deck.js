@@ -35,7 +35,11 @@
   function carbonCopy() {
     return synth({ muted:false, soundtrack:{
       seed:1745, bpm:72, key:"G",
-      motifs:{ double:{ degrees:[null,5,1,null,null,5,1] } },
+      motifs:{
+        double:{ degrees:[null,5,1,null,null,5,1] },
+        fold:{ degrees:[8,12,11,null,10,9,8,null,9,10,null,8] },
+        unfold:{ degrees:[10,9,8,null,12,13,null,12,10,9,8] },
+      },
     } });
   }
   create({

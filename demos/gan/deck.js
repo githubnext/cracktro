@@ -46,19 +46,22 @@
   // Two inks: a print room in F Dorian. A dry F–D sixth and its inverted reply
   // become two sustained inks. Their levels follow the generator, not D's verdict.
   // Collapse takes one away; the judge's arithmetic and the paper audit get silence.
-  const press = { instrument: "air", gain: .006, cutoff: 540 };
+  const press = { instrument: "air", gain: .012, cutoff: 540 };
   const inks = {
     circles: { instrument: "pad", notes: [53], pan: -.32, cutoff: 610,
-      bind: { gain: { source: "--ink-a", range: [0, .016], smooth: .15 } } },
+      bind: { gain: { source: "--ink-a", range: [0, .044], smooth: .15 } } },
     diamonds: { instrument: "pad", notes: [62], pan: .32, cutoff: 610,
-      bind: { gain: { source: "--ink-b", range: [0, .016], smooth: .15 } } },
+      bind: { gain: { source: "--ink-b", range: [0, .044], smooth: .15 } } },
   };
   const soundtrack = {
     seed: 2014, bpm: 60, key: "F", scale: "dorian",
     motifs: {
-      impression: { degrees: [1, null, 6] },
-      offset: { degrees: [6, null, null, 8] },
+      impression: { degrees: [8, null, 13, 12, 10, 9, null, 8, 6, null, 8] },
+      offset: { degrees: [13, 12, null, 8, 9, null, 10, 12, 9, null, 6] },
     },
+    bands: { game: {
+      registration: { instrument: "bloom", motif: ["impression", "offset"], everyBars: 3, gain: .076, cutoff: 1150 },
+    } },
     slides: { bibliography: false },
   };
   window.CracktroDeck.create({
