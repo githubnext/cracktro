@@ -20,7 +20,7 @@ window.CracktroDeck.slide({
     // The slice of ridge that stays when the rest sinks away.
     const CUT = -2, BACK = 10, SIDE = { p: [-56, 12, 3.7], t: [2, 1.6, 3.7], f: 31 }, CREST = { p: [-32, 8.6, -5.4], t: [4, 2.6, -5.4], f: 28 };
     const verbs = [["Hides", "its army behind the crest"], ["Shields", "it from your guns"], ["Exhausts", "whoever climbs"],
-      ["Blinds", "them at the sunken lane"], ["Springs", "shut at close range"]];
+      ["Blinds", "them at the lane"], ["Springs", "shut at close range"]];
     const rows = verbs.map(([verb, rest]) => h("li", {}, h("b", {}, verb), h("span", {}, rest)));
     const list = h("ol", { class: "hill-verbs", "aria-label": "Five things the hill does" }, rows);
     const hidden = allies.filter(([x]) => x > CUT && x < BACK);
@@ -36,7 +36,7 @@ window.CracktroDeck.slide({
       alt: "The ridge of Mont-Saint-Jean",
       side,
       first: 600, ms: 3400,
-      foot: "Drawn with the height exaggerated. The real ridge is low.",
+      foot: "Height exaggerated: the real ridge is low. Historians disagree on how much of the left was hidden.",
       notes: [
         { at: 1, to: 5, title: "He was warned", text: "Reille had fought Wellington in Spain. He told Napoleon how stubborn British infantry was in a prepared position." },
         { at: 1, to: 5, title: "Chosen a year early", text: "Wellington had looked over this ground the year before." },
@@ -48,7 +48,7 @@ window.CracktroDeck.slide({
           alt: "A slice through the ridge, seen from the side. Your slope is on the right. Behind the crest, on the left, stand blocks of hidden infantry." },
         { when: "2", say: "It shields. Your shot hits the front slope or sails over. Your gunners cannot see what they are aiming at." },
         { when: "3", say: "It exhausts. Your columns cross the valley and climb through mud and tall crops, under fire all the way." },
-        { when: "4", cam: CREST, say: "It blinds. A sunken lane runs along the top. They reach it out of breath and see nothing beyond." },
+        { when: "4", cam: CREST, say: "It blinds. The lane along the top is sunken in places. They reach it out of breath and see nothing beyond." },
         { when: "5", say: "It springs. The hidden line steps up and every musket fires. In your column, only the front ranks can answer." },
         { cam: FRONT, say: "From where you stand, nothing has changed." },
       ],

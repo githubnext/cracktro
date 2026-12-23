@@ -1,0 +1,45 @@
+# Waterloo
+
+An interactive Cracktro story about 18 June 1815, told to "you": Napoleon.
+You lose to three things you cannot see: the ground, the hill and the clock.
+No military or history background is needed.
+
+From the repository root, run:
+
+```sh
+node skills/cracktro/serve.mjs --dir demos/waterloo --serve . --port 0
+```
+
+Open the printed URL. **Right** or **Space** plays the next beat, **G** opens
+the slide map, **M** mutes the drums, and **Q** stops the motion.
+
+## What is in it
+
+- The battlefield is a set of voxel dioramas drawn by the built-in
+  [voxel engine](../../skills/cracktro/voxel.md). `armies.js` adds the soldiers,
+  horses and guns, `scenes.js` the shared ground, and `stage.js` the march
+  clock, field notes and stepped camera.
+- [`hour-by-hour`](deck/hour-by-hour.js) uses the history widget to lay the
+  whole day on one clock.
+- Troop blocks are illustrations. A block stands for a unit, not a head count,
+  unless the slide says otherwise.
+- Soldiers who fall leave as a puff of smoke. There is no casualty imagery.
+
+## Sound
+
+French drums sit in the centre, the Allied fife on the left and the Prussian
+drums on the right. `score.js` holds the music. The drum patterns are original,
+written in the style of the time; **they are not transcriptions of period
+calls**. Two tunes are written from memory: the opening of *La Marseillaise*
+and a fife line after *The British Grenadiers*.
+
+## Sources
+
+[Slide notes and captions](slides.md) give the source for each claim. Where
+historians disagree, the slide says so or leaves the claim out.
+[The climate refresh plan](refresh/hadcet-summer.md) documents how to check the
+summer temperatures.
+
+## Fonts
+
+Mona Sans and Monaspace Neon ship with their licences in [`fonts/`](fonts/).

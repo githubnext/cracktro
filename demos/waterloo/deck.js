@@ -65,8 +65,8 @@
     type: {
       sans: '"Mona Sans", system-ui, sans-serif', display: '"Mona Sans", system-ui, sans-serif', mono: '"Monaspace Neon", ui-monospace, monospace',
       faces: [
-        { family: "Mona Sans", src: 'url("../../skills/cracktro/engine/fonts/MonaSansVF.woff2") format("woff2")', weight: "200 900", stretch: "100% 125%", display: "block" },
-        { family: "Monaspace Neon", src: 'url("../../skills/cracktro/engine/fonts/MonaspaceNeonVF.woff") format("woff")', weight: "200 800", display: "block" },
+        { family: "Mona Sans", src: 'url("fonts/MonaSansVF.woff2") format("woff2")', weight: "200 900", stretch: "100% 125%", display: "block" },
+        { family: "Monaspace Neon", src: 'url("fonts/MonaspaceNeonVF.woff") format("woff")', weight: "200 800", display: "block" },
       ],
     },
     themes: { intro: ember, hook: night, road: night, trap: night, battle: ember, after: night, finale: ember },
@@ -77,6 +77,6 @@
       battle: { title: "The battle", id: "the-battle", kicker: "The battle", question: "Can you break Wellington before Blücher arrives?" },
       after: { title: "The aftermath", id: "the-aftermath", kicker: "The aftermath", question: "What does one day leave behind?" },
     },
-    sound: false,
+    sound: window.CracktroDeck.synth({ muted: false, soundtrack: window.WaterlooScore }),
   });
 })();
