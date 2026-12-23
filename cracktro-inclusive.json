@@ -20,6 +20,16 @@
       "topRemainingFrictionPoints": [],
       "followUp": "Rerun with matching preinstalled Chromium for the axe scan and a working persona browser. Verify slide and step orientation, reading-view focus and announcements, and whether captions, notes, and chart and diagram alternatives carry the story without the stage. Check subjective usability with blind screen-reader users."
     },
+    "2": {
+      "utcDate": "2026-12-22",
+      "commit": "c0e53a2e5c7f1c915961576fd260a66caacc9b5c",
+      "persona": "Low-vision user",
+      "modesUsed": ["Low vision reading view via Tab, Enter, Enter"],
+      "emulationsUsed": ["320 CSS px viewport"],
+      "outcome": "Browser worked. Reading view reflowed at 320 px on all 57 slides, but had no in-view text size control. Added a remembered Text size select (Default, 150, 200, 300%). Axe scan before and after: no violations. Runtime browser test blocked by Chromium sandbox; fast suite 371/373 (2 Node permission failures). PR proposed, pending.",
+      "topRemainingFrictionPoints": ["CDP blurredVision and reducedContrast and 400% device zoom not exercised", "Reading view tab order has an extra stop after the Jump select", "No line-spacing control"],
+      "followUp": "Verify the PR in GitHub. Next, try reading palettes under reducedContrast."
+    },
     "4": {
       "utcDate": "2026-12-16",
       "commit": "f702a6d45ce297e4982227e9babbb96f4f0d339b",
@@ -81,5 +91,7 @@
       "followUp": "Rerun with a working browser. Source-only leads: stage captions turn on auto-advancing kiosk, while reading view presents authored captions at the reader's pace. Check whether a muted viewer can follow at their own pace on stage, whether roll-up captions align with narration, and whether non-speech cues have visual equivalents."
     }
   },
-  "findings": []
+  "findings": [
+    {"key": "p2+reading-view+no-text-size-control", "status": "pending PR proposed", "followUp": "Verify in GitHub; line spacing control is a possible follow-up"}
+  ]
 }
