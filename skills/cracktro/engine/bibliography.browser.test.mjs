@@ -74,6 +74,33 @@ test("historical spotlights share a modal, restore focus and link to the exact b
   assert.equal(await page.locator(".active .cr-bib-item:visible").count(), 1);
 });
 
+test("Escape closes a historical image dialog while preserving fullscreen", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(new URL("./bibliography.browser.fixture.html?historical&noIndex#first", import.meta.url).href);
+  await page.keyboard.press("f");
+  assert.equal(await page.evaluate(() => !!document.fullscreenElement), true);
+  const trigger = page.getByRole("button", { name: /Enlarge historical image.*Example portrait/ });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "An example <paper>" });
+  await dialog.waitFor();
+  const dialogElement = await dialog.elementHandle();
+  await dialogElement.evaluate(el => {
+    el.addEventListener("keydown", event => {
+      if (event.key === "Escape") el.dataset.escapePrevented = String(event.defaultPrevented);
+    });
+  });
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden", timeout: 3000 });
+  assert.equal(await dialogElement.getAttribute("data-escape-prevented"), "true");
+  assert.equal(await page.evaluate(() => !!document.fullscreenElement), true);
+  assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
+});
+
 test("authored source lines replace only matching automatic footer citations", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
