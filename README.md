@@ -6,12 +6,14 @@ back to its source, or let the audience test a prediction.
 
 [Open the starter deck](https://githubnext.github.io/cracktro/) · [Get started](#get-started) · [Browse demos](#playable-demos)
 
-## Try two interactive slides
+[![A 3D cube separates into mint, blue and violet layers, revealing the hidden center cube.](docs/exploded-cubes.jpg)](https://githubnext.github.io/cracktro/#feature-cracktro3d)
 
-| [Trace an agent's answer](https://githubnext.github.io/cracktro/demos/tokengeist/#trace-lab) | [Compare steady and gusty winds](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab) |
+[Open the 3D slide](https://githubnext.github.io/cracktro/#feature-cracktro3d)
+and press **→** twice to tilt the cube and pull its layers apart.
+
+| [Into the Radio Shadow](https://githubnext.github.io/cracktro/demos/odyssey/) | [Generative Adversarial Nets](https://githubnext.github.io/cracktro/demos/gan/) |
 | --- | --- |
-| [![A four-hop trace reaches both the build ID and the budget cap at a cutoff of 0.85.](docs/trace-lab.jpg)](https://githubnext.github.io/cracktro/demos/tokengeist/#trace-lab) | [![Equal wind changes produce unequal losses and gains in gas transfer velocity.](docs/gust-lab.jpg)](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab) |
-| Set **Depth limit** to **4 hops**, then raise the cutoff to **0.95**. Which source disappears? | Move **Gust size**, predict whether the changes cancel, then advance one step to see the result. |
+| [![An illustrated city map follows a laptop into the radio shadow behind a building.](docs/radio-shadow.jpg)](https://githubnext.github.io/cracktro/demos/odyssey/) | [![A neon print lab compares three real shapes with a generator that prints only diamonds.](docs/gan-samples.jpg)](https://githubnext.github.io/cracktro/demos/gan/) |
 
 ## Features
 
@@ -132,6 +134,11 @@ canvas tools or routing are unavailable, use a [private forwarded browser
 preview](skills/cracktro/README.md#preview-automation) instead.
 
 ## Playable demos
+
+| [Trace an agent's answer](https://githubnext.github.io/cracktro/demos/tokengeist/#trace-lab) | [Compare steady and gusty winds](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab) |
+| --- | --- |
+| [![A four-hop trace reaches both the build ID and the budget cap at a cutoff of 0.85.](docs/trace-lab.jpg)](https://githubnext.github.io/cracktro/demos/tokengeist/#trace-lab) | [![Equal wind changes produce unequal losses and gains in gas transfer velocity.](docs/gust-lab.jpg)](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab) |
+| Set **Depth limit** to **4 hops**, then raise the cutoff to **0.95**. Which source disappears? | Move **Gust size**, predict whether the changes cancel, then advance one step to see the result. |
 
 The [starter demo directory](https://githubnext.github.io/cracktro/#feature-demos)
 links to playable examples, including [Generative Adversarial Nets](https://githubnext.github.io/cracktro/demos/gan/),
