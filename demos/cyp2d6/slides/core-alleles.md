@@ -1,39 +1,35 @@
-### Read one SNV and *32 passes for *41. {#core-alleles}
+### A shared splice variant can hide *32 {#core-alleles}
 
 #### Summary
 
-Core alleles keep only function-changing SNVs shared by every suballele, and full-length sequencing can add a core SNV that blurs two alleles a test once told apart.
+A core definition lists function-relevant variants shared by all suballeles of that star allele. Full-length evidence added the splice variant g.2989G>A to *32's definition, so that signal alone cannot distinguish *32 from *41. E410K separates the definitions, but its additional effect on function is unknown.
 
 #### Keywords
 
-core allele definition, suballele, *2, *32, *41, g.2989G>A, rs28371725, splice defect, E410K, evidence level, CAVE, Compare View
+core allele definition, suballele, *32, *41, g.2989G>A, rs28371725, splice variant, g.3854G>A, E410K, allele assignment
 
 #### Captions
 
-- Star forty-one shares star two's SNVs, plus one splice defect in an intron. That's what lowers its function.
-- Star thirty-two was first read from exons only. Nobody looked at the introns.
-- When they did, the same splice defect was there.
-- So a test that reads only that SNV sees forty-one and thirty-two as the same allele.
-- Only E410K tells them apart, and a test that skips it can report the wrong allele.
+- In the last example, a single finding could hide a different allele. Can a published allele definition change which calls look alike?
+- Yes. The original account of star thirty-two covered the exons. The splice change was outside that view, not ruled out.
+- What does that mean if the splice result is the only one in front of you?
+- A call of star forty-one could be star thirty-two. The other change settles which definition fits this pair, not what extra effect it has.
 
 #### Steps
 
-- *41 appears with the same two SNVs plus a vermillion splice-defect lollipop in intron 6.
-- *32 appears with hatched, unread introns; it shows g.2851, g.3854 and g.4181 only.
-- A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, and the g.2989 column highlights both *41 and *32.
-- A white fade marked “not read by this test” dims the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.
-- A second window opens in the fade on E410K, marked in blue: the only SNV that tells *41 from *32, which this test never reads.
+- *32's original definition came from exons only. A full-length sequence showed that *32 also carries the splice variant.
+- The shared trace forks at E410K: it is absent from the *41 core definition and present in *32. Its additional effect on function is unknown.
 
 #### Reading
 
-[{"type": "text", "text": "Three CYP2D6 core alleles are drawn as nine schematic exons with SNV lollipops. *2 (normal function) carries g.2851C>T (R296C) and g.4181G>C (S486T). *41 (decreased function) adds g.2989G>A, a splice defect in intron 6. *32 also carries g.3854G>A (E410K). A core allele includes only SNVs that change an amino acid, expression or splicing and that appear on every suballele. *32 was first defined by exon sequencing only (evidence level Lim); a full-length sequence revealed g.2989G>A on it, which was added to its core definition, and its evidence was raised to Def. A test that reads g.2989G>A without g.3854G>A could therefore call *41 when the allele is *32. Whether E410K changes function further is unknown. A white fade then leaves a single window on g.2989G>A, through which *41 and *32 look identical, before a second window opens on E410K, the SNV that separates them. g.2989G>A is also part of the core definitions of *69, *91, *119, *123, *132 and *138, and *32 received a new PharmVar ID (PV00141 retired, PV00456 assigned) when its definition changed."}]
+[{"type":"text","text":"A single trace represents g.2989G>A, a splice variant in both the *41 and *32 core definitions. That signal alone cannot tell the alleles apart. The original *32 definition used exons only; full-length evidence revealed the splice variant and added it to the core definition. At the final step the trace forks: *41 has decreased function and no E410K in its core definition; *32 includes E410K (g.3854G>A). The review did not establish the additional effect of E410K on function."}]
 
 #### Visualization
 
 slide-type: diagram
 narrative-pattern: reveal
-techniques: custom:lollipop-tracks
-composition: juxtaposed
+techniques: custom:branching-trace
+composition: custom:shared-trunk-fork
 animation: progressive-reveal
 devices: highlight, annotation
 
