@@ -50,10 +50,10 @@ devices: direct-labels
 
 #### Rank
 
-total: 79
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 1
-fingerprint: 553d4e24cff3
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 7b5b188329e5
 rubric: 3
 ranked: 2026-12-23
-why: Memorability: two dots sliding onto a dashed line in a ruler chart is polished but predictable; swap labels and it fits any comparison slide.
-fix: visual-language 'balance scale' technique: two pans of A/B tickets tilt as the generator overprints A, then level as the mix matches and the judge's needle freezes at ½; title 'When the fake mix matches the real one, the judge can only guess.'
+why: The stable claim and staged synthetic 40%/66.7% to 50% demonstration land. Equal source priors and no training are visible. The beam represents total tickets, not the within-pan real share; the slider and formula compete with the score change.
+fix: Aligned dot plots: animate both real-score markers toward one shared 50% line, leaving the tickets as context. Title: Matching mixes makes either ticket a coin flip.

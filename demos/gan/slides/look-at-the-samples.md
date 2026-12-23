@@ -52,10 +52,10 @@ devices: direct-labels, evidence-drill
 
 #### Rank
 
-total: 69.7
-scores: thesis 3, arc 2, focus 1, encoding 2, evidence 3, voice 2, memorability 1
-fingerprint: 7951b5e40e69
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 69abed9d00a5
 rubric: 3
 ranked: 2026-12-23
-why: Weakest: focus/memorability — two juxtaposed panels (memorization pair vs latent paths) compete, and the pull-back lands on two tiny lines in an empty dotted grid that shows no missing outputs.
-fix: slide-patterns.md zoom-out reveal on one canvas: pull back from the two interpolation strips to a latent map with shaded unvisited regions labelled as unknown outputs, move the nearest-neighbor pair to its own beat; title 'Two walks through latent space leave most of the map unseen.'
+why: The pulled-back paths against a broad unprobed field carry the coverage limit. The reduced path marks and small digit examples compete with the callout; sourced schematic stops explain the method but do not visibly demonstrate the paper’s smooth outputs.
+fix: Focus-and-context zoom: keep one labeled, credited interpolation strip legible while the untested field expands. Title: Smooth digit changes along two paths do not establish coverage.

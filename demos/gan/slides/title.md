@@ -39,10 +39,10 @@ devices: direct-labels
 
 #### Rank
 
-total: 73.7
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence -, voice 2, memorability 2
-fingerprint: 09ea3cf72e4e
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 669124faebe9
 rubric: 3
 ranked: 2026-12-23
-why: Thesis: heading is the paper name; the finding lives only in the subtitle, and the judge machine's many mono labels dilute focus.
-fix: Title-scene archetype with an extreme-contrast hero: one conveyor floods the judge with identical diamonds while empty triangle/circle slots glow; title 'A convincing fake can still miss whole categories.'
+why: Aligned real and generated slots and repeated stamped diamonds distinguish a convincing example from batch coverage. The dashed outlines and MISSING labels correctly distinguish absent shapes, although their glow competes with the stamped ticket.
+fix: Negative space: leave the absent slots as plain cutouts and spotlight the stamped diamond. Title: One convincing fake tells you little about the batch.

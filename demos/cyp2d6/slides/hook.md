@@ -48,8 +48,8 @@ docs: references/nofziger-2020.json
 
 total: 87.9
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
-fingerprint: ba771180cee0
+fingerprint: dd5f12e6ab34
 rubric: 3
 ranked: 2026-12-23
-why: The headline states the historical finding and the AS 1 pin resolves it; the large broken stamp competes with the pin, and the sourced ruler leaves inclusion at 2.25 implicit.
-fix: Reference-line annotation: spell out activity score at the pin, mark inclusive endpoints, and mute the old stamp. Title: A score of 1 once got two labels; the consensus calls it intermediate.
+why: One score branches into two historical labels, then the pinned score stays left of the prominent 1.25 consensus cutoff. The split historical stamp still competes for focus, but the explicit earlier-label stamps and consensus line keep the encoding truthful. The citation does not name which earlier rules used each label; the caption gives a practical check for old reports.
+fix: Reference-line reveal: spell out Activity score on the pin and fade the prior stamps when the cutoff appears. Reveal title: Under consensus, a CYP2D6 activity score of 1 means intermediate.
