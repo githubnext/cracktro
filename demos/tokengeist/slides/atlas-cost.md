@@ -1,33 +1,33 @@
-### Tune the plateau for each scorer {#atlas-cost}
+### Trace deeper only while the evidence improves {#atlas-cost}
 
 #### Summary
 
-The paper uses a depth limit of eight, relative cutoff of 0.85, three branches and sentence units. The native charts redraw selected comparisons as approximate readings of the source plots, not author-tabulated data. Each supports a different tuning decision; none is a universal optimum.
+In the Qwen depth sweep using average attention, Edge F1 levels off near four hops on ConFETTI and eight on TauBench. Use those examples to choose a budget on held-out evidence, not as universal settings. Repeat the sweep when the scorer or corpus changes. The chart shows approximate plot readings, not author-tabulated values.
 
 #### Keywords
 
-depth limit, cutoff, branching factor, segmentation
+trace budget, Edge F1, depth plateau, held-out evidence, scorer tuning
 
 #### Captions
 
-- ConFETTI flattens near four hops. TauBench keeps gaining until around eight.
-- Near the chosen cutoff, average attention is flat but AttnTrace loses ground.
-- The third branch changes little for average attention, but AttnTrace is still gaining over the tested range.
-- Test again if you change the scorer: words often help AttnTrace here, but that result doesn't transfer to every scorer.
+- Where would you stop tracing? The same scorer runs out of gains near four hops on ConFETTI and eight on TauBench.
+- I wouldn't copy either setting. Change the scorer and the trade-off can change: at the paper's cutoff, average attention is steady while AttnTrace loses ground.
+- Even the unit matters. Words let AttnTrace find more sources on this TauBench slice. Does that mean it got more answers right?
+- No. That measures evidence recovered, not answer correctness. Use the shallowest useful trace and check it again on held-out conversations when the scorer or corpus changes.
 
 #### Steps
 
-- Figure 6: compare the upper curves with other scorers near the chosen cutoff.
-- Figure 7: compare the change from one to two branches with the change from two to three.
-- Figure 9: compare the four corpus and metric panels for word versus sentence scoring.
+- Figures 6 and 7: near the 0.85 cutoff, average attention is flat and AttnTrace falls. At the third and final tested branch, AttnTrace still gains and average attention is flat.
+- Figure 9: on the Llama TauBench slice, words improve AttnTrace source recall but barely change average attention.
+- Budget guides drop from the two plateaus to the hop axis. The two stopping points are examples; choose the shallowest useful depth on held-out traces.
 
 #### Reading
 
 [
-  {"type":"text","text":"Figure 5, p. 17: The held-out ConFETTI depth sweep plateaus earlier than TauBench for the strongest scorers. The panels have different x-axis bounds. The marked choice is eight."},
-  {"type":"text","text":"Figure 6, p. 17: Average attention and AT2 have a flat neighborhood around 0.85 in the Qwen held-out ConFETTI slice; other curves differ."},
-  {"type":"text","text":"Figure 7, p. 17: Branching k from one to three was tested; the upper curves gain little beyond two, while AttnTrace behaves differently. The default is three."},
-  {"type":"text","text":"Figure 9, p. 20: Edge F1 and source recall occupy the top and bottom rows, with ConFETTI and TauBench in the columns. Word-level scoring often helps AttnTrace but costs runtime. The ten-conversation Llama subset does not establish a universal winner."}
+  {"type":"text","text":"Figure 5, p. 17: For the strongest scorers the held-out ConFETTI sweep plateaus near four hops, earlier than TauBench near eight. The chart shows average attention with Qwen at shared tested depths only; the source panels have different x-axis bounds. Eight is the paper default, not a universal optimum."},
+  {"type":"text","text":"Figure 6, p. 17: Average attention and AT2 are flat near the default cutoff of 0.85, while AttnTrace falls. This is the Qwen held-out ConFETTI slice: 30 conversations and 190 targets."},
+  {"type":"text","text":"Figure 7, p. 17: The upper curves gain little from two to three branches while AttnTrace still gains. Three is both the paper default and the largest tested value; the sweep does not establish what happens past three."},
+  {"type":"text","text":"Figure 9, p. 20: The source plots Edge F1 and source recall in the top and bottom rows, with ConFETTI and TauBench in the columns. The paper defaults to sentences. Word-level scoring often helps AttnTrace but costs runtime, which is not plotted. The ten-conversation Llama subset does not establish a universal winner."}
 ]
 
 #### Visualization
@@ -36,7 +36,7 @@ slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast
 techniques: line-chart
-composition: sequential
+composition: superposed
 animation: progressive-reveal
 devices: annotation
 
@@ -46,7 +46,7 @@ devices: annotation
   role: attribution
   claim: Paper figures 5, 6, 7 and 9 document the tuning and segmentation experiments.
   locator: figure 5
-  note: PDF pages 17 and 20. Artwork cropped from the CC BY 4.0 PDF; focus outlines added.
+  note: PDF pages 17 and 20. Linked figures cropped from the CC BY 4.0 PDF; Figure 5 is also redrawn as a native chart.
   display: footer
 
 #### Rank
