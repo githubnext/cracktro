@@ -137,7 +137,7 @@ window.CracktroDeck.slide({
     const el = h(
       "section",
       { class: "slide ct build" },
-      head("Build · sound", ["Sounds are ", em("notes"), ", not audio code"], "Each → adds one entry to the synth's sounds and plays it. Press M for sound."),
+      head("Build · sound", ["Sounds are ", em("notes"), ", not audio code"], "Each → adds one entry to the synth's sounds and plays it. Press M to toggle sound."),
       h(
         "div",
         { class: "ct-sd" },

@@ -113,7 +113,8 @@ a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgp
 ([source and preview](demos/wanninkhof/README.md)).
 
 To hear a gallery deck's optional score, insert `?score=1` before the slide
-hash, then click **Score** or press **M**. Try
+hash, then click the speaker or **Score**, or press **M**. Without a score
+loaded, the speaker is disabled and titled **scoring not available**. Try
 [Every Star Has a Footnote](https://githubnext.github.io/cracktro/demos/cyp2d6/?score=1#title):
 listen for the opening question to return lower and slower in the finale.
 In [Waterline](https://githubnext.github.io/cracktro/demos/wanninkhof/?score=1#gust-lab),

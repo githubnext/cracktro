@@ -30,6 +30,16 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     return slides;
   }
 
+  async function speakerButton(page, on = null) {
+    const available = on !== null;
+    const speaker = page.getByRole("button", { name: available ? "Toggle sound (M)" : "Sound", exact: true });
+    await speaker.locator("svg").waitFor({ state: "visible" });
+    assert.equal(await speaker.isDisabled(), !available);
+    assert.equal(await speaker.getAttribute("aria-pressed"), String(on === true));
+    if (!available) assert.equal(await speaker.getAttribute("title"), "scoring not available");
+    return speaker;
+  }
+
   await t.test("starter", async t => {
     const site = await mkdtemp(join(tmpdir(), "cracktro-shuttle-"));
     t.after(() => rm(site, { recursive: true, force: true }));
@@ -39,9 +49,10 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     await withDeckPage({ url, browser }, async (page, slides) => {
       assert.equal(await page.locator(".cr-score-button").count(), 0);
       assert.deepEqual(await page.evaluate(() => CracktroDeck.deck().soundState()), { available: true, on: true });
-      await page.keyboard.press("m");
+      await (await speakerButton(page, true)).click();
       await page.reload();
       await page.waitForFunction(() => window.CracktroDeck?.deck?.());
+      await speakerButton(page, false);
       const count = await walkSlides(page, slides, { async visit() {
         assert.deepEqual(await page.evaluate(() => CracktroDeck.deck().soundState()), { available: true, on: false });
       } });
@@ -59,8 +70,10 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreHasBandMusic), false);
     const button = page.getByRole("button", { name: "Score", exact: true });
     assert.equal(await button.getAttribute("aria-pressed"), "false");
+    await speakerButton(page, false);
     const meter = await soundtrackMeter(page);
     await button.click();
+    await speakerButton(page, true);
     const quiet = () => page.waitForFunction(level => level() < -100, meter);
     await quiet();
     await page.keyboard.press("ArrowRight");
@@ -82,6 +95,7 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
       await withDeckPage({ url, browser }, async (page, slides) => {
         await page.keyboard.press("m");
         assert.equal(await page.locator(".cr-score-button").count(), 0);
+        await speakerButton(page);
         const count = await walkSlides(page, slides, { async visit() {
           assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().available), false);
         } });
@@ -96,9 +110,11 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
       assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreBlockedBySkin), false);
       const button = page.getByRole("button", { name: "Score", exact: true });
       assert.equal(await button.getAttribute("aria-pressed"), "false");
+      const speaker = await speakerButton(page, false);
       const meter = await soundtrackMeter(page);
       assert.equal(await meter.evaluate(level => level()), undefined);
-      await button.click();
+      await speaker.click();
+      await speakerButton(page, true);
       assert.equal(await button.getAttribute("aria-pressed"), "true");
       const quiet = () => page.waitForFunction(level => level() < -100, meter);
       const mute = async () => {

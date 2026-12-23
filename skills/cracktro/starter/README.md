@@ -10,8 +10,9 @@ list instead. In a fresh deck, `slides.md` orders the links and each
 
 ## Try the interactive examples
 
-Sound is on by default once the browser allows audio. Press **M** to mute;
-the deck remembers your choice. Use the right arrow to reveal each example.
+Sound is on by default once the browser allows audio. Click the speaker in the
+bottom-right corner or press **M** to mute; the deck remembers your choice.
+Use the right arrow to reveal each example.
 On **Data-driven augmentation**,
 change the third run and watch the median update in both the source row and
 its card. On **Steps before slides**, use the filmstrip buttons to compare
