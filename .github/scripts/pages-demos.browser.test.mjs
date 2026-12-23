@@ -299,6 +299,28 @@ test("Wanninkhof reveals the tank pair and distinguishes lake siting from tracer
   }
 });
 
+test("the CYP2D6 finale keeps the takeaway out of the slide heading", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+
+  const cwd = join(import.meta.dirname, "../../demos/cyp2d6");
+  const { server, url } = await startPreview({ cwd, port: 0, log() {} });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(5000);
+  await page.goto(`${url}#finale`);
+  const slide = page.locator(".slide.active.cyp");
+  const heading = "Every * has a footnote.";
+  await slide.getByText("What would you need to know before trusting this?", { exact: true }).waitFor();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await slide.getByRole("heading", { name: heading, exact: true }).waitFor();
+  await slide.getByText("Check what was tested, measured and assumed before trusting the label.", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => CracktroDeck.deck().list().find(slide => slide.id === "finale")?.heading), heading);
+});
+
 test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
