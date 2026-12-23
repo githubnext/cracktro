@@ -41,6 +41,7 @@ import { inspectBands } from "./build/deck.js";
 import { checkImages, renderImages } from "./build/images.js";
 import { enginesMode, findLayoutRoot, LAYOUT, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
+import { acceptLocalizations, checkLocalizations } from "./build/localization-files.js";
 import { describeRelease, installedRelease, RELEASE_TAG, stampRuntime } from "./release.mjs";
 import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
@@ -68,7 +69,7 @@ export function deckDirIn(root, dir, tmp = tmpdir()) {
   return path;
 }
 
-export function validateDeckSources(root, deckDir, slidesFile) {
+export function validateDeckSources(root, deckDir, slidesFile, { localization = true } = {}) {
   const repo = resolve(root);
   const deck = resolve(repo, deckDir);
   const slides = resolve(repo, slidesFile);
@@ -126,12 +127,14 @@ export function validateDeckSources(root, deckDir, slidesFile) {
     }
   };
   scan(deck);
+  if (localization) checkLocalizations(deck);
 }
 
 // Core engine files, copied into each runtime directory at the same path as under engine/.
 export const CORE_ENGINE = [
   "runtime.js",
   "runtime.d.ts",
+  "localization.js",
   "slide-worker.js",
   "loop.js",
   "soundtrack.js",
@@ -160,6 +163,11 @@ export const CORE_ENGINE = [
   "fonts/MonaSansVF.pdf.json",
   "fonts/MonaSans-LICENSE.txt",
 ];
+
+// The compiler and browser ship the same dependency-free localization implementation.
+export const engineSource = file => file === "localization.js"
+  ? fileURLToPath(new URL("./build/localization.js", import.meta.url))
+  : join(ENGINE_DIR, file);
 
 // Keep the complete release module graph, including the module worker, out of decks that don't use RepoTown.
 const repotown = JSON.parse(readFileSync(join(ENGINE_DIR, "repotown/release.json"), "utf8"));
@@ -750,7 +758,7 @@ export function copyEngineFiles(dir, files, release = installedRelease()) {
   for (const file of files) {
     const target = join(dir, file);
     checkNoSymlinkAncestors(dir, target);
-    const source = readFileSync(join(ENGINE_DIR, file));
+    const source = readFileSync(engineSource(file));
     const content = file === "runtime.js" && release.tag ? Buffer.from(stampRuntime(source.toString("utf8"), release.tag)) : source;
     if (!existsSync(target) || !readFileSync(target).equals(content)) writes.push({ target, content });
   }
@@ -779,7 +787,7 @@ function pageFiles(dir) {
   }
   // Follow the core module graph (including module workers) without installing a second runtime.
   for (const file of files) {
-    if (CORE_ENGINE.includes(file)) scan(dirname(join(dir, file)), readFileSync(join(ENGINE_DIR, file), "utf8"));
+    if (CORE_ENGINE.includes(file)) scan(dirname(join(dir, file)), readFileSync(engineSource(file), "utf8"));
   }
   for (const name of optionalModules([...files].join("\n"))) {
     // A worker model uses the page's shared sim.js, not a second simulator beside the model.
@@ -831,7 +839,7 @@ function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
     checkNoSymlinkAncestors(dir, path);
     if (!lstatSync(path).isFile()) continue;
     const local = readFileSync(path);
-    const source = readFileSync(join(ENGINE_DIR, file));
+    const source = readFileSync(engineSource(file));
     if (!local.equals(source)) {
       const tag = file === "runtime.js" && /"tag":"([^"]+)"\}\); \/\/ cracktro-release/.exec(local.toString("utf8"))?.[1];
       if (!tag || !RELEASE_TAG.test(tag) || !local.equals(Buffer.from(stampRuntime(source.toString("utf8"), tag)))) {
@@ -1003,6 +1011,7 @@ if (isMain(import.meta.url)) {
       only: { type: "string" },
       "sync-scripts": { type: "boolean", default: false },
       "validate-sources": { type: "boolean", default: false },
+      "accept-localization": { type: "string", multiple: true },
       stage: { type: "string" },
       base: { type: "string" },
       page: { type: "string" },
@@ -1034,6 +1043,8 @@ Create, sync, or stage a Cracktro deck; existing talk files are preserved.
   --only ID           With --reading, refresh just this slide (even in a new file)
   --sync-scripts      Sync slide tags to slides.md order and add tags for detected page modules
   --validate-sources  Validate existing talk files without scaffolding
+  --accept-localization LOCALE
+                      Record locale review after a second-session quality pass (repeatable; no translation)
   --stage OUT_DIR     Validate, refresh engine/meta, and build into a new directory (no starter)
                       Handwritten index.html: see setup-build.md, Required metadata hooks
                       (optional: --base PATH, --page PATH, --page-url URL, --site ORIGIN)
@@ -1071,7 +1082,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     roots = [(layoutRoot && within(gitRoot, layoutRoot)) ? layoutRoot : gitRoot];
   }
   if ((roots.length > 1 && o.dir) || ((roots.length > 1 || o["runtime-only"]) &&
-      (o.stage !== undefined || o.reading || o["sync-scripts"] || o["validate-sources"]))) {
+      (o.stage !== undefined || o.reading || o["sync-scripts"] || o["validate-sources"] || o["accept-localization"]))) {
     console.error("scaffold: use one root for --dir, --stage, --reading, --sync-scripts or --validate-sources; runtime-only cannot run other modes");
     process.exit(1);
   }
@@ -1122,7 +1133,7 @@ function planScaffold(root, o) {
   const prefix = shared || o.dir ? runtimePrefix(dir, runtime) : "";
   const plan = { root, layout, dir, slidesFile, snapshot, captionsFile, index, runtime, prefix };
   checkNoSymlinkAncestors(root, dir);
-  if (o.stage !== undefined || o["validate-sources"] || o["sync-scripts"] || o.reading) return plan;
+  if (o.stage !== undefined || o["validate-sources"] || o["sync-scripts"] || o.reading || o["accept-localization"]) return plan;
 
   // Owners may receive modules from later roots; consumers may have local copies to clean.
   if (runtime !== dir) checkNoSymlinkAncestors(layout.serve ? resolve(root, layout.serve) : dirname(dir), runtime);
@@ -1147,6 +1158,15 @@ function planScaffold(root, o) {
 
 async function scaffold(plan, o, selected, release) {
   const { root, layout, dir, slidesFile, snapshot, captionsFile, index, runtime, prefix, people, engines, thumbnails } = plan;
+  if (o["accept-localization"]) {
+    if (o.stage !== undefined || o.reading || o["sync-scripts"] || o["validate-sources"])
+      throw new Error("--accept-localization cannot be combined with other scaffold modes");
+    validateDeckSources(root, dir, slidesFile, { localization: false });
+    acceptLocalizations(dir, o["accept-localization"]);
+    console.log(`cracktro: localization review recorded for ${o["accept-localization"].join(", ")}`);
+    process.exit(0);
+  }
+  checkLocalizations(dir);
   if (o.stage !== undefined) {
     try {
       const staged = await stageDeck({

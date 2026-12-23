@@ -5,7 +5,10 @@ import { serve, TEST_STORAGE_ARGS } from "../skills/cracktro/perf/perf.mjs";
 import { gradeSoundtrack } from "../skills/cracktro/soundtrack-grade.mjs";
 import { soundtrackPlan } from "../skills/cracktro/engine/soundtrack.js";
 import { soundtrackSlides } from "../skills/cracktro/verify/soundtrack-slides.mjs";
-import { launchBrowser, loadPlaywright } from "../skills/cracktro/verify/shoot.mjs";
+import { launchBrowser, loadPlaywright, walkSlides } from "../skills/cracktro/verify/shoot.mjs";
+import { readFile } from "node:fs/promises";
+import { compileLocalization } from "../skills/cracktro/build/localization.js";
+import { checkLocalizations } from "../skills/cracktro/build/localization-files.js";
 
 test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   let chromium;
@@ -111,7 +114,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   await t.test("the Belgium close-up keeps the crossroads and villages clear of the captions", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
-      await page.goto(`${url}#flight-of-the-eagle`);
+      await page.goto(`${url}?lang=en#flight-of-the-eagle`);
       const slide = page.locator(".wl-flight-of-the-eagle.active");
       await slide.locator(".wl-world[data-rendered]").waitFor();
       for (let i = 1; i <= 5; i++) {
@@ -154,21 +157,21 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     try {
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
-      await page.goto(`${url}#la-butte-du-lion`);
+      await page.goto(`${url}?lang=en#la-butte-du-lion`);
       const slide = page.locator(".wl-la-butte-du-lion.active");
       await slide.locator(".wl-world[data-rendered]").waitFor();
       for (let i = 1; i <= 3; i++) {
         await page.keyboard.press("ArrowRight");
         await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
         assert.ok(await slide.locator(".wl-world[data-rendered] canvas").isVisible());
-        if (i === 1) assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /Workers haul baskets/);
+        if (i === 1) assert.match(await slide.locator(".wl-description").textContent(), /Workers haul baskets/);
       }
       assert.match(await slide.locator(".wl-line").textContent(), /226 steps.*41 metres/);
-      assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /visitors climb.*Hot-air balloons.*planes/);
+      assert.match(await slide.locator(".wl-description").textContent(), /visitors climb.*Hot-air balloons.*planes/);
       await page.keyboard.press("ArrowLeft");
       await page.locator('.slide.active[style*="--reveal-3: 0;"]').waitFor();
       assert.equal(await slide.locator(".wl-when").textContent(), "1826");
-      assert.doesNotMatch(await slide.locator(".wl-view").getAttribute("aria-label"), /balloons|planes/);
+      assert.doesNotMatch(await slide.locator(".wl-description").textContent(), /balloons|planes/);
       assert.deepEqual(errors, []);
     } finally { await page.close(); }
   });
@@ -192,17 +195,17 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   await t.test("Back from the lone hat restores the St Helena portrait and memoirs", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
-      await page.goto(`${url}#the-last-island`);
+      await page.goto(`${url}?lang=en#the-last-island`);
       const slide = page.locator(".wl-the-last-island.active");
       await slide.locator(".wl-world[data-rendered]").waitFor();
       for (let i = 1; i <= 7; i++) {
         await page.keyboard.press("ArrowRight");
         await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
       }
-      assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /Only Napoleon's black hat/);
+      assert.match(await slide.locator(".wl-description").textContent(), /Only Napoleon's black hat/);
       await page.keyboard.press("ArrowLeft");
       await page.locator('.slide.active[style*="--reveal-7: 0;"]').waitFor();
-      assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /stick resting on the ground/);
+      assert.match(await slide.locator(".wl-description").textContent(), /stick resting on the ground/);
       assert.match(await slide.locator(".wl-line").textContent(), /Longwood House.*memoirs/);
     } finally { await page.close(); }
   });
@@ -268,7 +271,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   await t.test("theories reveal one verdict at a time and Back restores the question", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
-      await page.goto(`${url}#theories`);
+      await page.goto(`${url}?lang=en#theories`);
       const slide = page.locator(".wl-theories.active");
       await slide.locator(".wl-world[data-rendered]").waitFor();
       assert.equal(await slide.locator(".theory-claim:visible").count(), 4);
@@ -287,10 +290,133 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("French resources cover every slide and step, including dynamic accessible text", async () => {
+    const readJSON = async path => JSON.parse(await readFile(new URL(`waterloo/${path}`, import.meta.url), "utf8"));
+    const [manifest, en, fr] = await Promise.all(["localization.json", "locales/en.json", "locales/fr.json"].map(readJSON));
+    assert.deepEqual(Object.keys(fr).sort(), Object.keys(en).sort());
+    assert.deepEqual(compileLocalization(manifest, { en, fr }).warnings, []);
+    checkLocalizations(fileURLToPath(new URL("waterloo/", import.meta.url)));
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    try {
+      await page.goto(`${url}#title`);
+      await page.evaluate(() => window.CracktroDeck.deck().localization);
+      assert.equal(await page.locator("html").getAttribute("lang"), "fr");
+      assert.match(await page.locator(".title-line").textContent(), /18 juin 1815/);
+      const sourceOnly = Object.entries(en).filter(([key, text]) => fr[key].trim() !== text.trim()).map(([, text]) => text.trim());
+      const slides = await page.evaluate(() => window.CracktroDeck.deck().list());
+      const fallbacks = [];
+      await walkSlides(page, slides, { timeout: 20000, async visit({ slide, step }) {
+        await page.evaluate(async () => (await window.CracktroDeck.deck().localization).relayout());
+        const remaining = await page.evaluate(source => {
+          const english = new Set(source), root = document.querySelector(".slide.active");
+          const values = [];
+          for (const heading of root.querySelectorAll("h1,h2,h3")) if (english.has(heading.textContent.trim())) values.push(heading.textContent.trim());
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.parentElement.closest("script,style,.ch,[hidden]")) continue;
+            if (english.has(node.nodeValue.trim())) values.push(node.nodeValue.trim());
+          }
+          for (const el of root.querySelectorAll("[aria-label],[title]")) {
+            for (const attr of ["aria-label", "title"]) if (english.has(el.getAttribute(attr))) values.push(el.getAttribute(attr));
+          }
+          return values;
+        }, sourceOnly);
+        fallbacks.push(...remaining.map(text => `${slide.id}/${step}: ${text}`));
+        if (slide.id === "theories" && step === 4) {
+          assert.deepEqual(await page.locator(".slide.active .theory-verdict").allTextContents(),
+            ["FAUX", "FAUX", "NON ÉTABLI", "ÉTAYÉ"]);
+          const clipped = await page.locator(".slide.active .theory-shelf li").evaluateAll(cards => cards.flatMap(card => {
+            const claim = card.querySelector(".theory-claim"), paragraph = card.querySelector(".theory-result p");
+            const range = document.createRange();
+            range.selectNodeContents(claim);
+            const divider = claim.getBoundingClientRect().bottom - parseFloat(getComputedStyle(claim).borderBottomWidth);
+            return range.getBoundingClientRect().bottom > divider ||
+              paragraph.getBoundingClientRect().bottom > card.getBoundingClientRect().bottom
+              ? [claim.textContent] : [];
+          }));
+          assert.deepEqual(clipped, []);
+        }
+        if (slide.id === "flight-of-the-eagle" && step === 5) {
+          assert.equal(await page.locator(".slide.active .wl-tag.battle").textContent(), "Les Quatre-Bras de Baisy-Thy\nBataille du 16 juin");
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /vous suivez Wellington par Genappe/);
+        }
+        if (slide.id === "the-last-island" && step === 6) {
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /À Longwood House, vous dictez vos mémoires/);
+          assert.match(await page.locator(".slide.active .wl-description").textContent(), /Vue rapprochée à Sainte-Hélène/);
+        }
+        if (slide.id === "la-butte-du-lion" && step === 3) {
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 degrés.*41 mètres/);
+          assert.match(await page.locator(".slide.active .wl-description").textContent(), /montgolfières.*machines volantes à ailes fixes/);
+        }
+        if (slide.id === "flying-ambulances" && step === 4) {
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /lord Uxbridge.*anecdote/i);
+          assert.match(await page.locator(".slide.active .wl-source").textContent(), /scie.*amputer lord Uxbridge/i);
+        }
+        if (slide.id === "flying-ambulances" && step === 2) {
+          assert.deepEqual(await page.locator(".slide.active .wl-controls button").allTextContents(),
+            ["1 Bras rompu", "2 Pouls foible", "3 Entaille à la main"]);
+          assert.deepEqual(await page.locator(".slide.active .wl-tag:visible").allTextContents(),
+            ["1 Bras rompu, parle", "2 Pouls foible, silencieux", "3 Entaille à la main, assis"]);
+          await page.getByRole("button", { name: "1 Bras rompu", exact: true }).click();
+        }
+        if (slide.id === "flying-ambulances" && step === 3) {
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /Vous aviez choisi l’homme au bras rompu/);
+          await page.evaluate(() => window.CracktroDeck.deck().step(-1));
+          await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 20000 }));
+          await page.getByRole("button", { name: "3 Entaille à la main", exact: true }).click();
+          await page.evaluate(() => window.CracktroDeck.deck().step(1));
+          await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 20000 }));
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /Vous aviez choisi le blessé à la main/);
+        }
+        if (slide.id === "read-the-drums") {
+          assert.ok(await page.getByRole("img", { name: /coup simple/ }).count() > 0);
+          assert.equal(await page.getByRole("img", { name: /\b(?:rest|tap|accent|flam|short roll|held roll|hold)\b/ }).count(), 0);
+          assert.match(await page.locator(".slide.active .drum-stories").textContent(), /quatorze ans.*304 tambours britanniques.*vingt-cinq ans/);
+        }
+        if (slide.id === "one-cube-ten-men" && step === 4) {
+          const labels = await page.locator(".slide.active .wl-tag:visible").allTextContents();
+          for (const prefix of ["Les vôtres :", "Wellington :", "Blücher :"]) {
+            assert.ok(labels.some(label => label.startsWith(prefix)), prefix);
+          }
+        }
+        if ((slide.id === "flight-of-the-eagle" && step === 5) || (slide.id === "one-cube-ten-men" && step === 4)) {
+          const overlaps = await page.evaluate(() => {
+            const root = document.querySelector(".slide.active");
+            const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
+            const furniture = [...root.querySelectorAll(".wl-head,.wl-right,.wl-foot")].filter(visible);
+            return [...root.querySelectorAll(".wl-tag")].filter(visible).flatMap(tag => {
+              const a = tag.getBoundingClientRect();
+              return furniture.filter(el => {
+                const b = el.getBoundingClientRect();
+                return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
+                  Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+              }).map(el => `${tag.textContent} overlaps ${el.className}`);
+            });
+          });
+          assert.deepEqual(overlaps, []);
+        }
+      } });
+      assert.deepEqual(fallbacks, []);
+      await page.evaluate(() => window.CracktroDeck.deck().go("read-the-drums"));
+      await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("en");
+      assert.equal(await page.locator(".slide.active h2").textContent(), "Three orders on one drum");
+      await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("fr");
+      assert.equal(await page.locator(".slide.active h2").textContent(), "Trois ordres sur un tambour");
+      const citation = page.locator(".slide.active [data-bibliography-refs=bnf-tambours]");
+      assert.equal(await citation.textContent(), "Instruction des tambours de 1754");
+      assert.match(await citation.getAttribute("href"), /./);
+      await page.getByRole("button", { name: "Jouer La Charge", exact: true }).click();
+      await page.waitForFunction(() => /On bat|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
+      assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  });
+
   await t.test("the French gun crew renders at full resolution and replays in reduced motion", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
     try {
-      await page.goto(`${url}#one-french-gun`);
+      await page.goto(`${url}?lang=en#one-french-gun`);
       const scene = page.locator(".wl-one-french-gun.active");
       await scene.locator(".wl-world[data-rendered]").waitFor();
       const size = await scene.locator(".wl-world canvas").evaluate(canvas => [canvas.width, canvas.height]);

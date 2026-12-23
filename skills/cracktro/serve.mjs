@@ -9,6 +9,8 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, ONTOLOGY, ontologyFile, readLayout } from "./build/layout.js";
 import { loadOntology, syncOntology } from "./build/ontology.js";
+import { loadLocalization } from "./build/localization-files.js";
+import { syncLocalization } from "./build/localization.js";
 import { loadSlides, readSlidesMarkdown, syncNoScript, writeSlidesMarkdown } from "./build/slides.js";
 import { cloudflaredTunnel } from "./room/cloudflared.mjs";
 import { ghLookup } from "./room/github.mjs";
@@ -352,7 +354,8 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       }
       if (path === index) {
         const html = syncStorageScope(syncNoScript(body.toString("utf8"), dirname(index)), storageScope);
-        body = Buffer.from(snapshot ? syncOntology(html, loadOntology(snapshot, loadSlides(slidesFile))) : html);
+        const localized = syncLocalization(html, loadLocalization(dirname(index)));
+        body = Buffer.from(snapshot ? syncOntology(localized, loadOntology(snapshot, loadSlides(slidesFile))) : localized);
         if (watchDeck) {
           const html = body.toString("utf8");
           const tag = `<script type="module" src="${WATCH_CLIENT}" data-revision="${pageRevision}"></script>`;

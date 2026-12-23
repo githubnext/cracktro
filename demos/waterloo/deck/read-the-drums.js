@@ -139,8 +139,11 @@ window.CracktroDeck.slide({
       const [left, right] = sticking(strokes);
       const row = { id, title, button, cells, left, right };
       button.addEventListener("click", () => play(row));
-      const el = h("div", { class: "wl-controls" }, h("div", {}, h("strong", {}, title), order), button,
-        h("div", { class: "drum-grid", role: "img", "aria-label": strokes.map(n => names[n]).join(", ") }, cells));
+      const description = h("span", { id: `drum-strokes-${id}`, hidden: true },
+        strokes.map((n, i) => h("span", {}, i ? ", " : "", h("span", {}, names[n]))));
+      const grid = h("div", { class: "drum-grid", role: "img", "aria-labelledby": description.id }, cells);
+      const el = h("div", { class: "wl-controls" },
+        h("div", {}, h("strong", {}, title), h("span", {}, order)), button, grid, description);
       return { row, el };
     });
     const el = h("section", { class: "slide wl wl-read-the-drums" },
@@ -148,13 +151,13 @@ window.CracktroDeck.slide({
       h("div", { class: "drum-sheet" },
         h("div", { class: "drum-key" }, h("span", {}, `Loop a call · ${bpm} bpm`), h("span", {}, "Two bars · two squares per beat")),
         h("div", { class: "drum-score" }, host, rows.map(item => item.el)),
-        h("div", { class: "drum-key" }, names.map((name, i) => h("span", {}, `${signs[i]} ${name}`))),
+        h("div", { class: "drum-key" }, names.map((name, i) => h("span", {}, `${signs[i]} `, h("span", {}, name)))),
         h("div", { class: "drum-stories" },
           h("p", {}, h("b", {}, "How young? "), "At least one British drummer at Waterloo was just 14. Most were adults: the ",
             hbib("age-of-revolution-drum", "304 British drummers"), " averaged 25."),
           h("p", {}, h("b", {}, "Behind the gate. "), "At ", hbib("nam-hougoumont-gate", "Hougoumont"),
             ", guardsmen shut the gate behind the French attackers. They spared a young French drummer.")),
-        h("p", { class: "wl-source" }, "The ", hbib("bnf-tambours", "1754 Instruction des tambours"),
+        h("p", { class: "wl-source" }, h("span", { "data-i18n": "read-the-drums.source.article" }, "The "), hbib("bnf-tambours", "1754 Instruction des tambours"),
           " names these calls (BnF, cahiers 1–2). We wrote the rhythms. They are not transcriptions."),
         status));
     const view = scene(el, {

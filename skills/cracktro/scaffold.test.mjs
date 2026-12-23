@@ -11,7 +11,7 @@ import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
 import { slideLoopDocuments } from "./engine/loop.js";
 import { evaluateAt } from "./engine/worker/runtime.js";
-import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
+import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, engineSource, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { checkOntologyAssets, ontologyPin } from "./build/ontology.js";
 import { MSAGL_VERSION } from "./graph/vendor.mjs";
@@ -98,6 +98,42 @@ test("source validation requires existing deck files and rejects symlinks", t =>
   writeFileSync(join(dir, "outside.txt"), "outside the deck");
   symlinkSync(join(dir, "outside.txt"), join(deck, "linked.txt"));
   assert.throws(() => validateDeckSources(dir, deck, files[2]), /Cracktro source contains symbolic links: website\/static\/cracktro\/linked\.txt/);
+});
+
+test("scaffold rejects stale locales until their reviews are explicitly renewed", t => {
+  const root = fixture(t);
+  const args = ["--dir", "talk"];
+  execFileSync(process.execPath, [SCAFFOLD, ...args, "--minimal"], { cwd: root });
+  const deck = join(root, "talk");
+  writeFileSync(join(deck, "localization.json"), JSON.stringify({ version: 1, defaultLocale: "en", locales: {
+    en: { label: "English", file: "en.json" }, fr: { label: "Français", file: "fr.json" },
+  } }));
+  writeFileSync(join(deck, "en.json"), '{"title":"Welcome"}');
+  const french = '{"title":"Bienvenue"}';
+  writeFileSync(join(deck, "fr.json"), french);
+  const run = more => spawnSync(process.execPath, [SCAFFOLD, ...args, ...more], { cwd: root, encoding: "utf8" });
+  const stale = run(["--validate-sources"]);
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /stale or unreviewed locales: en, fr/);
+  const accept = run(["--accept-localization", "en", "--accept-localization", "fr"]);
+  assert.equal(accept.status, 0, accept.stdout + accept.stderr);
+  assert.equal(readFileSync(join(deck, "fr.json"), "utf8"), french);
+  assert.equal(run(["--validate-sources"]).status, 0);
+  writeFileSync(join(deck, "deck/new-slide.js"), "// additional prose\n");
+  const index = readFileSync(join(deck, "index.html"), "utf8");
+  const changed = run([]);
+  assert.equal(changed.status, 1);
+  assert.match(changed.stderr, /stale or unreviewed locales/);
+  assert.equal(readFileSync(join(deck, "index.html"), "utf8"), index, "fail before scaffold writes");
+  assert.equal(run(["--accept-localization", "en"]).status, 0);
+  assert.throws(() => validateDeckSources(root, deck, join(deck, "slides.md")), /locales: fr\./);
+  assert.equal(run(["--accept-localization", "fr"]).status, 0);
+  assert.doesNotThrow(() => validateDeckSources(root, deck, join(deck, "slides.md")));
+  writeFileSync(join(deck, "fr.json"), "{}");
+  const partial = run(["--validate-sources"]);
+  assert.equal(partial.status, 0, partial.stderr);
+  assert.match(partial.stderr, /warning: missing translations: fr: title; using en/);
+  assert.equal(readFileSync(join(deck, "fr.json"), "utf8"), "{}");
 });
 
 test("source validation rejects symlinked deck and external-slide parents", t => {
@@ -354,7 +390,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   // The starter uses the pipeline worker, not the legacy review-queue demo asset.
   assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["avatars", "sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "3d", "plot", "shaders", "measurements", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo"]);
-  for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
+  for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(engineSource(file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
   assert.match(run(), /new: none/);
@@ -1442,7 +1478,7 @@ test("scaffold refreshes all engine files without replacing the talk", t => {
   writeFileSync(join(dir, "talk/deck.js"), "// preserved talk\n");
   run();
   for (const file of files) {
-    assert.deepEqual(readFileSync(join(dir, "talk", file)), readFileSync(join(ENGINE_DIR, file)), file);
+    assert.deepEqual(readFileSync(join(dir, "talk", file)), readFileSync(engineSource(file)), file);
   }
   assert.equal(readFileSync(join(dir, "talk/deck.js"), "utf8"), "// preserved talk\n");
 });

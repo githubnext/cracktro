@@ -16,6 +16,8 @@
     "layout.js",
     "deck.js",
     "placement.js",
+    "localization.js",
+    "localization-files.js",
     "lint.js",
     "split.js",
     "slides.js",

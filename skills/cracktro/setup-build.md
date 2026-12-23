@@ -9,6 +9,8 @@
 - [Bibliography](bibliography.md): include offline `references/` beside slide list.
   Publish generated metadata and approved assets only. Keep Markdown and acquisition
   sidecars private. Run `bibliography.mjs check --published DIR` on final deck, not parent site.
+- [Localization](localization.md): include `localization.json` and its language resources.
+  Builds embed per-language position corrections; the browser refines them using measured text.
 - Install layout `release` before build and Vite/Astro imports:
 
 ```yaml

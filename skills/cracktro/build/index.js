@@ -7,6 +7,11 @@ import { injectSlideMetadata, loadSlides, renderCaptions, renderReading, shortLi
 import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
 import { blockOntologySource, checkOntologyOutput, checkPublishedOntologyAssets, loadOntology, syncOntology } from "./ontology.js";
+import { loadLocalization } from "./localization-files.js";
+import { syncLocalization } from "./localization.js";
+
+export { compileLocalization, correctPositions } from "./localization.js";
+export { loadLocalization } from "./localization-files.js";
 
 export { aggregateBibliography, checkBibliography, loadRegistry } from "./bibliography.js";
 
@@ -113,12 +118,15 @@ export function createBuild(options = {}) {
   const render = (html, dir = config.deck) => {
     const slides = loadSlides(config.slidesFile);
     const diagnostics = inspectDeck(config.deck, slides, config.slidesFile);
-    for (const warning of diagnostics.warnings) if (!reported.has(warning)) (options.warn ?? console.warn)(`cracktro: ${warning}`);
-    reported = new Set(diagnostics.warnings);
+    const localization = loadLocalization(config.deck);
+    const warnings = [...diagnostics.warnings, ...(localization?.warnings ?? []).map(warning => `localization: ${warning}`)];
+    for (const warning of warnings) if (!reported.has(warning)) (options.warn ?? console.warn)(`cracktro: ${warning}`);
+    reported = new Set(warnings);
     const bibliography = aggregateBibliography(slides, diagnostics.order);
     const ontology = loadOntology(config.ontology, slides);
     const page = injectSlideMetadata(syncNoScript(html, dir), slides, config.pageUrl, config.shortUrl);
-    return { html: syncOntology(page, ontology), captions: renderCaptions(slides), slides, bibliography, ontology, ...diagnostics };
+    return { html: syncLocalization(syncOntology(page, ontology), localization), captions: renderCaptions(slides),
+      slides, bibliography, ontology, localization, ...diagnostics, warnings };
   };
   const validate = async () => render(await readFile(config.indexFile, "utf8"));
   const write = async (outDir = config.outDir) => {

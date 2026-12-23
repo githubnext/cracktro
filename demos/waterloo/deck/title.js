@@ -13,6 +13,8 @@
       .title-line, .title-sine { position: absolute; left: 0; right: 0; bottom: 84px; height: 112px; margin: 0; background: #12121de6; border-block: 4px solid; border-image: linear-gradient(90deg, #4a63d8 33.3%, #f6f1e4 33.3% 66.6%, #d8412f 66.6%) 1; }
       .title-sine canvas { position: absolute; inset: 0; width: 1920px; height: 104px; }
       .wl-title .title-line { display: grid; place-items: center; color: var(--gold); font-size: 42px; line-height: 1.2; font-weight: 700; white-space: nowrap; clip-path: inset(50%); }
+      .title-copy { position: absolute; left: 0; bottom: 84px; }
+      .title-copy .title-line { bottom: auto; right: auto; text-align: center; }
       :scope.cr-still .title-line, html.motion-off .wl-title .title-line { clip-path: none; }
       :scope.cr-still .title-sine, html.motion-off .wl-title .title-sine { display: none; }
       @media (prefers-reduced-motion: reduce) { .wl-title .title-line { clip-path: none; } .title-sine { display: none; } }
@@ -117,14 +119,20 @@
       });
 
       const canvas = h("canvas", { width: 1920, height: 104 });
-      slide.el.append(h("div", { class: "title-sine", "aria-hidden": "true" }, canvas), h("p", { class: "title-line" }, LINE));
+      slide.el.append(h("div", { class: "title-sine", "aria-hidden": "true" }, canvas),
+        h("div", { class: "title-copy", "data-i18n-layout": "title-copy" },
+          h("p", { class: "title-line", "data-i18n": "title.scroller", "data-i18n-box": "scroller" }, LINE)));
       const pen = canvas.getContext("2d");
-      const columns = [...LINE.toUpperCase()].flatMap(letter => {
+      const lettering = text => [...text.toUpperCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[’]/g, "'")].flatMap(letter => {
         const rows = glyph(letter);
         return Array.from({ length: 6 }, (_, c) => rows.map(row => row[c] === "1"));
       });
+      let columns = lettering(LINE), span = columns.length * CELL + GAP;
+      window.addEventListener("cracktro:language", () => {
+        columns = lettering(slide.el.querySelector(".title-line").textContent);
+        span = columns.length * CELL + GAP;
+      });
       const INK = ["#fff0b8", "#ffd84f", "#ffc02e", "#ff9d2a", "#ff7a2c", "#f9552f", "#e8392f"];
-      const span = columns.length * CELL + GAP;
       function scroll(t) {
         pen.clearRect(0, 0, 1920, 104);
         const travel = Math.max(0, t - 1.4) * SPEED;

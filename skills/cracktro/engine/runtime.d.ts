@@ -1,5 +1,11 @@
 /** Public API of the classic-script cracktro runtime. */
 interface Window {
+  CracktroLocalization?: {
+    mountLocalization(options: { source: unknown; root: HTMLElement; storageKey: string; picker: boolean;
+      renderLetters?(text: string): HTMLElement; onLanguage?(locale: string, translate: (text: string) => string): void }): Promise<CracktroDeck.LocalizationController>;
+    correctPositions(boxes: { id: string; x: number; y: number; width: number; height: number }[], width: number, height: number, gap?: number):
+      { boxes: { id: string; x: number; y: number; width: number; height: number }[]; overflow: string[] };
+  };
   CracktroReading?: CracktroDeck.ReadingIndex;
   CracktroOntology?: (options: {
     el: HTMLElement;
@@ -871,6 +877,8 @@ declare namespace CracktroDeck {
   }
 
   interface Config {
+    /** Auto-enabled by compiled localization resources. Use true for ./localization.json in an unbuilt preview. */
+    localization?: boolean | { manifest?: string; picker?: boolean };
     /** Slides, or a factory receiving the services (extended by `kit`). Omit to build the `CracktroDeck.slide` modules in registration order. */
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
     /** Supply per-slide shorthand only where the author didn't choose a loop or graph. */
@@ -1026,7 +1034,26 @@ declare namespace CracktroDeck {
     image?: string;
   }
 
+  interface LocalizationLayoutReport {
+    layout: string;
+    boxes: { id: string; x: number; y: number; width: number; height: number }[];
+    /** Boxes that cannot fit. Corrected positions are retained, never silently clipped or shrunk. */
+    overflow: string[];
+  }
+  interface LocalizationController {
+    /** Translate a reviewed source string (including named placeholders); unknown source text is unchanged. */
+    translateSource(text: string): string;
+    /** Read or select a manifest locale. Unknown locales throw. */
+    language(locale?: string): string;
+    languages(): string[];
+    /** Select and persist the next manifest locale, wrapping at the end; shared by the toolbar control. */
+    cycle(): string;
+    /** Re-translate and measure managed groups without accumulating position offsets. */
+    relayout(): LocalizationLayoutReport[];
+  }
   interface Controller {
+    /** Resolves after resources and fonts; null for an unlocalized deck. Rejects on invalid or failed resources. */
+    localization: Promise<LocalizationController | null>;
     slides: Slide[];
     rows: Row[];
     /** Local learner progress and competency-linked activities; it never gates presentation navigation. */

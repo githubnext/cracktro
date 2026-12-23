@@ -74,8 +74,8 @@ window.WaterlooStage = services => {
     const { id, group, key, under, kicker, title, beats, notes = [], layers = ["ground", "army"], capacity = {}, disc, live = false, ms = 2600, controls = [], side,
       battle = false, infantry = battle, badges = beats.some(beat => beat.badges), labels = [], alt = title, foot } = cfg;
     const count = beats.length - 1;
-    const description = h("p", { class: "wl-description" });
-    const host = h("div", { class: "wl-view", role: "img" }, description, cfg.overlay?.el ?? null);
+    const description = h("p", { class: "wl-description", id: `description-${id}` });
+    const host = h("div", { class: "wl-view", role: "img", "aria-labelledby": `description-${id}` }, description, cfg.overlay?.el ?? null);
     const tags = labels.map(label => h("span", { class: `wl-tag ${label.cls ?? ""}`, hidden: true }, label.text));
     const clock = beats.some(beat => beat.time) ? marchClock(beats[0]) : null;
     const field = notes.length ? fieldNotes(notes) : null;
@@ -92,10 +92,11 @@ window.WaterlooStage = services => {
       beat = n;
       const now = beats[n];
       beatTag.textContent = now.when ?? ""; beatTag.hidden = !now.when;
-      line.textContent = [now.say, cfg.onBeat?.(n)].filter(x => typeof x === "string" && x).join(" "); line.closest(".wl-say").hidden = !line.textContent;
+      const phrases = [now.say, cfg.onBeat?.(n)].filter(x => typeof x === "string" && x);
+      line.replaceChildren(...phrases.flatMap((text, i) => [i ? " " : "", h("span", {}, text)]));
+      line.closest(".wl-say").hidden = !line.textContent;
       order.textContent = now.drums ? `Drums: ${now.drums}` : ""; order.hidden = !now.drums;
-      description.textContent = now.alt ?? `${alt}. ${now.say}`;
-      host.setAttribute("aria-label", description.textContent);
+      description.replaceChildren(h("span", {}, now.alt ?? alt), ...(now.alt ? [] : [". ", h("span", {}, now.say ?? "")]));
       if (clock) clock.set(now);
       if (field) field.step(n);
       if (trap) trap.set(now.badges);
@@ -140,15 +141,25 @@ window.WaterlooStage = services => {
       },
       draw: labels.length || cfg.overlay ? project => {
         cfg.overlay?.draw(project, k);
+        const boxes = [];
+        const head = el.querySelector(".wl-head"), foot = el.querySelector(".wl-foot");
+        const top = head.offsetTop + head.offsetHeight + 16, bottom = foot.offsetTop - 16;
+        const width = right?.offsetHeight ? right.offsetLeft - 16 : 1920;
         labels.forEach((label, i) => {
           const [a, b = count] = label.at ?? [0];
           const point = beat >= a && beat <= b ? project(typeof label.pos === "function" ? label.pos(beat) : label.pos) : null;
           const inside = point && point[0] > 60 && point[0] < 1860 && point[1] > 60 && point[1] < 1070;
           tags[i].hidden = !inside;
-          if (inside) tags[i].style.transform = `translate(${Math.round(point[0])}px, ${Math.round(point[1])}px) translate(-50%, -100%)`;
+          if (inside) boxes.push({ id: String(i), x: Math.round(point[0] - tags[i].offsetWidth / 2),
+            y: Math.max(top, Math.min(Math.round(point[1] - tags[i].offsetHeight), bottom - tags[i].offsetHeight)),
+            width: tags[i].offsetWidth, height: tags[i].offsetHeight });
         });
+        const plan = window.CracktroLocalization?.correctPositions(boxes, width, bottom, 8);
+        for (const box of plan?.boxes ?? boxes) tags[Number(box.id)].style.transform = `translate(${box.x}px, ${box.y}px)`;
+        el.toggleAttribute("data-label-overflow", !!plan?.overflow.length);
       } : undefined,
     });
+    if (labels.length) window.addEventListener("cracktro:language", () => view.redraw());
     const graph = {
       operators: count ? { beats: { op: "StepRise", params: { count } } } : { pulse: { op: "StepRise", params: { count: 1 } } },
       tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: { reveal: [{ row: 0, value: 0, interp: "linear" }, { row: ms, value: 1 }] } },
