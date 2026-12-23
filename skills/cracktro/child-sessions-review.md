@@ -9,6 +9,10 @@ never infer support from screenshots or count citations as evidence.
 - Keep screenshots out of coordinator and producer context. The capturing role writes them to private
   scratch grouped by revision, slide id, step and theme; reuse captures only for the same revision and
   rendering settings.
+- For a token-efficient overview, use `verify/shoot.mjs --image-width 640` with or without
+  `--mosaic <file> --mosaic-width 960`. These options downsample after the normal render; give the
+  reviewer one whole-deck or per-band overview first, then recapture flagged slides at full resolution
+  for detailed judgments. Reduced screenshots do not replace full-motion or Rank evidence.
 - Give the **existing** reviewer exact readable paths, never a directory to explore, inline images or base64.
   Prefer a same-worktree `task` reviewer; isolated sessions use the
   [verified transfer](child-sessions-handoff.md#isolated-child-handoff), never another worktree's path.

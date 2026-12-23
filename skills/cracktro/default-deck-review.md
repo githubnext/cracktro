@@ -29,11 +29,12 @@ Check that the finale lands the deck's central message in its final frame and pa
 ## Checks
 
 - Render the mosaic of all impacted slides with
-  `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`
-  (omit ids for a new deck). The verifier opens the single PNG with its image-viewing tool and reviews those slides
+  `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960`
+  (omit ids for a new deck). The verifier opens the single reduced PNG with its image-viewing tool and reviews those slides
   together for pacing, variety, consistency and blank content. Fix and regenerate on the final
   revision; hand off the image path and text findings. Missing prerequisites block this construction
-  gate ([details](setup-verify.md#required-impacted-slide-mosaic)).
+  gate ([details](setup-verify.md#required-impacted-slide-mosaic)). Use full-resolution captures to
+  inspect fine text, citations, contrast or a flagged defect; a reduced mosaic is only an overview.
 - `node --check` each edited JS file; `node <skill-dir>/refresh/evidence.mjs` exits 0.
 - Re-run each refresh query once and compare with the slide's numbers.
 - Structure in preview (fail and fix, do not report):

@@ -155,14 +155,17 @@ Before calling a deck complete, in order, even for an unpublished demo:
    size, and verify the final revision without `--write`. Check `--live` after deployment.
    AI-generated or AI-edited thumbnails must visibly say **Made with AI** on the image itself.
 5. Render and inspect a **single-image mosaic of all impacted slides** using
-   `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`.
+   `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960`.
    Include every slide affected directly or indirectly, not just edited slide files. For a new deck,
    all slides are impacted: omit ids to include title and band headers too. Shared styling, runtime or
    ordering changes may affect the whole deck ([scope](setup-verify.md#required-impacted-slide-mosaic)). Open the PNG
    with the agent's image-viewing tool; check overall pacing, visual variety, consistency and missing or
-   blank slides at a glance. Fix defects and regenerate after the final edit. Keep the image on disk
-   and include its path in the handoff; never commit captures. This complements, not replaces,
-   per-slide and per-step review. Missing browser prerequisites block this gate; report it as not run.
+   blank slides at a glance. These widths resample after the normal viewport render; use `--image-width`
+   without `--mosaic` for individual reduced frames. For detailed legibility, citations or interaction
+   findings, recapture the affected slides at full resolution. Fix defects and regenerate after the final
+   edit. Keep the image on disk and include its path in the handoff; never commit captures. This
+   complements, not replaces, per-slide and per-step review. Missing browser prerequisites block this
+   gate; report it as not run.
 6. Report minimum, median, the 85+ share and required count, slide ids below 85 (flag those below 70),
    plus the measured-data source and snapshot.
    A zero-item evidence check is never a pass.
