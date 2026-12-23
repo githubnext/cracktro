@@ -9,7 +9,7 @@ window.CracktroDeck.slide({
     return { group: "The walk", el: h("section", { class: "slide ody ody-cover" },
       h("div", {},
         h("p", { class: "ody-kicker" }, "Odyssey / A mobile systems field guide / 1997"),
-        h("h1", {}, "Into the", h("br"), "Radio Shadow"),
+        h("h1", {}, "Into the ", h("br"), "Radio Shadow"),
         h("p", { class: "ody-lead" }, "When bandwidth falls, Odyssey lets each app decide what to give up."),
         h("p", { class: "ody-stamp" }, "Agile Application-Aware Adaptation for Mobility")),
       art("An open laptop follows a pedestrian route around a radio-shadowed city block.",

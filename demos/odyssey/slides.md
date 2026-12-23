@@ -167,14 +167,13 @@ animation: staged-transition
 
 #### Rank
 
-total: 69.7
-scores: thesis 2, arc 2, focus 2, encoding 2, evidence 2, voice 3, memorability 2
-fingerprint: 4adb73a680d1
-review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+total: 78.8
+scores: thesis 2, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
+fingerprint: 89d5d7b4e87b
 rubric: 3
 ranked: 2026-12-23
-why: One lane per reveal is a readable progression, but the held comparison fades two lanes and the moving 1ST token obscures LAPTOP at reveal and hold. The smaller web outline can read as dimensions rather than compression. The cited prototype quality claim gives no visible metric.
-fix: Before/after contrast: preserve the web image dimensions and shrink a byte bar; move the speech token on a separate track and restore all lanes at the hold. Title: Video and web send less; speech moves work to the laptop.
+why: The action title describes the adapted state, but the opening still shows three oversized baseline payloads. The shared gate, reversed speech direction, and three moving steps explain the split well. The final row highlight dims the other cases, the not-to-scale prototype claim lacks test conditions, and the opening caption overstates the evidence by declaring one knob would fail all three apps.
+fix: Use a staged flow diagram: establish the oversized baseline, then land 'Video and Web send less; speech moves extraction to the laptop.' Restore contrast to all three payloads in the final hold.
 
 ### A falling link is slower to detect {#agility}
 
@@ -263,14 +262,13 @@ docs: refresh/odyssey-paper.md
 
 #### Rank
 
-total: 66.7
-scores: thesis 2, arc 2, focus 2, encoding 2, evidence 2, voice 2, memorability 2
-fingerprint: d3236b40f7b2
-review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 788458df4cbe
 rubric: 3
 ranked: 2026-12-23
-why: The falling film frame keeps the video dip story legible through the hold, but step 1 adds a web result from a rise and step 2 replaces it with steady-rate speech without synthesis. The animation explains lateness, not the 14 versus 12 comparison. Trial means and baselines are shown without counts or spread.
-fix: Annotated comparison: keep the deadline-crossing strip and align the two video-drop counts; move web and speech to a separate comparison. Title: In the brief video dip, adapting did not cut frame drops.
+why: The headline states the observed outcome for the brief dip. A film frame crosses into the drop zone as the 14-vs-12 means and overlapping SD whiskers appear. The drop zone competes with the plot; the citation, fixed baseline and SD legend are visible, but trial count and dip duration are not.
+fix: Use a contrast-and-reveal interval plot titled 'Adaptive video averaged 14 drops versus 12 for fixed quality.' As the plot lands, mute the deadline schematic and show trial count if reported.
 
 ### Odyssey cut detail and dropped fewer frames {#contention}
 
@@ -320,14 +318,13 @@ docs: refresh/odyssey-paper.md
 
 #### Rank
 
-total: 75.8
-scores: thesis 3, arc 2, focus 2, encoding 2, evidence 2, voice 3, memorability 2
-fingerprint: 705bd24a365f
-review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: ab5d66d4807e
 rubric: 3
 ranked: 2026-12-23
-why: The true action title is borne out when the points arrive. The labeled down-left arrow is sketchable and specific to the trade-off, but suggests a trajectory between separate policy means. The estimator key disappears and the web panel competes at the hold. Five trials per policy and the source are shown without spread; captions add the difference between total capacity and an app's share.
-fix: Direct-labeled contrast: attach estimator roles to the policy points, show visibly coarser video marks with drops attached, and subordinate the web target comparison. Title: Estimating each app's share cut video drops at the cost of detail.
+why: The coarsest film frame aligns with the shortest drop bar; the next reveal shows the web speed/detail trade-off and the missed solo target. The input is visibly synthetic and the results name the source, five trials and prototype, but there is no dedicated Show evidence control. The trace and web strip compete with the main comparison in the final hold.
+fix: Use a focus-and-context reveal titled 'Odyssey traded video detail for fewer drops.' Subdue the setup trace as the bars arrive, then spotlight the web target miss and expose the underlying measurements.
 
 ### The OS estimates; apps decide {#takeaway}
 
@@ -371,9 +368,8 @@ animation: staged-transition
 
 total: 89.5
 scores: thesis 3, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
-fingerprint: 77b36b26841e
-review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+fingerprint: 1cf6c3706b63
 rubric: 3
 ranked: 2026-12-23
-why: The prompt resolves into one connected fork, not two unrelated cards; the constricted link and stripped-back map are sketchable. The same waveform preserves call continuity, but bitrate reduction depends mainly on the text and removed hatch. Captions add the distinction between an estimate and a reservation.
-fix: Progressive reveal: thin a visible audio packet stream without breaking the waveform and move deferred detail tiles into a queue. Title: The OS shares an estimate; each app decides what to trim.
+why: One shared cut line connects the room prompt to two app-specific decisions; the map clearly keeps the route and defers the detail tiles. Nine equal-size audio blocks become five in the same time window, which can read as fewer or lost updates rather than a lower bitrate at unchanged cadence. The example is explicitly hypothetical.
+fix: Use a before/after cut-line comparison with equally spaced audio blocks that shrink in place while map tiles move to the deferred tray. Action title: 'The OS shares the estimate; each app chooses what to cut.'

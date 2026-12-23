@@ -27,7 +27,7 @@ window.CracktroDeck.slide({
     return { group: "intro", experience, el: h("section", { class: "slide factory factory-cover" },
       h("div", {},
         h("p", { class: "factory-eyebrow" }, "ONNX Runtime  /  WebGPU  /  December 2026"),
-        h("h1", {}, "Inside the", h("br"), "token factory"),
+        h("h1", {}, "Inside the ", h("br"), "token factory"),
         h("p", { class: "factory-lede" }, "Read the prompt once. Generate in rounds. Six WebGPU changes protect accuracy and cut repeated work."),
         h("a", { class: "factory-author", href: "https://github.com/SharmaRithik", target: "_blank", rel: "noopener noreferrer" },
           h("img", { src: "https://avatars.githubusercontent.com/u/40556303?v=4&s=152", alt: "", width: 76, height: 76, referrerpolicy: "no-referrer" }),
