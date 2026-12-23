@@ -25,6 +25,12 @@ slide with its group and step count. It marks generated reference slides
 deck-wide layers on slides a hand-written list might miss. Then mark
 `speech` where narration or a speaker talks, and
 `quiet` for code, math, dense reading or testimony.
+
+Grade the URL you intend to share. The preview server and Pages build can
+add an ontology that a plain static server omits. If both forms must work,
+prefer band and slide layers over a deck-wide bed: the generated reference
+group stays silent without naming a slide that may not exist.
+
 Optional `dwell` overrides the simulated hold (600 s, maximum 3600 s). `--json` prints the
 report. Exit 0: silent or no failure, 1: failures, 2: tool error.
 

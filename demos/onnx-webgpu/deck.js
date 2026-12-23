@@ -32,7 +32,6 @@ function factorySound() {
         echo: { instrument: "glass", motif: "return", beats: 1.5, everyBars: 10,
           probability: .6, gain: .021, cutoff: 850 },
       },
-      ontology: false,
     },
   } });
 }

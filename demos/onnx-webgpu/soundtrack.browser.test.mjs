@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve } from "../../skills/cracktro/perf/perf.mjs";
+import { startPreview } from "../../skills/cracktro/serve.mjs";
+import { gradeSoundtrack } from "../../skills/cracktro/soundtrack-grade.mjs";
+import { soundtrackSlides } from "../../skills/cracktro/verify/soundtrack-slides.mjs";
 import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
 
 test("Return Path adds the handoff voice and falls silent for the benchmark", async t => {
@@ -15,6 +18,14 @@ test("Return Path adds the handoff voice and falls silent for the benchmark", as
   const page = await browser.newPage();
   page.setDefaultTimeout(7500);
   const url = `http://127.0.0.1:${server.address().port}/demos/onnx-webgpu/`;
+  const preview = await startPreview({ dir: fileURLToPath(new URL("./", import.meta.url)),
+    serve: fileURLToPath(new URL("../../", import.meta.url)), port: 0 });
+  t.after(() => preview.server.close());
+  for (const base of [url, preview.url]) {
+    const { score, slides } = await soundtrackSlides({ browser, url: `${base}?score=1`, score: true });
+    assert.equal(slides.some(s => s.id === "ontology" && s.quiet), base === preview.url);
+    assert.deepEqual(gradeSoundtrack(score, { slides, dwell: 10 }).failures, []);
+  }
   const button = page.getByRole("button", { name: "Score", exact: true });
   await page.goto(url + "#chunked-default");
   await page.keyboard.press("m");
