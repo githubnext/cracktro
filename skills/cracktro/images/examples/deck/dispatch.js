@@ -36,8 +36,9 @@ window.CracktroDeck.slide({
           h("p", {}, "Red boxes are waiting parcels."), belt),
         counts));
 
-    let active;
+    let active, inputs = {};
     function unavailable() {
+      inputs = {};
       toggle.disabled = true;
       belt.replaceChildren();
       counts.textContent = "Simulation unavailable. Check the preview server and re-enter this slide.";
@@ -60,6 +61,7 @@ window.CracktroDeck.slide({
     toggle.onclick = () => step.current() ? step.onPrev() : step.onNext();
     const slide = {
       id: "dispatch", group: "light", el, ...step,
+      ambientInputs: () => inputs,
       notes: "Illustrative prediction challenge. Nine identical parcels, unlimited queues, no travel time. Predict shipments after six seconds. Add two sorters, keeping the single bay fixed. The wait moves downstream; more sorting does not speed up loading. Compare waiting with busy, not just the boxes on the belt. These are not depot measurements.",
       enter(dir) {
         step.enter(dir);
@@ -67,6 +69,7 @@ window.CracktroDeck.slide({
       },
       leave() {
         active = null;
+        inputs = {};
         toggle.disabled = true;
         belt.replaceChildren();
       },
@@ -92,6 +95,7 @@ window.CracktroDeck.slide({
           // Navigation can change the requested comparison while a seek is pending.
           const wanted = step.current() ? 3 : 1;
           if (sort.workers !== wanted) return run(queue, wanted);
+          inputs = { "--sort-wait": sort.queued, "--load-wait": load.queued, "--bay-busy": load.busy };
           // The empty belt in the 900 × 600 depot frame slopes down to the right.
           const waiting = (stage, end) => Array.from({ length: stage.queued }, (_, i) => {
             const x = end - i * 46;
