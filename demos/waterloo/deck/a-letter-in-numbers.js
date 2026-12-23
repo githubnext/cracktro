@@ -7,10 +7,11 @@ window.CracktroDeck.slide({
       font: 700 38px/1.45 var(--mono); white-space: pre; text-align: center;
     }
   `,
-  build({ C, diorama }) {
+  build({ hbib, C, diorama }) {
     return diorama({
       id: "a-letter-in-numbers", group: "trap", kicker: "Battlefield signals / French ciphers", title: "A letter in numbers",
-      foot: "Source: Reuters Archive, 2 December 2012. Illustrative numbers and English summary, not a facsimile.",
+      foot: ["Source: ", hbib("reuters-napoleon-cipher", "Reuters Archive, 2 December 2012"),
+        ". Illustrative numbers and English summary, not a facsimile."],
       beats: [
         { when: "20 Oct 1812", cam: { p: [0, 12, 1], t: [0, 0, 0], f: 38 },
           say: "Three years before Waterloo, you write from the Russian campaign. A cipher hides the message in rows of numbers. You sign it “Nap”.",

@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "la-butte-du-lion",
   scope: true,
-  build({ diorama, C, hash, shade, smooth }) {
+  build({ hbib, diorama, C, hash, shade, smooth }) {
     const lion = [
       "           ## # ",
       "          ######",
@@ -55,7 +55,13 @@ window.CracktroDeck.slide({
     const slide = diorama({
       ms,
       id: "la-butte-du-lion", group: "after", title: "La Butte du Lion", kicker: "The Lion’s Mound",
-      foot: "Connaître la Wallonie · Comité Royal de Waterloo · Waterloo 1815",
+      foot: [
+        hbib("wallonie-butte", "Connaître la Wallonie"),
+        " · ",
+        hbib("waterloo-butte", "Comité Royal de Waterloo"),
+        " · ",
+        hbib("waterloo-steps", "Waterloo 1815"),
+      ],
       beats: [
         { when: "18 June 1815", cam: { p: [5, 6, 34], t: [0, 2, 0] },
           say: "You face a low ridge. The Prince of Orange is wounded in the battle. There is no Lion’s Mound yet.",

@@ -328,11 +328,12 @@ window.WaterlooField = (() => {
       key = next;
       paint?.(brushes, frame, view);
     }
-    const compiled = window.CracktroVoxels.compile({ scene: spec, volumes }, { host: screen, update, programs,
+    const options = { host: screen, update, programs, antialias: false,
       snapshot: () => revision,
       ...(draw ? { pass: { draw(ctx) {
         draw(point => ctx.project(point)?.slice(0, 2).map(v => v * pixel) ?? null);
-      } } } : {}) });
+      } } } : {}) };
+    const compiled = volumes.length ? window.CracktroVoxels.compile({ scene: spec, volumes }, options) : { scene: spec, options };
     const hooks = window.CracktroDeck.scene3D(el, compiled.scene, compiled.options);
     return { ...hooks, redraw() { revision++; } };
   }

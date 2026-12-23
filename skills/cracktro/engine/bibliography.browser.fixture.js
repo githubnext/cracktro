@@ -17,6 +17,7 @@ const many = Array.from({ length: 20 }, (_, i) => ({
 const first = h("section", { class: "slide" }, h("h1", {}, "First claim"), h("p", { id: "chart", "data-step": 1 }, "Chart"));
 const exported = { paper: '@article{paper,\n  title = {{An example <paper>}}\n}\n', data: '@misc{data,\n  title = {{Observations}}\n}\n' };
 const params = new URLSearchParams(location.search);
+if (params.has("credit")) first.append(h("footer", {}, CracktroDeck.hbib("paper", "Chen (2026)"), " · schematic"));
 if (params.has("sourceLine")) first.append(h("footer", { "data-bibliography-refs": "paper  work-1" },
   "Chen (2026) · Sections 3 and 4 · schematic, not data"));
 if (params.has("surfaces")) first.append(CracktroDeck.s("svg", {

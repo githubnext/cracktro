@@ -75,7 +75,7 @@ window.WaterlooStage = services => {
       battle = false, badges = beats.some(beat => beat.badges), labels = [], alt = title, foot } = cfg;
     const count = beats.length - 1;
     const description = h("p", { class: "wl-description" });
-    const host = h("div", { class: "wl-view", role: "img" }, description);
+    const host = h("div", { class: "wl-view", role: "img" }, description, cfg.overlay?.el ?? null);
     const tags = labels.map(label => h("span", { class: `wl-tag ${label.cls ?? ""}`, hidden: true }, label.text));
     const clock = beats.some(beat => beat.time) ? marchClock(beats[0]) : null;
     const field = notes.length ? fieldNotes(notes) : null;
@@ -130,13 +130,16 @@ window.WaterlooStage = services => {
       layers: Object.fromEntries(layers.map(name => [name, { capacity: capacity[name] ?? (name === "ground" ? 7200 : 14000), glow: name === "glow" }])),
       paint: (brushes, frame, stage) => cfg.paint(brushes, k, stage),
       paintAmbient: cfg.paintAmbient && ((brushes, sample) => cfg.paintAmbient(brushes, k, sample)),
-      draw: labels.length ? project => labels.forEach((label, i) => {
-        const [a, b = count] = label.at ?? [0];
-        const point = beat >= a && beat <= b ? project(typeof label.pos === "function" ? label.pos(beat) : label.pos) : null;
-        const inside = point && point[0] > 60 && point[0] < 1860 && point[1] > 60 && point[1] < 1070;
-        tags[i].hidden = !inside;
-        if (inside) tags[i].style.transform = `translate(${Math.round(point[0])}px, ${Math.round(point[1])}px) translate(-50%, -100%)`;
-      }) : undefined,
+      draw: labels.length || cfg.overlay ? project => {
+        cfg.overlay?.draw(project, k);
+        labels.forEach((label, i) => {
+          const [a, b = count] = label.at ?? [0];
+          const point = beat >= a && beat <= b ? project(typeof label.pos === "function" ? label.pos(beat) : label.pos) : null;
+          const inside = point && point[0] > 60 && point[0] < 1860 && point[1] > 60 && point[1] < 1070;
+          tags[i].hidden = !inside;
+          if (inside) tags[i].style.transform = `translate(${Math.round(point[0])}px, ${Math.round(point[1])}px) translate(-50%, -100%)`;
+        });
+      } : undefined,
     });
     const graph = {
       operators: count ? { beats: { op: "StepRise", params: { count } } } : { pulse: { op: "StepRise", params: { count: 1 } } },

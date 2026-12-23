@@ -1,10 +1,11 @@
 window.CracktroDeck.slide({
   id: "ride-the-order",
   scope: true,
-  build({ C, diorama, terrain }) {
+  build({ hbib, C, diorama, terrain }) {
     return diorama({
       id: "ride-the-order", group: "trap", kicker: "Battlefield signals / Couriers", title: "An order takes hours",
-      foot: "18 June 1815. George Hooper estimated the delivery time. Accounts differ. The road is illustrative.",
+      foot: ["18 June 1815. ", hbib("grouchy-walhain", "George Hooper"),
+        " estimated the delivery time. Accounts differ. The road is illustrative."],
       beats: [
         { when: "10:00", cam: { p: [0, 4, 11], t: [0, 1.2, 0], f: 34 },
           say: "Your chief of staff, Soult, writes to Marshal Grouchy. A courier must find him while his army is on the move.",

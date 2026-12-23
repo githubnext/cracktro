@@ -3,6 +3,34 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
 
+test("bibliography links select an exact work and allow returning to the full list", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const url = new URL("./bibliography.browser.fixture.html?many&noIndex#bibliography&ref=work-1", import.meta.url);
+  await page.goto(url.href);
+  const visible = page.locator(".slide.active .cr-bib-item:visible");
+  assert.deepEqual(await visible.locator("strong").allTextContents(), ["[1] Reference 1"]);
+  url.hash = "bibliography&ref=work-20";
+  await page.goto(url.href);
+  await page.getByRole("heading", { name: "Bibliography" }).waitFor();
+  assert.equal(await visible.getAttribute("data-ref"), "work-20");
+  await page.getByRole("searchbox", { name: "Search references" }).fill("");
+  assert.equal(await visible.count(), 21);
+  assert.equal(new URL(page.url()).hash, "#bibliography");
+
+  await page.goto(new URL("./bibliography.browser.fixture.html?credit&noIndex&collision#first", import.meta.url).href);
+  const credit = page.getByRole("link", { name: "Chen (2026)" });
+  assert.equal(await credit.getAttribute("href"), "#bibliography-2&ref=paper");
+  assert.equal(await page.locator(".active .cr-bib-footer .cr-cite").count(), 0);
+  await credit.press("Enter");
+  await page.locator(".active [data-ref=paper]").waitFor();
+  assert.equal(await visible.count(), 1);
+});
+
 test("authored source lines replace only matching automatic footer citations", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
@@ -23,8 +51,11 @@ test("authored source lines replace only matching automatic footer citations", a
   await inline.click();
   assert.match(await page.getByRole("dialog").innerText(), /Observations/);
 
-  url.hash = "works";
-  await page.goto(url.href);
+  await page.keyboard.press("Escape");
+  await slide.locator("[data-bibliography-refs] a").click();
+  await page.waitForURL("**#works&ref=paper%2Cwork-1");
+  await slide.locator(".cr-bib-item:visible").nth(1).waitFor();
+  assert.equal(await slide.locator(".cr-bib-item:visible").count(), 2);
   const paper = slide.locator(".cr-bib-index [data-ref=paper]");
   assert.match(await paper.innerText(), /Section 3[\s\S]*Section 4/);
 });
@@ -42,12 +73,13 @@ test("repeated displayed uses share a marker while retaining their details and e
   assert.equal(await footer.count(), 1);
   assert.match(await footer.innerText(), /Chen, 2026/);
   await footer.click();
-  const dialog = page.getByRole("dialog");
-  assert.match(await dialog.innerText(), /Section 3/);
-  assert.match(await dialog.innerText(), /Section 4/);
-  assert.match(await dialog.innerText(), /Another claim/);
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**#works&ref=paper");
+  const entry = page.locator(".active [data-ref=paper]");
+  assert.match(await entry.innerText(), /Section 3/);
+  assert.match(await entry.innerText(), /Section 4/);
+  assert.match(await entry.innerText(), /Another claim/);
+  await entry.getByRole("link", { name: /First claim/ }).click();
+  await footer.waitFor();
   assert.equal(await footer.count(), 1);
   assert.equal(await page.locator("#chart .cr-cite").count(), 1, "other works keep their own markers");
   await page.keyboard.press("ArrowLeft");
@@ -60,6 +92,7 @@ test("repeated displayed uses share a marker while retaining their details and e
   await page.keyboard.press("ArrowRight");
   await inline.waitFor();
   await inline.click();
+  const dialog = page.getByRole("dialog");
   assert.match(await dialog.innerText(), /Section 3/);
   assert.match(await dialog.innerText(), /Section 4/);
 });
@@ -191,24 +224,26 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   page.setDefaultTimeout(15000);
   const url = new URL("./bibliography.browser.fixture.html", import.meta.url).href;
   await page.goto(url);
-  const footer = page.locator(".active .cr-bib-footer button");
+  const footer = page.locator(".active .cr-bib-footer a");
   assert.match(await footer.innerText(), /Chen, 2026/);
   assert.equal(await page.locator("#chart button").isVisible(), false);
   await footer.press("Enter");
+  await page.waitForURL("**#works&ref=paper");
+  await page.locator(".active .cr-bib-back").getByRole("link", { name: /First claim/ }).click();
+  await page.getByRole("button", { name: "Browse bibliography" }).click();
   const dialog = page.getByRole("dialog");
   assert.match(await dialog.innerText(), /Section 3/);
   assert.match(await dialog.innerText(), /An example <paper>/);
   assert.match(await dialog.innerText(), /2026-02-05 · Paris · Vol. 12 · Issue 3/);
   assert.equal(await dialog.locator("a").first().getAttribute("href"), "https://doi.org/10.1000/example");
-  await dialog.getByRole("button", { name: "Copy citation" }).click();
-  assert.match(await page.locator("#copied").textContent(), /An example <paper>.*Chen.*doi.org\/10.1000\/example.*Section 3/);
+  await dialog.locator("[data-ref=paper]").getByRole("button", { name: "Copy citation" }).click();
+  assert.match(await page.locator("#copied").textContent(), /An example <paper>.*Chen.*doi.org\/10.1000\/example/);
   await page.keyboard.press("Escape");
-  await page.locator(".cr-cite:focus").waitFor();
-  await page.keyboard.press("ArrowRight");
   await page.locator("#chart button").click();
   assert.match(await dialog.innerText(), /Observations/);
   assert.equal(await dialog.locator("a").count(), 0);
   await page.keyboard.press("Escape");
+  await page.locator(".cr-cite:focus").waitFor();
   await page.keyboard.press("n");
   assert.match(await page.locator("#speaker-notes").innerText(), /Review the results\.[\s\S]*See the comparison/);
   await page.goto(`${url}#works`);
@@ -295,7 +330,7 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   assert.match(await page.locator(".cracktro-reader").innerText(), /The first claim/);
   await page.goto(`${url}?embed=1&slide=first`);
   await page.locator(".active .cr-bib-footer span").waitFor();
-  assert.equal(await page.locator(".active .cr-bib-footer button").count(), 0);
+  assert.equal(await page.locator(".active .cr-bib-footer :is(button, a)").count(), 0);
   await page.getByRole("button", { name: "References" }).click();
   assert.match(await dialog.innerText(), /The first claim/);
   assert.doesNotMatch(await dialog.innerText(), /The second claim/);

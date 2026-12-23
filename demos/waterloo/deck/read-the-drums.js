@@ -15,7 +15,7 @@ window.CracktroDeck.slide({
     .drum-sheet .wl-source { padding-left: 34px; }
     .drum-sheet [role=status] { color: var(--gold); min-height: 40px; padding-left: 34px; }
   `,
-  build({ h, sound }) {
+  build({ h, hbib, sound }) {
     const { bpm, motifs } = window.WaterlooScore;
     const calls = [["assembly", "L’Assemblée", "Assemble"], ["march", "La Marche", "March"], ["charge", "La Charge", "Charge"]];
     const signs = ["–", "t", "T", "F", "r", "R", "="];
@@ -86,7 +86,8 @@ window.CracktroDeck.slide({
         h("div", { class: "drum-key" }, h("span", {}, `Our score · ${bpm} bpm`), h("span", {}, "Two bars · two squares per beat")),
         rows,
         h("div", { class: "drum-key" }, names.map((name, i) => h("span", {}, `${signs[i]} ${name}`))),
-        h("p", { class: "wl-source" }, "The 1754 Instruction des tambours names these calls (BnF, cahiers 1–2). We wrote the rhythms. They are not transcriptions."),
+        h("p", { class: "wl-source" }, "The ", hbib("bnf-tambours", "1754 Instruction des tambours"),
+          " names these calls (BnF, cahiers 1–2). We wrote the rhythms. They are not transcriptions."),
         status));
     return { id: "read-the-drums", group: "trap", el, leave: stop };
   },

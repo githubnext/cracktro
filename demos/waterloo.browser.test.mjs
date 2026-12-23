@@ -29,12 +29,15 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   ]) await t.test(name, async () => {
     const page = await browser.newPage(options);
     try {
+      const workers = [];
+      page.on("worker", worker => workers.push(new URL(worker.url()).pathname));
       await page.goto(`${url}#title`);
       await page.locator(".wl-title.active").waitFor();
       assert.deepEqual(await shown(page), expected);
       if (name === "forced colors") await page.locator(".wl-title .wl-description").waitFor();
       if (name !== "motion") return;
       await page.locator(".wl-title .wl-world[data-rendered]").waitFor();
+      assert.ok(workers.some(path => path.endsWith("/voxel-worker.js")));
       await page.keyboard.press("q");
       await page.waitForFunction(() => document.documentElement.classList.contains("motion-off"));
       assert.deepEqual(await shown(page), { line: true, wave: false });
@@ -59,6 +62,30 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       }, Array.from(png));
       assert.ok(sky > 32 && jump <= 3, `${sky} sky shades, largest adjacent change ${jump}`);
       assert.ok(grass > 32, `only ${grass} red levels in the grass`);
+    } finally { await page.close(); }
+  });
+
+  await t.test("the Belgium close-up keeps the crossroads and villages clear of the captions", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}#flight-of-the-eagle`);
+      const slide = page.locator(".wl-flight-of-the-eagle.active");
+      await slide.locator(".wl-world[data-rendered]").waitFor();
+      for (let i = 1; i <= 5; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
+      }
+      await slide.locator(".wl-tag.battle").waitFor();
+      const labels = await slide.locator(".wl-tag:visible, .wl-head, .wl-say").evaluateAll(nodes =>
+        nodes.filter(node => getComputedStyle(node).opacity === "1").map(node => ({ text: node.textContent, ...node.getBoundingClientRect().toJSON() })));
+      for (const place of ["Wellington's ridge", "Genappe", "Houtain-le-Val", "Les Quatre-Bras de Baisy-Thy\nBattle of 16 June", "Ligny"]) {
+        const tag = labels.find(label => label.text === place);
+        assert.ok(tag, place);
+        for (const other of labels) if (other !== tag) {
+          assert.ok(tag.right <= other.left || other.right <= tag.left || tag.bottom <= other.top || other.bottom <= tag.top,
+            `${place} overlaps ${other.text}`);
+        }
+      }
     } finally { await page.close(); }
   });
 
@@ -137,14 +164,38 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
-  await t.test("the overhead memorial shows one pixel per light, including after Back", async () => {
-    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+  await t.test("the last French block keeps all 100 lights during the pan", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
     try {
-      const workers = [];
-      page.on("worker", worker => workers.push(new URL(worker.url()).pathname));
       await page.goto(`${url}#one-cube-ten-men`);
       await page.locator(".wl-one-cube-ten-men.active .wl-world[data-rendered]").waitFor();
-      assert.ok(workers.some(path => path.endsWith("/voxel-worker.js")));
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-1: 1;"]').waitFor();
+      const tally = page.locator(".slide.active .tally dl div");
+      assert.deepEqual(await tally.evaluateAll(rows => rows.map(row => getComputedStyle(row).opacity)), ["1", "0.35", "0.35"]);
+      await page.keyboard.press("ArrowRight");
+      const sample = await page.waitForFunction(() => {
+        const ctx = document.querySelector(".slide.active .wl-view > canvas").getContext("2d");
+        // At the close-up scale the top row is centred at y=276, with 12px per light.
+        const row = ctx.getImageData(0, 276, 1920, 1).data;
+        let right = 1919;
+        while (right >= 0 && row[right * 4 + 3] < 128) right--;
+        if (right < 450 || right > 1050) return false;
+        const pixels = ctx.getImageData(right - 116, 272, 120, 116).data;
+        let area = 0;
+        for (let i = 3; i < pixels.length; i += 4) area += pixels[i] / 255;
+        return { area };
+      });
+      const { area } = await sample.jsonValue();
+      assert.ok(Math.abs(area - 100 * 6 * 6) < 10, `lit area during pan: ${area}`);
+    } finally { await page.close(); }
+  });
+
+  await t.test("the overhead memorial shows every light, including after Back", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    try {
+      await page.goto(`${url}#one-cube-ten-men`);
+      await page.locator(".wl-one-cube-ten-men.active .wl-world[data-rendered]").waitFor();
       for (let i = 1; i <= 5; i++) {
         await page.keyboard.press("ArrowRight");
         await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
