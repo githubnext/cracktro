@@ -27,27 +27,34 @@ window.WaterlooArmies = (() => {
     }
 
     begin() {
-      this.rankIndex = 0;
+      this.figureIndex = 0;
       return super.begin();
+    }
+
+    // Keep the body and its kit together while the contact point stays put.
+    figureAt(x, y, z, yaw, scale = 1, pivot = .36, amplitude = .055, tilt = 0) {
+      const index = this.figureIndex++;
+      if (!this.figureMotion) return this.at(x, y, z, yaw, scale, tilt);
+      const { time, strength } = this.figureMotion;
+      const seed = hash(index);
+      const cycle = time * (1.4 + .5 * hash(index, 1)) + seed * 2 * Math.PI;
+      const dip = .22 * amplitude * (1 - Math.cos(cycle)) * strength;
+      const pitch = tilt + amplitude * Math.sin(time * .93 + seed * 13) * strength;
+      const offset = pivot * scale * (Math.sin(tilt) - Math.sin(pitch));
+      return this.at(x + Math.sin(yaw) * offset, y + (pivot * (Math.cos(tilt) - Math.cos(pitch)) - dip) * scale,
+        z + Math.cos(yaw) * offset, yaw, scale, pitch);
     }
 
     /** pose: shoulder, aim, charge, lie, down. `phase` is distance walked, so marching is a function of position. */
     soldier(x, y, z, yaw, { army = "french", pose = "shoulder", phase = 0, scale = .72, lod = 1, hat = true } = {}) {
       const a = armies[army];
-      if (pose === "lie") this.at(x, y + .12 * scale, z, yaw, scale, Math.PI / 2); else this.at(x, y, z, yaw, scale);
+      const prone = pose === "lie", tilt = prone ? Math.PI / 2 : 0;
+      if (prone) y += .12 * scale;
+      this.at(x, y, z, yaw, scale, tilt);
       const step = Math.sin(phase * 7) * .12;
       if (lod) this.box(-.09, .18, step, .13, .36, .15, a.legs).box(.09, .18, -step, .13, .36, .15, a.legs);
       else this.box(0, .19, 0, .3, .38, .18, a.legs);
-      const index = this.rankIndex++;
-      if (this.breath && pose !== "lie" && pose !== "down") {
-        // Seed by drawing order, not moving coordinates. Pivot the kit and torso together at the belt.
-        const seed = hash(index), t = this.breath.time;
-        const cycle = t * (1.4 + .5 * hash(index, 1)) + seed * 2 * Math.PI;
-        const dip = .012 * (1 - Math.cos(cycle)) * this.breath.strength;
-        const lean = (pose === "aim" ? .022 : .055) * Math.sin(t * .93 + seed * 13) * this.breath.strength;
-        const offset = .36 * scale * Math.sin(lean);
-        this.at(x - this.s * offset, y - dip * scale, z - this.c * offset, yaw, scale, lean);
-      }
+      this.figureAt(x, y, z, yaw, scale, .36, prone ? .012 : pose === "aim" ? .022 : .055, tilt);
       if (lod) this.box(0, .55, 0, .36, .4, .24, a.coat).box(0, .82, .01, .2, .17, .2, C.skin);
       else this.box(0, .62, 0, .36, .5, .26, a.coat);
       if (hat) this.box(0, (a.tall ? 1.06 : .97) + (lod ? 0 : .02), 0, a.tall ? .3 : .24, a.tall ? .4 : .2, a.tall ? .28 : .24, a.hat);
@@ -87,6 +94,7 @@ window.WaterlooArmies = (() => {
     drummer(left, right) {
       const scale = 1.12;
       this.soldier(0, 0, 0, 0, { pose: "down", scale, lod: 2 });
+      const { y, z, ct, st, tilt } = this;
       // Four crossed planks give the shell and hoops eight flat faces.
       for (let i = 0; i < 4; i++) {
         this.at(0, 0, .37 * scale, i * Math.PI / 4, scale);
@@ -99,24 +107,29 @@ window.WaterlooArmies = (() => {
       }
       for (const side of [-1, 1]) {
         const pitch = side < 0 ? left : right;
-        this.at(side * .23 * scale, .8 * scale, .14 * scale, -side * .46, scale);
+        this.at(side * .23 * scale, y + (.8 * ct - .14 * st) * scale, z + (.8 * st + .14 * ct) * scale,
+          -side * .46, scale, tilt);
         this.box(0, -.1, -.075, .09, .24, .1, C.blue, .65).box(0, 0, 0, .09, .09, .09, C.skin);
         this.box(0, -.13 * Math.sin(pitch), .13 * Math.cos(pitch), .032, .032, .4, C.wood, pitch);
       }
     }
 
-    horse(x, y, z, yaw, { color = C.bay, mane = C.bayDark, phase, scale = .85, tilt = 0 } = {}) {
+    horse(x, y, z, yaw, { color = C.bay, mane = C.bayDark, phase, scale = .85, tilt = 0, bridle = false } = {}) {
       const stride = phase == null ? 0 : Math.sin(phase * 5), lift = phase == null ? 0 : Math.cos(phase * 5);
       this.at(x, y, z, yaw, scale, tilt);
       // A tucked barrel between the haunches and chest leaves room for the saddle.
       this.box(0, .78, -.02, .42, .4, .76, color)
         .box(0, .78, -.38, .46, .48, .4, color).box(0, .77, .36, .44, .48, .36, color);
+      this.figureAt(x, y, z, yaw, scale, .8, .09, tilt);
       this.box(0, 1.1, .47, .3, .66, .33, color, .5).box(0, 1.2, .33, .16, .65, .14, mane, .5);
       this.box(0, 1.36, .65, .27, .29, .32, color, .32)
         .box(0, 1.23, .84, .21, .2, .28, color, .58).box(0, 1.14, .97, .22, .16, .09, mane, .58);
       this.box(0, 1.2, .89, .23, .22, .045, C.woodDark, .58);
       this.box(0, 1.4, .73, .286, .055, .055, C.black);
       for (const side of [-1, 1]) this.box(side * .087, 1.55, .57, .07, .17, .085, color, .18);
+      if (bridle) this.box(0, 1.36, .62, .312, .34, .035, C.woodDark, -.28)
+        .box(0, 1.21, .77, .31, .034, .24, C.woodDark, .1).box(0, 1.22, .66, .33, .06, .06, C.brass);
+      this.at(x, y, z, yaw, scale, tilt);
       this.box(0, .84, -.63, .16, .35, .17, mane, .65).box(0, .48, -.75, .14, .49, .15, mane, .13);
 
       // Diagonal pairs trot together. Pivot each lower leg at the moving joint.
@@ -139,6 +152,7 @@ window.WaterlooArmies = (() => {
       this.horse(x, y, z, yaw, { phase, scale, tilt, color, mane });
       this.box(0, .98, -.05, .44, .1, .4, a.coat);
       this.box(-.24, .82, .06, .12, .44, .2, a.legs).box(.24, .82, .06, .12, .44, .2, a.legs);
+      this.figureAt(x, y, z, yaw, scale, 1, .055, tilt);
       this.box(0, 1.26, -.04, .36, .46, .26, kind === "cuirassier" ? C.steel : a.coat).box(0, 1.56, -.03, .2, .17, .2, C.skin);
       this.box(0, 1.71, -.03, .24, .17, .27, kind === "cuirassier" ? C.brass : a.hat).box(0, 1.8, -.14, .07, .15, .3, a.hat);
       if (kind === "lancer") this.box(.3, 1.6, .2, .05, 1.7, .05, C.wood, .3).box(.3, 2.2, .4, .03, .2, .3, C.red, .3);
@@ -185,10 +199,8 @@ window.WaterlooArmies = (() => {
     }
 
     mountedEmperor(x, y, z, yaw, { scale = 1, phase } = {}) {
-      this.horse(x, y, z, yaw, { color: C.snow, mane: C.grey2, scale, phase });
+      this.horse(x, y, z, yaw, { color: C.snow, mane: C.grey2, scale, phase, bridle: true });
       this.box(0, .87, -.03, .46, .24, .4, C.blue).box(0, .76, -.03, .47, .04, .41, C.gold);
-      this.box(0, 1.36, .62, .312, .34, .035, C.woodDark, -.28)
-        .box(0, 1.21, .77, .31, .034, .24, C.woodDark, .1).box(0, 1.22, .66, .33, .06, .06, C.brass);
       return this.emperor(x, y + .98 * scale, z, yaw, scale);
     }
 

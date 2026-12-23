@@ -162,7 +162,7 @@ window.CracktroDeck.slide({
           " names these calls (BnF, cahiers 1–2). We wrote the rhythms. They are not transcriptions."),
         status));
     const view = scene(el, {
-      host, brush: Brush, layers: { figure: { capacity: 64 } },
+      host, brush: Brush, layers: { figure: { capacity: 64 } }, figures: true,
       camera: () => ({ position: [.66, 1.52, 2.65], target: [0, .73, .13], fov: 33 }),
       light: () => "noon",
       paint({ figure }) {
