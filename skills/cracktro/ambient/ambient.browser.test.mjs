@@ -36,16 +36,21 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
   const next = () => page.keyboard.press("Alt+ArrowRight");
   async function compare(selector) {
     const image = active.locator(selector);
+    // Isolate the artwork from sub-pixel rounding in the slide's radial gradient.
+    const pixels = () => image.screenshot({ style: ".standby .art { background: #101923; }" });
     await image.waitFor();
     await delay(900);
-    const first = await image.screenshot();
+    const first = await pixels();
     await delay(300);
-    assert.ok(!first.equals(await image.screenshot()), `expected live motion: ${selector}`);
+    assert.ok(!first.equals(await pixels()), `expected live motion: ${selector}`);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await delay(250);
-    const still = await image.screenshot();
+    await page.waitForFunction(() => {
+      const deck = CracktroDeck.deck();
+      return CracktroDeck.reducedMotion() && deck.slides[deck.current()].remaining() === 0;
+    });
+    const still = await pixels();
     await delay(300);
-    assert.ok(still.equals(await image.screenshot()), `expected neutral pixels: ${selector}`);
+    assert.ok(still.equals(await pixels()), `expected neutral pixels: ${selector}`);
     await page.emulateMedia({ reducedMotion: "no-preference" });
   }
   await compare(".art svg");
