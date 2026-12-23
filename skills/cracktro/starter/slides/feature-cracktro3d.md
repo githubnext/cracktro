@@ -6,11 +6,11 @@ illustrative
 
 #### Summary
 
-Cracktro3D tilts a square grid to reveal a solid cube. Separate the three layers to count nine cubes in each, 27 in all. The animation graph drives both moves.
+Cracktro3D orbits a square grid through a sweep of light to reveal a solid cube. The camera pulls back as the three layers fan out, with nine cubes in each, 27 in all. The animation graph drives both moves.
 
 #### Keywords
 
-Cracktro3D, WebGL2, scene3D, depth, volume, layers, orthographic camera, StepRise, animation graph
+Cracktro3D, WebGL2, scene3D, depth, volume, layers, perspective camera, StepRise, animation graph
 
 #### Captions
 
