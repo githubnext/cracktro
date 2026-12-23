@@ -56,14 +56,19 @@ remaining time, and awaits both before the authored `still()`.
 | `soundtrack.slides[id]` | Move the layer map or `false` to `experience.soundtrack` **or** leave it in the deck, never both. Preserve layer names, deck seed, tempo, motifs, bands and `synth({ soundtrack: … })` even after moving the last local layer. Don't enable sound in a previously silent deck. |
 
 **Keep the lower-level API** for custom `snapshot`, `adapt`, `update`,
-native passes, multiple effects of one kind, computed aggregates or a
-legacy `tick` without a graph. Don't replace exact measurements with
+native passes, multiple effects of one kind or a legacy `tick` without
+a graph. Don't replace exact measurements with
 float animation slots. A seek acknowledgement isn't a snapshot: for a
 specific export instant, finish the intervention and wait for its matching
 model frame via `remaining()` **before** the final graph sample. A still
 does not seek or advance a simulation for you.
 
-### Derived simulation data
+### Controls and derived data
+
+For a slider or step, keep the same value that paints the chart. Expose it
+through a pure `ambientInputs()` on the slide. Sound can read these `--keys`
+directly; it needs neither a simulation nor a dummy graph. A graph slot with
+the same name takes precedence. Check both endpoints and a middle value.
 
 Keep computed aggregates on the slide when the model does not publish a
 single scalar. Only `from` signals conflict with `ambientInputs`, not `sim`:
@@ -129,10 +134,12 @@ For one gallery demo, replace `onnx-webgpu` below with its directory name:
 
 ```sh
 node skills/cracktro/serve.mjs --dir demos/onnx-webgpu --serve . --port 0
-node --test --test-skip-pattern='^(?!onnx-webgpu$)([a-z0-9-]+|Spatial studies|Night Shift|Kinetic)$' .github/scripts/soundtrack-demos.browser.test.mjs
+node --test --test-skip-pattern='^(?!gallery |onnx-webgpu$)[a-zA-Z0-9 -]+$' .github/scripts/soundtrack-demos.browser.test.mjs
 ```
 
 Require the named subtest and its `Silent traversal` slide/state counts in
 the output. A file-only pass can mean the filter skipped the parent test.
 Compare the counts and `deck.soundState().score` at `?score=1` before and
-after, including explicit `false` entries for silent slides.
+after, including explicit `false` entries for silent slides. For interactive
+slides, compare the actual `ambientInputs()`, labels and control states at
+each step, not just the number of steps.
