@@ -31,6 +31,25 @@
       "type": "graphic"
     },
     {
+      "URL": "https://github.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/blob/7429b50fe87056e8560344a7fd6ad7c68140ad2f/57483-h/images/ill_074_lg.jpg",
+      "author": [
+        {
+          "literal": "Étienne Achille Réveil after Horace Vernet"
+        }
+      ],
+      "container-title": "The Napoleon Gallery (Boston: Estes & Lauriat, 1888), plate LXXIV",
+      "id": "plate-charleroi",
+      "issued": {
+        "date-parts": [
+          [
+            1888
+          ]
+        ]
+      },
+      "title": "Napoleon at Charleroi",
+      "type": "graphic"
+    },
+    {
       "URL": "https://github.com/GITenberg/Chats-on-Military-Curios_48366/blob/c0a818d21379b49b0ba4182fa7e26ceecb687bbe/48366-h/images/i_006.jpg",
       "author": [
         {
@@ -301,6 +320,25 @@
       "type": "graphic"
     },
     {
+      "URL": "https://github.com/GITenberg/The-war-drama-of-the-Eagles-b-Napoleon-s-standard-bearers-on-the-battlefield-in-victory-and-d__75293/blob/4c127488839bd74d01ee37c33a2701a707cadc8c/75293-h/images/i_001.jpg",
+      "author": [
+        {
+          "literal": "Lacoste aîné after Hippolyte Bellangé, from Émile Marco de Saint-Hilaire’s Histoire de la Garde impériale"
+        }
+      ],
+      "container-title": "Edward Fraser, The War Drama of the Eagles (London: John Murray), 1912. Project Gutenberg eBook 75293 · Frontispiece, plate i_1",
+      "id": "plate-guard-uniform",
+      "issued": {
+        "date-parts": [
+          [
+            1912
+          ]
+        ]
+      },
+      "title": "Porte-aigle, Imperial Guard, and Grenadier Sergeant in Parade Uniform",
+      "type": "graphic"
+    },
+    {
       "URL": "https://www.jstor.org/stable/650503",
       "author": [
         {
@@ -360,25 +398,6 @@
       },
       "title": "Grognard",
       "type": "webpage"
-    },
-    {
-      "URL": "https://github.com/GITenberg/The-war-drama-of-the-Eagles-b-Napoleon-s-standard-bearers-on-the-battlefield-in-victory-and-d__75293/blob/4c127488839bd74d01ee37c33a2701a707cadc8c/75293-h/images/i_001.jpg",
-      "author": [
-        {
-          "literal": "Lacoste aîné after Hippolyte Bellangé, from Émile Marco de Saint-Hilaire’s Histoire de la Garde impériale"
-        }
-      ],
-      "container-title": "Edward Fraser, The War Drama of the Eagles (London: John Murray), 1912. Project Gutenberg eBook 75293 · Frontispiece, plate i_1",
-      "id": "plate-guard-uniform",
-      "issued": {
-        "date-parts": [
-          [
-            1912
-          ]
-        ]
-      },
-      "title": "Porte-aigle, Imperial Guard, and Grenadier Sergeant in Parade Uniform",
-      "type": "graphic"
     },
     {
       "DOI": "10.1256/wea.246.04",
@@ -723,6 +742,25 @@
       "type": "graphic"
     },
     {
+      "URL": "https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/20483-h/images/img009.jpg",
+      "author": [
+        {
+          "literal": "Albert Manucy, National Park Service"
+        }
+      ],
+      "container-title": "Artillery Through the Ages, National Park Service Interpretive Series, History No. 3 (U.S. Government Printing Office, 1956 reprint). Project Gutenberg #20483 · Figure 9",
+      "id": "plate-french-gun",
+      "issued": {
+        "date-parts": [
+          [
+            1949
+          ]
+        ]
+      },
+      "title": "French 12-pounder field gun (c. 1780)",
+      "type": "graphic"
+    },
+    {
       "URL": "https://www.britannica.com/place/Mount-Tambora",
       "author": [
         {
@@ -883,6 +921,25 @@
       "type": "graphic"
     },
     {
+      "URL": "https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i162.jpg",
+      "author": [
+        {
+          "literal": "Illustrator uncredited; reproduced in Hilaire Belloc"
+        }
+      ],
+      "container-title": "Waterloo (London: Stephen Swift, 1912), p. 162",
+      "id": "plate-belloc-waterloo",
+      "issued": {
+        "date-parts": [
+          [
+            1912
+          ]
+        ]
+      },
+      "title": "Elements of Waterloo",
+      "type": "graphic"
+    },
+    {
       "URL": "https://www.nam.ac.uk/explore/battle-waterloo",
       "author": [
         {
@@ -973,6 +1030,25 @@
       },
       "title": "Plan of the Field of Waterloo, 1815",
       "type": "map"
+    },
+    {
+      "URL": "https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i155.jpg",
+      "author": [
+        {
+          "literal": "Illustrator uncredited; reproduced in Hilaire Belloc"
+        }
+      ],
+      "container-title": "Waterloo (London: Stephen Swift, 1912), p. 155",
+      "id": "plate-belloc-ridge",
+      "issued": {
+        "date-parts": [
+          [
+            1912
+          ]
+        ]
+      },
+      "title": "The Waterloo ridges in section",
+      "type": "graphic"
     },
     {
       "URL": "https://www.bernardcornwell.net/questions/5974/",
@@ -1186,25 +1262,6 @@
       "type": "graphic"
     },
     {
-      "URL": "https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/20483-h/images/img009.jpg",
-      "author": [
-        {
-          "literal": "Albert Manucy, National Park Service"
-        }
-      ],
-      "container-title": "Artillery Through the Ages, National Park Service Interpretive Series, History No. 3 (U.S. Government Printing Office, 1956 reprint). Project Gutenberg #20483 · Figure 9",
-      "id": "plate-french-gun",
-      "issued": {
-        "date-parts": [
-          [
-            1949
-          ]
-        ]
-      },
-      "title": "French 12-pounder field gun (c. 1780)",
-      "type": "graphic"
-    },
-    {
       "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-10-24-3",
       "author": [
         {
@@ -1347,6 +1404,25 @@
       },
       "title": "Part of Belgium",
       "type": "map"
+    },
+    {
+      "URL": "https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i067.jpg",
+      "author": [
+        {
+          "literal": "Illustrator uncredited; reproduced in Hilaire Belloc"
+        }
+      ],
+      "container-title": "Waterloo (London: Stephen Swift, 1912), p. 67",
+      "id": "plate-belloc-ligny",
+      "issued": {
+        "date-parts": [
+          [
+            1912
+          ]
+        ]
+      },
+      "title": "The Prussian concentration before Ligny",
+      "type": "graphic"
     },
     {
       "URL": "https://reuters.screenocean.com/record/751036",
@@ -1713,6 +1789,25 @@
         ]
       },
       "title": "Field-Marshal Blücher",
+      "type": "graphic"
+    },
+    {
+      "URL": "https://github.com/GITenberg/War-Medals-and-Their-History_49986/blob/006ef5857bde238af1a8ecc8027d0e51d66001ce/49986-h/images/i_b_052fp_a.jpg",
+      "author": [
+        {
+          "literal": "Photographer uncredited; reproduced by W. Augustus Steward"
+        }
+      ],
+      "container-title": "W. Augustus Steward, War Medals and Their History (London: Stanley Paul & Co., 1915), plate facing p. 52, “Prussian Medals for Napoleonic Wars,” discussed on pp. 357–358. Internet Archive / American Libraries; Project Gutenberg #49986.",
+      "id": "plate-prussian-medals",
+      "issued": {
+        "date-parts": [
+          [
+            1915
+          ]
+        ]
+      },
+      "title": "Prussian medals for the Napoleonic Wars",
       "type": "graphic"
     },
     {
@@ -2241,31 +2336,13 @@
       "id": "britannica-rain",
       "title": "Why did rain delay the start of the Battle of Waterloo?",
       "type": "entry-encyclopedia"
-    },
-    {
-      "URL": "https://github.com/GITenberg/War-Medals-and-Their-History_49986/blob/006ef5857bde238af1a8ecc8027d0e51d66001ce/49986-h/images/i_b_052fp_a.jpg",
-      "author": [
-        {
-          "literal": "Photographer uncredited; reproduced by W. Augustus Steward"
-        }
-      ],
-      "container-title": "W. Augustus Steward, War Medals and Their History (London: Stanley Paul & Co., 1915), plate facing p. 52, “Prussian Medals for Napoleonic Wars,” discussed on pp. 357–358. Internet Archive / American Libraries; Project Gutenberg #49986.",
-      "id": "plate-prussian-medals",
-      "issued": {
-        "date-parts": [
-          [
-            1915
-          ]
-        ]
-      },
-      "title": "Prussian medals for the Napoleonic Wars",
-      "type": "graphic"
     }
   ],
   "bands": {
     "intro": [
       "wikipedia-waterloo",
-      "plate-napoleon-1815"
+      "plate-napoleon-1815",
+      "plate-charleroi"
     ],
     "hook": [
       "plate-wellington-medallion"
@@ -2291,11 +2368,11 @@
       "napoleon-org-chronology",
       "britannica-grouchy",
       "plate-return-elba",
+      "plate-guard-uniform",
       "woloch-conscription",
       "houssaye-recall",
       "larousse-grognard",
       "napoleon-org-grognard",
-      "plate-guard-uniform",
       "wheeler-demaree-weather",
       "belgorage-1815",
       "age-of-revolution-blanket",
@@ -2307,6 +2384,7 @@
       "jardin-waterloo",
       "waterloo-health",
       "plate-before-waterloo",
+      "plate-charleroi",
       "french-supplies-1809",
       "drinks-business-waterloo",
       "prussian-spirits-1813",
@@ -2320,6 +2398,7 @@
       "napoleon-org-ecole-militaire",
       "warhistory-weather",
       "plate-projectiles",
+      "plate-french-gun",
       "britannica-tambora",
       "noaa-tambora",
       "gvp-tambora",
@@ -2333,6 +2412,7 @@
     ],
     "trap": [
       "plate-commanders",
+      "plate-belloc-waterloo",
       "nam-waterloo",
       "britannica-terrain",
       "battlefields-trust",
@@ -2341,6 +2421,7 @@
       "empire-napoleon-waterloo",
       "clan-maitland",
       "plate-field",
+      "plate-belloc-ridge",
       "cornwell-trial",
       "isegoria-trial",
       "armchair-trial",
@@ -2370,6 +2451,7 @@
       "ordonnance-tambours-1754",
       "grouchy-walhain",
       "plate-belgium",
+      "plate-belloc-ligny",
       "reuters-napoleon-cipher",
       "plate-moscow"
     ],
@@ -2388,6 +2470,7 @@
       "drinks-business-waterloo",
       "wikipedia-decoster",
       "plate-waterloo-farms",
+      "plate-belloc-waterloo",
       "wikipedia-waterloo",
       "plate-cavaliers",
       "annalium-waterloo",
@@ -2401,6 +2484,7 @@
       "thiers-waterloo",
       "metablox-ligny",
       "plate-blucher",
+      "plate-prussian-medals",
       "australian-army-hinge",
       "napoleon-org-grognard",
       "oxford-cambronne",
@@ -2445,6 +2529,7 @@
       "waterloo-butte",
       "waterloo-steps",
       "plate-lion",
+      "plate-belloc-ridge",
       "britannica-tambora",
       "gvp-tambora",
       "imperial-ash",
@@ -2475,6 +2560,10 @@
     "plate-napoleon-1815": [
       "title",
       "theories"
+    ],
+    "plate-charleroi": [
+      "title",
+      "night-of-rain"
     ],
     "plate-wellington-medallion": [
       "count-the-enemy"
@@ -2541,6 +2630,11 @@
     "plate-return-elba": [
       "flight-of-the-eagle"
     ],
+    "plate-guard-uniform": [
+      "flight-of-the-eagle",
+      "grognards",
+      "rally-to-the-flag"
+    ],
     "woloch-conscription": [
       "grognards"
     ],
@@ -2553,10 +2647,6 @@
     "napoleon-org-grognard": [
       "grognards",
       "the-guard-recoils"
-    ],
-    "plate-guard-uniform": [
-      "grognards",
-      "rally-to-the-flag"
     ],
     "wheeler-demaree-weather": [
       "night-of-rain",
@@ -2649,6 +2739,10 @@
     "plate-projectiles": [
       "cannon-versus-mud"
     ],
+    "plate-french-gun": [
+      "cannon-versus-mud",
+      "one-french-gun"
+    ],
     "britannica-tambora": [
       "year-without-summer",
       "theories"
@@ -2685,6 +2779,12 @@
     "plate-commanders": [
       "the-trap"
     ],
+    "plate-belloc-waterloo": [
+      "the-trap",
+      "first-assaults",
+      "two-battles-at-once",
+      "hour-by-hour"
+    ],
     "nam-waterloo": [
       "the-hill-is-a-trap",
       "mud-and-march"
@@ -2707,6 +2807,10 @@
     ],
     "plate-field": [
       "the-hill-is-a-trap"
+    ],
+    "plate-belloc-ridge": [
+      "the-hill-is-a-trap",
+      "la-butte-du-lion"
     ],
     "cornwell-trial": [
       "sixty-paces"
@@ -2755,9 +2859,6 @@
     "plate-trajectories": [
       "reach-and-rate"
     ],
-    "plate-french-gun": [
-      "one-french-gun"
-    ],
     "nam-105th-eagle": [
       "rally-to-the-flag"
     ],
@@ -2795,6 +2896,9 @@
     "plate-belgium": [
       "ride-the-order"
     ],
+    "plate-belloc-ligny": [
+      "ride-the-order"
+    ],
     "reuters-napoleon-cipher": [
       "a-letter-in-numbers"
     ],
@@ -2802,7 +2906,8 @@
       "a-letter-in-numbers"
     ],
     "plate-scotland-forever": [
-      "the-battle"
+      "the-battle",
+      "up-the-ridge"
     ],
     "timeastra-waterloo": [
       "first-assaults",
@@ -2833,7 +2938,8 @@
       "first-assaults"
     ],
     "plate-waterloo-farms": [
-      "first-assaults"
+      "first-assaults",
+      "hour-by-hour"
     ],
     "plate-cavaliers": [
       "up-the-ridge"
@@ -2874,6 +2980,10 @@
     "plate-blucher": [
       "two-battles-at-once"
     ],
+    "plate-prussian-medals": [
+      "two-battles-at-once",
+      "mud-and-march"
+    ],
     "australian-army-hinge": [
       "the-guard-recoils"
     ],
@@ -2890,7 +3000,8 @@
       "hour-by-hour"
     ],
     "plate-waterloo-medal": [
-      "the-aftermath"
+      "the-aftermath",
+      "one-cube-ten-men"
     ],
     "hmed-surgery-waterloo": [
       "flying-ambulances"
@@ -2983,9 +3094,6 @@
       "la-butte-du-lion"
     ],
     "britannica-rain": [
-      "mud-and-march"
-    ],
-    "plate-prussian-medals": [
       "mud-and-march"
     ]
   }

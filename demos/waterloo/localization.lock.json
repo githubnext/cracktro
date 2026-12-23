@@ -101,10 +101,10 @@
           "hash": "cec91b695c9d44dfb4128801e24c67cb0ab8f17896b8b1708fc69e6b675bca37"
         },
         "images.json": {
-          "hash": "b168b876299b9571466a2bb7d820c2d0e8a5d1615f677d88616926f4595e5319"
+          "hash": "6a040138273864fec6eed626ed6e60546d294664cfc1114c5bbdf7a01f1cdd93"
         },
         "slides.md": {
-          "hash": "60c8fc2003a892a314e48dbb1478e147aa21dba035d0d6b16de794c1ffedbeb6"
+          "hash": "99f262dfa452a806c05a7737d75bc12d049a8f00b1475e35616d10da323505a0"
         },
         "stage.js": {
           "hash": "bec351e93d1f84e01466244304e6fc20c546272ff36d9e0e97bf7f58338bba4d"
@@ -1251,6 +1251,9 @@
         "historical.close": {
           "hash": "4178697f4898b9376521345042d588c31c4265735441707c0feb6c8d03f644bd"
         },
+        "historical.credit.belloc": {
+          "hash": "aa6bd816f72d778e87bcb414006d3dfae3b81a4c16d44c71be74ea9ee4137d75"
+        },
         "historical.drum": {
           "hash": "09fe151c66cbf484fdbe55b2d5c61705f84bb2f077fd9c3c8758987e2aa4d858"
         },
@@ -1260,11 +1263,17 @@
         "historical.exile": {
           "hash": "3bc3d7310f6728eaa0b2c565a756739789735dc7d80ff87c645a8a78aa05c55e"
         },
+        "historical.gallery": {
+          "hash": "444018f71340b00db5d4f7cfec579ab498012a7223786769329efd11bd79a8f4"
+        },
         "historical.guard": {
           "hash": "697a4f1d6eeb09759b87f64929016cf23eb11ec03a1775a9efc7be4ec78cddd5"
         },
         "historical.link": {
           "hash": "521294a575c27e3db98e115e3f3df64519e074b03ea6cf986c9a1010c5567327"
+        },
+        "historical.next": {
+          "hash": "0635d49430d79fbc5e709ec759dc8aeb27f8ff8940983a0b6d61d1008c4d559d"
         },
         "historical.note.0": {
           "hash": "601d6d546d6ad44652f27b754060d703886fef1fd962aa3a0444dfe109559841"
@@ -1341,8 +1350,14 @@
         "historical.note.9": {
           "hash": "46d64cb89085e61593811fdfc13563abc17848c34ef26ddacc8e06deecf1971f"
         },
+        "historical.note.gallery": {
+          "hash": "002e941667ae32e443feed2b083ddc0da1e846f60dfd0a611b6051355a1b832f"
+        },
         "historical.open": {
           "hash": "0553095726ea683f94113bf1e25100a4538ffd83af8744833f59d1fc1123fb80"
+        },
+        "historical.open-many": {
+          "hash": "92871c09d83eb4a264015c49c24fedb99c13ac2516f3ddabbd115ebb6262a7d3"
         },
         "historical.plate-before-waterloo": {
           "hash": "531bea4f82bffc0eb0d222a85b1a4ef8267adfef338a62c6d856611409b0d2c0"
@@ -1353,11 +1368,23 @@
         "historical.plate-belle-alliance": {
           "hash": "6de44a3fad17ae685cca09318395f75001a6a822ba1d7dcf84aa32894972426d"
         },
+        "historical.plate-belloc-ligny": {
+          "hash": "3c75d2c52f7c95c9943f58d04f9070ea93ccade2366ee77bd25e73610761a931"
+        },
+        "historical.plate-belloc-ridge": {
+          "hash": "6388f4a02de88ac5c415a12b1c752036b9aacc4cb8cfdddbf67141de4939ddf6"
+        },
+        "historical.plate-belloc-waterloo": {
+          "hash": "9778dc09c87e503831bf65fd9a668b0dd67dde0d4bc30378627e84dcaa71f6ec"
+        },
         "historical.plate-blucher": {
           "hash": "639ad724dee50e934bff78265217f3a7fa5e2163950f84f7eca8e8d3c97b3e3a"
         },
         "historical.plate-cavaliers": {
           "hash": "08e0f683099a57cedf1110bfb40dce7f226f62b439211f29cb9beca7f9cd060a"
+        },
+        "historical.plate-charleroi": {
+          "hash": "71a10ebf9eab167a90c725bfad44e480b1eb1ecacbaacd8ecfaf6af3e12bc491"
         },
         "historical.plate-commanders": {
           "hash": "445ad53f6a4c5e230c91cc453758357cc50a02048758ab9b7f2d4b60268e8df4"
@@ -1436,6 +1463,21 @@
         },
         "historical.plate-wellington-medallion": {
           "hash": "723f880c582aef12b56309c5073a13a162bfead783ef886e8fd51a9e4cf2b5a7"
+        },
+        "historical.previous": {
+          "hash": "d57ccad67a9e3a75ffb4c5b9a5b0da23f13e38f78d2b07fd240e614f6a419db3"
+        },
+        "historical.title.charleroi": {
+          "hash": "60346a536e39679a53bd4b48d50cb82aaa5c1b4a20ca36e1d619b61a54f416be"
+        },
+        "historical.title.ligny": {
+          "hash": "0c20cb6209ba6c1b1d6a256dfffcb6545fa540a482b5fd8c56f2ad5e6d991c41"
+        },
+        "historical.title.ridge": {
+          "hash": "0306e12fb90b714758e47466c78b9120ba838b0663d709c89efec50deb3cc69a"
+        },
+        "historical.title.waterloo": {
+          "hash": "f471cc3296f7fcaff8a16992ead4b5dd8f1b5b52a9e0384458c645930edbc4d7"
         },
         "horses-and-squares.alt.23": {
           "hash": "e37d4670a53dfe52f915495b7fc1d095d703093578a7a4007e251d924d086ae1"
@@ -3198,10 +3240,10 @@
           "hash": "cec91b695c9d44dfb4128801e24c67cb0ab8f17896b8b1708fc69e6b675bca37"
         },
         "images.json": {
-          "hash": "b168b876299b9571466a2bb7d820c2d0e8a5d1615f677d88616926f4595e5319"
+          "hash": "6a040138273864fec6eed626ed6e60546d294664cfc1114c5bbdf7a01f1cdd93"
         },
         "slides.md": {
-          "hash": "60c8fc2003a892a314e48dbb1478e147aa21dba035d0d6b16de794c1ffedbeb6"
+          "hash": "99f262dfa452a806c05a7737d75bc12d049a8f00b1475e35616d10da323505a0"
         },
         "stage.js": {
           "hash": "bec351e93d1f84e01466244304e6fc20c546272ff36d9e0e97bf7f58338bba4d"
@@ -4319,7 +4361,7 @@
           "hash": "c70741b9fbaae8c40e9f55c0c8de58e2c7fd93547c171fae963d75e30ea7ffb0"
         },
         "grognards.lottery": {
-          "hash": "08e893c60b4b6049a4bdec87abab399306bca31bbe8cb43de03da4bae556360b"
+          "hash": "05e4938997774a088141cc903f16bf69dce4dab5b125eb679ba43633afe3d7ef"
         },
         "grognards.name": {
           "hash": "b1e5e7c8256360fae8710059d3369876c11b2b6cc5a908315fb2b1bd540000e8"
@@ -4334,7 +4376,7 @@
           "hash": "e15227ccdb8d15b3b0095c39999af4b1f2f144849575bdd9ebdda941fd3a4e8b"
         },
         "grognards.scope": {
-          "hash": "1b48cdd6f749c07914fdba51f21fb8530a44d108d0e94a8689830724274df3de"
+          "hash": "94dc1ad82ad559f771ca288afbcbd1d0245e2bca1577137f0d2558d8fc29d36b"
         },
         "grognards.title": {
           "hash": "518d57d96a12abff88ef5be382395bc1c773ad38f77295999c433aa50ddea579"
@@ -4348,6 +4390,9 @@
         "historical.close": {
           "hash": "f7447bf2451f602338afc20e194d04bf540f64a5c11e40f70da2911b1eef072c"
         },
+        "historical.credit.belloc": {
+          "hash": "cc2f61fbcbde018cc0ca8c4aae2abf717544393b38851b7041c62806280b8be7"
+        },
         "historical.drum": {
           "hash": "81367ebdc3a40a696bca7582c8de7f554de5cf2196cdf3d30954ba6ea65e2c85"
         },
@@ -4357,11 +4402,17 @@
         "historical.exile": {
           "hash": "6eaa0ac8e54ab9b93cd56c7b849829936d87bf1739afe726beddc22ac50ea905"
         },
+        "historical.gallery": {
+          "hash": "1b959457477fe740a936e9ead6ab3416f30eb332035311e2de36a6711f256a43"
+        },
         "historical.guard": {
           "hash": "82a9fecdc2a84075272132705bbc822a84fe5739725bfc0056213965c6507866"
         },
         "historical.link": {
-          "hash": "97a57defb5331314dfa56a349d95e9def01a2e45e730719e00f0530a4f03f451"
+          "hash": "6de32f3870372a259b862fa952de0f4f589a03d1851cf79f34adc7be9cc36268"
+        },
+        "historical.next": {
+          "hash": "bc18199e6fe846b5ec8b16e68caed85cac0bbec1084eb4f0b6a45573cf6eec41"
         },
         "historical.note.0": {
           "hash": "49836807bdcfe3a945bed9d97f4e8edff66ee37fdce24500dcff70792dc1d897"
@@ -4412,7 +4463,7 @@
           "hash": "2ab6926c95e379ce30a7232788e27674f3674883c577ed8a61f866cdd44d6e7e"
         },
         "historical.note.23": {
-          "hash": "3106141fa527ffab09fcd5cbfa9d5eec5103e4b3684f2437e0e58f0052831bf8"
+          "hash": "595d47e6a369286965525b61969b3cfa74b367807411d39bfa653944099a68cb"
         },
         "historical.note.24": {
           "hash": "61d1a52f224d663680530362931abbc9e517876c1e37c7cc6dcfa3c7c0dd1266"
@@ -4438,8 +4489,14 @@
         "historical.note.9": {
           "hash": "7063ff78b8d52eb29043e4a66cda06a2127df4d4d1e82055922556daeb5fd026"
         },
+        "historical.note.gallery": {
+          "hash": "e72d8ab47f1c345d716fe00453090220fff13ac3b54d60af87c2ed52f9f49865"
+        },
         "historical.open": {
           "hash": "73479531d7dc1c21f4fcdcd8a3fdfc15ee18de502c391280f4b7568054ea6400"
+        },
+        "historical.open-many": {
+          "hash": "4a12485837cdf3512be563114e37cbad883e139cc7d21970cdedb90d2eeba5f8"
         },
         "historical.plate-before-waterloo": {
           "hash": "9242c1ead31994406f7f0afcf1589314bb1229308bcb12c4d73f10069a9e4ceb"
@@ -4450,11 +4507,23 @@
         "historical.plate-belle-alliance": {
           "hash": "ff177980f82030aef74c229db816a7ee51454b85c68ce8d0a2b7b5fd3ed25683"
         },
+        "historical.plate-belloc-ligny": {
+          "hash": "02a2cfecb5e9ddb63115ff60e81fa24916044c6d6562f0c4bd49d41d613b2a79"
+        },
+        "historical.plate-belloc-ridge": {
+          "hash": "55be0e34f4e4062b1399192c545746a994d72936441a4356f9f899d3367ca7d8"
+        },
+        "historical.plate-belloc-waterloo": {
+          "hash": "c9b373f7f5f15f6a531ea8315ec23e80c3234bcb2e7cd2494e82f7bf16403360"
+        },
         "historical.plate-blucher": {
           "hash": "64b3e7f343bb53343cb8bed0f7cd20ffd7c67c31dd5eec3693f451998856e618"
         },
         "historical.plate-cavaliers": {
           "hash": "3c58ed3ddf4d3251472e34e46ca5e280b9ded68b64cd6288e9aa2662cee09b84"
+        },
+        "historical.plate-charleroi": {
+          "hash": "097a6733999697654b72b40ffa41404efc2fa1077920c9847130bfd765b8a3f4"
         },
         "historical.plate-commanders": {
           "hash": "1b18c66635fbff11d670a923bd22f46be9a71c4a8ae1bcfce87d2161d930466c"
@@ -4533,6 +4602,21 @@
         },
         "historical.plate-wellington-medallion": {
           "hash": "bbecf5ca633195ea7a64e055df5be1c0edf8ab53e87410c748bccfa53befe083"
+        },
+        "historical.previous": {
+          "hash": "df52b382815fe90c624049ba0f77eaa1cdc8ee242646902ce33ee30438b493e4"
+        },
+        "historical.title.charleroi": {
+          "hash": "d16f2d1b97006fb5aac6d369b5937d0ac35c603274c824e6ea517399df956d45"
+        },
+        "historical.title.ligny": {
+          "hash": "fb351fe80c5bcf985322f0e3491a4e926d27aff99d47263302e927bfac1c8e99"
+        },
+        "historical.title.ridge": {
+          "hash": "41e565929c2f2e649b652ac713a45dce54ae4a1419a7134be780f29374868fb7"
+        },
+        "historical.title.waterloo": {
+          "hash": "2dfe513e224250376d751357b41489022be622ef4dfcf7ceb1fc1a1ba3880001"
         },
         "horses-and-squares.alt.23": {
           "hash": "8beaa5660d40b31397cfb8b8954cb43399409b1af3ba62ccbe73e7b70f96ee23"
@@ -4826,7 +4910,7 @@
           "hash": "cb13dbd89c94c0fba6897be28fb2ab69a1b117628121b8c18e84365b29d4490d"
         },
         "la-butte-du-lion.visitors": {
-          "hash": "5e0babedaec5e2790a17b3c0ff64d4f3f8828735dfbecac26d9dc4df89bf1022"
+          "hash": "945a705bcb495faaeecedd9ed25a0e9b804b4171c7bc66893a128df6f20acb95"
         },
         "mud-and-march.alt.2": {
           "hash": "0e314e76e0472fb7d09379f3285d07394ca2ec2c97b077b1736808b3b40b547b"
@@ -5636,7 +5720,7 @@
           "hash": "eb95b4d30ef2b01f33978ff5ea085d6580e827c4d4836054869b6ecd19b10055"
         },
         "the-hill-is-a-trap.alt.14": {
-          "hash": "d02bdc9d12496e22093b517b46a5f3b9855e55967920f28015ff3a03a89fbf4c"
+          "hash": "27e8e5003e0e9dac1a89c06c04f78ba9e98af85bc78604d206cc9e46da047dde"
         },
         "the-hill-is-a-trap.alt.24": {
           "hash": "9b5f2d15c496af717027a7d989f3d19a8574ac8e68603ce6c78d552db0cea5de"

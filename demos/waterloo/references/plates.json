@@ -587,5 +587,81 @@
     },
     "container-title": "W. Augustus Steward, War Medals and Their History (London: Stanley Paul & Co., 1915), plate facing p. 52, “Prussian Medals for Napoleonic Wars,” discussed on pp. 357–358. Internet Archive / American Libraries; Project Gutenberg #49986.",
     "URL": "https://github.com/GITenberg/War-Medals-and-Their-History_49986/blob/006ef5857bde238af1a8ecc8027d0e51d66001ce/49986-h/images/i_b_052fp_a.jpg"
+  },
+  {
+    "id": "plate-belloc-ridge",
+    "type": "graphic",
+    "title": "The Waterloo ridges in section",
+    "author": [
+      {
+        "literal": "Illustrator uncredited; reproduced in Hilaire Belloc"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1912
+        ]
+      ]
+    },
+    "container-title": "Waterloo (London: Stephen Swift, 1912), p. 155",
+    "URL": "https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i155.jpg"
+  },
+  {
+    "id": "plate-belloc-waterloo",
+    "type": "graphic",
+    "title": "Elements of Waterloo",
+    "author": [
+      {
+        "literal": "Illustrator uncredited; reproduced in Hilaire Belloc"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1912
+        ]
+      ]
+    },
+    "container-title": "Waterloo (London: Stephen Swift, 1912), p. 162",
+    "URL": "https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i162.jpg"
+  },
+  {
+    "id": "plate-belloc-ligny",
+    "type": "graphic",
+    "title": "The Prussian concentration before Ligny",
+    "author": [
+      {
+        "literal": "Illustrator uncredited; reproduced in Hilaire Belloc"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1912
+        ]
+      ]
+    },
+    "container-title": "Waterloo (London: Stephen Swift, 1912), p. 67",
+    "URL": "https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i067.jpg"
+  },
+  {
+    "id": "plate-charleroi",
+    "type": "graphic",
+    "title": "Napoleon at Charleroi",
+    "author": [
+      {
+        "literal": "Étienne Achille Réveil after Horace Vernet"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          1888
+        ]
+      ]
+    },
+    "container-title": "The Napoleon Gallery (Boston: Estes & Lauriat, 1888), plate LXXIV",
+    "URL": "https://github.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/blob/7429b50fe87056e8560344a7fd6ad7c68140ad2f/57483-h/images/ill_074_lg.jpg"
   }
 ]

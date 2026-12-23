@@ -636,6 +636,25 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the historical gallery preserves each plate's French description and source", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}?lang=fr#the-hill-is-a-trap`);
+      await page.evaluate(() => window.CracktroDeck.deck().localization);
+      const trigger = page.locator(".slide.active .cr-historical button");
+      assert.equal(await trigger.locator(".cr-historical-count").textContent(), "1 / 2");
+      await trigger.click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Image suivante" }).click();
+      assert.match(await dialog.locator("h2").textContent(), /Les crêtes de Waterloo en coupe \(The Waterloo ridges in section\)/);
+      assert.match(await dialog.locator("img").getAttribute("alt"), /deux crêtes opposées/);
+      assert.match(await dialog.locator("#evd-d").innerText(), /Illustrateur non crédité[\s\S]*Interprétation postérieure/);
+      assert.match(await dialog.getByRole("link", { name: /Source originale/ }).getAttribute("href"), /i155\.jpg$/);
+      await page.keyboard.press("Escape");
+      await trigger.locator("css=:scope:focus").waitFor();
+    } finally { await page.close(); }
+  });
+
   await t.test("French resources cover every slide and step, including dynamic accessible text", async () => {
     const readJSON = async path => JSON.parse(await readFile(new URL(`waterloo/${path}`, import.meta.url), "utf8"));
     const [manifest, en, fr] = await Promise.all(["localization.json", "locales/en.json", "locales/fr.json"].map(readJSON));
@@ -728,7 +747,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
         }
         if (slide.id === "la-butte-du-lion" && step === 3) {
           assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 marches.*41 mètres/);
-          assert.match(await page.locator(".slide.active .wl-description").textContent(), /montgolfières.*machines volantes à ailes fixes/);
+          assert.match(await page.locator(".slide.active .wl-description").textContent(), /montgolfières.*deux avions/);
         }
         if (slide.id === "flying-ambulances" && step === 4) {
           assert.match(await page.locator(".slide.active .wl-line").textContent(), /lord Uxbridge.*anecdote/i);

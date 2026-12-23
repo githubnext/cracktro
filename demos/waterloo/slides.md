@@ -29,6 +29,11 @@ slide-type: title
   display: historical
   note: Public domain in the USA.
 
+- ref: plate-charleroi
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
+
 #### Evidence
 
 docs: refresh/claims.md
@@ -229,6 +234,11 @@ devices: direct-labels
   display: historical
   note: Public domain in the USA.
 
+- ref: plate-guard-uniform
+  role: attribution
+  display: historical
+  note: The sergeant on the right wears parade dress. Public domain in the USA. Resized without cropping.
+
 #### Evidence
 
 docs: refresh/claims.md
@@ -352,6 +362,11 @@ devices: annotation
   role: attribution
   display: historical
   note: Public domain in the USA.
+
+- ref: plate-charleroi
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
 
 #### Evidence
 
@@ -485,6 +500,11 @@ devices: direct-labels, annotation
   display: historical
   note: Compare the round shot marked 1 with the ball in the mud. Public domain in the USA · U.S. National Park Service.
 
+- ref: plate-french-gun
+  role: attribution
+  display: historical
+  note: A type drawing, not an identified Waterloo gun. Public domain in the USA · U.S. National Park Service.
+
 #### Evidence
 
 docs: refresh/claims.md
@@ -592,6 +612,11 @@ slide-type: header
   display: historical
   note: Public domain in the USA.
 
+- ref: plate-belloc-waterloo
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
+
 ### The hill hides an army {#the-hill-is-a-trap}
 
 #### Summary
@@ -656,6 +681,11 @@ devices: direct-labels, perspective
   role: attribution
   display: historical
   note: Later reconstruction of the ridge and the two armies. Public domain in the USA.
+
+- ref: plate-belloc-ridge
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
 
 #### Evidence
 
@@ -1043,6 +1073,11 @@ devices: direct-labels
   display: historical
   note: Regional context, not the courier’s recorded route. Public domain in the USA.
 
+- ref: plate-belloc-ligny
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
+
 #### Evidence
 
 docs: refresh/claims.md
@@ -1205,6 +1240,11 @@ devices: direct-labels, annotation
   display: historical
   note: Later photographs of the battlefield sites, not views from 1815. Public domain in the USA.
 
+- ref: plate-belloc-waterloo
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
+
 #### Evidence
 
 docs: refresh/claims.md
@@ -1248,6 +1288,11 @@ animation: staged-transition
   role: attribution
   display: historical
   note: Earlier cavalry dress, not a depiction of the charge. Public domain in the USA.
+
+- ref: plate-scotland-forever
+  role: attribution
+  display: historical
+  note: The British Scots Greys, not Ney’s French cavalry. Public domain in the USA.
 
 #### Evidence
 
@@ -1382,6 +1427,16 @@ devices: direct-labels
   role: attribution
   display: historical
   note: Public domain in the USA.
+
+- ref: plate-belloc-waterloo
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
+
+- ref: plate-prussian-medals
+  role: attribution
+  display: historical
+  note: Prussian campaign awards, not identified with individual soldiers. Public domain in the USA.
 
 #### Evidence
 
@@ -1533,6 +1588,16 @@ devices: direct-labels, annotation
   role: attribution
   display: historical
   note: Public domain in the USA.
+
+- ref: plate-belloc-waterloo
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
+
+- ref: plate-waterloo-farms
+  role: attribution
+  display: historical
+  note: Later photographs of the battlefield sites, not views from 1815. Public domain in the USA.
 
 #### Evidence
 
@@ -1718,6 +1783,11 @@ devices: direct-labels, annotation
   display: historical
   note: A roll of participants, not a list of casualties. Public domain in the USA.
 
+- ref: plate-waterloo-medal
+  role: attribution
+  display: historical
+  note: The British campaign award, not attributed to a particular soldier. Public domain in the USA.
+
 #### Evidence
 
 docs: refresh/claims.md
@@ -1849,6 +1919,11 @@ animation: progressive-reveal
   role: attribution
   display: historical
   note: The later landscape, after construction of the mound. Public domain in the USA.
+
+- ref: plate-belloc-ridge
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
 
 #### Evidence
 

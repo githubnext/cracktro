@@ -5744,6 +5744,8 @@
     background: #101621; color: inherit; cursor: zoom-in; }
   .cr-historical img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .cr-historical button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cr-historical button .cr-historical-count { position: absolute; inset: .25em auto auto .25em; width: auto; height: auto;
+    overflow: visible; clip-path: none; padding: .2em .4em; background: #101621; color: white; font: 700 18px/1 var(--mono); }
   .cr-historical svg { position: absolute; bottom: 0; right: 0; width: 22%; padding: 4%; background: #101621; }
   .cr-historical a { display: block; padding: .35em .1em; text-align: center; font: 650 ${W * .0115}px/1.2 var(--mono); }
   .cr-historical:is(:hover, :focus-within), .cr-historical-target:is(:hover, :focus-visible) {
@@ -5867,6 +5869,9 @@
   .cr-historical-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: .6em 2em;
     flex-wrap: wrap; font: 500 clamp(16px, 1.2vw, 21px)/1.4 var(--sans); }
   .cr-historical-dialog footer > div { flex: 1 1 32em; }
+  .cr-historical-dialog .cr-historical-nav { display: flex; align-items: center; gap: .75em; }
+  .cr-historical-dialog .cr-historical-nav button { padding: .4em .8em; font: inherit; cursor: pointer; }
+  .cr-historical-dialog .cr-historical-nav button[aria-disabled="true"] { opacity: .5; cursor: default; }
   .cr-historical-dialog a { color: #ffda75; text-decoration: underline; text-underline-offset: .18em; }
   .cr-historical-dialog a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   .evd.evd-tip[open] { display: flex; flex-direction: column; overflow: hidden; }
@@ -11287,41 +11292,50 @@
     function bibliographyHref(refs) {
       return `#${slides[bibliographySlide].id}&ref=${encodeURIComponent(refs.join(","))}`;
     }
-    /** @param {HTMLElement} root @param {CracktroDeck.Citation} cite */
-    function historicalImage(root, cite) {
-      const { ref, record, element } = cite;
-      const asset = imageAsset(ref);
-      const { links, detail } = sourceInfo(cite);
-      if (asset.source !== "authentic" || cite.role !== "attribution" || !cite.note || !record.author?.length || !links.includes(record.URL))
-        throw new Error(`Historical image ${ref} requires an authentic asset, attribution, creator, rights note and source URL`);
-      const thumb = h("img", { src: asset.path, alt: asset.alt, "data-ct-image": ref });
-      const button = h("button", { type: "button" }, h("span", {}, "Enlarge historical image"), thumb,
+    /** @param {HTMLElement} root @param {CracktroDeck.Citation[]} citations */
+    function historicalImage(root, citations) {
+      const elements = citations.map(cite => cite.element).filter(Boolean);
+      if (new Set(elements).size !== elements.length) throw new Error("Historical images must have distinct target elements");
+      const items = citations.map(cite => {
+        const { ref, record, element } = cite;
+        const asset = imageAsset(ref);
+        const { links, detail } = sourceInfo(cite);
+        if (asset.source !== "authentic" || cite.role !== "attribution" || !cite.note || !record.author?.length || !links.includes(record.URL))
+          throw new Error(`Historical image ${ref} requires an authentic asset, attribution, creator, rights note and source URL`);
+        const thumb = h("img", { src: asset.path, alt: asset.alt, "data-ct-image": ref });
+        return { thumb, cite, detail, number: `[${sourceNumbers.get(ref)}]`, element };
+      });
+      const { thumb, cite, number } = items[0];
+      const { ref, record } = cite;
+      const button = h("button", { type: "button" }, h("span", {}, items.length > 1 ? "Enlarge historical images" : "Enlarge historical image"), thumb,
+        items.length > 1 ? h("span", { class: "cr-historical-count", "aria-hidden": "true" }, `1 / ${items.length}`) : null,
         strokeIcon({ "aria-hidden": "true" }, path("M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6")));
-      const number = `[${sourceNumbers.get(ref)}]`;
       const credit = hbib(ref, [h("span", {}, "Source"), ` ${number}`]);
       credit.title = record.title;
-      const cfg = { historical: { thumb, cite, detail, number } };
-      const bind = trigger => {
+      const bind = (trigger, index) => {
+        const cfg = { historical: { items, index } };
         trigger.classList.add("cr-historical-trigger");
         trigger.setAttribute("aria-haspopup", "dialog");
         evidenceCfg.set(trigger, cfg);
         trigger.addEventListener("click", e => { e.stopPropagation(); evidenceShow(cfg, trigger); });
       };
-      bind(button);
-      if (element) {
-        const target = root.querySelector(`#${CSS.escape(element)}`);
-        if (!(target instanceof HTMLButtonElement)) throw new Error(`Historical image ${ref}: expected a button #${element}`);
-        target.classList.add("cr-historical-target");
-        bind(target);
-      }
+      bind(button, 0);
+      items.forEach(({ element, cite }, index) => {
+        if (element) {
+          const target = root.querySelector(`#${CSS.escape(element)}`);
+          if (!(target instanceof HTMLButtonElement)) throw new Error(`Historical image ${cite.ref}: expected a button #${element}`);
+          target.classList.add("cr-historical-target");
+          bind(target, index);
+        }
+      });
       root.append(h("figure", { class: "cr-historical" }, button, h("figcaption", {}, credit)));
     }
     function paintCitations(n, step) {
       const uses = citations(n);
       if (!uses.length) return;
       const root = slides[n].el;
-      const historical = uses.find(c => c.display === "historical");
-      if (historical && !root.querySelector(".cr-historical")) historicalImage(root, historical);
+      const historical = uses.filter(c => c.display === "historical");
+      if (historical.length && !root.querySelector(".cr-historical")) historicalImage(root, historical);
       let footer = root.querySelector(".cr-bib-footer");
       if (!footer) {
         const credited = new Set();
@@ -11425,17 +11439,47 @@
       evd.classList.toggle("cr-historical-dialog", !!cfg.historical);
       evd.setAttribute("aria-labelledby", isAcronym ? "evd-t evd-expansion" : "evd-t");
       if (cfg.historical) {
-        const { thumb, cite, detail, number } = cfg.historical;
+        const { items } = cfg.historical;
+        let index = cfg.historical.index;
         close.textContent = translateSource("Close · Esc");
         close.title = close.textContent;
         evd.setAttribute("aria-describedby", "evd-d");
+        const heading = h("h2", { class: "evd-t", id: "evd-t" });
+        const img = h("img");
+        const description = h("div", { id: "evd-d" });
+        const original = h("a", { target: "_blank", rel: "noopener noreferrer" }, translateSource("Original source ↗"));
+        const bibliography = !EMBED && bibliographySlide >= 0
+          ? h("a", { onclick: () => evdHide(true) }) : null;
+        const status = h("span", { "aria-live": "polite", "aria-atomic": "true" });
+        const previous = h("button", { type: "button", onclick: () => { if (index > 0) show(index - 1); } }, translateSource("Previous image"));
+        const next = h("button", { type: "button", onclick: () => { if (index < items.length - 1) show(index + 1); } }, translateSource("Next image"));
+        function show(i) {
+          index = i;
+          const { thumb, cite, detail, number } = items[index];
+          const title = translateSource(cite.record.title);
+          heading.textContent = title === cite.record.title ? title : `${title} (${cite.record.title})`;
+          img.src = thumb.src;
+          img.alt = translateSource(thumb.alt);
+          const authors = cite.record.author?.map(author => author.literal).filter(Boolean) || [];
+          const localizedDetail = authors.reduce((text, author) => text.replace(author, translateSource(author)), detail);
+          description.replaceChildren(localizedDetail, h("div", {}, [cite.locator, translateSource(cite.note)].filter(Boolean).join(" · ")));
+          original.href = cite.record.URL;
+          if (bibliography) {
+            bibliography.href = bibliographyHref([cite.ref]);
+            bibliography.textContent = `${translateSource("Bibliography")} ${number}`;
+          }
+          status.textContent = `${index + 1} / ${items.length}`;
+          previous.setAttribute("aria-disabled", String(index === 0));
+          next.setAttribute("aria-disabled", String(index === items.length - 1));
+        }
+        show(index);
         evd.replaceChildren(h("div", { class: "evd-b" },
-          h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cite.record.title), close),
-          h("img", { src: thumb.src, alt: thumb.alt }),
+          h("div", { class: "evd-bar" }, heading, close),
+          img,
           h("footer", {},
-            h("div", { id: "evd-d" }, detail, h("div", {}, [cite.locator, translateSource(cite.note)].filter(Boolean).join(" · "))),
-            h("a", { href: cite.record.URL, target: "_blank", rel: "noopener noreferrer" }, translateSource("Original source ↗")),
-            !EMBED && bibliographySlide >= 0 ? h("a", { href: bibliographyHref([cite.ref]), onclick: () => evdHide(true) }, `${translateSource("Bibliography")} ${number}`) : null)
+            description,
+            items.length > 1 ? h("nav", { class: "cr-historical-nav", "aria-label": translateSource("Historical images") }, previous, status, next) : null,
+            original, bibliography)
         ));
       } else if (tip) {
         // formulas are evaluated now, so a function of live state shows the values at the moment the panel opens
