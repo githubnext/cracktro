@@ -1415,6 +1415,13 @@
     "URL": "https://waterloocommittee.be/place.php?pid=3"
   },
   {
+    "id": "waterloo-steps",
+    "type": "webpage",
+    "title": "La Butte du Lion",
+    "author": [{ "literal": "Domaine de la bataille de Waterloo 1815" }],
+    "URL": "https://waterloo1815.be/"
+  },
+  {
     "id": "wilkin-bones",
     "type": "webpage",
     "title": "Article on the bones of Waterloo",

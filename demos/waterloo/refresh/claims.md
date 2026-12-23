@@ -227,7 +227,8 @@ the battle disagree, most of all about times.
 ## La Butte du Lion (`#la-butte-du-lion`)
 
 - [Connaître la Wallonie](https://connaitrelawallonie.wallonie.be/culture-et-patrimoine/patrimoine/butte-du-lion) dates construction to 1824–1826 and identifies the wounded Prince of Orange.
-- [Comité Royal de Waterloo](https://waterloocommittee.be/place.php?pid=3) describes William I's commission, the presumed location, earth taken from nearby fields towards La Haie Sainte, the 41-metre cone and the iron casting. Its identification of the son conflicts with Wallonia's account; use Wallonia for the prince. The illustration enlarges the lion and omits the later staircase.
+- [Comité Royal de Waterloo](https://waterloocommittee.be/place.php?pid=3) describes William I's commission, the presumed location, earth taken from nearby fields towards La Haie Sainte, the 41-metre cone and the iron casting. Its identification of the son conflicts with Wallonia's account; use Wallonia for the prince.
+- [Domaine de la bataille de Waterloo 1815](https://waterloo1815.be/) lists 226 steps to the summit. The staircase appears only in the present-day view.
 
 ## Which theories hold up? (`#theories`)
 
