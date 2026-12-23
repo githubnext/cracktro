@@ -3951,7 +3951,7 @@
   });
 
   // ---------- synth ----------
-  /** @type {WeakMap<CracktroDeck.Sound, {spec: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, frame?: CracktroDeck.SlideFrame, player?: {enter(slide: CracktroDeck.Slide, previousTime: number): void, refresh(): void}}>} */
+  /** @type {WeakMap<CracktroDeck.Sound, {spec: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, hasBandMusic: boolean, frame?: CracktroDeck.SlideFrame, player?: {enter(slide: CracktroDeck.Slide, previousTime: number): void, refresh(): void}}>} */
   const soundtracks = new WeakMap();
   const blocksScore = (/** @type {CracktroDeck.SoundStyle} */ style) => style.music === false || style.volume === 0;
   // synth(def) builds a CracktroDeck.Sound from a declaration: a tiny WebAudio synth with shared voices (tone, bell,
@@ -4557,7 +4557,7 @@
         });
     }
     Object.assign(api, spec.extend?.(kit, api) || {});
-    if (spec.soundtrack) soundtracks.set(api, { spec: spec.soundtrack, kit });
+    if (spec.soundtrack) soundtracks.set(api, { spec: spec.soundtrack, kit, hasBandMusic: Object.keys(MUSIC).length > 0 });
     return api;
   };
 
@@ -13991,7 +13991,11 @@
       sound: on => setSound(on ?? sfx.muted),
       soundState: () => ({
         available: sfx !== SILENT, on: sfx !== SILENT && !sfx.muted,
-        ...(soundtrack && { score: JSON.parse(JSON.stringify(soundtrack.spec)), scoreBlockedBySkin: blocksScore(soundtrack.kit.style) }),
+        ...(soundtrack && {
+          score: JSON.parse(JSON.stringify(soundtrack.spec)),
+          scoreBlockedBySkin: blocksScore(soundtrack.kit.style),
+          scoreHasBandMusic: soundtrack.hasBandMusic,
+        }),
       }),
       motion: on => setMotion(on ?? motionOff),
       motionState: () => ({

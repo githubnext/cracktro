@@ -52,6 +52,7 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     page.setDefaultTimeout(12000);
     await page.goto(`${url}?score=1#feature-animation-graph`);
     await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
+    assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreHasBandMusic), false);
     const button = page.getByRole("button", { name: "Score", exact: true });
     assert.equal(await button.getAttribute("aria-pressed"), "false");
     const meter = await soundtrackMeter(page);

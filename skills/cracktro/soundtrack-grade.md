@@ -20,6 +20,12 @@ exports the declaration. A clean grade does not check the skin. On current
 runtimes `soundState().scoreBlockedBySkin` distinguishes this from the
 ordinary muted start, even before you enable sound.
 
+`--score` also warns when the same synth declares legacy band music
+(`soundState().scoreHasBandMusic`). The plain score JSON cannot carry that
+warning. Check for overlapping bands before listening: to offer an alternate
+mix, use `synth({ ...(scored ? { soundtrack } : { music }), sounds })`.
+Named slide sounds alone do not trigger this warning.
+
 `slides.json` lists every slide in order:
 `[{ "id": "reactor", "group": "lab", "steps": 2, "speech": true },
 { "id": "derivation", "quiet": true }]`. Don't write it from the source:

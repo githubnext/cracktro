@@ -1056,6 +1056,8 @@ declare namespace CracktroDeck {
       score?: Record<string, unknown>;
       /** For a declared score: the current skin suppresses playback even when `on` is true. */
       scoreBlockedBySkin?: boolean;
+      /** The same synth also declares legacy band music. Named slide sounds do not count. */
+      scoreHasBandMusic?: boolean;
     };
     /** Turn animations on (`true`), off (`false`) or toggle them (Q); the choice is remembered. Off applies the deck's reduced-motion rules and finishes CSS animations and transitions at once. Returns whether animations are on. */
     motion(on?: boolean): boolean;
