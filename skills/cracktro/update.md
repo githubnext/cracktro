@@ -100,6 +100,9 @@ Compare usage vs target: diff capabilities + guides `visual-language.md`, `slide
 
 Look for slides that:
 
+- manually chain graph, simulation, shader, 3D or soundtrack adapters. Give
+  the slide owner the [experience migration guide](experience/upgrade.md);
+  existing APIs remain supported, so don't rewrite single-purpose slides.
 - hand-roll what a helper now does
 - repeat an archetype inside a band
 - show static text where interaction or measured data story makes takeaway clearer

@@ -6,6 +6,10 @@ then declare one score in `deck.js`. Keep `runtime.js`, `soundtrack.js`,
 `operators/` and `worker/` together via the scaffold. Serve over HTTP(S).
 No external audio, library, slide script injection or new worker.
 
+With [experience](experience.md), keep this deck synth and put a slide's
+layer map in `experience.soundtrack` instead of `slides[id]`. Both feed
+the same player and exported score.
+
 ```js
 const sound = CracktroDeck.synth({ soundtrack: {
   seed: 42, bpm: 72, key: "D", scale: "dorian",

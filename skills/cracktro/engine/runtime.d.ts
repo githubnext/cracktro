@@ -231,11 +231,32 @@ declare namespace CracktroDeck {
     /** Export and reduced-motion sample; defaults to the latest cue end or zero. */
     stillMs?: number;
   }
+  /** A number is a cue duration (ms); a string is a worker expression.
+   * `from` reads simulator.state at the given path, optionally normalized to 0..1. */
+  type ExperienceSignal = number | string | NonNullable<SlideLoop["cues"]>[string] |
+    { from: `${string}.${string}`; input?: [number, number] };
+  interface Experience {
+    signals?: Record<string, ExperienceSignal>;
+    cycleMs?: number;
+    stillMs?: number;
+    /** Use native timing instead of cue/expression shorthand. */
+    loop?: SlideLoopSpec;
+    graph?: SlideGraph;
+    ambient?: AmbientLayer | AmbientRecipe["type"];
+    sim?: Sim.AttachSpec;
+    shader?: string | (Parameters<API["shader"]>[1] & { host?: HTMLElement });
+    scene3D?: { host?: HTMLElement; objects: object[]; ambient?: AmbientLayer; [key: string]: unknown };
+    /** Local layers on the deck's opt-in synth soundtrack. */
+    soundtrack?: SoundtrackLayers | false;
+  }
   interface Slide {
     group: string;
     el: HTMLElement & { _lt?: ReturnType<typeof setTimeout> };
     /** Stable `#id` link; defaults to a slug of the heading (set it to keep a link after renaming). */
     id?: string;
+    experience?: Experience;
+    /** Visit-scoped workers supplied by experience.sim or CracktroSim.attach. */
+    sims?: Sim.Group;
     /** Omit both declarations or use "legacy" for an ordinary tick(t). */
     loop?: "legacy" | SlideLoopSpec;
     graph?: SlideGraph;
@@ -793,6 +814,7 @@ declare namespace CracktroDeck {
   interface SlideModule {
     /** Stable slide id; `build` may omit it, but a different id throws. */
     id: string;
+    experience?: Experience;
     /** Local worker graph. Declare here or on the built slide, not both. */
     loop?: "legacy" | SlideLoopSpec;
     graph?: SlideGraph;

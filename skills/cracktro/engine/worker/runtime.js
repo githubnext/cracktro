@@ -16,15 +16,29 @@ function randomFor(id) {
 export function createRuntime({ registry = operators, preroll = 0.25, capacity = Infinity } = {}) {
   let graph, sample, nodes, nextId = 1, layoutVersion = 0, slots = [], mounted = new Map(), held;
   const canvases = new Map(), inputs = new Map();
-  function load(doc, score) {
+  let channels = new Set();
+  function load(doc, score, observations = []) {
     const result = compile(doc, score, registry);
     if (result.errors.length) return { type: "error", message: "Invalid graph or tracks", detail: result.errors };
+    if (!Array.isArray(observations) || observations.some(name => typeof name !== "string" || !/^--[\w-]+$/.test(name)) ||
+        new Set(observations).size !== observations.length)
+      return { type: "error", message: "Expected unique observation channels" };
+    channels = new Set(observations);
     graph = structuredClone(result.graph);
     sample = result.sample;
     nodes = result.nodes;
     held = undefined;
     inputs.clear();
     return null;
+  }
+  // Publish the same observations Ambient read in this sample, even on a held score.
+  function publish(values, signals) {
+    let i = values.length - channels.size;
+    for (const name of channels) {
+      const value = signals?.[name];
+      if (!Number.isFinite(value) || !Number.isFinite(Math.fround(value))) throw new Error(`Invalid observation ${name}`);
+      values[i++] = value;
+    }
   }
   function sampleAt(t, ambientTime = t, signals) {
     if (!graph || !Number.isFinite(t)) throw new Error("Load a graph and provide finite time");
@@ -38,6 +52,7 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
       instance.def.update(instance.state, t, params, { host, ambientTime, signals, values: instance.values });
       if (!instance.values.every(Number.isFinite)) throw new Error("Non-finite ambient pose");
       values.set(instance.values, offset);
+      publish(values, signals);
       return { ops: [], slots, layoutVersion, values, changed: false };
     }
     const frame = { ...sample(t), inputs, canvases, sample, ambientTime, signals };
@@ -107,13 +122,23 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
       }
     }
     // A failed sample sends no patch. Keep the last published layout until evaluation succeeds.
+    const graphSlots = table.length;
+    if (channels.size) {
+      for (const { id, prop, ambient } of table)
+        if (id === 0 && ambient === undefined && channels.has(prop)) throw new Error(`Duplicate observation channel ${prop}`);
+      for (const { instance } of order) for (const prop of instance.hostStyles)
+        if (channels.has(prop)) throw new Error(`Duplicate observation channel ${prop}`);
+      for (const prop of channels) table.push({ slot: table.length, id: 0, prop });
+      if (table.length > capacity) throw new RangeError(`Slot capacity ${capacity} exceeded`);
+    }
     const values = new Float32Array(table.length);
+    publish(values, signals);
     for (const { instance, slide, node, offset, params } of order) {
       const { state, def, dynamic, values: local } = instance;
       if (def === operators.Ambient) {
         frame.host = Object.create(null);
         for (const { slot, id, prop, ambient } of table)
-          if (id === 0 && ambient === undefined) frame.host[prop] = values[slot];
+          if (id === 0 && ambient === undefined && slot < graphSlots) frame.host[prop] = values[slot];
       }
       local.fill(0);
       def.update(state, t, params, { ...frame, slide, values: local, random: randomFor(node.id) });

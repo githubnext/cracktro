@@ -9,6 +9,9 @@ echo inside the rotating arm removes the need for a second angle calculation.
 
 ## Choose the smallest clock
 
+For several outputs, [experience](experience.md) compiles named signals to
+this same loop or accepts the native `graph` below. Use one declaration.
+
 Declare **one** `loop` or `graph` beside the registration `id` or on the
 object returned by `build`, not both. Each visit starts a fresh clock.
 Keep navigation and input in the slide; see [lifecycle](mechanics-lifecycle.md#worker-graph-loop).

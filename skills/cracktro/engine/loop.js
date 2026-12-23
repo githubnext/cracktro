@@ -132,28 +132,30 @@ function graphSpec({ root, operators, version = 1, slides, transitions, tracks, 
 
 /** Drive a paused graph from the slide clock; never start an independent playback clock. */
 export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, captureFrame = false, steps,
-  ambient = spec.ambient, ambientElements, ambientInputs, starts = [] }) {
+  ambient = spec.ambient, ambientElements, ambientInputs, observations, starts = [] }) {
   const { graph, tracks, stillMs, endMs: cueEnd } = slideLoopDocuments(spec, "loop", ambient);
   const position = trackPosition(tracks);
   const continuous = !!ambient || Object.values(graph.operators).some(node => node.op === "Ambient");
+  const flushOnTick = continuous || !!observations;
   let restoreSteps = starts.length > 0;
   const stepMs = graph.stepMs;
   if (stepMs && !steps) throw new Error("Step timing requires a slide steps() hook");
   let endMs = stepMs ? stillMs : cueEnd;
   const limit = spec.cycleMs === undefined ? Infinity : animationLoops() * spec.cycleMs - 1;
-  let requested, requestedMotion, applied, appliedMotion, pending, failure, frame;
+  let requested, requestedMotion, requestedInputs, applied, appliedMotion, pending, failure, frame;
+  const matches = inputs => !observations || observations.channels.every(key => frame?.values[key] === inputs[key]);
   const player = createApplier(root, {
     ambientElements,
     // Apply CSS and deliver the matching renderer snapshot in one deck tick.
     // Export suspends deck ticks, so the applier drains its own still request.
-    autoApply: continuous ? () => !!pending : undefined,
+    autoApply: flushOnTick ? () => !!pending : undefined,
     onApplied(t, values, slots) {
       applied = t;
       if (continuous) {
         const clock = slots.find(s => s.ambient === "");
         appliedMotion = clock ? values[clock.slot] : -1;
       }
-      if (captureFrame) {
+      if (captureFrame || observations) {
         // The transport recycles its buffer immediately after this callback.
         const vars = Object.create(null);
         const nodes = Object.create(null);
@@ -168,7 +170,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
         frame = Object.freeze({ t, ...position(t), values: vars, nodes: Object.freeze(nodes),
           ...(motion && { ambientTime: Math.max(0, appliedMotion), ambient: Object.freeze(motion) }) });
       }
-      if (pending && t === pending.t && (!continuous || appliedMotion === -1)) {
+      if (pending && t === pending.t && (!continuous || appliedMotion === -1) && matches(requestedInputs)) {
         pending.resolve();
         pending = undefined;
       }
@@ -182,7 +184,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
     },
   });
   try {
-    player.load(graph, tracks);
+    player.load(graph, tracks, observations?.channels);
   } catch (error) {
     player.destroy();
     throw error;
@@ -194,18 +196,20 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
       throw new RangeError("Invalid slide step count");
     return { done, total };
   }
-  function sample(ms, stepTimes, motion) {
+  function sample(ms, stepTimes, motion, inputs = observations?.read()) {
+    if (observations && !inputs) return;
     const t = ms / 1000;
-    if ((requested !== t || requestedMotion !== motion || stepTimes || pending) && !failure) {
+    if ((requested !== t || requestedMotion !== motion || requestedInputs !== inputs || stepTimes || pending) && !failure) {
       requested = t;
       requestedMotion = motion;
-      player.seek(t, stepTimes, motion, motion == null ? undefined : ambientInputs?.());
+      requestedInputs = inputs;
+      player.seek(t, stepTimes, motion, inputs ?? (motion == null ? undefined : ambientInputs?.()));
     }
   }
   return {
     tick(elapsedMs) {
       if (!pending) {
-        if (continuous) player.flush();
+        if (flushOnTick) player.flush();
         const reduced = reducedMotion();
         const ms = Math.max(0, elapsedMs);
         const motion = continuous ? reduced ? null : ms / 1000 : undefined;
@@ -215,7 +219,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
           if (done < starts.length) starts.length = done;
           while (starts.length < done) starts.push(ms / 1000);
           endMs = Math.max(stillMs, starts.length ? starts.at(-1) * 1000 + stepMs : 0);
-          sample(reduced ? endMs : Math.min(endMs, ms), changed ? starts : undefined, motion);
+          sample(reduced ? endMs : Math.min(endMs, ms), changed || (observations && requested === undefined) ? starts : undefined, motion);
           restoreSteps = false;
         } else sample(reduced ? stillMs : Math.min(endMs ?? limit, ms), undefined, motion);
       }
@@ -233,15 +237,17 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
     still() {
       if (failure) return Promise.reject(failure);
       if (pending) return pending.promise.then(() => frame);
+      const inputs = observations?.read();
+      if (observations && !inputs) return Promise.reject(new Error("No accepted simulation sample for still"));
       // Use a distinct final timestamp so an in-flight seek cannot acknowledge an export.
       const finalMs = stepMs ? endMs + stepMs : stillMs;
-      if (!stepMs && requested === finalMs / 1000 && applied === requested &&
+      if (!stepMs && requested === finalMs / 1000 && applied === requested && requestedInputs === inputs && matches(inputs) &&
           (!continuous || (requestedMotion === null && appliedMotion === -1))) return Promise.resolve(frame);
       const finalSteps = stepMs ? Array(readSteps().total).fill(0) : undefined;
       restoreSteps = !!finalSteps;
       const promise = new Promise((resolve, reject) => { pending = { resolve, reject, t: finalMs / 1000 }; });
       pending.promise = promise;
-      sample(finalMs, finalSteps, continuous ? null : undefined);
+      sample(finalMs, finalSteps, continuous ? null : undefined, inputs);
       return pending.promise.then(() => frame);
     },
     destroy() {

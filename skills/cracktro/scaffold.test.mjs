@@ -1256,6 +1256,9 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules("window.CracktroTreemap"), ["treemap"]);
   assert.deepEqual(optionalModules('CracktroDeck.lazyEngine("3d", options)'), ["3d"]);
   assert.deepEqual(optionalModules("CracktroDeck.scene3D(el, scene)"), ["3d"]);
+  assert.deepEqual(optionalModules("experience: { signals: { lift: 500 } }"), []);
+  assert.deepEqual(optionalModules('experience: { shader: "flow", scene3D: scene, sim: lab }'), ["sim", "3d", "shaders"]);
+  assert.deepEqual(optionalModules("experience: { sim, shader }"), ["sim", "shaders"]);
   assert.ok(!engineFiles("").includes("cracktro3d.js"));
   assert.ok(!engineFiles("").includes("shader-program.js"));
   const layers = engineFiles("CracktroDeck.shader(el, effect)");

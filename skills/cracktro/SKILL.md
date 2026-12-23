@@ -36,6 +36,8 @@ Choose a still when it serves the scene best. Plan the visual change that makes 
 point click: let a queue build, a trace fork or a chart reveal the outlier. Use stillness for
 contrast, not a procession of static cards with animated headings.
 At story and metaphor review, decide what stays alive while the presenter waits.
+For coordinated motion, simulation, visuals or music, start with the
+[experience engine](experience.md): declare a signal once and bind each output.
 Use [ambient motion](ambient.md) on characters, machinery or scenery, never
 on measured positions or prose. Compare with Q off in the browser. Idle motion
 does not satisfy the step, interaction, simulation or liveness requirements.
@@ -234,6 +236,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `mechanics.md` | `mechanics-*`: **slides** files · **steps** · **lifecycle** transitions · **diagrams** · **styling** CSS · **ui** · **automation** `whenSettled`, verify CLIs. |
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
+| [experience.md](experience.md) | Combine motion, simulation, shaders, 3D and sound on one slide · [migrate existing slides](experience/upgrade.md). |
 | `animation-graph.md` | Animate a slide: `loop` or worker `graph`, tracks, beat expressions, synchronized CSS and MSAGL diagrams, still frames and references. |
 | `ambient.md` | Secondary motion during holds: HTML/SVG, Canvas, 3D, simulation weights, shader uniforms and [recipes](ambient/catalog.md). |
 | [soundtrack.md](soundtrack.md) | Adaptive WebAudio: [composition](soundtrack-composition.md), graph and simulation bindings, [recipes](soundtrack-recipes.md), listening checks and [sources](soundtrack-references.md). |

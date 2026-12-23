@@ -23,7 +23,7 @@
  * )} ToUI
  * @typedef {(
  *   {type:"init",transport:"sab"|"transfer",sab?:SharedArrayBuffer,timeOrigin:number} |
- *   {type:"load",graph:GraphDoc,tracks:TrackDoc} |
+ *   {type:"load",graph:GraphDoc,tracks:TrackDoc,channels?:string[]} |
  *   {type:"tick",t:number,frameDuration:number} | {type:"seek",t:number,steps?:number[],ambientTime?:number|null,signals?:Record<string,number>} |
  *   {type:"play"} | {type:"pause"} | {type:"input",kind:string,data:unknown} |
  *   {type:"canvasReady",id:NodeId,canvas:OffscreenCanvas} | {type:"returnBuffer",buffer:ArrayBuffer}

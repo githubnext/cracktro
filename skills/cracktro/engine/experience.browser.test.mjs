@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { serve } from "../perf/perf.mjs";
+import { declaredSoundtrack, launchBrowser, loadPlaywright, soundtrackMeter } from "../verify/shoot.mjs";
+
+test("a single experience shares accepted state across the graph, DOM, GPUs, and opt-in score", { timeout: 45000 }, async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium, { ...process.env, CRACKTRO_SHOOT_CHROME_ARGS: "--use-angle=swiftshader --enable-unsafe-swiftshader" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "no-preference" });
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  t.after(() => { if (errors.length) t.diagnostic(errors.join("\n")); });
+  const root = `http://127.0.0.1:${server.address().port}`;
+  await page.goto(`${root}/experience/examples/index.html#gate`);
+  const gate = page.locator(".slide.active:has(.station)");
+  const meter = await soundtrackMeter(page);
+  const send = page.getByRole("button", { name: "Send six parcels" });
+  const score = page.getByRole("button", { name: "Score", exact: true });
+  const waiting = n => page.locator(`.active[style*="--load: ${n / 5};"] .controls strong`).filter({ hasText: String(n) }).waitFor();
+  await waiting(0);
+  await page.locator('.active[style*="--lift: 1;"] .gantry[data-rendered]').waitFor();
+  await gate.locator(".belt[data-rendered]").waitFor();
+  assert.equal(await score.getAttribute("aria-pressed"), "false");
+  const declared = await declaredSoundtrack(page);
+  assert.equal(declared.slides.gate.motor.bind.gain.source, "--load");
+  assert.equal(declared.slides.hold, false);
+  await send.click();
+  await waiting(5);
+  assert.equal(await gate.locator("canvas").count(), 2);
+  await score.click();
+  assert.equal(await score.getAttribute("aria-pressed"), "true");
+  await page.waitForFunction(level => level(110) > -80, meter);
+  await score.click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await gate.locator('.lamp[style*="--ambient-opacity: 1;"]').waitFor();
+  await page.keyboard.press("Alt+ArrowRight");
+  await page.locator('.active[style*="--rise: 1;"]').waitFor();
+  assert.equal(await page.locator(".station canvas").count(), 0);
+  assert.equal(await page.locator('.slide[style*="--load:"]').count(), 0);
+  await page.keyboard.press("Alt+ArrowLeft");
+  await waiting(0);
+  await send.click();
+  await waiting(5);
+  const capture = await page.evaluate(() => window.CracktroDeck.deck().capture("gate", { image: false }));
+  assert.equal(capture.final, "still");
+  assert.match(capture.text, /0 waiting at the gate/);
+  assert.deepEqual(errors, []);
+
+  await page.route(`${root}/study`, route => route.fulfill({ contentType: "text/html",
+    body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script><script src="/engine/sim.js"></script>' }));
+  await t.test("ambiguous declarations fail at creation with the slide ID", async () => {
+    await page.goto(`${root}/study`);
+    for (const [experience, reason] of [
+      [{ signals: { load: 100 }, loop: 200 }, /choose signals timing/],
+      [{ signals: { load: { from: "missing.n" } } }, /unknown simulator missing/],
+      [{ shader: "flow", scene3D: { objects: [] } }, /distinct host/],
+      [{ signals: { "--load": 200 } }, /omit the -- prefix/],
+      [{ singals: {} }, /unknown field singals/],
+    ]) {
+      await assert.rejects(page.evaluate(experience => {
+        const el = document.createElement("section");
+        window.CracktroDeck.create({ slides: [{ id: "invalid", el, group: "dark", experience }] });
+      }, experience), error => error.message.includes("#invalid") && reason.test(error.message));
+    }
+  });
+  await t.test("a native graph shares reduced model frames, including after a tour detour", async () => {
+    await page.goto(`${root}/study`);
+    await page.evaluate(() => {
+      const { create, h } = window.CracktroDeck;
+      const inject = h("button", {}, "Inject");
+      const el = h("section", { class: "slide" }, h("h1", {}, "Queue"), inject);
+      create({ tours: { short: { slides: ["queue"] } }, slides: [{
+        id: "queue", group: "dark", el,
+        experience: {
+          graph: { operators: { gate: { op: "Loop", params: { host: true }, context: { "--time": "expr:t" } } }, stillMs: 250 },
+          signals: { load: { from: "q.stages.0.queued", input: [0, 4] } },
+          sim: {
+            sims: { q: window.CracktroSim.pipeline({ stages: [{ name: "Pack", serviceTime: 1 }] }) },
+            autostart: false,
+            ready({ q }) { inject.onclick = () => q.commands.Inject({ count: 3 }); },
+          },
+        },
+        enter() { el.dataset.entries = String(Number(el.dataset.entries ?? 0) + 1); },
+        tick(_, frame) { el.dataset.load = frame.values["--load"]; },
+        leave() { inject.onclick = null; },
+      }, { id: "aside", group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Aside")) }] });
+    });
+    await page.locator('.active[data-load="0"][style*="--time: 0.25;"]').waitFor();
+    await page.getByRole("button", { name: "Inject" }).click();
+    await page.locator('.active[data-load="0.5"][style*="--load: 0.5;"]').waitFor();
+    await page.evaluate(() => {
+      const deck = window.CracktroDeck.deck();
+      deck.tour("short");
+      deck.go("aside");
+    });
+    await page.locator(".active h1").filter({ hasText: "Aside" }).waitFor();
+    await page.keyboard.press("b");
+    await page.locator('.active[data-entries="1"][data-load="0"][style*="--load: 0;"]').waitFor();
+    await page.getByRole("button", { name: "Inject" }).click();
+    await page.locator('.active[data-load="0.5"][style*="--load: 0.5;"]').waitFor();
+    assert.deepEqual(errors, []);
+  });
+});

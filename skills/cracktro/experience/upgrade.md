@@ -1,0 +1,85 @@
+# Migrate slides to the experience API
+
+**Optional, one slide at a time.** Existing APIs still work. Follow the
+[update playbook](../update.md) for release pins, frozen slides, assignment
+and verification. Use a release whose `engine/runtime.d.ts` declares
+`Experience`. Scaffolding refreshes the engine, not authored slide code.
+
+## 1. Inventory ownership
+
+In the assigned slide, find `loop`, `graph`, `ambientInputs`, `ambient`,
+`CracktroSim.attach`, `scene3D`, `shader` and manually chained hooks.
+Check `deck.js` for `loopFor`, `synth` and `soundtrack.slides[id]`. Record
+the ID, step sequence, timing, model settings, mute policy and expected
+still. Capture the same intervention before and after.
+
+## 2. Move declarations, not outcomes
+
+Before, given `el`, a positioned `belt` inside it and a native `scene`:
+
+```js
+const field = CracktroDeck.shader(el, {
+  shader: "flow", bind: { intensity: "--lift" },
+}, { host: belt });
+const gate = CracktroDeck.scene3D(el, scene);
+return {
+  group: "dark", el, loop: { cues: { lift: { duration: 900 } } },
+  enter(dir) { field.enter(dir); gate.enter(dir); },
+  tick(t, frame) { field.tick(t, frame); gate.tick(t, frame); },
+  remaining() { return Math.max(field.remaining(), gate.remaining()); },
+  async still() { await Promise.all([field.still(), gate.still()]); },
+  leave(dir) { field.leave(dir); gate.leave(dir); },
+};
+```
+
+After, with the same scene, hosts and `--lift` bindings:
+
+```js
+return { group: "dark", el, experience: {
+  signals: { lift: 900 }, scene3D: scene,
+  shader: { host: belt, shader: "flow", bind: { intensity: "--lift" } },
+} };
+```
+
+Keep custom slide behavior. Delete only the adapter calls and spreads
+replaced by `experience`. It chains both renderers, takes the longest
+remaining time, and awaits both before the authored `still()`.
+
+| Existing owner | Move to `experience` |
+|---|---|
+| `loop: 600` | `loop: 600` or `signals: { progress: 600 }`. |
+| `loop.cues`, `loop.bindings` | `signals: { lift: { delay: 100, duration: 600 }, angle: "t * 90" }`. Strip `--` only on declaration. Keep `stillMs` and legal `cycleMs`. |
+| Keyed `graph`, `loop.tracks`, StepRise | Copy the entire `graph` or `loop` unchanged. Do not also specify shorthand timing. Leave `steps`, `onNext`, `onPrev` on the slide. |
+| Slide, scene or graph ambient defaults | Keep one `ambient` layer. Preserve per-object IDs, recipes and `false` overrides. Element-only recipes can stay as-is. |
+| `CracktroSim.attach(slide, options)` | Return the slide itself with `sim: options`. Keep `ready`, controls, seed, worker files, synchronization and teardown of authored listeners. Never attach twice. |
+| `ambientInputs()` reading a model field, `bind` writing the same CSS variable | Replace both with e.g. `signals: { load: { from: "q.stages.0.queued", input: [0, 5] } }`. Keep the readout pending until sampled. Don't mix `ambientInputs` with `from`. |
+| `soundtrack.slides[id]` | Move the layer map or `false` to `experience.soundtrack` **or** leave it in the deck, never both. Preserve layer names, deck seed, tempo, motifs, bands and `synth({ soundtrack: … })` even after moving the last local layer. Don't enable sound in a previously silent deck. |
+
+**Keep the lower-level API** for custom `snapshot`, `adapt`, `update`,
+native passes, multiple effects of one kind, computed aggregates or a
+legacy `tick` without a graph. Don't replace exact measurements with
+float animation slots. A seek acknowledgement isn't a snapshot: for a
+specific export instant, finish the intervention and wait for its matching
+model frame via `remaining()` **before** the final graph sample. A still
+does not seek or advance a simulation for you.
+
+## 3. Refresh and compare
+
+From the consuming repository, substitute the installed skill path and slide ID:
+
+```sh
+node <skill-dir>/scaffold.mjs
+node <skill-dir>/scaffold.mjs --validate-sources
+node <skill-dir>/build/cli.mjs --check --lint
+node <skill-dir>/verify/slide.mjs <id> --diagnose --out .cracktro-work/update/experience
+```
+
+Check scaffold's `optional:` list. If declarations live outside scanned
+sources, rerun with the needed modules, e.g. `--with shaders,3d,pipeline`
+(`pipeline` includes `sim`). Refresh runtime, loop, worker and applier
+together; never hand-edit generated engine copies.
+
+Compare normal motion, Q, back/forward, re-entry, no WebGL and cold capture.
+Check score off at load, M opt-in, mute and `controller.soundState().score`.
+Confirm the same model outcome and no stale CSS, sound, workers or canvases
+after leaving. [Runnable example](examples/deck.js) · [API](../experience.md).
