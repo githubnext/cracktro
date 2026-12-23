@@ -1,6 +1,6 @@
-import { Renderer, Scene } from "./cracktro3d.js";
+import { Renderer, Scene, slide } from "./cracktro3d.js";
 import { count, dimensions, index, packDense } from "./voxel-bricks.js";
-import { createVoxelPass, prepareRaycast } from "./voxels.js";
+import { compile, createVoxelPass, prepareRaycast } from "./voxels.js";
 
 const canvas = document.querySelector("canvas");
 const result = document.querySelector("output");
@@ -109,9 +109,63 @@ function composition(sources) {
   for (const [kind, handle] of handles) check(!gl[`is${kind}`](handle), `leaked ${kind}`);
 }
 
+const event = (el, name) => new Promise(resolve => el.addEventListener(name, resolve, { once: true }));
+
+async function workerSources() {
+  const data = new Uint8Array(8 * 8 * 8);
+  data.fill(1);
+  const base = { size: [8,8,8], cellSize: .2, palette: { line: { color: "#41ffee" } } };
+  const spec = { scene: { camera: { type: "orthographic", position: [0,0,5], height: 4 } }, volumes: [
+    { ...base, id: "box", position: [-1,0,0], source: { type: "dense", size: base.size, data, format: "R8UI" } },
+    { ...base, id: "dot", position: [1,0,0], source: { type: "cells", cells: [[4,4,4,"line"]] } },
+  ] };
+  const compiled = compile(spec);
+  const host = document.createElement("div");
+  host.style.cssText = "position:relative;width:120px;height:120px";
+  document.body.append(host);
+  const view = slide(host, compiled.scene, compiled.options);
+  const pending = view.enter();
+  check(!host.querySelector("canvas"), "partially prepared volume on entry");
+  await pending;
+  check(data.byteLength === 0, "dense buffer was not transferred");
+  view.tick(0);
+  check(compiled.diagnostics[0].uniform === 1 && compiled.diagnostics[1].mixed === 1, "worker classification");
+  const image = host.querySelector("canvas"), context = image.getContext("webgl2");
+  const before = image.toDataURL(), rgba = new Uint8Array(4);
+  for (const x of [30,93]) {
+    context.readPixels(x,63,1,1,context.RGBA,context.UNSIGNED_BYTE,rgba);
+    check(rgba[1] > 100 && rgba[3] === 255, `missing prepared pixels at ${x}`);
+  }
+  const ext = context.getExtension("WEBGL_lose_context");
+  const lost = event(image, "webglcontextlost");
+  ext.loseContext();
+  await lost;
+  check(!host.hasAttribute("data-rendered"), "lost context did not expose HTML");
+  const restored = event(image, "webglcontextrestored");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  ext.restoreContext();
+  await restored;
+  check(image.toDataURL() === before, "restore changed prepared bricks");
+  view.leave();
+  await view.enter(); view.still();
+  check(host.querySelector("canvas").toDataURL() === before, "revisit changed transferred source");
+  view.leave();
+  const bad = compile({ volumes: [{ ...base, id: "bad", source: { type: "dense", size: base.size,
+    format: "R8UI", data: new Uint8Array(512).fill(2) } }] });
+  let failure;
+  try { await slide(host, bad.scene, bad.options).enter(); } catch (error) { failure = error.message; }
+  check(failure?.includes("palette") && !host.querySelector("canvas"), "invalid data allocated the renderer");
+  let rejected;
+  try { compile({ volumes: [{ ...base, id: "bad", source: { type: "asset", url: "https://other.invalid/model.vox" } }] }); }
+  catch (error) { rejected = error.message; }
+  check(rejected?.includes("same-origin"), "cross-origin model accepted");
+  host.remove();
+}
+
 async function run() {
   const sources = await prepareRaycast();
   rays(sources);
   composition(sources);
+  await workerSources();
 }
 run().then(() => { result.dataset.status = "ok"; }, e => { result.dataset.status = e.stack || String(e); });

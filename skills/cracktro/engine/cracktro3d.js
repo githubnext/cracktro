@@ -587,10 +587,14 @@ const Cracktro3D = (() => {
       async enter() {
         leave();
         programs = new Map(options.programs);
-        if (options.shaders) {
+        if (options.prepare || options.shaders) {
           const { signal } = controller = new AbortController();
           try {
-            for (const [name, effect] of options.shaders) {
+            if (options.prepare) {
+              await options.prepare({ signal });
+              if (signal.aborted) return;
+            }
+            for (const [name, effect] of options.shaders ?? []) {
               if (programs.has(name) || name === "lit" || name === "unlit") fail(`duplicate program ${name}`);
               const sources = await prepareShader(effect, { signal, material: true, debug: options.debug });
               if (signal.aborted) return;

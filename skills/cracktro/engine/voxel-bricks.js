@@ -114,6 +114,60 @@ export function packDense(layout, maxMaterial, data) {
   });
 }
 
+export function packCells(layout, maxMaterial, cells) {
+  const { pageSize, channels } = layout, bricks = new Map();
+  for (let i = 0; i < cells.length; i += 5) {
+    const x = cells[i], y = cells[i+1], z = cells[i+2];
+    const key = index(x >> 3, y >> 3, z >> 3, pageSize);
+    let raw = bricks.get(key);
+    if (!raw) bricks.set(key, raw = new Uint8Array(512 * channels));
+    const offset = ((x & 7) + 8*(y & 7) + 64*(z & 7)) * channels;
+    if (raw[offset]) throw new Error(`Duplicate voxel at ${x},${y},${z}`);
+    raw[offset] = cells[i+3];
+    if (channels === 2) raw[offset+1] = cells[i+4];
+  }
+  return packBricks(layout, maxMaterial, (raw, x, y, z, i) => {
+    const brick = bricks.get(i);
+    if (!brick) return false;
+    raw.set(brick);
+  });
+}
+
+// Single-model MagicaVoxel. Keep authored material ids; convert Z-up to Y-up.
+export function decodeVox(buffer, layout, maxMaterial) {
+  const view = new DataView(buffer), { size, channels } = layout;
+  const u32 = offset => view.getUint32(offset, true);
+  const tag = offset => String.fromCharCode(...new Uint8Array(buffer, offset, 4));
+  if (buffer.byteLength < 20 || tag(0) !== "VOX " || u32(4) < 150 || tag(8) !== "MAIN" ||
+      u32(12) !== 0 || u32(16) !== buffer.byteLength - 20) throw new Error("Invalid .vox header or length");
+  let sized = false, data;
+  for (let i = 20; i < buffer.byteLength;) {
+    if (i + 12 > buffer.byteLength) throw new Error("Truncated .vox chunk");
+    const chunk = tag(i), length = u32(i+4), next = i + 12 + length + u32(i+8);
+    if (next > buffer.byteLength) throw new Error("Truncated .vox content");
+    i += 12;
+    if (chunk === "SIZE") {
+      if (sized || length !== 12 || u32(i) !== size[0] || u32(i+4) !== size[2] || u32(i+8) !== size[1] ||
+          size.some(n => n > 256)) throw new Error("Expected one matching .vox SIZE (X,Z,Y)");
+      sized = true;
+    } else if (chunk === "XYZI") {
+      if (!sized || data || length < 4 || u32(i) > count(size) || length !== 4 + u32(i)*4)
+        throw new Error("Invalid .vox XYZI count or model");
+      data = new Uint8Array(count(size) * channels);
+      for (let j = i+4; j < i+length; j += 4) {
+        const x = view.getUint8(j), y = view.getUint8(j+2), z = size[2]-1-view.getUint8(j+1), m = view.getUint8(j+3);
+        const dst = index(x,y,z,size) * channels;
+        if (x >= size[0] || y >= size[1] || z < 0 || !m || m > maxMaterial || data[dst])
+          throw new RangeError("Invalid or duplicate .vox coordinate or material");
+        data[dst] = m;
+      }
+    }
+    i = next;
+  }
+  if (!data) throw new Error("Missing .vox XYZI");
+  return packDense(layout, maxMaterial, data);
+}
+
 export function atlasPixels({ channels, data, resident }, { width, height, columns }) {
   const pixels = new Uint8Array(width * height * channels);
   for (let slot = 0; slot < resident; slot++) {

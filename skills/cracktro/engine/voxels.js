@@ -1,6 +1,7 @@
 // One opaque, depth-writing proxy per geometry-free Cracktro3D node.
-import { createProgram, prepareShader } from "./shader-program.js";
-import { atlasLayout, atlasPixels, LIMITS } from "./voxel-bricks.js";
+import { Scene } from "./cracktro3d.js";
+import { createProgram, finite, prepareShader, record } from "./shader-program.js";
+import { atlasLayout, atlasPixels, count, dimensions, LIMITS } from "./voxel-bricks.js";
 
 export const DEBUG_VIEWS = Object.freeze(["off", "material", "story", "macro", "page", "owner", "steps", "lod", "bounds"]);
 
@@ -109,3 +110,186 @@ export function createVoxelPass(volume, packed, sources) {
     },
   };
 }
+
+function materials(spec, id) {
+  if (!spec || typeof spec !== "object" || Array.isArray(spec)) throw new TypeError(`${id}: expected a palette`);
+  const roles = Object.keys(spec), palette = new Uint8Array(256 * 4);
+  if (!roles.length || roles.length > 255) throw new RangeError(`${id}: expected 1..255 palette roles`);
+  roles.forEach((role, i) => {
+    const { color, emission = 0 } = record(spec[role], `${id}.${role}`, ["color", "emission"]);
+    if (!/^[A-Za-z][\w-]*$/.test(role) || typeof color !== "string" || !/^#[\da-f]{6}$/i.test(color) ||
+        !finite(emission) || emission < 0 || emission > 1) throw new TypeError(`${id}: invalid palette role ${role}`);
+    const offset = 4 * (i+1);
+    for (let j = 0; j < 3; j++) palette[offset+j] = parseInt(color.slice(1+j*2,3+j*2), 16);
+    palette[offset+3] = Math.round(emission * 255);
+  });
+  return { palette, roles, maxMaterial: roles.length };
+}
+
+function sourceData(source, { size, channels }, roles, id) {
+  const path = `${id}.source`;
+  if (source?.type === "cells") {
+    const { cells } = record(source, path, ["type", "cells"]);
+    if (!Array.isArray(cells) || cells.length > 65536) throw new RangeError(`${path}: expected at most 65536 cells`);
+    const data = new Uint16Array(cells.length * 5);
+    for (let i = 0; i < cells.length; i++) {
+      const cell = cells[i];
+      if (!Array.isArray(cell) || cell.length !== 3 + channels ||
+          size.some((n,k) => !Number.isInteger(cell[k]) || cell[k] < 0 || cell[k] >= n))
+        throw new RangeError(`${path}.cells[${i}]: invalid coordinates or channel count`);
+      const m = typeof cell[3] === "string" ? roles.indexOf(cell[3])+1 : cell[3];
+      const story = channels === 2 ? cell[4] : 0;
+      if (!Number.isInteger(m) || m < 1 || m > roles.length || !Number.isInteger(story) || story < 0 || story > 255)
+        throw new RangeError(`${path}.cells[${i}]: invalid material or story`);
+      data.set([cell[0], cell[1], cell[2], m, story], i*5);
+    }
+    return { type: "cells", data };
+  }
+  if (source?.type === "dense") {
+    const { data, size: shape, format } = record(source, path, ["type", "size", "format", "data"]);
+    if (!Array.isArray(shape) || shape.length !== 3 || size.some((n,k) => n !== shape[k]) ||
+        format !== (channels === 1 ? "R8UI" : "RG8UI") || !(data instanceof Uint8Array) ||
+        data.length !== count(size) * channels || !(data.buffer instanceof ArrayBuffer) || data.byteLength !== data.buffer.byteLength)
+      throw new RangeError(`${path}: expected matching dense size, format and transferable Uint8Array`);
+    return { type: "dense", data };
+  }
+  if (source?.type === "asset") {
+    record(source, path, ["type", "url"]);
+    if (typeof source.url !== "string" || !globalThis.location) throw new TypeError(`${path}: expected same-origin .vox URL`);
+    const url = new URL(source.url, document.baseURI);
+    if (!/^https?:$/.test(url.protocol) || url.origin !== location.origin || !/\.vox$/i.test(url.pathname) ||
+        url.username || url.password || size.some(n => n > 256))
+      throw new TypeError(`${path}: expected same-origin .vox with dimensions up to 256`);
+    return { type: "asset", url: url.href };
+  }
+  throw new TypeError(`${path}: unknown voxel source type`);
+}
+
+function volumeSpec(spec) {
+  const { id, size, cellSize = 1, channels = ["material"], budget, parent, bind = {}, render = {}, decorative = false } =
+    record(spec, "volume", ["id","size","cellSize","channels","budget","parent","bind","render","palette","source",
+      "position","rotation","scale","visible","ambient","decorative","pivot","space"]);
+  if (typeof id !== "string" || !/^[A-Za-z][\w-]*$/.test(id) || !finite(cellSize) || Math.fround(cellSize) <= 0)
+    throw new TypeError("Expected a volume id and positive cellSize");
+  if (!Array.isArray(channels) || channels[0] !== "material" ||
+      !(channels.length === 1 || (channels.length === 2 && channels[1] === "story")))
+    throw new TypeError(`${id}: expected material and optional story channels`);
+  if (typeof decorative !== "boolean" || (spec.ambient && (!decorative || channels.length !== 1)))
+    throw new TypeError(`${id}: only decorative non-semantic volumes accept ambient motion`);
+  const layout = dimensions(size, channels.length, budget);
+  const { palette, roles, maxMaterial } = materials(spec.palette, id);
+  const { style = "illustrative", quality = "auto", ao = false, shadows = false, debug = "off", stepLimit = LIMITS.steps,
+    fog = 0, highlight = 0 } = record(render, `${id}.render`, ["style","quality","ao","shadows","debug","stepLimit","fog","highlight"]);
+  if (style !== "illustrative" || quality !== "auto" || !DEBUG_VIEWS.includes(debug) ||
+      typeof ao !== "boolean" || typeof shadows !== "boolean" || !finite(fog) || fog < 0 || fog > 1 ||
+      !Number.isInteger(highlight) || highlight < 0 || highlight > 255 || (highlight && channels.length !== 2) ||
+      !Number.isInteger(stepLimit) || stepLimit < 1 || stepLimit > LIMITS.steps || (debug === "off" && stepLimit !== LIMITS.steps))
+    throw new TypeError(`${id}: invalid voxel render settings`);
+  if (!bind || typeof bind !== "object" || Array.isArray(bind)) throw new TypeError(`${id}: invalid bindings`);
+  for (const key of Object.keys(bind))
+    if (!/^(?:(?:position|rotation|scale)\.[xyz]|visible|opacity)$/.test(key)) throw new TypeError(`${id}: invalid binding ${key}`);
+  const node = { id, children: [], bind: { ...bind } };
+  for (const key of ["position","rotation","scale","visible","ambient","pivot","space"])
+    if (spec[key] !== undefined) node[key] = spec[key];
+  return { id, layout, cellSize, palette, maxMaterial, node, parent, decorative,
+    source: sourceData(spec.source, layout, roles, id), render: { ...render } };
+}
+
+function packWorker({ id, layout, source, maxMaterial }, signal) {
+  signal?.throwIfAborted();
+  const worker = new Worker(new URL("./voxel-worker.js", import.meta.url), { type: "module", name: "CracktroVoxels" });
+  let abort;
+  return new Promise((resolve, reject) => {
+    abort = () => reject(signal.reason);
+    signal?.addEventListener("abort", abort, { once: true });
+    worker.onerror = event => reject(new Error(`${id}: ${event.message}`));
+    worker.onmessageerror = () => reject(new Error(`${id}: invalid voxel worker response`));
+    worker.onmessage = ({ data }) => data.error ? reject(new Error(data.error)) : resolve(data.result);
+    worker.postMessage({ id, layout, source, maxMaterial }, source.data ? [source.data.buffer] : []);
+  }).finally(() => {
+    signal?.removeEventListener("abort", abort);
+    worker.terminate();
+  });
+}
+
+function deferredPass(volume) {
+  let pass, transfer;
+  return {
+    get diagnostics() { return pass?.diagnostics; },
+    async prepare(sources, signal) {
+      if (pass) return;
+      // A transferred buffer cannot be sent twice. Share its finite packing job
+      // across a rapid leave/re-enter; only network sources need cancellation.
+      const packed = await (volume.source.data ? transfer ??= packWorker(volume) : packWorker(volume, signal));
+      signal?.throwIfAborted();
+      pass ??= createVoxelPass(volume, packed, sources);
+    },
+    setup(ctx) {
+      if (!pass) throw new Error(`${volume.id}: await prepare() before rendering`);
+      pass.setup(ctx);
+    },
+    before(ctx) { pass.before(ctx); },
+    dispose(ctx) { pass?.dispose(ctx); },
+  };
+}
+
+export function compile(spec, baseOptions = {}) {
+  const { scene: base = {}, volumes } = record(spec, "voxel scene", ["scene","volumes"]);
+  if (!Array.isArray(volumes) || !volumes.length) throw new TypeError("Expected voxel volumes");
+  const inputs = volumes.map(volumeSpec);
+  const parents = new Map(), buffers = new Set();
+  function copy(item) {
+    const node = { ...item };
+    parents.set(item.id, node);
+    if (item.children) node.children = item.children.map(copy);
+    return node;
+  }
+  const scene = { ...base, objects: (base.objects ?? []).map(copy) };
+  for (const { id, parent, node, source } of inputs) {
+    if (source.data) {
+      if (buffers.has(source.data.buffer)) throw new Error(`${id}: voxel source buffer already transferred by another volume`);
+      buffers.add(source.data.buffer);
+    }
+    if (parent === undefined) scene.objects.push(node);
+    else {
+      const group = parents.get(parent);
+      if (!group) throw new Error(`${id}: unknown voxel parent ${parent}`);
+      if (!group.children && !group.geometry) group.geometry = "box";
+      (group.children ??= []).push(node);
+    }
+  }
+  const validated = new Scene(scene);
+  validated.sample(1);
+  for (const { id, decorative, layout, cellSize } of inputs) {
+    const node = validated.nodes.get(id), det = determinant(node.world);
+    if (!det || !finite(det) || layout.size.some(n => !finite(n * cellSize))) throw new RangeError(`${id}: invalid voxel transform`);
+    if (!decorative) for (let p = node.parent; p; p = p.parent)
+      if (parents.get(p.id).ambient) throw new Error(`${id}: ambient parent would move evidence`);
+  }
+  const passes = inputs.map(deferredPass);
+  let sources;
+  const { pass, passes: native, prepare: prepareBase, ...rest } = baseOptions;
+  if (pass && native) throw new TypeError("Expected pass or passes, not both");
+  async function prepare({ signal } = {}) {
+    signal?.throwIfAborted();
+    if (prepareBase) await prepareBase({ signal });
+    sources ??= await prepareRaycast(signal);
+    for (const pass of passes) {
+      signal?.throwIfAborted();
+      await pass.prepare(sources, signal);
+    }
+  }
+  const estimates = inputs.map(({ id, layout }) => Object.freeze({
+    id, virtual: count(layout.pageSize), tableBytes: layout.tableBytes, budget: layout.budget,
+    maxMixed: Math.min(count(layout.pageSize), Math.floor((layout.budget - layout.tableBytes) / (512 * layout.channels))),
+  }));
+  return {
+    scene, passes, prepare, estimates: Object.freeze(estimates),
+    bindings: Object.fromEntries(inputs.map(({ id, node }) => [id, node.bind])),
+    options: { antialias: false, ...rest, prepare, passes: [...passes, ...(native ?? (pass ? [pass] : []))] },
+    get diagnostics() { return Object.freeze(passes.map(p => p.diagnostics)); },
+  };
+}
+
+export const CracktroVoxels = Object.freeze({ compile });
+if (typeof window !== "undefined") window.CracktroVoxels = CracktroVoxels;
