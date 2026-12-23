@@ -42,6 +42,17 @@ test("a rejected chord fails even when the admitted sources stay inside the grad
   assert.match(crowded.failures[0].message, /blocked an attack/);
 });
 
+test("scalar gain bindings replace the base gain; missing ambient poses can still play it", () => {
+  const layer = { ...bed, gain: .09, bind: { gain: { source: "--signal", range: [.016, .001] } } };
+  const grade = row => gradeSoundtrack({ layers: { a: row, b: row, c: row } }, { slides: [{ id: "walk" }], dwell: 1 });
+  const scalar = grade(layer);
+  assert.deepEqual(rules(scalar), []);
+  assert.equal(scalar.slides[0].gain, .048);
+  const pose = grade({ ...layer, bind: { gain: { ambient: "beam", component: "x", input: [-1, 1], range: [.016, .001] } } });
+  assert.deepEqual(rules(pose), ["headroom slide walk"]);
+  assert.equal(pose.slides[0].gain, .27);
+});
+
 test("stress simulation fails a crowded, hot mix and warns on busy speech and saturated poses", () => {
   const busy = { instrument: "bell", notes: [60, 64, 67], everyBars: .25, gain: .1 };
   const r = gradeSoundtrack({ bpm: 240, slides: { talk: { busy, more: { ...busy, notes: [72] }, bed: { ...bed, bind: {

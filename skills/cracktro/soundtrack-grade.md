@@ -46,6 +46,11 @@ report. Exit 0: silent or no failure, 1: failures, 2: tool error.
 | `headroom` | Peak layer gains on one slide sum above .25. |
 | `voices` | The real player exceeds 24 simultaneous sources or rejects an attack at its 32-source limit. |
 
+For `bind.gain`, headroom uses the higher end of `range`, even for a
+reversed mapping. A missing scalar silences the layer, so its base gain
+doesn't count. A missing ambient pose keeps the base gain, so the grader
+uses it if higher.
+
 The simulation runs the engine's own player against a mock audio clock,
 every binding at the top of its `input` span and threshold cues toggling
 each sample. Inverted mappings or a different phrase can be busier. It
