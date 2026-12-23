@@ -3,7 +3,7 @@ name: cracktro
 description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
 license: MIT
 metadata:
-    keywords: Cracktro, talk deck, authoring, routing, guide index, slide creation, verification
+    keywords: Cracktro, talk deck, authoring, routing, guide index, slide creation, verification, Story Rank, final handoff
 ---
 
 # Cracktro talk deck
@@ -15,6 +15,11 @@ Edit host deck, not installed skill.
 
 End every deck with a punchy final slide that makes its central message stick:
 one takeaway, one visual. No generic thank-you, link list or recap.
+
+**Before final handoff:** Story Rank and slide improvements are part of generation,
+not a follow-up. Share previews as drafts. For standalone decks too, complete the
+[construction gates](#construction-gates) before delivering a final ZIP, PDF or deck link.
+Regenerate exports from the reviewed revision after fixes.
 
 ## Design before handoff
 
@@ -117,8 +122,13 @@ current. Track Pages separately.
    Require and report [liveness](story-rank.md#deck-liveness). Fix quiet stretches.
    A requested higher score is an acceptance threshold, never an assigned score.
    Missing browser or reviewer evidence blocks the gate. Never invent scores or substitute `score --store`.
-   Revise and re-rank: [three rounds total](story-rank-procedure.md#bounded-refinement)
-   across Rank gates. Stalled? Change concept. Exhausted? Keep deck, report unmet gates. Incomplete.
+   Match reviewed IDs to the full non-frozen slide list, not just counts. `signals` and
+   `liveness` alone are not Story Rank. Fix failing slides, not just the report: address
+   floor, boringness, finale, liveness and requested minimums, then enough misses for the 85+ share.
+   After each batch, re-extract the full deck, independently review renders and re-rank.
+   [Three refinement rounds maximum](story-rank-procedure.md#bounded-refinement) after baseline
+   across Rank gates. Stalled? Change concept. Missing evidence: blocked. Exhausted with
+   unmet gates: incomplete. Keep the draft and report affected IDs and next fixes.
 3. Run `story/check.mjs` and evidence check. Zero items: no pass.
    Freshness: `story/rank.mjs signals`. Report `--no-rank` as opt-out, never pass.
 4. Customize `favicon.svg`; inspect at 16 × 16 (`default-deck-theme.md` §Favicon).
