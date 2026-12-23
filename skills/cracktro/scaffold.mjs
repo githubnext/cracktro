@@ -14,7 +14,7 @@ import { isMain } from "./is-main.mjs";
 // create({ scheme: "auto" }); the tutorial defaults to the GitHub skin.
 // --scheme dark keeps it dark for every viewer; --scheme light writes a light skeleton instead: deck.js sets
 // create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark or auto.
-// A new index.html loads sim.js, plot.js and measurements.js when used after runtime.js and every deck/<id>.js in slide-list order before deck.js;
+// A new index.html loads sim.js, plot.js, measurements.js and voxel.js when used after runtime.js and every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
 // A deck README.md (from starter/README.md) explaining how to bootstrap a Cracktro update is written only when missing.
@@ -194,6 +194,8 @@ export const OPTIONAL_ENGINE = {
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
   "3d": { files: ["cracktro3d.js", ...shaderFiles], uses: ["Cracktro3D", "cracktro3d.js", "scene3D"] },
+  // 8-bit voxel dioramas on Cracktro3D (window.CracktroVoxel, voxel.md): slides paint with it at build time.
+  voxel: { files: ["voxel.js"], uses: ["CracktroVoxel", "voxel.js"], needs: ["3d"] },
   "art-direction": { files: ["art-direction.js", "art-direction.d.ts"], uses: ["CracktroArt", "art-direction.js"] },
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
   scenes: { files: ["scenes.js"], uses: ["CracktroScenes", "scenes.js"] },
@@ -444,7 +446,7 @@ export function socialCardTags(image, alt, info) {
   });
 }
 
-export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true, plot = false, measurements = false, images = false) => {
+export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true, plot = false, measurements = false, images = false, voxel = false) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
   const { "social-title": socialTitle = title, "social-description": description = `An interactive presentation: ${title}.`, "social-image": image = "", "social-image-alt": imageAlt = "", "short-url": shortUrl = "" } = social;
   validatePreviewUrl(url, "url");
@@ -515,6 +517,7 @@ ${loaderBody(title)}
 ${sim ? `    <script defer src="./sim.js"></script>
 ` : ""}${plot ? `    <script defer src="./plot.js"></script>
 ` : ""}${measurements ? `    <script defer src="./measurements.js"></script>
+` : ""}${voxel ? `    <script defer src="./voxel.js"></script>
 ` : ""}    <script defer src="./captions.js"></script>
 ${voice ? `    <script defer src="./voice/index.js"></script>
 ` : ""}${images ? `    <script defer src="./images.js"></script>
@@ -629,7 +632,7 @@ export const syncSlideScripts = (html, ids) => {
 
 // These optional modules are page scripts; the other optional engines load lazily or as workers.
 export const syncOptionalScripts = (html, modules = []) => {
-  const missing = ["sim", "plot", "measurements", "art-direction"].filter(name =>
+  const missing = ["sim", "plot", "measurements", "art-direction", "voxel"].filter(name =>
     modules.includes(name) && !new RegExp(`<script\\b[^>]*\\ssrc=["']\\./${name}\\.js["'][^>]*>\\s*<\\/script\\s*>`, "i").test(html));
   if (!missing.length) return html;
 
@@ -1070,7 +1073,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   const indexWritten = write(index, starterIndex(title, people, engines, layout.url,
     slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : ""), o.scheme,
     existsSync(join(dir, "voice", "index.js")), layout, indexModules.includes("sim"), indexModules.includes("plot"), indexModules.includes("measurements"),
-    existsSync(join(dir, "images.js")) && existsSync(join(dir, "images.json"))));
+    existsSync(join(dir, "images.js")) && existsSync(join(dir, "images.json")), indexModules.includes("voxel")));
   if (indexWritten) wrote.push(relative(root, index));
   if (deckWritten) wrote.push(relative(root, deckFile));
   if (slideCount) wrote.push(`${relative(root, join(dir, "deck"))}/ (${slideCount} slides)`);

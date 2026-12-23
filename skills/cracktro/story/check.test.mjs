@@ -931,12 +931,12 @@ test("check slide modules, not mentions of scene3D in comments or prose", t => {
   mkdirSync(join(root, "deck"));
   const file = join(root, "deck", "one.js");
   const check = visualization => checkSpatialSlides([], [{ id: "one", visualization }], root).join();
-  writeFileSync(file, '// scene3D(el)\nconst text = "CracktroDeck.scene3D(el)";');
+  writeFileSync(file, '// scene3D(el)\nconst text = "CracktroDeck.scene3D(el)"; CracktroVoxel.rgb("#ffffff");');
   assert.equal(check(), "");
   assert.match(checkSpatialSlides([], [{ id: "one", heading: "3D charts always improve understanding" }]).join(), /comprehension/);
   assert.match(checkSpatialSlides([], [{ id: "one", summary: "3D improves comprehension." }]).join(), /comprehension/);
   assert.deepEqual(checkSpatialSlides([], [{ id: "one", summary: "3D does not guarantee comprehension." }]), []);
-  for (const source of ["CracktroDeck.scene3D(el, spec)", "const experience = { scene3D: spec }"]) {
+  for (const source of ["CracktroDeck.scene3D(el, spec)", "const experience = { scene3D: spec }", "window.CracktroVoxel.scene(el, options)"]) {
     writeFileSync(file, source);
     assert.match(check(), /standard 3d:/);
   }

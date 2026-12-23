@@ -1,0 +1,287 @@
+// 8-bit voxel dioramas on Cracktro3D: one dithered shader, one box brush, one pixelated stage. See voxel.md.
+(() => {
+  "use strict";
+
+  const fail = message => { throw new TypeError(`CracktroVoxel: ${message}`); };
+  const rgb = hex => /^#[\da-f]{6}$/i.test(hex) ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) : fail(`expected #rrggbb, got ${hex}`);
+  const palette = colors => Object.fromEntries(Object.entries(colors).map(([name, hex]) => [name, rgb(hex)]));
+
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+  const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+  const span = (t, a, b) => clamp((t - a) / (b - a));
+  const hash = (x, y = 0) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+
+  const C = palette({ white: "#f1ece0", steel: "#c3cbd6", smoke: "#cfd0d6", grass: "#6f9a42", soil: "#6b4a2e", soilDark: "#553822" });
+
+  const vertex = `#version 300 es
+    layout(location=0) in vec3 position;
+    layout(location=1) in vec3 normal;
+    layout(location=2) in mat4 instance;
+    layout(location=6) in vec3 tint;
+    uniform mat4 viewProjection, world;
+    uniform bool instanced;
+    uniform vec3 color;
+    out vec3 vRgb, vNormal, vLocal;
+    out float vDepth;
+    void main() {
+      mat4 model = instanced ? world * instance : world;
+      vec4 p = model * vec4(position, 1.);
+      gl_Position = viewProjection * p;
+      vRgb = color * (instanced ? tint : vec3(1.));
+      vNormal = transpose(inverse(mat3(model))) * normal;
+      vLocal = position;
+      vDepth = gl_Position.w;
+    }`;
+  const fragment = `#version 300 es
+    precision highp float;
+    in vec3 vRgb, vNormal, vLocal;
+    in float vDepth;
+    uniform vec3 light;
+    uniform float opacity, sky, glow, levels;
+    uniform float sunR, sunG, sunB, ambR, ambG, ambB, topR, topG, topB, lowR, lowG, lowB, fogNear, fogFar;
+    uniform float discX, discY, discZ, discSize;
+    out vec4 pixel;
+    const float bayer[16] = float[16](0.,8.,2.,10., 12.,4.,14.,6., 3.,11.,1.,9., 15.,7.,13.,5.);
+    void main() {
+      vec3 low = vec3(lowR, lowG, lowB), c;
+      if (sky > .5) {
+        vec3 d = normalize(vLocal);
+        float h = clamp(d.y * 2.4 + .04, 0., 1.);
+        c = mix(low, vec3(topR, topG, topB), floor(h * 9.) / 9. * .8 + h * .2);
+        vec3 s = normalize(vec3(discX, discY, discZ));
+        float off = acos(clamp(dot(d, s), -1., 1.));
+        float stripe = (d.y - s.y) / max(discSize, .001);
+        bool gap = stripe < .1 && fract(stripe * 5.) < .34;
+        if (discSize > 0. && off < discSize && !gap) c = mix(vec3(1., .36, .16), vec3(1., .86, .4), clamp(stripe * .5 + .5, 0., 1.));
+      } else {
+        float d = max(0., dot(normalize(vNormal), normalize(light)));
+        c = vRgb * mix(vec3(ambR, ambG, ambB) + vec3(sunR, sunG, sunB) * step(.08, d) * (.35 + .65 * d), vec3(1.), glow);
+        c = mix(c, low, clamp((vDepth - fogNear) / (fogFar - fogNear), 0., .92) * (1. - glow));
+      }
+      ivec2 cell = ivec2(gl_FragCoord.xy) % 4;
+      float threshold = (bayer[cell.y * 4 + cell.x] + .5) / 16.;
+      pixel = vec4(floor(clamp(c, 0., 1.) * levels + threshold) / levels, opacity);
+    }`;
+  const programs = new Map([["voxel", { vertex, fragment }]]);
+
+  // sun and amb tint the boxes, top and low paint the sky, low is also the fog colour, dir points at the sun.
+  const lights = {
+    rain: { sun: [.2, .24, .38], amb: [.36, .4, .58], top: [.05, .07, .15], low: [.16, .2, .33], fog: [22, 78], dir: [.3, .9, .4] },
+    dawn: { sun: [.5, .48, .46], amb: [.5, .52, .6], top: [.42, .48, .6], low: [.74, .74, .76], fog: [30, 110], dir: [.6, .6, .5] },
+    noon: { sun: [.68, .64, .54], amb: [.46, .5, .58], top: [.3, .5, .84], low: [.76, .86, .94], fog: [70, 210], dir: [.45, .85, .5] },
+    evening: { sun: [.8, .58, .3], amb: [.44, .4, .48], top: [.38, .4, .62], low: [.98, .76, .46], fog: [66, 200], dir: [-.75, .5, .4] },
+    dusk: { sun: [.92, .42, .2], amb: [.36, .28, .42], top: [.2, .13, .32], low: [.94, .4, .2], fog: [60, 190], dir: [-.85, .32, .3] },
+    night: { sun: [.22, .28, .48], amb: [.2, .22, .38], top: [.02, .03, .09], low: [.08, .1, .2], fog: [26, 90], dir: [-.4, .8, .3] },
+    void: { sun: [.4, .42, .5], amb: [.5, .5, .6], top: [.03, .03, .06], low: [.03, .03, .06], fog: [900, 1000], dir: [.4, .8, .6] },
+  };
+  const preset = light => typeof light !== "string" ? light : Object.hasOwn(lights, light) ? lights[light] :
+    fail(`unknown light ${light}; choose from ${Object.keys(lights).join(", ")}`);
+  /** Blend two lights, by name or value, so the hour can change inside a step. */
+  function blendLight(a, b, t) {
+    a = preset(a); b = preset(b); t = clamp(t);
+    return { ...Object.fromEntries(["sun", "amb", "top", "low", "dir"].map(key => [key, mix3(a[key], b[key], t)])),
+      fog: [mix(a.fog[0], b.fog[0], t), mix(a.fog[1], b.fog[1], t)] };
+  }
+
+  const font = {
+    A: "01110100011000111111100011000110001", B: "11110100011000111110100011000111110", C: "01111100001000010000100001000001111",
+    D: "11110100011000110001100011000111110", E: "11111100001000011110100001000011111", F: "11111100001000011110100001000010000",
+    G: "01111100001000010011100011000101111", H: "10001100011000111111100011000110001", I: "11111001000010000100001000010011111",
+    J: "00111000100001000010000101001001100", K: "10001100101010011000101001001010001", L: "10000100001000010000100001000011111",
+    M: "10001110111010110101100011000110001", N: "10001110011010110011100011000110001", O: "01110100011000110001100011000101110",
+    P: "11110100011000111110100001000010000", Q: "01110100011000110001101011001001101", R: "11110100011000111110101001001010001",
+    S: "01111100001000001110000010000111110", T: "11111001000010000100001000010000100", U: "10001100011000110001100011000101110",
+    V: "10001100011000110001100010101000100", W: "10001100011000110101101011101110001", X: "10001100010101000100010101000110001",
+    Y: "10001100010101000100001000010000100", Z: "11111000010001000100010001000011111",
+    0: "01110100011001110101110011000101110", 1: "00100011000010000100001000010001110", 2: "01110100010000100010001000100011111",
+    3: "11110000010000101110000010000111110", 4: "00010001100101010010111110001000010", 5: "11111100001111000001000011000101110",
+    6: "00110010001000011110100011000101110", 7: "11111000010001000100010000100001000", 8: "01110100011000101110100011000101110",
+    9: "01110100011000101111000010001001100",
+    " ": "00000000000000000000000000000000000", ".": "00000000000000000000000000110001100", ",": "00000000000000000000001100010001000",
+    "!": "00100001000010000100001000000000100", "?": "01110100010000100010001000000000100", "-": "00000000000000011111000000000000000",
+    ":": "00000011000110000000011000110000000", "'": "00100001000100000000000000000000000", "/": "00001000010001000100010001000010000",
+    "+": "00000001000010011111001000010000000", "%": "11001110010001000100010001001110011",
+  };
+  const box = "11111100011000110001100011000111111";
+  /** Seven rows of five "0" or "1" cells. A character outside the font draws a hollow box. */
+  const glyph = letter => { const key = letter.toUpperCase(); return (Object.hasOwn(font, key) ? font[key] : box).match(/.{5}/g); };
+
+  /**
+   * Paints tinted boxes into one instanced node, so a layer of thousands stays one draw call.
+   * Extend it with your own figures: a method is a chain of `box()` calls around the point set by `at()`.
+   */
+  class Brush {
+    constructor(node) {
+      this.node = node; this.data = node.instances; this.max = node.instances.length / 19;
+      this.n = this.dropped = 0; this.at(0, 0, 0);
+    }
+    /** Start repainting the layer. */
+    begin() { this.n = this.dropped = 0; return this.at(0, 0, 0); }
+    /** Show what was painted since `begin()`. */
+    end() {
+      if (this.dropped && !this.warned) {
+        this.warned = true;
+        console.warn(`CracktroVoxel: layer "${this.node.id}" dropped ${this.dropped} boxes; raise its capacity above ${this.max}`);
+      }
+      this.node.count = this.n; this.node.version++;
+    }
+    /** Place the next boxes: ground point, heading in radians (0 faces +z), size and forward tilt. */
+    at(x, y, z, yaw = 0, scale = 1, tilt = 0) {
+      this.x = x; this.y = y; this.z = z; this.k = scale; this.tilt = tilt;
+      this.c = Math.cos(yaw); this.s = Math.sin(yaw); this.ct = Math.cos(tilt); this.st = Math.sin(tilt);
+      return this;
+    }
+    /** One box: centre and size relative to `at()`, an [r, g, b] colour, and its own pitch. */
+    box(lx, ly, lz, sx, sy, sz, color, pitch = 0) {
+      if (this.n >= this.max) { this.dropped++; return this; }
+      const { c, s, ct, st, k, data } = this, i = this.n++ * 19;
+      const y = ly * ct - lz * st, z = ly * st + lz * ct;
+      const a = pitch + this.tilt, u = a ? Math.cos(a) : 1, v = a ? Math.sin(a) : 0;
+      sx *= k; sy *= k; sz *= k;
+      data[i] = c * sx; data[i + 1] = 0; data[i + 2] = -s * sx; data[i + 3] = 0;
+      data[i + 4] = s * v * sy; data[i + 5] = u * sy; data[i + 6] = c * v * sy; data[i + 7] = 0;
+      data[i + 8] = s * u * sz; data[i + 9] = -v * sz; data[i + 10] = c * u * sz; data[i + 11] = 0;
+      data[i + 12] = this.x + (c * lx + s * z) * k; data[i + 13] = this.y + y * k; data[i + 14] = this.z + (c * z - s * lx) * k;
+      data[i + 15] = 1; data[i + 16] = color[0]; data[i + 17] = color[1]; data[i + 18] = color[2];
+      return this;
+    }
+    /** Hard shadow: a flat dark tile beside the figure, tinted by the ground under it. */
+    shadow(x, y, z, w, d, ground = C.grass) {
+      return this.at(x, y, z).box(.18 * w, .03, -.18 * d, w, .03, d, shade(ground, .42));
+    }
+    /** Four cubes that swell, rise and vanish while t runs once from 0 to 1. */
+    puff(x, y, z, t, scale = 1, { color = C.smoke, light = C.white } = {}) {
+      if (t <= 0 || t >= 1) return this;
+      this.at(x, y, z, t * 2, scale);
+      const size = Math.sin(t * Math.PI) * .42;
+      for (let i = 0; i < 4; i++) {
+        const a = i * 1.7 + .4, r = .16 + t * .34;
+        this.box(Math.cos(a) * r, .4 + t * .9 + (i % 2) * .2, Math.sin(a) * r, size, size, size, i % 2 ? color : light);
+      }
+      return this;
+    }
+    /** Extruded 5 x 7 pixel lettering, centred on x with its base at y. `color(row, letter, column)` returns [r, g, b]. */
+    text(value, x, y, z, { cell = 1, depth = 1.6, color = () => C.white, gap = 1, yaw = 0 } = {}) {
+      const letters = [...value], width = letters.length * (5 + gap) - gap;
+      this.at(x, y, z, yaw, cell);
+      letters.forEach((letter, index) => glyph(letter).forEach((row, r) => [...row].forEach((bit, c) => {
+        if (bit === "1") this.box(index * (5 + gap) + c - width / 2 + .5, 6 - r + .5, 0, 1.02, 1.02, depth, color(r, index, c));
+      })));
+      return this;
+    }
+  }
+
+  /** One column per unit cell: a coloured cap and, unless `soil` is false, the earth below it. */
+  function terrain(brush, { x0 = -16, x1 = 16, z0 = -16, z1 = 16, base = -2.5, heightAt = () => 0, colorAt = () => C.grass, soil = [C.soil, C.soilDark] } = {}) {
+    brush.at(0, 0, 0);
+    for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) {
+      const top = heightAt(x + .5, z + .5), depth = top - .4 - base;
+      brush.box(x + .5, top - .2, z + .5, 1, .4, 1, colorAt(x + .5, z + .5));
+      if (soil && depth > 0) brush.box(x + .5, base + depth / 2, z + .5, 1, depth, 1, soil[hash(z, x) < .5 ? 0 : 1]);
+    }
+  }
+
+  /** Positions of a block of figures centred on x, z, front rank first: [x, z, row, column]. */
+  function* grid(x, z, cols, rows, dx = .5, dz = .5, yaw = 0) {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
+      const a = (i - (cols - 1) / 2) * dx, b = ((rows - 1) / 2 - r) * dz;
+      yield [x + c * a + s * b, z + c * b - s * a, r, i];
+    }
+  }
+
+  /** Falling streaks. The drops are a function of t, so a still or a replay shows the same rain. */
+  function rain(brush, t, { cx = 0, cz = 0, y = 0, amount = 1, count = 420, size = 34, top = 15, color = C.steel } = {}) {
+    brush.at(0, 0, 0);
+    for (let i = 0; i < count * amount; i++) {
+      const fall = (hash(i, 3) + t * (1.1 + hash(i, 4) * .5)) % 1;
+      brush.box(cx + (hash(i, 1) - .5) * size + fall, y + top * (1 - fall), cz + (hash(i, 2) - .5) * size, .035, .55, .035, color);
+    }
+  }
+
+  const base = { sky: 0, glow: 0, levels: 7, sunR: 1, sunG: 1, sunB: 1, ambR: 1, ambG: 1, ambB: 1, topR: 0, topG: 0, topB: 0,
+    lowR: 0, lowG: 0, lowB: 0, fogNear: 50, fogFar: 150, discX: 0, discY: .1, discZ: -1, discSize: 0 };
+  function relight(view, light, disc) {
+    const { sun, amb, top, low, fog, dir } = preset(light), at = disc?.at ?? [0, .1, -1];
+    view.light.set(dir);
+    for (const node of view.nodes.values()) Object.assign(node.uniforms, {
+      sunR: sun[0], sunG: sun[1], sunB: sun[2], ambR: amb[0], ambG: amb[1], ambB: amb[2], topR: top[0], topG: top[1], topB: top[2],
+      lowR: low[0], lowG: low[1], lowB: low[2], fogNear: fog[0], fogFar: fog[1],
+      discX: at[0], discY: at[1], discZ: at[2], discSize: disc?.size ?? 0,
+    });
+  }
+
+  const SKY = "voxel-sky";
+  /**
+   * A pixelated Cracktro3D stage. Spread the result into the slide, or call its hooks from your own.
+   * `layers` maps each name to a box capacity, or to `{ capacity, glow: true }` for boxes that ignore light and fog.
+   */
+  function scene(el, { host = el, layers = { ground: 4096, actors: 8000 }, camera, light = "noon", disc, pixel = 4, levels = 7,
+    brush: Kind = Brush, statics, paint, live = false, draw } = {}) {
+    const entries = Object.entries(layers).map(([name, value]) => [name, typeof value === "number" ? { capacity: value } : value]);
+    for (const [name, { capacity }] of entries) {
+      if (name === SKY) fail(`layer name ${SKY} is reserved`);
+      if (!Number.isInteger(capacity) || capacity < 1) fail(`layer ${name} needs a whole box capacity`);
+    }
+    if (!Number.isInteger(pixel) || pixel < 1) fail("pixel must be a whole number of CSS pixels");
+    if (!Number.isInteger(levels) || levels < 1) fail("levels must be a whole number");
+    const still = typeof camera === "function" ? null : camera;
+    if (still !== null && !(still?.position && still.target)) fail("camera needs a position and a target, or a function that returns them");
+    if (typeof light !== "function") preset(light);
+
+    const screen = document.createElement("div");
+    screen.className = "cracktro-voxel";
+    screen.style.cssText = `position:absolute;left:0;top:0;width:${100 / pixel}%;height:${100 / pixel}%;transform:scale(${pixel});transform-origin:0 0;` +
+      "image-rendering:pixelated;pointer-events:none;z-index:-1";
+    host.style.isolation = "isolate";
+    host.prepend(screen);
+
+    const uniforms = { ...base, levels };
+    const spec = {
+      camera: { type: "perspective", fov: still?.fov ?? 38, near: .1, far: 600, position: still?.position ?? [0, 8, 20], target: still?.target ?? [0, 0, 0] },
+      materials: {
+        solid: { program: "voxel", color: "#ffffff", uniforms },
+        glow: { program: "voxel", color: "#ffffff", uniforms: { ...uniforms, glow: 1 } },
+        sky: { program: "voxel", color: "#ffffff", depth: false, uniforms: { ...uniforms, sky: 1 } },
+      },
+      objects: [{ id: SKY, material: "sky", scale: [300, 300, 300] },
+        ...entries.map(([name, { capacity, glow }]) => ({ id: name, material: glow ? "glow" : "solid", instances: capacity }))],
+    };
+    let brushes, owner, key, revision = 0;
+    function update(view, sample) {
+      // Every visit and every restored WebGL context starts with empty buffers.
+      if (owner !== view) {
+        owner = view; key = undefined;
+        brushes = Object.fromEntries(entries.map(([name]) => [name, new Kind(view.nodes.get(name))]));
+        if (statics) {
+          for (const brush of Object.values(brushes)) brush.begin();
+          statics(brushes, view);
+          for (const brush of Object.values(brushes)) brush.end();
+        }
+      }
+      const values = sample?.values ?? {}, t = sample?.t ?? 0;
+      const frame = { t, values, reveal: i => values[`--reveal-${i}`] ?? 0 };
+      const shot = still ?? camera(frame, view);
+      view.camera.position.set(shot.position); view.camera.target.set(shot.target); view.camera.fov = shot.fov ?? 38;
+      view.nodes.get(SKY).position.set(shot.position);
+      relight(view, typeof light === "function" ? light(frame) : light, typeof disc === "function" ? disc(frame) : disc);
+      const next = `${Object.values(values).join()}|${revision}|${live ? t : ""}`;
+      if (next === key) return;
+      key = next;
+      paint?.(brushes, frame, view);
+    }
+    const hooks = globalThis.CracktroDeck.scene3D(el, spec, { host: screen, update, programs, antialias: false,
+      snapshot: () => revision,
+      ...(draw ? { pass: { draw(ctx) {
+        draw(point => ctx.project(point)?.slice(0, 2).map(v => v * pixel) ?? null);
+      } } } : {}) });
+    return { ...hooks, redraw() { revision++; } };
+  }
+
+  const api = { rgb, palette, clamp, mix, mix3, smooth, span, hash, shade, programs, lights, blendLight, glyph, Brush, terrain, grid, rain, scene };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else globalThis.CracktroVoxel = api;
+})();

@@ -1280,6 +1280,8 @@ test("optionalModules detects globals and file names and adds dependencies", () 
     assert.equal(engineFiles("CracktroDeck.shader(el, effect); CracktroDeck.scene3D(el, scene)").filter(x => x === file).length, 1);
   }
   assert.deepEqual(optionalModules("CracktroPlot.linear([0, 16])"), ["plot"]);
+  assert.deepEqual(optionalModules("CracktroVoxel.scene(el, {})"), ["3d", "voxel"]);
+  assert.ok(!engineFiles("CracktroDeck.scene3D(el, scene)").includes("voxel.js"));
   assert.deepEqual(optionalModules("CracktroScenes.create([])"), ["scenes"]);
   assert.deepEqual(engineFiles('<script defer src="./scenes.js"></script>'), [...CORE_ENGINE, "scenes.js"]);
   assert.deepEqual(engineFiles("window.CracktroMeasurements"), [...CORE_ENGINE, "measurements.js"]);
@@ -1300,7 +1302,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "art-direction", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxel", "art-direction", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {
