@@ -142,7 +142,7 @@ the viewer can hear and see. Give a timestamp and say what to listen for.
 In Chromium, open the scored deck, choose **Share → Video → Sound**, select
 the slides, then **Record video**. Share **this tab with tab audio**; leave
 the microphone off unless recording a consenting narrator. The recorder
-prefers WebM with Opus and requests 192 kb/s for the score. For hands-on
+prefers WebM and requests 192 kb/s for the audio track. For hands-on
 interactions capture a live walkthrough with tab audio instead. Playwright's
 ordinary `recordVideo` alone does **not** capture WebAudio.
 
