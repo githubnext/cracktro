@@ -111,11 +111,14 @@ export async function stagePagesDemos(site, starterGraph = false, {
       .replace(standaloneRuntime, 'src="../../runtime.js"');
     const destination = join(site, "demos", demo);
     await mkdir(destination, { recursive: true });
-    await Promise.all([
+    // Let in-flight writes finish before callers can clean up a failed staging directory.
+    const results = await Promise.allSettled([
       ...["deck", "deck.js", "favicon.svg", "og.png", "slides.md", ...assets].map(file => cp(join(root, file), join(destination, file), { recursive: true })),
       writeFile(join(destination, "index.html"), publishedHtml),
       writeFile(join(destination, "captions.js"), captions),
     ]);
+    const failure = results.find(result => result.status === "rejected");
+    if (failure) throw failure.reason;
     writeBibliography(destination, bibliography);
   }
 }
