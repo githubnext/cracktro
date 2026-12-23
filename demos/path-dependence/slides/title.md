@@ -1,4 +1,4 @@
-### Small early choices can lock you into a corridor you never chose {#title}
+### Small early choices can lock you into a corridor you never chose. {#title}
 
 #### Summary
 
