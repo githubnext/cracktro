@@ -254,6 +254,24 @@ test("@browser first Tab reveals accessibility settings and opens a keyboard-fri
     const [text, fill, border] = await colors();
     assert.ok(contrast(text, fill) >= 7 && contrast(border, fill) >= 3);
   }
+  const sizeSelect = "document.querySelector('.cracktro-reader .cracktro-read-controls label:nth-of-type(2) select')";
+  assert.equal(await js(`${sizeSelect}.labels[0].textContent.startsWith('Text size')`), true);
+  for (const [value, scale] of [["150", 1.5], ["200", 2], ["300", 3]]) {
+    await js(`(() => { const select = ${sizeSelect}; select.value = '${value}'; select.dispatchEvent(new Event('change')); })()`);
+    const [sizedWidth, sizedScroll, , sizedFont] = await dimensions();
+    assert.equal(sizedFont, size * scale);
+    assert.equal(sizedScroll, sizedWidth, `text size ${value}% must reflow at 320 CSS px`);
+    assert.equal(await js("localStorage.getItem('cracktro-reading-size@/deck/')"), value);
+  }
+  await navigate("?view=reading&check=size-restored#feature-data-story");
+  assert.equal(await js(`${sizeSelect}.value`), "300");
+  assert.equal((await dimensions())[3], size * 3);
+  await js(`(() => { const select = ${sizeSelect}; select.value = '100'; select.dispatchEvent(new Event('change')); })()`);
+  assert.equal((await dimensions())[3], size);
+  assert.equal(await js("localStorage.getItem('cracktro-reading-size@/deck/')"), "100");
+  await navigate("?view=reading&check=size-reset#feature-data-story");
+  assert.equal(await js(`${sizeSelect}.value`), "100");
+  assert.equal((await dimensions())[3], size);
   await send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
   assert.equal(await js("getComputedStyle(document.querySelector('.cracktro-reader')).getPropertyValue('--read-bg').trim()"), "Canvas");
   await js("[...document.querySelectorAll('.cracktro-reader button')].find(b => b.textContent === 'Next slide').click()");
