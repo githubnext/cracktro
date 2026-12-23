@@ -79,6 +79,23 @@ test("a sparse varied score passes objectively but still needs listening; short 
   assert.deepEqual(r, gradeSoundtrack(score, { slides: [{ id: "intro", group: "lab", speech: true }], dwell: 120 }));
 });
 
+test("the first attack excludes sustained beds and lookahead beyond the visit", () => {
+  const score = { seed: 1992, bpm: 60, motifs: { pair: { degrees: [null, 2, 1] } },
+    slides: { title: { bed, air: { instrument: "air" }, wind: { instrument: "glass", motif: "pair", everyBars: 12, probability: .55 } } } };
+  const visit = dwell => gradeSoundtrack(score, { slides: [{ id: "title" }], dwell }).slides[0];
+  assert.equal(visit(.5).onsets, 0);
+  const short = visit(49);
+  assert.equal(short.onsets, 0);
+  assert.equal(short.firstOnsetSeconds, undefined);
+  assert.equal(visit(60).firstOnsetSeconds, 49.04);
+});
+
+test("the earliest scheduled attack wins even if a noise cue is queued after a chord", () => {
+  const layers = { chord: { instrument: "pluck", notes: [50, 57] }, click: { instrument: "mechanical", cue: { row: 0 } } };
+  const r = gradeSoundtrack({ slides: { intro: layers } }, { slides: [{ id: "intro" }], dwell: 1 });
+  assert.equal(r.slides[0].firstOnsetSeconds, .01);
+});
+
 test("bounded grading refuses invalid dwell even in a manifest", () => {
   assert.throws(() => gradeSoundtrack({}, { dwell: Infinity }), /dwell/);
   assert.throws(() => gradeSoundtrack({}, { slides: [{ id: "x", dwell: -1 }] }), /dwell/);
