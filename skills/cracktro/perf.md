@@ -19,6 +19,42 @@ node --test .github/skills/cracktro/perf/perf.test.mjs  # slow browser regressio
 - `--json FILE` writes per-slide rows, tour snapshots and violations; keep it under `$TMPDIR` or the session folder, never commit it.
 - Run before and after a fix; quote both results in the PR.
 
+## Voxel comparison
+
+From the repository root, compare the *same cells*, view and native 1920×1080
+framebuffer on each presentation device. The comparison excludes packing and
+the first frame. It times submission through an asynchronous GL fence, not just
+JavaScript submission, and never reads pixels. Use the separate guard for
+delivered frame rate with a moving graph:
+
+```sh
+node skills/cracktro/voxels/benchmark.mjs
+node skills/cracktro/voxels/benchmark.mjs --inside --ortho heightfield
+node skills/cracktro/perf/perf.mjs --root skills/cracktro --path '/voxels/benchmark.html?work=city&backend=bricks'
+```
+
+Repeat with `backend=instances`; vary `work`, `&inside` and `&ortho`. The
+instance baseline splits only at Cracktro3D's million-instance capacity.
+Record the GPU, view, frame gaps and device class (mobile/integrated and
+desktop); a software renderer is **not** hardware sign-off.
+
+Initial Chrome/ANGLE SwiftShader baseline, two CPU cores, outside perspective,
+`--software --runs 3` (median elapsed ms):
+
+| Work | Occupied | Bricks | Instances |
+|---|---:|---:|---:|
+| discrete | 6,400 | 155.6 | 148.1 |
+| dense 128³ | 2,097,152 | 123.6 | 39,513.5 |
+| heightfield 512³ | 262,144 | 561.3 | 3,347.1 |
+| city | 918,500 | 307.9 | 16,334.3 |
+| checker, all 4,096 bricks distinct | 1,048,576 | 131.6 | 10,822.6 |
+
+The heightfield took 1,930.5 vs 3,036.9 inside perspective; orthographic
+was 556.7 vs 4,468 outside and 291.7 vs 2,824.8 inside. The guard measured
+**3.7 FPS** on the native-resolution software city (1% busy), below the 30 FPS
+floor. These results justify the large-volume path, not an automatic threshold
+or LOD. Keep small individually meaningful cubes as instances.
+
 ## Check applied graph frames
 
 For continuous motion, run `graph-fps.mjs` against a running deck using
