@@ -96,12 +96,13 @@ export function mountTargets(root, worker, ambientElements) {
  * @param {HTMLElement} root
  * @param {{worker?:Worker,audioTime?:()=>number,inputs?:Record<string,(event:Event)=>unknown>,
  * capacity?:number,transport?:"sab"|"transfer",onError?:(error:unknown)=>void,ambientElements?:Map<string,Element>,
+ * autoApply?:()=>boolean,
  * onApplied?:(t:number,values:Float32Array,slots:import("./protocol.js").SlotDef[])=>void}} [options]
  */
 export function createApplier(root, {
   worker = new Worker(new URL("./worker/index.js", import.meta.url), { type: "module" }),
   audioTime, inputs = {}, capacity, transport = globalThis.crossOriginIsolated ? "sab" : "transfer",
-  onError = console.error, onApplied = undefined, ambientElements,
+  onError = console.error, onApplied = undefined, ambientElements, autoApply,
 } = {}) {
   const sab = transport === "sab" ? new SharedArrayBuffer(sharedBytes(capacity)) : undefined;
   const shared = sab && sharedViews(sab);
@@ -128,13 +129,7 @@ export function createApplier(root, {
   for (const [kind, read] of Object.entries(inputs))
     root.addEventListener(kind, event => post({ type: "input", kind, data: read(event) }), { signal: events.signal });
   post({ type: "init", transport, sab, timeOrigin: performance.timeOrigin });
-  function frame(ms) {
-    raf = requestAnimationFrame(frame);
-    if (running) {
-      const frameDuration = last == null ? 1 / 60 : Math.min((ms - last) / 1000, 0.1);
-      last = ms;
-      post({ type: "tick", t: now() + frameDuration, frameDuration });
-    }
+  function flush() {
     if (shared) {
       const { header, banks } = shared;
       const next = Atomics.load(header, WRITE_SEQ);
@@ -155,8 +150,22 @@ export function createApplier(root, {
       pending = undefined;
     }
   }
-  raf = requestAnimationFrame(frame);
+  function schedule() {
+    if (raf === undefined && (!autoApply || autoApply())) raf = requestAnimationFrame(frame);
+  }
+  function frame(ms) {
+    raf = undefined;
+    if (running) {
+      const frameDuration = last == null ? 1 / 60 : Math.min((ms - last) / 1000, 0.1);
+      last = ms;
+      post({ type: "tick", t: now() + frameDuration, frameDuration });
+    }
+    flush();
+    if (!events.signal.aborted) schedule();
+  }
+  schedule();
   return {
+    flush,
     load: (graph, tracks) => post({ type: "load", graph, tracks }),
     play() {
       if (running) return;
@@ -176,9 +185,10 @@ export function createApplier(root, {
       position = t;
       offset = performance.now() / 1000 - t;
       post({ type: "seek", t, steps, ambientTime, signals });
+      schedule();
     },
     destroy() {
-      cancelAnimationFrame(raf);
+      if (raf !== undefined) cancelAnimationFrame(raf);
       events.abort();
       worker.terminate();
       dom.clear();

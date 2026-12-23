@@ -142,6 +142,9 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
   let requested, requestedMotion, applied, appliedMotion, pending, failure, frame;
   const player = createApplier(root, {
     ambientElements,
+    // Apply CSS and deliver the matching renderer snapshot in one deck tick.
+    // Export suspends deck ticks, so the applier drains its own still request.
+    autoApply: continuous ? () => !!pending : undefined,
     onApplied(t, values, slots) {
       applied = t;
       if (continuous) {
@@ -191,7 +194,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
   }
   function sample(ms, stepTimes, motion) {
     const t = ms / 1000;
-    if ((requested !== t || requestedMotion !== motion || stepTimes) && !failure) {
+    if ((requested !== t || requestedMotion !== motion || stepTimes || pending) && !failure) {
       requested = t;
       requestedMotion = motion;
       player.seek(t, stepTimes, motion, motion == null ? undefined : ambientInputs?.());
@@ -200,6 +203,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
   return {
     tick(elapsedMs) {
       if (!pending) {
+        if (continuous) player.flush();
         const reduced = reducedMotion();
         const ms = Math.max(0, elapsedMs);
         const motion = continuous ? reduced ? null : ms / 1000 : undefined;
@@ -217,10 +221,12 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
     },
     remaining(elapsedMs) {
       if (failure) return 0;
-      const left = reducedMotion() ? 0 : (endMs ?? 0) - elapsedMs;
+      const reduced = reducedMotion();
+      const left = reduced ? 0 : (endMs ?? 0) - elapsedMs;
       if (left > 0) return left;
-      const finalMs = reducedMotion() && !stepMs ? stillMs : endMs;
-      return applied === undefined || (finalMs !== undefined && applied !== finalMs / 1000) ? 1 : 0;
+      const finalMs = reduced && !stepMs ? stillMs : endMs;
+      return applied === undefined || (finalMs !== undefined && applied !== finalMs / 1000) ||
+        (continuous && reduced && appliedMotion !== -1) ? 1 : 0;
     },
     still() {
       if (failure) return Promise.reject(failure);

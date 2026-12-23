@@ -43,16 +43,18 @@ export async function effects(host, check, event) {
     const state = accepted.state;
     let snapshot;
     const view = await loadShaderLayer(host, { shader: { fragment: "./shader-snapshot.frag" },
-      params: { stats: [0,0], recent: [0,0,0] } }, {
+      params: { stats: [0,0], recent: [0,0,0], u_ambientTime: 0 } }, {
       snapshot: () => snapshot,
-      adapt: ({ state }, frame) => ({ stats: [state.queued, frame.ambient.marker.strength], recent: state.queueHistory.slice(-3) }),
+      adapt: ({ state }, frame) => ({ stats: [state.queued, frame.ambient.marker.strength],
+        recent: state.queueHistory.slice(-3), u_ambientTime: frame.ambientTime }),
     });
     let weight = .25, failure;
+    const marker = document.createElement("i");
     const loop = slideLoop(host, {
       cues: { enter: { duration: 500 } },
       ambient: { intensity: "normal", targets: { marker: { type: "pulse", bind: { weight: "--idle" } } } },
     }, { captureFrame: true, reducedMotion: () => false, onError: error => { failure = error; },
-      ambientInputs: () => ({ "--idle": weight }) });
+      ambientElements: new Map([["marker", marker]]), ambientInputs: () => ({ "--idle": weight }) });
     async function applied(ms) {
       for (let i = 0; i < 120; i++) {
         const sample = loop.tick(ms);
@@ -68,16 +70,23 @@ export async function effects(host, check, event) {
       check(!host.hasAttribute("data-rendered"), "missing observation displayed as data");
       snapshot = accepted;
       const context = host.querySelector("canvas").getContext("webgl");
-      function verify(frame, green) {
+      function verify(frame, green, alpha) {
         view.tick(0, frame);
         const rgba = pixels(context);
+        const strength = Number(marker.style.getPropertyValue("--ambient-strength"));
+        check(Math.abs(rgba[1]-255*strength) <= 1, "DOM and shader displayed different ambient frames");
         check(frame.t === .5 && Math.abs(rgba[0]-255*state.queued/32) <= 1 && Math.abs(rgba[1]-green) <= 1 &&
-          Math.abs(rgba[2]-255*state.queueHistory.at(-3)/32) <= 1 && worker.position.step === 40, "snapshot or adapter mismatch");
+          Math.abs(rgba[2]-255*state.queueHistory.at(-3)/32) <= 1 && Math.abs(rgba[3]-alpha) <= 1 &&
+          worker.position.step === 40, "snapshot or adapter mismatch");
       }
-      verify(sample, 64);
+      verify(sample, 64, 159);
       weight = .75;
-      verify(await applied(2000), 191);
-      verify(await loop.still(), 0);
+      loop.tick(2000);
+      // Hold the presenter between ticks while the next worker reply arrives.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      verify(sample, 64, 159);
+      verify(await applied(2000), 191, 191);
+      verify(await loop.still(), 0, 128);
     } finally { loop.destroy(); view.dispose(); }
   } finally { await worker.close(); }
 

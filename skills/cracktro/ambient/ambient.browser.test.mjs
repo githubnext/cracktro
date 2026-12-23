@@ -48,9 +48,21 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await active.getByText("3 busy / 13 waiting").waitFor();
-  await active.locator('#motor0:not([style*="--ambient-strength: 0;"])').waitFor();
+  await active.locator('#motor0[style*="--ambient-strength:"]:not([style*="--ambient-strength: 0;"])').waitFor();
   await next();
   await compare(".art canvas");
+  const resume = Promise.withResolvers();
+  await page.route("**/sim/work-queue.js", async route => {
+    await resume.promise;
+    await route.continue();
+  }, { times: 1 });
+  await page.keyboard.press("Alt+ArrowLeft");
+  try {
+    await active.getByText("Sampling queue…").waitFor();
+    await active.locator('#motor0[data-on="false"][style*="--ambient-strength: 0;"]').waitFor();
+  } finally { resume.resolve(); }
+  await active.getByText("3 busy / 13 waiting").waitFor();
+  await next();
   await page.keyboard.press("s");
   const share = page.locator("dialog.cr-shr");
   await share.locator('input[value="pdf"]').check({ force: true });

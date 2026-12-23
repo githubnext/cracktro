@@ -135,7 +135,11 @@ One final `Ambient` root runs on the existing graph worker. A slide without
 a score gets an empty finite cue list. Cue end, `stepMs` and `cycleMs` times
 the loop limit still bound **only** their narrative tracks. Unbounded legacy
 expressions remain unbounded. On held scores the worker reuses the narrative
-slots but recomposes offsets from time and current signals. `remaining()`
+slots but recomposes offsets from time and current signals. Each presentation
+tick applies CSS and hands the same sample to Canvas and shader adapters;
+worker replies during a pause wait for the next tick. Returning to a parked
+tour remounts managed shader and 3D canvases without replaying the entrance.
+`remaining()`
 doesn't wait for idle cycles. `frame.ambientTime` is slide-local seconds;
 tooling can pass `{ ambientTime, signals }` to `evaluateAt` independently of
 the score time. `null` requests neutral. No per-object worker, timer or rAF.

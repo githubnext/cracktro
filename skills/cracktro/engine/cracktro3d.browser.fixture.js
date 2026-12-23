@@ -168,7 +168,21 @@ async function deckChecks(fallback) {
     for (const index of [0,2,1,2,0]) deck.go(index, { restart: true });
     await settle();
     check(host().hasAttribute("data-rendered") && doc.querySelectorAll(".plate canvas").length === 1, "shader visit leaked");
-    return captures(win, doc, deck, ["flow", "field", "relief"]);
+    await captures(win, doc, deck, ["flow", "field", "relief"]);
+    const parked = event(iframe, "load");
+    iframe.src = `../ambient/examples/?bench#gpu-1000&view=${btoa(JSON.stringify({ s: ["gpu-1000"] }))}`;
+    await parked;
+    const study = iframe.contentWindow.CracktroDeck.deck();
+    const swarm = () => iframe.contentDocument.querySelector(".active .art[data-rendered] canvas");
+    await study.whenSettled();
+    check(swarm(), "ambient material did not render");
+    study.go("dom");
+    await study.whenSettled();
+    check(iframe.contentDocument.body.classList.contains("tour-ret"), "ambient slide not parked");
+    study.go("gpu-1000");
+    await study.whenSettled();
+    check(swarm(), "ambient material did not resume with its graph");
+    return;
   }
   check(host().hasAttribute("data-rendered"), "replicas did not render");
   check(host().clientWidth < host().parentElement.clientWidth, "expected embedded illustration");

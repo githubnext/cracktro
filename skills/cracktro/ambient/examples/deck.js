@@ -81,15 +81,26 @@ function factory() {
   art.append(h("div", { class: "machine" }, machines));
   const checkpoints = [0, 2, 40];
   let queue, pending;
+  function activity(busy) {
+    machines.forEach((el,i) => {
+      el.dataset.on = String(i < busy);
+      signals[`--busy-${i}`] = +(i < busy);
+    });
+  }
+  function finish() {
+    pending?.resolve();
+    pending = undefined;
+  }
   function fail(error) {
     status.textContent = "Queue unavailable";
-    pending?.resolve();
+    activity(0);
+    finish();
     console.error(error);
   }
   function seek(i) {
     if (!queue) return;
     status.textContent = "Sampling queue…";
-    pending = Promise.withResolvers();
+    pending ??= Promise.withResolvers();
     const current = queue;
     queue.seek({ step: checkpoints[i] }).catch(error => { if (current === queue) fail(error); });
   }
@@ -97,13 +108,14 @@ function factory() {
   return CracktroSim.attach({ ...slide, ...steps,
     enter(dir) {
       queue = undefined;
+      activity(0);
       pending = Promise.withResolvers();
       status.textContent = "Sampling queue…";
       steps.enter(dir);
     },
-    leave() { queue = undefined; pending.resolve(); },
-    remaining: () => status.textContent === "Sampling queue…" ? 1 : 0,
-    still: () => pending.promise,
+    leave() { queue = undefined; finish(); },
+    remaining: () => pending ? 1 : 0,
+    still: () => pending?.promise,
   }, { autostart: false, sims: { line: { model: new URL("../../sim/work-queue.js", import.meta.url).href,
     seed: 7, config: { workers: 3, arrivalRate: 3, serviceRate: .5 } } },
     ready({ line }) {
@@ -111,12 +123,9 @@ function factory() {
       queue = line;
       line.onFrame(({ state, position, runId }) => {
         if (line !== queue || runId !== line.runId || position.step !== checkpoints[steps.current()]) return;
-        machines.forEach((el,i) => {
-          el.dataset.on = String(i < state.busy);
-          signals[`--busy-${i}`] = +(i < state.busy);
-        });
+        activity(state.busy);
         status.textContent = `${state.busy} busy  /  ${state.queued} waiting`;
-        pending.resolve();
+        finish();
       });
       seek(steps.current());
     },

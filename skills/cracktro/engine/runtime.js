@@ -146,6 +146,8 @@
   // ---------- helpers ----------
   const SVG_NS = "http://www.w3.org/2000/svg";
   const ambientObjects = new WeakMap(), ambientScenes = new WeakMap();
+  /** @type {WeakMap<HTMLElement, Set<ReturnType<CracktroDeck.API["scene3D"]>>>} */
+  const sampledRenderers = new WeakMap();
   let hasAmbientElements = false;
   // Labels in these elements stay literal text even when they look like markup.
   const SVG_TEXT_TAGS = new Set(["text", "tspan", "textPath", "title", "desc", "style", "script"]);
@@ -6472,8 +6474,11 @@
     /** @type {CracktroDeck.SlideFrame | undefined} */
     let latest;
     let visit = 0;
-    return {
+    /** @type {ReturnType<CracktroDeck.API["scene3D"]>} */
+    const renderer = {
       enter(direction) {
+        if (!sampledRenderers.has(el)) sampledRenderers.set(el, new Set());
+        sampledRenderers.get(el).add(renderer);
         ++visit;
         latest = undefined;
         const ready = pending = Promise.resolve(hooks.enter(direction));
@@ -6483,7 +6488,12 @@
           if (latest) draw?.(0, latest);
         });
       },
-      leave(direction) { ++visit; pending = latest = undefined; hooks.leave(direction); },
+      leave(direction) {
+        sampledRenderers.get(el)?.delete(renderer);
+        ++visit;
+        pending = latest = undefined;
+        hooks.leave(direction);
+      },
       tick(time, frame) {
         if (pending) latest = frame;
         else draw?.(time, frame);
@@ -6495,6 +6505,7 @@
         if (current === visit) await hooks.still();
       },
     };
+    return renderer;
   }
 
   // ---------- slide modules ----------
@@ -8843,7 +8854,7 @@
     let rebuilding = false;
     // Where a jump left the tour: its slide is parked as it was (no enter on return, no tick while away, its clock
     // stopped at the jump), so B resumes the exact step it showed, timed steps included.
-    /** @type {{ view: NonNullable<typeof view>, n: number, at: number, off: number } | null} */
+    /** @type {{ view: NonNullable<typeof view>, n: number, at: number, off: number, renderers: ReturnType<CracktroDeck.API["scene3D"]>[] } | null} */
     let ret = null;
     /** @type {typeof ret} */
     let resumed = null; // the parked slide to show again without enter
@@ -8981,7 +8992,8 @@
       if (!restart && ret && !view && n === ret.n) return (navN++, resumeTour());
       if (!vis(n)) {
         // jumping outside the tour leaves it, parking its slide (a jump from outside keeps the first return point)
-        if (view && cur >= 0 && vis(cur)) ret = { view, n: cur, at: performance.now(), off: clockOff };
+        if (view && cur >= 0 && vis(cur)) ret = { view, n: cur, at: performance.now(), off: clockOff,
+          renderers: [...(sampledRenderers.get(slides[cur].el) ?? [])] };
         setView(null, true);
       }
       if (n === cur && !restart) return trackSlideProgress(n);
@@ -9079,8 +9091,11 @@
       const r = resumed?.n === n ? resumed : null;
       resumed = null;
       if (readingMode) readingNeedsEnter = true;
-      else if (r) clockOff = r.off + performance.now() - r.at;
-      else {
+      else if (r) {
+        clockOff = r.off + performance.now() - r.at;
+        // Parking disposed the canvases. Remount them without restarting the slide or its steps.
+        for (const renderer of r.renderers) void renderer.enter(dir);
+      } else {
         clockOff = 0;
         restartLoops(el);
         slides[n].enter?.(dir);
