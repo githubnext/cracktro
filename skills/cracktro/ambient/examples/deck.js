@@ -20,15 +20,16 @@ const fieldScore = {
     pan: { ambient: "field", component: "x", input: [-.03, .03], range: [-.6, .6], smooth: .4 },
     cutoff: { ambient: "field", component: "y", input: [-.03, .03], range: [1100, 2400], smooth: .4 } } },
 };
+const constellation = { degrees: [12, null, 9, null, 8] };
 const sound = CracktroDeck.synth({ soundtrack: {
   seed: 42, bpm: 60, key: "D", scale: "dorian",
-  motifs: {
+  motifs: bench ? { constellation } : {
     sparse: { degrees: [1, null, null, null, 5, null, null, null] },
     busy: { degrees: [1, null, 5, null, 2, null, 5, null] },
-    constellation: { degrees: [12, null, 9, null, 8] },
+    constellation,
   },
   bands: { dark: { room } },
-  slides: {
+  slides: bench ? { population: fieldScore, "gpu-1000": fieldScore, "gpu-10000": fieldScore } : {
     "waiting-svg": waitingScore, "waiting-3d": waitingScore,
     factory: {
       motor: { instrument: "air", gain: .007, bind: {
@@ -36,7 +37,7 @@ const sound = CracktroDeck.synth({ soundtrack: {
       line: { instrument: "pulse", motif: ["sparse", "busy"], everyBars: 2, gain: .012, cutoff: 900, bind: {
         intensity: { source: "--load", input: [.25, .9], range: [0, 1], smooth: .3 } } },
     },
-    population: fieldScore, "gpu-1000": fieldScore, "gpu-10000": fieldScore,
+    population: fieldScore,
   },
 } });
 const musicButtons = [];

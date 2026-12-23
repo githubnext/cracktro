@@ -4,6 +4,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { serve } from "../perf/perf.mjs";
+import { gradeSoundtrack } from "../soundtrack-grade.mjs";
 import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
 
 test("ambient studies: live and still pixels, queue steps, export and instanced displacement", { timeout: 60000 }, async t => {
@@ -34,6 +35,15 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
   await page.goto(url);
   const active = page.locator(".slide.active");
   const next = () => page.keyboard.press("Alt+ArrowRight");
+  async function checkScore() {
+    const { score, slides } = await page.evaluate(() => {
+      const deck = CracktroDeck.deck();
+      return { score: deck.soundState().score, slides: deck.list() };
+    });
+    const grade = gradeSoundtrack(score, { slides, dwell: 30 });
+    assert.equal(grade.verdict, "needs-listening", JSON.stringify(grade.failures));
+    assert.deepEqual(grade.warnings, []);
+  }
   async function compare(selector) {
     const image = active.locator(selector);
     // Isolate the artwork from sub-pixel rounding in the slide's radial gradient.
@@ -54,6 +64,7 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
     await page.emulateMedia({ reducedMotion: "no-preference" });
   }
   await compare(".art svg");
+  await checkScore();
   const music = active.getByRole("button", { name: /Music/ });
   assert.equal(await page.evaluate(() => window.audioStarts), 0);
   await music.click();
@@ -97,5 +108,6 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
   assert.equal(await page.evaluate(() => window.audioStarts), 9);
   await page.goto(`${url}?bench#gpu-1000`);
   await compare(".art[data-rendered] canvas");
+  await checkScore();
   assert.deepEqual(errors, []);
 });
