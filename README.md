@@ -98,6 +98,10 @@ Open the [demo directory](https://githubnext.github.io/cracktro/#feature-demos)
 or pick a slide below. Use the arrow keys to advance, **G** for the slide map,
 **M** for sound and **Q** for motion.
 
+| [![A voxel Napoleon on a white horse in front of a striped setting sun, under the word Waterloo.](demos/waterloo/og.png)](https://githubnext.github.io/cracktro/demos/waterloo/) |
+| --- |
+| [Explore Waterloo](https://githubnext.github.io/cracktro/demos/waterloo/) — follow Napoleon through the mud, ridge and clock of 18 June 1815. [Source and preview](demos/waterloo/README.md) |
+
 | [Into the Radio Shadow](https://githubnext.github.io/cracktro/demos/odyssey/) | [Generative Adversarial Nets](https://githubnext.github.io/cracktro/demos/gan/) |
 | --- | --- |
 | [![An illustrated city map follows a laptop into the radio shadow behind a building.](docs/radio-shadow.jpg)](https://githubnext.github.io/cracktro/demos/odyssey/) | [![A neon print lab compares three real shapes with a generator that prints only diamonds.](docs/gan-samples.jpg)](https://githubnext.github.io/cracktro/demos/gan/) |
@@ -115,7 +119,6 @@ or pick a slide below. Use the arrow keys to advance, **G** for the slide map,
 | --- | --- | --- |
 | [Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/) | Six ONNX Runtime WebGPU changes and their benchmarks | [Preview guide](demos/onnx-webgpu/README.md) |
 | [Organizational Path Dependence](https://githubnext.github.io/cracktro/demos/path-dependence/) | How a feedback loop locks in a choice | [Preview guide](demos/path-dependence/README.md) |
-| [Waterloo](https://githubnext.github.io/cracktro/demos/waterloo/) | How a voxel terrain model reveals an army hidden behind a ridge | [Preview guide](demos/waterloo/README.md) |
 | [The Hidden Carbon Bill](https://githubnext.github.io/cracktro/demos/ocean-carbon/) | How carbon moves through marine microbes and back into the water | [Preview guide](demos/ocean-carbon/README.md) |
 
 ### Listen to the soundtrack
