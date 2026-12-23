@@ -68,6 +68,7 @@
         lead: { instrument: "bloom", motif: "watch", beats: .5, everyBars: 2, sync: "deck", gain: .03 },
       },
       "the-road": { march: drum("march", .05) },
+      "before-elba": { lead: tune(["eagle", "answer"], .018) },
       "flight-of-the-eagle": {
         march: drum("march", .05, between(2, 4, .05)),
         call: drum("assembly", .05, between(4, 5, .05)),

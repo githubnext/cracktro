@@ -683,6 +683,13 @@
     "URL": "https://www.deutsche-digitale-bibliothek.de/item/DNSQILINEX2RCNCLM32F3UR5OLNN626U"
   },
   {
+    "id": "museums-victoria-napoleon",
+    "type": "webpage",
+    "title": "The Life of Napoleon Bonaparte - Timeline of Key Events",
+    "author": [{ "literal": "Museums Victoria" }],
+    "URL": "https://collections.museumsvictoria.com.au/articles/17658"
+  },
+  {
     "id": "nam-105th-eagle",
     "type": "webpage",
     "title": "French eagle standard captured at Waterloo, 1815",
@@ -745,6 +752,13 @@
       }
     ],
     "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-02-33-469-1"
+  },
+  {
+    "id": "nam-leipzig",
+    "type": "webpage",
+    "title": "Pursuit of the French through Leipzig on the 19th October 1813",
+    "author": [{ "literal": "National Army Museum" }],
+    "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-02-33-513-3"
   },
   {
     "id": "nam-rifle-brigade",
@@ -857,6 +871,13 @@
       ]
     },
     "URL": "https://www.napoleon.org/magazine/dico-d-epoque/grognard/"
+  },
+  {
+    "id": "napoleon-org-institutions",
+    "type": "webpage",
+    "title": "Les « masses de granit », de nouvelles institutions et réformes napoléoniennes",
+    "author": [{ "literal": "Fondation Napoléon" }],
+    "URL": "https://www.napoleon.org/jeunes-historiens/napodoc/masses-de-granit-de-nouvelles-institutions-napoleoniennes/"
   },
   {
     "id": "napoleon-org-route",
@@ -1348,6 +1369,14 @@
       }
     ],
     "URL": "https://en.wikipedia.org/wiki/Lord_Uxbridge%27s_leg"
+  },
+  {
+    "id": "whe-napoleon",
+    "type": "entry-encyclopedia",
+    "title": "Napoleon Bonaparte",
+    "author": [{ "family": "Mark", "given": "Harrison W." }],
+    "container-title": "World History Encyclopedia",
+    "URL": "https://www.worldhistory.org/Napoleon_Bonaparte/"
   },
   {
     "id": "wikipedia-waterloo",

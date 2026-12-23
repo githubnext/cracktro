@@ -11,6 +11,52 @@
     "type": "entry-encyclopedia"
   },
   {
+    "URL": "https://collections.museumsvictoria.com.au/articles/17658",
+    "author": [
+      {
+        "literal": "Museums Victoria"
+      }
+    ],
+    "id": "museums-victoria-napoleon",
+    "title": "The Life of Napoleon Bonaparte - Timeline of Key Events",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.worldhistory.org/Napoleon_Bonaparte/",
+    "author": [
+      {
+        "family": "Mark",
+        "given": "Harrison W."
+      }
+    ],
+    "container-title": "World History Encyclopedia",
+    "id": "whe-napoleon",
+    "title": "Napoleon Bonaparte",
+    "type": "entry-encyclopedia"
+  },
+  {
+    "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-02-33-513-3",
+    "author": [
+      {
+        "literal": "National Army Museum"
+      }
+    ],
+    "id": "nam-leipzig",
+    "title": "Pursuit of the French through Leipzig on the 19th October 1813",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.napoleon.org/jeunes-historiens/napodoc/masses-de-granit-de-nouvelles-institutions-napoleoniennes/",
+    "author": [
+      {
+        "literal": "Fondation Napoléon"
+      }
+    ],
+    "id": "napoleon-org-institutions",
+    "title": "Les « masses de granit », de nouvelles institutions et réformes napoléoniennes",
+    "type": "webpage"
+  },
+  {
     "URL": "https://www.napoleon-empire.org/en/chronology/chronology-1815.php",
     "author": [
       {
