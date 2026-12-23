@@ -137,6 +137,9 @@ CracktroDeck.create({
 });
 ```
 
+For [slide-local experiences](experience/upgrade.md#optional-scores), gate
+their layers and explicit mutes with the same `offer` flag.
+
 No default step chime, click or whoosh. Existing `music`, `sounds`,
 `extend` and low-level
 [SynthKit](mechanics-styling.md#themes-sound-and-audio-isolation) remain

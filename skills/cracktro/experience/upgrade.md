@@ -63,6 +63,26 @@ specific export instant, finish the intervention and wait for its matching
 model frame via `remaining()` **before** the final graph sample. A still
 does not seek or advance a simulation for you.
 
+### Optional scores
+
+If a URL flag gates the synth, pass the same flag through `kit` to `build`.
+Gate **only** the local score, never the animation or simulation:
+
+```js
+// deck.js: keep the existing score settings, without the moved slide entries.
+const offer = new URLSearchParams(location.search).get("score") === "1";
+CracktroDeck.create({
+  sound: offer ? CracktroDeck.synth({ soundtrack }) : undefined,
+  scoreButton: true, kit: () => ({ offer }),
+});
+// In build({ offer, ... }) in a slide module:
+const experience = { graph, soundtrack: offer ? layers : undefined };
+```
+
+For an explicit mute use `offer ? false : undefined`. `false` suppresses
+even shared music and requires a score; `undefined` declares nothing.
+`offer && layers` gets this wrong. Keep the second, separate opt-in (M).
+
 ## 3. Refresh and compare
 
 From the consuming repository, substitute the installed skill path and slide ID:
@@ -83,3 +103,19 @@ Compare normal motion, Q, back/forward, re-entry, no WebGL and cold capture.
 Check score off at load, M opt-in, mute and `controller.soundState().score`.
 Confirm the same model outcome and no stale CSS, sound, workers or canvases
 after leaving. [Runnable example](examples/deck.js) · [API](../experience.md).
+
+### Gallery decks in this checkout
+
+`demos/*/index.html` loads the shared skill runtime. Edit the authored
+`deck.js` and `deck/*.js`, not old engine copies. Skip consumer scaffolding.
+For one gallery demo, replace `onnx-webgpu` below with its directory name:
+
+```sh
+node skills/cracktro/serve.mjs --dir demos/onnx-webgpu --serve . --port 0
+node --test --test-skip-pattern='^(?!onnx-webgpu$)([a-z0-9-]+|Spatial studies|Night Shift|Kinetic)$' .github/scripts/soundtrack-demos.browser.test.mjs
+```
+
+Require the named subtest and its `Silent traversal` slide/state counts in
+the output. A file-only pass can mean the filter skipped the parent test.
+Compare the counts and `deck.soundState().score` at `?score=1` before and
+after, including explicit `false` entries for silent slides.
