@@ -1723,6 +1723,42 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.doesNotMatch(github.numerals, /tabular-nums/);
       await p.evaluate(() => localStorage.removeItem(preference("aw-skin")));
     });
+    await t.test("Lab Paper renders scientific figures and code on a light canvas, then releases its styles", async () => {
+      const p = await page("tutorial?motion=off&skin=labpaper", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
+      const probe = () => p.evaluate(async () => {
+        const { h, ansi, deck: activeDeck } = CracktroDeck;
+        const deck = activeDeck();
+        await deck.whenSettled();
+        const label = h("strong", {}, "FIG. 01");
+        const grid = h("div", { class: "labpaper-grid" }, "Plot");
+        const figure = h("figure", { class: "labpaper-figure" }, h("figcaption", {}, label), grid);
+        const panel = ansi("Sample output");
+        document.querySelector(".stage").append(figure, panel);
+        const canvas = document.querySelector("canvas.cr-bg");
+        const result = {
+          scheme: deck.scheme(),
+          pixel: [...canvas.getContext("2d").getImageData(0, 0, 1, 1).data],
+          figure: getComputedStyle(figure).backgroundColor,
+          label: getComputedStyle(label).color,
+          grid: getComputedStyle(grid).backgroundSize,
+          panel: getComputedStyle(panel).backgroundColor,
+        };
+        figure.remove();
+        panel.remove();
+        return result;
+      });
+      assert.deepEqual(await probe(), {
+        scheme: "light", pixel: [247, 248, 245, 255], figure: "rgb(255, 255, 255)",
+        label: "rgb(23, 76, 222)", grid: "22px 22px", panel: "rgb(18, 36, 62)",
+      });
+      await p.evaluate(() => CracktroDeck.deck().skin("night"));
+      const night = await probe();
+      assert.equal(night.scheme, "dark");
+      assert.equal(night.figure, "rgba(0, 0, 0, 0)");
+      assert.equal(night.grid, "auto");
+      assert.notEqual(night.panel, "rgb(18, 36, 62)");
+      await p.evaluate(() => localStorage.removeItem(preference("aw-skin")));
+    });
     await t.test("Koka styles the stage and ANSI code and releases the viewer's dark preference on exit", async () => {
       const p = await page("tutorial?motion=off&skin=koka", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
       const probe = () => p.evaluate(async () => {

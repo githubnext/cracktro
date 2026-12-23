@@ -1978,6 +1978,7 @@ declare namespace CracktroDeck {
       recipe: Readonly<Skin>;
       pattern: Readonly<Skin>;
       chalkboard: Readonly<Skin>;
+      labpaper: Readonly<Skin>;
       koka: Readonly<Skin>;
       dracula: Readonly<Skin & { slideTemplates: Readonly<DraculaSlideTemplates> }>;
     }>;
