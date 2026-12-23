@@ -47,6 +47,24 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the firing line shifts between orders until motion is disabled", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 1920, height: 1080 } });
+    try {
+      await page.goto(`${url}#sixty-paces`);
+      await page.locator(".wl-sixty-paces.active .wl-world[data-rendered]").waitFor();
+      const line = () => page.screenshot({ clip: { x: 40, y: 570, width: 230, height: 220 } });
+      const before = await line();
+      await page.waitForTimeout(750);
+      assert.ok(!before.equals(await line()), "the standing rank froze");
+      await page.keyboard.press("q");
+      await page.waitForFunction(() => document.documentElement.classList.contains("motion-off"));
+      await page.waitForTimeout(500);
+      const still = await line();
+      await page.waitForTimeout(750);
+      assert.ok(still.equals(await line()), "the rank kept moving with motion off");
+    } finally { await page.close(); }
+  });
+
   await t.test("the sunset is smooth and the field retains fine shades", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
     try {
@@ -65,6 +83,31 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       }, Array.from(png));
       assert.ok(sky > 32 && jump <= 3, `${sky} sky shades, largest adjacent change ${jump}`);
       assert.ok(grass > 32, `only ${grass} red levels in the grass`);
+    } finally { await page.close(); }
+  });
+
+  await t.test("powder smoke hides the flag but only partly veils the flanks", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 960, height: 540 } });
+    try {
+      await page.goto(`${url}#rally-to-the-flag`);
+      await page.locator(".wl-rally-to-the-flag.active .wl-world[data-rendered]").waitFor();
+      const clip = { x: 180, y: 190, width: 370, height: 140 };
+      const clear = await page.screenshot({ clip });
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-1: 1;"]').waitFor();
+      const smoke = await page.screenshot({ clip });
+      const { flag, flank } = await page.evaluate(async bytes => {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+        ctx.drawImage(bitmap, 0, 0);
+        const red = (x, y, w, h) => ctx.getImageData(x, y, w, h).data.filter((_, i) => i % 4 === 0);
+        return { flag: Math.min(...red(285, 5, 18, 45)), flank: new Set(red(0, 110, 110, 15)).size };
+      }, Array.from(smoke));
+      assert.ok(flag > 135, `blue stripe still visible: minimum red ${flag}`);
+      assert.ok(flank > 32, `only ${flank} red levels across the smoke edge`);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator(".wl-rally-to-the-flag .wl-tag:visible").waitFor();
+      assert.deepEqual(await page.screenshot({ clip }), clear);
     } finally { await page.close(); }
   });
 

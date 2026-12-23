@@ -77,7 +77,7 @@ window.CracktroDeck.slide({
     return diorama({
       id: "night-of-rain", group: "road", key: "campaign-rations", kicker: "17 to 18 June 1815", title: "Your guns sink into the mud",
       alt: "The French camp behind its guns on a ridge",
-      first: 600, ms: 3600, live: true,
+      first: 600, ms: 3600, live: true, infantry: true,
       foot: "Times are approximate. The 09:00 scene illustrates one account. The marker shows progress, not an exact position.",
       notes: [
         { at: 1, to: 2, title: "When did it stop?", text: "The rain began on the afternoon of 17 June. Witnesses put its end anywhere from 06:00 to 09:00 on 18 June. That left little time for the ground to dry." },

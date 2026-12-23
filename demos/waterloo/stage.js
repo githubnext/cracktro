@@ -72,7 +72,7 @@ window.WaterlooStage = services => {
    */
   function diorama(cfg) {
     const { id, group, key, under, kicker, title, beats, notes = [], layers = ["ground", "army"], capacity = {}, disc, live = false, ms = 2600, controls = [], side,
-      battle = false, badges = beats.some(beat => beat.badges), labels = [], alt = title, foot } = cfg;
+      battle = false, infantry = battle, badges = beats.some(beat => beat.badges), labels = [], alt = title, foot } = cfg;
     const count = beats.length - 1;
     const description = h("p", { class: "wl-description", id: `description-${id}` });
     const host = h("div", { class: "wl-view", role: "img", "aria-labelledby": `description-${id}` }, description, cfg.overlay?.el ?? null);
@@ -130,7 +130,15 @@ window.WaterlooStage = services => {
       host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics, volumes: cfg.volumes, pixel: cfg.pixel,
       layers: Object.fromEntries(layers.map(name => [name, { capacity: capacity[name] ?? (name === "ground" ? 7200 : 14000), glow: name === "glow" }])),
       paint: (brushes, frame, stage) => cfg.paint(brushes, k, stage),
-      paintAmbient: cfg.paintAmbient && ((brushes, sample) => cfg.paintAmbient(brushes, k, sample)),
+      paintAmbient(brushes, sample) {
+        if (infantry) {
+          const strength = sample?.ambient?.troops?.strength;
+          const { army } = brushes;
+          if (strength || army.breath) view.redraw();
+          army.breath = strength ? { time: sample.ambientTime, strength } : null;
+        }
+        cfg.paintAmbient?.(brushes, k, sample);
+      },
       draw: labels.length || cfg.overlay ? project => {
         cfg.overlay?.draw(project, k);
         const boxes = [];
@@ -159,6 +167,7 @@ window.WaterlooStage = services => {
     };
     return {
       id, group, key, under, el, graph, ...view, onNext: steps.onNext, onPrev: steps.onPrev, steps: steps.steps, describe: steps.describe,
+      ...(infantry && { ambient: { targets: { troops: "breathe" } } }),
       stepNav: controls.length > 0 || notes.length > 0, notes: cfg.speaker,
       enter(dir) { steps.enter(dir); return view.enter(dir); },
       still() { steps.still(); return view.still(); },

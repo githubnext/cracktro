@@ -85,7 +85,7 @@ window.CracktroDeck.slide({
     const slide = diorama({
       id: "cannon-versus-mud", group: "road", kicker: "Two lanes, one difference", title: "Mud swallows your best weapon",
       alt: "Two firing lanes side by side, a pale dry one and a dark wet one, each with a cannon and eight ranks of soldiers",
-      first: 600, ms: 3600, controls: [dial],
+      first: 600, ms: 3600, controls: [dial], infantry: true,
       foot: "A sketch of the idea. The hops are drawn short and high; it is not a measurement.",
       notes: [
         { at: 1, to: 1, title: "Beautiful daughters", text: "Napoleon trained as a gunner. He called his 12-pounders, guns that fire a 12-pound ball, his belles filles: his beautiful daughters." },

@@ -29,9 +29,9 @@ window.CracktroDeck.slide({
         const t = k(1);
         if (t > 0 && t < .2) army.shot(-2.5, 1, 2, Math.PI / 2, t * 5);
         if (t > 0) for (let i = 0; i < 90; i++) {
-          const size = t * (.6 + hash(i, 1) * .8);
-          army.at(-2.5 + t * hash(i, 2) * 4.7, 1 + t * (hash(i, 3) * 2.6 - .5), 1.5 + hash(i, 4))
-            .box(0, 0, 0, size, size, size, i % 3 ? C.smoke : C.white);
+          const size = t * (1.2 + hash(i, 1) * 1.6);
+          army.cloud(-2.5 + t * hash(i, 2) * 4.7, 1 + t * (hash(i, 3) * 2.6 - .5), 1.5 + hash(i, 4),
+            size, size, i % 3 ? C.smoke : C.white, .85);
         }
         army.end();
       },

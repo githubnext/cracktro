@@ -17,15 +17,30 @@ window.WaterlooArmies = (() => {
   });
 
   class Brush extends V.Brush {
+    begin() {
+      this.rankIndex = 0;
+      return super.begin();
+    }
+
     /** pose: shoulder, aim, charge, lie, down. `phase` is distance walked, so marching is a function of position. */
     soldier(x, y, z, yaw, { army = "french", pose = "shoulder", phase = 0, scale = .72, lod = 1, hat = true } = {}) {
       const a = armies[army];
       if (pose === "lie") this.at(x, y + .12 * scale, z, yaw, scale, Math.PI / 2); else this.at(x, y, z, yaw, scale);
       const step = Math.sin(phase * 7) * .12;
-      if (lod) {
-        this.box(-.09, .18, step, .13, .36, .15, a.legs).box(.09, .18, -step, .13, .36, .15, a.legs);
-        this.box(0, .55, 0, .36, .4, .24, a.coat).box(0, .82, .01, .2, .17, .2, C.skin);
-      } else this.box(0, .19, 0, .3, .38, .18, a.legs).box(0, .62, 0, .36, .5, .26, a.coat);
+      if (lod) this.box(-.09, .18, step, .13, .36, .15, a.legs).box(.09, .18, -step, .13, .36, .15, a.legs);
+      else this.box(0, .19, 0, .3, .38, .18, a.legs);
+      const index = this.rankIndex++;
+      if (this.breath && pose !== "lie" && pose !== "down") {
+        // Seed by drawing order, not moving coordinates. Pivot the kit and torso together at the belt.
+        const seed = hash(index), t = this.breath.time;
+        const cycle = t * (1.4 + .5 * hash(index, 1)) + seed * 2 * Math.PI;
+        const dip = .012 * (1 - Math.cos(cycle)) * this.breath.strength;
+        const lean = (pose === "aim" ? .022 : .055) * Math.sin(t * .93 + seed * 13) * this.breath.strength;
+        const offset = .36 * scale * Math.sin(lean);
+        this.at(x - this.s * offset, y - dip * scale, z - this.c * offset, yaw, scale, lean);
+      }
+      if (lod) this.box(0, .55, 0, .36, .4, .24, a.coat).box(0, .82, .01, .2, .17, .2, C.skin);
+      else this.box(0, .62, 0, .36, .5, .26, a.coat);
       if (hat) this.box(0, (a.tall ? 1.06 : .97) + (lod ? 0 : .02), 0, a.tall ? .3 : .24, a.tall ? .4 : .2, a.tall ? .28 : .24, a.hat);
       if (lod > 1) {
         this.box(0, .56, .125, .1, .38, .02, C.white).box(0, .5, -.17, .28, .24, .12, a.pack);
@@ -176,8 +191,11 @@ window.WaterlooArmies = (() => {
       if (t <= 0 || t >= 1) return this;
       this.at(x, y, z, yaw, scale);
       if (t < .22) this.box(0, 0, .2, .3, .3, .5, C.flash).box(0, 0, .56, .16, .16, .36, C.ember);
-      const size = .2 + Math.sin(Math.min(1, t * 1.2) * Math.PI * .5) * .5 * (1 - t * t);
-      return this.box(0, t * .5, .5 + t * .8, size, size, size, C.smoke).box(.2, t * .7, .8 + t * 1.2, size * .7, size * .7, size * .7, C.white);
+      const size = (.48 + 1.55 * t) * scale, alpha = V.smooth(t * 8) * (1 - V.smooth(t));
+      const reach = (.5 + t * .8) * scale;
+      return this.cloud(x + this.s * reach, y + t * .5 * scale, z + this.c * reach, size, size, C.smoke, alpha)
+        .cloud(x + this.s * reach * 1.6 + this.c * .2 * scale, y + t * .7 * scale,
+          z + this.c * reach * 1.6 - this.s * .2 * scale, size * .8, size * .8, C.white, alpha);
     }
   }
 
