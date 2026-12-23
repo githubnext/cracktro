@@ -2,69 +2,87 @@ window.CracktroDeck.slide({
   id: "fetch",
   scope: true,
   css: `
-    .gust[data-step="2"] .tank-context { opacity: .55; }
+    .gust svg .tank-footprint { fill: var(--shelf); stroke: var(--foam); stroke-width: 4; }
+    .gust[data-step="2"] svg .tank-footprint { fill: var(--deep); }
+    .gust svg .tank-weir { fill: none; stroke: var(--foam); stroke-width: 2; opacity: .48; }
+    .gust svg .tank-link { stroke-width: 3; }
+    .gust svg .tank-air { stroke-width: 4; opacity: .72; }
+    .gust svg .tank-mark { fill: var(--ocean); stroke-width: 5; stroke-dasharray: none; }
+    html.motion-off .tank-survey :is(.draw,.reveal),
+    .cr-still .tank-survey :is(.draw,.reveal) { animation: none; }
   `,
   build({ h, s, art, slide, label, text, line, trace, rect, reveal, plot, plotMark }) {
-    const zero = 870;
-    const x = value => zero + value * 7;
-    const rows = [
-      { y: 207, name: "Tank average", value: 54, color: "foam" },
-      { y: 321, name: "80 m station", value: 61, color: "pink" },
-    ];
-    const title = h("span", {}, "Does the tank average match the probe?");
+    const start = 110;
+    const end = 1330;
+    const alongTank = meters => start + (end - start) * meters / 100;
+    const station = alongTank(80);
+    const transfer = cmPerHour => 170 + 37 * (cmPerHour - 40);
+    const average = transfer(54);
+    const local = transfer(61);
+    const rulerY = 417;
+    const opening = "Would one probe match the whole tank?";
+    const openingLead = "Fetch is the distance wind has blown over water. Compare one station with the entire tank.";
+    const title = h("span", {}, opening);
+    const lead = h("span", {}, openingLead);
     const descriptions = [
-      "Schematic of wind blowing left to right over a 100 meter tank toward a square probe marker. Fetch is the distance wind blows over water.",
-      "A square marks the sampling station 80 meters downwind in the 100 meter tank.",
-      "At about 19 meters per second, the paired bars start at zero. At Schmidt number 600, the tank average is about 54 centimeters per hour and the 80 meter station about 61. These are estimates read from Figure 2, not a correction to ocean fits.",
+      "Plan of a 100 meter wind-wave tank at about 19 meters per second. The top ruler measures distance downwind, from left to right.",
+      "A square marks the sampling station 80 meters downwind. The outline shows the full tank used for the average. A separate gas transfer ruler appears without either estimate.",
+      "At about 19 meters per second, leaders connect the full tank and the station to two marks on a separate gas transfer ruler. At Schmidt number 600, the whole tank average is about 54 centimeters per hour and the station estimate about 61, a gap of about 7. These estimates were read from Figure 2 and do not establish an ocean correction.",
     ];
-    const visual = art(descriptions[0], [
-      s("g", { class: "tank-context" }, [
-        rect(0, 55, 802, 421, "deep", 16),
-        label(43, 106, "WIND–WAVE TANK · SCHEMATIC", "mist"),
-        trace("M51 193H733m-23-14 23 14-23 14", "steady"),
-        label(51, 163, "FETCH: DISTANCE WIND BLOWS OVER WATER", "foam"),
-        line("M51 312q20-6 40 0t40 0q28-15 58 0t58 0q33-27 66 0t66 0q42-51 84 0t84 0q50-80 100 0t100 0V377H51Z", "shelf"),
-        trace("M51 312q20-6 40 0t40 0q28-15 58 0t58 0q33-27 66 0t66 0q42-51 84 0t84 0q50-80 100 0t100 0", "steady"),
-        text(51, 413, "0 m", "axis-label"), text(747, 413, "100 m", "axis-label", "end"),
-      ]),
-      plot("tank-station", [
-        reveal(1, s("g", { class: "tank-context" }, [
-          trace("M51 239H608m-12-9 12 9-12 9", "caution"),
-          line("M608 256V375", "caution dash"),
-        ])),
-        rect(599, 247, 18, 18, "pink"),
-        reveal(1, [
-          label(608, 413, "80 m", "pink", "middle"),
-          label(608, 449, "SAMPLING STATION", "pink", "middle"),
-        ]),
-      ]),
-      plot("tank-transfer-pair", reveal(2, [
-        label(zero, 106, "ONE PAIR  /  WIND ≈19 m/s", "mist"),
-        text(zero, 144, "Gas transfer (cm/h, Sc 600)", "axis-label mist"),
-        ...[0, 20, 40, 60].map(value =>
-          line(`M${x(value)} ${value === 0 ? 179 : 387}V397`)),
-        ...rows.flatMap(({ y, name, value, color }) => [
-          text(zero + 14, y, name, color),
-          rect(zero, y + 13, x(value) - zero, 35, `${color} grow`, 0, plotMark),
-          text(x(value) + 16, y + 42, `≈${value}`, `value ${color}`),
-        ]),
-        ...[0, 20, 40, 60].map(value =>
-          text(x(value), 426, String(value), "axis-label mist", "middle")),
-        text(zero, 475, "Approximate readings from Fig. 2", "axis-label mist"),
+    const visual = art(descriptions[0], s("g", { class: "tank-survey" }, [
+      label(start, 35, "DISTANCE DOWNWIND (m)", "mist"),
+      label(end, 35, "100 m WIND–WAVE TANK / PLAN VIEW", "mist", "end"),
+      line(`M${start} 82H${end}M${start} 72v20M${end} 72v20`),
+      text(start, 67, "0 m", "axis-label mist"),
+      text(end, 67, "100 m", "axis-label mist", "end"),
+      rect(start, 112, end - start, 153, "tank-footprint", 8),
+      line(`M${start + 18} 126V251M${end - 18} 126V251`, "tank-weir"),
+      line("M162 210H998m-20-10 20 10-20 10", "steady tank-air"),
+      label(162, 190, "WIND OVER WATER / ≈19 m/s", "foam"),
+      plot("tank-station", reveal(1, [
+        trace(`M${station} 77V265`, "caution tank-link"),
+        rect(station - 11, 177, 22, 22, "caution tank-mark"),
+        text(station, 67, "80 m", "pink", "middle"),
+        label(station + 21, 195, "SAMPLING STATION", "pink"),
       ])),
-      label(43, 517, "A TANK COMPARISON, NOT AN OCEAN CORRECTION", "mist"),
-    ]);
+      plot("tank-transfer-pair", [
+        reveal(1, [
+          label(170, 369, "GAS TRANSFER (cm/h, Sc 600)", "mist"),
+          line(`M170 ${rulerY}H1280`),
+          ...[40, 50, 60, 70].flatMap(value => [
+            line(`M${transfer(value)} ${rulerY}v11`),
+            text(transfer(value), 452, String(value), "axis-label mist", "middle"),
+          ]),
+        ]),
+        reveal(2, [
+          trace(`M${start + 8} 265v61H${average}v${rulerY - 326}`, "steady tank-link"),
+          trace(`M${station} 265v61H${local}v${rulerY - 326}`, "caution tank-link"),
+          label(170, 312, "WHOLE TANK AVERAGE", "foam"),
+          label(station + 15, 312, "80 m ESTIMATE", "pink"),
+          line(`M${average} ${rulerY - 13}l12 22h-24Z`, "steady tank-mark", plotMark),
+          rect(local - 9, rulerY - 9, 18, 18, "caution tank-mark", 0, plotMark),
+          text(average - 23, 407, "≈54", "foam value", "end"),
+          text(local + 23, 407, "≈61", "pink value"),
+          trace(`M${average} 462v10H${local}v-10`, "steady tank-link"),
+          text((average + local) / 2, 508, "≈7 cm/h apart", "", "middle"),
+          label(170, 508, "TANK ONLY / NO OCEAN CORRECTION", "mist"),
+        ]),
+      ]),
+    ]));
     return { ...slide({
       tag: "05 / Check the tank", title,
-      lead: "Follow the wind to the sampling station, then compare estimates at the same wind speed.", visual,
+      lead, visual,
       source: "WANNINKHOF (1992) · FIG. 2, P. 7374 · VALUES ESTIMATED FROM PLOTTED MARKS",
-      steps: [descriptions[1], descriptions[2]],
+      steps: descriptions.slice(1),
       onStep(n) {
-        title.textContent = n === 2 ? "Transfer was higher at the 80 m station." : "Does the tank average match the probe?";
-        visual.setAttribute("aria-label", descriptions.slice(0, n + 1).join(" "));
+        title.textContent = n === 2 ? "At the same wind, the station read higher." : opening;
+        lead.textContent = n === 2
+          ? "One pair from Fig. 2 at ≈19 m/s. Both estimates use the same reference (Schmidt number 600)."
+          : openingLead;
+        visual.setAttribute("aria-label", descriptions[n]);
       },
     }), group: "Field checks",
-    notes: "What: Locate the 80 m station in the 100 m tank.\nWhy: Compare the local and whole-tank transfer estimates at the same plotted wind.\nWhen: Before moving to the lake, distinguish a sampling location from a correction to ocean fits.",
+    notes: "What: Follow the tank outline and the 80 m probe to their separate marks on the same transfer ruler.\nWhy: Compare two estimates at one wind speed without treating probe distance as an explanation.\nWhen: Move from the tank to the question of instrument siting at Pyramid Lake.",
     };
   },
 });
