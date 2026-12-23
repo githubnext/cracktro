@@ -1,6 +1,7 @@
 (() => {
   const TITLE = "Attention is all you need";
   const css = `
+    .cr-score-button { border-color:#61dafb; background:#07131f; color:#edf8ff; }
     .attention { --ink:#edf8ff; --muted:#9bc1d4; --cyan:#61dafb; --gold:#ffd166; --coral:#ff7a6b; --green:#79e28c;
       color:var(--ink); font:400 36px/1.35 var(--sans); }
     .attention h1,.attention h2 { margin:0; font:750 92px/1.02 var(--display); letter-spacing:-.035em; }
@@ -75,6 +76,7 @@
   window.CracktroDeck.create({
     scheme: "dark",
     sound,
+    scoreButton: true,
     width: 1920,
     height: 1080,
     css,
@@ -96,21 +98,4 @@
     voice: window.CracktroVoice,
     kit: () => ({ TITLE }),
   });
-  if (scored) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "att-music cracktro-stage-only";
-    button.style.cssText = "position:fixed;right:16px;top:16px;z-index:20;padding:8px 14px;border:2px solid #61dafb;"
-      + "border-radius:8px;background:#07131f;color:#edf8ff;font:700 15px/1.2 system-ui,sans-serif;cursor:pointer";
-    const paint = () => {
-      const state = window.CracktroDeck.deck()?.soundState();
-      button.hidden = state?.available === false;
-      button.setAttribute("aria-pressed", String(!!state?.on));
-      button.textContent = state?.on ? "Score on · M" : "Score off · M";
-    };
-    button.addEventListener("click", () => { window.CracktroDeck.deck()?.sound(); paint(); });
-    addEventListener("cracktro:sound", paint);
-    document.body.append(button);
-    paint();
-  }
 })();

@@ -1,6 +1,7 @@
 (() => {
   const { create, skins } = window.CracktroDeck;
   const css = `
+    .cr-score-button { border-color:#005a8c; background:#fff; color:#005a8c; }
     .slide.cyp {
       --ink:var(--sci-ink,#1a1a1a); --muted:var(--sci-muted,#5b5b5b); --rule:var(--sci-rule,#c9c9c9);
       --blue:var(--sci-blue,#0072b2); --blue-ink:var(--sci-blue-ink,#005a8c);
@@ -96,28 +97,11 @@
   } }) : undefined;
   const science = scored ? { ...skins.science, sound:{ volume:.8, ui:0 } } : skins.science;
   create({
-    width:1920, height:1080, scheme:"light", css, autoStep:false, sound,
+    width:1920, height:1080, scheme:"light", css, autoStep:false, sound, scoreButton:true,
     skins:{ science }, skin:"science",
     themes:{ intro:theme, hook:theme, score:theme, calling:theme, naming:theme, finale:theme },
     solo:{ intro:"Opening", hook:"Hook", score:"Score", calling:"Calling", naming:"Naming", finale:"Takeaway" },
     last:"finale", captions:window.CracktroCaptions,
     kit:() => ({ cypHead:head, cypFoot:foot, cypStar:star, cypGlide:glide }),
   });
-  if (scored) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "cyp-music cracktro-stage-only";
-    button.style.cssText = "position:fixed;right:16px;top:16px;z-index:20;padding:8px 14px;border:2px solid #005a8c;"
-      + "border-radius:8px;background:#fff;color:#005a8c;font:700 15px/1.2 Helvetica,Arial,sans-serif;cursor:pointer";
-    const paint = () => {
-      const state = window.CracktroDeck.deck()?.soundState();
-      button.hidden = state?.available === false;
-      button.setAttribute("aria-pressed", String(!!state?.on));
-      button.textContent = state?.on ? "Score on · M" : "Score off · M";
-    };
-    button.addEventListener("click", () => { window.CracktroDeck.deck()?.sound(); paint(); });
-    addEventListener("cracktro:sound", paint);
-    document.body.append(button);
-    paint();
-  }
 })();
