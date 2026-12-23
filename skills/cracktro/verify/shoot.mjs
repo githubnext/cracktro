@@ -138,6 +138,13 @@ export function declaredSoundtrack(page) {
   return page.evaluate(() => window.CracktroDeck.deck().soundState().score ?? null);
 }
 
+export function generatedReferenceIds(page) {
+  // Authored slides can claim the base IDs, leaving the appendices with suffixed IDs.
+  return page.evaluate(() => window.CracktroDeck.deck().slides
+    .filter(slide => slide.el.matches(".cr-bib-auto, .cr-ontology"))
+    .map(slide => slide.id));
+}
+
 export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 1000, entryOnly = false, visit }) {
   let count = 0;
   for (const slide of slides) {
