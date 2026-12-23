@@ -97,23 +97,34 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
-  await t.test("landing language choices switch the deck in place and remember the selection", async () => {
+  await t.test("landing language choices select a language, advance, and remember the selection", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
       await page.goto(url);
-      const title = page.locator(".wl-title.active");
+      const title = page.locator(".wl-title");
       const french = title.getByRole("button", { name: "Français (1815)", exact: true });
       const english = title.getByRole("button", { name: "English", exact: true });
       await french.waitFor();
       await page.evaluate(() => window.CracktroDeck.deck().localization);
       assert.equal(await french.getAttribute("aria-pressed"), "true");
-      await english.click();
-      assert.match(await title.locator(".title-line").textContent(), /18 June 1815/);
-      await page.reload();
-      await title.locator('[lang="en"][aria-pressed="true"]').waitFor();
       await french.click();
-      assert.match(await title.locator(".title-line").textContent(), /18 juin 1815/);
-      assert.equal(await english.getAttribute("aria-pressed"), "false");
+      await page.locator(".wl-count-the-enemy.active").waitFor();
+      assert.equal(await page.locator("html").getAttribute("lang"), "fr");
+
+      await page.evaluate(() => window.CracktroDeck.deck().go("title", { restart: true }));
+      await page.locator(".wl-title.active").waitFor();
+      await english.click();
+      await page.locator(".wl-count-the-enemy.active").waitFor();
+      assert.equal(await page.locator("html").getAttribute("lang"), "en");
+
+      await page.reload();
+      await page.locator(".slide.active").waitFor();
+      assert.equal(await page.locator("html").getAttribute("lang"), "en");
+      await page.evaluate(() => window.CracktroDeck.deck().go("title", { restart: true }));
+      await page.locator(".wl-title.active").waitFor();
+      await french.click();
+      await page.locator(".wl-count-the-enemy.active").waitFor();
+      assert.equal(await page.locator("html").getAttribute("lang"), "fr");
     } finally { await page.close(); }
   });
 
