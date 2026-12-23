@@ -114,21 +114,21 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     try {
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
-      await page.goto(`${url}#la-butte-du-lion`);
+      await page.goto(`${url}?lang=en#la-butte-du-lion`);
       const slide = page.locator(".wl-la-butte-du-lion.active");
       await slide.locator(".wl-world[data-rendered]").waitFor();
       for (let i = 1; i <= 3; i++) {
         await page.keyboard.press("ArrowRight");
         await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
         assert.ok(await slide.locator(".wl-world[data-rendered] canvas").isVisible());
-        if (i === 1) assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /Workers haul baskets/);
+        if (i === 1) assert.match(await slide.locator(".wl-description").textContent(), /Workers haul baskets/);
       }
       assert.match(await slide.locator(".wl-line").textContent(), /226 steps.*41 metres/);
-      assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /visitors climb.*Hot-air balloons.*planes/);
+      assert.match(await slide.locator(".wl-description").textContent(), /visitors climb.*Hot-air balloons.*planes/);
       await page.keyboard.press("ArrowLeft");
       await page.locator('.slide.active[style*="--reveal-3: 0;"]').waitFor();
       assert.equal(await slide.locator(".wl-when").textContent(), "1826");
-      assert.doesNotMatch(await slide.locator(".wl-view").getAttribute("aria-label"), /balloons|planes/);
+      assert.doesNotMatch(await slide.locator(".wl-description").textContent(), /balloons|planes/);
       assert.deepEqual(errors, []);
     } finally { await page.close(); }
   });
@@ -290,6 +290,10 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
         if (slide.id === "the-last-island" && step === 6) {
           assert.match(await page.locator(".slide.active .wl-line").textContent(), /À Longwood, vous dictez vos mémoires/);
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /Vue rapprochée à Sainte-Hélène/);
+        }
+        if (slide.id === "la-butte-du-lion" && step === 3) {
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 degrés.*41 mètres/);
+          assert.match(await page.locator(".slide.active .wl-description").textContent(), /aérostats.*machines volantes/);
         }
         if (slide.id === "one-cube-ten-men" && step === 4) {
           const labels = await page.locator(".slide.active .wl-tag:visible").allTextContents();
