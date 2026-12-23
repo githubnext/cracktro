@@ -2,26 +2,19 @@
   "entries": [
     {
       "date": "2025-12-12",
-      "areas": ["top-level *.mjs (serve.mjs)", "room/server.mjs", "perf/", "story/receive.mjs", "verify/gallery.mjs", "engine/ sinks (innerHTML, postMessage, hash/query)", "child_process usage survey"],
-      "commit": "security/perf-serve-sibling-traversal",
+      "areas": ["serve.mjs", "room/server.mjs", "perf/", "story/receive.mjs", "verify/gallery.mjs"],
       "findings": [
-        {"status": "confirmed", "where": "perf/perf.mjs:66 serve()", "category": "path traversal (startsWith sibling prefix)", "outcome": "fixed + test in perf/unit.test.mjs; PR merged"},
-        {"status": "dismissed", "where": "serve.mjs, room/server.mjs", "category": "hardened"},
-        {"status": "dismissed", "where": "story/receive.mjs", "category": "name allowlist; CORS * on loopback, low"},
-        {"status": "dismissed", "where": "engine/ innerHTML", "category": "only clearing writes"}
+        {"status": "confirmed", "where": "perf/perf.mjs:66 serve()", "category": "path traversal (sibling prefix)", "outcome": "fixed, PR merged"}
       ],
-      "outcome": "PR created"
+      "outcome": "PR created (merged)"
     },
     {
       "date": "2026-12-13",
       "areas": ["refresh/", "tts/", "build/", "a11y/", "starter/ (sink greps)", "verify/gallery.mjs serve follow-up"],
-      "commit": "security/evidence-no-function-eval b132119",
+      "commit": "b132119",
       "findings": [
-        {"status": "confirmed", "where": "refresh/evidence.mjs:129", "category": "code execution: Function() on deck.js evidence literal text (violates AGENTS.md no-eval rule)", "outcome": "replaced by data-only parseLiteral + regression test in refresh/evidence.test.mjs; PR merged"},
-        {"status": "dismissed", "where": "tts/voice.mjs, tts/bootstrap.mjs, refresh/*.mjs, room/github.mjs, lsp/lsp.mjs", "category": "execFile/spawn with argv arrays, no shell"},
-        {"status": "dismissed", "where": "verify/gallery.mjs:90 serve()", "category": "decode then resolve() then dir+sep check: safe; loopback only"},
-        {"status": "dismissed", "where": "build/slides.js serializeJsonLd, build/index.js, build/integration.js", "category": "escaped JSON-LD, constant paths"},
-        {"status": "dismissed", "where": "tts/voice.mjs readTable", "category": "parsed as JSON, not executed"}
+        {"status": "confirmed", "where": "refresh/evidence.mjs:129", "category": "Function() on evidence literal", "outcome": "fixed with parseLiteral; PR merged"},
+        {"status": "dismissed", "where": "tts, refresh, room/github, lsp, build/slides, verify/gallery", "category": "argv arrays, escaped, confined"}
       ],
       "outcome": "PR created"
     },
@@ -151,7 +144,19 @@
         {"status": "dismissed", "where": "paper/discover.mjs:73 htmlSpans regex", "category": "still low/unbenchmarked (bash allowlist blocks node scripts)"}
       ],
       "outcome": "noop, no confirmed finding"
+    },
+    {
+      "date": "2026-12-24",
+      "areas": ["preview-watch.js", "optimize/image-study.mjs", "ambient/catalog.mjs", "engine/applier.js + worker/runtime.js + operators/ (DOM patch ops)", "engine/shader-program.js source()", "engine/{ontology,quiz,loop,kinetic,cracktro3d,agents,scenes,plot,treemap}.js fetch/href/Worker greps", "repo-wide insertAdjacent/DOMParser/outerHTML/srcdoc/document.write greps"],
+      "commit": "main HEAD, no patch",
+      "findings": [
+        {"status": "dismissed", "where": "engine/applier.js:44 attr op, :34 create tag", "category": "ops come from engine operators with constant tags/attr names, not deck data"},
+        {"status": "dismissed", "where": "engine/shader-program.js:85-92 source()", "category": "same-origin http(s) enforced, redirect error; reviewed deck paths only"},
+        {"status": "dismissed", "where": "preview-watch.js, optimize/image-study.mjs:73, ambient/catalog.mjs", "category": "constant fetch path; operator CLI read; constant write"},
+        {"status": "dismissed", "where": "innerHTML sites", "category": "unchanged: clearing writes only"}
+      ],
+      "outcome": "noop, no confirmed finding"
     }
   ],
-  "notes": "Run11: addons, pdf, build writers, migrate, gh-aw-go, src/href sites clean. Run10: images, playtest, outcomes, dossier clean. Run9: bibliography, paper, card, metaphors, cloudflared clean (htmlSpans ReDoS low, unfixed). Run8: adx, workiq, is-main, debug.mjs clean. Run7: a11y, lsp, mergePatch, repotown links, scaffold loader clean. Bash allowlist blocks compound/find/sed; use plain grep -rnF, ls. Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
+  "notes": "Run12: preview-watch, optimize, ambient, applier/worker/operators, shader-program clean; avoid grepping engine/msagl.js (minified, huge output); use [(] not \\( in grep -E. Run11: addons, pdf, build writers, migrate, gh-aw-go, src/href sites clean. Run10: images, playtest, outcomes, dossier clean. Run9: bibliography, paper, card, metaphors, cloudflared clean (htmlSpans ReDoS low, unfixed). Run8: adx, workiq, is-main, debug.mjs clean. Run7: a11y, lsp, mergePatch, repotown links, scaffold loader clean. Bash allowlist blocks compound/find/sed; use plain grep -rnF, ls. Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
 }
