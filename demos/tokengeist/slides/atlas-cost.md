@@ -10,10 +10,10 @@ trace budget, Edge F1, sampled hop limits, held-out evidence, scorer tuning
 
 #### Captions
 
-- Where would you stop tracing? The same scorer runs out of gains near four hops on ConFETTI and eight on TauBench.
-- I wouldn't copy either setting. Change the scorer and the trade-off can change: at the paper's cutoff, average attention is steady while AttnTrace loses ground.
-- Even the unit matters. Words let AttnTrace find more sources on this TauBench slice. Does that mean it got more answers right?
-- No. That measures evidence recovered, not answer correctness. Use the shallowest useful trace and check it again on held-out conversations when the scorer or corpus changes.
+- Where would you stop tracing? Watch where each corpus stops getting better as the trace goes deeper.
+- Move both gates to eight hops. TauBench is still climbing there; ConFETTI has already slipped a little.
+- So ConFETTI's gate backs up to four while TauBench stays at eight. Same scorer, two different places to stop.
+- Pick the shallowest useful depth on held-out traces, and check it again when the scorer or corpus changes. That measures evidence recovered, not answer correctness.
 
 #### Steps
 
