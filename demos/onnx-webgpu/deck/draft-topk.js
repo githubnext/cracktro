@@ -3,84 +3,97 @@ window.CracktroDeck.slide({
   scope: true,
   css: `
     .slide.factory { background-color: var(--paper); }
-    .factory[data-beat="2"] .topk-rate-after {
-      animation-name: topk-rate-in;
+    .topk-mark {
+      transform-box: fill-box; transform-origin: center;
+      transition: opacity .45s ease, transform .45s ease, fill .3s ease;
+      transition-delay: calc(var(--i) * 2ms);
     }
-    @keyframes topk-rate-in { from { transform: scaleX(var(--rate-before)); } to { transform: scaleX(1); } }
-    .still .topk-proof .factory-bar, .motion-off .topk-proof .factory-bar { animation: none; }
+    .factory:not([data-beat="0"]) .topk-mark.gone { opacity: .2; transform: scale(.42); }
+    .factory:not([data-beat="0"]) .topk-mark.keep { fill: var(--active); transform: scale(1.3); }
+    .topk-count { font: 800 112px system-ui, sans-serif; letter-spacing: -.06em; transition: opacity .3s ease; }
+    .topk-count.was { fill: var(--old); }
+    .topk-count.now { fill: var(--active); }
+    .factory[data-beat="0"] .topk-count.now, .factory:not([data-beat="0"]) .topk-count.was { opacity: 0; }
+    .topk-decode { transition: opacity .4s ease; }
+    .factory:not([data-beat="2"]) .topk-decode {
+      opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s;
+    }
+    .topk-decode .rule { stroke: var(--rule); stroke-width: 2; }
+    .topk-decode .factory-bar { transform-box: fill-box; transform-origin: left center; }
+    .topk-decode .before { fill: var(--dim); opacity: .55; }
+    .still .topk-mark, .still .topk-count, .still .topk-decode,
+    .motion-off .topk-mark, .motion-off .topk-count, .motion-off .topk-decode { transition: none !important; }
+    .still .topk-decode .factory-bar, .motion-off .topk-decode .factory-bar { animation: none; }
     @media (prefers-reduced-motion: reduce) {
-      .factory[data-beat="2"] .topk-proof .factory-bar { animation: none; }
+      .topk-mark, .topk-count, .topk-decode { transition: none !important; }
+      .factory[data-beat="2"] .topk-decode .factory-bar { animation: none; }
     }
   `,
-  build({ h, s, scene, diagram, node, wire, flow, label, layer }) {
-    const dispatches = [173, 2];
-    const rates = [13.49, 13.65];
-    const left = 170;
-    const width = 758;
-    const scale = 16;
+  build({ s, scene, diagram, node, wire, flow, label, layer }) {
+    const total = 173;
+    const cols = 25;
+    const pitch = 36;
+    const keep = new Set([12, 13]);
+    const mergeX = 18 + pitch * 12.5;
     const text = (x, y, value, cls) => label(x, y, value, cls, "start");
-    const rows = (y, values, mark) => values.map((value, i) => {
-      const top = y + i * 59;
-      return [
-        text(32, top + 26, i ? "After" : "Before", "label"),
-        s("rect", { x: left, y: top, width, height: 36, rx: 4, class: "cell" }),
-        mark(value, top, i),
-        text(956, top + 26, String(value), "label"),
-      ];
-    });
-    const proof = h("figure", { class: "factory-diagram topk-proof" },
-      diagram(
-        wire("M32 235h1036", "trace"),
-        s("g", { "data-cr-chart": "" },
-          text(32, 46, "TOPK BENCHMARK DISPATCHES", "label"),
-          label(1068, 46, "ONE TICK = ONE DISPATCH", "small", "end"),
-          rows(81, dispatches, (count, y, after) => s("g", after
-            ? { class: "factory-bar", "data-cr-chart-mark": "" }
-            : { "data-cr-chart-mark": "" },
-          Array.from({ length: count }, (_, j) => s("rect", {
-            x: left + j * width / dispatches[0], y, width: 3, height: 36, class: after ? "new" : "old",
-          }))))),
-        s("g", { "data-cr-chart": "" },
-          text(32, 281, "END-TO-END DECODE", "label"),
-          label(1068, 281, "TOKENS PER SECOND", "small", "end"),
-          rows(316, rates, (rate, y, after) => s("rect", {
-            x: left, y, width: width * rate / scale, height: 36, rx: 4,
-            class: after ? "new factory-bar topk-rate-after" : "old",
-            ...(after ? { style: `--rate-before: ${rates[0] / rate}` } : {}),
-            "data-cr-chart-mark": "",
-          })),
-          text(left, 445, "0", "small"),
-          label(left + width, 445, String(scale), "small", "end"))),
-      h("figcaption", {}, "Separate scales; the decode bars start at zero."));
+    const marks = Array.from({ length: total }, (_, i) => s("rect", {
+      x: (i % cols) * pitch + 6, y: 184 + Math.floor(i / cols) * 22, width: 24, height: 14, rx: 2,
+      class: `old topk-mark ${keep.has(i) ? "keep" : "gone"}`, style: `--i: ${i}`, "data-cr-chart-mark": "",
+    }));
+    const rates = [13.49, 13.65];
+    const axis = 16;
+    const barX = 110;
+    const barW = 790;
+    const decode = s("g", { class: "topk-decode", "data-cr-chart": "" },
+      wire("M0 350H1100", "rule"),
+      text(0, 374, "SEPARATE BENCHMARK · DECODE · 32,768-TOKEN PROMPT · 5 RUNS", "small"),
+      rates.map((rate, i) => {
+        const y = 386 + i * 30;
+        return [
+          text(0, y + 18, i ? "After" : "Before", "small"),
+          s("rect", {
+            x: barX, y, width: barW * rate / axis, height: 22, rx: 3,
+            class: `factory-bar ${i ? "new" : "before"}`, "data-cr-chart-mark": "",
+          }),
+          text(barX + barW * rate / axis + 12, y + 19, `${rate.toFixed(2)} tok/s`, "label"),
+        ];
+      }),
+      text(barX, 456, "0", "small"),
+      label(barX + barW, 456, `${axis} tok/s`, "small", "end"));
+    const art = diagram(
+      text(0, 26, "DRAFT LOGITS · 7 ROWS × 248,320 SCORES · K = 16", "small"),
+      label(1100, 26, "ONE MARK = ONE GPU DISPATCH", "small", "end"),
+      layer(0,
+        node(0, 44, 1100, 64),
+        label(550, 85, "SORT ALL 248,320 SCORES IN GLOBAL MEMORY"),
+        wire(`M${mergeX} 108V176`, "wire warm-wire dash")),
+      layer(1,
+        [0, 283, 566, 850].map(x => [
+          node(x, 44, 250, 64),
+          label(x + 125, 72, "LOCAL SHORTLIST"),
+          label(x + 125, 98, "2,048-SCORE CHUNK", "small"),
+          flow(`M${x + 125} 108C${x + 125} 126 ${mergeX} 116 ${mergeX} 132`, "handoff"),
+        ]),
+        node(mergeX - 80, 132, 160, 36, "new"),
+        label(mergeX, 158, "MERGE", "label ink")),
+      s("g", { "data-cr-chart": "" }, marks),
+      s("text", { x: 1010, y: 272, class: "topk-count was", "text-anchor": "middle" }, "173"),
+      s("text", { x: 1010, y: 272, class: "topk-count now", "text-anchor": "middle" }, "2"),
+      label(1010, 316, "DISPATCHES", "small"),
+      layer(1, label(1010, 340, "WAS 173", "small")),
+      decode);
     const visual = scene({
       index: "05", topic: "Speculative decoding / Draft",
       title: "TopK dispatches fell. Decode barely moved.",
       lead: "The draft model needs a shortlist of likely tokens, not a fully sorted vocabulary.",
-      diagram: diagram(
-        text(40, 42, "ONE ROW OF DRAFT MODEL LOGITS", "small"),
-        node(384, 339, 332, 74, "new"),
-        layer(0,
-          node(40, 70, 1020, 100),
-          label(550, 130, "SORT THE WHOLE ROW IN GLOBAL MEMORY"),
-          wire("M550 170v169", "wire warm-wire dash"),
-          label(550, 385, "TOP CANDIDATES", "label ink")),
-        layer(1,
-          [40, 304, 568, 832].map(x => [
-            node(x, 70, 228, 100), label(x + 114, 118, "LOCAL TOPK"),
-            label(x + 114, 147, "2,048-ELEMENT CHUNK", "small"),
-            flow(`M${x + 114} 170v55`),
-            [x + 79, x + 104, x + 129].map(cx => node(cx, 217, 20, 20, "new")),
-            flow(`M${x + 114} 237v34L550 339`, "handoff"),
-          ]),
-          label(550, 385, "MERGE THE SHORTLISTS", "label ink"))),
-      diagramLabel: "Kernel schematic · four example workgroups, not a timing model",
-      proof,
-      hint: "The wide-row path sorted every score in global memory just to keep the top candidates.",
-      mechanism: "Each workgroup finds its best candidates locally. The kernel merges their shortlists and preserves CPU ordering.",
+      diagram: art,
+      diagramLabel: "Above the rule: kernel schematic · marks count dispatches, not time",
+      hint: "Rows wider than 2,048 scores were sorted whole in global memory: 173 dispatches for every draft step's TopK.",
+      mechanism: "Each workgroup shortlists its chunk in workgroup memory, then one merge keeps the CPU ordering. Same top 16, two dispatches.",
       analogy: "Each sorting bench sends its finalists to the merge desk instead of ranking the whole shipment.",
-      metric: "13.49 → 13.65 tok/s",
-      context: "Decode at 32,768 prompt tokens, with unchanged draft acceptance. Separately, FP32 TopK on 7 × 248,320 logits (K = 16) took 5,194 → 79 μs.",
-      benchmark: "PR-reported · Apple M5 Max · decode: 5 runs · Dec 2026",
+      metric: "5,194 → 79 μs",
+      context: "GPU time of that FP32 TopK node, before and after in one session. The decode bars are a separate model run with unchanged draft acceptance; neither is user latency.",
+      benchmark: "PR-reported · Apple M5 Max · node: one session · decode: 5 runs · Dec 2026",
       sourceButton: CracktroDeck.evidence({
         kind: "pull", title: "TopK node and end-to-end decode benchmarks", file: "microsoft/onnxruntime #34589", first: 14,
         lines: ["| Apple M5 Max | 5,194 µs | 79 µs | 65.6x |"],

@@ -229,8 +229,8 @@ speculative decoding, DFlash2, TopK, workgroup memory, dispatches, decode throug
 
 #### Steps
 
-- See four example workgroups shortlist candidates and send only those candidates to the merge.
-- The dispatch strip nearly disappears; the zero-based decode bars end almost together. The scales and workloads are separate.
+- The full sort's 173 dispatch marks collapse in place to two while four example workgroups send their shortlists to one merge.
+- A separate zero-based decode panel appears below the two remaining marks: 13.49 and 13.65 tokens per second end almost together. Its scale and run are separate from the dispatch count and the node time.
 
 #### Reading
 
@@ -242,8 +242,8 @@ slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast
 techniques: unit-chart, bar-chart, tree-diagram
-composition: custom:stacked-zero-baselines
-animation: progressive-reveal, staged-transition
+composition: custom:collapse-then-separate-baseline
+animation: staged-transition, progressive-reveal
 devices: direct-labels, evidence-drill
 
 #### Rank
