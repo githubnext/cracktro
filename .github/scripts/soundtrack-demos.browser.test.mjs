@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve, TEST_STORAGE_ARGS } from "../../skills/cracktro/perf/perf.mjs";
@@ -25,6 +29,48 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     assert.deepEqual(gradeSoundtrack(score, { slides }).failures, []);
     return slides;
   }
+
+  await t.test("starter", async t => {
+    const site = await mkdtemp(join(tmpdir(), "cracktro-shuttle-"));
+    t.after(() => rm(site, { recursive: true, force: true }));
+    execFileSync(process.execPath, ["skills/cracktro/scaffold.mjs", "--dir", site, "--title", "Cracktro"], { cwd: root });
+    const { server, url } = await startPreview({ dir: site, serve: site, port: 0 });
+    t.after(() => server.close());
+    await withDeckPage({ url, browser }, async (page, slides) => {
+      assert.equal(await page.locator(".cr-score-button").count(), 0);
+      const count = await walkSlides(page, slides, { async visit() {
+        assert.deepEqual(await page.evaluate(() => CracktroDeck.deck().soundState()), { available: true, on: false });
+      } });
+      t.diagnostic(`Silent traversal: ${slides.length} slides, ${count} states`);
+      const meter = await soundtrackMeter(page);
+      await page.keyboard.press("m");
+      await page.waitForFunction(level => level() > -75, meter);
+    });
+    await grade(url, ["feature-graph", "sound-is-data", "feature-animation-graph", "feature-cracktro3d"]);
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    page.setDefaultTimeout(12000);
+    await page.goto(`${url}?score=1#feature-animation-graph`);
+    await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
+    assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreHasBandMusic), false);
+    const button = page.getByRole("button", { name: "Score", exact: true });
+    assert.equal(await button.getAttribute("aria-pressed"), "false");
+    const meter = await soundtrackMeter(page);
+    await button.click();
+    const quiet = () => page.waitForFunction(level => level() < -100, meter);
+    await quiet();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForURL("**#feature-orbital-loom");
+    await page.waitForFunction(level => level(196) > -70 && level(131) > -65 && level(294) < -80, meter);
+    await page.waitForFunction(level => level(196) > -70 && level(131) < -80 && level(294) < -80, meter);
+    await page.waitForFunction(level => level(196) > -70 && level(131) < -80 && level(294) > -65, meter);
+    await page.keyboard.press("ArrowRight");
+    await quiet();
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    await page.evaluate(() => CracktroDeck.deck().go("sound-is-data"));
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(level => level(1047) > -75, meter);
+  });
 
   function demo(name, id, listen, quietIds) {
     return t.test(name, async t => {

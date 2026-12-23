@@ -19,9 +19,9 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   const url = `http://127.0.0.1:${server.address().port}/study`;
   await page.route("**/study*", route => route.fulfill({ contentType: "text/html",
     body: '<!doctype html><meta charset="utf-8"><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script>' }));
-  async function open(query = "", scoreButton = false) {
+  async function open(query = "", scoreButton = false, music) {
     await page.goto(url + query);
-    await page.evaluate(scoreButton => {
+    await page.evaluate(({ scoreButton, music }) => {
       const { create, synth, h } = CracktroDeck;
       const el = h("section", { class: "slide" }, h("h1", {}, "Hold"));
       window.starts = [];
@@ -43,7 +43,7 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
       };
       const sound = synth(k => {
         window.kit = k;
-        return { soundtrack: { bands: { dark: { bed: { instrument: "pad", notes: [50] } } },
+        return { music, soundtrack: { bands: { dark: { bed: { instrument: "pad", notes: [50] } } },
           slides: { one: { rise: { instrument: "pluck", notes: [60], cue: { row: 60 } } } } } };
       });
       const skins = { normal: {}, quiet: { sound: { music: false } }, zero: { sound: { volume: 0 } } };
@@ -51,7 +51,7 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
         { id: "one", group: "dark", el, loop: 100, ambient: { targets: { core: "breathe" } } },
         { id: "two", group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Next")) },
       ] });
-    }, scoreButton);
+    }, { scoreButton, music });
   }
   const button = page.getByRole("button", { name: "Score", exact: true });
   await open("?embed=1#one", true);
@@ -182,5 +182,13 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   assert.equal(stats.clips, 0);
   assert.ok(stats.ratio > 0 && stats.ratio < .2);
   assert.equal(stats.tail, 0);
+  await t.test("score export flags legacy music without folding it into the score", async t => {
+    const warn = t.mock.method(console, "warn", () => {});
+    const score = await declaredSoundtrack(page);
+    await open("", false, { dark: [{ voice: "bell", note: 60 }] });
+    assert.deepEqual(await declaredSoundtrack(page), score);
+    assert.equal(warn.mock.callCount(), 1);
+    assert.match(warn.mock.calls[0].arguments[0], /double-score/);
+  });
   assert.deepEqual(errors, []);
 });
