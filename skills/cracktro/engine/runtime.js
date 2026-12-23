@@ -14134,15 +14134,14 @@
           }, context?.signal),
         },
       ];
-      /** @param {WebMcpTool[]} list */
-      const register = list => Promise.all(list.map(async tool => {
+      const ready = Promise.all(tools.map(async tool => {
         try {
           await modelContext.registerTool({ ...tool, annotations: { ...tool.annotations, untrustedContentHint: true } }, { signal: registration.signal });
         } catch (error) {
           if (!registration.signal.aborted) console.warn(`CracktroDeck: could not register WebMCP tool "${tool.name}"`, error);
         }
       }));
-      modelContext.waitForToolsUntil?.(register(tools));
+      modelContext.waitForToolsUntil?.(ready);
     }
   }
 
