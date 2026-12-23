@@ -1,10 +1,11 @@
 window.CracktroDeck.slide({
   id: "beat-the-charge",
   scope: true,
-  build({ C, diorama, terrain }) {
+  build({ hbib, C, diorama, terrain }) {
     return diorama({
       id: "beat-the-charge", group: "trap", kicker: "Battlefield signals / Tambours", title: "Beat the charge",
-      foot: "Edgar Quinet describes drums beating the charge as the Guard advanced at Waterloo. The rhythm here is our own.",
+      foot: [hbib("quinet-waterloo", "Edgar Quinet"),
+        " describes drums beating the charge as the Guard advanced at Waterloo. The rhythm here is our own."],
       beats: [
         { cam: { p: [1.4, 1.45, 4], t: [0, .85, 0], f: 32 },
           say: "Your men can lose sight of a flag and still hear a drum. They know what a familiar beat means.",

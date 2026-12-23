@@ -72,6 +72,7 @@
     .wl .wl-drums { margin-top: 6px; font: 700 24px/1.2 var(--mono); color: var(--gold); }
     .wl .wl-when { flex: none; font: 800 30px/1.2 var(--mono); color: var(--gold); }
     .wl .wl-source { font: 600 20px/1.3 var(--mono); color: var(--text); background: var(--ink); padding: 5px 14px; }
+    .wl .wl-foot .wl-source:has([data-bibliography-refs]) { justify-self: end; }
     .wl .wl-badges { display: flex; align-items: center; gap: 20px; background: var(--plate); padding: 12px 26px; font: 700 26px/1.2 var(--mono); }
     .wl .wl-badges ul { list-style: none; display: flex; gap: 12px; }
     .wl .wl-badges li { padding: 5px 16px; color: #a3a2b8; border: 3px solid var(--line); }
