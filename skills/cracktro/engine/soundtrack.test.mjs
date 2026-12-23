@@ -243,6 +243,24 @@ test("soundtrackPlan previews seeded admissions, phrase choice and holds without
   assert.deepEqual(busy.filter(e => e.at >= first && e.at < first + 4).map(e => [e.at - first, e.notes[0]]), [[0, 62], [1, 69], [2, 64]]);
 });
 
+test("a rehearsed visit places only observed step cues inside the hold", () => {
+  const score = { slides: { one: {
+    writer: { instrument: "glass", notes: [62, 69], transpose: -12, cue: { step: 2 } },
+    scan: { instrument: "mechanical", cue: { step: 1 } },
+    skipped: { ...pluck, cue: { step: 3 } },
+    after: { ...pluck, cue: { step: 4 } },
+    track: { ...pluck, cue: { beat: 1 } },
+  } } };
+  const plan = stepTimes => soundtrackPlan(score, slide, { seconds: 6, stepTimes });
+  assert.deepEqual(plan(), []);
+  assert.deepEqual(plan({ 1: 0, 2: 4.25, 4: 6 }), [
+    { layer: "slide:one:scan", at: 0, notes: [] },
+    { layer: "slide:one:writer", at: 4.25, notes: [50, 57] },
+  ]);
+  for (const times of [{ 0: 1 }, { 1: -1 }, { 2: NaN }, [0, 1]])
+    assert.throws(() => plan(times), /stepTimes/);
+});
+
 test("a fixed frame trims silent layers and selects the bound phrase in the visit plan", () => {
   const score = {
     motifs: { sparse: { degrees: [1] }, busy: { degrees: [5] } },

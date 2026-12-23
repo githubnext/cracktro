@@ -75,8 +75,16 @@ const motion = {
   `soundtrackPlan(score, { id: "dispatch" }, { frame: { values:
   { "--bay-busy": 1, "--sort-wait": 5, "--load-wait": 0 } } })`
   with the waits changed to 0 and 6. Only the bay should appear in both.
-  Neither mode simulates cues, smoothing, the skin or the voice cap.
   Check actual level and stereo changes with the live meter below.
+- For **presenter cues**, add `stepTimes` to either plan: map each one-based
+  step to the first second you reach it on this visit. For example,
+  `soundtrackPlan(score, { id: "kinetic-safe-outputs" }, { seconds: 9,
+  stepTimes: { 1: 2, 2: 4.25, 3: 6.75 } })` puts the [writer's fifth](kinetic.md#choreography-presets)
+  at 4.25 s, not on the scan or the API result. Count from slide entry;
+  the initial state is step zero, not the first advance. Omitted steps
+  and times at or beyond `seconds` produce no cue. Without `stepTimes`,
+  a cue-only score returns an empty plan. Neither mode simulates other
+  triggers, scheduling latency, smoothing, the skin or the voice cap.
 - `gain` 0–.1 (.025, shared across chord notes), `pan` −1–1 (0), `cutoff`
   40–16000 Hz (1800). `bind` maps these and `intensity` (0–1) from a host
   `source` (`"--energy"`, `"t"` or `"ambientTime"`) or `ambient` target ID
