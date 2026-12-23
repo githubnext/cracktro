@@ -25,7 +25,7 @@ create({
   slides: ({ acronym }) => [
     { id: "intro", group: "talk", el: h("section", { class: "slide acronym-intro" },
       h("h1", {}, "Intro"),
-      h("p", {}, acronym(ci), " catches problems early. CI gives fast feedback."),
+      h("p", {}, acronym(ci), " (continuous integration) catches integration problems early. CI gives fast feedback."),
       CracktroDeck.evidence({ kind: "issue", title: "Example issue", href: "https://github.com/example/deck/issues/1", first: 1, lines: ["Example"] }),
     ) },
     definition({

@@ -48,7 +48,8 @@ test("acronym opens an inline definition without moving the deck and returns foc
   const dialog = page.getByRole("dialog", { name: "CI Continuous integration" });
   await trigger.waitFor();
   assert.equal(await trigger.count(), 1);
-  assert.match(await slide.locator("p").first().innerText(), /CI gives fast feedback/);
+  assert.equal(await slide.locator("p").first().innerText(),
+    "CI (continuous integration) catches integration problems early. CI gives fast feedback.");
   assert.equal(await dialog.count(), 0, "the definition does not open on slide entry");
   assert.deepEqual(await page.evaluate(() => window.acronymErrors), ["term", "expansion", "text"]
     .map(key => `CracktroDeck.acronym: ${key} must be a nonempty string`));
@@ -57,8 +58,9 @@ test("acronym opens an inline definition without moving the deck and returns foc
   for (const open of [() => page.keyboard.press("Enter"), () => page.keyboard.press("Space"), () => trigger.tap()]) {
     await open();
     await dialog.waitFor();
+    assert.equal(await dialog.getByText("Definition", { exact: true }).count(), 1);
     assert.equal(await dialog.getByRole("heading", { name: "CI", exact: true }).innerText(), "CI");
-    assert.equal(await dialog.getByText("Automated checks run whenever code changes.").count(), 1);
+    assert.equal(await dialog.getAttribute("aria-describedby"), await dialog.getByText("Automated checks run whenever code changes.").getAttribute("id"));
     await page.keyboard.press("ArrowRight");
     assert.equal(await slide.count(), 1, "dialog keeps keys out of navigation");
     await page.keyboard.press("Escape");

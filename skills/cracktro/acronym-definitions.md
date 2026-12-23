@@ -8,12 +8,14 @@ Use `acronym({ term, expansion, text })` from `build` services or `CracktroDeck.
 It returns an underlined text button. Click, tap, Enter or Space opens the definition.
 Close or Escape returns focus. Reopen on demand.
 
+Put the expansion next to the trigger so the slide makes sense without opening the dialog.
+
 ```js
 h("p", {}, acronym({
   term: "CI",
   expansion: "Continuous integration",
   text: "Automated checks run whenever code changes.",
-}), " catches integration problems early.");
+}), " (continuous integration) catches integration problems early.");
 ```
 
 Pass plain text. Keep the explanation to one sentence in context.

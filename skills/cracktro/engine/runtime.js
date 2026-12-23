@@ -5704,13 +5704,18 @@
     text-decoration: underline; text-underline-offset: .12em;
     touch-action: manipulation; }
   :where(.cr-acronym):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-  .evd:where(.cr-acronym-dialog) { background: var(--cr-acronym-bg, var(--surface)); color: var(--cr-acronym-fg, CanvasText);
-    border-color: var(--cr-acronym-accent, var(--ui-accent)); }
-  :where(.cr-acronym-dialog) .cr-def-head { flex: 1; min-width: 0; gap: .35em; padding: 0; border: 0; overflow-wrap: anywhere; }
-  :where(.cr-acronym-dialog) .cr-def-term { font: 750 clamp(24px, 4vw, 44px)/1 var(--display); }
-  :where(.cr-acronym-dialog) .cr-acronym-expansion { margin: 0; font-size: var(--evd-text-size); font-weight: 650; }
-  .cr-acronym-dialog .evd-note { color: inherit; }
-  .evd.cr-acronym-dialog .fz-x { background: transparent; border-color: currentColor; color: inherit; }
+  .evd:where(.cr-acronym-dialog) { --acronym-accent: var(--cr-acronym-accent, var(--ui-accent));
+    background: var(--cr-acronym-bg, var(--surface)); color: var(--cr-acronym-fg, CanvasText); border-color: var(--acronym-accent); }
+  .cr-acronym-dialog .evd-bar { padding-bottom: 12px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  .cr-acronym-dialog .evd-k { color: inherit; }
+  .cr-acronym-dialog .cr-def-head { gap: .5em; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .cr-acronym-dialog .cr-def-term { font: 750 clamp(32px, 5vw, 60px)/1.05 var(--display); }
+  .cr-acronym-dialog .cr-acronym-expansion { margin: 0; font: 650 clamp(18px, 2vw, 26px)/1.2 var(--sans); }
+  .cr-acronym-dialog .evd-note { padding: .7em .85em; border-inline-start: 3px solid var(--acronym-accent); border-radius: 6px;
+    background: color-mix(in srgb, currentColor 7%, transparent); color: inherit; }
+  .evd.cr-acronym-dialog .fz-x { flex: none; background: color-mix(in srgb, currentColor 7%, transparent);
+    border-color: color-mix(in srgb, currentColor 32%, transparent); color: inherit; }
+  .evd.cr-acronym-dialog .fz-x:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
   .evd.cr-acronym-dialog :is(.fz-x, .evd-d):focus-visible { outline-color: currentColor; }
   .evd-d { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .evd-d:focus-visible { outline: 3px solid #ab7df8; outline-offset: 2px; }
@@ -10796,15 +10801,21 @@
           eqs = sourceEntry(cfg.citation);
           eqs.append(...(cfg.citationUses || [cfg.citation]).map(sourceUse));
         }
-        evd.setAttribute("aria-describedby", "evd-d");
+        evd.setAttribute("aria-describedby", isAcronym ? "evd-acronym-note" : "evd-d");
+        const title = isAcronym
+          ? h("p", { class: "evd-k" }, "Definition")
+          : h("h2", { class: "evd-t", id: "evd-t" }, cfg.citation ? `Reference · ${cfg.citation.ref}` : cfg.title);
+        const note = typeof cfg.text === "string" && cfg.steps == null
+          ? h("p", { class: "evd-note", ...(isAcronym && { id: "evd-acronym-note" }) }, isAcronym ? cfg.text : evidenceText(cfg.text))
+          : null;
         evd.replaceChildren(
           h(
             "div",
             { class: "evd-b" },
-            h("div", { class: "evd-bar" }, isAcronym
-              ? definitionHead(cfg.title, h("p", { class: "cr-acronym-expansion", id: "evd-expansion" }, cfg.expansion), "evd-t")
-              : h("h2", { class: "evd-t", id: "evd-t" }, cfg.citation ? `Reference · ${cfg.citation.ref}` : cfg.title), close),
-            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": cfg.citation ? "Citation" : "Explanation" }, eqs, typeof cfg.text === "string" && cfg.steps == null ? h("p", { class: "evd-note" }, isAcronym ? cfg.text : evidenceText(cfg.text)) : null)
+            h("div", { class: "evd-bar" }, title, close),
+            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": cfg.citation ? "Citation" : "Explanation" },
+              isAcronym ? definitionHead(cfg.title, h("p", { class: "cr-acronym-expansion", id: "evd-expansion" }, cfg.expansion), "evd-t") : null,
+              eqs, note)
           )
         );
       } else {
