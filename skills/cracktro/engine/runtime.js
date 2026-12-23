@@ -2053,6 +2053,51 @@
       `,
       sound: { music: false, ui: 0 },
     },
+    labpaper: {
+      title: "Lab Paper",
+      summary: "Off-white lab paper, cobalt labels and gridded figures for interactive technical talks",
+      imageStyle: "Prefer live diagrams and plots on white graph paper, with navy labels and cobalt annotations. Keep labels and readings as authored text.",
+      scheme: "light",
+      light: {
+        base: [247, 248, 245], pattern: "none", glow: 0, drift: 0,
+        accent: ["#174cde", "#14243a", "#174cde", "#edf2ff"],
+      },
+      lightTokens: {
+        "--surface": "#f7f8f5", "--ui-accent": "#174cde",
+        "--labpaper-ink": "#14243a", "--labpaper-muted": "#526378", "--labpaper-rule": "#cbd3dc",
+        "--labpaper-panel": "#ffffff", "--labpaper-caption": "#f0f3f7",
+        "--labpaper-code-bg": "#12243e", "--labpaper-code-ink": "#d7eaff",
+      },
+      type: {
+        display: 'system-ui, "Segoe UI", sans-serif',
+        sans: 'system-ui, "Segoe UI", sans-serif',
+        mono: 'ui-monospace, Consolas, monospace',
+        weight: 600,
+      },
+      css: `
+        html[data-scheme="light"], html[data-scheme="light"] body { background: var(--surface); }
+        html[data-scheme="light"] body.light { color: var(--labpaper-ink); }
+        body.light .stage :is(h1, h2) { color: var(--labpaper-ink); font-weight: 600; letter-spacing: -.06em; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(var(--labpaper-ink), var(--labpaper-ink)); }
+        body.light .stage .kicker { color: var(--ui-accent); font-weight: 600; letter-spacing: .09em; }
+        .stage .labpaper-figure { margin: 0; background: var(--labpaper-panel); color: var(--labpaper-ink);
+          border: 1px solid var(--labpaper-rule); border-radius: 8px; }
+        .stage .labpaper-figure > figcaption { padding: .65em .9em; border-radius: 7px 7px 0 0;
+          background: var(--labpaper-caption); color: var(--labpaper-muted);
+          font: 600 .75em/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+        .stage .labpaper-figure > figcaption > :is(b, strong) { color: var(--ui-accent); }
+        .stage .labpaper-grid { background-color: var(--labpaper-panel);
+          background-image: linear-gradient(#2247840b 1px, transparent 1px), linear-gradient(90deg, #2247840b 1px, transparent 1px);
+          background-size: 22px 22px; }
+        .stage .cr-ansi:not(.dr-frame .cr-ansi) { --cr-ansi-bgd: var(--labpaper-code-bg); --cr-ansi-fgd: var(--labpaper-code-ink);
+          --cr-ansi-0: #93a4b9; --cr-ansi-8: #93a4b9; border-color: var(--labpaper-rule); border-radius: 5px; }
+        .stage .cr-ansi:not(.dr-frame .cr-ansi) .cr-ansi-n { color: var(--cr-ansi-8); }
+        .stage :is(pre, output).labpaper-output { display: block; padding: 1em; border-radius: 5px;
+          background: var(--labpaper-code-bg); color: var(--labpaper-code-ink); font-family: var(--mono);
+          white-space: pre-wrap; overflow-wrap: anywhere; }
+      `,
+      sound: { music: false, ui: 0 },
+    },
   };
   const deepFreeze = o => {
     for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);

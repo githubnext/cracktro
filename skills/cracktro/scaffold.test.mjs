@@ -766,7 +766,7 @@ test("an unknown --scheme fails before writing any file", t => {
 });
 
 test("both starters expose the presentation skins with distinct display families", () => {
-  const community = ["circuit", "folio", "tempo", "transit", "storybook", "broadcast", "courtroom", "weather", "flightdeck", "playbill", "tabletop", "comics", "recipe", "pattern", "chalkboard"];
+  const community = ["circuit", "folio", "tempo", "transit", "storybook", "broadcast", "courtroom", "weather", "flightdeck", "playbill", "tabletop", "comics", "recipe", "pattern", "chalkboard", "labpaper"];
   const names = ["editorial", "fieldbook", "workshop", "poster", "gallery", ...community, "koka"];
   for (const scheme of ["auto", "light"]) {
     const { skins } = deckConfig(starterDeck("Talk", false, scheme));
