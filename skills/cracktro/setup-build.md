@@ -190,6 +190,7 @@ No top-level folder; unpack directly into layout `deck` (paths match a scaffolde
 | `scenes.js` | Timed stepper cues (`window.CracktroScenes`); load after `runtime.js` for [timed steps](mechanics-steps.md#opt-in-per-step-emphasis) |
 | `shaders.js` | [Shader layers](shaders.md): `CracktroDeck.shader`, direct import or `--with shaders`. Both shader and 3D modules use `shader-program.js`; graph and preset modules load on demand. |
 | `cracktro3d.js` | [WebGL2 scenes](cracktro3d.md). Loads on entry. Detected: `scene3D`, `Cracktro3D`. Force: `--with 3d`. |
+| `voxel.js` | [8-bit voxel dioramas](voxel.md) (`window.CracktroVoxel`, `--with voxel` includes `3d`); load after `runtime.js`, before slide scripts |
 | `room.js` | Live room presence pill and join dialog (`window.CracktroRoom`); loaded by a `<script src="./room.js">` tag after `runtime.js`, idle unless `serve.mjs --room` opened the deck; see `room.md` |
 | `uas.js`, `uas-explorer.js`, `uas-modules.js` | UAS parser and replay model, explorer and built-in views; loaded by `#feature-uas-explorer` on entry; see `uas-explorer.md` |
 | `graph.js`, `msagl.js`, `msagl-LICENSE.txt` | Graph viewer (`window.CracktroGraph`) and the vendored MSAGL layout engine its dedicated worker imports; loaded only by a slide that shows a graph; see `graph.md` |

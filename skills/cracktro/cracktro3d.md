@@ -160,10 +160,11 @@ node skills/cracktro/perf/perf.mjs --root skills/cracktro --path /cracktro3d/exa
 [Follow one write to two replicas](cracktro3d/examples/deck/replicas.js) ·
 [Watch work accumulate faster than it leaves](cracktro3d/examples/deck/backlog.js) ·
 [Find where two waves meet (advanced)](cracktro3d/examples/deck/interference.js) ·
+[Two islands become one](cracktro3d/examples/deck/tide.js), with the [voxel kit](voxel.md) ·
 [Sources and design decisions](cracktro3d/references.md)
 
 To try **Soundings**, append `#replicas` to the served URL and interact with
-the deck to start the chip melody that connects all three studies.
+the deck to start the chip melody that runs through the studies.
 Advance twice: a high F# enters on the left and
 crosses right over a held A. The accepted queue depth draws it down an
 octave, then the surface's four-second wave trades the two registers.

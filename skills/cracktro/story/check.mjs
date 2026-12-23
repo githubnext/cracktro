@@ -192,9 +192,10 @@ export function checkSpatialSlides(dossiers, slides, deck) {
     if (!technique) {
       if (file && existsSync(file)) {
         const source = readFileSync(file, "utf8");
-        const tokens = source.includes("scene3D") ? tokenizeJS(source) : [];
+        const tokens = /scene3D|CracktroVoxel/.test(source) ? tokenizeJS(source) : [];
         if (tokens.some((t, i) => (t.text === "scene3D" && tokens[i + 1]?.text === "(") ||
-          ((t.value ?? t.text) === "scene3D" && tokens[i + 1]?.text === ":")))
+          ((t.value ?? t.text) === "scene3D" && tokens[i + 1]?.text === ":") ||
+          (t.text === "CracktroVoxel" && tokens[i + 1]?.text === "." && tokens[i + 2]?.text === "scene" && tokens[i + 3]?.text === "(")))
           err("scene3D needs a standard 3d:<recipe> technique in Visualization");
       }
       continue;
