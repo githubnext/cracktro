@@ -9,11 +9,10 @@ and verification. Use a release whose `engine/runtime.d.ts` declares
 
 In the assigned slide, find `loop`, `graph`, `ambientInputs`, `ambient`,
 `CracktroSim.attach`, `scene3D`, `shader` and manually chained hooks.
-Check `deck.js` for `loopFor`, `synth` and `soundtrack.slides[id]`. A kit
-helper named `graph()` may draw SVG or chart axes. Move a slide's animation
-graph (`operators`), not the diagram helper. Record
-the ID, step sequence, timing, model settings, mute policy and expected
-still. Capture the same intervention before and after.
+Check `deck.js` for `loopFor`, `synth` and `soundtrack.slides[id]`. Move
+animation graphs (`operators`), not kit helpers named `graph()` that draw SVG.
+Record ID, steps, timing, model settings, mute policy and expected still.
+Capture the same intervention before and after.
 
 ## 2. Move declarations, not outcomes
 
@@ -59,8 +58,8 @@ remaining time, and awaits both before the authored `still()`.
 
 **Keep the lower-level API** for custom `snapshot`, `adapt`, `update`,
 native passes, multiple effects of one kind or a legacy `tick` without
-a graph. Don't replace exact measurements with
-float animation slots. A seek acknowledgement isn't a snapshot: for a
+a graph. Don't replace exact measurements with float animation slots.
+A seek acknowledgement isn't a snapshot: for a
 specific export instant, finish the intervention and wait for its matching
 model frame via `remaining()` **before** the final graph sample. A still
 does not seek or advance a simulation for you.
@@ -72,13 +71,13 @@ through a pure `ambientInputs()` on the slide. Sound can read these `--keys`
 directly; it needs neither a simulation nor a dummy graph. A graph slot with
 the same name takes precedence.
 
-A binding can live beside `id` even when `build()` supplies the value.
-[Odyssey](../../../demos/odyssey/deck/radio-shadow.js) reads `--bandwidth`
-from `rates[slide.steps()[0]]`. Check all three steps (120, 40, 120):
-only the local voice dips; the band continues. Endpoints alone miss it.
-For two independent switches, try all four combinations. In
-[Tokengeist](../../../demos/tokengeist/deck/trace-lab.js), depth 3 at
-cutoff 0.85 isolates the budget cap, a state the scripted steps skip.
+A static binding can live beside `id` even when `build()` supplies its value.
+
+| Control | Check beyond the final still |
+|---|---|
+| [Step](../../../demos/odyssey/deck/radio-shadow.js) | Follow `--bandwidth` (120, 40, 120). Only the local voice dips; the band continues. |
+| [Independent switches](../../../demos/tokengeist/deck/trace-lab.js) | Try all four combinations. Depth 3 at cutoff 0.85 isolates the budget cap, a state the scripted steps skip. |
+| [Selector](../../../demos/self-determination/deck/support.js) | Read `nav.current()` for both buttons and arrows. Mute and resume on a non-default choice. |
 
 Keep computed aggregates on the slide when the model does not publish a
 single scalar. Only `from` signals conflict with `ambientInputs`, not `sim`:
@@ -97,8 +96,10 @@ rounded labels. Keep the seed sweep separate from the visible run.
 
 Move only entries with an authored owner. Keep generated appendix mutes
 such as `slides: { bibliography: false }` on the deck; check the actual ID
-in `deck.list()`. For static layers or mutes put `experience` beside `id`.
-Pass shared layers through `kit` and treat them as read-only in `build`:
+in `deck.list()`. Put static layers or mutes beside `id`. If a factory
+such as [slip(step)](../../../demos/self-determination/deck/same-task.js)
+serves one slide, keep it and the returned `experience` inside `build()`.
+Pass only shared layers through `kit` and treat them as read-only:
 
 | Intent | `experience.soundtrack` |
 |---|---|
