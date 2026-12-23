@@ -6,20 +6,16 @@ window.CracktroDeck.slide({
     .wl-sixty-paces .trial h3 { font-size: 32px; line-height: 1.15; font-weight: 800; color: var(--gold); }
     .wl-sixty-paces .trial p { font-size: 24px; line-height: 1.25; font-weight: 600; color: var(--soft); }
     .wl-sixty-paces .trial svg { display: block; width: 256px; height: 256px; margin-top: 10px; }
-    .wl-sixty-paces .trial[data-on]:not([hidden]) .hit { transition: opacity .3s linear var(--wait); }
-    .wl-sixty-paces .trial:not([data-on]) .hit { opacity: 0; }
-    @starting-style {
-      .wl-sixty-paces .trial[data-on] .hit { opacity: 0; }
-    }
-    html.motion-off .wl-sixty-paces .trial[data-on] .hit { transition: none; }
-    @media (prefers-reduced-motion: reduce) {
-      .wl-sixty-paces .trial[data-on]:not([hidden]) .hit { transition: none; }
-    }
+    .wl-sixty-paces .hit { opacity: calc((var(--trial) * var(--beat-seconds) - var(--wait)) / .3); }
     .wl-sixty-paces .trial:not([data-on]) h3 { color: var(--soft); }
     .wl-sixty-paces .drill { position: absolute; left: 330px; top: 300px; list-style: none; display: grid; grid-template-columns: repeat(4, 220px); gap: 16px; }
     .wl-sixty-paces .drill li { padding: 16px 20px; background: var(--plate); color: var(--soft); border: 4px solid var(--line); font-size: 24px; line-height: 1.25; font-weight: 600; }
     .wl-sixty-paces .drill b { display: block; font-size: 30px; font-weight: 800; }
-    .wl-sixty-paces .drill[data-go] li { border-color: var(--gold); color: var(--text); transition: border-color .1s linear var(--wait), color .1s linear var(--wait); }
+    .wl-sixty-paces .drill li {
+      --lit: clamp(0%, (var(--reveal-1, 0) * var(--beat-seconds) - var(--wait)) * 1000%, 100%);
+      border-color: color-mix(in srgb, var(--gold) var(--lit), var(--line));
+      color: color-mix(in srgb, var(--text) var(--lit), var(--soft));
+    }
   `,
   build({ h, s, C, diorama, shade, hash, smooth, lights }) {
     const TRIAL = [{ yards: 75, hits: 60, at: 2 }, { yards: 150, hits: 40, at: 3 }, { yards: 225, hits: 25, at: 3 }];
@@ -28,17 +24,17 @@ window.CracktroDeck.slide({
       const cells = Array.from({ length: 100 }, (_, i) => {
         const x = (i % 10) * 26, y = (9 - Math.floor(i / 10)) * 26, wait = (at === 3 && g === 2 ? 1.1 : .5) + i * .012;
         return [s("rect", { x: x + 1.5, y: y + 1.5, width: 19, height: 19, fill: "none", stroke: "#5b5c78", "stroke-width": 3 }),
-          i < hits ? s("rect", { class: "hit", "data-cr-chart-mark": "", x, y, width: 22, height: 22, fill: "#f2c230", style: { "--wait": `${wait.toFixed(2)}s` } }) : null];
+          i < hits ? s("rect", { class: "hit", "data-cr-chart-mark": "", x, y, width: 22, height: 22, fill: "#f2c230", style: { "--wait": wait.toFixed(2) } }) : null];
       });
       const score = h("h3", {}, "");
-      const el = h("div", { class: "wl-panel trial", "data-cr-chart": "", hidden: true, style: { left: `${across(yards)}px` } }, score,
+      const el = h("div", { class: "wl-panel trial", "data-cr-chart": "", hidden: true, style: { left: `${across(yards)}px`, "--trial": `var(--reveal-${at}, 0)` } }, score,
         h("p", {}, `at ${yards} yards (${Math.round(yards * .9144)} m)`),
         s("svg", { viewBox: "0 0 256 256", role: "img", "aria-label": `100 squares, one for each shot. ${hits} are filled: ${hits} of 100 hit at ${yards} yards.` }, cells));
       return { el, at, set(on) { el.toggleAttribute("data-on", on); score.textContent = on ? `${hits} of 100 hit` : "100 shots"; } };
     });
     const drill = h("ol", { class: "drill", hidden: true, "aria-label": "How to load and fire" },
       [["1. Powder", "Pour it in"], ["2. Ball", "Drop it in"], ["3. Ramrod", "Push it down"], ["4. Aim", "Point and fire"]].map(([name, act], i) =>
-        h("li", { style: { "--wait": `${.6 + i * .55}s` } }, h("b", {}, name), act)));
+        h("li", { style: { "--wait": String(.6 + i * .55) } }, h("b", {}, name), act)));
 
     // A far, narrow camera, so equal steps in yards stay equal steps on screen.
     const K = 64, YAW = .5, PITCH = .13, D = 1080 / K / (2 * Math.tan(Math.PI / 60)), W = K * Math.cos(YAW);
@@ -65,7 +61,7 @@ window.CracktroDeck.slide({
           alt: "A French line fires one volley into smoke at a red line 75 yards away. The three test grids stay above for comparison." },
       ],
       onBeat(n) {
-        drill.hidden = n !== 1; drill.toggleAttribute("data-go", n === 1);
+        drill.hidden = n !== 1;
         grids.forEach(grid => { grid.el.hidden = n < 2; grid.set(n >= grid.at); });
         return "";
       },

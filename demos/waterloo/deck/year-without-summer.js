@@ -2,23 +2,23 @@ window.CracktroDeck.slide({
   id: "year-without-summer",
   scope: true,
   css: `
-    .wl-year-without-summer .summer { position: absolute; left: 64px; top: 206px; width: 1300px; padding: 18px 30px 16px; }
+    .wl-year-without-summer .wl-head { max-width: 1300px; }
+    .wl-year-without-summer .wl-head h2 { font-size: 52px; }
+    .wl-year-without-summer .summer { position: absolute; left: 64px; top: 212px; width: 1300px; padding: 18px 30px 16px; }
     .wl-year-without-summer .summer h3 { font-size: 30px; line-height: 1.2; font-weight: 800; }
     .wl-year-without-summer .summer > p { font-size: 24px; line-height: 1.3; color: var(--soft); }
-    .wl-year-without-summer .summer .cr-evb { position: absolute; top: 18px; right: 30px; display: flex; gap: 8px; width: auto; height: 44px;
+    .wl-year-without-summer .summer .cr-evb { position: absolute; top: 8px; right: 30px; display: flex; gap: 8px; width: auto; height: 44px;
       padding: 0 14px; opacity: 1; color: var(--gold); border: 2px solid currentColor; font: 700 24px/1 var(--sans); }
     .wl-year-without-summer .summer > svg { display: block; width: 1240px; height: 392px; margin-top: 4px; overflow: visible; }
     .wl-year-without-summer .summer text { font: 600 24px/1 var(--sans); fill: var(--soft); font-variant-numeric: tabular-nums; }
     .wl-year-without-summer .summer .strong { font-weight: 800; font-size: 26px; }
     .wl-year-without-summer .summer .war { fill: #f2c230; } .wl-year-without-summer .summer .cold { fill: #8fd6ff; } .wl-year-without-summer .summer .ash { fill: #ffab7a; }
-    .wl-year-without-summer .dot { transition: transform .5s steps(6) var(--wait), opacity .1s linear var(--wait); }
-    .wl-year-without-summer .summer:not([data-drawn]) .dot { transform: translateY(-46px); opacity: 0; }
-    .wl-year-without-summer .late { transition: opacity .3s linear .5s; }
-    .wl-year-without-summer .summer:not([data-cold]) .late { opacity: 0; }
-    @media (prefers-reduced-motion: reduce) {
-      .wl-year-without-summer .summer :is(.dot, .late) { transition: none; }
-      .wl-year-without-summer .summer:not([data-drawn]) .dot { transform: none; opacity: 1; }
+    .wl-year-without-summer .dot {
+      --drop: calc(var(--reveal-3, 0) * var(--beat-seconds) - var(--wait));
+      opacity: calc(var(--drop) / .1);
+      transform: translateY(calc(-46px * (1 - round(down, clamp(0, var(--drop) / .5, 1) * 6, 1) / 6)));
     }
+    .wl-year-without-summer .late { opacity: calc((var(--reveal-4, 0) * var(--beat-seconds) - .5) / .3); }
     .wl-year-without-summer .summer ol { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
     .wl-year-without-summer .summer li { padding: 8px 16px; border: 3px solid var(--line); font-size: 24px; line-height: 1.2; font-weight: 700; }
     .wl-year-without-summer .summer li:nth-child(1) { border-color: #ffab7a; } .wl-year-without-summer .summer li:nth-child(2) { border-color: #f2c230; }
@@ -35,10 +35,9 @@ window.CracktroDeck.slide({
     const mark = (year, value, size, fill) => s("rect", { x: X(year) - size / 2, y: Y(value) - size / 2, width: size, height: size, fill, "shape-rendering": "crispEdges" });
     const marks = rows.map(([year, value], i) => {
       const off = value - mean, star = { 1815: "#f2c230", 1816: "#8fd6ff" }[year];
-      return s("g", { class: "dot", "data-cr-chart-mark": "", style: { "--wait": `${.5 + i * .06}s` } }, mark(year, off, 16, "#9d9bb4"),
+      return s("g", { class: "dot", "data-cr-chart-mark": "", style: { "--wait": String(.5 + i * .06) } }, mark(year, off, 16, "#9d9bb4"),
         star ? s("g", { class: year === 1816 ? "late" : "" }, s("rect", { x: X(year) - 2, y: Math.min(Y(0), Y(off)), width: 4, height: Math.abs(Y(off) - Y(0)), fill: star }), mark(year, off, 26, star)) : null);
     });
-    let pending = 0;
     const blast = X(1815) - 18;
     const graph = s("svg", { viewBox: "0 0 1240 392", role: "img", "aria-label": `Dot plot of 18 summers, 1805 to 1822, against their mean of ${mean.toFixed(2)} °C. ${rows.map(([year, value]) => `${year}: ${signed(value - mean)}`).join(", ")}.` },
       [1, -1].map(v => [s("line", { x1: 74, x2: 1230, y1: Y(v), y2: Y(v), stroke: "#33344b", "stroke-width": 2 }), s("text", { x: 60, y: Y(v) + 8, "text-anchor": "end" }, v > 0 ? "+1" : "\u22121")]),
@@ -114,11 +113,6 @@ window.CracktroDeck.slide({
       ],
       onBeat(n) {
         chart.hidden = n < 3;
-        // The dots drop in from their start state, so let the panel paint once before it is marked as drawn.
-        cancelAnimationFrame(pending);
-        if (n < 3) chart.removeAttribute("data-drawn");
-        else pending = requestAnimationFrame(() => { pending = requestAnimationFrame(() => chart.toggleAttribute("data-drawn", !chart.hidden)); });
-        chart.toggleAttribute("data-cold", n > 3);
         return "";
       },
       layers: ["ground", "field", "ash", "rain", "glow"], capacity: { ground: 3600, field: 500, ash: 900, rain: 420, glow: 700 },

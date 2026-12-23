@@ -367,6 +367,51 @@ CracktroDeck.slide({
   ]);
 });
 
+test("animation-clock catches independent clocks even alongside a graph and managed timers", t => {
+  const ws = makeWorkspace(t);
+  ws.write("index.html", '<script src="./scene.js"></script>');
+  ws.write("scene.js", `const id = requestAnimationFrame(draw); cancelAnimationFrame(id);
+    const start = performance.now();`);
+  ws.write("deck.js", 'const css = ".marker { transition: transform .4s; }";');
+  ws.write("deck/mixed.js", `CracktroDeck.slide({
+    id: "mixed", scope: true,
+    css: \`.bar { animation: rise 1s; }
+      .still .bar { animation: none; transition: opacity 0ms !important; }\`,
+    build() {
+      const id = setInterval(draw, 16); clearInterval(id);
+      el.animate(keys, 500);
+      return { el, graph, tick(ms, frame) { draw(ms, frame.values); } };
+    }
+  });`);
+  ws.write("deck/legacy.js", `CracktroDeck.slide({ id: "legacy", build() {
+    return { el, tick: time => draw(time) };
+  }});`);
+  const warnings = lintDeck(ws.root, [], { animations: true }).warnings.filter(f => f.rule === "deck/animation-clock");
+  assert.deepEqual(warnings.map(f => [f.slideId, f.line]), [
+    [undefined, 1], [undefined, 1], [undefined, 2], ["legacy", 2], ["mixed", 3], ["mixed", 6], ["mixed", 7], ["mixed", 8],
+  ]);
+  const cli = spawnSync(process.execPath, [join(HERE, "cli.mjs"), "--deck", ws.root, "--lint-animations", "--strict"], { encoding: "utf8" });
+  assert.equal(cli.status, 1);
+  assert.match(cli.stderr, /scene\.js:2: warning: \[deck\/animation-clock\] performance\.now/);
+});
+
+test("animation-clock accepts graph sampling, expression bindings and motion resets", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/sample.js", `CracktroDeck.slide({
+    id: "sample", scope: true, loop: { bindings: { "--angle": "t * 90" } },
+    css: \`.arm { transform: rotate(calc(var(--angle) * 1deg)); transition: none; }\`,
+    build() {
+      // requestAnimationFrame(draw)
+      const label = "performance.now()";
+      return { el, tick(t, frame) { draw(frame.t); view.tick(t, frame); } };
+    }
+  });`);
+  ws.write("deck/chart.js", `CracktroDeck.slide({ id: "chart", graph, build() {
+    return { el, tick: (_, sample) => draw(sample.values["--x"]) };
+  }});`);
+  assert.deepEqual(lintDeck(ws.root, [], { animations: true }).findings.filter(f => f.rule === "deck/animation-clock"), []);
+});
+
 test("lintDeck checks CSS scoping, .still transition resets, reduced-motion, light contrast, and tiny fonts", t => {
   const ws = makeWorkspace(t);
   ws.write("deck/deck.js", `
