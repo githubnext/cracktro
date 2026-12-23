@@ -68,6 +68,10 @@ Pages publishes the tutorial and the registered demos with their cards and favic
 Gallery decks and their social previews link to their own `favicon.svg`; examples
 inside the skill can reuse `starter/favicon.svg`. Check those links with
 `node --test .github/scripts/demo-favicons.test.mjs`.
+When registering a Pages demo, keep its `.github/cracktro.md` URL and social-image
+metadata aligned with the source `index.html` canonical link, JSON-LD URL and card
+tags. The Pages metadata test checks this source contract before validating staged
+output.
 If a demo asset fails to stage, Pages waits for that demo's in-flight writes
 before reporting the error. The staging directory can then be safely cleaned up,
 but its partial contents should not be published.
