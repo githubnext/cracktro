@@ -197,6 +197,11 @@ repository itself does not contain a configured deck to preview.
 
 ## macOS browser setup
 
+Test browsers use disposable profiles. Direct Chromium launches must also
+pass `TEST_STORAGE_ARGS` from `skills/cracktro/perf/perf.mjs` to match
+Playwright's `--use-mock-keychain --password-store=basic` defaults. A test
+does not need access to your login Keychain; deny any Safe Storage prompt.
+
 Before starting a sandboxed Copilot session, install Playwright CLI and its
 browser from a regular macOS terminal. Do not rely on the sandbox to download
 them:
