@@ -1,36 +1,38 @@
-### Count the copies, or the score is wrong. {#copy-number}
+### Same SNV result, three different calls. {#copy-number}
 
 #### Summary
 
-An SNV test alone can't see deletions, duplications or CYP2D6–CYP2D7 hybrids, so copy number decides what the same SNV result means.
+Three samples share the SNV result *1/*1; only the copy-number test tells a *5 deletion, two copies and a duplication apart, and with them intermediate, normal and ultrarapid.
 
 #### Keywords
 
-copy number variation, CNV, structural variants, gene deletion, *5, gene duplication, *1xN, hybrid gene, CYP2D7, *13
+copy number variation, CNV, structural variants, gene deletion, *5, gene duplication, *1xN, hybrid gene, CYP2D7, *13, small multiples
 
 #### Captions
 
-- The SNV test says star one over star one. Done, right?
-- Only if there are two copies. If the copy test finds one, it's star one over a star five deletion: intermediate.
-- Find three copies and it's a duplication. Same SNVs, now ultrarapid.
+- The SNV test says star one over star one for all three samples. Done, right?
+- Only if each has two copies. The copy-number test finds one, two or three, so the same SNVs mean intermediate, normal or ultrarapid.
+- And what can the tests still miss?
+- CYP2D7 sits right next door and looks almost the same, so a copy assay can amplify it by mistake. Hybrids mixing the two genes, like star thirteen, can't be written as simple SNVs.
 
 #### Steps
 
-- One copy: chromosome 2's CYP2D6 lifts away, a *5 deletion; its “+1 · chrom 2” unit collapses, the stack shrinks to one unit and the end label reads *1/*5 · AS 1 → IM.
-- Three copies: a duplicate CYP2D6 slides onto chromosome 1 and pulses together with a third “+1 · duplicate” unit; the stack grows to three units and the end label reads *1×2/*1 · AS 3 → UM.
+- Row 2 fills in: the copy-number test counts CYP2D6 genes. In sample A chromosome 2's gene lifts away and a dashed *5 outline reads “deleted” (1 copy); sample B keeps 2 copies; in sample C an outlined “extra copy” slides onto chromosome 1 (3 copies).
+- Row 3 fills in: one +1 activity-score unit grows per working *1 copy (sample A shows an empty dashed slot for the deleted copy), and each column is labelled *1/*5 · AS 1 · Intermediate, *1/*1 · AS 2 · Normal and *1×2/*1 · AS 3 · Ultrarapid.
+- A limits box spanning all three samples appears: SNV test alone can’t see deletions or duplications; CYP2D7 look-alike, similar enough to be co-amplified; hybrids such as *13 can’t be listed as simple SNVs.
 
 #### Reading
 
-[{"type": "text", "text": "Two chromosome tracks show the CYP2D6 locus with its look-alike neighbour CYP2D7 and the CYP2D8 pseudogene (schematic, not to scale). The SNV result is *1/*1 throughout; only the copy-number result changes. Each working CYP2D6 copy adds one activity-score unit labelled with its source chromosome, and the call is written at the end of the stack. Two copies: *1/*1, AS 2, normal. One copy: the second CYP2D6 is deleted (*5), giving *1/*5, AS 1, intermediate. Three copies: a duplicated gene gives *1×2/*1, AS 3, ultrarapid. These cases follow Figure 5A. The notes add that Figure 1 also shows hybrid genes built from CYP2D7 and CYP2D6 sequence, such as *13; PharmVar annotates them as hybrids because they can't be listed as nucleotide differences. Because CYP2D7 is so similar, tests must avoid co-amplifying it."}]
+[{"type": "text", "text": "Three samples sit side by side in columns, and each row shows one test's contribution (schematic, not to scale). Row 1, the SNV test, reads *1/*1 for all three. Row 2, the copy-number test, counts CYP2D6 genes on two chromosome tracks beside the look-alike CYP2D7: sample A has one copy because the second gene is a *5 deletion, sample B has two, sample C has three because of an extra copy. Row 3, the combined call, adds one activity-score unit per working *1 copy, as on the activity-score slide: *1/*5, AS 1, intermediate; *1/*1, AS 2, normal; *1×2/*1, AS 3, ultrarapid. These cases follow Figure 5A. A limits box that applies to every sample, from Figure 1, notes that an SNV test alone can't see deletions or duplications, that CYP2D7 is similar enough to be co-amplified, and that hybrids such as *13 can't be listed as simple SNVs."}]
 
 #### Visualization
 
 slide-type: diagram
 narrative-pattern: contrast
-techniques: custom:gene-locus-tracks
+techniques: custom:small-multiples, custom:gene-locus-tracks, custom:unit-stack
 composition: juxtaposed
 animation: staged-transition
-devices: direct-labels
+devices: direct-labels, annotation
 
 #### Bibliography
 

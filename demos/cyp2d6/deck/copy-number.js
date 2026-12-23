@@ -6,86 +6,121 @@ window.CracktroDeck.slide({
   } },
   scope:true,
   css:`
-    .cn-body { align-self:center; display:grid; justify-items:center; }
-    .cn-body svg { width:1400px; max-width:100%; height:auto; overflow:visible; }
-
-    .cn-gene { transition:transform .7s cubic-bezier(.3,1.2,.5,1), opacity .45s; transform-box:fill-box; transform-origin:center; }
-    .cn-gene.gone { opacity:0; transform:translateY(-120px) rotate(-8deg); animation:cn-lift .75s ease-in both; }
-    @keyframes cn-lift { from { opacity:1; transform:none; } 40% { opacity:1; transform:translateY(-30px) rotate(-4deg); } to { opacity:0; transform:translateY(-120px) rotate(-8deg); } }
-    .cn-gene.extra { opacity:0; transform:translateX(-150px); }
-    .cn-gene.extra.on { opacity:1; transform:none; animation:cn-copy .8s cubic-bezier(.3,1.3,.5,1) both; }
-    @keyframes cn-copy { from { opacity:0; transform:translateX(200px); } 30% { opacity:1; } to { opacity:1; transform:none; } }
+    .cn-body { display:grid; min-height:0; align-items:center; }
+    .cn-body svg { display:block; width:100%; height:100%; max-height:660px; overflow:visible; }
+    .cn-body text { font-family:Helvetica,Arial,sans-serif; }
+    .cn-body .mono { font-family:ui-monospace,Menlo,monospace; }
+    .cn-fade, .cn-wait, .cn-lift, .cn-ghost, .cn-dup, .cn-unit { transform-box:fill-box; }
+    .cn-fade { opacity:0; transform:translateY(14px); transition:opacity .45s ease, transform .55s cubic-bezier(.3,1.2,.5,1); }
+    .cn-wait { opacity:1; transition:opacity .3s ease; }
+    .cn-lift { transition:opacity .5s ease .25s, transform .7s cubic-bezier(.4,0,.2,1) .25s; }
+    .cn-ghost { opacity:0; transition:opacity .4s ease .6s; }
+    .cn-dup { opacity:0; transform:translateX(160px); transition:opacity .4s ease .35s, transform .75s cubic-bezier(.3,1.3,.5,1) .35s; }
+    .cn-unit { transform-origin:left center; transform:scaleX(.0001); transition:transform .6s cubic-bezier(.4,0,.2,1); }
+    .cn-s1 .cn-row-b .cn-fade, .cn-s2 .cn-row-c .cn-fade, .cn-s3 .cn-row-d .cn-fade { opacity:1; transform:none; }
+    .cn-s1 .cn-row-b .cn-wait, .cn-s2 .cn-row-c .cn-wait { opacity:0; }
+    .cn-s1 .cn-lift { opacity:0; transform:translateY(-46px) rotate(-6deg); }
+    .cn-s1 .cn-ghost { opacity:1; }
+    .cn-s1 .cn-dup { opacity:1; transform:none; }
+    .cn-s2 .cn-unit { transform:none; }
+    .cn-row-c .cn-fade { transition-delay:.35s; }
+    .cn-row-c .cn-unit.u1 { transition-delay:.15s; } .cn-row-c .cn-unit.u2 { transition-delay:.3s; }
   `,
-  build({ h, s, stepper, cypHead, cypFoot, cypGlide }) {
-    const gene = (x, y, kind, extra = "") => {
-      const fills = { d6:["#ffffff", "var(--blue)", "2D6"], d7:["#fde8da", "var(--verm)", "2D7"], d8:["#eeeeee", "#9a9a9a", "2D8"] };
-      const [fill, stroke, name] = fills[kind];
-      const inner = s("g", { class:`cn-gene ${extra}` },
-          s("rect", { x:0, y:-34, width:170, height:68, rx:8, fill, stroke, "stroke-width":4 }),
-          ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => s("rect", { x:12 + i * 17.5, y:-18, width:9, height:36, fill:stroke, opacity:kind === "d8" ? .5 : .85 })),
-          s("text", { x:85, y:66, "text-anchor":"middle", "font-size":26, "font-weight":700, fill:kind === "d7" ? "var(--verm-ink)" : "var(--ink)" }, `CYP${name}`));
-      inner.wrap = s("g", { transform:`translate(${x} ${y})` }, inner);
-      return inner;
-    };
-    const track = (y, label) => s("g", {},
-      s("text", { x:0, y:y + 9, "font-size":24, "font-weight":700, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, label),
-      s("path", { d:`M180 ${y}H1130`, stroke:"var(--ink)", "stroke-width":4 }));
-    const dupA = gene(230, 100, "d6", "extra");
-    const keepA = gene(430, 100, "d6");
-    const keepB = gene(430, 290, "d6");
-    const AX = v => 180 + v * 260;
-    const units = [0, 1, 2].map(k => s("g", { style:"transform:scale(1, 1)" },
-      s("rect", { x:AX(k) + 3, y:410, width:254, height:44, rx:6, fill:"#d6e8f5", stroke:"var(--blue-ink)", "stroke-width":3 }),
-      s("text", { x:AX(k) + 130, y:440, "text-anchor":"middle", "font-size":22, "font-weight":700, fill:"var(--blue-ink)" }, ["+1 · chrom 1", "+1 · chrom 2", "+1 · duplicate"][k])));
-    const readout = s("text", { x:AX(2) + 18, y:446, "font-size":34, "font-weight":700, fill:"var(--ink)", "font-family":"ui-monospace,Menlo,monospace" });
-    const meter = s("g", {},
-      s("text", { x:0, y:440, "font-size":24, "font-weight":700, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, "AS"),
-      ...units, readout,
-      s("rect", { x:AX(0), y:462, width:AX(1.25) - AX(0), height:16, fill:"var(--orange)" }),
-      s("rect", { x:AX(1.25), y:462, width:AX(2.25) - AX(1.25), height:16, fill:"var(--blue)" }),
-      s("rect", { x:AX(2.25), y:462, width:AX(3.2) - AX(2.25), height:16, fill:"var(--purple)" }),
-      ...[0, 1, 2, 3].map(v => s("text", { x:AX(v), y:506, "text-anchor":"middle", "font-size":22, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, String(v))),
-      ...[[0.62, "IM", "var(--orange-ink)"], [1.75, "NM", "var(--blue-ink)"], [2.72, "UM", "var(--purple-ink)"]].map(([v, t, c]) =>
-        s("text", { x:AX(v), y:540, "text-anchor":"middle", "font-size":26, "font-weight":700, fill:c }, t)));
-    const svg = s("svg", { viewBox:"0 0 1400 560", role:"img",
-      "aria-label":"Two chromosome tracks of the CYP2D locus with CYP2D6, the look-alike CYP2D7 and the CYP2D8 pseudogene. Copy-number changes delete or duplicate the CYP2D6 box. Below, each working CYP2D6 copy adds one labelled activity-score unit; the units stack onto a ruler with intermediate, normal and ultrarapid zones, and the call is written at the end of the stack." },
-      track(100, "Chrom 1"), track(290, "Chrom 2"),
-      ...[dupA, keepA, gene(700, 100, "d7"), gene(940, 100, "d8"), keepB, gene(700, 290, "d7"), gene(940, 290, "d8")].map(g => g.wrap),
-      s("text", { x:700, y:200, "font-size":22, fill:"var(--verm-ink)", "font-family":"ui-monospace,Menlo,monospace" }, "look-alike neighbour"),
-      meter);
-    const states = [
-      [2, "*1/*1", "1 + 1 = 2", "nm", "Normal"],
-      [1, "*1/*5", "1 + 0 = 1", "im", "Intermediate"],
-      [3, "*1×2/*1", "2 + 1 = 3", "um", "Ultrarapid"],
+  build({ h, s, stepper, cypHead, cypFoot }) {
+    const W = 430, COLS = [330, 800, 1270];
+    const cases = [
+      { title:"Sample A", copies:1, count:"1 copy · *5 deletion", geno:"*1/*5", code:"im", name:"Intermediate" },
+      { title:"Sample B", copies:2, count:"2 copies", geno:"*1/*1", code:"nm", name:"Normal" },
+      { title:"Sample C", copies:3, count:"3 copies · duplication", geno:"*1×2/*1", code:"um", name:"Ultrarapid" },
     ];
-    const paint = k => {
-      const [n, g, , code] = states[k];
-      keepB.classList.toggle("gone", n === 1);
-      units.forEach((u, j) => {
-        u.style.transformOrigin = `${AX(j)}px 0px`;
-        cypGlide(u, `scale(${j < n ? 1 : 0.0001}, 1)`, 700, "cubic-bezier(.4,0,.2,1)");
-      });
-      dupA.classList.toggle("on", n === 3);
-      readout.textContent = `${g} · AS ${n} → ${code.toUpperCase()}`;
-      readout.setAttribute("fill", `var(--${{ im:"orange", nm:"blue", um:"purple" }[code]}-ink)`);
-      cypGlide(readout, `translate(${AX(n) - AX(2)}px, 0px)`, 700, "cubic-bezier(.4,0,.2,1)");
-      if (!el.closest(".cr-still, .motion-off") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        readout.animate([{ opacity:0 }, { opacity:0, offset:.8 }, { opacity:1 }], { duration:900 });
-        if (n === 3) [dupA.wrap, units[2]].forEach(g => g.animate([{ opacity:1 }, { opacity:.35 }, { opacity:1 }, { opacity:.35 }, { opacity:1 }], { duration:1200, delay:700 }));
-      }
+    const t = (x, y, text, a = {}) => s("text", { x, y, "font-size":24, fill:"var(--ink)", ...a }, text);
+    const band = (y, hgt, tint) => s("rect", { x:0, y, width:1712, height:hgt, rx:10, fill:tint ? "var(--tint)" : "none" });
+    const rowLabel = (y, n, title, sub) => s("g", {},
+      s("circle", { cx:22, cy:y - 9, r:20, fill:"var(--ink)" }),
+      t(22, y - 1, n, { "text-anchor":"middle", "font-size":24, "font-weight":700, fill:"#fff" }),
+      t(54, y, title, { "font-size":27, "font-weight":700 }),
+      t(54, y + 30, sub, { "font-size":21, fill:"var(--muted)" }));
+    const d6 = (x, y, cls = "") => s("g", { class:cls },
+      s("rect", { x, y:y - 22, width:92, height:44, rx:6, fill:"var(--blue)", stroke:"var(--blue-ink)", "stroke-width":3 }),
+      t(x + 46, y + 8, "2D6", { "text-anchor":"middle", "font-size":22, "font-weight":700, fill:"#fff" }));
+    const d7 = (x, y) => s("g", {},
+      s("rect", { x, y:y - 22, width:92, height:44, rx:6, fill:"var(--paper)", stroke:"var(--muted)", "stroke-width":3, "stroke-dasharray":"7 5" }),
+      t(x + 46, y + 8, "2D7", { "text-anchor":"middle", "font-size":22, "font-weight":700, fill:"var(--muted)" }));
+    const track = (x, y, label) => s("g", {},
+      t(x, y + 8, label, { class:"mono", "font-size":20, fill:"var(--muted)" }),
+      s("path", { d:`M${x + 62} ${y}H${x + W - 8}`, stroke:"var(--ink)", "stroke-width":3 }));
+
+    const column = ({ title, copies, count, geno, code, name }, x) => {
+      const ink = `var(--${{ im:"orange", nm:"blue", um:"purple" }[code]}-ink)`;
+      const genes = [d6(x + 190, 214), d7(x + 316, 214), d7(x + 316, 292)];
+      if (copies === 1) genes.push(d6(x + 190, 292, "cn-lift"), s("g", { class:"cn-ghost" },
+        s("rect", { x:x + 190, y:270, width:92, height:44, rx:6, fill:"var(--paper)", stroke:"var(--orange-ink)", "stroke-width":3, "stroke-dasharray":"6 6" }),
+        t(x + 236, 300, "*5", { "text-anchor":"middle", "font-size":22, "font-weight":700, fill:"var(--orange-ink)" }),
+        t(x + 126, 282, "deleted", { "text-anchor":"middle", "font-size":20, "font-weight":700, fill:"var(--orange-ink)" })));
+      else genes.push(d6(x + 190, 292));
+      if (copies === 3) genes.push(s("g", { class:"cn-dup" }, d6(x + 86, 214),
+        s("rect", { x:x + 80, y:186, width:104, height:56, rx:9, fill:"none", stroke:"var(--purple-ink)", "stroke-width":4 }),
+        t(x + 132, 178, "extra copy", { "text-anchor":"middle", "font-size":20, "font-weight":700, fill:"var(--purple-ink)" })));
+      const units = [0, 1, 2].slice(0, copies).map(j => s("g", { class:`cn-unit u${j}` },
+        s("rect", { x:x + j * 104, y:446, width:98, height:44, rx:6, fill:"#d6e8f5", stroke:"var(--blue-ink)", "stroke-width":3 }),
+        t(x + j * 104 + 49, 476, "+1", { "text-anchor":"middle", "font-size":24, "font-weight":700, fill:"var(--blue-ink)" })));
+      if (copies === 1) units.push(s("g", { class:"cn-unit u1" },
+        s("rect", { x:x + 104, y:446, width:98, height:44, rx:6, fill:"none", stroke:"var(--orange-ink)", "stroke-width":3, "stroke-dasharray":"6 6" }),
+        t(x + 153, 476, "*5", { "text-anchor":"middle", "font-size":22, "font-weight":700, fill:"var(--orange-ink)" })));
+      const pending = (y, text) => s("g", { class:"cn-wait" },
+        s("rect", { x, y:y - 34, width:W - 20, height:50, rx:8, fill:"none", stroke:"var(--rule)", "stroke-width":3, "stroke-dasharray":"8 7" }),
+        t(x + (W - 20) / 2, y, text, { "text-anchor":"middle", "font-size":22, fill:"var(--muted)" }));
+      return {
+        head:s("g", {},
+          t(x, 40, title, { "font-size":30, "font-weight":700 })),
+        a:t(x, 128, "*1/*1", { class:"mono", "font-size":40, "font-weight":700, fill:"var(--muted)" }),
+        b:[pending(262, "copies not yet counted"), s("g", { class:"cn-fade" },
+          track(x, 214, "chr 1"), track(x, 292, "chr 2"), ...genes,
+          t(x, 350, count, { "font-size":26, "font-weight":700, fill:copies === 2 ? "var(--ink)" : ink }))],
+        c:[pending(470, "call waits for the count"), s("g", {},
+          s("g", { class:"cn-fade" }, t(x, 424, geno, { class:"mono", "font-size":32, "font-weight":700 }),
+            t(x + Math.max(copies, 2) * 104 + 6, 478, `AS ${copies}`, { class:"mono", "font-size":30, "font-weight":700 }),
+            s("rect", { x:x + W - 190, y:394, width:170, height:40, rx:6, fill:ink }),
+            t(x + W - 105, 422, name, { "text-anchor":"middle", "font-size":24, "font-weight":700, fill:"#fff" })),
+          ...units)],
+      };
     };
+    const cols = cases.map((c, i) => column(c, COLS[i]));
+    const limits = [
+      ["SNV test alone", "can’t see deletions or duplications"],
+      ["CYP2D7 look-alike", "similar enough to be co-amplified"],
+      ["Hybrids such as *13", "can’t be listed as simple SNVs"],
+    ];
+    const svg = s("svg", { viewBox:"0 0 1712 650", role:"img",
+      "aria-label":"Three samples side by side, each with the same SNV result *1/*1. Row 1, the SNV test, reads *1/*1 in all three. Row 2, the copy-number test, counts CYP2D6 genes on two chromosome tracks next to the look-alike CYP2D7: sample A has one copy because chromosome 2's gene is a *5 deletion, sample B has two copies, sample C has three because of an extra copy. Row 3, the combined call, stacks one +1 activity-score unit per working *1 copy: *1/*5, AS 1, intermediate; *1/*1, AS 2, normal; *1×2/*1, AS 3, ultrarapid. A limits box, applying to every sample, notes that an SNV test alone can't see deletions or duplications, CYP2D7 is similar enough to be co-amplified, and hybrids such as *13 can't be listed as simple SNVs." },
+      band(66, 88, true), band(162, 204, false), band(374, 136, true),
+      ...cols.map(c => c.head),
+      s("g", { class:"cn-row-a" }, rowLabel(108, "1", "SNV test", "reads the sequence"), ...cols.map(c => c.a)),
+      s("g", { class:"cn-row-b" }, rowLabel(226, "2", "Copy-number test", "counts CYP2D6 genes"), ...cols.flatMap(c => c.b)),
+      s("g", { class:"cn-row-c" }, rowLabel(424, "3", "Combined call", "+1 per working *1 copy"), ...cols.flatMap(c => c.c)),
+      s("g", { class:"cn-row-d" },
+        s("g", { class:"cn-fade" },
+          s("path", { d:"M0 538H1712", stroke:"var(--rule)", "stroke-width":2 }),
+          t(0, 590, "Limits", { "font-size":27, "font-weight":700, fill:"var(--verm-ink)" }),
+          t(0, 620, "apply to every sample", { "font-size":21, fill:"var(--muted)" }),
+          s("rect", { x:COLS[0], y:554, width:COLS[2] + W - 20 - COLS[0], height:88, rx:8, fill:"none", stroke:"var(--verm-ink)", "stroke-width":2.5, "stroke-dasharray":"8 6" }),
+          ...[1, 2].map(i => s("path", { d:`M${COLS[i] - 25} 570V626`, stroke:"var(--rule)", "stroke-width":2 })),
+          ...limits.map(([head, body], i) => s("g", {},
+            t(COLS[i] + 18, 590, head, { "font-size":24, "font-weight":700, fill:"var(--verm-ink)" }),
+            t(COLS[i] + 18, 624, body, { "font-size":22 }))))));
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Figure 1 · structural variants", "Count the copies, or the score is wrong.",
-        "An SNV test reads *1/*1. A copy-number test decides what that really means."),
+      cypHead(h, "Figures 1 and 5A · structural variants", "Same SNV result, three different calls.",
+        "Each numbered row is one test’s contribution. Read each sample top to bottom."),
       h("div", { class:"cn-body" }, svg),
       cypFoot(h, "Schematic, not to scale · redrawn from Figures 1 and 5A"));
-    const nav = stepper(2, { el, onStep(i) { paint(i); },
+    const nav = stepper(3, { el, onStep(i) { [1, 2, 3].forEach(k => svg.classList.toggle(`cn-s${k}`, i >= k)); },
       describe:[
-        "One copy: chromosome 2's CYP2D6 lifts away, a *5 deletion; its “+1 · chrom 2” unit collapses, the stack shrinks to one unit and the end label reads *1/*5 · AS 1 → IM.",
-        "Three copies: a duplicate CYP2D6 slides onto chromosome 1 and pulses together with a third “+1 · duplicate” unit; the stack grows to three units and the end label reads *1×2/*1 · AS 3 → UM.",
+        "Row 2 fills in: the copy-number test counts CYP2D6 genes. In sample A chromosome 2's gene lifts away and a dashed *5 outline reads “deleted” (1 copy); sample B keeps 2 copies; in sample C an outlined “extra copy” slides onto chromosome 1 (3 copies).",
+        "Row 3 fills in: one +1 activity-score unit grows per working *1 copy (sample A shows an empty dashed slot for the deleted copy), and each column is labelled *1/*5 · AS 1 · Intermediate, *1/*1 · AS 2 · Normal and *1×2/*1 · AS 3 · Ultrarapid.",
+        "A limits box spanning all three samples appears: SNV test alone can’t see deletions or duplications; CYP2D7 look-alike, similar enough to be co-amplified; hybrids such as *13 can’t be listed as simple SNVs.",
       ] });
     return { group:"score", el, ...nav,
-      notes:"What: The SNV result is *1/*1 in every case; only the copy-number test changes. One copy means a *5 deletion (AS 1); three copies mean a *1 duplication (AS 3).\nWhy: Figure 1 shows deletions, duplications and CYP2D6–CYP2D7 hybrids. The look-alike CYP2D7 gene sits next door, so tests must avoid amplifying it by mistake, and hybrids can't be listed as simple SNVs.\nWhen: Step through and watch the stack, and the call written at its end, swing from intermediate to ultrarapid.",
+      notes:"What: Three samples share one SNV result, *1/*1. Only the copy-number test separates them: one copy is a *5 deletion (AS 1, intermediate), two is normal (AS 2), three is a duplication (AS 3, ultrarapid).\nWhy: Figure 1 shows deletions, duplications and CYP2D6–CYP2D7 hybrids. CYP2D7 sits next door and looks alike, so it can be co-amplified by mistake, and hybrids such as *13 can't be listed as simple SNVs.\nWhen: Step down the rows: SNV test, copy count, combined call, then the limits.",
     };
   },
 });
