@@ -1,0 +1,297 @@
+{
+  "id": "first-assaults",
+  "workflows": [
+    "waterloo-battle"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "Two attacks run in different parts of one field, and the second goes up a slope towards a line that stands behind the crest. Place, height and what the crest hides matter together.",
+    "recipe": "spatial-process",
+    "camera-purpose": "Start with the whole field, go to the farm on the left, look east, then follow the columns up the slope and pull back to show that the ridge is unchanged.",
+    "beats": [
+      "Show the whole field from above and behind the French ridge, with both armies and both farms labelled.",
+      "Go to Hougoumont on the left as French blocks leave the ridge and gather round the walls, then turn east to a dark mass with yellow flags.",
+      "Follow d'Erlon's four columns across the valley and up the slope.",
+      "Stay at the crest as the hidden line fires and British cavalry rides through the columns.",
+      "Pull back as the cavalry reaches the French guns, lancers close in, and the ridge line is still in place."
+    ],
+    "description": "French blocks attack the walled farm of Hougoumont. Prussians appear in the east. D'Erlon's columns then climb the ridge and break against a hidden line and a cavalry charge. The British cavalry rides too far and is hit in turn. Wellington's line is still on the ridge.",
+    "still": "Step 5: a wide view with Wellington's red lines and flags along the ridge at the top. Two groups of French lancers stand on both sides of the scattered British cavalry in front of the French guns. At the lower left, fighting goes on at Hougoumont. The caption covers part of the guns."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": [
+      "Waterloo slide plan (plan.md), slide 10",
+      "slides.md, #first-assaults"
+    ],
+    "beneficiaries": "General public with no military or history background.",
+    "evolution": [],
+    "problem": "Names of farms and generals do not tell a new viewer where the attacks went or why both failed.",
+    "outcome": "Viewers can point to the two attacks and say what stopped each one.",
+    "mechanism": "Play the two attacks in order on one labelled field, and light a named badge when a part of the hill does its work.",
+    "success": [
+      "Say that the farm was meant as a distraction but drew in more men.",
+      "Name one way the hill worked against the columns."
+    ],
+    "questions": [
+      "Where did the French attack first?",
+      "Who appeared in the east?",
+      "Why did the columns break?"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "start",
+      "level": "context",
+      "claim": "The first shots came between about 10:00 and 12:00.",
+      "source": "https://www.movingpolygons.com/blog/battle-of-waterloo-map-1815"
+    },
+    {
+      "id": "start-1120",
+      "level": "context",
+      "claim": "One account puts the start at 11:20.",
+      "source": "https://library.brown.edu/cds/askb/waterloo/battle.html"
+    },
+    {
+      "id": "prussians",
+      "level": "context",
+      "claim": "The Prussians were seen at about 13:00 to 13:15.",
+      "source": "https://timeastra.com/en/battles/waterloo"
+    },
+    {
+      "id": "derlon",
+      "level": "context",
+      "claim": "D'Erlon attacked at about 13:30, or at 14:00 in some accounts.",
+      "source": "https://www.movingpolygons.com/blog/battle-of-waterloo-map-1815"
+    },
+    {
+      "id": "times",
+      "level": "context",
+      "claim": "All times are estimates.",
+      "source": "https://erenow.org/ww/waterloo-battlefield-guide/15.php"
+    },
+    {
+      "id": "cavalry",
+      "level": "context",
+      "claim": "The British cavalry charged early in the afternoon. No exact time was found.",
+      "source": "https://brewminate.com/clearing-the-name-of-a-horse-blamed-for-near-defeat-at-waterloo/"
+    },
+    {
+      "id": "gate",
+      "level": "context",
+      "claim": "A few French soldiers broke through a gate at Hougoumont, it was forced shut, and a drummer was spared.",
+      "source": "https://collection.nam.ac.uk/detail.php?acc=1975-05-7-1"
+    },
+    {
+      "id": "cask",
+      "level": "context",
+      "claim": "A cannon shot went through a ration cask.",
+      "source": "https://www.thedrinksbusiness.com/2015/06/wine-and-waterloo/"
+    },
+    {
+      "id": "decoster",
+      "level": "context",
+      "claim": "Decoster was a farmer and an unwilling guide.",
+      "source": "https://en.wikipedia.org/wiki/Jean-Baptiste_Decoster_(guide)"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "struggle",
+      "irony"
+    ],
+    "thesis": "Two French attacks fail in turn, one at a farm and one on the slope, while a third army comes into view.",
+    "structure": "reversal",
+    "techniques": [
+      "callback",
+      "foreshadowing"
+    ],
+    "beats": [
+      {
+        "assertion": "The day opens with an attack on a walled farm.",
+        "evidence": [
+          "start",
+          "start-1120",
+          "gate"
+        ],
+        "visual": "French blocks leave the ridge one by one and stay around Hougoumont."
+      },
+      {
+        "assertion": "Prussians come into view in the east.",
+        "evidence": [
+          "prussians"
+        ],
+        "visual": "The view turns to a dark mass with yellow flags at the edge of the field."
+      },
+      {
+        "assertion": "D'Erlon's columns climb the ridge in the early afternoon.",
+        "evidence": [
+          "derlon",
+          "times"
+        ],
+        "visual": "Four deep blue blocks cross the valley and slow on the slope. Two badges light."
+      },
+      {
+        "assertion": "British cavalry charges, and both sides have now attacked and lost order.",
+        "evidence": [
+          "cavalry"
+        ],
+        "visual": "Horses pass through the line and the columns break. Then lancers close in on the horses."
+      }
+    ],
+    "limits": [
+      "Times are estimates and the accounts disagree.",
+      "Block sizes, paths and the slope are drawn for the idea. Heights are exaggerated.",
+      "How the hill wore out and blinded the columns is an explanation from the deck, not a claim from the sources listed here.",
+      "Sources were read as search excerpts, not as full pages."
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Dated list of attacks",
+      "metaphor": "none",
+      "mechanics": "List each attack with its hour, place and result in a table.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 2,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "table"
+        ],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 2,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Flat battle map with arrows",
+      "metaphor": "none",
+      "mechanics": "Draw the two armies as bars on a flat map and add one arrow for each attack.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "map"
+        ],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Two attacks across the field",
+      "metaphor": "none",
+      "mechanics": "Move blocks of small figures over a model of the field, one attack after the other, and leave the ridge line in place.",
+      "scores": {
+        "intent": 3,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      },
+      "visual": {
+        "techniques": [
+          "3d:spatial-process",
+          "map"
+        ],
+        "composition": "sequential",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 2,
+          "accuracy": 2,
+          "memorability": 3,
+          "accessibility": 2,
+          "originality": 2,
+          "performance": 2
+        }
+      },
+      "selected": true,
+      "rationale": "The flat map is clearer about who went where. The model was chosen because the second attack depends on a slope and on a line behind a crest, and because viewers have already seen this hill cut open. Names and times stay in HTML."
+    }
+  ],
+  "metaphor": {
+    "world": "none"
+  },
+  "layout": "custom: battlefield in five phases",
+  "interaction": "Step back and forward to replay each attack, and open the field notes on the gate, the guide and the cask.",
+  "band": {
+    "id": "the-battle",
+    "role": "Open the battle band: show the first two attacks fail and bring the Prussians into view."
+  },
+  "visualization": {
+    "takeaway": "Both first attacks fail, and the ridge is still held.",
+    "audience": "General public, new to the battle.",
+    "data": "Five phases in order at named places, with estimated times as text. No troop counts are encoded.",
+    "intent": [
+      "spatial",
+      "temporal"
+    ],
+    "patterns": [
+      "journey",
+      "contrast"
+    ],
+    "inventory": "In slides.md, cannon-versus-mud also uses a spatial process and flight-of-the-eagle also uses a map. This is the only slide that combines the two."
+  },
+  "review": {
+    "stage": "slide",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 2,
+      "grounding": 2,
+      "significance": 2,
+      "metaphor": 1,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 2
+    },
+    "notes": "Reviewed on captures of every step and two moments between steps. In step 4 the caption covers part of the broken columns, and in step 5 it covers part of the guns.",
+    "tests": {
+      "removal": "Without the scene, the captions still give the order of events. Where the attacks went and what stood behind the crest are lost.",
+      "substitution": "The two farms, the ridge and the order of attacks belong to this battle. Another battle would need another field.",
+      "causality": "The slide says what each attack ran into. It does not say that either failure decided the battle.",
+      "diversity": "A table, a flat map with arrows and a staged field model differ in technique and animation.",
+      "encoding": "Armies have flags and text labels as well as colours. The number of figures and the height of the slope carry no measured value."
+    }
+  },
+  "reconsider": [
+    "A source gives a firm time for the British cavalry charge.",
+    "Viewers cannot follow the order of the two attacks.",
+    "A source describes the effect of the slope on d'Erlon's columns."
+  ]
+}

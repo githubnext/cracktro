@@ -1,0 +1,104 @@
+{
+  "id": "flight-of-the-eagle",
+  "workflows": ["waterloo-campaign"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "The route crosses sea, mountains and a border at very different map scales. One relief map can hold the whole country, one road at Laffrey and one small part of Belgium.",
+    "recipe": "guided-spatial-tour",
+    "camera-purpose": "Follow the route from the coast to the mountain road, rise to see the trail reach Paris, then come down to Belgium where the armies divide.",
+    "beats": [
+      "Show the whole map with Napoleon on Elba and the crown on Paris, then move to the sea as the white trail reaches Golfe-Juan.",
+      "Come close to the mountain road at Laffrey, where he stands alone in front of the line of soldiers.",
+      "Rise until Grenoble, Lyon and Paris share one frame with the gold trail.",
+      "Move north with the red trail from Paris to Charleroi.",
+      "Close in on Belgium so Ligny, Grouchy, the Prussians and Wellington's ridge are all in view."
+    ],
+    "description": "Napoleon lands at Golfe-Juan on 1 March with about 1,100 men. A royal regiment joins him at Laffrey on 7 March, and he enters Paris on 20 March. He reaches Charleroi on 15 June. By 18 June he has beaten Blücher at Ligny, sent Grouchy after him with about 33,000 men, and followed Wellington to a wet ridge.",
+    "still": "Step 5: close view of Belgium under dull light. The red trail turns at Ligny and stops below a line of red soldiers labelled Wellington's ridge. Napoleon and his men stand on the trail, a white dotted trail leads right to Grouchy, and the beaten Prussians stand north of him."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": ["Waterloo slide plan (plan.md), slide 3", "slides.md, #flight-of-the-eagle"],
+    "problem": "Viewers with no history background do not know how Napoleon came to be on a field in Belgium, or why part of his army was missing.",
+    "outcome": "Viewers can place the battle at the end of one route and know that Grouchy's men have left.",
+    "mechanism": "Draw one route in three labelled colours over a simplified relief map, and stop at the dated turning points.",
+    "beneficiaries": "General public with no military or history background.",
+    "success": ["Say where Napoleon started, where he took power again and where he met Wellington.", "Point to the men who are not with him on 18 June."],
+    "questions": ["Why did he take the mountain road?", "What happened when royal soldiers blocked it?", "Where was everyone on 18 June?"],
+    "evolution": []
+  },
+  "evidence": [
+    {"id": "landing", "level": "context", "claim": "He landed at Golfe-Juan on 1 March with about 1,100 men and reached Paris on 20 March.", "source": "https://www.napoleon.org/en/magazine/places/the-route-napoleon/"},
+    {"id": "mountain-road", "level": "context", "claim": "He chose the mountain road to avoid the royalist Rhône valley.", "source": "https://ryo.co/en/articles/france/grenoble/route-napoleon/"},
+    {"id": "laffrey", "level": "context", "claim": "At Laffrey on 7 March he walked up to the royal troops. They did not fire and they joined him. His words there are reported.", "source": "https://empirenapoleon.com/en/lieux/laffrey"},
+    {"id": "lyon", "level": "context", "claim": "He was in Lyon on 10 March.", "source": "https://chronicle.bigworldlist.com/articles/napoleon-hundred-days-1815/"},
+    {"id": "charleroi", "level": "context", "claim": "He was at Charleroi on 15 June and planned to strike before the two armies joined.", "source": "https://en.wikipedia.org/wiki/Waterloo_campaign"},
+    {"id": "ligny", "level": "context", "claim": "He beat the Prussians at Ligny on 16 June.", "source": "https://www.napoleon.org/histoire-des-2-empires/chronologies/vie-et-regne-de-napoleon/"},
+    {"id": "grouchy", "level": "context", "claim": "Grouchy was sent after the Prussians on 17 June with about 33,000 men.", "source": "https://www.britannica.com/event/Why-did-Napoleon-send-Marshal-Emmanuel-de-Grouchy-after-the-Prussian-army"}
+  ],
+  "narrative": {
+    "patterns": ["accumulation", "irony"],
+    "thesis": "Napoleon gains soldiers all the way to Paris, then divides his army just before he meets Wellington.",
+    "structure": "tension",
+    "techniques": ["foreshadowing", "specificity"],
+    "beats": [
+      {"assertion": "He lands in the south with a small force.", "evidence": ["landing"], "visual": "A ship leaves a white trail from Elba to Golfe-Juan."},
+      {"assertion": "He takes the mountain road, and the regiment sent to block it joins him.", "evidence": ["mountain-road", "laffrey"], "visual": "He leaves his horse and walks alone to a line of raised muskets, and the muskets come down."},
+      {"assertion": "He passes through Lyon and enters Paris on the twentieth day.", "evidence": ["lyon", "landing"], "visual": "The gold trail reaches Paris, his group is larger and the crown moves north."},
+      {"assertion": "He enters Belgium to strike before two armies can join.", "evidence": ["charleroi"], "visual": "The red trail runs from Paris to Charleroi."},
+      {"assertion": "He wins at Ligny, and Grouchy's men leave him to follow the Prussians.", "evidence": ["ligny", "grouchy"], "visual": "The trail divides at Ligny. The main group stops below the ridge."}
+    ],
+    "limits": [
+      "The map is simplified. Coasts and mountains are drawn by hand and heights are exaggerated.",
+      "Figures and group sizes are not to scale and do not count soldiers.",
+      "His words at Laffrey and Grenoble, and Ney's promise about an iron cage, are reported and marked as such.",
+      "Sources were read as search excerpts, not as full pages."
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5, "name": "Dated list", "metaphor": "none", "mechanics": "List each date, place and event in a table from 1 March to 18 June.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3},
+      "visual": {"techniques": ["table"], "composition": "single", "animation": "progressive-reveal", "scores": {"perception": 2, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3}}
+    },
+    {
+      "stars": 7, "name": "Flat route map with an inset", "metaphor": "none", "mechanics": "Draw the route on a flat map of France, with a larger inset for Belgium beside it.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 1, "comprehension": 3, "originality": 1, "feasibility": 3},
+      "visual": {"techniques": ["map"], "composition": "juxtaposed", "animation": "progressive-reveal", "scores": {"perception": 3, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3}}
+    },
+    {
+      "stars": 9, "name": "Walk across a relief map", "metaphor": "none", "mechanics": "Move one figure along a coloured trail on a block map and stop at each dated place.",
+      "scores": {"intent": 3, "mapping": 2, "evidence": 2, "surprise": 2, "comprehension": 2, "originality": 2, "feasibility": 2},
+      "visual": {"techniques": ["3d:guided-spatial-tour", "map"], "composition": "sequential", "animation": "staged-transition", "scores": {"perception": 2, "accuracy": 2, "memorability": 3, "accessibility": 2, "originality": 2, "performance": 2}},
+      "selected": true,
+      "rationale": "The flat map with an inset is more exact and easier to scan. The relief map was chosen because the Alps stand beside the road, the meeting at Laffrey can be acted out on the route itself, and the same map leads into the later battle scenes. Dates and place names stay in HTML."
+    }
+  ],
+  "metaphor": {"world": "none"},
+  "layout": "custom: route tour with three coloured trails",
+  "interaction": "Step back and forward to replay a leg of the route, and open the field notes at Laffrey and Paris.",
+  "band": {"id": "the-road", "role": "Open the road band: bring Napoleon to the ridge and show that Grouchy's men have left."},
+  "visualization": {
+    "takeaway": "Napoleon retakes France in twenty days, then reaches the ridge in Belgium without Grouchy's men.",
+    "audience": "General public, new to the history and to military terms.",
+    "data": "One ordered route of named towns at their longitude and latitude, with dates. Two approximate troop counts appear as text.",
+    "intent": ["spatial", "temporal"],
+    "patterns": ["journey", "overview-to-detail"],
+    "inventory": "In the plan, flying-ambulances also uses a guided tour and first-assaults also uses a map. This is the only planned slide that maps the route from Elba to Belgium."
+  },
+  "review": {
+    "stage": "slide",
+    "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 2, "grounding": 2, "significance": 2, "metaphor": 1, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 2},
+    "notes": "Reviewed on captures of every step. In the last step the caption hides part of the red trail and the ridge looks almost flat, so its label carries that point.",
+    "tests": {
+      "removal": "Without the scene, the dated captions still give the order of events. The shape of the route and the split at Ligny are lost.",
+      "substitution": "The towns, dates and colours belong to this route. Another campaign would need another map.",
+      "causality": "The slide gives the order of events. It does not say that Grouchy's absence decided the battle.",
+      "diversity": "A table, a flat map with an inset and a relief tour differ in technique and composition.",
+      "encoding": "Trail colour marks the leg and each colour has a text label. Block height and figure size carry no measured value."
+    }
+  },
+  "reconsider": ["A full reading of the sources changes a date or a troop count.", "Viewers cannot say who left the army before 18 June."]
+}

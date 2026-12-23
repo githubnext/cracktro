@@ -1,0 +1,209 @@
+{
+  "id": "the-hill-is-a-trap",
+  "workflows": ["waterloo-terrain"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "The point is a sightline. The French side sees a thin red line on a ridge, and the men who matter stand behind it. The slide needs both views of one hill, the front and the cut side.",
+    "recipe": "cutaway-peel",
+    "camera-purpose": "Start where Napoleon stands, move to the side as the front of the hill sinks away, move in to the crest for the lane and the volley, then return to the first view with the hill closed.",
+    "beats": [
+      "Front view from the French side: a thin red line on the ridge.",
+      "The near part of the hill sinks away and the camera moves to the side. Hidden infantry stand behind the crest.",
+      "From the same side view, shot hits the front slope or sails over, then a column climbs.",
+      "The camera moves in to the crest and the sunken lane. The hidden line steps up and fires.",
+      "The hill closes and the front view returns, with the five verbs as a small list."
+    ],
+    "description": "From the front, Wellington's ridge shows only a thin line of soldiers. Cut open from the side, it shows most of his army behind the crest. The hill hides the army, shields it from the guns, exhausts whoever climbs, blinds them at the sunken lane and springs shut at close range.",
+    "still": "The hill is closed again and seen from the front, with Napoleon's back at the right and a thin red line on the ridge. A small list reads Hides, Shields, Exhausts, Blinds, Springs. The caption says that from where you stand, nothing has changed."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": [
+      "Waterloo deck plan, slide the-hill-is-a-trap: show that the ridge was a machine with five parts",
+      "slides.md, #the-hill-is-a-trap"
+    ],
+    "problem": "Seen from the French side, the ridge looks thinly held. A viewer who only sees that view cannot tell why the attacks on it fail.",
+    "outcome": "The viewer can name the five things the hill does and can say why Napoleon could not see them.",
+    "mechanism": "Most of the army stands on the far slope. The crest blocks the view and much of the shot, the climb tires the attackers, the lane breaks their view, and the hidden line meets them at close range.",
+    "beneficiaries": "Viewers who know the name Waterloo but not the ground",
+    "success": [
+      "The viewer sees the same hill from the front before and after the cut",
+      "Each of the five verbs has its own visible event in the scene",
+      "The slide says that the height is exaggerated and that the hidden share of the left is disputed"
+    ],
+    "questions": [
+      "How many men were in Wellington's army?",
+      "Where did most of them stand?",
+      "Was the whole line hidden?",
+      "Was Napoleon warned?"
+    ],
+    "evolution": []
+  },
+  "evidence": [
+    {
+      "id": "army-size",
+      "level": "context",
+      "source": "https://www.nam.ac.uk/explore/battle-waterloo",
+      "claim": "Wellington's army numbered about 68,000 men."
+    },
+    {
+      "id": "behind-crest",
+      "level": "mechanism",
+      "source": "https://www.britannica.com/event/How-did-the-terrain-at-Waterloo-protect-Wellingtons-troops-from-French-artillery",
+      "claim": "Most of Wellington's troops stood behind the crest, where the ridge protected them from French artillery."
+    },
+    {
+      "id": "left-disputed",
+      "level": "context",
+      "source": "https://www.battlefieldstrust.com/cms/viewdoc.asp?a=263&b=676&c=773&d=61331122",
+      "claim": "How much of the left-centre was hidden is disputed."
+    },
+    {
+      "id": "sunken-lane",
+      "level": "mechanism",
+      "source": "https://www.napoleon-series.org/military-info/battles/1815/hundred/c_chapter5.html",
+      "claim": "The lane along the top of the ridge had high banks in places."
+    },
+    {
+      "id": "reille-warning",
+      "level": "context",
+      "source": "https://www.andrew-roberts.net/books/napoleon-wellington/extract/",
+      "claim": "Reille is reported to have warned Napoleon about British infantry in a prepared position."
+    },
+    {
+      "id": "mixed-army",
+      "level": "context",
+      "source": "https://empirenapoleon.com/en/batailles/waterloo",
+      "claim": "Fewer than half of the men in Wellington's army were British."
+    },
+    {
+      "id": "seen-in-1814",
+      "level": "context",
+      "source": "https://clanmaitland.scot/history/century-19th/77-sir-peregrine-maitland-1777-1854",
+      "claim": "Wellington had noted this ground in 1814."
+    }
+  ],
+  "narrative": {
+    "patterns": ["discovery", "irony"],
+    "thesis": "The hill does five jobs for Wellington, and none of them can be seen from where Napoleon stands.",
+    "structure": "recognition",
+    "techniques": ["defamiliarization", "callback", "specificity"],
+    "beats": [
+      {
+        "assertion": "From the front, the ridge shows a thin line.",
+        "evidence": ["army-size"],
+        "visual": "The French view of the ridge, with a guess at how many men are there"
+      },
+      {
+        "assertion": "Most of the army stands behind the crest, out of sight and shielded from the guns.",
+        "evidence": ["behind-crest", "left-disputed"],
+        "visual": "The front of the hill sinks away, then shot hits the front slope or sails over"
+      },
+      {
+        "assertion": "The column climbs to a sunken lane and cannot see what waits beyond it.",
+        "evidence": ["sunken-lane"],
+        "visual": "The column climbs in the side view, then the camera moves in to the lane and the hidden line fires"
+      },
+      {
+        "assertion": "From the French side, the hill still looks the same.",
+        "evidence": ["behind-crest", "reille-warning"],
+        "visual": "The hill closes and the first view returns with five verbs beside it"
+      }
+    ],
+    "limits": [
+      "The height of the ridge is exaggerated. The real ridge is low.",
+      "Historians disagree on how much of the left was hidden.",
+      "The blocks of soldiers show position, not a count of men.",
+      "The five verbs are the deck's own summary, not a list from a source.",
+      "Reille's warning is known from later reports."
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Five advantages in a list",
+      "metaphor": "none",
+      "mechanics": "Reveal a five-row table, one row for each thing the ridge does, with a short explanation beside it.",
+      "scores": { "intent": 2, "mapping": 2, "evidence": 3, "surprise": 0, "comprehension": 2, "originality": 0, "feasibility": 3 },
+      "visual": {
+        "techniques": ["table"],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": { "perception": 2, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 0, "performance": 3 }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Contour map of the ridge",
+      "metaphor": "none",
+      "mechanics": "Draw the ridge from above with contour lines, place both armies on it, then shade the ground the French guns cannot see.",
+      "scores": { "intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 2 },
+      "visual": {
+        "techniques": ["map"],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": { "perception": 2, "accuracy": 3, "memorability": 1, "accessibility": 2, "originality": 1, "performance": 3 }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "The hill cut open",
+      "metaphor": "none",
+      "mechanics": "Show the French view, sink the front of the hill to show the men behind the crest, run the five events in the cut, then close the hill and return to the French view.",
+      "scores": { "intent": 3, "mapping": 3, "evidence": 2, "surprise": 3, "comprehension": 3, "originality": 2, "feasibility": 2 },
+      "visual": {
+        "techniques": ["3d:cutaway-peel"],
+        "composition": "sequential",
+        "animation": "staged-transition",
+        "scores": { "perception": 3, "accuracy": 2, "memorability": 3, "accessibility": 2, "originality": 2, "performance": 2 }
+      },
+      "selected": true,
+      "rationale": "The contour map is more exact about positions, but it shows the hidden men from the first moment, so the viewer never shares Napoleon's mistake. The cut starts with his view, shows what the crest blocks, and returns to his view. The cost is an exaggerated height, which the slide states."
+    }
+  ],
+  "metaphor": { "world": "none" },
+  "layout": "custom: hill cut open beside a five-verb list",
+  "interaction": "The viewer guesses how many men are on the ridge before the cut, and the first step repeats the guess. Three short notes can be opened during the cut: the warning, the ground seen a year early, and the mixed army.",
+  "band": {
+    "id": "the-trap",
+    "role": "Explain the ground once, so that later attacks on the ridge need no new explanation"
+  },
+  "visualization": {
+    "takeaway": "The army that matters is behind the hill, where Napoleon cannot see it.",
+    "audience": "General viewers with no knowledge of the battlefield",
+    "data": "One sourced army size, one sourced position behind the crest, one sourced lane and five events in order. No measured heights are plotted.",
+    "intent": ["spatial", "comparison"],
+    "patterns": ["reveal", "contrast"],
+    "inventory": "The map slides in this deck show the campaign from above. This slide is the only one that cuts the ground open, and its first and last views repeat the French view of the ridge."
+  },
+  "review": {
+    "stage": "slide",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 2,
+      "significance": 3,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "tests": {
+      "removal": "Pass: without the cut, the viewer sees only a thin line and a list of claims about men who are not visible.",
+      "substitution": "Pass: the cut depends on a crest with troops behind it. It would not fit an attack on open, flat ground.",
+      "causality": "Pass with a limit: the slide shows what the ground does to a view, a shot and a climb. It does not claim that the hill decided the battle.",
+      "diversity": "Pass: the alternatives were a five-row list, a contour map from above and a cut side view with a return to the front.",
+      "encoding": "Pass with a limit: position in front of or behind the crest carries the meaning. Height is exaggerated and soldier blocks are not a count, and the height is stated on the slide."
+    }
+  },
+  "reconsider": [
+    "A better source settles how much of the left-centre was hidden",
+    "The first view of the ridge changes on the earlier slide, so the return no longer matches it",
+    "Viewers read the exaggerated height as the real height",
+    "The five verbs change on later slides that repeat them"
+  ]
+}

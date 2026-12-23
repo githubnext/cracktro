@@ -104,7 +104,7 @@ function simulate(score, slide, dwell, sample, cues) {
   });
   const ac = { state: "running", currentTime: 0, sampleRate: 64, createGain: node, createOscillator: node,
     createStereoPanner: node, createBiquadFilter: node,
-    createBuffer: (_, n) => ({ getChannelData: () => new Float32Array(n) }),
+    createBuffer: (_, n, rate) => ({ duration: n / rate, getChannelData: () => new Float32Array(n) }),
     createBufferSource: node };
   const kit = { ac, style: {}, dry: node(), hz: n => n, env() {}, osc(type, pitch, at, dur) {
     const src = node();

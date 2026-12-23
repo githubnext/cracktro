@@ -1,0 +1,289 @@
+{
+  "id": "one-cube-ten-men",
+  "workflows": [
+    "waterloo-data"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "The slide starts with ten small soldiers beside one light and ends with thousands of lights. The move between the two scales is the point. The counting views themselves are straight down and could be flat.",
+    "recipe": "concrete-scale",
+    "camera-purpose": "Start at the height of ten soldiers and one light, move straight above each army's lights in turn, then pull back until all three groups fit.",
+    "beats": [
+      "Stand beside ten small soldiers and the one light that will stand for them.",
+      "Look straight down as the French lights fill in, block by block.",
+      "Move across to Wellington's lights and then to Blücher's, at the same size.",
+      "Pull back until all 4,900 lights are in one frame and the total appears."
+    ],
+    "description": "One light stands for ten men. About 2,500 lights show the French killed and wounded, 1,700 show Wellington's killed, wounded and missing, and 700 show Blücher's losses. Together they stand for about 49,000 men in one day. The counts are estimates, and the sources differ.",
+    "still": "Step 5: all 4,900 lights seen from straight above on a dark ground, in three labelled groups: Yours 2,500, Wellington's 1,700 and Blücher's 700. The panel on the right lists about 25,000, 17,000 and 7,000 men and a total of about 49,000. Below it, the note on Waterloo teeth is open and the note on the bones is closed."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": [
+      "Waterloo slide plan (plan.md), slide 15",
+      "slides.md, #one-cube-ten-men"
+    ],
+    "beneficiaries": "General public with no military or history background.",
+    "evolution": [],
+    "problem": "A number such as 49,000 is hard to picture, and it is easy to pass over.",
+    "outcome": "Viewers can say roughly how many men were lost in one day and that the count is an estimate.",
+    "mechanism": "Set one fixed unit, ten men for each light, and fill each army's total with the same unit before showing them all together.",
+    "success": [
+      "Say what one light stands for.",
+      "Say that the totals are estimates and that sources differ."
+    ],
+    "questions": [
+      "How many men did each army lose?",
+      "How large is the total?",
+      "How sure are the numbers?"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "losses-nam",
+      "level": "context",
+      "claim": "About 25,000 French were killed or wounded, prisoners not included. Wellington lost over 15,000 and the Prussians 7,000.",
+      "source": "https://collection.nam.ac.uk/detail.php?acc=1971-02-33-469-1"
+    },
+    {
+      "id": "total",
+      "level": "context",
+      "claim": "Wellington lost about 17,000, and the total was about 49,000.",
+      "source": "https://www.napoleonicarchive.com/battles/waterloo"
+    },
+    {
+      "id": "range",
+      "level": "context",
+      "claim": "The French range is 24,000 to 27,000. Wellington's 17,000 includes 3,300 missing.",
+      "source": "https://bunkeratlas.com/history/battles/battle-of-waterloo"
+    },
+    {
+      "id": "prussian-high",
+      "level": "context",
+      "claim": "A higher count gives about 8,000 Prussians.",
+      "source": "https://www.britannica.com/event/Battle-of-Waterloo/Crisis-and-the-French-collapse"
+    },
+    {
+      "id": "teeth",
+      "level": "context",
+      "claim": "Dentures were sold as Waterloo teeth, and not all came from Waterloo.",
+      "source": "https://ageofrevolution.waterlooassociation.org.uk/200-object/waterloo-teeth-1815-2/"
+    },
+    {
+      "id": "bones",
+      "level": "context",
+      "claim": "The bones were probably dug up for fertiliser or the sugar industry.",
+      "source": "https://www.gla.ac.uk/news/archiveofnews/2022/june/headline_854908_en.html"
+    },
+    {
+      "id": "bones-article",
+      "level": "context",
+      "claim": "A journal article also covers the later use of the bones.",
+      "source": "https://www.journalbelgianhistory.be/nl/system/files/article_pdf/02%20Wilkin%20v2.pdf"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "accumulation",
+      "unfinished"
+    ],
+    "thesis": "One day at Waterloo cost about 49,000 men, by estimates that differ from source to source.",
+    "structure": "recognition",
+    "techniques": [
+      "specificity",
+      "defamiliarization"
+    ],
+    "beats": [
+      {
+        "assertion": "About 25,000 French soldiers were killed or wounded.",
+        "evidence": [
+          "losses-nam",
+          "range"
+        ],
+        "visual": "Twenty-five blocks of 100 blue lights fill in."
+      },
+      {
+        "assertion": "Wellington lost about 17,000 and Blücher about 7,000.",
+        "evidence": [
+          "total",
+          "range",
+          "losses-nam",
+          "prussian-high"
+        ],
+        "visual": "Seventeen blocks and then seven blocks fill in, with lights of the same size."
+      },
+      {
+        "assertion": "Together that is about 49,000 men in one day.",
+        "evidence": [
+          "total"
+        ],
+        "visual": "The view pulls back and all three groups fit in one frame."
+      },
+      {
+        "assertion": "Part of what happened to the dead is still uncertain.",
+        "evidence": [
+          "teeth",
+          "bones",
+          "bones-article"
+        ],
+        "visual": "The lights stay unchanged while two notes tell about teeth and bones."
+      }
+    ],
+    "limits": [
+      "The counts are estimates and are rounded to whole blocks of 1,000 men.",
+      "The armies counted in different ways. Wellington's figure includes the missing, and French prisoners are not counted.",
+      "The colours name armies. They do not separate the killed from the wounded.",
+      "Sources were read as search excerpts, not as full pages."
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "One large number",
+      "metaphor": "none",
+      "mechanics": "Show 49,000 in very large type with a short sentence below it.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "big-number"
+        ],
+        "composition": "single",
+        "animation": "none",
+        "scores": {
+          "perception": 2,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Three bars with ranges",
+      "metaphor": "none",
+      "mechanics": "Draw one bar for each army with a mark for the lowest and highest estimate.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "bar-chart",
+          "interval-plot"
+        ],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "One light for ten men",
+      "metaphor": "none",
+      "mechanics": "Turn ten soldiers into one light, fill each army's blocks, then pull back until every light fits.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 3,
+        "originality": 2,
+        "feasibility": 2
+      },
+      "visual": {
+        "techniques": [
+          "3d:concrete-scale",
+          "unit-chart"
+        ],
+        "composition": "single",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 3,
+          "accessibility": 2,
+          "originality": 2,
+          "performance": 2
+        }
+      },
+      "selected": true,
+      "rationale": "Bars with ranges compare the three armies faster and show the uncertainty better. The lights were chosen because each one keeps a fixed link to ten people, and the ten soldiers at the start make that link visible. The ranges stay as text in the panel. After the first view the scene is flat on purpose, so every light has the same size."
+    }
+  ],
+  "metaphor": {
+    "world": "none"
+  },
+  "layout": "custom: field of unit lights",
+  "interaction": "Step back and forward through the armies, and open the notes on teeth and bones at the end.",
+  "band": {
+    "id": "the-aftermath",
+    "role": "Show the human cost of the day, quietly and with its uncertainty."
+  },
+  "visualization": {
+    "takeaway": "About 49,000 men were lost in one day.",
+    "audience": "General public. Some viewers may find the subject painful.",
+    "data": "Three estimated totals, 25,000, 17,000 and 7,000, drawn as 4,900 lights of ten men each. Ranges appear as text.",
+    "intent": [
+      "comparison",
+      "part-to-whole",
+      "uncertainty"
+    ],
+    "patterns": [
+      "accumulation",
+      "overview-to-detail"
+    ],
+    "inventory": "In slides.md, sixty-paces also uses a unit chart. This is the only slide that uses concrete scale."
+  },
+  "review": {
+    "stage": "slide",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 2,
+      "grounding": 3,
+      "significance": 3,
+      "metaphor": 1,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "notes": "Reviewed on captures of every step. The ranges are hidden in the last step, when the notes open.",
+    "tests": {
+      "removal": "Without the scene, the panel still gives every number. The size of the total next to ten men is lost.",
+      "substitution": "The method would work for any large loss. The numbers, the three groups and the notes belong to Waterloo.",
+      "causality": "No causal claim. The slide reports estimated losses, not why they were so high.",
+      "diversity": "A large number, bars with ranges and a field of lights differ in technique, and the three show different amounts of detail.",
+      "encoding": "Every light has the same size and stands for ten men. Groups have text labels and counts as well as colours."
+    }
+  },
+  "reconsider": [
+    "A better source changes one of the three estimates.",
+    "Viewers read the lights as an exact count.",
+    "The subject needs a content warning for the audience."
+  ]
+}

@@ -1,0 +1,291 @@
+{
+  "id": "horses-and-squares",
+  "workflows": [
+    "waterloo-battle"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "The riders cannot see over the crest. The slide depends on what is hidden from a low viewpoint and visible from a high one.",
+    "recipe": "hidden-depth-reveal",
+    "camera-purpose": "Ride low behind the horses, cross the crest and rise over the squares, then go down to one square and end above a small trial.",
+    "beats": [
+      "Stay low behind galloping riders, with only the empty crest ahead.",
+      "Cross the crest and rise until the pattern of red squares comes into view.",
+      "Come close to one square as horses stop at the bayonets and other riders pass through the gaps.",
+      "Pull back as a second wave arrives and every square is still in place.",
+      "Look down on one group of soldiers whose formation and attacker the viewer can change."
+    ],
+    "description": "Riders charge over a ridge and find foot soldiers in squares, with bayonets on all four sides. Wave after wave comes in and the squares hold. A last trial compares line, column and square against horses, foot soldiers and cannon. Each formation has a weakness.",
+    "still": "Step 4: one red square with a flag in the middle, seen from above, with horsemen circling it. The panel on the right has Square and Horse selected and reads 'It holds. There is no open end. Points face the horses on every side.' Line, Column, Foot and Cannon can also be chosen."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": [
+      "Waterloo slide plan (plan.md), slide 11",
+      "slides.md, #horses-and-squares"
+    ],
+    "beneficiaries": "General public with no military or history background.",
+    "evolution": [],
+    "problem": "Many viewers expect thousands of charging horses to ride straight through soldiers on foot.",
+    "outcome": "Viewers can say why a square stops horses and why it is a bad place to be under cannon fire.",
+    "mechanism": "Hide the squares behind the crest, show the charge fail, then let the viewer change formation and attacker.",
+    "success": [
+      "Explain that a square has no open side.",
+      "Name an attacker that a square is weak against."
+    ],
+    "questions": [
+      "What was behind the ridge?",
+      "Why did the horses not break in?",
+      "Is a square always the best choice?"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "time",
+      "level": "context",
+      "claim": "The cavalry attacks began at about 15:30 or 16:00, depending on the account.",
+      "source": "https://annalium.com/battle/waterloo"
+    },
+    {
+      "id": "horsemen",
+      "level": "context",
+      "claim": "About 9,000 horsemen took part in all. The total is disputed.",
+      "source": "https://en.wikipedia.org/wiki/Battle_of_Waterloo"
+    },
+    {
+      "id": "squares",
+      "level": "mechanism",
+      "claim": "A square leaves no open side or back for cavalry. Its packed soldiers are a target for cannon at close range.",
+      "source": "https://en.wikipedia.org/wiki/Infantry_square"
+    },
+    {
+      "id": "fire",
+      "level": "mechanism",
+      "claim": "A square moves less and has fewer muskets on one side than a line.",
+      "source": "https://ironregiment.co.uk/blogs/regimental-record/british-infantry-square-napoleonic-wars"
+    },
+    {
+      "id": "alone",
+      "level": "context",
+      "claim": "The cavalry attacked squares with too little help from guns and foot soldiers.",
+      "source": "https://ironregiment.co.uk/blogs/regimental-record/british-infantry-square-napoleonic-wars"
+    },
+    {
+      "id": "horses",
+      "level": "context",
+      "claim": "Estimates of the horses killed run from 7,000 to 20,000.",
+      "source": "https://www.waterloouncovered.com/dig_diaries/wu22-day-eight/"
+    },
+    {
+      "id": "ney-four",
+      "level": "context",
+      "claim": "One account says four horses were shot under Ney.",
+      "source": "https://warfarehistorynetwork.com/marshal-ney-and-his-biggest-mistake-at-the-battle-of-waterloo/"
+    },
+    {
+      "id": "ney-five",
+      "level": "context",
+      "claim": "Another account says five.",
+      "source": "https://www.napoleonicarchive.com/battles/waterloo"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "discovery",
+      "trade-off"
+    ],
+    "thesis": "A square has no open side for horses to enter, but the same tight shape is weak against other attackers.",
+    "structure": "recognition",
+    "techniques": [
+      "juxtaposition",
+      "defamiliarization"
+    ],
+    "beats": [
+      {
+        "assertion": "Thousands of riders charge in the afternoon.",
+        "evidence": [
+          "time",
+          "horsemen"
+        ],
+        "visual": "The view stays behind the horses, and only the crest is ahead."
+      },
+      {
+        "assertion": "They find squares with bayonets on every side.",
+        "evidence": [
+          "squares"
+        ],
+        "visual": "The view rises over the crest and shows a pattern of red squares."
+      },
+      {
+        "assertion": "Horses alone do not break the squares.",
+        "evidence": [
+          "squares",
+          "alone"
+        ],
+        "visual": "Riders pour through the gaps, a second wave comes in, and each square is still there."
+      },
+      {
+        "assertion": "No formation is safe against every attacker.",
+        "evidence": [
+          "squares",
+          "fire"
+        ],
+        "visual": "The viewer changes formation and attacker, and one sentence states the usual result."
+      }
+    ],
+    "limits": [
+      "The nine results in the trial are a general rule, not a record of single events.",
+      "Ney's reason for the attack is hedged on the slide. No firm source was found for it.",
+      "Numbers of figures, squares and gaps are drawn for the idea.",
+      "Sources were read as search excerpts, not as full pages."
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Table of formations",
+      "metaphor": "none",
+      "mechanics": "Put three formations and three attackers in a table with one short result in each cell.",
+      "scores": {
+        "intent": 2,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "table"
+        ],
+        "composition": "single",
+        "animation": "none",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Three plan drawings",
+      "metaphor": "none",
+      "mechanics": "Draw line, column and square from above beside each other, with arrows for the horses.",
+      "scores": {
+        "intent": 2,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "illustration",
+          "small-multiples"
+        ],
+        "composition": "panels",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 2,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Over the crest",
+      "metaphor": "none",
+      "mechanics": "Ride behind the horses, reveal the squares behind the ridge, then change the formation and the attacker.",
+      "scores": {
+        "intent": 3,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      },
+      "visual": {
+        "techniques": [
+          "3d:hidden-depth-reveal"
+        ],
+        "composition": "sequential",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 2,
+          "accuracy": 2,
+          "memorability": 3,
+          "accessibility": 2,
+          "originality": 2,
+          "performance": 2
+        }
+      },
+      "selected": true,
+      "rationale": "The table and the plan drawings compare the formations faster. The ride was chosen because the first part is about surprise: the viewer, like the riders, does not see the squares until the crest. The comparison itself is kept as text in the panel."
+    }
+  ],
+  "metaphor": {
+    "world": "none"
+  },
+  "layout": "Scenario console: three formations against three attackers",
+  "interaction": "Choose line, column or square and horse, foot or cannon. The scene and one sentence change together.",
+  "band": {
+    "id": "the-battle",
+    "role": "Show the great cavalry charge fail, and explain why one kind of soldier is not enough."
+  },
+  "visualization": {
+    "takeaway": "A square stops horses, but it does not stop everything.",
+    "audience": "General public, new to military formations.",
+    "data": "Nine pairs of formation and attacker with a short verbal result. No measured values.",
+    "intent": [
+      "comparison",
+      "spatial"
+    ],
+    "patterns": [
+      "reveal",
+      "contrast"
+    ],
+    "inventory": "In slides.md, this is the only slide with a hidden-depth reveal. the-hill-is-a-trap shows the same hill with a cutaway."
+  },
+  "review": {
+    "stage": "slide",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 2,
+      "significance": 2,
+      "metaphor": 1,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "notes": "Reviewed on captures of every step and of all nine pairs in the trial. The close view in step 2 is crowded, and riders partly cover the square.",
+    "tests": {
+      "removal": "Without the scene, the panel still compares the formations. The surprise at the crest is lost.",
+      "substitution": "The surprise needs a ridge and soldiers behind it. An open field would not work.",
+      "causality": "The slide says why horses did not break the squares. It does not say that the charge lost the battle.",
+      "diversity": "A table, three plan drawings and a ride over the crest differ in technique and composition.",
+      "encoding": "Selected buttons, labels and the sentence give the state as well as the picture. The number of falling figures does not measure losses."
+    }
+  },
+  "reconsider": [
+    "A firm source gives Ney's reason for the attack.",
+    "Viewers read the trial as a record of real events.",
+    "A source contradicts one of the nine general results."
+  ]
+}

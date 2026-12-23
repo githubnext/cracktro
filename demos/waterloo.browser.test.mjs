@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { serve, TEST_STORAGE_ARGS } from "../skills/cracktro/perf/perf.mjs";
+import { gradeSoundtrack } from "../skills/cracktro/soundtrack-grade.mjs";
+import { soundtrackSlides } from "../skills/cracktro/verify/soundtrack-slides.mjs";
+import { launchBrowser, loadPlaywright } from "../skills/cracktro/verify/shoot.mjs";
+
+test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium, { ...process.env,
+    CRACKTRO_SHOOT_CHROME_ARGS: [...TEST_STORAGE_ARGS, "--enable-unsafe-swiftshader", process.env.CRACKTRO_SHOOT_CHROME_ARGS].join(" ") });
+  t.after(() => browser.close());
+  const url = `http://127.0.0.1:${server.address().port}/demos/waterloo/`;
+
+  const shown = page => page.evaluate(() => ({
+    line: getComputedStyle(document.querySelector(".title-line")).clipPath === "none",
+    wave: getComputedStyle(document.querySelector(".title-sine")).display !== "none",
+  }));
+  for (const [name, options, expected] of [
+    ["motion", { reducedMotion: "no-preference" }, { line: false, wave: true }],
+    ["reduced motion", { reducedMotion: "reduce" }, { line: true, wave: false }],
+    ["forced colors", { reducedMotion: "no-preference", forcedColors: "active" }, { line: true, wave: false }],
+  ]) await t.test(name, async () => {
+    const page = await browser.newPage(options);
+    try {
+      await page.goto(`${url}#title`);
+      await page.locator(".wl-title.active").waitFor();
+      assert.deepEqual(await shown(page), expected);
+      if (name === "forced colors") await page.locator(".wl-title .wl-description").waitFor();
+      if (name !== "motion") return;
+      await page.locator(".wl-title .wl-world[data-rendered]").waitFor();
+      await page.keyboard.press("q");
+      await page.waitForFunction(() => document.documentElement.classList.contains("motion-off"));
+      assert.deepEqual(await shown(page), { line: true, wave: false });
+    } finally { await page.close(); }
+  });
+
+  await t.test("the overhead memorial shows one pixel per light, including after Back", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    try {
+      const workers = [];
+      page.on("worker", worker => workers.push(new URL(worker.url()).pathname));
+      await page.goto(`${url}#one-cube-ten-men`);
+      await page.locator(".wl-one-cube-ten-men.active .wl-world[data-rendered]").waitFor();
+      assert.ok(workers.some(path => path.endsWith("/voxel-worker.js")));
+      for (let i = 1; i <= 5; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
+      }
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-5: 0;"]').waitFor();
+      // Sample only the field between the labels and the narration, at the stage's 4x pixel scale.
+      const png = await page.screenshot({ clip: { x: 0, y: 324, width: 1380, height: 380 } });
+      const counts = await page.evaluate(async bytes => {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+        const ctx = new OffscreenCanvas(bitmap.width / 4, bitmap.height / 4).getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(bitmap, 0, 0, ctx.canvas.width, ctx.canvas.height);
+        const pixels = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
+        const counts = [0, 0, 0];
+        for (let i = 0; i < pixels.length; i += 4) {
+          const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+          if (b > 150 && b > r) counts[0]++;
+          else if (r > 150) counts[g > 180 ? 2 : 1]++;
+        }
+        return counts;
+      }, Array.from(png));
+      assert.deepEqual(counts, [2500, 1700, 700]);
+    } finally { await page.close(); }
+  });
+
+  await t.test("soundtrack", async () => {
+    const { score, slides } = await soundtrackSlides({ browser, url, score: true, quiet: ["one-cube-ten-men"] });
+    assert.deepEqual(gradeSoundtrack(score, { slides }).failures, []);
+  });
+});
