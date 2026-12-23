@@ -5,7 +5,9 @@ import { serve, TEST_STORAGE_ARGS } from "../skills/cracktro/perf/perf.mjs";
 import { gradeSoundtrack } from "../skills/cracktro/soundtrack-grade.mjs";
 import { soundtrackPlan } from "../skills/cracktro/engine/soundtrack.js";
 import { soundtrackSlides } from "../skills/cracktro/verify/soundtrack-slides.mjs";
-import { launchBrowser, loadPlaywright } from "../skills/cracktro/verify/shoot.mjs";
+import { launchBrowser, loadPlaywright, walkSlides } from "../skills/cracktro/verify/shoot.mjs";
+import { readFile } from "node:fs/promises";
+import { compileLocalization } from "../skills/cracktro/build/localization.js";
 
 test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   let chromium;
@@ -132,6 +134,54 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       await page.keyboard.press("ArrowLeft");
       await results.nth(3).waitFor({ state: "hidden" });
       assert.equal(await results.count(), 3);
+    } finally { await page.close(); }
+  });
+
+  await t.test("French resources cover every slide and step, including dynamic accessible text", async () => {
+    const readJSON = async path => JSON.parse(await readFile(new URL(`waterloo/${path}`, import.meta.url), "utf8"));
+    const [manifest, en, fr] = await Promise.all(["localization.json", "locales/en.json", "locales/fr.json"].map(readJSON));
+    assert.deepEqual(Object.keys(fr).sort(), Object.keys(en).sort());
+    assert.deepEqual(compileLocalization(manifest, { en, fr }).warnings, []);
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    try {
+      await page.goto(`${url}?lang=fr#title`);
+      await page.evaluate(() => window.CracktroDeck.deck().localization);
+      assert.equal(await page.locator("html").getAttribute("lang"), "fr");
+      assert.match(await page.locator(".title-line").textContent(), /18 juin 1815/);
+      const sourceOnly = Object.entries(en).filter(([key, text]) => fr[key].trim() !== text.trim()).map(([, text]) => text.trim());
+      const slides = await page.evaluate(() => window.CracktroDeck.deck().list());
+      const fallbacks = [];
+      await walkSlides(page, slides, { timeout: 20000, async visit({ slide, step }) {
+        await page.evaluate(async () => (await window.CracktroDeck.deck().localization).relayout());
+        const remaining = await page.evaluate(source => {
+          const english = new Set(source), root = document.querySelector(".slide.active");
+          const values = [];
+          for (const heading of root.querySelectorAll("h1,h2,h3")) if (english.has(heading.textContent.trim())) values.push(heading.textContent.trim());
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.parentElement.closest("script,style,.ch,[hidden]")) continue;
+            if (english.has(node.nodeValue.trim())) values.push(node.nodeValue.trim());
+          }
+          for (const el of root.querySelectorAll("[aria-label],[title]")) {
+            for (const attr of ["aria-label", "title"]) if (english.has(el.getAttribute(attr))) values.push(el.getAttribute(attr));
+          }
+          return values;
+        }, sourceOnly);
+        fallbacks.push(...remaining.map(text => `${slide.id}/${step}: ${text}`));
+        if (slide.id === "theories" && step === 4) assert.deepEqual(
+          await page.locator(".slide.active .theory-verdict").allTextContents(), ["FAUX", "FAUX", "NON ÉTABLI", "ÉTAYÉ"]);
+      } });
+      assert.deepEqual(fallbacks, []);
+      await page.evaluate(() => window.CracktroDeck.deck().go("read-the-drums"));
+      await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("en");
+      assert.equal(await page.locator(".slide.active h2").textContent(), "Three orders on one drum");
+      await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("fr");
+      assert.equal(await page.locator(".slide.active h2").textContent(), "Trois ordres sur un tambour");
+      await page.getByRole("button", { name: "Jouer La Marche", exact: true }).click();
+      await page.waitForFunction(() => /Batterie en cours|Le tambour est indisponible/.test(document.querySelector(".slide.active [role=status]").textContent));
+      assert.deepEqual(errors, []);
     } finally { await page.close(); }
   });
 

@@ -67,6 +67,36 @@ function fixture(t, { layout = true, html = HTML } = {}) {
   return { root, put, deck, slides, output, options: { root, outDir: "web/output", base: "/project/" } };
 }
 
+test("build adapters compile fresh locale resources without touching source HTML or leaving stale metadata", async t => {
+  const f = fixture(t);
+  const dir = dirname(f.deck);
+  const manifest = { version: 1, defaultLocale: "en", locales: {
+    en: { label: "English", file: "locales/en.json" },
+    de: { label: "Deutsch", file: "locales/de.json" },
+  } };
+  const file = (name, value) => f.put(relative(f.root, join(dir, name)), JSON.stringify(value));
+  file("localization.json", manifest);
+  file("locales/en.json", { title: "Welcome" });
+  file("locales/de.json", { title: "Willkommen" });
+  const build = createBuild(f.options);
+  const first = await build.validate();
+  assert.equal(first.localization.locales.de.messages.title, "Willkommen");
+  assert.match(first.html, /name="cracktro-localization"/);
+  assert.equal(readFileSync(f.deck, "utf8"), HTML);
+  file("locales/de.json", { title: "Guten Tag" });
+  const written = await build.write();
+  assert.equal(written.localization.locales.de.messages.title, "Guten Tag");
+  assert.match(readFileSync(f.output, "utf8"), /Guten%20Tag/);
+  file("locales/de.json", { typo: "Wrong key" });
+  const before = readFileSync(f.output, "utf8");
+  await assert.rejects(build.write(), /unknown message key/);
+  assert.equal(readFileSync(f.output, "utf8"), before, "invalid resources fail before output writes");
+  rmSync(join(dir, "localization.json"));
+  const removed = await build.write();
+  assert.equal(removed.localization, undefined);
+  assert.doesNotMatch(removed.html, /cracktro-localization/);
+});
+
 const paper = JSON.parse(readFileSync(join(HERE, "../starter/references/alce.json"), "utf8"));
 const cite = `\n#### Bibliography\n\n- ref: alce\n  role: supporting\n  locator: page 6465\n  claim: Citation support is a separate criterion.\n`;
 
@@ -661,9 +691,10 @@ test("Vite adapter uses resolved root/publicDir/base/outDir and runs before publ
   const events = new Map();
   const reloads = [];
   const middleware = [];
+  const watcherAdds = [];
   const server = {
     watcher: {
-      add(files) { assert.deepEqual(files, [f.slides, f.deck]); },
+      add(files) { watcherAdds.push(files); },
       on(event, handler) { events.set(event, handler); },
       off(event, handler) { assert.equal(events.get(event), handler); events.delete(event); },
     },
@@ -673,6 +704,7 @@ test("Vite adapter uses resolved root/publicDir/base/outDir and runs before publ
     transformIndexHtml() { assert.fail("public deck asset paths must not be transformed by Vite"); },
   };
   assert.equal(await plugin.configureServer(server), undefined, "must register directly, not after Vite's static handler");
+  assert.deepEqual(watcherAdds, [[f.slides, f.deck], [join(dirname(f.deck), "localization.json")]]);
   assert.equal(middleware.length, 1);
   const base = await serve(t, middleware[0]);
   const response = await fetch(`${base}/project/${PAGE}`);
@@ -690,6 +722,16 @@ test("Vite adapter uses resolved root/publicDir/base/outDir and runs before publ
     { type: "full-reload", path: "/project/talks/portable/" },
     { type: "full-reload", path: "/project/talks/portable/" },
   ]);
+  const resourceDir = relative(f.root, dirname(f.deck));
+  f.put(`${resourceDir}/localization.json`, JSON.stringify({
+    version: 1, defaultLocale: "en", locales: { en: { label: "English", file: "locales/en.json" } },
+  }));
+  const resource = f.put(`${resourceDir}/locales/en.json`, '{"title":"Welcome"}');
+  events.get("add")(join(dirname(f.deck), "localization.json"));
+  assert.deepEqual(watcherAdds.at(-1), [join(dirname(f.deck), "localization.json"), resource]);
+  events.get("change")(resource);
+  assert.equal(reloads.length, 4);
+  assert.match(await (await fetch(`${base}/project/${PAGE}`)).text(), /cracktro-localization/);
   events.get("close")();
   assert.equal(events.has("change"), false);
   await plugin.writeBundle();

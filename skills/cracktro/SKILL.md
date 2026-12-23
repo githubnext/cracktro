@@ -266,6 +266,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `content-rules.md` | Before public copy, data, people, images or links. |
 | `speaker-notes.md` · `voice.md` | Speaker notes · recorded voice, caption sync. |
 | `a11y.md` · `diagnose.md` | Accessibility · rendering or step defects. |
+| `localization.md` | Agent-friendly JSON language resources, language picker, compile-time position plans and measured automatic relayout. |
 | `perf.md` · `debug.md` | Runtime budgets · `CracktroDebug` logging. |
 | `arrows.md` · [shaders.md](shaders.md) | SVG arrows, wires · [shader presets and operations](shaders/catalog.md), graph bindings, simulation, GLSL and 3D materials. |
 | [cracktro3d-storytelling.md](cracktro3d-storytelling.md) | Concept selection before layout · spatial check, staging, camera beats and stills. |

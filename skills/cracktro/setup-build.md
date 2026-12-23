@@ -13,6 +13,10 @@
   acquisition sidecars outside the public tree; deploy only the generated
   metadata and approved deck assets. Run `bibliography.mjs check --published DIR`
   on the final deck directory, not the parent site.
+- [Localization](localization.md) discovers a deck-local `localization.json`,
+  validates JSON language resources, and embeds per-language position corrections
+  into served/emitted HTML. The browser refines them with actual font metrics;
+  resources and layout reports remain plain data.
 - Every build environment installs the layout `release` first; in CI, before builds that import
   `<skill-dir>` (Vite/Astro). Replace the example version:
 

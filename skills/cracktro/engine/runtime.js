@@ -7205,6 +7205,8 @@
   function create(config = {}) {
     if (config.sound === undefined && !EMBED && !PRESENTER) config = { ...config, sound: synth() };
     const h = chromeElement;
+    const localizationMeta = document.querySelector('meta[name="cracktro-localization"]')?.getAttribute("content");
+    let localizationPending = config.localization !== false && !!(localizationMeta || config.localization);
     const savedPlacement = document.querySelector('meta[name="cracktro-slide-placement"]')?.getAttribute("content");
     /** @type {{ bands?: string[], slides?: [string, {group: string, parent: string | null}][], chapters?: [string, number[]][] }} */
     const placement = savedPlacement ? JSON.parse(decodeURIComponent(savedPlacement)) : {};
@@ -9272,7 +9274,7 @@
     };
     const settlement = createSettler(
       () => ({ index: cur, id: slides[cur]?.id || "", steps: slideSteps() }),
-      () => cur < 0 || !!document.getElementById("cracktro-loader") || document.fonts?.status === "loading" ||
+      () => localizationPending || cur < 0 || !!document.getElementById("cracktro-loader") || document.fonts?.status === "loading" ||
         (!readingMode && (!!redT || timedPending() ||
           [...(slides[cur]?.el.querySelectorAll("img") || [])].some(img => !img.complete) ||
           [slides[cur]?.el, wash, progress, dots, stp].some(el => (el?.getAnimations?.({ subtree: true }) || []).some(a => !loopCapped.has(a) &&
@@ -14232,10 +14234,50 @@
       setSkin(name);
       return skin;
     };
+    const localizationOptions = config.localization && typeof config.localization === "object" ? config.localization : {};
+    const sourceCaptions = Object.fromEntries(Object.entries(CAP.scripts ?? {}).map(([id, lines]) => [id, [...lines]]));
+    /** @type {Promise<CracktroDeck.LocalizationController | null>} */
+    const localization = localizationPending
+      ? loadEngineScript("localization.js", "CracktroLocalization", RUNTIME_SRC || location.href, "module").then(() => window.CracktroLocalization.mountLocalization({
+        source: localizationMeta ? JSON.parse(decodeURIComponent(localizationMeta)) : localizationOptions.manifest ?? "./localization.json",
+        root: stage, storageKey: storeKey("aw-language"), picker: !EMBED && !PRESENTER && localizationOptions.picker !== false,
+        renderLetters: text => { resetIndex(); return letters(text); },
+        onLanguage: (locale, translate) => {
+          if (CAP.scripts) for (const [id, lines] of Object.entries(sourceCaptions)) CAP.scripts[id] = lines.map(translate);
+          capPlans.clear();
+          if (capOn) capEnter();
+        },
+      })).then(api => {
+        if (!EMBED && !PRESENTER && localizationOptions.picker !== false && api.languages().length > 1) {
+          const id = "cracktro-locale";
+          registerToolbarButton({ id, label: "Cycle language", icon: "globe", visibility: "both",
+            onClick: () => { api.cycle(); } });
+          const button = toolbarButtons.get(id);
+          const paint = () => {
+            const ids = api.languages(), current = api.language(), next = ids[(ids.indexOf(current) + 1) % ids.length];
+            button.setAttribute("aria-label", `Cycle language (${current})`);
+            button.title = `Language: ${current}. Switch to ${next}`;
+          };
+          window.addEventListener("cracktro:language", paint);
+          paint();
+        }
+        localizationPending = false;
+        settlement.invalidate();
+        return api;
+      })
+      : Promise.resolve(null);
+    if (localizationPending) window.addEventListener("cracktro:localization-layout", () => settlement.invalidate());
+    localization.catch(error => {
+      localizationPending = false;
+      settlement.invalidate();
+      console.error("CracktroDeck: localization failed", error);
+      window.dispatchEvent(new CustomEvent("cracktro:localization-error", { detail: { message: String(error.message ?? error) } }));
+    });
     /** @type {CracktroDeck.Controller} */
     const controller = {
       slides,
       rows,
+      localization,
       learning: learner,
       list: () =>
         slides.map((s, i) => ({

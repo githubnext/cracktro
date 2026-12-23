@@ -132,6 +132,7 @@ export function validateDeckSources(root, deckDir, slidesFile) {
 export const CORE_ENGINE = [
   "runtime.js",
   "runtime.d.ts",
+  "localization.js",
   "slide-worker.js",
   "loop.js",
   "soundtrack.js",
@@ -160,6 +161,11 @@ export const CORE_ENGINE = [
   "fonts/MonaSansVF.pdf.json",
   "fonts/MonaSans-LICENSE.txt",
 ];
+
+// The compiler and browser ship the same dependency-free localization implementation.
+export const engineSource = file => file === "localization.js"
+  ? fileURLToPath(new URL("./build/localization.js", import.meta.url))
+  : join(ENGINE_DIR, file);
 
 // Keep the complete release module graph, including the module worker, out of decks that don't use RepoTown.
 const repotown = JSON.parse(readFileSync(join(ENGINE_DIR, "repotown/release.json"), "utf8"));
@@ -750,7 +756,7 @@ export function copyEngineFiles(dir, files, release = installedRelease()) {
   for (const file of files) {
     const target = join(dir, file);
     checkNoSymlinkAncestors(dir, target);
-    const source = readFileSync(join(ENGINE_DIR, file));
+    const source = readFileSync(engineSource(file));
     const content = file === "runtime.js" && release.tag ? Buffer.from(stampRuntime(source.toString("utf8"), release.tag)) : source;
     if (!existsSync(target) || !readFileSync(target).equals(content)) writes.push({ target, content });
   }
@@ -779,7 +785,7 @@ function pageFiles(dir) {
   }
   // Follow the core module graph (including module workers) without installing a second runtime.
   for (const file of files) {
-    if (CORE_ENGINE.includes(file)) scan(dirname(join(dir, file)), readFileSync(join(ENGINE_DIR, file), "utf8"));
+    if (CORE_ENGINE.includes(file)) scan(dirname(join(dir, file)), readFileSync(engineSource(file), "utf8"));
   }
   for (const name of optionalModules([...files].join("\n"))) {
     // A worker model uses the page's shared sim.js, not a second simulator beside the model.
@@ -831,7 +837,7 @@ function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
     checkNoSymlinkAncestors(dir, path);
     if (!lstatSync(path).isFile()) continue;
     const local = readFileSync(path);
-    const source = readFileSync(join(ENGINE_DIR, file));
+    const source = readFileSync(engineSource(file));
     if (!local.equals(source)) {
       const tag = file === "runtime.js" && /"tag":"([^"]+)"\}\); \/\/ cracktro-release/.exec(local.toString("utf8"))?.[1];
       if (!tag || !RELEASE_TAG.test(tag) || !local.equals(Buffer.from(stampRuntime(source.toString("utf8"), tag)))) {

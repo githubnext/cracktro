@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "defaultLocale": "en",
+  "sourceMatching": true,
+  "locales": {
+    "en": { "label": "English", "file": "locales/en.json" },
+    "fr": { "label": "Français (1815)", "file": "locales/fr.json" }
+  },
+  "layouts": {
+    "title-copy": {
+      "width": 1920,
+      "height": 112,
+      "gap": 0,
+      "boxes": [
+        {
+          "id": "scroller",
+          "key": "title.scroller",
+          "x": 64,
+          "y": 8,
+          "width": 1792,
+          "height": 88,
+          "fontSize": 30,
+          "lineHeight": 1.2
+        }
+      ]
+    }
+  }
+}

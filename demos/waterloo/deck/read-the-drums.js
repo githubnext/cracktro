@@ -77,15 +77,19 @@ window.CracktroDeck.slide({
       const cells = strokes.map(stroke => h("span", {}, signs[stroke]));
       const row = { id, title, button, cells };
       button.addEventListener("click", () => play(row));
-      return h("div", { class: "wl-controls" }, h("div", {}, h("strong", {}, title), order), button,
-        h("div", { class: "drum-grid", role: "img", "aria-label": strokes.map(n => names[n]).join(", ") }, cells));
+      const grid = h("div", { class: "drum-grid", role: "img", "aria-label": strokes.map(n => names[n]).join(", ") }, cells);
+      window.addEventListener("cracktro:language", async () => {
+        const i18n = await window.CracktroDeck.deck().localization;
+        grid.setAttribute("aria-label", strokes.map(n => i18n.translateSource(names[n])).join(", "));
+      });
+      return h("div", { class: "wl-controls" }, h("div", {}, h("strong", {}, title), h("span", {}, order)), button, grid);
     });
     const el = h("section", { class: "slide wl wl-read-the-drums" },
       h("header", { class: "wl-head" }, h("p", { class: "wl-kicker" }, "Battlefield signals / Tambours"), h("h2", {}, "Three orders on one drum")),
       h("div", { class: "drum-sheet" },
         h("div", { class: "drum-key" }, h("span", {}, `Our score · ${bpm} bpm`), h("span", {}, "Two bars · two squares per beat")),
         rows,
-        h("div", { class: "drum-key" }, names.map((name, i) => h("span", {}, `${signs[i]} ${name}`))),
+        h("div", { class: "drum-key" }, names.map((name, i) => h("span", {}, `${signs[i]} `, h("span", {}, name)))),
         h("p", { class: "wl-source" }, "The 1754 Instruction des tambours names these calls (BnF, cahiers 1–2). We wrote the rhythms. They are not transcriptions."),
         status));
     return { id: "read-the-drums", group: "trap", el, leave: stop };

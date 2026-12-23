@@ -29,6 +29,8 @@ test("runtime refresh completes a standalone deck without rewriting authored fil
   const output = execFileSync(process.execPath, [join(import.meta.dirname, "update.mjs"), dir], { encoding: "utf8" });
   assert.match(output, /updated \d+ runtime file/);
   for (const file of ["runtime.js", "operators/Ambient.js", "soundtrack.js", "sim.js", "knobs.js"]) assertCurrent(dir, file);
+  assert.deepEqual(readFileSync(join(dir, "localization.js")), readFileSync(new URL("./build/localization.js", import.meta.url)),
+    "standalone decks ship the implementation, not its source-checkout forwarding module");
   assert.equal(existsSync(join(dir, "graph.js")), false);
   assert.equal(readFileSync(join(dir, "index.html"), "utf8"), html);
   assert.equal(readFileSync(join(dir, "captions.js"), "utf8"), "keep captions");

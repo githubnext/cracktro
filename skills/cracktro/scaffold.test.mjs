@@ -11,7 +11,7 @@ import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
 import { slideLoopDocuments } from "./engine/loop.js";
 import { evaluateAt } from "./engine/worker/runtime.js";
-import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
+import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, engineSource, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { checkOntologyAssets, ontologyPin } from "./build/ontology.js";
 import { MSAGL_VERSION } from "./graph/vendor.mjs";
@@ -354,7 +354,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   // The starter uses the pipeline worker, not the legacy review-queue demo asset.
   assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["avatars", "sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "3d", "plot", "shaders", "measurements", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo"]);
-  for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
+  for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(engineSource(file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
   assert.match(run(), /new: none/);
@@ -1442,7 +1442,7 @@ test("scaffold refreshes all engine files without replacing the talk", t => {
   writeFileSync(join(dir, "talk/deck.js"), "// preserved talk\n");
   run();
   for (const file of files) {
-    assert.deepEqual(readFileSync(join(dir, "talk", file)), readFileSync(join(ENGINE_DIR, file)), file);
+    assert.deepEqual(readFileSync(join(dir, "talk", file)), readFileSync(engineSource(file)), file);
   }
   assert.equal(readFileSync(join(dir, "talk/deck.js"), "utf8"), "// preserved talk\n");
 });

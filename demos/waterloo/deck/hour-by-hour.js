@@ -34,12 +34,13 @@
       .wl-hour-by-hour .hs-dot { border-radius: 0; background: var(--ink); border: 4px solid var(--soft); }
       .wl-hour-by-hour .hs-ev.on .hs-dot { background: var(--c); border-color: var(--c); }
       .wl-hour-by-hour .hs-stem { width: 4px; left: -2px; background: var(--c); }
-      .wl-hour-by-hour .hs-card { z-index: 1; max-width: none; border: 0; border-left: 10px solid var(--c); border-radius: 0; background: var(--plate); padding: 14px 24px 16px 20px; }
+      .wl-hour-by-hour .hs-card { z-index: 1; max-width: 500px; border: 0; border-left: 10px solid var(--c); border-radius: 0; background: var(--plate); padding: 14px 24px 16px 20px; }
       .wl-hour-by-hour .hs-txt time { font: 800 26px/1.1 var(--mono); color: var(--gold); }
       .wl-hour-by-hour .hs-txt time::before { content: "about "; font-weight: 600; font-size: 24px; color: var(--soft); }
-      .wl-hour-by-hour .hs-txt b, .wl-hour-by-hour .hs-card.big b { font: 800 34px/1.1 var(--sans); color: var(--text); white-space: nowrap; }
-      .wl-hour-by-hour .hs-card.big b { font-size: 42px; }
-      .wl-hour-by-hour .hs-txt span { font: 600 25px/1.2 var(--sans); color: var(--text); white-space: nowrap; }
+      html[lang="fr"] .wl-hour-by-hour .hs-txt time::before { content: "vers "; }
+      .wl-hour-by-hour .hs-txt b, .wl-hour-by-hour .hs-card.big b { font: 800 34px/1.1 var(--sans); color: var(--text); white-space: normal; }
+      .wl-hour-by-hour .hs-card.big b { font-size: 38px; }
+      .wl-hour-by-hour .hs-txt span { font: 600 25px/1.2 var(--sans); color: var(--text); white-space: normal; }
       .hour-note { position: absolute; left: 64px; bottom: 96px; }
       .hour-note p { font-size: 28px; line-height: 1.3; }
       .hour-note p + p { margin-top: 6px; font: 600 20px/1.3 var(--mono); color: var(--soft); }
@@ -49,8 +50,8 @@
       // The widget's own clock shows whole hours; this one shows the time under the marker.
       const clock = h("div", { class: "hour-clock", "aria-hidden": "true" });
       const timeline = window.CracktroDeck.aw.history({
-        scale: 290, start: 160, lead: .72, height: 830, axis: 450, stems: [64, 214],
-        label: `The battle of Waterloo hour by hour. Every time is an estimate. ${EVENTS.map(([time, title, side, what]) => `About ${time}, ${side}: ${title}, ${what}`).join(". ")}.`,
+        scale: 290, start: 160, lead: .72, height: 830, axis: 450, stems: [54, 234],
+        label: "The battle of Waterloo hour by hour. Every time is an estimate.",
         events: EVENTS.map(([time, title, side, what, big]) => ({ date: `1815-06-18T${time}`, title, sub: `${side}: ${what}`, color: SIDES[side], big })),
         onProgress: (day, ms) => {
           sky.style.setProperty("--day", day.toFixed(4));

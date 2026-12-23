@@ -20,6 +20,24 @@ npx --yes --package=typescript@5.9.3 node skills/cracktro/scaffold.mjs --root de
 Open the printed URL. **Right** or **Space** plays the next beat, **G** opens
 the slide map, **M** mutes the drums, and **Q** stops the motion.
 
+## Languages
+
+Use the language picker or the toolbar's globe button for **English** or
+**Français (1815)**, or append
+`?lang=fr` before the slide fragment (for example `?lang=fr#title`).
+The French edition uses an early-nineteenth-century register and occasional
+period spellings such as *étoit*, *François* and *événemens*. It is a modern
+translation, not an authentic quotation or medieval Old French. Later research
+and monuments retain their actual dates and uncertainty.
+
+`localization.json` declares the languages and precomputed title-text layout.
+The flat resources in `locales/` cover slide prose, captions, controls and scene
+descriptions. Source matching preserves the shared English slide code, including
+dynamic text; keep the resource keys and named placeholders aligned when editing.
+The browser refines title geometry with actual fonts and corrects projected
+label positions to reduce collisions as text lengths change. Engine menus and
+the source notes in `slides.md` remain English.
+
 ## What is in it
 
 - The battlefield uses [CracktroVoxels](../../skills/cracktro/voxels.md).

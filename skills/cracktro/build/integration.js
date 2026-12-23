@@ -11,6 +11,8 @@ import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
 import { blockOntologySource, checkOntologyOutput, checkPublishedOntologyAssets, loadOntology, syncOntology } from "./ontology.js";
 import { injectSlideMetadata, loadSlides, missingReading, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
+import { loadLocalization } from "./localization-files.js";
+import { syncLocalization } from "./localization.js";
 
 /**
  * @param {{ page?: string, shortUrl?: string }} [options] `page`: deck path under the site root with a trailing slash;
@@ -30,7 +32,8 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
     const layout = loadLayout();
     const graph = loadOntology(PAGE === layout.page && layout.ontology, slides);
     if (output && graph) checkPublishedOntologyAssets(output, dir, layout);
-    return syncOntology(injectSlideMetadata(syncNoScript(html, dir), slides, pageUrl, SHORT), graph);
+    return syncLocalization(syncOntology(injectSlideMetadata(syncNoScript(html, dir), slides, pageUrl, SHORT), graph),
+      loadLocalization(fileURLToPath(new URL(PAGE, publicDir))));
   };
   const diagnose = (slides, warn = console.warn) => {
     const { warnings, order } = inspectDeck(fileURLToPath(new URL(PAGE, publicDir)), slides, loadLayout().slides);
