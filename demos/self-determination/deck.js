@@ -33,32 +33,15 @@
     accent:["#204b3c","#903d2d","#e1e9d8","#272d29"], ang:0, cell:48, prog:[0],
   };
   function carbonCopy() {
-    const slip = step => ({ instrument:"texture", gain:.038, cutoff:1600, pan:.25, cue:{ step } });
-    const margin = (source, note, pan) => ({
-      instrument:"pad", notes:[note], pan, cutoff:740,
-      bind:{ gain:{ source, range:[.0015,.016], smooth:.2 } },
-    });
     return synth({ soundtrack:{
       seed:1745, bpm:72, key:"G",
       motifs:{ double:{ degrees:[null,5,1,null,null,5,1] } },
-      slides:{
-        title:{
-          tickets:{ instrument:"pluck", motif:"double", beats:.5, everyBars:16, gain:.035, cutoff:900 },
-        },
-        "same-task":{ top:slip(1), bottom:slip(2) },
-        support:{
-          pin:{ instrument:"drone", notes:[55], gain:.014 },
-          fork:margin("--formats", 62, .32),
-          marks:margin("--checks", 59, .32),
-          exchange:margin("--voices", 64, -.32),
-        },
-      },
     } });
   }
   const scored = new URLSearchParams(location.search).get("score") === "1";
   create({
     width:1920, height:1080, scheme:"light", css, autoStep:false,
-    sound:scored ? carbonCopy() : undefined, scoreButton:true,
+    sound:scored && carbonCopy(), scoreButton:true,
     skins:{ academic:scored ? { ...skins.academic, sound:{ ui:0 } } : skins.academic }, skin:"academic",
     themes:{ intro:theme, reasons:theme, context:theme, finale:theme },
     solo:{ intro:"Opening", reasons:"Reasons", context:"Context", finale:"Transfer" },
