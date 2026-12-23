@@ -34,7 +34,9 @@ the slide map, **M** mutes the drums, and **Q** stops the motion.
   as the camera moves. The same `StepRise` animation graph drives the camera,
   tally and blocks of 100 lights, one light per ten
   people. Going back restores the previous count.
-- `armies.js` adds soldiers, horses and guns. The horses trot in diagonal
+- `armies.js` adds soldiers, horses and guns. Standing infantry breathe and
+  shift their weight between orders on battle slides and other dioramas with
+  `infantry: true`. Reduced motion and **Q** leave their poses still. The horses trot in diagonal
   pairs as they travel. `scenes.js` sets up shared formations, and `stage.js`
   handles the march clock, field notes and stepped camera.
 - [`whats-in-the-cask`](deck/whats-in-the-cask.js) compares campaign rations
