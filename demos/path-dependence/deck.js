@@ -61,7 +61,7 @@
     } });
   }
   window.CracktroDeck.create({
-    sound: new URLSearchParams(location.search).get("score") === "1" ? oneStrand() : undefined,
+    sound: oneStrand(),
     scoreButton: true,
     scheme: "dark",
     width: 1920,

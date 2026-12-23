@@ -39,10 +39,9 @@
   // sounding at once, once, when the links appear. Two heads answer the question in related,
   // panned voices; the projection gathers them into one centered chord. Scaled dot products,
   // softmax, BLEU and the complexity table stay silent; the finale recalls the question lower
-  // and slower, still open. No cue marks a result or a cost. Silent by default; ?score=1 offers
-  // this mix, then M or the button.
-  const scored = new URLSearchParams(location.search).get("score") === "1";
-  const sound = scored ? window.CracktroDeck.synth({ soundtrack: {
+  // and slower, still open. No cue marks a result or a cost. Silent until M, the speaker or the
+  // Score button turns this mix on.
+  const sound = window.CracktroDeck.synth({ soundtrack: {
     seed: 1706, bpm: 66, key: "A", scale: "pentatonic",
     motifs: {
       query: { degrees: [9, null, 6, 7] },
@@ -72,7 +71,7 @@
         recall: { instrument: "glass", motif: "recall", everyBars: 6, gain: .008, cutoff: 1700 } },
       bibliography: false,
     },
-  } }) : undefined;
+  } });
   window.CracktroDeck.create({
     scheme: "dark",
     sound,

@@ -162,8 +162,7 @@
 
   // Sideband: the carrier survives the corner, but the upper voice loses detail.
   // The upcall hands the interval to the apps. Leave the measurements alone.
-  const scored = new URLSearchParams(location.search).get("score") === "1";
-  const sound = scored ? window.CracktroDeck.synth({ soundtrack: {
+  const sound = window.CracktroDeck.synth({ soundtrack: {
     seed: 1997, bpm: 75, key: "C", scale: "major",
     motifs: {
       route: { degrees: [8, 12, null, 9] },
@@ -197,7 +196,7 @@
       },
       bibliography: false,
     },
-  } }) : undefined;
+  } });
   window.CracktroDeck.create({
     width: 1600, height: 900, scheme: "light", animationLoops: 1, captions: window.CracktroCaptions, css, kit,
     sound, scoreButton: true,

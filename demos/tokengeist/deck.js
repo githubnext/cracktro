@@ -115,9 +115,8 @@
     grid: [30, 66, 91, 0, 0], accent: ["#155276", "#296a8f", "#9d4418", "#28465d"],
     cell: 40, ang: 0, prog: [0], light: true, blend: "multiply",
   };
-  const scored = new URLSearchParams(location.search).get("score") === "1";
   const { academic } = window.CracktroDeck.skins;
-  const sound = scored ? window.CracktroDeck.synth({ soundtrack: {
+  const sound = window.CracktroDeck.synth({ soundtrack: {
     key: "A", bpm: 75,
     motifs: { backward: { degrees: [null, 9, null, 5, null, null, 1] } },
     slides: {
@@ -132,11 +131,11 @@
           bind: { gain: { source: "--budget-cap", range: [0, .013], smooth: .2 } } },
       },
     },
-  } }) : undefined;
+  } });
   window.CracktroDeck.create({
     width: 1920, height: 1080, css, scheme: "light",
     sound, scoreButton: true,
-    skins: { academic: scored ? { ...academic, sound: { ui: 0 } } : academic }, skin: "academic",
+    skins: { academic: { ...academic, sound: { ui: 0 } } }, skin: "academic",
     themes: { intro: theme, story: theme, finale: theme, "atlas-method": theme, "atlas-results": theme },
     solo: { intro: "Tokengeist", "atlas-method": "Evidence atlas: method and benchmark", "atlas-results": "Evidence atlas: results and tuning" },
     last: "atlas-results", captions: window.CracktroCaptions,

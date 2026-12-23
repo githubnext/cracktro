@@ -21,10 +21,10 @@ to try a new case. The in-deck Reading and Bibliography views provide the
 text equivalents and citations; the deck is keyboard operable and respects
 reduced motion. No audience responses are collected.
 
-**Carbon Copy** is an optional score. Open `?score=1` and press **M** or
-**Score** to listen or mute. The ordinary URL keeps the silent academic skin.
+**Carbon Copy** is an optional score. It starts muted; press **M**, the
+speaker or **Score** to listen or mute.
 Two matching plucked figures frame the tickets; both slips get the same
-paper sound. At `?score=1#support` a low G stays with the pinned sheet.
+paper sound. At `#support` a low G stays with the pinned sheet.
 Try the buttons in any order: the surrounding cards bring different notes
 of the same chord forward, without ranking the supports or judging motives.
 The category map, evidence, final question and references stay silent.
