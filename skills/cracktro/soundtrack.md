@@ -184,9 +184,13 @@ await page.waitForFunction(level => level() < -100, meter);
 ```
 
 Use the deck's actual controls and pitches. `level(hz)` reads the nearest
-FFT bin in dB; `level()` reads the loudest bin. Both are `undefined` until
-connected. This mono analysis includes other synth sounds, not narration;
-it cannot judge stereo, clipping or perceived loudness.
+FFT bin in dB; `level()` reads the loudest bin. Both default to mono and
+return `undefined` until connected. For a pan, compare the same audible
+pitch on both sides: `level(370, "left") > -65 && level(370, "left") >
+level(370, "right") + 6`, then reverse the channels after the move.
+Equal and opposite pans can look identical in mono. These readings include
+other synth sounds, not narration; they cannot judge clipping, perceived
+loudness or the listener's playback setup.
 
 1. With a fresh profile, traverse **silently** first. Check controls by
    keyboard and touch, captions, narration, reduced motion, reading mode,

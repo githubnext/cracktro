@@ -110,10 +110,13 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     const advance = () => page.keyboard.press("ArrowRight");
     const high = () => page.waitForFunction(level => level(370) > -65 && level(185) < -80, meter);
     const low = () => page.waitForFunction(level => level(185) > -65 && level(370) < -80, meter);
+    const panned = (near, far) => page.waitForFunction(({ level, near, far }) =>
+      level(370, near) > -65 && level(370, near) > level(370, far) + 6, { level: meter, near, far });
     await page.waitForFunction(level => level(220) > -65 && level(370) < -80, meter);
     await advance();
-    await high();
+    await panned("left", "right");
     await advance();
+    await panned("right", "left");
     await advance();
     await page.waitForURL("**#backlog");
     await page.getByText("13 waiting", { exact: false }).waitFor();
