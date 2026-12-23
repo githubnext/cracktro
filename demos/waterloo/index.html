@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waterloo | Mud, a hill and a clock</title>
+  <meta name="description" content="An interactive 8-bit voxel story of 18 June 1815, told from where Napoleon stood.">
+  <link rel="canonical" href="https://githubnext.github.io/cracktro/demos/waterloo/">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Waterloo">
+  <meta property="og:description" content="Napoleon lost to three things he could not see: the ground, the hill and the clock.">
+  <meta property="og:url" content="https://githubnext.github.io/cracktro/demos/waterloo/">
+  <meta property="og:image" content="https://githubnext.github.io/cracktro/demos/waterloo/og.png">
+  <meta property="og:image:alt" content="A voxel Napoleon on a white horse in front of a striped setting sun, under the word Waterloo.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://githubnext.github.io/cracktro/demos/waterloo/og.png">
+  <style>
+    #cracktro-loader { position: fixed; inset: 0; z-index: 2147483646; display: grid; place-content: center; justify-items: center; gap: 16px; background: #12121d; color: #f6f1e4; font: 16px system-ui; transition: opacity var(--ld-fade, .4s); pointer-events: none; }
+    #cracktro-loader[data-state="done"] { opacity: 0; }
+    #cracktro-loader img { width: min(90vw, 1200px, 125vh); height: auto; }
+  </style>
+  <noscript><style>#cracktro-loader { display: none; }</style></noscript>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "PresentationDigitalDocument",
+      "name": "Waterloo",
+      "url": "https://githubnext.github.io/cracktro/demos/waterloo/"
+    }
+  </script>
+  <!--
+  @slide-index-begin
+  @slide-index-end
+  -->
+  <script defer src="../../skills/cracktro/engine/runtime.js"></script>
+  <script defer src="./captions.js"></script>
+  <script defer src="./voxel.js"></script>
+  <script defer src="./scenes.js"></script>
+  <script defer src="./stage.js"></script>
+  <script defer src="./deck/count-the-enemy.js"></script>
+  <script defer src="./deck/the-hill-is-a-trap.js"></script>
+  <script defer src="./deck.js"></script>
+</head>
+<body>
+  <div id="cracktro-loader" role="status">
+    <img class="ld-thumbnail" src="./og.png" alt="" width="1200" height="630" decoding="async">
+    Loading Waterloo…
+  </div>
+  <noscript>
+    <h1>Waterloo</h1>
+    <p>Enable JavaScript and reload to play the deck, or read the <a href="./slides.md">slide notes and sources</a>.</p>
+  </noscript>
+</body>
+</html>
