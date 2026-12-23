@@ -714,6 +714,7 @@ declare namespace CracktroDeck {
     head: API["head"];
     card: API["card"];
     definition: API["definition"];
+    acronym: API["acronym"];
     splitSlide: API["splitSlide"];
     font: API["font"];
     compare: API["compare"];
@@ -1130,6 +1131,14 @@ declare namespace CracktroDeck {
     seeAlso?: string[];
     /** Reveal each sense after the first as one presenter step (default false: all senses at once). */
     reveal?: boolean;
+  }
+
+  /** Plain-text content for the inline `acronym(cfg)` definition. */
+  interface Acronym {
+    /** The letters as they appear on the slide, e.g. `CI`. */
+    term: string;
+    expansion: string;
+    text: string;
   }
 
   /** A phone dialog for `phone(cfg)`: one user message in a full-screen phone (GitHub app chat), e.g. the prompt that started a workflow. */
@@ -1789,6 +1798,8 @@ declare namespace CracktroDeck {
     card(label: Child, title: Child, ...body: Child[]): HTMLElement;
     /** A dictionary entry slide (`section.slide.cr-def`) defining one term: headword, pronunciation, part of speech, numbered senses with examples, origin and see-also. Returns a complete slide marked `definition: true`; Story Rank exempts it when slides.md declares `slide-type: definition`. Throws on an invalid config. */
     definition(cfg: Definition): Slide & { definition: true };
+    /** Returns an inline button opening a compact definition dialog. Insert at the first on-slide use only. */
+    acronym(cfg: Acronym): HTMLButtonElement;
     /** Place an existing template element on the left and a separate HTML or SVG visualization on the right. Moves both elements into a new slide root and removes the template's `slide` class. */
     splitSlide(content: HTMLElement, visual: Element): HTMLElement;
     /** Frame a local manifest asset with its alt. Generated and AI-edited frames require at least 196 × 56 stage pixels for the automatic “Made by AI” disclosure. */

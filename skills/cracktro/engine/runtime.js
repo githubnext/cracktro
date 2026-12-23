@@ -434,6 +434,8 @@
     h("header", { class: "cr-head" }, kicker ? h("div", { class: "kicker" }, kicker) : null, h("h2", {}, title), lede ? h("p", { class: "cr-lede" }, lede) : null);
   const card = (label, title, ...body) =>
     h("div", { class: "cr-card" }, label ? h("div", { class: "cr-card-label" }, label) : null, title ? h("h3", {}, title) : null, ...body);
+  const definitionHead = (term, meta, id) =>
+    h("header", { class: "cr-def-head" }, h("h2", { class: "cr-def-term", ...(id && { id }) }, term), meta);
 
   // A dictionary entry slide that defines one term. `definition: true` marks it for Story Rank, which exempts it
   // (slides.md declares `slide-type: definition`). With `reveal: true` each sense after the first is one presenter step.
@@ -471,10 +473,8 @@
         "article",
         { class: "cr-def-entry" },
         kicker ? h("div", { class: "kicker" }, kicker) : null,
-        h(
-          "header",
-          { class: "cr-def-head" },
-          h("h2", { class: "cr-def-term" }, term),
+        definitionHead(
+          term,
           pronunciation || partOfSpeech
             ? h("p", { class: "cr-def-meta" }, pronunciation ? h("span", { class: "cr-def-ipa" }, pronunciation) : null, partOfSpeech ? h("i", { class: "cr-def-pos" }, partOfSpeech) : null)
             : null
@@ -845,6 +845,21 @@
     evidenceCfg.set(b, cfg);
     b.append(strokeIcon({ "aria-hidden": "true" }, path("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"), path("m10 12-2 2 2 2M14 12l2 2-2 2")));
     return b;
+  };
+
+  /** @param {CracktroDeck.Acronym} cfg */
+  const acronym = cfg => {
+    const { term, expansion, text } = cfg ?? {};
+    for (const [key, value] of Object.entries({ term, expansion, text })) {
+      if (typeof value !== "string" || !value.trim()) throw new Error(`CracktroDeck.acronym: ${key} must be a nonempty string`);
+    }
+    const info = { title: term, expansion, text };
+    const button = deckElement("button", {
+      class: "cr-acronym", type: "button", "aria-haspopup": "dialog",
+      onclick: e => { e.stopPropagation(); evidenceShow?.(info, button); },
+    }, term);
+    evidenceCfg.set(button, info);
+    return button;
   };
 
   // Math: math(src) renders a small AsciiMath-style formula as native MathML (no library, no network). mathParse turns
@@ -5715,6 +5730,25 @@
   .evd-tip .evd-b { min-height: 0; }
   .evd-tip .evd-bar { flex: none; }
   .evd-tip .evd-note { white-space: pre-line; overflow-wrap: anywhere; }
+  /* An inline definition shares the panel's lifecycle but uses a compact dictionary head. */
+  :where(.cr-acronym) { font: inherit; color: inherit; padding: 0 .15em; border: 0; border-radius: .15em;
+    background: color-mix(in srgb, var(--cr-acronym-accent, var(--ui-accent)) 20%, transparent);
+    text-decoration: underline; text-underline-offset: .12em;
+    touch-action: manipulation; }
+  :where(.cr-acronym):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .evd:where(.cr-acronym-dialog) { --acronym-accent: var(--cr-acronym-accent, var(--ui-accent));
+    background: var(--cr-acronym-bg, var(--surface)); color: var(--cr-acronym-fg, CanvasText); border-color: var(--acronym-accent); }
+  .cr-acronym-dialog .evd-bar { padding-bottom: 12px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  .cr-acronym-dialog .evd-k { color: inherit; }
+  .cr-acronym-dialog .cr-def-head { gap: .5em; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .cr-acronym-dialog .cr-def-term { font: 750 clamp(32px, 5vw, 60px)/1.05 var(--display); }
+  .cr-acronym-dialog .cr-acronym-expansion { margin: 0; font: 650 clamp(18px, 2vw, 26px)/1.2 var(--sans); }
+  .cr-acronym-dialog .evd-note { padding: .7em .85em; border-inline-start: 3px solid var(--acronym-accent); border-radius: 6px;
+    background: color-mix(in srgb, currentColor 7%, transparent); color: inherit; }
+  .evd.cr-acronym-dialog .fz-x { flex: none; background: color-mix(in srgb, currentColor 7%, transparent);
+    border-color: color-mix(in srgb, currentColor 32%, transparent); color: inherit; }
+  .evd.cr-acronym-dialog .fz-x:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .evd.cr-acronym-dialog :is(.fz-x, .evd-d):focus-visible { outline-color: currentColor; }
   .evd-d { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .evd-d:focus-visible { outline: 3px solid #ab7df8; outline-offset: 2px; }
   .evd-d, .evd-steps { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); }
@@ -6923,7 +6957,7 @@
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     activeSound = sfx;
-    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, acronym, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -10803,8 +10837,8 @@
       evd.classList.add(EVD_OUT);
       evdOutT = setTimeout(() => evdHide(true), 300);
     }
-    // a slide's evidence triggers in document order: evidence buttons and aw nodes drawn with `tooltip` or `evidence`
-    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip], .cr-cite")];
+    // A slide's panel triggers in document order for the linked presenter.
+    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip], .cr-cite, .cr-acronym")];
     const evbCfg = b => {
       const tip = AW_TOOLTIP.get(b.getAttribute("data-aw-tooltip") || "");
       return evidenceCfg.get(b) || tip?.ev || tip;
@@ -10812,12 +10846,15 @@
     evidenceShow = (cfg, trigger) => {
       if (lobby || evd.open) return;
       const peer = peerView;
+      const isAcronym = typeof cfg.expansion === "string";
       for (const d of [fz, smp, shr]) if (d.open) d.close();
       // a peer's panel leaves this audience window's kiosk view as it is
       if (kiosk && !peer) setKiosk(false);
       const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evdHide() }, "Close · Esc");
       const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null || !!cfg.citation;
       evd.classList.toggle(EVD_TIP, tip);
+      evd.classList.toggle("cr-acronym-dialog", isAcronym);
+      evd.setAttribute("aria-labelledby", isAcronym ? "evd-t evd-expansion" : "evd-t");
       if (tip) {
         // formulas are evaluated now, so a function of live state shows the values at the moment the panel opens
         let eqs = null;
@@ -10840,13 +10877,21 @@
           eqs = sourceEntry(cfg.citation);
           eqs.append(...(cfg.citationUses || [cfg.citation]).map(sourceUse));
         }
-        evd.setAttribute("aria-describedby", "evd-d");
+        evd.setAttribute("aria-describedby", isAcronym ? "evd-acronym-note" : "evd-d");
+        const title = isAcronym
+          ? h("p", { class: "evd-k" }, "Definition")
+          : h("h2", { class: "evd-t", id: "evd-t" }, cfg.citation ? `Reference · ${cfg.citation.ref}` : cfg.title);
+        const note = typeof cfg.text === "string" && cfg.steps == null
+          ? h("p", { class: "evd-note", ...(isAcronym && { id: "evd-acronym-note" }) }, isAcronym ? cfg.text : evidenceText(cfg.text))
+          : null;
         evd.replaceChildren(
           h(
             "div",
             { class: "evd-b" },
-            h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cfg.citation ? `Reference · ${cfg.citation.ref}` : cfg.title), close),
-            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": cfg.citation ? "Citation" : "Explanation" }, eqs, typeof cfg.text === "string" && cfg.steps == null ? h("p", { class: "evd-note" }, evidenceText(cfg.text)) : null)
+            h("div", { class: "evd-bar" }, title, close),
+            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": cfg.citation ? "Citation" : "Explanation" },
+              isAcronym ? definitionHead(cfg.title, h("p", { class: "cr-acronym-expansion", id: "evd-expansion" }, cfg.expansion), "evd-t") : null,
+              eqs, note)
           )
         );
       } else {
@@ -14070,5 +14115,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();
