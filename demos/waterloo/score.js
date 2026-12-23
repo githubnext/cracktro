@@ -157,6 +157,14 @@
         volley: { instrument: "texture", gain: .08, cutoff: 2400, cue: { step: 4 } },
         prussian: prussian("steady", .012, between(2, 0, .012)),
       },
+      "up-the-ridge": {
+        left: drum("gallop", .055, { pan: -.65, beats: .25, everyBars: 1 }),
+        right: corps("gallop", .045, { pan: .65, beats: .25, everyBars: 1, delay: .045 }),
+        rumble: { instrument: "drone", notes: [26, 33], cutoff: 280, gain: .03 },
+        cannon: { instrument: "kick", gain: .1, transpose: -6, cue: { step: 1 } },
+        powder: { instrument: "texture", gain: .09, cutoff: 2200, cue: { step: 1 } },
+        smoke: { instrument: "air", cutoff: 900, ...between(1, 0, .025) },
+      },
       "horses-and-squares": {
         hooves: drum("gallop", .05, between(0, 4, .05)), bass: low("road", .034),
         lead: tune("flank", .026), fife: fife("grenadiers", .016, { pan: -.7 }),
