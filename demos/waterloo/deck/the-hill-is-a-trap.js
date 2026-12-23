@@ -60,7 +60,7 @@ window.CracktroDeck.slide({
       onBeat(n) {
         side.hidden = n === 0; side.toggleAttribute("data-small", n === 6);
         rows.forEach((row, i) => { row.toggleAttribute("data-lit", i < n); row.toggleAttribute("data-now", i === n - 1); });
-        return n === 1 && guess.value ? `You guessed ${guess.value.toLocaleString("en-US")}.` : "";
+        return n === 1 && guess.value ? `You guessed ${window.CracktroMeasurements.format({ value: guess.value })}.` : "";
       },
       layers: ["ground", "near", "far", "army"], capacity: { ground: 1300, near: 5200, far: 2600, army: 14000 },
       statics({ ground: slice, near, far }) {

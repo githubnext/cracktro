@@ -3,11 +3,12 @@ window.CracktroDeck.slide({
   scope: true,
   css: `
     .wl-count-the-enemy .wl-head h2 { font-size: 84px; }
+    .wl-count-the-enemy .wl-kicker { margin-bottom: 16px; }
   `,
   build({ h, diorama, terrain, landmarks, guess }) {
     const { FRONT, emperor, visibleLine } = window.WaterlooScenes;
     const options = [2000, 20000, 60000];
-    const buttons = options.map(value => h("button", { type: "button", "aria-pressed": "false" }, value.toLocaleString("en-US")));
+    const buttons = options.map(value => h("button", { type: "button", "aria-pressed": "false" }, window.CracktroMeasurements.format({ value: value })));
     const show = () => buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(guess.value === options[i])));
     buttons.forEach((button, i) => button.addEventListener("click", () => { guess.value = options[i]; show(); }));
     const controls = h("div", { class: "wl-controls", role: "group", "aria-label": "Your guess" }, h("span", {}, "Your guess:"), buttons);

@@ -129,8 +129,9 @@ window.WaterlooStage = services => {
       draw: labels.length ? project => labels.forEach((label, i) => {
         const [a, b = count] = label.at ?? [0];
         const point = beat >= a && beat <= b ? project(typeof label.pos === "function" ? label.pos(beat) : label.pos) : null;
-        tags[i].hidden = !point;
-        if (point) tags[i].style.transform = `translate(${Math.round(point[0])}px, ${Math.round(point[1])}px) translate(-50%, -100%)`;
+        const inside = point && point[0] > 60 && point[0] < 1860 && point[1] > 60 && point[1] < 1070;
+        tags[i].hidden = !inside;
+        if (inside) tags[i].style.transform = `translate(${Math.round(point[0])}px, ${Math.round(point[1])}px) translate(-50%, -100%)`;
       }) : undefined,
     });
     const graph = {

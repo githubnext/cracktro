@@ -29,7 +29,7 @@ window.CracktroDeck.slide({
       army.middle = edge + (army.wide - 1) / 2; edge += army.wide + 1 + GAP;
     }
     const total = armies.reduce((sum, army) => sum + army.men, 0), WIDE = edge - GAP - 1, DEEP = ROWS * BLOCK - 1;
-    const count = n => n.toLocaleString("en-US");
+    const count = n => window.CracktroMeasurements.format({ value: n });
     // Straight down, a whole number of screen pixels per light, so every light is the same size on screen.
     const above = (cx, scale, snap, lift) => {
       const high = 270 / (2 * scale * Math.tan(Math.PI / 12)), at = (value, px) => Math.round(value + px / scale) + snap;

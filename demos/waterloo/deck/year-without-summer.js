@@ -32,6 +32,7 @@ window.CracktroDeck.slide({
       return s("g", { class: "dot", style: { "--wait": `${.5 + i * .06}s` } }, mark(year, off, 16, "#9d9bb4"),
         star ? s("g", { class: year === 1816 ? "late" : "" }, s("rect", { x: X(year) - 2, y: Math.min(Y(0), Y(off)), width: 4, height: Math.abs(Y(off) - Y(0)), fill: star }), mark(year, off, 26, star)) : null);
     });
+    let pending = 0;
     const blast = X(1815) - 18;
     const graph = s("svg", { viewBox: "0 0 1240 392", role: "img", "aria-label": `Dot plot of 18 summers, 1805 to 1822, against their mean of ${mean.toFixed(2)} °C. ${rows.map(([year, value]) => `${year}: ${signed(value - mean)}`).join(", ")}.` },
       [1, -1].map(v => [s("line", { x1: 74, x2: 1230, y1: Y(v), y2: Y(v), stroke: "#33344b", "stroke-width": 2 }), s("text", { x: 60, y: Y(v) + 8, "text-anchor": "end" }, v > 0 ? "+1" : "\u22121")]),
@@ -93,7 +94,9 @@ window.CracktroDeck.slide({
       onBeat(n) {
         chart.hidden = n < 3;
         // The dots drop in from their start state, so let the panel paint once before it is marked as drawn.
-        if (n < 3) chart.removeAttribute("data-drawn"); else requestAnimationFrame(() => requestAnimationFrame(() => chart.toggleAttribute("data-drawn", !chart.hidden)));
+        cancelAnimationFrame(pending);
+        if (n < 3) chart.removeAttribute("data-drawn");
+        else pending = requestAnimationFrame(() => { pending = requestAnimationFrame(() => chart.toggleAttribute("data-drawn", !chart.hidden)); });
         chart.toggleAttribute("data-cold", n > 3);
         return "";
       },

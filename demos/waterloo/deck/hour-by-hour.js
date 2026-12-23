@@ -28,8 +28,8 @@
       .wl-hour-by-hour .hs-axis { background: var(--line); }
       .wl-hour-by-hour .hs-fill { background: var(--text); }
       .wl-hour-by-hour .hs-head { width: 28px; height: 28px; margin-left: -14px; top: calc(var(--axis) - 14px); border-radius: 0; box-shadow: 0 0 0 6px var(--ink), 0 0 0 10px var(--gold); }
-      .wl-hour-by-hour .hs-tick { width: 4px; margin-left: -2px; background: var(--soft); }
-      .wl-hour-by-hour .hs-tick span { left: 2px; font: 700 22px/1 var(--mono); color: var(--text); }
+      .wl-hour-by-hour .hs-tick { z-index: 2; width: 4px; margin-left: -2px; background: var(--soft); }
+      .wl-hour-by-hour .hs-tick span { left: 2px; padding: 3px 6px; background: var(--plate); font: 700 22px/1 var(--mono); color: var(--text); }
       .wl-hour-by-hour .hs-dot { border-radius: 0; background: var(--ink); border: 4px solid var(--soft); }
       .wl-hour-by-hour .hs-ev.on .hs-dot { background: var(--c); border-color: var(--c); }
       .wl-hour-by-hour .hs-stem { width: 4px; left: -2px; background: var(--c); }
