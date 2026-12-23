@@ -285,18 +285,24 @@ test("Wanninkhof reveals the tank pair and distinguishes lake siting from tracer
 
     await page.goto(`${url}#lakes`);
     const raft = slide.getByText("1.9 m/s", { exact: true });
+    const scatter = slide.locator('[data-cr-chart="lake-averages"] > g');
     await slide.getByText("Similar winds, different lake transfer.", { exact: true }).waitFor();
+    await scatter.waitFor();
+    assert.equal(await scatter.locator("circle").count(), 6);
     await raft.waitFor({ state: "hidden" });
     await page.keyboard.press("ArrowRight");
-    await slide.getByText("CONTEXT / FIG. 3 (APPROX.)", { exact: true }).waitFor();
-    await slide.getByText("TRANSFER k₆₀₀ / cm/h", { exact: true }).waitFor();
+    await scatter.waitFor({ state: "hidden" });
     const wind = slide.locator('[data-cr-chart="pyramid-wind"]');
-    await wind.getByText("A / Shore station", { exact: true }).waitFor();
-    await wind.getByText("B / Raft", { exact: true }).waitFor();
+    await wind.getByText("Shore station", { exact: true }).waitFor();
+    await wind.getByText("Raft", { exact: true }).waitFor();
     await wind.getByText("3.6 m/s", { exact: true }).waitFor();
+    await wind.getByText("This comparison did not explain the tracer spread.", { exact: true }).waitFor();
     await raft.waitFor();
+    const width = site => wind.locator(`[data-wind-site="${site}"]`).getAttribute("width").then(Number);
+    assert.ok(Math.abs(await width("shore") / await width("raft") - 3.6 / 1.9) < .001);
     await page.keyboard.press("ArrowLeft");
     await raft.waitFor({ state: "hidden" });
+    await scatter.waitFor();
     await page.close();
   }
 });
