@@ -14,6 +14,13 @@ the battle disagree, most of all about times.
 
 - The scene is an illustration. The size of the army is given and sourced on the slide "The hill hides an army".
 
+## From Corsica to the throne to Elba (`#before-elba`)
+
+- Birth on Corsica, artillery service, command in Italy, coup and First Consul in 1799, empire in 1804, Russian retreat, Leipzig, Paris and exile in 1814: https://collections.museumsvictoria.com.au/articles/17658
+- Toulon, promotion at 24, victories in Italy and self-coronation: https://www.worldhistory.org/Napoleon_Bonaparte/
+- The coalition victory at Leipzig in 1813 and invasion of France in 1814: https://collection.nam.ac.uk/detail.php?acc=1971-02-33-513-3
+- Bank of France and army pay, boys' lycées and the unification of civil law: https://www.napoleon.org/jeunes-historiens/napodoc/masses-de-granit-de-nouvelles-institutions-napoleoniennes/
+
 ## You retake France in twenty days (`#flight-of-the-eagle`)
 
 - Left Elba on 26 February 1815: https://www.napoleon-empire.org/en/chronology/chronology-1815.php
