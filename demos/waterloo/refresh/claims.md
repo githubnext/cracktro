@@ -221,6 +221,7 @@ Independent French review covered all 922 pairs, including the 13 new messages. 
 
 ## One day costs nearly fifty thousand men (`#one-cube-ten-men`)
 
+- Over 50,000 men dead or wounded on the field after midnight on 19 June, a separate estimate: https://www.penguin.co.uk/books/412723/waterloo-by-paul-okeeffe/9781446466339
 - French, around 25,000 killed or wounded, prisoners not included; Wellington over 15,000; Prussians 7,000: https://collection.nam.ac.uk/detail.php?acc=1971-02-33-469-1
 - Wellington about 17,000 and a total of about 49,000: https://www.napoleonicarchive.com/battles/waterloo
 - French range of 24,000 to 27,000; Wellington's 17,000 includes 3,300 missing: https://bunkeratlas.com/history/battles/battle-of-waterloo

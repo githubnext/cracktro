@@ -50,7 +50,7 @@
           "hash": "7677726982b62a038b235581c205015cc7fc29000b42826db9092ff9d22cd914"
         },
         "deck/one-cube-ten-men.js": {
-          "hash": "b5ca5241498cda65474cb57746841aa232528c010c14ee7802a0e729e9d0b829"
+          "hash": "fb67044c9c612b22ba6c1cb0f3ebdf7751b35aeb4875f3fdcd72750a1eb3a294"
         },
         "deck/one-french-gun.js": {
           "hash": "0ff1cc0e81dd363622cb8a1c0db38709076c191ba5221bfab1e26f2afee5d00c"
@@ -104,7 +104,7 @@
           "hash": "b168b876299b9571466a2bb7d820c2d0e8a5d1615f677d88616926f4595e5319"
         },
         "slides.md": {
-          "hash": "0c1da848185885a492dd33e79db81b59e84181a33e4521698250082333eda0cb"
+          "hash": "60c8fc2003a892a314e48dbb1478e147aa21dba035d0d6b16de794c1ffedbeb6"
         },
         "stage.js": {
           "hash": "bec351e93d1f84e01466244304e6fc20c546272ff36d9e0e97bf7f58338bba4d"
@@ -1845,6 +1845,12 @@
         "night-of-rain.words.22": {
           "hash": "c147aae6d686a293f02814e7d8039799075b970d1fc5e25d3a3264b6d7bdb9bf"
         },
+        "one-cube-ten-men.after.date": {
+          "hash": "c23a229bd20479d3f8ae9157871c4f7b05cf822747fafaeca8794ad9041131e6"
+        },
+        "one-cube-ten-men.after.estimate": {
+          "hash": "9cbeca9dda3cd0068ad1eb3ad6ce5549762af5ee04fd6390183fbeb19435984f"
+        },
         "one-cube-ten-men.alt.11": {
           "hash": "a2de0d22756791d484d479ef55fec2d57ef3b40386c2813d545d6a8e60345b44"
         },
@@ -1865,6 +1871,9 @@
         },
         "one-cube-ten-men.alt.28": {
           "hash": "da1d0aac16e0dd53cc3e6043c603cc6c643a5f5f4b05e2426d2d8d8ad5d232cf"
+        },
+        "one-cube-ten-men.alt.map": {
+          "hash": "e3583192ce799577f176492eef3f8b42c8f1804c89ae1cff34373397893ec790"
         },
         "one-cube-ten-men.foot.12": {
           "hash": "ea3d80c511704ff4fc3700540f36c38c9701daf261b71b87822269f7faffcb0c"
@@ -1889,6 +1898,9 @@
         },
         "one-cube-ten-men.say.27": {
           "hash": "4887279254dac9196089071be676ab828ca099949f217252d2ce07b42967818a"
+        },
+        "one-cube-ten-men.say.map": {
+          "hash": "7515ca43f9197933b9262d5d07db635d2404d73a8affdd555c00310e37e0faa2"
         },
         "one-cube-ten-men.tally.blucher": {
           "hash": "12575ebe8877ba1c355c870490058e18223ee4c620626aea6c2830bc9b94b128"
@@ -3135,7 +3147,7 @@
           "hash": "7677726982b62a038b235581c205015cc7fc29000b42826db9092ff9d22cd914"
         },
         "deck/one-cube-ten-men.js": {
-          "hash": "b5ca5241498cda65474cb57746841aa232528c010c14ee7802a0e729e9d0b829"
+          "hash": "fb67044c9c612b22ba6c1cb0f3ebdf7751b35aeb4875f3fdcd72750a1eb3a294"
         },
         "deck/one-french-gun.js": {
           "hash": "0ff1cc0e81dd363622cb8a1c0db38709076c191ba5221bfab1e26f2afee5d00c"
@@ -3189,7 +3201,7 @@
           "hash": "b168b876299b9571466a2bb7d820c2d0e8a5d1615f677d88616926f4595e5319"
         },
         "slides.md": {
-          "hash": "0c1da848185885a492dd33e79db81b59e84181a33e4521698250082333eda0cb"
+          "hash": "60c8fc2003a892a314e48dbb1478e147aa21dba035d0d6b16de794c1ffedbeb6"
         },
         "stage.js": {
           "hash": "bec351e93d1f84e01466244304e6fc20c546272ff36d9e0e97bf7f58338bba4d"
@@ -4930,6 +4942,12 @@
         "night-of-rain.words.22": {
           "hash": "8dbda89aa8b7948ffa2ba9c4edb990dc56caebbf37bbddb3fe01d4bbfcf25f2b"
         },
+        "one-cube-ten-men.after.date": {
+          "hash": "10b636a9376edf09cc5f1f8dca6c9de56d5d9958aa4a4bba7b0c7246c160cfdc"
+        },
+        "one-cube-ten-men.after.estimate": {
+          "hash": "6a8a154f87250547dae7b610a6b454429deae17ed83fb2b09f9d33a70f904f18"
+        },
         "one-cube-ten-men.alt.11": {
           "hash": "6a62124365d6c8c87fd7c34789c19a1d2d85b0affc319104c40d4541144674cc"
         },
@@ -4950,6 +4968,9 @@
         },
         "one-cube-ten-men.alt.28": {
           "hash": "928d01d2bef62e3f36e9b4dcd564ca2aaa271852bc03c369f06768d740ee3135"
+        },
+        "one-cube-ten-men.alt.map": {
+          "hash": "cb3dd33dfe529e36b5de35d45413ae0ee92fac4e2c3a626a919c70a2ef1672f1"
         },
         "one-cube-ten-men.foot.12": {
           "hash": "f3b372e88137fd9c820fd5b163684634409c9dbc0dca13d73cb28d815127e964"
@@ -4974,6 +4995,9 @@
         },
         "one-cube-ten-men.say.27": {
           "hash": "3bdef31767edf3dab1d7b38d195a0503b38bc42a06b9c4641908d00593c579b2"
+        },
+        "one-cube-ten-men.say.map": {
+          "hash": "b36636ac3ea48de0c05566cd507d98307c50c8ceee2c472af0044fe302e97941"
         },
         "one-cube-ten-men.tally.blucher": {
           "hash": "b0f3876d7501fec7fa2a8743fd1d614632c872e9f9b48b57f050e89fa6853251"
