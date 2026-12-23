@@ -1,4 +1,4 @@
-### What do the samples actually show? {#look-at-the-samples}
+### Two paths can’t establish global coverage. {#look-at-the-samples}
 
 #### Notes
 
@@ -14,20 +14,19 @@ GAN, qualitative evaluation, nearest training neighbor, MNIST, Toronto Face Data
 
 #### Captions
 
-- Figure 2 shows generated digits, faces, and two versions of CIFAR-10: fully connected, then a convolutional judge with an upsampling generator. The tiles here show the protocol, not the paper’s images.
-- In each panel, look at the rightmost column. That’s the nearest training example to the generated sample immediately to its left. Those comparisons alone don’t rule out memorization.
-- For Figure 3, mix two noise inputs, not two pictures. Run the generator at each point between the inputs. The authors show two digit strips; two paths don’t tell us which parts of the whole distribution the generator covers.
+- Here’s one schematic pair. In the paper, the same check appears for digits, faces, and two versions of CIFAR-10.
+- The training tile is the closest example to this particular output. That tells us about one neighbor, not whether other outputs were memorized.
+- The digit strips ask a different question: what happens between two inputs? Each stop runs the generator anew. Pull back to see why those strips can’t establish coverage.
 
 #### Steps
 
-- Highlight the same nearest-neighbor comparison in all four Figure 2 panels, from the last generated sample to the training example at the far right.
-- Move along a straight line between two latent inputs in each Figure 3 strip and reveal freshly generated intermediate outputs, not blends of the endpoint pixels.
+- Pull back from Figure 3’s two straight input paths into a schematic latent field. The same paths stay visible; the field is not to scale.
 
 #### Reading
 
 [
   {"type":"text","text":"Figure 2 (Goodfellow et al., 2014, arXiv:1406.2661v1, PDF page 6) has four panels: (a) MNIST handwritten digits, (b) Toronto Face Database faces, (c) CIFAR-10 from a fully connected model, and (d) CIFAR-10 from a convolutional discriminator and an upsampling generator. The authors describe the generated images as random draws. For each row, the far-right cell is the training example nearest to the generated image immediately to its left. The deck illustrates that protocol with original symbols, not reproduced images or measured distances. Comparisons for the displayed examples cannot establish that the model never memorizes."},
-  {"type":"text","text":"Figure 3 (PDF page 7) shows two strips of MNIST outputs from linear interpolation in z, the generator input rather than image space. For inputs z₀ and z₁, at any t between 0 and 1 form z(t) = (1 − t)z₀ + tz₁, then compute G(z(t)). This is not a weighted blend of two output images. The original schematic marks show how to read the two strips; they are not generated digits or a rerun of an experiment. A smooth local path is not a measurement of global coverage."}
+  {"type":"text","text":"Figure 3 (PDF page 7) shows two strips of MNIST outputs from linear interpolation in z, the generator input rather than image space. For inputs z₀ and z₁, at any t between 0 and 1 form z(t) = (1 − t)z₀ + tz₁, then compute G(z(t)). This is not a weighted blend of two output images. The two paths and surrounding field are schematic and not to scale; neither the size nor the position of the paths is a measured quantity. A smooth local path is not a measurement of global coverage."}
 ]
 
 #### Visualization
@@ -35,9 +34,9 @@ GAN, qualitative evaluation, nearest training neighbor, MNIST, Toronto Face Data
 slide-type: diagram
 analytical-intent: comparison, flow
 narrative-pattern: overview-to-detail
-techniques: small-multiples, custom:latent-contact-sheet
+techniques: custom:latent-field-pullback, custom:neighbor-pair
 composition: juxtaposed
-animation: progressive-reveal, playhead
+animation: staged-transition
 devices: direct-labels, evidence-drill
 
 #### Bibliography

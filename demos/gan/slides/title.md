@@ -2,7 +2,7 @@
 
 #### Summary
 
-What if the judge is also learning? A generator produces samples, and a discriminator learns to tell those samples from real data.
+Convincing prints can miss whole categories. A discriminator learns to tell real data from generated samples and supplies the generator’s training signal, but a realistic sample does not guarantee coverage.
 
 #### Keywords
 
@@ -10,8 +10,8 @@ GAN, generator, discriminator, adversarial learning, Goodfellow, 2014
 
 #### Captions
 
-- What if the judge is also learning?
-- One stream comes from real data and the other comes from a generator. A single classifier learns to tell them apart.
+- Imagine inspecting two batches of prints. One has variety; the other keeps producing a convincing copy of one kind.
+- A classifier learns what to look for and gives the generator a training signal. The question is whether the generator learns the whole mix, not just how to make a convincing print.
 
 #### Steps
 
@@ -19,14 +19,14 @@ none
 
 #### Reading
 
-[{"type":"text","text":"Mint tickets with circular marks represent real data. Coral tickets with diamond marks represent samples from the generator. Both feed a single gold inspection press: the discriminator, a learned binary classifier. Its score gives the generator a training signal. The ticket colors and marks identify the streams for this diagram; the real discriminator receives the samples themselves, not these origin marks. The talk follows the 2014 arXiv version of Generative Adversarial Nets."}]
+[{"type":"text","text":"Two labeled feeds bring tickets into a single inspection press. The real tickets carry three different stamps; the generator repeats just the diamond. Each generated print looks like one kind of real print, but the batch is missing the other kinds. This is a conceptual illustration, not a measured result. The reticle lining up with a stamp stands for a discriminator learning what to look for. The return arrow shows its score giving the generator a training signal. The talk follows the 2014 arXiv version of Generative Adversarial Nets."}]
 
 #### Visualization
 
 slide-type: title
 techniques: flow-diagram
 composition: sequential
-animation: custom:ticket-feed
+animation: custom:reticle-calibration
 devices: direct-labels
 
 #### Bibliography

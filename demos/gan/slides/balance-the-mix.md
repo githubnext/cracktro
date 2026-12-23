@@ -1,4 +1,4 @@
-### Balance the mix {#balance-the-mix}
+### Match the mixes and both scores land at 50%. {#balance-the-mix}
 
 #### Notes
 
@@ -14,13 +14,13 @@ GAN, Bayes best response, equal priors, discriminator, distribution, equilibrium
 
 #### Captions
 
-- Half the tickets are real and half are generated. In the real data, A and B occur equally often, but the generator overprints A.
-- At 75/25, the optimal judge scores A as 40 percent real and B as about 67 percent real. Where will the scores land if we match the mixes?
-- At 50/50 both scores are 50 percent. On the shared support, the category no longer gives the optimal judge information about which stream it came from.
+- Draw equally often from real and generated tickets. In the real data, A and B occur equally often, but the generator overprints A.
+- An A ticket is then more likely to have come from the generator. For B it’s the other way around. Watch the two scores when we remove that imbalance.
+- The marks line up. On the shared support, the category no longer tells the optimal judge which stream a ticket came from.
 
 #### Steps
 
-- Move the generator from 75/25 to 50/50; the optimal real scores meet at 50% for both categories.
+- Move the generator from 75/25 to 50/50; the square and diamond slide toward the same 50% line on a shared optimal-real-score ruler.
 
 #### Reading
 
@@ -31,8 +31,8 @@ GAN, Bayes best response, equal priors, discriminator, distribution, equilibrium
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast, reveal
-techniques: bar-chart, small-multiples
-composition: juxtaposed
+techniques: custom:aligned-score-ruler
+composition: single
 animation: staged-transition
 devices: direct-labels
 

@@ -4,7 +4,6 @@ window.CracktroDeck.slide({
   css: `
     .mix-bench { width:100%; height:100%; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:10px; }
     .mix-plot { width:100%; height:100%; }
-    .mix-plot .mix-number { font-variant-numeric:tabular-nums; }
     .mix-plot .mix-mark { transform-origin:0 0; transition:transform 520ms cubic-bezier(.2,.8,.25,1); }
     .mix-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
       align-items:center; gap:50px; padding:0 18px; }
@@ -19,52 +18,26 @@ window.CracktroDeck.slide({
     @media (prefers-reduced-motion:reduce) { .mix-plot .mix-mark { transition:none; } }
   `,
   build: ({ h, s, stepper, uid, frame, inks }) => {
-    const TRACK = 232;
+    const START = 450, TRACK = 990, MID = START + TRACK / 2;
     const ink = "var(--gan-ink)", muted = "var(--gan-muted)", data = "var(--gan-data)";
     const model = "var(--gan-model)", gold = "var(--gan-gold)", rule = "var(--gan-rule)";
-    const bg = "var(--gan-bg)", panel = "var(--gan-panel)";
+    const bg = "var(--gan-bg)";
     const text = (x, y, value, fill, size, attrs = {}) => s("text", {
       x, y, fill, class:"gan-mono", style:`font-size:${size}px`, ...attrs,
     }, value);
-    const track = sY => s("rect", { y:sY - 5, width:TRACK, height:10, rx:5, fill:rule });
-    const bar = (sY, color, movable = true) => s("rect", {
-      y:sY - 5, width:movable ? TRACK : TRACK / 2, height:10, rx:5, fill:color,
-      ...(movable ? { class:"mix-mark", "data-cr-chart-mark":"" } : {}),
-    });
-    const endpoint = (d, color) => s("path", {
-      d, fill:color, stroke:panel, "stroke-width":3,
-      class:"mix-mark", "data-cr-chart-mark":"",
-    });
-    const card = (x, category) => {
-      const generated = text(719, 190, "", model, 34, { class:"gan-mono mix-number", "text-anchor":"end" });
-      const score = text(719, 282, "", gold, 54, { class:"gan-mono mix-number", "text-anchor":"end" });
-      const fakeBar = bar(0, model);
-      const fakeMark = endpoint("M0 -15 L15 0 L0 15 L-15 0 Z", model);
-      const scoreBar = bar(0, gold);
-      const scoreMark = endpoint("M-12 -12 H12 V12 H-12 Z", gold);
-      const el = s("g", { transform:`translate(${x} 65)` },
-        s("path", { d:"M0 0 H708 L758 50 V350 H0 Z", fill:panel, stroke:rule, "stroke-width":2 }),
-        s("path", { d:"M708 0 V50 H758 M30 78 H724 M30 222 H724",
-          fill:"none", stroke:rule, "stroke-width":2 }),
-        text(32, 54, `CATEGORY ${category}`, ink, 37),
-        s("circle", { cx:46, cy:119, r:14, fill:data }),
-        text(75, 129, "DATA SHARE", data, 24),
-        s("g", { transform:"translate(286 119)" },
-          track(0), bar(0, data, false),
-          s("circle", { cx:TRACK / 2, cy:0, r:14, fill:data, stroke:panel, "stroke-width":3 })),
-        text(719, 130, "50%", data, 34, { "text-anchor":"end" }),
-        s("path", { d:"M46 164 L61 179 L46 194 L31 179 Z", fill:model }),
-        text(75, 189, "GEN. SHARE", model, 24),
-        s("g", { transform:"translate(286 179)" }, track(0), fakeBar, fakeMark),
-        generated,
-        text(32, 271, "D* REAL SCORE", gold, 25),
-        s("g", { transform:"translate(286 263)" },
-          track(0), scoreBar, scoreMark,
-          ...[0, 50, 100].map(at => text(TRACK * at / 100, 47, `${at}%`, muted, 20, { "text-anchor":"middle" }))),
-        score);
-      return { el, generated, score, fakeBar, fakeMark, scoreBar, scoreMark };
+    const lane = (y, category, shape) => {
+      const generated = text(263, y+40, "", model, 25);
+      const score = text(28, 15, "", gold, 35, { "font-weight":750 });
+      const mark = s("g", { class:"mix-mark", "data-cr-chart-mark":"" },
+        s("path", { d:shape, fill:gold, stroke:bg, "stroke-width":4 }), score);
+      return { generated, score, mark, el: s("g", {},
+        text(24, y+4, `CATEGORY ${category}`, ink, 32, { "font-weight":750 }),
+        text(24, y+40, "DATA 50%", data, 25), generated,
+        s("path", { d:`M${START} ${y}H${START+TRACK}`, stroke:rule, "stroke-width":5 }),
+        s("g", { transform:`translate(${START} ${y})` }, mark)) };
     };
-    const cards = [card(18, "A"), card(824, "B")];
+    const lanes = [lane(199, "A", "M-17 -17 H17 V17 H-17Z"),
+      lane(314, "B", "M0 -23 L23 0 0 23 -23 0Z")];
     const plot = s("svg", {
       class:"gan-art mix-plot", viewBox:"0 0 1600 466", role:"img", "data-cr-chart":"",
     },
@@ -72,7 +45,12 @@ window.CracktroDeck.slide({
       text(32, 34, "SYNTHETIC", bg, 24),
       text(212, 34, "EQUAL CHANCE OF REAL OR GENERATED", muted, 24),
       text(1582, 34, "EXACT CALCULATION · NO TRAINING", muted, 24, { "text-anchor":"end" }),
-      ...cards.map(({ el }) => el),
+      text(24, 124, "INPUT MIXES", muted, 24),
+      text(START, 94, "OPTIMAL REAL SCORE", gold, 25),
+      s("rect", { x:MID-13, y:104, width:26, height:255, fill:gold, opacity:.15 }),
+      ...lanes.map(({ el }) => el),
+      s("path", { d:`M${MID} 107V360`, stroke:gold, "stroke-width":3, "stroke-dasharray":"5 8" }),
+      ...[0, 50, 100].map(at => text(START + TRACK * at / 100, 395, `${at}%`, at === 50 ? gold : muted, 27, { "text-anchor":"middle" })),
       text(18, 455, "D* = DATA SHARE / (DATA SHARE + GENERATOR SHARE)", gold, 25));
 
     const sliderId = uid("generator-share");
@@ -88,8 +66,8 @@ window.CracktroDeck.slide({
         h("div", { class:"mix-prediction" }, mode, prompt)));
     const el = frame(
       "BEST RESPONSE / TWO CATEGORIES",
-      "Balance the mix",
-      "What does the optimal judge score when the data and generator mixes match?",
+      "Match the mixes and both scores land at 50%.",
+      "The same ruler shows what the optimal judge can infer from each category.",
       bench,
       "Goodfellow et al. · Fig. 1(b,d) · Eq. 2 (Prop. 1) & Thm. 1, pp. 3–5",
     );
@@ -100,15 +78,10 @@ window.CracktroDeck.slide({
       const shares = [a, 100 - a];
       mix = { "--ink-a": shares[0] / 100, "--ink-b": shares[1] / 100 };
       const scores = shares.map(share => 50 / (50 + share));
-      cards.forEach((card, i) => {
-        const share = shares[i] / 100;
-        const score = scores[i];
-        card.generated.textContent = `${shares[i]}%`;
-        card.score.textContent = percent(score);
-        card.fakeBar.style.transform = `scaleX(${share})`;
-        card.fakeMark.style.transform = `translateX(${TRACK * share}px)`;
-        card.scoreBar.style.transform = `scaleX(${score})`;
-        card.scoreMark.style.transform = `translateX(${TRACK * score}px)`;
+      lanes.forEach((lane, i) => {
+        lane.generated.textContent = `GEN. ${shares[i]}%`;
+        lane.score.textContent = percent(scores[i]);
+        lane.mark.style.transform = `translateX(${TRACK * scores[i]}px)`;
       });
       const result = `Generated A ${shares[0]}%, B ${shares[1]}%. Optimal real scores: A ${percent(scores[0])}, B ${percent(scores[1])}.`;
       slider.value = String(a);
