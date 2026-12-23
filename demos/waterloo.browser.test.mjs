@@ -277,6 +277,9 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     assert.deepEqual(drums("beat-the-charge", 0), []);
     assert.deepEqual(drums("beat-the-charge", 1), ["charge"]);
     assert.deepEqual(drums("read-the-drums", 0), []);
+    assert.deepEqual(drums("first-assaults", 0), ["assembly"]);
+    assert.deepEqual(drums("first-assaults", 1), ["march"]);
+    assert.ok(drums("first-assaults", 3).includes("charge"));
     assert.deepEqual(drums("the-guard-recoils", 3), []);
     assert.deepEqual(drums("the-guard-recoils", 4), ["recall"]);
     assert.deepEqual(drums("la-butte-du-lion", 0), []);

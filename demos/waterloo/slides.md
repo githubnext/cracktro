@@ -802,12 +802,12 @@ tambours, drums, la charge, Guard, Quinet
 
 #### Captions
 
-- Listen for the drummers, the tambours. The men know the call even when they cannot see who gave the order.
+- Smoke hides the flag. Listen for the drummers, the tambours. The men know the call even when they cannot see who gave the order.
 - They beat the charge. That tells your men to attack. But how do you tell a marshal miles away which road to take?
 
 #### Steps
 
-- The drummer plays, the words "Drums: attack" appear and the infantry advance.
+- The drummer plays, the words "Drums: attack" appear and the infantry advance out of the smoke.
 
 #### Reading
 
@@ -834,7 +834,7 @@ docs: refresh/claims.md
 
 #### Summary
 
-Play three original rhythms and compare the gaps between strokes.
+Watch the drummer play three original rhythms and compare the gaps between strokes. Some drummers were children.
 
 #### Keywords
 
@@ -842,22 +842,31 @@ tambour, L'Assemblée, La Marche, La Charge, drum notation
 
 #### Captions
 
-- Play the march, then the charge. Hear how the gaps disappear?
+- Loop the march, then switch to the charge. Hear how the gaps disappear?
 - We wrote these rhythms at the same tempo so you can compare them. The names come from a French drum manual.
 
 #### Reading
 
-[{"type":"text","text":"The 1754 Instruction des tambours gives the ordinary pace as 60 steps per minute and the charge as 120. Steps are not individual drum strokes. Our examples use the deck’s tempo of 100 beats per minute throughout. The printed music documents the names of the calls, not these particular rhythms or what was played at Waterloo."}]
+[{"type":"text","text":"At Hougoumont, guardsmen shut the north gate and trapped about 30 Frenchmen inside. The National Army Museum tells of one survivor among them: a young drummer whose life the guardsmen spared."},{"type":"text","text":"A boy could grow up in the ranks. According to the service papers described in the catalogue for his Waterloo medal, James Watt joined the 42nd Foot as a drummer at 14 in 1804. By Waterloo he had been drumming for eleven years. He served for 26 years in all."},{"type":"text","text":"The 1754 Instruction des tambours gives the ordinary pace as 60 steps per minute and the charge as 120. Steps are not individual drum strokes. Our examples use the deck’s tempo of 100 beats per minute throughout. The printed music documents the names of the calls, not these particular rhythms or what was played at Waterloo."}]
 
 #### Visualization
 
 slide-type: diagram
-techniques: illustration
+techniques: 3d:spatial-process, illustration
 composition: single
-animation: none
+animation: playhead
 
 #### Bibliography
 
+- ref: age-of-revolution-drum
+  role: supporting
+  claim: At least one British drummer was 14 at Waterloo. The 304 British drummers averaged 25.
+- ref: nam-hougoumont-gate
+  role: supporting
+  claim: Guardsmen spared a young French drummer trapped inside Hougoumont.
+- ref: ulric-james-watt
+  role: supporting
+  claim: Watt joined the 42nd Foot at 14 in 1804, served at Waterloo and spent 26 years as a drummer.
 - ref: bnf-tambours
   role: supporting
   claim: The printed music lists L'Assemblée in cahier 1 and La Marche and La Charge in cahier 2.

@@ -139,7 +139,8 @@
       },
       "the-battle": { muster: drum("assembly", .054) },
       "first-assaults": {
-        drum: drum("march", .045, between(0, 2, .045)), corps: corps("march", .025, between(0, 2, .025)),
+        muster: drum("assembly", .04, between(0, 1, .04)),
+        drum: drum("march", .045, between(1, 2, .045)),
         lead: tune(["eagle", "answer"], .03, between(0, 2, .03)), bass: low("road", .032),
         alarm: drum("alarm", .05, { pan: .2, ...between(2, 3, .05) }),
         charge: drum("charge", .06, between(3, 4, .06)),

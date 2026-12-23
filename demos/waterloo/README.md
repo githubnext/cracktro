@@ -61,10 +61,16 @@ the slide map, **M** mutes the drums, and **Q** stops the motion.
 ## Sound
 
 The recurring theme is the French drum march at 100 bpm. Hear it on its own
-with the play buttons on [`read-the-drums`](deck/read-the-drums.js).
+on [`read-the-drums`](deck/read-the-drums.js). With audio running, the march
+loops on entry. Play any call to loop its two bars until you switch, stop,
+mute, hide the tab or leave. On a direct link, press Play to start.
+The animation graph drives the voxel drummer and highlighted squares at two
+slots per beat, synchronised to the selected call’s audio clock.
+With reduced motion the sticks stay still and the grid still marks each stroke.
 The deck loads the soundtrack module before showing the controls so the
 first click can play a tambour call even on a direct link.
-The march gives way to assembly when troops form up, alarm when the
+On `first-assaults`, listen for assembly on the ridge, march as troops
+move to Hougoumont, alarm when the
 Prussians appear, charge on the advance and recall when the Guard retreats.
 The gallop suggests hoofbeats, not an infantry order to cavalry. The solo
 buttons have no backing track, and the casualty lights stay silent.

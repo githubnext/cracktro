@@ -75,7 +75,7 @@ window.CracktroDeck.slide({
     }
 
     return diorama({
-      id: "night-of-rain", group: "road", kicker: "17 to 18 June 1815", title: "Your guns sink into the mud",
+      id: "night-of-rain", group: "road", key: "campaign-rations", kicker: "17 to 18 June 1815", title: "Your guns sink into the mud",
       alt: "The French camp behind its guns on a ridge",
       first: 600, ms: 3600, live: true,
       foot: "Times are approximate. The 09:00 scene illustrates one account. The marker shows progress, not an exact position.",

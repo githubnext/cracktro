@@ -18,6 +18,28 @@
     "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/blanket-of-major-tyrwhitt-drake/"
   },
   {
+    "id": "age-of-revolution-drum",
+    "type": "webpage",
+    "title": "Drum of the 1st Foot Guards",
+    "author": [
+      {
+        "literal": "Age of Revolution, Waterloo Association"
+      }
+    ],
+    "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/drum-of-the-1st-foot-guards/"
+  },
+  {
+    "id": "ulric-james-watt",
+    "type": "webpage",
+    "title": "Waterloo Medal, 42nd Regiment of Foot, Drummer, Engraved Style",
+    "author": [
+      {
+        "literal": "Ulric of England"
+      }
+    ],
+    "URL": "https://www.ulricofengland.com/prodshow/Waterloo_Medal__42nd_Regtimrnt_of_Foot__Drummer__Engraved_Style_/b001280.html"
+  },
+  {
     "id": "american-rifleman-baker",
     "type": "webpage",
     "title": "The Baker Rifle at Waterloo",

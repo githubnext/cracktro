@@ -39,6 +39,27 @@ window.WaterlooArmies = (() => {
       return this;
     }
 
+    drummer(left, right) {
+      const scale = 1.12;
+      this.soldier(0, 0, 0, 0, { pose: "down", scale, lod: 2 });
+      // Four crossed planks give the shell and hoops eight flat faces.
+      for (let i = 0; i < 4; i++) {
+        this.at(0, 0, .37 * scale, i * Math.PI / 4, scale);
+        this.box(0, .43, 0, .48, .36, .2, C.brass).box(0, .63, 0, .5, .04, .21, C.cream);
+        for (const y of [.25, .6]) this.box(0, y, 0, .53, .065, .22, C.red);
+        for (const side of [-1, 1]) {
+          this.box(side * .245, .43, 0, .022, .31, .022, C.white, side * .54);
+          this.box(side * .255, .43, 0, .026, .055, .044, C.woodDark);
+        }
+      }
+      for (const side of [-1, 1]) {
+        const pitch = side < 0 ? left : right;
+        this.at(side * .23 * scale, .8 * scale, .14 * scale, -side * .46, scale);
+        this.box(0, -.1, -.075, .09, .24, .1, C.blue, .65).box(0, 0, 0, .09, .09, .09, C.skin);
+        this.box(0, -.13 * Math.sin(pitch), .13 * Math.cos(pitch), .032, .032, .4, C.wood, pitch);
+      }
+    }
+
     horse(x, y, z, yaw, { color = C.bay, mane = C.bayDark, phase, scale = .85, tilt = 0 } = {}) {
       const stride = phase == null ? 0 : Math.sin(phase * 5), lift = phase == null ? 0 : Math.cos(phase * 5);
       this.at(x, y, z, yaw, scale, tilt);
