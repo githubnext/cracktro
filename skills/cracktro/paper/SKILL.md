@@ -336,8 +336,11 @@ public-release gate. Existing gallery entries are grandfathered only while
 their source inputs stay unchanged. Adding a paper deck or changing a
 grandfathered one requires passing current finish evidence. Gallery
 registrations must explicitly classify each entry as paper or non-paper;
-paper bibliographies are also detected automatically so a new paper entry
-cannot bypass the gate by omitting the classification.
+paper bibliographies are detected automatically. A Pages operator may set
+`paperFinishOverride` to a nonempty reason on a `paper: true` entry in
+`.github/scripts/pages-demos.mjs`. This skips only that entry's Pages finish
+check and logs the reason during staging. It does not mark the deck as reviewed
+or complete; remove the override when a passing finish report is available.
 
 Missing or failed liveness, missing figure coverage, weaker visual explanations, unsupported claims,
 wrong results, misleading models or broken actions block
