@@ -44,6 +44,9 @@ See [starter](starter/deck/feature-cracktro3d.js): `#feature-cracktro3d`, press 
 
 Distinct silhouettes. One accent per role. Move the camera to reveal, then hold.
 No idle spin.
+For secondary gestures give an object or group `ambient: "breathe"` or
+`ambient: "sway", pivot: [0,-.5,0]`. See [ambient motion](ambient.md) for
+local/world composition, stable instanced variation and material modulation.
 
 | Field | Contract |
 |---|---|

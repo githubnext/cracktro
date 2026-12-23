@@ -36,7 +36,7 @@ uncertainty (Hullman et al. 2015).
 | `playhead` | encode time | a cursor sweeps time and fills or highlights marks | medium |
 | `semantic-zoom` | keep context | zooming changes the level of detail, not just scale | high |
 | `outcome-loop` | encode uncertainty | a loop of discrete draws (HOPs) | medium |
-| `ambient` | attract attention | an idle loop on a parked slide; carries no data | must stay subtle (`perf.md`) |
+| `ambient` | support the visual metaphor | [secondary motion](ambient.md) on an active, held step; carries no data | must stay subtle (`perf.md`) |
 
 - [A] Every animated step lands on a readable static state, moves one thing at a time, and respects
   `CracktroDeck.reducedMotion()`.

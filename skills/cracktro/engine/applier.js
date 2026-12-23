@@ -1,8 +1,13 @@
 import { sharedBytes, sharedViews, WRITE_SEQ, READY_BANK, LAYOUT_VERSION, SLOT_COUNT } from "./protocol.js";
 
-export function mountTargets(root, worker) {
+export function mountTargets(root, worker, ambientElements) {
   const elements = new Map([[0, root]]);
   const original = new Map();
+  function restoreAmbient() {
+    if (!ambientElements) return;
+    for (const target of targets)
+      if (target?.saved) target.el.style.setProperty(target.prop, ...target.saved);
+  }
   function remember(prop) {
     if (!original.has(prop)) original.set(prop, [root.style.getPropertyValue(prop), root.style.getPropertyPriority(prop)]);
   }
@@ -16,9 +21,10 @@ export function mountTargets(root, worker) {
     for (const [id, child] of elements) if (id && el.contains(child)) elements.delete(id);
   }
   function patch({ ops, slots, layoutVersion }) {
-    const hostProps = new Set(slots.filter(s => s.id === 0).map(s => s.prop));
+    restoreAmbient();
+    const hostProps = new Set(slots.filter(s => s.id === 0 && s.ambient === undefined).map(s => s.prop));
     for (const target of targets)
-      if (target.el === root && !hostProps.has(target.prop) && original.has(target.prop)) restore(target.prop);
+      if (target?.el === root && !hostProps.has(target.prop) && original.has(target.prop)) restore(target.prop);
     for (const op of ops) {
       const el = elements.get(op.id);
       switch (op.op) {
@@ -58,20 +64,26 @@ export function mountTargets(root, worker) {
     }
     targets = [];
     for (const prop of hostProps) remember(prop);
-    for (const { slot, id, prop } of slots) targets[slot] = { el: elements.get(id), prop, last: NaN };
+    for (const { slot, id, prop, ambient } of slots) {
+      const el = ambient === undefined ? elements.get(id) : ambientElements?.get(ambient);
+      targets[slot] = el && { el, prop, last: NaN };
+      if (el && ambient !== undefined)
+        targets[slot].saved = [el.style.getPropertyValue(prop), el.style.getPropertyPriority(prop)];
+    }
     version = layoutVersion;
   }
   function apply(layoutVersion, values) {
     if (layoutVersion !== version || values.length !== targets.length) return false;
     for (let i = 0; i < targets.length; i++) {
       const target = targets[i], value = values[i];
-      if (target.last === value) continue;
+      if (!target || target.last === value) continue;
       target.el.style.setProperty(target.prop, String(value));
       target.last = value;
     }
     return true;
   }
   function clear() {
+    restoreAmbient();
     for (const prop of original.keys()) restore(prop);
     for (const [id, el] of elements) if (id) el.remove();
     elements.clear();
@@ -83,17 +95,17 @@ export function mountTargets(root, worker) {
  * Audio time, seek and ticks are in seconds. The host controls playback of the audio source.
  * @param {HTMLElement} root
  * @param {{worker?:Worker,audioTime?:()=>number,inputs?:Record<string,(event:Event)=>unknown>,
- * capacity?:number,transport?:"sab"|"transfer",onError?:(error:unknown)=>void,
+ * capacity?:number,transport?:"sab"|"transfer",onError?:(error:unknown)=>void,ambientElements?:Map<string,Element>,
  * onApplied?:(t:number,values:Float32Array,slots:import("./protocol.js").SlotDef[])=>void}} [options]
  */
 export function createApplier(root, {
   worker = new Worker(new URL("./worker/index.js", import.meta.url), { type: "module" }),
   audioTime, inputs = {}, capacity, transport = globalThis.crossOriginIsolated ? "sab" : "transfer",
-  onError = console.error, onApplied = undefined,
+  onError = console.error, onApplied = undefined, ambientElements,
 } = {}) {
   const sab = transport === "sab" ? new SharedArrayBuffer(sharedBytes(capacity)) : undefined;
   const shared = sab && sharedViews(sab);
-  const dom = mountTargets(root, worker);
+  const dom = mountTargets(root, worker, ambientElements);
   const events = new AbortController();
   const post = message => worker.postMessage(message);
   const recycle = ({ values: { buffer } }) => worker.postMessage({ type: "returnBuffer", buffer }, [buffer]);
@@ -160,10 +172,10 @@ export function createApplier(root, {
       post({ type: "pause" });
       post({ type: "seek", t: position });
     },
-    seek(t, steps = undefined) {
+    seek(t, steps = undefined, ambientTime = undefined, signals = undefined) {
       position = t;
       offset = performance.now() / 1000 - t;
-      post({ type: "seek", t, steps });
+      post({ type: "seek", t, steps, ambientTime, signals });
     },
     destroy() {
       cancelAnimationFrame(raf);

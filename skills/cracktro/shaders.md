@@ -6,6 +6,10 @@ HTML/SVG, and the slide must tell the same story with WebGL off, without
 colour, and as a still frame. Pad text inside rounded panels so clipping the
 effect never clips labels.
 
+For decorative shimmer or vertex displacement during holds, use the
+[ambient frame adapter](ambient.md#apply-one-sample). Keep `u_time` on the
+score and gate all procedural motion with `u_strength`.
+
 ## Files and uniforms
 
 - Fragment source is GLSL ES 1.00 in a reviewed deck file, e.g.

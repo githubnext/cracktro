@@ -35,6 +35,10 @@ Run the metaphor pass for every substantive band before designing its slides.
 Choose a still when it serves the scene best. Plan the visual change that makes each turning
 point click: let a queue build, a trace fork or a chart reveal the outlier. Use stillness for
 contrast, not a procession of static cards with animated headings.
+At story and metaphor review, decide what stays alive while the presenter waits.
+Use [ambient motion](ambient.md) on characters, machinery or scenery, never
+on measured positions or prose. Compare with Q off in the browser. Idle motion
+does not satisfy the step, interaction, simulation or liveness requirements.
 
 Make story-bearing boxes, cards and comparison choices [presenter steps](mechanics-steps.md#boxes-and-changing-readouts)
 by default. Animate replacement text in place rather than swapping it instantly; keep the same
@@ -226,6 +230,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
 | `animation-graph.md` | Animate a slide: `loop` or worker `graph`, tracks, beat expressions, synchronized CSS and MSAGL diagrams, still frames and references. |
+| `ambient.md` | Secondary motion during holds: HTML/SVG, Canvas, 3D, simulation weights, shader uniforms and [recipes](ambient/catalog.md). |
 | `data-stories.md` | `data-story-*`: **apis** `CracktroMeasurements`, `CracktroPlot` · **recipes**. |
 | `theme.md` | `theme-*`: **skins** built-in, GitHub templates · **design** new skin · **schemes** light, color-vision. |
 | `metaphors.md` | Metaphor pass, living metaphor vs illustration, band liveness; searchable [catalog](metaphors/catalog.md) of runnable recipes (`metaphors/catalog.mjs`, `metaphors/run.mjs`). |

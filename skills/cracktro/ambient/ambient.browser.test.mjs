@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { serve } from "../perf/perf.mjs";
+import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
+
+test("ambient studies: live and still pixels, queue steps, export and instanced displacement", { timeout: 60000 }, async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium, { ...process.env,
+    CRACKTRO_SHOOT_CHROME_ARGS: "--use-angle=swiftshader --enable-unsafe-swiftshader" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "no-preference" });
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  const url = `http://127.0.0.1:${server.address().port}/ambient/examples/`;
+  await page.goto(url);
+  const active = page.locator(".slide.active");
+  const next = () => page.keyboard.press("Alt+ArrowRight");
+  async function compare(selector) {
+    const image = active.locator(selector);
+    await image.waitFor();
+    await delay(900);
+    const first = await image.screenshot();
+    await delay(300);
+    assert.ok(!first.equals(await image.screenshot()), `expected live motion: ${selector}`);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await delay(250);
+    const still = await image.screenshot();
+    await delay(300);
+    assert.ok(still.equals(await image.screenshot()), `expected neutral pixels: ${selector}`);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+  await compare(".art svg");
+  await page.keyboard.press("ArrowRight");
+  await active.locator('[data-cr-ambient][style*="--ambient-strength: 0;"]').first().waitFor();
+  await next();
+  await compare(".art[data-rendered] canvas");
+  await next();
+  await active.getByText("0 busy / 0 waiting").waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await active.getByText("3 busy / 13 waiting").waitFor();
+  await active.locator('#motor0:not([style*="--ambient-strength: 0;"])').waitFor();
+  await next();
+  await compare(".art canvas");
+  await page.keyboard.press("s");
+  const share = page.locator("dialog.cr-shr");
+  await share.locator('input[value="pdf"]').check({ force: true });
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 25000 }),
+    share.getByRole("button", { name: "Download PDF" }).click()]);
+  assert.match((await readFile(await download.path())).toString("latin1"), /\/Type \/Pages \/Kids \[[^\]]+\] \/Count 4\b/);
+  await page.goto(`${url}?bench#gpu-1000`);
+  await compare(".art[data-rendered] canvas");
+  assert.deepEqual(errors, []);
+});

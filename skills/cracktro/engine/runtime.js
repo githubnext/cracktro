@@ -145,12 +145,21 @@
   const dbgPresenter = debugLog("cracktro:presenter");
   // ---------- helpers ----------
   const SVG_NS = "http://www.w3.org/2000/svg";
+  const ambientObjects = new WeakMap(), ambientScenes = new WeakMap();
+  let hasAmbientElements = false;
   // Labels in these elements stay literal text even when they look like markup.
   const SVG_TEXT_TAGS = new Set(["text", "tspan", "textPath", "title", "desc", "style", "script"]);
   /** @template {HTMLElement | SVGElement} T @param {T} el */
   const populateElement = (el, attrs, kids, svg = false) => {
     for (const [k, v] of Object.entries(attrs)) {
-      if (k === "style" && typeof v === "object") for (const [p, x] of Object.entries(v)) p.startsWith("--") ? el.style.setProperty(p, x) : (el.style[p] = x);
+      if (k === "ambient") {
+        if (v !== false) {
+          hasAmbientElements = true;
+          ambientObjects.set(el, v);
+          el.setAttribute("data-cr-ambient", "");
+        }
+      }
+      else if (k === "style" && typeof v === "object") for (const [p, x] of Object.entries(v)) p.startsWith("--") ? el.style.setProperty(p, x) : (el.style[p] = x);
       else if (k.startsWith("--")) el.style.setProperty(k, v);
       else if (k === "innerHTML" || k === "outerHTML") {
         if (v !== "") throw new TypeError(`Pass DOM children instead of ${k}`);
@@ -4741,6 +4750,13 @@
   /* a slide left at a later step keeps children that set visibility: visible themselves; clip them out */
   .slide:not(.active):not(.leaving) { clip-path: inset(50%); }
   /* hidden slides stay in the DOM: pause their (often infinite) animations so off-screen loops cost no frames until shown */
+  :where([data-cr-ambient]) {
+    translate: calc(var(--ambient-x, 0) * 100%) calc(var(--ambient-y, 0) * 100%);
+    rotate: calc(var(--ambient-rz, 0) * 1rad);
+    scale: var(--ambient-scale, 1);
+    opacity: var(--ambient-opacity, 1);
+  }
+  :where(svg [data-cr-ambient]:not([transform])) { transform-box: fill-box; transform-origin: center; }
   .slide:not(.active):not(.leaving) *, .slide:not(.active):not(.leaving) *::before, .slide:not(.active):not(.leaving) *::after { animation-play-state: paused !important; }
   @keyframes slide-in { from { transform: translateX(var(--dx, 100%)); } to { transform: none; } }
   @keyframes slide-out { to { transform: translateX(calc(-1 * var(--dx, 100%))); } }
@@ -6129,9 +6145,40 @@
     };
   }
   // ---------- slide workers ----------
+  /** @param {CracktroDeck.Slide} slide */
+  function motionLayer(slide) {
+    const scene = ambientScenes.get(slide.el);
+    const config = slide.ambient ?? scene?.ambient ?? slide.graph?.ambient;
+    if (!config && !scene && !hasAmbientElements) return;
+    const targets = { ...config?.targets };
+    const elements = new Map();
+    function add(id, recipe) {
+      if (!id || Object.hasOwn(targets, id)) throw new Error(`Ambient motion needs a unique object id: ${id}`);
+      Object.defineProperty(targets, id, { value: recipe, enumerable: true });
+    }
+    if (hasAmbientElements) for (const el of slide.el.querySelectorAll("[data-cr-ambient]")) {
+      if (!ambientObjects.has(el)) continue;
+      const recipe = ambientObjects.get(el);
+      if (recipe === true && !config?.default) throw new Error(`Ambient ${el.id}: missing default recipe`);
+      add(el.id, recipe === true ? config.default : recipe);
+      elements.set(el.id, el);
+    }
+    function visit(objects) {
+      for (const object of objects) {
+        const recipe = object.ambient ?? config?.default;
+        if (recipe !== undefined && recipe !== false) add(object.id, recipe);
+        if (object.children) visit(object.children);
+      }
+    }
+    if (scene?.objects) visit(scene.objects);
+    if (!Object.keys(targets).length) return;
+    const { default: inherited, ...defaults } = config ?? {};
+    return { ambient: { ...defaults, targets }, ambientElements: elements };
+  }
   /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoopSpec | CracktroDeck.SlideGraph} spec */
-  function attachLoop(slide, spec) {
+  function attachLoop(slide, spec, layer) {
     const { enter, leave, remaining, still, tick } = slide;
+    const starts = [];
     let start = 0, visit = 0;
     /** @type {{tick(ms:number):CracktroDeck.SlideFrame | undefined, remaining(ms:number):number, still():Promise<CracktroDeck.SlideFrame | undefined>, destroy():void} | undefined} */
     let loop;
@@ -6160,6 +6207,7 @@
         if (current !== visit) return;
         loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, {
           reducedMotion, animationLoops, onError: report, captureFrame: !!tick, steps: slide.steps?.bind(slide),
+          ...layer, ambientInputs: slide.ambientInputs, starts,
         });
         loop.tick(now() - start);
       }).catch(error => { if (current === visit) report(error); });
@@ -6167,6 +6215,7 @@
     }
     slide.enter = function (dir) {
       stop();
+      starts.length = 0;
       start = now();
       enter?.call(this, dir);
       void mount();
@@ -6340,6 +6389,7 @@
   function scene3D(el, scene, options = {}) {
     const wait = h("span", { role: "status", hidden: true });
     el.append(wait);
+    if (scene && "objects" in scene) ambientScenes.set(el, scene);
     /** @type {CracktroDeck.Slide["tick"]} */
     let draw;
     const hooks = lazyEngine("3d", {
@@ -6414,6 +6464,10 @@
       if (m.graph !== undefined) {
         if (s.graph !== undefined) throw new Error(`CracktroDeck: duplicate graph for #${m.id}`);
         s.graph = m.graph;
+      }
+      if (m.ambient !== undefined) {
+        if (s.ambient !== undefined) throw new Error(`CracktroDeck: duplicate ambient for #${m.id}`);
+        s.ambient = m.ambient;
       }
       if (m.scope) s.el?.setAttribute?.("data-slide-scope", m.id);
       return s;
@@ -6875,18 +6929,24 @@
     const kit = config.kit ? { ...services, ...config.kit(services) } : services;
     const modules = config.slides ? [] : [...MODULES];
     const authored = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : buildModules(modules, kit);
+    const ambientSlides = new Set();
     for (const slide of authored) {
+      const layer = motionLayer(slide);
+      if (layer) ambientSlides.add(slide.el);
       if (slide.graph !== undefined) {
         if (slide.loop !== undefined) throw new Error(`CracktroDeck: choose graph or loop for #${slide.id}`);
         if (!slide.graph?.operators) throw new TypeError(`CracktroDeck: #${slide.id} graph needs operators`);
-        attachLoop(slide, slide.graph);
+        attachLoop(slide, slide.graph, layer);
         continue;
       }
       const loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
-      if (loop === undefined || loop === "legacy") continue;
+      if (loop === undefined || loop === "legacy") {
+        if (layer) attachLoop(slide, { cues: {} }, layer);
+        continue;
+      }
       if (typeof loop === "number" ? !Number.isFinite(loop) || loop < 0 : !loop || typeof loop !== "object" || Array.isArray(loop))
         throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy", a nonnegative duration in ms or a graph configuration`);
-      attachLoop(slide, loop);
+      attachLoop(slide, loop, layer);
     }
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${location.pathname}:${name}`;
     const requiredTours = new Set();
@@ -11060,7 +11120,7 @@
           ...PRESENTER_KEYS,
           ...SOUND_KEYS,
           ...SKIN_KEYS,
-          [["Q"], "Animations on or off (also a link's motion=0)"],
+          [["Q"], "Animations including ambient motion on or off (also a link's motion=0)"],
           [["S"], "Share a link: kiosk, sound, tour, CC, voice"],
           [["X"], "Leave the tour or view, or forget the way back to it"],
           [["Esc"], "Close notes or dialogs"],
@@ -13355,6 +13415,19 @@
     let bph = 0,
       bpt = null;
 
+    // Share the deck offset with narrative time. Dialog, reading and tour
+    // holds already account for their own hidden interval.
+    let hiddenAt = 0, hiddenSlide;
+    if (ambientSlides.size) document.addEventListener("visibilitychange", () => {
+      const slide = slides[cur];
+      if (document.hidden) {
+        hiddenSlide = !readingMode && !evdOpen() && !parked() && ambientSlides.has(slide?.el) ? slide : undefined;
+        hiddenAt = performance.now();
+      } else if (hiddenSlide && slide === hiddenSlide && clockPin == null) {
+        clockOff += performance.now() - hiddenAt;
+        hiddenSlide = undefined;
+      }
+    });
     function frame(t) {
       requestAnimationFrame(frame);
       if (readingMode) {
@@ -13487,7 +13560,8 @@
       }
 
       if (capOn) capFrame();
-      if (!lobby && !parked() && !evdOpen() && !pdfStill) slides[cur]?.tick?.(clockPin ?? t - clockOff);
+      if (!lobby && !parked() && !evdOpen() && !pdfStill && (!document.hidden || !ambientSlides.has(slides[cur]?.el)))
+        slides[cur]?.tick?.(clockPin ?? t - clockOff);
       if (!lobby && cur >= 0) capLoops(slides[cur].el, t);
       paintSteps();
       if (PRESENTER) pvTick();

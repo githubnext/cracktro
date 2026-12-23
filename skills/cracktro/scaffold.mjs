@@ -139,6 +139,7 @@ export const CORE_ENGINE = [
   "operators/index.js",
   "operators/StepRise.js",
   "operators/PointCloud.js",
+  "operators/Ambient.js",
   "worker/index.js",
   "worker/runtime.js",
   "worker/validate.js",
