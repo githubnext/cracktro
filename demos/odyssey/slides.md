@@ -221,32 +221,33 @@ ranked: 2026-12-23
 why: The LAST packet makes detection delay tangible. Four small traces compete with it, and the measured 2.0 s looks like the duration of a schematic window. A source and not-a-bound caveat are present; trial count and settling criterion are not shown.
 fix: Reveal the late packet first, then compare measured rise and fall on a separate aligned timeline. Title: A bandwidth drop takes longer to detect than a rise.
 
-### A brief dip leaves little time to adapt {#solo-trials}
+### Adapting did not cut video drops in the brief dip {#solo-trials}
 
 #### Summary
 
-Adaptive video and web usually improved the quality–performance tradeoff under the tested conditions; speech selected the best fixed option in this range.
+On the brief downward bandwidth pulse, adaptive video mostly held full quality and did not drop fewer frames than fixed JPEG(99). The trial-to-trial spread was larger than the difference between the means.
 
 #### Keywords
 
-static baseline, frame drops, latency, fidelity
+solo video, downward pulse, frame deadline, fixed JPEG(99), trial variation, show evidence
 
 #### Captions
 
-- The video result isn't uniformly better: a short bandwidth drop can leave the adaptive player looking much like fixed high-quality video.
-- The adaptive browser stays near its 0.4-second goal. A brief rise tricks it into requesting a heavier image; the mean reaches 0.42 seconds on that trace.
-- Adaptive speech matches the hybrid strategy. The ability to switch is not what makes it faster on these solo traces.
+- The last slide showed why a falling link takes time to notice. Why test a short interruption as well as a sustained drop?
+- A player can request a coarser frame, but that option only helps if it can act in time. A policy that helps on sustained drops may buy little on a short one.
 
 #### Reading
 
-[{"type":"text","text":"At lower bandwidth the player could choose JPEG(50) to reduce late frames. On a short downward impulse, adaptive video dropped 14 frames on average versus 12 for fixed JPEG(99), within the reported trial variation. The adaptive browser stayed near its 0.4-second goal. The brief upward pulse was the only trace with a mean above that goal: 0.42 s (standard deviation 0.06 s). It retained more fidelity than the fastest fixed policies. Hybrid speech was the right choice across all four solo cases at 40 and 120 KB/s."}]
+[{"type":"text","text":"At lower bandwidth the player could choose JPEG(50) to reduce late frames. On the downward impulse in Figure 10, adaptive video dropped 14 frames on average (standard deviation 6.5) versus 12 (standard deviation 5.7) for fixed JPEG(99). The whiskers show variation across trials, not confidence intervals. The motion at the playback deadline is schematic, not reconstructed timing. Other solo results: in Figure 11 the brief upward pulse was the only trace with a web mean above the 0.4-second goal: 0.42 s (standard deviation 0.06 s). The adaptive browser retained more fidelity than the fastest fixed policies. In Figure 12, adaptive speech matched always-hybrid across all four solo traces at 40 and 120 KB/s."}]
 
 #### Visualization
 
-slide-type: concept
-techniques: illustration
-composition: sequential
+slide-type: data
+techniques: interval-plot, dot-plot, illustration
+composition: juxtaposed
 animation: staged-transition
+analytical-intent: comparison, uncertainty
+narrative-pattern: contrast, reveal
 
 #### Bibliography
 
