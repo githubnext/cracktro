@@ -84,7 +84,7 @@ window.CracktroDeck.slide({
         const revised = i === 2;
         coreRoute.hidden = moreRoute.hidden = i === 0;
         test.textContent = revised ? "Detected · *4 core splice variant" : "Not tested";
-        defaultStatus.textContent = revised ? "Fits the first hit only" : "Fits · panel default";
+        defaultStatus.textContent = revised ? "Initial default · first hit only" : "Fits · panel default";
         coreStatus.textContent = revised ? "Fits both hits" : "Most *4 alleles share the first hit";
         moreStatus.textContent = revised ? "Fits the first hit only" : "Other matches include *47, *49, *100";
         call.textContent = revised ? "*4" : "*10";

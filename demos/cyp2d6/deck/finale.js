@@ -24,7 +24,7 @@ window.CracktroDeck.slide({
       background:var(--paper); z-index:1; }
     .fn-ticket { isolation:isolate; display:grid; align-content:start; align-items:start; gap:12px; }
     .fn-ticket-title { color:var(--blue-ink); }
-    .fn-stack { display:grid; grid-template-rows:repeat(3,148px); border-block:3px solid var(--blue-ink);
+    .fn-stack { display:grid; grid-template-rows:138px 138px 195px; border-block:3px solid var(--blue-ink);
       border-inline-end:3px dashed var(--rule); box-shadow:12px 12px 0 var(--gene); }
     .fn-row { position:relative; display:grid; grid-template-columns:185px 1fr; gap:25px; padding:15px 24px;
       align-items:center; border-block-end:2px dashed var(--rule); background:var(--tint); }
@@ -35,23 +35,33 @@ window.CracktroDeck.slide({
     .fn-insert.on { visibility:visible; opacity:1; transform:none; transition:transform .55s ease-out, opacity .28s; }
     .fn-insert b { font-size:35px; line-height:1.13; }
     .fn-insert p { font-size:27px; color:var(--muted); line-height:1.2; }
+    .fn-values { display:flex; gap:20px; align-items:center; margin-top:5px; }
+    .fn-values span { display:grid; font-size:23px; color:var(--muted); }
+    .fn-values strong { font:750 38px/1.1 ui-monospace,Menlo,monospace; color:var(--ink); }
+    .fn-values .fn-updated strong { color:var(--blue-ink); }
+    .fn-values i { font-style:normal; color:var(--blue-ink); }
     .fn-prompt { font-size:34px; min-height:100px; padding-top:12px; max-width:350px; }
+    .fn-desk[data-audited] .fn-prompt { font-weight:700; color:var(--blue-ink); }
   `,
   build({ h, s, stepper, cypHead, cypFoot }) {
     const row = (n, tag, question, consequence) => {
-      const details = h("div", { class:"fn-insert", "aria-hidden":"true" },
-        h("b", {}, question), h("p", {}, consequence));
+      const details = h("div", { class:"fn-insert", "aria-hidden":"true" }, h("b", {}, question), consequence);
       const el = h("div", { class:"fn-row" },
         h("div", { class:"fn-tag" }, n, h("span", {}, tag)), details);
       return { el, details };
     };
     const rows = [
       row("01", "Tested", "Which variants did the panel test?",
-        "g.100C>T alone leaves *4, *36 and *49 in play."),
+        h("p", {}, "g.100C>T alone leaves *4, *36 and *49 in play.")),
       row("02", "Counted", "Did the panel measure copy number?",
-        "If not, a missing or extra copy could go undetected."),
+        h("p", {}, "If not, a missing or extra copy could go undetected.")),
       row("03", "Assumed", "Which activity values were used?",
-        "*10: 0.5 → 0.25. Unitless total: 1.5 → 1.25, the lower limit of normal."),
+        h("div", {},
+          h("p", {}, "Consensus lowered *10 activity from 0.5 to 0.25."),
+          h("div", { class:"fn-values", "aria-label":"Unitless activity scores" },
+            h("span", {}, h("strong", {}, "1.5"), "Older total (unitless)"),
+            h("i", { "aria-hidden":"true" }, "→"),
+            h("span", { class:"fn-updated" }, h("strong", {}, "1.25"), "Revised total · lower limit of normal")))),
     ];
     const prompt = h("p", { class:"fn-prompt" });
     const desk = h("div", { class:"fn-desk" },
@@ -75,6 +85,7 @@ window.CracktroDeck.slide({
       group:"finale", el,
       ...stepper(3, { el, onStep(i) {
         desk.toggleAttribute("data-open", i > 0);
+        desk.toggleAttribute("data-audited", i === 3);
         prompt.textContent = i === 3 ? "Check what was tested, measured and assumed before trusting the label." : "What would you need to know before trusting this?";
         rows.forEach(({ details }, n) => {
           details.classList.toggle("on", n < i);
