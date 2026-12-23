@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve, TEST_STORAGE_ARGS } from "../../skills/cracktro/perf/perf.mjs";
-import { launchBrowser, loadPlaywright, walkSlides, withDeckPage } from "../../skills/cracktro/verify/shoot.mjs";
+import { launchBrowser, loadPlaywright, soundtrackMeter, walkSlides, withDeckPage } from "../../skills/cracktro/verify/shoot.mjs";
 
 test("One Strand follows the urn's changing shares, not the presenter step", async t => {
   let chromium;
@@ -30,33 +30,16 @@ test("One Strand follows the urn's changing shares, not the presenter step", asy
   await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
   const button = page.getByRole("button", { name: "Score", exact: true });
   assert.equal(await button.getAttribute("aria-pressed"), "false");
-  const meter = await page.evaluateHandle(() => {
-    const connect = AudioNode.prototype.connect;
-    let analyser, bins;
-    AudioNode.prototype.connect = function (dest, ...args) {
-      if (dest === this.context.destination) {
-        AudioNode.prototype.connect = connect;
-        analyser = this.context.createAnalyser();
-        analyser.fftSize = 8192;
-        analyser.smoothingTimeConstant = 0;
-        bins = new Float32Array(analyser.frequencyBinCount);
-        connect.call(this, analyser);
-      }
-      return connect.call(this, dest, ...args);
-    };
-    return hz => {
-      if (!analyser) return;
-      analyser.getFloatFrequencyData(bins);
-      return bins[Math.round(hz * analyser.fftSize / analyser.context.sampleRate)];
-    };
-  });
+  const meter = await soundtrackMeter(page);
+  assert.equal(await meter.evaluate(level => level()), undefined);
   const report = async name => {
     const levels = await meter.evaluate(level => [147, 220, 262, 349, 392].map(hz => Math.round(level(hz))));
     t.diagnostic(`${name} A-E (dB): ${levels.join(", ")}`);
   };
-  const quiet = () => page.waitForFunction(level => [147, 220, 262, 349, 392].every(hz => level(hz) < -100), meter);
+  const quiet = () => page.waitForFunction(level => level() < -100, meter);
   await button.click();
   await page.waitForFunction(level => [147, 220, 262, 349].every(hz => level(hz) > -68) && level(392) < -85, meter);
+  assert.ok(await meter.evaluate(level => level() >= level(147)));
   await report("Equal");
   const advanceRun = async () => {
     await page.keyboard.press("ArrowRight");

@@ -158,6 +158,28 @@ Run the [minimum-quality grader](soundtrack-grade.md) on the plain score
 and slide manifest. Fix objective failures before listening. `needs-listening`
 is not a passing listening review. Use Playwright for browser checks.
 
+To check a live binding, import `soundtrackMeter` from `verify/shoot.mjs`
+in a browser test. On a fresh scored page, before enabling audio, tap the
+synth's compressor output once. Compare the same pitches before and after
+an interaction **on the same step** to distinguish data changes from cues.
+For example, at `urn-lab` step 4 in the Path Dependence demo, changing
+feedback suppresses the late entrant's 392 Hz voice but leaves 147 Hz:
+
+```js
+const meter = await soundtrackMeter(page);
+await page.keyboard.press("m");
+await page.waitForFunction(level => level(392) > -74, meter);
+await page.getByRole("button", { name: "strong", exact: true }).click();
+await page.waitForFunction(level => level(147) > -60 && level(392) < -80, meter);
+await page.keyboard.press("m");
+await page.waitForFunction(level => level() < -100, meter);
+```
+
+Use the deck's actual controls and pitches. `level(hz)` reads the nearest
+FFT bin in dB; `level()` reads the loudest bin. Both are `undefined` until
+connected. This mono analysis includes other synth sounds, not narration;
+it cannot judge stereo, clipping or perceived loudness.
+
 1. With a fresh profile, traverse **silently** first. Check controls by
    keyboard and touch, captions, narration, reduced motion, reading mode,
    embed, hidden tab, capture and PDF. Every distinction must survive.
