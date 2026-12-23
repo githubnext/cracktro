@@ -1,0 +1,51 @@
+{
+  "records": [
+    {
+      "URL": "https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2010/documents/Heterotrophic_activity_revisited.pdf",
+      "author": [
+        {
+          "family": "Duarte",
+          "given": "Carlos M."
+        }
+      ],
+      "container-title": "C-MORE Summer Course in Microbial Oceanography",
+      "id": "duarte-2010",
+      "issued": {
+        "date-parts": [
+          [
+            2010,
+            6,
+            15
+          ]
+        ]
+      },
+      "publisher": "University of Hawaiʻi",
+      "title": "Heterotrophic activity in the sea revisited",
+      "type": "speech"
+    }
+  ],
+  "bands": {
+    "Dive in": [
+      "duarte-2010"
+    ],
+    "The carbon split": [
+      "duarte-2010"
+    ],
+    "What the sampler misses": [
+      "duarte-2010"
+    ],
+    "Close the ledger": [
+      "duarte-2010"
+    ]
+  },
+  "usages": {
+    "duarte-2010": [
+      "title",
+      "split",
+      "carbon-lab",
+      "filter",
+      "krill",
+      "close"
+    ]
+  }
+}

@@ -12,7 +12,7 @@ window.CracktroDeck.slide({
     .ct-demo-directory a {
       display: grid; grid-template-columns: 200px 1fr auto; align-items: center; gap: 18px;
       padding: 1px 18px 1px 22px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 50px; box-sizing: border-box;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 46px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
@@ -33,7 +33,7 @@ window.CracktroDeck.slide({
       h("a", { href, ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}) },
         illustration, h("div", {}, h("strong", {}, title), h("p", {}, text)),
         h("span", { class: "ct-demo-kind" }, kind, h("b", { "aria-hidden": "true" }, external ? "↗" : "→"))));
-    const routeYs = Array.from({ length: 12 }, (_, i) => 25 + i * 54);
+    const routeYs = Array.from({ length: 13 }, (_, i) => 23 + i * 50);
     const routes = s("svg", {
       viewBox: "0 0 244 654", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3,
@@ -86,6 +86,10 @@ window.CracktroDeck.slide({
         stop(`${demoBase}wanninkhof/`, "NEW TAB", "The Weight of a Gust",
           "Vary the gusts without changing the average wind. See what that does to ocean gas exchange.",
           art(path("M19 54h182M19 73h37l28-48 24 48 22-33 20 33h51M19 95c22-9 43 9 65 0s43 9 65 0 33 4 52 0")), true),
+        stop(`${demoBase}ocean-carbon/`, "NEW TAB", "The Hidden Carbon Bill",
+          "Hold bacterial growth fixed and see where the rest of the carbon goes.",
+          art(path("M19 55h72m37-9c19 0 28-23 45-23h28m-73 41c19 0 28 23 45 23h28"),
+            s("circle", { cx: 110, cy: 55, r: 19, fill: "#171d2d" })), true),
         stop(`${demoBase}cyp2d6/`, "NEW TAB", "PharmVar GeneFocus: CYP2D6",
           "Add allele scores, count gene copies and find what a star-allele report leaves out.",
           art(path("M19 70h182M36 58h18v24H36zM72 58h18v24H72zM108 58h18v24h-18zM144 58h18v24h-18zM180 58h12v24h-12zM110 12v30M97 19l26 16M123 19 97 35")), true),
