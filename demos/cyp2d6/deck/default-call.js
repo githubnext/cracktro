@@ -6,107 +6,83 @@ window.CracktroDeck.slide({
   } },
   scope:true,
   css:`
-    .dc-body { align-self:center; display:grid; grid-template-columns:420px 1fr 400px; gap:40px; align-items:center; }
-    .dc-panel { display:grid; gap:14px; }
-    .dc-panel .lab, .dc-report .lab { font:700 21px/1.2 ui-monospace,Menlo,monospace; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; }
-    .dc-probe { display:flex; align-items:center; gap:16px; padding:14px 18px; border:2px dashed var(--rule); border-radius:12px;
-      font:700 30px/1.1 ui-monospace,Menlo,monospace; color:var(--muted); transition:border-color .3s, background .3s, color .3s; }
-    .dc-probe i { width:28px; height:28px; border-radius:50%; background:#ddd; flex:none; transition:background .3s, box-shadow .3s; }
-    .dc-probe.tested { border-style:solid; border-color:var(--ink); color:var(--ink); background:#fff; }
-    .dc-probe.hit i { background:var(--verm); box-shadow:0 0 0 8px #d55e0033; }
-    .dc-probe.miss i { background:var(--sci-axis,#333); }
-    .dc-probe small { display:block; font:400 20px/1.2 Helvetica,Arial,sans-serif; color:var(--muted); }
-    .dc-fan svg { width:100%; height:600px; overflow:visible; }
-    .dc-card { transition:transform .75s cubic-bezier(.3,1.25,.5,1), opacity .4s; }
-    .dc-card.hidden { opacity:0; }
-    .dc-card.dim rect { fill:#f1f1f1; stroke:#b8b8b8; }
-    .dc-card.dim text { fill:#4a4a4a; }
-    .dc-card .x { opacity:0; transition:opacity .4s; }
-    .dc-card.struck .x { opacity:1; }
-    .dc-card .q { opacity:0; transition:opacity .4s; }
-    .dc-card.dim:not(.struck) .q { opacity:1; }
-    .dc-report { padding:26px 30px; border:3px solid var(--ink); border-radius:12px; display:grid; gap:12px; background:#fff; box-shadow:0 12px 26px #0000001a; }
-    .dc-report .call { font:700 92px/1 ui-monospace,Menlo,monospace; transition:color .3s; }
-    .dc-report .fn { font-size:30px; }
-    .dc-report .why { font-size:24px; color:var(--muted); }
-    .dc-flip { animation:dc-flip .5s ease-out; }
-    @keyframes dc-flip { from { transform:rotateX(90deg); opacity:.2; } to { transform:none; opacity:1; } }
+    .dc-stage { min-height:0; display:grid; grid-template-columns:570px minmax(0,1fr); align-items:center; gap:108px; }
+    .dc-panel { display:grid; gap:22px; }
+    .dc-label { font:700 24px/1.2 ui-monospace,Menlo,monospace; color:var(--ink); letter-spacing:.06em; text-transform:uppercase; }
+    .dc-probe { display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:center;
+      border-block-start:2px solid var(--rule); padding:22px 0 0; }
+    .dc-probe i { width:28px; height:28px; border-radius:50%; border:4px solid var(--blue-ink); }
+    .dc-probe i.hit { background:var(--blue-ink); box-shadow:0 0 0 8px var(--gene); }
+    .dc-probe code { font-size:37px; font-weight:700; }
+    .dc-probe small { display:block; font-size:26px; color:var(--muted); }
+    .dc-shared { min-height:145px; padding:16px 0 0 50px; border-inline-start:5px solid var(--blue-ink);
+      opacity:0; transform:translateX(-35px); transition:opacity .28s, transform .42s ease-out; }
+    .dc-shared.on { opacity:1; transform:none; }
+    .dc-shared b { display:block; font-size:31px; margin-bottom:9px; }
+    .dc-stand { perspective:1400px; }
+    .dc-card { display:grid; transform-style:preserve-3d; transition:transform .68s .20s cubic-bezier(.42,0,.25,1); }
+    .dc-card.flipped { transform:rotateY(180deg); }
+    .dc-face { grid-area:1/1; display:grid; align-content:center; gap:18px; min-height:510px; padding:38px 58px;
+      border:4px solid var(--blue-ink); border-radius:22px; background:var(--paper); box-shadow:0 16px 0 var(--gene);
+      backface-visibility:hidden; }
+    .dc-face.back { transform:rotateY(180deg); border-color:var(--verm-ink); }
+    .dc-allele { font:760 163px/.94 ui-monospace,Menlo,monospace; letter-spacing:-.08em; }
+    .dc-function { font-weight:750; font-size:43px; }
+    .dc-face svg { width:100%; height:96px; }
   `,
   build({ h, s, stepper, cypHead, cypFoot }) {
-    const probe = (name, note) => {
-      const el = h("div", { class:"dc-probe" }, h("i", { "aria-hidden":"true" }), h("span", {}, name, h("small", {}, note)));
-      return el;
+    const probe = (variant, status) => {
+      const state = h("small", {}, status);
+      const light = h("i", { "aria-hidden":"true" });
+      return { light, state, el:h("div", { class:"dc-probe" }, light,
+        h("div", {}, h("code", {}, variant), state)) };
     };
-    const p100 = probe("g.100C>T", "on many alleles");
-    const p1847 = probe("g.1847G>A", "defines *4 (splice defect)");
-    const pMore = probe("other SNVs", "*36, *37, *47, *49, *100 …");
-    const cx = 380, cy = 300;
-    const ring = ["*10", "*4", "*36", "*47", "*100", "*49", "*37"];
-    const meta = { "*10":["decreased", "var(--orange-ink)"], "*4":["no function", "var(--verm-ink)"] };
-    const cards = ring.map((name, i) => {
-      const a = -Math.PI / 2 + i * 2 * Math.PI / ring.length;
-      const [fn, color] = meta[name] || ["?", "var(--muted)"];
-      return [name, fn, color, Math.round(Math.cos(a) * 285), Math.round(Math.sin(a) * 205)];
-    }).map(([name, fn, color, dx, dy], i) => {
-      const g = s("g", { class:`dc-card${i ? " hidden" : ""}`, style:"transform:translate(0px,0px)" },
-        s("rect", { x:cx - 86, y:cy - 54, width:172, height:108, rx:14, fill:"#fff", stroke:color, "stroke-width":i ? 3 : 5 }),
-        s("text", { x:cx, y:cy + 4, "text-anchor":"middle", "font-size":44, "font-weight":700, "font-style":"italic", fill:"var(--ink)" }, name),
-        s("text", { x:cx, y:cy + 38, "text-anchor":"middle", "font-size":21, fill:color, "font-weight":700 }, fn === "?" ? "function varies" : fn),
-        s("path", { class:"x", d:`M${cx - 76} ${cy + 46}L${cx + 76} ${cy - 46}`, stroke:"var(--verm)", "stroke-width":4, "stroke-linecap":"round" }),
-        s("g", { class:"q" }, s("circle", { cx:cx + 80, cy:cy - 48, r:22, fill:"#fff", stroke:"var(--muted)", "stroke-width":3 }),
-          s("text", { x:cx + 80, y:cy - 38, "text-anchor":"middle", "font-size":28, "font-weight":700, fill:"var(--ink)" }, "?")));
-      return { g, name, dx, dy, i };
-    });
-    const hub = s("g", { class:"dc-card hidden" },
-      s("circle", { cx, cy, r:70, fill:"#fff", stroke:"var(--verm)", "stroke-width":5 }),
-      s("text", { x:cx, y:cy - 6, "text-anchor":"middle", "font-size":24, "font-weight":700, fill:"var(--ink)", "font-family":"ui-monospace,Menlo,monospace" }, "g.100C>T"),
-      s("text", { x:cx, y:cy + 24, "text-anchor":"middle", "font-size":19, fill:"var(--muted)" }, "on all seven"));
-    const spokes = s("g", { class:"dc-card hidden" }, ...cards.map(c =>
-      s("path", { d:`M${cx} ${cy}l${c.dx} ${c.dy}`, stroke:"var(--verm)", "stroke-width":3, "stroke-dasharray":"6 8" })));
-    const fan = h("div", { class:"dc-fan" }, s("svg", { viewBox:"0 0 760 600", role:"img",
-      "aria-label":"The probe g.100C>T at the hub, with seven alleles that all carry it around it: *10, *4, *36, *47, *100, *49 and *37. Their function ranges from none to decreased to uncertain." },
-      spokes, hub, ...cards.slice().reverse().map(c => c.g)));
-    const call = h("p", { class:"call" }), fn = h("p", { class:"fn" }), why = h("p", { class:"why" });
-    const report = h("div", { class:"dc-report", role:"status" }, h("p", { class:"lab" }, "Report says"), call, fn, why);
-    const paint = i => {
-      [p100, p1847, pMore].forEach(p => p.classList.remove("tested", "hit", "miss"));
-      p100.classList.add("tested", "hit");
-      cards.forEach(c => {
-        const out = i >= 1;
-        c.g.classList.toggle("hidden", c.i > 0 && !out);
-        c.g.style.transform = out ? `translate(${c.dx}px,${c.dy}px)` : "translate(0px,0px)";
-        c.g.classList.toggle("dim", i >= 2 && c.name !== "*4");
-        c.g.classList.toggle("struck", i >= 2 && c.name === "*10");
-      });
-      spokes.classList.toggle("hidden", i < 1);
-      hub.classList.toggle("hidden", i < 1);
-      const prev = call.textContent;
-      if (i >= 2) {
-        p1847.classList.add("tested", "hit");
-        call.textContent = "*4"; call.style.color = "var(--verm-ink)";
-        fn.textContent = "No function · value 0";
-        why.textContent = "The extra probe found the *4 splice defect: *10 is out. Faded alleles were never tested, only outranked.";
-      } else {
-        call.textContent = "*10"; call.style.color = "var(--orange-ink)";
-        fn.textContent = "Decreased function · value 0.25";
-        why.textContent = i ? "…but all seven alleles around the probe carry g.100C>T." : "Only g.100C>T was tested, so the call is made by default.";
-      }
-      if (prev && prev !== call.textContent) { call.classList.remove("dc-flip"); void call.offsetWidth; call.classList.add("dc-flip"); }
-    };
+    const first = probe("g.100C>T", "Detected");
+    first.light.classList.add("hit");
+    const second = probe("g.1847G>A", "Not tested");
+    const shared = h("p", { class:"dc-shared" },
+      h("b", {}, "The first hit is shared."),
+      "*36, *37, *47, *49, *100 and most *4 alleles also carry it.");
+    const gate = blocked => s("svg", { viewBox:"0 0 760 96", "aria-hidden":"true" },
+      s("path", { d:"M26 48H733", stroke:"var(--gene)", "stroke-width":62, "stroke-linecap":"round" }),
+      s("path", { d:"M302 8h155l-52 29h-51Zm0 80h155l-52 -29h-51Z", fill:"var(--ink)" }),
+      blocked ? s("rect", { x:367, y:8, width:25, height:80, fill:"var(--ink)" }) : null,
+      s("path", { d:blocked ? "M24 48H348m-19 -15 19 15 -19 15" : "M24 48H730m-19 -15 19 15 -19 15",
+        fill:"none", stroke:blocked ? "var(--verm-ink)" : "var(--blue-ink)", "stroke-width":8,
+        "stroke-linecap":"round", "stroke-linejoin":"round" }));
+    const face = (back, call, fn) => h("div", { class:`dc-face${back ? " back" : ""}` },
+      h("p", { class:"dc-label" }, back ? "Revised call · this example" : "Default call · provisional"),
+      h("p", { class:"dc-allele" }, call), gate(back), h("p", { class:"dc-function" }, fn));
+    const front = face(false, "*10", "Decreased function");
+    const back = face(true, "*4", "No function");
+    const card = h("div", { class:"dc-card" }, front, back);
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Figure 2 · default assignment", "A one-probe *10 call can hide a no-function *4.",
-        "Many panels test a few common SNVs. When g.100C>T is the only hit, the call defaults to *10."),
-      h("div", { class:"dc-body" },
-        h("div", { class:"dc-panel" }, h("p", { class:"lab" }, "Fictional panel · probes"), p100, p1847, pMore),
-        fan, report),
-      cypFoot(h, "Function labels from the review; “Function varies”: none, decreased, uncertain or awaiting curation · Figure 2"));
-    return { group:"calling", el,
-      ...stepper(2, { el, onStep:paint,
-        describe:[
-          "The probe becomes the hub: *10 moves out to join six more alleles that all carry g.100C>T.",
-          "A second probe lights up g.1847G>A. *10 is struck out, untested alleles fade with a question mark, and the report flips from *10, decreased, to *4, no function.",
-        ] }),
-      notes:"What: A fictional panel tests g.100C>T and finds it. With nothing else tested, the allele is assigned *10 by default.\nWhy: Figure 2 shows that g.100C>T sits on many alleles, including *36, *37, *47, *49 and *100, and the review notes that the vast majority of *4 alleles carry it. Only testing their other defining SNVs rules them out. Likewise, finding no SNVs leads to a default *1 call.\nWhen: Before the fan, ask: how sure is this *10?",
+      cypHead(h, "Figure 2 · default assignment", "A shared hit cannot distinguish *10 from other alleles."),
+      h("div", { class:"dc-stage" },
+        h("div", { class:"dc-panel" }, h("p", { class:"dc-label" }, "Fictional panel"), first.el, second.el, shared),
+        h("div", { class:"dc-stand" }, card)),
+      cypFoot(h, "Figure 2 & core allele definitions · an allele-call example, not a complete genotype"));
+    return {
+      group:"calling", el,
+      ...stepper(2, { el, onStep(i, total, { instant }) {
+        const flipped = i === total;
+        if (instant) card.style.transition = "none";
+        shared.classList.toggle("on", i > 0);
+        shared.setAttribute("aria-hidden", String(i === 0));
+        second.light.classList.toggle("hit", flipped);
+        second.state.textContent = flipped ? "Detected · *4 core splice variant" : "Not tested";
+        card.classList.toggle("flipped", flipped);
+        front.setAttribute("aria-hidden", String(flipped));
+        back.setAttribute("aria-hidden", String(!flipped));
+        if (instant) {
+          card.getBoundingClientRect();
+          card.style.removeProperty("transition");
+        }
+      }, describe:[
+        "The first hit is shared across alleles. The report still holds the provisional *10 call, with decreased function.",
+        "The second probe detects the *4 core splice variant. The same report flips to *4 in this example, and the gate blocks the path to show no function.",
+      ] }),
+      notes:"What: One shared variant supports a provisional *10 call in a fictional panel. In this example a second hit changes the call to *4, from decreased to no function.\nWhy: Figure 2 and the review show why a shared variant alone does not distinguish *10 from other alleles. The example is not a test design or a complete genotype.\nWhen: Hold on *10 while the audience identifies what the first hit cannot distinguish.",
     };
   },
 });

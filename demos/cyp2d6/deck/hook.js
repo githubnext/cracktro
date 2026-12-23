@@ -7,83 +7,77 @@ window.CracktroDeck.slide({
   } },
   scope:true,
   css:`
-    .hook-stage { align-self:center; display:grid; grid-template-columns:1fr 1fr; gap:70px; position:relative; }
-    .hook-report {
-      position:relative; padding:34px 40px 40px; border:2px solid var(--rule); border-radius:10px; background:#fff;
-      box-shadow:0 14px 30px #00000018; min-height:400px; box-sizing:border-box;
-    }
-    .hook-report .lab { font:700 22px/1.2 ui-monospace,Menlo,monospace; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; }
-    .hook-report dl { margin:22px 0 0; display:grid; grid-template-columns:260px 1fr; row-gap:14px; font-size:34px; }
-    .hook-report dt { color:var(--muted); font-size:26px; align-self:center; }
-    .hook-report dd { margin:0; font-weight:700; }
-    .hook-report dd.geno { font:700 54px/1 ui-monospace,Menlo,monospace; }
-    .hook-stamp {
-      position:absolute; right:34px; bottom:30px; padding:12px 24px; border:6px solid currentColor; border-radius:10px;
-      font:800 38px/1.05 Helvetica,Arial,sans-serif; letter-spacing:.02em; text-transform:uppercase; background:#fffffff0; white-space:nowrap;
-      opacity:0; transform:scale(2.4) rotate(-14deg); transition:opacity .25s ease-in, transform .45s cubic-bezier(.2,1.6,.4,1);
-    }
-    .hook-stamp.on { opacity:1; transform:scale(1) rotate(-7deg); animation:hook-stamp .5s cubic-bezier(.2,1.6,.4,1) both; --rot:-7deg; }
-    .hook-a .hook-stamp { color:var(--blue-ink); }
-    .hook-b .hook-stamp { color:var(--orange-ink); transform:scale(2.4) rotate(12deg); }
-    .hook-b .hook-stamp.on { transform:scale(1) rotate(5deg); --rot:5deg; }
-    .hook-strike { position:absolute; left:0; right:0; top:50%; height:8px; background:var(--verm); transform:scaleX(0); transform-origin:left; transition:transform .5s .2s ease-out; }
-    .hook-strike.on { transform:scaleX(1); }
-    .hook-rule { grid-column:1/3; display:grid; gap:10px; opacity:0; transform:translateY(40px); transition:opacity .4s, transform .5s cubic-bezier(.2,.8,.2,1); }
-    .hook-rule.on { opacity:1; transform:none; }
-    .hook-rule svg { width:100%; height:150px; overflow:visible; }
-    .hook-pin { transition:transform .7s .35s cubic-bezier(.3,1.4,.5,1); transform:translateY(-70px); }
-    .hook-rule.on .hook-pin { transform:none; animation:hook-drop .8s .3s cubic-bezier(.3,1.4,.5,1) both; }
-    .hook-strike.on { animation:hook-strike .5s .25s ease-out both; }
-    @keyframes hook-stamp { from { opacity:0; transform:scale(2.4) rotate(calc(var(--rot) * 2)); } to { opacity:1; transform:scale(1) rotate(var(--rot)); } }
-    @keyframes hook-drop { from { transform:translateY(-70px); } to { transform:none; } }
-    @keyframes hook-strike { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+    .hook-stage { width:100%; height:100%; min-height:0; }
+    .hook-nm, .hook-im { opacity:0; transition:transform .42s ease-out, opacity .28s; }
+    .hook-nm { transform:translateX(70px); }
+    .hook-im { transform:translateX(-70px); }
+    .hook-stage[data-step="1"] :is(.hook-nm, .hook-im), .hook-stage[data-step="2"] .hook-nm { opacity:1; transform:none; }
+    .hook-stage[data-step="2"] .hook-im { transform:translateY(50px); }
+    .hook-pin { transition:transform .52s cubic-bezier(.5,0,.75,.45); }
+    .hook-stage[data-step="2"] .hook-pin { transform:translateY(209px); }
+    .hook-ruler { opacity:0; transform:translateY(44px); transition:transform .42s ease-out, opacity .28s; }
+    .hook-stage[data-step="2"] .hook-ruler { opacity:1; transform:none; }
+    .hook-bit { transition:transform .38s ease; transform-box:fill-box; transform-origin:center; }
+    .hook-stage[data-step="2"] .hook-bit { transition-delay:.50s; }
+    .hook-stage[data-step="2"] .hook-left { transform:translate(-12px, 13px) rotate(-8deg); }
+    .hook-stage[data-step="2"] .hook-right { transform:translate(18px, 13px) rotate(12deg); }
+    .hook-result { opacity:0; transform:translateY(-28px); transition:transform .34s ease-out, opacity .3s; }
+    .hook-stage[data-step="2"] .hook-result { opacity:1; transform:none; transition-delay:.51s; }
   `,
-  build({ h, s, stepper, cypHead, cypFoot }) {
-    const report = (cls, lab, verdict) => {
-      const strike = h("span", { class:"hook-strike", "aria-hidden":"true" });
-      const stamp = h("p", { class:"hook-stamp" }, verdict, cls === "hook-a" ? strike : null);
-      const el = h("article", { class:`hook-report ${cls}` },
-        h("p", { class:"lab" }, lab),
-        h("dl", {},
-          h("dt", {}, "CYP2D6 diplotype"), h("dd", { class:"geno" }, "*1/*5"),
-          h("dt", {}, "Activity score"), h("dd", {}, "1 + 0 = 1")),
-        stamp);
-      return { el, stamp, strike };
-    };
-    const a = report("hook-a", "Lab A · report", "Normal metabolizer");
-    const b = report("hook-b", "Lab B · report", "Intermediate metabolizer");
-    const X = v => 120 + v * 540;
-    const zones = [
-      [0, 0.02, "var(--verm)", ""], [0.02, 1.25, "var(--orange)", "IM  0 < AS < 1.25"],
-      [1.25, 2.25, "var(--blue)", "NM  1.25 ≤ AS ≤ 2.25"], [2.25, 3, "var(--purple)", "UM  > 2.25"],
-    ];
-    const rule = h("div", { class:"hook-rule" },
-      s("svg", { viewBox:"0 0 1760 150", role:"img",
-        "aria-label":"Consensus activity score ruler from 0 to 3. Zero is poor metabolizer, above 0 and below 1.25 is intermediate, 1.25 to 2.25 is normal, above 2.25 is ultrarapid. A pin marks activity score 1 inside the intermediate zone." },
-        ...zones.map(([lo, hi, c, label]) => s("g", {},
-          s("rect", { x:X(lo), y:58, width:Math.max(10, X(hi) - X(lo)), height:34, fill:c }),
-          s("text", { x:X(lo) + (lo ? 8 : 0), y:126, "font-size":24, "font-family":"ui-monospace,Menlo,monospace", fill:"var(--ink)" }, label))),
-        s("text", { x:X(0) - 6, y:126, "text-anchor":"end", "font-size":24, "font-family":"ui-monospace,Menlo,monospace", fill:"var(--verm-ink)" }, "PM = 0"),
-        ...[0, 1, 2, 3].map(v => s("text", { x:X(v), y:46, "text-anchor":"middle", "font-size":24, fill:"var(--muted)" }, String(v))),
-        s("g", { class:"hook-pin" },
-          s("path", { d:`M${X(1)} 98 l-16 -50 h32 z`, fill:"var(--ink)" }),
-          s("text", { x:X(1) + 26, y:40, "font-size":28, "font-weight":700, fill:"var(--ink)" }, "AS 1 → intermediate"))),
-      h("p", { class:"cyp-kicker" }, "CPIC–DPWG consensus translation of activity score"));
+  build({ h, s, uid, url, stepper, cypHead, cypFoot }) {
+    const left = uid("hook-left"), right = uid("hook-right");
+    const text = (x, y, value, attrs) => s("text", { x, y, fill:"var(--ink)", ...attrs }, value);
+    const zone = (x, width, color, label) => s("g", {},
+      s("rect", { x, y:350, width, height:96, fill:color, opacity:".19" }),
+      s("path", { d:`M${x} 350h${width}`, stroke:color, "stroke-width":8 }),
+      text(x + width / 2, 410, label, { "text-anchor":"middle", "font-size":35, "font-weight":700 }));
+    const stamp = [0, 1].map(i => s("g", { class:`hook-bit hook-${i ? "right" : "left"}` },
+      s("g", { "clip-path":url(i ? "hook-right" : "hook-left") },
+        s("rect", { x:945, y:170, width:494, height:105, rx:13, fill:"var(--paper)", stroke:"var(--verm-ink)", "stroke-width":6 }),
+        text(i ? 1318 : 1070, i ? 232 : 239, i ? "EARLIER LABEL" : "NORMAL", {
+          "text-anchor":"middle", "font-size":i ? 24 : 43, "font-weight":800, fill:"var(--verm-ink)",
+        }))));
+    const stage = s("svg", { class:"hook-stage", viewBox:"0 0 1700 610", role:"img" },
+      s("defs", {},
+        s("clipPath", { id:left }, s("path", { d:"M875 105H1190l13 86 -23 28 31 25 -15 25 4 88H875Z" })),
+        s("clipPath", { id:right }, s("path", { d:"M1190 105H1510V357H1200l-4 -88 15 -25 -31 -25 23 -28Z" }))),
+      text(76, 80, "CYP2D6 DIPLOTYPE", { "font-size":27, "font-weight":700, fill:"var(--muted)" }),
+      text(76, 131, "*1/*5", { "font-size":54, "font-weight":800 }),
+      s("g", { class:"hook-im" },
+        s("rect", { x:80, y:170, width:505, height:105, rx:13, fill:"var(--paper)", stroke:"var(--blue-ink)", "stroke-width":6 }),
+        text(332, 215, "INTERMEDIATE", { "text-anchor":"middle", "font-size":42, "font-weight":850, fill:"var(--blue-ink)" }),
+        text(332, 251, "EARLIER LABEL", { "text-anchor":"middle", "font-size":22, "font-weight":700, fill:"var(--blue-ink)" })),
+      s("g", { class:"hook-nm" }, ...stamp),
+      s("g", { class:"hook-ruler" },
+        zone(95, 685, "var(--blue)", "INTERMEDIATE"),
+        zone(780, 560, "var(--muted)", "NORMAL"),
+        s("path", { d:"M1340 395h158m-18 -14 18 14 -18 14", stroke:"var(--ink)", "stroke-width":4, fill:"none" }),
+        s("path", { d:"M80 369v92m700 -126v126m560 -126v126", stroke:"var(--ink)", "stroke-width":4, fill:"none" }),
+        s("circle", { cx:80, cy:350, r:9, fill:"var(--ink)" }),
+        text(80, 498, "0 = poor", { "font-size":30 }),
+        text(780, 498, "1.25", { "text-anchor":"middle", "font-size":30 }),
+        text(1340, 498, "2.25", { "text-anchor":"middle", "font-size":30 }),
+        text(1505, 463, "ULTRARAPID", { "text-anchor":"middle", "font-size":24, "font-weight":700 }),
+        text(850, 565, "CPIC–DPWG CONSENSUS ACTIVITY SCORE", { "text-anchor":"middle", "font-size":27, "font-weight":700, fill:"var(--muted)" })),
+      s("g", { class:"hook-pin" },
+        s("path", { d:"M564 59h152v59l-76 23 -76 -23Z", fill:"var(--paper)", stroke:"var(--blue-ink)", "stroke-width":6 }),
+        text(640, 105, "AS 1", { "text-anchor":"middle", "font-size":42, "font-weight":800, fill:"var(--blue-ink)" })),
+      text(1192, 134, "SUPERSEDED AT AS 1", { class:"hook-result", "text-anchor":"middle", "font-size":30, "font-weight":800, fill:"var(--verm-ink)" }));
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Same patient, two labs", "Same *1/*5, two verdicts. The consensus says IM.",
-        "Both labs found one working CYP2D6 copy and one deleted copy."),
-      h("div", { class:"hook-stage" }, a.el, b.el, rule),
-      cypFoot(h, "Before the consensus, AS = 1 was called NM by some users and IM by others"));
+      cypHead(h, "Genotype-to-phenotype translation", "The same score once produced two labels."),
+      stage, cypFoot(h, "Genotype-to-phenotype translation · stamps illustrate pre-consensus labels"));
+    const labels = [
+      "*1/*5 gives activity score 1. The pin waits above the space where the consensus ruler will appear.",
+      "Before consensus, the same activity score of 1 could be labelled either intermediate or normal.",
+      "The activity score 1 pin lands below the 1.25 boundary, inside intermediate. The old normal stamp cracks; the genotype did not change.",
+    ];
     return {
       group:"hook", el,
-      ...stepper(2, { el,
-        onStep(i) {
-          a.stamp.classList.toggle("on", i >= 1); b.stamp.classList.toggle("on", i >= 1);
-          rule.classList.toggle("on", i >= 2); a.strike.classList.toggle("on", i >= 2);
-        },
-        describe:["Lab A stamps the report normal metabolizer; Lab B stamps the same genotype intermediate metabolizer.",
-          "The consensus ruler places activity score 1 in the intermediate zone, and Lab A's normal stamp is struck through."] }),
-      notes:"What: Two reports carry the same CYP2D6 *1/*5 diplotype and activity score 1, but different phenotype labels.\nWhy: The review says AS = 1 genotypes were categorized as either NM or IM by different end users, causing confusion. The CPIC–DPWG consensus now calls AS 1 intermediate.\nWhen: Pause before the stamps: ask the room which label they would print.",
+      ...stepper(2, { el, describe:labels.slice(1), onStep(i) {
+        stage.dataset.step = i;
+        stage.setAttribute("aria-label", labels[i]);
+      } }),
+      notes:"What: One CYP2D6 *1/*5 diplotype and score produced two historical labels. The consensus puts activity score 1 below the normal boundary.\nWhy: The translation rule changed, not the underlying genotype. A phenotype label without the rule behind it can be ambiguous.\nWhen: Ask what could differ between the reports if the genotype and score already agree.",
     };
   },
 });

@@ -1,8 +1,8 @@
-### A one-probe *10 call can hide a no-function *4. {#default-call}
+### A shared hit cannot distinguish *10 from other alleles. {#default-call}
 
 #### Summary
 
-When a panel tests only a few common SNVs, the star allele is assigned by default, and alleles with very different function can hide behind the same call.
+In this fictional panel, the first hit is shared and the report defaults to *10. A second hit specific to a *4 core variant changes the report to *4 in this example. The flip from decreased to no function shows why a default is not a definitive call.
 
 #### Keywords
 
@@ -10,25 +10,24 @@ default assignment, genotyping panel, g.100C>T, rs1065852, *10, *4, *36, *49, te
 
 #### Captions
 
-- The panel lights up one SNV, and the report says star ten. How sure should we be?
-- Not very. That same SNV sits on star four, thirty-six, forty-nine, a hundred and others.
-- Add one more probe and it can flip completely: decreased function becomes no function at all.
+- Why does this result look more certain than it is?
+- The report names an allele, but the first signal is shared. The call tells you what the panel assumed, not what it ruled out.
 
 #### Steps
 
-- The probe becomes the hub: *10 moves out to join six more alleles that all carry g.100C>T.
-- A second probe lights up g.1847G>A. *10 is struck out, untested alleles fade with a question mark, and the report flips from *10, decreased, to *4, no function.
+- The first hit is shared across alleles. The report still holds the provisional *10 call, with decreased function.
+- The second probe detects the *4 core splice variant. The same report flips to *4 in this example, and the gate blocks the path to show no function.
 
 #### Reading
 
-[{"type": "text", "text": "A fictional panel tests g.100C>T and finds it. With nothing else tested, the allele is called *10 (decreased function, value 0.25) by default. Figure 2 shows that g.100C>T is also part of *36, *37, *47, *49, *100 and others, which can be nonfunctional, decreased, uncertain or awaiting curation; the review adds that the vast majority of *4 alleles carry it too. Only testing each allele's other defining SNVs rules them out. In the last step a second probe finds g.1847G>A, the splice defect that defines *4, and the call flips to *4 (no function, value 0). The review notes that default calls, including assigning *1 when no SNVs are found, also distort published allele frequencies."}]
+[{"type":"text","text":"A fictional panel finds g.100C>T and defaults to *10 (decreased function). Figure 2 shows that *36, *37, *47, *49, *100 and others also carry the variant; the review says most *4 alleles carry it too. The first hit cannot distinguish these alleles. When the second probe detects the *4 core splice variant g.1847G>A in this example, the same report flips to *4 (no function). The card depicts a partly open path for decreased function and a blocked path for absent function. The example is not a complete genotype or an exhaustive interpretation rule."}]
 
 #### Visualization
 
 slide-type: diagram
 narrative-pattern: reveal
-techniques: custom:allele-fan
-composition: panels
+techniques: custom:reversible-report-card, custom:function-gate
+composition: custom:evidence-and-report
 animation: progressive-reveal
 devices: highlight, predict-reveal
 

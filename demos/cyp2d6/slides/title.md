@@ -1,8 +1,8 @@
-### CYP2D6 {#title}
+### CYP2D6 can change how fast you metabolize the same drug. {#title}
 
 #### Summary
 
-CYP2D6 genetics sorts people into four metabolizer groups for the same drug, and PharmVar names the variation behind that sorting.
+CYP2D6 activity ranges from absent to increased. Four identical pills leave the same line and follow different tracks to show how the same drug can be metabolized at different rates. PharmVar names the inherited variants behind these differences.
 
 #### Keywords
 
@@ -10,19 +10,23 @@ PharmVar, GeneFocus, pharmacogenomics, PGx, cytochrome P450, poor metabolizer, u
 
 #### Captions
 
-- Here's a pill that one person clears in no time and another barely touches. What's going on?
-- It's one liver enzyme, CYP2D6, and its gene comes in so many versions that people land in four very different groups.
+- If everyone starts with the same drug, what can change from person to person?
+- The amount of work this enzyme can do. These lanes show the ordering, not a prediction of how much drug ends up in your body.
+
+#### Steps
+
+- Four identical pills launch together. The ultrarapid pill leads, the normal pill is the reference, and the intermediate pill trails. A barrier represents little or no CYP2D6 activity in the poor lane.
 
 #### Reading
 
-[{"type": "text", "text": "A single pill feeds four lanes, one per CYP2D6 metabolizer group: ultrarapid, normal, intermediate and poor. Drug moves quickly through the ultrarapid lane, steadily through normal, slowly through intermediate, and stops at a barrier in the poor-metabolizer lane. Below, the CYP2D6 gene is drawn as nine exons. The review explains how PharmVar catalogues CYP2D6 variation so that laboratories, CPIC and PharmGKB can translate a genotype into one of these groups the same way."}]
+[{"type":"text","text":"Four identical pills share one starting line. The ultrarapid pill travels farthest, normal is the reference, intermediate travels less, and poor hits a barrier representing little or no CYP2D6 activity. The race is qualitative: the barrier does not represent every route of metabolism, and the lanes do not measure clearance or predict effects for every drug. The review explains how PharmVar catalogues inherited CYP2D6 variation so that labs and guideline groups can refer to the same variants."}]
 
 #### Visualization
 
 slide-type: title
-techniques: custom:metabolizer-lanes
+techniques: custom:qualitative-race
 composition: juxtaposed
-animation: ambient
+animation: progressive-reveal
 
 #### Bibliography
 

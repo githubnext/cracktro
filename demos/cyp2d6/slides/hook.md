@@ -1,8 +1,8 @@
-### Same *1/*5, two verdicts. The consensus says IM. {#hook}
+### The same score once produced two labels. {#hook}
 
 #### Summary
 
-Before the CPIC–DPWG consensus, the same activity score of 1 could be reported as a normal or an intermediate metabolizer.
+Before the CPIC–DPWG consensus, reports could translate the same score of 1 as normal or intermediate. The consensus puts it below the normal threshold, in intermediate. It changed the translation rule, not the genotype.
 
 #### Keywords
 
@@ -10,25 +10,24 @@ activity score, AS 1, phenotype translation, CPIC, DPWG, consensus, *1/*5, genot
 
 #### Captions
 
-- Two labs, same patient, same genotype. Surely they print the same answer?
-- Not always. One stamps normal metabolizer, the other intermediate, for the very same star one slash star five.
-- The consensus settled it: a score of one is intermediate, so the normal stamp gets struck out.
+- If two reports agree on the genetic result, where can the disagreement creep in?
+- Between the score and the label. When comparing old reports, look for the rule they used before treating different labels as different genetic results.
 
 #### Steps
 
-- Lab A stamps the report normal metabolizer; Lab B stamps the same genotype intermediate metabolizer.
-- The consensus ruler places activity score 1 in the intermediate zone, and Lab A's normal stamp is struck through.
+- Two historical labels, intermediate and normal, appear for the same score of 1.
+- The consensus ruler rises as the score 1 pin lands below the 1.25 boundary, inside intermediate. The old normal stamp cracks; the genotype did not change.
 
 #### Reading
 
-[{"type": "text", "text": "Two lab reports show the same CYP2D6 diplotype, *1/*5, and the same activity score, 1 + 0 = 1. Lab A labels it normal metabolizer and Lab B intermediate metabolizer. The review says AS = 1 genotypes were categorized as either NM or IM by different end users, causing confusion. The consensus method jointly recommended by CPIC and the DPWG uses fixed cut-offs: poor metabolizer at AS 0, intermediate above 0 and below 1.25, normal from 1.25 to 2.25, and ultrarapid above 2.25. Under it, AS 1 is intermediate. The labs and patient are fictional."}]
+[{"type":"text","text":"The same CYP2D6 diplotype, *1/*5, has activity score 1. The review says end users previously labelled AS 1 either normal or intermediate. On the CPIC–DPWG consensus ruler, the pin for score 1 falls short of 1.25, inside intermediate, and the historical normal stamp breaks. The boundaries are poor at 0, intermediate above 0 and below 1.25, normal from 1.25 through 2.25, and ultrarapid above 2.25."}]
 
 #### Visualization
 
 slide-type: concept
 narrative-pattern: contrast
-techniques: custom:report-stamps
-composition: juxtaposed
+techniques: custom:threshold-pin
+composition: custom:threshold-stage
 animation: progressive-reveal
 devices: reference-line, predict-reveal
 
