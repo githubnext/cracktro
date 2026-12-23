@@ -329,6 +329,35 @@ test("the CYP2D6 finale keeps the takeaway out of the slide heading", async t =>
   assert.equal(await page.evaluate(() => CracktroDeck.deck().list().find(slide => slide.id === "finale")?.heading), heading);
 });
 
+test("Odyssey keeps the speech feature token clear of the laptop label", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+
+  const cwd = join(import.meta.dirname, "../../demos/odyssey");
+  const { server, url } = await startPreview({ cwd, port: 0, log() {} });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    const page = await browser.newPage({ reducedMotion, viewport: { width: 1280, height: 720 } });
+    page.setDefaultTimeout(5000);
+    await page.goto(`${url}#three-choices`);
+    const slide = page.locator(".slide.active");
+    await slide.getByText("Video and Web cut bytes; speech moves work", { exact: true }).waitFor();
+    await page.keyboard.press("ArrowRight");
+    await slide.getByText("ENCODED IMAGE BYTES", { exact: true }).waitFor();
+    await page.keyboard.press("ArrowRight");
+    await slide.getByText("Hybrid: send features to the server for matching.", { exact: true }).waitFor();
+    await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
+    const [feature, laptop] = await Promise.all(["FEATURE EXTRACTION", "LAPTOP"]
+      .map(label => slide.getByText(label, { exact: true }).boundingBox()));
+    assert.ok(feature.y + feature.height <= laptop.y, `feature token must sit above LAPTOP (${JSON.stringify({ feature, laptop })})`);
+    assert.equal(await slide.getByText("1ST", { exact: true }).count(), 0);
+    await page.close();
+  }
+});
+
 test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
