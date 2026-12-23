@@ -1047,7 +1047,7 @@ declare namespace CracktroDeck {
     captions(on?: boolean): boolean;
     /** Start (`true`), stop (`false`) or toggle the voice (V): the recorded voice track (`voice`) or browser speech synthesis reads the caption lines aloud; starting it starts kiosk mode, stopping kiosk mode stops it. Always `false` where the browser can play neither. Returns whether it is on. */
     voice(on?: boolean): boolean;
-    /** Turn the deck's sound on (`true`), off (`false`) or toggle it (M, the sound button); the choice is remembered and announced as the window event `cracktro:sound` (`detail.on`). Call it from a user gesture so the browser allows audio. Returns whether sound is on: always `false` in an embed, the presenter window or a deck without sound. */
+    /** Turn the deck's sound on (`true`), off (`false`) or toggle it (M, the sound button); the choice is announced as the window event `cracktro:sound` (`detail.on`). Synths with a soundtrack start muted on each load instead of remembering the choice. Call it from a user gesture so the browser allows audio. Returns whether sound is on: always `false` in an embed, the presenter window or a deck without sound. */
     sound(on?: boolean): boolean;
     /** Read-only: whether the deck has sound here (`available`: not an embed, the presenter window or a deck without sound) and whether it is `on`. `score` is a plain-data copy of the declared `synth({ soundtrack })`, present only when the deck declares one; `verify/soundtrack-slides.mjs --score` saves it for the grader. */
     soundState(): {

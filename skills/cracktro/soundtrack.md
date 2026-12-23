@@ -147,7 +147,9 @@ Deliver a **WebM video with the live score**, not a screenshot, a silent
 screen recording or a replacement music track. Show a hold, then a change
 the viewer can hear and see. Give a timestamp and say what to listen for.
 
-In Chromium, open the scored deck, choose **Share → Video → Sound**, select
+In Chromium, open the scored deck and check **Share → Video → Sound**.
+Recording the score is a separate opt-in, even when playback is on. For
+a silent recording leave Sound, Voice and Microphone off. Select
 the slides, then **Record video**. Share **this tab with tab audio**; leave
 the microphone off unless recording a consenting narrator. The recorder
 prefers WebM and requests 192 kb/s for the audio track. For hands-on

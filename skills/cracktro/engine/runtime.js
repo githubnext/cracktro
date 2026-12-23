@@ -11943,12 +11943,12 @@
       shrSkin = shrOpt("Theme", ""),
       // the Video tab's own soundtrack and captions; the voice is the recorded track (REC): tab capture hears an audio
       // element, not the system speech engine speechSynthesis talks through
-      vidSound = shrOpt("Sound", "Band music and effects"),
+      vidSound = shrOpt("Sound", soundtrack ? "Adaptive score and effects" : "Band music and effects"),
       vidCc = shrOpt("Captions (CC)", "Burned into the picture"),
       vidVoice = shrOpt("Voice", REC ? "The recorded voice track" : "Needs the recorded voice track"),
       vidMic = shrOpt("Microphone", "Your live narration, mixed in");
-    // a video plays the talk as presented: sound and the recorded voice start on, captions off; choices then persist
-    vidSound.input.checked = true;
+    // Adaptive scores require opt-in for recording too. Preserve legacy video defaults.
+    vidSound.input.checked = !soundtrack;
     vidVoice.input.checked = REC;
     // the microphone starts off; ticking it asks for permission once, which is also what reveals device names
     const MIC_OK = !!navigator.mediaDevices?.getUserMedia,
@@ -12734,7 +12734,7 @@
         STEP = vidStepS * 1000;
       shrVidBtn.disabled = true;
       pdfSay("Choose this tab in the browser's share prompt…");
-      sfx.unlock?.();
+      if (wantSound) sfx.unlock?.();
       /** @type {MediaStream | null} */
       let stream = null,
         /** @type {MediaStream | null} */

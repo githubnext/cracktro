@@ -79,6 +79,25 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   await page.evaluate(() => controller.capture("one", { image: false }));
   assert.equal(await page.evaluate(() => kit.ac), null);
   assert.equal(await button.getAttribute("aria-pressed"), "false");
+  const share = page.locator("dialog.cr-shr");
+  const record = share.getByRole("button", { name: "Record video" });
+  const includeScore = share.getByRole("checkbox", { name: /^Sound/ });
+  await t.test("a silent video request does not unlock the synth or request tab audio", async () => {
+    await page.evaluate(() => {
+      navigator.mediaDevices.getDisplayMedia = async options => {
+        window.requestedAudio = options.audio;
+        throw new DOMException("Test cancelled the picker", "AbortError");
+      };
+    });
+    await page.keyboard.press("s");
+    await share.locator('input[value="video"]').check({ force: true });
+    assert.equal(await includeScore.isChecked(), false);
+    await share.getByRole("checkbox", { name: /^Voice/ }).uncheck();
+    await record.click();
+    await share.getByText(/Recording cancelled/).waitFor();
+    assert.deepEqual(await page.evaluate(() => [requestedAudio, kit.ac]), [false, null]);
+    await page.keyboard.press("Escape");
+  });
   await button.click();
   assert.equal(await button.textContent(), "Score on · M");
   assert.equal(await page.locator(".cr-snd").getAttribute("aria-pressed"), "true");
@@ -114,9 +133,8 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
     };
   });
   await page.keyboard.press("s");
-  const share = page.locator("dialog.cr-shr");
   await share.locator('input[value="video"]').check({ force: true });
-  const record = share.getByRole("button", { name: "Record video" });
+  await includeScore.check();
   await record.click();
   await share.getByText(/share this tab with tab audio/).waitFor();
   assert.equal(await page.evaluate(() => stream.getVideoTracks()[0].readyState), "ended");
