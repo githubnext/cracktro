@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "logic-choice",
   scope: true,
-  build({ frame, art, text, label, rect, line, dot, reveal, plot, plotMark }) {
+  build({ hbib, frame, art, text, label, rect, line, dot, reveal, plot, plotMark }) {
     const descriptions = [
       "Two implementations of the same one-bit full adder use 40 and 28 devices. These are counts, not a measure of power.",
       "The left trace contrasts a node charging from zero to one with a node holding zero. Unnecessary transitions cost energy even when the circuit's function is unchanged.",
@@ -73,7 +73,7 @@ window.CracktroDeck.slide({
       title: "Switch fewer nodes, charge less",
       lead: "At the same voltage, the logic can waste fewer transitions or move less charge on each one.",
       visual,
-      source: "CHANDRAKASAN ET AL. (1992) · FIG. 1 (DEVICE COUNTS) · FIGS. 5–6 (LOAD AND SIZING)",
+      source: [hbib("chandrakasan-1992", "CHANDRAKASAN ET AL. (1992)"), " · FIG. 1 (DEVICE COUNTS) · FIGS. 5–6 (LOAD AND SIZING)"],
       steps: descriptions.slice(1),
       onStep(n) { visual.setAttribute("aria-label", descriptions[n]); },
     });

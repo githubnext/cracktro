@@ -90,7 +90,7 @@ window.CracktroDeck.slide({
       id, tag: "Local field estimates", group: "What the sampler misses",
       title: "Krill can out-release phytoplankton",
       lead: "These local estimates were reported in a then-submitted study.",
-      graphic, source: "Duarte 2010 · PDF p. 32 · Antarctic Peninsula estimates",
+      graphic, source: "PDF p. 32 · Antarctic Peninsula estimates",
       steps: ["Compare the four complete dates"],
       onStep: showStep,
     });

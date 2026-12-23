@@ -20,7 +20,7 @@ window.CracktroDeck.slide({
     .cr-still .judge-move, html.motion-off .judge-move { transition:none; }
     @media (prefers-reduced-motion:reduce) { .judge-art .judge-move { transition:none; } }
   `,
-  build: ({ h, s, stepper, frame, press }) => {
+  build: ({ hbib, h, s, stepper, frame, press }) => {
     const bg = "var(--gan-bg)", bay = "var(--gan-panel)", edge = "var(--gan-rule)", ink = "var(--gan-ink)";
     const mint = "var(--gan-data)", coral = "var(--gan-model)", gold = "var(--gan-gold)", muted = "var(--gan-muted)";
     const text = (x, y, value, fill, size, attrs = {}) => s("text", {
@@ -93,7 +93,7 @@ window.CracktroDeck.slide({
       "Teach the judge, then the press",
       "Alternate which network learns and which stays fixed.",
       art,
-      "Goodfellow et al. · §3 · Fig. 1(b,c) · Algorithm 1",
+      [hbib("goodfellow-2014", "Goodfellow et al."), " · §3 · Fig. 1(b,c) · Algorithm 1"],
     );
     const descriptions = [
       "Give the discriminator one or more updates on real data and generated samples while the generator is fixed.",

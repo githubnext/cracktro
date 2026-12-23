@@ -82,7 +82,7 @@ window.CracktroDeck.slide({
     html.motion-off .fl-root *, .fl-root.cr-still * { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
     @media (prefers-reduced-motion: reduce) { .fl-root * { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; } }
   `,
-  build({ h, s, stepper, frame }) {
+  build({ hbib, h, s, stepper, frame }) {
     const ret = "M1090 360 H1092 Q1110 360 1110 378 V452 Q1110 470 1092 470 H48 Q30 470 30 452 V372";
     const person = (x, y, cls = "fl-person") => s("g", { class: cls, transform: `translate(${x} ${y})` },
       s("circle", { cx: 0, cy: -16, r: 7 }), s("path", { d: "M-10 6 Q-10 -6 0 -6 Q10 -6 10 6 Z" }));
@@ -150,7 +150,7 @@ window.CracktroDeck.slide({
     const el = frame("Self-reinforcing mechanisms · PDF pp. 10–13", "Four payoffs each wear the old CI\u2019s rut deeper",
       "Any one payoff feeds more use and digs the rut; they often combine (p. 12).",
       svg,
-      h("span", {}, "Sydow et al. (2009) · pp. 10–13 · our examples · depth schematic"));
+      h("span", {}, [hbib("sydow-2009", "Sydow et al. (2009)"), " · pp. 10–13 · our examples · depth schematic"]));
     el.classList.add("fl-root");
     const describe = [
       "A CI road forks. A dashed new branch climbs to new CI; the old branch is a shallow groove to the old CI, with a cart rolling in it. A return loop, each payoff feeds more use, runs from the old CI back to the start.",

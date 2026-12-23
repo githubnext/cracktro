@@ -32,7 +32,7 @@ window.CracktroDeck.slide({
     .gan-results-source a { color:var(--gan-gold); text-underline-offset:.2em; }
     .gan-results-source a:focus-visible { outline:3px solid var(--gan-gold); outline-offset:5px; }
   `,
-  build: ({ h, s, stepper, frame }) => {
+  build: ({ h, hbib, s, stepper, frame }) => {
     const text = (x, y, label, cls, anchor = "start") =>
       s("text", { x, y, class: cls, "text-anchor": anchor }, label);
     const rule = (d, cls = "rr-rule") => s("path", { d, class: cls });
@@ -92,9 +92,7 @@ window.CracktroDeck.slide({
         "gan-ink rr-label"),
       text(35, 574, "Whiskers: ±1 standard error of the mean (SEM). Not a significance test.", "gan-muted rr-label"));
     const source = h("div", { class: "gan-results-source" },
-      h("span", {}, "Goodfellow et al. (2014) · arXiv v1 · Table 1, p. 6"),
-      h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=6", target: "_blank", rel: "noopener noreferrer",
-        "aria-label": "Show evidence: Goodfellow et al. (2014), Table 1, PDF page 6 (opens in a new tab)" }, "Show evidence"));
+      hbib("goodfellow-2014", "Goodfellow et al. (2014)"), " · arXiv v1 · Table 1, p. 6");
     const el = frame("REPORTED RESULTS / 2014", "GAN ranks first on digits, second on faces",
       "The top two in Table 1, ranked separately on each dataset. The line tracks GAN’s rank, not its score.", art, source);
     const describe = [

@@ -255,7 +255,7 @@ test("the starter directory opens staged demos in new tabs with working presente
   await cmos.locator(".slide.active").getByRole("slider", { name: "Supply voltage" }).waitFor();
 });
 
-test("Wanninkhof keeps slide graphics and source notes clear of citation links", async t => {
+test("Wanninkhof links each work in the source line clear of graphics and controls", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -268,14 +268,16 @@ test("Wanninkhof keeps slide graphics and source notes clear of citation links",
   const page = await browser.newPage({ reducedMotion: "reduce" });
   page.setDefaultTimeout(7500);
   const slide = page.locator(".slide.active.gust");
-  const citations = slide.getByRole("link", { name: /^Show reference/ });
+  const citations = slide.locator(".source a.cr-bib-credit");
   for (const viewport of [{ width: 1280, height: 720 }, { width: 568, height: 320 }]) {
     await page.setViewportSize(viewport);
     for (const [id, count] of [["finale", 2], ["gust-lab", 1], ["title", 1]]) {
       await page.goto(`${url}#${id}`);
       await citations.nth(count - 1).waitFor();
       await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
-      assert.equal(await citations.count(), count, id);
+      assert.deepEqual(await citations.evaluateAll(links => links.map(link => link.hash)),
+        ["#bibliography&ref=wanninkhof-1992", "#bibliography&ref=wanninkhof-2014"].slice(0, count), id);
+      assert.equal(await slide.locator(".cr-bib-footer .cr-cite").count(), 0);
       const bounds = await slide.evaluate(el => {
         const art = el.querySelector('svg[role="img"]');
         const { x, y, width, height } = art.viewBox.baseVal;
@@ -285,7 +287,7 @@ test("Wanninkhof keeps slide graphics and source notes clear of citation links",
         const lead = el.querySelector(".lead").getBoundingClientRect();
         const controls = el.querySelector(".lever")?.getBoundingClientRect();
         const source = el.querySelector(".source").getBoundingClientRect();
-        const links = el.querySelector(".cr-bib-footer").getBoundingClientRect();
+        const links = el.querySelector(".source a").getBoundingClientRect();
         const dock = document.querySelector(".cr-fzb").getBoundingClientRect();
         return { chartTop, chartBottom, leadBottom: lead.bottom, controlsTop: controls?.top, controlsBottom: controls?.bottom,
           sourceTop: source.top, sourceBottom: source.bottom, linksTop: links.top, linksBottom: links.bottom, dockTop: dock.top };
@@ -300,8 +302,9 @@ test("Wanninkhof keeps slide graphics and source notes clear of citation links",
         assert.ok(bounds.chartBottom - bounds.controlsTop < .5 && bounds.controlsBottom < bounds.sourceTop,
           `slider must fit between the chart and source line (${detail})`);
       }
-      assert.ok(Math.max(bounds.chartBottom, bounds.sourceBottom) < bounds.linksTop, `citations must clear slide content (${detail})`);
-      assert.ok(bounds.linksBottom < bounds.dockTop, `citations must clear the dock (${detail})`);
+      assert.ok(bounds.sourceTop <= bounds.linksTop && bounds.linksBottom <= bounds.sourceBottom,
+        `citation must fit inside the source line (${detail})`);
+      assert.ok(bounds.sourceBottom < bounds.dockTop, `citations must clear the dock (${detail})`);
     }
   }
 

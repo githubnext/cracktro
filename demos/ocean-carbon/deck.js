@@ -55,7 +55,7 @@
     }
   `;
 
-  const kit = ({ h, s, stepper, sound }) => {
+  const kit = ({ h, hbib, s, stepper, sound }) => {
     const text = (x, y, value, cls = "", anchor = "start") =>
       s("text", { x, y, class: cls, "text-anchor": anchor }, value);
     const label = (x, y, value, cls = "", anchor = "start") => text(x, y, value, `label ${cls}`, anchor);
@@ -74,7 +74,7 @@
         h("p", { class: "tag" }, tag),
         h("header", {}, h(cover ? "h1" : "h2", {}, title), h("p", { class: "lead" }, lead)),
         h("div", { class: "body" }, h("div", { class: "art" }, graphic), controls),
-        h("p", { class: "source", "data-bibliography-refs": "duarte-2010" }, source));
+        h("p", { class: "source" }, hbib("duarte-2010", "Duarte 2010"), " · ", source));
       const layers = [...el.querySelectorAll(".show")];
       const state = stepper(steps.length, {
         el,

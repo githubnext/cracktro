@@ -34,7 +34,7 @@ window.CracktroDeck.slide({
     .cr-still .bp-art *, html.motion-off .bp-art * { transition: none !important; }
     @media (prefers-reduced-motion: reduce) { .bp-art * { transition: none !important; } }
   `,
-  build({ h, s, stepper, uid, url, frame }) {
+  build({ hbib, h, s, stepper, uid, url, frame }) {
     const t = (x, y, label, size, cls = "", extra = {}) => s("text", { x, y, class: cls, style: `font-size:${size}px`, ...extra }, label);
     const mono = (x, y, label, size, cls = "", extra = {}) => t(x, y, label, size, `bp-mono ${cls}`, extra);
     const star = (cx, cy, r, attrs) => s("path", {
@@ -188,7 +188,7 @@ window.CracktroDeck.slide({
     const el = frame("Implications · breaking a path", "Break the loop by making the first movers visible",
       "The paper proposes matching each lever to a loop; this synthetic cascade illustrates the coordination case.",
       art,
-      h("span", {}, "Sydow et al. (2009), pp. 13–16 · numbers synthetic"));
+      h("span", {}, [hbib("sydow-2009", "Sydow et al. (2009)"), ", pp. 13–16 · numbers synthetic"]));
 
     const OPEN = "Twenty teams circle the old practice: use brings a coordination payoff, so they use it again. The loop can be observed and eventually exited.";
     art.setAttribute("aria-label", OPEN);

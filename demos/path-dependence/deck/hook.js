@@ -29,7 +29,7 @@ window.CracktroDeck.slide({
     .pd-hook.cr-still *, html.motion-off .pd-hook * { animation: none !important; transition: none !important; }
     @media (prefers-reduced-motion: reduce) { .pd-hook * { animation: none !important; transition: none !important; } }
   `,
-  build({ h, s, stepper }) {
+  build({ hbib, h, s, stepper }) {
     const N = 80, SW = 380, SH = 7, X0 = 70, Y0 = 640;
     const sheets = [];
     for (let i = 0; i < N; i++) {
@@ -75,7 +75,7 @@ window.CracktroDeck.slide({
       h("p", { class: "pd-kicker" }, "Organization research · 1995–2008"),
       h("h2", {}, h("em", {}, "80+"), " papers invoked path dependence; the authors found no diagnostic indicators."),
       scene,
-      h("div", { class: "pd-foot" }, "Sydow, Schreyögg & Koch (2009) · PDF p. 1 and footnote 1"));
+      h("div", { class: "pd-foot" }, [hbib("sydow-2009", "Sydow, Schreyögg & Koch (2009)"), " · PDF p. 1 and footnote 1"]));
 
     const descriptions = [
       "Eighty thin slips drop one by one onto a leaning stack, one slip per paper, each landing with a small red stamp; then a large PATH DEPENDENT stamp thuds across the pile. A small line below: one slip equals one paper, about 4.3 percent of articles in three top journals from 1995 to 2008, from the authors' quick search with the method not reported.",

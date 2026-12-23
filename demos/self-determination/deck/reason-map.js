@@ -45,7 +45,7 @@ window.CracktroDeck.slide({
     .sdt-room-b-key li.is-task { border-color:var(--green); background:var(--soft); }
     .sdt-room-b-extrinsic li { display:grid; grid-template-columns:160px 1fr; gap:14px; align-items:baseline; }
   `,
-  build({ h, s, stepper, sdtHead, sdtFoot }) {
+  build({ hbib, h, s, stepper, sdtHead, sdtFoot }) {
     const cases = [
       ["Non-regulation", "I don’t see what the log will accomplish.",
         "Amotivation: there is little intent to do the task."],
@@ -150,7 +150,7 @@ window.CracktroDeck.slide({
           group("Amotivation", 0, 1),
           group("Extrinsic · for a separate result", 1, 5, "sdt-room-b-extrinsic"),
           group("Intrinsic", 5, 6))),
-      sdtFoot(h, "Not a ruler or a ladder · Original interpretation of Ryan & Deci (2000), Fig. 1, p. 72"));
+      sdtFoot(h, ["Not a ruler or a ladder · Original interpretation of ", hbib("ryan-deci-2000", "Ryan & Deci (2000)"), ", Fig. 1, p. 72"]));
     return {
       group:"reasons", el,
       ...stepper(cases.length-1, { el,

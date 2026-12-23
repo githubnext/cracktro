@@ -5,7 +5,7 @@ window.CracktroDeck.slide({
     tickets:{ instrument:"pluck", motif:"double", beats:.5, everyBars:3, gain:.035, cutoff:900 },
     paper:{ instrument:"bloom", motif:["fold","unfold"], everyBars:3, gain:.08, cutoff:1050 },
   } },
-  build({ h, s, sdtFoot }) {
+  build({ hbib, h, s, sdtFoot }) {
     const face = "M12 0H390Q402 0 402 12V247a14 14 0 0 0 0 28v14l-73 64H12Q0 353 0 341v-66a14 14 0 0 0 0-28V12Q0 0 12 0Z";
     const ticket = (x, { backing, paper, ink, label, heading, lines }) => s("g", { transform:`translate(${x} 26)`, "aria-hidden":"true" },
       s("path", { d:backing, transform:"translate(6 10)", fill:"var(--ink)", opacity:".14" }),
@@ -42,7 +42,7 @@ window.CracktroDeck.slide({
               label:"SUPERVISOR NOTICE", heading:"Warning", lines:["Skip the checklist", "and get a warning."] }),
             ticket(478, { backing:"M22 131H390V620l-17 5-16-5-17 5-16-5-15 5-16-5H22Z", paper:"var(--soft)", ink:"var(--green)",
               label:"HANDOVER NOTE", heading:"Next shift", lines:["Here’s what to", "double-check."] }))),
-        sdtFoot(h, "An interactive reading of Ryan & Deci · January 2000")),
+        sdtFoot(h, ["An interactive reading of ", hbib("ryan-deci-2000", "Ryan & Deci"), " · January 2000"])),
       notes:"What: The cutaway pairs two identical completed tickets with a warning and a note to the next shift.\nWhy: The 2000 review distinguishes what people do from why they do it.\nWhen: Ask what you could infer if you could see only the checkmarks.",
     };
   },
