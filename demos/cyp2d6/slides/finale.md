@@ -47,3 +47,14 @@ devices: annotation
 #### Evidence
 
 docs: references/nofziger-2020.json
+
+#### Rank
+
+total: 95.5
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 2, voice 3, memorability 3
+fingerprint: 8a419dcfc024
+review: 0a6c91a5-d58e-464d-836e-a32dceec78c3
+rubric: 3
+ranked: 2026-12-23
+why: The oversized asterisk grows into three report caveats and remains instantly recognizable at rest. The report is visibly fictional and sourced, but the detached score row is less clearly marked as part of that example.
+fix: Direct annotation: mark the score row “in this fictional example” and phrase it as the third parallel question. Title: Before trusting the label, check what was tested, measured, and assumed.
