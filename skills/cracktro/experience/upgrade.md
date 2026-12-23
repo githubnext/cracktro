@@ -98,9 +98,13 @@ rounded labels. Keep the seed sweep separate from the visible run.
 Move only entries with an authored owner. Keep generated appendix mutes
 such as `slides: { bibliography: false }` on the deck; check the actual ID
 in `deck.list()`. For static layers or mutes put `experience` beside `id`.
-For shared layers, pass a map or a single layer through `kit`. In `build`,
-reuse the map (`soundtrack: inks`) or combine layers (`soundtrack: { press,
-handoff }`) as in [GAN](../../../demos/gan/deck.js).
+Pass shared layers through `kit` and treat them as read-only in `build`:
+
+| Intent | `experience.soundtrack` |
+|---|---|
+| Reuse a map or combine individual layers ([GAN](../../../demos/gan/deck.js)) | `inks` or `{ press, handoff }` |
+| Extend the whole map ([title](../../../demos/wanninkhof/deck/title.js)) | `{ ...sea, gusts }` |
+| Adapt one layer without importing `breeze` ([gust lab](../../../demos/wanninkhof/deck/gust-lab.js)) | `{ mean: { ...sea.mean, bind: { intensity: prediction } }, lull, gust }` |
 
 If a URL flag gates the synth, use `sound: false` on the silent path.
 Gate the whole score once, never the animation or simulation:
