@@ -11562,6 +11562,12 @@
       evdHide(true);
     }
     evd.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        evdHide(evd.classList.contains(EVD_OUT));
+        return;
+      }
       if (e.key !== "Tab") return;
       const f = [...evd.querySelectorAll("button, a[href], textarea:not([hidden]), [tabindex='0']")];
       const i = f.indexOf(/** @type {any} */ document.activeElement),
