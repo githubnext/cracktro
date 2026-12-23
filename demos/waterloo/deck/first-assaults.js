@@ -36,7 +36,7 @@ window.CracktroDeck.slide({
         { at: 4, title: "The cask", text: "A soldier remembered a cannon shot going right through a ration cask, the barrel that held supplies for the men." },
       ],
       beats: [
-        { time: "11:30", march: .5, light: "noon", cam: { p: [-3.4, 27, 38], t: [1.6, 0, 1.6], f: 47 },
+        { time: "11:30", march: .5, cam: { p: [-3.4, 27, 38], t: [1.6, 0, 1.6], f: 47 },
           drums: "assemble", say: "Your plan is simple. Keep Wellington busy on his right, then break through near his centre.",
           alt: "The whole battlefield from above. The French army stands on the near ridge, Wellington's army on the far one. Two walled farms lie between them." },
         { when: "Around 11:30", time: "11:30", march: .5, cam: { p: [-18.4, 14.5, 21], t: [-13.4, 0, 3.3], f: 39 },
