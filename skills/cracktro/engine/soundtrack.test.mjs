@@ -171,6 +171,29 @@ test("a band survives slide-local clock changes, retired slides cancel queued no
   assert.equal(f.active.size, 0);
 });
 
+test("a hidden hold restores only the cancelled, unheard part of a phrase on the resumed grid", t => {
+  const f = fixture(t, { bpm: 240, motifs: { run: { degrees: [1, 2, 3, 4] } },
+    layers: { line: { instrument: "pluck", motif: "run", beats: .25 } } });
+  f.tick(.05);
+  const [first, second, third] = f.events;
+  assert.ok(first.at < f.kit.ac.currentTime && second.at > f.kit.ac.currentTime);
+  f.state.hidden = true;
+  f.tick(.05);
+  assert.equal(second.end, f.kit.ac.currentTime);
+  assert.equal(third.end, f.kit.ac.currentTime);
+  f.kit.ac.currentTime += 30;
+  f.state.hidden = false;
+  f.tick(.05);
+  f.tick(.1);
+  assert.deepEqual(f.events.slice(3).map(e => e.pitch), [50, 52, 53]);
+  assert.ok(Math.abs(f.events[3].at - second.at - 30) < 1e-8);
+  f.kit.muted = true;
+  f.tick(.1);
+  f.kit.muted = false;
+  f.tick(5.5);
+  assert.equal(f.events.length, 6, "a moving clock skips stale attacks");
+});
+
 test("dense dwell, fast visits, hidden pages, mute and skin changes bound polyphony", t => {
   const f = fixture(t, { slides: { one: { dense: { ...pad, instrument: "bell", everyBars: .0625 } } }, bpm: 240 });
   let peak = 0;

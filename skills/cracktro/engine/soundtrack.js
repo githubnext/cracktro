@@ -138,7 +138,13 @@ export function createSoundtrack(score, kit, read) {
     g.cancelScheduledValues(t);
     g.setValueAtTime(g.value, t);
     g.linearRampToValueAtTime(0, t + fade);
-    for (const [src, start] of layer.sources) src.stop(start > t ? t : t + fade);
+    let pending;
+    for (const [src, { start, cursor }] of layer.sources) {
+      if (start > t) pending ??= cursor;
+      src.stop(start > t ? t : t + fade);
+    }
+    // A pause cancels the lookahead, not the musical time it covers.
+    if (pending) Object.assign(positions.get(layer.spec), pending);
     if (!layer.sources.size) layer.level.disconnect();
     live.delete(layer.spec);
   }
@@ -158,10 +164,11 @@ export function createSoundtrack(score, kit, read) {
     live.set(spec, layer);
     return layer;
   }
-  function play(layer, notes, t) {
+  function play(layer, notes, t, cursor) {
     const { spec: s, filter, sources } = layer, ac = kit.ac;
+    const attack = { start: t, cursor };
     const add = src => {
-      sources.set(src, t);
+      sources.set(src, attack);
       voices.add(src);
       src.onended = () => {
         sources.delete(src);
@@ -278,10 +285,12 @@ export function createSoundtrack(score, kit, read) {
           }
           const at = position.start + position.index * spec.spacing;
           if (at > elapsed + .1) break;
-          const note = position.line[position.index++];
-          if (position.index === position.line.length) position.line = undefined;
-          if (note !== null && at >= elapsed - .03 && gain > 0)
-            play(layer, Array.isArray(note) ? note : [note], Math.max(t + .005, position.origin + at + offset + .04));
+          const { line, index, start, next } = position;
+          const note = line[index];
+          if (note !== null && at >= elapsed - .04 && gain > 0)
+            play(layer, Array.isArray(note) ? note : [note], Math.max(t + .005, position.origin + at + offset + .04),
+              { line, index, start, next });
+          if (++position.index === line.length) position.line = undefined;
         }
       }
     }

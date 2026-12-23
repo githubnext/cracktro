@@ -134,7 +134,9 @@ can hold while slide-local `ambientTime` advances. One 25 ms audio pump
 maps presentation time to `AudioContext.currentTime` with 100 ms lookahead
 and 40 ms lead. It skips missed notes instead of bursting. No musical
 completion promise or independent visual clock. A scoped gain fades out
-over 60 ms on departure; future starts are stopped. The dry compressor
+over 60 ms on departure; future starts are stopped. When a hidden tab
+resumes, the first unheard phrase note returns to its place on the grid.
+Mute does not pause the presentation: elapsed notes are skipped. The dry compressor
 bus survives slide cuts. Budget 32 scheduled or sounding sources including
 tails (glass costs two per note, bell three); a chord that cannot fit is
 dropped. Leave headroom and rehearse rapid changes.
