@@ -210,25 +210,27 @@ ranked: 2026-12-21
 why: The indexed row and the fixed racks read clearly; the two separate timing scales still require attention.
 fix: Stage the two timings as small multiples with one takeaway each in 'Fixed vectors cut the time spent scanning.'
 
-### TopK does far less work; decode barely moves {#draft-topk}
+### TopK dispatches fell. Decode barely moved. {#draft-topk}
 
 #### Summary
 
-Chunk-local TopK avoids the full global sort, reducing dispatches for a representative drafter vocabulary workload while only modestly improving end-to-end throughput.
+Workgroups shortlist candidates locally and merge them instead of sorting the full vocabulary. On Apple M5 Max, the PR reports 173 → 2 dispatches and 5,194 → 79 μs for FP32 TopK on 7 × 248,320 logits (K = 16), but decode throughput only rose from 13.49 to 13.65 tok/s at 32,768 prompt tokens (five runs, unchanged draft acceptance). These are separate measurements, not user latency.
 
 #### Keywords
 
-speculative decoding, DFlash2, TopK, workgroup memory, dispatches, show evidence
+speculative decoding, DFlash2, TopK, workgroup memory, dispatches, decode throughput, show evidence
 
 #### Captions
 
-- A small draft model can suggest several possible next tokens. Its scoring step only needs a short list to hand back.
-- This is a useful reality check: eliminating most launches in one operator barely moves generation speed when that operator isn't the main cost.
+- We just looked at time spent inside a scan. If the draft model only needs its best candidates, why sort the whole vocabulary?
+- It doesn't have to. Workgroups pick local winners and merge only those shortlists. In this benchmark, TopK went from 173 GPU dispatches to two.
+- Is the output any faster after cutting that many dispatches?
+- Only slightly in this run: decode went from 13.49 to 13.65 tokens per second on M5 Max at a 32K prompt, with the same draft acceptance.
 
 #### Steps
 
-- Let each workgroup nominate its own winners, then compare only those nominees.
-- Compare the isolated node and full decode side by side. They move by very different amounts.
+- See four example workgroups shortlist candidates and send only those candidates to the merge.
+- The dispatch strip nearly disappears; the zero-based decode bars end almost together. The scales and workloads are separate.
 
 #### Reading
 
@@ -239,8 +241,8 @@ deck
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast
-techniques: unit-chart, tree-diagram
-composition: juxtaposed
+techniques: unit-chart, bar-chart, tree-diagram
+composition: custom:stacked-zero-baselines
 animation: progressive-reveal, staged-transition
 devices: direct-labels, evidence-drill
 
