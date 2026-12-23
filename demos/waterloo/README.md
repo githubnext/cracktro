@@ -39,8 +39,8 @@ not an authentic quotation or medieval Old French.
 The flat resources in `locales/` cover slide prose, captions, controls and scene
 descriptions. Source matching preserves the shared English slide code, including
 dynamic text; keep the resource keys and named placeholders aligned when editing.
-Scaffold rejects missing translations or stale review evidence in
-`localization.lock.json`. Follow the
+Scaffold warns about missing translations and uses English for those messages.
+Once coverage is complete, it requires a current `localization.lock.json`. Follow the
 [two-session quality process](../../skills/cracktro/localization.md#required-two-session-quality-process):
 have a separate session assess and improve the French against the English,
 including changed slide prose, captions and the register of 1815. Integrate its

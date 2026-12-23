@@ -129,6 +129,11 @@ test("scaffold rejects stale locales until their reviews are explicitly renewed"
   assert.throws(() => validateDeckSources(root, deck, join(deck, "slides.md")), /locales: fr\./);
   assert.equal(run(["--accept-localization", "fr"]).status, 0);
   assert.doesNotThrow(() => validateDeckSources(root, deck, join(deck, "slides.md")));
+  writeFileSync(join(deck, "fr.json"), "{}");
+  const partial = run(["--validate-sources"]);
+  assert.equal(partial.status, 0, partial.stderr);
+  assert.match(partial.stderr, /warning: missing translations: fr: title; using en/);
+  assert.equal(readFileSync(join(deck, "fr.json"), "utf8"), "{}");
 });
 
 test("source validation rejects symlinked deck and external-slide parents", t => {

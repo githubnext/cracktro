@@ -175,7 +175,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
       await new Promise(resolve => setTimeout(resolve, 1500));
       await route.continue();
     });
-    await page.goto(`http://127.0.0.1:${server.address().port}/demos/waterloo/#read-the-drums`, { waitUntil: "commit" });
+    await page.goto(`http://127.0.0.1:${server.address().port}/demos/waterloo/?lang=en#read-the-drums`, { waitUntil: "commit" });
     const meter = await soundtrackMeter(page);
     const button = name => page.getByRole("button", { name, exact: true });
     await button("Play L’Assemblée").click();

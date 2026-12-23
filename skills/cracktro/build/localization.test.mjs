@@ -131,7 +131,7 @@ test("resource files load fresh and symlinks cannot escape the deck", t => {
   assert.throws(() => loadLocalization(deck), /stay inside the deck/);
 });
 
-test("freshness requires complete resources and per-locale review of current sources", t => {
+test("freshness checks per-locale review but warns during translation gaps", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-localization-review-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const config = { version: 1, defaultLocale: "en", locales: {
@@ -164,6 +164,15 @@ test("freshness requires complete resources and per-locale review of current sou
   acceptLocalizations(dir, ["fr"]);
   assert.doesNotThrow(() => checkLocalizations(dir));
   writeFileSync(join(dir, "en.json"), '{"title":"A new heading","body":"New message"}');
-  assert.throws(() => checkLocalizations(dir), /missing translations: fr: body/);
-  assert.throws(() => acceptLocalizations(dir, ["fr"]), /missing translations/);
+  const warnings = [];
+  t.mock.method(console, "warn", message => warnings.push(message));
+  checkLocalizations(dir);
+  assert.match(warnings[0], /missing translations: fr: body; using en/);
+  assert.match(warnings[1], /stale or unreviewed locales: en, fr/);
+  assert.equal(loadLocalization(dir).locales.fr.messages.body, "New message");
+  acceptLocalizations(dir, ["en", "fr"]);
+  warnings.length = 0;
+  checkLocalizations(dir);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /missing translations: fr: body/);
 });

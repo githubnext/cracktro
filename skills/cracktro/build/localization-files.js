@@ -44,7 +44,7 @@ function localizationReview(deck) {
     [locale, JSON.parse(readFileSync(files[i + 1], "utf8"))]));
   const missing = Object.entries(messages).flatMap(([locale, values]) =>
     Object.keys(messages[compiled.sourceLocale]).filter(key => !Object.hasOwn(values, key)).map(key => `${locale}: ${key}`));
-  if (missing.length) throw new Error(`cracktro: localization: missing translations: ${missing.join(", ")}`);
+  if (missing.length) console.warn(`cracktro: localization: warning: missing translations: ${missing.join(", ")}; using ${compiled.sourceLocale}`);
   if (manifest.sources !== undefined && (!Array.isArray(manifest.sources) || manifest.sources.some(file =>
     typeof file !== "string" || !/^(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(file))))
     throw new Error("cracktro: localization: sources must be relative file or directory paths without traversal");
@@ -62,7 +62,7 @@ function localizationReview(deck) {
   for (const file of new Set(["deck.js", ...(existsSync(join(deck, "deck")) ? ["deck"] : []), ...(manifest.sources ?? [])])) collect(file);
   const sourceHash = digest(JSON.stringify([compiled.sourceLocale, messagesDigest(messages[compiled.sourceLocale]),
     [...sources].sort(byKey)]));
-  return { sourceHash, locales: Object.fromEntries(Object.entries(messages).map(([locale, values]) =>
+  return { missing, sourceHash, locales: Object.fromEntries(Object.entries(messages).map(([locale, values]) =>
     [locale, { sourceHash, messagesHash: messagesDigest(values) }])) };
 }
 
@@ -83,7 +83,10 @@ export function checkLocalizations(deck) {
   const lock = readReview(deck);
   const stale = Object.entries(current.locales).filter(([locale, value]) =>
     lock.locales[locale]?.sourceHash !== value.sourceHash || lock.locales[locale]?.messagesHash !== value.messagesHash).map(([locale]) => locale);
-  if (stale.length) throw new Error(`cracktro: localization: stale or unreviewed locales: ${stale.join(", ")}. Update their resources, complete a second-session translation quality review, then run scaffold.mjs --accept-localization LOCALE for each reviewed locale.`);
+  if (!stale.length) return;
+  const message = `stale or unreviewed locales: ${stale.join(", ")}. Update their resources, complete a second-session translation quality review, then run scaffold.mjs --accept-localization LOCALE for each reviewed locale.`;
+  if (current.missing.length) console.warn(`cracktro: localization: warning: ${message}`);
+  else throw new Error(`cracktro: localization: ${message}`);
 }
 
 /** Acknowledge only explicitly reviewed locales; never rewrite resources or bless other locales. */

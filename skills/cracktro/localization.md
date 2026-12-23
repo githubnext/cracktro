@@ -188,9 +188,12 @@ review dynamic states and accessible descriptions in every language.
 ### Freshness checks in scaffold
 
 Every scaffold mode, including `--validate-sources`, `--runtime-only` and staging,
-checks that localized decks have complete resources and a current
-`localization.lock.json`. Nonlocalized decks need no lock. Source and translation
-changes fail explicitly before scaffolding; resources are never silently rewritten.
+checks resource coverage and `localization.lock.json`. Missing message keys warn
+and fall back to the source language. While translations are incomplete, stale
+review evidence also warns rather than blocking the build. Once coverage is
+complete, stale reviews again block scaffolding. Invalid resources, unknown keys
+and placeholder mismatches always fail. Scaffolding never fills gaps or renews
+reviews automatically. Nonlocalized decks need no lock.
 
 The review fingerprint covers source-language messages, `deck.js` and every file in
 `deck/` (including newly added or removed slides). Add other authored sources in
