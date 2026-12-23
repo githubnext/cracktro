@@ -1,5 +1,5 @@
 ---
-keywords: coordinator card, text only, delegation, verification, playtest
+keywords: coordinator card, text only, delegation, verification, playtest, final handoff
 ---
 
 # Deck coordinator: text only
@@ -27,13 +27,13 @@ After verification: `playtest/SKILL.md`, then `optimize/SKILL.md`.
    (`child-sessions-review.md` §Integrated revision verification): full SHA, changed IDs, host
    checks. Require verifier evidence and fresh independent reviewer for that SHA.
    You alone gate and store ranks.
-5. **Gate and report.** Require current-SHA results for all non-frozen slides.
+5. **Before final export or handoff:** match current-SHA ranks to all non-frozen IDs.
    Verifier runs `verify/ci.mjs --serve --tests`.
    Report [deck liveness](story-rank.md#deck-liveness) and
    [impacted-slide mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
    Require `--require-ranks` and 85+ share; empty `below`, `boringnessFailures`, `missing`.
    Run [finale gate](story-rank-procedure.md#finale-gate).
-   Apply [bounded refinement](story-rank-procedure.md#bounded-refinement).
+   [Fix failing slides, re-extract and re-rank](story-rank-procedure.md#bounded-refinement).
    Check any explicitly requested minimum against the ranked rows.
    Missing extract or independent review: report blocked, never invent scores or treat
    `score --store` or `--no-rank` as a rank pass. Report skips separately.
@@ -43,4 +43,4 @@ node "$SKILL_DIR/story/rank.mjs" rank --records "$RECORDS" --scores "$SCORES_FIL
   --slides "$SLIDES_FILE" --summary --json "$RANKED_FILE" --require-ranks
 ```
 
-Return status, counts, failing IDs, first error, exit codes and log path. Save scores; no captures.
+Return status, counts, failing IDs, first error, exit codes and log path. No captures.

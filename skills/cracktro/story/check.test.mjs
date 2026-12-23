@@ -838,6 +838,15 @@ test("deck coordination stays text-only and delegates capture batches to a read-
     assert.ok([reviewer, handoff].every(text => text.includes(contract)), contract);
 });
 
+test("generation requires slide improvements and stored Story Rank before final delivery", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
+  const skill = read("SKILL.md");
+  assert.match(skill, /before delivering a final ZIP, PDF or deck link/);
+  assert.match(skill, /re-extract the full deck, independently review renders and re-rank/);
+  assert.match(read("coordinator-card.md"), /Before final export or handoff:.*all non-frozen IDs/);
+  assert.match(read("story-rank-procedure.md"), /--summary --require-ranks` against the stored ranks .*without `--scores`/);
+});
+
 test("rank guidance blocks fabricated scores and checks higher requested targets", () => {
   const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
   const skill = read("SKILL.md");
