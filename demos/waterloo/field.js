@@ -65,7 +65,49 @@ window.WaterlooField = (() => {
       }
       pixel = vec4(c, opacity);
     }`;
-  const programs = new Map([["field", { vertex, fragment }]]);
+  const smokeVertex = `#version 300 es
+    layout(location=0) in vec3 position;
+    layout(location=2) in mat4 instance;
+    layout(location=6) in vec3 tint;
+    uniform mat4 viewProjection;
+    out vec2 uv, seed;
+    out vec4 cloud;
+    void main() {
+      // Offset in the camera plane so even overhead shots see a full plume.
+      mat4 rows = transpose(viewProjection);
+      gl_Position = viewProjection * instance[3];
+      gl_Position.xy += position.xy * vec2(instance[0].x, instance[1].y)
+        * vec2(length(rows[0].xyz), length(rows[1].xyz));
+      uv = position.xy * 2.;
+      // Anchor turbulence in the field; other shots can expire and renumber instances.
+      seed = instance[3].xy * .55 + instance[3].z * vec2(.31, -.43);
+      cloud = vec4(tint, instance[2].z);
+    }`;
+  const smokeFragment = `#version 300 es
+    precision highp float;
+    in vec2 uv, seed;
+    in vec4 cloud;
+    uniform float opacity, sunR, sunG, sunB, ambR, ambG, ambB;
+    out vec4 pixel;
+    float hash(vec2 p) {
+      vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
+      q += dot(q, q.yzx + 33.33);
+      return fract((q.x + q.y) * q.z);
+    }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = smoothstep(0., 1., fract(p));
+      return mix(mix(hash(i), hash(i + vec2(1,0)), f.x),
+                 mix(hash(i + vec2(0,1)), hash(i + 1.), f.x), f.y);
+    }
+    void main() {
+      vec2 p = uv * 2.5 + seed;
+      float billow = .65 * noise(p) + .25 * noise(p * 2.1) + .1 * noise(p * 4.3);
+      float density = 1. - smoothstep(.06, 1., length(uv) + .55 * (.5 - billow));
+      density *= 1. - smoothstep(.8, 1., length(uv));
+      vec3 light = vec3(ambR, ambG, ambB) + vec3(sunR, sunG, sunB) * (.55 + .18 * uv.y + .25 * billow);
+      pixel = vec4(cloud.rgb * light, opacity * cloud.a * density);
+    }`;
+  const programs = new Map([["field", { vertex, fragment }], ["smoke", { vertex: smokeVertex, fragment: smokeFragment }]]);
 
   // sun and amb tint the boxes, top and low paint the sky, low is also the fog colour, dir points at the sun.
   const lights = {
@@ -114,7 +156,8 @@ window.WaterlooField = (() => {
    * Extend it with your own figures: a method is a chain of `box()` calls around the point set by `at()`.
    */
   class Brush {
-    constructor(node) {
+    constructor(node, smoke) {
+      this.smoke = smoke;
       this.node = node; this.data = node.instances; this.max = node.instances.length / 19;
       this.begin();
     }
@@ -148,14 +191,19 @@ window.WaterlooField = (() => {
     shadow(x, y, z, w, d, ground = C.grass) {
       return this.at(x, y, z).box(.18 * w, .03, -.18 * d, w, .03, d, shade(ground, .42));
     }
-    /** Four cubes that swell, rise and vanish while t runs once from 0 to 1. */
+    /** The plane's unused depth scale carries per-puff opacity. */
+    cloud(x, y, z, width, height, color, opacity) {
+      this.smoke.at(x, y, z).box(0, 0, 0, width, height, opacity, color);
+      return this;
+    }
+    /** Four lobes swell and rise as the powder disperses. */
     puff(x, y, z, t, scale = 1, { color = C.smoke, light = C.white } = {}) {
       if (t <= 0 || t >= 1) return this;
-      this.at(x, y, z, t * 2, scale);
-      const size = Math.sin(t * Math.PI) * .42;
+      const size = (.48 + t * 1.15) * scale, alpha = smooth(t * 6) * (1 - smooth(t));
       for (let i = 0; i < 4; i++) {
-        const a = i * 1.7 + .4, r = .16 + t * .34;
-        this.box(Math.cos(a) * r, .4 + t * .9 + (i % 2) * .2, Math.sin(a) * r, size, size, size, i % 2 ? color : light);
+        const a = i * 1.7 + .4 - t * 2, r = (.16 + t * .34) * scale;
+        this.cloud(x + Math.cos(a) * r, y + (.4 + t * .9 + (i % 2) * .2) * scale,
+          z + Math.sin(a) * r, size, size, i % 2 ? color : light, alpha);
       }
       return this;
     }
@@ -293,22 +341,25 @@ window.WaterlooField = (() => {
         solid: { program: "field", color: "#ffffff", uniforms: base },
         glow: { program: "field", color: "#ffffff", uniforms: { ...base, glow: 1 } },
         sky: { program: "field", color: "#ffffff", uniforms: { ...base, sky: 1 } },
+        smoke: { program: "smoke", blend: true, opacity: .86, uniforms: base },
       },
       objects: [{ id: SKY, material: "sky", scale: [500, 500, 500] },
         ...Object.entries(layers).map(([id, { capacity, glow }]) => {
           const instances = details.has(id) ? details.get(id).length / 19 : capacity;
           return instances ? { id, material: glow ? "glow" : "solid", instances } : { id, children: [] };
-        })],
+        }),
+        { id: "smoke", geometry: "plane", material: "smoke", instances: 2048 }],
     };
-    let brushes, owner, key, revision = 0;
+    let brushes, smoke, owner, key, revision = 0;
     function update(view, sample) {
       // Every visit and every restored WebGL context starts with empty buffers.
       if (owner !== view) {
         owner = view; key = undefined;
         brushes = {};
+        smoke = new Brush(view.nodes.get("smoke"));
         for (const id of Object.keys(layers)) {
           const node = view.nodes.get(id);
-          if (!details.has(id)) brushes[id] = new Kind(node);
+          if (!details.has(id)) brushes[id] = new Kind(node, smoke);
           else if (node.instances) {
             node.instances.set(details.get(id));
             node.count = node.instances.length / 19;
@@ -327,7 +378,9 @@ window.WaterlooField = (() => {
       const next = `${Object.values(values).join()}|${revision}|${live ? t : ""}`;
       if (next === key) return;
       key = next;
+      smoke.begin();
       paint?.(brushes, frame, view);
+      smoke.end();
     }
     const options = { host: screen, update, programs, antialias: false,
       snapshot: () => revision,

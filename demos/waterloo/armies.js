@@ -191,8 +191,11 @@ window.WaterlooArmies = (() => {
       if (t <= 0 || t >= 1) return this;
       this.at(x, y, z, yaw, scale);
       if (t < .22) this.box(0, 0, .2, .3, .3, .5, C.flash).box(0, 0, .56, .16, .16, .36, C.ember);
-      const size = .2 + Math.sin(Math.min(1, t * 1.2) * Math.PI * .5) * .5 * (1 - t * t);
-      return this.box(0, t * .5, .5 + t * .8, size, size, size, C.smoke).box(.2, t * .7, .8 + t * 1.2, size * .7, size * .7, size * .7, C.white);
+      const size = (.48 + 1.55 * t) * scale, alpha = V.smooth(t * 8) * (1 - V.smooth(t));
+      const reach = (.5 + t * .8) * scale;
+      return this.cloud(x + this.s * reach, y + t * .5 * scale, z + this.c * reach, size, size, C.smoke, alpha)
+        .cloud(x + this.s * reach * 1.6 + this.c * .2 * scale, y + t * .7 * scale,
+          z + this.c * reach * 1.6 - this.s * .2 * scale, size * .8, size * .8, C.white, alpha);
     }
   }
 

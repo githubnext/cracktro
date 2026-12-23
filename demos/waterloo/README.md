@@ -28,7 +28,9 @@ the slide map, **M** mutes the drums, and **Q** stops the motion.
   each volume for WebGL2. The sky, fog and figures use full RGB color
   without a dither pattern. Troops, weather and terrain share a depth
   buffer, so cutting the ridge away reveals the hidden infantry.
-  The gold-edged French standard marks your position.
+  Powder smoke uses camera-facing planes drawn after the figures. A shader
+  softens their edges, and overlapping plumes build opacity without writing
+  depth. The gold-edged French standard marks your position.
 - The chrome title and range demonstration use cell models. The memorial
   projects blocks onto a full-resolution canvas so the lights stay visible
   as the camera moves. The same `StepRise` animation graph drives the camera,
