@@ -12725,6 +12725,7 @@
         title = document.title,
         loud = !!config.sound && !sfx.muted,
         wantSound = !!config.sound && vidSound.input.checked,
+        wantScore = wantSound && !!soundtrack,
         wantCc = vidCc.input.checked,
         wantVoice = vidVoice.input.checked && REC,
         wantMic = MIC_OK && vidMic.input.checked,
@@ -12779,6 +12780,8 @@
         );
         const track = /** @type {MediaStreamTrack & { cropTo?: (target: unknown) => Promise<void> }} */ (stream.getVideoTracks()[0]);
         track.addEventListener("ended", vidStop);
+        if (wantScore && !stream.getAudioTracks().length)
+          throw Object.assign(new Error("Recording cancelled: share this tab with tab audio to include the score, or uncheck Sound for a silent video."), { name: "VidAudio" });
         const Crop = /** @type {any} */ (window).CropTarget;
         if (Crop && track.cropTo) {
           try {
@@ -12808,6 +12811,7 @@
         }
         let type = vidType(film.getAudioTracks().length > 0);
         if (!type || (film.getAudioTracks().length && !/,/.test(type))) {
+          if (wantScore) throw Object.assign(new Error("Recording cancelled: this browser cannot record the score with the video. Try Chromium with WebM and Opus support."), { name: "VidAudio" });
           if (wantMic) throw Object.assign(new Error("Recording cancelled: this browser cannot record sound with the video, so the microphone would be lost."), { name: "VidAudio" });
           if (film.getAudioTracks().length) note += " The sound was left out: this browser cannot record it with the video.";
           for (const a of film.getAudioTracks()) film.removeTrack(a);
@@ -12827,7 +12831,8 @@
         await wait(VID_IN_MS);
         if (run.stop) throw Object.assign(new Error("Recording stopped before it began."), { name: "VidStop" });
         const chunks = [];
-        rec = new MediaRecorder(film, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 8e6 });
+        rec = new MediaRecorder(film, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 8e6,
+          ...(wantScore && { audioBitsPerSecond: 192000 }) });
         rec.ondataavailable = e => e.data.size && chunks.push(e.data);
         const done = new Promise(ok => rec.addEventListener("stop", ok, { once: true }));
         const t0 = performance.now();

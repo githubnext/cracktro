@@ -82,6 +82,48 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   assert.equal(await button.getAttribute("aria-pressed"), "false");
   assert.equal(await button.textContent(), "Score off · M");
   assert.equal(await page.evaluate(() => starts.length), 2);
+  // Supply only this test's tracks, never request the user's screen or microphone.
+  await page.evaluate(() => {
+    navigator.mediaDevices.getDisplayMedia = async () => {
+      const canvas = document.createElement("canvas");
+      window.stream = canvas.captureStream(15);
+      if (window.includeAudio) {
+        const out = kit.ac.createMediaStreamDestination();
+        kit.dry.connect(out);
+        stream.addTrack(out.stream.getAudioTracks()[0]);
+      }
+      const track = stream.getVideoTracks()[0];
+      requestAnimationFrame(function draw(t) {
+        canvas.getContext("2d").fillRect(0, 0, t % 300, 80);
+        if (track.readyState === "live") requestAnimationFrame(draw);
+      });
+      return stream;
+    };
+  });
+  await page.keyboard.press("s");
+  const share = page.locator("dialog.cr-shr");
+  await share.locator('input[value="video"]').check({ force: true });
+  const record = share.getByRole("button", { name: "Record video" });
+  await record.click();
+  await share.getByText(/share this tab with tab audio/).waitFor();
+  assert.equal(await page.evaluate(() => stream.getVideoTracks()[0].readyState), "ended");
+  await page.evaluate(() => {
+    window.includeAudio = true;
+    const start = MediaRecorder.prototype.start;
+    MediaRecorder.prototype.start = function (...args) {
+      start.apply(this, args);
+      window.recording = this;
+      this.addEventListener("dataavailable", event => { if (event.data.size) window.hasMedia = true; });
+    };
+  });
+  await record.click();
+  await page.waitForFunction(() => window.recording?.state === "recording");
+  assert.match(await page.evaluate(() => recording.mimeType), /^video\/webm.*opus/i);
+  assert.equal(await page.evaluate(() => recording.audioBitsPerSecond), 192000);
+  await page.waitForFunction(() => window.hasMedia);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => stream.getTracks().every(track => track.readyState === "ended"));
+  await page.waitForFunction(() => document.querySelector("video.cr-shr-vid")?.videoWidth > 0);
   await open();
   assert.equal(await button.count(), 0);
   await page.waitForFunction(() => window.CracktroSoundtrack);

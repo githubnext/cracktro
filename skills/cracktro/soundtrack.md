@@ -133,6 +133,25 @@ bus survives slide cuts. Budget 32 scheduled or sounding sources including
 tails (glass costs two per note, bell three); a chord that cannot fit is
 dropped. Leave headroom and rehearse rapid changes.
 
+## Share a soundtrack preview
+
+Deliver a **WebM video with the live score**, not a screenshot, a silent
+screen recording or a replacement music track. Show a hold, then a change
+the viewer can hear and see. Give a timestamp and say what to listen for.
+
+In Chromium, open the scored deck, choose **Share → Video → Sound**, select
+the slides, then **Record video**. Share **this tab with tab audio**; leave
+the microphone off unless recording a consenting narrator. The recorder
+prefers WebM with Opus and requests 192 kb/s for the score. For hands-on
+interactions capture a live walkthrough with tab audio instead. Playwright's
+ordinary `recordVideo` alone does **not** capture WebAudio.
+
+Play and seek the saved file in a fresh browser. Check for a decodable
+audio track, audible non-silent passages, unclipped peaks, stereo movement
+where intended, and sync at the cue. If the browser saved another format,
+use a WebM-capable recorder; don't just rename the file. Disclose any
+preview-only gain change and judge the actual deck mix separately.
+
 ## Listen and measure
 
 Run the [minimum-quality grader](soundtrack-grade.md) on the plain score
