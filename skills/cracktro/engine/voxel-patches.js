@@ -16,17 +16,19 @@ export function snapshotRouter(volumes) {
       throw new TypeError("Expected a voxel snapshot with revision and bricks");
     if (revision === next) return;
     revision = undefined;
-    for (const batch of lists) {
-      batch.bricks.fill(undefined, 0, batch.count);
+    for (let i = 0; i < lists.length; i++) {
+      const batch = lists[i];
+      for (let j = 0; j < batch.count; j++) batch.bricks[j] = undefined;
       batch.count = 0;
     }
-    if (patch) for (const brick of patch.bricks) {
+    if (patch) for (let i = 0; i < patch.bricks.length; i++) {
+      const brick = patch.bricks[i];
       const batch = batches.get(brick?.volume);
       if (!batch) throw new Error(`Unknown or immutable voxel volume ${brick?.volume}`);
       if (batch.count >= batch.bricks.length) throw new RangeError(`${brick.volume}: maxPatches exceeded`);
       batch.bricks[batch.count++] = brick;
     }
-    for (const batch of lists) batch.revision = next;
+    for (let i = 0; i < lists.length; i++) lists[i].revision = next;
     revision = next;
   };
 }

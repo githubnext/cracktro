@@ -31,7 +31,7 @@ CracktroDeck.create({ scheme: "auto", sound: false, kit: () => ({ plate }), css:
   body.light .study { --ink:#142435; --muted:#30465d; --accent:#904100; --rule:#96aec1;
     background:radial-gradient(ellipse at 72% 48%,#fff,#e6eff4 65%); }
   .study .model { position:absolute; inset:134px 38px 130px 760px; }
-  .study .copy { position:absolute; top:49%; left:108px; width:660px; transform:translateY(-50%); }
+  .study .copy { position:absolute; top:49%; left:108px; width:636px; transform:translateY(-50%); }
   .study h1 { margin:0; font:720 102px/1.02 system-ui,sans-serif; letter-spacing:-5px; text-wrap:balance; }
   .study p { margin:46px 0 0; font:400 40px/1.36 system-ui,sans-serif; color:var(--muted); text-wrap:pretty; }
   .study .folio,.study .beat { position:absolute; left:108px; right:108px; text-transform:uppercase;

@@ -98,6 +98,8 @@ after the first sample. Draw from `frame.values["--angle"]` and `frame.t`
 repeat; redraw from values rather than advancing a counter. Export applies
 the sample and calls `tick` before the slide's `still` hook.
 [Cracktro3D](cracktro3d.md) reads the same sample: `bind: { "position.x": "--offset" }`.
+[Volume predicates](voxels.md#animate-the-view-first) also accept a range,
+e.g. `sliceY: { channel: "--reveal-1", from: 1, to: .5 }` for a half section.
 
 ## Let the presenter set the pace
 

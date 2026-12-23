@@ -21,6 +21,11 @@ the audience can explain, not novelty. Record [spatial](cracktro3d-storytelling.
 even for a rejection. Keep exact ranks, lookup, dense comparisons, ordinary charts,
 code, tables and long prose in 2D. Never encode a rate as a perspective volume.
 
+For a [voxel volume](voxels.md), choose `3d:progressive-construction` for
+ordered layers, `3d:section-reveal` for an internal cut or
+`3d:semantic-propagation` for a bounded population changing by adjacency.
+The technique describes the relationship, not the number of cubes.
+
 ### Hybrid transitions
 
 For a native endpoint use the [identity bridge](art-direction.md): bind each

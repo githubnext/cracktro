@@ -2,11 +2,12 @@
 import { Renderer, Scene } from "../engine/cracktro3d.js";
 import { dimensions, index, packBricks } from "../engine/voxel-bricks.js";
 import { snapshotRouter } from "../engine/voxel-patches.js";
-import { createVoxelPass, prepareRaycast } from "../engine/voxels.js";
+import { createVoxelPass, prepareRaycast, QUALITY } from "../engine/voxels.js";
 
 const query = new URLSearchParams(location.search);
 const work = query.get("work") ?? "city";
 const backend = query.get("backend") ?? "bricks";
+const quality = query.get("quality") ?? "high";
 const size = { discrete: [160,8,160], dense: [128,128,128], checker: [128,128,128], dirty: [128,128,128],
   heightfield: [512,512,512], city: [256,96,256] }[work];
 const dirty = work === "dirty" ? Math.ceil(.02 * 4096) : 0;
@@ -41,7 +42,8 @@ function visit(emit) {
 }
 
 async function prepare() {
-  if (!Array.isArray(size) || !["instances","bricks"].includes(backend)) throw Error("Unknown comparison");
+  if (!Array.isArray(size) || !["instances","bricks"].includes(backend) || !Object.hasOwn(QUALITY, quality))
+    throw Error("Unknown comparison");
   const inside = query.has("inside"), ortho = query.has("ortho");
   const cellSize = 4 / Math.max(...size);
   const group = { id: "field", bind: { "rotation.y": "--turn" }, children: [] };
@@ -49,6 +51,7 @@ async function prepare() {
     type: ortho ? "orthographic" : "perspective", height: 7, position: inside ? [0,.04,.12] : [5,5,7],
   } };
   const options = { antialias: false };
+  if (quality !== "high") options.maxRenderSize = QUALITY[quality];
   let cells = 0;
   if (backend === "instances") {
     visit(() => cells++);
@@ -93,7 +96,7 @@ async function prepare() {
       if (!brick) return false;
       raw.set(brick);
     });
-    const volume = { id: group.id, cellSize, palette, render: {}, maxPatches: dirty, maxMaterial: 3 };
+    const volume = { id: group.id, cellSize, palette, render: { quality }, maxPatches: dirty, maxMaterial: 3 };
     if (dirty) {
       const route = snapshotRouter([volume]);
       const overlays = [2,3].map(material => ({ revision: 0, bricks: Array.from({ length: dirty }, (_, i) => ({
@@ -125,7 +128,7 @@ async function fence(gl) {
 
 async function measure({ scene, options, cells }) {
   const canvas = document.createElement("canvas");
-  canvas.width = 1920; canvas.height = 1080;
+  canvas.width = Math.min(1920, QUALITY[quality]); canvas.height = canvas.width * 9 / 16;
   document.body.append(canvas);
   const renderer = new Renderer(canvas, new Scene(scene), options);
   const { gl } = renderer;
@@ -142,7 +145,7 @@ async function measure({ scene, options, cells }) {
     }
     samples.sort((a,b) => a-b);
     const stats = options.passes?.[0].diagnostics;
-    return { work, backend, cells, gpu, medianMs: +samples[runs>>1].toFixed(2),
+    return { work, backend, cells, gpu, quality, width: canvas.width, height: canvas.height, medianMs: +samples[runs>>1].toFixed(2),
       resident: stats?.resident, dirty: stats?.dirty, uploadedBytes: stats?.uploadedBytes };
   } finally { renderer.dispose(); }
 }

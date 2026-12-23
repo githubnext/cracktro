@@ -52,6 +52,13 @@ vec3 face(vec3 d, vec3 s) {
   return d.x >= max(d.y, d.z) ? vec3(-s.x,0,0) : d.y >= d.z ? vec3(0,-s.y,0) : vec3(0,0,-s.z);
 }
 
+// At an exact plane take the cell ahead, including on axes that cross a
+// voxel boundary but not a brick boundary during an empty-region jump.
+ivec3 cellAhead(vec3 p, ivec3 forward) {
+  vec3 cell = floor(p);
+  return ivec3(cell) - ivec3(equal(p, cell)) * (1 - forward);
+}
+
 // One bounded DDA. Crossing an empty region advances to its *far* grid plane.
 // Each iteration crosses at least one cell plane, including at edge/corner ties.
 int trace(vec3 origin, vec3 ray, int limit, out Hit hit) {
@@ -65,9 +72,7 @@ int trace(vec3 origin, vec3 ray, int limit, out Hit hit) {
   ivec3 forward = ivec3(greaterThanEqual(ray, vec3(0)));
   ivec3 direction = 2 * forward - 1;
   hit.normal = face(start < 0. ? abs(ray) : enter, vec3(direction));
-  vec3 entry = origin + ray * hit.t;
-  ivec3 boundary = ivec3(equal(entry, floor(entry))) * (1 - forward);
-  hit.cell = clamp(ivec3(floor(entry)) - boundary, ivec3(low), ivec3(high) - 1);
+  hit.cell = clamp(cellAhead(origin + ray * hit.t, forward), ivec3(low), ivec3(high) - 1);
   ivec3 brick = ivec3(-1), macro = ivec3(-1);
   uint present = 0u;
   vec3 tMax = vec3(0);
@@ -81,8 +86,10 @@ int trace(vec3 origin, vec3 ray, int limit, out Hit hit) {
       if (any(notEqual(nextMacro, macro))) {
         macro = nextMacro;
         present = texelFetch(macros, macro, 0).r;
+        if (debugView == 3 && present != 0u) return 1;
       }
       hit.page = present == 0u ? 0u : texelFetch(pages, brick, 0).r;
+      if ((debugView == 4 || debugView == 5) && hit.page != 0u) return 1;
       tMax = (vec3(hit.cell + forward) - origin) * inv;
     }
     if (hit.page != 0u) {
@@ -101,7 +108,7 @@ int trace(vec3 origin, vec3 ray, int limit, out Hit hit) {
       hit.cell += ivec3(crossAxis) * direction;
       tMax += vec3(crossAxis) * abs(inv);
     } else {
-      ivec3 cell = ivec3(floor(origin + hit.t * ray));
+      ivec3 cell = cellAhead(origin + hit.t * ray, forward);
       cell = clamp(cell, base, base + ((1 << shift) - 1));
       hit.cell = cell + ivec3(crossAxis) * (wall + forward - 1 - cell);
     }

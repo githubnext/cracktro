@@ -194,6 +194,9 @@ export const OPTIONAL_ENGINE = {
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
   "3d": { files: ["cracktro3d.js", ...shaderFiles], uses: ["Cracktro3D", "cracktro3d.js", "scene3D"] },
+  voxels: { files: ["voxels.js", "voxel-bricks.js", "voxel-worker.js", "voxel-patches.js", "voxel-writer.js",
+    ...["raycast.vert", "raycast.frag", "write.vert", "write.frag", "city.glsl", "replace.glsl"].map(file => `assets/voxels/${file}`)],
+    uses: ["CracktroVoxels", "voxels.js"], needs: ["3d"] },
   "art-direction": { files: ["art-direction.js", "art-direction.d.ts"], uses: ["CracktroArt", "art-direction.js"] },
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
   scenes: { files: ["scenes.js"], uses: ["CracktroScenes", "scenes.js"] },
@@ -247,6 +250,7 @@ export function optionalModules(sources = "", selected = []) {
     for (const need of OPTIONAL_ENGINE[name].needs ?? []) add(need);
   };
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
+  if (/\bvisual["']?\s*:\s*["']voxels["']/.test(sources)) add("voxels");
   if (/\bexperience\b/.test(sources)) {
     if (/\bshader["']?\s*:|[{,]\s*shader\s*[,}]/.test(sources)) add("shaders");
     if (/\bsim["']?\s*:|[{,]\s*sim\s*[,}]/.test(sources)) add("sim");
@@ -629,7 +633,7 @@ export const syncSlideScripts = (html, ids) => {
 
 // These optional modules are page scripts; the other optional engines load lazily or as workers.
 export const syncOptionalScripts = (html, modules = []) => {
-  const missing = ["sim", "plot", "measurements", "art-direction"].filter(name =>
+  const missing = ["sim", "plot", "measurements", "art-direction", "voxels"].filter(name =>
     modules.includes(name) && !new RegExp(`<script\\b[^>]*\\ssrc=["']\\./${name}\\.js["'][^>]*>\\s*<\\/script\\s*>`, "i").test(html));
   if (!missing.length) return html;
 
@@ -640,7 +644,8 @@ export const syncOptionalScripts = (html, modules = []) => {
   if (!anchor) throw new Error('cracktro: index.html has no runtime.js or deck.js script tag for optional modules');
   const lineStart = html.lastIndexOf("\n", anchor.index - 1) + 1;
   const indent = /^[ \t]*/.exec(html.slice(lineStart, anchor.index))[0];
-  const tags = missing.map(name => `${indent}<script defer src="./${name}.js"></script>`).join(lineEnding);
+  const tags = missing.map(name => `${indent}<script ${name === "voxels" ? 'type="module"' : "defer"} src="./${name}.js"></script>`).join(lineEnding);
+  if (!runtime) return html.slice(0, lineStart) + tags + lineEnding + html.slice(lineStart);
   return html.slice(0, anchor.index + anchor[0].length) + lineEnding + tags + html.slice(anchor.index + anchor[0].length);
 };
 

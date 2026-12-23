@@ -273,6 +273,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | [Art direction](art-direction.md) | Claim → flat alternative → roles → relationships → composition → staging → style → capability → motion → reduced/export state → quality report. Optional for native 2D, spatial and hybrid scenes. |
 | [Hybrid 2D/3D](cracktro3d-recipes.md#hybrid-transitions) | Choose a verb and preserve identity from plan through depth to a precise flat answer. |
 | [cracktro3d.md](cracktro3d.md) | WebGL2 API · lifecycle, graph, simulation, materials, native passes and performance. |
+| [voxels.md](voxels.md) | CracktroVoxels · build layers, cut sections or show propagation with bounded GPU volumes in Cracktro3D. |
 | `kinetic.md` · `treemap.md` | Animated code · weighted trees. |
 | `github-usage-mining.md` | Issue/PR metrics. Analysis-only reports skip deck layout and authoring. |
 | `cao-mining.md` | CAO campaigns, failures, AI Credits. Analysis-only reports skip deck layout and authoring. |

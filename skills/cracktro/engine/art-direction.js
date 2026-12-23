@@ -19,6 +19,7 @@
     route: ["box", [7, .08, .6]], ribbon: ["box", [7, .08, .6]], barrier: ["box", [.28, 2, 2]],
     enclosure: ["box", [4, .18, 2]], field: ["box", [1, 1, 1.8]], surface: ["box", [8, .1, 3]],
     trail: ["lines", [6, 1, 1]], callout: ["plane", [.3, .3, .1]], atmosphere: ["plane", [1, 1, 1]],
+    voxels: ["box", [1, 1, 1]], // Proxy cost only; the transform node has no mesh.
   };
   // Small authored templates, not a layout solver. Positions can be overridden.
   const patterns = {
@@ -139,6 +140,7 @@
     const add = list => (code, role, repair) => list.push({ code, role, repair });
     const error = add(errors), warn = add(warnings);
     const ids = new Set(cast.map(x => x.id)), bands = c.depth ?? [];
+    const paired = c.pattern === "paired-worlds" && !cast.some(x => x.visual === "voxels");
     const family = families[style.family];
     const accent = style.accentRole ?? "evidence";
     if (!identifier(id) || !Number.isSafeInteger(seed)) error("determinism", id, "Give the scene a stable ID and integer seed.");
@@ -170,9 +172,9 @@
     }
     for (const [i, stage] of stages.entries()) {
       const focus = [stage.focus ?? c.focus].flat();
-      if (!focus.length || !unique(focus) || focus.length > (c.pattern === "paired-worlds" ? 2 : 1) ||
+      if (!focus.length || !unique(focus) || focus.length > (paired ? 2 : 1) ||
           focus.some(f => !ids.has(f) || cast.find(x => x.id === f)?.dressing))
-        error("focus", stage.id, "Choose one primary cast ID (two only for paired worlds).");
+        error("focus", stage.id, "Choose one primary cast ID (two only for paired worlds without volumes).");
       if (stage.view && !Object.hasOwn(rigs, stage.view)) error("rig", stage.id, "Choose a registered camera rig.");
       if ((stage.action && !["peel", "remove", "clear"].includes(stage.action)) ||
           ((stage.action || stage.target) && !cast.some(x => x.id === stage.target || x.role === stage.target)))
@@ -209,6 +211,20 @@
       const name = `${role}:${key}`;
       if (!Object.hasOwn(roles, role) || !Object.hasOwn(visuals, visual))
         error("role", name, "Use a registered role and visual even on native overrides.");
+      const volume = item.volume;
+      if (visual === "voxels") {
+        if (!volume || medium === "2d" || item.dressing || native || members || count != null || item.source ||
+            item.size || item.ambient || volume.ambient || volume.decorative || volume.parent != null ||
+            volume.position != null || volume.id != null)
+          error("volume", name, "Give one spatial cast member a volume. Put id and position on the mark, size in volume.");
+        const palette = Object.keys(volume?.palette ?? {});
+        if (!palette.length || palette.length > 6 || !palette.every(identifier))
+          error("palette", name, "Use one to six named semantic voxel materials.");
+        for (const stage of stages) if ([role, key].includes(stage.target) && stage.action) {
+          const field = { peel: "position.y", clear: "position.z", remove: "opacity" }[stage.action];
+          if (volume?.bind?.[field]) error("action", name, `Give ${field} one owner: stage action or graph binding.`);
+        }
+      } else if (volume != null) error("volume", name, 'Use visual: "voxels" with a volume.');
       if (item.ambient && (role === "evidence" || visual === "callout" || item.measured || item.axis || item.label))
         error("ambient", name, "Keep measured marks, evidence, labels and axes still.");
       if ((item.position && !tuple(item.position, 3)) || (item.size && (!tuple(item.size, 3) || item.size.some(x => x <= 0))) ||
@@ -234,6 +250,15 @@
           error("budget", name, "Include the geometry and instance uploads in the native budget.");
         const cost = native ? item.budget : { drawCalls: 1, triangles: triangles * (n || 1), instances: n, dynamicBytes: n * 76 };
         for (const k of Object.keys(totals)) totals[k] += cost?.[k] ?? 0;
+        if (volume?.maxPatches) {
+          // Worst case: new tiles, old and new pages, and one new macro per patch.
+          totals.dynamicBytes += volume.maxPatches * (512 * (volume.channels?.length ?? 1) + 9);
+          if (volume.editable) {
+            totals.drawCalls += Math.min(2, volume.maxPatches);
+            totals.triangles += 2 * volume.maxPatches;
+            totals.instances += volume.maxPatches;
+          }
+        }
         materials.add(native?.material?.program ?? native?.material ?? style.family);
         if (!n) counts.set(`${role}:${visual}`, (counts.get(`${role}:${visual}`) ?? 0) + 1);
       }
@@ -380,26 +405,45 @@
         reveals: i && (stage.view || stage.kind === "view")
           ? relationships.find(r => !stage.reveals || r.type === stage.reveals) : undefined };
     });
-    function sample(frame) {
+    const channels = Array.from({ length: count }, (_, i) => `--reveal-${i+1}`);
+    function phaseAt(frame) {
       // Sum independent StepRise ramps before slicing the single phase axis.
       let phase = 0;
-      for (let i = 1; i <= count; i++) phase += clamp(frame?.values?.[`--reveal-${i}`] ?? 0);
+      for (let i = 0; i < channels.length; i++) phase += clamp(frame?.values?.[channels[i]] ?? 0);
       if (!Number.isFinite(phase)) throw new TypeError("Non-finite art phase");
+      return phase;
+    }
+    function setEye(eye, phase) {
       const i = Math.floor(phase), next = Math.ceil(phase);
-      const eye = poses[i].eye.map((v, k) => v + (poses[next].eye[k] - v) * (phase - i));
+      for (let k = 0; k < 3; k++)
+        eye[k] = poses[i].eye[k] + (poses[next].eye[k] - poses[i].eye[k]) * (phase - i);
+    }
+    const endpoint = phase => !phase ? "source" : phase === count ? "target" : "spatial";
+    const sample = frame => poseAt(phaseAt(frame));
+    function poseAt(phase) {
+      const i = Math.floor(phase), eye = [];
+      setEye(eye, phase);
       return Object.freeze({ phase, eye: Object.freeze(eye), stage: stages[i].id, focus: poses[i].focus,
-        endpoint: !phase ? "source" : phase === count ? "target" : "spatial" });
+        endpoint: endpoint(phase) });
     }
     const scene = { camera: { type: "orthographic", height: composition.height ?? 6, position: poses[0].eye },
       light: lights[style.lighting ?? family.lighting], objects: [], materials: {}, geometries: {} };
     const programs = new Map([["art", illustration]]), passes = [];
-    const entries = [];
+    const entries = [], volumes = [];
     for (const item of cast) {
       const { role, id, visual = roles[role][0], native } = item;
       if (medium === "2d" || item.dressing) continue;
       const [shape, size] = visuals[visual];
       const band = composition.depth?.indexOf(item.band ?? role) ?? -1;
       const position = item.position ?? pattern[role] ?? [0, 0, band < 0 ? 0 : (band - 1) * .45];
+      const actions = stages.map((s, i) => ({ ...s, i }))
+        .filter(s => [id, role].includes(s.target) || (s.kind === "encoding" && !s.target && visual === "field"));
+      if (visual === "voxels") {
+        const object = { ...item.volume, id, position: [...position] };
+        volumes.push(object);
+        entries.push({ item, object, actions });
+        continue;
+      }
       const instances = item.members?.length ?? item.count ?? (visual === "population" ? 1 : 0);
       const key = `art-${id}`;
       const geometry = native?.geometry ?? shape;
@@ -417,8 +461,7 @@
         geometry: typeof geometry === "string" ? geometry : key, material: typeof material === "string" ? material : key };
       if (item.ambient) object.ambient = item.ambient;
       scene.objects.push(object);
-      entries.push({ item, object, actions: stages.map((s, i) => ({ ...s, i }))
-        .filter(s => [id, role].includes(s.target) || (s.kind === "encoding" && !s.target && visual === "field")) });
+      entries.push({ item, object, actions });
     }
     function inspect(ctx) {
       const rects = {};
@@ -430,12 +473,15 @@
           continue;
         }
         // Bounding boxes, not a pixel-visibility test. Include both ends of an instance row.
-        const [x,y,z] = node.position, [w,h,d] = node.scale;
-        const start = (1 - object.instances) / 2;
+        const m = node.world, unit = (item.volume?.cellSize ?? 1) / 2;
+        const [w,h,d] = item.volume?.size ?? [1,1,1];
+        const start = (1 - (object.instances ?? 0)) / 2;
         const points = [];
         for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) {
           const offset = node.instances ? (start + (a < 0 ? 0 : node.count-1)) * 1.18 : 0;
-          const p = ctx.project([x + w * (a/2 + offset), y + b*h/2, z + c*d/2]);
+          const x = a*w*unit + offset, y = b*h*unit, z = c*d*unit;
+          const p = ctx.project([m[0]*x + m[4]*y + m[8]*z + m[12],
+            m[1]*x + m[5]*y + m[9]*z + m[13], m[2]*x + m[6]*y + m[10]*z + m[14]]);
           if (p) points.push(p);
         }
         if (!points.length) continue;
@@ -448,22 +494,28 @@
     const options = {
       programs, antialias: false,
       update({ nodes, camera }, frame, snapshot) {
-        const { eye, phase } = sample(frame);
-        camera.position.set(eye);
+        const phase = phaseAt(frame), eye = camera.position;
+        setEye(eye, phase);
         for (const { item, object, actions } of entries) {
           const n = nodes.get(item.id);
-          n.position.set(object.position);
-          n.scale.set(object.scale);
+          if (!item.volume) {
+            n.position.set(object.position);
+            n.scale.set(object.scale);
+          } else {
+            if (!object.bind?.["position.y"]) n.position[1] = object.position[1];
+            if (!object.bind?.["position.z"]) n.position[2] = object.position[2];
+          }
           for (const action of actions) {
             const t = clamp(phase - action.i + 1);
             if (action.action === "peel") n.position[1] += t * 1.1;
             if (action.action === "clear") n.position[2] -= t * 1.7;
             if (action.action === "remove") n.opacity = 1 - t;
-            if (action.kind === "encoding") {
+            if (!item.volume && action.kind === "encoding") {
               n.scale[1] = .08 + (object.scale[1] - .08) * t;
               n.position[1] -= (object.scale[1] - n.scale[1]) / 2;
             }
           }
+          if (item.volume) continue;
           const projected = Math.max(n.scale[0], n.scale[1] * Math.hypot(eye[0], eye[2]) / Math.hypot(...eye),
             n.scale[2] * Math.abs(eye[1]) / Math.hypot(...eye)) * viewportHeight / camera.height;
           const detail = lod(item.role, projected, item.detail);
@@ -481,10 +533,9 @@
         }
       },
       pass: {
-        setup(ctx) { viewportHeight = ctx.height; for (const pass of passes) pass.setup?.(ctx); },
-        draw(ctx, frame) {
+        setup(ctx) { viewportHeight = ctx.height; },
+        draw(ctx) {
           viewportHeight = ctx.height;
-          for (const pass of passes) pass.draw?.(ctx, frame);
           const host = ctx.canvas.parentElement;
           if (host?.hasAttribute("data-art-debug") && ctx.canvas.clientWidth) {
             host.querySelector("[data-art-overlay]")?.remove();
@@ -501,10 +552,16 @@
         },
         dispose(ctx) {
           ctx.canvas.parentElement?.querySelector("[data-art-overlay]")?.remove();
-          for (const pass of passes) pass.dispose?.(ctx);
         },
       },
     };
+    if (passes.length) {
+      options.passes = [...passes, options.pass];
+      delete options.pass;
+    }
+    if (volumes.length && !globalThis.CracktroVoxels)
+      throw new Error("Load the optional CracktroVoxels module before compiling voxel marks.");
+    const model = volumes.length ? globalThis.CracktroVoxels.compile({ scene, volumes }, options) : { scene, options };
     function bind(el, host, renderer, paint) {
       if (!el.contains(host) || (medium !== "2d" && !renderer)) throw new TypeError("Expected a slide host and its renderer");
       if (hybrid) identity(hybrid, new Set(cast.map(x => x.id)), (code, key, message) => {
@@ -512,10 +569,10 @@
       }, host);
       const steps = globalThis.CracktroDeck.stepper(count, { el, describe: stages.slice(1).map(s => s.id) });
       function apply(time, frame) {
-        const state = sample(frame);
-        if (host.dataset.endpoint !== state.endpoint) host.dataset.endpoint = state.endpoint;
-        if (host.dataset.stage !== state.stage) host.dataset.stage = state.stage;
-        paint?.(state, frame);
+        const phase = phaseAt(frame), stage = stages[Math.floor(phase)].id, end = endpoint(phase);
+        if (host.dataset.endpoint !== end) host.dataset.endpoint = end;
+        if (host.dataset.stage !== stage) host.dataset.stage = stage;
+        paint?.(poseAt(phase), frame);
         renderer?.tick(time, frame);
       }
       return { ...renderer, ...steps, graph, el,
@@ -524,7 +581,7 @@
         still() { steps.still(); return renderer?.still(); },
         reading: { blocks: [{ type: "text", text: spec.accessibility.conclusion }] } };
     }
-    return { scene, options, graph, tokens, poses, sample, bind, report };
+    return Object.assign(model, { graph, tokens, poses, sample, bind, report });
   }
   return { registry, check, readable, debug, sameness, compile, lod };
 });

@@ -10,6 +10,7 @@ export const NARRATIVE_PATTERNS = freeze(["contrast", "reveal", "accumulation", 
 export const SPATIAL_RECIPES = freeze([
   "hidden-depth-reveal", "exploded-assembly", "cutaway-peel", "guided-spatial-tour",
   "concrete-scale", "spatial-process", "data-diorama", "planar-spatial-morph",
+  "progressive-construction", "section-reveal", "semantic-propagation",
 ]);
 export const HYBRID_RECIPES = freeze([
   "pop-up-mechanism", "slice-volume-slice", "explode-to-small-multiples", "portal-lens",

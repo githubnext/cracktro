@@ -8,6 +8,11 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- `CracktroArt.compile` now returns `options.passes` for scenes with native
+  passes or volumes. Pass `directed.options` intact to `scene3D`. If inspecting
+  hooks, use `options.passes ?? [options.pass]` and handle geometry-free groups
+  in `scene.objects`. Cracktro3D still accepts a single `pass` with legacy `draw`.
+
 - Story dossiers now require a [spatial decision](cracktro3d-storytelling.md#record-the-decision).
   Add `candidate` and `reason` even for 2D; for `scene3D` add the matching `3d:<recipe>`
   technique, staged transition, purpose, beats, accessible conclusion and final pose.

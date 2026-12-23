@@ -16,6 +16,14 @@ risk front, crowd or incident. Treat mesh choices below as implementation detail
 | How does the actor get there? | [spatial-process](cracktro3d/recipes/spatial-process.md) | overview → follow → obstacle or fork → resolve | [One write, two routes](cracktro3d/examples/deck/replicas.js) |
 | How does the system behave? | [data-diorama](cracktro3d/recipes/data-diorama.md) | snapshot → intervention → outcome | [Queue occupancy](cracktro3d/examples/deck/backlog.js) |
 | What does depth add to the plan? | [planar-spatial-morph](cracktro3d/recipes/planar-spatial-morph.md) | plan → extrude → inspect → projection | [Contour exaggeration](starter/deck/relief.js) |
+| When do the two sides meet? | [progressive-construction](cracktro3d/recipes/progressive-construction.md) | piers → six courses → cap | [Story bytes](cracktro3d/recipes/deck/progressive-construction.js) |
+| Do the hidden paths connect? | [section-reveal](cracktro3d/recipes/section-reveal.md) | shell → half section → trace | [Directed block](cracktro3d/recipes/deck/section-reveal.js) |
+| How far does one alert travel? | [semantic-propagation](cracktro3d/recipes/semantic-propagation.md) | origin → neighbors → second ring | [Accepted states](cracktro3d/recipes/deck/semantic-propagation.js) |
+
+The last three studies use [CracktroVoxels](voxels.md). Rerun scaffold with
+`--with voxels`; the section study also uses `art-direction`. These examples
+choose a coarse fixed viewport for broad shapes. Verify the smallest channel
+or gap at the intended presentation size before using the same tier.
 
 Serve from the repository root:
 

@@ -3,11 +3,24 @@
 Use a bounded voxel model when a cut, a sequence of layers or a spatial
 population explains the claim. For a handful of distinct named objects use
 [Cracktro3D](cracktro3d.md) meshes or instances instead. Keep the conclusion,
-counts, controls and a useful description in HTML. See the
-[shared supports example](voxels/examples/deck.js).
+counts, controls and a useful description in HTML.
 
-In a reviewed deck module, import `{ compile }` from `./voxels.js` or load
-that module before using `CracktroVoxels.compile`. Serve over HTTP(S).
+| What changes? | Study | What to keep fixed |
+|---|---|---|
+| The opening closes as courses accumulate | [Progressive construction](cracktro3d/recipes/progressive-construction.md) | The two piers and the 24-cell scale |
+| The top half disappears to expose three separate paths | [Section reveal](cracktro3d/recipes/section-reveal.md) | Viewpoint, channel identities and the exact HTML count |
+| An alert reaches 1, 5, then 13 sites | [Semantic propagation](cracktro3d/recipes/semantic-propagation.md) | The 25 sites and the four-neighbor rule |
+
+## Add a volume
+
+Rerun [scaffold](setup-build.md) with `--with voxels` (or let it detect
+`CracktroVoxels`). This includes `3d`, the module worker and reviewed shaders.
+Use `--with art-direction,voxels` for [directed marks](art-direction.md#voxel-marks).
+Serve over HTTP(S). Scaffold loads `voxels.js` as a module before the
+deferred slide scripts. A reviewed deck module can instead import
+`{ compile }` from `./voxels.js`. No other page script or library is needed.
+
+Inside a slide's `build`, with `el` and its positioned `host` already created:
 
 ```js
 const compiled = CracktroVoxels.compile({
@@ -16,7 +29,7 @@ const compiled = CracktroVoxels.compile({
     id: "joint", size: [8, 8, 8], cellSize: .2,
     palette: { support: { color: "#71ebcf" }, link: { color: "#ffaa6a", emission: .1 } },
     source: { type: "cells", cells: [[3, 3, 3, "support"], [3, 4, 3, "link"]] },
-    bind: { "rotation.y": "--turn" },
+    bind: { "rotation.y": "--turn" }, render: { quality: "medium", ao: true },
   }],
 }, { host });
 return { el, ...CracktroDeck.scene3D(el, compiled.scene, compiled.options) };
@@ -28,7 +41,9 @@ return { el, ...CracktroDeck.scene3D(el, compiled.scene, compiled.options) };
 Cells start at the minimum corner. `cellSize` is the positive world length
 before the node's scale. Use normal TRS, `visible`, or `parent` (an existing
 scene id). Never scale through zero. Bind axes, visibility and opacity to
-`--graph-outputs`. No ambient motion on evidence or semantic positions.
+`--graph-outputs`. Only a one-channel `decorative: true` volume may use
+ambient motion. Evidence and its ancestors must stay free of ambient
+transforms, including scene defaults. Never drift labels, axes or measurements.
 
 Use 1–255 named palette roles, assigned indices in declaration order;
 zero is empty. Colors are `#rrggbb`, optional emission is 0–1.
@@ -38,7 +53,8 @@ zero is empty. Colors are `#rrggbb`, optional emission is 0–1.
   byte for two channels. Do not duplicate coordinates.
 - `dense`: supply `size`, `format: "R8UI"` or `"RG8UI"` and a transferable
   `data: Uint8Array`. X fastest, then Y, then Z, channels interleaved.
-  Give it a dedicated buffer. Preparation transfers ownership to the worker.
+  Give it a dedicated buffer. Preparation transfers ownership to the worker;
+  do not reuse the detached array. Empty material requires a zero story byte.
 - `asset`: `url: "./assets/frame.vox"` on the deck's HTTP(S) origin.
   Single MagicaVoxel model, SIZE and XYZI, up to 256 per axis; file Z becomes
   up, file Y becomes negative Z. Declare `[fileX,fileZ,fileY]` and author
@@ -52,14 +68,33 @@ not part of scene JSON. `compile` returns the ordinary scene with geometry-free
 nodes, `options`, `passes`, `bindings`, `estimates`, `prepare` and immutable
 `diagnostics`. The adapter awaits worker preparation before creating a canvas.
 Manual owners must `await compiled.prepare()` before constructing a renderer.
-Prepared buffers survive leave and context loss; upload happens on setup only.
+The worker packs all required sources before entry. Retained packed buffers
+let a revisit or restored context rebuild its GPU checkpoint and reapply
+the selected snapshot. There is no partially streamed view.
 Never supply shaders, code or worker paths through data or participant input.
+
+## Storage and budgets
+
+The worker encodes each 8³ brick in an `R32UI` 3D page table: 0 means
+empty, 1–255 means a uniform material without story data, bit 31 marks a
+mixed page, bit 30 selects the atlas, and the low 30 bits give the tile
+slot. The eight Z slices form a 4-by-2 grid in a 32×16 `R8UI` or `RG8UI`
+tile. Integer textures use nearest sampling. Identical immutable tiles
+share a slot after byte comparison. An override takes a private slot.
+One `R8UI` macrocell covers 4³ bricks; a positive flag can outlive a
+removal, never the reverse.
 
 `budget` is bytes per volume (default 32 MiB). Count a four-byte page per
 8³ cells, one byte per 4³ pages, 1 KiB for the palette and 512 or 1,024
 bytes per unique mixed brick plus row padding. Empty and uniform materials
-need no tile. Allocation checks the budget and device limits, not a guessed
-texture size. See [comparative measurements](perf.md#voxel-comparison).
+need no tile, but a complete sampler needs at least one tile. Add the
+patch, writer and second-atlas reserves below. `estimates` gives the
+preparation limits including `maxMixed` before padding and device caps.
+The compiler rejects impossible declarations, preparation checks packed
+occupancy and setup checks the padded shape against `MAX_TEXTURE_SIZE`
+and `MAX_3D_TEXTURE_SIZE` before allocating voxel textures. If it doesn't
+fit, reduce the grid, candidate set or reserve; no cells are silently dropped.
+The budget excludes CPU checkpoint buffers and the shared canvas.
 
 ## Animate the view first
 
@@ -75,6 +110,12 @@ value or a `--channel` binding:
 | `dissolve` | 0–1, stable hash of cell coordinates, never frame noise. |
 | `emphasis`, `highlight` | Emphasize a palette index, or warm a matching story byte. Zero disables either. |
 | `fog` | 0–1 per world unit, capped at 80% haze. |
+
+Each predicate above also accepts a range. For example,
+`bind: { sliceY: { channel: "--reveal-1", from: 1, to: .5 } }` maps the
+clamped 0–1 graph output to a descending cut. Missing channels still use
+the static `render` value. `highlight` and `emphasis` round to integer IDs.
+Transform bindings, `visible` and `opacity` take plain channel names.
 
 Bind `opacity` on the transform for deterministic screen coverage. Discarded
 pixels leave the depth buffer untouched; this is not glass. Use story
@@ -176,3 +217,82 @@ For a custom edit, set `edit: { program: "myEdit", seed: 42, params: {} }`
 on the editable volume. Its function may read `existing()` for the packed
 checkpoint cell. Snapshot `edit` values override only declared defaults.
 Keep functions pure, finite and bounded.
+
+## Rendering and quality
+
+One proxy box per visible volume runs before ordinary meshes. Perspective
+and orthographic rays start on the near plane, including from inside the
+box. [Bounded grid traversal](cracktro3d/references.md#voxel-traversal)
+skips empty macrocells and pages, then walks cells within a mixed page.
+The first visible cell supplies the face normal, transformed for nonuniform
+scale, and writes its projected depth, **not the box depth**. Misses discard.
+Draw opaque meshes before transparent meshes as usual.
+
+The only style, `illustrative`, uses the shared directional light,
+face-dependent ambient fill and palette color/emission. `ao` samples four
+neighbors; `shadows` traces a second ray for up to 48 steps. Both default
+off. `render.quality` changes the **shared 3D framebuffer**, not the HTML,
+grid, data or traversal accuracy:
+
+| Tier | Long side of the 3D buffer | Optional lighting |
+|---|---:|---|
+| `low` | Up to 320 px | Neither; use for broad silhouettes only |
+| `medium` | Up to 1,280 px | AO |
+| `high` | Host size | AO, hard shadows |
+
+`auto` (default) chooses once at compile time from `navigator.deviceMemory`:
+up to 2 GiB selects low, up to 4 selects medium, otherwise high (including
+no hint). It never follows frame timing. The largest requested size wins
+across volumes, subject to any tighter [adapter cap](cracktro3d.md).
+Check fine details at the chosen tier. A 1080p slide with a 320×180 buffer
+is **not** a native 1080p render.
+
+Unchanged frames do no cell or resident-brick traversal on the CPU.
+Reuse snapshots; don't build tuples in `tick` or poll diagnostics per frame.
+There is no normal-rendering `readPixels`. [Benchmark both paths](perf.md#voxel-comparison)
+on the presentation device; the size of the projected box and the length of
+empty and mixed runs matter as much as the cell count. Prefer instances for
+small sets of distinct cubes. There is no automatic backend crossover.
+
+## Diagnostics and debugging
+
+Read `compiled.diagnostics` after the first draw. It returns frozen snapshots
+in volume order; entries are undefined until GPU setup. `atlas` includes
+`width`, `height`, `bytes` (all copies) and `totalBytes` (including tables
+and writer buffer). `pageSize` is in bricks. `virtual`, `empty`, `uniform`
+and `mixed` count pages; `resident` counts referenced slots, `deduplicated`
+counts shared references saved. Generated candidates count as mixed.
+`initialBytes` describes setup uploads, `dirty` and `uploadedBytes` the
+latest render, and `generated` all generated or edited tiles since setup.
+`limits`, `tier`, `ao` and `shadows` report effective settings.
+
+Set `render.debug` on the volume. `off` is the default.
+
+| View | Reading |
+|---|---|
+| `material`, `story` | Material ID in red, or grayscale story byte |
+| `macro` | First conservatively occupied 32³ region, including empty cells in it |
+| `page` | First resident page: blue uniform, amber mixed |
+| `owner` | First page: teal for primary, coral for alternate |
+| `steps` | Red increases with primary traversal steps, saturating at 64 |
+| `lod` | Blue: the single resolution |
+| `bounds` | Magenta on exhausted primary rays, gray on hits |
+
+The primary bound is 3,072 steps (three axes of at most 1,024 cells).
+Any debug view marks exhaustion in magenta. Lower `render.stepLimit`
+only in debug mode to make the boundary easy to exercise.
+
+## Accessibility, export and limits
+
+Keep an HTML conclusion visible at every hold. Use a named host, a non-color
+cue and real HTML controls outside the `aria-hidden` canvas. Show fallback
+copy when the host lacks `data-rendered`, including forced colors, context
+loss and unavailable WebGL2. Chain `enter`, `tick`, `leave` and `still` with
+the stepper; let reduced motion and export select the same graph endpoints.
+Await the matching accepted simulation state before capture. Verify Back,
+seek, revisit, the final still and the PDF with the [running recipes](cracktro3d-recipes.md).
+
+This is an opaque presentation renderer, not an infinite world, physics or
+collision system, multiplayer service, persistent editor, fluid or general
+volume renderer. It does not voxelize meshes, stream detail, build an octree,
+generate CPU meshes or maintain another clock.

@@ -1201,6 +1201,24 @@ test("--with statistics installs every catalog worker but loads only the host on
   assert.deepEqual(optionalModules("CracktroSim.statistics.dataFrom(state, 'bayes')"), ["sim"]);
 });
 
+test("voxel decks load the compiler before slide scripts and copy its worker and reviewed shader assets", t => {
+  const dir = fixture(t);
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--minimal", ...args], { cwd: dir });
+  run("--with", "3d");
+  for (const path of ["voxels.js", "voxel-worker.js", "assets/voxels"]) assert.ok(!existsSync(join(dir, "talk", path)));
+  run("--with", "voxels");
+  run();
+  const page = readFileSync(join(dir, "talk/index.html"), "utf8");
+  assert.match(page, /runtime\.js"[\s\S]*<script type="module" src="\.\/voxels\.js"><\/script>[\s\S]*src="\.\/deck\//);
+  assert.equal(page.match(/voxels\.js/g).length, 1);
+  assert.doesNotMatch(page, /voxel-worker\.js|art-direction\.js/);
+  for (const path of ["cracktro3d.js", "voxel-worker.js", "voxel-writer.js", "voxel-patches.js", "voxel-bricks.js",
+    "assets/voxels/raycast.frag", "assets/voxels/write.vert", "assets/voxels/city.glsl", "assets/voxels/replace.glsl"])
+    assert.deepEqual(readFileSync(join(dir, "talk", path)), readFileSync(join(ENGINE_DIR, path)));
+  for (const source of ['import "./voxels.js"', "CracktroVoxels.compile({})", 'visual: "voxels"'])
+    assert.deepEqual(optionalModules(source), ["3d", "voxels"]);
+});
+
 test("scaffold copies optional engine modules and demo assets only when the deck uses them", t => {
   const dir = fixture(t);
   const scaffold = (...args) => spawnSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Static", ...args], { cwd: dir, encoding: "utf8" });
@@ -1300,7 +1318,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "art-direction", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {

@@ -196,7 +196,9 @@ Use 3D `update` for instances, or a reviewed pass for data textures.
 
 **Raw WebGL:** use the existing [native pass](cracktro3d.md#custom-glsl-and-native-passes),
 even for full-screen work (`objects: []`). `setup(ctx)` owns allocations;
-`draw(ctx, frame)` gets `gl`, viewport, camera, meshes and snapshot. The
+`before(ctx, frame)` and `after(ctx, frame)` get `gl`, viewport, camera,
+meshes and snapshot. Legacy `draw` runs in place of `after`. Use `before`
+for depth-writing [voxel passes](voxels.md), and `after` for overlays. The
 renderer resets draw state; restore other state including texture bindings.
 Delete owned handles in `dispose(ctx)` even on failed setup or context loss.
 Never delete borrowed resources. For custom passes, `createProgram(gl,
