@@ -347,7 +347,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /Vue rapprochée à Sainte-Hélène/);
         }
         if (slide.id === "la-butte-du-lion" && step === 3) {
-          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 degrés.*41 mètres/);
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 marches.*41 mètres/);
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /montgolfières.*machines volantes à ailes fixes/);
         }
         if (slide.id === "flying-ambulances" && step === 4) {
