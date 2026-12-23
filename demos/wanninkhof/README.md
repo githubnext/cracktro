@@ -9,3 +9,7 @@ node skills/cracktro/serve.mjs --dir demos/wanninkhof --serve . --port 0
 ```
 
 Use the arrow keys to advance and reveal the builds. On **Do the gust and lull cancel out?**, use Tab to reach the gust slider, then the arrow keys to change the gust size. The experiment is synthetic; it does not simulate physical ocean flow. See the [archival evidence ledger](refresh/wanninkhof-paper.md) and the bibliography at the end of the talk.
+
+The citation buttons below the slide content open individual references. The
+[#bibliography](https://githubnext.github.io/cracktro/demos/wanninkhof/#bibliography)
+appendix links back to the slides that cite each work.

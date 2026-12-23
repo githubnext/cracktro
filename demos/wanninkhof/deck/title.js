@@ -2,8 +2,8 @@ window.CracktroDeck.slide({
   id: "title",
   scope: true,
   css: `
-    .slide.gust-cover { grid-template-columns: .72fr 1.28fr; gap: 34px; }
-    .slide.gust-cover > div { gap: 28px; }
+    .slide.gust-cover { grid-template-columns: .72fr 1.28fr; column-gap: 34px; }
+    .slide.gust-cover > .copy { gap: 28px; }
     .slide.gust-cover h1 { font-size: 71px; line-height: .96; }
     .slide.gust-cover .lead { font-size: 29px; max-width: 25ch; color: var(--paper); }
     .gust-cover svg .departure { fill: var(--lime); fill-opacity: .2; }
@@ -11,7 +11,7 @@ window.CracktroDeck.slide({
     .gust-cover svg .tick { fill: none; stroke: var(--mist); stroke-width: 2; }
     .gust-cover svg .name { font: 800 30px system-ui, sans-serif; letter-spacing: -.02em; }
   `,
-  build({ h, s, art, label, line, trace, rect }) {
+  build({ h, s, art, frameArt, label, line, trace, rect }) {
     const L = 44, R = 724, MEAN = 308, UP = 176, DOWN = 440, AXIS = 516;
     const spell = (R - L) / 4;
     const xs = [0, 1, 2, 3, 4].map(i => L + spell * i);
@@ -32,11 +32,11 @@ window.CracktroDeck.slide({
       label(R, AXIS + 80, "SHARED TIME →", "mist", "end"),
     ], "0 0 768 640");
     return { group: "The question", el: h("section", { class: "slide gust gust-cover" },
-      h("div", {},
+      h("div", { class: "copy" },
         h("p", { class: "tag" }, "The Weight of a Gust"),
         h("h1", {}, "The same mean can hide gusts."),
         h("p", { class: "lead" }, "If the air–sea CO₂ difference is the same, which wind lets gas cross faster?"),
         h("p", { class: "source" }, "Rik Wanninkhof · JGR · 1992")),
-      visual) };
+      frameArt(visual)) };
   },
 });
