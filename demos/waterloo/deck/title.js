@@ -170,8 +170,10 @@
       const languages = [["fr", "Français (1815)"], ["en", "English"]].map(([lang, label]) => {
         const button = h("button", { class: "title-language", type: "button", lang }, label);
         button.addEventListener("click", async () => {
-          const locale = await window.CracktroDeck.deck().localization;
+          const deck = window.CracktroDeck.deck();
+          const locale = await deck.localization;
           if (locale && locale.language() !== lang) locale.cycle();
+          deck.next();
         });
         return button;
       });
