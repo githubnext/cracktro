@@ -117,6 +117,10 @@
         drill: drum("drill", .045, { beats: 1, everyBars: 5 }),
         lead: { instrument: "pluck", motif: "king", beats: .5, everyBars: 2, sync: "deck", transpose: 12, gain: .032 },
       },
+      "one-french-gun": {
+        bass: low("road", .026),
+        cannon: { instrument: "texture", gain: .08, cutoff: 1800, cue: { step: 2 } },
+      },
       "rally-to-the-flag": {
         rally: drum("assembly", .05, between(0, 1, .05)),
         lead: tune("eagle", .032), bass: low("road", .026),

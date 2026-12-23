@@ -227,7 +227,7 @@ window.WaterlooField = (() => {
 
   // Rasterise the fixed courses once. Rotated or sub-cell details (wheat, rails,
   // spokes) stay instances on the same parent so they follow the ridge cutaway.
-  function relief(parent, boxes) {
+  function relief(parent, boxes, quality) {
     const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
     for (const { start, end } of boxes) for (let i = 0; i < 3; i++) {
       low[i] = Math.min(low[i], start[i]);
@@ -247,10 +247,10 @@ window.WaterlooField = (() => {
       }
     }
     return { id: `${parent}-relief`, parent, position, size, cellSize: .25, palette,
-      source: { type: "dense", size, format: "R8UI", data }, render: { ao: true, quality: "medium" } };
+      source: { type: "dense", size, format: "R8UI", data }, render: { ao: true, quality } };
   }
 
-  function landscape(Kind, layers, statics, volumes) {
+  function landscape(Kind, layers, statics, volumes, quality) {
     class Land extends Kind {
       boxes = [];
       box(x, y, z, w, h, d, color, pitch = 0) {
@@ -269,7 +269,7 @@ window.WaterlooField = (() => {
     statics(brushes);
     const details = new Map();
     for (const [id, brush] of Object.entries(brushes)) {
-      if (brush.boxes.length) volumes.push(relief(id, brush.boxes));
+      if (brush.boxes.length) volumes.push(relief(id, brush.boxes, quality));
       if (brush.boxes.length || brush.n) details.set(id, brush.data.slice(0, brush.n * 19));
     }
     return details;
@@ -277,7 +277,8 @@ window.WaterlooField = (() => {
 
   const SKY = "sky";
   function scene(el, { host, layers, camera, light, disc, volumes = [], brush: Kind, statics, paint, paintAmbient, live, draw, pixel = 2 }) {
-    const details = statics ? landscape(Kind, layers, statics, volumes) : new Map();
+    // Terrain shares the scene's render target; medium caps even full-size scenes at 1280px.
+    const details = statics ? landscape(Kind, layers, statics, volumes, pixel === 1 ? "high" : "medium") : new Map();
 
     const screen = document.createElement("div");
     screen.className = "wl-world";
