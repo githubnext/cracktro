@@ -78,6 +78,11 @@ function addResidents(files, source) {
     ["import { ENGINE_NAMES, AVATARS, AVATAR_FILES,", "import { ENGINE_NAMES, AVATARS, AVATAR_FILES, AVATAR_NAMES,"],
     ["// A mascot (Mona, Ducky) or a coding agent's engine (Copilot, Claude, ...) by name.", "// A mascot or a coding agent's engine by name."],
     ['ENGINE_NAMES[name] || (name === "mona" ? "Mona" : "Ducky")', "ENGINE_NAMES[name] || AVATAR_NAMES[name]"]);
+  // Cracktro decks share a Pages origin: key the mute choice with the deck's directory, like runtime.js storeKey.
+  patch("sound", [
+    'const STORAGE_KEY = "repotown-city-sound";',
+    'const STORAGE_KEY = ((dir = (globalThis.location?.pathname ?? "").replace(/[^/]*$/, "")) => dir && dir !== "/" ? `repotown-city-sound@${dir}` : "repotown-city-sound")();',
+  ]);
   patch("issue-form",
     ['import { ENGINE_NAMES } from "./catalog.js";', 'import { AVATAR_NAMES, ENGINE_NAMES } from "./catalog.js";'],
     ['["mona", "Mona"], ["ducky", "Ducky"]', "...Object.entries(AVATAR_NAMES)"]);

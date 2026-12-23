@@ -168,13 +168,14 @@ test("gap throttles, the cue window closes, always plays past it", () => {
   assert.equal(starts(), 4, "a step reopens the window");
 });
 
-// GitHub Pages serves an owner's project sites from one origin, so each repo path keeps its own saved choice.
-test("saved choices are keyed with the repo path", () => {
-  const a = load({ "aw-mute": "1", "aw-mute@/repo-b/": "1" }, "/repo-a/talk/");
+// GitHub Pages serves an owner's project sites from one origin, and one site may host several decks, so each deck's
+// directory keeps its own saved choice.
+test("saved choices are keyed with the deck's directory", () => {
+  const a = load({ "aw-mute": "1", "aw-mute@/repo-b/": "1", "aw-mute@/repo-a/": "1", "aw-mute@/repo-a/other/": "1" }, "/repo-a/talk/");
   const s = a.synth({});
-  assert.equal(s.muted, false, "another repo's or the site root's choice is not read back");
+  assert.equal(s.muted, false, "another deck's, repo's or the site root's choice is not read back");
   s.toggle();
-  assert.equal(a.store.get("aw-mute@/repo-a/"), "1");
+  assert.equal(a.store.get("aw-mute@/repo-a/talk/"), "1");
   assert.equal(a.store.get("aw-mute"), "1");
   assert.equal(load({ "aw-mute@/repo-a/": "1" }, "/repo-a/").synth({}).muted, true);
   assert.equal(load({ "aw-mute@/repo-a/": "1" }, "/repo-b/").synth({}).muted, false);
