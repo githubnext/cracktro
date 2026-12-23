@@ -266,7 +266,7 @@ Remake, worst first, guide's per-pass limits, one child session per slide:
 - confirmed rubric score 0 or 1
 - score dropped after update
 - deferred **adopt** that explains a weak criterion
-- `default-deck.md` decks: any non-frozen ranked slide below the **80/100** floor (target **85/100**)
+- `default-deck.md` decks: any non-frozen ranked slide below the **70/100** floor or fewer than 80% of slides at the **85/100** target
 
 Not: slide ranked last with sound scores. For every deck, check the actual final slide separately
 and apply the [90/100 finale gate](story-rank-procedure.md#finale-gate) before handing off the update.

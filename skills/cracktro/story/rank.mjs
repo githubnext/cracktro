@@ -852,7 +852,8 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
         path: o.json,
         ...(o.report ? { revision: o.revision.toLowerCase(), author: o.author.trim(), reviewers: reportReviewers } : {}),
       }));
-      if (o["require-ranks"] && (summary.below.length || missing.length)) return 1;
+      if (o["require-ranks"] && (summary.below.length || !summary.distributionPass ||
+          summary.boringnessFailures.length || missing.length)) return 1;
     } else {
       if (o.json) writeFileSync(o.json, JSON.stringify(rows, null, 2) + "\n");
       log(`${table(rows)}\n\n${activityReport(pulse)}`);

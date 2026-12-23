@@ -16,8 +16,7 @@ For a band or deck also run the [Adventure Profile](adventure-profile.md) on
 fresh rendered visits. Do not average slide totals into a band judgment.
 
 - **Audience:** Read the layout's `audience` summary and Audience section and deliver them to reviewers and remake producers. Judge clarity, significance, evidence and complexity for those readers, not for the reviewer.
-- **Acceptance:** aim for 85/100. Current scores of 80 to below 85 pass but miss the target; lower scores fail. The [boringness cap](#rubric-03-each) stays at 79.
-  The last slide has a separate [90/100 acceptance gate](story-rank-procedure.md#finale-gate).
+- **Acceptance:** at least 80% of ranked slides must score 85/100 or higher; every other slide must score at least 70/100. The [boringness cap](#rubric-03-each) stays at 79 and remains a separate failure. The last slide has a separate [90/100 acceptance gate](story-rank-procedure.md#finale-gate).
 - If the audience changes, run `signals --fresh` and judge the non-frozen slides again even when their fingerprints match; audience is not part of the cache key.
 - **Child sessions (mandatory):** the ranking session only ranks, plans the arc, coordinates and stores. Every remake runs in its own child session (`create_session`, one slide each), even for one slide or in autopilot; use `child-sessions.md`'s fallback when isolated sessions are unavailable or cannot obtain their inputs. Inline remakes bloat the ranking context until compaction loses the ranking state. Reviewers are fresh subagents.
 - **Parallel remakes:** run up to four independent remakes in parallel, each with its own preview server (`--port 0`) and only its own URL; integrate them serially ([story-rank-remake.md](story-rank-remake.md)).

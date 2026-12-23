@@ -573,6 +573,11 @@ export function checkRanks(slides) {
     if (boringness(rank.scores) >= 2) errors.push(`#${slide.id}: boringness ${boringness(rank.scores)}/3 exceeds 1; redesign the visual and re-rank`);
     else if (score < RANK_FLOOR) errors.push(`#${slide.id}: Rank ${score} is below the required ${RANK_FLOOR}`);
   }
+  const summary = rankSummary(slides);
+  if (summary.min !== null && !summary.distributionPass) {
+    const ranked = slides.filter(slide => !slide.frozen && !isDefinition(slide) && slide.rank?.rubric === RUBRIC).length;
+    errors.push(`Story Rank target distribution: ${summary.targetCount}/${ranked} slides score at least ${RANK_TARGET}; need ${summary.targetRequired}/${ranked} (80%)`);
+  }
   return errors;
 }
 
@@ -608,7 +613,7 @@ function refreshPlans(root) {
 
 export function rankSummary(slides) {
   return summarizeRanks(slides.filter(slide => !slide.frozen && !isDefinition(slide) && slide.rank?.rubric === RUBRIC)
-    .map(slide => ({ id: slide.id, total: rankTotal(slide.rank.scores) })));
+    .map(slide => ({ id: slide.id, total: rankTotal(slide.rank.scores), boringness: boringness(slide.rank.scores) })));
 }
 
 // Slide staleness inventory (../staleness.md): stalest first, independent of Story Rank. Never fails the run.
@@ -748,7 +753,7 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
     if (!ranks || ranks.min === null) info(`story ranks: min n/a, median n/a, unranked ${unranked}`);
     else {
       const ids = list => list.map(id => `#${id}`).join(", ") || "none";
-      info(`story ranks: min ${ranks.min}, median ${ranks.median}, sub-${RANK_FLOOR} ${ids(ranks.below)}, sub-${RANK_TARGET} ${ids(ranks.belowTarget)}, unranked ${unranked}`);
+      info(`story ranks: min ${ranks.min}, median ${ranks.median}, sub-${RANK_FLOOR} ${ids(ranks.below)}, sub-${RANK_TARGET} ${ids(ranks.belowTarget)}, target ${ranks.targetCount}/${ranks.targetRequired} required (${Math.round(ranks.targetShare * 100)}%), boringness failures ${ids(ranks.boringnessFailures)}, unranked ${unranked}`);
     }
   }
   if (!paths.length) info("note: no host story dossiers configured; set layout `stories` or pass dossier paths (bundled examples are not checked)");
