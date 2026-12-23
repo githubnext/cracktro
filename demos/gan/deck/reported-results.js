@@ -16,11 +16,11 @@ window.CracktroDeck.slide({
     .gan-results-art .rr-whisker { fill:none; stroke:currentColor; stroke-width:4; }
     .gan-results-art .rr-stage:not([data-revealed]) { visibility:hidden; }
     .gan-results-art [data-revealed] .rr-path {
-      stroke-dasharray:1; animation:rr-trace 650ms ease-out both;
+      stroke-dasharray:1; animation: rr-trace 650ms ease-out both paused;
     }
     .gan-results-art [data-revealed] .rr-whisker {
       transform-box:fill-box; transform-origin:center;
-      animation:rr-spread 500ms ease-out both;
+      animation: rr-spread 500ms ease-out both paused;
     }
     @keyframes rr-trace { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     @keyframes rr-spread { from { transform:scaleX(.05); } to { transform:scaleX(1); } }

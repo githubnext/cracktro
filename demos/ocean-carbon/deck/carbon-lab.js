@@ -20,11 +20,11 @@ window.CracktroDeck.slide({
     .oc-lab-respiration {
       transform-box: fill-box; transform-origin: left center;
       transform: scaleX(var(--oc-lab-respiration, 0.1111111111));
-      transition: transform 650ms cubic-bezier(.2,.7,.25,1);
+      --cr-tween: transform 650ms cubic-bezier(.2,.7,.25,1);
     }
-    .cr-still .oc-lab-respiration { transition: none; }
+    .cr-still .oc-lab-respiration { --cr-tween: none; }
     @media (prefers-reduced-motion: reduce) {
-      .oc-lab-respiration { transition: none; }
+      .oc-lab-respiration { --cr-tween: none; }
     }
   `,
   build({ h, s, frame, art, rect, text, label, line, dot }) {

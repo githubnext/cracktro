@@ -27,15 +27,15 @@
     .lc .lc-stage { min-width: 0; min-height: 0; display: grid; align-items: center; }
     .lc .lc-stage > svg { width: 100%; max-height: 100%; display: block; }
     .lc .lc-readout { min-height: 2.45em; align-content: center; font-weight: 580; }
-    .lc .lc-line-in { animation: lc-line-in 340ms steps(14, end) both; }
+    .lc .lc-line-in { animation: lc-line-in 340ms steps(14, end) both paused; }
     @keyframes lc-line-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
     .lc .lc-footer { border-top: 2px solid var(--lc-line); padding: 11px 290px 0 0; color: var(--lc-muted); font: 550 20px/1.3 var(--lc-mono); }
     .lc .lc-footer a { color: var(--lc-cyan); text-underline-offset: .24em; }
     .lc button:not(.cr-evb) { color: var(--lc-ink); background: #103640; border: 2px solid var(--lc-line); padding: 10px 24px; border-radius: 7px; cursor: pointer; font: 650 23px/1.2 var(--lc-mono); }
     .lc button[aria-pressed="true"] { border-color: var(--lc-cyan); }
     .lc :is(a, button):focus-visible { outline: 4px solid var(--lc-amber); outline-offset: 4px; }
-    .lc.cr-still *, .motion-off .lc * { animation-duration: 0s !important; transition-duration: 0s !important; }
-    @media (prefers-reduced-motion: reduce) { .lc * { animation-duration: 0s !important; transition-duration: 0s !important; } }
+    .lc.cr-still *, .motion-off .lc * { animation-duration: 0s !important; }
+    @media (prefers-reduced-motion: reduce) { .lc * { animation-duration: 0s !important; } }
   `;
 
   const theme = {
@@ -67,6 +67,7 @@
   });
 
   create({
+    frameAnimations: true,
     width: 1920, height: 1080, scheme: "dark", autoStep: false, css, sound,
     themes: { intro: theme, route: theme, tracing: theme, limits: theme, finale: theme },
     solo: { intro: "Opening", route: "Reaction pathway", tracing: "Tracer evidence", limits: "Perturbations", finale: "Takeaway" },

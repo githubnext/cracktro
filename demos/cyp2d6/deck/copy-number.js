@@ -14,10 +14,10 @@ window.CracktroDeck.slide({
     .cn-genotype { font:700 42px ui-monospace,Menlo,monospace; fill:var(--ink); }
     .cn-call { font-size:41px; font-weight:700; fill:var(--ink); }
     .cn-score { font-size:29px; fill:var(--muted); }
-    .cn-reveal { opacity:0; transform:translateY(25px); transition:opacity .36s ease, transform .56s ease; }
-    .cn-zero { opacity:0; transform:translateY(20px); transition:opacity .36s ease, transform .56s ease; }
+    .cn-reveal { opacity:0; transform:translateY(25px); --cr-tween:opacity .36s ease, transform .56s ease; }
+    .cn-zero { opacity:0; transform:translateY(20px); --cr-tween:opacity .36s ease, transform .56s ease; }
     .cn-body[data-step="0"] .cn-units { opacity:0; transform:translateY(28px); }
-    .cn-units { transition:opacity .36s ease, transform .56s ease; }
+    .cn-units { --cr-tween:opacity .36s ease, transform .56s ease; }
     .cn-body[data-step="0"] .cn-zero,
     .cn-body:not([data-step="0"]) .cn-one,
     .cn-body:is([data-step="2"], [data-step="3"]) .cn-two,

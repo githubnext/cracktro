@@ -3,14 +3,14 @@ window.CracktroDeck.slide({
   id: "feature-crew",
   css: `
     .ct-crew-board { display: grid; grid-template-rows: auto 1fr auto; gap: 26px; padding: 24px 34px 26px; }
-    .ct-crw [data-g], .ct-crw .cw-key { transition: filter .6s ease; }
+    .ct-crw [data-g], .ct-crw .cw-key { --cr-tween: filter .6s ease; }
     .ct-crw:is([data-step="0"]) [data-g="1"], .ct-crw:is([data-step="0"], [data-step="1"]) [data-g="2"], .ct-crw:not([data-step="3"]) .cw-key { filter: opacity(0) blur(6px); pointer-events: none; }
     .ct-crw[data-step="2"] [data-g="2"] .cw-host { box-shadow: 0 0 0 2px var(--ac), 0 0 26px -4px var(--ac); }
     .ct-crw-note { margin: 0; font: 600 30px/1.2 var(--sans); color: #c9d1d9; }
     .ct-crw-note b { color: var(--ac); font-weight: 700; }
     .ct-crw-note > span { display: none; }
     ${[0, 1, 2, 3].map(k => `.ct-crw[data-step="${k}"] .ct-crw-note > [data-s="${k}"]`).join(", ")} { display: inline; }
-    @media (prefers-reduced-motion: reduce) { .ct-crw [data-g], .ct-crw .cw-key { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-crw [data-g], .ct-crw .cw-key { --cr-tween: none; } }
   `,
   build: ({ h, head, em, steps }) => {
     const { aw } = window.CracktroDeck;
@@ -78,8 +78,9 @@ window.CracktroDeck.slide({
         crew.reset?.();
         st.enter(dir);
       },
-      tick(t) {
-        crew.tick?.(t);
+      loop: { bindings: { "--crew-ms": "t * 1000" } },
+      tick(_, frame) {
+        crew.tick?.(frame.values["--crew-ms"]);
       },
       steps: st.steps,
       onNext: st.onNext,

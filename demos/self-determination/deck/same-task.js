@@ -53,7 +53,7 @@ window.CracktroDeck.slide({
         } }) : null);
       const carrier = h("div", { class:"sdt-handover-carrier", style:{
         position:"absolute", left:"54px", top:"50%", width,
-        transition:"transform .62s cubic-bezier(.2,.7,.25,1)",
+        "--cr-tween":"transform .62s cubic-bezier(.2,.7,.25,1)",
       } }, sheet,
         h("span", { "aria-hidden":"true", style:{
           position:"absolute", left:"100%", top:"calc(50% - 25px)", width:"48px", height:"50px",

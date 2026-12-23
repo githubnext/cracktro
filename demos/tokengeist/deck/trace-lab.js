@@ -26,7 +26,7 @@ window.CracktroDeck.slide({
     .tl-pruned .tl-score, .tl-pruned .tl-lane-name { fill:#6b7f90; }
     .tl-dormant .tl-bar { fill:none; stroke:#7e93a4; stroke-width:2; stroke-dasharray:8 6; }
     .tl-dormant .tl-score, .tl-dormant .tl-lane-name, .tl-dormant .tl-verdict { fill:#6b7f90; }
-    .tl-zone { fill:#9d4418; opacity:.06; transition:width 760ms cubic-bezier(.3,.75,.2,1); }
+    .tl-zone { fill:#9d4418; opacity:.06; --cr-tween:width 760ms cubic-bezier(.3,.75,.2,1); }
     .tl-blade-line { stroke:#9d4418; stroke-width:6; }
     .tl-blade-cap { fill:#9d4418; }
     .tl-blade-text { font:800 21px ui-monospace,monospace; fill:#9d4418 !important; }
@@ -35,40 +35,40 @@ window.CracktroDeck.slide({
     .tl-off .tl-blade-cap { fill:#9baebb; }
     .tl-off .tl-zone { opacity:.03; }
     .tl-off .tl-blade-text, .tl-off .tl-zone-text { fill:#6b7f90 !important; }
-    .tl-blade { transition:transform 760ms cubic-bezier(.3,.75,.2,1); }
+    .tl-blade { --cr-tween:transform 760ms cubic-bezier(.3,.75,.2,1); }
     .tl-handle { fill:transparent; cursor:ew-resize; touch-action:none; }
-    .tl-dragging .tl-blade,.tl-dragging .tl-zone { transition:none; }
+    .tl-dragging .tl-blade,.tl-dragging .tl-zone { --cr-tween:none; }
     .tl-contact { fill:#fff; stroke:#28465d; stroke-width:4; }
     .tl-lever { stroke:#155276; stroke-width:8; stroke-linecap:round; transform-box:view-box;
-      transition:transform 460ms cubic-bezier(.5,1.6,.4,1) 320ms, stroke 300ms ease 320ms; }
+      --cr-tween:transform 460ms cubic-bezier(.5,1.6,.4,1) 320ms, stroke 300ms ease 320ms; }
     .tl-open .tl-lever { stroke:#9d4418; }
     .tl-idle .tl-lever { stroke:#9baebb; }
-    .tl-wire { fill:none; stroke:#155276; stroke-width:5; transition:opacity 420ms ease 520ms; }
+    .tl-wire { fill:none; stroke:#155276; stroke-width:5; --cr-tween:opacity 420ms ease 520ms; }
     .tl-link { stroke:#9d4418; stroke-dasharray:9 7; }
     .tl-chip rect { fill:#f4f7fa; stroke:#9baebb; stroke-width:2; }
-    .tl-chip text { transition:opacity 420ms ease 520ms; }
+    .tl-chip text { --cr-tween:opacity 420ms ease 520ms; }
     .tl-chip, .tl-wire { opacity:.22; }
     .tl-on { opacity:1; }
     .tl-chip.tl-on rect { fill:#e1f1f7; stroke:#155276; stroke-width:4; }
     .tl-chip.tl-user.tl-on rect { fill:#fff0dc; stroke:#9d4418; }
-    .tl-chip, .tl-in { transition:opacity 420ms ease 520ms; }
+    .tl-chip, .tl-in { --cr-tween:opacity 420ms ease 520ms; }
     .tl-chip-role { font:700 13px ui-monospace,monospace; letter-spacing:.06em; }
     .tl-chip-label { font:700 20px system-ui,sans-serif; }
     .tl-count { font:700 64px Georgia,serif; fill:#102d48; }
     .tl-note { font:700 22px system-ui,sans-serif; fill:#435b70 !important; }
-    .tl-grow { animation:tl-grow 640ms cubic-bezier(.3,.75,.2,1) both; }
-    .tl-flow { stroke-dasharray:1; animation:tl-flow 560ms ease-out 520ms both; }
-    .tl-draw { stroke-dasharray:1; animation:tl-flow 620ms ease-out both; }
+    .tl-grow { animation: tl-grow 640ms cubic-bezier(.3,.75,.2,1) both paused; }
+    .tl-flow { stroke-dasharray:1; animation: tl-flow 560ms ease-out 520ms both paused; }
+    .tl-draw { stroke-dasharray:1; animation: tl-flow 620ms ease-out both paused; }
     @keyframes tl-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     @keyframes tl-flow { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
-    .tl-instant *, .tl-instant { transition:none !important; animation:none !important; }
+    .tl-instant *, .tl-instant { --cr-tween:none !important; animation:none !important; }
     @media (prefers-reduced-motion:reduce) {
-      .tl-blade, .tl-zone, .tl-lever, .tl-wire, .tl-chip, .tl-chip text, .tl-in { transition:none; }
+      .tl-blade, .tl-zone, .tl-lever, .tl-wire, .tl-chip, .tl-chip text, .tl-in { --cr-tween:none; }
       .tl-grow, .tl-flow, .tl-draw { animation:none; stroke-dasharray:none; }
       .tl-link { stroke-dasharray:9 7; }
     }
     .motion-off .tl-blade, .motion-off .tl-zone, .motion-off .tl-lever, .motion-off .tl-wire, .motion-off .tl-chip,
-    .motion-off .tl-chip text, .motion-off .tl-in { transition:none; }
+    .motion-off .tl-chip text, .motion-off .tl-in { --cr-tween:none; }
     .motion-off .tl-grow, .motion-off .tl-flow, .motion-off .tl-draw { animation:none; stroke-dasharray:none; }
     .motion-off .tl-link { stroke-dasharray:9 7; }
   `,

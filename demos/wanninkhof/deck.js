@@ -47,17 +47,17 @@
     .gust svg .steady { stroke: var(--foam); }
     .gust svg .caution { stroke: var(--pink); }
     .gust svg .dash { stroke-dasharray: 9 10; }
-    .gust svg .draw { stroke-dasharray: 1; animation: gust-ink .8s ease-out both; }
-    .gust .reveal { animation: gust-lift .6s cubic-bezier(.2,.65,.25,1) both; }
+    .gust svg .draw { stroke-dasharray: 1; animation: gust-ink .8s ease-out both paused; }
+    .gust .reveal { animation: gust-lift .6s cubic-bezier(.2,.65,.25,1) both paused; }
     .gust .show[aria-hidden="true"] { visibility: hidden; }
     .gust .show[aria-hidden="true"], .gust .show[aria-hidden="true"] :is(.draw,.reveal) { animation: none; }
-    .gust .bar { transition: transform .48s cubic-bezier(.2,.65,.25,1); }
+    .gust .bar { --cr-tween: transform .48s cubic-bezier(.2,.65,.25,1); }
     .gust svg .histogram { fill: var(--foam); }
     .gust[data-step="1"] svg .histogram { fill: var(--lime); }
-    .gust .grow { transform-box: fill-box; transform-origin: left center; animation: gust-grow .65s ease-out both; }
+    .gust .grow { transform-box: fill-box; transform-origin: left center; animation: gust-grow .65s ease-out both paused; }
     .gust .show[aria-hidden="true"] .grow { animation: none; }
-    .gust .rotate-flow { transform-origin: 717px 248px; transition: transform .55s ease; }
-    .gust .rotate-flow path { stroke-width: 9; transition: stroke-width .55s ease; }
+    .gust .rotate-flow { transform-origin: 717px 248px; --cr-tween: transform .55s ease; }
+    .gust .rotate-flow path { stroke-width: 9; --cr-tween: stroke-width .55s ease; }
     .gust:is([data-step="1"],[data-step="2"]) .rotate-flow { transform: rotate(180deg); }
     .gust[data-step="2"] .rotate-flow path { stroke-width: 21; }
     .gust .lab { display: grid; grid-template-rows: minmax(0,1fr) auto; min-height: 0; }
@@ -72,9 +72,9 @@
     @keyframes gust-ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
     @keyframes gust-lift { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes gust-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-    .gust.cr-still :is(.draw,.reveal,.bar,.grow,.rotate-flow,.rotate-flow path) { animation: none; transition: none; }
+    .gust.cr-still :is(.draw,.reveal,.bar,.grow,.rotate-flow,.rotate-flow path) { animation: none; --cr-tween: none; }
     @media (prefers-reduced-motion: reduce) {
-      .gust :is(.draw,.reveal,.bar,.grow,.rotate-flow,.rotate-flow path) { animation: none; transition: none; }
+      .gust :is(.draw,.reveal,.bar,.grow,.rotate-flow,.rotate-flow path) { animation: none; --cr-tween: none; }
     }
   `;
   const kit = ({ h, s, stepper }) => {
@@ -138,6 +138,7 @@
     },
   } });
   window.CracktroDeck.create({
+    frameAnimations: true,
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,
     captions: window.CracktroCaptions, css, kit, sound,
   });

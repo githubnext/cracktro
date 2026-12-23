@@ -9,30 +9,30 @@ window.CracktroDeck.slide({
     .bp-art .bp-amber { fill: var(--pd-path); }
     .bp-art .bp-blue { fill: var(--pd-blue); }
     .bp-art .bp-coral { fill: var(--pd-lock); }
-    .bp-art .bp-beat { transition: opacity .5s, transform .6s cubic-bezier(.2,.8,.25,1); }
-    .bp-art .bp-draw { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1s cubic-bezier(.3,.7,.2,1); }
+    .bp-art .bp-beat { --cr-tween: opacity .5s, transform .6s cubic-bezier(.2,.8,.25,1); }
+    .bp-art .bp-draw { stroke-dasharray: 1; stroke-dashoffset: 0; --cr-tween: stroke-dashoffset 1s cubic-bezier(.3,.7,.2,1); }
     .bp-art[data-beat="0"] .bp-b1, .bp-art:is([data-beat="0"], [data-beat="1"]) .bp-b2,
     .bp-art:is([data-beat="0"], [data-beat="1"], [data-beat="2"]) .bp-b3,
-    .bp-art:not(:is([data-beat="4"], [data-beat="5"], [data-beat="6"])) .bp-b4 { opacity: 0; visibility: hidden; transform: translateY(-12px); transition: opacity .4s, transform .4s, visibility 0s .4s; }
+    .bp-art:not(:is([data-beat="4"], [data-beat="5"], [data-beat="6"])) .bp-b4 { opacity: 0; visibility: hidden; transform: translateY(-12px); --cr-tween: opacity .4s, transform .4s, visibility 0s .4s; }
     .bp-art:is([data-beat="0"], [data-beat="1"], [data-beat="2"]) .bp-b3 .bp-draw { stroke-dashoffset: 1; }
     .bp-art:is([data-beat="4"], [data-beat="5"], [data-beat="6"]) .bp-b1,
     .bp-art:is([data-beat="4"], [data-beat="5"], [data-beat="6"]) .bp-b3 { opacity: 0; visibility: hidden; }
-    .bp-art .bp-gapnote { transition: opacity .3s; }
+    .bp-art .bp-gapnote { --cr-tween: opacity .3s; }
     .bp-art:is([data-beat="3"], [data-beat="4"], [data-beat="5"], [data-beat="6"]) .bp-gapnote { opacity: 0; visibility: hidden; }
-    .bp-art .bp-b4 { opacity: 0; visibility: hidden; transition: opacity .4s; }
+    .bp-art .bp-b4 { opacity: 0; visibility: hidden; --cr-tween: opacity .4s; }
     .bp-art:is([data-beat="4"], [data-beat="5"], [data-beat="6"]) .bp-b4 { opacity: 1; visibility: visible; }
-    .bp-art .bp-closed-arc { transition: opacity .5s; }
+    .bp-art .bp-closed-arc { --cr-tween: opacity .5s; }
     .bp-art:is([data-beat="5"], [data-beat="6"]) .bp-closed-arc { opacity: 0; }
-    .bp-art .bp-open-route { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 1.2s ease, opacity .2s; }
+    .bp-art .bp-open-route { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; --cr-tween: stroke-dashoffset 1.2s ease, opacity .2s; }
     .bp-art:is([data-beat="5"], [data-beat="6"]) .bp-open-route { stroke-dashoffset: 0; opacity: 1; }
-    .bp-art .bp-u .bp-hold { fill: var(--pd-path); transition: opacity .3s; }
-    .bp-art .bp-u .bp-go { fill: var(--pd-blue); opacity: 0; transition: opacity .3s; }
+    .bp-art .bp-u .bp-hold { fill: var(--pd-path); --cr-tween: opacity .3s; }
+    .bp-art .bp-u .bp-go { fill: var(--pd-blue); opacity: 0; --cr-tween: opacity .3s; }
     .bp-art .bp-u.on .bp-hold { opacity: 0; }
     .bp-art .bp-u.on .bp-go { opacity: 1; }
     .bp-art .bp-u .bp-pilot-mark { fill: none; stroke: var(--pd-blue); stroke-width: 4px; opacity: 0; }
     .bp-art .bp-u.pilot .bp-pilot-mark { opacity: 1; }
-    .cr-still .bp-art *, html.motion-off .bp-art * { transition: none !important; }
-    @media (prefers-reduced-motion: reduce) { .bp-art * { transition: none !important; } }
+    .cr-still .bp-art *, html.motion-off .bp-art * { --cr-tween: none !important; }
+    @media (prefers-reduced-motion: reduce) { .bp-art * { --cr-tween: none !important; } }
   `,
   build({ hbib, h, s, stepper, uid, url, frame }) {
     const t = (x, y, label, size, cls = "", extra = {}) => s("text", { x, y, class: cls, style: `font-size:${size}px`, ...extra }, label);
@@ -126,11 +126,11 @@ window.CracktroDeck.slide({
           mono(1054, 537, "= VISIBLE PILOT", 18, ""))),
       ...teams);
 
-    let beat = 0, timers = [];
+    let beat = 0, elapsed = 0, cascade;
     const pilotsAt = b => b === 4 ? 3 : b >= 5 ? 4 : 0;
 
     function paint(animate) {
-      timers.forEach(clearTimeout); timers = [];
+      cascade = null;
       const live = pilotsAt(beat);
       const seq = beat === 5 ? arrivals(4).slice(0, 7) : live ? arrivals(live) : [];
       const prior = beat === 4 ? 0 : beat === 5 ? arrivals(3).length : beat === 6 ? 7 : 0;
@@ -139,7 +139,7 @@ window.CracktroDeck.slide({
         const k = seq.indexOf(i);
         const fresh = stagger && k >= prior;
         const delay = fresh ? 300 + (k - prior) * 380 : 0;
-        g.querySelectorAll("circle, path").forEach(n => { n.style.transitionDelay = fresh ? `${(delay + 1200) / 1000}s` : "0s"; });
+        g.querySelectorAll("circle, path").forEach(n => { n.style.transitionDelay = fresh ? `${delay + 1200}ms` : "0s"; });
         const from = home(i), trigger = beat === 5 && i === 3 && k >= 0;
         const to = k >= 0 ? trigger ? { x: 790, y: 280 } : slot(k) : from;
         const end = `translate(${to.x - from.x}px, ${to.y - from.y}px)`;
@@ -154,7 +154,10 @@ window.CracktroDeck.slide({
               ? [{ transform: was }, { transform: via(610, 320), offset: .4 }, { transform: end }]
               : [{ transform: was }, { transform: via(610, 320), offset: .35 }, { transform: via(760, 300), offset: .55 }, { transform: via(930, 260), offset: .75 }, { transform: end }]
             : [{ transform: was }, { transform: end }];
-          g.animate(frames, { duration: frames.length > 2 ? 1500 : 1100, delay, easing: "ease-in-out", fill: "backwards" });
+          const motion = new Animation(new KeyframeEffect(g, frames, {
+            duration: frames.length > 2 ? 1500 : 1100, delay, easing: "ease-in-out", fill: "backwards",
+          }));
+          motion.pause();
         }
         g.classList.toggle("on", k >= 0);
         g.classList.toggle("pilot", i < live);
@@ -170,10 +173,19 @@ window.CracktroDeck.slide({
       if (stagger && seq.length > prior) {
         readout.textContent = beat === 5 ? "4th pilot starts the cascade" : "Cascade continues";
         readout.setAttribute("class", "bp-mono bp-muted");
-        for (let n = prior; n < seq.length; n++) {
-          timers.push(setTimeout(() => { readout.textContent = `${beat === 5 ? "4th pilot → " : ""}${n + 1} of 20 moved`; }, 300 + (n - prior) * 380 + 1500));
-        }
-        timers.push(setTimeout(done, 300 + (seq.length - 1 - prior) * 380 + 1700));
+        const start = elapsed;
+        let shown = prior;
+        cascade = () => {
+          const age = elapsed - start;
+          if (window.CracktroDeck.reducedMotion() || age >= 2000 + (seq.length - 1 - prior) * 380) {
+            cascade = null;
+            return done();
+          }
+          const arrived = prior + 1 + Math.floor((age - 1800) / 380);
+          if (arrived <= shown) return;
+          shown = arrived;
+          readout.textContent = `${beat === 5 ? "4th pilot → " : ""}${arrived} of 20 moved`;
+        };
       } else done();
     }
 
@@ -206,7 +218,12 @@ window.CracktroDeck.slide({
 
     return {
       el, group: "escape", stepNav: true,
+      tick(_, frame) {
+        elapsed = frame.values["--cascade"];
+        cascade?.();
+      },
       experience: {
+        signals: { cascade: "t * 1000" },
         soundtrack: {
           opening: { instrument: "glass", notes: [50, 57, 60, 65], gain: .032, cutoff: 920, cue: { step: 5 } },
         },

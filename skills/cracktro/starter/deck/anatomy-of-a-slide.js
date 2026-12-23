@@ -9,7 +9,7 @@ window.CracktroDeck.slide({
     .ct-an-tab b { color: #f0f6fc; font-weight: 600; }
     .ct-an-tab span { color: var(--ac); letter-spacing: .08em; text-transform: uppercase; font-size: 17px; }
     .ct-an-code { margin: 0; padding: 12px 0 14px; font: 400 20px/1.5 var(--mono); color: #8b949e; }
-    .ct-an-ln { display: block; padding: 0 16px 0 calc(16px + 2ch); text-indent: -2ch; white-space: pre-wrap; border-left: 4px solid transparent; transition: color .4s, background .4s, border-color .4s; }
+    .ct-an-ln { display: block; padding: 0 16px 0 calc(16px + 2ch); text-indent: -2ch; white-space: pre-wrap; border-left: 4px solid transparent; --cr-tween: color .4s, background .4s, border-color .4s; }
     .ct-an-ln b { font-weight: 400; color: inherit; }
     .ct-an-ln.cr-reveal-lit { color: #f0f6fc; background: color-mix(in srgb, var(--ac) 16%, transparent); border-left-color: var(--ac); }
     .ct-an-ln.cr-reveal-lit b, .ct-an-ln b.cr-reveal-lit { color: var(--ac); font-weight: 600; }
@@ -19,7 +19,7 @@ window.CracktroDeck.slide({
     .ct-an[data-step="3"] .ct-an-t .n { color: var(--ac); }
     .ct-an-stage { display: grid; gap: 8px; }
     .ct-an-win { border: 1px solid #3d444d; border-radius: 14px; background: #0d1117; overflow: hidden; }
-    .ct-an-p { border-radius: 8px; transition: box-shadow .4s, color .4s, opacity .4s; }
+    .ct-an-p { border-radius: 8px; --cr-tween: box-shadow .4s, color .4s, opacity .4s; }
     .ct-an-p.cr-reveal-lit { box-shadow: 0 0 0 3px var(--ac); }
     .ct-an-url { display: flex; justify-content: space-between; gap: 10px; margin: 6px; padding: 5px 10px; background: #151b23; font: 400 18px/1.3 var(--mono); color: #8b949e; }
     .ct-an-url em { font-style: normal; color: var(--ac); opacity: 0; }

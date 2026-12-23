@@ -11,8 +11,8 @@ window.CracktroDeck.slide({
     .trade-stage footer { position:absolute; left:18px; bottom:16px; color:#cbe0ea; font-size:24px; }
     .trade-stage svg { width:100%; height:100%; }
     .trade-stage [data-beat]:not(.active) { visibility:hidden; }
-    .trade-stage .active .trade-curve { stroke-dasharray:1; animation:trade-trace 900ms ease-out both; }
-    .trade-stage .active .trade-reveal { animation:trade-align 600ms ease-out both; }
+    .trade-stage .active .trade-curve { stroke-dasharray:1; animation: trade-trace 900ms ease-out both paused; }
+    .trade-stage .active .trade-reveal { animation: trade-align 600ms ease-out both paused; }
     @keyframes trade-trace { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     @keyframes trade-align { from { transform:translateY(25px); } to { transform:translateY(0); } }
     :is(.still,.cr-still,.motion-off) .trade-stage .active :is(.trade-curve,.trade-reveal) { animation:none; }

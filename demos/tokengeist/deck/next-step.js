@@ -11,12 +11,12 @@ window.CracktroDeck.slide({
     .ns-thread { fill:none; stroke:#155276; stroke-width:6; stroke-linecap:round; opacity:0; }
     .ns-hop circle { fill:#f4f7fa; stroke:#9baebb; stroke-width:4; }
     .ns-hop text { font:700 21px ui-monospace,monospace; fill:#435b70; }
-    .ns-veil { fill:#102d48; opacity:0; transition:opacity 500ms ease; }
+    .ns-veil { fill:#102d48; opacity:0; --cr-tween:opacity 500ms ease; }
     .ns-lens { transform:translate(0px,0px); }
     .ns-lens .ns-glass { fill:#ffffff; fill-opacity:.06; stroke:#102d48; stroke-width:14; }
     .ns-lens .ns-rim { fill:none; stroke:#e1f1f7; stroke-width:4; }
     .ns-lens line { stroke:#102d48; stroke-width:24; stroke-linecap:round; }
-    .ns-hit { fill:#e1f1f7; stroke:#155276; stroke-width:3; opacity:0; transition:opacity 400ms ease; }
+    .ns-hit { fill:#e1f1f7; stroke:#155276; stroke-width:3; opacity:0; --cr-tween:opacity 400ms ease; }
     .ns-strike { stroke:#9d4418; stroke-width:12; stroke-linecap:round; opacity:0; }
     .ns-stamp { opacity:0; transform-box:fill-box; transform-origin:center; }
     .ns-stamp rect { fill:#fff8f1; fill-opacity:.92; stroke:#9d4418; stroke-width:9; }
@@ -25,23 +25,23 @@ window.CracktroDeck.slide({
     .ns-stage + .tg-status { max-width:1150px; min-height:48px; }
     .ns-label { font:800 18px ui-monospace,monospace; letter-spacing:.12em; fill:#9d4418; }
     .ns-caveat { font:600 21px system-ui,sans-serif; fill:#435b70; }
-    .ns-s1 .ns-thread, .ns-s2 .ns-thread { opacity:1; stroke-dasharray:1; animation:ns-draw 1100ms ease-out both; }
+    .ns-s1 .ns-thread, .ns-s2 .ns-thread { opacity:1; stroke-dasharray:1; animation: ns-draw 1100ms ease-out both paused; }
     .ns-s1 .ns-hop circle, .ns-s2 .ns-hop circle { fill:#e1f1f7; stroke:#155276; }
     .ns-s1 .ns-lens, .ns-s2 .ns-lens { transform:translate(800px,-81px); }
-    .ns-s1 .ns-lens { animation:ns-travel 1300ms cubic-bezier(.5,0,.3,1) both; }
+    .ns-s1 .ns-lens { animation: ns-travel 1300ms cubic-bezier(.5,0,.3,1) both paused; }
     .ns-s1 .ns-veil { opacity:.5; }
     .ns-s2 .ns-veil { opacity:.38; }
     .ns-s1 .ns-hit, .ns-s2 .ns-hit { opacity:1; }
-    .ns-s2 .ns-strike { opacity:1; animation:ns-fade 300ms ease-out both; }
-    .ns-s2 .ns-stamp { opacity:1; transform:rotate(-3deg); animation:ns-thump 420ms cubic-bezier(.2,1.4,.4,1) both; }
+    .ns-s2 .ns-strike { opacity:1; animation: ns-fade 300ms ease-out both paused; }
+    .ns-s2 .ns-stamp { opacity:1; transform:rotate(-3deg); animation: ns-thump 420ms cubic-bezier(.2,1.4,.4,1) both paused; }
     .ns-s2 .ns-thread { animation:none; }
     @keyframes ns-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     @keyframes ns-travel { 0% { transform:translate(0px,0px); } 45% { transform:translate(210px,-100px); } 60% { transform:translate(210px,-100px); } 100% { transform:translate(800px,-81px); } }
     @keyframes ns-thump { from { opacity:0; transform:rotate(-3deg) scale(1.7); } to { opacity:1; transform:rotate(-3deg) scale(1); } }
     @keyframes ns-fade { from { opacity:0; } to { opacity:1; } }
-    .still .ns-veil, .still .ns-hit, .still .ns-stage * { transition:none !important; animation:none !important; }
-    .motion-off .ns-stage * { animation:none !important; transition:none !important; }
-    @media (prefers-reduced-motion:reduce) { .ns-stage * { animation:none !important; transition:none !important; } }
+    .still .ns-veil, .still .ns-hit, .still .ns-stage * { --cr-tween:none !important; animation:none !important; }
+    .motion-off .ns-stage * { animation:none !important; --cr-tween:none !important; }
+    @media (prefers-reduced-motion:reduce) { .ns-stage * { animation:none !important; --cr-tween:none !important; } }
   `,
   build: ({ h, frame, stepper, uid, url }) => {
     const svg = (tag, attrs, ...kids) => {

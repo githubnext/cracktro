@@ -7,7 +7,7 @@ window.CracktroDeck.slide({
     .lc-cover-label { font: 700 25px var(--lc-mono); letter-spacing: .08em; }
     .lc-cover-note { font: 22px var(--lc-mono); }
     .slide.active:not(.cr-still) .lc-cover-arrival {
-      animation: lc-cover-drift 1.2s cubic-bezier(.16,.65,.27,1) both;
+      animation: lc-cover-drift 1.2s cubic-bezier(.16,.65,.27,1) both paused;
     }
     html.motion-off .slide.active .lc-cover-arrival { animation: none; }
     @media (prefers-reduced-motion: reduce) {

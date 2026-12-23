@@ -16,9 +16,9 @@ window.CracktroDeck.slide({
     .architecture-stage [data-beat] { display:none; }
     .architecture-stage [data-beat].shown { display:inline; }
     .architecture-stage[data-masked] .arch-future-label { display:none; }
-    .architecture-stage .current .arch-shutter { animation:arch-close 520ms cubic-bezier(.2,.8,.2,1) both; }
-    .architecture-stage .current .arch-lens { animation:arch-look 580ms ease-in-out both; }
-    .architecture-stage .current .arch-token { animation:arch-print 480ms ease-out both; }
+    .architecture-stage .current .arch-shutter { animation: arch-close 520ms cubic-bezier(.2,.8,.2,1) both paused; }
+    .architecture-stage .current .arch-lens { animation: arch-look 580ms ease-in-out both paused; }
+    .architecture-stage .current .arch-token { animation: arch-print 480ms ease-out both paused; }
     @keyframes arch-close { from { transform:translateX(730px); } to { transform:translateX(0); } }
     @keyframes arch-look { from { transform:translateY(-110px); } to { transform:translateY(0); } }
     @keyframes arch-print { from { transform:translateY(136px); } to { transform:translateY(0); } }

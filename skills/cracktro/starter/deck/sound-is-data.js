@@ -12,14 +12,14 @@ window.CracktroDeck.slide({
     .ct-sd-svg .tk { fill: #8b949e; font-family: var(--mono); font-size: 18px; }
     .ct-sd-svg .ax { fill: none; stroke: #3d444d; stroke-width: 2; }
     .ct-sd-svg .grid { stroke: #30363d; stroke-width: 1; stroke-dasharray: 2 6; }
-    .ct-sd-svg .code { font: 400 21px var(--mono); fill: #8b949e; white-space: pre; transition: fill .4s; }
+    .ct-sd-svg .code { font: 400 21px var(--mono); fill: #8b949e; white-space: pre; --cr-tween: fill .4s; }
     .ct-sd-svg .code .k { font-weight: 600; fill: #c9d1d9; }
-    .ct-sd-svg .mk { fill: #8b949e; transition: fill .4s; }
-    .ct-sd-svg .ln { fill: none; stroke: #8b949e; stroke-width: 5; stroke-linecap: round; transition: stroke .4s; }
+    .ct-sd-svg .mk { fill: #8b949e; --cr-tween: fill .4s; }
+    .ct-sd-svg .ln { fill: none; stroke: #8b949e; stroke-width: 5; stroke-linecap: round; --cr-tween: stroke .4s; }
     .ct-sd-svg .lead { fill: none; stroke: #6e7681; stroke-width: 1.5; stroke-dasharray: 3 5; }
     .ct-sd-svg .lbl.sm { font-size: 17px; }
-    .ct-sd-svg .hl { fill: color-mix(in srgb, var(--ac) 14%, transparent); opacity: 0; transition: opacity .4s; }
-    .ct-sd-svg .hint { fill: var(--ac); font-size: 24px; opacity: 0; transition: opacity .4s; }
+    .ct-sd-svg .hl { fill: color-mix(in srgb, var(--ac) 14%, transparent); opacity: 0; --cr-tween: opacity .4s; }
+    .ct-sd-svg .hint { fill: var(--ac); font-size: 24px; opacity: 0; --cr-tween: opacity .4s; }
     .ct-sd-svg.c0 .hint { opacity: 1; }
     :is(.ct-sd-svg.c1 .s1, .ct-sd-svg.c2 .s2, .ct-sd-svg.c3 .s3, .ct-sd-svg.c4 .you) .mk { fill: var(--ac); }
     :is(.ct-sd-svg.c1 .s1, .ct-sd-svg.c2 .s2, .ct-sd-svg.c3 .s3, .ct-sd-svg.c4 .you) .ln { stroke: var(--ac); }
@@ -33,7 +33,7 @@ window.CracktroDeck.slide({
     .ct-sd-svg .sw-you { fill: var(--ac); }
     .ct-sd-svg .rt-lg { fill: #f0f6fc; }
     .ct-sd-svg .cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
-    @media (prefers-reduced-motion: reduce) { .ct-sd-svg * { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-sd-svg * { --cr-tween: none; } }
   `,
   build: ({ h, s, SOUNDS, sound, head, em, steps }) => {
     const state = h("b", {});

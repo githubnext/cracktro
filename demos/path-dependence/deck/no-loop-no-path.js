@@ -12,52 +12,52 @@ window.CracktroDeck.slide({
     .pd-nl .nl-art .lck { fill: var(--pd-lock); }
     .pd-nl .nl-art .blu { fill: var(--pd-blue); }
     .pd-nl .pd-lead { max-width: none; }
-    .pd-nl .nl-region { transition: opacity .7s ease; }
+    .pd-nl .nl-region { --cr-tween: opacity .7s ease; }
     .pd-nl .nl-p1, .pd-nl .nl-p2 { opacity: .3; }
     .pd-nl[data-beat="1"] .nl-p2 { opacity: .75; }
-    .pd-nl .nl-head { transition: transform 1.2s cubic-bezier(.65,0,.25,1); transform: translateX(1150px); }
+    .pd-nl .nl-head { --cr-tween: transform 1.2s cubic-bezier(.65,0,.25,1); transform: translateX(1150px); }
     .pd-nl[data-beat="1"] .nl-head, .pd-nl[data-beat="2"] .nl-head, .pd-nl[data-beat="3"] .nl-head, .pd-nl[data-beat="4"] .nl-head { transform: translateX(922px); }
-    .pd-nl .nl-head { transition: transform 1.2s cubic-bezier(.65,0,.25,1), opacity .5s ease; }
+    .pd-nl .nl-head { --cr-tween: transform 1.2s cubic-bezier(.65,0,.25,1), opacity .5s ease; }
     .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-head { opacity: 0; }
-    .pd-nl .nl-stop { opacity: 0; transition: opacity .5s ease; }
+    .pd-nl .nl-stop { opacity: 0; --cr-tween: opacity .5s ease; }
     .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-stop { opacity: 1; }
-    .pd-nl .nl-trail { stroke-dasharray: 1 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1.2s cubic-bezier(.65,0,.25,1), opacity .7s ease; }
-    .pd-nl.active[data-beat="0"] .nl-trail { animation: nl-draw 1.4s ease .2s both; }
+    .pd-nl .nl-trail { stroke-dasharray: 1 1; stroke-dashoffset: 0; --cr-tween: stroke-dashoffset 1.2s cubic-bezier(.65,0,.25,1), opacity .7s ease; }
+    .pd-nl.active[data-beat="0"] .nl-trail { animation: nl-draw 1.4s ease .2s both paused; }
     @keyframes nl-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
     .pd-nl[data-beat="1"] .nl-trail { stroke-dashoffset: var(--rw); opacity: .5; }
     .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-trail { stroke-dashoffset: var(--rw); opacity: 0; }
     .pd-nl .nl-ring { transform-box: view-box; transform-origin: 800px 250px; transform: scale(.3);
-      transition: transform 1s cubic-bezier(.3,1.3,.5,1) .5s, opacity .6s ease; }
+      --cr-tween: transform 1s cubic-bezier(.3,1.3,.5,1) .5s, opacity .6s ease; }
     .pd-nl[data-beat="1"] .nl-ring, .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-ring { transform: none; }
-    .pd-nl .nl-ring .nl-in { opacity: 0; transition: opacity .5s ease .9s; }
+    .pd-nl .nl-ring .nl-in { opacity: 0; --cr-tween: opacity .5s ease .9s; }
     .pd-nl[data-beat="1"] .nl-ring .nl-in { opacity: 1; }
     .pd-nl .nl-spin { transform-box: view-box; transform-origin: 800px 250px; }
-    .pd-nl.active .nl-spin { animation: nl-spin 6s linear infinite; }
+    .pd-nl.active .nl-spin { animation: nl-spin 6s linear infinite paused; }
     @keyframes nl-spin { to { transform: rotate(360deg); } }
-    .pd-nl .nl-arcs { transform-box: view-box; transform-origin: 800px 250px; transition: opacity 1s ease .2s, transform 1.2s cubic-bezier(.5,0,.3,1); }
+    .pd-nl .nl-arcs { transform-box: view-box; transform-origin: 800px 250px; --cr-tween: opacity 1s ease .2s, transform 1.2s cubic-bezier(.5,0,.3,1); }
     .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-arcs { opacity: 0; transform: rotate(-240deg) scale(.6); }
     .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-spin { animation: none; }
-    .pd-nl .nl-empty, .pd-nl .nl-reject { opacity: 0; transition: opacity .6s ease .9s; }
-    .pd-nl .nl-empty .nl-dash { transform-box: view-box; transform-origin: 800px 250px; transform: rotate(90deg) scale(.7); transition: transform 1s cubic-bezier(.2,.8,.25,1) .9s; }
+    .pd-nl .nl-empty, .pd-nl .nl-reject { opacity: 0; --cr-tween: opacity .6s ease .9s; }
+    .pd-nl .nl-empty .nl-dash { transform-box: view-box; transform-origin: 800px 250px; transform: rotate(90deg) scale(.7); --cr-tween: transform 1s cubic-bezier(.2,.8,.25,1) .9s; }
     .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-empty .nl-dash { transform: none; }
-    .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-ring .nl-in { transition: opacity .3s ease; }
+    .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-ring .nl-in { --cr-tween: opacity .3s ease; }
     .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-empty, .pd-nl:is([data-beat="3"], [data-beat="4"]) .nl-reject { opacity: 1; }
     .pd-nl .nl-reject { transform-box: fill-box; transform-origin: center; transform: translateY(-60px) rotate(-3deg) scale(1.3);
-      transition: opacity .3s ease .3s, transform .55s cubic-bezier(.3,1.5,.5,1) .3s; }
+      --cr-tween: opacity .3s ease .3s, transform .55s cubic-bezier(.3,1.5,.5,1) .3s; }
     .pd-nl:is([data-beat="3"], [data-beat="4"]) .nl-reject { transform: rotate(-3deg); }
-    .pd-nl .nl-ghost { opacity: 0; transition: opacity .8s ease .6s; }
+    .pd-nl .nl-ghost { opacity: 0; --cr-tween: opacity .8s ease .6s; }
     .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .nl-ghost { opacity: .4; }
-    .pd-nl .nl-forks { opacity: 0; transition: opacity .3s ease; }
-    .pd-nl[data-beat="4"] .nl-forks { opacity: 1; transition: opacity .6s ease .2s; }
-    .pd-nl .nl-st { opacity: 0; transition: opacity .15s ease; }
-    .pd-nl .nl-cp { transition: opacity .6s ease; }
-    .pd-nl[data-beat="0"] :is(.s0), .pd-nl[data-beat="1"] :is(.s1), .pd-nl[data-beat="2"] :is(.s2), .pd-nl[data-beat="3"] .s3, .pd-nl[data-beat="4"] .s4 { opacity: 1; transition: opacity .4s ease .3s; }
-    .pd-nl .nl-cp .box { transition: stroke .5s ease; }
+    .pd-nl .nl-forks { opacity: 0; --cr-tween: opacity .3s ease; }
+    .pd-nl[data-beat="4"] .nl-forks { opacity: 1; --cr-tween: opacity .6s ease .2s; }
+    .pd-nl .nl-st { opacity: 0; --cr-tween: opacity .15s ease; }
+    .pd-nl .nl-cp { --cr-tween: opacity .6s ease; }
+    .pd-nl[data-beat="0"] :is(.s0), .pd-nl[data-beat="1"] :is(.s1), .pd-nl[data-beat="2"] :is(.s2), .pd-nl[data-beat="3"] .s3, .pd-nl[data-beat="4"] .s4 { opacity: 1; --cr-tween: opacity .4s ease .3s; }
+    .pd-nl .nl-cp .box { --cr-tween: stroke .5s ease; }
     .pd-nl[data-beat="1"] .cp2 .box { stroke: var(--pd-blue); }
     .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .cp2 .box { stroke: var(--pd-lock); }
     .pd-nl:is([data-beat="2"], [data-beat="3"], [data-beat="4"]) .cp3 text { opacity: .5; }
     .pd-nl[data-beat="4"] .nl-reject { opacity: 0; }
-    .pd-nl .nl-stop { transition: opacity .5s ease; }
+    .pd-nl .nl-stop { --cr-tween: opacity .5s ease; }
     .pd-nl[data-beat="4"] .nl-stop { opacity: 0; }
     .pd-nl .nl-verdict { position: relative; min-height: 96px; border-left: 8px solid var(--pd-path);
       background: var(--pd-panel); border-radius: 0 14px 14px 0; padding: 14px 28px; box-sizing: border-box; overflow: hidden; }
@@ -65,10 +65,10 @@ window.CracktroDeck.slide({
     .pd-nl .nl-verdict b { color: var(--pd-path); font: 750 24px/1 var(--mono); letter-spacing: .05em; margin-right: 14px; }
     .pd-nl:is([data-beat="3"], [data-beat="4"]) .nl-verdict { border-left-color: var(--pd-lock); }
     .pd-nl[data-beat="0"] .nl-v0, .pd-nl[data-beat="1"] .nl-v1, .pd-nl[data-beat="2"] .nl-v2, .pd-nl[data-beat="3"] .nl-v3, .pd-nl[data-beat="4"] .nl-v4 {
-      display: block; animation: nl-in .6s cubic-bezier(.2,.8,.25,1) both; }
+      display: block; animation: nl-in .6s cubic-bezier(.2,.8,.25,1) both paused; }
     @keyframes nl-in { from { transform: translateY(46px); opacity: 0; } to { transform: none; opacity: 1; } }
-    .pd-nl.cr-still *, html.motion-off .pd-nl * { animation: none !important; transition: none !important; }
-    @media (prefers-reduced-motion: reduce) { .pd-nl * { animation: none !important; transition: none !important; } }
+    .pd-nl.cr-still *, html.motion-off .pd-nl * { animation: none !important; --cr-tween: none !important; }
+    @media (prefers-reduced-motion: reduce) { .pd-nl * { animation: none !important; --cr-tween: none !important; } }
   `,
   build({ hbib, h, s, stepper, uid, url, frame }) {
     let seed = 20090401;

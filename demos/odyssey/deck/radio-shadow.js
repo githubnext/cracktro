@@ -10,7 +10,7 @@ window.CracktroDeck.slide({
     .ody .shadow-choice { font: 650 19px system-ui, sans-serif; }
     .ody .shadow-tick { fill: var(--muted); font: 700 18px ui-monospace, monospace; }
     .ody .shadow-value { font: 800 30px ui-monospace, monospace; }
-    .shadow-bar { transform-box: fill-box; transform-origin: center bottom; animation: shadow-grow .56s cubic-bezier(.2,.6,.25,1) both; }
+    .shadow-bar { transform-box: fill-box; transform-origin: center bottom; animation: shadow-grow .56s cubic-bezier(.2,.6,.25,1) both paused; }
     .ody-show[aria-hidden="true"] .shadow-bar { animation: none; }
     @keyframes shadow-grow { from { transform: scaleY(0); } to { transform: none; } }
     .cr-still .shadow-bar, .motion-off .shadow-bar { animation: none; }
@@ -123,7 +123,7 @@ window.CracktroDeck.slide({
         ])),
       ]),
     ], { "data-cr-chart": "radio-shadow-bandwidth" }, "0 303 1440 303");
-    const slide = frame("The walk", "01 / Setting out", "Each app pays for the shadow differently",
+    const slide = frame("01 / Setting out", "Each app pays for the shadow differently",
       "Both apps share the laptop's one link. Each chooses what to give up.", h("div", { class: "shadow-walk" }, host, visual),
       "Synthetic walk · Odyssey's high and low experiment settings, not measured street data", rates.length - 1);
     const view = window.CracktroDeck.scene3D(slide.el, scene, { host, update });
@@ -137,7 +137,7 @@ window.CracktroDeck.slide({
       visual.setAttribute("aria-label", summaries[step]);
     };
     return {
-      ...slide, ...view,
+      group: "The walk", ...slide, ...view,
       enter(dir) { slide.enter(dir); announce(slide.steps()[0]); return view.enter(dir); },
       onNext() { const consumed = slide.onNext(); announce(slide.steps()[0]); return consumed; },
       onPrev() { const consumed = slide.onPrev(); announce(slide.steps()[0]); return consumed; },

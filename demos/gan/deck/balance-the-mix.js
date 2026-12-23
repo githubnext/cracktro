@@ -5,7 +5,7 @@ window.CracktroDeck.slide({
     .mix-bench { width:100%; height:100%; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:8px; }
     .mix-plot { width:100%; height:100%; }
     .mix-plot :is(.mix-beam,.mix-pan,.mix-stack) { transform-origin:0 0;
-      transition:transform 680ms cubic-bezier(.2,.8,.25,1); }
+      --cr-tween:transform 680ms cubic-bezier(.2,.8,.25,1); }
     .mix-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
       align-items:center; gap:50px; padding:0 18px; }
     .mix-control label { display:block; font-size:23px; color:var(--gan-model); }
@@ -15,12 +15,12 @@ window.CracktroDeck.slide({
     .mix-prediction { min-height:84px; border-left:3px solid var(--gan-gold); padding-left:22px; }
     .mix-prediction .mix-mode { color:var(--gan-gold); font-size:21px; }
     .mix-prediction .mix-prompt { font-size:28px; line-height:1.16; }
-    .mix-slide.active[data-match="true"] h2 { animation:mix-answer 440ms ease-out both; }
+    .mix-slide.active[data-match="true"] h2 { animation: mix-answer 440ms ease-out both paused; }
     @keyframes mix-answer { from { opacity:.25; transform:translateY(12px); } }
-    .cr-still .mix-plot *, html.motion-off .mix-plot * { transition:none !important; }
+    .cr-still .mix-plot *, html.motion-off .mix-plot * { --cr-tween:none !important; }
     .cr-still.mix-slide h2, html.motion-off .mix-slide h2 { animation:none !important; }
     @media (prefers-reduced-motion:reduce) {
-      .mix-plot * { transition:none !important; }
+      .mix-plot * { --cr-tween:none !important; }
       .mix-slide h2 { animation:none !important; }
     }
   `,

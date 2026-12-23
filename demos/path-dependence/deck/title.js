@@ -9,13 +9,13 @@ window.CracktroDeck.slide({
     .pd-title h1 .tt-path { color: var(--pd-path); }
     .pd-title .tt-src { font: 600 22px/1.5 var(--mono); color: var(--pd-muted); letter-spacing: .03em; }
     .pd-title .tt-trail { stroke-dasharray: 1; stroke-dashoffset: 0; }
-    .pd-title.active .tt-trail { animation: tt-draw 2.4s cubic-bezier(.5,0,.3,1) .3s both; }
+    .pd-title.active .tt-trail { animation: tt-draw 2.4s cubic-bezier(.5,0,.3,1) .3s both paused; }
     @keyframes tt-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-    .pd-title.active .tt-flow { animation: tt-flow 2.2s linear 2.4s infinite; }
+    .pd-title.active .tt-flow { animation: tt-flow 2.2s linear 2.4s infinite paused; }
     @keyframes tt-flow { to { stroke-dashoffset: -64; } }
     .pd-title .tt-star { transform-box: fill-box; transform-origin: center; }
-    .pd-title.active .tt-star { animation: tt-tw 3.2s ease-in-out infinite; animation-delay: var(--d); }
-    .pd-title.active .tt-star.tt-gone { animation: tt-out 1.3s ease var(--f) both; }
+    .pd-title.active .tt-star { animation: tt-tw 3.2s ease-in-out infinite paused; animation-delay: var(--d); }
+    .pd-title.active .tt-star.tt-gone { animation: tt-out 1.3s ease var(--f) both paused; }
     @keyframes tt-out { 0%, 30% { opacity: 1; stroke: var(--pd-option); } 100% { stroke: var(--pd-muted); } }
     .pd-title .tt-gone { stroke: var(--pd-muted); }
     @keyframes tt-tw { 50% { transform: scale(.55) rotate(30deg); opacity: .45; } }

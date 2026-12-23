@@ -3,12 +3,12 @@ window.CracktroDeck.slide({
   scope: true,
   css: `
     .gan-samples .samples-map { transform-origin:640px 300px; transform:scale(1.8);
-      transition:transform 840ms cubic-bezier(.2,.76,.26,1); }
+      --cr-tween:transform 840ms cubic-bezier(.2,.76,.26,1); }
     .gan-samples[data-beat="1"] .samples-map { transform:scale(1); }
-    .gan-samples .samples-wide { opacity:0; transition:opacity 460ms ease; }
+    .gan-samples .samples-wide { opacity:0; --cr-tween:opacity 460ms ease; }
     .gan-samples[data-beat="1"] .samples-wide { opacity:1; }
-    .cr-still .gan-samples *, html.motion-off .gan-samples * { transition:none !important; }
-    @media (prefers-reduced-motion:reduce) { .gan-samples * { transition:none !important; } }
+    .cr-still .gan-samples *, html.motion-off .gan-samples * { --cr-tween:none !important; }
+    @media (prefers-reduced-motion:reduce) { .gan-samples * { --cr-tween:none !important; } }
   `,
   build({ h, hbib, s, stepper, uid, url, frame }) {
     const gold = "var(--gan-gold)", data = "var(--gan-data)", model = "var(--gan-model)";

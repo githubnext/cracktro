@@ -33,8 +33,8 @@ window.CracktroDeck.slide({
       mono(39, 488, "STEP-UP: NEAR-INSTANT"), mono(395, 488, "SWITCH AT MIDPOINT"),
       mono(751, 488, "2 s PULSE"), mono(1107, 488, "DIP ENDS BEFORE SETTLING"),
     ], { "data-ody-summary": "In the loaded experiment Step-Up was detected almost instantly, Step-Down settled in 2.0 seconds because the estimator waits for the last packet in a transfer window, and the two-second downward pulse ended before settling. At full attempted utilization, a second stream disturbed demand estimates for almost five seconds. Neither time is a universal bound." });
-    return frame("The experiments", "04 / Agility experiment", "A falling link is slower to detect",
+    return { group: "The experiments", ...frame("04 / Agility experiment", "A falling link is slower to detect",
       "Odyssey waits for the last packet before it can estimate throughput for that window.", visual,
-      "Window drawing is schematic · with two streams at full offered load, settling took almost 5 s in a separate test · neither time is a bound", 1);
+      "Window drawing is schematic · with two streams at full offered load, settling took almost 5 s in a separate test · neither time is a bound", 1) };
   },
 });

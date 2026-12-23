@@ -13,8 +13,8 @@ window.CracktroDeck.slide({
     .finale-stage svg { width:100%; height:100%; }
     .finale-stage [data-beat] { visibility:hidden; }
     .finale-stage [data-beat].active { visibility:visible; }
-    .finale-stage [data-beat="2"].active { animation:finale-appear 600ms ease-out both; }
-    .finale-stage [data-beat].active [data-cr-chart-mark] { animation:finale-add 450ms ease-out both; }
+    .finale-stage [data-beat="2"].active { animation: finale-appear 600ms ease-out both paused; }
+    .finale-stage [data-beat].active [data-cr-chart-mark] { animation: finale-add 450ms ease-out both paused; }
     .finale-stage [data-beat].active .finale-extra-rows { animation-delay:220ms; }
     @keyframes finale-appear { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
     @keyframes finale-add { from { opacity:0; } to { opacity:1; } }

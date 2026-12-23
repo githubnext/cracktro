@@ -8,14 +8,14 @@ window.CracktroDeck.slide({
   css:`
     .al-body { align-self:center; display:grid; grid-template-columns:1fr 430px; gap:50px; align-items:center; }
     .al-body svg { width:100%; height:590px; overflow:visible; }
-    .al-shift { transition:transform .5s cubic-bezier(.3,1.3,.5,1), opacity .4s; }
-    .al-fade { transition:opacity .5s; }
+    .al-shift { --cr-tween:transform .5s cubic-bezier(.3,1.3,.5,1), opacity .4s; }
+    .al-fade { --cr-tween:opacity .5s; }
     .al-fade.off { opacity:0; }
-    .al-fade:not(.off) .al-shift { animation:al-shift .8s .2s cubic-bezier(.3,1.4,.5,1) both; }
+    .al-fade:not(.off) .al-shift { animation: al-shift .8s .2s cubic-bezier(.3,1.4,.5,1) both paused; }
     @keyframes al-shift { from { transform:translateX(-60px); opacity:0; } to { transform:none; opacity:1; } }
     .al-side { display:grid; gap:16px; }
     .al-side .lab { font:700 21px/1.2 ui-monospace,Menlo,monospace; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; }
-    .al-name { font:700 40px/1.1 ui-monospace,Menlo,monospace; transition:color .3s; }
+    .al-name { font:700 40px/1.1 ui-monospace,Menlo,monospace; --cr-tween:color .3s; }
     .al-why { font-size:26px; min-height:110px; }
     .al-rules { display:flex; gap:12px; }
   `,

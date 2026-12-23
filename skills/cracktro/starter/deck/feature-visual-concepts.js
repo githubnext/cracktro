@@ -5,12 +5,12 @@ window.CracktroDeck.slide({
     .ct-vz-board { display: grid; grid-template-columns: 1000px 1fr; gap: 32px; padding: 24px 34px; }
     .ct-vz { position: relative; height: 470px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; overflow: hidden; }
     .ct-vz-plot { position: absolute; left: 20px; top: 44px; width: 960px; height: 410px; }
-    .ct-vz-u { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 3px; background: #6e7681; transition: transform .8s cubic-bezier(.65, 0, .35, 1), border-radius .8s; transition-delay: calc(var(--r) * 45ms); }
+    .ct-vz-u { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 3px; background: #6e7681; --cr-tween: transform .8s cubic-bezier(.65, 0, .35, 1), border-radius .8s; transition-delay: calc(var(--r) * 45ms); }
     .ct-vz-u.hot { background: #5fed83; }
     .ct-vz[data-view="bar"] .ct-vz-u { transform: translate(var(--bx), var(--by)); }
     .ct-vz[data-view="dot"] .ct-vz-u { transform: translate(var(--dx), var(--dy)) scale(1.3); border-radius: 50%; }
     .ct-vz[data-view="unit"] .ct-vz-u { transform: translate(var(--ux), var(--uy)) scale(1.6); }
-    .ct-vz-l { position: absolute; color: #9198a1; font: 500 18px var(--mono); white-space: nowrap; opacity: 0; transition: opacity .4s; pointer-events: none; }
+    .ct-vz-l { position: absolute; color: #9198a1; font: 500 18px var(--mono); white-space: nowrap; opacity: 0; --cr-tween: opacity .4s; pointer-events: none; }
     .ct-vz-l.hot { color: #bfffd1; }
     .ct-vz-l.big { color: #e6edf3; font: 600 26px var(--mono); }
     .ct-vz-l.rule { width: 0; height: 280px; border-left: 2px dashed #9198a1; }
@@ -18,7 +18,7 @@ window.CracktroDeck.slide({
     .ct-vz[data-view="bar"] .v-bar, .ct-vz[data-view="dot"] .v-dot, .ct-vz[data-view="unit"] .v-unit { opacity: 1; transition-delay: .5s; }
     .ct-vz-cap { position: absolute; left: 24px; top: 16px; }
     .ct-vz-side { display: grid; gap: 14px; align-content: start; }
-    .ct-vz-card { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 16px 22px; border: 1px solid #30363d; border-radius: 14px; background: #151b23; opacity: .4; transition: opacity .4s, border-color .4s; }
+    .ct-vz-card { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 16px 22px; border: 1px solid #30363d; border-radius: 14px; background: #151b23; opacity: .4; --cr-tween: opacity .4s, border-color .4s; }
     .ct-vz-card.cur { opacity: 1; border-color: #5fed83; }
     .ct-vz-card b { color: #f0f6fc; font: 700 26px var(--display); }
     .ct-vz-card code { align-self: center; color: #8cf2a6; font: 500 18px var(--mono); }
@@ -27,7 +27,7 @@ window.CracktroDeck.slide({
     .ct .ct-vz-side .ct-code.cr-reveal-item.cr-reveal-future { display: none; }
     .ct-vz-side.rec .ct-vz-card { padding: 10px 22px; }
     .ct-vz-side.rec .ct-vz-card span, .ct-vz-side.rec .ct-data-note { display: none; }
-    @media (prefers-reduced-motion: reduce) { .ct-vz-u, .ct-vz-l, .ct-vz-card { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-vz-u, .ct-vz-l, .ct-vz-card { --cr-tween: none; } }
   `,
   build: ({ h, current, runDurations, runTable, head, em, card, at, steps }) => {
     const values = runDurations;

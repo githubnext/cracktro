@@ -4,7 +4,7 @@ window.CracktroDeck.slide({
   css: `
     .gan-art.judge-art text { font-family:var(--mono); }
     .judge-art .judge-move {
-      transition:transform 420ms cubic-bezier(.2,.8,.2,1), opacity 260ms ease;
+      --cr-tween:transform 420ms cubic-bezier(.2,.8,.2,1), opacity 260ms ease;
     }
     .judge-art :is(.judge-phase,.judge-samples,.judge-feedback) { opacity:0; transform:translateY(14px); }
     .judge-art[data-pass="0"] .judge-phase-d,
@@ -17,8 +17,8 @@ window.CracktroDeck.slide({
     .judge-art[data-pass="2"] .judge-ticket-flow { transform:translateX(67px); }
     .judge-art[data-pass="1"] .judge-d-state { fill:var(--gan-muted); }
     .judge-art[data-pass="1"] .judge-g-state { fill:var(--gan-gold); }
-    .cr-still .judge-move, html.motion-off .judge-move { transition:none; }
-    @media (prefers-reduced-motion:reduce) { .judge-art .judge-move { transition:none; } }
+    .cr-still .judge-move, html.motion-off .judge-move { --cr-tween:none; }
+    @media (prefers-reduced-motion:reduce) { .judge-art .judge-move { --cr-tween:none; } }
   `,
   build: ({ hbib, h, s, stepper, frame, press }) => {
     const bg = "var(--gan-bg)", bay = "var(--gan-panel)", edge = "var(--gan-rule)", ink = "var(--gan-ink)";

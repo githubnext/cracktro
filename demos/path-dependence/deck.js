@@ -29,8 +29,8 @@
     .pd input[type="range"] { accent-color: var(--pd-path); }
     .pd-synthetic { display: inline-block; background: var(--pd-path); color: var(--pd-bg); font: 750 20px/1 var(--mono);
       letter-spacing: .06em; padding: 8px 12px; border-radius: 6px; }
-    html.motion-off .pd *, .pd.cr-still * { animation-duration: 0s !important; transition-duration: 0s !important; }
-    @media (prefers-reduced-motion: reduce) { .pd * { animation-duration: 0s !important; transition-duration: 0s !important; } }
+    html.motion-off .pd *, .pd.cr-still * { animation-duration: 0s !important; }
+    @media (prefers-reduced-motion: reduce) { .pd * { animation-duration: 0s !important; } }
   `;
   const theme = {
     base: [12, 18, 32], pal: ["#111a2e", "#16203a", "#1a1f38", "#0c1220"],
@@ -46,6 +46,7 @@
     },
   };
   window.CracktroDeck.create({
+    frameAnimations: true,
     sound: window.CracktroDeck.synth({ muted: false, soundtrack }),
     scheme: "dark",
     width: 1920,

@@ -31,13 +31,13 @@ window.CracktroDeck.slide({
     }
     .lc-donor-cell.is-shown { border-style:solid; }
     .lc-donor-status {
-      opacity:0; transform:translateX(-12px); transition:opacity .32s ease, transform .38s ease;
+      opacity:0; transform:translateX(-12px); --cr-tween:opacity .32s ease, transform .38s ease;
       display:flex; align-items:center; gap:9px; font-size:21px; font-weight:700; line-height:1.12;
     }
     .lc-donor-cell.is-shown .lc-donor-status { opacity:1; transform:none; }
     .lc-donor-status svg { flex:none; width:45px; height:38px; overflow:visible; color:var(--lc-ink); }
     .lc-donor-cell.is-slow svg { color:var(--lc-amber); }
-    .lc-donor-mark { transition:transform .48s ease; }
+    .lc-donor-mark { --cr-tween:transform .48s ease; }
     .lc-donor-cell:not(.is-shown) .lc-donor-bubble { transform:translateY(12px); }
     .lc-donor-cell:not(.is-shown) .lc-donor-rise-low { transform:translateY(4px); }
     .lc-donor-cell:not(.is-shown) .lc-donor-rise-high { transform:translateY(22px); }
@@ -66,7 +66,7 @@ window.CracktroDeck.slide({
     .lc-donor-ticket h4 { margin:0; font-size:23px; line-height:1.18; }
     .lc-donor-measure {
       margin-top:12px; opacity:0; transform:translateY(14px);
-      transition:opacity .35s ease, transform .42s ease;
+      --cr-tween:opacity .35s ease, transform .42s ease;
     }
     .lc-donor-value { font:700 42px/1.1 var(--lc-mono); white-space:nowrap; }
     .lc-donor-value span { font-size:23px; }
@@ -74,7 +74,7 @@ window.CracktroDeck.slide({
     .lc-donor-h2:not(.is-shown) { visibility:hidden; }
     .lc-donor-h2.is-shown .lc-donor-ticket { border-style:solid; }
     .lc-donor-h2.is-shown .lc-donor-measure { opacity:1; transform:none; }
-    .lc-donor-result { opacity:0; transition:opacity .4s ease; }
+    .lc-donor-result { opacity:0; --cr-tween:opacity .4s ease; }
     .lc-donor-h2.is-shown .lc-donor-result { opacity:1; }
     .lc-donor-result strong { color:var(--lc-amber); }
   `,

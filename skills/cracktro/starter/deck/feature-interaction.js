@@ -6,7 +6,7 @@ window.CracktroDeck.slide({
     .ct-il-board { display: grid; grid-template-columns: 600px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px 40px; padding: 24px 34px 22px; }
     .ct-il-svg { width: 100%; height: 100%; min-height: 0; }
     .ct-il-svg .ring { fill: none; stroke: #3d444d; stroke-width: 6; }
-    .ct-il-svg .ring.hot { stroke: var(--ac); opacity: 0; transition: opacity .45s; }
+    .ct-il-svg .ring.hot { stroke: var(--ac); opacity: 0; --cr-tween: opacity .45s; }
     .ct-il-svg .chev { fill: none; stroke: #9198a1; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
     .ct-il-svg .stn { fill: #151b23; stroke: #6e7681; stroke-width: 3; }
     .ct-il-svg .stn-t { font: 700 20px var(--mono); letter-spacing: .06em; fill: #f0f6fc; }
@@ -15,13 +15,13 @@ window.CracktroDeck.slide({
     .ct-il-svg .lapn { font: 700 92px var(--display); fill: #f0f6fc; opacity: 0; }
     .ct-il-svg .lapn.hot { fill: var(--ac); }
     .ct-il-svg .dot { fill: #f0f6fc; stroke: var(--ac); stroke-width: 4; }
-    .ct-il-svg .exit { fill: none; stroke: #3d444d; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; transition: stroke .45s; }
-    .ct-il-svg .exit-t { font: 700 20px var(--mono); letter-spacing: .1em; fill: #6e7681; transition: fill .45s; }
-    .ct-il-svg .tag { font: 700 20px var(--mono); fill: var(--ac); opacity: 0; transition: opacity .45s; }
-    .ct-il-spin { transform-box: view-box; transform-origin: 320px 250px; transition: transform 2.2s cubic-bezier(.45, 0, .25, 1); }
+    .ct-il-svg .exit { fill: none; stroke: #3d444d; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; --cr-tween: stroke .45s; }
+    .ct-il-svg .exit-t { font: 700 20px var(--mono); letter-spacing: .1em; fill: #6e7681; --cr-tween: fill .45s; }
+    .ct-il-svg .tag { font: 700 20px var(--mono); fill: var(--ac); opacity: 0; --cr-tween: opacity .45s; }
+    .ct-il-spin { transform-box: view-box; transform-origin: 320px 250px; --cr-tween: transform 2.2s cubic-bezier(.45, 0, .25, 1); }
     .ct-il:is([data-step="1"], [data-step="2"]) .ct-il-spin { transform: rotate(360deg); }
     .ct-il:is([data-step="3"], [data-step="4"], [data-step="5"]) .ct-il-spin { transform: rotate(720deg); }
-    .ct-il-svg.snap .ct-il-spin { transition: none; }
+    .ct-il-svg.snap .ct-il-spin { --cr-tween: none; }
     .ct-il[data-step="0"] .lapn[data-n="0"], .ct-il:is([data-step="1"], [data-step="2"]) .lapn[data-n="1"], .ct-il:is([data-step="3"], [data-step="4"], [data-step="5"]) .lapn[data-n="2"] { opacity: 1; }
     .ct-il:is([data-step="2"], [data-step="3"]) .ct-il-svg :is(.ring.hot, .tag) { opacity: 1; }
     .ct-il:is([data-step="4"], [data-step="5"]) .ct-il-svg .exit { stroke: var(--ac); }
@@ -36,7 +36,7 @@ window.CracktroDeck.slide({
     .ct .ct-il-term .cr-reveal-item.cr-reveal-future { opacity: 0; }
     .ct-il-note { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; font-size: 24px; }
     .ct-il-note kbd { font-size: 20px; padding: 1px 9px; }
-    @media (prefers-reduced-motion: reduce) { .ct-il-spin { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-il-spin { --cr-tween: none; } }
   `,
   build: ({ h, s, kbd, head, em, at, steps }) => {
     // Ring centre (320, 250), r 170: THINK at -90°, ACT at 30°, OBSERVE at 150°; chevrons sit midway, pointing clockwise.

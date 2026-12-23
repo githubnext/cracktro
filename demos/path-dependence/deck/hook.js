@@ -7,27 +7,27 @@ window.CracktroDeck.slide({
     .pd-hook h2 em { font-style: normal; color: var(--pd-path); }
     .pd-hook .hk-scene { width: 100%; height: 100%; min-height: 0; overflow: visible; }
     .pd-hook .hk-m { font-family: var(--mono); font-weight: 650; letter-spacing: .03em; }
-    .pd-hook .hk-stack { transform-box: view-box; transform-origin: 470px 640px; transition: transform 1.4s cubic-bezier(.3,1.9,.45,1) .2s; }
+    .pd-hook .hk-stack { transform-box: view-box; transform-origin: 470px 640px; --cr-tween: transform 1.4s cubic-bezier(.3,1.9,.45,1) .2s; }
     .pd-hook[data-beat="1"] .hk-stack { transform: rotate(1.6deg); }
     .pd-hook .hk-sheet { transform-box: fill-box; }
-    .pd-hook.active .hk-sheet { animation: hk-drop .42s cubic-bezier(.55,0,.9,.5) both; animation-delay: var(--d); }
+    .pd-hook.active .hk-sheet { animation: hk-drop .42s cubic-bezier(.55,0,.9,.5) both paused; animation-delay: var(--d); }
     @keyframes hk-drop { 0% { transform: translateY(-820px); opacity: 0; } 15% { opacity: 1; } 85% { transform: translateY(4px); } 100% { transform: none; opacity: 1; } }
     .pd-hook .hk-stamp { transform-box: fill-box; transform-origin: center; }
-    .pd-hook.active .hk-stamp { animation: hk-stamp .28s cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(var(--d) + .42s); }
+    .pd-hook.active .hk-stamp { animation: hk-stamp .28s cubic-bezier(.3,1.6,.5,1) both paused; animation-delay: calc(var(--d) + .42s); }
     @keyframes hk-stamp { from { transform: scale(2.2); opacity: 0; } to { transform: none; opacity: 1; } }
     .pd-hook .hk-big-stamp { opacity: .92; }
-    .pd-hook.active .hk-big-stamp { animation: hk-thud .35s cubic-bezier(.3,1.6,.5,1) 2.3s both; }
+    .pd-hook.active .hk-big-stamp { animation: hk-thud .35s cubic-bezier(.3,1.6,.5,1) 2.3s both paused; }
     @keyframes hk-thud { from { opacity: 0; transform: translate(150px, 330px) rotate(-14deg) scale(1.8); } to { opacity: .92; transform: translate(150px, 330px) rotate(-14deg); } }
     .pd-hook .hk-ghost { transform-box: view-box; transform-origin: 1120px 600px; opacity: 0; }
-    .pd-hook.active[data-beat="1"] .hk-ghost { animation: hk-hunt 3.6s ease-in-out 1.2s infinite; }
+    .pd-hook.active[data-beat="1"] .hk-ghost { animation: hk-hunt 3.6s ease-in-out 1.2s infinite paused; }
     @keyframes hk-hunt { 0% { opacity: 0; transform: rotate(-70deg); } 20% { opacity: .55; transform: rotate(25deg); } 40% { opacity: .4; transform: rotate(-35deg); } 60% { opacity: .3; transform: rotate(10deg); } 80%, 100% { opacity: 0; transform: rotate(-5deg); } }
-    .pd-hook .hk-gauge { opacity: 0; transform: translateX(60px); transition: opacity .6s ease .5s, transform .8s cubic-bezier(.2,.8,.25,1) .5s; }
+    .pd-hook .hk-gauge { opacity: 0; transform: translateX(60px); --cr-tween: opacity .6s ease .5s, transform .8s cubic-bezier(.2,.8,.25,1) .5s; }
     .pd-hook[data-beat="1"] .hk-gauge { opacity: 1; transform: none; }
-    .pd-hook .hk-pre { transition: opacity .5s ease; }
+    .pd-hook .hk-pre { --cr-tween: opacity .5s ease; }
     .pd-hook[data-beat="1"] .hk-pre { opacity: 0; }
     .pd-hook .pd-foot { grid-row: 4; }
-    .pd-hook.cr-still *, html.motion-off .pd-hook * { animation: none !important; transition: none !important; }
-    @media (prefers-reduced-motion: reduce) { .pd-hook * { animation: none !important; transition: none !important; } }
+    .pd-hook.cr-still *, html.motion-off .pd-hook * { animation: none !important; --cr-tween: none !important; }
+    @media (prefers-reduced-motion: reduce) { .pd-hook * { animation: none !important; --cr-tween: none !important; } }
   `,
   build({ hbib, h, s, stepper }) {
     const N = 80, SW = 380, SH = 7, X0 = 70, Y0 = 640;
