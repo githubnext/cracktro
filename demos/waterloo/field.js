@@ -38,6 +38,17 @@ window.WaterlooField = (() => {
       vLocal = position;
       vDepth = gl_Position.w;
     }`;
+  const cloudNoise = `
+    float hash(vec2 p) {
+      vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
+      q += dot(q, q.yzx + 33.33);
+      return fract((q.x + q.y) * q.z);
+    }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = smoothstep(0., 1., fract(p));
+      return mix(mix(hash(i), hash(i + vec2(1,0)), f.x),
+                 mix(hash(i + vec2(0,1)), hash(i + 1.), f.x), f.y);
+    }`;
   const fragment = `#version 300 es
     precision highp float;
     in vec3 vRgb, vNormal, vLocal;
@@ -46,7 +57,9 @@ window.WaterlooField = (() => {
     uniform float opacity, sky, glow;
     uniform float sunR, sunG, sunB, ambR, ambG, ambB, topR, topG, topB, lowR, lowG, lowB, fogNear, fogFar;
     uniform float discX, discY, discZ, discSize;
+    uniform float haze, wind;
     out vec4 pixel;
+    ${cloudNoise}
     void main() {
       vec3 low = vec3(lowR, lowG, lowB), c;
       if (sky > .5) {
@@ -58,6 +71,11 @@ window.WaterlooField = (() => {
         float stripe = (d.y - s.y) / max(discSize, .001);
         bool gap = stripe < .1 && fract(stripe * 5.) < .34;
         if (discSize > 0. && off < discSize && !gap) c = mix(vec3(1., .36, .16), vec3(1., .86, .4), clamp(stripe * .5 + .5, 0., 1.));
+        if (haze > 0.) {
+          vec2 p = d.xz * 5. / (.55 + max(d.y, 0.)) + vec2(wind, .17 * wind);
+          float billow = .65 * noise(p) + .25 * noise(p * 2.3) + .1 * noise(p * 5.);
+          c = mix(c, vec3(.15, .08, .12), haze * smoothstep(.28, .85, billow) * .78);
+        }
       } else {
         float d = max(0., dot(normalize(vNormal), normalize(light)));
         c = vRgb * mix(vec3(ambR, ambG, ambB) + vec3(sunR, sunG, sunB) * step(.08, d) * (.35 + .65 * d), vec3(1.), glow);
@@ -89,16 +107,7 @@ window.WaterlooField = (() => {
     in vec4 cloud;
     uniform float opacity, sunR, sunG, sunB, ambR, ambG, ambB;
     out vec4 pixel;
-    float hash(vec2 p) {
-      vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
-      q += dot(q, q.yzx + 33.33);
-      return fract((q.x + q.y) * q.z);
-    }
-    float noise(vec2 p) {
-      vec2 i = floor(p), f = smoothstep(0., 1., fract(p));
-      return mix(mix(hash(i), hash(i + vec2(1,0)), f.x),
-                 mix(hash(i + vec2(0,1)), hash(i + 1.), f.x), f.y);
-    }
+    ${cloudNoise}
     void main() {
       vec2 p = uv * 2.5 + seed;
       float billow = .65 * noise(p) + .25 * noise(p * 2.1) + .1 * noise(p * 4.3);
@@ -125,7 +134,29 @@ window.WaterlooField = (() => {
   function blendLight(a, b, t) {
     a = preset(a); b = preset(b); t = clamp(t);
     return { ...Object.fromEntries(["sun", "amb", "top", "low", "dir"].map(key => [key, mix3(a[key], b[key], t)])),
-      fog: [mix(a.fog[0], b.fog[0], t), mix(a.fog[1], b.fog[1], t)] };
+      fog: [mix(a.fog[0], b.fog[0], t), mix(a.fog[1], b.fog[1], t)], haze: mix(a.haze ?? 0, b.haze ?? 0, t) };
+  }
+
+  // Approximate local hours in June. Powder thickens after the opening guns;
+  // the red afternoon is smoke-filtered daylight, not an early sunset.
+  const battleDay = [
+    [0, lights.rain], [3, lights.rain], [4, lights.dawn],
+    [8, { ...blendLight("dawn", "noon", .35), dir: [.8, .6, .1] }],
+    [11.5, { ...lights.noon, dir: [.16, .89, .45] }],
+    [13, { ...lights.noon, dir: [-.24, .86, .43], haze: .4, top: [.44, .41, .51], low: [.96, .65, .44], fog: [40, 145] }],
+    [16, { sun: [.83, .48, .29], amb: [.49, .43, .48], dir: [-.8, .59, .1], haze: .95,
+      top: [.47, .18, .21], low: [1, .37, .16], fog: [22, 100] }],
+    [18.5, { sun: [.84, .4, .22], amb: [.45, .36, .42], dir: [-.92, .23, -.34], haze: 1,
+      top: [.32, .1, .18], low: [.95, .26, .11], fog: [18, 90] }],
+    [20, { ...lights.dusk, dir: [-.8, .03, -.58], haze: .8, low: [.82, .23, .13], fog: [24, 110] }],
+    [21.5, lights.night], [22, lights.rain], [24, lights.rain],
+  ];
+  function battleLight(hour) {
+    for (let i = 1; i < battleDay.length; i++) {
+      const [end, to] = battleDay[i], [start, from] = battleDay[i - 1];
+      if (hour <= end && hour >= start) return blendLight(from, to, span(hour, start, end));
+    }
+    fail(`invalid battlefield hour ${hour}`);
   }
 
   const font = {
@@ -238,7 +269,7 @@ window.WaterlooField = (() => {
   }
 
   const base = { sky: 0, glow: 0, sunR: 1, sunG: 1, sunB: 1, ambR: 1, ambG: 1, ambB: 1, topR: 0, topG: 0, topB: 0,
-    lowR: 0, lowG: 0, lowB: 0, fogNear: 50, fogFar: 150, discX: 0, discY: .1, discZ: -1, discSize: 0 };
+    lowR: 0, lowG: 0, lowB: 0, fogNear: 50, fogFar: 150, discX: 0, discY: .1, discZ: -1, discSize: 0, haze: 0, wind: 0 };
   function relight(view, light, disc) {
     const { sun, amb, top, low, fog, dir } = preset(light), at = disc?.at ?? [0, .1, -1];
     view.light.set(dir);
@@ -369,11 +400,15 @@ window.WaterlooField = (() => {
         }
       }
       const values = sample?.values ?? {}, t = sample?.t ?? 0;
-      const frame = { t, values, reveal: i => values[`--reveal-${i}`] ?? 0 };
+      const frame = { t, ambientTime: sample?.ambientTime ?? t, values, reveal: i => values[`--reveal-${i}`] ?? 0 };
       const shot = camera(frame, view);
       view.camera.position.set(shot.position); view.camera.target.set(shot.target); view.camera.fov = shot.fov ?? 38;
       view.nodes.get(SKY).position.set(shot.position);
-      relight(view, light(), typeof disc === "function" ? disc(frame) : disc);
+      const lighting = preset(light());
+      relight(view, lighting, typeof disc === "function" ? disc(frame) : disc);
+      const sky = view.nodes.get(SKY).uniforms;
+      sky.haze = lighting.haze ?? 0;
+      sky.wind = frame.ambientTime * .14 * (sample?.ambient?.haze?.strength ?? 0);
       // Ambient layers can keep moving without rebuilding the held terrain.
       paintAmbient?.(brushes, sample);
       const strength = figures ? sample?.ambient?.figures?.strength ?? 0 : 0;
@@ -403,5 +438,5 @@ window.WaterlooField = (() => {
       redraw() { revision++; } };
   }
 
-  return { rgb, palette, clamp, mix, mix3, smooth, span, hash, shade, lights, blendLight, glyph, Brush, terrain, grid, rain, scene };
+  return { rgb, palette, clamp, mix, mix3, smooth, span, hash, shade, lights, blendLight, battleLight, glyph, Brush, terrain, grid, rain, scene };
 })();

@@ -21,6 +21,20 @@ Open the printed URL. **Right** or **Space** plays the next beat, **G** opens
 the slide map, **M** mutes the soundtrack and sound effects, and **Q** stops
 the motion. At 11:30 in `night-of-rain`, each gun gives a soft boom as it recoils.
 
+## Battlefield light
+
+Set a diorama beat's `time` to the local `HH:MM` shown on its march clock.
+`battleLight` in `field.js` supplies the same sky, sun and fog to those beats
+and the hour-by-hour timeline. Relative labels such as `Later` keep the last
+light. For a matching shot without a clock, use `light: battleLight(16)` for
+the cavalry charge, for example.
+
+The overnight storm clears into morning light. After the first guns, powder
+smoke builds to a red afternoon sky before dusk and night. The colours and
+smoke density are illustrative, not weather measurements. Only the smoke
+drift uses ambient time: holding a beat never moves the sun, and **Q** or
+reduced motion keeps the haze still.
+
 `before-elba` and `grognards` show high-resolution 3D busts of Napoleon and
 an Old Guard grenadier that gently breathe and turn in place. The latter distinguishes volunteers, conscription and
 the national recall of 1815. See [the source notes](refresh/claims.md#who-wears-your-blue-coat-grognards)

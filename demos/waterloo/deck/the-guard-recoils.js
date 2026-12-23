@@ -47,7 +47,7 @@ window.CracktroDeck.slide({
     return diorama({
       id: "the-guard-recoils", group: "battle", battle: true, kicker: "The last attack", title: "The Guard walks into the trap",
       alt: "Dusk on the ridge of Mont-Saint-Jean",
-      disc: { at: [-.13, -.04, -1], size: .078 },
+      disc: frame => ({ at: [-.13, .09 - .06 * frame.reveal(5), -1], size: .078 }),
       ms: 3200,
       foot: "Height exaggerated. One figure stands for many men. Times are estimates.",
       notes: [
@@ -55,7 +55,7 @@ window.CracktroDeck.slide({
         { at: 4, to: 5, title: "What did he say?", text: "General Cambronne is credited with “The Guard dies, it does not surrender”, and with one much shorter word. He denied saying the first." },
       ],
       beats: [
-        { when: "About 19:30", time: "19:30", march: 1, light: "dusk", cam: SHOULDER,
+        { when: "About 19:30", time: "19:30", march: 1, cam: SHOULDER,
           say: "One reserve is left: the Imperial Guard, your best soldiers, in tall fur hats.",
           alt: "At sunset, you look out from beside the gold-edged French command standard. Two columns of the Imperial Guard wait in the valley, facing a bare ridge." },
         { time: "19:30", march: 1, cam: { p: [1, 5, 13.2], t: [.3, 1.1, -7], f: 38 }, drums: "attack", say: "You send it in. The drums beat, and the columns climb.",

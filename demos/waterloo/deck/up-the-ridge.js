@@ -7,7 +7,7 @@ window.CracktroDeck.slide({
     .wl-up-the-ridge .wl-head { background: none; clip-path: none; text-shadow: 0 3px 10px #100d20; }
     .wl-up-the-ridge .wl-head h2 { font-size: 84px; }
   `,
-  build({ diorama, terrain, ground, C, hash, mix, smooth }) {
+  build({ diorama, terrain, ground, C, hash, mix, smooth, battleLight }) {
     const ranks = Array.from({ length: 36 * 9 }, (_, i) => {
       const file = i % 36, row = Math.floor(i / 36);
       return {
@@ -21,9 +21,9 @@ window.CracktroDeck.slide({
     return diorama({
       id: "up-the-ridge", group: "battle", battle: true,
       kicker: "Mont-Saint-Jean", title: "Charge!",
-      first: 4800, ms: 4800, live: true, disc: { at: [.31, .29, -1], size: .085 },
+      first: 4800, ms: 4800, live: true,
       beats: [
-        { light: "evening", cam: { p: [-9, 11, 24], t: [0, 1, 4], f: 52 },
+        { light: battleLight(16), cam: { p: [-9, 11, 24], t: [0, 1, 4], f: 52 },
           say: "Wave after wave. Nearly ten thousand French horsemen.",
           alt: "The view sweeps down among French cavalry galloping uphill. Tricolours bob above the ranks. Hooves thunder on both sides." },
         { say: "The guns open fire. For a moment the hill vanishes.",
