@@ -324,7 +324,8 @@ const loaderStorageKey = String.raw`var data = document.documentElement?.dataset
           for (var c of identity) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
           data.cracktroStorageScope = "local/" + (hash >>> 0).toString(16);
         }
-        var r = data?.cracktroStorageScope || /^\/([^/]+)\//.exec(location.pathname)?.[1], q = function (n) { return r ? n + "@/" + r + "/" : n; };`;
+        var r = data?.cracktroStorageScope ? "/" + data.cracktroStorageScope + "/" : location.pathname.replace(/[^/]*$/, "");
+        var q = function (n) { return r && r !== "/" ? n + "@" + r : n; };`;
 
 export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro-loader" role="status" aria-live="polite">
       <p class="ld-kicker">An interactive talk</p>
@@ -395,7 +396,7 @@ export const loaderLight = String.raw`    <style>
 
 // Auto decks: the light first paint while the viewer picks light (aw-scheme, from the slide map's switch) or, without a
 // pick, prefers it; then the viewer's saved loader map (aw-loader-<scheme>, written by the runtime) copied into
-// aw-loader before the loader script reads it. Keys use the same deck or repo scope as runtime.js.
+// aw-loader before the loader script reads it. Keys use the same deck directory or preview scope as runtime.js.
 export const loaderAuto = String.raw`    <style>
       html[data-scheme="light"] { background: #f6f8fa; color-scheme: light; }
       html[data-scheme="dark"] { color-scheme: dark; }

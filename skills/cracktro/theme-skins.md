@@ -6,7 +6,7 @@ designing a new skin: [theme-design.md](theme-design.md).
 ## Choosing a skin
 
 - Viewers: T cycles forward, Shift+T back; `?skin=<name>` or `#<id>&skin=<name>` picks one; the last pick
-  persists in `localStorage["aw-skin"]`, keyed with the repo path like every viewer preference (`mechanics-styling.md` "Themes, sound and audio isolation").
+  persists in `localStorage["aw-skin"]`, keyed with the deck directory like every viewer preference (`mechanics-styling.md` "Themes, sound and audio isolation").
   A URL or saved choice overrides the starter default.
 - The tutorial starter ships these, in cycle order:
 

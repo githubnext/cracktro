@@ -116,10 +116,11 @@ exhaustive list or a styling API):
   `skin.light`, then `skin.bands[group]`; `fixed` theme keys resist overrides.
   T/Shift+T cycles skins; link `skin=...` and `aw-skin` storage select one.
   Skin typography/tokens/sound are overlays too (`theme.md`).
-- Saved viewer preferences (`aw-*`, `cracktro-*` in localStorage) are keyed by
-  the first path segment, e.g. `aw-skin@/repo/` (GitHub Pages shares one origin
-  per owner); a site-root deck keeps bare names. The gallery scopes each demo
-  separately. On localhost, `serve.mjs` supplies a hash of the resolved deck
+- Saved viewer preferences (`aw-*`, `cracktro-*` and RepoTown's
+  `repotown-city-sound` in localStorage) are keyed by the deck's directory, e.g.
+  `aw-skin@/repo/` or `aw-skin@/repo/talks/a/` (GitHub Pages shares one origin
+  per owner, and one site may host several decks); a site-root deck keeps bare
+  names. On localhost, `serve.mjs` supplies a hash of the resolved deck
   directory, so a different project on the same port starts fresh. Other
   local static servers use a hash of the page path and title. Slide links,
   query parameters and `/index.html` don't change that identity.

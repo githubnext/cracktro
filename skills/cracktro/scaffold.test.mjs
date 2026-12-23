@@ -642,9 +642,9 @@ function inlineScript(html) {
   return html.slice(start, end);
 }
 
-// GitHub Pages serves an owner's project sites from one origin: the inline scripts key storage with the repo path, as
-// runtime.js does, so another repo's (or the site root's) pick never reaches this deck's first paint.
-test("index.html's inline loader scripts key storage with the repo path", () => {
+// GitHub Pages serves an owner's project sites from one origin: the inline scripts key storage with the deck's directory,
+// as runtime.js does, so another deck's (or the site root's) pick never reaches this deck's first paint.
+test("index.html's inline loader scripts key storage with the deck's directory", () => {
   const storage = {
     "aw-scheme": "light", "aw-scheme@/repo-b/": "light", "aw-loader-dark@/repo-a/": "A",
     "aw-skin": "neon", "aw-motion": "off", "aw-skin@/repo-a/": "paper",
@@ -661,6 +661,14 @@ test("index.html's inline loader scripts key storage with the repo path", () => 
   runInNewContext(inlineScript(loaderBody("T")), { location, localStorage, URLSearchParams, document: { getElementById: () => l }, addEventListener() {} });
   assert.equal(props["--ld-bg"], "#fff", "this repo's skin, not the site root's");
   assert.equal(l.dataset.motion, undefined, "the site root's motion choice is not read back");
+  // a second deck in the same repo keeps its own picks
+  const nested = { pathname: "/repo-a/talks/b/index.html", hash: "", search: "" };
+  delete documentElement.dataset.scheme;
+  runInNewContext(inlineScript(loaderAuto), { location: nested, localStorage, matchMedia: () => ({ matches: false }), document: { documentElement } });
+  assert.equal(storage["aw-loader@/repo-a/talks/b/"], undefined, "the repo-root deck's map is not copied");
+  storage["aw-loader@/repo-a/talks/b/"] = JSON.stringify({ skins: { paper: { "--ld-bg": "#000" }, neon: { "--ld-bg": "#0f0" } }, default: "neon" });
+  runInNewContext(inlineScript(loaderBody("T")), { location: nested, localStorage, URLSearchParams, document: { getElementById: () => l }, addEventListener() {} });
+  assert.equal(props["--ld-bg"], "#0f0", "the repo-root deck's skin is not read back");
 });
 
 test("an unknown --scheme fails before writing any file", t => {

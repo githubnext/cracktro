@@ -7,7 +7,8 @@
   const RUNTIME_SRC = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src || "";
   // Release identity: the release bundle and the scaffold (from installer metadata) stamp this line; null is unversioned.
   const RELEASE = /** @type {CracktroDeck.Release | null} */ (null); // cracktro-release
-  // Previews and gallery decks supply a deck scope; other Pages decks use the project path.
+  // Local previews can reuse a URL for different checkouts. Published decks share a Pages
+  // origin, so each directory keeps its own preferences (aw-skin@/repo/talks/a/).
   // The scaffold's early loader scripts use the same scope before runtime.js loads.
   function deckStoreScope() {
     const data = document.documentElement?.dataset;
@@ -20,8 +21,8 @@
     return data.cracktroStorageScope = `local/${(hash >>> 0).toString(16)}`;
   }
   const DECK_STORE_SCOPE = deckStoreScope();
-  const STORE_SCOPE = DECK_STORE_SCOPE || /^\/([^/]+)\//.exec(globalThis.location?.pathname ?? "")?.[1];
-  const storeKey = (/** @type {string} */ name) => (STORE_SCOPE ? `${name}@/${STORE_SCOPE}/` : name);
+  const STORE_SCOPE = DECK_STORE_SCOPE ? `/${DECK_STORE_SCOPE}/` : (globalThis.location?.pathname ?? "").replace(/[^/]*$/, "");
+  const storeKey = (/** @type {string} */ name) => (STORE_SCOPE && STORE_SCOPE !== "/" ? `${name}@${STORE_SCOPE}` : name);
   // Learner evidence is deliberately independent of presentation locks and tour progress.
   function createLearning(/** @type {{ id: string, learning?: CracktroDeck.Learning }[]} */ slides, /** @type {Storage | null} */ storage, /** @type {string} */ key) {
     const byId = new Map(slides.map(slide => [slide.id, slide.learning]));
@@ -7232,7 +7233,7 @@
         throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy", a nonnegative duration in ms or a graph configuration`);
       attachLoop(slide, loop, layer, soundtrack, observations);
     }
-    const progressScope = DECK_STORE_SCOPE ? `@/${DECK_STORE_SCOPE}/` : location.pathname;
+    const progressScope = DECK_STORE_SCOPE ? `@${STORE_SCOPE}` : location.pathname;
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${progressScope}:${name}`;
     const requiredTours = new Set();
     const requiredSlides = new Set();

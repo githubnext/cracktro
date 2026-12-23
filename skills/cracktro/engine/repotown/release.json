@@ -61,7 +61,7 @@
     "modules/render/style.js": "91615f6b9b6fed791780a80e19cb6edb89e4bdb5a468d516a7b1674605863c29",
     "modules/saved.js": "dacbd1b4c6681f48941ce237ddbd2eab3d0c388156d52efcd715d3c198b46629",
     "modules/scripts.js": "5c1497aaef3524fe1db2d0c9f648522ec4ead6d00c49af05907fcd53e14ad89e",
-    "modules/sound.js": "e2719b82395d4b9161a27c2cbe8a60c6c15557b6925a23da66e7692ecdc51c6c",
+    "modules/sound.js": "a27ebd25bfccf15eb1a7027c2ba8d782543bf5be6e3c851089692e107e45145d",
     "modules/source.js": "b6f7e17354e782a8912cc38a571161c0d6734368472a671e792fd45837ec3982",
     "modules/task-dialog.js": "6ad0793edbe17add628498030d856f57b4bd92d34fe9e8a01fe66908e877583e",
     "modules/util.js": "4a998c3f3f39146c66187fb5324764c43389bb43484cfe386f59108ca364fcc5",

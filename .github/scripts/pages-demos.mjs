@@ -9,7 +9,7 @@ import { RANK_TARGET_SHARE } from "../../skills/cracktro/build/rank.js";
 import { loadSlides } from "../../skills/cracktro/build/slides.js";
 import { isMain } from "../../skills/cracktro/is-main.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
-import { copyOntologyAssets, syncLoaderThumbnail, syncStorageScope } from "../../skills/cracktro/scaffold.mjs";
+import { copyOntologyAssets, syncLoaderThumbnail } from "../../skills/cracktro/scaffold.mjs";
 
 const demos = {
   attention: { assets: ["assets", "fonts", "migrations", "operators", "references", "slides", "worker"], paper: true },
@@ -113,7 +113,7 @@ export async function stagePagesDemos(site, starterGraph = false, {
     await mkdir(destination, { recursive: true });
     await Promise.all([
       ...["deck", "deck.js", "favicon.svg", "og.png", "slides.md", ...assets].map(file => cp(join(root, file), join(destination, file), { recursive: true })),
-      writeFile(join(destination, "index.html"), syncStorageScope(publishedHtml, `gallery/${demo}`)),
+      writeFile(join(destination, "index.html"), publishedHtml),
       writeFile(join(destination, "captions.js"), captions),
     ]);
     writeBibliography(destination, bibliography);

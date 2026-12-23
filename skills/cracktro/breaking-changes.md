@@ -8,7 +8,7 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
-- Localhost now isolates settings and progress by deck directory (`serve.mjs`) or path and title (other static servers). Old shared preferences are not copied; set them again per deck. Refresh existing loader scripts from `loaderBody` and `loaderAuto` in `scaffold.mjs` so first paint uses the new scope.
+- Saved viewer preferences (`aw-*`, `cracktro-*`, RepoTown's `repotown-city-sound`) now use the deck's directory instead of the first path segment. A published deck at `/<repo>/` keeps its keys; nested decks start fresh. Localhost isolates settings and progress by a hash of the deck directory (`serve.mjs`) or path and title (other static servers). Old shared choices are not copied. Rerun scaffold to refresh `runtime.js`; for a hand-maintained `index.html`, refresh the loader scripts from `loaderBody` and `loaderAuto` in `scaffold.mjs` so first paint uses the same keys.
 
 - Standalone adaptive scores now honor an explicit `synth({ muted: false, soundtrack })`: playback starts on the first interaction unless the viewer has muted it, and the mute choice is saved. To keep the previous per-load opt-in, omit `muted` or set it to `true`.
 

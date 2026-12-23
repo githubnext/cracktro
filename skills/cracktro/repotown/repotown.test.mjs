@@ -142,3 +142,18 @@ test("late release loading never mounts an inactive slide and reports retryable 
   assert.equal(failing.mounts.length, 1);
   other.destroy();
 });
+
+// Decks on one GitHub Pages origin must not share RepoTown's mute choice.
+test("the city sound preference follows the deck directory or local preview scope", async t => {
+  const url = new URL("modules/sound.js", OUT);
+  const keyAt = async pathname => {
+    globalThis.location = { pathname };
+    try { return (await import(`${url}?${encodeURIComponent(pathname)}`)).STORAGE_KEY; } finally { delete globalThis.location; }
+  };
+  assert.equal(await keyAt("/repo/talks/a/index.html"), "repotown-city-sound@/repo/talks/a/");
+  assert.equal(await keyAt("/repo/talks/b/"), "repotown-city-sound@/repo/talks/b/");
+  assert.equal(await keyAt("/index.html"), "repotown-city-sound");
+  globalThis.document = { documentElement: { dataset: { cracktroStorageScope: "preview/abc" } } };
+  t.after(() => { delete globalThis.document; });
+  assert.equal(await keyAt("/"), "repotown-city-sound@/preview/abc/");
+});
