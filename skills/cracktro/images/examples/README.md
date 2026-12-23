@@ -7,11 +7,12 @@ Left for slides and reveals. The worker needs HTTP, not `file:`.
 
 **Single Bay** starts on the first click or keypress unless muted.
 The opening plucks fall an octave, two seconds apart, under a rising and
-falling melody. On [Dispatch](http://127.0.0.1:8080/images/examples/#dispatch),
+falling melody that continues over a steady kick through the whole deck.
+On [Dispatch](http://127.0.0.1:8080/images/examples/#dispatch),
 choose **Add two sorters**: the high C on the left becomes a low C on the
 right as the wait moves from sorting to loading. The busy bay holds the
 same F in the middle. The sound follows the displayed worker results, not
-the button or the number of boxes. All other slides stay silent.
+the button or the number of boxes. Leaving Dispatch drops the queue voices, not the tune.
 
 | Hash | What the audience sees | Why this medium |
 |---|---|---|

@@ -46,7 +46,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
   }
 
   function leadNotes(score, slide, plan) {
-    const leads = compileSoundtrack(score)(slide).filter(layer => layer.instrument === "bloom");
+    const leads = compileSoundtrack(score)(slide).filter(layer => ["chip", "bloom"].includes(layer.instrument));
     return plan.filter(event => leads.some(layer => layer.id === event.layer));
   }
 
@@ -95,7 +95,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
       assert.equal(await page.locator(".cr-score-button").count(), 0);
       const button = await speakerButton(page, true);
       const state = await page.evaluate(() => CracktroDeck.deck().soundState());
-      assert.ok(state.available && state.on && state.scoreHasBandMusic);
+      assert.ok(state.available && state.on && !state.scoreHasBandMusic);
       assert.ok(state.score.slides["feature-orbital-loom"]);
       await button.click();
       await page.reload();
@@ -109,33 +109,31 @@ test("gallery soundtracks start on interaction and follow their slides", async t
       await page.keyboard.press("m");
       await page.waitForFunction(level => level() > -75, meter);
     });
-    await grade(`${url}?score=1`, ["feature-graph", "sound-is-data", "feature-animation-graph", "feature-cracktro3d"]);
+    const slides = await grade(url);
     const page = await browser.newPage();
     t.after(() => page.close());
     page.setDefaultTimeout(12000);
     await page.goto(`${url}#feature-orbital-loom`);
     await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
-    const live = await soundtrackMeter(page);
+    const meter = await soundtrackMeter(page);
     await page.keyboard.press("Tab");
-    await page.waitForFunction(level => level(196) > -70, live);
+    await page.waitForFunction(level => level(196) > -70, meter);
     await page.keyboard.press("m");
-    await page.waitForFunction(level => level() < -100, live);
-    await page.goto(`${url}?score=1#feature-animation-graph`);
+    await page.waitForFunction(level => level() < -100, meter);
+    await page.goto(`${url}#feature-animation-graph`);
     await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
     assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreHasBandMusic), false);
     const button = await speakerButton(page, false);
-    const meter = await soundtrackMeter(page);
     await button.click();
     await speakerButton(page, true);
-    const quiet = () => page.waitForFunction(level => level() < -100, meter);
-    await quiet();
+    await melody(t, page, slides.find(s => s.id === "feature-animation-graph"), meter);
     await page.keyboard.press("ArrowRight");
     await page.waitForURL("**#feature-orbital-loom");
     await page.waitForFunction(level => level(196) > -70 && level(131) > -65 && level(294) < -80, meter);
     await page.waitForFunction(level => level(196) > -70 && level(131) < -80 && level(294) < -80, meter);
     await page.waitForFunction(level => level(196) > -70 && level(131) < -80 && level(294) > -65, meter);
     await page.keyboard.press("ArrowRight");
-    await quiet();
+    await page.waitForFunction(level => level() > -65, meter);
     assert.equal(await button.getAttribute("aria-pressed"), "true");
     await page.evaluate(() => CracktroDeck.deck().go("sound-is-data"));
     await page.keyboard.press("ArrowRight");
@@ -167,7 +165,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
       assert.equal(await meter.evaluate(level => level()), undefined);
       await page.keyboard.press("Tab");
       await speakerButton(page, true);
-      if (path.startsWith("demos/")) await melody(t, page, slides.find(slide => slide.id === id), meter);
+      await melody(t, page, slides.find(slide => slide.id === id), meter);
       const quiet = () => page.waitForFunction(level => level() < -100, meter);
       const mute = async () => {
         await page.keyboard.press("m");
@@ -204,7 +202,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await mute();
   }, [], "skills/cracktro/cracktro3d/examples");
 
-  await demo("Night Shift", "dispatch", async ({ page, meter, button, mute, quiet }) => {
+  await demo("Night Shift", "dispatch", async ({ page, meter, button, mute }) => {
     const check = async loading => {
       const counts = page.locator(".dispatch-counts > div");
       await counts.nth(0).filter({ hasText: `${loading ? 0 : 5} waiting` }).waitFor();
@@ -229,17 +227,18 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await check(true);
     await page.keyboard.press("ArrowRight");
     await page.waitForURL("**#takeaway");
-    await quiet();
-  }, ["bottleneck", "parcel-detail", "flow", "takeaway"], "skills/cracktro/images/examples");
+    await page.waitForFunction(level => level() > -42 && level(175) < -80 && level(131) < -80, meter);
+  }, [], "skills/cracktro/images/examples");
 
-  await demo("Kinetic", "kinetic-agent-execution", async ({ page, meter, button, mute, quiet }) => {
+  await demo("Kinetic", "kinetic-agent-execution", async ({ page, meter, button, mute }) => {
+    const noAccent = () => page.waitForFunction(level => level(220) < -80 && level() > -42, meter);
     const advance = async (id, listen) => {
       await page.keyboard.press("ArrowRight");
       if (listen) await listen();
       await page.locator(`.slide.active .kn-lit[data-node="${id}"]`).waitFor();
       if (!listen) {
         await page.waitForFunction(() => CracktroDeck.deck().state().settled);
-        await quiet();
+        await noAccent();
       }
     };
     const fifth = (hz, near, far) => page.waitForFunction(({ level, hz, near, far }) =>
@@ -247,7 +246,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
       { level: meter, hz, near, far });
     for (const id of ["start", "read", "search"]) await advance(id);
     await advance("emit", () => fifth(330, "left", "right"));
-    await quiet();
+    await noAccent();
     await advance("agent");
     await page.waitForURL("**#kinetic-safe-outputs");
     await advance("detect");
@@ -255,7 +254,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await mute();
     await button.click();
     await advance("api");
-  }, ["kinetic-workflow-yaml", "kinetic-markdown-to-lock", "kinetic-compiler-walkthrough"], "skills/cracktro/kinetic/examples");
+  }, [], "skills/cracktro/kinetic/examples");
 
   await demo("cyp2d6", "activity-score", async ({ page, meter, mute }) => {
     const ruler = page.locator(".slide.active .as-ruler");
@@ -328,7 +327,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     const preview = await startPreview({ dir: "demos/onnx-webgpu", cwd: root, serve: root, port: 0 });
     t.after(() => preview.server.close());
     assert.ok(!slides.some(s => s.id === "ontology"));
-    assert.ok((await grade(preview.url)).some(s => s.id === "ontology" && s.quiet));
+    assert.ok((await grade(preview.url)).some(s => s.id === "ontology" && !s.quiet));
   });
 
   await demo("path-dependence", "urn-lab", async ({ page, meter, button, mute, quiet }) => {

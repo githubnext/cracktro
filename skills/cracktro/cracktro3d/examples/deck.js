@@ -13,6 +13,14 @@ function study(h, number, topic, title, accent, caption, description, spec, { fu
 
 // Soundings: one A holds while the same F# changes position, depth and phase.
 const soundtrack = {
+  key: "D", bpm: 108,
+  motifs: {
+    orbit: { degrees: [12, null, 15, 16, 13, null, 12, 9] },
+    drift: { degrees: [12, 13, null, 16, 15, null, 12, 8] },
+  },
+  layers: {
+    arc: { instrument: "chip", motif: ["orbit", "drift"], beats: .5, gain: .04, cutoff: 1300 },
+  },
   bands: { dark: { axis: { instrument: "pad", notes: [57], gain: .026, cutoff: 520 } } },
   slides: {
     replicas: {

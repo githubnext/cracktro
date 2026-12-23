@@ -6,15 +6,15 @@ const soundtrack = {
     shift: { degrees: [11, 13, null, 12, 11, null, 9, 8] },
     relief: { degrees: [8, null, 9, 11, 13, null, 12, 11] },
   },
+  layers: {
+    line: { instrument: "bloom", motif: ["shift", "relief"], transpose: 12, gain: .075, cutoff: 1400, everyBars: 2 },
+    beat: { instrument: "kick", everyBars: .25, gain: .022 },
+  },
   slides: {
     "night-shift": {
       motor: { instrument: "pad", notes: [53], gain: .021, cutoff: 460 },
       fold: { instrument: "pluck", motif: "handoff", gain: .032, cutoff: 950, everyBars: 2 },
-      line: { instrument: "bloom", motif: ["shift", "relief"], gain: .075, cutoff: 1050, everyBars: 2 },
     },
-    bottleneck: false,
-    "parcel-detail": false,
-    flow: false,
     dispatch: {
       bay: { instrument: "pad", notes: [53], cutoff: 460, bind: {
         gain: { source: "--bay-busy", range: [0, .021] },
@@ -27,7 +27,6 @@ const soundtrack = {
         gain: { source: "--load-wait", range: [0, .023], smooth: .16 },
       } },
     },
-    takeaway: false,
   },
 };
 

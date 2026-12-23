@@ -32,12 +32,18 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
   assert.equal(await meter.evaluate(level => level()), undefined);
   const declared = await declaredSoundtrack(page);
   assert.equal(declared.slides.gate.motor.bind.gain.source, "--load");
-  assert.equal(declared.slides.hold, false);
+  assert.equal(declared.slides.hold, undefined);
+  assert.ok(declared.layers.lead.motif.length > 1);
+  await page.evaluate(() => CracktroDeck.deck().capture("hold", { image: false }));
+  assert.equal(await meter.evaluate(level => level()), undefined, "capture must not unlock the default tune");
+  assert.equal(await score.getAttribute("aria-pressed"), "true");
+  await waiting(0);
   await send.click();
   await waiting(5);
   assert.equal(await gate.locator("canvas").count(), 2);
   assert.equal(await score.getAttribute("aria-pressed"), "true");
   await page.waitForFunction(level => level(110) > -80, meter);
+  await page.waitForFunction(level => level(294) > -42, meter);
   await score.click();
   await page.waitForFunction(level => level() < -100, meter);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -110,7 +116,7 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
       [{ shader: "flow", scene3D: { objects: [] } }, /distinct host/],
       [{ signals: { "--load": 200 } }, /omit the -- prefix/],
       [{ singals: {} }, /unknown field singals/],
-      [{ soundtrack: false }, /needs synth/],
+      [{ soundtrack: "unknown" }, /expected soundtrack layers/],
     ]) {
       await assert.rejects(page.evaluate(experience => {
         const el = document.createElement("section");

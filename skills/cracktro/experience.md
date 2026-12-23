@@ -33,7 +33,7 @@ Names start with a letter or `_`, then letters, digits, `_` or `-`. Use one
 `experience` beside `id` **or** on the built slide. Put `loop`, `graph` and
 `ambient` inside it, not alongside it. Keep step, input, `tick` and `still`
 hooks on the slide. Reuse a plain object across slides; supply actual host
-elements in `build`. No implicit simulation, animation of text or music.
+elements in `build`. No implicit simulation, animation of text or extra music layers.
 
 ## Choose the outputs
 
@@ -47,9 +47,8 @@ elements in `build`. No implicit simulation, animation of text or music.
   slide; use distinct `host` elements for both. For a moving field without
   other timing, set `cycleMs: 4000`; otherwise shader time stays at zero.
   Retain labels, controls and fallback art outside the canvases.
-- **[Sound](soundtrack.md):** when music earns its place, enable it in `create`
-  with `sound: CracktroDeck.synth({ muted: false, soundtrack: {} })`.
-  Then add `soundtrack: { motor: { instrument: "drone", notes: [45],
+- **[Sound](soundtrack.md):** keep the running deck tune. For example,
+  add `soundtrack: { motor: { instrument: "drone", notes: [45],
   bind: { gain: { source: "--load", range: [0, .025] } } } }` locally.
   Omit for no local layers; `false` silences the whole score on that slide.
   Keep the score available on the ordinary URL, starting on the first
@@ -68,7 +67,8 @@ elements in `build`. No implicit simulation, animation of text or music.
 
 **Run [One gate](experience/examples/deck.js)** from the repository root:
 `node skills/cracktro/serve.mjs --dir skills/cracktro/experience/examples --serve skills/cracktro`.
-Send six parcels: one packs, five wait. The sound follows the load; revisit to reset.
+Send six parcels: one packs, five wait. The motor follows the load;
+revisit to reset the queue without restarting the tune.
 For existing decks see [migration](experience/upgrade.md).
 
 ## Why this shape

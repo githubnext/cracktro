@@ -1,43 +1,46 @@
-# Compose a room before a tune
+# Write the tune you play to
 
-Write this brief beside the story plan, not in slide code. Use one line per
-band and share it with slide authors. **Example:** “Quiet workshop; invite
-inspection, not urgency. Filtered air and D–A; a glass D–A–E question on
-discovery, a lower echo at the exit. No third until comparison. Occupancy
-opens the filter, never changes tempo. Vary the answering phrase. Duck speech;
-cut to silence before code. No result is a victory sound.”
+Every deck is a game world. Give it **one original, hummable theme that
+runs indefinitely**, then give the player a small vocabulary of action
+sounds. The tune sets the mood even with no input. A pad, wind, scattered
+bells or a jingle at each slide change cannot do that job alone.
 
-Specify the environment and listener's job, palette, harmonic vocabulary,
-motif and transformation, intensity arc, bounded variation, inputs,
-transition out, speech protection and silence. Plan for **at most one minute**
-on a slide. Can you hear the melody in the first few seconds, not just a pad?
-Start on the first beat, then vary the contour and leave brief rests so the
-full minute doesn't sound like a repeating jingle.
+Write a brief beside the story plan. Share it with every slide author.
+**Example: Switchyard.** D Dorian, 116 BPM. The lead jumps a fifth and
+walks home over a skipping bass. Two bars of call, two of reply. Change
+the last two notes on the second reply. A dry ratchet joins the beat in
+the routing chapter. Send a parcel: a short upward zip. Undo: zip down.
+Queue full: one low knock on crossing, not an alarm on every frame.
+Leave the chapter and the ratchet drops out; the tune never goes back
+to bar one.
 
-## Work from the audience's task
+## Compose for a player, not a running time
 
-1. **Deck:** choose a tonal home, one small interval identity and one
-   environmental signature. Let a later change of register, rhythm,
-   instrumentation or final degree recall the opening without replaying it.
-2. **Band:** describe the room by pleasantness, eventfulness and familiarity.
-   Separate the constant environmental bed from the harmonic atmosphere.
-   Add a pulse only when pace is part of the story. Write phrase entries
-   and exits over compatible pitches; never hold navigation for a cadence.
-3. **Slide:** layer a recurring motif, rare environmental details or one
-   narrative accent only when they clarify the transition. Enter silence
-   **before** the reading task. Preserve space for listening; subtract
-   rhythm and bright attacks before raising speech volume. No lyrics under
-   speech. Keep mathematical reasoning, fine comparisons, dense prose and
-   code quiet. Silence is the seventh layer, not a missing asset.
-4. **Interaction:** let a single accepted state open or close layers
-   (vertical mixing). Choose a different phrase at a boundary (horizontal
-   selection). Prefer stable context over pointer jitter. Give a threshold
-   hysteresis and a refractory interval. Signal a transition, not correctness,
-   severity or medical risk. Don't accent each vote, keypress or moving dot.
-5. **Review:** remove a layer, listen across a backtrack and rerun the
-   [silent control](soundtrack.md#listen-and-measure). Avoid habitual
-   arpeggios, cinematic crescendos and repetitive short loops. A motif
-   should return because the *idea* did.
+1. **Hook.** Sing a two-bar rhythm first. Put a distinctive leap, pickup
+   or syncopation in the first few beats. Write a bass pattern that still
+   carries the beat in the lead's rests. Choose the instruments for this
+   world; game music need not sound like an arcade machine.
+2. **Infinite form.** Write A, answer B, A again, then a turnaround C.
+   Make C lead back into A without a closing flourish or a dead bar.
+   Cycle compatible phrases on the same grid. Let a backing pattern
+   repeat steadily; vary the tune, not every pitch at random. Keep at
+   least one melody independent of chance, motion, data and input.
+3. **Levels.** A band is a change of arrangement, not a new player.
+   Add a counterline on the deck grid, bring a percussion part forward
+   with a stable state, or thin the backing under a dense explanation.
+   Continue through headers, code, references, detours and the finale.
+   Never hold navigation for a cadence.
+4. **Actions.** Name the event, its audible response and its repeat rule.
+   Use a fast attack, a short tail and a register clear of the lead.
+   Distinguish forward/back, engage/release and checkpoint by contour
+   or timbre. A press gets one response, not a click plus a reward plus
+   a slide jingle. Use the accepted result, not pointer jitter. Don't
+   turn an uncertain finding, vote or clinical result into a win/loss cue.
+5. **Play it.** Hold for several cycles, jump mid-bar, reverse, mash a
+   control, then leave the deck untouched. Can you tap through the cuts,
+   hear which action happened and recognize the tune on return? Check
+   speech, mute and the [silent traversal](soundtrack.md#listen-and-measure).
+   Nothing essential may be audio-only.
 
 ## What warrants these choices?
 
@@ -50,9 +53,9 @@ full minute doesn't sound like a repeating jingle.
   parameter automation from `G2–G6`; model causes rather than fetching
   samples (`A3`). Use constrained choices, rests and seeded variation
   (`A4–A5`), not unconstrained random pitches.
-- **Artistic prompts:** try Eno's multiple levels of attention, Schafer's
-  foreground/background listening and film scoring from a viewpoint
-  (`A1`, `A2`, `F1`). Compose original material; don't copy recordings.
+- **Artistic prompts:** use `A1`, `A2` and `F1` to separate foreground
+  from background and choose a point of view. Texture supports the tune.
+  Compose original material; don't copy recordings.
 - **Heuristics:** the brief, [recipes](soundtrack-recipes.md), ranges,
   gains and cooldowns are proposals to audition, not scientific thresholds.
   See the [annotated bibliography](soundtrack-references.md).

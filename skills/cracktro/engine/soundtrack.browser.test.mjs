@@ -43,7 +43,7 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
       };
       const sound = synth(k => {
         window.kit = k;
-        return { music, soundtrack: { bands: { dark: { bed: { instrument: "pad", notes: [50] } } },
+        return { music, ui: false, soundtrack: { bands: { dark: { bed: { instrument: "pad", notes: [50] } } },
           slides: { one: { rise: { instrument: "pluck", notes: [60], cue: { row: 60 } } } } } };
       });
       const skins = { normal: {}, quiet: { sound: { music: false } }, zero: { sound: { volume: 0 } } };
@@ -163,13 +163,15 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
     const offline = new OfflineAudioContext(2, 48000 * 3, 48000);
     const original = window.AudioContext;
     window.AudioContext = class { constructor() { return offline; } };
-    kit.init();
+    let renderKit;
+    CracktroDeck.synth(k => { renderKit = k; return { muted: false }; });
+    renderKit.init();
     window.AudioContext = original;
     // Drive a deterministic control clock while queuing native nodes for one offline render.
     const ac = { state: "running", currentTime: 0, sampleRate: offline.sampleRate };
     for (const name of ["createGain", "createStereoPanner", "createOscillator", "createBiquadFilter", "createBuffer", "createBufferSource"])
       ac[name] = offline[name].bind(offline);
-    const k = { ...kit, ac, muted: false };
+    const k = { ...renderKit, ac, muted: false };
     const score = CracktroSoundtrack({ seed: 42, bpm: 60, motifs: { pair: { degrees: [8, 12] } }, layers: {
       pad: { instrument: "pad", notes: [50, 57], gain: .04 },
       room: { instrument: "air", gain: .02 },
@@ -209,6 +211,67 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
     assert.deepEqual(await declaredSoundtrack(page), score);
     assert.equal(warn.mock.callCount(), 1);
     assert.match(warn.mock.calls[0].arguments[0], /double-score/);
+  });
+  await t.test("the legacy quiz beat takes over without stacking two backing tracks", async () => {
+    await page.goto(url);
+    await page.evaluate(() => {
+      const { create, h } = CracktroDeck;
+      const start = OscillatorNode.prototype.start;
+      window.waves = [];
+      OscillatorNode.prototype.start = function (at) {
+        waves.push(this.type);
+        return start.call(this, at);
+      };
+      create({ slides: ({ sound }) => {
+        window.sound = sound;
+        return [{ id: "quiz", group: "dark", el: h("section", { class: "slide" }, "Quiz") }];
+      } });
+    });
+    await page.keyboard.press("Tab");
+    await page.waitForFunction(() => waves.includes("square"));
+    await page.evaluate(() => { waves.length = 0; sound.techno(.3); });
+    await page.waitForFunction(() => waves.filter(w => w === "sawtooth").length >= 12);
+    assert.equal(await page.evaluate(() => waves.includes("square")), false);
+    await page.evaluate(() => sound.techno(0));
+    await page.waitForFunction(() => waves.includes("square"));
+  });
+  await t.test("a scored action replaces the stock sound without silencing later navigation", async () => {
+    await page.goto(url);
+    await page.evaluate(() => {
+      const { create, synth, h } = CracktroDeck;
+      window.actions = [];
+      const log = (_, kind, opts) => actions.push([kind, opts.dir]);
+      const sound = synth(kit => {
+        const osc = kit.osc;
+        kit.osc = (type, hz, ...args) => {
+          if (hz === 880) actions.push("goal");
+          return osc(type, hz, ...args);
+        };
+        return { ui: { step: log, slide: log, press: () => actions.push("press") },
+          sounds: { send: { always: true, play: () => actions.push("send") } } };
+      });
+      let step = 0;
+      const el = () => h("section", { class: "slide" }, h("h1", {}, "Test"));
+      window.controller = create({ sound, slides: [
+        { id: "game", group: "dark", el: el(), stepNav: true, steps: () => [step, 3],
+          enter() { step = 0; },
+          onNext() { if (step === 3) return false; if (++step === 1) sound.send(); return true; },
+          onPrev() { if (!step) return false; step--; return true; },
+          experience: { soundtrack: { goal: { instrument: "pluck", notes: [81], cue: { step: 2 } } } } },
+        { id: "next", group: "dark", el: el() },
+      ] });
+    });
+    await page.waitForFunction(() => window.CracktroSoundtrack && controller.state().settled);
+    await page.keyboard.press("Tab");
+    const advance = page.getByRole("button", { name: /^Next step/ });
+    await advance.click();
+    await advance.click();
+    await page.waitForFunction(() => actions.includes("goal"));
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Alt+ArrowRight");
+    await page.keyboard.press("Alt+ArrowLeft");
+    assert.deepEqual(await page.evaluate(() => actions), ["send", "goal", ["step", 1], ["step", -1], ["slide", 1], ["slide", -1]]);
   });
   assert.deepEqual(errors, []);
 });

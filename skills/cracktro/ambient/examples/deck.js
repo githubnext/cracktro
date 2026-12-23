@@ -5,39 +5,40 @@ import { ambientInstance } from "../../engine/operators/Ambient.js";
 const { h, s, stepper, scene3D } = CracktroDeck;
 const colors = ["#a4a4fe", "#74edcd", "#ffc079"];
 const bench = new URLSearchParams(location.search).has("bench");
-// Brief: a quiet control room at night. Filtered air under every study; a low D–A pad
-// breathes with the middle agent; one glass rise when work is assigned. The queue adds a
-// damped pulse and a motor whose filter opens with accepted load. The field pans one
-// distant voice. Nothing per agent, machine or particle; start on interaction.
+// The same Dorian lead runs through every study. The field steers it in stereo;
+// the queue adds a synced pulse and the reveal gets one glass accent.
 const room = { instrument: "air", gain: .009, cutoff: 520 };
 const waitingScore = {
   hum: { instrument: "pad", notes: [50, 57], gain: .016, bind: {
     cutoff: { ambient: "agent1", component: "scale", input: [.99, 1.01], range: [360, 860], smooth: .25 } } },
   assigned: { instrument: "glass", notes: [69, 76], gain: .01, cue: { source: "--reveal-1", above: .37, hysteresis: .1, cooldown: 2 } },
 };
-const fieldScore = {
-  beacon: { instrument: "bloom", motif: "constellation", everyBars: 3, gain: .07, bind: {
+const layers = {
+  beacon: { instrument: "chip", motif: ["constellation", "return"], beats: .5, everyBars: 1.5, gain: .04, bind: {
     pan: { ambient: "field", component: "x", input: [-.03, .03], range: [-.6, .6], smooth: .4 },
     cutoff: { ambient: "field", component: "y", input: [-.03, .03], range: [1100, 2400], smooth: .4 } } },
+  beat: { instrument: "kick", everyBars: .5, gain: .02 },
 };
-const constellation = { degrees: [12, null, 9, 8, null, 6, 8, 9, null, 10, 9] };
+const theme = {
+  constellation: { degrees: [12, null, 9, 8, null, 6, 8, 9, null, 10, 9] },
+  return: { degrees: [12, null, 9, 8, null, 13, 12, 10, null, 9, 8] },
+};
 const sound = CracktroDeck.synth({ muted: false, soundtrack: {
-  seed: 42, bpm: 60, key: "D", scale: "dorian",
-  motifs: bench ? { constellation } : {
+  seed: 42, bpm: 104, key: "D", scale: "dorian", layers,
+  motifs: bench ? theme : {
     sparse: { degrees: [1, null, null, null, 5, null, null, null] },
     busy: { degrees: [1, null, 5, null, 2, null, 5, null] },
-    constellation,
+    ...theme,
   },
   bands: { dark: { room } },
-  slides: bench ? { population: fieldScore, "gpu-1000": fieldScore, "gpu-10000": fieldScore } : {
+  slides: bench ? {} : {
     "waiting-svg": waitingScore, "waiting-3d": waitingScore,
     factory: {
       motor: { instrument: "air", gain: .007, bind: {
         cutoff: { source: "--load", range: [180, 640], smooth: .6 } } },
-      line: { instrument: "pulse", motif: ["sparse", "busy"], everyBars: 2, gain: .012, cutoff: 900, bind: {
+      line: { instrument: "pulse", motif: ["sparse", "busy"], everyBars: 2, sync: "deck", gain: .012, cutoff: 900, bind: {
         intensity: { source: "--load", input: [.25, .9], range: [0, 1], smooth: .3 } } },
     },
-    population: fieldScore,
   },
 } });
 const musicButtons = [];

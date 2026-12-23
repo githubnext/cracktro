@@ -29,14 +29,13 @@ Next, open `#feature-orbital-loom`. Follow the pulses through the MSAGL
 diagram as the point clouds change shape. The routes are laid out once;
 the diagram and the sculpture share the slide's animation clock.
 
-**Shuttle** plays here without a special URL. The `--form` track fades the sphere's low C
-out at the trefoil, leaving G, then brings in a higher D for the galaxy.
-Above those notes, a soft melody alternates two phrases. Listen for the
-opening leap on the title and its lower, slower reply on **Make it yours**.
-Other slides keep their usual band transitions. For **Shuttle** alone,
-open `?score=1#feature-orbital-loom` over HTTP(S) and press **M** or click the speaker.
-That mix starts muted and omits band transitions. Named sounds still work
-and silent skins still suppress the music.
+**Shuttle** starts on the first click or keypress unless muted. Listen for
+the chip lead answering itself over bass and kick. Hold, skip a band or
+go back: the tune keeps playing. The Build band adds a ratchet on the same
+beat. At `#feature-orbital-loom`, `--form` fades out the sphere's low C,
+leaves G at the trefoil, then brings in a higher D for the galaxy.
+At `#sound-is-data`, step to play named effects over the tune. Press **M**
+or click the speaker to mute both. Silent skins still suppress the music.
 
 `#feature-cracktro3d`: press right once to orbit the stack through a light
 sweep, then again to pull back as its three layers fan out. The scene holds between steps

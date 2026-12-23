@@ -2,14 +2,13 @@
 import { isMain } from "../is-main.mjs";
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { declaredSoundtrack, generatedReferenceIds, selectSlides, walkSlides, withDeckPage } from "./shoot.mjs";
+import { declaredSoundtrack, selectSlides, walkSlides, withDeckPage } from "./shoot.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/soundtrack-slides.mjs <url> [--score <file>] [--quiet <id>] [--timeout <ms>]
 
 Print the soundtrack grader's --slides manifest from the live deck: every slide
 in navigation order (generated references and band headers included) with its
-id, group and step count. The bibliography and generated ontology are marked
-quiet. Repeat --quiet <id> to mark additional slides that must stay silent.
+id, group and step count. Repeat --quiet <id> only for explicit score rests.
 Add "speech" by hand where needed, then run soundtrack-grade.mjs.
 --score <file> also saves the score the live deck declared (soundState().score)
 as the grader's score.json. Use the same URL you share with viewers.
@@ -20,7 +19,7 @@ Uses shoot.mjs's existing Playwright and browser lookup; no packages are install
 export function soundtrackSlides({ url, timeout = 10000, score = false, quiet: quietIds = [], ...options }) {
   return withDeckPage({ ...options, url, timeout }, async (page, slides) => {
     const declared = score ? await declaredSoundtrack(page) : undefined;
-    const quiet = new Set(["bibliography", ...await generatedReferenceIds(page)]);
+    const quiet = new Set();
     if (quietIds.length) {
       for (const { id } of selectSlides(slides, quietIds)) quiet.add(id);
     }
@@ -47,7 +46,7 @@ if (isMain(import.meta.url)) {
       if (values.score === undefined) console.log(JSON.stringify(await soundtrackSlides(options), null, 1));
       else {
         const { slides, score } = await soundtrackSlides({ ...options, score: true });
-        if (!score) throw new Error("The deck declares no soundtrack at this URL; add its opt-in query (for example ?score=1).");
+        if (!score) throw new Error("The deck declares no soundtrack at this URL; check sound: false or a legacy sound service.");
         writeFileSync(values.score, JSON.stringify(score, null, 1) + "\n");
         console.log(JSON.stringify(slides, null, 1));
       }

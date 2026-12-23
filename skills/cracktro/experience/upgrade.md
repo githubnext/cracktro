@@ -94,6 +94,10 @@ rounded labels. Keep the seed sweep separate from the visible run.
 
 ### Optional scores
 
+The deck already has a continuous tune. Local layers are optional.
+Omit `sound` to keep the default, or follow the [starter](../starter/deck.js)
+and define a deck-wide lead and groove before adding local parts.
+
 Move only entries with an authored owner. Keep generated appendix mutes
 such as `slides: { bibliography: false }` on the deck; check the actual ID
 in `deck.list()`. Put static layers or mutes beside `id`. If a factory
@@ -114,15 +118,14 @@ option and `.cr-score-button` styles. Don't introduce a `?score=1` gate.
 ```js
 // deck.js: keep the existing score settings, without the moved slide entries.
 CracktroDeck.create({
-  sound: CracktroDeck.synth({ soundtrack }),
+  sound: CracktroDeck.synth({ muted: false, soundtrack }),
 });
 // In a slide module, no flag needed:
 const experience = { graph, soundtrack: layers };
 ```
 
-For a deck that already plays band music, use
-`synth({ music, soundtrack, musicFallback: true })` like the
-[starter](../starter/deck.js). This keeps the existing mute preference
+For a deck migrating from band music, use
+`synth({ music, soundtrack, musicFallback: true })`. This keeps the existing mute preference
 and plays band transitions only where the score has no declaration.
 These settings are not equivalent:
 
@@ -138,9 +141,7 @@ Check that inherited IDs stay absent from the score's `slides` map.
 
 Only if the deck deliberately offers a version with no audio, use
 `sound: offer && CracktroDeck.synth({ soundtrack })` to gate it once.
-If the deck instead passes `sound: undefined`, pass `offer` through `kit`
-and omit local declarations when off: `offer ? layers : undefined` or
-`offer ? false : undefined`. `offer && layers` gets this wrong.
+`sound: undefined` selects the built-in tune, not silence.
 
 ## 3. Refresh and compare
 

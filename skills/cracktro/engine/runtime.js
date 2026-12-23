@@ -3962,7 +3962,25 @@
   });
 
   // ---------- synth ----------
-  /** @type {WeakMap<CracktroDeck.Sound, {spec: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, hasBandMusic: boolean, musicFallback: boolean, frame?: CracktroDeck.SlideFrame, player?: {enter(slide: CracktroDeck.Slide, previousTime: number): void, refresh(): void}}>} */
+  // A two-bar call and three answers over a syncopated bass ostinato. Plain
+  // score data so the default goes through the same player, export and grader.
+  /** @returns {CracktroDeck.Soundtrack} */
+  const gameScore = () => ({
+    bpm: 116, key: "D", scale: "dorian",
+    motifs: {
+      run: { degrees: [8, null, 10, 12, null, 13, 12, null, 10, null, 9, 8, null, null, 5, 7] },
+      vault: { degrees: [8, null, 10, 12, null, 15, null, 14, 12, null, 10, null, 9, null, null, 7] },
+      turn: { degrees: [10, 12, null, 13, null, 12, 10, null, 9, null, 7, null, 8, null, null, null] },
+      home: { degrees: [12, null, 10, 9, 8, null, 5, null, 7, 8, null, 9, null, null, 5, 7] },
+      stride: { degrees: [1, null, null, 5, 8, null, 5, null, 4, null, 4, 5, null, 7, 5, null] },
+    },
+    layers: {
+      lead: { instrument: "chip", motif: ["run", "vault", "run", "turn", "run", "home"], beats: .5, everyBars: 2, gain: .055, cutoff: 1500 },
+      bass: { instrument: "bass", motif: "stride", beats: .5, everyBars: 2, transpose: -12, gain: .045, cutoff: 650 },
+      beat: { instrument: "kick", everyBars: .5, gain: .04 },
+    },
+  });
+  /** @type {WeakMap<CracktroDeck.Sound, {spec: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, hasBandMusic: boolean, musicFallback: boolean, technoActive: boolean, setMuted(value: boolean): void, frame?: CracktroDeck.SlideFrame, player?: {enter(slide: CracktroDeck.Slide, previousTime: number): void, refresh(): void, playStep(step: number): boolean}}>} */
   const soundtracks = new WeakMap();
   const blocksScore = (/** @type {CracktroDeck.SoundStyle} */ style) => style.music === false || style.volume === 0;
   const hasScore = (/** @type {CracktroDeck.Soundtrack} */ score, /** @type {CracktroDeck.Slide} */ slide) => {
@@ -3971,7 +3989,7 @@
   };
   // synth(def) builds a CracktroDeck.Sound from a declaration: a tiny WebAudio synth with shared voices (tone, bell,
   // pad, osc, click, whoosh), a per-slide bus and the mute, skin and in-slide cue rules every deck needs. `def` (or a
-  // function of the voice kit returning it) names band music and in-slide sounds as event lists or functions; see
+  // function of the voice kit returning it) supplies the score, action sounds and optional legacy band music; see
   // runtime.d.ts SynthDef. Nothing touches WebAudio until the first unmuted sound, so a muted deck costs nothing.
   /**
    * @param {CracktroDeck.SynthDef | ((kit: CracktroDeck.SynthKit) => CracktroDeck.SynthDef)} [def]
@@ -3998,9 +4016,10 @@
     const mix = () => {
       if (!ac) return;
       const echo = Math.max(0, sk.echo ?? 1);
-      master.gain.value = 0.5 * Math.max(0, sk.volume ?? 1);
+      master.gain.value = muted ? 0 : 0.5 * Math.max(0, sk.volume ?? 1);
+      dry.gain.value = muted ? 0 : 0.5;
       fbG.gain.value = Math.min(0.85, 0.38 * echo);
-      wetG.gain.value = 0.32 * echo;
+      wetG.gain.value = muted ? 0 : 0.32 * echo;
       ui.gain.value = Math.max(0, sk.ui ?? 1) * Math.max(0, sk.volume ?? 1);
     };
     const init = () => {
@@ -4216,7 +4235,7 @@
     };
     const play = fn => {
       played++;
-      if (muted || (spec.soundtrack && navigator.userActivation?.hasBeenActive === false) || !init()) return;
+      if (muted || (score && (document.hidden || navigator.userActivation?.hasBeenActive === false)) || !init()) return;
       fn(ac.currentTime + 0.01);
     };
     // In-slide event sounds (pops, keys, pings) only play while the slide is fresh, so looping animations don't
@@ -4267,15 +4286,16 @@
     /** @type {CracktroDeck.SynthDef} */
     const spec = (typeof def === "function" ? def(kit) : def) || {};
     const key = storeKey(spec.storage || "aw-mute");
-    const musicFallback = !!(spec.soundtrack && spec.music && spec.musicFallback);
-    const scoreOnly = !!spec.soundtrack && !musicFallback;
-    const sessionMute = scoreOnly && spec.muted !== false;
+    const score = spec.soundtrack ?? (spec.music ? undefined : gameScore());
+    const musicFallback = !!(score && spec.music && spec.musicFallback);
+    const scoreOnly = !!score && !musicFallback;
+    const sessionMute = !!spec.soundtrack && scoreOnly && spec.muted !== false;
     // an embedded slide and the presenter window stay silent without touching the saved preference
     muted =
       EMBED ||
       PRESENTER ||
       sessionMute ||
-      (!!spec.soundtrack && DIAGNOSE) ||
+      (!!score && DIAGNOSE) ||
       (() => {
         try {
           const v = localStorage.getItem(key);
@@ -4313,10 +4333,16 @@
     // (t, kind, opts) functions) or, false, drops them; events land on the echo-free ui bus, which outlives slide
     // changes and follows the skin's `ui` and `volume`.
     const UI =
-      spec.ui === false || (scoreOnly && !spec.ui)
+      spec.ui === false
         ? null
         : {
             press: [{ voice: "click", hz: 2400, vol: 0.03, q: 5 }],
+            step: (t, _k, { dir }) => osc("triangle", 660, t, .075, .04, { f1: dir < 0 ? 440 : 990, dest: ui }),
+            slide: (t, _k, { dir }) => {
+              const [from, to] = dir < 0 ? [880, 440] : [440, 880];
+              osc("triangle", from, t, .09, .05, { dest: ui });
+              osc("triangle", to, t + .055, .13, .045, { dest: ui });
+            },
             on: t => (click(t, 2600, 0.025, 5, ui), osc(sk.wave || "triangle", 1320, t, 0.05, 0.012, { f1: 1760, dest: ui })),
             off: t => (click(t, 1800, 0.025, 5, ui), osc(sk.wave || "triangle", 1320, t, 0.05, 0.012, { f1: 990, dest: ui })),
             knob: (t, _k, o = {}) => {
@@ -4443,7 +4469,7 @@
     };
     const techno = level => {
       let k = Math.min(1, Math.max(0, +level || 0));
-      if (muted || sk.music === false || (k > 0 && !init())) k = 0;
+      if (muted || sk.music === false || (k > 0 && (navigator.userActivation?.hasBeenActive === false || !init()))) k = 0;
       TZ.k = k;
       if (k > 0 && !TZ.timer) {
         const t = ac.currentTime;
@@ -4474,6 +4500,14 @@
         }, 600);
       }
     };
+    // Capture and PDF temporarily silence the mix without saving a preference
+    // or unlocking an untouched deck when the export finishes.
+    function setMuted(value) {
+      muted = value;
+      mix();
+      if (muted) api.techno(0);
+      soundtracks.get(api)?.player?.refresh();
+    }
     const api = {
       unlock: init,
       cut,
@@ -4483,7 +4517,7 @@
       // a slide change: the whoosh, then the band's music shifted by `shift` semitones. The skin may transpose it,
       // swap in one theme for every band (`music: "<name>"`) or drop it (`music: false`).
       slide: (dir, music, shift = 0) => {
-        if (spec.soundtrack && !spec.whoosh && !spec.music) return;
+        if (scoreOnly && !spec.whoosh && !spec.music) return api.ui("slide", { dir });
         play(t => {
           if (spec.whoosh ?? !scoreOnly) whoosh(t, dir);
           if (sk.music === false) return;
@@ -4496,7 +4530,7 @@
           }
         });
       },
-      step: (dir = 1) => scoreOnly ? undefined :
+      step: (dir = 1) => scoreOnly ? api.ui("step", { dir }) :
         play(t => {
           const m = 72 + SCALE[(Math.random() * 6) | 0];
           tone(dir > 0 ? m : m - 5, t, { type: "square", dur: 0.18, vol: 0.06, cutoff: 4200, detune: 4 });
@@ -4539,21 +4573,17 @@
         sk = o || {};
         mix();
         if (sk.music === false) this.techno(0);
-        else if (spec.soundtrack && !muted && sk.volume !== 0 && !ac && navigator.userActivation?.hasBeenActive) init();
+        else if (score && !muted && sk.volume !== 0 && !ac && navigator.userActivation?.hasBeenActive) init();
         soundtracks.get(api)?.player?.refresh();
       },
       toggle() {
-        muted = !muted;
-        if (muted) this.techno(0);
-        if (spec.soundtrack) {
-          if (!muted && !blocksScore(sk)) init();
-          soundtracks.get(api)?.player?.refresh();
-          if (sessionMute) return muted;
-        }
+        if (score && muted && !blocksScore(sk)) init();
+        setMuted(!muted);
+        if (sessionMute) return muted;
         try {
           localStorage.setItem(key, muted ? "1" : "0");
         } catch {}
-        if (!muted) this.step();
+        if (!muted && !scoreOnly) this.step();
         return muted;
       },
       get muted() {
@@ -4576,7 +4606,10 @@
         });
     }
     Object.assign(api, spec.extend?.(kit, api) || {});
-    if (spec.soundtrack) soundtracks.set(api, { spec: spec.soundtrack, kit, hasBandMusic: Object.keys(MUSIC).length > 0, musicFallback });
+    if (score) soundtracks.set(api, {
+      spec: score, kit, setMuted, hasBandMusic: Object.keys(MUSIC).length > 0, musicFallback,
+      get technoActive() { return !!TZ.timer; },
+    });
     return api;
   };
 
@@ -6295,8 +6328,12 @@
       const current = visit;
       loading = loadEngineScript("loop.js", "CracktroSlideLoop", RUNTIME_SRC, "module").then(() => {
         if (current !== visit || failure) return;
+        // A plain game tune doesn't need a copy of every animation slot on every frame.
+        const score = soundtrack?.spec, local = score?.slides?.[slide.id];
+        const scoreFrame = score && local !== false && [score.layers, score.bands?.[slide.group], local]
+          .some(rows => rows && Object.values(rows).some(row => row?.bind || row?.cue));
         loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, {
-          reducedMotion, animationLoops, onError: report, captureFrame: !!tick || !!soundtrack, steps: slide.steps?.bind(slide),
+          reducedMotion, animationLoops, onError: report, captureFrame: !!tick || scoreFrame, steps: slide.steps?.bind(slide),
           ...layer, ambientInputs: slide.ambientInputs, observations, starts,
         });
         loop.tick(now() - start);
@@ -7144,6 +7181,7 @@
     return { start, stop };
   }
   function create(config = {}) {
+    if (config.sound === undefined && !EMBED && !PRESENTER) config = { ...config, sound: synth() };
     const h = chromeElement;
     const savedPlacement = document.querySelector('meta[name="cracktro-slide-placement"]')?.getAttribute("content");
     /** @type {{ bands?: string[], slides?: [string, {group: string, parent: string | null}][], chapters?: [string, number[]][] }} */
@@ -8816,10 +8854,11 @@
     // Turns the deck's sound on or off (the sound button, M, a launch link, controller.sound) and announces a change as
     // the window event cracktro:sound, so slides with audio of their own (a repository city) follow it. Returns whether
     // it is on: never in an embed, the presenter window or a deck without sound.
-    function setSound(on) {
-      if (soundtrack && on && (DIAGNOSE || navigator.userActivation?.hasBeenActive === false)) return false;
+    function setSound(on, temporary = false) {
+      if (soundtrack && on && !temporary && (DIAGNOSE || navigator.userActivation?.hasBeenActive === false)) return false;
       if (config.sound && !!on === !!sfx.muted) {
-        sfx.toggle();
+        if (temporary && soundtrack) soundtrack.setMuted(!on);
+        else sfx.toggle();
         paintSound();
         if (sfx !== SILENT) dispatchEvent(new CustomEvent("cracktro:sound", { detail: { on: !sfx.muted } }));
       }
@@ -8830,6 +8869,13 @@
       setSound(sfx.muted);
       snd.classList.add("flash");
       setTimeout(() => snd.classList.remove("flash"), 400);
+    }
+
+    // A named effect or an authored step cue takes the place of the stock blip.
+    function stepFeedback(heard, direction) {
+      if (sfx.played !== heard) return;
+      if (soundtrack?.spec.slides?.[slides[cur].id] === false || soundtrack?.player?.playStep(slideSteps()?.[0])) return;
+      sfx.step(direction);
     }
 
     // ---------- kiosk ----------
@@ -8894,8 +8940,9 @@
             const r = s.remaining?.() || 0;
             if (r > 0) return kioskArm(r);
             settlement.invalidate();
+            const heard = sfx.played;
             if (s.onNext?.call(s)) {
-              sfx.step?.(1);
+              stepFeedback(heard, 1);
               kiosk.since = performance.now();
               return kioskArm(kioskStepsLeft() ? KIOSK_STEP_MS : kioskDwell());
             }
@@ -8961,10 +9008,10 @@
       const r = s.remaining?.() || 0;
       if (Number.isFinite(r) && r > 0) return autoStepArm(r);
       settlement.invalidate();
-      const before = stepCapture();
+      const before = stepCapture(), heard = sfx.played;
       if (!s.onNext.call(s)) return;
       stepAnnounce(1, before);
-      sfx.step?.(1);
+      stepFeedback(heard, 1);
       post({ t: "step", d: 1, n: cur });
       autoStepArm(AUTO_MS);
     }
@@ -9169,7 +9216,7 @@
       vidOut = null, // the last recording, kept until it is saved, replaced or discarded (see share)
       pdfStill = false, // the export holds the current slide's still() frame: no tick
       bgN = null, // slide whose THEME the background shows while a staged light/dark swap is pending
-      navN = 0; // moves started; a click that navigates already gets the slide whoosh, so no button tick
+      navN = 0; // Navigation and steps own their feedback; skip the generic button tick.
     const timedPending = () => {
       const remaining = slides[cur]?.remaining?.() ?? 0;
       return Number.isFinite(remaining) && remaining > 0;
@@ -9264,7 +9311,7 @@
     }
     // siblings in a group push left (right going back); crossing into another group slides up (down going back)
     function show(n, covered, direction) {
-      const previousTime = soundtrack && now() / 1000;
+      const previousOffset = clockOff;
       const dir = direction ?? (cur >= 0 && n < cur ? -1 : 1);
       const prev = cur;
       liveSlide.stop();
@@ -9285,7 +9332,8 @@
       const th = THEME[slides[n].group];
       paintLight(th);
       // A scored visit (including an explicit rest) replaces the fallback transition.
-      if (cur >= 0 && !readingMode && !(soundtrack?.musicFallback && hasScore(soundtrack.spec, slides[n]))) {
+      if (cur >= 0 && !readingMode && soundtrack?.spec.slides?.[slides[n].id] !== false &&
+          !(soundtrack?.musicFallback && hasScore(soundtrack.spec, slides[n]))) {
         sfx.slide(dir, th.music, th.prog[slides[n].step % th.prog.length]);
       }
       const vert = cur >= 0 && slides[n].group !== slides[cur].group ? (dir > 0 ? "up" : "down") : cur >= 0 && colOf(slides[n]) && colOf(slides[n]) === colOf(slides[cur]) ? (dir > 0 ? "up" : "down") : null;
@@ -9337,7 +9385,8 @@
       if (voiceOn) voiceEnter();
       if (soundtrack) {
         soundtrack.frame = undefined;
-        soundtrack.player?.enter(slides[n], previousTime);
+        // Exclude only the clock reset, not the time spent rendering the new slide.
+        soundtrack.player?.enter(slides[n], (clockPin ?? performance.now() - previousOffset) / 1000);
       }
       kioskArm();
       autoStepArm();
@@ -9521,11 +9570,12 @@
       if (parked() || redT) return false;
       autoStepStop();
       settlement.invalidate();
-      const before = stepCapture();
+      const before = stepCapture(), heard = sfx.played;
       if ((direction > 0 ? slides[cur].onNext : slides[cur].onPrev)?.call(slides[cur])) {
+        navN++;
         stepAnnounce(direction, before);
         sfx.touch();
-        sfx.step(direction);
+        stepFeedback(heard, direction);
         post({ t: "step", d: direction, n: cur });
         return true;
       }
@@ -9671,7 +9721,7 @@
       e => {
         if (!e.isTrusted || readingMode || typeof sfx.ui !== "function") return;
         const el = e.target instanceof Element ? e.target.closest(UI_SEL) : null;
-        if (!el || el.matches(':disabled, [aria-disabled="true"]') || el.closest("#cracktro-a11y, [aria-controls='cracktro-a11y']")) return;
+        if (!el || el === snd || el.matches(':disabled, [aria-disabled="true"]') || el.closest("#cracktro-a11y, [aria-controls='cracktro-a11y']")) return;
         const heard = sfx.played,
           moved = navN;
         setTimeout(() => {
@@ -12134,13 +12184,13 @@
     };
     const shrHere = shrOpt("Start at this slide", ""),
       shrKiosk = shrOpt("Kiosk", "Lobby, then fullscreen auto-advance"),
-      shrSound = shrOpt("Sound", "Band music and effects"),
+      shrSound = shrOpt("Sound", "Music and action sounds"),
       shrCc = shrOpt("Captions (CC)", "Kiosk news captions"),
       shrVoice = shrOpt("Voice", VOICE ? "Captions read aloud" : "Not supported in this browser"),
       shrSkin = shrOpt("Theme", ""),
       // the Video tab's own soundtrack and captions; the voice is the recorded track (REC): tab capture hears an audio
       // element, not the system speech engine speechSynthesis talks through
-      vidSound = shrOpt("Sound", soundtrack ? "Adaptive score and effects" : "Band music and effects"),
+      vidSound = shrOpt("Sound", "Music and action sounds"),
       vidCc = shrOpt("Captions (CC)", "Burned into the picture"),
       vidVoice = shrOpt("Voice", REC ? "The recorded voice track" : "Needs the recorded voice track"),
       vidMic = shrOpt("Microphone", "Your live narration, mixed in");
@@ -12674,7 +12724,7 @@
         if (kiosk) setKiosk(false);
         setInk(null);
         setZoom(false);
-        if (loud) applySound(false);
+        if (loud) setSound(false, true);
         pdfBusy = true;
         const final = await finishSlide(n),
           s = slides[n];
@@ -12698,7 +12748,7 @@
             restoring = false;
           }
         }
-        if (loud) applySound(true);
+        if (loud) setSound(true, true);
         capBusy = false;
       }
     }
@@ -12779,7 +12829,7 @@
         if (kiosk) setKiosk(false);
         setInk(null);
         setZoom(false);
-        if (loud) applySound(false);
+        if (loud) setSound(false, true);
         pdfBusy = true;
         const pages = [];
         const selection = order.some(n => citations(n).length) ? new Set(order) : null;
@@ -12828,7 +12878,7 @@
           pdfBusy = false;
           if (back >= 0) show(back, true);
         }
-        if (loud) applySound(true);
+        if (loud) setSound(true, true);
         shrPdfBtn.disabled = false;
         shrPdfProg.hidden = true;
         if (pdfRun === run) pdfRun = null;
@@ -13052,9 +13102,10 @@
           for (let k = 0; k < 60 && !run.stop; k++) {
             // a timed slide (Brand Grid) reports how long its autoplay still runs: let it finish rather than skip it
             for (let r; !run.stop && (r = slides[cur].remaining?.() || 0) > 0; ) await wait(Math.min(r, 1000));
+            const heard = sfx.played;
             if (run.stop || !slides[cur].onNext?.()) break;
             sfx.touch?.();
-            sfx.step?.(1);
+            stepFeedback(heard, 1);
             await wait(STEP);
           }
           // hold until the captions have aired and the voice has finished
@@ -14124,7 +14175,7 @@
       const read = () => ({
         time: now() / 1000, frame: soundtrack.frame, step: slideSteps()?.[0] ?? 0, duck: voiceBusy(),
         hidden: document.hidden,
-        paused: readingMode || lobby || parked() || evdOpen() || pdfBusy || capBusy || pdfRun || clockPin != null,
+        paused: readingMode || lobby || parked() || evdOpen() || pdfBusy || capBusy || pdfRun || clockPin != null || soundtrack.technoActive,
       });
       loadEngineScript("soundtrack.js", "CracktroSoundtrack", RUNTIME_SRC, "module").then(() => {
         const player = Reflect.get(window, "CracktroSoundtrack")(soundtrack.spec, soundtrack.kit, read);

@@ -3,7 +3,7 @@
 A minimum-quality gate, not a taste test. It answers two questions
 separately: **does the score break an objective rule?** and **has a person
 listened?** Passing automation never means the music is good, helpful or
-comfortable. Silence always passes.
+comfortable. A deliberately disabled score gets a separate `silent` verdict.
 
 ```sh
 node <skill-dir>/soundtrack-grade.mjs score.json --slides slides.json
@@ -14,8 +14,7 @@ or the whole synth definition. The grader reads JSON and never runs deck code.
 Don't hand-convert the literal: add `--score score.json` to the manifest
 command below to save the score the live deck declared
 (`soundState().score`). Use the ordinary demo URL; the command fails when
-that page declares no score. The starter also offers `?score=1` to isolate
-the adaptive score from band transitions.
+that page declares no score. The default tune is exported like an authored one.
 If the active skin suppresses playback, `--score` warns on stderr but still
 exports the declaration. A clean grade does not check the skin. On current
 runtimes `soundState().scoreBlockedBySkin` distinguishes this from the
@@ -31,13 +30,10 @@ Named slide sounds alone do not trigger this warning.
 `[{ "id": "reactor", "group": "lab", "steps": 2, "speech": true },
 { "id": "derivation", "quiet": true }]`. Don't write it from the source:
 `node <skill-dir>/verify/soundtrack-slides.mjs <deck-url>` reads every live
-slide with its group and step count. It marks generated reference slides
-(bibliography and ontology) quiet even when their IDs have suffixes such as
-`ontology-2`. An authored `bibliography` also stays quiet. This catches
-deck-wide layers on slides a hand-written list might miss.
+slide with its group and step count. Headers and references inherit the
+same continuous tune as the rest of the deck.
 
-Repeat `--quiet <id>` for code, math, dense reading or testimony so each
-export preserves the same listening brief. Unknown IDs fail the export.
+Repeat `--quiet <id>` only for intentional rests. Unknown IDs fail the export.
 These flags mark the manifest, **not** the score: a layer leaking onto a
 quiet slide will fail grading. Add `speech` by hand where someone talks.
 
@@ -47,9 +43,8 @@ node <skill-dir>/verify/soundtrack-slides.mjs '<deck-url>' \
 ```
 
 Grade the URL you intend to share. The preview server and Pages build can
-add an ontology that a plain static server omits. If both forms must work,
-prefer band and slide layers over a deck-wide bed: the generated reference
-group stays silent without naming a slide that may not exist.
+add an ontology that a plain static server omits. Use the actual generated
+ID if you need to mark a rest there.
 
 The default hold is one minute per slide. Optional `dwell` overrides it for
 short visits or extended stress tests (maximum 3600 s). `--json` prints the
@@ -104,13 +99,18 @@ hear timbre, masking, latency or fatigue.
 
 ## Warnings to audition
 
+`no-tune` flags a missing reliable deck melody. Give a lead a nonzero
+gain, at least two distinct pitches in each motif, and no probability,
+gain or intensity gate. A drone, a bass line or local cues alone don't count.
+
 `late-melody` flags a slide with motifs but no planned motif note in the
 first two seconds or before a shorter visit ends. This checks the seeded
 plan, not live bindings or volume. Pads and step cues don't count as a tune.
 
 Other warnings: `headroom` above .12, `speech-density` above 30 onsets/min with bright
 attacks under `speech`, `short-loop` (an unvaried deck or band phrase
-repeating within 8 s), `neutral-pose` (an ambient input span that excludes
+repeating within 8 s, excluding sustains, kick, bass and mechanical
+rhythm), `neutral-pose` (an ambient input span that excludes
 the resting `scale` 1 or position 0, so it saturates), `unused` motifs,
 `double-score` (both `music` and `soundtrack`) and `no-manifest`. These
 thresholds are [proposals](soundtrack-composition.md#what-warrants-these-choices),
@@ -124,10 +124,11 @@ Report each as passed or failed; never infer it from the numbers. Follow
 1. `silent-control`: the silent traversal keeps every distinction.
 2. `opt-in`: nothing sounds before the first interaction (or before M for an explicit opt-in score); mute, `music: false` and zero volume stop it.
 3. `speech`: words stay intelligible over the ducked bed.
-4. `transitions`: fast navigation, direct links and interruptions cut cleanly.
-5. `dwell`: the melody starts promptly and stays varied through a one-minute hold.
-6. `devices`: headphones, mono laptop and room.
-7. `bindings` and `cues` (listed when present): each input moves its layer,
+4. `transitions`: fast navigation and backtracking keep the phrase in time.
+5. `actions`: each accepted action gets one clear response over the music.
+6. `dwell`: the hook survives several loop seams without stalling or restarting on input.
+7. `devices`: headphones, mono laptop and room.
+8. `bindings` and `cues` (listed when present): each input moves its layer,
    a missing input remains acceptable, and each cue marks a transition,
    not correctness or severity.
 

@@ -560,8 +560,8 @@ const CREATE = "window.CracktroDeck.create({";
 const fillDeck = (title, minimal, scheme) => {
   const template = readFileSync(join(STARTER, variant(minimal, scheme), "deck.js"), "utf8");
   const content = variant(minimal, scheme) ? undefined : introDocument("graph").content;
-  const text = template.replace(/"%(TITLE|INTRO_THEME|INTRO_MUSIC)%"/g, (_, key) =>
-    JSON.stringify(key === "TITLE" ? String(title) : key === "INTRO_THEME" ? content.theme : content.music));
+  const text = template.replace(/"%(TITLE|INTRO_THEME)%"/g, (_, key) =>
+    JSON.stringify(key === "TITLE" ? String(title) : content.theme));
   if (scheme === "light") return text;
   if (text.split(CREATE).length !== 2) throw new Error(`cracktro: starter deck.js must call ${CREATE}`);
   const skin = !minimal && scheme === "auto" ? '\n    skin: "github",' : "";
