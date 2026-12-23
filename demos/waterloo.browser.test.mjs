@@ -3,6 +3,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve, TEST_STORAGE_ARGS } from "../skills/cracktro/perf/perf.mjs";
 import { gradeSoundtrack } from "../skills/cracktro/soundtrack-grade.mjs";
+import { soundtrackPlan } from "../skills/cracktro/engine/soundtrack.js";
 import { soundtrackSlides } from "../skills/cracktro/verify/soundtrack-slides.mjs";
 import { launchBrowser, loadPlaywright } from "../skills/cracktro/verify/shoot.mjs";
 
@@ -137,5 +138,24 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   await t.test("soundtrack", async () => {
     const { score, slides } = await soundtrackSlides({ browser, url, score: true, quiet: ["one-cube-ten-men"] });
     assert.deepEqual(gradeSoundtrack(score, { slides }).failures, []);
+    function drums(id, step) {
+      const slide = slides.find(s => s.id === id);
+      const values = Object.fromEntries(Array.from({ length: slide.steps }, (_, i) => [`--reveal-${i + 1}`, Number(i < step)]));
+      const events = soundtrackPlan(score, slide, { seconds: 5, frame: { values } });
+      const calls = events.map(({ layer }) => {
+        const [scope, key, name] = layer.split(":");
+        const row = scope === "band" ? score.bands[key][name] : score.slides[key][name];
+        return row.instrument === "tambour" && row.motif;
+      });
+      return [...new Set(calls.filter(Boolean))];
+    }
+    assert.deepEqual(drums("beat-the-charge", 0), []);
+    assert.deepEqual(drums("beat-the-charge", 1), ["charge"]);
+    assert.deepEqual(drums("read-the-drums", 0), []);
+    assert.deepEqual(drums("the-guard-recoils", 3), []);
+    assert.deepEqual(drums("the-guard-recoils", 4), ["recall"]);
+    assert.deepEqual(drums("la-butte-du-lion", 0), []);
+    assert.deepEqual(drums("la-butte-du-lion", 1), ["steady"]);
+    assert.deepEqual(drums("la-butte-du-lion", 2), ["retreat"]);
   });
 });

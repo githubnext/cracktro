@@ -166,6 +166,27 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await page.waitForFunction(level => level(1047) > -75, meter);
   });
 
+  await t.test("Waterloo drum calls", async t => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    page.setDefaultTimeout(7500);
+    await page.goto(`http://127.0.0.1:${server.address().port}/demos/waterloo/#read-the-drums`);
+    await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
+    const meter = await soundtrackMeter(page);
+    const button = name => page.getByRole("button", { name, exact: true });
+    await button("Play L’Assemblée").click();
+    await page.waitForFunction(level => level() > -75, meter);
+    await button("Play La Marche").click();
+    await button("Play L’Assemblée").waitFor();
+    await button("Stop La Marche").click();
+    await page.waitForFunction(level => level() < -100, meter);
+    await button("Play La Charge").click();
+    await page.locator(".drum-grid .on").waitFor();
+    await page.keyboard.press("m");
+    await button("Play La Charge").waitFor();
+    await page.waitForFunction(level => level() < -100, meter);
+  });
+
   function demo(name, id, listen, quietIds, path = `demos/${name}`) {
     return t.test(name, async t => {
       const url = `http://127.0.0.1:${server.address().port}/${path}/`;

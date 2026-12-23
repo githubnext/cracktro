@@ -49,7 +49,7 @@ window.CracktroDeck.slide({
           drums: "attack", say: "General d'Erlon's columns cross the valley. The climb wears them out, and they cannot see over the top.",
           alt: "Four deep French columns have crossed the valley and climbed the opposite slope. They are close to the crest." },
         { when: "Soon after", time: "13:30", march: .67, badges: ["springs"], cam: { p: [18.4, 14.5, 13.5], t: [9.8, .6, -6.6], f: 42 },
-          say: "The hidden line steps up and fires. Then British cavalry charges through it, and your columns break.",
+          drums: "come back", say: "The hidden line steps up and fires. Then British cavalry charges through it, and your columns break.",
           alt: "A red line fires from the crest. British horsemen ride downhill into the French columns, which run back." },
         { when: "Mid-afternoon", time: "15:00", march: .72, cam: { p: [2.4, 21, 29], t: [7.2, 0, .2], f: 44 },
           say: "The cavalry rides too far, and your horsemen cut it up in turn. But the ridge still stands.",

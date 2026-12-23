@@ -5,8 +5,11 @@ window.CracktroDeck.slide({
     .wl-flight-of-the-eagle .wl-tag.sea { --tag: #ffffff; }
     .wl-flight-of-the-eagle .wl-tag.gold { --tag: #f2c230; }
     .wl-flight-of-the-eagle .wl-tag.red { --tag: #ff4a2a; }
+    .wl-flight-of-the-eagle .woods { padding: 14px 18px 18px; }
+    .wl-flight-of-the-eagle .woods svg { display: block; width: 100%; margin: 8px 0 12px; }
+    .wl-flight-of-the-eagle .woods p { font-size: 24px; line-height: 1.25; }
   `,
-  build({ C, diorama, hash, mix, mix3, shade, smooth, clamp, span, blendLight }) {
+  build({ C, diorama, h, s: svg, pixels, hash, mix, mix3, shade, smooth, clamp, span, blendLight }) {
     // A flat, stretched map: east is +x, south is +z. One degree north is six units.
     const at = (lon, lat) => [(lon - 3) * 4.128, (46.6 - lat) * 6];
     const poly = text => text.split(" ").map(pair => at(...pair.split(",").map(Number)));
@@ -51,6 +54,7 @@ window.CracktroDeck.slide({
     const names = Object.keys(STOPS), points = names.map(name => at(...STOPS[name])), mile = [0];
     for (let i = 1; i < points.length; i++) mile.push(mile[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
     const M = Object.fromEntries(names.map((name, i) => [name, mile[i]]));
+    const labelAt = (lon, lat, y) => { const [x, z] = at(lon, lat); return [x, y, z]; };
     const place = (lon, lat, up = 0) => { const [x, z] = at(lon, lat); return [x, top(x, z) + up, z]; };
     const city = (name, up) => place(...STOPS[name], up);
     /** Position and heading after `s` map units of travel. */
@@ -60,6 +64,7 @@ window.CracktroDeck.slide({
       return [mix(a[0], b[0], t), mix(a[1], b[1], t), Math.atan2(b[0] - a[0], b[1] - a[1])];
     }
     const STOP = M.laffrey - 1.5, GROUCHY = [at(4.58, 50.51), at(4.8, 50.58)], RETREAT = [at(4.6, 50.55), at(4.66, 50.71)], FLIGHT = [at(2.35, 48.9), at(3.3, 50.9)];
+    /** @param {number[][]} route */
     const lerp = ([a, b], t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
     // Half the height of the view in map units. Figures and trails keep their size on screen as the camera closes in.
     let zoom = 10;
@@ -85,8 +90,35 @@ window.CracktroDeck.slide({
       for (const [a, b] of [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]]) army.box(a, .5, b, .2, .5, .2, C.gold).box(a, .8, b, .14, .14, .14, C.red);
     }
 
+    // Looking east across the lake, north is to the left.
+    const woods = h("aside", { class: "wl-panel woods", hidden: true },
+      h("p", { class: "wl-kicker" }, "Grand Serre today"),
+      svg("svg", { viewBox: "0 0 48 20", "aria-hidden": "true", "shape-rendering": "crispEdges" },
+        svg("rect", { width: 48, height: 20, fill: "#a2cee0" }),
+        svg("path", { fill: "#819398", d: "M0 6H6V4H12V2H17V3H24V2H28V1H36V3H41V5H48V18H0Z" }),
+        svg("path", { fill: "#e6ede2", d: "M24 2H28V1H36V3H32V4H30V3H24ZM12 2H17V3H14V4H12Z" }),
+        svg("path", { fill: "#bdc97a", d: "M0 8H7V6H15V5H21V6H28V5H37V6H44V7H48V18H0Z" }),
+        svg("path", { fill: "#90ac61", d: "M0 12H8V13H15V14H30V13H39V11H48V18H0Z" }),
+        pixels([
+          "ggggggg...........gggg...........ggggggg",
+          "..ddddgggggg....ggddgg.....ggggggddddd..",
+          ".ggggddddgggggg....ddgggggggdddddddgggg.",
+          "...dddggggddggggggggdgggddddgggggddd....",
+          ".....dddddgggddddggggggdddgggddddd......",
+          "........ddd..ddgggdddgggddd..ddd........",
+          "............dd..ddddggdd..dd............",
+          "..................dgdd..................",
+          ".................ggdddg.................",
+          "................dddddddd................",
+        ], { g: "#265c39", d: "#103d30" }, { x: 4, y: 6, width: 40, height: 10 }),
+        svg("path", { fill: "#42819c", d: "M0 17H13V18H35V17H48V20H0Z" }),
+        svg("path", { fill: "#a2cee0", d: "M4 18H11V19H4ZM30 19H39V20H30Z" })),
+      h("p", {}, "Above Lake Laffrey, the woods form an eagle facing north. A local crew trimmed the outline in 2012. We don’t know when the shape first appeared."));
+
     return diorama({
       id: "flight-of-the-eagle", group: "road", kicker: "1 March to 18 June 1815", title: "You retake France in twenty days",
+      side: woods,
+      onBeat(n) { woods.hidden = n !== 2; },
       alt: "A block map of France with snowy Alps in the south-east",
       first: 600, ms: 4400,
       foot: "Simplified map: coasts, borders and mountains are rounded off, and heights are exaggerated.",
@@ -101,7 +133,7 @@ window.CracktroDeck.slide({
         { when: "1 March", cam: { p: [22, 14, 41], t: [23, 0, 18], f: 34 }, say: "You slip away by ship and land at Golfe-Juan with about 1,100 men.",
           alt: "A white trail marks the ship's crossing from Elba to the south coast of France. At Golfe-Juan, a riderless white horse carries your standard." },
         { when: "7 March", cam: { p: [3.4, 10.5, 25.5], t: [11, 0, 11.6], f: 34 }, say: "A royal regiment blocks the mountain road at Laffrey. You walk up to it alone. It joins you.",
-          alt: "A gold trail climbs into the Alps. Your standard stands alone before a line of soldiers, with the white horse and your men behind it." },
+          alt: "A gold trail climbs into the Alps. Your standard stands alone before a line of soldiers, with the white horse and your men behind it. A present-day inset shows dark woods spreading like wings across the pale slopes of Grand Serre." },
         { when: "20 March", cam: { p: [-7.8, 42, 26], t: [-6.8, 0, -7], f: 40 }, say: "Soldiers sent to stop you join you. Lyon opens its gates. The king flees, and on the twentieth day you enter Paris.",
           alt: "The white horse carries your standard along the gold trail through Lyon to Paris. The crown leaves Paris towards the north." },
         { when: "15 June", cam: { p: [1, 24, 0], t: [2, 0, -18], f: 38 }, drums: "form up", say: "Two armies wait in Belgium: Wellington's, and the Prussians under Blücher. You strike before they can join.",
@@ -112,13 +144,13 @@ window.CracktroDeck.slide({
       labels: [
         { at: [0, 0], text: "You, on Elba", cls: "fr", pos: city("elba", 9.5) }, { at: [0, 0], text: "The king, in Paris", cls: "gold", pos: place(2.35, 47.7, .5) },
         { at: [0, 0], text: "The Alps", cls: "plain", pos: place(7.4, 45.9, 1) },
-        { at: [1, 1], text: "Elba", cls: "plain", pos: city("elba", 1.6) }, { at: [1, 1], text: "White trail: by sea", cls: "sea", pos: [...at(8.75, 43.5)].toSpliced(1, 0, 1) }, { at: [1, 1], text: "Golfe-Juan", cls: "fr", pos: city("golfe", 4.4) },
+        { at: [1, 1], text: "Elba", cls: "plain", pos: city("elba", 1.6) }, { at: [1, 1], text: "White trail: by sea", cls: "sea", pos: labelAt(8.75, 43.5, 1) }, { at: [1, 1], text: "Golfe-Juan", cls: "fr", pos: city("golfe", 4.4) },
         { at: [2, 2], text: "Gold trail: to Paris", cls: "gold", pos: city("castellane", 1.4) }, { at: [2, 2], text: "Laffrey", cls: "fr", pos: place(5.8, 45.14, 1.7) },
         { at: [2, 2], text: "Rhône valley: for the king", cls: "plain", pos: place(4.85, 44.3, .6) },
         { at: [3, 3], text: "Grenoble", cls: "plain", pos: city("grenoble", 1) }, { at: [3, 3], text: "Lyon", cls: "plain", pos: city("lyon", 1) },
-        { at: [3, 3], text: "Paris", cls: "gold", pos: at(.4, 48.5).toSpliced(1, 0, .6) }, { at: [3, 3], text: "The king flees", cls: "plain", pos: [FLIGHT[1][0] + 5.6, 1, FLIGHT[1][1]] },
-        { at: [4, 4], text: "Paris", cls: "plain", pos: at(1.5, 48.95).toSpliced(1, 0, .4) }, { at: [4, 4], text: "Red trail: to Belgium", cls: "red", pos: at(2.55, 49.45).toSpliced(1, 0, .5) },
-        { at: [4, 4], text: "Charleroi", cls: "fr", pos: at(5.35, 50.35).toSpliced(1, 0, .8) }, { at: [4, 4], text: "Belgium", cls: "plain", pos: at(5.6, 51.1).toSpliced(1, 0, .5) },
+        { at: [3, 3], text: "Paris", cls: "gold", pos: labelAt(.4, 48.5, .6) }, { at: [3, 3], text: "The king flees", cls: "plain", pos: [FLIGHT[1][0] + 5.6, 1, FLIGHT[1][1]] },
+        { at: [4, 4], text: "Paris", cls: "plain", pos: labelAt(1.5, 48.95, .4) }, { at: [4, 4], text: "Red trail: to Belgium", cls: "red", pos: labelAt(2.55, 49.45, .5) },
+        { at: [4, 4], text: "Charleroi", cls: "fr", pos: labelAt(5.35, 50.35, .8) }, { at: [4, 4], text: "Belgium", cls: "plain", pos: labelAt(5.6, 51.1, .5) },
         { at: [5, 5], text: "Ligny", cls: "red", pos: place(4.51, 50.5, .1) },
         { at: [5, 5], text: "Grouchy", cls: "fr", pos: [GROUCHY[1][0], .85, GROUCHY[1][1]] }, { at: [5, 5], text: "Beaten Prussians", cls: "pr", pos: [RETREAT[1][0], .85, RETREAT[1][1]] },
         { at: [5, 5], text: "Wellington's ridge", cls: "al", pos: [RIDGE[0] - .3, 1.02, RIDGE[1]] },

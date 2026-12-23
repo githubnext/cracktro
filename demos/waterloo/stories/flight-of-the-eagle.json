@@ -9,7 +9,7 @@
     "camera-purpose": "Follow the route from the coast to the mountain road, rise to see the trail reach Paris, then come down to Belgium where the armies divide.",
     "beats": [
       "Show the whole map with Napoleon on Elba and the crown on Paris, then move to the sea as the white trail reaches Golfe-Juan.",
-      "Come close to the mountain road at Laffrey, where he stands alone in front of the line of soldiers.",
+      "Come close to the mountain road at Laffrey, where he stands alone in front of the line of soldiers. Show the eagle-shaped woods in a separate present-day view.",
       "Rise until Grenoble, Lyon and Paris share one frame with the gold trail.",
       "Move north with the red trail from Paris to Charleroi.",
       "Close in on Belgium so Ligny, Grouchy, the Prussians and Wellington's ridge are all in view."
@@ -32,6 +32,7 @@
     {"id": "landing", "level": "context", "claim": "He landed at Golfe-Juan on 1 March with about 1,100 men and reached Paris on 20 March.", "source": "https://www.napoleon.org/en/magazine/places/the-route-napoleon/"},
     {"id": "mountain-road", "level": "context", "claim": "He chose the mountain road to avoid the royalist Rhône valley.", "source": "https://ryo.co/en/articles/france/grenoble/route-napoleon/"},
     {"id": "laffrey", "level": "context", "claim": "At Laffrey on 7 March he walked up to the royal troops. They did not fire and they joined him. His words there are reported.", "source": "https://empirenapoleon.com/en/lieux/laffrey"},
+    {"id": "grand-serre", "level": "context", "claim": "A local crew trimmed the eagle-shaped woodland edge above Laffrey in 2012. Its origin is uncertain; the story that Napoleon's troops shaped it is a legend.", "source": "https://patrimoinedudauphine.fr/fiche_visite/aigle-napoleon-grand-serre/"},
     {"id": "lyon", "level": "context", "claim": "He was in Lyon on 10 March.", "source": "https://chronicle.bigworldlist.com/articles/napoleon-hundred-days-1815/"},
     {"id": "charleroi", "level": "context", "claim": "He was at Charleroi on 15 June and planned to strike before the two armies joined.", "source": "https://en.wikipedia.org/wiki/Waterloo_campaign"},
     {"id": "ligny", "level": "context", "claim": "He beat the Prussians at Ligny on 16 June.", "source": "https://www.napoleon.org/histoire-des-2-empires/chronologies/vie-et-regne-de-napoleon/"},

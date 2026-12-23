@@ -20,6 +20,8 @@ the battle disagree, most of all about times.
 - Landed at Golfe-Juan on 1 March with about 1,100 men and reached Paris on 20 March: https://www.napoleon.org/en/magazine/places/the-route-napoleon/
 - Chose the mountain road to avoid the royalist Rhône valley: https://ryo.co/en/articles/france/grenoble/route-napoleon/
 - Laffrey, 7 March: he walked up to the royal troops, they did not fire and they joined him: https://empirenapoleon.com/en/lieux/laffrey. His words there are reported, so the note says "reportedly".
+- Present-day inset only: [Le Dauphiné Libéré, 5 September 2025](https://www.ledauphine.com/montagne/2025/09/05/napoleon-bonaparte-et-l-aigle-du-grand-serre-un-lien-qui-n-est-pas-si-evident-que-ca) places the north-facing eagle on Grand Serre at Cholonge above the lakes of Laffrey. [Patrimoine du Dauphiné](https://patrimoinedudauphine.fr/fiche_visite/aigle-napoleon-grand-serre/) identifies the mainly beech woodland as Grand Bois, reports no mention of the shape before the 1930s and calls the soldiers' role a legend. The 1930 inauguration dates the equestrian statue, not the woods. No evidence found that villagers cut the outline to welcome Napoleon in 1815.
+- Patrimoine du Dauphiné dates the trimming of the woodland edge, especially the head, to spring 2012 ahead of the 2015 bicentenary. [A 2014 local account](https://zacdanslesbois.canalblog.com/archives/2014/12/20/31166220.html) also reports the work, tentatively dating it to spring 2012. This was maintenance, not a creation date. Sources consulted via search excerpts.
 - "Before Grenoble I was an adventurer; at Grenoble I was a prince" is attributed to him: https://www.napoleon.org/magazine/lieux/route-napoleon/
 - Ney and the iron cage: https://dumas.ccsd.cnrs.fr/dumas-04335017. The note says "is said to".
 - Lyon, 10 March: https://chronicle.bigworldlist.com/articles/napoleon-hundred-days-1815/
@@ -40,6 +42,12 @@ the battle disagree, most of all about times.
 - Wet ground delayed the attack, first shots at about 11:35: https://www.britannica.com/event/Battle-of-Waterloo/The-first-hours-of-battle. Other accounts range from about 10:00 to noon.
 - The first Prussian units left before dawn or in the early morning, and the head of the column was at Chapelle-Saint-Lambert at about 10:30: https://www.movingpolygons.com/blog/battle-of-waterloo-map-1815. The marker is a picture of progress, not a measured position. It starts at 09:00 because that is when the wait begins to cost Napoleon.
 - Historians disagree that drying ground was the main reason for the delay: https://dougholt.com/spotlight/waterloo-near-run-thing.html
+
+## What’s in the cask? (`#whats-in-the-cask`)
+
+- [French supplies in 1809](https://www.napoleon.org/histoire-des-2-empires/articles/les-subistances-militaires-durant-la-campagne-de-1809/): the Guard reports wine. Supplies varied by unit.
+- [Wine and Waterloo](https://www.thedrinksbusiness.com/2015/06/wine-and-waterloo/): British gin rations and Thomas Morris's recollection of a cask hit by cannon fire.
+- [Prussian state archive, I. HA Rep. 151, IC Nr. 4612](https://www.deutsche-digitale-bibliothek.de/item/DNSQILINEX2RCNCLM32F3UR5OLNN626U): a supplier's claim for Branntwein delivered in 1813, not a Waterloo issue list.
 
 ## Mud swallows your best weapon (`#cannon-versus-mud`)
 
@@ -91,6 +99,31 @@ the battle disagree, most of all about times.
 - Fauveau's pierced breastplate, Musée de l'Armée, Paris: https://artsandculture.google.com/asset/cuirasse-du-carabinier-fauveau/6AHb_3URrTlB4w?hl=fr
 - Blades have no measured range here. The bar is a mark about 3 metres long, so that it can be seen.
 - British riflemen wear green jackets, not red ones: https://www.nam.ac.uk/explore/rifle-brigade-prince-consorts-own
+
+## Find your flag (`#rally-to-the-flag`)
+
+- [National Army Museum, 1971-10-24-3](https://collection.nam.ac.uk/detail.php?acc=1971-10-24-3): the eagle of the 105th, captured at Waterloo, and the role of eagles as rallying points.
+- [Review of artillery captain Mercer's journal](https://www.historyofwar.org/bookpage/fitchett_captain_mercers_journal.html): smoke limited his view. The cannon obscuring the flag is an illustration, not a claim about the capture.
+
+## Beat the charge (`#beat-the-charge`)
+
+- [Edgar Quinet, La Bataille de Waterloo (1861)](https://fr.wikisource.org/wiki/La_Campagne_de_1815/03) describes the Guard's advance: "les tambours battent la charge". A later narrative, not a musical score.
+
+## Three orders on one drum (`#read-the-drums`)
+
+- [BnF, *Instruction des tambours et diverses batteries de l'ordonnance*](https://catalogue.bnf.fr/ark:/12148/cb44919678j), “Note(s)”: cahier 1 lists L'Assemblée; cahier 2 lists La Marche and La Charge. The catalogue identifies printed notation, not a performance at Waterloo.
+- [1754 instructions, text and translation](https://drumminaround.com/wp-content/uploads/2026/01/1754_instruction-des-tambours-et-diverses-batteries-de-lordonnance.pdf), paragraph beginning “On doit toujours observer la même cadence”: one second per ordinary step, half a second for the charge. These are footfalls, not stroke counts or proof of the 1815 tempo.
+- The buttons and grid use the original `assembly`, `march` and `charge` motifs in `score.js` at the deck's 100 bpm. A held roll continues across subsequent empty squares. No period score has been transcribed.
+
+## An order takes hours (`#ride-the-order`)
+
+- [Grouchy at Walhain](https://www.napoleon-series.org/images/military/battles/1815/c_grouchyorders.html) quotes Hooper estimating nearly three hours in transit and arrival about 13:00. Neither the time nor the illustrated route is presented as exact.
+
+## A letter in numbers (`#a-letter-in-numbers`)
+
+- [Reuters Archive, 2 December 2012](https://reuters.screenocean.com/record/751036) describes the surviving letter dated 20 October 1812, its numerical text and signature “Nap”, and the accompanying transcript prepared for foreign minister Hugues-Bernard Maret in Vilnius.
+- [ABC News, 3 December 2012](https://www.abc.net.au/news/2012-12-03/coded-napoleon-letter-goes-under-hammer/4404110) also reports the date, numbers, signature and plan to destroy the Kremlin.
+- The numbers on screen are invented and the second sheet is an English summary. Neither source establishes whether Soult's 1815 order to Grouchy was encrypted.
 
 ## Two attacks break on farm and ridge (`#first-assaults`)
 
@@ -182,6 +215,11 @@ the battle disagree, most of all about times.
 - His carriage, shown in London and burned in 1925: https://collection.nam.ac.uk/detail.php?acc=2002-07-279-1
 - The French name Mont-Saint-Jean: https://theatrum-belli.com/bataille-de-waterloo-18-juin-1815-napoleon-wellington-blucher/
 - The figures in the water are a picture of his later accounts. The slide says so.
+
+## La Butte du Lion (`#la-butte-du-lion`)
+
+- [Connaître la Wallonie](https://connaitrelawallonie.wallonie.be/culture-et-patrimoine/patrimoine/butte-du-lion) dates construction to 1824–1826 and identifies the wounded Prince of Orange.
+- [Comité Royal de Waterloo](https://waterloocommittee.be/place.php?pid=3) describes William I's commission, the presumed location, earth taken from nearby fields towards La Haie Sainte, the 41-metre cone and the iron casting. Its identification of the son conflicts with Wallonia's account; use Wallonia for the prince. The illustration enlarges the lion and omits the later staircase.
 
 ## Which theories hold up? (`#theories`)
 

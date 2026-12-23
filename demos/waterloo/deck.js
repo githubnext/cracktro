@@ -1,3 +1,4 @@
+/// <reference path="./deck/waterloo.d.ts" />
 (() => {
   "use strict";
 
@@ -90,6 +91,7 @@
     @media (prefers-reduced-motion: reduce) { .wl .wl-marker { transition: none; } }
   `;
 
+  /** @returns {Partial<CracktroDeck.Theme>} */
   const theme = (base, pal) => ({ base, pal, grid: [144, 146, 184, .03, .1], ang: 0, cell: 64, accent: ["#f2c230", "#ff9a2e"], prog: [.03], pattern: "none", glow: .3, drift: 0 });
   const night = theme([18, 18, 29], ["#1c2b5c", "#14204a", "#301722", "#1a2450"]), ember = theme([28, 16, 26], ["#4a1a1c", "#4a2c14", "#1c2650", "#3a1620"]);
   window.CracktroDeck.create({
@@ -110,6 +112,6 @@
       battle: { title: "The battle", id: "the-battle", kicker: "The battle", question: "Can you break Wellington before Blücher arrives?" },
       after: { title: "The aftermath", id: "the-aftermath", kicker: "The aftermath", question: "What does one day leave behind?" },
     },
-    sound: window.CracktroDeck.synth({ muted: false, soundtrack: window.WaterlooScore }),
+    sound: window.CracktroDeck.synth({ muted: false, soundtrack: window.WaterlooScore, extend: kit => ({ drumKit: kit }) }),
   });
 })();

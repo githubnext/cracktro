@@ -322,6 +322,21 @@
     "URL": "https://empirenapoleon.com/en/lieux/laffrey"
   },
   {
+    "id": "grand-serre-woods",
+    "type": "webpage",
+    "title": "L’Aigle napoléonien du Grand Serre",
+    "author": [{ "literal": "Patrimoine du Dauphiné" }],
+    "URL": "https://patrimoinedudauphine.fr/fiche_visite/aigle-napoleon-grand-serre/"
+  },
+  {
+    "id": "grand-serre-cholonge",
+    "type": "article-newspaper",
+    "title": "Napoléon Bonaparte et l’aigle du Grand Serre : un lien qui n’est pas si évident que ça",
+    "container-title": "Le Dauphiné Libéré",
+    "issued": { "date-parts": [[2025, 9, 5]] },
+    "URL": "https://www.ledauphine.com/montagne/2025/09/05/napoleon-bonaparte-et-l-aigle-du-grand-serre-un-lien-qui-n-est-pas-si-evident-que-ca"
+  },
+  {
     "id": "empire-napoleon-waterloo",
     "type": "webpage",
     "title": "Waterloo",
@@ -638,6 +653,65 @@
       }
     ],
     "URL": "https://www.movingpolygons.com/blog/battle-of-waterloo-map-1815"
+  },
+  {
+    "id": "bnf-tambours",
+    "type": "webpage",
+    "title": "Instruction des tambours et diverses batteries de l'ordonnance (catalogue, cahiers 1–4)",
+    "author": [{ "literal": "Bibliothèque nationale de France" }],
+    "URL": "https://catalogue.bnf.fr/ark:/12148/cb44919678j"
+  },
+  {
+    "id": "ordonnance-tambours-1754",
+    "type": "book",
+    "title": "Instruction des tambours et diverses batteries de l'ordonnance",
+    "issued": { "date-parts": [[1754]] },
+    "URL": "https://drumminaround.com/wp-content/uploads/2026/01/1754_instruction-des-tambours-et-diverses-batteries-de-lordonnance.pdf"
+  },
+  {
+    "id": "french-supplies-1809",
+    "type": "webpage",
+    "title": "Les subistances militaires durant la campagne de 1809",
+    "author": [{ "literal": "Fondation Napoléon" }],
+    "URL": "https://www.napoleon.org/histoire-des-2-empires/articles/les-subistances-militaires-durant-la-campagne-de-1809/"
+  },
+  {
+    "id": "prussian-spirits-1813",
+    "type": "webpage",
+    "title": "Branntwein supplied to the 3rd Prussian Army Corps in 1813 (I. HA Rep. 151, IC Nr. 4612)",
+    "author": [{ "literal": "Geheimes Staatsarchiv Preußischer Kulturbesitz" }],
+    "URL": "https://www.deutsche-digitale-bibliothek.de/item/DNSQILINEX2RCNCLM32F3UR5OLNN626U"
+  },
+  {
+    "id": "nam-105th-eagle",
+    "type": "webpage",
+    "title": "French eagle standard captured at Waterloo, 1815",
+    "author": [{ "literal": "National Army Museum" }],
+    "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-10-24-3"
+  },
+  {
+    "id": "mercer-journal-review",
+    "type": "webpage",
+    "title": "Waterloo 1815 - Captain Mercer's Journal, ed. W.H. Fitchett",
+    "author": [{ "literal": "History of War" }],
+    "URL": "https://www.historyofwar.org/bookpage/fitchett_captain_mercers_journal.html"
+  },
+  {
+    "id": "reuters-napoleon-cipher",
+    "type": "webpage",
+    "title": "France: Napoleon's coded letter of 20 October 1812 at auction",
+    "author": [{ "literal": "Reuters Archive" }],
+    "issued": { "date-parts": [[2012, 12, 2]] },
+    "URL": "https://reuters.screenocean.com/record/751036"
+  },
+  {
+    "id": "quinet-waterloo",
+    "type": "article-journal",
+    "title": "La Campagne de 1815. III. La Bataille de Waterloo",
+    "author": [{ "given": "Edgar", "family": "Quinet" }],
+    "container-title": "Revue des Deux Mondes",
+    "issued": { "date-parts": [[1861]] },
+    "URL": "https://fr.wikisource.org/wiki/La_Campagne_de_1815/03"
   },
   {
     "id": "nam-carriage",
@@ -1289,6 +1363,20 @@
       }
     ],
     "URL": "https://en.wikipedia.org/wiki/Waterloo_campaign"
+  },
+  {
+    "id": "wallonie-butte",
+    "type": "webpage",
+    "title": "Butte du Lion",
+    "author": [{ "literal": "Connaître la Wallonie" }],
+    "URL": "https://connaitrelawallonie.wallonie.be/culture-et-patrimoine/patrimoine/butte-du-lion"
+  },
+  {
+    "id": "waterloo-butte",
+    "type": "webpage",
+    "title": "Butte du Lion",
+    "author": [{ "literal": "Comité Royal de Waterloo" }],
+    "URL": "https://waterloocommittee.be/place.php?pid=3"
   },
   {
     "id": "wilkin-bones",
