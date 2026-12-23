@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
 
 const chrome = findChrome();
-for (const mode of ["webgl", "disabled", "forced-colors"]) {
-  test(mode === "webgl" ? "WebGL2 resources, replay, navigation, capture and PDF" : `3D demos retain accessible fallback: ${mode}`,
+for (const study of ["cracktro3d", "shaders"]) for (const mode of ["webgl", "disabled", "forced-colors"]) {
+  test(mode === "webgl" ? `${study}: resources, replay, navigation, capture and PDF` : `${study} demos retain accessible fallback: ${mode}`,
     { skip: !chrome && "Chrome/Chromium not found", timeout: 60000 }, async t => {
       const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
       t.after(() => server.close());
@@ -21,7 +21,7 @@ for (const mode of ["webgl", "disabled", "forced-colors"]) {
       ] });
       await browser.send("Browser.setDownloadBehavior", { behavior: "deny" });
       const url = `http://127.0.0.1:${server.address().port}/engine/cracktro3d.browser.fixture.html`;
-      await send("Page.navigate", { url: url + (mode === "webgl" ? "" : "?fallback") });
+      await send("Page.navigate", { url: `${url}?study=${study}${mode === "webgl" ? "" : "&fallback"}` });
       const deadline = Date.now() + 45000;
       while (Date.now() < deadline) {
         await delay(100);
@@ -32,6 +32,6 @@ for (const mode of ["webgl", "disabled", "forced-colors"]) {
         assert.equal(attributes[attributes.indexOf("data-status")+1], "ok");
         return;
       }
-      assert.fail("3D fixture did not finish");
+      assert.fail(`${study} fixture did not finish`);
     });
 }

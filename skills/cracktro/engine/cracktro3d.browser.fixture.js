@@ -1,4 +1,8 @@
 /* global Cracktro3D */
+import { effects } from "./shader-effects.browser.fixture.js";
+
+const query = new URLSearchParams(location.search);
+const shaders = query.get("study") === "shaders";
 const host = document.querySelector("#host");
 const result = document.querySelector("#result");
 const event = (el, type) => new Promise(resolve => el.addEventListener(type, resolve, { once: true }));
@@ -136,7 +140,7 @@ async function lifecycle() {
 async function deckChecks(fallback) {
   const iframe = document.createElement("iframe");
   iframe.width = "1280"; iframe.height = "720";
-  iframe.src = "../cracktro3d/examples/";
+  iframe.src = shaders ? "../shaders/examples/" : "../cracktro3d/examples/";
   const loaded = event(iframe, "load");
   document.body.prepend(iframe);
   await loaded;
@@ -144,14 +148,27 @@ async function deckChecks(fallback) {
   const settle = () => deck.whenSettled({ timeout: 10000 });
   await settle();
   check(deck.motionState().reduced, "expected reduced motion");
-  const host = () => doc.querySelector(".slide.active .study-view");
+  const host = () => doc.querySelector(shaders ? ".slide.active .plot" : ".slide.active .study-view");
   if (fallback) {
     for (let i = 0; i < 3; i++) {
       deck.go(i); await settle();
-      check(!doc.querySelector(".study[data-rendered], .study [data-rendered]") && host().getAttribute("aria-label") &&
+      check(!doc.querySelector("[data-rendered]") && host().getAttribute("aria-label") &&
         host().querySelector("p").offsetHeight > 0, "missing visible fallback");
     }
     return;
+  }
+  if (shaders) {
+    for (const [index, reading] of ["80 / 100", "0.88 / 1.00", "1.21×"].entries()) {
+      deck.go(index); await settle();
+      check(host().hasAttribute("data-rendered") && doc.querySelector(".active .reading").textContent.includes(reading),
+        `missing reduced graph frame ${index}: ${doc.querySelector(".active").textContent}`);
+      check(host().querySelector("canvas").getAttribute("aria-hidden") === "true", "canvas exposed to AT");
+      if (index < 2) check(!win.Cracktro3D, "standalone effect loaded 3D");
+    }
+    for (const index of [0,2,1,2,0]) deck.go(index, { restart: true });
+    await settle();
+    check(host().hasAttribute("data-rendered") && doc.querySelectorAll(".plate canvas").length === 1, "shader visit leaked");
+    return captures(win, doc, deck, ["flow", "field", "relief"]);
   }
   check(host().hasAttribute("data-rendered"), "replicas did not render");
   check(host().clientWidth < host().parentElement.clientWidth, "expected embedded illustration");
@@ -173,7 +190,11 @@ async function deckChecks(fallback) {
   const stage = doc.querySelector(".stage").getBoundingClientRect();
   check(full.width === 1920 && full.height === 1080 && bounds.width === stage.width && bounds.height === stage.height &&
     bounds.left === stage.left && bounds.top === stage.top, "canvas must cover the whole page");
-  for (const id of ["replicas", "backlog", "interference"]) {
+  await captures(win, doc, deck, ["replicas", "backlog", "interference"]);
+}
+
+async function captures(win, doc, deck, ids) {
+  for (const id of ids) {
     const shot = await deck.capture(id, { width: 320, height: 180 });
     check(shot.final === "still" && shot.image, `incomplete capture: ${id}`);
     const image = new Image();
@@ -186,7 +207,7 @@ async function deckChecks(fallback) {
     const data = ctx.getImageData(140,30,170,120).data;
     let bright = 0;
     for (let i = 0; i < data.length; i += 4) if (data[i+1] > 140 && data[i+2] > 110) bright++;
-    check(bright > 100, `missing rendered mesh in ${id} capture: ${bright}`);
+    check(bright > 100, `missing rendered pixels in ${id} capture: ${bright}`);
   }
   let pdf;
   const build = win.CracktroPdf.build;
@@ -201,8 +222,9 @@ async function deckChecks(fallback) {
 }
 
 async function run() {
-  const fallback = location.search === "?fallback";
-  if (!fallback) { resources(); await lifecycle(); }
+  const fallback = query.has("fallback");
+  if (!fallback && shaders) await effects(host, check, event);
+  if (!fallback && !shaders) { resources(); await lifecycle(); }
   await deckChecks(fallback);
 }
 run().then(() => { result.dataset.status = "ok"; }, error => { result.dataset.status = error.stack || String(error); });

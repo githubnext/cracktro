@@ -191,6 +191,13 @@ See [simulation design](../skills/cracktro/simulation/SKILL.md#references) and [
 
 ## Runtime precedents, inputs, and dependencies
 
+[Shader authoring](../skills/cracktro/shaders.md) uses typed operations
+inspired by [Blender](https://docs.blender.org/manual/en/latest/render/shader_nodes/)
+and [TSL](https://github.com/mrdoob/three.js/wiki/Three.js-Shading-Language),
+and [WebGL uniform reflection](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/getActiveUniform)
+for shared layer and material bindings. See the [source and decision register](../skills/cracktro/shaders/references.md)
+for verification limits, tradeoffs, licensing and deliberately omitted techniques.
+
 [Cracktro3D](../skills/cracktro/cracktro3d.md) uses [OGL](https://github.com/oframe/ogl)
 as its primary architectural precedent, [WebGL2 Fundamentals](https://webgl2fundamentals.org/)
 for the native drawing model and [The Book of Shaders](https://thebookofshaders.com/)

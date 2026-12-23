@@ -80,8 +80,10 @@ then hold their last frame; re-entry restarts the count.
 
 ### Slide shaders
 
-Use `loadShaderLayer` only for optional WebGL visuals, not simulation, controls
-or accessible content; follow [shaders.md](shaders.md).
+Spread `...CracktroDeck.shader(el, effect, { host })` for an optional WebGL
+visual driven by the applied graph frame. `loadShaderLayer` is the manual
+alternative. Keep simulation, controls and accessible content outside the
+shader; follow [shaders.md](shaders.md).
 For [3D](cracktro3d.md), spread `...CracktroDeck.scene3D(el, scene)` into
 the slide. Full slide by default; pass `{ host }` to embed.
 

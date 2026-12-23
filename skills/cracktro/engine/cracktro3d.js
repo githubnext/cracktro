@@ -1,6 +1,7 @@
 // Cracktro3D: scene data in, one sampled frame out. See cracktro3d.md.
-(function () {
-  "use strict";
+import { createProgram, materialUniforms, prepareShader } from "./shader-program.js";
+
+const Cracktro3D = (() => {
   const fail = message => { throw new Error(`Cracktro3D: ${message}`); };
   const zero = [0, 0, 0], one = [1, 1, 1];
   const matrix = () => new Float32Array(16);
@@ -138,14 +139,13 @@
   }
 
   const materialFields = ["program", "color", "opacity", "pointSize", "uniforms", "depth", "blend", "cull"];
-  const reserved = ["viewProjection", "world", "instanced", "lit", "light", "color", "opacity", "pointSize"];
   function material(spec, path) {
     record(spec, path, materialFields);
     const { program = "lit", opacity = 1, pointSize = 5, uniforms = {}, depth = true, blend = false, cull = false } = spec;
     if (typeof program !== "string" || !program || !finite(opacity) || !finite(pointSize) ||
         ![depth, blend, cull].every(x => typeof x === "boolean")) fail(`${path}: invalid material settings`);
     for (const [name, value] of Object.entries(record(uniforms, `${path}.uniforms`)))
-      if (reserved.includes(name) || !/^[A-Za-z_]\w*$/.test(name) || !finite(value))
+      if (materialUniforms.includes(name) || !/^[A-Za-z_]\w*$/.test(name) || !finite(value))
         fail(`${path}.uniforms.${name}: expected a non-reserved float uniform`);
     return { program, color: color(spec.color ?? "#8ccfff", path), opacity, pointSize, uniforms: { ...uniforms }, depth, blend, cull };
   }
@@ -283,30 +283,6 @@
     out vec4 pixel;
     void main() { pixel = vec4(rgb, opacity); }`;
 
-  function program(gl, sources, name) {
-    const handle = gl.createProgram() || fail(`cannot allocate ${name}`);
-    try {
-      for (const [stage, type] of [["vertex", gl.VERTEX_SHADER], ["fragment", gl.FRAGMENT_SHADER]]) {
-        const shader = gl.createShader(type) || fail(`cannot allocate ${stage}`);
-        gl.attachShader(handle, shader);
-        gl.deleteShader(shader); // released when the program is deleted, including on compile failure
-        gl.shaderSource(shader, sources[stage]);
-        gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) fail(`${name} ${stage}: ${gl.getShaderInfoLog(shader)}`);
-      }
-      gl.linkProgram(handle);
-      if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) fail(`${name}: ${gl.getProgramInfoLog(handle)}`);
-      const locations = new Map();
-      return { handle, floats: new Set(), uniform(key) {
-        if (!locations.has(key)) locations.set(key, gl.getUniformLocation(handle, key));
-        return locations.get(key);
-      } };
-    } catch (error) {
-      gl.deleteProgram(handle);
-      throw error;
-    }
-  }
-
   class Renderer {
     constructor(canvas, scene, options = {}) {
       this.canvas = canvas;
@@ -363,8 +339,10 @@
           const sources = builtin ? { vertex, fragment } : this.options.programs?.get(name);
           if (typeof sources?.vertex !== "string" || typeof sources.fragment !== "string")
             fail(`${n.id}: unknown program ${name} or missing vertex/fragment source`);
-          const shader = program(gl, sources, name);
-          this.cleanup.push(() => gl.deleteProgram(shader.handle));
+          const shader = createProgram(gl, sources, name, "300 es");
+          shader.floats = new Set();
+          shader.apply = sources.apply;
+          this.cleanup.push(shader.dispose);
           this.programs.set(name, shader);
           if (builtin) this.programs.set(name === "lit" ? "unlit" : "lit", shader);
         }
@@ -461,7 +439,8 @@
         gl.uniform1f(u("opacity"), n.opacity);
         gl.uniform1f(u("pointSize"), n.pointSize);
         // Uniforms persist on a shared program, even across draws and seeks.
-        for (const key of shader.floats) gl.uniform1f(u(key), Object.hasOwn(n.uniforms, key) ? n.uniforms[key] : 0);
+        for (const key of shader.floats) shader.set(key, Object.hasOwn(n.uniforms, key) ? n.uniforms[key] : 0, true);
+        shader.apply?.(shader, frame, this.width, this.height, options.adapt?.(snapshot, n, frame));
         if (b.indices) gl.drawElementsInstanced(mode, g.count, gl.UNSIGNED_INT, 0, n.count ?? 1);
         else gl.drawArraysInstanced(mode, 0, g.count, n.count ?? 1);
       }
@@ -494,7 +473,10 @@
 
   function slide(host, spec, options = {}) {
     const forced = window.matchMedia("(forced-colors: active)");
-    let canvas, renderer, observer, frame, snapshot, dirty, sampled, isolation;
+    let canvas, renderer, observer, frame, snapshot, dirty, sampled, isolation, controller, programs;
+    function scaleToFit() {
+      return options.shaders ? Math.min(1, 1920 / Math.max(host.clientWidth, host.clientHeight)) : 1;
+    }
     function release() {
       host.removeAttribute("data-rendered");
       const previous = renderer;
@@ -517,7 +499,8 @@
           dirty = false;
           return;
         }
-        const width = host.clientWidth, height = host.clientHeight;
+        const scale = scaleToFit();
+        const width = Math.round(host.clientWidth * scale), height = Math.round(host.clientHeight * scale);
         if (!width || !height) return;
         if (renderer.width !== width || renderer.height !== height) renderer.resize(width, height);
         renderer.render(frame, snapshot);
@@ -534,10 +517,11 @@
     function lost(event) { event.preventDefault(); release(); }
     function restore() {
       try {
-        canvas.width = host.clientWidth || 1;
-        canvas.height = host.clientHeight || 1;
+        const scale = scaleToFit();
+        canvas.width = Math.round(host.clientWidth * scale) || 1;
+        canvas.height = Math.round(host.clientHeight * scale) || 1;
         canvas.hidden = false;
-        renderer = new Renderer(canvas, new Scene(spec), options);
+        renderer = new Renderer(canvas, new Scene(spec), { ...options, programs });
         refresh();
         if (sampled) draw(0, frame);
       } catch (error) {
@@ -546,6 +530,8 @@
       }
     }
     function leave() {
+      controller?.abort();
+      controller = programs = undefined;
       observer?.disconnect();
       forced.removeEventListener("change", refresh);
       window.removeEventListener("cracktro:scheme", refresh);
@@ -562,8 +548,23 @@
       }
     }
     return {
-      enter() {
+      async enter() {
         leave();
+        programs = new Map(options.programs);
+        if (options.shaders) {
+          const { signal } = controller = new AbortController();
+          try {
+            for (const [name, effect] of options.shaders) {
+              if (programs.has(name) || name === "lit" || name === "unlit") fail(`duplicate program ${name}`);
+              const sources = await prepareShader(effect, { signal, material: true, debug: options.debug });
+              if (signal.aborted) return;
+              programs.set(name, sources);
+            }
+          } catch (error) {
+            if (!signal.aborted) throw error;
+            return;
+          }
+        }
         canvas = document.createElement("canvas");
         canvas.setAttribute("aria-hidden", "true");
         isolation = host.style.isolation;
@@ -585,7 +586,7 @@
       leave,
     };
   }
-  const api = { Scene, Renderer, slide };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else window.Cracktro3D = api;
+  return { Scene, Renderer, slide };
 })();
+export const { Scene, Renderer, slide } = Cracktro3D;
+if (typeof window !== "undefined") window.Cracktro3D = Cracktro3D;
