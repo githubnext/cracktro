@@ -9,6 +9,7 @@ the cover credits him using his public GitHub avatar.
 From the repository root, run:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/onnx-webgpu --serve . --port 0
 ```
 

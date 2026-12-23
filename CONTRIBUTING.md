@@ -30,10 +30,10 @@ CI does not check the starter track's synchronization; run
 `node skills/cracktro/tts/voice.mjs check` manually to compare it with the captions.
 Run `node .github/scripts/recompile-decks.mjs` to refresh the bundled decks from
 the current checkout. It scaffolds the tutorial in `demo/` and the minimal and
-light previews in `out/cracktro-starters/` if missing, then uses the skill's
-[`update.mjs`](skills/cracktro/update.md#runtime-only-refresh) to refresh existing
-previews and local runtime copies in `demos/`. Gallery decks still load the
-shared runtime; the command does not edit their slides, HTML, or captions.
+light previews in `out/cracktro-starters/` if missing. It refreshes the standalone
+previews and runs `scaffold.mjs --runtime-only` with the tutorial and gallery
+layout roots to install their combined runtime in `demo/`. It does not edit
+gallery slides, HTML, captions or legacy runtime mirrors.
 Delete the affected generated preview to regenerate it after a starter source
 change. When adding a captioned starter slide or changing
 its captions, rebuild the affected clip and commit it with the updated voice index
@@ -53,8 +53,9 @@ Add each deck's listening probe there so the full suite discovers it and
 shares one browser across decks. These checks do not replace a
 [listening review](skills/cracktro/soundtrack-grade.md#listening-review).
 
-Gallery layouts use `serve: ../..` so a preview started from `demos/<name>/`
-can load the shared engine at `../../skills/cracktro/engine/runtime.js`.
+Gallery layouts use `serve: ../..` and `runtime: ../../demo`. Run the recompile
+command above before previewing from `demos/<name>/` on a fresh checkout.
+Pages relocates the shared engine scripts to the published site root.
 
 The CI workflow runs the fast suite on pull requests and pushes to `main`.
 The separate Performance workflow runs the performance suite only on pushes to

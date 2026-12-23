@@ -999,6 +999,78 @@ test("scaffold resolves the nearest nested layout and accepts --root", t => {
   assert.ok(!existsSync(join(dir, "talk")));
 });
 
+test("scaffold groups repeated roots by runtime and keeps each page's own dependencies", t => {
+  const root = fixture(t);
+  const demo = join(root, "demos", "example");
+  const starter = join(root, "starter deck");
+  const local = join(root, "local");
+  for (const [dir, layout] of [
+    [root, "deck: starter deck\nserve: ."],
+    [demo, "deck: .\nserve: ../..\nruntime: ../../starter deck"],
+    [local, "deck: ."],
+  ]) {
+    mkdirSync(join(dir, ".github"), { recursive: true });
+    writeFileSync(join(dir, LAYOUT), `---\n${layout}\n---\n`);
+  }
+  const run = (...args) => execFileSync(process.execPath, [
+    SCAFFOLD, "--root", demo, "--root", root, "--root", local, "--title", "Set", "--minimal", ...args,
+  ], { cwd: root });
+  run();
+  assert.equal(loadLayout(demo).runtime, starter);
+  assert.ok(existsSync(join(demo, "fonts/MonaSansVF.woff2")));
+  assert.ok(!existsSync(join(demo, "runtime.js")));
+  assert.ok(existsSync(join(local, "runtime.js")));
+  writeFileSync(join(demo, "deck/title.js"), "CracktroSim.pipeline();");
+  writeFileSync(join(starter, "deck/title.js"), "CracktroPlot.line();");
+  run();
+  const page = dir => readFileSync(join(dir, "index.html"), "utf8");
+  const html = page(demo);
+  assert.match(html, /src="\.\.\/\.\.\/starter%20deck\/runtime\.js"[\s\S]*src="\.\.\/\.\.\/starter%20deck\/sim\.js"[\s\S]*src="\.\/captions\.js"[\s\S]*src="\.\/deck\/title\.js"/);
+  assert.doesNotMatch(html, /plot\.js/);
+  assert.match(page(starter), /src="\.\/plot\.js"/);
+  assert.doesNotMatch(page(starter), /sim\.js/);
+  for (const file of ["runtime.js", "sim.js", "knobs.js", "pipeline.js", "plot.js"]) {
+    assert.ok(existsSync(join(starter, file)), file);
+    assert.ok(!existsSync(join(demo, file)), file);
+  }
+  assert.ok(!existsSync(join(local, "sim.js")));
+  assert.ok(!existsSync(join(starter, "measurements.js")));
+  run();
+  assert.equal(page(demo), html);
+  writeFileSync(join(demo, "deck/title.js"), "CracktroMeasurements.scale();");
+  run("--runtime-only");
+  assert.ok(existsSync(join(starter, "measurements.js")));
+  assert.equal(page(demo), html);
+});
+
+test("staging a shared deck restores local engine links without changing the source", t => {
+  const root = fixture(t);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: site/talk\nserve: site\nruntime: site\nurl: https://example.org/talk/\n---\n");
+  const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, ...args], { cwd: root });
+  run("--minimal", "--title", "Shared", "--with", "sim");
+  run("--sync-scripts");
+  const source = readFileSync(join(root, "site/talk/index.html"), "utf8");
+  assert.equal(source.match(/src="\.\.\/sim\.js"/g)?.length, 1);
+  assert.ok(!existsSync(join(root, "site/talk/sim.js")));
+  run("--stage", "dist");
+  const html = readFileSync(join(root, "dist/talk/index.html"), "utf8");
+  assert.match(html, /src="\.\/runtime\.js"[\s\S]*src="\.\/sim\.js"/);
+  assert.ok(existsSync(join(root, "dist/talk/knobs.js")));
+  assert.equal(readFileSync(join(root, "site/talk/index.html"), "utf8"), source);
+});
+
+test("scaffold rejects a shared runtime outside the served tree before seeding", t => {
+  const root = fixture(t);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: site/talk\nserve: site\nruntime: other\n---\n");
+  const result = spawnSync(process.execPath, [SCAFFOLD, "--minimal"], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /runtime must be a relative directory inside serve/);
+  assert.ok(!existsSync(join(root, "site")));
+  assert.ok(!existsSync(join(root, "other")));
+});
+
 test("scaffold copies a voice track kept outside the deck and loads it from the page", t => {
   const dir = fixture(t);
   const track = join(dir, "recordings/talk");

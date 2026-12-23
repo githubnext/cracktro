@@ -5,6 +5,7 @@ Explore how the 1997 Odyssey prototype divided mobile adaptation between the OS 
 From the repository root:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/odyssey --serve . --port 0
 ```
 

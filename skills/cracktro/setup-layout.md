@@ -31,8 +31,17 @@ Writes `.github/cracktro.md` after [discovery](setup-discover.md).
   from a release? Reinstall one first.
 - Commit the scaffolded deck, including `runtime.js`, `pdf.js`, `debug.js`, `fonts/` and `README.md` (the page
   loads the engine files; the README, written only when missing, bootstraps an update without the skill).
+  For a shared runtime, publish the common directory alongside the decks instead of vendoring every script per deck.
 - Front matter: one `key: value` per line, paths relative to the repository root; read by `scaffold.mjs` and
   `build/layout.js`.
+- `runtime` (optional): directory containing `runtime.js`, relative to the layout root and inside `serve`.
+  Omit it for a self-contained deck. For example, if the root layout has `deck: demo` and `serve: .`,
+  a layout in `demos/example/` can use `deck: .`, `serve: ../..` and `runtime: ../../demo`.
+  Run `node <skill-dir>/scaffold.mjs --root . --root demos/example` from the checkout root.
+  Repeat `--root` for every layout. Scaffold groups decks by runtime directory, copies the union of
+  their required modules and dependencies, and links only each page's own engine scripts.
+  Slides, captions, voice and page-relative assets stay local. A single-deck `--stage` makes
+  a standalone copy with local engine links. `--dir` overrides the layout with a standalone deck.
 
 | Key | Values |
 |---|---|

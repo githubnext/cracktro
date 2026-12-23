@@ -42,6 +42,17 @@ if [ -z "$test_files" ]; then
 fi
 
 node skills/cracktro/scaffold.mjs
+refresh_gallery() {
+  set -- --root .
+  for layout in demos/*/.github/cracktro.md; do
+    [ -f "$layout" ] || continue
+    set -- "$@" --root "${layout%/.github/cracktro.md}"
+  done
+  if [ "$#" -gt 2 ]; then
+    node skills/cracktro/scaffold.mjs --runtime-only "$@"
+  fi
+}
+refresh_gallery
 
 if [ "$suite" = fast ]; then
   # Keep the quick suite focused on core tooling, excluding browser and slow checks.

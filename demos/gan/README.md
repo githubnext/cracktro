@@ -7,6 +7,7 @@ convincing individual samples and half-accurate judging do not prove a match.
 From the Cracktro checkout root:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/gan --serve . --port 0
 ```
 

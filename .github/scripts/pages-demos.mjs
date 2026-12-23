@@ -9,10 +9,10 @@ import { RANK_TARGET_SHARE } from "../../skills/cracktro/build/rank.js";
 import { loadSlides } from "../../skills/cracktro/build/slides.js";
 import { isMain } from "../../skills/cracktro/is-main.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
-import { copyOntologyAssets, engineFiles, syncLoaderThumbnail } from "../../skills/cracktro/scaffold.mjs";
+import { copyRuntime, deckSources, optionalModules, relocateRuntime, syncLoaderThumbnail } from "../../skills/cracktro/scaffold.mjs";
 
 const demos = {
-  attention: { assets: ["assets", "fonts", "migrations", "operators", "references", "slides", "worker"], paper: true },
+  attention: { assets: ["assets", "fonts", "references", "slides"], paper: true },
   cyp2d6: { assets: ["references", "slides", "bibliography.bib"], paper: true },
   gan: { assets: ["assets", "fonts", "references", "refresh", "slides"], paper: true },
   "low-power-cmos": { assets: ["references", "refresh", "slides"], paper: true },
@@ -20,7 +20,7 @@ const demos = {
   "the-last-chlorine": { assets: ["references", "refresh", "slides"], paper: true },
   "onnx-webgpu": { assets: [], paper: false },
   odyssey: { assets: ["references", "refresh"], paper: true },
-  "path-dependence": { assets: ["assets", "fonts", "references", "refresh", "sim", "sim.js", "slides"], paper: true },
+  "path-dependence": { assets: ["assets", "fonts", "references", "refresh", "sim", "slides"], paper: true },
   "self-determination": { assets: ["references", "slides", "bibliography.bib"], paper: true },
   tokengeist: { assets: ["figures", "references", "slides"], paper: true },
   wanninkhof: { assets: ["references", "refresh", "slides"], paper: true },
@@ -92,7 +92,7 @@ export async function stagePagesDemos(site, starterGraph = false, {
   sourceRoot = fileURLToPath(new URL("../../demos/", import.meta.url)),
 } = {}) {
   await access(join(site, "runtime.js"));
-  let graphCopied = false;
+  const modules = new Set(starterGraph ? ["ontology"] : []);
   for (const [demo, { assets, paper }] of Object.entries(registry)) {
     const root = join(sourceRoot, demo);
     if (typeof paper !== "boolean") throw new Error(`${demo}: gallery registration must declare whether it is a paper demo`);
@@ -101,27 +101,8 @@ export async function stagePagesDemos(site, starterGraph = false, {
       if (issue) console.warn(`${demo}: Pages staging without verified paper completion: ${issue}; rerun paper/finish.mjs for these inputs`);
     }
     const { html, captions, bibliography, ontology } = await createBuild({ root }).validate();
-    if (!graphCopied && (starterGraph || ontology)) {
-      copyOntologyAssets(site);
-      graphCopied = true;
-    }
-    const localRuntime = 'src="../../skills/cracktro/engine/runtime.js"';
-    const standaloneRuntime = 'src="./runtime.js"';
-    if (!html.includes(localRuntime) && !html.includes(standaloneRuntime)) {
-      throw new Error(`${demo}: expected the checkout's shared or standalone runtime script`);
-    }
-    const helpers = new Set();
-    const publishedHtml = html
-      .replace(localRuntime, 'src="../../runtime.js"')
-      .replace(standaloneRuntime, 'src="../../runtime.js"')
-      .replace(/src="\.\.\/\.\.\/skills\/cracktro\/engine\/(sim|voxels|measurements)\.js"/g, (_, name) => {
-        helpers.add(name);
-        return `src="../../${name}.js"`;
-      });
-    // Use the scaffold's dependency list for workers, imported modules and shaders.
-    const shared = engineFiles();
-    await Promise.all(engineFiles("", [...helpers]).filter(file => !shared.includes(file)).map(file =>
-      cp(new URL(`../../skills/cracktro/engine/${file}`, import.meta.url), join(site, file))));
+    for (const name of optionalModules(deckSources(root), ontology ? ["ontology"] : [])) modules.add(name);
+    const publishedHtml = relocateRuntime(html, "../../");
     const destination = join(site, "demos", demo);
     await mkdir(destination, { recursive: true });
     // Let in-flight writes finish before callers can clean up a failed staging directory.
@@ -134,6 +115,7 @@ export async function stagePagesDemos(site, starterGraph = false, {
     if (failure) throw failure.reason;
     writeBibliography(destination, bibliography);
   }
+  copyRuntime(site, [...modules], { optionalOnly: true });
 }
 
 if (isMain(import.meta.url)) await stagePages("_site");

@@ -7,6 +7,7 @@ No military or history background is needed.
 From the repository root, run:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/waterloo --serve . --port 0
 ```
 

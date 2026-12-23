@@ -134,7 +134,10 @@ migrating a deck, run `node <skill-dir>/update.mjs <deck>`. It refreshes core
 files and optional modules used by the deck, preserving the HTML, slides,
 captions, and layout pin. It does not install a release or add script tags.
 Use `--with <module,module>` to include optional modules explicitly.
-For a deck whose HTML points at a shared runtime, use `--shared-runtime`:
+For layouts sharing a `runtime` directory, refresh the combined module set without editing HTML:
+`node <skill-dir>/scaffold.mjs --runtime-only --root . --root demos/example`
+(repeat `--root` for all consumers). Omit `--runtime-only` when changing script locations or adding page scripts.
+To refresh only legacy local mirrors of a shared runtime, use `update.mjs --shared-runtime <deck>`:
 it refreshes only vendored engine files and completes the core file set
 if a local `runtime.js` mirror already exists.
 

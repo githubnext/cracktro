@@ -7,6 +7,7 @@ measurements can actually prove.
 Run this from the repository root and open the printed preview URL:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/the-last-chlorine --serve . --port 0
 ```
 
