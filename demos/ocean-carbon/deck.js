@@ -101,7 +101,7 @@
       tide: { degrees: [1, null, 1, 5, null, 1, 7, null] },
     },
     layers: {
-      lead: { instrument: "pluck", motif: ["rise", "fall", "rise", "fall"], everyBars: 2, beats: .5, gain: .044 },
+      lead: { instrument: "bloom", motif: ["rise", "fall", "rise", "fall"], everyBars: 2, beats: .5, gain: .075, cutoff: 1050 },
       bass: { instrument: "bass", motif: "tide", beats: .5, transpose: -12, gain: .034 },
       pulse: { instrument: "kick", everyBars: .5, gain: .021 },
     },

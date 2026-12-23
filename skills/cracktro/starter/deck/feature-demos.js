@@ -11,7 +11,7 @@ window.CracktroDeck.slide({
     .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 6px; list-style: none; }
     .ct-demo-directory a {
       display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 1px 24px 1px 26px; border: 1px solid #536280; border-radius: 22px;
+      padding: 0 24px 0 26px; border: 1px solid #536280; border-radius: 22px;
       background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 49px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
