@@ -10,11 +10,10 @@ From the Cracktro checkout root:
 node skills/cracktro/serve.mjs --dir demos/gan --serve . --port 0
 ```
 
-Serve the repository root so the shared engine is available. Add `?score=1`
-to offer **Two inks**, then press **M** or the **Score** button to listen or
-mute. Two notes follow the generator shares, not the judge's scores. One
+Serve the repository root so the shared engine is available. **Two inks** is
+always loaded and starts muted: press **M**, the speaker or the **Score**
+button to listen or mute. Two notes follow the generator shares, not the judge's scores. One
 disappears at mode collapse; the other fades out for the optimal judge's retest.
-Without the query the deck has no soundtrack.
 
 Use **Right** and **Left** to move through steps, **G** for the map,
 **N** for notes, and **Q** to toggle motion. On **Balance the mix**, the

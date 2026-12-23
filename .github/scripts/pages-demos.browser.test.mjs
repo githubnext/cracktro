@@ -78,8 +78,7 @@ test("the starter directory opens staged demos in new tabs with working presente
   await demo.goto(new URL("#balance-the-mix", gan).href);
   const mix = demo.locator(".slide.active").getByRole("slider", { name: /Generator mix/ });
   assert.equal(await mix.inputValue(), "75");
-  assert.equal(await demo.evaluate(() => CracktroDeck.deck().soundState().available), false);
-  await demo.goto(new URL("?score=1#balance-the-mix", gan).href);
+  assert.deepEqual(await demo.evaluate(() => (({ available, on }) => ({ available, on }))(CracktroDeck.deck().soundState())), { available: true, on: false });
   await demo.waitForFunction(() => !!window.CracktroSoundtrack, null, { timeout: 7500 });
   const score = demo.getByRole("button", { name: "Score", exact: true });
   assert.equal(await score.getAttribute("aria-pressed"), "false");

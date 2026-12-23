@@ -125,7 +125,6 @@
     };
     return { h, s, text, label, rect, line, dot, trace, art, frameArt, plot, reveal, graph, slide, plotMark };
   };
-  const scored = new URLSearchParams(location.search).get("score") === "1";
   const sea = {
     mean: { instrument: "drone", notes: [57], gain: .017 },
     breeze: { instrument: "air", cutoff: 640, gain: .012 },
@@ -135,7 +134,7 @@
     instrument: "pad", cutoff: 720,
     bind: { intensity: prediction, gain: { source: "--departure", range: [0, .014], smooth: .14 } },
   };
-  const sound = scored ? window.CracktroDeck.synth({ soundtrack: {
+  const sound = window.CracktroDeck.synth({ soundtrack: {
     seed: 1992, bpm: 60, key: "D", scale: "dorian",
     motifs: { spells: { degrees: [null, 9, 1, 9, 1] } },
     slides: {
@@ -150,7 +149,7 @@
         gust: { ...departure, notes: [64], pan: .32 },
       },
     },
-  } }) : undefined;
+  } });
   window.CracktroDeck.create({
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,
     captions: window.CracktroCaptions, css, kit, sound, scoreButton: true,

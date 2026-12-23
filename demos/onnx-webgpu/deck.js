@@ -37,7 +37,7 @@ function factorySound() {
 }
 
 window.CracktroDeck.create({
-  sound: new URLSearchParams(location.search).get("score") === "1" ? factorySound() : undefined,
+  sound: factorySound(),
   scoreButton: true,
   animationLoops: 1,
   solo: { intro: "The token factory", attention: "Attention", recurrence: "GatedDeltaNet", draft: "Speculative decoding", finale: "Field notes" },
