@@ -129,7 +129,7 @@
     mean: { instrument: "drone", notes: [57], gain: .017 },
     breeze: { instrument: "air", cutoff: 640, gain: .012 },
   };
-  const sound = window.CracktroDeck.synth({ soundtrack: {
+  const sound = window.CracktroDeck.synth({ muted: false, soundtrack: {
     seed: 1992, bpm: 60, key: "D", scale: "dorian",
     motifs: { spells: { degrees: [null, 9, 1, 9, 1] } },
   } });

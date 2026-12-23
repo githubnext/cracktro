@@ -116,7 +116,7 @@
     cell: 40, ang: 0, prog: [0], light: true, blend: "multiply",
   };
   const { academic } = window.CracktroDeck.skins;
-  const sound = window.CracktroDeck.synth({ soundtrack: {
+  const sound = window.CracktroDeck.synth({ muted: false, soundtrack: {
     key: "A", bpm: 75,
     motifs: { backward: { degrees: [null, 9, null, 5, null, null, 1] } },
   } });

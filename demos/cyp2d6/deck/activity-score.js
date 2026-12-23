@@ -20,7 +20,7 @@ window.CracktroDeck.slide({
     const valueOf = name => alleles.find(a => a[0] === name)[1];
     const phenotype = v => v === 0 ? ["PM", "Poor"] : v < 1.25 ? ["IM", "Intermediate"] : v <= 2.25 ? ["NM", "Normal"] : ["UM", "Ultrarapid"];
     const fmt = v => (Math.round(v * 100) / 100).toString();
-    const U = 470, X = v => 70 + v * U;
+    const U = 375, X = v => 70 + v * U;
     const chrom = (label, id) => {
       const select = h("select", { id }, ...alleles.map(([name, , fn]) => h("option", { value:name }, `${name} · ${fn}`)));
       return { select, el:h("div", { class:"as-chrom" }, h("label", { for:id }, label), select) };
@@ -35,19 +35,19 @@ window.CracktroDeck.slide({
       return { fillBox, text, label, nodes:[s("g", { transform:"translate(0 120)" }, fillBox), label] };
     };
     const A = block("var(--blue)", 102), B = block("var(--sky)", 250);
-    const zones = [[0, .03, "var(--verm)", 290], [.03, 1.25, "var(--orange)", 290], [1.25, 2.25, "var(--blue)", 290], [2.25, 3.3, "var(--purple)", 290]];
-    const names = [[.02, "PM", "var(--verm-ink)", "start"], [.62, "IM", "var(--orange-ink)", "middle"], [1.75, "NM", "var(--blue-ink)", "middle"], [2.78, "UM", "var(--purple-ink)", "middle"]];
+    const zones = [[0, .04, "var(--verm)", 290], [.04, 1.25, "var(--orange)", 290], [1.25, 2.25, "var(--blue)", 290], [2.25, 4, "var(--purple)", 290]];
+    const names = [[.02, "PM", "var(--verm-ink)", "start"], [.62, "IM", "var(--orange-ink)", "middle"], [1.75, "NM", "var(--blue-ink)", "middle"], [3.125, "UM", "var(--purple-ink)", "middle"]];
     const pinText = s("text", { x:0, y:58, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--ink)" }, "AS 1");
     const pinLine = s("path", { d:"M0 70V346", stroke:"var(--ink)", "stroke-width":6 });
     const pin = s("g", { "data-cr-chart-mark":"" }, pinLine, s("path", { d:"M-16 346h32l-16 22z", fill:"var(--ink)" }), pinText);
     const ghostBox = s("rect", { x:0, y:120, width:0, height:84, fill:"none", stroke:"var(--verm-ink)", "stroke-width":3, "stroke-dasharray":"8 6" });
     const ghostText = s("text", { x:0, y:226, "text-anchor":"middle", "font-size":24, "font-weight":700, fill:"var(--verm-ink)", stroke:"#fff", "stroke-width":8, "paint-order":"stroke" }, "was 0.5");
-    const ghost = s("g", { opacity:0 }, ghostBox, ghostText);
+    const ghost = s("g", { visibility:"hidden" }, ghostBox, ghostText);
     const verdict = s("text", { x:X(0), y:520, "font-size":46, "font-weight":700, fill:"var(--ink)" }, "");
     const ruler = h("div", { class:"as-ruler", "data-cr-chart":"" },
       s("svg", { viewBox:"0 0 1712 540", role:"img", "aria-label":"Two allele bars whose lengths are their activity values stack end to end above an activity-score ruler with poor, intermediate, normal and ultrarapid zones; a pin marks the sum." },
         ...zones.map(([lo, hi, c, top]) => s("rect", { x:X(lo), y:top, width:X(hi) - X(lo), height:340 - top, fill:c })),
-        ...[0, 0.5, 1, 1.25, 1.5, 2, 2.25, 2.5, 3].map(v => s("g", {},
+        ...[0, 0.5, 1, 1.25, 1.5, 2, 2.25, 2.5, 3, 3.5, 4].map(v => s("g", {},
           s("path", { d:`M${X(v)} 340v14`, stroke:"var(--sci-axis,#333)", "stroke-width":2 }),
           s("text", { x:X(v), y:384, "text-anchor":"middle", "font-size":v % 0.5 ? 21 : 27, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, String(v)))),
         ...names.map(([v, t, c, anchor]) => s("text", { x:X(v), y:436, "text-anchor":anchor, "font-size":32, "font-weight":700, fill:c }, t)),
@@ -71,10 +71,10 @@ window.CracktroDeck.slide({
       place(A, 0, va, a); place(B, va, vb, b);
       const [code, name] = phenotype(sum);
       pinText.textContent = `AS ${fmt(sum)}`;
-      cypGlide(pin, `translate(${X(Math.min(sum, 3.2))}px, 0px)`);
+      cypGlide(pin, `translate(${X(sum)}px, 0px)`);
       verdict.textContent = `${a}/${b} → ${name} metabolizer (${code})`;
       const cut = b === "*10" && downgraded;
-      ghost.setAttribute("opacity", cut ? 1 : 0);
+      ghost.setAttribute("visibility", cut ? "visible" : "hidden");
       ghostBox.setAttribute("x", X(sum)); ghostBox.setAttribute("width", X(sum + 0.25) - X(sum));
       ghostText.setAttribute("x", X(sum + 0.125) + 70);
       note.replaceChildren(...(a === "*10" || b === "*10"
@@ -99,7 +99,7 @@ window.CracktroDeck.slide({
         "The consensus downgrade: the *10 bar shrinks to 0.25, and the stack's end slides to 1.25, the lower edge of normal.",
       ] });
     return { group:"score", el, ...nav,
-      notes:"What: Each chromosome's allele has a value: 1 for normal function, 0.25 or 0.5 for decreased, 0 for none. Lay the two bars end to end; where the stack ends is the activity score, and fixed cut-offs turn it into a phenotype.\nWhy: *1/*5 sums to 1 (IM). The consensus downgraded *10 from 0.5 to 0.25, so *1/*10 slides from 1.5 to 1.25, the very edge of normal. The review also notes that drugs such as fluoxetine can make a normal genotype act like a poor metabolizer.\nWhen: Let someone pick their own pair from the menus, and ask what the score can't see.",
+      notes:"What: Each chromosome's allele has a value: 1 for normal function, 0.25 or 0.5 for decreased, 0 for none. Lay the two bars end to end; where the stack ends is the activity score, and fixed cut-offs turn it into a phenotype. Two duplicated normal-function alleles give the maximum shown, 4.\nWhy: *1/*5 sums to 1 (IM). The consensus downgraded *10 from 0.5 to 0.25, so *1/*10 slides from 1.5 to 1.25, the very edge of normal. The review also notes that drugs such as fluoxetine can make a normal genotype act like a poor metabolizer.\nWhen: Let someone pick their own pair from the menus, and ask what the score can't see.",
     };
   },
 });

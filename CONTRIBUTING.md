@@ -42,7 +42,7 @@ competition. Run skipped tests directly with `node --test <path-to-test>` when
 needed.
 
 Run `node --test .github/scripts/soundtrack-demos.browser.test.mjs` for the
-gallery's silent traversals, live score grades and Playwright audio checks.
+gallery's muted traversals, live score grades and first-interaction audio checks.
 Add each deck's listening probe there so the full suite discovers it and
 shares one browser across decks. These checks do not replace a
 [listening review](skills/cracktro/soundtrack-grade.md#listening-review).

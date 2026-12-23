@@ -120,8 +120,8 @@ exhaustive list or a styling API):
   the first path segment, e.g. `aw-skin@/repo/` (GitHub Pages shares one origin
   per owner); a site-root deck keeps bare names.
 
-For an opt-in, continuous [adaptive soundtrack](soundtrack.md), use
-`synth({ soundtrack })`. For short themes and effects, build `create`'s
+For a continuous [adaptive soundtrack](soundtrack.md) that starts on
+interaction, use `synth({ muted: false, soundtrack })`. For short themes and effects, build `create`'s
 `sound` with `CracktroDeck.synth({ music, sounds, ... })`.
 Event lists use runtime voices (`tone`, `bell`, `pad`, `osc`, `click`, etc.);
 kit functions schedule through `K.cue`, `K.play` and `K.schedule` (`SynthDef`/

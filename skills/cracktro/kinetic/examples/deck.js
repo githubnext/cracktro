@@ -16,6 +16,6 @@
   };
   window.CracktroDeck.create({
     css: "",
-    sound: window.CracktroDeck.synth({ soundtrack }),
+    sound: window.CracktroDeck.synth({ muted: false, soundtrack }),
   });
 })();

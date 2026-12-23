@@ -21,7 +21,7 @@ const fieldScore = {
     cutoff: { ambient: "field", component: "y", input: [-.03, .03], range: [1100, 2400], smooth: .4 } } },
 };
 const constellation = { degrees: [12, null, 9, null, 8] };
-const sound = CracktroDeck.synth({ soundtrack: {
+const sound = CracktroDeck.synth({ muted: false, soundtrack: {
   seed: 42, bpm: 60, key: "D", scale: "dorian",
   motifs: bench ? { constellation } : {
     sparse: { degrees: [1, null, null, null, 5, null, null, null] },

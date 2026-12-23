@@ -4205,7 +4205,7 @@
     };
     const play = fn => {
       played++;
-      if (muted || !init()) return;
+      if (muted || (spec.soundtrack && navigator.userActivation?.hasBeenActive === false) || !init()) return;
       fn(ac.currentTime + 0.01);
     };
     // In-slide event sounds (pops, keys, pings) only play while the slide is fresh, so looping animations don't
@@ -4258,12 +4258,13 @@
     const key = storeKey(spec.storage || "aw-mute");
     const musicFallback = !!(spec.soundtrack && spec.music && spec.musicFallback);
     const scoreOnly = !!spec.soundtrack && !musicFallback;
+    const sessionMute = scoreOnly && spec.muted !== false;
     // an embedded slide and the presenter window stay silent without touching the saved preference
     muted =
       EMBED ||
       PRESENTER ||
-      scoreOnly ||
-      (musicFallback && DIAGNOSE) ||
+      sessionMute ||
+      (!!spec.soundtrack && DIAGNOSE) ||
       (() => {
         try {
           const v = localStorage.getItem(key);
@@ -4527,7 +4528,7 @@
         sk = o || {};
         mix();
         if (sk.music === false) this.techno(0);
-        else if (spec.soundtrack && !muted && sk.volume !== 0 && !ac && (!musicFallback || navigator.userActivation?.hasBeenActive)) init();
+        else if (spec.soundtrack && !muted && sk.volume !== 0 && !ac && navigator.userActivation?.hasBeenActive) init();
         soundtracks.get(api)?.player?.refresh();
       },
       toggle() {
@@ -4536,7 +4537,7 @@
         if (spec.soundtrack) {
           if (!muted && !blocksScore(sk)) init();
           soundtracks.get(api)?.player?.refresh();
-          if (scoreOnly) return muted;
+          if (sessionMute) return muted;
         }
         try {
           localStorage.setItem(key, muted ? "1" : "0");

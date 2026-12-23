@@ -10,7 +10,7 @@ function factorySound() {
       intensity: { source: "--reveal-2", range: [1, 0] },
     } },
   });
-  return window.CracktroDeck.synth({ soundtrack: {
+  return window.CracktroDeck.synth({ muted: false, soundtrack: {
     seed: 64, bpm: 90, key: "E", scale: "dorian",
     motifs: {
       feed: { degrees: [5, 9, null, 8] },

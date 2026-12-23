@@ -617,7 +617,7 @@ declare namespace CracktroDeck {
 
   /** Declaration for CracktroDeck.synth. */
   interface SynthDef {
-    /** Adaptive music. By default starts muted on each load; no implicit UI, step or transition sounds. */
+    /** Adaptive music with no implicit UI, step or transition sounds unless using musicFallback. */
     soundtrack?: Soundtrack;
     /** Band music by name (Theme.music), played on each slide change after the whoosh. */
     music?: Record<string, SynthBody>;
@@ -625,7 +625,7 @@ declare namespace CracktroDeck {
     musicFallback?: boolean;
     /** In-slide sounds, each exposed as a method on the returned Sound. */
     sounds?: Record<string, SynthSound>;
-    /** Muted until the viewer presses M (when no choice is saved); default false. */
+    /** Set false on a standalone soundtrack to play on the first interaction and remember the viewer's mute choice. Omit or set true for page-only opt-in. For band music, defaults to false and is overridden by a saved choice. */
     muted?: boolean;
     /** localStorage key for the mute choice, keyed with the repo path like every saved preference ("aw-mute@/repo/"); default "aw-mute". */
     storage?: string;
@@ -1072,7 +1072,7 @@ declare namespace CracktroDeck {
     captions(on?: boolean): boolean;
     /** Start (`true`), stop (`false`) or toggle the voice (V): the recorded voice track (`voice`) or browser speech synthesis reads the caption lines aloud; starting it starts kiosk mode, stopping kiosk mode stops it. Always `false` where the browser can play neither. Returns whether it is on. */
     voice(on?: boolean): boolean;
-    /** Turn the deck's sound on (`true`), off (`false`) or toggle it (M, the sound button); the choice is announced as the window event `cracktro:sound` (`detail.on`). Synths with a soundtrack start muted on each load unless using musicFallback. Call it from a user gesture so the browser allows audio. Returns whether sound is on: always `false` in an embed, the presenter window or a deck without sound. */
+    /** Turn the deck's sound on (`true`), off (`false`) or toggle it (M, the sound button); the choice is announced as the window event `cracktro:sound` (`detail.on`). Call it from a user gesture so the browser allows audio. Returns whether sound is on: always `false` in an embed, the presenter window or a deck without sound. */
     sound(on?: boolean): boolean;
     /** Read-only: whether the deck has sound here (`available`: not an embed, the presenter window or a deck without sound) and whether it is `on`. `score` is a plain-data copy of the declared `synth({ soundtrack })`, present only when the deck declares one; `verify/soundtrack-slides.mjs --score` saves it for the grader. */
     soundState(): {

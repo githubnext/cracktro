@@ -40,7 +40,7 @@
   // softmax, BLEU and the complexity table stay silent; the finale recalls the question lower
   // and slower, still open. No cue marks a result or a cost. Silent until M or the speaker
   // button turns this mix on.
-  const sound = window.CracktroDeck.synth({ soundtrack: {
+  const sound = window.CracktroDeck.synth({ muted: false, soundtrack: {
     seed: 1706, bpm: 66, key: "A", scale: "pentatonic",
     motifs: {
       query: { degrees: [9, null, 6, 7] },

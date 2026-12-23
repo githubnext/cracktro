@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Standalone adaptive scores now honor an explicit `synth({ muted: false, soundtrack })`: playback starts on the first interaction unless the viewer has muted it, and the mute choice is saved. To keep the previous per-load opt-in, omit `muted` or set it to `true`.
+
 - The separate adaptive-score button has been removed. The dock speaker button and `M` still toggle soundtracks; remove `scoreButton` and any `.cr-score-button` styling from existing decks.
 
 - Hand-loaded `cracktro3d.js` is now an ES module. Use `import { Scene, Renderer, slide } from "./cracktro3d.js"` in a reviewed module, or load it and dependent scripts with `type="module"` in order. Rerun scaffold to copy the shared shader modules alongside it. `CracktroDeck.scene3D` handles loading automatically; existing `loadShaderLayer` calls need no edits.

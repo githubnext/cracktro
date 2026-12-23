@@ -42,7 +42,7 @@
     motifs: { choices: { degrees: [10, 5, 7, null, 1] } },
   };
   window.CracktroDeck.create({
-    sound: window.CracktroDeck.synth({ soundtrack }),
+    sound: window.CracktroDeck.synth({ muted: false, soundtrack }),
     scheme: "dark",
     width: 1920,
     height: 1080,

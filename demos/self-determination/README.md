@@ -21,8 +21,7 @@ to try a new case. The in-deck Reading and Bibliography views provide the
 text equivalents and citations; the deck is keyboard operable and respects
 reduced motion. No audience responses are collected.
 
-**Carbon Copy** is an optional score. It starts muted; press **M** or click
-the speaker to listen or mute.
+**Carbon Copy** starts on the first click or keypress unless muted.
 Two matching plucked figures frame the tickets; both slips get the same
 paper sound. At `#support` a low G stays with the pinned sheet.
 Try the buttons in any order: the surrounding cards bring different notes
