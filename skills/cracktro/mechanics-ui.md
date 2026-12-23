@@ -39,7 +39,9 @@ const unregister = CracktroDeck.registerToolbarButton({
 - Escape that no dialog, mode or focused widget uses (a graph clears its
   selection first) releases focus so deck keys work; the next Tab resumes from
   there.
-- The slide map (G or the dock grid button) has an **Accessibility** entry. The
+- The slide map (G or the dock grid button) has an **Accessibility** entry. A
+  slide picked in the map or in search adds a browser-history entry, so Back
+  returns to the slide you left. The
   grid icon sits between Notes and Search and stays visible when the dark dock
   dims. The Examples button hugs the last visible control in its row, moving
   left on desktop only when Clear drawings is visible.
