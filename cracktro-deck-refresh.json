@@ -1,5 +1,5 @@
 {
-  "last_reviewed_commit": "3ccb56d",
+  "last_reviewed_commit": "b0bdbe9",
   "notes": "Compact history. Environment-blocked tests (Chrome Crashpad SIGABRT, sandbox awf-lib CA read denials, node --allow-net on Node 24) are not starter failures. Bash allowlist refuses pipes, compound commands and heredocs; run one simple command at a time.",
   "open_items": [
     "auto-step (fe712fa #500, 10 s autoplay of untouched slides) is not described in steps-before-slides or kiosk notes; consider a wording pass",
@@ -8,6 +8,13 @@
     "live-room dot voting (#322) and deck toolbar buttons (#325) have no starter slide"
   ],
   "entries": [
+    {
+      "date_utc": "2026-12-24",
+      "range": "3ccb56d..b0bdbe9 (about 40 commits under skills/cracktro)",
+      "classified": ["none: soundtrack engine, opt-in scores, dock speaker (#590) and default-on sound (#587) already reflected in starter README and sound-is-data wording (M toggles sound); tambour drum, aw.history, Cracktro3D routing and demo gallery commits are demo or internal", "open: starter has no slide for the dock speaker or opt-in score; not added, low value for one run"],
+      "slides_touched": [],
+      "outcome": "noop; last_reviewed_commit advanced to b0bdbe9"
+    },
     {
       "date_utc": "2026-12-23",
       "range": "5a558cf..3ccb56d (about 25 commits under skills/cracktro)",
