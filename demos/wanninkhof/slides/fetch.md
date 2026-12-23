@@ -13,7 +13,7 @@ fetch, wind–wave tank, sampling station, gas transfer
 - We just looked at when the wind blows. Now follow it across a tank: how far has it blown by the time it reaches the probe?
 - Eighty meters in a hundred-meter tank. That distance over water is called fetch.
 - At the same wind speed, how does the estimate at the probe compare with the whole-tank estimate?
-- About 61 versus 54 centimeters per hour, read from one pair of marks. That tells us about this tank, not how to correct an ocean fit.
+- The probe reads higher in this pair of plotted estimates. Where you sample matters here, but this tank comparison doesn't tell us how to adjust an ocean fit.
 
 #### Reading
 
