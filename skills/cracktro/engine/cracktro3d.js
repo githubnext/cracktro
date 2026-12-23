@@ -293,21 +293,40 @@ const Cracktro3D = (() => {
       this.buffers = new Map();
       this.meshes = new Map();
       this.cleanup = [];
+      this.pass = options.pass;
+      this.passes = [];
+      const passes = options.passes ?? (options.pass ? [options.pass] : []);
+      if (!Array.isArray(passes) || (options.passes && options.pass)) fail("provide passes as an array or one pass");
+      for (const pass of passes) {
+        record(pass, "pass");
+        for (const key of ["setup", "before", "after", "draw", "dispose"])
+          if (pass[key] !== undefined && typeof pass[key] !== "function") fail(`pass.${key}: expected a function`);
+      }
       this.gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true,
         antialias: options.antialias ?? true });
       if (!this.gl) fail("WebGL2 unavailable");
+      this.drawBuffers = [this.gl.BACK];
       try {
         this.resize(canvas.width, canvas.height);
         this.prepare();
-        this.pass = options.pass;
-        if (this.pass?.setup) {
-          this.reset();
-          this.pass.setup(this);
+        for (const pass of passes) {
+          this.passes.push(pass); // Even a partially initialized pass owns its resources.
+          this.invoke(pass, "setup");
         }
       } catch (error) {
-        this.dispose();
+        try { this.dispose(); }
+        catch (cleanup) { throw new AggregateError([error, cleanup], `Cracktro3D setup failed: ${error.message}`, { cause: error }); }
         throw error;
       }
+    }
+    invoke(pass, key) {
+      const callback = pass[key];
+      if (!callback) return;
+      this.reset();
+      try {
+        if (key === "setup" || key === "dispose") callback.call(pass, this);
+        else callback.call(pass, this, this.frame);
+      } finally { this.reset(); }
     }
     resize(width, height) {
       if (![width, height].every(x => finite(x) && x > 0)) fail("expected positive viewport dimensions");
@@ -372,10 +391,26 @@ const Cracktro3D = (() => {
     reset() {
       const gl = this.gl;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.drawBuffers([gl.BACK]);
+      gl.drawBuffers(this.drawBuffers);
       gl.readBuffer(gl.BACK);
       gl.bindVertexArray(null);
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+      gl.pixelStorei(gl.PACK_ALIGNMENT, 4);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+      gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_IMAGES, 0);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindSampler(0, null);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindTexture(gl.TEXTURE_3D, null);
       gl.useProgram(null);
       gl.viewport(0, 0, this.width, this.height);
       gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.RASTERIZER_DISCARD);
@@ -397,6 +432,7 @@ const Cracktro3D = (() => {
       scene.sample(this.width/this.height, frame, snapshot, options.update);
       this.reset();
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      for (const pass of this.passes) this.invoke(pass, "before");
       for (const [n, mesh] of this.meshes) {
         if (!n.shown || n.opacity <= 0 || (n.instances && n.count === 0)) continue;
         const { geometry: g, material: m } = n;
@@ -444,11 +480,7 @@ const Cracktro3D = (() => {
         if (b.indices) gl.drawElementsInstanced(mode, g.count, gl.UNSIGNED_INT, 0, n.count ?? 1);
         else gl.drawArraysInstanced(mode, 0, g.count, n.count ?? 1);
       }
-      if (this.pass?.draw) {
-        this.reset();
-        try { this.pass.draw(this, frame); }
-        finally { this.reset(); }
-      }
+      for (const pass of this.passes) this.invoke(pass, pass.after ? "after" : "draw");
     }
     project([x,y,z]) {
       const m = this.camera.viewProjection;
@@ -460,14 +492,18 @@ const Cracktro3D = (() => {
     dispose() {
       if (this.disposed) return;
       this.disposed = true;
-      try { this.pass?.dispose?.(this); }
-      finally {
-        this.gl.bindVertexArray(null);
-        this.gl.useProgram(null);
-        for (const release of this.cleanup.reverse()) release();
-        this.cleanup.length = 0;
-        this.programs.clear(); this.buffers.clear(); this.meshes.clear();
+      const errors = [];
+      while (this.passes.length) {
+        try { this.invoke(this.passes.pop(), "dispose"); }
+        catch (error) { errors.push(error); }
       }
+      this.gl.bindVertexArray(null);
+      this.gl.useProgram(null);
+      for (const release of this.cleanup.reverse()) release();
+      this.cleanup.length = 0;
+      this.programs.clear(); this.buffers.clear(); this.meshes.clear();
+      if (errors.length === 1) throw errors[0];
+      if (errors.length) throw new AggregateError(errors, "Cracktro3D pass disposal failed");
     }
   }
 

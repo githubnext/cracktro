@@ -136,8 +136,16 @@ Material: `program: "water"`. GLSL ES 3.00:
 - Reserved uniforms: `mat4 viewProjection, world`, `bool instanced, lit`,
   `vec3 color, light`, `float opacity, pointSize`. Declare only what you use.
 
-`options.pass`: `setup(ctx)`, `draw(ctx, frame)` after meshes, `dispose(ctx)`.
-`ctx` is the renderer:
+Use `options.passes: [background, overlay]` for ordered, synchronous native passes.
+`setup(ctx)` runs once per context, `before(ctx, frame)` after the clear but
+before meshes, `after(ctx, frame)` after meshes. Each phase runs in array order.
+Write opaque depth in `before` so translucent meshes can test against it.
+`dispose(ctx)` runs in reverse setup order, including the pass whose setup threw;
+later passes that never started are not disposed. A restored context starts fresh.
+Reuse the supplied graph frame; do not start a clock.
+
+`options.pass` still accepts a single pass instead of `passes`. Legacy `draw`
+is used when `after` is absent. `ctx` is the renderer:
 
 - `gl`, `width`, `height`, `scene`, `frame`, `snapshot`.
 - `camera.view`, `.projection`, `.viewProjection`, `disk.world`.
@@ -145,7 +153,8 @@ Material: `program: "water"`. GLSL ES 3.00:
 - `project([x,y,z])`: world to host CSS pixels; null outside depth range. Label in HTML.
 
 **GL boundary:** default framebuffer, full viewport, depth test/writes on,
-blend/cull off, no program or VAO. Renderer resets draw state even on throw.
+blend/cull off, no program or VAO, texture unit zero active, default unpack layout.
+Renderer resets this state before and after **each** callback, even on throw.
 Never modify borrowed resources. Bind your own textures, samplers, VAOs,
 buffers, framebuffers and programs. End queries and transform feedback.
 Restore extra state. Delete owned handles in `dispose`, including after

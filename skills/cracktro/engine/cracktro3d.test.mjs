@@ -7,6 +7,58 @@ import { createRuntime } from "./worker/runtime.js";
 const { Scene, Renderer } = createRequire(import.meta.url)("./cracktro3d.js");
 const close = (x, y) => assert.ok(Math.abs(x-y) < 1e-5, `${x} != ${y}`);
 
+function passCanvas(events) {
+  const gl = new Proxy({
+    depthMask(value) { this.write = value; },
+    clear() { events.push("clear"); },
+  }, { get: (target, key) => target[key] ?? (() => {}) });
+  return { width: 10, height: 10, getContext: () => gl };
+}
+
+test("passes bracket meshes in order, isolate callbacks and unwind once, including legacy draw", () => {
+  const log = [], canvas = passCanvas(log), sample = { t: 1 };
+  function callback(name) {
+    return function (renderer, frame) {
+      assert.equal(renderer.gl.write, true);
+      if (name === "before" || name === "after") assert.equal(frame, sample);
+      renderer.gl.depthMask(false);
+      log.push(`${this.id}:${name}`);
+    };
+  }
+  const first = { id: 1, setup: callback("setup"), before: callback("before"), after: callback("after"), dispose: callback("dispose") };
+  const second = { ...first, id: 2, after: undefined, draw: callback("after") };
+  const renderer = new Renderer(canvas, new Scene(), { passes: [first, second] });
+  renderer.render(sample);
+  renderer.dispose();
+  renderer.dispose();
+  assert.deepEqual(log, ["1:setup", "2:setup", "clear", "1:before", "2:before", "1:after", "2:after", "2:dispose", "1:dispose"]);
+  assert.equal(renderer.gl.write, true);
+});
+
+test("partial setup unwinds only started passes and preserves both setup and disposal failures", () => {
+  const log = [], canvas = passCanvas(log);
+  assert.throws(() => new Renderer(canvas, new Scene(), { passes: [
+    { dispose({ gl }) { assert.equal(gl.write, true); log.push("first"); } },
+    { setup({ gl }) { gl.depthMask(false); throw Error("setup"); },
+      dispose({ gl }) { assert.equal(gl.write, true); log.push("second"); gl.depthMask(false); throw Error("cleanup"); } },
+    { dispose() { log.push("unused"); } },
+  ] }), e => e.cause.message === "setup" && e.errors[1].message === "cleanup");
+  assert.deepEqual(log, ["second", "first"]);
+  assert.equal(canvas.getContext().write, true);
+});
+
+test("a thrown draw stops the frame and leaves the renderer reset", () => {
+  for (const key of ["before", "after", "draw"]) {
+    const events = [], canvas = passCanvas(events);
+    const renderer = new Renderer(canvas, new Scene(), { pass: {
+      [key]({ gl }) { gl.depthMask(false); throw Error("stop"); },
+    } });
+    assert.throws(() => renderer.render(), /stop/);
+    assert.equal(renderer.gl.write, true);
+    renderer.dispose();
+  }
+});
+
 test("parent TRS, visibility, perspective and pole-safe orthographic look-at", () => {
   const scene = new Scene({ camera: { position: [0,0,5], fov: 90 }, objects: [
     { id: "group", position: [1,2,3], rotation: [0,0,Math.PI/2], scale: [2,3,1], children: [
