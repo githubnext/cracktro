@@ -272,14 +272,16 @@ test("Wanninkhof reveals the tank pair and distinguishes lake siting from tracer
     const slide = page.locator(".slide.active.gust");
     const transfer = slide.locator('[data-cr-chart="tank-transfer-pair"]').getByText("≈61", { exact: true });
     await page.goto(`${url}#fetch`);
-    await slide.getByText("Does the tank average match the probe?", { exact: true }).waitFor();
+    await slide.getByText("Would one probe match the whole tank?", { exact: true }).waitFor();
     await transfer.waitFor({ state: "hidden" });
     await page.keyboard.press("ArrowRight");
     await slide.getByText("SAMPLING STATION", { exact: true }).waitFor();
+    await slide.getByText("GAS TRANSFER (cm/h, Sc 600)", { exact: true }).waitFor();
     await transfer.waitFor({ state: "hidden" });
     await page.keyboard.press("ArrowRight");
     await transfer.waitFor();
     await slide.getByText("80 m", { exact: true }).waitFor();
+    await slide.getByText("At the same wind, the station read higher.", { exact: true }).waitFor();
 
     await page.goto(`${url}#lakes`);
     const raft = slide.getByText("1.9 m/s", { exact: true });
