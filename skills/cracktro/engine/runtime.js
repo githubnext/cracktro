@@ -145,12 +145,23 @@
   const dbgPresenter = debugLog("cracktro:presenter");
   // ---------- helpers ----------
   const SVG_NS = "http://www.w3.org/2000/svg";
+  const ambientObjects = new WeakMap(), ambientScenes = new WeakMap();
+  /** @type {WeakMap<HTMLElement, Set<ReturnType<CracktroDeck.API["scene3D"]>>>} */
+  const sampledRenderers = new WeakMap();
+  let hasAmbientElements = false;
   // Labels in these elements stay literal text even when they look like markup.
   const SVG_TEXT_TAGS = new Set(["text", "tspan", "textPath", "title", "desc", "style", "script"]);
   /** @template {HTMLElement | SVGElement} T @param {T} el */
   const populateElement = (el, attrs, kids, svg = false) => {
     for (const [k, v] of Object.entries(attrs)) {
-      if (k === "style" && typeof v === "object") for (const [p, x] of Object.entries(v)) p.startsWith("--") ? el.style.setProperty(p, x) : (el.style[p] = x);
+      if (k === "ambient") {
+        if (v !== false) {
+          hasAmbientElements = true;
+          ambientObjects.set(el, v);
+          el.setAttribute("data-cr-ambient", "");
+        }
+      }
+      else if (k === "style" && typeof v === "object") for (const [p, x] of Object.entries(v)) p.startsWith("--") ? el.style.setProperty(p, x) : (el.style[p] = x);
       else if (k.startsWith("--")) el.style.setProperty(k, v);
       else if (k === "innerHTML" || k === "outerHTML") {
         if (v !== "") throw new TypeError(`Pass DOM children instead of ${k}`);
@@ -217,6 +228,18 @@
   /** @param {string} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids */
   function deckElement(tag, attrs = {}, ...kids) {
     return tag === "svg" ? svgElement(tag, attrs, ...kids) : h(tag, attrs, ...kids);
+  }
+
+  /** @param {HTMLElement} content @param {Element} visual */
+  function splitSlide(content, visual) {
+    if (!(content instanceof HTMLElement) || !(visual instanceof Element) ||
+        content.contains(visual) || visual.contains(content) || visual.classList.contains("slide")) {
+      throw new TypeError("CracktroDeck.splitSlide: expected a template element and a separate, non-slide visualization element");
+    }
+    content.classList.remove("slide");
+    return h("section", { class: "slide cr-split-slide" },
+      h("div", { class: "cr-split-content" }, content),
+      h("div", { class: "cr-split-visual" }, visual));
   }
 
   // A desktop mobile layout viewport, not a change to the deck's authoring coordinates.
@@ -413,6 +436,8 @@
     h("header", { class: "cr-head" }, kicker ? h("div", { class: "kicker" }, kicker) : null, h("h2", {}, title), lede ? h("p", { class: "cr-lede" }, lede) : null);
   const card = (label, title, ...body) =>
     h("div", { class: "cr-card" }, label ? h("div", { class: "cr-card-label" }, label) : null, title ? h("h3", {}, title) : null, ...body);
+  const definitionHead = (term, meta, id) =>
+    h("header", { class: "cr-def-head" }, h("h2", { class: "cr-def-term", ...(id && { id }) }, term), meta);
 
   // A dictionary entry slide that defines one term. `definition: true` marks it for Story Rank, which exempts it
   // (slides.md declares `slide-type: definition`). With `reveal: true` each sense after the first is one presenter step.
@@ -450,10 +475,8 @@
         "article",
         { class: "cr-def-entry" },
         kicker ? h("div", { class: "kicker" }, kicker) : null,
-        h(
-          "header",
-          { class: "cr-def-head" },
-          h("h2", { class: "cr-def-term" }, term),
+        definitionHead(
+          term,
           pronunciation || partOfSpeech
             ? h("p", { class: "cr-def-meta" }, pronunciation ? h("span", { class: "cr-def-ipa" }, pronunciation) : null, partOfSpeech ? h("i", { class: "cr-def-pos" }, partOfSpeech) : null)
             : null
@@ -824,6 +847,21 @@
     evidenceCfg.set(b, cfg);
     b.append(strokeIcon({ "aria-hidden": "true" }, path("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"), path("m10 12-2 2 2 2M14 12l2 2-2 2")));
     return b;
+  };
+
+  /** @param {CracktroDeck.Acronym} cfg */
+  const acronym = cfg => {
+    const { term, expansion, text } = cfg ?? {};
+    for (const [key, value] of Object.entries({ term, expansion, text })) {
+      if (typeof value !== "string" || !value.trim()) throw new Error(`CracktroDeck.acronym: ${key} must be a nonempty string`);
+    }
+    const info = { title: term, expansion, text };
+    const button = deckElement("button", {
+      class: "cr-acronym", type: "button", "aria-haspopup": "dialog",
+      onclick: e => { e.stopPropagation(); evidenceShow?.(info, button); },
+    }, term);
+    evidenceCfg.set(button, info);
+    return button;
   };
 
   // Math: math(src) renders a small AsciiMath-style formula as native MathML (no library, no network). mathParse turns
@@ -4730,6 +4768,10 @@
   canvas.bg { position: fixed; inset: 0; width: 100vw; height: 100vh; }
   .stage { position: absolute; left: 50%; top: 50%; width: ${W}px; height: ${H}px; transform-origin: 0 0; }
   .slide { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+  .cr-split-slide { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 2fr); }
+  :where(.cr-split-content, .cr-split-visual) { position: relative; display: grid; min-width: 0; min-height: 0; }
+  :where(.cr-split-visual) { place-items: center; }
+  :where(.cr-split-visual > img, .cr-split-visual > svg) { max-width: 100%; max-height: 100%; object-fit: contain; }
   .cr-locked-slide { display: grid; place-items: center; padding: 9%; text-align: center; }
   .cr-lock-card { box-sizing: border-box; width: min(100%, ${W * 0.68}px); padding: ${W * 0.026}px; border: 2px solid currentColor;
     border-radius: 18px; color: light-dark(#1f2328, #f0f6fc); background: light-dark(#fff, #161b22); font-size: ${W * 0.023}px; }
@@ -4745,6 +4787,13 @@
   /* a slide left at a later step keeps children that set visibility: visible themselves; clip them out */
   .slide:not(.active):not(.leaving) { clip-path: inset(50%); }
   /* hidden slides stay in the DOM: pause their (often infinite) animations so off-screen loops cost no frames until shown */
+  :where([data-cr-ambient]) {
+    translate: calc(var(--ambient-x, 0) * 100%) calc(var(--ambient-y, 0) * 100%);
+    rotate: calc(var(--ambient-rz, 0) * 1rad);
+    scale: var(--ambient-scale, 1);
+    opacity: var(--ambient-opacity, 1);
+  }
+  :where(svg [data-cr-ambient]:not([transform])) { transform-box: fill-box; transform-origin: center; }
   .slide:not(.active):not(.leaving) *, .slide:not(.active):not(.leaving) *::before, .slide:not(.active):not(.leaving) *::after { animation-play-state: paused !important; }
   @keyframes slide-in { from { transform: translateX(var(--dx, 100%)); } to { transform: none; } }
   @keyframes slide-out { to { transform: translateX(calc(-1 * var(--dx, 100%))); } }
@@ -5687,6 +5736,25 @@
   .evd-tip .evd-b { min-height: 0; }
   .evd-tip .evd-bar { flex: none; }
   .evd-tip .evd-note { white-space: pre-line; overflow-wrap: anywhere; }
+  /* An inline definition shares the panel's lifecycle but uses a compact dictionary head. */
+  :where(.cr-acronym) { font: inherit; color: inherit; padding: 0 .15em; border: 0; border-radius: .15em;
+    background: color-mix(in srgb, var(--cr-acronym-accent, var(--ui-accent)) 20%, transparent);
+    text-decoration: underline; text-underline-offset: .12em;
+    touch-action: manipulation; }
+  :where(.cr-acronym):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .evd:where(.cr-acronym-dialog) { --acronym-accent: var(--cr-acronym-accent, var(--ui-accent));
+    background: var(--cr-acronym-bg, var(--surface)); color: var(--cr-acronym-fg, CanvasText); border-color: var(--acronym-accent); }
+  .cr-acronym-dialog .evd-bar { padding-bottom: 12px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  .cr-acronym-dialog .evd-k { color: inherit; }
+  .cr-acronym-dialog .cr-def-head { gap: .5em; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .cr-acronym-dialog .cr-def-term { font: 750 clamp(32px, 5vw, 60px)/1.05 var(--display); }
+  .cr-acronym-dialog .cr-acronym-expansion { margin: 0; font: 650 clamp(18px, 2vw, 26px)/1.2 var(--sans); }
+  .cr-acronym-dialog .evd-note { padding: .7em .85em; border-inline-start: 3px solid var(--acronym-accent); border-radius: 6px;
+    background: color-mix(in srgb, currentColor 7%, transparent); color: inherit; }
+  .evd.cr-acronym-dialog .fz-x { flex: none; background: color-mix(in srgb, currentColor 7%, transparent);
+    border-color: color-mix(in srgb, currentColor 32%, transparent); color: inherit; }
+  .evd.cr-acronym-dialog .fz-x:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .evd.cr-acronym-dialog :is(.fz-x, .evd-d):focus-visible { outline-color: currentColor; }
   .evd-d { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .evd-d:focus-visible { outline: 3px solid #ab7df8; outline-offset: 2px; }
   .evd-d, .evd-steps { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); }
@@ -6133,9 +6201,40 @@
     };
   }
   // ---------- slide workers ----------
+  /** @param {CracktroDeck.Slide} slide */
+  function motionLayer(slide) {
+    const scene = ambientScenes.get(slide.el);
+    const config = slide.ambient ?? scene?.ambient ?? slide.graph?.ambient;
+    if (!config && !scene && !hasAmbientElements) return;
+    const targets = { ...config?.targets };
+    const elements = new Map();
+    function add(id, recipe) {
+      if (!id || Object.hasOwn(targets, id)) throw new Error(`Ambient motion needs a unique object id: ${id}`);
+      Object.defineProperty(targets, id, { value: recipe, enumerable: true });
+    }
+    if (hasAmbientElements) for (const el of slide.el.querySelectorAll("[data-cr-ambient]")) {
+      if (!ambientObjects.has(el)) continue;
+      const recipe = ambientObjects.get(el);
+      if (recipe === true && !config?.default) throw new Error(`Ambient ${el.id}: missing default recipe`);
+      add(el.id, recipe === true ? config.default : recipe);
+      elements.set(el.id, el);
+    }
+    function visit(objects) {
+      for (const object of objects) {
+        const recipe = object.ambient ?? config?.default;
+        if (recipe !== undefined && recipe !== false) add(object.id, recipe);
+        if (object.children) visit(object.children);
+      }
+    }
+    if (scene?.objects) visit(scene.objects);
+    if (!Object.keys(targets).length) return;
+    const { default: inherited, ...defaults } = config ?? {};
+    return { ambient: { ...defaults, targets }, ambientElements: elements };
+  }
   /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoopSpec | CracktroDeck.SlideGraph} spec */
-  function attachLoop(slide, spec) {
+  function attachLoop(slide, spec, layer) {
     const { enter, leave, remaining, still, tick } = slide;
+    const starts = [];
     let start = 0, visit = 0;
     /** @type {{tick(ms:number):CracktroDeck.SlideFrame | undefined, remaining(ms:number):number, still():Promise<CracktroDeck.SlideFrame | undefined>, destroy():void} | undefined} */
     let loop;
@@ -6164,6 +6263,7 @@
         if (current !== visit) return;
         loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, {
           reducedMotion, animationLoops, onError: report, captureFrame: !!tick, steps: slide.steps?.bind(slide),
+          ...layer, ambientInputs: slide.ambientInputs, starts,
         });
         loop.tick(now() - start);
       }).catch(error => { if (current === visit) report(error); });
@@ -6171,6 +6271,7 @@
     }
     slide.enter = function (dir) {
       stop();
+      starts.length = 0;
       start = now();
       enter?.call(this, dir);
       void mount();
@@ -6258,6 +6359,8 @@
   // Only these built-in scripts can be loaded. UAS reads each preceding global at registration time.
   /** @type {Record<CracktroDeck.LazyEngineId, [string, string][]>} */
   const engineScripts = {
+    "3d": [["cracktro3d.js", "Cracktro3D"]],
+    shader: [["shaders.js", "CracktroShaders"]],
     graph: [["graph.js", "CracktroGraph"]],
     ontology: [["graph.js", "CracktroGraph"], ["ontology.js", "CracktroOntology"]],
     kinetic: [["kinetic.js", "CracktroKinetic"]],
@@ -6290,7 +6393,7 @@
     const base = new URL(".", RUNTIME_SRC || location.href).href;
     const load = async () => {
       for (const [file, name] of engineScripts[id])
-        if (!Reflect.get(window, name)) await loadEngineScript(file, name, base);
+        if (!Reflect.get(window, name)) await loadEngineScript(file, name, base, id === "3d" || id === "shader" ? "module" : undefined);
     };
     /** @type {ReturnType<CracktroDeck.LazyEngineOptions["mount"]> | undefined} */
     let inner;
@@ -6339,6 +6442,76 @@
     };
   }
 
+  /** @type {CracktroDeck.API["scene3D"]} */
+  function scene3D(el, scene, options = {}) {
+    ambientScenes.set(el, scene);
+    return sampledEngine("3d", el, scene, options);
+  }
+
+  /** @type {CracktroDeck.API["shader"]} */
+  function shader(el, effect, options = {}) {
+    return sampledEngine("shader", el, effect, options);
+  }
+
+  /** @param {"3d"|"shader"} id
+   * @param {HTMLElement} el
+   * @param {object} scene
+   * @param {{host?: HTMLElement}} options
+   * @returns {ReturnType<CracktroDeck.API["scene3D"]>} */
+  function sampledEngine(id, el, scene, options = {}) {
+    const wait = h("span", { role: "status", hidden: true });
+    el.append(wait);
+    /** @type {CracktroDeck.Slide["tick"]} */
+    let draw;
+    const name = engineScripts[id][0][1];
+    const hooks = lazyEngine(id, {
+      el, wait, steps: 0, error: message => `${name}: ${message}`,
+      mount() {
+        const view = Reflect.get(window, name).slide(options.host ?? el, scene, options);
+        draw = view.tick;
+        return view;
+      },
+    });
+    // A cold export can sample the worker before the engine script arrives.
+    /** @type {Promise<void> | undefined} */
+    let pending;
+    /** @type {CracktroDeck.SlideFrame | undefined} */
+    let latest;
+    let visit = 0;
+    /** @type {ReturnType<CracktroDeck.API["scene3D"]>} */
+    const renderer = {
+      enter(direction) {
+        if (!sampledRenderers.has(el)) sampledRenderers.set(el, new Set());
+        sampledRenderers.get(el).add(renderer);
+        ++visit;
+        latest = undefined;
+        const ready = pending = Promise.resolve(hooks.enter(direction));
+        return ready.then(() => {
+          if (pending !== ready) return;
+          pending = undefined;
+          if (latest) draw?.(0, latest);
+        });
+      },
+      leave(direction) {
+        sampledRenderers.get(el)?.delete(renderer);
+        ++visit;
+        pending = latest = undefined;
+        hooks.leave(direction);
+      },
+      tick(time, frame) {
+        if (pending) latest = frame;
+        else draw?.(time, frame);
+      },
+      remaining: () => pending ? 1 : hooks.remaining(),
+      async still() {
+        const current = visit;
+        await pending;
+        if (current === visit) await hooks.still();
+      },
+    };
+    return renderer;
+  }
+
   // ---------- slide modules ----------
   // A deck may keep each slide in its own file (deck/<id>.js) that calls CracktroDeck.slide({ id, css, build });
   // index.html loads those files before deck.js, and create() without `slides` builds them in load order.
@@ -6372,6 +6545,10 @@
       if (m.graph !== undefined) {
         if (s.graph !== undefined) throw new Error(`CracktroDeck: duplicate graph for #${m.id}`);
         s.graph = m.graph;
+      }
+      if (m.ambient !== undefined) {
+        if (s.ambient !== undefined) throw new Error(`CracktroDeck: duplicate ambient for #${m.id}`);
+        s.ambient = m.ambient;
       }
       if (m.scope) s.el?.setAttribute?.("data-slide-scope", m.id);
       return s;
@@ -6811,7 +6988,7 @@
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     activeSound = sfx;
-    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, acronym, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -6833,18 +7010,24 @@
     const kit = config.kit ? { ...services, ...config.kit(services) } : services;
     const modules = config.slides ? [] : [...MODULES];
     const authored = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : buildModules(modules, kit);
+    const ambientSlides = new Set();
     for (const slide of authored) {
+      const layer = motionLayer(slide);
+      if (layer) ambientSlides.add(slide.el);
       if (slide.graph !== undefined) {
         if (slide.loop !== undefined) throw new Error(`CracktroDeck: choose graph or loop for #${slide.id}`);
         if (!slide.graph?.operators) throw new TypeError(`CracktroDeck: #${slide.id} graph needs operators`);
-        attachLoop(slide, slide.graph);
+        attachLoop(slide, slide.graph, layer);
         continue;
       }
       const loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
-      if (loop === undefined || loop === "legacy") continue;
+      if (loop === undefined || loop === "legacy") {
+        if (layer) attachLoop(slide, { cues: {} }, layer);
+        continue;
+      }
       if (typeof loop === "number" ? !Number.isFinite(loop) || loop < 0 : !loop || typeof loop !== "object" || Array.isArray(loop))
         throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy", a nonnegative duration in ms or a graph configuration`);
-      attachLoop(slide, loop);
+      attachLoop(slide, loop, layer);
     }
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${location.pathname}:${name}`;
     const requiredTours = new Set();
@@ -8675,7 +8858,7 @@
     let rebuilding = false;
     // Where a jump left the tour: its slide is parked as it was (no enter on return, no tick while away, its clock
     // stopped at the jump), so B resumes the exact step it showed, timed steps included.
-    /** @type {{ view: NonNullable<typeof view>, n: number, at: number, off: number } | null} */
+    /** @type {{ view: NonNullable<typeof view>, n: number, at: number, off: number, renderers: ReturnType<CracktroDeck.API["scene3D"]>[] } | null} */
     let ret = null;
     /** @type {typeof ret} */
     let resumed = null; // the parked slide to show again without enter
@@ -8813,7 +8996,8 @@
       if (!restart && ret && !view && n === ret.n) return (navN++, resumeTour());
       if (!vis(n)) {
         // jumping outside the tour leaves it, parking its slide (a jump from outside keeps the first return point)
-        if (view && cur >= 0 && vis(cur)) ret = { view, n: cur, at: performance.now(), off: clockOff };
+        if (view && cur >= 0 && vis(cur)) ret = { view, n: cur, at: performance.now(), off: clockOff,
+          renderers: [...(sampledRenderers.get(slides[cur].el) ?? [])] };
         setView(null, true);
       }
       if (n === cur && !restart) return trackSlideProgress(n);
@@ -8911,8 +9095,11 @@
       const r = resumed?.n === n ? resumed : null;
       resumed = null;
       if (readingMode) readingNeedsEnter = true;
-      else if (r) clockOff = r.off + performance.now() - r.at;
-      else {
+      else if (r) {
+        clockOff = r.off + performance.now() - r.at;
+        // Parking disposed the canvases. Remount them without restarting the slide or its steps.
+        for (const renderer of r.renderers) void renderer.enter(dir);
+      } else {
         clockOff = 0;
         restartLoops(el);
         slides[n].enter?.(dir);
@@ -10685,8 +10872,8 @@
       evd.classList.add(EVD_OUT);
       evdOutT = setTimeout(() => evdHide(true), 300);
     }
-    // a slide's evidence triggers in document order: evidence buttons and aw nodes drawn with `tooltip` or `evidence`
-    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip], .cr-cite")];
+    // A slide's panel triggers in document order for the linked presenter.
+    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip], .cr-cite, .cr-acronym")];
     const evbCfg = b => {
       const tip = AW_TOOLTIP.get(b.getAttribute("data-aw-tooltip") || "");
       return evidenceCfg.get(b) || tip?.ev || tip;
@@ -10694,12 +10881,15 @@
     evidenceShow = (cfg, trigger) => {
       if (lobby || evd.open) return;
       const peer = peerView;
+      const isAcronym = typeof cfg.expansion === "string";
       for (const d of [fz, smp, shr]) if (d.open) d.close();
       // a peer's panel leaves this audience window's kiosk view as it is
       if (kiosk && !peer) setKiosk(false);
       const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evdHide() }, "Close · Esc");
       const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null || !!cfg.citation;
       evd.classList.toggle(EVD_TIP, tip);
+      evd.classList.toggle("cr-acronym-dialog", isAcronym);
+      evd.setAttribute("aria-labelledby", isAcronym ? "evd-t evd-expansion" : "evd-t");
       if (tip) {
         // formulas are evaluated now, so a function of live state shows the values at the moment the panel opens
         let eqs = null;
@@ -10722,13 +10912,21 @@
           eqs = sourceEntry(cfg.citation);
           eqs.append(...(cfg.citationUses || [cfg.citation]).map(sourceUse));
         }
-        evd.setAttribute("aria-describedby", "evd-d");
+        evd.setAttribute("aria-describedby", isAcronym ? "evd-acronym-note" : "evd-d");
+        const title = isAcronym
+          ? h("p", { class: "evd-k" }, "Definition")
+          : h("h2", { class: "evd-t", id: "evd-t" }, cfg.citation ? `Reference · ${cfg.citation.ref}` : cfg.title);
+        const note = typeof cfg.text === "string" && cfg.steps == null
+          ? h("p", { class: "evd-note", ...(isAcronym && { id: "evd-acronym-note" }) }, isAcronym ? cfg.text : evidenceText(cfg.text))
+          : null;
         evd.replaceChildren(
           h(
             "div",
             { class: "evd-b" },
-            h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cfg.citation ? `Reference · ${cfg.citation.ref}` : cfg.title), close),
-            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": cfg.citation ? "Citation" : "Explanation" }, eqs, typeof cfg.text === "string" && cfg.steps == null ? h("p", { class: "evd-note" }, evidenceText(cfg.text)) : null)
+            h("div", { class: "evd-bar" }, title, close),
+            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": cfg.citation ? "Citation" : "Explanation" },
+              isAcronym ? definitionHead(cfg.title, h("p", { class: "cr-acronym-expansion", id: "evd-expansion" }, cfg.expansion), "evd-t") : null,
+              eqs, note)
           )
         );
       } else {
@@ -11018,7 +11216,7 @@
           ...PRESENTER_KEYS,
           ...SOUND_KEYS,
           ...SKIN_KEYS,
-          [["Q"], "Animations on or off (also a link's motion=0)"],
+          [["Q"], "Animations including ambient motion on or off (also a link's motion=0)"],
           [["S"], "Share a link: kiosk, sound, tour, CC, voice"],
           [["X"], "Leave the tour or view, or forget the way back to it"],
           [["Esc"], "Close notes or dialogs"],
@@ -13313,6 +13511,19 @@
     let bph = 0,
       bpt = null;
 
+    // Share the deck offset with narrative time. Dialog, reading and tour
+    // holds already account for their own hidden interval.
+    let hiddenAt = 0, hiddenSlide;
+    if (ambientSlides.size) document.addEventListener("visibilitychange", () => {
+      const slide = slides[cur];
+      if (document.hidden) {
+        hiddenSlide = !readingMode && !evdOpen() && !parked() && ambientSlides.has(slide?.el) ? slide : undefined;
+        hiddenAt = performance.now();
+      } else if (hiddenSlide && slide === hiddenSlide && clockPin == null) {
+        clockOff += performance.now() - hiddenAt;
+        hiddenSlide = undefined;
+      }
+    });
     function frame(t) {
       requestAnimationFrame(frame);
       if (readingMode) {
@@ -13445,7 +13656,8 @@
       }
 
       if (capOn) capFrame();
-      if (!lobby && !parked() && !evdOpen() && !pdfStill) slides[cur]?.tick?.(clockPin ?? t - clockOff);
+      if (!lobby && !parked() && !evdOpen() && !pdfStill && (!document.hidden || !ambientSlides.has(slides[cur]?.el)))
+        slides[cur]?.tick?.(clockPin ?? t - clockOff);
       if (!lobby && cur >= 0) capLoops(slides[cur].el, t);
       paintSteps();
       if (PRESENTER) pvTick();
@@ -13936,17 +14148,16 @@
           }, context?.signal),
         },
       ];
-      /** @param {WebMcpTool[]} list */
-      const register = list => Promise.all(list.map(async tool => {
+      const ready = Promise.all(tools.map(async tool => {
         try {
           await modelContext.registerTool({ ...tool, annotations: { ...tool.annotations, untrustedContentHint: true } }, { signal: registration.signal });
         } catch (error) {
           if (!registration.signal.aborted) console.warn(`CracktroDeck: could not register WebMCP tool "${tool.name}"`, error);
         }
       }));
-      modelContext.waitForToolsUntil?.(register(tools));
+      modelContext.waitForToolsUntil?.(ready);
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

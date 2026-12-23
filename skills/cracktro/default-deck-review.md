@@ -19,20 +19,25 @@ rendered frames.
 
 ## Rank
 
-Aim for **85/100**, with **80/100** required before publishing: judge rendered slides with [the
-procedure](story-rank-procedure.md#procedure), revise and re-rank any below 80, store passing scores with
+Aim for **85/100**, with at least **80%** of ranked slides at 85+ and every remaining slide at **70/100**
+required for completion: judge rendered slides with [the procedure](story-rank-procedure.md#procedure),
+revise and re-rank slides below 70 and enough slides below 85 to meet the distribution, store passing scores with
 `story/rank.mjs store`. `rank --all` covers the title and band headers too; missing or stale scores fail.
 Check that the finale lands the deck's central message in its final frame and passes the separate
 [90/100 gate](story-rank-procedure.md#finale-gate).
+Use the [shared refinement budget](story-rank-procedure.md#bounded-refinement) and record
+unmet gates in the [generation report](story-rank-procedure.md#generation-report).
+Pages staging is separate from Rank completion.
 
 ## Checks
 
 - Render the mosaic of all impacted slides with
-  `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`
-  (omit ids for a new deck). The verifier opens the single PNG with its image-viewing tool and reviews those slides
+  `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960`
+  (omit ids for a new deck). The verifier opens the single reduced PNG with its image-viewing tool and reviews those slides
   together for pacing, variety, consistency and blank content. Fix and regenerate on the final
   revision; hand off the image path and text findings. Missing prerequisites block this construction
-  gate ([details](setup-verify.md#required-impacted-slide-mosaic)).
+  gate ([details](setup-verify.md#required-impacted-slide-mosaic)). Use full-resolution captures to
+  inspect fine text, citations, contrast or a flagged defect; a reduced mosaic is only an overview.
 - `node --check` each edited JS file; `node <skill-dir>/refresh/evidence.mjs` exits 0.
 - Re-run each refresh query once and compare with the slide's numbers.
 - Structure in preview (fail and fix, do not report):
@@ -58,7 +63,7 @@ Check that the finale lands the deck's central message in its final frame and pa
 - `node <skill-dir>/verify/arrows.mjs <deck>` exits 0; fix each skewed or detached arrowhead per
   [arrows](arrows.md), then check the rendered arrows.
 - With browser prerequisites, `node <skill-dir>/verify/overflow.mjs <deck-url>` across all initial and
-  consumed steps exits 0. Exit 1: fix overflow, obvious text overlap or text bleeding out of its card. Exit 2:
+  consumed steps exits 0. Exit 1: fix overflow, obvious text overlap, text crossed by a graphic or text bleeding out of its card. Exit 2:
   investigate the tool or runtime failure. Missing prerequisites: report as not run. Opt out only intentional
   decoration, never text ([options and limits](setup-verify.md#optional-overflow-verification)); it does not
   replace the preview loop.

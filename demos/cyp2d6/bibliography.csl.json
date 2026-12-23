@@ -1,0 +1,77 @@
+[
+  {
+    "DOI": "10.1002/cpt.1643",
+    "PMCID": "PMC6925641",
+    "PMID": "31544239",
+    "URL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6925641/",
+    "author": [
+      {
+        "family": "Nofziger",
+        "given": "Charity"
+      },
+      {
+        "family": "Turner",
+        "given": "Amy J."
+      },
+      {
+        "family": "Sangkuhl",
+        "given": "Katrin"
+      },
+      {
+        "family": "Whirl-Carrillo",
+        "given": "Michelle"
+      },
+      {
+        "family": "Agúndez",
+        "given": "José A. G."
+      },
+      {
+        "family": "Black",
+        "given": "John L."
+      },
+      {
+        "family": "Dunnenberger",
+        "given": "Henry M."
+      },
+      {
+        "family": "Ruano",
+        "given": "Gualberto"
+      },
+      {
+        "family": "Kennedy",
+        "given": "Martin A."
+      },
+      {
+        "family": "Phillips",
+        "given": "Michael S."
+      },
+      {
+        "family": "Hachad",
+        "given": "Houda"
+      },
+      {
+        "family": "Klein",
+        "given": "Teri E."
+      },
+      {
+        "family": "Gaedigk",
+        "given": "Andrea"
+      }
+    ],
+    "container-title": "Clinical Pharmacology & Therapeutics",
+    "id": "nofziger-2020",
+    "issue": "1",
+    "issued": {
+      "date-parts": [
+        [
+          2020,
+          1
+        ]
+      ]
+    },
+    "page": "154–170",
+    "title": "PharmVar GeneFocus: CYP2D6",
+    "type": "article-journal",
+    "volume": "107"
+  }
+]

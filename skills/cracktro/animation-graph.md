@@ -27,6 +27,9 @@ Keep navigation and input in the slide; see [lifecycle](mechanics-lifecycle.md#w
 - **Presenter controls onset:** use `StepRise` below. **Keyed motion or
   generated children:** use `graph`. Don't mix a full graph with shorthand
   cues or bindings, or give cues separate tracks or a cycle.
+- **Decorative movement during a hold:** give an illustrated object a stable
+  `id` and `ambient: "breathe"`. The [ambient layer](ambient.md) shares the
+  graph worker and advances without extending the score or its loop budget.
 
 ## Score one action, then connect the parts
 
@@ -88,6 +91,7 @@ after the first sample. Draw from `frame.values["--angle"]` and `frame.t`
 (applied seconds), not `t` (deck milliseconds). The immutable sample can
 repeat; redraw from values rather than advancing a counter. Export applies
 the sample and calls `tick` before the slide's `still` hook.
+[Cracktro3D](cracktro3d.md) reads the same sample: `bind: { "position.x": "--offset" }`.
 
 ## Let the presenter set the pace
 

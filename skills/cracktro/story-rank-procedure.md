@@ -60,14 +60,104 @@ The Rank runner does browser work and keeps full records and captures on disk. F
 
 Never invent scores, reuse another slide's scores or tune scores to meet a target, or replace independent rendered review with source-only judgment. If the required browser, captures, extract or independent reviewer is unavailable, report the rank gate blocked and name the missing evidence; do not store or report unverified scores as passing. If earlier scores lack that evidence, re-extract and independently rejudge with `signals --fresh` before relying on them.
 
-An explicitly requested minimum above 85 is an acceptance threshold for the requested slides, not an instruction to assign that score. After the full-deck gate, inspect those ranked rows against the requested threshold. Revise failures and repeat extraction and independent review until they meet it; otherwise report the work incomplete.
+An explicitly requested minimum above 85 is an acceptance threshold for the requested slides, not an instruction to assign that score. Check those ranked rows in the same pass as the full-deck and finale gates; do not start a separate retry loop.
 
-**Story Rank target: 85/100. Hard floor: 80/100.** Aim for 85 on every ranked slide, including titles and band headers. Current scores from 80 to below 85 pass the floor but must be reported as target misses. [Boringness](story-rank.md#rubric-03-each) above 1/3 still caps the total at 79.
+**Story Rank target: 85/100; distribution: at least 80% of ranked slides. Hard floor: 70/100.**
+Include titles and band headers in the distribution. Any slide below 85 is a target miss; no more
+than 20% may be below target, and none may be below 70. [Boringness](story-rank.md#rubric-03-each)
+above 1/3 remains a separate failure even when the score distribution passes.
 
 - Judge any new title or header explicitly in step 3 (the `judge:` list omits them), and use `rank --all` in step 4.
-- Review the rendered slide, revise anything below 80, and re-extract and re-rank before storing the passing score.
+- Review the rendered slide, revise any slide below 70 and enough slides below 85 to meet the 80% target share; re-extract and re-rank before storing the passing scores.
 - The final slide must also pass the [finale gate](#finale-gate).
 - Missing or stale scores do not pass. Step 6 worst-slide selection is for remake passes, not new slides.
+
+### Bounded refinement
+
+1. Establish a baseline with current independent reviews. Prioritize hard-floor and boringness failures,
+   the finale and user-requested minimums, then enough below-target slides to close the 85+ distribution gap.
+   Below-target slides in the allowed minority do not need a remake solely because they scored below 85.
+   Missing or stale evidence is a review blocker, not a low score to optimize.
+2. Allow **at most three refinement rounds per generation run after the baseline**, shared by all slides
+   and gates. A round starts when you dispatch a batch of fixes; targeted fixes, full remakes and attempts
+   that cannot be integrated or reviewed all count. Integrate the accepted changes, extract the full
+   current deck and get independent review before another round. Re-extraction for a technical error
+   does not authorize another edit. Never reset the count on a new SHA, reviewer, phase or gate.
+3. If a still-failing slide does not exceed its best independently reviewed total in the run after an edit,
+   or the same qualitative gate (boringness or liveness) still fails, make its next attempt a **concept reset**, not another polish
+   pass. Compare the same rubric and keep factual claims, evidence and slide role intact. Sketch alternatives
+   with a different primary visual encoding **and** different reveal or audience action. For example, replace
+   a three-card finale with one report that changes visibly as each caveat lands. Record the old and new
+   concepts; a new title, animation or layout alone is not a reset.
+4. Require the journal to accept the `started` event before dispatching any edits. If it rejects a
+   batch, change the approach or omit the stopped slide, not the run UUID. Stop when the gates pass,
+   evidence is unavailable, or the budget is spent. If the concept reset also
+   stalls, stop refining that slide even if other slides still have a round left. Keep the latest version
+   that passed build and factual checks, mark any unresolved gate **incomplete** (or **blocked** if evidence
+   is missing), and give the user a concrete next concept or decision. Only the user can authorize a new
+   refinement run. Do not lower a threshold or block an otherwise valid Pages build over Rank.
+
+### Generation report
+
+At kickoff create a random run UUID (`uuidgen`) and append a `discovery` event to the deck's
+tracked `.github/cracktro-generation.jsonl`. Append a verdict for every phase and Rank round,
+including on early stops. Use `generation-log.mjs` as the only writer so private values cannot
+accidentally enter Git:
+
+```bash
+node <skill-dir>/story/generation-log.mjs --deck "$DECK_ROOT" < event.json
+```
+
+Each input is one object with `run` (the same UUID for the whole run), `phase`
+(`discovery`, `synthesis`, `story`, `design`, `production`, `integration`, `verification`,
+`rank`, `pages-staging`, `publishing`, `completion`), and `status` (`started`, `passed`, `incomplete`,
+`blocked`, `skipped`). Supply `revision` (full audited SHA, when applicable) and `reason`
+(`missing-evidence`, `gate-miss`, `stalled`, `budget-exhausted`, `check-failed`, `not-requested`,
+or `not-applicable`) when known. Record skipped phases rather than calling them passed.
+
+Rank events also require `round`: record the baseline verdict as `0`, then append `started`
+before dispatching round `1`, `2`, or `3` and its verdict afterward. Optional `rank` fields are
+`min`, `median`, `ranked`, `targetCount`, `targetRequired`, `liveness` (boolean when known),
+and `slides`. Each slide entry has a one-based `position` in the presentation order at that
+revision. `slot` is the slide's stable numeric ID within the run (its baseline position, defaulting
+to `position`); keep it unchanged if the slide moves. On round starts, list every attempted slide
+with its `approach` (`targeted`, `remake`, `concept-reset`) and no scores or criteria. In the baseline
+verdict, list each known candidate with its current `score` and blocking `criteria`. On a reviewed
+round verdict, include a score and criteria for every attempted slide. Use `[]` for a slide with no
+blocking criteria. Recognized criteria are `floor`, `target`, `boringness`, `finale`,
+`requested-minimum`, `liveness`, `missing`, and `stale`. Omit unknown measurements and record a `blocked` verdict when evidence is
+missing. The log enforces round limits and stalled-slide transitions from the recorded results;
+it cannot verify that a proposed concept is genuinely different or that reviews are independent.
+For a retrospective audit without a complete
+transaction history, use a separate run and record only the phases and baseline you actually
+audited. Do not reconstruct fictitious starts, verdicts or scores.
+
+Only the coordinator appends and commits the journal; children return structured observations
+instead of writing competing copies. Share the journal's repo-relative path, run UUID and a
+reachable checkpoint ref in child briefs. For isolated worktrees, fetch the coordinator ref
+and read `git show <checkpoint-ref>:<deck-relative-path>/.github/cracktro-generation.jsonl`;
+use the repository-root path for root decks. Update that ref through normal authorized Git
+sharing before a child needs a newer checkpoint. Do not rely on parent-local artifact paths
+or rewrite old lines. Append a correction if needed. No titles, slide IDs, prompts, source
+URLs, audience details, user/reviewer identities, raw errors, absolute paths or captures go
+into the journal. Keep the checkpoint in the deck repository only.
+
+Generate or update the user-facing `generation-report.md` in the session artifacts from
+the journal and private evidence. Keep that Markdown out of Git and Pages. Audit and, for
+paper decks, run `paper/finish.mjs` against the clean deck revision **before** committing
+its final verdict event; record the audited SHA, not the later journal-only commit.
+Adding the journal does not change the paper input fingerprint.
+
+- **Current result:** revision, overall completion, preview or Pages status separately, and who needs to
+  act next. Do not claim deployment from a successful local staging run.
+- **Rank:** baseline and each round's revision, slide IDs, before/after scores and failed criteria, attempted
+  concepts, and why refinement stopped. Link or name the current `rank-report.json` and `liveness.json`
+  when available. Include minimum, median, 85+ count/required and share, below-floor and below-target IDs,
+  boringness failures, missing or stale IDs, liveness and finale ID/score, and any requested minimums.
+  Label old rounds as historical; use `unknown` when current evidence is absent.
+- **Intervention:** list the unresolved gates and the concrete next move per blocking slide or missing
+  check. Give the user the report path even when publishing proceeds. The generation report is not finish
+  evidence and does not go into the Pages artifact.
 
 ### 1. Extract
 
@@ -141,7 +231,7 @@ rank.mjs rank --records records.json --scores scores.json --summary --require-ra
 - Omit `--scores` if all are cached. Validates scores, merges current cached scores and saves all scored rows worst first, including title and headers.
 - `signals` records are a snapshot of the extract. After storing reviews in separate batches, `rank --records records.json --summary` rechecks each stored Rank against that record's fingerprint and the current rubric, so the final summary does not need another browser extraction. Unresolved records, missing fingerprints, rubric mismatches and scores that violate the still-switch cap are not reused; incomplete extracts remain visible in `missing` and liveness.
 - `signals --fresh` ignores any Rank already stored when the extract was processed and gives the records a fresh review-set ID. `store` and `score --store --records` persist that ID with the new Rank, allowing the final summary to use reviews stored in separate batches without re-extracting. A later fresh extraction has a different ID, so old scores remain excluded. Conflicting scores for the same slide and review-set ID are rejected. When fresh reviews replace prior Ranks, passing the new reviews to `rank` with `--scores` still takes precedence.
-- Stdout is only `{ranked,min,median,below,belowTarget,missing,liveness,path}` for valid input. Statistics exclude frozen slides. `below` lists ids below 80; `belowTarget` lists all ids below 85, including those in `below`. `missing` lists unscored non-frozen slide-list ids, including missing extracts. `--require-ranks` preserves the report and exits nonzero for `below` or `missing`, not for `belowTarget` alone. A plain `--summary` is diagnostic, not a completion check.
+- Stdout includes `ranked,min,median,below,belowTarget,targetCount,targetRequired,targetShare,distributionPass,boringnessFailures,missing,liveness,path` for valid input. Statistics exclude frozen slides. `below` lists ids below 70; `belowTarget` lists all ids below 85, including those in `below`. `targetCount` counts scores at or above 85, `targetRequired` is 80% rounded up, `targetShare` is the actual share as a 0–1 fraction, and `distributionPass` reports whether the target share is met. `boringnessFailures` lists scores with boringness above 1. `missing` lists unscored non-frozen slide-list ids, including missing extracts. `--require-ranks` preserves the report and exits nonzero for any below-floor, distribution, boringness or missing-rank failure. A plain `--summary` is diagnostic, not a completion check.
 - Report [deck liveness](story-rank.md#deck-liveness) from a full, current extract, even with cached scores. If `liveness.pass` is false, revise quiet stretches and re-extract before declaring the deck complete. For a blocking liveness-only check, use `rank.mjs liveness --extract extract.json --slides slides.md`; unlike `rank --summary`, it does not need scores and exits nonzero when liveness fails. Pass `--metaphors .cracktro-work/metaphors.json` so justified still bands are exempt from the band gate; revise every other entry in `inertBands`.
 - Unscored content records still fail validation. Omit `--summary` for a table; use `--worst N` separately for eligible remake candidates.
 
@@ -182,8 +272,9 @@ memorable visual.
 
 Require a current Story Rank of **90/100 or higher** on that slide. A missing,
 stale or lower rank blocks deck completion even if `--require-ranks` passes.
-Revise as needed, re-extract and independently re-rank until the finale passes;
-respect frozen slide locks. Report the finale's ID and score with the deck results.
+Use the shared [refinement budget](#bounded-refinement), including for the finale;
+respect frozen slide locks. If it still misses 90 when refinement stops, the gate
+remains unmet. Report the finale's ID and score with the deck results.
 
 ### 6. Select
 

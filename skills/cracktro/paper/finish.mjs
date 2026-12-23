@@ -10,6 +10,7 @@ import { isMain } from "../is-main.mjs";
 import { loadLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
 import { isDefinition } from "../build/visualization.js";
+import { generationLogPath } from "../story/generation-log.mjs";
 
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
 const rankScript = fileURLToPath(new URL("../story/rank.mjs", import.meta.url));
@@ -38,7 +39,8 @@ export function paperInputFingerprint(root) {
     for (const entry of readdirSync(dir).sort()) {
       const path = join(dir, entry);
       const name = relative(inputRoot, path).split(sep).join("/");
-      if (name === ".github/paper-finish.json" || name.split("/").some(part => part === ".git" || part === "node_modules")) continue;
+      if (name === ".github/paper-finish.json" || name === generationLogPath ||
+          name.split("/").some(part => part === ".git" || part === "node_modules")) continue;
       const stat = lstatSync(path);
       if (stat.isSymbolicLink()) throw new Error(`paper input contains a symbolic link: ${name}`);
       if (stat.isDirectory()) visit(path);
@@ -176,6 +178,7 @@ export async function finish({ revision, extract, records, scores, slides, metap
     delete summary.path;
     const currentLiveness = summary.liveness ?? liveness;
     const pass = result.status === 0 && !summary.errors?.length && summary.below?.length === 0 &&
+      summary.distributionPass === true && summary.boringnessFailures?.length === 0 &&
       summary.missing?.length === 0 && currentLiveness?.complete === true && currentLiveness.pass === true &&
       finale.score !== null && finale.score >= 90;
     const report = {
@@ -191,6 +194,8 @@ export async function finish({ revision, extract, records, scores, slides, metap
     if (!pass) {
       const reasons = [];
       if (summary.below?.length) reasons.push(`below: ${summary.below.join(", ")}`);
+      if (summary.distributionPass === false) reasons.push(`85+ distribution: ${summary.targetCount}/${summary.ranked} slides, need ${summary.targetRequired}`);
+      if (summary.boringnessFailures?.length) reasons.push(`boringness: ${summary.boringnessFailures.join(", ")}`);
       if (summary.missing?.length) reasons.push(`missing: ${summary.missing.join(", ")}`);
       if (currentLiveness?.complete !== true || currentLiveness.pass !== true) reasons.push("liveness did not pass");
       if (summary.errors?.length) reasons.push(...summary.errors);

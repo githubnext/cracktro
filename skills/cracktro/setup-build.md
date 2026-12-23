@@ -188,12 +188,13 @@ No top-level folder; unpack directly into layout `deck` (paths match a scaffolde
 | `kinetic.js` | Kinetic code-storytelling scenes (`window.CracktroKinetic`); loaded by a `<script defer src="./kinetic.js">` tag after `runtime.js` in decks that use it; see `kinetic.md` |
 | `plot.js` | Optional [CSS and SVG plot coordinates](data-story-apis.md#shared-coordinates-for-css-and-svg) (`window.CracktroPlot`, `--with plot`); load before slide scripts |
 | `scenes.js` | Timed stepper cues (`window.CracktroScenes`); load after `runtime.js` for [timed steps](mechanics-steps.md#opt-in-per-step-emphasis) |
-| `shaders.js` | Opt-in [WebGL slide layers](shaders.md); import from a slide or select `--with shaders`. |
+| `shaders.js` | [Shader layers](shaders.md): `CracktroDeck.shader`, direct import or `--with shaders`. Both shader and 3D modules use `shader-program.js`; graph and preset modules load on demand. |
+| `cracktro3d.js` | [WebGL2 scenes](cracktro3d.md). Loads on entry. Detected: `scene3D`, `Cracktro3D`. Force: `--with 3d`. |
 | `room.js` | Live room presence pill and join dialog (`window.CracktroRoom`); loaded by a `<script src="./room.js">` tag after `runtime.js`, idle unless `serve.mjs --room` opened the deck; see `room.md` |
 | `uas.js`, `uas-explorer.js`, `uas-modules.js` | UAS parser and replay model, explorer and built-in views; loaded by `#feature-uas-explorer` on entry; see `uas-explorer.md` |
 | `graph.js`, `msagl.js`, `msagl-LICENSE.txt` | Graph viewer (`window.CracktroGraph`) and the vendored MSAGL layout engine its dedicated worker imports; loaded only by a slide that shows a graph; see `graph.md` |
 | `assets/uas/` | The synthetic recording that slide replays |
-| `assets/shaders/` | The factory burst fragment shader drawn by `#feature-shaders` |
+| `assets/shaders/` | The `#feature-shaders` factory burst fragment and the `#relief` vertex/fragment pair, selected independently |
 | `fonts/` | Mona Sans and Monaspace Neon with their licences |
 | `assets/avatars/` | Mona and Ducky mascots and the RepoTown resident portraits |
 | `assets/github-skin/` | Artwork and attribution for the [GitHub slide templates](theme-skins.md#github-slide-templates) |

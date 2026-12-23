@@ -37,7 +37,7 @@ test("Cracktro renders its slide inventory", async ({ page }) => {
 Before handing off deck creation or edits, render all impacted slides into one image:
 
 ```bash
-node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png
+node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960
 ```
 
 Pass every impacted stable slide id as a comma-separated list in deck order. Cover direct edits and
@@ -46,14 +46,19 @@ can affect generated headers and neighbouring slides. Omit ids when the whole de
 for a newly created deck, this includes every slide, including title and band headers.
 The script walks every consumed step and combines each slide's final settled `.stage` frame into a
 labeled PNG in selection order, up to four columns of 480x270 thumbnails. Labels show slide number, stable
-id and final step. The per-step PNGs remain in `--out` for closer inspection. It rejects empty decks
+id and final step. Per-step PNGs remain in `--out` at the requested `--image-width`. It rejects empty decks
 and images taller than 32000px rather than silently dropping slides.
 
-Open the mosaic with the agent's image-viewing tool. Review the deck at a glance for repetitive
-layouts, uneven density, inconsistent styling and blank or missing content; fix and regenerate after
-the final edit. Retain the local image path in the handoff, never commit it. The mosaic is not a
-substitute for per-step legibility and interaction checks. Prerequisites are the same as below;
-if unavailable, report this gate as blocked, not passed.
+`--image-width` downsamples each captured step after the normal 1280x720 render; it works alone
+when individual low-resolution frames are more useful than a mosaic. `--mosaic-width` bounds the
+combined image and requires `--mosaic`. Use these for the first visual pass: open one mosaic for
+the whole deck or one per band, rather than opening every slide separately or shrinking a long deck
+until its tiles are unreadable. Review pacing, variety, density and missing or blank content, then
+fix and regenerate after the final edit. For text, citations, fine detail or flagged slides, recapture
+the relevant ids without `--image-width` (and, if needed, make a full-size mosaic per band); reduced
+images are not evidence for detailed legibility or interaction checks. Keep the local image path in
+the handoff, never commit captures. Prerequisites are the same as below; if unavailable, report this
+gate as blocked, not passed.
 
 ### Optional screenshot verification
 
@@ -130,6 +135,10 @@ initial frame and every consumed step for:
 
 - text/geometry outside the scaled stage (tolerance default 1 unscaled stage pixel);
 - in-stage text collisions, including text covered by a higher-painted background box;
+- text crossed by a graphic (`kind: "graphic"`): a visible SVG mark, image, canvas, tinted box or frame
+  border painted through the middle band of a text line. A label sitting wholly on its bar or plate,
+  marks with under 1.5:1 contrast against their backdrop, and marks hidden by the text's own opaque
+  panel are not reported;
 - text bleeding out of the card, pill or panel framing it.
 
 Omit comma-separated stable `ids` to check all slides. Prerequisites as for
@@ -137,8 +146,9 @@ Omit comma-separated stable `ids` to check all slides. Prerequisites as for
 
 - Exit codes: **0** fits, **1** overflow, text overlap or text bleed, **2** tool/browser/runtime failure.
 - Overlap reports name both elements and the build step; JSON lists `overlaps` separately from overflow `findings`.
-- Uses text rectangles and sampled hit tests (can miss `pointer-events: none` covers); ignores small
-  intersections; not pixel-based.
+- Uses text rectangles, sampled SVG fill/stroke geometry and hit tests (can miss `pointer-events: none`
+  covers); ignores small intersections, canvas transparency and marks inside the same SVG as the text;
+  not pixel-based.
 - `data-cracktro-overlap="ignore"` on an element or group allows intentional layering; it does not suppress
   stage overflow.
 

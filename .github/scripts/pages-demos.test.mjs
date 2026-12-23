@@ -19,7 +19,7 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   await stagePages(site);
   checkOntologyAssets(site);
   const cards = [];
-  for (const path of ["", "demos/attention/", "demos/gan/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/tokengeist/", "demos/wanninkhof/"]) {
+  for (const path of ["", "demos/attention/", "demos/cyp2d6/", "demos/gan/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/tokengeist/", "demos/wanninkhof/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
     const ontology = html.match(/<template id="cracktro-ontology">(.*?)<\/template>/);
     if (ontology) {
@@ -50,7 +50,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   t.after(() => rm(site, { recursive: true, force: true }));
   await writeFile(join(site, "runtime.js"), "// Site runtime");
   await stagePagesDemos(site);
-  for (const [demo, slide] of [["attention", "title"], ["gan", "balance-the-mix"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"]]) {
+  for (const [demo, slide] of [["attention", "title"], ["cyp2d6", "core-alleles"], ["gan", "balance-the-mix"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"]]) {
     const index = pathToFileURL(join(site, "demos", demo, "index.html"));
     const html = await readFile(index, "utf8");
     const scripts = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(([, src]) => new URL(src, index));
@@ -59,6 +59,11 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
     for (const script of scripts) assert.ok((await readFile(script, "utf8")).length);
     assert.ok(html.includes(`https://githubnext.github.io/cracktro/demos/${demo}/#title`));
   }
+  const cyp2d6 = join(site, "demos", "cyp2d6");
+  await assert.rejects(access(join(cyp2d6, ".github", "cracktro-generation.jsonl")), { code: "ENOENT" });
+  assert.match(await readFile(join(cyp2d6, "bibliography.bib"), "utf8"), /10\.1002\/cpt\.1643/);
+  await access(join(cyp2d6, "references", "nofziger-2020.json"));
+  await access(join(cyp2d6, "slides", "core-alleles.md"));
   const tokengeist = join(site, "demos", "tokengeist");
   for (let figure = 1; figure <= 16; figure++) {
     assert.ok((await readFile(join(tokengeist, "figures", `figure-${figure}.png`))).length);
@@ -75,7 +80,8 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   assert.match(await readFile(join(gan, "refresh", "gan-paper.md"), "utf8"), /Parzen/);
   const pathDemo = join(site, "demos", "path-dependence");
   assert.match(await readFile(join(pathDemo, "bibliography.csl.json"), "utf8"), /amr\.2009\.44885978/);
-  assert.match(await readFile(join(pathDemo, "data", "urn-runs.js"), "utf8"), /PathUrnRuns/);
+  assert.match(await readFile(join(pathDemo, "sim", "urn.js"), "utf8"), /CracktroSim\.simulator/);
+  await access(join(pathDemo, "sim.js"));
   const sdt = join(site, "demos", "self-determination");
   assert.match(await readFile(join(sdt, "bibliography.bib"), "utf8"), /10\.1037\/0003-066X\.55\.1\.68/i);
   assert.match(await readFile(join(sdt, "slides", "reason-map.md"), "utf8"), /locator: figure 1/);
@@ -85,7 +91,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   assert.match(await readFile(join(wanninkhof, "slides", "gust-lab.md"), "utf8"), /\{#gust-lab\}/);
 });
 
-test("Pages rejects unreviewed paper demos, accepts current finish evidence, and keeps non-paper demos", async t => {
+test("Pages stages paper demos with or without verified completion and warns only when unverified", async t => {
   const temp = await mkdtemp(join(tmpdir(), "cracktro-pages-paper-gate-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const sourceRoot = join(temp, "source");
@@ -100,9 +106,19 @@ test("Pages rejects unreviewed paper demos, accepts current finish evidence, and
     ordinary: { assets: [], paper: false },
     paper: { assets: [], paper: false },
   };
-  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper gallery staging requires current finish evidence/);
-  await access(join(site, "demos", "ordinary", "index.html"));
-  await assert.rejects(access(join(site, "demos", "paper", "index.html")));
+  const warning = t.mock.method(console, "warn", () => {});
+  const stage = async issue => {
+    warning.mock.resetCalls();
+    await stagePagesDemos(site, false, { registry, sourceRoot });
+    await access(join(site, "demos", "paper", "index.html"));
+    await access(join(site, "demos", "ordinary", "index.html"));
+    await assert.rejects(access(join(site, "demos", "paper", ".github", "paper-finish.json")));
+    const warnings = warning.mock.calls.map(call => call.arguments[0]);
+    assert.deepEqual(warnings, issue
+      ? [`paper: Pages staging without verified paper completion: ${issue}; rerun paper/finish.mjs for these inputs`]
+      : []);
+  };
+  await stage("missing .github/paper-finish.json");
 
   const paperRoot = join(sourceRoot, "paper");
   await mkdir(join(paperRoot, ".github"), { recursive: true });
@@ -114,20 +130,29 @@ test("Pages rejects unreviewed paper demos, accepts current finish evidence, and
     reviewers: ["@reviewer-one", "@reviewer-two"],
     ranked: 1,
     below: [],
+    targetCount: 1,
+    targetRequired: 1,
+    targetShare: 1,
+    distributionPass: true,
+    boringnessFailures: [],
     missing: [],
     errors: [],
     finale: { id: "finale", score: 90 },
     liveness: { complete: true, pass: true, chartFailures: [] },
     pass: true,
   };
-  await writeFile(reportPath, JSON.stringify({ ...report, finale: { ...report.finale, score: 89 } }));
-  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
-
+  await writeFile(reportPath, "{");
+  await stage(".github/paper-finish.json is not valid JSON");
+  for (const changes of [{ finale: { ...report.finale, score: 89 } }, { distributionPass: false }, { targetRequired: 0 }]) {
+    await writeFile(reportPath, JSON.stringify({ ...report, ...changes }));
+    await stage("paper finish evidence is incomplete");
+  }
   await writeFile(reportPath, JSON.stringify(report));
-  await stagePagesDemos(site, false, { registry, sourceRoot });
-  await access(join(site, "demos", "paper", "index.html"));
-  await assert.rejects(access(join(site, "demos", "paper", ".github", "paper-finish.json")));
+  await stage();
 
   await writeFile(join(paperRoot, "slides.md"), `${await readFile(join(paperRoot, "slides.md"), "utf8")}\n`);
-  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
+  await stage("paper finish evidence is stale");
+
+  await rm(join(paperRoot, "og.png"));
+  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /og\.png/);
 });

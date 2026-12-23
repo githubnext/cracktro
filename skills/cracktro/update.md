@@ -261,12 +261,13 @@ Always, even data-only refresh. Procedure: `<skill-dir>/story-rank-procedure.md`
 - `signals --fresh` if diff changed runtime, extractor or rubric, or stored ranks predate target.
   Else judge `signals` list (includes every step-6 slide).
 
-Remake, worst first, guide's per-pass limits, one child session per slide:
+Remake, worst first, within the [shared refinement budget](story-rank-procedure.md#bounded-refinement),
+one child session per slide. Record rounds and phases in the [generation journal](story-rank-procedure.md#generation-report):
 
 - confirmed rubric score 0 or 1
 - score dropped after update
 - deferred **adopt** that explains a weak criterion
-- `default-deck.md` decks: any non-frozen ranked slide below the **80/100** floor (target **85/100**)
+- `default-deck.md` decks: any non-frozen ranked slide below the **70/100** floor or fewer than 80% of slides at the **85/100** target
 
 Not: slide ranked last with sound scores. For every deck, check the actual final slide separately
 and apply the [90/100 finale gate](story-rank-procedure.md#finale-gate) before handing off the update.

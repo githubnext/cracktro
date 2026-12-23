@@ -8,6 +8,14 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Hand-loaded `cracktro3d.js` is now an ES module. Use `import { Scene, Renderer, slide } from "./cracktro3d.js"` in a reviewed module, or load it and dependent scripts with `type="module"` in order. Rerun scaffold to copy the shared shader modules alongside it. `CracktroDeck.scene3D` handles loading automatically; existing `loadShaderLayer` calls need no edits.
+
+- `story/generation-log.mjs` now rejects Rank round starts without per-slide approaches and reviewed round verdicts without current scores and criteria for each attempted slide. Update journal producers to log those fields and retain the baseline `slot` when a slide moves. On a stall, log `concept-reset` before dispatch; a stalled reset cannot be retried in that run. Existing journal rows stay unchanged.
+
+- Pages gallery staging warns rather than failing on missing, incomplete, invalid or stale paper finish evidence. Remove any `paperFinishOverride` from gallery registrations. Integrations that require verified completion must run `paper/finish.mjs` directly rather than relying on a successful Pages build.
+
+- Story Rank now requires at least 80% of current, non-frozen slides (including the title and band headers) to score 85/100 or higher; every remaining slide must score at least 70/100. The 90/100 finale gate and boringness ≤1/3 requirement remain. `below` now lists scores under 70, while `belowTarget` lists all scores under 85; summary JSON also reports `targetCount`, `targetRequired`, `targetShare` (0–1 fraction), `distributionPass` and `boringnessFailures`. Update integrations to require `distributionPass`, an empty `boringnessFailures`, and an empty `below`/`missing` list. Re-rank or improve slides as needed to meet the distribution; existing scores do not need rejudging solely because the acceptance policy changed.
+
 - In `people: mascots` mode, people without a `mascot` now rotate through all eight mascots by index (Mona, Ducky, then the RepoTown residents Waypoint, Professor Tusk, Pip, Patch, Beacon and Howl) instead of alternating Mona and Ducky. Indexes 0 and 1 are unchanged. Set `mascot: "mona"` or `"ducky"` on people that must keep the old look, and update screenshots or tests that expect only two mascots. The `Mascot` type and `aw.avatars` include the new names.
 
 - Scaffolding copies the mascot avatars (`assets/avatars/`) and GitHub skin template artwork (`assets/github-skin/`) only when the deck's `index.html`, `deck.js` or `deck/<id>.js` uses them (people helpers, `mascot`, `avatar`, `who:`, `room.js`, `skins.github.slideTemplates`). Existing decks keep their copies. A new deck that names mascots only in loaded data files (for example graph JSON) must scaffold with `--with avatars`.

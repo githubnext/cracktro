@@ -3,6 +3,10 @@
 Load to attach simulators to a slide, read their state, compare them on one clock, explain a live
 number, or build a slider.
 
+To let machinery idle or vibrate, feed normalized **accepted snapshots** into
+[ambient weights](ambient.md#bind-without-feedback). Keep the model, measured
+positions and numeric readouts independent of decorative poses.
+
 ## Consuming a simulator from a slide
 
 Wrap the slide with `CracktroSim.attach`: simulators are created on enter and closed on leave; the

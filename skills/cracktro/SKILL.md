@@ -35,6 +35,10 @@ Run the metaphor pass for every substantive band before designing its slides.
 Choose a still when it serves the scene best. Plan the visual change that makes each turning
 point click: let a queue build, a trace fork or a chart reveal the outlier. Use stillness for
 contrast, not a procession of static cards with animated headings.
+At story and metaphor review, decide what stays alive while the presenter waits.
+Use [ambient motion](ambient.md) on characters, machinery or scenery, never
+on measured positions or prose. Compare with Q off in the browser. Idle motion
+does not satisfy the step, interaction, simulation or liveness requirements.
 
 Make story-bearing boxes, cards and comparison choices [presenter steps](mechanics-steps.md#boxes-and-changing-readouts)
 by default. Animate replacement text in place rather than swapping it instantly; keep the same
@@ -115,6 +119,8 @@ backfill the layout before planning (`setup-layout.md` "Mine the audience"); do 
 user. Explicit user direction overrides mined assumptions.
 
 - Structure around the readers' goal or decision; introduce prerequisites before use.
+- Unfamiliar acronyms: [link the first on-slide use only](acronym-definitions.md).
+  Name the introduction slide in producer briefs.
 - Use a [project ontology](repo-analysis.md#map-the-project-before-outlining) to understand unfamiliar terms,
   trace dependencies and choose a story path, even when the public explorer is off.
 - Match tone, terminology, code depth, chart literacy, text density and pacing to their
@@ -127,20 +133,27 @@ user. Explicit user direction overrides mined assumptions.
 
 ## Construction gates
 
-Before calling a deck complete, in order, even for an unpublished demo:
+Before calling a deck complete, in order, even for an unpublished demo. Start
+and update the [generation report](story-rank-procedure.md#generation-report)
+throughout; track completion separately from Pages publishing.
 
 1. Public repository: at least one measured data story with a committed `refresh/<slug>.md`
    plan; keep source excerpts distinct from measured figures. Optional live data:
    [data-refresh-live.md](data-refresh-live.md#optional-live-data-on-the-presentation-stage).
 2. `story/rank.mjs` on every non-frozen slide, including the title and band headers. Store every
-   score in `<slides>`: target **85/100**, require **80/100** with **boringness ≤1/3**; revise and re-rank failures. A missing or stale
-   score does not pass. Require `rank --summary --require-ranks` on a full, current extract and
-   confirm `below` and `missing` are both empty. The final slide must have a current Story Rank of
+   score in `<slides>`: at least **80%** of ranked slides must score **85/100 or higher**, every
+   other slide must score at least **70/100**, and **boringness must be ≤1/3**. Revise and re-rank
+   failures. A missing or stale score does not pass. Require `rank --summary --require-ranks` on
+   a full, current extract and confirm `below`, boringness failures and `missing` are empty and
+   the 85+ distribution passes. The final slide must have a current Story Rank of
    **90/100 or higher**; check it separately using the [finale gate](story-rank-procedure.md#finale-gate).
    Also require and report full-deck liveness
-   ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
-   A requested higher score is an acceptance threshold, not a score to supply: revise and independently
-   re-rank until the requested slides reach it. Missing browser or reviewer evidence blocks the gate;
+   ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when the score distribution passes.
+   A requested higher score is an acceptance threshold, not a score to supply.
+   Use one [three-round refinement budget](story-rank-procedure.md#bounded-refinement) for all
+   Rank gates. Redesign stalled slides around a different concept
+   instead of repeatedly polishing them. On exhaustion, preserve the deck and report the unmet gates;
+   do not waive them or call the deck complete. Missing browser or reviewer evidence blocks the gate;
    never invent scores or substitute `score --store` or `--no-rank` for the procedure.
 3. `story/check.mjs` and the evidence check. `--no-rank` is a reported opt-out, not a passing
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.
@@ -151,15 +164,19 @@ Before calling a deck complete, in order, even for an unpublished demo:
    size, and verify the final revision without `--write`. Check `--live` after deployment.
    AI-generated or AI-edited thumbnails must visibly say **Made with AI** on the image itself.
 5. Render and inspect a **single-image mosaic of all impacted slides** using
-   `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`.
+   `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960`.
    Include every slide affected directly or indirectly, not just edited slide files. For a new deck,
    all slides are impacted: omit ids to include title and band headers too. Shared styling, runtime or
    ordering changes may affect the whole deck ([scope](setup-verify.md#required-impacted-slide-mosaic)). Open the PNG
    with the agent's image-viewing tool; check overall pacing, visual variety, consistency and missing or
-   blank slides at a glance. Fix defects and regenerate after the final edit. Keep the image on disk
-   and include its path in the handoff; never commit captures. This complements, not replaces,
-   per-slide and per-step review. Missing browser prerequisites block this gate; report it as not run.
-6. Report minimum, median and slide ids below 85 (flag those below 80), plus the measured-data source and snapshot.
+   blank slides at a glance. These widths resample after the normal viewport render; use `--image-width`
+   without `--mosaic` for individual reduced frames. For detailed legibility, citations or interaction
+   findings, recapture the affected slides at full resolution. Fix defects and regenerate after the final
+   edit. Keep the image on disk and include its path in the handoff; never commit captures. This
+   complements, not replaces, per-slide and per-step review. Missing browser prerequisites block this
+   gate; report it as not run.
+6. Report minimum, median, the 85+ share and required count, slide ids below 85 (flag those below 70),
+   plus the measured-data source and snapshot.
    A zero-item evidence check is never a pass.
 
 `verify/ci.mjs` covers source/build/lint/voice and optional smoke/overflow, not gates 2-5.
@@ -215,6 +232,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
 | `animation-graph.md` | Animate a slide: `loop` or worker `graph`, tracks, beat expressions, synchronized CSS and MSAGL diagrams, still frames and references. |
+| `ambient.md` | Secondary motion during holds: HTML/SVG, Canvas, 3D, simulation weights, shader uniforms and [recipes](ambient/catalog.md). |
 | `data-stories.md` | `data-story-*`: **apis** `CracktroMeasurements`, `CracktroPlot` · **recipes**. |
 | `theme.md` | `theme-*`: **skins** built-in, GitHub templates · **design** new skin · **schemes** light, color-vision. |
 | `metaphors.md` | Metaphor pass, living metaphor vs illustration, band liveness; searchable [catalog](metaphors/catalog.md) of runnable recipes (`metaphors/catalog.mjs`, `metaphors/run.mjs`). |
@@ -233,7 +251,8 @@ For a router row, load the router only when the task spans several parts; otherw
 | `speaker-notes.md` · `voice.md` | Speaker notes · recorded voice, caption sync. |
 | `a11y.md` · `diagnose.md` | Accessibility · rendering or step defects. |
 | `perf.md` · `debug.md` | Runtime budgets · `CracktroDebug` logging. |
-| `arrows.md` · `shaders.md` | SVG arrows, wires · WebGL fragment layers. |
+| `arrows.md` · [shaders.md](shaders.md) | SVG arrows, wires · [shader presets and operations](shaders/catalog.md), graph bindings, simulation, GLSL and 3D materials. |
+| [cracktro3d.md](cracktro3d.md) | WebGL2 scenes · full slide or embedded · graph, simulation, native passes. |
 | `kinetic.md` · `treemap.md` | Animated code · weighted trees. |
 | `github-usage-mining.md` | Issue/PR metrics. Analysis-only reports skip deck layout and authoring. |
 | `cao-mining.md` | CAO campaigns, failures, AI Credits. Analysis-only reports skip deck layout and authoring. |

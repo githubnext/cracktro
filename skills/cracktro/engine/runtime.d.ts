@@ -167,7 +167,7 @@ declare namespace CracktroDeck {
     nodes: Concept[];
     edges: { source: string; target: string; label: string }[];
   }
-  type LazyEngineId = "graph" | "ontology" | "kinetic" | "repotown" | "uas";
+  type LazyEngineId = "graph" | "ontology" | "kinetic" | "repotown" | "uas" | "3d" | "shader";
   type EngineHooks = Pick<Slide, "enter" | "leave" | "steps" | "onNext" | "onPrev" | "describe" | "remaining" | "still">;
   interface LazyEngineOptions {
     el: HTMLElement;
@@ -178,6 +178,23 @@ declare namespace CracktroDeck {
     mount(base: string): EngineHooks & { prefetch?(): void | Promise<unknown> };
     error(message: string): string;
   }
+  interface AmbientRecipe {
+    type: "breathe" | "hover" | "sway" | "drift" | "pulse" | "vibrate" | "rock" | "orbit" | "glance" | "shimmer";
+    axis?: "x" | "y" | "z";
+    amplitude?: number; frequency?: number; period?: number; phase?: number; bias?: number;
+    seed?: number; variation?: number; sync?: string; weight?: number;
+    min?: number; max?: number; duration?: number; attack?: number;
+    intensity?: "off" | "subtle" | "normal" | "expressive";
+    bind?: { intensity?: `--${string}`; weight?: `--${string}` };
+  }
+  type AmbientPart = AmbientRecipe["type"] | AmbientRecipe;
+  type AmbientMotion = AmbientPart | AmbientPart[];
+  interface AmbientLayer extends Pick<AmbientRecipe, "seed" | "variation" | "intensity"> {
+    targets?: Record<string, AmbientMotion>;
+    default?: AmbientMotion;
+  }
+  type AmbientPose = Readonly<Record<"x" | "y" | "z" | "rx" | "ry" | "rz" | "scale" | "opacity" |
+    "intensity" | "strength" | "seed" | "phase" | "variation", number>>;
   interface SlideFrame {
     /** Time of the latest applied worker sample in slide-local seconds. */
     readonly t: number;
@@ -185,8 +202,11 @@ declare namespace CracktroDeck {
     readonly values: Readonly<Record<`--${string}`, number>>;
     /** Animated properties by mounted node ID; node zero is the slide host. */
     readonly nodes: Readonly<Record<number, SlideFrame["values"]>>;
+    readonly ambientTime?: number;
+    readonly ambient?: Readonly<Record<string, AmbientPose>>;
   }
   interface SlideGraph extends Partial<import("./protocol.js").GraphDoc> {
+    ambient?: AmbientLayer;
     operators: Record<string, import("./protocol.js").GraphNode>;
     root?: string;
     tracks?: import("./protocol.js").TrackDoc;
@@ -217,6 +237,8 @@ declare namespace CracktroDeck {
     /** Omit both declarations or use "legacy" for an ordinary tick(t). */
     loop?: "legacy" | SlideLoopSpec;
     graph?: SlideGraph;
+    ambient?: AmbientLayer;
+    ambientInputs?(): Record<`--${string}`, number>;
     /** Show a lock card until all requirements are met: visit `afterSlides` by id, complete `tour`, and/or reach `notBefore` (YYYY-MM-DD, midnight UTC). Locked slides need a stable id. */
     lock?: SlideLock;
     notes?: string;
@@ -692,6 +714,8 @@ declare namespace CracktroDeck {
     head: API["head"];
     card: API["card"];
     definition: API["definition"];
+    acronym: API["acronym"];
+    splitSlide: API["splitSlide"];
     font: API["font"];
     compare: API["compare"];
     sound: Sound;
@@ -729,6 +753,7 @@ declare namespace CracktroDeck {
     /** Local worker graph. Declare here or on the built slide, not both. */
     loop?: "legacy" | SlideLoopSpec;
     graph?: SlideGraph;
+    ambient?: AmbientLayer;
     /** This slide's CSS, appended after `config.css`. */
     css?: string;
     /** Scope `css` selectors and `@keyframes` names to `[data-slide-scope="<id>"]` on the built slide element. */
@@ -1106,6 +1131,14 @@ declare namespace CracktroDeck {
     seeAlso?: string[];
     /** Reveal each sense after the first as one presenter step (default false: all senses at once). */
     reveal?: boolean;
+  }
+
+  /** Plain-text content for the inline `acronym(cfg)` definition. */
+  interface Acronym {
+    /** The letters as they appear on the slide, e.g. `CI`. */
+    term: string;
+    expansion: string;
+    text: string;
   }
 
   /** A phone dialog for `phone(cfg)`: one user message in a full-screen phone (GitHub app chat), e.g. the prompt that started a workflow. */
@@ -1765,6 +1798,10 @@ declare namespace CracktroDeck {
     card(label: Child, title: Child, ...body: Child[]): HTMLElement;
     /** A dictionary entry slide (`section.slide.cr-def`) defining one term: headword, pronunciation, part of speech, numbered senses with examples, origin and see-also. Returns a complete slide marked `definition: true`; Story Rank exempts it when slides.md declares `slide-type: definition`. Throws on an invalid config. */
     definition(cfg: Definition): Slide & { definition: true };
+    /** Returns an inline button opening a compact definition dialog. Insert at the first on-slide use only. */
+    acronym(cfg: Acronym): HTMLButtonElement;
+    /** Place an existing template element on the left and a separate HTML or SVG visualization on the right. Moves both elements into a new slide root and removes the template's `slide` class. */
+    splitSlide(content: HTMLElement, visual: Element): HTMLElement;
     /** Frame a local manifest asset with its alt. Generated and AI-edited frames require at least 196 × 56 stage pixels for the automatic “Made by AI” disclosure. */
     image(id: string, options?: ImageOptions): HTMLElement;
     /** Manage descendant data-step items (integer 0..n) with cr-reveal-item and exactly one cr-reveal-future/current/previous class, and toggle cr-reveal-lit on descendants whose data-lit lists the current step ("1 3"). Mirrors the step on `el.dataset.step`, snaps to step `n` with `cr-still` on `still()`, and calls `options.onStep(step, n, meta)` after every change. n is the consumable press count; omitted/0 keeps every item current and visible. Items are captured at construction. Throws on invalid counts, markers or options. */
@@ -1787,6 +1824,10 @@ declare namespace CracktroDeck {
     phone: ((cfg: Phone) => () => void) & { close(): void; isOpen(): boolean };
     /** Share built-in script loads and forward visits to one mounted set of slide hooks. */
     lazyEngine(id: LazyEngineId, options: LazyEngineOptions): Required<EngineHooks>;
+    /** Lazy WebGL2 scene behind the full slide, or inside a positioned host. See cracktro3d.md. */
+    scene3D(el: HTMLElement, scene: object, options?: { host?: HTMLElement; [key: string]: unknown }): Required<Pick<Slide, "enter" | "leave" | "tick" | "remaining" | "still">>;
+    /** Optional graph-sampled WebGL1 visual. Keep the explanation in HTML or SVG. */
+    shader(el: HTMLElement, effect: { shader: string | object; params?: object; bind?: Record<string, string> }, options?: { host?: HTMLElement; [key: string]: unknown }): ReturnType<API["scene3D"]>;
     /** Registers a slide module (deck/<id>.js) for the next `create` without `slides`; load order is deck order. Throws on a missing id or build, or a duplicate id. */
     slide(module: SlideModule): void;
     /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */

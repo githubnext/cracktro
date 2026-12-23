@@ -1,0 +1,37 @@
+.slide.standby {
+  display: block; overflow: hidden; padding: 90px 126px;
+  color: #fff8e9; background: radial-gradient(ellipse at 72% 48%, #233c51, transparent 57%), #101923;
+  font: 34px/1.4 system-ui, sans-serif;
+}
+.standby header, .standby footer {
+  display: flex; align-items: center; justify-content: space-between;
+  color: #bbcfdb; font: 500 24px/1.4 ui-monospace, monospace; letter-spacing: 2px; text-transform: uppercase;
+}
+.standby header { border-bottom: 2px solid #405364; padding-bottom: 28px; }
+.standby footer { position: absolute; inset: auto 126px 92px; }
+.standby label { display: flex; align-items: center; gap: 24px; }
+.standby input { accent-color: #74edcd; width: 246px; height: 38px; }
+.standby .copy { width: 546px; position: absolute; top: 49%; transform: translateY(-50%); }
+.standby h1 { margin: 0; font: 680 108px/.99 system-ui, sans-serif; letter-spacing: -6px; }
+.standby em { display: block; font: italic 112px/1.04 Georgia, serif; color: #74edcd; }
+.standby p { margin: 46px 0; color: #cfdee8; }
+.standby output { display: block; color: #ffc079; font: 500 27px/1.5 ui-monospace, monospace; }
+.standby .art { position: absolute; inset: 190px 98px 170px 735px; }
+.standby .art > :is(svg, canvas) { width: 100%; height: 100%; }
+.standby .art[data-rendered] > p { display: none; }
+.standby .art > p { margin: 25% 10%; }
+.standby .machine, .standby .nodes { display: grid; height: 100%; grid-template-columns: repeat(3, 1fr); gap: 26px; align-items: center; }
+.standby .machine i, .standby .nodes i {
+  display: block; border-radius: 40px; background: #476176; padding: 32px;
+  box-shadow: inset 0 -20px #0a161f66, inset 0 4px #ffffff44;
+}
+.standby .machine i { height: 318px; }
+.standby .machine i[data-on=true] { background: #60d4b6; }
+.standby .machine b {
+  display: block; height: 116px; border-radius: 18px; background: #122334; margin-bottom: 52px;
+  border: 18px solid #122334;
+}
+.standby .machine [data-on=true] b { background: #ffca80; }
+.standby .machine i::after { content: ""; display: block; height: 54px; background: repeating-linear-gradient(90deg,#142439 0 11px,transparent 11px 23px); }
+.standby .nodes { grid-template-columns: repeat(5, 1fr); }
+.standby .nodes i { height: 118px; }

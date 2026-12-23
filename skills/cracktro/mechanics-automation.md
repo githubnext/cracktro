@@ -7,7 +7,9 @@ Part of [Cracktro deck mechanics](mechanics.md).
 Normal deck pages register these tools through the browser's
 [WebMCP API](https://developer.chrome.com/docs/ai/webmcp/); no MCP server,
 package or deck configuration is needed. Requirements: HTTPS or localhost and a
-WebMCP-enabled browser. In Chrome, enable
+WebMCP-enabled browser. Only `document.modelContext.registerTool` is required;
+the deck passes the registration promise to `waitForToolsUntil` when available.
+In Chrome, enable
 `chrome://flags/#enable-webmcp-testing` and inspect tools in
 [DevTools → Application → WebMCP](https://developer.chrome.com/docs/devtools/application/webmcp/);
 Chrome DevTools MCP needs `--categoryExperimentalWebmcp`. Embeds, presenter

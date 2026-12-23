@@ -59,7 +59,8 @@ window.CracktroDeck.slide({
       h("div", { class: "ct-radar-dial", "aria-hidden": "true" },
         [12.5, 25, 37.5].map(inset => h("span", { class: "ct-radar-ring", "--inset": `${inset}%` })),
         ["N", "E", "S", "W"].map((label, i) => h("span", { class: "ct-radar-bearing", "--bearing": `${90 * i}deg` }, label)),
-        h("div", { class: "ct-radar-arm" }, h("div", { class: "ct-radar-blip" }))
+        h("div", { class: "ct-radar-arm" }, h("div", { class: "ct-radar-blip", id: "radar-echo",
+          ambient: window.location?.protocol === "file:" ? false : "pulse" }))
       )
     );
     const el = h("section", { class: "slide ct features" },
@@ -73,8 +74,8 @@ window.CracktroDeck.slide({
             Object.entries(context).map(([name, binding], i) =>
               h("b", { class: i < 2 ? "" : "ct-echo" }, `    "${name}": "${binding}",\n`)),
             "  }\n}"),
-          h("p", {}, h("code", {}, "track:"), " reads keyframes for beam width and echo distance.", h("br", {}),
-            h("code", {}, "expr:"), " turns the beam 45° per beat and pulses the echo."),
+          h("p", {}, h("code", {}, "track:"), " sets beam width and echo distance.", h("br", {}),
+            h("code", {}, 'ambient: "pulse"'), " keeps the echo glowing after the sweep stops."),
           h("pre", { class: "ct-code" }, "transform: rotate(calc(", h("b", {}, "var(--angle, 45)"), " * 1deg));")
         )
       )

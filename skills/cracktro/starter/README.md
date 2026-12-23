@@ -26,6 +26,16 @@ Next, open `#feature-orbital-loom`. Follow the pulses through the MSAGL
 diagram as the point clouds change shape. The routes are laid out once;
 the diagram and the sculpture share the slide's animation clock.
 
+`#feature-cracktro3d`: press right once to orbit the stack through a light
+sweep, then again to pull back as its three layers fan out. The scene holds between steps
+so you can count the cubes. See `deck/feature-cracktro3d.js` for `scene3D`,
+`StepRise` and the SVG fallback.
+
+After `#feature-shaders`, follow three shader examples in **Features** over HTTP(S).
+`#flow` binds a preset and an HTML meter to the same throughput value.
+`#field` combines operations to draw two hills and a moving contour.
+`#relief` shows those hills in 3D with `assets/shaders/land.vert` and `land.frag`.
+
 Open `#feature-images` in the full starter to compare a cropped depot with a
 whole parcel. Both illustrations load locally. `images.json` records their
 provenance and alt text; `images.js` supplies the runtime data. If you remove

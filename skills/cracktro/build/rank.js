@@ -17,7 +17,8 @@ export const CRITERIA = Object.freeze({
 // Rank judged under an older rubric stops being current without rehashing any fingerprint.
 export const RUBRIC = 3;
 export const RANK_TARGET = 85;
-export const RANK_FLOOR = 80;
+export const RANK_FLOOR = 70;
+export const RANK_TARGET_SHARE = 0.8;
 
 // One visual judgment, reported in both directions so the two cannot disagree.
 export function boringness(/** @type {{ memorability?: number | null }} */ scores) {
@@ -55,11 +56,18 @@ export function summarizeRanks(rows) {
   const scores = rows.map(row => row.total).sort((a, b) => a - b);
   const mid = Math.floor(scores.length / 2);
   const median = !scores.length ? null : scores.length % 2 ? scores[mid] : Math.round((scores[mid - 1] + scores[mid]) * 5) / 10;
+  const targetCount = rows.filter(row => row.total >= RANK_TARGET).length;
+  const targetRequired = Math.ceil(rows.length * RANK_TARGET_SHARE);
   return {
     min: scores[0] ?? null,
     median,
     below: rows.filter(row => row.total < RANK_FLOOR).map(row => row.id),
     belowTarget: rows.filter(row => row.total < RANK_TARGET).map(row => row.id),
+    targetCount,
+    targetRequired,
+    targetShare: rows.length ? Math.round((targetCount / rows.length) * 1000) / 1000 : 0,
+    distributionPass: targetCount >= targetRequired,
+    boringnessFailures: rows.filter(row => row.boringness >= 2).map(row => row.id),
   };
 }
 
