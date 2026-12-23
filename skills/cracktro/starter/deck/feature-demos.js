@@ -1,29 +1,25 @@
-const DIRECTORY_ROW_HEIGHT = 44;
-const DIRECTORY_ROW_GAP = 2;
-
 window.CracktroDeck.slide({
   id: "feature-demos",
   scope: true,
   css: `
     .cr-lede { color: inherit; }
-    .ct-demo-map { position: relative; }
-    .ct-demo-map > svg {
-      position: absolute; inset: 0 auto auto 0; width: 244px; height: 654px;
-      color: var(--ac); pointer-events: none;
-    }
-    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: ${DIRECTORY_ROW_GAP}px; list-style: none; }
+    .ct-demo-slide { grid-template-rows: auto minmax(0, 1fr); }
+    .ct-demo-map { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+    .ct-demo-hint { margin: 0; color: #c9d1d9; font: 500 18px/1.2 var(--mono); }
+    .ct-demo-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; touch-action: pan-y; padding: 4px 12px 4px 4px; }
+    .ct-demo-directory { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; list-style: none; }
     .ct-demo-directory a {
-      display: grid; grid-template-columns: 180px 1fr auto; align-items: center; gap: 18px;
-      padding: 1px 18px 1px 22px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: ${DIRECTORY_ROW_HEIGHT}px; box-sizing: border-box;
+      display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 2px 8px;
+      padding: 5px 14px; border: 1px solid #536280; border-radius: 16px;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 68px; height: 100%; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
-    .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 180px; height: 36px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 22px; line-height: 1.05; }
-    .ct-demo-directory p { margin: 1px 0 0; color: #c9d1d9; font-size: 15px; line-height: 1.05; }
-    .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 17px/1.3 var(--mono); white-space: nowrap; }
-    .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .5em; }
+    .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: -3px; }
+    .ct-demo-directory svg { width: 56px; height: 40px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 23px; line-height: 1.1; }
+    .ct-demo-directory p { margin: 3px 0 0; color: #c9d1d9; font-size: 18px; line-height: 1.2; }
+    .ct-demo-directory .ct-demo-kind { grid-column: 2; color: #c9d1d9; font: 600 13px/1 var(--mono); white-space: nowrap; }
+    .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .4em; }
   `,
   build({ h, s, head, em }) {
     const demoBase = document.documentElement.dataset.cracktroDemoBase ?? "https://githubnext.github.io/cracktro/demos/";
@@ -96,28 +92,13 @@ window.CracktroDeck.slide({
       stop("#feature-city", "IN THIS DECK", "Your repo is a city",
         "Watch a GitHub issue become a building in an interactive RepoTown scene.",
         art(path("M26 72l82-43 86 43-86 31zM58 67V37l29-15 29 15v31L87 82zM58 37l29 15 29-15M87 52v30M125 67V49l22-12 22 12v18l-22 12zM125 49l22 12 22-12m-22 12v18"))));
-    const rowPitch = DIRECTORY_ROW_HEIGHT + DIRECTORY_ROW_GAP;
-    const rowCenters = Array.from({ length: directory.children.length }, (_, index) =>
-      DIRECTORY_ROW_HEIGHT / 2 + index * rowPitch);
-    const mapHeight = rowCenters.at(-1) + 35;
-    const routes = s("svg", {
-      viewBox: `0 0 244 ${mapHeight}`, style: { height: `${mapHeight}px` }, "aria-hidden": "true", focusable: "false",
-      fill: "none", stroke: "currentColor", "stroke-width": 3,
-    },
-      s("path", { d: `M47 ${rowCenters[1] - 27}V${rowCenters.at(-1) - 27}q0 27 40 27h115`, opacity: ".55" }),
-      s("path", {
-        d: [
-          `M47 ${rowCenters[1] - 27}q0 -27 40 -27h115`,
-          `M47 ${rowCenters[1] - 27}q0 27 40 27h115`,
-          ...rowCenters.slice(2).map(y => `M47 ${y - 27}q0 27 40 27h115`),
-        ].join(" "),
-        "stroke-dasharray": "9 7",
-      }),
-      s("circle", { cx: 47, cy: rowCenters[1] - 27, r: 12, fill: "currentColor" }),
-      s("text", { x: 66, y: rowCenters[1] - 27, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
-    const el = h("section", { class: "slide ct features" },
+    const scroll = h("div", { class: "ct-demo-scroll", tabindex: "0", role: "region", "aria-label": "Demo directory" }, directory);
+    scroll.addEventListener("keydown", event => {
+      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) event.stopPropagation();
+    });
+    const el = h("section", { class: "slide ct features ct-demo-slide" },
       head("Features · demo directory", ["Pick a demo and ", em("try it")], "Open a full talk or jump into a hands-on example in this deck."),
-      h("div", { class: "ct-demo-map" }, routes, directory));
+      h("div", { class: "ct-demo-map" }, h("p", { class: "ct-demo-hint" }, "Scroll for more demos ↓"), scroll));
     return { group: "features", el };
   },
 });
