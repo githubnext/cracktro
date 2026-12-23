@@ -152,7 +152,8 @@ Serve `skills/cracktro` and open [On standby](ambient/examples/index.html).
 Watch an entire idle interval, advance and reverse, open evidence, switch
 tabs and revisit. Look for synchronized crowds, drifting labels or a jump on
 resume. Compare Q, `?motion=0`, OS reduced motion, `still()` and PDF: keep
-all information and suppress offsets. Check forced colors and WebGL fallback.
+all information and suppress offsets. Check forced colors. Test the fallback
+for standalone shader effects; [3D scenes](cracktro3d-storytelling.md) assume WebGL2.
 Run `node perf/perf.mjs --root . --path '/ambient/examples/?bench'` from the
 skill directory. Add recipes as reviewed registry rows, update public types
 and run `node ambient/catalog.mjs`. See [research and limits](../../docs/references.md#ambient-motion).

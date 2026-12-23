@@ -12,6 +12,35 @@ upstream code, not blanket permission to copy documentation, examples or
 artwork. Standards are normative references; books, manuals and papers remain
 their authors' work. Recheck terms and attribution before any reuse.
 
+## Storytelling evidence
+
+These are design precedents, not evidence that a 3D slide always teaches better.
+
+- Conlen et al., [Cinematic Techniques in Narrative Visualization](https://doi.org/10.48550/arXiv.2301.03109)
+  (2023, arXiv:2301.03109). A corpus of cinematic devices, not a causal test.
+- Kim et al., [Understanding the Impact of Spatial Immersion in Web Data Stories](https://arxiv.org/abs/2411.18049v2)
+  (2025 revision). Distinguish interest and persuasion from understanding.
+- Yang et al., [Understanding 3D Data Videos: From Screens to Virtual Reality](https://doi.org/10.1109/PacificVis56936.2023.00029)
+  (IEEE PacificVis 2023, 197–206). Experience ratings and understanding are different outcomes.
+- Wang et al., [CineFolio: Cinematography-guided camera planning for immersive narrative visualization](https://doi.org/10.1016/j.visinf.2025.100259)
+  (Visual Informatics 9(3), 100259, 2025). Planning viewpoints and camera transitions.
+- Heer and Robertson, [Animated Transitions in Statistical Data Graphics](https://doi.org/10.1109/TVCG.2007.70539)
+  (IEEE TVCG 13(6), 1240–1247, 2007). Staging and correspondence in statistical graphics.
+- Bruckner and Gröller, [Exploded Views for Volume Data](https://doi.org/10.1109/TVCG.2006.140)
+  (IEEE TVCG 12(5), 1077–1084, 2006). Separate occluding structures.
+- Li et al., [Interactive Cutaway Illustrations of Complex 3D Models](https://doi.org/10.1145/1276377.1276416)
+  (ACM TOG 26(3), article 31, 2007). Expose a target while preserving surrounding context.
+- Treves and Skarlatidou, [What path and how fast? The effect of flight time and path on user spatial understanding in map tour animations](https://doi.org/10.1080/15230406.2016.1275812)
+  (Cartography and Geographic Information Science 45(2), 128–139, 2018). Map tours, not a universal timing rule.
+- Segel and Heer, [Narrative Visualization: Telling Stories with Data](https://doi.org/10.1109/TVCG.2010.179)
+  (IEEE TVCG 16(6), 1139–1148, 2010). Author-directed sequencing and audience exploration.
+
+Official authoring precedents: Microsoft [PowerPoint Morph](https://support.microsoft.com/en-gb/powerpoint/training/use-the-morph-transition-in-powerpoint?nochrome=true)
+and [3D models](https://support.microsoft.com/en-au/office/graphics-visuals/get-creative-with-3d-models);
+Apple [Keynote Magic Move](https://support.apple.com/guide/keynote/add-transitions-tanff5ae749e/mac)
+and [3D objects](https://support.apple.com/en-us/guide/keynote/tane2b2f4354/mac);
+Autodesk Fusion [Explode the assembly](https://help.autodesk.com/cloudhelp/ENU/Fusion-Animate/files/GUID-CCBE4164-214A-4931-B7FB-DA4DC1F3B40B.htm).
+
 ## Architecture: initial sources
 
 | Project and pinned passage | Decision informed |

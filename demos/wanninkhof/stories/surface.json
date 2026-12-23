@@ -1,0 +1,87 @@
+{
+  "id": "surface",
+  "workflows": ["wanninkhof-bulk-flux"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "From above, the water hides which way the net arrow points below the interface. A cutaway reveals both sides of the crossing.",
+    "recipe": "cutaway-peel",
+    "camera-purpose": "Lower the view as the near water peels away to expose the submerged arrowhead. Lock the section for the pressure reversal and wind comparison.",
+    "beats": [
+      "Establish the water surface with higher partial pressure in the air.",
+      "Remove the near water to expose the arrow pointing into the ocean.",
+      "Swap the pressures at the same wind and inspect the upward arrow.",
+      "Keep the section fixed and compare stronger wind with the reference wind."
+    ],
+    "description": "At the same pressure gap and solubility, stronger wind gives more net release, not a reversal.",
+    "still": "Step 3: water has higher pCO₂. Two arrows point upward, the wider one over the stronger-wind label."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": ["refresh/wanninkhof-paper.md, Across the surface; slides/surface.md"],
+    "problem": "A stronger wind can be mistaken for a change in the direction of net CO₂ exchange.",
+    "outcome": "Identify which input sets the sign of bulk flux and which changes its magnitude.",
+    "mechanism": "Expose net uptake, change the pressure order alone, then compare winds at the same gap and solubility.",
+    "beneficiaries": "Readers new to air–sea gas transfer.",
+    "success": ["Predict the direction after swapping air and water pressures, then after increasing wind."],
+    "questions": ["What reverses the arrow?", "What changes at stronger wind?"],
+    "evolution": []
+  },
+  "evidence": [
+    {"id": "sign", "level": "mechanism", "claim": "With flux to air positive, the sign follows the water-minus-air CO₂ partial-pressure difference.", "source": "refresh/wanninkhof-paper.md; Wanninkhof 1992, Appendix A1–A2, p. 7379"},
+    {"id": "speed", "level": "mechanism", "claim": "For fixed solubility and a positive pressure difference, a larger transfer velocity means greater net release.", "source": "refresh/wanninkhof-paper.md; Wanninkhof 1992, Eq. 3 and Appendix A1–A2"}
+  ],
+  "narrative": {
+    "patterns": ["discovery", "transformation"],
+    "thesis": "The pressure difference sets net direction; wind changes how much CO₂ crosses.",
+    "structure": "reversal",
+    "techniques": ["juxtaposition", "specificity"],
+    "beats": [
+      {"assertion": "Higher air pCO₂ corresponds to uptake.", "evidence": ["sign"], "visual": "Open the water column and expose the downward arrow."},
+      {"assertion": "Higher water pCO₂ corresponds to release.", "evidence": ["sign"], "visual": "Swap the two labels and reverse the arrow."},
+      {"assertion": "Stronger wind increases net release at this same positive gap.", "evidence": ["speed"], "visual": "Two arrows share the waterline and direction but differ in width."}
+    ],
+    "limits": ["Widths are qualitative, not measured ratios. Net exchange does not describe individual molecules."]
+  },
+  "concepts": [
+    {
+      "stars": 5, "name": "Sign table", "metaphor": "none", "mechanics": "Pair each pressure order with its net direction in a table.",
+      "scores": {"intent": 3, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 3, "originality": 1, "feasibility": 3},
+      "visual": {"techniques": ["table"], "composition": "single", "animation": "none", "scores": {"perception": 3, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3}}
+    },
+    {
+      "stars": 7, "name": "Two flat sections", "metaphor": "none", "mechanics": "Stack two air–sea profiles and contrast the arrows.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 1, "comprehension": 3, "originality": 2, "feasibility": 3},
+      "visual": {"techniques": ["flow-diagram", "small-multiples"], "composition": "panels", "animation": "progressive-reveal", "scores": {"perception": 3, "accuracy": 3, "memorability": 2, "accessibility": 3, "originality": 2, "performance": 3}}
+    },
+    {
+      "stars": 9, "name": "Look below the surface", "metaphor": "none", "mechanics": "Expose the hidden arrowhead before comparing pressure and wind changes in the same cutaway.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 3, "comprehension": 3, "originality": 3, "feasibility": 2},
+      "visual": {"techniques": ["3d:cutaway-peel", "flow-diagram"], "composition": "juxtaposed", "animation": "staged-transition", "scores": {"perception": 3, "accuracy": 3, "memorability": 3, "accessibility": 3, "originality": 3, "performance": 2}},
+      "selected": true, "rationale": "The hidden arrowhead invites a prediction before the reveal. Unlike separate profiles, the same section stays visible for both changes."
+    }
+  ],
+  "metaphor": {"world": "none"},
+  "layout": "custom: pressure readout beside a water-column section",
+  "interaction": "Step back from the wind comparison to isolate the pressure reversal.",
+  "band": {"id": "The wind at the surface", "role": "Separate direction from speed before comparing transfer velocities in the gust lab."},
+  "visualization": {
+    "takeaway": "Changing wind alone does not reverse net transfer.",
+    "audience": "Readers who know air and water but not partial-pressure notation.",
+    "data": "Qualitative order of air and water pCO₂, reference and stronger wind at fixed solubility.",
+    "intent": ["flow", "comparison"], "patterns": ["reveal", "contrast"],
+    "inventory": "This section shows direction; the next slide uses calibrated velocities and an aligned wind plot."
+  },
+  "review": {
+    "stage": "slide", "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 3, "metaphor": 2, "delight": 2, "visual": 3, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "Pressure labels, the wind comparison and the text conclusion stand alone.",
+      "substitution": "The water column represents the actual interface, not a container of counted molecules.",
+      "causality": "The comparison holds gap and solubility fixed within the bulk model, not a claim about ocean observations.",
+      "diversity": "A lookup table, static paired sections and an occluded cutaway differ in reading order and technique.",
+      "encoding": "Arrow direction encodes sign; width is explicitly schematic. The two arrows have equal length."
+    }
+  },
+  "reconsider": ["Measured fluxes or a model with additional controls on direction replace the schematic."]
+}

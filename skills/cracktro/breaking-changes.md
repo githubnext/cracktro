@@ -8,6 +8,11 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Story dossiers now require a [spatial decision](cracktro3d-storytelling.md#record-the-decision).
+  Add `candidate` and `reason` even for 2D; for `scene3D` add the matching `3d:<recipe>`
+  technique, staged transition, purpose, beats, accessible conclusion and final pose.
+  No renderer migration or visual fallback is needed.
+
 - `create()` and `synth({ sounds })` now supply [continuous game music](soundtrack.md) and action feedback after the first interaction. Refresh the scaffold (including `soundtrack.js` and `operators/`). Use `sound: false` for a silent deck, `synth({ soundtrack: false })` for an existing sequencer, or `synth({ muted: false, soundtrack, sounds })` with a deck-wide `layers` melody to replace the tune. Custom sound services and legacy `music` maps retain ownership of playback. Scored decks now get navigation and button sounds; set `ui: false` to keep only authored effects. The starter no longer needs `?score=1` or `content.music`.
 
 - `verify/soundtrack-slides.mjs` no longer marks references quiet automatically. To require a rest, declare `slides[id]: false` or `experience.soundtrack: false` and pass `--quiet <id>` when exporting the manifest.

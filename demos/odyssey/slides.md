@@ -70,7 +70,7 @@ radio shadow, available bandwidth, recovery, application fidelity
 #### Visualization
 
 slide-type: concept
-techniques: illustration, bar-chart, small-multiples
+techniques: 3d:spatial-process, bar-chart, small-multiples
 composition: single
 animation: staged-transition
 devices: direct-labels

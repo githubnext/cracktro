@@ -18,6 +18,7 @@ import {
   PATTERNS,
   REVIEW_SCORES,
   SLIDE_TYPES,
+  SPATIAL_RECIPES,
   STRUCTURES,
   TECHNIQUES,
   VISUAL_SCORES,
@@ -62,6 +63,7 @@ export function vocabularyCatalog() {
       status: ["measured", "illustrative"],
       intentSources: ["frontmatter", "prompt", "inferred"],
       evidenceLevels: LEVELS,
+      spatialRecipes: SPATIAL_RECIPES,
       narrativePatterns: PATTERNS,
       narrativeStructures: STRUCTURES,
       narrativeTechniques: TECHNIQUES,
@@ -116,6 +118,7 @@ export function buildStarterDossier({
     id,
     workflows,
     status,
+    spatial: { candidate: false, reason: "TODO: run the six spatial checks and explain the choice of medium" },
     intent: {
       source: "inferred",
       provenance: ["slides.md", "repository sources"],

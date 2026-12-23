@@ -1,7 +1,7 @@
 # One slide: producer card
 
-Use the brief's reviewed release, layout, audience, host rules and files. Report missing inputs,
-ownership conflicts or a base mismatch, then stop.
+Use the brief's reviewed release, layout, audience, host rules and files. Stop and report missing
+inputs, ownership conflicts or a base mismatch.
 `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check.
 `Migration`: same, for its rows plus their verify steps.
 
@@ -38,8 +38,11 @@ ownership conflicts or a base mismatch, then stop.
    an assertion, supporting evidence ids and a visual. Beats can coexist on a still.
    Serve the [assigned role](adventure.md); the point needs no interaction or audio.
 4. Explore ≥3 concepts across three of 5/7/9/11 stars. Start at 11: go over the top.
-   Keep the boldest truthful image readable at thumbnail size: a mountain of PRs
-   buckling a conveyor, not animated cards.
+   Ask: hidden depth? interior/assembly? felt scale? meaningful path? spatial population,
+   surface or environment? viewpoint as beat? Any yes: include a [Cracktro3D alternative
+   or hybrid](cracktro3d-recipes.md). Choose clarity, not novelty. Keep exact comparisons,
+   lookup, conventional charts, code, tables and prose flat.
+   Keep the boldest truthful image readable at thumbnail size.
    Screen metaphors for [simulation fit](story-delight.md#simulation-fit). If a simulation-backed
    concept wins, build and verify it using the [simulation slide guide](simulation/SKILL.md).
    If the brief assigns an approved simulation beat, explore how to present it without changing its
@@ -55,11 +58,12 @@ ownership conflicts or a base mismatch, then stop.
 
 ## Dossier and slide list
 
-Update the supplied dossier. Use `node "$SKILL_DIR/story/dossier.mjs"`
-(`vocab`, `init`, `slide-md "$STORY_FILE"`) or `node "$SKILL_DIR/story/check.mjs" --print-schema`
-once for enums, valid starter JSON or a canonical `slides.md` skeleton. Never copy sample facts,
-verdicts or scores.
+Update the supplied dossier. For enums and starter JSON use `node "$SKILL_DIR/story/dossier.mjs"`
+(`vocab`, `init`, `slide-md "$STORY_FILE"`) or `node "$SKILL_DIR/story/check.mjs" --print-schema`.
+Never copy sample facts, verdicts or scores.
 
+- Always record [spatial](cracktro3d-storytelling.md#record-the-decision) `candidate` and
+  `reason`. For `scene3D` follow that contract; declare `3d:<recipe>` and `staged-transition`.
 - `narrative`: patterns, thesis (≤220 characters), structure, techniques, limits and beats.
   `concepts[]`: distinct metaphor worlds or `none`, mechanics, scores (integer 0–3); exactly
   one selected with rationale and no zero. Match `metaphor.world`; a real metaphor needs ≥3
@@ -90,9 +94,8 @@ verdicts or scores.
 - Assigned acronym introduction: [highlight the first use only](acronym-definitions.md).
   Later mentions stay plain, even on the same slide.
 - Prefer `...reveal(el, total, { onStep, describe })` or `...stepper(total, { onStep, describe, el })`
-  so `enter(dir)` (0 forward, `total` back), `onNext`, `onPrev`, `steps()` and `still()` stay in
-  sync. `steps()` counts consumable presses (`done < total` while Next consumes). Supply
-  `describe` or `#### Steps` for non-text changes; `stepNav: true` when controls keep arrows.
+  to sync entry (0 forward, `total` back), Next, Back and still. `steps()` counts consumable
+  presses. For non-text changes supply `describe` or `#### Steps`; `stepNav: true` when controls keep arrows.
 - Use [presenter steps](mechanics-steps.md#boxes-and-changing-readouts) for story-bearing
   boxes and cases. Animate replacement readouts. Verify the entire main path with Next and
   Back alone, including that the last step yields to the next slide.
@@ -109,18 +112,17 @@ From the checkout root, add `--shared` in shared checkouts:
 node "$SKILL_DIR/card/finish.mjs" "$SLIDE_ID" --story "$STORY_FILE"
 ```
 
-Finish checks syntax, story, deck evidence, both themes and local chart-motion signals before
-reporting success, then refreshes only this slide's Reading and captions. `--shared` skips that
-write; return slide fields and await integrated captions and voice. Otherwise for recorded voice
-check disk space (`voice.md`), rebuild changed
+Finish checks syntax, story, evidence, themes and chart motion, then refreshes this slide's
+Reading and captions. `--shared` skips writing; return fields for integrated captions and voice.
+Otherwise for recorded voice check disk space (`voice.md`), rebuild changed
 clips (`tts/voice.mjs build --slides "$SLIDE_ID"`) and run `node "$SKILL_DIR/tts/voice.mjs" check`.
 Never install voice to preview.
 
-**Distinct port per slide.** Omit the URL: verify binds port 0 and closes its server. For manual
-checks run `node "$SKILL_DIR/serve.mjs" --port 0` (add `--room-port 0` with `--room`); use only
-its printed URL. Never use 4329 or a sibling server. On `EADDRINUSE` retry with `--port 0`;
-stop only your server even on failure. Report counts, exit codes, skips, blockers, failing ids,
-first cause and printed temporary paths (`verify.json` includes `signals.records`).
+**Distinct port per slide.** Omit the URL: verify owns its server. Manually use
+`node "$SKILL_DIR/serve.mjs" --port 0` (add `--room-port 0` with `--room`); use only
+its printed URL. Retry `EADDRINUSE` with `--port 0`; always stop only your server.
+Report counts, exits, skips, blockers, failing ids, first cause and temporary paths
+(`verify.json` includes `signals.records`).
 Review `<id>.sheet.png` first; open full frames for marked or unclear cells.
 
 For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-delivery-modes).
@@ -128,7 +130,7 @@ For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-d
 ## Rank and return
 
 Target **85/100**; the individual slide floor is **70/100**, with boringness **≤1/3**.
-The coordinator checks the full-deck 85+ distribution before accepting the deck.
+The coordinator checks the 85+ deck distribution.
 Send the audience and context to a fresh read-only reviewer (small/high). Route them to
 `story-rank.md` §Rubric and §Flags for scoring and image review;
 inspect both final themes and flagged steps together.

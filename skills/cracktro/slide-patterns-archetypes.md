@@ -10,6 +10,16 @@ headings there.
 An archetype is the slide's skeleton and step engine (dossier `layout`). Inside a data archetype choose
 technique, composition and animation with `visual-language.md`; one archetype hosts many visualizations.
 
+Before locking the skeleton: would a viewpoint reveal an occluded fact? Is this about
+the inside or the assembly? Must scale be experienced? Does an actor follow a meaningful
+path? Do the data form a spatial population, surface or environment? Is the camera change
+a beat? Any yes: include one [Cracktro3D concept](cracktro3d-recipes.md) and record the
+[spatial decision](cracktro3d-storytelling.md#record-the-decision). Pick the clearest
+explanation, not the newest effect. Keep precise ranks, lookup, dense comparisons,
+conventional charts, code, tables and prose-heavy arguments flat.
+For a plan → spatial explanation → precise flat result, select a
+[hybrid transition](cracktro3d-recipes.md#hybrid-transitions) and keep the same object keys.
+
 | Message | Archetype | gh-aw references (`#id` · prefix) |
 |---|---|---|
 | "This config causes that behaviour" | Code ↔ consequence split | `#actions-basics` `gha`, `#anatomy-of-a-workflow` `an`, `#reuse-your-ci` `cwa`, `#sandboxed-steps` `sbx`, `#github-native-governance` `gng` (lock lines stepped through the gates they meet) |

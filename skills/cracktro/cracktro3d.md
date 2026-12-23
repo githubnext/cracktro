@@ -1,7 +1,7 @@
 # Cracktro3D
 
-Use 3D to reveal depth, occlusion or structure. Otherwise prefer HTML for
-text and controls, SVG for comparisons, [shaders](shaders.md) for flat effects.
+WebGL2 scene API. For selection and staging see [storytelling](cracktro3d-storytelling.md)
+and the [recipe selector](cracktro3d-recipes.md).
 
 ## Full screen in one call
 
@@ -35,15 +35,13 @@ CracktroDeck.slide({
 });
 ```
 
-**Fallback:** keep labels, counts and controls in HTML. Canvas is `aria-hidden`
-and pointer-transparent. Hide only duplicate art: `[data-rendered] .fallback { display:none }`.
-The host loses `data-rendered` on failure, context loss, forced colors or leave.
+**Accessibility:** keep the conclusion, labels, counts and controls in HTML. Canvas is
+`aria-hidden` and pointer-transparent. WebGL2 is baseline; no duplicate visual fallback.
+The adapter clears `data-rendered` on failure, context loss, forced colors or leave.
 See [starter](starter/deck/feature-cracktro3d.js): `#feature-cracktro3d`, press right twice.
 
-## Compose the still first
+## Scene description
 
-Distinct silhouettes. One accent per role. Move the camera to reveal, then hold.
-No idle spin.
 For secondary gestures give an object or group `ambient: "breathe"` or
 `ambient: "sway", pivot: [0,-.5,0]`. See [ambient motion](ambient.md) for
 local/world composition, stable instanced variation and material modulation.
@@ -159,9 +157,9 @@ node --test skills/cracktro/engine/cracktro3d*.test.mjs skills/cracktro/engine/l
 node skills/cracktro/perf/perf.mjs --root skills/cracktro --path /cracktro3d/examples/index.html
 ```
 
-[Camera steps](cracktro3d/examples/deck/replicas.js) ·
-[Worker snapshots](cracktro3d/examples/deck/backlog.js) ·
-[GLSL + native lines](cracktro3d/examples/deck/interference.js) ·
+[Follow one write to two replicas](cracktro3d/examples/deck/replicas.js) ·
+[Watch work accumulate faster than it leaves](cracktro3d/examples/deck/backlog.js) ·
+[Find where two waves meet (advanced)](cracktro3d/examples/deck/interference.js) ·
 [Sources and design decisions](cracktro3d/references.md)
 
 To try **Soundings**, append `#replicas` to the served URL and interact with
@@ -174,6 +172,6 @@ counts and surface tell the same story without audio.
 
 - [Performance](perf.md): 1080p, target 60 FPS, floor 30.
   Run `perf/graph-fps.mjs <url>#interference --phase 4` from the skill directory.
-- [Accessibility](a11y.md): verify both themes, Q, forced colors and WebGL off.
+- [Accessibility](a11y.md): verify both themes, Q, forced colors and reduced motion.
 - Capture every step (`verify/shoot.mjs`) and PDF. Check occlusion, brightest-frame
   contrast and still readability. Navigate rapidly; verify cleanup on leave.

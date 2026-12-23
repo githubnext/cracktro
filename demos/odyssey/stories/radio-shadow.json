@@ -1,0 +1,86 @@
+{
+  "id": "radio-shadow",
+  "workflows": ["odyssey-link-adaptation"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "A mast can look clear above a roof even when the building interrupts the path to the moving laptop. A side view separates all three objects.",
+    "recipe": "spatial-process",
+    "camera-purpose": "Move from the street overview to the side of the block to reveal the interrupted sightline, then return to the overview to show recovery.",
+    "beats": [
+      "Anchor the laptop on the left and trace the direct link to the mast.",
+      "Follow the laptop behind the block and stop where the ray meets the building.",
+      "Clear the block and restore the original viewpoint so the open paths can be compared."
+    ],
+    "description": "Outside the shadow the line of sight returns. The three stops read 120, 40 and 120 KB/s. In the shadow video lost frame detail and the web image shrank. Both return to full quality.",
+    "still": "Step 2: laptop on the right, continuous line to the mast, three labeled bars and both app rows visible."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": ["refresh/odyssey-paper.md, radio shadow; slides.md, #radio-shadow"],
+    "problem": "A bandwidth reading alone does not tell an application what to sacrifice.",
+    "outcome": "Distinguish a common resource constraint from an application-specific decision.",
+    "mechanism": "Follow one laptop and keep both applications aligned beneath the same three link settings.",
+    "beneficiaries": "Software engineers new to Odyssey.",
+    "success": ["Name one different compromise for each app at 40 KB/s."],
+    "questions": ["What changes for the two apps behind the block?", "What returns when the link recovers?"],
+    "evolution": []
+  },
+  "evidence": [
+    {"id": "settings", "level": "context", "source": "refresh/odyssey-paper.md; Noble et al. 1997, §6.1.3", "claim": "The high and low settings in the paper are 120 and 40 KB/s. The street walk is invented."},
+    {"id": "policy", "level": "mechanism", "source": "refresh/odyssey-paper.md; Noble et al. 1997, §§2.1–2.2", "claim": "Each application can trade a different dimension of fidelity for service."}
+  ],
+  "narrative": {
+    "patterns": ["trade-off"],
+    "thesis": "At the same weak link, video can give up detail while the web page gives up image size.",
+    "structure": "reversal",
+    "techniques": ["juxtaposition", "specificity"],
+    "beats": [
+      {"assertion": "Both apps start at full quality.", "evidence": ["settings"], "visual": "An unobstructed ray and a 120 KB/s bar."},
+      {"assertion": "At 40 KB/s the two apps make different compromises.", "evidence": ["policy", "settings"], "visual": "The ray stops at the block; blocky frames and a smaller picture share the center column."},
+      {"assertion": "Both recover at 120 KB/s in this example.", "evidence": ["settings"], "visual": "The third column matches the first."}
+    ],
+    "limits": ["The street and geometry are schematic, not a propagation model or a measured mobile trace."]
+  },
+  "concepts": [
+    {
+      "stars": 5, "name": "Three-stop ledger", "metaphor": "none", "mechanics": "Tabulate each setting and the two app decisions.",
+      "scores": {"intent": 3, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 3, "originality": 1, "feasibility": 3},
+      "visual": {"techniques": ["table"], "composition": "single", "animation": "progressive-reveal", "scores": {"perception": 3, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3}}
+    },
+    {
+      "stars": 7, "name": "Route on a map", "metaphor": "none", "mechanics": "Mark the shadow on a street plan and show a separate bandwidth trace.",
+      "scores": {"intent": 3, "mapping": 2, "evidence": 2, "surprise": 2, "comprehension": 2, "originality": 2, "feasibility": 3},
+      "visual": {"techniques": ["map", "line-chart"], "composition": "juxtaposed", "animation": "staged-transition", "scores": {"perception": 2, "accuracy": 2, "memorability": 2, "accessibility": 2, "originality": 2, "performance": 3}}
+    },
+    {
+      "stars": 9, "name": "The blocked sightline", "metaphor": "none", "mechanics": "Track the laptop past the block while retaining a flat record of the two apps.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 3, "feasibility": 2},
+      "visual": {"techniques": ["3d:spatial-process", "bar-chart", "small-multiples"], "composition": "single", "animation": "staged-transition", "scores": {"perception": 3, "accuracy": 3, "memorability": 3, "accessibility": 3, "originality": 3, "performance": 2}},
+      "selected": true, "rationale": "A map omits the height of the obstacle. The camera shows it without putting any rate on a foreshortened axis."
+    }
+  ],
+  "metaphor": {"world": "none"},
+  "layout": "custom: street above a shared three-stop ledger",
+  "interaction": "Retrace the walk to compare both app choices at the middle stop.",
+  "band": {"id": "The walk", "role": "Introduce the question of who observes the shared link and who chooses fidelity."},
+  "visualization": {
+    "takeaway": "One link estimate can accompany two different app decisions.",
+    "audience": "Engineers familiar with bandwidth, new to application-aware adaptation.",
+    "data": "Three synthetic stops, linear KB/s from zero and two categorical app states.",
+    "intent": ["spatial", "comparison"], "patterns": ["journey", "contrast"],
+    "inventory": "The walk explains obstruction. Later slides use separate measured trials and a contention table."
+  },
+  "review": {
+    "stage": "slide", "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 2, "metaphor": 2, "delight": 2, "visual": 3, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "The text names the sightline, and the final ledger retains all rates and both compromises without motion.",
+      "substitution": "The paper's controlled settings label this hypothetical walk; no generic speed scale is implied.",
+      "causality": "The illustration is not evidence that any particular building produces this drop.",
+      "diversity": "Table, plan with trace and street with aligned bars answer different reading needs.",
+      "encoding": "The zero-based bars alone encode rates. The beam indicates visibility, not bandwidth."
+    }
+  },
+  "reconsider": ["The source settings change or a real walk replaces the hypothetical route."]
+}

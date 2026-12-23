@@ -21,15 +21,15 @@ shader, Cracktro3D, WebGL2, GLSL, vertex displacement, fragment shader, relief, 
 
 #### Reading
 
-[{"type":"text","text":"The same two hills and saddle are now seen at an angle. The vertex shader multiplies height by --gain, about 1.21 in the still frame. The fragment shader draws contours every 0.1 units of the original height. The peaks look steeper without moving on the map."}]
+[{"type":"text","text":"The map tilts, then the vertical scale rises from zero to 1.00×. The fragment shader draws contours every 0.1 units of the original height. The peaks look steeper without moving on the map."}]
 
 #### Visualization
 
 slide-type: diagram
 analytical-intent: spatial, comparison
 narrative-pattern: transformation
-techniques: custom:relief-surface
+techniques: 3d:planar-spatial-morph
 composition: single
-animation: custom:vertex-displacement
+animation: staged-transition
 devices: direct-labels
 continuity: #field showed this same analytic surface from above; the oblique view separates height from vertical scale

@@ -34,6 +34,8 @@ test("buildStarterDossier emits schema-valid measured, illustrative, and non-vis
   ]) {
     const dossier = buildStarterDossier(opts);
     assert.deepEqual(checkDossier(dossier, opts.id), []);
+    dossier.review.stage = "slide";
+    assert.match(checkDossier(dossier, opts.id, { publish: true }).join(), /spatial decision placeholder/);
   }
   assert.throws(() => buildStarterDossier({ id: "Bad_ID" }), /kebab-case/);
 });

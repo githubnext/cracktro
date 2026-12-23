@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id: "relief",
-  build({ h, shaderPlate, shaderBase = "." }) {
+  build({ h, reveal, shaderPlate, shaderBase = "." }) {
     const { el, host, reading } = shaderPlate(h, 3, "Native GLSL  /  Relief", "Same map.", "More relief.",
       "Stretch the vertical axis and both peaks look steeper. Their locations and the contour values stay fixed.",
       "An oblique view of the two hills. Both summits rise together as the vertical scale increases.",
@@ -11,7 +11,7 @@ window.CracktroDeck.slide({
     };
     if (window.location?.protocol === "file:") return slide;
     const scene = {
-      camera: { type: "orthographic", height: 4.15, position: [1, 3.7, 6], target: [0, .48, 0], bind: { "position.x": "--eye" } },
+      camera: { type: "orthographic", height: 4.7, position: [0, 8, .01] },
       // Build the grid only when Cracktro3D enters this slide.
       get geometries() {
         const positions = [], indices = [], n = 128;
@@ -27,15 +27,29 @@ window.CracktroDeck.slide({
     };
     const shaders = new Map([["hills", {
       shader: { vertex: `${shaderBase}/assets/shaders/land.vert`, fragment: `${shaderBase}/assets/shaders/land.frag` },
-      bind: { gain: "--gain" },
+      bind: { gain: "--reveal-2" },
     }]]);
-    const view = window.CracktroDeck.scene3D(el, scene, { host, shaders, antialias: false });
+    const view = window.CracktroDeck.scene3D(el, scene, { host, shaders, antialias: false,
+      update({ camera }, { values }) {
+        const tilt = values["--reveal-1"];
+        camera.position.set([tilt, 8 - 4.3 * tilt, .01 + 6 * tilt]);
+      },
+    });
+    const steps = reveal(el, 2, {
+      describe: ["Tilt the contour map", "Raise both peaks without changing their contours"] });
     return {
-      ...slide, ...view,
-      loop: { bindings: { "--gain": ".85 + .45 * sin(t * .785398163)", "--eye": "1.6 * cos(t * .785398163)" },
-        cycleMs: 8000, stillMs: 1200 },
+      ...slide, ...view, ...steps,
+      graph: {
+        operators: { map: { op: "StepRise", params: { count: 2 } } },
+        tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
+          reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 900, value: 1 }],
+        } },
+        stepMs: 900, stillMs: 0,
+      },
+      enter(dir) { steps.enter(dir); return view.enter(dir); },
+      still() { steps.still(); return view.still(); },
       tick(t, frame) {
-        reading.textContent = `Vertical scale   ${frame.values["--gain"].toFixed(2)}×`;
+        reading.textContent = `Vertical scale   ${frame.values["--reveal-2"].toFixed(2)}×`;
         view.tick(t, frame);
       },
     };

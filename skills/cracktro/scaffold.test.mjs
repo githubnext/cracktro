@@ -1605,7 +1605,7 @@ test("orbital loom routes match the live graph and its diagram and sculpture sha
   assert.notDeepEqual(knot.points, galaxy.points);
 });
 
-test("Cracktro3D separates 27 cubes in lockstep with the accessible starter fallback", () => {
+test("Cracktro3D separates 27 cubes in lockstep with the accessible description", () => {
   const slide = loadStarter(true).find(item => item.id === "feature-cracktro3d");
   const { graph, tracks } = slideLoopDocuments(slide.graph);
   const { scene, el, updateScene } = slide;
@@ -1616,7 +1616,6 @@ test("Cracktro3D separates 27 cubes in lockstep with the accessible starter fall
     return [0, 1, 2].map(i => scene.nodes.get(`cube${i}-4`).world[13]);
   };
   assert.equal([...scene.nodes].filter(([id, node]) => id.startsWith("cube") && node.geometry).length, 27);
-  assert.equal(figure.querySelectorAll("rect").length, 27);
   assert.equal(new Set(sample()).size, 1);
   slide.onNext();
   const tilted = sample();

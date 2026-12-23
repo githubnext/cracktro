@@ -31,6 +31,10 @@ honesty and accessibility rules of `data-stories.md`: never trade accuracy for n
 
 ## 7. Creative direction record
 
+Record the [spatial decision](cracktro3d-storytelling.md#record-the-decision)
+alongside `visualization`. If `scene3D` wins, the selected visual and slide must
+share a standard [3D technique](cracktro3d-recipes.md) and `staged-transition`.
+
 At stage 6 (`story-delight.md` "Data slides: visualization concepts") a substantive data slide's dossier adds
 `visualization` and gives each concept a `visual`. `story/check.mjs` validates them and only warns on a measured
 dossier without `visualization`, so older dossiers pass until reworked.
@@ -113,7 +117,7 @@ Encoding:
 
 - The primary comparison uses position or length on a shared scale unless the intent is a rough share or a
   pattern (§1).
-- No misleading quantities: bars start at zero; areas scale by area, not radius; no dual axes or 3D; a mean is
+- No misleading quantities: bars start at zero; areas scale by area, not radius; no dual axes or perspective charts; a mean is
   shown with its spread; synthetic numbers are labelled (`data-stories.md` §5).
 - Context is present: baseline or target, n, period, source; big numbers have a perspective.
 - Each animation has a role (§4) and lands on a readable end state; nothing moves that does not need to.

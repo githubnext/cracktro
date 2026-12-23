@@ -1,5 +1,6 @@
 {
   "id": "instrument-debug-repeat",
+  "spatial": { "candidate": false, "reason": "The audience needs exact merge and manifest counts." },
   "workflows": ["go-logger"],
   "status": "measured",
   "intent": {

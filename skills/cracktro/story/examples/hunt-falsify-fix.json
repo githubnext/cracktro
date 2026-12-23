@@ -1,5 +1,6 @@
 {
   "id": "hunt-falsify-fix",
+  "spatial": { "candidate": false, "reason": "Readers compare findings with daily runs and fixes, not physical scale." },
   "workflows": [
     "daily-vulnhunter-scan"
   ],
