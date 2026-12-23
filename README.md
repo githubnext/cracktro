@@ -4,7 +4,7 @@ Cracktro is a coding agent skill that turns a repository or research paper into
 an interactive browser presentation. Walk through a code change, trace a claim
 back to its source, or let the audience test a prediction.
 
-[Open the starter deck](https://githubnext.github.io/cracktro/) · [Get started](#get-started) · [Browse demos](#playable-demos)
+[Open the starter deck](https://githubnext.github.io/cracktro/) · [Get started](#get-started) · [Features](#features) · [Playable demos](#playable-demos) · [Contribute](#contribute)
 
 ## Cracktro in motion
 
@@ -13,9 +13,46 @@ back to its source, or let the audience test a prediction.
 | [![Watch the cube separate into mint, blue and violet layers.](docs/exploded-cubes.jpg)](https://github.com/user-attachments/assets/d7f44537-196b-423f-bde2-ffcb355218c3) | [![Watch four strands of colored particles form a spiral galaxy.](docs/orbital-loom.jpg)](https://github.com/user-attachments/assets/0070868a-334d-45c8-adcd-a6c0929de452) |
 | [Open the 3D slide](https://githubnext.github.io/cracktro/#feature-cracktro3d) and press **→** twice to tilt the cube and pull its layers apart. | [Open the loom](https://githubnext.github.io/cracktro/#feature-orbital-loom) and follow 544 points as they weave a sphere, a trefoil knot and a galaxy. |
 
-| [Into the Radio Shadow](https://githubnext.github.io/cracktro/demos/odyssey/) | [Generative Adversarial Nets](https://githubnext.github.io/cracktro/demos/gan/) |
-| --- | --- |
-| [![An illustrated city map follows a laptop into the radio shadow behind a building.](docs/radio-shadow.jpg)](https://githubnext.github.io/cracktro/demos/odyssey/) | [![A neon print lab compares three real shapes with a generator that prints only diamonds.](docs/gan-samples.jpg)](https://githubnext.github.io/cracktro/demos/gan/) |
+## Get started
+
+In the repository where you want the deck, install the skill with GitHub CLI:
+
+```bash
+gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
+```
+
+Then ask your coding agent:
+
+```text
+/cracktro create deck
+```
+
+See the [skill guide](skills/cracktro/README.md) for prerequisites, preview
+commands and examples. To try the starter in this checkout instead, see
+[Open the demo in GitHub Copilot](#open-the-demo-in-github-copilot).
+
+<details>
+<summary>Install options, GitHub Actions and SAML troubleshooting</summary>
+
+The explicit skill path skips the selection prompt. `</dev/null` keeps
+non-interactive shells from waiting for input. In these shells, bare
+`gh skill install githubnext/cracktro` lists skills without installing one.
+
+Without `@version`, the CLI selects the latest tagged release, falling back
+to the default branch if no release exists. [Pin a reviewed release](skills/cracktro/setup-install.md#install)
+for CI. In GitHub Actions, replace `vX.Y.Z` with that release:
+
+```yaml
+- uses: actions/checkout@v5
+- uses: githubnext/cracktro@vX.Y.Z
+```
+
+See [action inputs](skills/cracktro/setup-install.md#install-with-github-actions),
+the [release tarball installer](skills/cracktro/setup-install.md#fast-install-from-a-release-tarball)
+to skip the `gh` API, or the [anonymous `curl` fallback](skills/cracktro/setup-install.md#when-saml-blocks-github-cli)
+if enterprise SAML blocks access.
+
+</details>
 
 ## Features
 
@@ -55,7 +92,47 @@ back to its source, or let the audience test a prediction.
   or export selected slides to PDF. The landing page links to a
   [published PDF for readers without JavaScript](skills/cracktro/pdf.md#viewing-without-javascript).
 
-## Starter deck screenshots
+## Playable demos
+
+Open the [demo directory](https://githubnext.github.io/cracktro/#feature-demos)
+or pick a slide below. Use the arrow keys to advance, **G** for the slide map,
+**M** for sound and **Q** for motion.
+
+| [Into the Radio Shadow](https://githubnext.github.io/cracktro/demos/odyssey/) | [Generative Adversarial Nets](https://githubnext.github.io/cracktro/demos/gan/) |
+| --- | --- |
+| [![An illustrated city map follows a laptop into the radio shadow behind a building.](docs/radio-shadow.jpg)](https://githubnext.github.io/cracktro/demos/odyssey/) | [![A neon print lab compares three real shapes with a generator that prints only diamonds.](docs/gan-samples.jpg)](https://githubnext.github.io/cracktro/demos/gan/) |
+| See what mobile apps give up as bandwidth falls. [Source and preview](demos/odyssey/README.md) | Change the generator's mix to explore mode collapse. [Source and preview](demos/gan/README.md) |
+
+| [Trace an agent's answer](https://githubnext.github.io/cracktro/demos/tokengeist/#trace-lab) | [Compare steady and gusty winds](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab) |
+| --- | --- |
+| [![A four-hop trace reaches both the build ID and the budget cap at a cutoff of 0.85.](docs/trace-lab.jpg)](https://githubnext.github.io/cracktro/demos/tokengeist/#trace-lab) | [![Equal wind changes produce unequal losses and gains in gas transfer velocity.](docs/gust-lab.jpg)](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab) |
+| Set **Depth limit** to **4 hops**, then raise the cutoff to **0.95**. Which source disappears? | Move **Gust size**, predict whether the changes cancel, then advance one step to see the result. |
+| [Tokengeist](https://githubnext.github.io/cracktro/demos/tokengeist/) · [Source and preview](demos/tokengeist/README.md) | [The Weight of a Gust](https://githubnext.github.io/cracktro/demos/wanninkhof/) · [Source and preview](demos/wanninkhof/README.md) |
+
+### More decks
+
+| Deck | What to explore | Source |
+| --- | --- | --- |
+| [Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/) | Six ONNX Runtime WebGPU changes and their benchmarks | [Preview guide](demos/onnx-webgpu/README.md) |
+| [Organizational Path Dependence](https://githubnext.github.io/cracktro/demos/path-dependence/) | How a feedback loop locks in a choice | [Preview guide](demos/path-dependence/README.md) |
+| [Waterloo](https://githubnext.github.io/cracktro/demos/waterloo/) | How a voxel terrain model reveals an army hidden behind a ridge | [Preview guide](demos/waterloo/README.md) |
+| [The Hidden Carbon Bill](https://githubnext.github.io/cracktro/demos/ocean-carbon/) | How carbon moves through marine microbes and back into the water | [Preview guide](demos/ocean-carbon/README.md) |
+
+### Listen to the soundtrack
+
+Sound starts on the first click or keypress. Each deck remembers its mute
+setting. Press **M** or click the speaker to toggle sound. A disabled speaker
+marked **scoring not available** means the deck has no soundtrack.
+
+- **Shuttle** plays on the starter's title, [Orbital Loom](https://githubnext.github.io/cracktro/#feature-orbital-loom)
+  and finale. Other sections have their own music.
+- In [Every Star Has a Footnote](https://githubnext.github.io/cracktro/demos/cyp2d6/#title),
+  listen for the opening question to return lower and slower in the finale,
+  or follow the melody over a sustained D–A fifth on the [activity-score slide](https://githubnext.github.io/cracktro/demos/cyp2d6/#activity-score).
+- In [Waterline](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab),
+  move the gust slider to zero and back. The middle pitch stays fixed.
+
+### Starter deck screenshots
 
 Select a screenshot to open that slide in the live deck.
 
@@ -74,55 +151,7 @@ Select a screenshot to open that slide in the live deck.
 </p>
 <!-- cracktro-gallery:end -->
 
-## Get started
-
-In the repository where you want the deck, install the Cracktro skill from the
-latest release, then run it in your coding agent.
-
-```bash
-gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
-/cracktro create deck
-```
-
-The explicit skill path avoids a selection prompt; `</dev/null` prevents waiting
-on stdin in non-interactive agent shells. In non-interactive
-use, bare `gh skill install githubnext/cracktro` only lists skills; it does not
-install one. Without `@version`, the CLI selects the latest tagged release
-(default-branch HEAD if no release exists). Pin a reviewed release for CI;
-see [setup](skills/cracktro/setup-install.md#install).
-For a faster pinned install that skips the `gh` API, download the release
-commit's tarball with the
-[tool-checked tarball script](skills/cracktro/setup-install.md#fast-install-from-a-release-tarball).
-
-If your enterprise SAML token cannot access the public repository, use the
-[anonymous `curl` fallback](skills/cracktro/setup-install.md#when-saml-blocks-github-cli).
-
-In GitHub Actions (for example `copilot-setup-steps.yml`), reference this
-repository as an action; the action ref pins the installed release:
-
-```yaml
-- uses: actions/checkout@v5
-- uses: githubnext/cracktro@vX.Y.Z
-```
-
-See [setup](skills/cracktro/setup-install.md#install-with-github-actions) for inputs.
-
-See the [skill README](skills/cracktro/README.md) for more information.
-
-For debugging or contributing to Cracktro's implementation, see
-[CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
-
-After a deck session, start a fresh agent session with the Cracktro skill
-installed and follow its [reflection playbook](skills/cracktro/reflection/SKILL.md).
-The playbook reviews the session and its child sessions for Cracktro bugs,
-wrong or inconsistent instructions, and missing guidance, then files one
-anonymized, agent-actionable issue here:
-
-```bash
-/cracktro reflect on the "Create deck" session
-```
-
-## Open the demo in GitHub Copilot
+### Open the demo in GitHub Copilot
 
 In a checkout of this repository, run `node skills/cracktro/scaffold.mjs --with statistics`
 to generate `demo/`. In the Copilot app, enable project extensions for the trusted
@@ -135,42 +164,21 @@ sessions need a host that routes canvas loopback traffic to the sandbox. If
 canvas tools or routing are unavailable, use a [private forwarded browser
 preview](skills/cracktro/README.md#preview-automation) instead.
 
-## Playable demos
+## Contribute
 
-| [Trace an agent's answer](https://githubnext.github.io/cracktro/demos/tokengeist/#trace-lab) | [Compare steady and gusty winds](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab) |
-| --- | --- |
-| [![A four-hop trace reaches both the build ID and the budget cap at a cutoff of 0.85.](docs/trace-lab.jpg)](https://githubnext.github.io/cracktro/demos/tokengeist/#trace-lab) | [![Equal wind changes produce unequal losses and gains in gas transfer velocity.](docs/gust-lab.jpg)](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab) |
-| Set **Depth limit** to **4 hops**, then raise the cutoff to **0.95**. Which source disappears? | Move **Gust size**, predict whether the changes cancel, then advance one step to see the result. |
+Start with the [contributor guide](CONTRIBUTING.md) for the source map,
+debugging steps and tests. Coding agents should also read [AGENTS.md](AGENTS.md).
 
-The [starter demo directory](https://githubnext.github.io/cracktro/#feature-demos)
-links to playable examples, including [Generative Adversarial Nets](https://githubnext.github.io/cracktro/demos/gan/),
-an interactive look at GAN training and mode collapse ([source and preview](demos/gan/README.md)),
-[Organizational Path Dependence](https://githubnext.github.io/cracktro/demos/path-dependence/),
-which watches options narrow into a lock-in and finds the loop that drives it ([source and preview](demos/path-dependence/README.md)),
-[Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/),
-a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgpu/README.md)),
-[Tokengeist](https://githubnext.github.io/cracktro/demos/tokengeist/), which traces a claim through an agent conversation
-([source and preview](demos/tokengeist/README.md)),
-[Into the Radio Shadow](https://githubnext.github.io/cracktro/demos/odyssey/), which explores how mobile apps adapt to falling bandwidth
-([source and preview](demos/odyssey/README.md)),
-[The Weight of a Gust](https://githubnext.github.io/cracktro/demos/wanninkhof/), which shows why two winds with the same average can yield different ocean gas transfer estimates
-([source and preview](demos/wanninkhof/README.md)),
-[Waterloo](https://githubnext.github.io/cracktro/demos/waterloo/), which uses CracktroVoxels to reveal the army hidden behind a ridge
-([source and preview](demos/waterloo/README.md)), and
-[The Hidden Carbon Bill](https://githubnext.github.io/cracktro/demos/ocean-carbon/), which follows carbon through marine microbes and back into the water
-([source and preview](demos/ocean-carbon/README.md)).
+To report problems after creating a deck, start a fresh agent session with the
+skill installed and run:
 
-The starter plays **Shuttle** on the title, [Orbital Loom](https://githubnext.github.io/cracktro/#feature-orbital-loom)
-and finale, with band music elsewhere. Sound is on by default and starts
-on the first click or keypress. Each deck remembers its own mute setting.
-Click the dock speaker or press **M** to toggle sound. Decks without sound show a disabled
-speaker titled **scoring not available**. Try
-[Every Star Has a Footnote](https://githubnext.github.io/cracktro/demos/cyp2d6/#title):
-listen for the opening question to return lower and slower in the finale,
-or follow the melody over a sustained D–A fifth on the [activity-score slide](https://githubnext.github.io/cracktro/demos/cyp2d6/#activity-score).
-In [Waterline](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab),
-move the gust slider to zero and back. The middle pitch stays fixed.
-Press **M** again to mute. Motion has its own switch, **Q**.
+```text
+/cracktro reflect on the "Create deck" session
+```
+
+The [reflection playbook](skills/cracktro/reflection/SKILL.md) reviews the
+session and its child sessions for bugs and unclear instructions, then files
+one anonymized issue in this repository.
 
 ## Acknowledgements
 
