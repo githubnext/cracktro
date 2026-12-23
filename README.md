@@ -6,10 +6,12 @@ back to its source, or let the audience test a prediction.
 
 [Open the starter deck](https://githubnext.github.io/cracktro/) · [Get started](#get-started) · [Browse demos](#playable-demos)
 
-[![A 3D cube separates into mint, blue and violet layers, revealing the hidden center cube.](docs/exploded-cubes.jpg)](https://githubnext.github.io/cracktro/#feature-cracktro3d)
+## Cracktro in motion
 
-[Open the 3D slide](https://githubnext.github.io/cracktro/#feature-cracktro3d)
-and press **→** twice to tilt the cube and pull its layers apart.
+| [Watch the cube reveal (7s)](https://github.com/user-attachments/assets/d7f44537-196b-423f-bde2-ffcb355218c3) | [Watch the orbital loom (16s)](https://github.com/user-attachments/assets/0070868a-334d-45c8-adcd-a6c0929de452) |
+| --- | --- |
+| [![Watch the cube separate into mint, blue and violet layers.](docs/exploded-cubes.jpg)](https://github.com/user-attachments/assets/d7f44537-196b-423f-bde2-ffcb355218c3) | [![Watch four strands of colored particles form a spiral galaxy.](docs/orbital-loom.jpg)](https://github.com/user-attachments/assets/0070868a-334d-45c8-adcd-a6c0929de452) |
+| [Open the 3D slide](https://githubnext.github.io/cracktro/#feature-cracktro3d) and press **→** twice to tilt the cube and pull its layers apart. | [Open the loom](https://githubnext.github.io/cracktro/#feature-orbital-loom) and follow 544 points as they weave a sphere, a trefoil knot and a galaxy. |
 
 | [Into the Radio Shadow](https://githubnext.github.io/cracktro/demos/odyssey/) | [Generative Adversarial Nets](https://githubnext.github.io/cracktro/demos/gan/) |
 | --- | --- |
