@@ -7,11 +7,12 @@
   const RUNTIME_SRC = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src || "";
   // Release identity: the release bundle and the scaffold (from installer metadata) stamp this line; null is unversioned.
   const RELEASE = /** @type {CracktroDeck.Release | null} */ (null); // cracktro-release
-  // GitHub Pages serves every project site of an owner from one origin (owner.github.io/<repo>/), so saved viewer
-  // preferences are keyed with the first path segment ("aw-skin@/repo/"); a deck at the site root keeps the bare name.
+  // GitHub Pages serves every project site of an owner from one origin (owner.github.io/<repo>/), and one site may host
+  // several decks (/repo/talks/a/, /repo/talks/b/), so saved viewer preferences are keyed with the deck's directory
+  // ("aw-skin@/repo/talks/a/"); a deck at the site root keeps the bare name.
   // index.html's inline loader scripts (scaffold.mjs loaderBody, loaderAuto) apply the same rule.
-  const STORE_SCOPE = /^\/([^/]+)\//.exec(globalThis.location?.pathname ?? "")?.[1];
-  const storeKey = (/** @type {string} */ name) => (STORE_SCOPE ? `${name}@/${STORE_SCOPE}/` : name);
+  const STORE_SCOPE = (globalThis.location?.pathname ?? "").replace(/[^/]*$/, "");
+  const storeKey = (/** @type {string} */ name) => (STORE_SCOPE && STORE_SCOPE !== "/" ? `${name}@${STORE_SCOPE}` : name);
   // Learner evidence is deliberately independent of presentation locks and tour progress.
   function createLearning(/** @type {{ id: string, learning?: CracktroDeck.Learning }[]} */ slides, /** @type {Storage | null} */ storage, /** @type {string} */ key) {
     const byId = new Map(slides.map(slide => [slide.id, slide.learning]));

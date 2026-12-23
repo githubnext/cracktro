@@ -13,7 +13,7 @@ const VOICES = Object.freeze(["pluck", "bell", "pad", "bass", "blip", "kick", "h
 const LAYERS = Object.freeze(["pad", "bass", "arp", "lead", "kick", "hat", "snare"]);
 const LAYER_VOICE = { pad: "pad", bass: "bass", arp: "pluck", lead: "bell", kick: "kick", hat: "hat", snare: "snare" };
 const CUE_KEYS = ["voice", "notes", "octave", "every", "dur", "vol", "gap", "when", "rise", "pan"];
-const STORAGE_KEY = "repotown-city-sound";
+const STORAGE_KEY = ((dir = (globalThis.location?.pathname ?? "").replace(/[^/]*$/, "")) => dir && dir !== "/" ? `repotown-city-sound@${dir}` : "repotown-city-sound")();
 
 // The default score: a calm A dorian loop (i - IV - VII - v: Am, D, G, Em, each sharing a tone with the next) that
 // thickens as agents and runs get busy and turns minor (Am, Dm, G, Em) while runs fail or the AI Credits budget is

@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Saved viewer preferences (`aw-*`, `cracktro-*`, RepoTown's `repotown-city-sound`) are now keyed by the deck's directory instead of the first path segment, so several decks on one GitHub Pages site no longer share choices. A deck at `/<repo>/` keeps its keys; a deck in a subdirectory (for example `/<repo>/talks/a/`) starts with fresh preferences. Rerun scaffold to refresh `runtime.js`, and in a hand-maintained `index.html` replace the loader scripts' `var r = /^\/([^/]+)\//.exec(location.pathname), q = …` line with `var r = location.pathname.replace(/[^/]*$/, ""), q = function (n) { return r && r !== "/" ? n + "@" + r : n; };`.
+
 - Standalone adaptive scores now honor an explicit `synth({ muted: false, soundtrack })`: playback starts on the first interaction unless the viewer has muted it, and the mute choice is saved. To keep the previous per-load opt-in, omit `muted` or set it to `true`.
 
 - The separate adaptive-score button has been removed. The dock speaker button and `M` still toggle soundtracks; remove `scoreButton` and any `.cr-score-button` styling from existing decks.
