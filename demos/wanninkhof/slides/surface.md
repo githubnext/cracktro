@@ -2,17 +2,18 @@
 
 #### Summary
 
-The pressure difference gives net CO₂ flux its sign; transfer velocity and solubility determine how much flux that difference drives.
+Net CO₂ exchange goes from higher to lower partial pressure. With the pressure gap and solubility held fixed, stronger wind raises transfer velocity and increases net flux without reversing it.
 
 #### Keywords
 
-carbon dioxide, interface, flux, transfer velocity
+carbon dioxide, air–sea exchange, partial pressure, net flux, transfer velocity
 
 #### Captions
 
-- Tiny exchanges go both ways; the arrow shows only the net result.
-- Flip which side has the higher CO₂ partial pressure. The arrow turns over without a change in wind speed.
-- Now speed the wind up. The same pressure difference moves more gas across the surface without changing the direction.
+- Can a stronger wind make the ocean switch from absorbing CO₂ to releasing it?
+- Not by itself. Switch which side has higher CO₂ partial pressure and the net arrow reverses, even if the wind stays put.
+- Leave that pressure gap alone. What changes if the wind picks up?
+- Compare the two arrows. More CO₂ goes into the air on balance, not because the pressure gap grew, but because transfer is faster.
 
 #### Reading
 
@@ -22,7 +23,7 @@ carbon dioxide, interface, flux, transfer velocity
 
 slide-type: diagram
 techniques: flow-diagram
-composition: single
+composition: juxtaposed
 animation: staged-transition
 
 #### Bibliography
