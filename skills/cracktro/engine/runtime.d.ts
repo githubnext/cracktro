@@ -1670,7 +1670,7 @@ declare namespace CracktroDeck {
   }
 
   interface AwHistoryEvent {
-    /** `YYYY-MM-DD` (UTC). */
+    /** `YYYY-MM-DD` (UTC), or `YYYY-MM-DDTHH:MM` on every event for an axis in hours. */
     date: string;
     title: string;
     sub?: string;
@@ -1689,7 +1689,8 @@ declare namespace CracktroDeck {
     axis?: number;
     start?: number;
     stems?: readonly number[];
-    /** Gap between events: `minGap + sqrt(days) * scale`, at most `maxGap` (170, 30, 560). */
+    /** Gap between events: `minGap + sqrt(days) * scale`, at most `maxGap` (170, 30, 560). With times, gaps are to scale:
+     * `scale` pixels an hour (300), and `minGap` and `maxGap` do not apply. */
     minGap?: number;
     maxGap?: number;
     scale?: number;
@@ -1700,7 +1701,7 @@ declare namespace CracktroDeck {
     label?: string;
     /** Called when the playhead reaches an event moving forward. */
     onEvent?(e: AwHistoryEvent, i: number): void;
-    /** Called as the playhead moves: progress 0..1 and the date under it (ms since epoch, UTC day). */
+    /** Called as the playhead moves: progress 0..1 and the date under it (ms since epoch, UTC day; to the minute with times). */
     onProgress?(u: number, date: number): void;
   }
 
@@ -1847,7 +1848,7 @@ declare namespace CracktroDeck {
     rand(seed: number): () => number;
     /** Boids: agents fly in from the box edges to their targets, with separation, heading and speed alignment (see AwFlock). */
     flock(o: AwFlockOptions): AwFlock;
-    /** A horizontal, scrolling timeline of dated events with a big outlined month, stepped by the slide. */
+    /** A horizontal, scrolling timeline of dated events with a big outlined month (or hour), stepped by the slide. */
     history(o: AwHistoryOptions): AwHistory;
     /** A GitHub Insights-style contribution grid (one square per day) that fills up to a date, e.g. following `history`'s `onProgress`. */
     activity(o: AwActivityOptions): AwActivity;

@@ -3667,20 +3667,25 @@
   // clamped), cards alternate above and below the axis (two levels when crowded), month ticks label the axis and a big
   // outlined month follows the playhead. next()/prev() glide the playhead stop by stop (one per event, then the end);
   // play() autoplays at `speed` px/s; key() handles A (play/pause) and . (finish), leaving P, Home and End to the deck.
-  // Events may carry a person (aw.who).
+  // Events may carry a person (aw.who). When every date has a time, the axis counts hours instead, drawn to scale.
   const AW_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const awDay = (/** @type {string | number} */ d) => Math.floor((typeof d === "number" ? d : Date.parse(`${d}T00:00:00Z`)) / 864e5);
   /** @param {CracktroDeck.AwHistoryOptions} o @returns {CracktroDeck.AwHistory} */
   const awHistory = o => {
-    const { width = 1920, height = 700, start = 260, axis = Math.round(height / 2), stems = [44, 196], minGap = 170, maxGap = 560, scale = 30, speed = 220, lead = 0.62, label, onEvent, onProgress } = o;
-    const evs = o.events.map((e, i) => ({ ...e, day: awDay(e.date), x: 0, up: false, lv: 1, on: false, el: /** @type {HTMLElement | null} */ null, src: i })).sort((a, b) => a.day - b.day || a.src - b.src);
+    const { width = 1920, height = 700, start = 260, axis = Math.round(height / 2), stems = [44, 196], minGap = 170, maxGap = 560, speed = 220, lead = 0.62, label, onEvent, onProgress } = o;
+    const timed = o.events.some(e => /T/.test(e.date));
+    // `day` counts axis units: whole UTC days, or hours with a fraction.
+    const unit = timed ? 36e5 : 864e5, scale = o.scale ?? (timed ? 300 : 30);
+    const at = (/** @type {string} */ d) => !timed ? awDay(d) : /T\d\d:\d\d$/.test(d) ? Date.parse(`${d}:00Z`) / unit : NaN;
+    const evs = o.events.map((e, i) => ({ ...e, day: at(e.date), x: 0, up: false, lv: 1, on: false, el: /** @type {HTMLElement | null} */ null, src: i })).sort((a, b) => a.day - b.day || a.src - b.src);
     if (!evs.length) throw new Error("CracktroDeck.aw.history: no events");
     for (const e of evs) if (!Number.isFinite(e.day)) throw new Error(`CracktroDeck.aw.history: invalid date "${e.date}"`);
     let x = start;
     /** @type {Record<string, { x: number, lv: number }>} */
     const lastSide = { up: { x: -1e9, lv: 2 }, down: { x: -1e9, lv: 2 } };
     evs.forEach((e, i) => {
-      if (i) x += Math.min(minGap + Math.sqrt(e.day - evs[i - 1].day) * scale, maxGap);
+      const gap = i ? e.day - evs[i - 1].day : 0;
+      if (i) x += timed ? gap * scale : Math.min(minGap + Math.sqrt(gap) * scale, maxGap);
       e.x = x;
       e.up = i % 2 === 0;
       const side = lastSide[e.up ? "up" : "down"];
@@ -3699,19 +3704,31 @@
       for (let i = 1; i < evs.length; i++) if (px <= evs[i].x) return evs[i - 1].day + ((evs[i].day - evs[i - 1].day) * (px - evs[i - 1].x)) / (evs[i].x - evs[i - 1].x || 1);
       return evs[evs.length - 1].day;
     };
+    const oneDay = Math.floor(evs[0].day / 24) === Math.floor(evs[evs.length - 1].day / 24);
+    // Rounding to the minute undoes the floating-point error of fractional hours.
+    const when = (/** @type {number} */ d) => new Date(timed ? Math.round(d * 60) * 6e4 : d * unit);
     const fmtDay = (/** @type {number} */ d) => {
-      const t = new Date(d * 864e5);
+      const t = when(d);
+      if (timed) return `${oneDay ? "" : `${t.getUTCDate()} ${AW_MON[t.getUTCMonth()]} `}${t.toISOString().slice(11, 16)}`;
       return `${t.getUTCDate()} ${AW_MON[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
     };
     const track = h("div", { class: "hs-track", style: `width:${end + 200}px;--axis:${axis}px` });
     const fill = h("i", { class: "hs-fill", style: `left:${start - 80}px` });
     const head = h("i", { class: "hs-head" });
     track.append(h("i", { class: "hs-axis", style: `left:${start - 80}px;width:${end - start + 80}px` }), fill);
+    let lastTick = -1e9;
+    // hour ticks; midnight carries the date
+    if (timed) for (let hour = Math.ceil(evs[0].day); hour <= evs[evs.length - 1].day; hour++) {
+      const t = when(hour), midnight = t.getUTCHours() === 0, tx = xOf(hour);
+      if (tx - lastTick < 80) continue;
+      lastTick = tx;
+      track.append(h("i", { class: `hs-tick${midnight ? " yr" : ""}`, style: `left:${tx}px` },
+        h("span", {}, midnight ? `${t.getUTCDate()} ${AW_MON[t.getUTCMonth()]}` : t.toISOString().slice(11, 16))));
+    }
     // month ticks; January ticks carry the year
     const d0 = new Date(evs[0].day * 864e5),
       dN = evs[evs.length - 1].day;
-    let lastTick = -1e9;
-    for (let y = d0.getUTCFullYear(), m = d0.getUTCMonth() + 1; ; m++) {
+    for (let y = d0.getUTCFullYear(), m = d0.getUTCMonth() + 1; !timed; m++) {
       const day = awDay(Date.UTC(y, m, 1));
       if (day > dN) break;
       const tx = xOf(day);
@@ -3730,7 +3747,7 @@
         h(
           "div",
           { class: "hs-txt" },
-          h("time", { datetime: new Date(e.day * 864e5).toISOString().slice(0, 10) }, fmtDay(e.day)),
+          h("time", { datetime: when(e.day).toISOString().slice(0, timed ? 16 : 10) }, fmtDay(e.day)),
           h("b", {}, e.title),
           e.sub ? h("span", {}, e.sub) : null,
           face ? h("span", { class: "hs-who" }, face.label) : null
@@ -3762,8 +3779,8 @@
       track.style.transform = `translateX(${(-sc).toFixed(1)}px)`;
       fill.style.width = `${Math.max(0, px - start + 80).toFixed(1)}px`;
       head.style.left = `${px.toFixed(1)}px`;
-      const dd = new Date(dayOf(px) * 864e5);
-      const mm = `${AW_MON[dd.getUTCMonth()]} ${dd.getUTCFullYear()}`;
+      const dd = when(dayOf(px));
+      const mm = timed ? `${dd.toISOString().slice(11, 13)}:00` : `${AW_MON[dd.getUTCMonth()]} ${dd.getUTCFullYear()}`;
       if (mm !== month) {
         month = mm;
         date.textContent = mm;
@@ -3773,7 +3790,7 @@
       }
       if (px !== shown) {
         shown = px;
-        if (onProgress) onProgress(Math.max(0, Math.min(1, (px - start) / (end - start))), Math.round(dayOf(px)) * 864e5);
+        if (onProgress) onProgress(Math.max(0, Math.min(1, (px - start) / (end - start))), when(timed ? dayOf(px) : Math.round(dayOf(px))).getTime());
       }
     };
     const go = (/** @type {number} */ i) => {
