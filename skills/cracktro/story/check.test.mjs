@@ -810,6 +810,16 @@ test("producer guidance preserves scaffolded slide modules", () => {
   }
 });
 
+test("standalone talks require independent whole-deck pitches before slide assignments", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
+  const skill = read("SKILL.md").split("## Design before handoff")[0];
+  assert.match(skill, /standalone technical talks.*story-pitches\.md.*three independent writers.*Story architect/);
+  assert.match(read("coordinator-card.md"), /scan → three independent .*story-pitches\.md.*Story architect → slide briefs/);
+  const pitches = read("story-pitches.md");
+  assert.match(pitches, /Scan the supplied sources.*standalone talks.*evidence brief.*Collect all three before architect/);
+  assert.match(pitches, /record all three hooks and theses.*generation report/);
+});
+
 test("deck coordination stays text-only and delegates capture batches to a read-only reviewer", () => {
   const read = file => readFileSync(here(`../${file}`), "utf8");
   const intro = read("SKILL.md").split("## Deck layout")[0];

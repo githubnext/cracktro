@@ -13,6 +13,13 @@ Find candidates from the skill directory: `rg -il -g '*.md' '^ *keywords:.*(scre
 Replace the example terms with your topic. If nothing matches, search the full text.
 Edit host deck, not installed skill.
 
+For every new non-paper deck, including standalone technical talks, run
+[independent story pitches](story-pitches.md) before choosing the thesis or assigning slides.
+Scan the sources for the audience's question, mechanisms, evidence and limits. Give the
+same findings to three independent writers. Each pitches the **whole talk** from a different
+angle. Only then does a separate Story architect synthesize one arc and explain the choice.
+Splitting an outline among slide writers does not count. Papers use [Paper2Cracktro](paper/SKILL.md).
+
 End every deck with a punchy final slide that makes its central message stick:
 one takeaway, one visual. No generic thank-you, link list or recap.
 
