@@ -1,0 +1,7 @@
+{"version":1,"run":"f2c994c6-8438-44a0-b826-7b613cc5c42a","phase":"discovery","status":"passed"}
+{"version":1,"run":"f2c994c6-8438-44a0-b826-7b613cc5c42a","phase":"synthesis","status":"passed"}
+{"version":1,"run":"f2c994c6-8438-44a0-b826-7b613cc5c42a","phase":"story","status":"passed"}
+{"version":1,"run":"f2c994c6-8438-44a0-b826-7b613cc5c42a","phase":"design","status":"passed"}
+{"version":1,"run":"f2c994c6-8438-44a0-b826-7b613cc5c42a","phase":"production","status":"started"}
+{"version":1,"run":"f2c994c6-8438-44a0-b826-7b613cc5c42a","phase":"production","status":"passed"}
+{"version":1,"run":"f2c994c6-8438-44a0-b826-7b613cc5c42a","phase":"integration","status":"passed"}
