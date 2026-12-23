@@ -6254,6 +6254,7 @@
   // Only these built-in scripts can be loaded. UAS reads each preceding global at registration time.
   /** @type {Record<CracktroDeck.LazyEngineId, [string, string][]>} */
   const engineScripts = {
+    "3d": [["cracktro3d.js", "Cracktro3D"]],
     graph: [["graph.js", "CracktroGraph"]],
     ontology: [["graph.js", "CracktroGraph"], ["ontology.js", "CracktroOntology"]],
     kinetic: [["kinetic.js", "CracktroKinetic"]],
@@ -6332,6 +6333,51 @@
       describe: (step, total, direction) => inner?.describe?.(step, total, direction),
       remaining: () => inner?.remaining?.() ?? 0,
       still: () => inner?.still?.(),
+    };
+  }
+
+  /** @type {CracktroDeck.API["scene3D"]} */
+  function scene3D(el, scene, options = {}) {
+    const wait = h("span", { role: "status", hidden: true });
+    el.append(wait);
+    /** @type {CracktroDeck.Slide["tick"]} */
+    let draw;
+    const hooks = lazyEngine("3d", {
+      el, wait, steps: 0, error: message => `Cracktro3D: ${message}`,
+      mount() {
+        const view = Reflect.get(window, "Cracktro3D").slide(options.host ?? el, scene, options);
+        draw = view.tick;
+        return view;
+      },
+    });
+    // A cold export can sample the worker before the engine script arrives.
+    /** @type {Promise<void> | undefined} */
+    let pending;
+    /** @type {CracktroDeck.SlideFrame | undefined} */
+    let latest;
+    let visit = 0;
+    return {
+      enter(direction) {
+        ++visit;
+        latest = undefined;
+        const ready = pending = Promise.resolve(hooks.enter(direction));
+        return ready.then(() => {
+          if (pending !== ready) return;
+          pending = undefined;
+          if (latest) draw?.(0, latest);
+        });
+      },
+      leave(direction) { ++visit; pending = latest = undefined; hooks.leave(direction); },
+      tick(time, frame) {
+        if (pending) latest = frame;
+        else draw?.(time, frame);
+      },
+      remaining: () => pending ? 1 : hooks.remaining(),
+      async still() {
+        const current = visit;
+        await pending;
+        if (current === visit) await hooks.still();
+      },
     };
   }
 
@@ -13934,5 +13980,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

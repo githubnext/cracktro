@@ -9,6 +9,7 @@ window.CracktroVoice = {"version":1,"config":"f2e0159be6a1","slides":{"title":["
   "feature-uas-explorer":["cfbf6ed9",35.057],
   "feature-data-story":["8df46b22",9.568],
   "feature-visual-concepts":["7d707960",16.792],
+  "feature-cracktro3d":["5d00e65e",23.023],
   "feature-crew":["f28f01c8",16.406],
   "feature-community":["baf9d008",19.522],
   "feature-tooltips":["8b63cf2c",26.462],

@@ -22,6 +22,7 @@ existing talk files; it seeds captions.js once, and the docs build refreshes cap
 - [feature-visual-concepts](slides/feature-visual-concepts.md)
 - [feature-animation-graph](slides/feature-animation-graph.md)
 - [feature-orbital-loom](slides/feature-orbital-loom.md)
+- [feature-cracktro3d](slides/feature-cracktro3d.md)
 - [feature-crew](slides/feature-crew.md)
 - [feature-community](slides/feature-community.md)
 - [feature-tooltips](slides/feature-tooltips.md)

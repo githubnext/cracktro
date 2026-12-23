@@ -190,6 +190,7 @@ export const OPTIONAL_ENGINE = {
   physics2d: { files: ["physics2d.js"], uses: ["CracktroPhysics2D", "physics2d.js"], needs: ["sim"] },
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
+  "3d": { files: ["cracktro3d.js"], uses: ["Cracktro3D", "cracktro3d.js", "scene3D"] },
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
   scenes: { files: ["scenes.js"], uses: ["CracktroScenes", "scenes.js"] },
   shaders: { files: ["shaders.js"], uses: ["shaders.js"] },
@@ -243,7 +244,7 @@ export function optionalModules(sources = "", selected = []) {
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
   // RepoTown is also a common slide title. Match the game global, not prose.
   if (/\b(?:window|globalThis|self)\s*\??\.\s*RepoTown\b|\bRepoTown\s*(?:\??\.[\w$]|\[|\?\.\[)/.test(sources)) add("repotown");
-  for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(graph|ontology|kinetic|repotown|uas)\1/g)) add(match[2]);
+  for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(3d|graph|ontology|kinetic|repotown|uas)\1/g)) add(match[2]);
   for (const name of selected) add(name);
   return Object.keys(OPTIONAL_ENGINE).filter(name => names.has(name));
 }
