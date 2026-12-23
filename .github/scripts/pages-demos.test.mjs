@@ -60,6 +60,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
     assert.ok(html.includes(`https://githubnext.github.io/cracktro/demos/${demo}/#title`));
   }
   const cyp2d6 = join(site, "demos", "cyp2d6");
+  await assert.rejects(access(join(cyp2d6, ".github", "cracktro-generation.jsonl")), { code: "ENOENT" });
   assert.match(await readFile(join(cyp2d6, "bibliography.bib"), "utf8"), /10\.1002\/cpt\.1643/);
   await access(join(cyp2d6, "references", "nofziger-2020.json"));
   await access(join(cyp2d6, "slides", "core-alleles.md"));
@@ -90,7 +91,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   assert.match(await readFile(join(wanninkhof, "slides", "gust-lab.md"), "utf8"), /\{#gust-lab\}/);
 });
 
-test("Pages rejects unreviewed paper demos, accepts current finish evidence, and keeps non-paper demos", async t => {
+test("Pages stages paper demos with or without verified completion and warns only when unverified", async t => {
   const temp = await mkdtemp(join(tmpdir(), "cracktro-pages-paper-gate-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const sourceRoot = join(temp, "source");
@@ -105,9 +106,19 @@ test("Pages rejects unreviewed paper demos, accepts current finish evidence, and
     ordinary: { assets: [], paper: false },
     paper: { assets: [], paper: false },
   };
-  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper gallery staging requires current finish evidence/);
-  await access(join(site, "demos", "ordinary", "index.html"));
-  await assert.rejects(access(join(site, "demos", "paper", "index.html")));
+  const warning = t.mock.method(console, "warn", () => {});
+  const stage = async issue => {
+    warning.mock.resetCalls();
+    await stagePagesDemos(site, false, { registry, sourceRoot });
+    await access(join(site, "demos", "paper", "index.html"));
+    await access(join(site, "demos", "ordinary", "index.html"));
+    await assert.rejects(access(join(site, "demos", "paper", ".github", "paper-finish.json")));
+    const warnings = warning.mock.calls.map(call => call.arguments[0]);
+    assert.deepEqual(warnings, issue
+      ? [`paper: Pages staging without verified paper completion: ${issue}; rerun paper/finish.mjs for these inputs`]
+      : []);
+  };
+  await stage("missing .github/paper-finish.json");
 
   const paperRoot = join(sourceRoot, "paper");
   await mkdir(join(paperRoot, ".github"), { recursive: true });
@@ -130,27 +141,18 @@ test("Pages rejects unreviewed paper demos, accepts current finish evidence, and
     liveness: { complete: true, pass: true, chartFailures: [] },
     pass: true,
   };
-  await writeFile(reportPath, JSON.stringify({ ...report, finale: { ...report.finale, score: 89 } }));
-  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
-  await writeFile(reportPath, JSON.stringify({ ...report, distributionPass: false }));
-  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
-  await writeFile(reportPath, JSON.stringify({ ...report, targetRequired: 0 }));
-  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
-
+  await writeFile(reportPath, "{");
+  await stage(".github/paper-finish.json is not valid JSON");
+  for (const changes of [{ finale: { ...report.finale, score: 89 } }, { distributionPass: false }, { targetRequired: 0 }]) {
+    await writeFile(reportPath, JSON.stringify({ ...report, ...changes }));
+    await stage("paper finish evidence is incomplete");
+  }
   await writeFile(reportPath, JSON.stringify(report));
-  await stagePagesDemos(site, false, { registry, sourceRoot });
-  await access(join(site, "demos", "paper", "index.html"));
-  await assert.rejects(access(join(site, "demos", "paper", ".github", "paper-finish.json")));
+  await stage();
 
   await writeFile(join(paperRoot, "slides.md"), `${await readFile(join(paperRoot, "slides.md"), "utf8")}\n`);
-  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
-  for (const [paper, paperFinishOverride] of [[false, "Operator reason"], [true, ""], [true, true]]) {
-    registry.paper = { assets: [], paper, paperFinishOverride };
-    await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /requires paper: true and a nonempty operator reason/);
-  }
-  const warning = t.mock.method(console, "warn", () => {});
-  registry.paper = { assets: [], paper: true, paperFinishOverride: "Operator reason" };
-  await stagePagesDemos(site, false, { registry, sourceRoot });
-  assert.ok(warning.mock.calls.some(call => call.arguments[0] === "paper: Pages operator skipped the paper finish check: Operator reason"));
-  await assert.rejects(access(join(site, "demos", "paper", ".github", "paper-finish.json")));
+  await stage("paper finish evidence is stale");
+
+  await rm(join(paperRoot, "og.png"));
+  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /og\.png/);
 });
