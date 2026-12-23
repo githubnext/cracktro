@@ -1396,6 +1396,17 @@
       "type": "entry-encyclopedia"
     },
     {
+      "URL": "https://collection.nam.ac.uk/detail.php?acc=1960-02-3--1",
+      "author": [
+        {
+          "literal": "National Army Museum"
+        }
+      ],
+      "id": "nam-uxbridge-saw",
+      "title": "Saw used to amputate the Earl of Uxbridge's leg at Waterloo, 1815",
+      "type": "webpage"
+    },
+    {
       "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-02-33-469-1",
       "author": [
         {
@@ -1725,6 +1736,7 @@
       "rcs-larrey",
       "brujula-larrey",
       "wikipedia-uxbridge-leg",
+      "nam-uxbridge-saw",
       "nam-losses",
       "napoleonic-archive-waterloo",
       "bunkeratlas-waterloo",
@@ -2118,6 +2130,9 @@
       "flying-ambulances"
     ],
     "wikipedia-uxbridge-leg": [
+      "flying-ambulances"
+    ],
+    "nam-uxbridge-saw": [
       "flying-ambulances"
     ],
     "nam-losses": [
