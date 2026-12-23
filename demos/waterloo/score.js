@@ -77,6 +77,7 @@
         song: { instrument: "bell", motif: "marseillaise", beats: .5, everyBars: 4, sync: "deck", ...between(2, 3, .03) },
         bass: low("road", .034, between(4, 0, .034)),
       },
+      grognards: { march: drum("assembly", .03), lead: tune(["answer"], .018) },
       "night-of-rain": {
         // StepRise spends 38% on the camera, then battery() staggers the six guns.
         // Fade to zero so a settled graph sample never stacks six kicks.

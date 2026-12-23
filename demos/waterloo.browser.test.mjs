@@ -86,6 +86,19 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("both portraits render in high resolution with accessible descriptions", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    try {
+      for (const [id, name] of [["before-elba", /Napoleon in a black bicorne/], ["grognards", /Old Guard grenadier/]]) {
+        await page.goto(`${url}?lang=en#${id}`);
+        const portrait = page.locator(`.wl-${id}.active`).getByRole("img", { name });
+        const canvas = portrait.locator(".wl-world[data-rendered] canvas");
+        const [width, height] = await canvas.evaluate(el => [el.width, el.height]);
+        assert.ok(width >= 1920 && height >= 1080, `${id} portrait rendered at ${width} x ${height}`);
+      }
+    } finally { await page.close(); }
+  });
+
   await t.test("powder smoke hides the flag but only partly veils the flanks", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 960, height: 540 } });
     try {

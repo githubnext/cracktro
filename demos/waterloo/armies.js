@@ -54,6 +54,27 @@ window.WaterlooArmies = (() => {
       return this;
     }
 
+    portrait({ coat, hair, face, cheek, fringe, braid }) {
+      this.box(0, 5, 0, 28, 22, 15, coat).box(0, 6, 7.6, 10, 20, 1, C.white)
+        .box(0, 16, 0, 17, 5, 14, C.red).box(0, 18, 0, 13, 3, 12, C.black)
+        .box(0, 27, 0, 17, 16, 15, face).box(0, 24, 7, 14, 11, 4, face)
+        .box(0, 20, 9, 9, 3, 2, face).box(0, 21.7, 9.3, 6, .6, 1, hair)
+        .box(0, 27, 9, 2, 5, 3, face).box(0, 25.5, 10, 3, 2, 3, cheek);
+      for (const s of [-1, 1]) {
+        this.box(s * 17, 4, 0, 7, 21, 13, coat).box(s * 16, 15, 0, 10, 2, 15, fringe)
+          .box(s * 16, 16.2, 0, 8, .7, 13, braid).box(s * 9, 26, 0, 2, 5, 4, cheek)
+          .box(s * 8, 29, 5, 2, 9, 5.4, hair).box(s * 4, 28, 8.9, 4, 1.6, 1, C.white)
+          .box(s * 3.6, 28, 9.5, 1.7, 1.8, .5, C.black).box(s * 4, 26.5, 9, 4, .5, .5, cheek)
+          .box(s * 3, 29.4, 9.5, 3, 1, 1, hair).box(s * 5.6, 30, 9.5, 3, 1, 1, hair);
+        for (let i = 0; i < 8; i++) {
+          const thread = i % 2 ? braid : fringe;
+          this.box(s * (12.5 + i * 1.15), 12.5, 7, .85, 4, 1.5, thread)
+            .box(s * 21, 12, i * 1.8 - 6, 1, 5, 1.4, thread)
+            .box(s * 6, 14 - 3 * i, 8, 1.4, 1.4, 1, C.brass);
+        }
+      }
+    }
+
     drummer(left, right) {
       const scale = 1.12;
       this.soldier(0, 0, 0, 0, { pose: "down", scale, lod: 2 });

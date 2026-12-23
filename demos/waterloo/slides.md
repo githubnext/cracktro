@@ -206,6 +206,45 @@ devices: direct-labels
 
 docs: refresh/claims.md
 
+### Who wears your blue coat? {#grognards}
+
+#### Summary
+
+Volunteers serve alongside men who first entered by lot and soldiers recalled in 1815. A grenadier in a bearskin introduces the grognards, veterans of the Old Guard.
+
+#### Keywords
+
+Grande Armée, conscription, volunteers, recall, Old Guard, grognards
+
+#### Captions
+
+- Some men volunteer. Others drew a number that meant they had to leave home. Who will work the farm now?
+- This spring you ordered soldiers back to their units. By early June, more than fifty-two thousand had returned across France.
+- Look for the tall black bearskin. Your Old Guard veterans have a name for grumbling, especially when their pay is late.
+
+#### Visualization
+
+slide-type: concept
+
+#### Bibliography
+
+- ref: woloch-conscription
+  role: supporting
+  claim: Conscription by lot and the cost to families of losing a worker.
+- ref: houssaye-recall
+  role: supporting
+  claim: Volunteers and 52,446 recalled men incorporated by early June 1815 across France, not a count at Waterloo.
+- ref: larousse-grognard
+  role: supporting
+  claim: The nickname specifically associated with soldiers of the Old Guard.
+- ref: napoleon-org-grognard
+  role: supporting
+  claim: Complaints about campaign conditions and irregular pay behind the nickname.
+
+#### Evidence
+
+docs: refresh/claims.md
+
 ### Your guns sink into the mud {#night-of-rain}
 
 #### Summary
