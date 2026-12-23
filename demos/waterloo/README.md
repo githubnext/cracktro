@@ -57,8 +57,10 @@ the source notes in `slides.md` remain English.
   without a dither pattern. Troops, weather and terrain share a depth
   buffer, so cutting the ridge away reveals the hidden infantry.
   The gold-edged French standard marks your position.
-- The chrome title, range demonstration and memorial lights use cell models.
-  In the memorial, each step reveals blocks of 100 lights, one light per ten
+- The chrome title and range demonstration use cell models. The memorial
+  projects blocks onto a full-resolution canvas so the lights stay visible
+  as the camera moves. The same `StepRise` animation graph drives the camera,
+  tally and blocks of 100 lights, one light per ten
   people. Going back restores the previous count.
 - `armies.js` adds soldiers, horses and guns. The horses trot in diagonal
   pairs as they travel. `scenes.js` sets up shared formations, and `stage.js`

@@ -75,7 +75,7 @@ window.WaterlooStage = services => {
       battle = false, badges = beats.some(beat => beat.badges), labels = [], alt = title, foot } = cfg;
     const count = beats.length - 1;
     const description = h("p", { class: "wl-description", id: `description-${id}` });
-    const host = h("div", { class: "wl-view", role: "img", "aria-labelledby": `description-${id}` }, description);
+    const host = h("div", { class: "wl-view", role: "img", "aria-labelledby": `description-${id}` }, description, cfg.overlay?.el ?? null);
     const tags = labels.map(label => h("span", { class: `wl-tag ${label.cls ?? ""}`, hidden: true }, label.text));
     const clock = beats.some(beat => beat.time) ? marchClock(beats[0]) : null;
     const field = notes.length ? fieldNotes(notes) : null;
@@ -130,7 +130,8 @@ window.WaterlooStage = services => {
       host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics, volumes: cfg.volumes, pixel: cfg.pixel,
       layers: Object.fromEntries(layers.map(name => [name, { capacity: capacity[name] ?? (name === "ground" ? 7200 : 14000), glow: name === "glow" }])),
       paint: (brushes, frame, stage) => cfg.paint(brushes, k, stage),
-      draw: labels.length ? project => {
+      draw: labels.length || cfg.overlay ? project => {
+        cfg.overlay?.draw(project, k);
         const boxes = [];
         labels.forEach((label, i) => {
           const [a, b = count] = label.at ?? [0];
