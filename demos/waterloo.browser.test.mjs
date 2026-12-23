@@ -43,6 +43,13 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       await page.goto(`${url}#title`);
       await page.locator(".wl-title.active").waitFor();
       assert.deepEqual(await shown(page), expected);
+      if (expected.line) {
+        await page.evaluate(() => window.CracktroDeck.deck().localization);
+        const line = await page.locator(".title-line").boundingBox();
+        const slide = await page.locator(".wl-title.active").boundingBox();
+        assert.ok(line.y > slide.y + slide.height / 2 && line.y + line.height <= slide.y + slide.height,
+          "static marching instructions must stay inside the lower half of the title");
+      }
       if (name === "forced colors") await page.locator(".wl-title .wl-description").waitFor();
       if (name !== "motion") return;
       await page.locator(".wl-title .wl-world[data-rendered]").waitFor();
@@ -70,6 +77,26 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       assert.ok(!battery.equals(await at("13:15")), "the Prussians did not appear");
       await page.keyboard.press("ArrowLeft");
       assert.ok(battery.equals(await at("13:00")), "rewinding did not restore the earlier formations");
+    } finally { await page.close(); }
+  });
+
+  await t.test("landing language choices switch the deck in place and remember the selection", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(url);
+      const title = page.locator(".wl-title.active");
+      const french = title.getByRole("button", { name: "Français (1815)", exact: true });
+      const english = title.getByRole("button", { name: "English", exact: true });
+      await french.waitFor();
+      await page.evaluate(() => window.CracktroDeck.deck().localization);
+      assert.equal(await french.getAttribute("aria-pressed"), "true");
+      await english.click();
+      assert.match(await title.locator(".title-line").textContent(), /18 June 1815/);
+      await page.reload();
+      await title.locator('[lang="en"][aria-pressed="true"]').waitFor();
+      await french.click();
+      assert.match(await title.locator(".title-line").textContent(), /18 juin 1815/);
+      assert.equal(await english.getAttribute("aria-pressed"), "false");
     } finally { await page.close(); }
   });
 

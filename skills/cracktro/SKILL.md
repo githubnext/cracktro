@@ -202,7 +202,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `content-rules.md` | Before public copy, data, people, images or links. |
 | `speaker-notes.md` · `voice.md` | Speaker notes · recorded voice, caption sync. |
 | `a11y.md` · `diagnose.md` | Accessibility · rendering or step defects. |
-| `localization.md` | JSON language resources, picker and corrected layouts. Start a second session as an independent LLM judge; fix and recheck translations before acceptance. |
+| `localization.md` | JSON language resources, toolbar language control and corrected layouts. Start a second session as an independent LLM judge; fix and recheck translations before acceptance. |
 | `perf.md` · `debug.md` | Runtime budgets · `CracktroDebug` logging. |
 | `arrows.md` · [shaders.md](shaders.md) | SVG arrows, wires · [shader presets and operations](shaders/catalog.md), graph bindings, simulation, GLSL and 3D materials. |
 | [cracktro3d-storytelling.md](cracktro3d-storytelling.md) | Concept selection before layout · spatial check, staging, camera beats and stills. |
