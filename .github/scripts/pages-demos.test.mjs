@@ -1,4 +1,4 @@
-import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -154,5 +154,16 @@ test("Pages stages paper demos with or without verified completion and warns onl
   await stage("paper finish evidence is stale");
 
   await rm(join(paperRoot, "og.png"));
-  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /og\.png/);
+  const failedSite = join(temp, "failed-site");
+  await mkdir(failedSite);
+  await writeFile(join(failedSite, "runtime.js"), "// Site runtime");
+  await assert.rejects(stagePagesDemos(failedSite, false, { registry, sourceRoot }), /og\.png/);
+  const files = await readdir(join(paperRoot, "deck"));
+  assert.deepEqual((await readdir(join(failedSite, "demos", "paper", "deck"))).sort(), files.sort());
+  for (const file of files) {
+    assert.deepEqual(
+      await readFile(join(failedSite, "demos", "paper", "deck", file)),
+      await readFile(join(paperRoot, "deck", file)),
+    );
+  }
 });
