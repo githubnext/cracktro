@@ -255,24 +255,24 @@ devices: direct-labels, reference-line
 
 docs: refresh/odyssey-paper.md
 
-### Let each app choose what to trim {#takeaway}
+### One tight link, two choices {#takeaway}
 
 #### Summary
 
-Coordinate the shared constraint; leave the degradation decision with the application that knows what matters.
+Share the bandwidth estimate. Let each app choose what to trim: the call can lower its bitrate to stay live, while the map can defer detailed tiles and keep its overview.
 
 #### Keywords
 
-adaptation policy, transfer exercise, call, map
+bandwidth estimation, adaptation policy, shared link, audio bitrate, map tiles
 
 #### Captions
 
-- Suppose a call and a map compete for a suddenly weaker link. What should the runtime tell them both, and what should it never decide for both?
-- Share an estimate that accounts for competing demand. Then let the call protect audibility and the map cut expendable detail. That is a design principle, not a measured result for these apps.
+- Imagine you maintain the operating system but neither application. What information can you provide without knowing either workload's priorities?
+- An estimate is an input, not a reservation. Callers need to hear each other in real time; someone looking at a map can wait for street-level detail.
 
 #### Reading
 
-[{"type":"text","text":"Transfer exercise: the coordinator estimates how much bandwidth is available to each workload and signals material changes. The call might preserve speech intelligibility at the expense of video clarity, while the map might defer high-resolution tiles. These are hypothetical choices. Odyssey's experiments support the design split under their workload, not a guarantee of modern app behavior."}]
+[{"type":"text","text":"Hypothetical design exercise: the OS shares a bandwidth estimate, not a reservation or an adaptation policy. The live call can choose a lower audio bitrate to stay live. The map can choose to defer detailed tiles and preserve the overview. These are design choices, not measured outcomes for these apps."}]
 
 #### Visualization
 
