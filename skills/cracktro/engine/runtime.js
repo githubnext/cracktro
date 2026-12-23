@@ -13971,7 +13971,10 @@
       captions: on => setCap((capPref = on ?? !capOn)),
       voice: on => setVoice((voicePref = (on ?? !voiceOn) && VOICE)),
       sound: on => setSound(on ?? sfx.muted),
-      soundState: () => ({ available: sfx !== SILENT, on: sfx !== SILENT && !sfx.muted }),
+      soundState: () => {
+        const score = soundtrack?.spec;
+        return { available: sfx !== SILENT, on: sfx !== SILENT && !sfx.muted, ...(score && { score: JSON.parse(JSON.stringify(score)) }) };
+      },
       motion: on => setMotion(on ?? motionOff),
       motionState: () => ({
         reduced: reducedMotion(),

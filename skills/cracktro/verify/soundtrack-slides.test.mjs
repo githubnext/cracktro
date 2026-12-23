@@ -27,3 +27,24 @@ test("soundtrack manifest lists generated slides with live step counts", async (
     { id: "bibliography", group: "Bibliography", steps: 0, quiet: true },
   ]);
 });
+
+test("soundtrack manifest can also return the score the live deck declared", async () => {
+  const deck = {
+    list: () => [{ id: "title", group: "intro", index: 0 }], kiosk() {}, tour() {}, motion() {},
+    go() {}, async whenSettled() {}, step: () => false, state: () => ({ index: 0, settled: true, steps: null }),
+    soundState: () => ({ available: true, on: false, score: { bpm: 60, slides: { title: false } } }),
+  };
+  const page = {
+    on() {}, setDefaultTimeout() {}, async goto() { return { ok: () => true }; }, async waitForFunction() {},
+    async evaluate(fn, arg) {
+      const previous = globalThis.window;
+      globalThis.window = { CracktroDeck: { deck: () => deck } };
+      try { return await fn(arg); } finally { globalThis.window = previous; }
+    },
+  };
+  const chromium = { async launch() { return { async newPage() { return page; }, async close() {} }; } };
+  assert.deepEqual(await soundtrackSlides({ url: "https://example.test/?score=1", chromium, score: true }), {
+    slides: [{ id: "title", group: "intro", steps: 0 }],
+    score: { bpm: 60, slides: { title: false } },
+  });
+});
