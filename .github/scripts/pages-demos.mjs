@@ -15,6 +15,7 @@ const demos = {
   attention: { assets: ["references", "slides"], paper: true },
   cyp2d6: { assets: ["references", "slides", "bibliography.bib"], paper: true },
   gan: { assets: ["references", "refresh", "slides"], paper: true },
+  llguidance: { assets: ["replay.py"], paper: false },
   "low-power-cmos": { assets: ["references", "refresh", "slides"], paper: true },
   "ocean-carbon": { assets: ["references", "refresh"], paper: true },
   "the-last-chlorine": { assets: ["references", "refresh", "slides"], paper: true },

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="cracktro-engines" content="workflow">
+    <meta name="cracktro-people" content="mascots">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore how LLGuidance turns regex derivatives, an Earley chart and a token trie into a mask for grammar-constrained decoding.">
+    <meta name="theme-color" content="#ffffff">
+    <title>LLGuidance: One bit per token</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <link rel="canonical" href="https://githubnext.github.io/cracktro/demos/llguidance/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="LLGuidance: One bit per token">
+    <meta property="og:description" content="Explore how LLGuidance turns regex derivatives, an Earley chart and a token trie into a mask for grammar-constrained decoding.">
+    <meta property="og:url" content="https://githubnext.github.io/cracktro/demos/llguidance/">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:image" content="https://githubnext.github.io/cracktro/demos/llguidance/og.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="From the prefix [12, a closing bracket earns bit 1 but an extra zero earns bit 0.">
+    <meta name="twitter:image" content="https://githubnext.github.io/cracktro/demos/llguidance/og.png">
+    <meta name="twitter:image:alt" content="From the prefix [12, a closing bracket earns bit 1 but an extra zero earns bit 0.">
+    <meta name="twitter:title" content="LLGuidance: One bit per token">
+    <meta name="twitter:description" content="Explore how LLGuidance turns regex derivatives, an Earley chart and a token trie into a mask for grammar-constrained decoding.">
+    <meta name="twitter:url" content="https://githubnext.github.io/cracktro/demos/llguidance/">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"PresentationDigitalDocument","name":"LLGuidance: One bit per token","description":"Explore how LLGuidance turns regex derivatives, an Earley chart and a token trie into a mask for grammar-constrained decoding.","inLanguage":"en","url":"https://githubnext.github.io/cracktro/demos/llguidance/","hasPart":[]}</script>
+    <style>
+      html { background: white; color: #111418; font: 1.125rem/1.5 system-ui, sans-serif; }
+      #cracktro-loader, noscript main { position: fixed; inset: 0; display: grid; place-content: center; padding: 2rem; }
+      #cracktro-loader { z-index: 20; background: white; text-align: center; pointer-events: none; transition: opacity var(--ld-fade, .4s) ease; }
+      #cracktro-loader[data-state="done"] { opacity: 0; }
+      #cracktro-loader .ld-thumbnail { width: min(90vw, 1200px, 125vh); max-height: 66vh; object-fit: contain; }
+      .ld-bar { width: 8rem; height: .2rem; background: #005a8c; border-radius: 1rem; margin: 1rem auto 0; }
+    </style>
+    <!-- The Pages build fills this index from slides.md.
+    @slide-index-begin
+    @slide-index-end
+    -->
+  </head>
+  <body>
+    <noscript>
+      <style>#cracktro-loader { display: none; }</style>
+      <main>
+        <h1>LLGuidance: One bit per token</h1>
+        <p>Enable JavaScript and reload to view the interactive talk.</p>
+      </main>
+    </noscript>
+    <div id="cracktro-loader" role="status" aria-busy="true">
+      <img class="ld-thumbnail" src="./og.png" alt="LLGuidance: One bit per token" decoding="async" style="width:min(90vw,1200px,125vh);height:auto;max-height:66vh;object-fit:contain;border-radius:12px">
+      <div class="ld-bar"></div>
+      <p class="ld-note">Loading the talk…</p>
+    </div>
+    <script defer src="../../demo/runtime.js"></script>
+    <script defer src="./captions.js"></script>
+    <script defer src="./deck/title.js"></script>
+    <script defer src="./deck/prefix-quotient.js"></script>
+    <script defer src="./deck/crossing-cuts.js"></script>
+    <script defer src="./deck/indexed-derivatives.js"></script>
+    <script defer src="./deck/derivative-lab.js"></script>
+    <script defer src="./deck/nullable-number.js"></script>
+    <script defer src="./deck/compressed-columns.js"></script>
+    <script defer src="./deck/transition-miss.js"></script>
+    <script defer src="./deck/state-descriptor.js"></script>
+    <script defer src="./deck/comma-overread.js"></script>
+    <script defer src="./deck/earley-closure.js"></script>
+    <script defer src="./deck/contextual-lexer.js"></script>
+    <script defer src="./deck/four-byte-token.js"></script>
+    <script defer src="./deck/dead-branches.js"></script>
+    <script defer src="./deck/exact-mask.js"></script>
+    <script defer src="./deck/measured-replay.js"></script>
+    <script defer src="./deck/utf8-split.js"></script>
+    <script defer src="./deck/complement-domain.js"></script>
+    <script defer src="./deck/complement-probe.js"></script>
+    <script defer src="./deck/unbounded-obligations.js"></script>
+    <script defer src="./deck/same-lexer-different-mask.js"></script>
+    <script defer src="./deck/completion-chain.js"></script>
+    <script defer src="./deck/canonical-mask.js"></script>
+    <script defer src="./deck/shared-edges.js"></script>
+    <script defer src="./deck/flat-walk.js"></script>
+    <script defer src="./deck/pop-count.js"></script>
+    <script defer src="./deck/row-reuse.js"></script>
+    <script defer src="./deck/dense-slices.js"></script>
+    <script defer src="./deck/prefix-containment.js"></script>
+    <script defer src="./deck/exclusion-witness.js"></script>
+    <script defer src="./deck/slice-tree.js"></script>
+    <script defer src="./deck/slice-descent.js"></script>
+    <script defer src="./deck/slice-dispatch.js"></script>
+    <script defer src="./deck/slice-guards.js"></script>
+    <script defer src="./deck/maskbench.js"></script>
+    <script defer src="./deck/mask-tail.js"></script>
+    <script defer src="./deck/forced-boundary.js"></script>
+    <script defer src="./deck/hold-the-quote.js"></script>
+    <script defer src="./deck/stop-reasons.js"></script>
+    <script defer src="./deck/verdict.js"></script>
+    <script defer src="./deck.js"></script>
+  </body>
+</html>

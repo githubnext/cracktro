@@ -98,6 +98,10 @@ Open the [demo directory](https://githubnext.github.io/cracktro/#feature-demos)
 or pick a slide below. Use the arrow keys to advance, **G** for the slide map,
 **M** for sound and **Q** for motion.
 
+| [![A closing bracket earns bit 1 but an extra zero earns bit 0.](demos/llguidance/og.png)](https://githubnext.github.io/cracktro/demos/llguidance/) |
+| --- |
+| [LLGuidance: One bit per token](https://githubnext.github.io/cracktro/demos/llguidance/) — follow regex derivatives, Earley charts and trie searches into a token mask. [Source and preview](demos/llguidance/README.md) |
+
 | [![A voxel Napoleon on a white horse in front of a striped setting sun, under the word Waterloo.](demos/waterloo/og.png)](https://githubnext.github.io/cracktro/demos/waterloo/) |
 | --- |
 | [Explore Waterloo](https://githubnext.github.io/cracktro/demos/waterloo/) — follow Napoleon through the mud, ridge and clock of 18 June 1815. [Source and preview](demos/waterloo/README.md) |
