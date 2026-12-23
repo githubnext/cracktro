@@ -95,6 +95,12 @@ test("the starter directory opens staged demos in new tabs with working presente
   const [waterloo] = await Promise.all([page.waitForEvent("popup"), waterlooCard.click()]);
   await waterloo.locator(".slide.active").getByRole("heading", { name: "Waterloo", exact: true }).waitFor();
   assert.equal(new URL(waterloo.url()).pathname, new URL("demos/waterloo/", url).pathname);
+  await waterloo.goto(new URL("demos/waterloo/?lang=en#night-of-rain", url).href);
+  await waterloo.keyboard.press("ArrowDown");
+  await waterloo.locator(".slide.active").getByRole("heading", { name: "What’s in the cask?", exact: true }).waitFor();
+  await waterloo.keyboard.press("ArrowRight");
+  await waterloo.keyboard.press("ArrowRight");
+  await waterloo.locator(".slide.active").getByRole("heading", { name: "Mud swallows your best weapon", exact: true }).waitFor();
   for (const [name, ref] of [["Connaître la Wallonie", "wallonie-butte"], ["Comité Royal de Waterloo", "waterloo-butte"]]) {
     await waterloo.goto(new URL("demos/waterloo/#la-butte-du-lion", url).href);
     await waterloo.locator(".slide.active").getByRole("link", { name }).click();

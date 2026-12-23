@@ -73,6 +73,8 @@ panels; an empty notes container does not displace them.
   handles the march clock, field notes and stepped camera.
 - [`whats-in-the-cask`](deck/whats-in-the-cask.js) compares campaign rations
   with one soldier's memory of Waterloo.
+- [`one-french-gun`](deck/one-french-gun.js) shows a French crew between
+  shots at full slide resolution so the wheels and recoil tracks stay sharp.
 - The battlefield signals sequence starts at [`rally-to-the-flag`](deck/rally-to-the-flag.js).
   Cannon smoke hides a flag, drums signal an attack and a courier carries a written order.
 - [`hour-by-hour`](deck/hour-by-hour.js) uses the history widget to lay the

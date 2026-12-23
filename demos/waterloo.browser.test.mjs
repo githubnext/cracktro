@@ -365,9 +365,25 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       const citation = page.locator(".slide.active [data-bibliography-refs=bnf-tambours]");
       assert.equal(await citation.textContent(), "Instruction des tambours de 1754");
       assert.match(await citation.getAttribute("href"), /./);
-      await page.getByRole("button", { name: "Jouer La Marche", exact: true }).click();
+      await page.getByRole("button", { name: "Jouer La Charge", exact: true }).click();
       await page.waitForFunction(() => /On bat|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
       assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  });
+
+  await t.test("the French gun crew renders at full resolution and replays in reduced motion", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    try {
+      await page.goto(`${url}?lang=en#one-french-gun`);
+      const scene = page.locator(".wl-one-french-gun.active");
+      await scene.locator(".wl-world[data-rendered]").waitFor();
+      const size = await scene.locator(".wl-world canvas").evaluate(canvas => [canvas.width, canvas.height]);
+      assert.deepEqual(size, [1920, 1080]);
+      for (const [key, text] of [["ArrowRight", "loader steps away"], ["ArrowRight", "wheels"],
+        ["ArrowRight", "heave"], ["ArrowLeft", "wheels"]]) {
+        await page.keyboard.press(key);
+        await scene.locator(".wl-say").filter({ hasText: text }).waitFor();
+      }
     } finally { await page.close(); }
   });
 

@@ -3,7 +3,7 @@ window.CracktroDeck.slide({
   scope: true,
   build({ C, diorama }) {
     return diorama({
-      id: "whats-in-the-cask", group: "road", kicker: "Before battle / Campaign rations", title: "What’s in the cask?",
+      id: "whats-in-the-cask", group: "road", under: "campaign-rations", kicker: "Before battle / Campaign rations", title: "What’s in the cask?",
       foot: "Examples from different campaigns. A supply record cannot tell us who drank on the morning of 18 June.",
       beats: [
         { cam: { p: [0, 3.2, 10], t: [0, 1, 0], f: 32 },

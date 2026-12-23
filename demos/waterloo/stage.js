@@ -71,7 +71,7 @@ window.WaterlooStage = services => {
    * Inside a beat the camera moves first and the troops second, so the eye follows one thing at a time.
    */
   function diorama(cfg) {
-    const { id, group, kicker, title, beats, notes = [], layers = ["ground", "army"], capacity = {}, disc, live = false, ms = 2600, controls = [], side,
+    const { id, group, key, under, kicker, title, beats, notes = [], layers = ["ground", "army"], capacity = {}, disc, live = false, ms = 2600, controls = [], side,
       battle = false, badges = beats.some(beat => beat.badges), labels = [], alt = title, foot } = cfg;
     const count = beats.length - 1;
     const description = h("p", { class: "wl-description", id: `description-${id}` });
@@ -158,7 +158,7 @@ window.WaterlooStage = services => {
       stepMs: ms, stillMs: first,
     };
     return {
-      id, group, el, graph, ...view, onNext: steps.onNext, onPrev: steps.onPrev, steps: steps.steps, describe: steps.describe,
+      id, group, key, under, el, graph, ...view, onNext: steps.onNext, onPrev: steps.onPrev, steps: steps.steps, describe: steps.describe,
       stepNav: controls.length > 0 || notes.length > 0, notes: cfg.speaker,
       enter(dir) { steps.enter(dir); return view.enter(dir); },
       still() { steps.still(); return view.still(); },
