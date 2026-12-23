@@ -13,8 +13,12 @@ node <skill-dir>/soundtrack-grade.mjs score.json --slides slides.json
 or the whole synth definition. Copy the literal; the grader reads JSON and
 never runs deck code. `slides.json` lists every slide in order:
 `[{ "id": "reactor", "group": "lab", "steps": 2, "speech": true },
-{ "id": "derivation", "quiet": true }]`. Mark `speech` where narration or a
-speaker talks, and `quiet` for code, math, dense reading or testimony.
+{ "id": "derivation", "quiet": true }]`. Don't write it from the source:
+`node <skill-dir>/verify/soundtrack-slides.mjs <deck-url>` reads every live
+slide with its group and step count, including the generated bibliography
+(marked quiet). A deck-wide layer otherwise plays unchecked on a slide a hand
+list forgets. Then mark `speech` where narration or a speaker talks, and
+`quiet` for code, math, dense reading or testimony.
 Optional `dwell` overrides the simulated hold (600 s, maximum 3600 s). `--json` prints the
 report. Exit 0: silent or no failure, 1: failures, 2: tool error.
 
