@@ -1,4 +1,4 @@
-import { classify, descriptor, index, MIXED, SLOT } from "./voxel-bricks.js";
+import { classify, descriptor, index, MIXED, OWNER, SLOT } from "./voxel-bricks.js";
 
 // Split an accepted absolute snapshot once, not once per rendered volume.
 export function snapshotRouter(volumes) {
@@ -34,7 +34,7 @@ export function snapshotRouter(volumes) {
 // The immutable checkpoint always retains its own slots. Mixed overrides take
 // private slots, so replacing a shared brick cannot mutate another page or Back.
 export class BrickPatches {
-  constructor(base, atlas, maxPatches, maxMaterial) {
+  constructor(base, atlas, maxPatches, maxMaterial, editable = false) {
     this.base = base;
     this.atlas = atlas;
     this.maxMaterial = maxMaterial;
@@ -51,20 +51,27 @@ export class BrickPatches {
     this.seen = new Uint8Array(this.pages.length);
     this.changed = new Uint32Array(2 * maxPatches);
     this.occupied = new Uint32Array(maxPatches);
-    this.firstRow = Math.floor(base.resident / atlas.columns);
-    this.pixels = new Uint8Array((atlas.height - this.firstRow * 16) * atlas.width * base.channels);
+    // Stage in alternating free ranges as well as opposite owners. A failed
+    // second draw must not overwrite a live slot when the patch order changes.
+    this.editable = editable;
+    this.bank = 0;
+    const rows = Math.ceil((maxPatches + atlas.columns - 1) / atlas.columns);
+    this.pixels = new Uint8Array(rows * 16 * atlas.width * base.channels);
     this.revision = -1;
     this.count = this.pending = 0;
   }
-  stage({ revision, count, bricks }) {
+  stage({ revision, count, bricks }, writer) {
     if (revision === this.revision) return false;
     const { channels, size, pageSize, resident } = this.base;
     const { columns, width } = this.atlas;
+    this.start = resident + this.bank * this.next.length;
+    this.firstRow = Math.floor(this.start / columns);
     if (count > this.next.length) throw new RangeError("Voxel patch capacity exceeded");
     for (let i = 0; i < this.pending; i++) this.seen[this.next[i]] = 0;
-    this.pending = this.tiles = 0;
+    this.pending = this.tiles = this.edits = 0;
+    if (writer?.jobs) writer.jobs[0].count = writer.jobs[1].count = 0;
     for (let i = 0; i < count; i++) {
-      const { coord, data } = bricks[i];
+      const { coord, data, edit } = bricks[i];
       if (!Array.isArray(coord) || coord.length !== 3) throw new TypeError("Expected XYZ brick coordinate");
       for (let k = 0; k < 3; k++) if (!Number.isInteger(coord[k]) || coord[k] < 0 || coord[k] >= pageSize[k])
         throw new RangeError("Voxel patch outside the volume");
@@ -72,12 +79,20 @@ export class BrickPatches {
       if (this.seen[key]) throw new Error("Duplicate brick in voxel snapshot");
       this.seen[key] = 1;
       this.next[this.pending++] = key;
+      if (edit !== undefined) {
+        if (data !== undefined || !writer?.jobs) throw new TypeError("Expected a GPU edit on an editable volume, without data");
+        const owner = this.pages[key] & OWNER ? 0 : 1;
+        const slot = this.start + this.next.length - 1 - this.edits++;
+        writer.jobs[owner].add(key, slot, this.base.pages[key], writer.volume.edit, edit);
+        this.values[i] = descriptor(slot, owner);
+        continue;
+      }
       if (!(data instanceof Uint8Array) || data.length !== 512 * channels) throw new TypeError("Expected a complete voxel brick");
       if ((coord[0]+1)*8 > size[0] || (coord[1]+1)*8 > size[1] || (coord[2]+1)*8 > size[2]) {
         for (let j = 0; j < 512; j++) if (data[j*channels] && (coord[0]*8+(j&7) >= size[0] ||
           coord[1]*8+((j>>3)&7) >= size[1] || coord[2]*8+(j>>6) >= size[2])) throw new RangeError("Nonempty voxel outside edge brick");
       }
-      const slot = resident + this.tiles;
+      const slot = this.start + this.tiles;
       const offset = (Math.floor(slot / columns) - this.firstRow) * 16 * width + (slot % columns) * 32;
       const kind = classify(data, channels, this.maxMaterial, this.pixels, offset, width);
       this.values[i] = kind < 0 ? descriptor(slot) : kind;
@@ -128,6 +143,7 @@ export class BrickPatches {
     this.count = this.pending;
     this.pending = 0;
     this.revision = batch.revision;
+    if (this.editable) this.bank ^= 1;
   }
 }
 
@@ -143,18 +159,19 @@ function updateTable(gl, handle, data, size, keys, count) {
   gl.bindTexture(gl.TEXTURE_3D, null);
 }
 
-export function uploadPatches(gl, gpu, batch) {
-  const { patches, textures, stats, atlas } = gpu;
+export function uploadPatches(renderer, gpu, batch) {
+  const { gl } = renderer;
+  const { patches, handles, stats, atlas, writer } = gpu;
   stats.dirty = stats.uploadedBytes = 0;
-  if (!patches.stage(batch)) return;
-  const { channels, pageSize, macroSize, resident } = patches.base;
+  if (!patches.stage(batch, writer)) return;
+  const { channels, pageSize, macroSize } = patches.base;
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   if (patches.tiles) {
-    gl.bindTexture(gl.TEXTURE_2D, textures[3].handle);
+    gl.bindTexture(gl.TEXTURE_2D, handles.atlas);
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, atlas.width);
-    for (let slot = resident; slot < resident + patches.tiles;) {
+    for (let slot = patches.start; slot < patches.start + patches.tiles;) {
       const col = slot % atlas.columns, row = Math.floor(slot / atlas.columns);
-      const n = Math.min(atlas.columns - col, resident + patches.tiles - slot);
+      const n = Math.min(atlas.columns - col, patches.start + patches.tiles - slot);
       const start = ((row - patches.firstRow)*16*atlas.width + col*32) * channels;
       gl.texSubImage2D(gl.TEXTURE_2D, 0, col*32, row*16, n*32, 16,
         channels === 1 ? gl.RED_INTEGER : gl.RG_INTEGER, gl.UNSIGNED_BYTE, patches.pixels, start);
@@ -163,11 +180,13 @@ export function uploadPatches(gl, gpu, batch) {
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
+  if (patches.edits) writer.run(renderer);
   patches.publish(batch);
-  updateTable(gl, textures[1].handle, patches.macros, macroSize, patches.occupied, patches.macroCount);
-  updateTable(gl, textures[0].handle, patches.pages, pageSize, patches.changed, patches.pageCount);
+  updateTable(gl, handles.macros, patches.macros, macroSize, patches.occupied, patches.macroCount);
+  updateTable(gl, handles.pages, patches.pages, pageSize, patches.changed, patches.pageCount);
   stats.dirty = patches.dirty;
-  stats.uploadedBytes = patches.tiles * 512 * channels + patches.pageCount * 4 + patches.macroCount;
+  stats.generated += patches.edits;
+  stats.uploadedBytes = patches.tiles * 512 * channels + patches.pageCount * 4 + patches.macroCount + patches.edits * 32;
   stats.uniform = patches.uniform;
   stats.mixed = patches.mixed;
   stats.empty = stats.virtual - patches.uniform - patches.mixed;
