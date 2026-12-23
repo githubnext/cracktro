@@ -182,10 +182,20 @@ window.CracktroDeck.slide({
         if (!deck.step(direction)) break;
       }
     }));
+    const margin = (source, note, pan) => ({
+      instrument:"pad", notes:[note], pan, cutoff:740,
+      bind:{ gain:{ source, range:[.0015,.016], smooth:.2 } },
+    });
     const margins = supports.map((_, i) => ({
       "--formats":Number(i === 0), "--checks":Number(i === 1), "--voices":Number(i === 2),
     }));
     return { group:"context", el, ...nav, stepNav:true,
+      experience:{ soundtrack:{
+        pin:{ instrument:"drone", notes:[55], gain:.014 },
+        fork:margin("--formats", 62, .32),
+        marks:margin("--checks", 59, .32),
+        exchange:margin("--voices", 64, -.32),
+      } },
       ambientInputs:() => margins[nav.current()],
       notes:"What: In this illustrative example, the Room B handover stays pinned. Trace the choice of format, check the worked example, then let Mina hand it to Sam and hear his reply.\nWhy: A real choice can support autonomy (a sense of choice, not working alone). A concrete example can support competence (feeling capable). Being heard and answered can support relatedness (feeling connected).\nWhen: Pause at each complete frame. These are possible supports, not claims about how anyone will respond.",
     };

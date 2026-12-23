@@ -5,7 +5,8 @@ Cracktro owns orchestration, communication, clock, state delivery and lifecycle;
 the model; the slide owns rendering and animation. Design the slide first with
 [simulation/SKILL.md](simulation/SKILL.md).
 
-For [adaptive sound](soundtrack.md), publish a normalized aggregate in
+For [adaptive sound](soundtrack.md) and visuals, use an [experience signal](experience.md)
+from a numeric state field. For a custom aggregate, publish it in
 `ambientInputs()` only after accepting the model frame. Never schedule a
 sound on a seek request or infer a result from a running animation.
 

@@ -1,5 +1,9 @@
 window.CracktroDeck.slide({
   id:"finale",
+  experience:{ soundtrack:{
+    bed:{ instrument:"pad", notes:[45, 52], gain:.01, cutoff:640 },
+    recall:{ instrument:"glass", motif:"recall", everyBars:6, gain:.008, cutoff:1700 },
+  } },
   scope:true,
   css:`
     .finale-slide { box-sizing:border-box; padding:70px 100px; }

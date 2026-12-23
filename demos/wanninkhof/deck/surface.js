@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "surface",
   scope: true,
-  build({ s, art, slide, label, text, line, dot, rect, reveal }) {
+  build({ s, art, slide, label, text, line, dot, rect, reveal, sea }) {
     const higher = (x, y) => [[0, 0], [30, 12], [8, 29], [43, 38], [55, 1]].map(([dx, dy]) => dot(x + dx, y + dy, 7, "foam"));
     const visual = art("The arrow points from higher CO2 partial pressure to lower. Reversing the gradient reverses the arrow; increasing wind widens it without turning it.", [
       rect(0, 31, 1440, 460, "deep", 17),
@@ -28,6 +28,6 @@ window.CracktroDeck.slide({
         "Reverse the CO₂ partial-pressure difference; net flow reverses at the same wind.",
         "Increase transfer velocity with stronger wind; net flow increases without reversing.",
       ],
-    }), group: "The wind at the surface" };
+    }), experience: { soundtrack: sea }, group: "The wind at the surface" };
   },
 });

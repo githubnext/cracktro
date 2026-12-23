@@ -1,5 +1,11 @@
 window.CracktroDeck.slide({
   id: "bottleneck",
+  experience: {
+    soundtrack: {
+      handoff: { instrument: "pluck", motif: "chain", everyBars: 4, probability: .7, transpose: 12, gain: .008, cutoff: 1400 },
+      direct: { instrument: "glass", notes: [69, 71, 73, 76], gain: .007, cutoff: 2400, cue: { step: 2 } },
+    },
+  },
   scope: true,
   css: `
     .bottleneck-slide { padding:70px 120px; }

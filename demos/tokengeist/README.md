@@ -18,7 +18,7 @@ Cracktro runtime with the other demos; it does not call a model or download
 benchmark data.
 
 **Ghost Print** is an optional score. It starts muted; click the speaker or
-**Score**, or press **M**, to listen or mute. The title traces two fifths backward
+press **M** to listen or mute. The title traces two fifths backward
 (B4, E4, A3). At `#trace-lab`, E4 holds the restatement. Set depth
 to four: the build ID adds A3 and the budget cap adds B4. Raise the cutoff
 from 0.90 to 0.95 and only B4 fades out. These tones follow provenance,

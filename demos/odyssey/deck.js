@@ -173,28 +173,7 @@
         receiver: { instrument: "air", gain: .009, cutoff: 850 },
       },
     },
-    slides: {
-      title: {
-        signal: { instrument: "glass", motif: ["route", "echo"], everyBars: 6, probability: .67, gain: .023, cutoff: 1250 },
-      },
-      "radio-shadow": {
-        sideband: { instrument: "pad", notes: [67], cutoff: 1400, bind: {
-          gain: { source: "--bandwidth", input: [40, 120], range: [.001, .016], smooth: .18 },
-        } },
-      },
-      "shared-signal": {
-        upcall: { instrument: "pluck", notes: [55, 62], cue: { step: 1 }, gain: .027, cutoff: 950 },
-      },
-      "three-choices": false,
-      agility: false,
-      "solo-trials": false,
-      contention: false,
-      takeaway: {
-        return: { instrument: "glass", motif: ["echo", "route"], transpose: -12, beats: 2,
-          everyBars: 8, probability: .7, gain: .023, cutoff: 800 },
-      },
-      bibliography: false,
-    },
+    slides: { bibliography: false },
   } });
   window.CracktroDeck.create({
     width: 1600, height: 900, scheme: "light", animationLoops: 1, captions: window.CracktroCaptions, css, kit,

@@ -6,6 +6,10 @@ then declare one score in `deck.js`. Keep `runtime.js`, `soundtrack.js`,
 `operators/` and `worker/` together via the scaffold. Serve over HTTP(S).
 No external audio, library, slide script injection or new worker.
 
+With [experience](experience.md), keep this deck synth and put a slide's
+layer map in `experience.soundtrack` instead of `slides[id]`. Both feed
+the same player and exported score.
+
 ```js
 const sound = CracktroDeck.synth({ soundtrack: {
   seed: 42, bpm: 72, key: "D", scale: "dorian",
@@ -117,17 +121,29 @@ const motion = {
 
 ## Playback
 
-M or the dock speaker button opts in for this page only. They share the same
-mute state; there is no separate score button. To keep the ordinary
-URL silent and offer music only at `?score=1`, gate the synth, not playback:
+By default, M or the dock speaker button opts in for this page only.
+They share the same mute state; there is no separate score button. Keep the synth
+available on the ordinary URL; muting does not require a query flag.
+
+To add a score to a deck with existing band music, use
+`synth({ music, soundtrack, musicFallback: true })` as in the
+[starter](starter/deck.js). This keeps the band synth's feedback and saved
+mute choice. Sound starts on the first interaction unless `muted: true`
+or the viewer muted it. Deck, band or slide layers replace the band
+transition for that visit. A slide entry of `false` suppresses both.
+
+Only if a separate version must have **no sound controls enabled**, gate the synth:
 
 ```js
 const offer = new URLSearchParams(location.search).get("score") === "1";
 CracktroDeck.create({
-  sound: offer ? CracktroDeck.synth({ soundtrack }) : undefined,
+  sound: offer && CracktroDeck.synth({ soundtrack }),
   // ...other deck options
 });
 ```
+
+That explicit `sound: false` also disables [slide-local scores](experience/upgrade.md#optional-scores).
+Omitting `sound` with local layers still reports a missing synth.
 
 No default step chime, click or whoosh. Existing `music`, `sounds`,
 `extend` and low-level

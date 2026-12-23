@@ -166,7 +166,7 @@ export function createApplier(root, {
   schedule();
   return {
     flush,
-    load: (graph, tracks) => post({ type: "load", graph, tracks }),
+    load: (graph, tracks, channels) => post({ type: "load", graph, tracks, channels }),
     play() {
       if (running) return;
       offset = performance.now() / 1000 - position;

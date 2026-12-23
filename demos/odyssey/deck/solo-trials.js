@@ -1,5 +1,6 @@
 window.CracktroDeck.slide({
   id: "solo-trials",
+  experience: { soundtrack: false },
   build({ art, text, mono, rect, path, g, at, see, draw, frame, film }) {
     const visual = art("On the short dip, both adaptive video and fixed JPEG 99 missed deadlines. Here the film tokens illustrate the mechanism, not counts.", [
       see(1, path("M0 296H1440v202H0Z", "mint")),

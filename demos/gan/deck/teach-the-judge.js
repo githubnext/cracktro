@@ -20,7 +20,7 @@ window.CracktroDeck.slide({
     .cr-still .judge-move, html.motion-off .judge-move { transition:none; }
     @media (prefers-reduced-motion:reduce) { .judge-art .judge-move { transition:none; } }
   `,
-  build: ({ h, s, stepper, frame }) => {
+  build: ({ h, s, stepper, frame, press }) => {
     const bg = "var(--gan-bg)", bay = "var(--gan-panel)", edge = "var(--gan-rule)", ink = "var(--gan-ink)";
     const mint = "var(--gan-data)", coral = "var(--gan-model)", gold = "var(--gan-gold)", muted = "var(--gan-muted)";
     const text = (x, y, value, fill, size, attrs = {}) => s("text", {
@@ -102,6 +102,12 @@ window.CracktroDeck.slide({
     ];
     return {
       el, group:"game",
+      experience: {
+        soundtrack: {
+          press,
+          handoff: { instrument: "pluck", notes: [53, 62], gain: .012, cutoff: 1000, cue: { step: 1 } },
+        },
+      },
       ...stepper(2, {
         el, describe:descriptions.slice(1),
         onStep(i) {

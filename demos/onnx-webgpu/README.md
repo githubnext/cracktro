@@ -24,11 +24,14 @@ reported measurement. The diagrams are illustrations, not GPU simulations.
 Reduced-motion viewers see the complete diagram at each step.
 
 **Return Path** is an optional soundtrack. It starts muted; click the
-speaker or **Score**, or press **M**, to start or mute it. A short plucked phrase follows the factory output and
+speaker or press **M** to start or mute it. A short plucked phrase follows the factory output and
 returns as two glass notes at the exit. On the attention and GatedDeltaNet
 slides, a second pitch joins the motor as the new route hands off its work.
 Both fade out for the benchmark. The two side-by-side comparisons and the
 ontology stay silent.
+
+The slide experiences own the factory and reveal graphs and the local score
+layers. The synth and shared band music stay in `deck.js`.
 
 The deck uses the shared Cracktro engine from this checkout and doesn't change
 the repository's generated starter demo. [Slide notes and captions](slides.md)

@@ -106,6 +106,7 @@ window.CracktroDeck.slide({
     ];
     return {
       el, group: "evidence",
+      experience: { soundtrack: false },
       notes: "What: Compare the two highest reported means per dataset from Table 1, not a rerun.\nWhy: The ordering flips, and the whiskers are standard errors of different kinds, not a test of significance.\nWhen: Reveal MNIST, then TFD; keep the Parzen caveat visible when discussing either result.",
       ...stepper(2, { el, describe, onStep(i) {
         stages.forEach((plot, index) => plot.toggleAttribute("data-revealed", index < i));

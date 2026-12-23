@@ -96,8 +96,10 @@ window.CracktroDeck.slide({
           h("h3", { style:{ ...heading, paddingLeft:"54px", color:"#f9f4e5" } }, "Outside the supervisor’s view"),
           warning.slot, note.slot)),
       sdtFoot(h, "The supervisor sees what they did, not why."));
+    const slip = step => ({ instrument:"texture", gain:.038, cutoff:1600, pan:.25, cue:{ step } });
     return {
       group:"reasons", el,
+      experience:{ soundtrack:{ top:slip(1), bottom:slip(2) } },
       ...stepper(2, { el, onStep(i) { warning.paint(i >= 1); note.paint(i >= 2); },
         describe:["Jules completed the handover to avoid a written warning.",
           "Sam completed it to help the next shift catch a stock-count error."] }),

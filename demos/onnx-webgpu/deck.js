@@ -20,19 +20,6 @@ function factorySound() {
       attention: station(52, 59),
       recurrence: station(59, 66),
     },
-    slides: {
-      title: {
-        motor: { instrument: "drone", notes: [52], gain: .013,
-          bind: { pan: { source: "--factory-output", range: [-.25, .25] } } },
-        feed: { instrument: "pluck", motif: "feed", everyBars: 8, probability: .6, gain: .029 },
-      },
-      "draft-topk": false,
-      "int4-verification": false,
-      finale: {
-        echo: { instrument: "glass", motif: "return", beats: 1.5, everyBars: 10,
-          probability: .6, gain: .021, cutoff: 850 },
-      },
-    },
   } });
 }
 
@@ -223,7 +210,8 @@ window.CracktroDeck.create({
       show(0);
       return {
         el,
-        ...(comparison ? { describe: comparison.describe } : { graph: revealGraph }),
+        describe: comparison?.describe,
+        experience: comparison ? { soundtrack: false } : { graph: revealGraph },
         enter(dir) { controller.enter(dir); show(controller.current()); },
         onNext() { if (!controller.onNext()) return false; show(controller.current()); return true; },
         onPrev() { if (!controller.onPrev()) return false; show(controller.current()); return true; },

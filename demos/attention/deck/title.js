@@ -1,5 +1,11 @@
 window.CracktroDeck.slide({
   id: "title",
+  experience: {
+    soundtrack: {
+      bed: { instrument: "pad", notes: [45, 52], gain: .011, cutoff: 760 },
+      question: { instrument: "glass", motif: "query", everyBars: 4, gain: .009, cutoff: 2200 },
+    },
+  },
   scope: true,
   css: `
     .att-title.title-remake { display:grid; grid-template-columns: 790px 1fr; align-items:center;

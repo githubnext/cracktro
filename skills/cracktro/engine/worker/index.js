@@ -36,12 +36,13 @@ export function enginePort(send, options = {}) {
           runtime = createRuntime({ ...options, capacity: shared?.banks[0].length ?? Infinity });
           break;
         case "load": {
-          const error = runtime.load(message.graph, message.tracks);
+          const error = runtime.load(message.graph, message.tracks, message.channels);
           if (error) return send(error);
           loaded = true;
           ambientTime = null; // no decorative first-frame flash before motion policy arrives
           signals = undefined;
-          render(time, true);
+          // Observations arrive with the first seek. Never publish an invented initial state.
+          if (!message.channels?.length) render(time, true);
           break;
         }
         case "tick": if (playing) { ambientTime = message.t; render(message.t); } break;

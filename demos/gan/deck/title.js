@@ -21,7 +21,7 @@ window.CracktroDeck.slide({
     .gan-cover.cr-still .cover-feed, html.motion-off .gan-cover .cover-feed { animation:none; }
     @media (prefers-reduced-motion:reduce) { .gan-cover.active .cover-feed { animation:none; } }
   `,
-  build: ({ h, s, stepper, uid }) => {
+  build: ({ h, s, stepper, uid, press }) => {
     const stock = "var(--gan-panel)", dark = "var(--gan-bg)", outline = "var(--gan-rule)";
     const mint = "var(--gan-data)", coral = "var(--gan-model)", gold = "var(--gan-gold)";
     const vent = uid("vent");
@@ -86,6 +86,12 @@ window.CracktroDeck.slide({
       art);
     return {
       el, group:"intro", ...stepper(0, { el }),
+      experience: {
+        soundtrack: {
+          press,
+          ink: { instrument: "pluck", motif: ["offset", "impression"], everyBars: 5, probability: .72, gain: .012, cutoff: 1250 },
+        },
+      },
       notes:"What: Two streams feed one learned judge: real data and samples made by the generator.\nWhy: The judge supplies the training signal that the generator uses; the judge itself changes as training goes on.\nWhen: Ask the hook before naming the two networks.",
     };
   },

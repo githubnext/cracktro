@@ -78,6 +78,12 @@ then hold their last frame; re-entry restarts the count.
   step 0 and each `onNext` shows that step's finished frame. Do not jump to the
   last step on entry.
 
+### Coordinated effects
+
+Use one [experience](experience.md) for a graph, simulation, idle poses,
+shader, 3D scene and local score. Keep authored hooks on the slide; do not
+also spread the same adapters. [Migrate a slide](experience/upgrade.md).
+
 ### Slide shaders
 
 Spread `...CracktroDeck.shader(el, effect, { host })` for an optional WebGL

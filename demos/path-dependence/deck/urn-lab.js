@@ -327,8 +327,32 @@
         },
       });
 
+      const sim = {
+        autostart: false,
+        sims: {
+          run: { model, seed: 1, config: cfg(state) },
+          sweep: { model, seed: 1, config: cfg(state) },
+        },
+        ready(sims) {
+          if (slide?.sims?.sims !== sims) return;
+          sims.run.onFrame?.(snap => { if (snap.runId === sims.run.runId && snap.state) { paint(snap.state.picks); if (snap.state.adopted >= N) pending = false; } });
+          if (deferred !== null) { const instant = deferred; deferred = null; play(instant); }
+        },
+      };
+      // Cap each voice well before a monopoly; don't turn a lock-in into a crescendo.
+      const strand = (practice, note, pan) => ({
+        instrument: "pad", notes: [note], pan, cutoff: 720,
+        bind: { gain: { source: `--share-${practice}`, input: [0, .55], range: [0, .022], smooth: .18 } },
+      });
       slide = {
         el, group: "path", stepNav: true,
+        experience: {
+          sim,
+          soundtrack: {
+            A: strand("A", 50, -.4), B: strand("B", 57, .2), C: strand("C", 60, .4),
+            D: strand("D", 65, -.2), E: strand("E", 67, 0),
+          },
+        },
         ambientInputs: () => shares,
         notes: "What: A live synthetic urn simulation: four equal practices, strong or weak feedback, an optional 3x better latecomer. Illustrative, not the paper's model.\nWhy: Nonergodicity and inefficiency, seen directly: history picks the winner and the better entrant is shut out.\nWhen: Get a prediction first; end on weak feedback before the four loops.",
         ...st,
@@ -342,18 +366,6 @@
           await apply(next, { ...opts, instant: true });
         },
       };
-      CracktroSim.attach(slide, {
-        autostart: false,
-        sims: {
-          run: { model, seed: 1, config: cfg(state) },
-          sweep: { model, seed: 1, config: cfg(state) },
-        },
-        ready(sims) {
-          if (slide?.sims?.sims !== sims) return;
-          sims.run.onFrame?.(snap => { if (snap.runId === sims.run.runId && snap.state) { paint(snap.state.picks); if (snap.state.adopted >= N) pending = false; } });
-          if (deferred !== null) { const instant = deferred; deferred = null; play(instant); }
-        },
-      });
       return slide;
     },
   });

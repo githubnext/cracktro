@@ -14,9 +14,8 @@
       },
     },
   };
-  const offer = new URLSearchParams(location.search).get("score") === "1";
   window.CracktroDeck.create({
     css: "",
-    sound: offer ? window.CracktroDeck.synth({ soundtrack }) : undefined,
+    sound: window.CracktroDeck.synth({ soundtrack }),
   });
 })();

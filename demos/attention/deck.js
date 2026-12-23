@@ -51,25 +51,7 @@
     },
     layers: { room: { instrument: "air", gain: .005, cutoff: 600 } },
     bands: { mechanism: { bed: { instrument: "pad", notes: [45, 52], gain: .012, cutoff: 680 } } },
-    slides: {
-      title: {
-        bed: { instrument: "pad", notes: [45, 52], gain: .011, cutoff: 760 },
-        question: { instrument: "glass", motif: "query", everyBars: 4, gain: .009, cutoff: 2200 } },
-      bottleneck: {
-        handoff: { instrument: "pluck", motif: "chain", everyBars: 4, probability: .7, transpose: 12, gain: .008, cutoff: 1400 },
-        direct: { instrument: "glass", notes: [69, 71, 73, 76], gain: .007, cutoff: 2400, cue: { step: 2 } } },
-      attention: false,
-      "multi-head": {
-        headA: { instrument: "glass", motif: "headA", everyBars: 4, probability: .8, pan: -.45, gain: .008, cutoff: 2200 },
-        headB: { instrument: "glass", motif: "headB", everyBars: 4, probability: .8, transpose: -12, pan: .45, gain: .008, cutoff: 2000 },
-        merge: { instrument: "glass", notes: [64, 69, 71], gain: .007, cutoff: 2200, cue: { step: 2 } } },
-      "wmt-results": false,
-      tradeoffs: false,
-      finale: {
-        bed: { instrument: "pad", notes: [45, 52], gain: .01, cutoff: 640 },
-        recall: { instrument: "glass", motif: "recall", everyBars: 6, gain: .008, cutoff: 1700 } },
-      bibliography: false,
-    },
+    slides: { bibliography: false },
   } });
   window.CracktroDeck.create({
     scheme: "dark",

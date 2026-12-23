@@ -206,6 +206,11 @@ window.CracktroDeck.slide({
 
     return {
       el, group: "escape", stepNav: true,
+      experience: {
+        soundtrack: {
+          opening: { instrument: "glass", notes: [50, 57, 60, 65], gain: .032, cutoff: 920, cue: { step: 5 } },
+        },
+      },
       notes: "What: The paper's paradox and its answer: step outside, restore a superior choice, then aim each lever at its loop.\nWhy: Engineers default to mandates or waiting for a crisis; the paper proposes acting on the self-reinforcing mechanism instead.\nWhen: The old-practice loop stays visible throughout. Reveal observation, a superior alternative and the learning subsidy, then run the synthetic coordination cascade: 3 pilots plus 3 followers stall at 6; the fourth pilot breaks the loop and leaves 7 of 20 on the route; step again to show the other 13 follow. These thresholds are illustrative, not empirical evidence, and the paper's proposals are untested.",
       ...st,
     };

@@ -231,11 +231,32 @@ declare namespace CracktroDeck {
     /** Export and reduced-motion sample; defaults to the latest cue end or zero. */
     stillMs?: number;
   }
+  /** A number is a cue duration (ms); a string is a worker expression.
+   * `from` reads simulator.state at the given path, optionally normalized to 0..1. */
+  type ExperienceSignal = number | string | NonNullable<SlideLoop["cues"]>[string] |
+    { from: `${string}.${string}`; input?: [number, number] };
+  interface Experience {
+    signals?: Record<string, ExperienceSignal>;
+    cycleMs?: number;
+    stillMs?: number;
+    /** Use native timing instead of cue/expression shorthand. */
+    loop?: SlideLoopSpec;
+    graph?: SlideGraph;
+    ambient?: AmbientLayer | AmbientRecipe["type"];
+    sim?: Sim.AttachSpec;
+    shader?: string | (Parameters<API["shader"]>[1] & { host?: HTMLElement });
+    scene3D?: { host?: HTMLElement; objects: object[]; ambient?: AmbientLayer; [key: string]: unknown };
+    /** Local layers on the deck's opt-in synth soundtrack. */
+    soundtrack?: SoundtrackLayers | false;
+  }
   interface Slide {
     group: string;
     el: HTMLElement & { _lt?: ReturnType<typeof setTimeout> };
     /** Stable `#id` link; defaults to a slug of the heading (set it to keep a link after renaming). */
     id?: string;
+    experience?: Experience;
+    /** Visit-scoped workers supplied by experience.sim or CracktroSim.attach. */
+    sims?: Sim.Group;
     /** Omit both declarations or use "legacy" for an ordinary tick(t). */
     loop?: "legacy" | SlideLoopSpec;
     graph?: SlideGraph;
@@ -596,10 +617,12 @@ declare namespace CracktroDeck {
 
   /** Declaration for CracktroDeck.synth. */
   interface SynthDef {
-    /** Opt-in adaptive music. Starts muted on each load; no implicit UI, step or transition sounds. */
+    /** Adaptive music. By default starts muted on each load; no implicit UI, step or transition sounds. */
     soundtrack?: Soundtrack;
     /** Band music by name (Theme.music), played on each slide change after the whoosh. */
     music?: Record<string, SynthBody>;
+    /** With music and soundtrack, keep the band synth's mute preference and feedback. Play band transitions only on visits without a score or explicit rest. */
+    musicFallback?: boolean;
     /** In-slide sounds, each exposed as a method on the returned Sound. */
     sounds?: Record<string, SynthSound>;
     /** Muted until the viewer presses M (when no choice is saved); default false. */
@@ -793,6 +816,7 @@ declare namespace CracktroDeck {
   interface SlideModule {
     /** Stable slide id; `build` may omit it, but a different id throws. */
     id: string;
+    experience?: Experience;
     /** Local worker graph. Declare here or on the built slide, not both. */
     loop?: "legacy" | SlideLoopSpec;
     graph?: SlideGraph;
@@ -876,7 +900,8 @@ declare namespace CracktroDeck {
     /** index.html's first-paint loader: false removes it at once; skin colours are saved in localStorage aw-loader. */
     loader?: false | Loader;
     last?: string | null;
-    sound?: Sound;
+    /** Explicit false disables audio, including slide-local experience scores. */
+    sound?: Sound | false;
     /** @deprecated The dock speaker button or M toggles an adaptive soundtrack; this legacy option is ignored. */
     scoreButton?: boolean;
     /** Milliseconds each slide stays up in kiosk mode (K) after its in-slide steps, which kiosk plays one every quarter interval; default 15000, minimum 1000. */
@@ -1047,7 +1072,7 @@ declare namespace CracktroDeck {
     captions(on?: boolean): boolean;
     /** Start (`true`), stop (`false`) or toggle the voice (V): the recorded voice track (`voice`) or browser speech synthesis reads the caption lines aloud; starting it starts kiosk mode, stopping kiosk mode stops it. Always `false` where the browser can play neither. Returns whether it is on. */
     voice(on?: boolean): boolean;
-    /** Turn the deck's sound on (`true`), off (`false`) or toggle it (M, the sound button); the choice is announced as the window event `cracktro:sound` (`detail.on`). Synths with a soundtrack start muted on each load instead of remembering the choice. Call it from a user gesture so the browser allows audio. Returns whether sound is on: always `false` in an embed, the presenter window or a deck without sound. */
+    /** Turn the deck's sound on (`true`), off (`false`) or toggle it (M, the sound button); the choice is announced as the window event `cracktro:sound` (`detail.on`). Synths with a soundtrack start muted on each load unless using musicFallback. Call it from a user gesture so the browser allows audio. Returns whether sound is on: always `false` in an embed, the presenter window or a deck without sound. */
     sound(on?: boolean): boolean;
     /** Read-only: whether the deck has sound here (`available`: not an embed, the presenter window or a deck without sound) and whether it is `on`. `score` is a plain-data copy of the declared `synth({ soundtrack })`, present only when the deck declares one; `verify/soundtrack-slides.mjs --score` saves it for the grader. */
     soundState(): {
@@ -1058,6 +1083,8 @@ declare namespace CracktroDeck {
       scoreBlockedBySkin?: boolean;
       /** The same synth also declares legacy band music. Named slide sounds do not count. */
       scoreHasBandMusic?: boolean;
+      /** Band music only plays on visits without a score or explicit rest. */
+      scoreMusicFallback?: boolean;
     };
     /** Turn animations on (`true`), off (`false`) or toggle them (Q); the choice is remembered. Off applies the deck's reduced-motion rules and finishes CSS animations and transitions at once. Returns whether animations are on. */
     motion(on?: boolean): boolean;

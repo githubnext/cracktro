@@ -13,8 +13,9 @@ node <skill-dir>/soundtrack-grade.mjs score.json --slides slides.json
 or the whole synth definition. The grader reads JSON and never runs deck code.
 Don't hand-convert the literal: add `--score score.json` to the manifest
 command below to save the score the live deck declared
-(`soundState().score`). Load the URL with the deck's opt-in query, such as
-`?score=1`; the command fails when that page declares no score.
+(`soundState().score`). Use the ordinary demo URL; the command fails when
+that page declares no score. The starter also offers `?score=1` to isolate
+the adaptive score from band transitions.
 If the active skin suppresses playback, `--score` warns on stderr but still
 exports the declaration. A clean grade does not check the skin. On current
 runtimes `soundState().scoreBlockedBySkin` distinguishes this from the
@@ -22,8 +23,8 @@ ordinary muted start, even before you enable sound.
 
 `--score` also warns when the same synth declares legacy band music
 (`soundState().scoreHasBandMusic`). The plain score JSON cannot carry that
-warning. Check for overlapping bands before listening: to offer an alternate
-mix, use `synth({ ...(scored ? { soundtrack } : { music }), sounds })`.
+warning. With `musicFallback: true`, check the unscored transitions separately;
+otherwise check for overlaps between the two sources of music.
 Named slide sounds alone do not trigger this warning.
 
 `slides.json` lists every slide in order:
@@ -41,7 +42,7 @@ These flags mark the manifest, **not** the score: a layer leaking onto a
 quiet slide will fail grading. Add `speech` by hand where someone talks.
 
 ```sh
-node <skill-dir>/verify/soundtrack-slides.mjs '<deck-url>?score=1' \
+node <skill-dir>/verify/soundtrack-slides.mjs '<deck-url>' \
   --score score.json --quiet reported-results --quiet atlas-cost > slides.json
 ```
 

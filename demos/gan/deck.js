@@ -46,40 +46,26 @@
   // Two inks: a print room in F Dorian. A dry F–D sixth and its inverted reply
   // become two sustained inks. Their levels follow the generator, not D's verdict.
   // Collapse takes one away; the judge's arithmetic and the paper audit get silence.
+  const press = { instrument: "air", gain: .006, cutoff: 540 };
   const inks = {
     circles: { instrument: "pad", notes: [53], pan: -.32, cutoff: 610,
       bind: { gain: { source: "--ink-a", range: [0, .016], smooth: .15 } } },
     diamonds: { instrument: "pad", notes: [62], pan: .32, cutoff: 610,
       bind: { gain: { source: "--ink-b", range: [0, .016], smooth: .15 } } },
   };
-  const sound = window.CracktroDeck.synth({ soundtrack: {
+  const soundtrack = {
     seed: 2014, bpm: 60, key: "F", scale: "dorian",
     motifs: {
       impression: { degrees: [1, null, 6] },
       offset: { degrees: [6, null, null, 8] },
     },
-    slides: {
-      title: {
-        press: { instrument: "air", gain: .006, cutoff: 540 },
-        ink: { instrument: "pluck", motif: ["offset", "impression"], everyBars: 5, probability: .72, gain: .012, cutoff: 1250 },
-      },
-      "teach-the-judge": {
-        press: { instrument: "air", gain: .006, cutoff: 540 },
-        handoff: { instrument: "pluck", notes: [53, 62], gain: .012, cutoff: 1000, cue: { step: 1 } },
-      },
-      "balance-the-mix": inks,
-      "mode-collapse": inks,
-      "look-at-the-samples": false,
-      "reported-results": false,
-      "diagnose-the-generator": false,
-      bibliography: false,
-    },
-  } });
+    slides: { bibliography: false },
+  };
   window.CracktroDeck.create({
     width: 1920,
     height: 1080,
     scheme: "dark",
-    sound,
+    sound: window.CracktroDeck.synth({ soundtrack }),
     css,
     autoStep: false,
     themes: { intro: theme, game: theme, limits: theme, evidence: theme },
@@ -91,6 +77,7 @@
     captions: window.CracktroCaptions,
     type: { sans: "system-ui, sans-serif", mono: "ui-monospace, monospace", display: "system-ui, sans-serif" },
     kit: ({ h }) => ({
+      press, inks,
       frame: (tag, title, lead, content, footer) => h("section", { class: "slide gan" },
         h("p", { class: "gan-kicker" }, tag), h("h2", {}, title), h("p", { class: "gan-lead" }, lead),
         h("div", { class: "gan-stage" }, content), h("div", { class: "gan-foot" }, footer)),

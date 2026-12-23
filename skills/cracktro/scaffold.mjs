@@ -246,6 +246,10 @@ export function optionalModules(sources = "", selected = []) {
     for (const need of OPTIONAL_ENGINE[name].needs ?? []) add(need);
   };
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
+  if (/\bexperience\b/.test(sources)) {
+    if (/\bshader["']?\s*:|[{,]\s*shader\s*[,}]/.test(sources)) add("shaders");
+    if (/\bsim["']?\s*:|[{,]\s*sim\s*[,}]/.test(sources)) add("sim");
+  }
   // RepoTown is also a common slide title. Match the game global, not prose.
   if (/\b(?:window|globalThis|self)\s*\??\.\s*RepoTown\b|\bRepoTown\s*(?:\??\.[\w$]|\[|\?\.\[)/.test(sources)) add("repotown");
   for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(3d|graph|ontology|kinetic|repotown|uas|shader)\1/g)) add(match[2] === "shader" ? "shaders" : match[2]);

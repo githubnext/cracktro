@@ -1,5 +1,9 @@
 window.CracktroDeck.slide({
   id:"finale",
+  experience:{ soundtrack:{
+    bed:{ instrument:"pad", notes:[50, 57], gain:.01, cutoff:640 },
+    recall:{ instrument:"glass", motif:"recall", everyBars:6, gain:.008, cutoff:1700 },
+  } },
   scope:true,
   css:`
     .fn-stage { grid-row:1/3; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:20px; }

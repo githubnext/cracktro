@@ -123,32 +123,15 @@
       });
       return { el, enter: ct.enter, onNext: ct.onNext, onPrev: ct.onPrev, still: ct.still, steps: ct.steps, stepNav: steps.length > 0 };
     };
-    return { h, s, text, label, rect, line, dot, trace, art, frameArt, plot, reveal, graph, slide, plotMark };
+    return { h, s, text, label, rect, line, dot, trace, art, frameArt, plot, reveal, graph, slide, plotMark, sea };
   };
   const sea = {
     mean: { instrument: "drone", notes: [57], gain: .017 },
     breeze: { instrument: "air", cutoff: 640, gain: .012 },
   };
-  const prediction = { source: "--prediction", range: [0, 1] };
-  const departure = {
-    instrument: "pad", cutoff: 720,
-    bind: { intensity: prediction, gain: { source: "--departure", range: [0, .014], smooth: .14 } },
-  };
   const sound = window.CracktroDeck.synth({ soundtrack: {
     seed: 1992, bpm: 60, key: "D", scale: "dorian",
     motifs: { spells: { degrees: [null, 9, 1, 9, 1] } },
-    slides: {
-      title: {
-        ...sea,
-        gusts: { instrument: "glass", motif: "spells", everyBars: 12, probability: .45, gain: .018 },
-      },
-      surface: sea,
-      "gust-lab": {
-        mean: { ...sea.mean, bind: { intensity: prediction } },
-        lull: { ...departure, notes: [50], pan: -.32 },
-        gust: { ...departure, notes: [64], pan: .32 },
-      },
-    },
   } });
   window.CracktroDeck.create({
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,

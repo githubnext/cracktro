@@ -135,12 +135,14 @@ async function settleSlide(page, slide, timeout, phase, index) {
 }
 
 export async function declaredSoundtrack(page) {
-  const { score, scoreBlockedBySkin, scoreHasBandMusic } = await page.evaluate(() => window.CracktroDeck.deck().soundState());
+  const { score, scoreBlockedBySkin, scoreHasBandMusic, scoreMusicFallback } = await page.evaluate(() => window.CracktroDeck.deck().soundState());
   if (scoreBlockedBySkin) {
     console.warn("cracktro: the active skin blocks this score even after opt-in (music: false or volume: 0). Check the intended mix before listening.");
   }
   if (scoreHasBandMusic) {
-    console.warn("cracktro: double-score risk: this synth declares both music and soundtrack. Check for overlapping bands; the exported score omits music.");
+    console.warn(scoreMusicFallback
+      ? "cracktro: the exported score omits fallback band music. Check unscored slides separately."
+      : "cracktro: double-score risk: this synth declares both music and soundtrack. Check for overlapping bands; the exported score omits music.");
   }
   return score ?? null;
 }

@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "gust-lab",
   scope: true,
-  build({ h, s, art, slide, label, text, line, rect, reveal, plot, plotMark }) {
+  build({ h, s, art, slide, label, text, line, rect, reveal, plot, plotMark, sea }) {
     const mean = 6, maxDeparture = 6;
     const transfer = wind => .31 * wind ** 2;
     const steady = transfer(mean), maxGain = transfer(mean + maxDeparture) - steady;
@@ -124,6 +124,16 @@ window.CracktroDeck.slide({
     reset.addEventListener("click", () => { lever.value = "4"; update(); });
     const controls = h("div", { class: "lever" }, caption, lever, reset, status);
     for (const event of ["touchstart", "touchmove", "touchend"]) controls.addEventListener(event, e => e.stopPropagation(), { passive: true });
+    const prediction = { source: "--prediction", range: [0, 1] };
+    const departureVoice = {
+      instrument: "pad", cutoff: 720,
+      bind: { intensity: prediction, gain: { source: "--departure", range: [0, .014], smooth: .14 } },
+    };
+    const soundtrack = {
+      mean: { ...sea.mean, bind: { intensity: prediction } },
+      lull: { ...departureVoice, notes: [50], pan: -.32 },
+      gust: { ...departureVoice, notes: [64], pan: .32 },
+    };
     return { ...slide({
       tag: "02 / Make a prediction", title,
       lead,
@@ -137,7 +147,7 @@ window.CracktroDeck.slide({
           : "Use Gust size to set equal departures from 6 m/s. Predict the average transfer velocity.";
         update();
       },
-    }), ambientInputs: () => wind, notes: [
+    }), experience: { soundtrack }, ambientInputs: () => wind, notes: [
       "What: Set the gust size and ask whether equal wind changes cancel in modeled transfer velocity.",
       "Why: The shared zero shows why the gust adds more than the lull takes away when wind is squared.",
       "When: After revealing the surplus, turn to how the model coefficient was calibrated.",

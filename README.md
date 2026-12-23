@@ -112,8 +112,10 @@ a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgp
 [The Weight of a Gust](https://githubnext.github.io/cracktro/demos/wanninkhof/), which shows why two winds with the same average can yield different ocean gas transfer estimates
 ([source and preview](demos/wanninkhof/README.md)).
 
-Every gallery deck loads its optional score muted. Click the speaker or
-**Score**, or press **M**, to hear it. Decks without a score show a disabled
+The starter plays **Shuttle** on the title, [Orbital Loom](https://githubnext.github.io/cracktro/#feature-orbital-loom)
+and finale, with band music elsewhere. Sound is on after the first interaction
+unless you muted it. Every gallery deck loads its score muted. Click the dock
+speaker or press **M** to hear it. Decks without sound show a disabled
 speaker titled **scoring not available**. Try
 [Every Star Has a Footnote](https://githubnext.github.io/cracktro/demos/cyp2d6/#title):
 listen for the opening question to return lower and slower in the finale.

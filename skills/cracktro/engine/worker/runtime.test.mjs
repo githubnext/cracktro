@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loopGraph } from "../loop.js";
+import { loopGraph, slideLoopDocuments } from "../loop.js";
 import { operators } from "../operators/index.js";
 import { createRuntime, evaluateAt } from "./runtime.js";
 import { enginePort } from "./index.js";
@@ -181,6 +181,36 @@ test("the loop helper publishes identical samples over shared and transferable b
       assert.deepEqual([...banks[header[1]].slice(0, header[3])], [3, 7]);
     } else assert.deepEqual([...messages.at(-1).values], [3, 7]);
   }
+});
+
+test("observation slots and ambient poses change together on a held score in both transports", () => {
+  const { graph, tracks } = slideLoopDocuments(200, "loop", {
+    intensity: "normal", targets: { motor: { type: "pulse", bind: { weight: "--load" } } },
+  });
+  for (const transport of ["sab", "transfer"]) {
+    const messages = [], sab = new SharedArrayBuffer(sharedBytes());
+    const port = enginePort(message => messages.push(message));
+    port({ type: "init", transport, sab });
+    port({ type: "load", graph, tracks, channels: ["--load"] });
+    assert.equal(messages.length, 0, "no synthetic initial sample");
+    for (const [load, time] of [[.25, 1], [.75, 2], [.5, null]]) {
+      port({ type: "seek", t: .2, ambientTime: time, signals: { "--load": load } });
+      const { slots } = messages[0];
+      const { header, banks } = sharedViews(sab);
+      const values = transport === "sab" ? banks[header[1]] : messages.at(-1).values;
+      const read = prop => values[slots.find(s => s.prop === prop).slot];
+      assert.equal(read("--progress"), 1);
+      assert.equal(read("--load"), load);
+      assert.equal(read("--ambient-strength"), time === null ? 0 : load);
+    }
+    assert.equal(messages.filter(m => m.type === "patch").length, 1);
+  }
+  const runtime = createRuntime();
+  assert.equal(runtime.load(graph, tracks, ["color"]).type, "error");
+  runtime.load(graph, tracks, ["--progress"]);
+  assert.throws(() => runtime.sampleAt(0, null, { "--progress": .3 }), /Duplicate observation/);
+  runtime.load(graph, tracks, ["--load"]);
+  assert.throws(() => runtime.sampleAt(0, null, { "--load": Infinity }), /Invalid observation/);
 });
 
 test("a host loop sends static and animated context to node zero and releases it at the end", () => {

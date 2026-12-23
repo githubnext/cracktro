@@ -1,5 +1,10 @@
 window.CracktroDeck.slide({
   id: "shared-signal",
+  experience: {
+    soundtrack: {
+      upcall: { instrument: "pluck", notes: [55, 62], cue: { step: 1 }, gain: .027, cutoff: 950 },
+    },
+  },
   build({ art, text, mono, rect, path, disc, g, draw, see, frame, pipe }) {
     const visual = art("One shared pipe represents network capacity. Odyssey's viceroy watches ordinary transfers, estimates each share and notifies the app when it falls outside the app's registered range.", [
       path("M974 0v520", "thin dash"), mono(30, 43, "ODYSSEY · MEASUREMENT"), mono(1000, 43, "APPLICATION · POLICY"),

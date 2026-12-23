@@ -1,5 +1,6 @@
 window.CracktroDeck.slide({
   id: "three-choices",
+  experience: { soundtrack: false },
   build({ art, text, mono, rect, path, disc, g, at, draw, see, frame, pipe, film, photo }) {
     const visual = art("Three branches off a shared pipe: video trades picture detail, Web compresses images, and speech moves the first pass of recognition to the client.", [
       pipe("M18 224H139Q200 224 200 162v-36q0-37 47-37h1128", 31),

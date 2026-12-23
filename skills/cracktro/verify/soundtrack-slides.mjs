@@ -12,7 +12,7 @@ id, group and step count. The bibliography and generated ontology are marked
 quiet. Repeat --quiet <id> to mark additional slides that must stay silent.
 Add "speech" by hand where needed, then run soundtrack-grade.mjs.
 --score <file> also saves the score the live deck declared (soundState().score)
-as the grader's score.json; load the URL with the deck's opt-in query (?score=1).
+as the grader's score.json. Use the same URL you share with viewers.
 Uses shoot.mjs's existing Playwright and browser lookup; no packages are installed.
 `;
 

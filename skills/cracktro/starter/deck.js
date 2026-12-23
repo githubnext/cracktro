@@ -147,7 +147,7 @@
       simLab: engineeringLab.kit({ h }, true), shaderPlate };
   };
 
-  // ---------- sound: the runtime synth (M to mute; Shuttle score is opt-in) ----------
+  // ---------- sound: Shuttle with band transitions elsewhere (M to mute) ----------
   // Declarative: band music (THEME[*].music) and named in-slide sounds are lists of voice events; the runtime owns
   // the audio graph, mute, skin styling and the in-slide sound window. Fields: runtime.d.ts SynthDef and SynthEvent.
   const arp = (note, vol = 0.06) => [{ voice: "bell", note, every: 0.09, vol }];
@@ -172,7 +172,7 @@
   };
   // Shuttle: the loom's phase marker and outer voices read the same form track.
   // Sphere (0) and galaxy (2) each leave just the common G at the knot (1).
-  const scored = window.location?.search && new URLSearchParams(window.location.search).get("score") === "1";
+  const solo = window.location?.search && new URLSearchParams(window.location.search).get("score") === "1";
   const soundtrack = {
     seed: 544, key: "C", bpm: 120,
     motifs: {
@@ -193,8 +193,8 @@
     },
   };
   const sound = window.CracktroDeck.synth({
-    muted: Boolean(scored),
-    ...(scored ? { soundtrack } : { music }),
+    soundtrack,
+    ...(!solo && { music, musicFallback: true }),
     sounds: { ...SOUNDS, ...TOUR_SOUNDS },
   });
 

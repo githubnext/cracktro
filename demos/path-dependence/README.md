@@ -20,7 +20,7 @@ to toggle motion. The final **Bibliography** links back to the slides and the
 paper.
 
 The optional **One Strand** score starts muted. Press **M** or click the
-speaker or **Score** to listen or mute. Try `#urn-lab`: the title's four notes sound together, one per practice.
+speaker to listen or mute. Try `#urn-lab`: the title's four notes sound together, one per practice.
 Each voice follows its share of adopters, leveling off at 55%. Change the
 seed to hear another note dominate, then weaken feedback to hear the chord
 reopen, with a fifth voice for entrant E. The original chord returns once

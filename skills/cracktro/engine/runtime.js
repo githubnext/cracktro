@@ -3951,9 +3951,13 @@
   });
 
   // ---------- synth ----------
-  /** @type {WeakMap<CracktroDeck.Sound, {spec: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, hasBandMusic: boolean, frame?: CracktroDeck.SlideFrame, player?: {enter(slide: CracktroDeck.Slide, previousTime: number): void, refresh(): void}}>} */
+  /** @type {WeakMap<CracktroDeck.Sound, {spec: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, hasBandMusic: boolean, musicFallback: boolean, frame?: CracktroDeck.SlideFrame, player?: {enter(slide: CracktroDeck.Slide, previousTime: number): void, refresh(): void}}>} */
   const soundtracks = new WeakMap();
   const blocksScore = (/** @type {CracktroDeck.SoundStyle} */ style) => style.music === false || style.volume === 0;
+  const hasScore = (/** @type {CracktroDeck.Soundtrack} */ score, /** @type {CracktroDeck.Slide} */ slide) => {
+    const local = score.slides?.[slide.id];
+    return local === false || [local, score.bands?.[slide.group], score.layers].some(layers => layers && Object.keys(layers).length);
+  };
   // synth(def) builds a CracktroDeck.Sound from a declaration: a tiny WebAudio synth with shared voices (tone, bell,
   // pad, osc, click, whoosh), a per-slide bus and the mute, skin and in-slide cue rules every deck needs. `def` (or a
   // function of the voice kit returning it) names band music and in-slide sounds as event lists or functions; see
@@ -4252,11 +4256,14 @@
     /** @type {CracktroDeck.SynthDef} */
     const spec = (typeof def === "function" ? def(kit) : def) || {};
     const key = storeKey(spec.storage || "aw-mute");
+    const musicFallback = !!(spec.soundtrack && spec.music && spec.musicFallback);
+    const scoreOnly = !!spec.soundtrack && !musicFallback;
     // an embedded slide and the presenter window stay silent without touching the saved preference
     muted =
       EMBED ||
       PRESENTER ||
-      !!spec.soundtrack ||
+      scoreOnly ||
+      (musicFallback && DIAGNOSE) ||
       (() => {
         try {
           const v = localStorage.getItem(key);
@@ -4294,7 +4301,7 @@
     // (t, kind, opts) functions) or, false, drops them; events land on the echo-free ui bus, which outlives slide
     // changes and follows the skin's `ui` and `volume`.
     const UI =
-      spec.ui === false || (spec.soundtrack && !spec.ui)
+      spec.ui === false || (scoreOnly && !spec.ui)
         ? null
         : {
             press: [{ voice: "click", hz: 2400, vol: 0.03, q: 5 }],
@@ -4466,7 +4473,7 @@
       slide: (dir, music, shift = 0) => {
         if (spec.soundtrack && !spec.whoosh && !spec.music) return;
         play(t => {
-          if (spec.whoosh ?? !spec.soundtrack) whoosh(t, dir);
+          if (spec.whoosh ?? !scoreOnly) whoosh(t, dir);
           if (sk.music === false) return;
           tr = shift + (sk.transpose || 0);
           try {
@@ -4477,7 +4484,7 @@
           }
         });
       },
-      step: (dir = 1) => spec.soundtrack ? undefined :
+      step: (dir = 1) => scoreOnly ? undefined :
         play(t => {
           const m = 72 + SCALE[(Math.random() * 6) | 0];
           tone(dir > 0 ? m : m - 5, t, { type: "square", dur: 0.18, vol: 0.06, cutoff: 4200, detune: 4 });
@@ -4520,7 +4527,7 @@
         sk = o || {};
         mix();
         if (sk.music === false) this.techno(0);
-        else if (spec.soundtrack && !muted && sk.volume !== 0 && !ac) init();
+        else if (spec.soundtrack && !muted && sk.volume !== 0 && !ac && (!musicFallback || navigator.userActivation?.hasBeenActive)) init();
         soundtracks.get(api)?.player?.refresh();
       },
       toggle() {
@@ -4529,7 +4536,7 @@
         if (spec.soundtrack) {
           if (!muted && !blocksScore(sk)) init();
           soundtracks.get(api)?.player?.refresh();
-          return muted;
+          if (scoreOnly) return muted;
         }
         try {
           localStorage.setItem(key, muted ? "1" : "0");
@@ -4557,7 +4564,7 @@
         });
     }
     Object.assign(api, spec.extend?.(kit, api) || {});
-    if (spec.soundtrack) soundtracks.set(api, { spec: spec.soundtrack, kit, hasBandMusic: Object.keys(MUSIC).length > 0 });
+    if (spec.soundtrack) soundtracks.set(api, { spec: spec.soundtrack, kit, hasBandMusic: Object.keys(MUSIC).length > 0, musicFallback });
     return api;
   };
 
@@ -6247,7 +6254,7 @@
     return { ambient: { ...defaults, targets }, ambientElements: elements };
   }
   /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoopSpec | CracktroDeck.SlideGraph} spec */
-  function attachLoop(slide, spec, layer, soundtrack) {
+  function attachLoop(slide, spec, layer, soundtrack, observations) {
     const { enter, leave, remaining, still, tick } = slide;
     const starts = [];
     let start = 0, visit = 0;
@@ -6275,10 +6282,10 @@
       }
       const current = visit;
       loading = loadEngineScript("loop.js", "CracktroSlideLoop", RUNTIME_SRC, "module").then(() => {
-        if (current !== visit) return;
+        if (current !== visit || failure) return;
         loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, {
           reducedMotion, animationLoops, onError: report, captureFrame: !!tick || !!soundtrack, steps: slide.steps?.bind(slide),
-          ...layer, ambientInputs: slide.ambientInputs, starts,
+          ...layer, ambientInputs: slide.ambientInputs, observations, starts,
         });
         loop.tick(now() - start);
       }).catch(error => { if (current === visit) report(error); });
@@ -6298,6 +6305,12 @@
     slide.tick = function (t) {
       // A parked tour resumes without enter; reuse its original deck-clock origin.
       if (!loading) void mount();
+      const error = observations?.error;
+      if (!failure && error) {
+        loop?.destroy();
+        loop = undefined;
+        report(error);
+      }
       const frame = loop?.tick(t - start);
       if (soundtrack) soundtrack.frame = frame;
       if (frame) tick?.call(this, t, frame);
@@ -6309,6 +6322,7 @@
       const current = visit;
       await mount();
       if (failure) throw failure;
+      if (observations?.error) throw observations.error;
       if (current !== visit) throw new DOMException("Slide loop stopped", "AbortError");
       const frame = await loop.still();
       if (current !== visit) throw new DOMException("Slide loop stopped", "AbortError");
@@ -6528,6 +6542,162 @@
     return renderer;
   }
 
+  // ---------- slide experiences ----------
+  /** @typedef {Map<string, {key: string, from: string, path: string[], input?: [number, number]}[]>} ObservationSources */
+  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.Experience} spec */
+  function attachExperience(slide, spec) {
+    const fail = message => { throw new TypeError(`CracktroDeck: #${slide.id} experience: ${message}`); };
+    const record = value => value && typeof value === "object" && !Array.isArray(value);
+    if (!record(spec)) fail("expected an object");
+    const { signals = {}, cycleMs, stillMs, loop, graph, ambient, sim, shader: effect, scene3D: scene, soundtrack, ...extra } = spec;
+    if (Object.keys(extra).length) fail(`unknown field ${Object.keys(extra)[0]}`);
+    if (slide.loop !== undefined || slide.graph !== undefined || slide.ambient !== undefined)
+      fail("move loop, graph and ambient inside experience");
+    if (!record(signals)) fail("expected a signals map");
+    const cues = Object.create(null), bindings = Object.create(null);
+    /** @type {ObservationSources} */
+    const sources = new Map();
+    for (const [name, signal] of Object.entries(signals)) {
+      if (!/^[a-zA-Z_][\w-]*$/.test(name)) fail(`invalid signal ${name}; omit the -- prefix`);
+      const key = `--${name}`;
+      if (typeof signal === "string") bindings[key] = signal;
+      else if (signal && typeof signal === "object" && "from" in signal) {
+        const { from, input } = signal;
+        if (typeof from !== "string" || !/^[\w-]+(?:\.[\w-]+)+$/.test(from) ||
+            Object.keys(signal).some(k => k !== "from" && k !== "input")) fail(`invalid source for ${key}`);
+        const [model, ...path] = from.split(".");
+        if (!Object.hasOwn(sim?.sims ?? {}, model)) fail(`unknown simulator ${model} for ${key}`);
+        if (input !== undefined && (!Array.isArray(input) || input.length !== 2 || !input.every(Number.isFinite) || input[0] >= input[1]))
+          fail(`expected increasing input for ${key}`);
+        if (!sources.has(model)) sources.set(model, []);
+        sources.get(model).push({ key, from, path, input });
+      } else {
+        const cue = typeof signal === "number" ? { duration: signal } : signal;
+        if (!record(cue) || !("duration" in cue) || !Number.isFinite(cue.duration) || cue.duration < 0 ||
+            Object.keys(cue).some(k => !["delay", "duration", "bezier"].includes(k))) fail(`invalid cue ${key}`);
+        cues[name] = cue;
+      }
+    }
+    const hasCues = Object.keys(cues).length > 0, hasExpressions = Object.keys(bindings).length > 0;
+    if (loop !== undefined || graph !== undefined) {
+      if ((loop !== undefined && graph !== undefined) || hasCues || hasExpressions || cycleMs !== undefined || stillMs !== undefined)
+        fail("choose signals timing, loop or graph");
+      if (typeof loop === "string") fail("expected a duration or loop configuration");
+      slide.loop = loop;
+      slide.graph = graph;
+    } else if (hasCues || hasExpressions || cycleMs !== undefined || stillMs !== undefined || sources.size) {
+      if (hasCues && cycleMs !== undefined) fail("cycleMs cannot accompany finite cues");
+      // Simulation alone doesn't advance narrative time or spend a loop budget.
+      slide.loop = { bindings, cycleMs, stillMs };
+      if (hasCues || (!hasExpressions && cycleMs === undefined)) slide.loop.cues = cues;
+    }
+    if ([ambient, graph?.ambient, scene?.ambient].filter(a => a !== undefined).length > 1) fail("duplicate ambient settings");
+    if (ambient !== undefined) {
+      if (typeof ambient !== "string" && !record(ambient)) fail("expected an ambient recipe name or layer");
+      slide.ambient = typeof ambient === "string" ? { default: ambient } : ambient;
+    }
+    if (soundtrack !== undefined && soundtrack !== false && !record(soundtrack)) fail("expected soundtrack layers or false");
+    if (effect !== undefined || scene !== undefined) attachExperienceViews(slide, effect, scene, fail);
+    if (sim === undefined) return;
+    if (!window.CracktroSim) fail("missing sim.js; rerun scaffold --with sim");
+    if ("sims" in slide || !record(sim?.sims)) fail("declare sim.sims once");
+    if (!sources.size) {
+      window.CracktroSim.attach(slide, sim);
+      return;
+    }
+    if (slide.ambientInputs) fail("use simulation signals instead of ambientInputs");
+    return observeSimulations(slide, sim, sources);
+  }
+
+  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.Experience["shader"]} effect
+   * @param {CracktroDeck.Experience["scene3D"]} scene @param {(message: string) => never} fail */
+  function attachExperienceViews(slide, effect, scene, fail) {
+    /** @type {ReturnType<CracktroDeck.API["scene3D"]>[]} */
+    const views = [];
+    const field = typeof effect === "string" ? { shader: effect } : effect;
+    if (field !== undefined && !field?.shader) fail("expected a shader preset or effect");
+    if (scene !== undefined && !Array.isArray(scene?.objects)) fail("expected scene3D.objects");
+    if (field && scene && (field.host ?? slide.el) === (scene.host ?? slide.el)) fail("each visual needs a distinct host");
+    if (field) {
+      const { host = slide.el, ...description } = field;
+      if (!slide.el.contains(host)) fail("shader host must be inside the slide");
+      views.push(shader(slide.el, description, { host }));
+    }
+    if (scene) {
+      const { host = slide.el, ...description } = scene;
+      if (!slide.el.contains(host)) fail("scene3D host must be inside the slide");
+      views.push(scene3D(slide.el, description, { host }));
+    }
+    const { enter, tick, remaining, still, leave } = slide;
+    slide.enter = function (dir) {
+      enter?.call(this, dir);
+      for (const view of views) view.enter(dir);
+    };
+    slide.tick = function (time, frame) {
+      for (const view of views) view.tick(time, frame);
+      tick?.call(this, time, frame);
+    };
+    slide.remaining = function () { return Math.max(remaining?.call(this) ?? 0, ...views.map(view => view.remaining())); };
+    slide.still = async function () {
+      await Promise.all(views.map(view => view.still()));
+      await still?.call(this);
+    };
+    slide.leave = function (dir) {
+      for (const view of views) view.leave(dir);
+      leave?.call(this, dir);
+    };
+  }
+
+  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.Sim.AttachSpec} sim @param {ObservationSources} sources */
+  function observeSimulations(slide, sim, sources) {
+    const channels = [...sources.values()].flat().map(source => source.key);
+    let values, error, active;
+    const { enter, leave } = slide;
+    slide.enter = function (dir) { active = error = undefined; enter?.call(this, dir); };
+    slide.leave = function (dir) { active = error = undefined; leave?.call(this, dir); };
+    const attached = window.CracktroSim.attach(slide, {
+      ...sim,
+      onError(reason) { error = reason; sim.onError?.(reason); },
+      ready(sims, owner, clock) {
+        active = sims;
+        values = {};
+        for (const [model, fields] of sources) {
+          const handle = sims[model];
+          if (handle.status === "FAILED") continue;
+          handle.onFrame(snapshot => {
+            if (attached.sims.sims !== sims || error) return;
+            let next = values;
+            for (const { key, from, path, input } of fields) {
+              let n = snapshot.state;
+              for (const part of path) n = n != null && Object.hasOwn(n, part) ? n[part] : undefined;
+              if (snapshot.error || !Number.isFinite(n)) {
+                error = new Error(`Invalid observation ${from} on #${slide.id}: ${snapshot.error || "expected a finite number"}`);
+                return;
+              }
+              if (input) n = Math.max(0, Math.min(1, (n - input[0]) / (input[1] - input[0])));
+              n = Math.fround(n);
+              if (values[key] !== n) {
+                if (next === values) next = { ...values };
+                next[key] = n;
+              }
+            }
+            values = next;
+          });
+        }
+        sim.ready?.(sims, owner, clock);
+      },
+    });
+    return {
+      channels,
+      get error() {
+        for (const model of sources.keys())
+          if (attached.sims.sims?.[model]?.status === "FAILED") error ??= new Error(`Simulator ${model} failed on #${slide.id}`);
+        return error;
+      },
+      read: () => active && active === attached.sims.sims && channels.every(key => key in values) ? values : undefined,
+    };
+  }
+
   // ---------- slide modules ----------
   // A deck may keep each slide in its own file (deck/<id>.js) that calls CracktroDeck.slide({ id, css, build });
   // index.html loads those files before deck.js, and create() without `slides` builds them in load order.
@@ -6565,6 +6735,10 @@
       if (m.ambient !== undefined) {
         if (s.ambient !== undefined) throw new Error(`CracktroDeck: duplicate ambient for #${m.id}`);
         s.ambient = m.ambient;
+      }
+      if (m.experience !== undefined) {
+        if (s.experience !== undefined) throw new Error(`CracktroDeck: duplicate experience for #${m.id}`);
+        s.experience = m.experience;
       }
       if (m.scope) s.el?.setAttribute?.("data-slide-scope", m.id);
       return s;
@@ -7029,12 +7203,13 @@
     const authored = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : buildModules(modules, kit);
     const ambientSlides = new Set();
     for (const slide of authored) {
+      const observations = slide.experience === undefined ? undefined : attachExperience(slide, slide.experience);
       const layer = motionLayer(slide);
       if (layer) ambientSlides.add(slide.el);
       if (slide.graph !== undefined) {
         if (slide.loop !== undefined) throw new Error(`CracktroDeck: choose graph or loop for #${slide.id}`);
         if (!slide.graph?.operators) throw new TypeError(`CracktroDeck: #${slide.id} graph needs operators`);
-        attachLoop(slide, slide.graph, layer, soundtrack);
+        attachLoop(slide, slide.graph, layer, soundtrack, observations);
         continue;
       }
       const loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
@@ -7044,7 +7219,7 @@
       }
       if (typeof loop === "number" ? !Number.isFinite(loop) || loop < 0 : !loop || typeof loop !== "object" || Array.isArray(loop))
         throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy", a nonnegative duration in ms or a graph configuration`);
-      attachLoop(slide, loop, layer, soundtrack);
+      attachLoop(slide, loop, layer, soundtrack, observations);
     }
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${location.pathname}:${name}`;
     const requiredTours = new Set();
@@ -7520,6 +7695,18 @@
         seen.add(id);
         s.id = id;
       }
+    }
+    if (!EMBED && !PRESENTER && config.sound !== false) {
+      let local;
+      for (const slide of slides) {
+        const layers = slide.experience?.soundtrack;
+        if (layers === undefined) continue;
+        if (!soundtrack) throw new Error(`CracktroDeck: #${slide.id} experience needs synth({ soundtrack: {} })`);
+        local ??= { ...soundtrack.spec.slides };
+        if (Object.hasOwn(local, slide.id)) throw new Error(`CracktroDeck: duplicate soundtrack for #${slide.id}`);
+        Object.defineProperty(local, slide.id, { value: layers, enumerable: true });
+      }
+      if (local) soundtrack.spec = { ...soundtrack.spec, slides: local };
     }
     let learningStorage = null;
     try { learningStorage = localStorage; } catch {}
@@ -9084,7 +9271,10 @@
       }
       const th = THEME[slides[n].group];
       paintLight(th);
-      if (cur >= 0 && !readingMode) sfx.slide(dir, th.music, th.prog[slides[n].step % th.prog.length]);
+      // A scored visit (including an explicit rest) replaces the fallback transition.
+      if (cur >= 0 && !readingMode && !(soundtrack?.musicFallback && hasScore(soundtrack.spec, slides[n]))) {
+        sfx.slide(dir, th.music, th.prog[slides[n].step % th.prog.length]);
+      }
       const vert = cur >= 0 && slides[n].group !== slides[cur].group ? (dir > 0 ? "up" : "down") : cur >= 0 && colOf(slides[n]) && colOf(slides[n]) === colOf(slides[cur]) ? (dir > 0 ? "up" : "down") : null;
       const TR = ["up-in", "up-out", "down-in", "down-out"];
       if (cur >= 0 && covered) {
@@ -9120,8 +9310,10 @@
       if (readingMode) readingNeedsEnter = true;
       else if (r) {
         clockOff = r.off + performance.now() - r.at;
-        // Parking disposed the canvases. Remount them without restarting the slide or its steps.
+        // Parking disposed the canvases and workers. Restore them without replaying slide steps.
         for (const renderer of r.renderers) void renderer.enter(dir);
+        const slide = slides[n];
+        if (slide.experience?.sim) slide.sims.open().catch(error => console.error(`CracktroDeck: resuming #${slide.id}`, error));
       } else {
         clockOff = 0;
         restartLoops(el);
@@ -13902,6 +14094,20 @@
     }
     followHash();
     if (soundtrack && !DIAGNOSE) {
+      if (!sfx.muted) {
+        // A direct link can land on a scored slide without ever playing a transition.
+        const unlockScore = event => {
+          if (!event.isTrusted || navigator.userActivation?.hasBeenActive === false || readingMode || blocksScore(soundtrack.kit.style)) return;
+          if (event.key?.toLowerCase() === "m" || snd.contains(event.target)) return;
+          removeEventListener("keydown", unlockScore, true);
+          removeEventListener("click", unlockScore, true);
+          if (sfx.muted) return;
+          sfx.unlock?.();
+          soundtrack.player?.refresh();
+        };
+        addEventListener("keydown", unlockScore, true);
+        addEventListener("click", unlockScore, true);
+      }
       const read = () => ({
         time: now() / 1000, frame: soundtrack.frame, step: slideSteps()?.[0] ?? 0, duck: voiceBusy(),
         hidden: document.hidden,
@@ -13987,6 +14193,7 @@
           score: JSON.parse(JSON.stringify(soundtrack.spec)),
           scoreBlockedBySkin: blocksScore(soundtrack.kit.style),
           scoreHasBandMusic: soundtrack.hasBandMusic,
+          ...(soundtrack.musicFallback && { scoreMusicFallback: true }),
         }),
       }),
       motion: on => setMotion(on ?? motionOff),
