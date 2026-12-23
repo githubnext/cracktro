@@ -7,20 +7,21 @@ window.CracktroDeck.slide({
     const CLOSE = { p: [.56, 4.15, 5.35], t: [.34, 3.2, 0], f: 32 };
     const TOP = 2.75, FOAM = [.8, .93, 1];
     function portrait(army) {
-      // A still portrait: one hand props up the chin, the other holds the stick.
+      // One hand props up the chin, the other holds the stick.
       army.at(-.38, TOP, -.33, .98)
         .box(0, .18, 0, .58, .36, .48, C.stoneDark)
         .box(0, .36, 0, .62, .09, .5, C.stone)
-        .box(0, .46, .08, .46, .17, .59, C.coatDark)
-        .box(0, .68, .12, .43, .48, .29, C.coat, .38)
-        .box(0, .86, .23, .44, .1, .3, C.coatDark, .38);
+        .box(0, .46, .08, .46, .17, .59, C.coatDark);
       for (const side of [-1, 1]) {
         const x = side * .13;
         army.box(x, .46, .35, .18, .18, .32, C.cream)
           .box(x, .25, .47, .16, .38, .17, C.dark, -.15)
           .box(x, .06, .56, .17, .12, .29, C.black);
       }
-      army.box(.22, .69, .31, .14, .39, .16, C.coat, -.58)
+      army.figureAt(-.38, TOP, -.33, .98, 1, .46, .028)
+        .box(0, .68, .12, .43, .48, .29, C.coat, .38)
+        .box(0, .86, .23, .44, .1, .3, C.coatDark, .38)
+        .box(.22, .69, .31, .14, .39, .16, C.coat, -.58)
         .box(.2, .68, .46, .13, .29, .14, C.coatDark, .25)
         .box(.14, .82, .49, .13, .13, .14, C.skin)
         .box(-.24, .69, .28, .15, .39, .16, C.coat, -.46)

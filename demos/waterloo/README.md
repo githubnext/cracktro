@@ -52,7 +52,7 @@ drift uses ambient time: holding a beat never moves the sun, and **Q** or
 reduced motion keeps the haze still.
 
 `before-elba` and `grognards` show high-resolution 3D busts of Napoleon and
-an Old Guard grenadier. The latter distinguishes volunteers, conscription and
+an Old Guard grenadier that gently breathe and turn in place. The latter distinguishes volunteers, conscription and
 the national recall of 1815. See [the source notes](refresh/claims.md#who-wears-your-blue-coat-grognards)
 for the scope of the count.
 
@@ -108,10 +108,12 @@ panels; an empty notes container does not displace them.
   as the camera moves. The same `StepRise` animation graph drives the camera,
   tally and blocks of 100 lights, one light per ten
   people. Going back restores the previous count.
-- `armies.js` adds soldiers, horses and guns. Standing infantry breathe and
-  shift their weight between orders on battle slides and other dioramas with
-  `infantry: true`. Reduced motion and **Q** leave their poses still. The horses trot in diagonal
-  pairs as they travel. `scenes.js` sets up shared formations, and `stage.js`
+- `armies.js` adds soldiers, horses and guns. Living figures shift or breathe
+  between beats; horses nod without moving their hooves. Marching, trotting
+  and drum strokes still follow their original cues. Reduced motion and **Q**
+  remove the idle gestures. Use `figureAt` for the moving parts of hand-built
+  figures, keeping terrain, props and measured marks out of the idle pose.
+  `scenes.js` sets up shared formations, and `stage.js`
   handles the march clock, field notes and stepped camera.
 - Chapter screens show numbered stops. Hover over a stop to preview its heading,
   or select it to jump there. The biography and drum scenes have expandable

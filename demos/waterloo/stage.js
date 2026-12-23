@@ -73,7 +73,7 @@ window.WaterlooStage = services => {
    */
   function diorama(cfg) {
     const { id, group, key, under, kicker, title, beats, notes = [], layers = ["ground", "army"], capacity = {}, disc, live = false, ms = 2600, controls = [], side,
-      battle = false, infantry = battle, badges = beats.some(beat => beat.badges), labels = [], alt = title, foot } = cfg;
+      battle = false, badges = beats.some(beat => beat.badges), labels = [], alt = title, foot } = cfg;
     const count = beats.length - 1;
     const description = h("p", { class: "wl-description", id: `description-${id}` });
     const host = h("div", { class: "wl-view", role: "img", "aria-labelledby": `description-${id}` }, description, cfg.overlay?.el ?? null);
@@ -142,17 +142,10 @@ window.WaterlooStage = services => {
       host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics, volumes: cfg.volumes, pixel: cfg.pixel,
       subject: subject && { button: subject, centre: cfg.subject.centre, size: cfg.subject.size,
         visible: () => !cfg.subject.visible || cfg.subject.visible(k) },
+      figures: true, ambientTargets: { ...(haze && { haze: "drift" }), ...(live && { weather: "drift" }), ...cfg.ambientTargets },
       layers: Object.fromEntries(layers.map(name => [name, { capacity: capacity[name] ?? (name === "ground" ? 7200 : 14000), glow: name === "glow" }])),
       paint: (brushes, frame, stage) => cfg.paint(brushes, k, stage),
-      paintAmbient(brushes, sample) {
-        if (infantry) {
-          const strength = sample?.ambient?.troops?.strength;
-          const { army } = brushes;
-          if (strength || army.breath) view.redraw();
-          army.breath = strength ? { time: sample.ambientTime, strength } : null;
-        }
-        cfg.paintAmbient?.(brushes, k, sample);
-      },
+      paintAmbient: cfg.paintAmbient && ((brushes, sample) => cfg.paintAmbient(brushes, k, sample)),
       draw: labels.length || cfg.overlay ? project => {
         cfg.overlay?.draw(project, k);
         const boxes = [];
@@ -184,11 +177,6 @@ window.WaterlooStage = services => {
     };
     return {
       id, group, key, under, el, graph, ...view, onNext: steps.onNext, onPrev: steps.onPrev, steps: steps.steps, describe: steps.describe,
-      ...((infantry || live || haze) && { ambient: { targets: {
-        ...(haze ? { haze: "drift" } : {}),
-        ...(infantry ? { troops: "breathe" } : {}),
-        ...(live ? { weather: "drift" } : {}),
-      } } }),
       stepNav: controls.length > 0 || notes.length > 0, notes: cfg.speaker,
       enter(dir) { steps.enter(dir); return view.enter(dir); },
       still() { steps.still(); return view.still(); },
@@ -201,7 +189,9 @@ window.WaterlooStage = services => {
     const button = h("button", { type: "button", hidden: true, id: `${id}-portrait`,
       "aria-label": id === "napoleon" ? "View Napoleon’s portrait" : "View the grenadier’s uniform" });
     const mount = el => V.scene(el, {
-      host, brush: V.Brush, layers: { figure: { capacity } }, pixel,
+      host, brush: V.Brush, layers: { figure: { capacity, pivot: [0, -6, 0], ambient: [
+        { type: "breathe", amplitude: .012 }, { type: "sway", axis: "y", amplitude: .045 },
+      ] } }, pixel,
       subject: { button, centre: target, size: id === "napoleon" ? [47, 45, 16] : [36, 58, 20] },
       paint({ figure }) { paint(figure.begin()); figure.end(); },
       camera: () => ({ position, target, fov: 24 }),
