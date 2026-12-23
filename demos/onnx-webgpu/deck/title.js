@@ -14,6 +14,8 @@ window.CracktroDeck.slide({
     }
     .factory-author strong { display: block; font-size: 30px; }
     .factory-author .factory-key { display: block; color: var(--dim); font-size: 18px; text-transform: uppercase; }
+    .factory-cover > div { background: var(--paper); padding: 24px 28px; margin: -24px -28px; }
+    .factory-cover svg text { paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; }
   `,
   build({ h, factory, factoryGraph }) {
     const experience = {
