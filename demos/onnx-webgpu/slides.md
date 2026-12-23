@@ -28,13 +28,13 @@ animation: progressive-reveal
 
 #### Rank
 
-total: 72.7
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 1
-fingerprint: 1e2dc2b10424
+total: 80.3
+scores: thesis 2, arc 3, focus 3, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 5461f50d40f8
 rubric: 3
 ranked: 2026-12-23
-why: Boringness 2: the 'token factory' is a generic chip outline with two boxes and a loop arrow, the heading is a label, and the chip border runs through the PROMPT and TOKENS labels.
-fix: Visual-language concrete metaphor: a factory floor on the die with prompt tokens passing once through a wide PREFILL press and a DECODE stamp ejecting one token per round; title 'Read the prompt once, then stamp tokens in rounds.'
+why: The title names a topic; the subtitle carries the finding. The return arrow stops short of decode and draft/verify reads as universal. The accuracy and efficiency promise lacks visible scope or a baseline. The chip is recognizable, but its interior reads like a standard flowchart.
+fix: Progressive path reveal: trace prefill once, visibly close the decode loop, and put draft/verify on an optional branch. Action title: “Read the prompt once, then generate tokens in rounds.”
 
 ### Long prompts need wider sums {#prefill-precision}
 
