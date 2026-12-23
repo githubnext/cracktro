@@ -10,7 +10,7 @@ artistic suggestions, not genre requirements. Use the [score contract](soundtrac
 | Software engineering | Dry pluck at a change of abstraction; move the same interval down for implementation | Code inspection and logs |
 | Industrial simulation | Damped pulse below a quiet motor; aggregate utilization opens the filter | Stop at fault analysis; never imitate an alarm |
 | Data center | Low fan air, two narrow sustained pitches; load adds a distant third | No sound per request |
-| Ambient room | Broad filtered air and a rare filtered texture, long irregular gaps | Leave the conversation in front |
+| Ambient room | A soft `bloom` line over filtered air; answer the first few notes with a related phrase and short rests | Leave the conversation in front |
 | Natural ecosystem | Air as wind, pentatonic calls separated by rests; vary register by season | Don't simulate every organism |
 | Space exploration | Open drone, widely spaced bell; introduce the second voice on a change of scale | No bombastic launch |
 | Historical documentary | Restrained modal theme; change voicing between viewpoints | Silence for testimony, dates and quotations |

@@ -8,7 +8,7 @@ window.CracktroDeck.slide({
     const experience = {
       graph: factoryGraph,
       soundtrack: {
-        echo: { instrument: "bloom", motif: ["return", "feed"], beats: 1.5, everyBars: 5, gain: .065, cutoff: 850 },
+        echo: { instrument: "bloom", motif: ["return", "feed"], beats: 1.5, everyBars: 4.5, gain: .065, cutoff: 850 },
       },
     };
     return { group: "finale", experience, el: h("section", { class: "slide factory" },

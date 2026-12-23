@@ -67,7 +67,8 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
   await checkScore();
   const music = active.getByRole("button", { name: /Music/ });
   assert.equal(await page.evaluate(() => window.audioStarts), 0);
-  await music.click();
+  assert.equal(await music.getAttribute("aria-pressed"), "true");
+  await page.keyboard.press("Tab");
   await page.waitForFunction(() => window.audioStarts >= 3);
   assert.equal(await music.getAttribute("aria-pressed"), "true");
   await page.keyboard.press("ArrowRight");

@@ -1,11 +1,16 @@
 // Single Bay: the two-second handoff becomes a change of register over a fixed F.
 const soundtrack = {
   seed: 18, bpm: 60,
-  motifs: { handoff: { degrees: [null, 8, null, 1] } },
+  motifs: {
+    handoff: { degrees: [8, null, 1] },
+    shift: { degrees: [11, 13, null, 12, 11, null, 9, 8] },
+    relief: { degrees: [8, null, 9, 11, 13, null, 12, 11] },
+  },
   slides: {
     "night-shift": {
       motor: { instrument: "pad", notes: [53], gain: .021, cutoff: 460 },
-      fold: { instrument: "pluck", motif: "handoff", gain: .032, cutoff: 950, everyBars: 8, probability: .6 },
+      fold: { instrument: "pluck", motif: "handoff", gain: .032, cutoff: 950, everyBars: 2 },
+      line: { instrument: "bloom", motif: ["shift", "relief"], gain: .075, cutoff: 1050, everyBars: 2 },
     },
     bottleneck: false,
     "parcel-detail": false,

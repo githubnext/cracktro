@@ -90,7 +90,7 @@ window.CracktroDeck.slide({
       el, group: "intro", ...stepper(0, { el }),
       experience: {
         soundtrack: {
-          choices: { instrument: "glass", motif: "choices", beats: .75, everyBars: 12, gain: .028, cutoff: 920 },
+          choices: { instrument: "glass", motif: "choices", beats: .75, everyBars: 3, gain: .028, cutoff: 920 },
           path: { instrument: "bloom", motif: ["branching", "narrowing"], everyBars: 3, gain: .078, cutoff: 1050 },
         },
       },

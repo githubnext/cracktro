@@ -11,10 +11,10 @@ node skills/cracktro/serve.mjs --dir demos/wanninkhof --serve . --port 0
 Use the arrow keys to advance and reveal the builds. On **Do the gust and lull cancel out?**, use Tab to reach the gust slider, then the arrow keys to change the gust size. The experiment is synthetic; it does not simulate physical ocean flow. See the [archival evidence ledger](refresh/wanninkhof-paper.md) and the bibliography at the end of the talk.
 
 **Waterline** starts on the first click or keypress unless muted.
-Four glass notes alternate
-above and below a steady A on the cover. At `#gust-lab`, set **Gust
-size** to zero to hear the A alone. Raise it to bring both notes back
-together, a fifth on either side of the mean. They follow the two wind
+Four glass notes alternate above and below a steady A on the cover.
+At `#gust-lab`, set **Gust size** to zero to hear the A alone. Raise it
+to bring back the rolling melody and two notes a fifth on either side of
+the mean. The two notes follow the wind
 arrows, not transfer velocity. The score fades out at the calculation and
 stays silent through the evidence, closing exercise and references.
 

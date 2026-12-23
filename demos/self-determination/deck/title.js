@@ -2,7 +2,7 @@ window.CracktroDeck.slide({
   id:"title",
   scope:true,
   experience:{ soundtrack:{
-    tickets:{ instrument:"pluck", motif:"double", beats:.5, everyBars:16, gain:.035, cutoff:900 },
+    tickets:{ instrument:"pluck", motif:"double", beats:.5, everyBars:3, gain:.035, cutoff:900 },
     paper:{ instrument:"bloom", motif:["fold","unfold"], everyBars:3, gain:.08, cutoff:1050 },
   } },
   build({ h, s, sdtFoot }) {

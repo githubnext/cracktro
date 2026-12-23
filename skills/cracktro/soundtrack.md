@@ -13,7 +13,10 @@ the same player and exported score.
 ```js
 const sound = CracktroDeck.synth({ muted: false, soundtrack: {
   seed: 42, bpm: 72, key: "D", scale: "dorian",
-  motifs: { discovery: { degrees: [1, null, 5, 2] } },
+  motifs: {
+    discovery: { degrees: [8, 12, null, 9, 8, null, 6, 5] },
+    answer: { degrees: [9, null, 8, 6, 8, 9, null, 12] },
+  },
   bands: { lab: {
     room: { instrument: "air", gain: .012, cutoff: 700 },
   } },
@@ -24,7 +27,7 @@ const sound = CracktroDeck.synth({ muted: false, soundtrack: {
         cutoff: { ambient: "core", component: "scale", input: [.99, 1.01],
           range: [400, 900], smooth: .15 },
       } },
-      thought: { instrument: "glass", motif: "discovery", everyBars: 4, probability: .4 },
+      thought: { instrument: "bloom", motif: ["discovery", "answer"], everyBars: 2, gain: .07 },
       arrival: { instrument: "pluck", notes: [62], cue: { step: 2 } },
     },
     derivation: false,
@@ -64,15 +67,17 @@ const motion = {
   `motif: ["question", "answer"]` rotates alternatives from a seeded
   starting point. With `bind.intensity`, list them from quiet to active:
   intensity chooses a phrase at the next boundary and scales gain live.
-  Seeds are fixed by layer name, so a sparse layer may rest for its first
-  bars. Before listening, print the visit with `soundtrackPlan(score,
+  **Score for at most one minute per slide.** Start the lead on the first
+  beat after activation. Aim for three distinct pitches in four seconds,
+  and leave no more than four seconds between lead notes, including across
+  repeats. Reserve probability for accents: the seed can skip entire phrases.
+  Before listening, print the visit with `soundtrackPlan(score,
   { id, group }, { seconds: 60, intensity })` from `engine/soundtrack.js`
   in Node. It lists sustained layers at 0 and each repeating layer's
   admitted note starts (seconds from entry) at that fixed intensity. It
   ignores bindings by default, so two mutually exclusive voices can both
-  appear. If the first entry lands after the likely
-  dwell, change probability, interval or layer name; never add a
-  catch-up note.
+  appear. If the entry is late, shorten the rests or remove the probability
+  gate; never add a catch-up note.
 - For a **fixed snapshot**, pass `frame` instead of `intensity` to
   `soundtrackPlan`. Supply `frame.values` (merge accepted `ambientInputs()`
   first, then graph slots) and any bound `t`, `ambientTime` or `ambient`
@@ -234,8 +239,8 @@ loudness or the listener's playback setup.
    keyboard and touch, captions, narration, reduced motion, reading mode,
    embed, hidden tab, capture and PDF. Every distinction must survive.
 2. Enable at low volume. Try ordinary playback, fast forward/back, a direct
-   link, interrupted phrases, a long hold, a noisy input near threshold and
-   at least ten minutes of dwell. Compare headphones, mono laptop and room.
+   link, interrupted phrases, a noisy input near threshold and a full
+   minute on the busiest slide. Compare headphones, mono laptop and room.
    Listen for fatigue, pumping, clicks, false emphasis and missed words.
 3. Run `node --test engine/soundtrack*.test.mjs` in the skill. Compare
    scheduled versus intended starts, note density, immediate repeats, peak

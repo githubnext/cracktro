@@ -189,7 +189,7 @@
           bind: { gain: { source: "--form", input: [1, 2], range: [0, .021] } } },
         shuttle: { instrument: "bloom", motif: ["out", "back"], transpose: 12, beats: 1.5, everyBars: 5, gain: .075, cutoff: 1400 },
       },
-      "make-it-yours": { thread: { instrument: "bloom", motif: ["back", "out"], transpose: -12, beats: 2, everyBars: 7, gain: .075 } },
+      "make-it-yours": { thread: { instrument: "bloom", motif: ["back", "out"], transpose: -12, beats: 2, everyBars: 6, gain: .075 } },
     },
   };
   const sound = window.CracktroDeck.synth({

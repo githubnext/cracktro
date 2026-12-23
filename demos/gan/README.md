@@ -10,9 +10,9 @@ From the Cracktro checkout root:
 node skills/cracktro/serve.mjs --dir demos/gan --serve . --port 0
 ```
 
-Serve the repository root so the shared engine is available. **Two inks** is
-starts on the first click or keypress unless muted.
-Two notes follow the generator shares, not the judge's scores. One
+Serve the repository root so the shared engine is available. **Two inks**
+starts on the first click or keypress unless muted. Beneath the melody,
+two notes follow the generator shares, not the judge's scores. One
 disappears at mode collapse; the other fades out for the optimal judge's retest.
 
 Use **Right** and **Left** to move through steps, **G** for the map,

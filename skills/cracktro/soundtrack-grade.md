@@ -51,7 +51,8 @@ add an ontology that a plain static server omits. If both forms must work,
 prefer band and slide layers over a deck-wide bed: the generated reference
 group stays silent without naming a slide that may not exist.
 
-Optional `dwell` overrides the simulated hold (600 s, maximum 3600 s). `--json` prints the
+The default hold is one minute per slide. Optional `dwell` overrides it for
+short visits or extended stress tests (maximum 3600 s). `--json` prints the
 report. Exit 0: silent or no failure, 1: failures, 2: tool error.
 
 ## Verdicts
@@ -91,7 +92,7 @@ in JSON) is the earliest scheduled articulation on that slide, including the
 player's lead time. It excludes sustained beds and starts queued at or beyond
 the end of the hold, and is omitted when none occur. Compare it with the time
 you expect to spend on the slide: a sparse figure can miss the entire visit
-even when its ten-minute average looks fine. The grader advances one step
+even when its average density looks fine. The grader advances one step
 every two seconds; that is not a prediction of presenter timing. For
 individual layers and rehearsed step times, use
 [`soundtrackPlan`](soundtrack.md#score-contract).
@@ -103,7 +104,11 @@ hear timbre, masking, latency or fatigue.
 
 ## Warnings to audition
 
-`headroom` above .12, `speech-density` above 30 onsets/min with bright
+`late-melody` flags a slide with motifs but no planned motif note in the
+first two seconds or before a shorter visit ends. This checks the seeded
+plan, not live bindings or volume. Pads and step cues don't count as a tune.
+
+Other warnings: `headroom` above .12, `speech-density` above 30 onsets/min with bright
 attacks under `speech`, `short-loop` (an unvaried deck or band phrase
 repeating within 8 s), `neutral-pose` (an ambient input span that excludes
 the resting `scale` 1 or position 0, so it saturates), `unused` motifs,
@@ -120,7 +125,7 @@ Report each as passed or failed; never infer it from the numbers. Follow
 2. `opt-in`: nothing sounds before the first interaction (or before M for an explicit opt-in score); mute, `music: false` and zero volume stop it.
 3. `speech`: words stay intelligible over the ducked bed.
 4. `transitions`: fast navigation, direct links and interruptions cut cleanly.
-5. `dwell`: ten minutes on the busiest slide at low volume is not fatiguing.
+5. `dwell`: the melody starts promptly and stays varied through a one-minute hold.
 6. `devices`: headphones, mono laptop and room.
 7. `bindings` and `cues` (listed when present): each input moves its layer,
    a missing input remains acceptable, and each cue marks a transition,

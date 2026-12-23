@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { isMain } from "./is-main.mjs";
-import { compileSoundtrack, createSoundtrack } from "./engine/soundtrack.js";
+import { compileSoundtrack, createSoundtrack, soundtrackPlan } from "./engine/soundtrack.js";
 
 export const HELP = `Usage: node <skill-dir>/soundtrack-grade.mjs <score.json> [options]
 
@@ -12,7 +12,7 @@ Validates with the engine, simulates each slide offline, then lists the
 listening review a person must still complete. Never judges taste.
 
   --slides <file>  JSON [{ id, group, steps, speech, quiet, dwell }] (or { slides })
-  --dwell <s>      Simulated hold per slide in seconds (default: 600)
+  --dwell <s>      Simulated hold per slide in seconds (default: 60)
   --json           Print the full report as JSON
   --help           Show help
 
@@ -20,7 +20,7 @@ Exit 0: no objective failure (silent, or listening review pending); 1: failures;
 2: unreadable input or tool error. See soundtrack-grade.md.
 `;
 
-export const DEFAULTS = { dwell: 600, maxSources: 24, maxGain: .25, warnGain: .12, speechOnsets: 30 };
+export const DEFAULTS = { dwell: 60, maxSources: 24, maxGain: .25, warnGain: .12, speechOnsets: 30 };
 const neutral = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, scale: 1 };
 const bright = new Set(["glass", "bell", "pulse", "pluck", "mechanical"]);
 const entries = o => Object.entries(o ?? {});
@@ -175,10 +175,10 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
 
   const review = [
     ["silent-control", "Traverse silently first: controls, captions, narration, reduced motion, reading view, embed, capture and PDF keep every distinction."],
-    ["opt-in", "Nothing sounds before M or the dock button; mute, music: false and a zero-volume skin stop the score."],
+    ["opt-in", "Nothing sounds before interaction or explicit opt-in; mute, music: false and a zero-volume skin stop the score."],
     ["speech", "Words stay intelligible over the ducked bed with recorded voice or speech; a live speaker has a manual mix."],
     ["transitions", "Fast forward/back, a direct link and interrupted phrases cut cleanly: no click, burst, pumping or stuck note."],
-    ["dwell", "Ten minutes on the busiest slide at low volume is not fatiguing and leaves no false emphasis."],
+    ["dwell", "The melody enters promptly and stays varied for a full minute without false emphasis."],
     ["devices", "Balance holds on headphones, a mono laptop speaker and the room."],
   ];
   const bindings = scopes(score).flatMap(([scope, rows]) => entries(rows).flatMap(([name, row]) =>
@@ -207,7 +207,11 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
     if (slide.quiet && layers.length)
       fail("quiet", at, `Marked quiet (code, math, dense reading or testimony) but plays ${layers.map(l => l.id).join(", ")}; use slides["${slide.id}"]: false.`);
     if (!layers.length) continue;
-    Object.assign(row, stress(score, slide, layers, slide.dwell ?? o.dwell));
+    const dwell = slide.dwell ?? o.dwell;
+    Object.assign(row, stress(score, slide, layers, dwell));
+    const motifs = new Set(layers.filter(l => l.row.motif).map(l => l.id));
+    if (motifs.size && !soundtrackPlan(score, slide, { seconds: Math.min(dwell, 2) }).some(e => motifs.has(e.layer)))
+      warn("late-melody", at, "No motif starts in the opening two seconds. Start the lead on the first beat; keep probability for accents.");
     if (gain > o.maxGain) fail("headroom", at, `Peak layer gains sum to ${gain} (> ${o.maxGain}); lower gains or drop layers.`);
     else if (gain > o.warnGain) warn("headroom", at, `Peak layer gains sum to ${gain} (> ${o.warnGain}); audition for masking.`);
     if (row.voiceLimitHit)
