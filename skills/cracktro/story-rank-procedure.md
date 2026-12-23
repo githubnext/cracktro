@@ -84,12 +84,14 @@ above 1/3 remains a separate failure even when the score distribution passes.
    current deck and get independent review before another round. Re-extraction for a technical error
    does not authorize another edit. Never reset the count on a new SHA, reviewer, phase or gate.
 3. If a still-failing slide does not exceed its best independently reviewed total in the run after an edit,
-   or the same blocking criterion remains, make its next attempt a **concept reset**, not another polish
+   or the same qualitative gate (boringness or liveness) still fails, make its next attempt a **concept reset**, not another polish
    pass. Compare the same rubric and keep factual claims, evidence and slide role intact. Sketch alternatives
    with a different primary visual encoding **and** different reveal or audience action. For example, replace
    a three-card finale with one report that changes visibly as each caveat lands. Record the old and new
    concepts; a new title, animation or layout alone is not a reset.
-4. Stop when the gates pass, evidence is unavailable, or the budget is spent. If the concept reset also
+4. Require the journal to accept the `started` event before dispatching any edits. If it rejects a
+   batch, change the approach or omit the stopped slide, not the run UUID. Stop when the gates pass,
+   evidence is unavailable, or the budget is spent. If the concept reset also
    stalls, stop refining that slide even if other slides still have a round left. Keep the latest version
    that passed build and factual checks, mark any unresolved gate **incomplete** (or **blocked** if evidence
    is missing), and give the user a concrete next concept or decision. Only the user can authorize a new
@@ -117,10 +119,16 @@ Rank events also require `round`: record the baseline verdict as `0`, then appen
 before dispatching round `1`, `2`, or `3` and its verdict afterward. Optional `rank` fields are
 `min`, `median`, `ranked`, `targetCount`, `targetRequired`, `liveness` (boolean when known),
 and `slides`. Each slide entry has a one-based `position` in the presentation order at that
-revision, an optional `score`, `criteria` (`floor`, `target`, `boringness`, `finale`,
-`requested-minimum`, `liveness`, `missing`, `stale`), and `approach` (`targeted`, `remake`,
-`concept-reset`). Omit unknown measurements, rather than inventing zeroes. The log checks
-round transitions, not evidence quality. For a retrospective audit without a complete
+revision. `slot` is the slide's stable numeric ID within the run (its baseline position, defaulting
+to `position`); keep it unchanged if the slide moves. On round starts, list every attempted slide
+with its `approach` (`targeted`, `remake`, `concept-reset`) and no scores or criteria. In the baseline
+verdict, list each known candidate with its current `score` and blocking `criteria`. On a reviewed
+round verdict, include a score and criteria for every attempted slide. Use `[]` for a slide with no
+blocking criteria. Recognized criteria are `floor`, `target`, `boringness`, `finale`,
+`requested-minimum`, `liveness`, `missing`, and `stale`. Omit unknown measurements and record a `blocked` verdict when evidence is
+missing. The log enforces round limits and stalled-slide transitions from the recorded results;
+it cannot verify that a proposed concept is genuinely different or that reviews are independent.
+For a retrospective audit without a complete
 transaction history, use a separate run and record only the phases and baseline you actually
 audited. Do not reconstruct fictitious starts, verdicts or scores.
 

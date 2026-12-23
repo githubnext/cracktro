@@ -52,14 +52,49 @@ test("the rank budget survives phase changes and new revisions", t => {
   assert.throws(() => record(1, "started"), /require a baseline/);
   record(0, "incomplete", { rank: { min: 78, ranked: 1, slides: [{ position: 1, score: 78, criteria: ["finale"] }] } });
   for (let round = 1; round <= 3; round++) {
-    record(round, "started", { rank: { slides: [{ position: 1, approach: "concept-reset" }] } });
+    record(round, "started", { rank: { slides: [{ position: 1, approach: "targeted" }] } });
     assert.throws(() => record(round + 1, "started"), /Rank events|Invalid generation event/);
     appendGenerationEvent(deck, { run, phase: "integration", status: "passed" });
     record(round, "incomplete", { revision: String(round).repeat(40),
+      rank: { slides: [{ position: 1, score: 78 + round, criteria: ["finale"] }] },
       reason: round === 3 ? "budget-exhausted" : "gate-miss" });
   }
   const before = readFileSync(log, "utf8");
   assert.throws(() => record(0, "incomplete"), /without retrying a stopped run/);
   assert.throws(() => record(4, "started"), /Invalid generation event/);
   assert.equal(readFileSync(log, "utf8"), before);
+});
+
+test("a stall requires a concept reset and a stalled reset cannot be retried", t => {
+  const { deck, log, run } = fixture(t);
+  const record = (round, status, ...slides) =>
+    appendGenerationEvent(deck, { run, phase: "rank", round, status, rank: { slides } });
+  const result = (position, score, ...criteria) => ({ slot: 1, position, score, criteria });
+  const attempt = (position, approach) => ({ slot: 1, position, approach });
+  record(0, "incomplete", result(1, 86, "finale"), { position: 2, score: 75, criteria: ["target"] });
+  record(1, "started", attempt(1, "targeted"));
+  assert.throws(() => record(1, "incomplete"), /needs a current score and criteria/);
+  record(1, "incomplete", result(3, 84, "finale"));
+  const before = readFileSync(log, "utf8");
+  assert.throws(() => record(2, "started", attempt(3, "remake")), /must be a concept reset/);
+  assert.equal(readFileSync(log, "utf8"), before);
+  record(2, "started", attempt(3, "concept-reset"));
+  // The redesign improves on the last round, but not on the best reviewed score.
+  record(2, "incomplete", result(3, 86, "finale"));
+  assert.throws(() => record(3, "started", attempt(3, "concept-reset")), /stalled after a concept reset/);
+  record(3, "started", { position: 2, approach: "targeted" });
+  record(3, "blocked", { position: 2, criteria: ["missing"] });
+});
+
+test("a higher total does not hide an unchanged qualitative failure", t => {
+  const { deck, run } = fixture(t);
+  const record = (round, status, item) =>
+    appendGenerationEvent(deck, { run, phase: "rank", round, status, rank: { slides: [{ position: 1, ...item }] } });
+  record(0, "incomplete", { score: 78, criteria: ["boringness"] });
+  record(1, "started", { approach: "remake" });
+  record(1, "incomplete", { score: 88, criteria: ["boringness"] });
+  assert.throws(() => record(2, "started", { approach: "targeted" }), /must be a concept reset/);
+  record(2, "started", { approach: "concept-reset" });
+  record(2, "passed", { score: 91, criteria: [] });
+  assert.throws(() => record(3, "started", { approach: "concept-reset" }), /without retrying a stopped run/);
 });

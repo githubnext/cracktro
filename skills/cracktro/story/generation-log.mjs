@@ -10,6 +10,7 @@ const phases = ["discovery", "synthesis", "story", "design", "production", "inte
 const statuses = ["started", "passed", "incomplete", "blocked", "skipped"];
 const reasons = ["missing-evidence", "gate-miss", "stalled", "budget-exhausted", "check-failed", "not-requested", "not-applicable"];
 const criteria = ["floor", "target", "boringness", "finale", "requested-minimum", "liveness", "missing", "stale"];
+const qualityCriteria = ["boringness", "liveness"];
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const sha = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
 const shape = (value, keys) => value && typeof value === "object" && !Array.isArray(value) &&
@@ -17,7 +18,9 @@ const shape = (value, keys) => value && typeof value === "object" && !Array.isAr
 const integer = (value, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(value) && value >= min && value <= max;
 const optional = (value, check) => value === undefined || check(value);
 const score = value => Number.isFinite(value) && value >= 0 && value <= 100;
-const slide = value => shape(value, ["position", "score", "criteria", "approach"]) && integer(value.position, 1) &&
+const slideSlot = item => item.slot ?? item.position;
+const slide = value => shape(value, ["position", "slot", "score", "criteria", "approach"]) && integer(value.position, 1) &&
+  optional(value.slot, item => integer(item, 1)) &&
   optional(value.score, score) &&
   optional(value.criteria, list => Array.isArray(list) && list.every(item => criteria.includes(item))) &&
   optional(value.approach, item => ["targeted", "remake", "concept-reset"].includes(item));
@@ -25,7 +28,65 @@ const rank = value => shape(value, ["min", "median", "ranked", "targetCount", "t
   ["min", "median"].every(key => optional(value[key], score)) &&
   ["ranked", "targetCount", "targetRequired"].every(key => optional(value[key], item => integer(item, 0))) &&
   optional(value.liveness, item => typeof item === "boolean") &&
-  optional(value.slides, list => Array.isArray(list) && list.every(slide));
+  optional(value.slides, list => Array.isArray(list) && list.every(slide) &&
+    new Set(list.map(slideSlot)).size === list.length &&
+    new Set(list.map(item => item.position)).size === list.length);
+const reviewed = item => Number.isFinite(item?.score) && Array.isArray(item.criteria) &&
+  !item.criteria.some(criterion => criterion === "missing" || criterion === "stale");
+
+function checkRankProgress(history, event) {
+  const states = new Map();
+  let attempts = [];
+  for (const row of history) {
+    const slides = row.rank?.slides ?? [];
+    if (row.status === "started") {
+      attempts = slides;
+      continue;
+    }
+    const approaches = new Map(attempts.map(item => [slideSlot(item), item.approach]));
+    for (const item of slides) {
+      const slot = slideSlot(item);
+      const prior = states.get(slot);
+      const approach = approaches.get(slot);
+      const stalled = approach && reviewed(item) && item.criteria.length > 0 &&
+        (item.score <= prior?.best || qualityCriteria.some(criterion =>
+          prior?.current.criteria?.includes(criterion) && item.criteria.includes(criterion)));
+      states.set(slot, {
+        current: item,
+        best: Math.max(prior?.best ?? -Infinity, reviewed(item) ? item.score : -Infinity),
+        needsReset: approach ? stalled : prior?.needsReset,
+        stopped: prior?.stopped || (stalled && approach === "concept-reset"),
+      });
+    }
+    attempts = [];
+  }
+  const slides = event.rank?.slides ?? [];
+  if (event.status === "started") {
+    if (!slides.length || slides.some(item => !item.approach || item.score !== undefined || item.criteria !== undefined)) {
+      throw new Error("A Rank round start must name each attempted slide and its approach, without verdicts");
+    }
+    for (const item of slides) {
+      const slot = slideSlot(item);
+      const state = states.get(slot);
+      if (!reviewed(state?.current) || !state.current.criteria.length)
+        throw new Error(`Rank slide slot ${slot} needs a current failing review before refinement`);
+      if (state.stopped) throw new Error(`Rank slide slot ${slot} stalled after a concept reset; stop refining it`);
+      if (state.needsReset && item.approach !== "concept-reset")
+        throw new Error(`Rank slide slot ${slot} stalled; the next attempt must be a concept reset`);
+    }
+  } else {
+    if (slides.some(item => item.approach))
+      throw new Error("Record refinement approaches on round starts, not verdicts");
+    if (event.status === "incomplete" || event.status === "passed") {
+      const results = new Map(slides.map(item => [slideSlot(item), item]));
+      for (const item of attempts) {
+        const slot = slideSlot(item);
+        if (!reviewed(results.get(slot)))
+          throw new Error(`Rank slide slot ${slot} needs a current score and criteria; record a blocked verdict if evidence is missing`);
+      }
+    }
+  }
+}
 
 export function appendGenerationEvent(deckRoot, event) {
   if (!shape(event, ["run", "phase", "status", "reason", "revision", "round", "rank"]) ||
@@ -46,13 +107,15 @@ export function appendGenerationEvent(deckRoot, event) {
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
-    const previous = text.trim().split("\n").filter(Boolean).map(line => JSON.parse(line))
-      .filter(row => row.run === run && row.phase === "rank").at(-1);
+    const history = text.trim().split("\n").filter(Boolean).map(line => JSON.parse(line))
+      .filter(row => row.run === run && row.phase === "rank");
+    const previous = history.at(-1);
     const expected = !previous ? event.round === 0 && event.status !== "started"
       : previous.status === "started" ? event.round === previous.round && event.status !== "started"
-        : previous.status === "incomplete" && previous.reason !== "budget-exhausted" &&
+        : previous.status === "incomplete" && !["budget-exhausted", "stalled"].includes(previous.reason) &&
           event.round === previous.round + 1 && event.status === "started";
     if (!expected) throw new Error("Rank events require a baseline, then a start and verdict per round, without retrying a stopped run");
+    checkRankProgress(history, event);
   }
   mkdirSync(dirname(file), { recursive: true });
   appendFileSync(file, `${JSON.stringify({ version: 1, ...event, run })}\n`, "utf8");
