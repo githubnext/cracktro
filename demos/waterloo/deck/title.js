@@ -10,22 +10,32 @@
     css: `
       .wl-title .wl-head { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
       .wl-title .wl-foot { display: none; }
+      .title-date { position: absolute; top: 10px; left: 720px; z-index: 2; background: #17122c; border: 4px solid #ffc65c; box-shadow: 0 5px #150c28; padding: 10px 32px; image-rendering: pixelated; width: 480px; height: 70px; }
+      .wl-title::before { content: ""; position: absolute; top: 39px; left: 20%; width: 60%; height: 6px; border-block: 2px solid #ffc65c; z-index: 1; }
+      .title-language { position: absolute; top: 528px; width: 410px; padding: 22px 0; border: 4px solid #ffcf68; box-shadow: 0 8px #321428; background: #17122c; color: #fff2ca; font: 700 42px/1.1 var(--sans); cursor: pointer; }
+      .title-language[lang="fr"] { left: 140px; }
+      .title-language[lang="en"] { right: 140px; }
+      .title-language[aria-pressed="true"] { background: #ffcf68; color: #17122c; }
+      .title-language:is(:hover, :focus-visible) { outline: 5px solid white; outline-offset: 6px; }
       .title-line, .title-sine { position: absolute; left: 0; right: 0; bottom: 84px; height: 112px; margin: 0; background: #12121de6; border-block: 4px solid; border-image: linear-gradient(90deg, #4a63d8 33.3%, #f6f1e4 33.3% 66.6%, #d8412f 66.6%) 1; }
       .title-sine canvas { position: absolute; inset: 0; width: 1920px; height: 104px; }
       .wl-title .title-line { display: grid; place-items: center; color: var(--gold); font-size: 42px; line-height: 1.2; font-weight: 700; white-space: nowrap; clip-path: inset(50%); }
-      .title-copy { position: absolute; left: 0; bottom: 84px; }
+      .title-copy { position: absolute; left: 0; bottom: 84px; width: 1920px; height: 112px; }
       .title-copy .title-line { bottom: auto; right: auto; text-align: center; }
       :scope.cr-still .title-line, html.motion-off .wl-title .title-line { clip-path: none; }
       :scope.cr-still .title-sine, html.motion-off .wl-title .title-sine { display: none; }
       @media (prefers-reduced-motion: reduce) { .wl-title .title-line { clip-path: none; } .title-sine { display: none; } }
       @media (forced-colors: active) {
+        .title-date, .wl-title::before { display: none; }
+        .title-language { top: 180px; }
+        .title-language[aria-pressed="true"] { border-style: double; border-width: 8px; }
         .wl-title .title-line { clip-path: none; } .title-sine { display: none; }
         .wl-title .wl-head { width: auto; height: auto; clip-path: none; overflow: visible; }
       }
     `,
     build({ h, C, diorama, terrain, mix3, smooth, clamp, hash, shade, glyph }) {
       const REST = 3.3, CELL = 8, SPEED = 210, GAP = 340;
-      const PERIOD = 6.4, RIDGE = -34, LOGO = 13.1;
+      const PERIOD = 6.4, RIDGE = -34, LOGO = 12;
       const guns = [-23, -17.5, -12.5, -7.6, 8.2, 13, 18.4, 23.6].map((x, i) => ({ x, at: (i * 3 % 8) / 8 * PERIOD }));
 
       const height = (x, z) => {
@@ -48,24 +58,47 @@
       })));
       for (const p of rim) letters.push([p % width, Math.floor(p / width), 5, "ink"]);
 
-      // A gilt spearhead and fringed tricolour, fixed in broad folds against the sun.
+      // A gilt imperial eagle above the fringed tricolour.
       const standard = [];
       for (let y = 0; y < 38; y++) {
-        standard.push([2, y, 2, "gold"], [3, y, 2, "shaft"]);
+        standard.push([6, y, 2, "gold"], [7, y, 2, "shaft"]);
       }
-      [1, 2, 2, 1, 1, 0].forEach((radius, i) => {
-        for (let x = -radius; x <= radius; x++) standard.push([2 + x, 38 + i, 2, x > 0 ? "shaft" : "gold"]);
-      });
+      const eagle = [
+        "1100011100011",
+        "1110001100111",
+        "1111111111111",
+        "0111111111110",
+        "0101111111010",
+        "0000011100000",
+        "0000111110000",
+        "0001111111000",
+      ];
+      eagle.forEach((row, r) => [...row].forEach((bit, x) => {
+        if (bit === "1") standard.push([x, 45 - r, 2, "gold"]);
+      }));
       for (let x = 0; x < 36; x++) {
         const fold = Math.round(2 * Math.sin(x * .27)), z = 2 + fold;
         const stripe = ["blue", "white", "red"][Math.floor(x / 12)];
         for (let y = 0; y < 22; y++) {
           const trim = y === 0 || y === 21 || x === 35;
           const role = trim ? "gold" : stripe;
-          standard.push([4 + x, 13 + y + fold, z, role], [4 + x, 13 + y + fold, z + 1, role]);
+          standard.push([8 + x, 13 + y + fold, z, role], [8 + x, 13 + y + fold, z + 1, role]);
         }
-        if (x % 2) standard.push([4 + x, 12 + fold, z, "gold"]);
+        if (x % 2) standard.push([8 + x, 12 + fold, z, "gold"]);
       }
+      // Embroider the monogram and paired laurel branches on the folded cloth.
+      const stitch = (x, y, role) => standard.push([8 + x, 13 + y, 4 + Math.round(2 * Math.sin(x * .27)), role]);
+      glyph("N").forEach((row, r) => [...row].forEach((bit, x) => {
+        if (bit === "1") stitch(16 + x, 13 - r, "shaft");
+      }));
+      const branch = ["00000100", "00000110", "00000011", "00001010", "00001110", "00000011",
+        "00001010", "00001110", "00000110", "00010100", "00011100", "00110000", "11000000"];
+      branch.forEach((row, r) => [...row].forEach((bit, x) => {
+        if (bit === "1") {
+          stitch(17 - x, 15 - r, "braid");
+          stitch(19 + x, 15 - r, "braid");
+        }
+      }));
 
       const slide = diorama({
         id: "title", group: "intro", title: "Waterloo", live: true, first: REST * 1000,
@@ -81,8 +114,9 @@
           },
           source: { type: "cells", cells: letters },
         }, {
-          id: "command-standard", size: [40, 44, 6], cellSize: .12, position: [0, 4.24, 3],
+          id: "command-standard", size: [44, 46, 7], cellSize: .12, position: [-.24, 4.36, 3],
           palette: {
+            braid: { color: "#d88b16", emission: .25 },
             shaft: { color: "#452333" }, gold: { color: "#ffcf53", emission: .42 },
             blue: { color: "#315cde", emission: .3 }, white: { color: "#fff8e6", emission: .34 },
             red: { color: "#e12c24", emission: .28 },
@@ -101,9 +135,18 @@
           COPPER.forEach((color, bar) => {
             for (let i = 0; i < 9; i++) {
               const shine = Math.sin((i + .5) / 9 * Math.PI);
-              glow.box(0, 21.9 - bar * 2.95 - i * .32, 0, 100, .33, .1, shine > .92 ? mix3(color, [1, 1, 1], .3) : mix3([.05, .03, .12], color, shine));
+              glow.box(0, 21.2 - bar * 2.95 - i * .32, 0, 100, .33, .1, shine > .92 ? mix3(color, [1, 1, 1], .3) : mix3([.05, .03, .12], color, shine));
             }
           });
+          // Stagger four-point glints along the upper chrome edge.
+          for (const [i, x] of [-14.3, -5.7, 2.2, 12.9].entries()) {
+            const s = Math.max(0, Math.cos(k.t * 2.4 - i * Math.PI / 2)) ** 8;
+            if (s < .02) continue;
+            glow.at(x, LOGO + 4.55, -8.2)
+              .box(0, 0, 0, 2.5 * s, .1, .1, [1, 1, 1])
+              .box(0, 0, 0, .1, 1.6 * s, .1, [1, 1, 1])
+              .box(0, 0, 0, .35 * s, .35 * s, .1, [1, 1, 1]);
+          }
           for (const { x, at } of guns) {
             const z = RIDGE + 3, y = height(x, z), t = (k.t - at + PERIOD) % PERIOD;
             army.cannon(x, y, z, x * -.012, { scale: 1.5, recoil: t < .9 ? (1 - t / .9) * .7 : 0 });
@@ -117,10 +160,25 @@
         },
       });
 
+      const date = h("canvas", { class: "title-date", width: 59, height: 7, "aria-hidden": "true" });
+      const gilt = date.getContext("2d");
+      [..."18 VI 1815"].forEach((letter, n) => glyph(letter).forEach((row, y) => {
+        gilt.fillStyle = y < 3 ? "#fff3bb" : "#ffc65c";
+        [...row].forEach((bit, x) => { if (bit === "1") gilt.fillRect(n * 6 + x, y, 1, 1); });
+      }));
       const canvas = h("canvas", { width: 1920, height: 104 });
-      slide.el.append(h("div", { class: "title-sine", "aria-hidden": "true" }, canvas),
-        h("div", { class: "title-copy", "data-i18n-layout": "title-copy" },
-          h("p", { class: "title-line", "data-i18n": "title.scroller", "data-i18n-box": "scroller" }, LINE)));
+      const languages = [["fr", "Français (1815)"], ["en", "English"]].map(([lang, label]) => {
+        const button = h("button", { class: "title-language", type: "button", lang }, label);
+        button.addEventListener("click", async () => {
+          const locale = await window.CracktroDeck.deck().localization;
+          if (locale && locale.language() !== lang) locale.cycle();
+        });
+        return button;
+      });
+      slide.el.append(date, ...languages, h("div", { class: "title-sine", "aria-hidden": "true" }, canvas),
+        h("div", { class: "title-copy" },
+          h("div", { "data-i18n-layout": "title-copy" },
+            h("p", { class: "title-line", "data-i18n": "title.scroller", "data-i18n-box": "scroller" }, LINE))));
       const pen = canvas.getContext("2d");
       const lettering = text => [...text.toUpperCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[’]/g, "'")].flatMap(letter => {
         const rows = glyph(letter);
@@ -128,6 +186,7 @@
       });
       let columns = lettering(LINE), span = columns.length * CELL + GAP;
       window.addEventListener("cracktro:language", () => {
+        for (const button of languages) button.setAttribute("aria-pressed", String(button.lang === document.documentElement.lang));
         columns = lettering(slide.el.querySelector(".title-line").textContent);
         span = columns.length * CELL + GAP;
       });

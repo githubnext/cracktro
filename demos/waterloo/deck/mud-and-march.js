@@ -18,15 +18,15 @@ window.CracktroDeck.slide({
     const ranks = [];
     for (let r = 0; r < 22; r++) for (let c = 0; c < 7; c++) ranks.push([COLUMN + (c - 3) * 1.12 + (hash(r, c) - .5) * .14, 6.4 - r * 1.55 + (hash(c, r) - .5) * .2, r, c]);
     const slide = diorama({
-      id: "mud-and-march", group: "finale", title: "You waited for the mud to dry",
+      id: "mud-and-march", group: "finale", title: "Your guns stood in mud",
       alt: "One muddy field at sunset, split down the middle",
       ms: 4200, first: 400,
       disc: { at: [0, .075, -1], size: .2 },
       beats: [
         { light: "evening", cam: { p: [0, 2.5, 15], t: [0, 3.35, 0], f: 36 }, say: "",
           alt: "One muddy field at sunset, split down the middle. On the left, the French command standard, a gold-edged tricolour, stands fixed beside a cannon sunk to its axle. On the right, the mud is empty." },
-        { light: "dusk", say: "You waited for the mud to dry." },
-        { say: "Blücher marched through it.",
+        { light: "dusk", say: "Your guns stood in mud." },
+        { say: "Blücher kept marching.",
           alt: "The same field. On the left, the gold-edged French tricolour stays fixed beside the sunken cannon. On the right, a deep Prussian column with yellow flags marches through the same mud towards you." },
       ],
       layers: ["ground", "army"], capacity: { ground: 4400, army: 3600 },
@@ -69,7 +69,7 @@ window.CracktroDeck.slide({
         army.end();
       },
     });
-    slide.el.append(h("div", { class: "mud-split", "aria-hidden": "true" }), h("p", { class: "wl-panel mud-answer" }, "Blücher marched through it."));
+    slide.el.append(h("div", { class: "mud-split", "aria-hidden": "true" }), h("p", { class: "wl-panel mud-answer" }, "Blücher kept marching."));
     return slide;
   },
 });

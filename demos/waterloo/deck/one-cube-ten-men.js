@@ -5,20 +5,25 @@ window.CracktroDeck.slide({
     .wl-one-cube-ten-men .wl-head { max-width: none; } .wl-one-cube-ten-men .wl-head h2 { white-space: nowrap; }
     .wl-one-cube-ten-men .tally h3 { font-size: 26px; line-height: 1.25; font-weight: 800; margin: 0 0 12px; }
     .wl-one-cube-ten-men .tally dl { margin: 0; }
-    .wl-one-cube-ten-men .tally div { display: grid; grid-template-columns: 24px 1fr auto; gap: 14px; align-items: center; padding: 9px 0; border-top: 3px solid var(--line); }
+    .wl-one-cube-ten-men .tally div { position: relative; display: grid; grid-template-columns: 24px 1fr auto; gap: 14px; align-items: center; padding: 6px 0 12px; border-top: 3px solid var(--line); }
     .wl-one-cube-ten-men .tally i { width: 20px; height: 20px; }
+    .wl-one-cube-ten-men .tally .blocks { position: absolute; bottom: 2px; left: 0; height: 6px; width: calc(var(--blocks) * 16px);
+      background: repeating-linear-gradient(to right, currentColor 0 14px, transparent 14px 16px); }
+    .wl-one-cube-ten-men .tally .blocks {
+      --shown: round(nearest, clamp(0, (var(--progress) - .38) / .62, 1) * var(--blocks), 1);
+      clip-path: inset(0 calc((var(--blocks) - var(--shown)) * 16px) 0 0); }
     .wl-one-cube-ten-men .tally dt { font-size: 26px; line-height: 1.2; font-weight: 700; }
     .wl-one-cube-ten-men .tally dd { margin: 0; font: 700 26px/1.2 var(--mono); }
     .wl-one-cube-ten-men .tally .sum { margin: 0; padding: 16px 0; border-block: 3px solid var(--line); font-size: 26px; line-height: 1.2; font-weight: 700; }
     .wl-one-cube-ten-men .tally .sum b { display: block; font-size: 40px; font-weight: 800; }
     .wl-one-cube-ten-men .tally .limits { margin: 14px 0 0; font-size: 24px; line-height: 1.32; color: var(--soft); }
   `,
-  build({ h, diorama, smooth }) {
+  build({ h, diorama, smooth, count }) {
     // One light is ten men, one 10 by 10 block is 1,000 men.
     const armies = [
-      { who: "Yours", men: 25000, css: "#6db6ff" },
-      { who: "Wellington's", men: 17000, css: "#ff926d" },
-      { who: "Blücher's", men: 7000, css: "#ffdb49" },
+      { who: "Yours", tag: "Yours", men: 25000, css: "#6db6ff" },
+      { who: "Wellington's", tag: "Wellington", men: 17000, css: "#ff926d" },
+      { who: "Blücher's", tag: "Blücher", men: 7000, css: "#ffdb49" },
     ];
     const BLOCK = 11, ROWS = 4, GAP = 4;
     let edge = 0;
@@ -47,7 +52,6 @@ window.CracktroDeck.slide({
         }
       });
     }
-    const count = n => window.CracktroMeasurements.format({ value: n });
     // Straight down, a whole number of screen pixels per light, so every light is the same size on screen.
     const above = (cx, scale, snap, lift) => {
       const high = 270 / (2 * scale * Math.tan(Math.PI / 12)), at = (value, px) => Math.round(value + px / scale) + snap;
@@ -58,8 +62,9 @@ window.CracktroDeck.slide({
     const DARK = { sun: [.7, .72, .8], amb: [.5, .52, .66], top: [0, 0, 1 / 7], low: [0, 0, 1 / 7], fog: [900, 1000], dir: [-.4, .8, .5] };
 
     const rows = armies.map((army, i) => h("div", {
-      "data-cr-chart-mark": "", style: { opacity: `clamp(.35, calc(.35 + 5.2 * var(--reveal-${i + 1}, 0)), 1)` },
-    }, h("i", { style: { background: army.css }, "aria-hidden": "true" }), h("dt", {}, army.who), h("dd", {}, `about ${count(army.men)}`)));
+      style: { "--progress": `var(--reveal-${i + 1}, 0)`, opacity: "clamp(.35, calc(.35 + 5.2 * var(--progress)), 1)" },
+    }, h("i", { style: { background: army.css }, "aria-hidden": "true" }), h("dt", {}, army.who), h("dd", {}, `about ${count(army.men)}`,
+      h("span", { class: "blocks", "aria-hidden": "true", "data-cr-chart-mark": "", style: { "--blocks": army.blocks, color: army.css } }))));
     const sum = h("p", { class: "sum" }, h("b", {}, `About ${count(total)} men,`), " in one day");
     const limits = h("p", { class: "limits" }, "Counts differ: yours 24,000 to 27,000, Wellington's 15,000 to 17,000, Blücher's 7,000 to 8,000. French prisoners are not counted.");
     const side = h("div", { class: "wl-panel tally", "data-cr-chart": "" }, h("h3", {}, "Killed or wounded. Wellington's count includes the missing."), h("dl", { style: { margin: 0 } }, rows), sum, limits);
@@ -89,8 +94,8 @@ window.CracktroDeck.slide({
       labels: [
         { at: [0, 0], text: "Ten men", cls: "plain", pos: [2, 2.7, 0] },
         { at: [0, 0], text: "1 light = 10 men", cls: "plain", pos: [8.6, 1.6, 0] },
-        ...armies.map((army, i) => ({ at: [i + 1, i + 1], text: `${army.who}: ${count(army.lights)} lights`, cls: ["fr", "al", "pr"][i], pos: [army.middle, 0, -1.2] })),
-        ...armies.map((army, i) => ({ at: [4, 5], text: `${army.who}: ${count(army.lights)}`, cls: ["fr", "al", "pr"][i], pos: [army.middle, 0, -2.4] })),
+        ...armies.map((army, i) => ({ at: [i + 1, i + 1], text: `${army.tag}: ${count(army.lights)} lights`, cls: ["fr", "al", "pr"][i], pos: [army.middle, 0, -1.2] })),
+        ...armies.map((army, i) => ({ at: [4, 5], text: `${army.tag}: ${count(army.lights)} lights`, cls: ["fr", "al", "pr"][i], pos: [army.middle, 0, -2.4] })),
       ],
       onBeat(n) {
         side.hidden = n === 0; limits.hidden = n === 5; sum.hidden = n < 4;

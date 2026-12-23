@@ -15,7 +15,9 @@ window.CracktroDeck.slide({
       ],
       labels: [
         { text: "Headquarters", pos: [-4, 2.5, -1] },
+        { text: "10:00", pos: [-4, 1.8, -1] },
         { text: "Grouchy’s troops", cls: "fr", pos: [4, 2.5, -1] },
+        { at: [1], text: "About 13:00", cls: "fr", pos: [4, 1.8, -1] },
       ],
       statics({ ground }) {
         terrain(ground, { heightAt: () => 0, soil: false, colorAt: (x, z) => Math.abs(z) < 1 ? C.cream : C.grass });

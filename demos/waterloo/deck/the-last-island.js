@@ -51,7 +51,7 @@ window.CracktroDeck.slide({
     const HEADING = Math.atan2(1.15, -.85);
 
     return diorama({
-      id: "the-last-island", group: "after", title: "You spend six years explaining it", ms: 3000,
+      id: "the-last-island", group: "after", title: "You spend six years explaining Waterloo", ms: 3000,
       alt: "Napoleon's command flag, a gold-edged French tricolour, stands on a tiny rock in a huge ocean",
       foot: "The pose is imagined. The figures in the water illustrate his later accounts.",
       // The sun sets for the night of accounts and comes back for the last evening.

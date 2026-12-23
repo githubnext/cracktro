@@ -54,7 +54,7 @@ window.CracktroDeck.slide({
     const ms = 4200;
     const slide = diorama({
       ms,
-      id: "la-butte-du-lion", group: "after", title: "La Butte du Lion", kicker: "The Lion’s Mound",
+      id: "la-butte-du-lion", group: "after", title: "A monument reshapes the ridge", kicker: "The Lion’s Mound",
       foot: [
         hbib("wallonie-butte", "Connaître la Wallonie"),
         " · ",
