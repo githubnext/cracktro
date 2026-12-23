@@ -11,6 +11,13 @@ node <skill-dir>/story/check.mjs --print-schema                    # allowed val
 
 - `--print-schema` needs no layout, validates nothing and prints `{dossier, visualization, customKeys, example}`. Use it instead of reading validator source or mining example files. The example is synthetic, not evidence.
 - Producers use `remake-card.md` and their assigned dossier first.
+- Record the [spatial check](cracktro3d-storytelling.md#record-the-decision) even for
+  a flat slide. Only a selected 3D scene needs the camera sheet, HTML equivalent and
+  deterministic endpoint. The full checker compares the selected recipe to `Visualization`
+  (including any [hybrid transition](cracktro3d-recipes.md#hybrid-transitions))
+  and scans `deck/<id>.js` for `scene3D` calls or experience properties without executing
+  the slide. For shared helpers declare the technique on each calling slide. Inspect
+  the actual captures: fields alone cannot prove a description or hold is accurate.
 - Without explicit paths, the checker tries layout `stories`, `<deck>/stories`, then `<root>/.cracktro-work/stories`, skipping empty directories, and prints the absolute sources it loads. A configured missing path fails rather than checking a different deck.
 - `--deck <directory>` selects a standalone deck without a layout; its canonical slides default to `<deck>/slides.md`. `--slides` overrides that. `--json` sends source diagnostics to stderr.
 

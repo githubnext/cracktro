@@ -11,6 +11,7 @@ honesty, colour and accessibility rules of `data-stories.md`. Load only the file
 | Decide between an image, native marks or both; compose and crop a scene | [Image direction](images.md), [searchable patterns](image-patterns.md) |
 | §1 analytical intents (relationship first, perception rules) or §2 visual narrative patterns | [visual-language-intents.md](visual-language-intents.md) |
 | §3 techniques: core technique cards and the other-technique table | [visual-language-techniques.md](visual-language-techniques.md) |
+| A 2D mark needs depth to explain a new 2D reading | [Hybrid transitions by verb](cracktro3d-recipes.md#hybrid-transitions) |
 | §4 composition and animation ids, §5 presentation devices | [visual-language-motion.md](visual-language-motion.md) |
 | §6 visualization preference (modes, thresholds), §7 dossier `visualization` record and scores, §8 `#### Visualization` field and inventory commands, §9 review tests | [visual-language-record.md](visual-language-record.md) |
 | Full citations for any source named here | [visual-language-references.md](https://github.com/githubnext/cracktro/blob/main/docs/visual-language-references.md#references) |

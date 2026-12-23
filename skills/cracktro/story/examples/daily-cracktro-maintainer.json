@@ -1,5 +1,6 @@
 {
   "id": "daily-cracktro-maintainer",
+  "spatial": { "candidate": false, "reason": "The question is how often a run produces a merged PR, not where it travels." },
   "workflows": ["daily-cracktro-maintainer"],
   "status": "measured",
   "intent": {

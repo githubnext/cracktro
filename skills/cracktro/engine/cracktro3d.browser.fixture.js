@@ -158,13 +158,22 @@ async function deckChecks(fallback) {
     return;
   }
   if (shaders) {
-    for (const [index, reading] of ["80 / 100", "0.88 / 1.00", "1.21×"].entries()) {
+    for (const [index, reading] of ["80 / 100", "0.88 / 1.00", "0.00×"].entries()) {
       deck.go(index); await settle();
       check(host().hasAttribute("data-rendered") && doc.querySelector(".active .reading").textContent.includes(reading),
         `missing reduced graph frame ${index}: ${doc.querySelector(".active").textContent}`);
       check(host().querySelector("canvas").getAttribute("aria-hidden") === "true", "canvas exposed to AT");
       if (index < 2) check(!win.Cracktro3D, "standalone effect loaded 3D");
     }
+    const relief = host().querySelector("canvas");
+    const plan = relief.toDataURL();
+    deck.step(1); await settle();
+    const tilted = relief.toDataURL();
+    check(plan !== tilted, "relief did not tilt");
+    deck.step(1); await settle();
+    check(tilted !== relief.toDataURL() && doc.querySelector(".active .reading").textContent.includes("1.00×"), "relief did not rise");
+    deck.step(-1); await settle();
+    check(tilted === relief.toDataURL(), "relief did not rewind");
     for (const index of [0,2,1,2,0]) deck.go(index, { restart: true });
     await settle();
     check(host().hasAttribute("data-rendered") && doc.querySelectorAll(".plate canvas").length === 1, "shader visit leaked");

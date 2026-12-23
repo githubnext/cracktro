@@ -9,6 +9,26 @@ reviewing the marks a data slide draws.
 ornament keeps the same technique. Bespoke encodings use `custom:<kebab-name>` (e.g. `custom:sequencer-grid`)
 and must still name a §1 intent.
 
+### Spatial techniques
+
+Before picking marks ask: what would a different view uncover? Is there an interior or
+assembly? Must scale be felt? Does an actor travel a meaningful path? Is this a spatial
+population, surface or environment? Is the viewpoint change a beat? Any yes: compare a
+[Cracktro3D recipe and example](cracktro3d-recipes.md) with the flat alternatives.
+Try [a moving record](cracktro3d/examples/deck/replicas.js) for a route or
+[a growing queue](cracktro3d/examples/deck/backlog.js) for occupancy. Choose by what
+the audience can explain, not novelty. Record [spatial](cracktro3d-storytelling.md#record-the-decision)
+even for a rejection. Keep exact ranks, lookup, dense comparisons, ordinary charts,
+code, tables and long prose in 2D. Never encode a rate as a perspective volume.
+
+### Hybrid transitions
+
+If the audience must follow the **same mark** from a flat view through a
+spatial explanation to a new flat reading, [pick a verb](cracktro3d-recipes.md#hybrid-transitions).
+For example, extrude a footprint, then project its profile. Record the `hybrid:`
+transition alongside the `3d:` scene. Preserve keys, not screen positions, and
+separate camera moves from encoding changes on the existing animation graph.
+
 ### Core techniques
 
 Each card: data · objective · strengths · limits · examples · evidence.

@@ -7,6 +7,14 @@ const freeze = (/** @type {string[]} */ ids) => Object.freeze(ids);
 export const SLIDE_TYPES = freeze(["data", "diagram", "concept", "guide", "code", "header", "title", "definition"]);
 export const ANALYTICAL_INTENTS = freeze(["comparison", "ranking", "distribution", "correlation", "part-to-whole", "temporal", "flow", "hierarchy", "uncertainty", "spatial"]);
 export const NARRATIVE_PATTERNS = freeze(["contrast", "reveal", "accumulation", "transformation", "journey", "anomaly", "contextualization", "rhythm", "overview-to-detail"]);
+export const SPATIAL_RECIPES = freeze([
+  "hidden-depth-reveal", "exploded-assembly", "cutaway-peel", "guided-spatial-tour",
+  "concrete-scale", "spatial-process", "data-diorama", "planar-spatial-morph",
+]);
+export const HYBRID_RECIPES = freeze([
+  "pop-up-mechanism", "slice-volume-slice", "explode-to-small-multiples", "portal-lens",
+  "projection-ambiguity", "counterfactual-twins", "crowd-to-distribution", "space-time-accordion",
+]);
 export const TECHNIQUES = freeze([
   "bar-chart",
   "dot-plot",
@@ -46,6 +54,8 @@ export const TECHNIQUES = freeze([
   "data-comic",
   "code-listing",
   "illustration",
+  ...SPATIAL_RECIPES.map(id => `3d:${id}`),
+  ...HYBRID_RECIPES.map(id => `hybrid:${id}`),
 ]);
 export const COMPOSITIONS = freeze(["single", "juxtaposed", "superposed", "sequential", "nested", "panels", "dashboard"]);
 export const ANIMATIONS = freeze(["none", "progressive-reveal", "staged-transition", "morph", "playhead", "semantic-zoom", "outcome-loop", "ambient"]);

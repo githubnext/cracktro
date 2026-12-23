@@ -19,6 +19,14 @@ Default to exuberant, vibrant, over-the-top visuals. Design the splash first: wh
 could someone sketch from memory after a glance? Make the mechanism fill the stage.
 For a bottleneck, pile a mountain of parcels against one tiny gate, not three KPI cards.
 Even a still needs a striking silhouette; animated headings don't rescue a dull scene.
+**Before choosing a medium**, ask the [six spatial questions](cracktro3d-storytelling.md#spatial-check):
+would a new viewpoint uncover something, do parts fit together or inside, must we feel scale,
+does an actor travel a meaningful path, does the evidence occupy space, or is a camera change
+a story beat? Any yes: include one [Cracktro3D recipe](cracktro3d-recipes.md) among the
+concepts. Record `spatial` in every dossier. Choose on explanatory value, never novelty or
+quota. Keep precise comparisons, lookup, ordinary charts, code, tables and long arguments in 2D.
+If a flat mark must pass through depth to explain a different precise flat reading,
+try a [hybrid transition](cracktro3d-recipes.md#hybrid-transitions) on the same presenter graph.
 Use [Adventure Design](adventure.md) when planning or reviewing bands and decks.
 Run [image direction](images.md) before slide handoff. Choose imagery for a narrative
 job, not a quota. **Draw vector graphics directly in SVG.** Reserve raster
@@ -260,7 +268,10 @@ For a router row, load the router only when the task spans several parts; otherw
 | `a11y.md` · `diagnose.md` | Accessibility · rendering or step defects. |
 | `perf.md` · `debug.md` | Runtime budgets · `CracktroDebug` logging. |
 | `arrows.md` · [shaders.md](shaders.md) | SVG arrows, wires · [shader presets and operations](shaders/catalog.md), graph bindings, simulation, GLSL and 3D materials. |
-| [cracktro3d.md](cracktro3d.md) | WebGL2 scenes · full slide or embedded · graph, simulation, native passes. |
+| [cracktro3d-storytelling.md](cracktro3d-storytelling.md) | Concept selection before layout · spatial check, staging, camera beats and stills. |
+| [cracktro3d-recipes.md](cracktro3d-recipes.md) | Match a story question to one [recipe and running example](cracktro3d/recipes/). |
+| [Hybrid 2D/3D](cracktro3d-recipes.md#hybrid-transitions) | Choose a verb and preserve identity from plan through depth to a precise flat answer. |
+| [cracktro3d.md](cracktro3d.md) | WebGL2 API · lifecycle, graph, simulation, materials, native passes and performance. |
 | `kinetic.md` · `treemap.md` | Animated code · weighted trees. |
 | `github-usage-mining.md` | Issue/PR metrics. Analysis-only reports skip deck layout and authoring. |
 | `cao-mining.md` | CAO campaigns, failures, AI Credits. Analysis-only reports skip deck layout and authoring. |

@@ -22,7 +22,7 @@ carbon dioxide, air–sea exchange, partial pressure, net flux, transfer velocit
 #### Visualization
 
 slide-type: diagram
-techniques: flow-diagram
+techniques: 3d:cutaway-peel, flow-diagram
 composition: juxtaposed
 animation: staged-transition
 

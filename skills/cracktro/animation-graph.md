@@ -127,6 +127,12 @@ the step total, set `stepMs` to the entire reveal including delay, and
 `stillMs` to the initial entrance end. Omit `cycleMs`. Keep any semantic
 visibility changes in the [step hooks](mechanics-steps.md), not opacity alone.
 
+For [hybrid 2D/3D](cracktro3d-recipes.md#hybrid-transitions), give each
+semantic phase one reveal. Rapid advances can start several ramps together:
+the [ridge example](cracktro3d/recipes/deck/planar-spatial-morph.js) sums their
+progress and assigns successive unit intervals to tilt, extrusion and projection.
+The camera holds during extrusion even when the ramps overlap.
+
 ## Coordinate a diagram and generated layers
 
 Separate **where** from **when**. Use [Microsoft MSAGLJS][msagl] through

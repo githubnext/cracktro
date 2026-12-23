@@ -12,11 +12,8 @@ window.CracktroDeck.slide({
     .ct-cubes p { margin: 0; width: 670px; min-height: 146px; font: 400 36px/1.35 var(--sans); color: #d3deef; }
     .ct-cubes code { display: block; width: fit-content; font-size: 26px; color: #83f3cd; padding-top: 24px; border-top: 2px solid #476579; }
     .ct-cubes .ct-cubes-phase { margin-top: 54px; color: #bac9df; }
-    .ct-cubes .ct-cubes-grid { position: absolute; left: 957px; top: 74px; }
-    .ct-cubes[data-rendered] .ct-cubes-grid { display: none; }
     @media (forced-colors: active) {
       .ct-cubes .ct-cubes-reticle { display: none; }
-      .ct-cubes .ct-cubes-grid rect { fill: Canvas; stroke: CanvasText; }
     }
   `,
   build({ h, s, steps }) {
@@ -101,10 +98,7 @@ window.CracktroDeck.slide({
     ];
     const caption = h("p", { "aria-hidden": "true" });
     const phase = h("div", { class: "ct-cubes-phase", "aria-hidden": "true" });
-    const planes = colors.map(color => s("g", { fill: `rgb(${color.map(v => Math.round(v * 255)).join(",")})` },
-      cells.map(([x, y]) => s("rect", { x: 123 * x - 54, y: 123 * y - 54, width: 108, height: 108 }))));
-    const figure = h("div", { role: "img" },
-      s("svg", { class: "ct-cubes-grid", width: 860, height: 860, viewBox: "-430 -430 860 860", "aria-hidden": "true" }, [...planes].reverse()));
+    const figure = h("div", { role: "img" });
     const el = h("section", { class: "slide ct features ct-cubes" },
       reticle, h("div", { class: "ct-cubes-kicker" }, "Features · Cracktro3D"),
       h("h2", {}, "How many", h("br", {}), "cubes?"), caption,
@@ -114,10 +108,6 @@ window.CracktroDeck.slide({
       onStep(i) {
         caption.textContent = labels[i];
         phase.textContent = ["01 / Face on", "02 / Tilt", "03 / Exploded"][i];
-        const gap = [0, 79, 284][i];
-        planes.forEach((plane, j) => plane.setAttribute("transform", i === 0
-          ? "rotate(16)"
-          : `translate(${(j - 1) * 28} ${(j - 1) * gap}) skewX(-17) scale(1 ${i === 1 ? .7 : .48})`));
       },
     });
     const file = window.location?.protocol === "file:";
@@ -137,7 +127,7 @@ window.CracktroDeck.slide({
         { type: "text", text: "The top view hides two layers. Tilting the stack reveals three layers of nine cubes, including one cube completely enclosed by its neighbors. The total is 27." },
         { type: "text", text: "CracktroDeck.scene3D(el, scene) puts a transparent canvas behind the whole slide. The first StepRise channel orbits the camera and sweeps a highlight across the cubes. The second pulls the camera back as the layers fan out. The camera holds between steps." },
       ] },
-      notes: "What: Count the cubes in this illustrative stack, including the hidden center.\nWhy: A top view hides depth. Cracktro3D moves the whole group, then just its outer layers.\nWhen: Press right to tilt, then again to separate the layers. SVG shows the same steps without WebGL.",
+      notes: "What: Count the cubes in this illustrative stack, including the hidden center.\nWhy: A top view hides depth. Cracktro3D moves the whole group, then just its outer layers.\nWhen: Press right to tilt, then again to separate the layers.",
     };
   },
 });

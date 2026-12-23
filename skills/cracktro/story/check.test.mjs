@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSlides } from "../build/slides.js";
-import { checkBandSlides, checkCitationLinks, checkDossier, checkRanks, checkStories, checkVisualConsistency, defaultPaths, extractStories, load, publicDataWarnings, rankSummary } from "./check.mjs";
+import { checkBandSlides, checkCitationLinks, checkDossier, checkRanks, checkSpatialSlides, checkStories, checkVisualConsistency, defaultPaths, extractStories, load, publicDataWarnings, rankSummary } from "./check.mjs";
 import { RUBRIC } from "../build/rank.js";
 import { VOCABULARY } from "../build/visualization.js";
 
@@ -71,6 +71,7 @@ test("CLI entry points run through a symlinked skill directory", t => {
 
 const valid = () => ({
   id: "sample-slide",
+  spatial: { candidate: false, reason: "Compare exact counts." },
   workflows: ["sample"],
   status: "measured",
   intent: {
@@ -889,6 +890,58 @@ const visualErrors = mutate => {
   mutate(d);
   return checkDossier(d).join("\n");
 };
+
+test("spatial exploration can lose; a selected scene must document its accessible endpoint", () => {
+  assert.match(visualErrors(d => delete d.spatial), /spatial needs/);
+  const d = visual();
+  d.spatial = { candidate: true, recipe: "cutaway-peel", reason: "The gate hides the queue.",
+    "camera-purpose": "Hold on the bed while the housing lifts." };
+  const scene = { ...d.concepts[0].visual, techniques: ["3d:cutaway-peel"], animation: "staged-transition" };
+  d.concepts[0].visual = scene;
+  assert.deepEqual(checkDossier(d), []);
+  d.spatial.candidate = false;
+  assert.match(checkDossier(d).join(), /even when the 3D alternative loses/);
+  d.spatial.candidate = true;
+  [d.concepts[0].visual, d.concepts[1].visual] = [d.concepts[1].visual, scene];
+  const errors = checkDossier(d).join();
+  for (const field of ["beats", "description", "still"]) assert.ok(errors.includes(`spatial.${field}`));
+  Object.assign(d.spatial, { beats: ["Whole", "Lift", "Inspect"], description: "Three jobs wait at the gate.", still: "Step 2: gate exposed." });
+  assert.deepEqual(checkDossier(d), []);
+  d.spatial.recipe = "orbit";
+  d.spatial.reason = "3D inherently improves comprehension.";
+  assert.match(checkDossier(d).join(), /recognized 3D recipe/);
+  assert.match(checkDossier(d).join(), /inherently improves/);
+});
+
+test("a hybrid names both its scene and the transition selected in the dossier", () => {
+  const techniques = ["3d:planar-spatial-morph", "hybrid:projection-ambiguity"];
+  const story = { id: "ridge", concepts: [{ selected: true, visual: { techniques } }],
+    spatial: { candidate: true, recipe: "planar-spatial-morph", beats: ["Plan", "Lift", "Project"],
+      description: "The saddle rises two units.", still: "Step 2: face-on profile." } };
+  const check = ids => checkSpatialSlides([{ story }], [{ id: "ridge", visualization: { techniques: ids, animation: ["staged-transition"] } }]);
+  assert.deepEqual(check(techniques), []);
+  assert.match(check(techniques.slice(1)).join(), /pair a hybrid/);
+  assert.match(check(techniques.slice(0, 1)).join(), /agree on the hybrid/);
+  assert.match(visualErrors(d => { d.concepts[0].visual.techniques = techniques.slice(1); }), /pair a hybrid/);
+});
+
+test("check slide modules, not mentions of scene3D in comments or prose", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-spatial-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "deck"));
+  const file = join(root, "deck", "one.js");
+  const check = visualization => checkSpatialSlides([], [{ id: "one", visualization }], root).join();
+  writeFileSync(file, '// scene3D(el)\nconst text = "CracktroDeck.scene3D(el)";');
+  assert.equal(check(), "");
+  assert.match(checkSpatialSlides([], [{ id: "one", heading: "3D charts always improve understanding" }]).join(), /comprehension/);
+  assert.match(checkSpatialSlides([], [{ id: "one", summary: "3D improves comprehension." }]).join(), /comprehension/);
+  assert.deepEqual(checkSpatialSlides([], [{ id: "one", summary: "3D does not guarantee comprehension." }]), []);
+  for (const source of ["CracktroDeck.scene3D(el, spec)", "const experience = { scene3D: spec }"]) {
+    writeFileSync(file, source);
+    assert.match(check(), /standard 3d:/);
+  }
+  assert.match(check({ techniques: ["3d:spatial-process"] }), /staged-transition.*dossier/);
+});
 
 test("a dossier with a visualization exploration passes; without one nothing changes", () => {
   assert.deepEqual(checkDossier(visual()), []);

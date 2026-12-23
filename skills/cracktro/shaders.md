@@ -8,7 +8,8 @@ Use a fragment shader only for pixel-level effects (flow, glow, texture) that
 help read a state change. Simulation, controls, labels and outcomes stay in
 HTML/SVG, and the slide must tell the same story with WebGL off, without
 colour, and as a still frame. Pad text inside rounded panels so clipping the
-effect never clips labels.
+effect never clips labels. For materials in a [Cracktro3D scene](cracktro3d-storytelling.md),
+assume WebGL2 and supply the textual conclusion, not a second rendering.
 
 **Choose the cheapest useful representation.** Name the mechanism first.
 Use SVG for a few marks. For continuous fields, find a [recipe](#recipes)
@@ -223,11 +224,12 @@ node perf/perf.mjs --root . --path /shaders/examples/index.html
 ```
 
 Run [contrast and axe](a11y.md), [applied FPS](perf.md) and `verify/shoot.mjs`
-against the printed URL. Use `#flow --throughput`, `#field --level`,
-`#relief --gain` (eight seconds each). Check the PDF.
+against the printed URL. Use `#flow --throughput` and `#field --level`
+(eight seconds each). At `#relief` advance twice to tilt, then raise the
+terrain. Verify the camera holds and the PDF shows the final relief.
 
 - In the served deck, check initial, active and final frames; labels fit; same
-  story with WebGL unavailable and in forced colors; reduced motion; static
+  story in forced colors and (standalone effects only) without WebGL; reduced motion; static
   capture.
 - Leave during a slow fragment fetch and after render: the fetch aborts and the
   canvas is removed. Return: exactly one canvas.

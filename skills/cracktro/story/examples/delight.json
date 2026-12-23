@@ -1,5 +1,6 @@
 {
   "id": "delight",
+  "spatial": { "candidate": false, "reason": "Compare merge rates directly, without perspective." },
   "workflows": ["delight"],
   "status": "measured",
   "intent": {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadSlides, parseSlides, readSlidesMarkdown, renderSlideIndex, slideParts } from "./slides.js";
-import { KEYS, TECHNIQUES, THRESHOLDS, renderVisualInventory, visualInventory, visualTag, visualizationMode, vocabularyError } from "./visualization.js";
+import { HYBRID_RECIPES, KEYS, TECHNIQUES, THRESHOLDS, renderVisualInventory, visualInventory, visualTag, visualizationMode, vocabularyError } from "./visualization.js";
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 const FIXTURE = readFileSync(here("./fixtures/visual-slides.md"), "utf8");
@@ -18,6 +18,19 @@ test("the starter simulator overview uses valid visualization metadata", () => {
   const overview = slides.find(slide => slide.id === "feature-simulators");
   assert.ok(overview);
   assert.deepEqual(overview.visualization["analytical-intent"], ["comparison"]);
+});
+
+test("hybrid cards pair a recognized scene with a separately countable transition", () => {
+  const scenes = HYBRID_RECIPES.map(id => {
+    const card = readFileSync(here(`../../../recipes/hybrid/${id}.md`), "utf8");
+    const pair = card.match(/`(3d:[\w-]+, hybrid:[\w-]+)`/)[1];
+    return { id, visualization: parse(`techniques: ${pair}`, "animation: staged-transition") };
+  });
+  scenes.push({ id: "plain", visualization: parse("techniques: 3d:planar-spatial-morph") });
+  const { frequency } = visualInventory(scenes);
+  for (const id of HYBRID_RECIPES)
+    assert.deepEqual(frequency.techniques.find(t => t.id === `hybrid:${id}`).slides, [id]);
+  assert.ok(frequency.techniques.find(t => t.id === "3d:planar-spatial-morph").slides.includes("plain"));
 });
 
 test("parses classified, partial and custom Visualization metadata in canonical key order", () => {

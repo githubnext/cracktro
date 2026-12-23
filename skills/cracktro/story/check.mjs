@@ -19,12 +19,14 @@ import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.
 import { RANK_FLOOR, RANK_TARGET, RUBRIC, boringness, summarizeRanks, total as rankTotal } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
 import { inspectBands } from "../build/deck.js";
+import { tokenizeJS } from "../build/lint.js";
 import { isMain } from "../is-main.mjs";
 import { inventory as staleInventory, loadConfig as loadStalenessConfig, table as stalenessTable } from "../staleness/staleness.mjs";
 import {
   ANALYTICAL_INTENTS,
   CUSTOM_KEYS,
   NARRATIVE_PATTERNS,
+  SPATIAL_RECIPES,
   TECHNIQUES as VISUAL_TECHNIQUES,
   VISUAL_SCORES,
   VISUALIZATION_MODES,
@@ -35,7 +37,7 @@ import {
   vocabularyError,
 } from "../build/visualization.js";
 
-export { ANALYTICAL_INTENTS, NARRATIVE_PATTERNS, VISUAL_TECHNIQUES, VISUAL_SCORES, VISUALIZATION_MODES };
+export { ANALYTICAL_INTENTS, NARRATIVE_PATTERNS, SPATIAL_RECIPES, VISUAL_TECHNIQUES, VISUAL_SCORES, VISUALIZATION_MODES };
 export { ANIMATIONS, COMPOSITIONS, DEVICES, SLIDE_TYPES } from "../build/visualization.js";
 
 export const PATTERNS = ["transformation", "accumulation", "discovery", "struggle", "breakthrough", "prevention", "evolution", "irony", "trade-off", "unfinished"];
@@ -129,6 +131,79 @@ function checkVisualization(d, err) {
     }
   }
   for (const k of ["diversity", "encoding"]) if (!str(d.review?.tests?.[k])) err(`review.tests.${k} must record the check and verdict (visualization exploration)`);
+}
+
+const techniqueOf = (ids, prefix) => Array.isArray(ids) ? ids.find(id => typeof id === "string" && id.startsWith(prefix)) : undefined;
+const spatialTechnique = ids => techniqueOf(ids, "3d:");
+const hybridTechnique = ids => techniqueOf(ids, "hybrid:");
+const universal = /\b(?:cracktro)?3d(?:\s+(?:visualizations?|graphics|charts|scenes))?\s+(?:inherently|always|automatically|necessarily|universally)\s+(?:improves?|increases?|boosts?|enhances?|guarantees?|aids?|makes?)\b[^.!?]{0,60}\b(?:comprehension|understanding|understand|easier|clearer)\b/i;
+const unqualified = /\b(?:cracktro)?3d(?:\s+(?:visualizations?|graphics|charts|scenes))?\s+(?:improves?|increases?|boosts?|enhances?|guarantees?)\s+(?:comprehension|understanding)\s*(?:[.!]|$)/i;
+const inherent = text => universal.test(text) || unqualified.test(text);
+
+function checkSpatial(d, err) {
+  const s = d.spatial;
+  const concepts = Array.isArray(d.concepts) ? d.concepts : [];
+  const selected = concepts.find(c => c?.selected)?.visual;
+  const technique = spatialTechnique(selected?.techniques);
+  if (typeof s?.candidate !== "boolean" || !str(s.reason)) err("spatial needs a boolean candidate and a reason for the decision");
+  if (s?.candidate === false && concepts.some(c => spatialTechnique(c?.visual?.techniques)))
+    err("record spatial.candidate: true even when the 3D alternative loses");
+  if (concepts.some(c => hybridTechnique(c?.visual?.techniques) && !spatialTechnique(c.visual.techniques)))
+    err("pair a hybrid transition with its 3d:<recipe> scene technique");
+  const claims = [s?.reason, s?.["camera-purpose"], s?.description, d.narrative?.thesis, d.visualization?.takeaway,
+    ...concepts.map(c => c?.rationale), ...(Array.isArray(d.evidence) ? d.evidence.map(e => e?.claim) : [])];
+  if (claims.some(inherent)) err("do not claim 3D inherently improves comprehension; name the relationship revealed");
+  if (s?.candidate) {
+    if (!SPATIAL_RECIPES.includes(s.recipe)) err("spatial.recipe must name a recognized 3D recipe");
+    if (!str(s["camera-purpose"])) err("spatial.camera-purpose must explain the reveal or fixed view");
+    if (d.visualization && !concepts.some(c => Array.isArray(c?.visual?.techniques) && c.visual.techniques.includes(`3d:${s.recipe}`)))
+      err("include the spatial recipe among the visual alternatives");
+  }
+  if (technique) {
+    if (selected.animation !== "staged-transition") err("a 3D concept needs animation: staged-transition");
+    checkSceneRecord(s, technique, err);
+  }
+}
+
+function checkSceneRecord(s, technique, err) {
+  if (s?.candidate !== true || `3d:${s.recipe}` !== technique) err(`spatial decision must match ${technique}`);
+  if (!Array.isArray(s?.beats) || s.beats.length < 3 || s.beats.length > 5 || !s.beats.every(str))
+    err("spatial.beats needs a three-to-five-beat camera sheet");
+  if (!str(s?.description)) err("spatial.description needs the complete accessible HTML conclusion");
+  if (!str(s?.still)) err("spatial.still needs a deterministic final step and pose");
+}
+
+export function checkSpatialSlides(dossiers, slides, deck) {
+  const errors = [];
+  const byId = new Map(dossiers.map(({ story }) => [story?.id, story]));
+  for (const { id, visualization, summary, heading, captions = [] } of slides) {
+    const err = message => errors.push(`#${id}: ${message}`);
+    const technique = spatialTechnique(visualization?.techniques);
+    const file = deck && join(deck, "deck", `${id}.js`);
+    const story = byId.get(id);
+    if ([heading, summary, ...captions].some(inherent)) err("do not claim 3D inherently improves comprehension");
+    const selected = Array.isArray(story?.concepts) && story.concepts.find(c => c?.selected)?.visual;
+    const hybrid = hybridTechnique(visualization?.techniques);
+    if (hybrid && !technique) err("pair a hybrid transition with its 3d:<recipe> scene technique");
+    if (selected && hybridTechnique(selected.techniques) !== hybrid)
+      err("selected concept and slide must agree on the hybrid transition");
+    if (selected && spatialTechnique(selected.techniques) !== technique)
+      err("selected concept and slide must agree on the 3D recipe");
+    if (!technique) {
+      if (file && existsSync(file)) {
+        const source = readFileSync(file, "utf8");
+        const tokens = source.includes("scene3D") ? tokenizeJS(source) : [];
+        if (tokens.some((t, i) => (t.text === "scene3D" && tokens[i + 1]?.text === "(") ||
+          ((t.value ?? t.text) === "scene3D" && tokens[i + 1]?.text === ":")))
+          err("scene3D needs a standard 3d:<recipe> technique in Visualization");
+      }
+      continue;
+    }
+    if (visualization.animation?.[0] !== "staged-transition") err("scene3D needs animation: staged-transition");
+    if (story) checkSceneRecord(story.spatial, technique, err);
+    else err("scene3D needs a slide dossier recording its spatial purpose and final still");
+  }
+  return errors;
 }
 
 export function checkDossier(d, where = d?.id ?? "?", { persisted = false, publish = false } = {}) {
@@ -229,6 +304,8 @@ export function checkDossier(d, where = d?.id ?? "?", { persisted = false, publi
   else if (publish && r.stage !== "slide") err('publication needs review.stage "slide" (reviewed on the shipped slide)');
   if (!REVIEWERS.includes(r.reviewer)) err('review.reviewer must be "editor" (fresh context) or "self"');
   checkVisualization(d, err);
+  checkSpatial(d, err);
+  if (publish && /^\s*TODO\b/i.test(d.spatial?.reason)) err("replace the spatial decision placeholder before publication");
   return errors;
 }
 
@@ -642,6 +719,7 @@ function main(argv) {
       console.log(JSON.stringify({
         dossier: {
           status: STATUSES, "intent.source": INTENT_SOURCES, "evidence[].level": LEVELS,
+          "spatial.recipe": SPATIAL_RECIPES,
           "narrative.patterns": PATTERNS, "narrative.structure": STRUCTURES, "narrative.techniques": TECHNIQUES,
           "concepts[].stars": STARS, "concepts[].scores": CONCEPT_SCORES, "concepts[].visual.scores": VISUAL_SCORES,
           "metaphor.mechanics": MECHANICS, layout: ARCHETYPES,
@@ -729,6 +807,9 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
   const info = opts.json ? console.error : console.log;
   let ranks;
   if (source) {
+    const ids = new Set(loaded.dossiers.map(d => d.story?.id));
+    const checked = opts.paths.length && !loaded.deck ? source.slides.filter(s => ids.has(s.id)) : source.slides;
+    errors.push(...checkSpatialSlides(loaded.dossiers, checked, source.deck ?? dirname(source.file)));
     errors.push(...checkCitationLinks(loaded.dossiers, source.slides));
     res.warnings.push(...checkVisualConsistency(loaded.dossiers, source.slides));
     if (!opts.noRank) {

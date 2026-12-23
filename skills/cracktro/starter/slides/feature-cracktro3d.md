@@ -28,7 +28,7 @@ deck
 slide-type: diagram
 analytical-intent: part-to-whole
 narrative-pattern: transformation
-techniques: unit-chart, custom:exploded-view
+techniques: 3d:hidden-depth-reveal, 3d:exploded-assembly, unit-chart
 composition: sequential
 animation: staged-transition
 devices: annotation, highlight

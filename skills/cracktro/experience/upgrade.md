@@ -159,7 +159,9 @@ sources, rerun with the needed modules, e.g. `--with shaders,3d,pipeline`
 (`pipeline` includes `sim`). Refresh runtime, loop, worker and applier
 together; never hand-edit generated engine copies.
 
-Compare normal motion, Q, back/forward, re-entry, no WebGL and cold capture.
+Compare normal motion, Q, back/forward, re-entry and cold capture. For
+`scene3D`, [record the recipe and still](../cracktro3d-storytelling.md#record-the-decision);
+assume WebGL2. Check non-WebGL alternatives for standalone shader effects.
 Check the original start state, M, mute and `controller.soundState().score`.
 If the score exists but stays silent, check `scoreBlockedBySkin` in that
 same state. Preserve any existing opt-in skin override, not just the synth.

@@ -1,5 +1,6 @@
 {
   "id": "visual-exploration",
+  "spatial": { "candidate": false, "reason": "Compare exact counts of edited and retained entries on an aligned baseline." },
   "workflows": ["sample-release-notes"],
   "status": "illustrative",
   "intent": {

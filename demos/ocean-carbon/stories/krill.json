@@ -1,5 +1,6 @@
 {
   "id":"krill",
+  "spatial":{"candidate":false,"reason":"Compare exact paired rates on a common baseline across four dates."},
   "workflows":["lecture-p32-paired-estimates"],
   "status":"measured",
   "intent":{
