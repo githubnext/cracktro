@@ -4,8 +4,13 @@
     .slide.gust {
       --ocean: #091b29; --deep: #102b3c; --shelf: #154252; --rule: #365e6b;
       --paper: #e8f4ee; --mist: #abd0d3; --lime: #e9fa6c; --foam: #60dcc8; --pink: #ffac9a;
-      display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 13px;
-      padding: 48px 80px 84px; background: var(--ocean); color: var(--paper); font: 28px/1.26 system-ui, sans-serif;
+      display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 13px;
+      padding: 36px 80px; background: var(--ocean); color: var(--paper); font: 28px/1.26 system-ui, sans-serif;
+    }
+    .slide:is(.gust, .cr-bib-auto) { padding-bottom: 120px; }
+    /* A short phone in landscape has two rows of viewer controls below the stage content. */
+    @media (max-width: 640px) and (orientation: landscape) {
+      body:not(.embed) .slide:is(.gust, .cr-bib-auto) { padding-bottom: 256px; }
     }
     .gust :is(h1,h2,p) { color: inherit; margin: 0; text-transform: none; }
     .gust h2 { font-size: 65px; line-height: 1; letter-spacing: -.057em; }
@@ -13,9 +18,13 @@
     .gust .tag,.gust .source { color: var(--foam); font: 700 19px/1.25 ui-monospace, monospace; letter-spacing: .1em; }
     .gust .source { color: var(--mist); border-top: 1px solid var(--rule); padding-top: 12px; letter-spacing: .025em; }
     .gust .lead { color: var(--mist); font-size: 28px; }
-    .gust .art { width: 100%; height: 100%; min-height: 0; min-width: 0; display: block; }
-    .slide.gust-cover { grid-template: 1fr / 1fr 1.15fr; align-items: center; gap: 26px; }
-    .gust-cover > div { display: grid; gap: 41px; }
+    .gust .art { position: relative; min-height: 0; min-width: 0; }
+    .gust .art > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .gust > .cr-bib-footer { position: static; max-width: none; }
+    .slide.gust-cover { grid-template: minmax(0, 1fr) auto / 1fr 1.15fr; align-items: center; }
+    .gust-cover > .art { align-self: stretch; }
+    .gust-cover > .cr-bib-footer { grid-column: 1 / -1; }
+    .gust-cover > .copy { display: grid; gap: 41px; }
     .gust-cover h1 { font-size: 123px; line-height: .88; letter-spacing: -.077em; }
     .gust-cover .lead { font-size: 34px; max-width: 25ch; }
     .gust-cover .source { margin-top: 18px; }
@@ -79,7 +88,8 @@
     const plotMark = { "data-cr-chart-mark": "" };
     const trace = (d, cls = "wind") => line(d, `${cls} draw`, { pathLength: 1, ...plotMark });
     const art = (description, children, viewBox = "0 0 1440 540") =>
-      s("svg", { class: "art", viewBox, role: "img", "aria-label": description, focusable: "false" }, children);
+      s("svg", { viewBox, role: "img", "aria-label": description, focusable: "false" }, children);
+    const frameArt = graphic => h("div", { class: "art" }, graphic);
     const plot = (id, children) => s("g", { "data-cr-chart": id }, children);
     const reveal = (from, children, to) => s("g", {
       class: "show reveal", "data-from": from, "data-to": to, "aria-hidden": "true", ...plotMark,
@@ -97,10 +107,11 @@
       }).join("");
       return { x, y, axes, curve };
     };
-    const slide = ({ tag, title, lead, visual, source, steps = [], onStep }) => {
+    const slide = ({ tag, title, lead, visual, controls, source, steps = [], onStep }) => {
+      const frame = frameArt(visual);
       const el = h("section", { class: "slide gust" },
         h("p", { class: "tag" }, tag), h("div", {}, h("h2", {}, title), h("p", { class: "lead" }, lead)),
-        visual, h("p", { class: "source" }, source));
+        controls ? h("div", { class: "lab" }, frame, controls) : frame, h("p", { class: "source" }, source));
       const layers = [...el.querySelectorAll(".show")];
       const ct = stepper(steps.length, {
         el, describe: steps,
@@ -112,7 +123,7 @@
       });
       return { el, enter: ct.enter, onNext: ct.onNext, onPrev: ct.onPrev, still: ct.still, steps: ct.steps, stepNav: steps.length > 0 };
     };
-    return { h, s, text, label, rect, line, dot, trace, art, plot, reveal, graph, slide, plotMark };
+    return { h, s, text, label, rect, line, dot, trace, art, frameArt, plot, reveal, graph, slide, plotMark };
   };
   window.CracktroDeck.create({
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,
