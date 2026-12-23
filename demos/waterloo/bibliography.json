@@ -206,6 +206,67 @@
       "type": "entry-encyclopedia"
     },
     {
+      "URL": "https://www.jstor.org/stable/650503",
+      "author": [
+        {
+          "family": "Woloch",
+          "given": "Isser"
+        }
+      ],
+      "container-title": "Past & Present",
+      "id": "woloch-conscription",
+      "issued": {
+        "date-parts": [
+          [
+            1986
+          ]
+        ]
+      },
+      "title": "Napoleonic Conscription: State Power and Civil Society",
+      "type": "article-journal"
+    },
+    {
+      "URL": "https://www.mediterranee-antique.fr/Auteurs/Fichiers/GHI/Houssaye/1815/T2/1815_2_11.htm",
+      "author": [
+        {
+          "family": "Houssaye",
+          "given": "Henry"
+        }
+      ],
+      "id": "houssaye-recall",
+      "title": "1815, tome II : Waterloo, livre I, chapitre I",
+      "type": "chapter"
+    },
+    {
+      "URL": "https://www.larousse.fr/dictionnaires/francais/grognard/38352",
+      "author": [
+        {
+          "literal": "Larousse"
+        }
+      ],
+      "id": "larousse-grognard",
+      "title": "Grognard",
+      "type": "entry-dictionary"
+    },
+    {
+      "URL": "https://www.napoleon.org/magazine/dico-d-epoque/grognard/",
+      "author": [
+        {
+          "literal": "Fondation Napoléon"
+        }
+      ],
+      "id": "napoleon-org-grognard",
+      "issued": {
+        "date-parts": [
+          [
+            2016
+          ]
+        ]
+      },
+      "title": "Grognard",
+      "type": "webpage"
+    },
+    {
       "DOI": "10.1256/wea.246.04",
       "URL": "https://rmets.onlinelibrary.wiley.com/doi/10.1256/wea.246.04",
       "author": [
@@ -1229,24 +1290,6 @@
       "type": "webpage"
     },
     {
-      "URL": "https://www.napoleon.org/magazine/dico-d-epoque/grognard/",
-      "author": [
-        {
-          "literal": "Fondation Napoléon"
-        }
-      ],
-      "id": "napoleon-org-grognard",
-      "issued": {
-        "date-parts": [
-          [
-            2016
-          ]
-        ]
-      },
-      "title": "Grognard",
-      "type": "webpage"
-    },
-    {
       "URL": "https://www.oxfordreference.com/view/10.1093/acref/9780191843730.001.0001/q-oro-ed5-00011315",
       "author": [
         {
@@ -1633,6 +1676,10 @@
       "wikipedia-waterloo-campaign",
       "napoleon-org-chronology",
       "britannica-grouchy",
+      "woloch-conscription",
+      "houssaye-recall",
+      "larousse-grognard",
+      "napoleon-org-grognard",
       "wheeler-demaree-weather",
       "belgorage-1815",
       "age-of-revolution-blanket",
@@ -1833,6 +1880,19 @@
       "flight-of-the-eagle",
       "night-of-rain",
       "the-last-island"
+    ],
+    "woloch-conscription": [
+      "grognards"
+    ],
+    "houssaye-recall": [
+      "grognards"
+    ],
+    "larousse-grognard": [
+      "grognards"
+    ],
+    "napoleon-org-grognard": [
+      "grognards",
+      "the-guard-recoils"
     ],
     "wheeler-demaree-weather": [
       "night-of-rain",
@@ -2099,9 +2159,6 @@
       "two-battles-at-once"
     ],
     "australian-army-hinge": [
-      "the-guard-recoils"
-    ],
-    "napoleon-org-grognard": [
       "the-guard-recoils"
     ],
     "oxford-cambronne": [

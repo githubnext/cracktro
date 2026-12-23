@@ -2,12 +2,12 @@
   "version": 1,
   "locales": {
     "en": {
-      "sourceHash": "17e1f49746a0efb88c35992d65a6a672d24cbc4440b7d9beefbf2fc44372e8f8",
-      "messagesHash": "c38d04fd1c2cb46ac0d935e99b98bb1378be57168b9946afe45d9d435bb640fe"
+      "sourceHash": "0da3f26b59412d84ca5095e6bd3e7236aa55c3e3e11763c1952b896d512f3389",
+      "messagesHash": "aad3d6d8436b46af5150a2fdd6e38004751f1c7abddea16b06397d1f139d7f13"
     },
     "fr": {
-      "sourceHash": "17e1f49746a0efb88c35992d65a6a672d24cbc4440b7d9beefbf2fc44372e8f8",
-      "messagesHash": "e09e6142d67d242822964f8681be2e4464ec10fd4e3190376f4f976210bc1d0f"
+      "sourceHash": "0da3f26b59412d84ca5095e6bd3e7236aa55c3e3e11763c1952b896d512f3389",
+      "messagesHash": "ad091231ef186f242e441870c4830feca47d1d8cb3cb66b332e6b94b6b596122"
     }
   }
 }

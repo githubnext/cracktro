@@ -1,5 +1,28 @@
 [
   {
+    "id": "houssaye-recall",
+    "type": "chapter",
+    "title": "1815, tome II : Waterloo, livre I, chapitre I",
+    "author": [{ "family": "Houssaye", "given": "Henry" }],
+    "URL": "https://www.mediterranee-antique.fr/Auteurs/Fichiers/GHI/Houssaye/1815/T2/1815_2_11.htm"
+  },
+  {
+    "id": "larousse-grognard",
+    "type": "entry-dictionary",
+    "title": "Grognard",
+    "author": [{ "literal": "Larousse" }],
+    "URL": "https://www.larousse.fr/dictionnaires/francais/grognard/38352"
+  },
+  {
+    "id": "woloch-conscription",
+    "type": "article-journal",
+    "title": "Napoleonic Conscription: State Power and Civil Society",
+    "author": [{ "family": "Woloch", "given": "Isser" }],
+    "container-title": "Past & Present",
+    "issued": { "date-parts": [[1986]] },
+    "URL": "https://www.jstor.org/stable/650503"
+  },
+  {
     "id": "age-of-revolution-blanket",
     "type": "webpage",
     "title": "Blanket of Major Tyrwhitt Drake",

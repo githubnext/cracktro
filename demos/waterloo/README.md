@@ -21,6 +21,11 @@ Open the printed URL. **Right** or **Space** plays the next beat, **G** opens
 the slide map, **M** mutes the soundtrack and sound effects, and **Q** stops
 the motion. At 11:30 in `night-of-rain`, each gun gives a soft boom as it recoils.
 
+`before-elba` and `grognards` show high-resolution 3D busts of Napoleon and
+an Old Guard grenadier. The latter distinguishes volunteers, conscription and
+the national recall of 1815. See [the source notes](refresh/claims.md#who-wears-your-blue-coat-grognards)
+for the scope of the count.
+
 ## Languages
 
 Use the language picker or the toolbar's globe button for **English** or

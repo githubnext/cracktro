@@ -183,6 +183,19 @@ window.WaterlooStage = services => {
     };
   }
 
+  function bust(id, description, paint, { position, target, pixel, capacity }) {
+    const host = h("div", { class: "bust", role: "img", "aria-labelledby": `${id}-description` },
+      h("p", { class: "wl-description", id: `${id}-description` }, description));
+    const mount = el => V.scene(el, {
+      host, brush: V.Brush, layers: { figure: { capacity } }, pixel,
+      paint({ figure }) { paint(figure.begin()); figure.end(); },
+      camera: () => ({ position, target, fov: 24 }),
+      light: () => ({ ...V.lights.noon, dir: [-.6, .7, .85], fog: [250, 500], top: V.lights.dusk.top, low: V.lights.dusk.low }),
+      disc: { at: target.map((v, i) => v - position[i]), size: .18 },
+    });
+    return { host, mount };
+  }
+
   const guess = { value: 0 };
-  return { ...V, h, s, C, guess, diorama, marchClock, fieldNotes, trapBadges, bicorne, column, pixels, VERBS };
+  return { ...V, h, s, C, guess, diorama, bust, marchClock, fieldNotes, trapBadges, bicorne, column, pixels, VERBS };
 };
