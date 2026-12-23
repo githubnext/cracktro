@@ -209,20 +209,25 @@ animation: staged-transition
 
 docs: refresh/odyssey-paper.md
 
-### Coordination keeps more frames on time {#contention}
+### Odyssey traded video detail for fewer drops {#contention}
 
 #### Summary
 
-In the paper's concurrent workload, Odyssey traded lower video and web fidelity for fewer dropped frames and lower web and speech latency.
+When three apps shared a 15-minute synthetic link trace, Odyssey traded lower video fidelity for fewer dropped frames than either baseline. Its mean web image fetch-and-display time improved but still missed the 0.4-second target from the solo trials.
 
 #### Keywords
 
-contention, shared estimation, laissez-faire, blind optimism
+contention, shared estimation, video fidelity, dropped frames, web latency, laissez-faire, blind optimism
 
 #### Captions
 
-- First imagine the three apps sharing the same 15-minute synthetic network trace. Blind optimism hears link capacity right away, but that capacity is not what each app can use.
-- Odyssey dropped 1,018 video frames; the uncoordinated baselines dropped 2,249 and 5,320. Image quality fell, and the browser was still above its solo target at 0.54 seconds. This is a tradeoff, not a general fivefold speedup.
+- Why isn't a capacity estimate enough to pick an image size?
+- It tells you what the pipe can carry in total, not what's left for you once your neighbors start sending. Ask which details you can afford to lose first.
+
+#### Steps
+
+- Compare the three policies by where they land on both video axes. Odyssey dropped the fewest frames at the lowest video fidelity.
+- Switch to the separate web time scale. Odyssey's 0.54-second mean was fastest, but it landed past the 0.4-second solo target.
 
 #### Reading
 
@@ -233,10 +238,10 @@ contention, shared estimation, laissez-faire, blind optimism
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast
-techniques: bar-chart
-composition: sequential
+techniques: scatter-plot, bar-chart
+composition: juxtaposed
 animation: staged-transition
-devices: direct-labels
+devices: direct-labels, reference-line
 
 #### Bibliography
 
