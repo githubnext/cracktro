@@ -1,5 +1,5 @@
 ---
-keywords: localization, i18n, translation, language picker, resources, relayout
+keywords: localization, i18n, translation, language picker, cycle language, resources, relayout
 ---
 
 # Localization: resources, picker and corrected layouts
@@ -259,7 +259,8 @@ For decks with more than one locale, a globe button in the **Deck tools**
 toolbar cycles in manifest order and wraps to the first language. Its accessible
 name identifies the current locale; its tooltip names the next one. It works
 with pointer, Enter or Space, without advancing slides, and persists the same
-deck-scoped preference. `picker: false` hides the toolbar control. The former
+deck-scoped preference. While the button has focus, plain Left and Right arrows
+do not navigate the deck. `picker: false` hides the toolbar control. The former
 native stage dropdown is not used.
 
 Initial selection prefers `?lang=`, then the language preference saved for this

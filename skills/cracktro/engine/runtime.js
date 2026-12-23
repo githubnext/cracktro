@@ -14304,6 +14304,9 @@
           registerToolbarButton({ id, label: "Cycle language", icon: "globe", visibility: "both",
             onClick: () => { api.cycle(); } });
           const button = toolbarButtons.get(id);
+          button.addEventListener("keydown", e => {
+            if (!e.altKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) e.stopPropagation();
+          });
           const paint = () => {
             const ids = api.languages(), current = api.language(), next = ids[(ids.indexOf(current) + 1) % ids.length];
             button.setAttribute("aria-label", `Cycle language (${current})`);
