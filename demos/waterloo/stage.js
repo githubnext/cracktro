@@ -130,6 +130,7 @@ window.WaterlooStage = services => {
       host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics, volumes: cfg.volumes, pixel: cfg.pixel,
       layers: Object.fromEntries(layers.map(name => [name, { capacity: capacity[name] ?? (name === "ground" ? 7200 : 14000), glow: name === "glow" }])),
       paint: (brushes, frame, stage) => cfg.paint(brushes, k, stage),
+      paintAmbient: cfg.paintAmbient && ((brushes, sample) => cfg.paintAmbient(brushes, k, sample)),
       draw: labels.length || cfg.overlay ? project => {
         cfg.overlay?.draw(project, k);
         const boxes = [];

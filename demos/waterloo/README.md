@@ -74,8 +74,12 @@ panels; an empty notes container does not displace them.
 - [`hour-by-hour`](deck/hour-by-hour.js) uses the history widget to lay the
   whole day on one clock.
 - [`La Butte du Lion`](deck/la-butte-du-lion.js) shows the low ridge of 1815
-  before workers raise the mound. A steady drum gives way to a slow tribute
-  when the iron lion appears in 1826.
+  before workers carry baskets of soil uphill and shovel it into place.
+  A steady drum gives way to a slow tribute
+  when the iron lion appears in 1826. The view then pulls back to show
+  visitors climbing the 41-metre grassy mound today as hot-air balloons
+  rise and planes cross overhead. The sky keeps moving on the final view
+  unless motion is reduced.
 - [`theories`](deck/theories.js) asks the audience to judge four claims before
   revealing the evidence, one at a time. Use Left to hide the last verdict.
 - Troop blocks are illustrations. A block stands for a unit, not a head count,
