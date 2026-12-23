@@ -376,7 +376,7 @@ test("the CYP2D6 finale keeps the takeaway out of the slide heading", async t =>
   assert.equal(await page.evaluate(() => CracktroDeck.deck().list().find(slide => slide.id === "finale")?.heading), heading);
 });
 
-test("Odyssey keeps the speech feature token clear of the laptop label", async t => {
+test("Odyssey fits each app through one weak link without label overlap", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -392,14 +392,21 @@ test("Odyssey keeps the speech feature token clear of the laptop label", async t
     await page.goto(`${url}#three-choices`);
     const slide = page.locator(".slide.active");
     await slide.getByText("Video and Web cut bytes; speech moves work", { exact: true }).waitFor();
-    await page.keyboard.press("ArrowRight");
-    await slide.getByText("ENCODED IMAGE BYTES", { exact: true }).waitFor();
-    await page.keyboard.press("ArrowRight");
-    await slide.getByText("Hybrid: send features to the server for matching.", { exact: true }).waitFor();
+    await slide.getByText("TOO WIDE FOR THE LINK", { exact: true }).waitFor();
+    for (const label of ["LOWER-DETAIL FRAMES", "COMPRESSED IMAGE", "FEATURES"]) {
+      await page.keyboard.press("ArrowRight");
+      await slide.getByText(label, { exact: true }).waitFor();
+    }
+    await slide.getByText("Hybrid: send features; matching stays.", { exact: true }).waitFor();
     await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
-    const [feature, laptop] = await Promise.all(["FEATURE EXTRACTION", "LAPTOP"]
-      .map(label => slide.getByText(label, { exact: true }).boundingBox()));
-    assert.ok(feature.y + feature.height <= laptop.y, `feature token must sit above LAPTOP (${JSON.stringify({ feature, laptop })})`);
+    const boxes = await slide.locator("svg text").evaluateAll(nodes => nodes
+      .filter(node => getComputedStyle(node).opacity !== "0" && node.closest("[aria-hidden=true]") === null)
+      .map(node => { const r = node.getBoundingClientRect(); return { text: node.textContent, x: r.x, y: r.y, r: r.right, b: r.bottom }; })
+      .filter(box => box.r > box.x));
+    assert.ok(boxes.length > 20, `expected visible labels, found ${boxes.length}`);
+    const overlaps = boxes.flatMap((a, i) => boxes.slice(i + 1).filter(b =>
+      Math.min(a.r, b.r) - Math.max(a.x, b.x) > 2 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 2).map(b => `${a.text} / ${b.text}`));
+    assert.deepEqual(overlaps, []);
     assert.equal(await slide.getByText("1ST", { exact: true }).count(), 0);
     await page.close();
   }
