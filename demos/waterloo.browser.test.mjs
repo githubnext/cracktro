@@ -281,8 +281,21 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           return values;
         }, sourceOnly);
         fallbacks.push(...remaining.map(text => `${slide.id}/${step}: ${text}`));
-        if (slide.id === "theories" && step === 4) assert.deepEqual(
-          await page.locator(".slide.active .theory-verdict").allTextContents(), ["FAUX", "FAUX", "NON ÉTABLI", "ÉTAYÉ"]);
+        if (slide.id === "theories" && step === 4) {
+          assert.deepEqual(await page.locator(".slide.active .theory-verdict").allTextContents(),
+            ["FAUX", "FAUX", "NON ÉTABLI", "ÉTAYÉ"]);
+          const clipped = await page.locator(".slide.active .theory-shelf li").evaluateAll(cards => cards.flatMap(card => {
+            const claim = card.querySelector(".theory-claim"), paragraph = card.querySelector(".theory-result p");
+            const range = document.createRange();
+            range.selectNodeContents(claim);
+            const style = getComputedStyle(claim);
+            const contentBottom = claim.getBoundingClientRect().bottom - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth);
+            return range.getBoundingClientRect().bottom > contentBottom + 2 ||
+              paragraph.getBoundingClientRect().bottom > card.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom) + 2
+              ? [claim.textContent] : [];
+          }));
+          assert.deepEqual(clipped, []);
+        }
         if (slide.id === "flight-of-the-eagle" && step === 5) {
           assert.equal(await page.locator(".slide.active .wl-tag.battle").textContent(), "Les Quatre-Bras de Baisy-Thy\nBataille du 16 juin");
           assert.match(await page.locator(".slide.active .wl-line").textContent(), /vous suivez Wellington par Genappe/);
@@ -298,6 +311,27 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
         if (slide.id === "flying-ambulances" && step === 4) {
           assert.match(await page.locator(".slide.active .wl-line").textContent(), /lord Uxbridge.*anecdote/i);
           assert.match(await page.locator(".slide.active .wl-source").textContent(), /scie.*amputer lord Uxbridge/i);
+        }
+        if (slide.id === "flying-ambulances" && step === 2) {
+          assert.deepEqual(await page.locator(".slide.active .wl-controls button").allTextContents(),
+            ["1 Bras rompu", "2 Pouls foible", "3 Entaille à la main"]);
+          assert.deepEqual(await page.locator(".slide.active .wl-tag:visible").allTextContents(),
+            ["1 Bras rompu, parle", "2 Pouls foible, silencieux", "3 Entaille à la main, assis"]);
+          await page.getByRole("button", { name: "1 Bras rompu", exact: true }).click();
+        }
+        if (slide.id === "flying-ambulances" && step === 3) {
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /Vous aviez choisi l’homme au bras rompu/);
+          await page.evaluate(() => window.CracktroDeck.deck().step(-1));
+          await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 20000 }));
+          await page.getByRole("button", { name: "3 Entaille à la main", exact: true }).click();
+          await page.evaluate(() => window.CracktroDeck.deck().step(1));
+          await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 20000 }));
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /Vous aviez choisi le blessé à la main/);
+        }
+        if (slide.id === "read-the-drums") {
+          assert.ok(await page.getByRole("img", { name: /coup simple/ }).count() > 0);
+          assert.equal(await page.getByRole("img", { name: /\b(?:rest|tap|accent|flam|short roll|held roll|hold)\b/ }).count(), 0);
+          assert.match(await page.locator(".slide.active .drum-stories").textContent(), /quatorze ans.*304 tambours britanniques.*vingt-cinq ans/);
         }
         if (slide.id === "one-cube-ten-men" && step === 4) {
           const labels = await page.locator(".slide.active .wl-tag:visible").allTextContents();
