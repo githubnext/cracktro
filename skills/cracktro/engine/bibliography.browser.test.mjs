@@ -1,8 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
-import { inspectCredits } from "../bibliography/lint.mjs";
+import { externalSlideLinks, inspectSlideCredits, launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
 
 test("credit lint catches shared targets and overlapping text, ignoring hidden credits", async t => {
   let chromium;
@@ -16,11 +15,22 @@ test("credit lint catches shared targets and overlapping text, ignoring hidden c
   await page.addStyleTag({ content: `.slide.active footer:first-of-type, .slide.active h1 {
     position: absolute; top: 100px; left: 100px; margin: 0; font: 32px sans-serif;
   }` });
-  const { findings } = await page.evaluate(inspectCredits);
+  const { findings, authored } = await inspectSlideCredits(page);
   assert.ok(findings.some(message => message.startsWith("duplicate paper:")), findings.join("\n"));
   assert.ok(findings.some(message => message.includes("overlap: Chen (2026) / First claim")), findings.join("\n"));
+  assert.ok(authored.some(link => link.ref === "paper" && link.text.includes("Chen (2026)")));
   await page.addStyleTag({ content: ".slide.active footer:first-of-type { opacity: 0 }" });
-  assert.deepEqual((await page.evaluate(inspectCredits)).findings, []);
+  assert.deepEqual((await inspectSlideCredits(page)).findings, []);
+  await page.locator(".slide.active").evaluate(slide => {
+    const link = document.createElement("a");
+    link.href = "https://example.org/paper";
+    link.textContent = "Direct source";
+    slide.append(link);
+  });
+  const href = "https://example.org/paper";
+  assert.ok((await externalSlideLinks(page)).includes(href));
+  assert.ok((await inspectSlideCredits(page, { [href]: ["paper"] })).findings
+    .some(message => message.startsWith("duplicate paper:") && message.includes("Direct source")));
 });
 
 test("bibliography links select an exact work and allow returning to the full list", async t => {
