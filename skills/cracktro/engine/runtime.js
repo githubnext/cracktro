@@ -7952,6 +7952,7 @@
           },
           leave: direction => activeHooks.leave(direction),
           onNext: () => activeHooks.onNext(),
+          onPrev: () => activeHooks.onPrev(),
           steps: () => activeHooks.steps(),
           still: hooks.still,
         });
