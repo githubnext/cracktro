@@ -1,0 +1,49 @@
+{
+  "id": "pattern",
+  "spatial": {"candidate":false,"reason":"Count fitted estimates, not positions in the sky. Perspective would obscure the denominator."},
+  "workflows": ["hoeneisen-section-five"],
+  "status": "measured",
+  "intent": {
+    "source": "prompt",
+    "provenance": ["Hoeneisen 2026, section 5, page 33; source pin in refresh/paper.md"],
+    "problem": "A speed expressed in meters per second sounds like a direct measurement of a particle or a star.",
+    "outcome": "Recognize 19 as a count of fitted values, out of 27 galaxies.",
+    "mechanism": "Rearrange one light per galaxy without adding or dropping any lights.",
+    "beneficiaries": "Families without a physics background",
+    "success": ["Explain what is counted and why eight open circles remain."],
+    "questions": ["How many estimates fall inside the author's interval?", "Does the result identify a particle?"],
+    "evolution": []
+  },
+  "evidence": [
+    {"id":"sample","level":"outcome","claim":"The paper reports a fit for each of 27 dwarf galaxies.","source":"refresh/paper.md; Figures 1–5 and section 5","value":"27 fitted values","window":"March 2026 publication","snapshot":"DOI 10.4236/ijaa.2026.161003","uncertainty":"Not a random sample of all galaxies."},
+    {"id":"interval","level":"outcome","claim":"The author counts 19 fitted values in the highlighted interval.","source":"refresh/paper.md; section 5, page 33","value":"19 of 27 in 45–131 m/s; 8 outside by subtraction","window":"March 2026 publication","snapshot":"DOI 10.4236/ijaa.2026.161003","uncertainty":"The fitted quantity is not a direct velocity measurement. Interpreting it requires assumptions about galaxy formation and rotation."}
+  ],
+  "narrative": {
+    "patterns": ["discovery"],
+    "thesis": "Nineteen fitted estimates fall in the interval, not all 27.",
+    "structure": "reversal",
+    "techniques": ["juxtaposition","specificity"],
+    "beats": [
+      {"assertion":"Each of 27 galaxies contributes one fitted value.","evidence":["sample"],"visual":"Twenty-seven scattered lights."},
+      {"assertion":"Nineteen fit the interval and eight do not.","evidence":["interval"],"visual":"The same lights settle into three rows of nine, leaving eight hollow circles."}
+    ],
+    "limits": ["The dots mark counts, not individual measured velocities or positions.", "Interpreting this subset as early galaxies requires independent tests."]
+  },
+  "concepts": [
+    {"stars":5,"name":"Count the lights","metaphor":"none","mechanics":"Sort the lights into filled and open marks.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},"selected":true,"rationale":"One-to-one marks preserve both the whole sample and the exceptions without reconstructing raw values.","visual":{"techniques":["unit-chart"],"composition":"single","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":3,"accessibility":3,"originality":2,"performance":3}}},
+    {"stars":7,"name":"Two lengths","metaphor":"none","mechanics":"Compare counts using two bars.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":1,"comprehension":2,"originality":1,"feasibility":3},"visual":{"techniques":["bar-chart"],"composition":"single","animation":"progressive-reveal","scores":{"perception":3,"accuracy":3,"memorability":1,"accessibility":3,"originality":1,"performance":3}}},
+    {"stars":9,"name":"A slice of sky","metaphor":"none","mechanics":"Reveal a sector for the in-range share.","scores":{"intent":2,"mapping":2,"evidence":3,"surprise":2,"comprehension":2,"originality":1,"feasibility":3},"visual":{"techniques":["custom:sector"],"composition":"single","animation":"progressive-reveal","scores":{"perception":1,"accuracy":2,"memorability":1,"accessibility":2,"originality":1,"performance":3}}}
+  ],
+  "metaphor": {"world":"none"},
+  "layout": "Measured chart that animates into evidence: a unit chart of galaxy estimates with one visible count and a legend.",
+  "interaction": "Advance to count the estimates; rewind to restore the unsorted set.",
+  "band": {"id":"The estimates","role":"Show the sample before questioning the assumptions of an individual fit."},
+  "visualization": {"takeaway":"Eight estimates are outside the interval.","audience":"Families who can count objects.","data":"27 fits grouped by interval membership.","intent":["comparison"],"patterns":["contrast"],"inventory":"The next comparison uses intervals for one galaxy rather than counting many."},
+  "review": {
+    "stage":"slide","reviewer":"self",
+    "scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":3,"originality":2,"honesty":3,"coherence":3},
+    "notes":"Both languages show the fitted range, the denominator and the eight exceptions.",
+    "tests":{"removal":"The count and explanatory sentence stand without animation.","substitution":"Filled versus hollow marks work without color.","causality":"The dots show a reported count, not an intervention.","diversity":"Compared countable marks, lengths and sectors.","encoding":"Two filled rows and one extra mark give 19, leaving eight open."}
+  },
+  "reconsider": ["The author revises the sample or fit interval.", "The audience needs per-galaxy estimates rather than an aggregate."]
+}

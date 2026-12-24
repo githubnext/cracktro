@@ -1,0 +1,62 @@
+{
+  "records": [
+    {
+      "DOI": "10.4236/ijaa.2026.161003",
+      "URL": "https://content.scirp.org/pdf/ijaa_4501482.pdf",
+      "author": [
+        {
+          "family": "Hoeneisen",
+          "given": "Bruce"
+        }
+      ],
+      "container-title": "International Journal of Astronomy and Astrophysics",
+      "id": "hoeneisen",
+      "issue": "1",
+      "issued": {
+        "date-parts": [
+          [
+            2026,
+            3,
+            12
+          ]
+        ]
+      },
+      "page": "25-40",
+      "title": "Warm Dark Matter Properties from Dwarf Spheroidal Galaxy Observations",
+      "type": "article-journal",
+      "volume": "16"
+    }
+  ],
+  "bands": {
+    "The kite": [
+      "hoeneisen"
+    ],
+    "Under the stars": [
+      "hoeneisen"
+    ],
+    "Early motion": [
+      "hoeneisen"
+    ],
+    "The estimates": [
+      "hoeneisen"
+    ],
+    "The open question": [
+      "hoeneisen"
+    ],
+    "The string": [
+      "hoeneisen"
+    ]
+  },
+  "usages": {
+    "hoeneisen": [
+      "title",
+      "stars",
+      "gravity",
+      "warm",
+      "pattern",
+      "leo",
+      "limits",
+      "finale"
+    ]
+  }
+}

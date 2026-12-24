@@ -62,7 +62,7 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   assert.equal(runtimeRelease(await readFile(join(site, "runtime/runtime.js"), "utf8")), null);
   assert.ok(existsSync(join(site, "runtime/checkpoint.js")));
   const cards = [];
-  for (const path of ["demo/", "demos/attention/", "demos/cyp2d6/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
+  for (const path of ["demo/", "demos/attention/", "demos/cyp2d6/", "demos/dark-matter/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
     assert.ok(gallery.includes(`href="./${path}"`), path);
     const ontology = html.match(/<template id="cracktro-ontology">(.*?)<\/template>/);
@@ -95,7 +95,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   await stagePages(site);
   const engine = join(site, "runtime");
   await assert.rejects(access(join(site, "runtime.js")), { code: "ENOENT" });
-  for (const [demo, slide] of [["attention", "title"], ["cyp2d6", "core-alleles"], ["gan", "balance-the-mix"], ["llguidance", "derivative-lab"], ["low-power-cmos", "square-law"], ["ocean-carbon", "carbon-lab"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["the-last-chlorine", "title"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"], ["waterloo", "the-hill-is-a-trap"]]) {
+  for (const [demo, slide] of [["attention", "title"], ["cyp2d6", "core-alleles"], ["dark-matter", "pattern"], ["gan", "balance-the-mix"], ["llguidance", "derivative-lab"], ["low-power-cmos", "square-law"], ["ocean-carbon", "carbon-lab"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["the-last-chlorine", "title"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"], ["waterloo", "the-hill-is-a-trap"]]) {
     const index = pathToFileURL(join(site, "demos", demo, "index.html"));
     const html = await readFile(index, "utf8");
     const scripts = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(([, src]) => new URL(src, index));
@@ -117,6 +117,9 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   for (const file of ["voxels.js", "cracktro3d.js", "voxel-worker.js", "voxel-bricks.js", "assets/voxels/raycast.frag"])
     await access(join(engine, file));
   await access(join(site, "demos/waterloo/chapters.svg"));
+  const darkMatter = join(site, "demos", "dark-matter");
+  assert.match(await readFile(join(darkMatter, "bibliography.csl.json"), "utf8"), /10\.4236\/ijaa\.2026\.161003/);
+  assert.match(await readFile(join(darkMatter, "locales/es-CL.json"), "utf8"), /volantín/);
   const cyp2d6 = join(site, "demos", "cyp2d6");
   await assert.rejects(access(join(cyp2d6, ".github", "cracktro-generation.jsonl")), { code: "ENOENT" });
   assert.match(await readFile(join(cyp2d6, "bibliography.bib"), "utf8"), /10\.1002\/cpt\.1643/);

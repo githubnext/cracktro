@@ -1,0 +1,13 @@
+# An invisible pull / Una fuerza invisible
+
+Eight illustrated scenes for families, based on [Bruce Hoeneisen’s 2026 paper](https://doi.org/10.4236/ijaa.2026.161003). Follow a kite above the Andes, test an idea about particle motion, count 27 galaxies and see how two assumptions change the estimate for Leo I. The [source notes](refresh/paper.md) distinguish the author's measurements and assumptions from the illustrations.
+
+From the repository root:
+
+```sh
+node skills/cracktro/workspace.mjs preview demos/dark-matter --port 0
+```
+
+Use the buttons or arrow keys. **C** toggles captions and **M** toggles music. Select **Español (Chile)** at the top right or append `?lang=es-CL` before the slide hash.
+
+**En español:** Sigue el hilo de un volantín para descubrir qué nos dicen las estrellas sobre la materia oscura. Usa los botones o las flechas para avanzar y retroceder. Con **C** puedes activar los subtítulos y con **M**, silenciar la música.

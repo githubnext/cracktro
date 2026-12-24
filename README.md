@@ -129,6 +129,7 @@ or pick a slide below. Use the arrow keys to advance, **G** for the slide map,
 | [Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/) | Six ONNX Runtime WebGPU changes and their benchmarks | [Preview guide](demos/onnx-webgpu/README.md) |
 | [Organizational Path Dependence](https://githubnext.github.io/cracktro/demos/path-dependence/) | How a feedback loop locks in a choice | [Preview guide](demos/path-dependence/README.md) |
 | [The Hidden Carbon Bill](https://githubnext.github.io/cracktro/demos/ocean-carbon/) | How carbon moves through marine microbes and back into the water | [Preview guide](demos/ocean-carbon/README.md) |
+| [An invisible pull](https://githubnext.github.io/cracktro/demos/dark-matter/) · [Una fuerza invisible](https://githubnext.github.io/cracktro/demos/dark-matter/?lang=es-CL) | What moving stars tell us about dark matter, for families | [Preview guide](demos/dark-matter/README.md) |
 
 ### Listen to the soundtrack
 
