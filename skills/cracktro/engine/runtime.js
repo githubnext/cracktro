@@ -5056,8 +5056,8 @@
   body.light .dots button { background: #1f232833; }
   body.light .dots button.hd { background: transparent; box-shadow: inset 0 0 0 2px #1f232859; }
   body.light .dots button.on { background: #1f2328; box-shadow: none; }
-  body.light .snd, body.light .fzb, body.light .smb, body.light .mrb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .shb, body.light .cr-dock-action, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
-  body.light .snd:enabled:hover, body.light .fzb:hover, body.light .smb:hover, body.light .mrb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .cr-dock-action:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
+  body.light .snd, body.light .fzb, body.light .smb, body.light .mrb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .cr-dock-action, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
+  body.light .snd:enabled:hover, body.light .fzb:hover, body.light .smb:hover, body.light .mrb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .cr-dock-action:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
   /* research prototype badge on every gh cao slide (top right, clear of the chrome) */
   .proto { position: absolute; right: 110px; top: 76px; display: flex; align-items: center; gap: 14px; padding: 12px 22px; border: 2px dashed #e3b341; border-radius: 999px; background: #0d1117cc; font: 600 20px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #e3b341; z-index: 5; }
   .proto i { width: 12px; height: 12px; border-radius: 50%; background: #e3b341; box-shadow: 0 0 12px #e3b341; animation: proto-blink 1.6s ease-in-out infinite; }
@@ -5108,7 +5108,7 @@
   .prv-top .prv-stp:empty { display: none; }
   .prv-top .prv-stp.end { opacity: .55; }
   /* --- example column button (dock): only on a column's head and its examples --- */
-  .vnb { position: fixed; right: calc(344px + var(--dock-extra, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
+  .vnb { position: fixed; right: calc(304px + var(--dock-extra, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); font: 600 13px/1 var(--mono); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; touch-action: manipulation; }
   .vnb.on { display: flex; }
   .vnb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
@@ -5206,18 +5206,18 @@
   body.compact-nav .dots { display: none; }
   body:is(.compact-nav, .step-nav) .arrows { display: flex; }
   /* compact dock: translucent after a few idle seconds (body.nav-idle); any touch, key or focus restores it. */
-  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
+  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .wzb, .cr-dock-action, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
     transform .45s cubic-bezier(.2,.9,.2,1), bottom .45s cubic-bezier(.2,.9,.2,1); }
-  body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { opacity: .4; }
+  body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .wzb, .cr-dock-action, .drb, .tourp) { opacity: .4; }
   body.compact-nav.nav-idle .stp { opacity: .3; }
   body.compact-nav.nav-idle .stp.end { opacity: .15; }
-  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .arrows:has(.wiggle), .vnb.wiggle, .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .mrb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .cr-dock-action:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { transition: none; } }
-  .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .shb, .cr-dock-action { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
+  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .arrows:has(.wiggle), .vnb.wiggle, .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .mrb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .cr-dock-action:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .wzb, .cr-dock-action, .drb, .tourp) { transition: none; } }
+  .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .cr-dock-action { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
-  .snd:enabled:hover, .fzb:hover, .smb:hover, .mrb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover, .cr-dock-action:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
+  .snd:enabled:hover, .fzb:hover, .smb:hover, .mrb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .cr-dock-action:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
   .snd:disabled { opacity: .6; cursor: default; }
-  .snd svg, .fzb svg, .smb svg, .mrb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .shb svg, .cr-dock-action svg { width: 100%; height: 100%; display: block; }
+  .snd svg, .fzb svg, .smb svg, .mrb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .cr-dock-action svg { width: 100%; height: 100%; display: block; }
   .fzb { right: calc(64px + var(--sr)); }
   .smb { right: calc(104px + var(--sr)); }
   /* more tools: a menu of secondary controls (notes, language, timer, bibliography, kiosk and deck menu tools) */
@@ -5225,14 +5225,12 @@
   /* kiosk stop and break timer (Ctrl+3) show in the kiosk dock only; the more menu starts them in show mode */
   .ksb { right: calc(184px + var(--sr)); }
   body:not(.kiosk) :is(.ksb, .tmb) { display: none; }
-  /* share (S): a dialog that builds a deep link with kiosk, sound, tour, CC and voice options */
-  .shb { right: calc(184px + var(--sr)); }
   .tmb { right: calc(264px + var(--sr)); }
   /* workflow wizard (W): only when create() receives config.wizard */
-  .wzb { right: calc(224px + var(--sr)); }
+  .wzb { right: calc(184px + var(--sr)); }
   .wzb:hover { color: #e3b341; border-color: #d29922; }
   /* Deck tools share the wizard row when there is room, and the ink row on small screens. */
-  .cr-toolbar { --offset: calc(224px + var(--wz, 0px)); position: fixed; right: calc(var(--offset) + var(--sr)); bottom: calc(10px + var(--sb));
+  .cr-toolbar { --offset: calc(184px + var(--wz, 0px)); position: fixed; right: calc(var(--offset) + var(--sr)); bottom: calc(10px + var(--sb));
     z-index: 5; display: flex; gap: 6px; max-width: calc(100vw - var(--offset) - var(--sr) - var(--sl) - 12px); overflow-x: auto; scrollbar-width: none; }
   .cr-toolbar > button { position: static; flex: none; fill: currentColor; }
   .cr-toolbar > button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
@@ -5246,13 +5244,13 @@
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
   .drb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
   .drb svg { width: 100%; height: 100%; display: block; }
-  .drb.ar { right: calc(224px + var(--dock-extra, 0px) + var(--sr)); }
-  .drb.bx { right: calc(264px + var(--dock-extra, 0px) + var(--sr)); }
-  .drb.zm { right: calc(304px + var(--dock-extra, 0px) + var(--sr)); }
-  .drb.cl { right: calc(344px + var(--dock-extra, 0px) + var(--sr)); display: none; }
+  .drb.ar { right: calc(184px + var(--dock-extra, 0px) + var(--sr)); }
+  .drb.bx { right: calc(224px + var(--dock-extra, 0px) + var(--sr)); }
+  .drb.zm { right: calc(264px + var(--dock-extra, 0px) + var(--sr)); }
+  .drb.cl { right: calc(304px + var(--dock-extra, 0px) + var(--sr)); display: none; }
   .drb.cl.on { display: block; }
   @media (width > 900px) {
-    body:has(.drb.cl.on) .vnb { right: calc(384px + var(--dock-extra, 0px) + var(--sr)); }
+    body:has(.drb.cl.on) .vnb { right: calc(344px + var(--dock-extra, 0px) + var(--sr)); }
   }
   .drb[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
   body.light .drb { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
@@ -5286,7 +5284,7 @@
   body.light .mrm > button:is(:hover, :focus-visible) { background: #1f23280f; color: #1f2328; }
   body.light .mrm-k { color: #59636e; }
   /* kiosk mode: slides rotate on their own; keep the sound toggle visible while the stop button fades when idle */
-  body.kiosk :is(.dots, .arrows, .stp, .vnb, .fzb, .smb, .mrb, .wzb, .shb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
+  body.kiosk :is(.dots, .arrows, .stp, .vnb, .fzb, .smb, .mrb, .wzb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
   body.kiosk :is(.ksb, .snd) { opacity: 1; color: #f0f6fc; border-color: #f0f6fc; transition: opacity .4s, color .2s, border-color .2s; }
   body.kiosk .snd { right: calc(144px + var(--sr)); }
   body.kiosk.nav-idle .ksb:not(:focus-visible) { opacity: 0; }
@@ -5320,7 +5318,7 @@
   body.light.kiosk .cr-dock-action { color: #1f2328; border-color: #1f2328; }
   /* the presenter window: the live slide on the left (the deck's own stage, synced with the audience window), and a
      side panel with the clock, elapsed time, next slide, speaker notes and controls */
-  body.presenter :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .pwb, .tmb, .wzb, .shb, .drb, .tourp, .notes, .progress, .cc) { display: none !important; }
+  body.presenter :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .pwb, .tmb, .wzb, .drb, .tourp, .notes, .progress, .cc) { display: none !important; }
   .prv { display: none; }
   body.presenter .prv { position: fixed; top: 0; right: 0; bottom: 0; width: var(--pvw); z-index: 6; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px;
     background: #0d1117; border-left: 1px solid #3d444d; color: #f0f6fc; font: 400 15px/1.4 var(--sans); }
@@ -5389,7 +5387,7 @@
     .drb.bx { right: calc(64px + var(--sr)); }
     .drb.zm { right: calc(104px + var(--sr)); }
     .drb.cl { right: calc(144px + var(--sr)); }
-    .vnb { right: calc(224px + var(--wz, 0px) + var(--sr)); }
+    .vnb { right: calc(184px + var(--wz, 0px) + var(--sr)); }
     .notes { bottom: calc(94px + var(--sb)); }
   }
   @media (max-width: 640px) {
@@ -5399,10 +5397,9 @@
     /* kiosk's stop and sound buttons move up a row: the presenter button closes up beside captions */
     .pwb { right: calc(144px + var(--sr)); }
     .tmb { right: calc(184px + var(--sr)); }
-    /* the wizard and share join the arrows' row, at the left, so the column button follows the more button */
+    /* the wizard joins the arrows' row, at the left, so the column button follows the more button */
     .vnb { right: calc(184px + var(--sr)); }
     .wzb { right: auto; left: calc(12px + var(--sl)); }
-    .shb { right: auto; left: calc(52px + var(--sl)); }
     /* The drawing tools take a third row above the tools row. */
     .drb { bottom: calc(94px + var(--sb)); }
     .drb.zm { right: calc(104px + var(--sr)); }
@@ -5684,12 +5681,12 @@
   /* --- kiosk lobby: a shared kiosk link waits for one click, the gesture that may start sound, fullscreen and the animations --- */
   .lby { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px;
     background: #0d1117e6; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f0f6fc; text-align: center; font-family: var(--sans); }
-  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
+  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .tmb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
   body.lobby .stage * { animation-play-state: paused !important; }
   /* --- embed: one slide in an iframe, no chrome and no input (the stage is inert) --- */
-  body.embed :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb, .tourp, .notes, .progress, .cc) { display: none !important; }
+  body.embed :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .tmb, .tourp, .notes, .progress, .cc) { display: none !important; }
   /* a video recording (share dialog, Video tab) films the stage alone: no chrome, no pointer */
-  body.rec :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .pwb, .tmb, .ink-pad, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
+  body.rec :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .drb, .pwb, .tmb, .ink-pad, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
   body.rec, body.rec * { cursor: none !important; }
   body.rec .cc-box { bottom: 72px !important; }
   .lby-k { margin: 0; font: 600 14px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #79c0ff; }
@@ -7356,7 +7353,7 @@
   /** @type {HTMLButtonElement | null} */
   let moreButton = null;
   // Built-in items and runtime tools keep this order; other menu tools follow in registration order.
-  const MENU_ORDER = ["cr-notes", "cracktro-locale", "cr-timer", "cr-bibliography", "cr-kiosk"];
+  const MENU_ORDER = ["cr-notes", "cracktro-locale", "cr-timer", "cr-bibliography", "cr-share", "cr-kiosk"];
   const moreItems = () => /** @type {HTMLButtonElement[]} */ ([...moreMenu.children].filter(b => b.getClientRects().length));
   function closeMore(focusButton = false) {
     if (moreMenu.hidden) return;
@@ -8457,7 +8454,7 @@
       "aria-haspopup": "menu",
       "aria-controls": "cracktro-more",
       "aria-expanded": "false",
-      title: "More tools: notes, language, timer, bibliography, kiosk",
+      title: "More tools: notes, language, timer, bibliography, share, kiosk",
       onclick: e => {
         e.stopPropagation();
         moreMenu.hidden ? openMore() : closeMore(true);
@@ -8551,21 +8548,10 @@
       wizard.open({ sound: sfx });
     }
     for (const t of ["touchstart", "touchend"]) wzBtn?.addEventListener(t, e => e.stopPropagation(), { passive: true });
-    // share (S): a dialog that builds a deep link (see ---------- share ----------)
-    const shBtn = h("button", {
-      class: "shb",
-      type: "button",
-      "aria-label": "Share a link (S)",
-      "aria-keyshortcuts": "S",
-      "aria-haspopup": "dialog",
-      title: "Share a link: kiosk, sound, tour, CC, voice (S)",
-      onclick: e => {
-        e.stopPropagation();
-        openShare();
-      },
-    });
-    shBtn.append(strokeIcon({}, path("M12 14V3M7.5 7.5 12 3l4.5 4.5"), path("M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2")));
-    for (const t of ["touchstart", "touchend"]) shBtn.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    // share (S): a more menu item opening a dialog that builds a deep link (see ---------- share ----------)
+    const shBtn = menuItem("cr-share", "Share a link", "S",
+      strokeIcon({ "aria-hidden": "true" }, path("M12 14V3M7.5 7.5 12 3l4.5 4.5"), path("M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2")),
+      () => openShare(), { "aria-haspopup": "dialog", title: "Share a link: kiosk, sound, tour, CC, voice (S)" });
     // animations (Q): sits left of share; pressed while animations play
     // closed captioning (C, CC): kiosk mode as a captioned news TV; its dock button shows only while kiosk mode runs
     const ccb = h("button", {
@@ -8635,7 +8621,7 @@
       () => setKiosk(true) && ksb.focus({ preventScroll: true }));
     if (moreButton) {
       for (const stale of moreMenu.querySelectorAll("[data-menu-id]")) stale.remove();
-      moreMenu.prepend(notesBtn, timerItem, kioskItem);
+      moreMenu.prepend(notesBtn, timerItem, shBtn, kioskItem);
       placeTools();
     }
     // tour pill (top right, only during a tour): the tour title and position open the map; × shows every slide again.
@@ -9057,7 +9043,6 @@
       ccb,
       vcb,
       ...(EMBED || PRESENTER ? [] : [pwb, tmb, toolbar]),
-      shBtn,
       ...(wzBtn ? [wzBtn] : []),
       arBtn,
       bxBtn,

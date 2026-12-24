@@ -2311,7 +2311,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       });
       assert.deepEqual(clicks, { hidden: true, label: "More tools" });
       await press("ArrowDown", 40);
-      assert.deepEqual(await state(), { open: true, items: ["cr-notes", "cr-timer", "cr-kiosk", "extra"], focus: "cr-notes", slide: 0 });
+      assert.deepEqual(await state(), { open: true, items: ["cr-notes", "cr-timer", "cr-share", "cr-kiosk", "extra"], focus: "cr-notes", slide: 0 });
       await press("End", 35);
       assert.equal((await state()).focus, "extra");
       await press("ArrowDown", 40);
@@ -2342,7 +2342,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       for (const [width, height] of [[1440, 800], [1024, 768], [800, 700], [375, 700]]) {
         const p = await page("?motion=0&tools", width, height);
         const probe = () => {
-          const shown = [...document.querySelectorAll(".cr-snd, .cr-fzb, .cr-smb, .cr-mrb, .cr-ksb, .cr-ccb, .cr-vcb, .cr-pwb, .cr-dock-action, .cr-wzb, .cr-shb, .cr-drb, .cr-vnb, .cr-arrows")]
+          const shown = [...document.querySelectorAll(".cr-snd, .cr-fzb, .cr-smb, .cr-mrb, .cr-ksb, .cr-ccb, .cr-vcb, .cr-pwb, .cr-dock-action, .cr-wzb, .cr-drb, .cr-vnb, .cr-arrows")]
             .filter(b => getComputedStyle(b).display !== "none" && getComputedStyle(b).visibility !== "hidden" && b.getBoundingClientRect().width)
             .map(b => [b.dataset.toolbarId || b.className, b.getBoundingClientRect().toJSON()]);
           const overlaps = [];

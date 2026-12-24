@@ -24,8 +24,8 @@ const unregister = CracktroDeck.registerToolbarButton({
 
 - `onClick` runs in the user gesture; `mode` is `"show"` or `"kiosk"`.
 - The **More tools** dock button (⋯) opens a menu of secondary controls:
-  Speaker notes (N), Language, Break timer (Ctrl+3), Browse bibliography and
-  Kiosk mode (K), then deck tools registered with `placement: "menu"`. Use it
+  Speaker notes (N), Language, Break timer (Ctrl+3), Browse bibliography,
+  Share a link (S) and Kiosk mode (K), then deck tools registered with `placement: "menu"`. Use it
   for tools the presenter rarely needs. Menu tools show their label; choosing
   one closes the menu and returns focus to ⋯. Arrows, Home and End move through
   the menu; Escape or a press outside closes it. Kiosk mode hides the menu and
@@ -88,7 +88,7 @@ const unregister = CracktroDeck.registerToolbarButton({
 
 Presentation and overlays:
 
-- S opens sharing (links, embed, PDF, video). Kiosk launch links open a
+- S or **More tools** › Share a link opens sharing (links, embed, PDF, video). Kiosk launch links open a
   gesture-gated lobby before starting audio/fullscreen. K rotates main-line
   slides; captions and voice are optional integrations.
 - P opens a linked presenter window that syncs navigation, steps, ink and

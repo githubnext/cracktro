@@ -50,7 +50,7 @@ exhaustive list or a styling API):
 | Slide badges | `.proto` (research prototype), `.xbadge` (experimental) |
 | Stage and overlays | `.stage`, `.wash`, `.notes`, `.cc` (captions), `.skt` (status toast), `.lby` (lobby), `.evd` (evidence dialog) |
 | Navigation and status | `.progress`, `.dots`, `.drow`, `.arrows`, `.stp` (step indicator), `.vnb` (examples button), `.tourp` |
-| Dock controls | `.snd` (sound), `.fzb`, `.smb`, `.mrb` (more tools), `.mrm` (its menu), `.ksb`, `.ccb`, `.vcb`, `.pwb`, `.wzb`, `.shb`, `.tmb`, `.drb`, `.ink-pad`, `.cr-toolbar`, `.cr-dock-action` |
+| Dock controls | `.snd` (sound), `.fzb`, `.smb`, `.mrb` (more tools), `.mrm` (its menu), `.ksb`, `.ccb`, `.vcb`, `.pwb`, `.wzb`, `.tmb`, `.drb`, `.ink-pad`, `.cr-toolbar`, `.cr-dock-action` |
 | Viewer mode and state | `.light`, `.compact-nav`, `.nav-idle`, `.kiosk`, `.embed`, `.presenter`, `.motion-off`, `.inking`, `.zooming`, `.touring` |
 
 - Use `.slide`, `.active`, `.leaving`, `.bh`, `.ch`, `.kicker` and `.line` only

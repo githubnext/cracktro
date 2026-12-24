@@ -12,7 +12,7 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
-- The dock's Speaker notes, Break timer and Kiosk buttons, and the deck-tools Language and Browse bibliography buttons, moved into a **More tools** (⋯) menu (`.cr-mrb` opens `.cr-mrm`); kiosk mode still shows its own stop and timer buttons. Scripts or tests that clicked `.cr-ntb`, show-mode `.cr-ksb`/`.cr-tmb`, or `.cr-toolbar [data-toolbar-id="cracktro-locale"]` must open the menu first and use its `menuitem` entries; deck CSS targeting `.ntb` should target `.mrb`. Refresh `runtime.js` with scaffold.
+- The dock's Speaker notes, Share, Break timer and Kiosk buttons, and the deck-tools Language and Browse bibliography buttons, moved into a **More tools** (⋯) menu (`.cr-mrb` opens `.cr-mrm`); kiosk mode still shows its own stop and timer buttons. Scripts or tests that clicked `.cr-ntb`, `.cr-shb`, show-mode `.cr-ksb`/`.cr-tmb`, or `.cr-toolbar [data-toolbar-id="cracktro-locale"]` must open the menu first and use its `menuitem` entries; deck CSS targeting `.ntb` or `.shb` should target `.mrb`. Refresh `runtime.js` with scaffold.
 
 ## v0.12.0
 

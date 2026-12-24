@@ -362,7 +362,7 @@ test("@browser first Tab reveals accessibility settings and opens a keyboard-fri
     await send("Emulation.setDeviceMetricsOverride", { width, height: 640, deviceScaleFactor: 1, mobile: false });
     await navigate(`?view=stage&width=${width}#columns-hold-examples`);
     assert.equal(await dockGap(".cr-smb", ".cr-fzb"), 6);
-    assert.equal(await dockGap(".cr-vnb", width <= 640 ? ".cr-mrb" : width <= 900 ? ".cr-shb" : ".cr-drb.zm"), 6);
+    assert.equal(await dockGap(".cr-vnb", width <= 900 ? ".cr-mrb" : ".cr-drb.zm"), 6);
     if (width > 900) {
       await js("document.querySelector('.cr-drb.cl').classList.add('on')");
       assert.equal(await dockGap(".cr-vnb", ".cr-drb.cl"), 6);
