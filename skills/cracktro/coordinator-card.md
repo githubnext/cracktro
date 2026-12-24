@@ -7,7 +7,7 @@ keywords: coordinator card, text only, delegation, creative handoff, verificatio
 1. **Scope.** Layout, audience (`setup.md`), visibility, `content-rules.md`, release, base, Git identity.
    Paper: `paper/SKILL.md`; refresh: `update.md` §§1–8 in order; migrations in children.
    New: [creative direction](creative-direction.md): research → nonblocking interview →
-   arc → storyboard review → `.github/cracktro.md` → autonomous production.
+   arc → storyboard review → check nine `.github/cracktro.md` fields + pin → production.
    Non-paper: scan → three independent [pitches](story-pitches.md) → Story architect → slide briefs.
    Workflows: `default-deck.md`.
    Start and share the [journal](story-rank-procedure.md#generation-report).

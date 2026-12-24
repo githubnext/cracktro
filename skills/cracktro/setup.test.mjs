@@ -82,14 +82,17 @@ test("setup mines and persists audience context in the documented layout", () =>
 
 test("all seven creative walkthroughs fit the host layout and hand off a complete storyboard", () => {
   const template = setup.match(/```markdown\n(---\n[\s\S]*?)```/)[1];
+  const handoff = readFileSync(join(SKILL, "creative-direction.md"), "utf8").split("## Hand off to production\n")[1];
   const examples = readFileSync(join(SKILL, "creative-examples.md"), "utf8");
   const skins = readFileSync(join(SKILL, "theme-skins.md"), "utf8");
   const cases = [...examples.matchAll(/^### (.+)\n[\s\S]*?```markdown\n([\s\S]*?)```/gm)];
   assert.equal(new Set(cases.map(([, name]) => name)).size, 7);
   const section = /^## Audience\n[\s\S]*?(?=^## Skill$)/m;
   const fields = ["Brief", "Story", "Skin", "Cracktro-ness", "References", "Confirmed", "Inferred", "Acceptance", "Production"];
-  const contract = template.match(section)[0];
-  for (const key of fields) assert.ok(contract.includes(`${key}:`), key);
+  const labels = text => [...text.matchAll(/^- ([A-Z][\w-]+): /gm)].map(m => m[1]);
+  assert.deepEqual(labels(template.match(section)[0]), fields);
+  assert.ok(handoff.replace(/\s+/g, " ").includes(fields.map(key => `\`${key}\``).join(", ")),
+    "hand-off checklist must enumerate the layout labels in order");
   for (const [, name, body] of cases) {
     const audience = body.match(/^## Audience\n(.+)/)?.[1];
     assert.ok(audience, name);
@@ -97,6 +100,7 @@ test("all seven creative walkthroughs fit the host layout and hand off a complet
     const layout = host.replace(section, body);
     assert.deepEqual(readLayout(layout), { ...readLayout(template), audience }, name);
     assert.match(layout, /^## Creative direction\n/m, name);
+    assert.deepEqual(labels(body), fields, `${name}: each decision field exactly once in template order`);
     for (const key of fields) assert.match(body, new RegExp(`^- ${key}: [^<\\s].+`, "m"), `${name}: ${key}`);
     const skin = body.match(/^- Skin: (\S+),/m)?.[1];
     assert.ok(skins.includes(`| \`${skin}\` |`), `${name}: unknown skin ${skin}`);

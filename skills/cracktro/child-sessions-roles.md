@@ -64,13 +64,15 @@ keywords: child sessions, roles, preloads, brief template, pipeline, delegation,
 
 For every downstream brief, inline the relevant `.github/cracktro.md` creative
 direction: objective, band entry/exit, panel cues, skin, energy, participation,
-constraints and acceptance test. Deliver private references via [verified transfer](child-sessions-handoff.md#image-handoff).
+constraints and acceptance test. Keep `Confirmed` and `Inferred` separate when
+relaying decisions; delegation does not make the chosen default operator-approved.
+Deliver private references via [verified transfer](child-sessions-handoff.md#image-handoff).
 Respect narrower role inputs: audience and permitted context only for independent
 assessment, blind playtesters and Rank review; Editors compare against the board.
 
 ## Brief template
 
-Inline ≤30 lines before inputs. Omit unused fields. Deliver larger inputs, never parent paths.
+Inline ≤30 lines. Omit unused fields. Transfer large inputs; no parent paths.
 
 For Rank reviewers, use only this template:
 
@@ -98,7 +100,8 @@ and only its printed URL. Never share ports or stop another worker's server. Clo
 
 ## Context
 Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and assumptions>.
-<Mode, layout, people, visibility, host rules, creative direction, phase decisions, frozen slides>.
+<Mode, layout, people, visibility, host rules, phase decisions, frozen slides>.
+<Band, panels, acceptance>. Confirmed: <choices>. Inferred: <defaults>.
 <Browser capability record from preflight.mjs, package/browser policy and blocked status; no sibling paths>.
 <Slide: rank row if remaking, band thesis/question, role, incoming/outgoing questions,
 same-band neighbours in order: id, heading, Summary, archetype/Visualization>.

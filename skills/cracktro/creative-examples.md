@@ -62,7 +62,7 @@ Bands / storyboard:
 
 - References: P1–P4 inline; stripe stays white as amber lights peak then dim.
 - Confirmed: playable cutaway, not a race; music delegated.
-- Inferred: percussion tracks arrivals, not wins, so sound reinforces the mechanism.
+- Inferred: for the delegated score, percussion tracks arrivals, not wins, to reinforce the mechanism.
 - Acceptance: distinguish stopping growth from draining backlog; reset reproduces the same synthetic run.
 - Production: test queue model → score and stage one depot → compare reduced-motion and full routes.
 ```

@@ -1,5 +1,5 @@
 ---
-keywords: creative direction, pre-production, operator interview, autopilot, storyboard, style frames, color script, band map, Cracktro-ness
+keywords: creative direction, pre-production, operator interview, autopilot, storyboard, style frames, color script, band map, Cracktro-ness, decision provenance
 ---
 
 # Direct the talk before building slides
@@ -127,16 +127,35 @@ select and record why. Don't require sign-off.
 
 ## Hand off to production
 
-Finalize `## Creative direction` in `.github/cracktro.md` when the arc, board,
-constraints and observable acceptance criteria agree. Keep it short and
-versionable: summarize decisions, not transcripts. Distinguish operator-confirmed
-preferences from inferred choices and reasons, including delegated and open
-items with safe defaults. Record panel IDs and enough description to rebuild
-from a fresh checkout. Keep private art, sources and captures out of Git and
-the served tree. Synchronize the existing dossier, theme brief and production
-order; the layout governs creative intent, never overrides facts or safety.
+**Fill the [layout template](setup-layout.md#5-write-githubcracktromd) in place**
+in `.github/cracktro.md`, even for a tiny talk or an existing layout. Insert
+`## Creative direction` if missing. Keep each of these nine `- Label:` bullets
+exactly once, in order: `Brief`, `Story`, `Skin`, `Cracktro-ness`, `References`,
+`Confirmed`, `Inferred`, `Acceptance`, `Production`. Use one concise line each,
+not a transcript. Between `Cracktro-ness` and `References`, keep `Bands / storyboard:`
+with one row per band: `- band-id: P1 entry → P2 discovery → exit; objective, action, energy`.
+Number panels across the talk. Cite their range (e.g. `P1–P5`) and visual cues in `References`;
+make the board recoverable without private files. Never commit or serve private art.
 
-Summarize the vision, delegated and open choices, defaults and work order.
+**Separate who decided from what was chosen.** `Confirmed` contains only explicit
+operator choices, vetoes and the scope they delegated, or `none`. Put the
+agent's solution, rationale and defaults for unknowns under `Inferred`, never
+under `Confirmed`. For example:
+
+- Confirmed: twelve-minute workshop, no photos; opener delegated.
+- Inferred: open with a cutaway to expose the mechanism; use large labels because room size is unknown.
+
+**Read back before announcing production.** Check the saved section against
+the template and the operator's actual replies. Repair missing or duplicate
+labels, misplaced assumptions and unresolved creative choices yourself; never
+ask for sign-off. Verify the [layout and release](setup-layout.md#5-write-githubcracktromd)
+without guessing metadata. If the release cannot be verified, retain the draft
+and report the setup blocker, not a production start. Match every band and
+panel to the dossier and theme brief; expand the route into ordered slide IDs
+in `stories/deck.json`, not one slide per panel. The layout governs intent,
+never overrides facts or safety.
+
+Once ready, summarize the vision, delegated and open choices, defaults and work order.
 Announce the handoff once (status or report if unattended), then **start
 autonomous production immediately**. Example: "We're keeping the rigorous
 wheel mystery, quiet proof and live speed test. You've delegated staging;

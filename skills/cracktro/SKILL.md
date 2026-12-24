@@ -15,7 +15,8 @@ Edit host deck, not installed skill.
 
 New deck: follow [creative direction](creative-direction.md). Research before
 interviewing; propose an arc and storyboard before production. Interactive or
-autopilot, finalize the same creative contract in `.github/cracktro.md`.
+autopilot, [fill and check the nine-field contract](creative-direction.md#hand-off-to-production)
+in `.github/cracktro.md` before announcing autonomous production.
 Never wait indefinitely for an operator. On updates inherit the contract.
 
 For every new non-paper deck, including standalone technical talks, run

@@ -832,6 +832,15 @@ test("creative checkpoints cannot require operator presence before production", 
   assert.match(read("playtest/SKILL.md"), /after.*blind visits and grading.*creative acceptance criteria/);
 });
 
+test("creative handoff separates delegated decisions from defaults and checks setup before dispatch", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
+  const handoff = read("creative-direction.md").split("## Hand off to production")[1];
+  assert.match(handoff, /`Confirmed` contains only explicit operator choices.*scope they delegated.*defaults for unknowns under `Inferred`/);
+  assert.match(handoff, /Repair missing or duplicate labels.*release cannot be verified.*report the setup blocker.*ordered slide IDs.*Announce the handoff/);
+  assert.match(read("setup-layout.md"), /scaffold\.mjs --version.*layout pin.*Never copy sample values or write placeholders.*Do not claim production started/);
+  assert.match(read("child-sessions-roles.md").split("## Context")[1], /Confirmed: <choices>\. Inferred: <defaults>/);
+});
+
 test("deck coordination stays text-only and delegates capture batches to a read-only reviewer", () => {
   const read = file => readFileSync(here(`../${file}`), "utf8");
   const intro = read("SKILL.md").split("## Deck layout")[0];
