@@ -10,12 +10,6 @@ const soundtrack = {
     line: { instrument: "bloom", motif: ["shift", "relief"], transpose: 12, gain: .075, cutoff: 1400, everyBars: 2 },
     beat: { instrument: "kick", everyBars: .25, gain: .022 },
   },
-  slides: {
-    "night-shift": {
-      motor: { instrument: "pad", notes: [53], gain: .021, cutoff: 460 },
-      fold: { instrument: "pluck", motif: "handoff", gain: .032, cutoff: 950, everyBars: 2 },
-    },
-  },
 };
 
 window.CracktroDeck.create({

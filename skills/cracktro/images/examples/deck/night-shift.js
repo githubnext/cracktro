@@ -1,5 +1,11 @@
 window.CracktroDeck.slide({
   id: "night-shift",
+  graph: {
+    soundtrack: {
+      motor: { instrument: "pad", notes: [53], gain: .021, cutoff: 460 },
+      fold: { instrument: "pluck", motif: "handoff", gain: .032, cutoff: 950, everyBars: 2 },
+    },
+  },
   css: `
     .shift.opening { padding: 0; }
     .shift.opening article {
