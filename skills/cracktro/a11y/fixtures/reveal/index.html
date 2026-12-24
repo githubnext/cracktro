@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Reveal accessibility fixture</title>
+<figure id="answer" aria-label="Quiz result">
+  <div class="graphic">Question</div>
+</figure>
+<button id="reveal" type="button">Reveal answer</button>
+<button id="reset" type="button">Reset</button>
+<script>
+  const figure = document.querySelector("#answer");
+  document.querySelector("#reveal").addEventListener("click", () => {
+    if (figure.querySelector("#answer-caption")) return;
+    const caption = document.createElement("figcaption");
+    caption.id = "answer-caption";
+    caption.textContent = "The withheld answer";
+    figure.append(caption);
+    figure.setAttribute("aria-labelledby", caption.id);
+  });
+  document.querySelector("#reset").addEventListener("click", () => {
+    figure.removeAttribute("aria-labelledby");
+    figure.querySelector("#answer-caption")?.remove();
+  });
+</script>
+</html>
