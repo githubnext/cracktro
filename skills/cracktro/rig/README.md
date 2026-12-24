@@ -34,14 +34,30 @@ preload for both stdio and SDK endpoints. It does not sandbox TypeScript or
 control other engines. Use only reviewed programs. If the guard cannot be
 applied, stop Rig and use host delegation.
 
-Before dispatch, adapt `route()` in the scratch copy to available
-[role models and effort](../child-sessions-coordinate.md#model-and-reasoning).
-The sample rotates the catalog's two planning IDs; use a third distinct supported
-pitcher when available, otherwise record reduced diversity. Record substitutions.
+### Model discovery
+
+Run `node rig/models.mjs` once before the probe, not once per task. It uses
+the configured Copilot SDK endpoint or local stdio. It filters the preferred
+IDs in `story/model-routing.mjs` by advertised effort and policy, then tries
+the level's fallback list if needed. `env.sh` contains only role choices and
+comments, never credentials. `routes.mjs` reads those values as data without
+executing shell code. Keep the same account and transport for the run.
+
+For [host or experiment pins](../child-sessions-coordinate.md#model-and-reasoning),
+set `CRACKTRO_RIG_LAYOUT_SCOUT`, `CRACKTRO_RIG_STORY_PITCHER`,
+`CRACKTRO_RIG_STORY_ARCHITECT`, `CRACKTRO_RIG_METAPHOR_SCOUT`,
+`CRACKTRO_RIG_SLIDE_PRODUCER` (draft and repair) or `CRACKTRO_RIG_EDITOR`
+**before discovery**. Overrides must be advertised and effort-compatible.
+Slide drafts use the first compatible producer model and reserve the next
+distinct choice for one retry. A single explicit producer pin disables that
+substitution. Repair calls use only the primary producer model.
+Use comma-separated IDs for the three independent pitchers, including a
+third distinct supported planning model when available. Otherwise the two
+catalog choices rotate. Record substitutions and any reduced diversity.
 Don't run a second pitch round just to change the routing log.
 
 The commands below use local stdio. Only repeat lint and typecheck after
-editing the scratch programs or routing:
+editing the scratch programs:
 
 ```sh
 node node_modules/rig/eslint/lint.js rig
@@ -76,14 +92,19 @@ batch and revision; the commands below illustrate one batch.
 
 After approval, save one private `plan.json` in presentation order. Reuse the
 brief's source IDs. Record the comparison direction, units, aggregation and
-limits in each claim and scope. Label proposed tests separately from findings.
+limits in each claim and scope. For comparisons, add `denominator` to each
+relevant evidence entry: state exactly which population is counted or matched,
+including the benchmark boundary. Set `matched: true` only if the source
+establishes that the same individual items occur in both groups. Otherwise
+the gate rejects concepts declaring `requiresMatched: true`. Label proposed
+tests separately from findings.
 
 ```json
 {
   "audience": "Engineers",
   "direction": "Show the queue, then propose a test",
   "evidence": {
-    "E1": {"kind":"observation","claim":"Two jobs waited","scope":"One run; cause unknown"},
+    "E1": {"kind":"observation","claim":"Two jobs waited","scope":"One run; cause unknown","denominator":"Jobs in this run"},
     "E2": {"kind":"proposal","claim":"Try another worker","scope":"Future test, not a measured improvement"}
   },
   "slides": [
@@ -104,8 +125,9 @@ node --import ./readonly.mjs node_modules/rig/run.ts rig/draft.ts --server < dra
 Check `reply.copy` against `reply.slide.evidence`, including comparison
 direction and causality. Inline only the approved `reply` (direction, slide
 assignment and copy) in [that producer's brief](../child-sessions-coordinate.md#rig-production-handoff).
-Blank or placeholder copy blocks the affected ID. To retry only `wait`, pass
-`wait` alone to `draft` and save the result separately.
+Missing, blank, placeholder (including literal `x`) or brace-damaged copy
+triggers one automatic retry for that ID only if discovery found a second
+model. Don't relaunch the batch. Route remaining blocked IDs to the host.
 
 ### Challenge the concept before dispatch
 
@@ -114,9 +136,22 @@ the slide's role and any fixed visual constraints in `job`. Skip settled
 designs. Use the current approved copy, not a superseded draft.
 
 ```sh
-node rig/packets.mjs design drafts.json test > design-input.json &&
+node rig/packets.mjs design drafts.json wait test > design-input.json &&
 node --import ./readonly.mjs node_modules/rig/run.ts rig/design.ts --server < design-input.json > designs.json
 ```
+
+Group all ready designs in presentation order; calls run in groups of four.
+The cross-slide check compares selected names and metaphor phrases across
+the whole invocation. It checks single-screen step or automatic controls
+and matches each concept's `comparisons` to the exact evidence IDs and
+denominators. Check the actual depiction too: matching labels cannot prove
+that the marks represent the right population.
+
+On `blocked` with a `reason`, check the suggested `alternative` before new
+inference. Adapt its beats and rationale and get approval before dispatch;
+never attach the rejected pick's narration. Check prior batches and planned
+motifs against the deck inventory. Treat name matches as review flags, not
+proof of duplication.
 
 One call per slide combines concept exploration and dossier drafting. Reject
 a generic treatment that would work unchanged for another topic. Check the
@@ -184,5 +219,5 @@ Draft, design and repair return ordered `{id,reply}` or `{id,blocked:true}` entr
 Unchanged, blank, placeholder or over-limit replacements are blocked. Check
 meaning and style before accepting; the numeric checks don't establish truth.
 Reserve up to four free slots before a batch; reduce the batch size if other
-work is running. Retry only blocked IDs. Check ID coverage and facts against
+work is running. Never retry accepted IDs. Check ID coverage and facts against
 the original inputs. Keep results with the revision in private scratch.

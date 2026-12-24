@@ -6,9 +6,19 @@ function usable(text) {
     !/^(?:placeholder|todo|tbd|lorem ipsum)\b|\[(?:insert\b.*|headline|subhead|caption|placeholder|todo|tbd)\]|\{\{.+?\}\}/i.test(text.trim());
 }
 
+function usableCopy(text) {
+  if (!usable(text) || /^x+$/i.test(text.trim())) return false;
+  let depth = 0;
+  for (const character of text) {
+    if (character === "{") depth++;
+    if (character === "}" && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+
 export function validCopy(copy) {
-  return usable(copy.headline) && usable(copy.subhead) &&
-    copy.captions.length > 0 && copy.captions.every(usable);
+  return usableCopy(copy.headline) && usableCopy(copy.subhead) &&
+    copy.captions.length > 0 && copy.captions.every(usableCopy);
 }
 
 export function approvedPackets(drafts, ids) {
@@ -33,6 +43,51 @@ export function validDesign(evidence, design) {
       usable(beat.assertion) && usable(beat.visual) && beat.evidence.length && beat.evidence.every(id => ids.has(id)));
 }
 
+// Compare neighboring word pairs as well as full names: "Tape Splice" and
+// "The Tape-Splice Desk" should not both win independent design calls.
+function worldKeys(concept) {
+  return [concept.name, concept.metaphor].flatMap(value => {
+    const words = (value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+      .filter(word => !["a", "an", "the", "of", "in", "on", "with", "and"].includes(word));
+    if (words.length < 2) return words.filter(word => word !== "none");
+    return words.slice(1).map((word, i) => `${words[i]} ${word}`);
+  });
+}
+
+function designConflict(concept, visuals, evidence, used) {
+  const interaction = /\b(?:drag(?:s|ging|ged)?|scroll(?:s|ing|ed)?|(?:multiple|several|multi|two|three|four|[2-9]|\d{2,})[ -]+(?:screens?|pages?|monitors?))\b/i;
+  if (concept.screens !== 1 || !["step", "automatic"].includes(concept.control) ||
+      [concept.mechanics, ...visuals].some(text => interaction.test(text.replace(/\b(?:no|without|never)\b[^.;]*/gi, "")))) {
+    return "Requires single-screen redesign";
+  }
+  const expected = evidence.filter(fact => fact.denominator);
+  if (concept.comparisons.length !== expected.length || expected.some(fact =>
+    !concept.comparisons.some(c => c.evidenceId === fact.id && c.denominator === fact.denominator &&
+      (!c.requiresMatched || fact.matched === true)))) {
+    return "Comparison denominator differs from evidence";
+  }
+  for (const key of worldKeys(concept)) {
+    if (used.has(key)) return `Repeated visual world with ${used.get(key)}`;
+  }
+}
+
+export function checkDesigns(approved, results) {
+  const used = new Map();
+  return results.map((result, index) => {
+    if (result.blocked) return result;
+    const { id, reply } = result;
+    const { slide } = approved[index];
+    if (slide.id !== id) throw new Error(`Unexpected design order: ${id}`);
+    const pick = reply.concepts.find(c => c.name === reply.pick);
+    const reason = designConflict(pick, reply.narrative.beats.map(beat => beat.visual), slide.evidence, used);
+    const candidate = reason ? reply.concepts.find(c =>
+      c !== pick && !designConflict(c, [], slide.evidence, used)) : pick;
+    if (candidate) for (const key of worldKeys(candidate)) used.set(key, id);
+    // A different concept needs new beats and approval, not the old rationale.
+    return reason ? { id, blocked: true, reason, alternative: candidate } : result;
+  });
+}
+
 export function validReview(slides, issues) {
   return issues.every(issue => usable(issue.defect) && usable(issue.fix) &&
     slides.some(slide => slide.id === issue.id && slide.evidence.some(fact => fact.id === issue.evidenceId)));
@@ -53,7 +108,7 @@ export function recheck(current, previous, decisions) {
 
 export function checkedRepair(edit, reply) {
   const text = reply?.replacement?.trim();
-  if (!usable(text) || text === edit.text.trim() ||
+  if (!usableCopy(text) || text === edit.text.trim() ||
       (edit.maxWords !== undefined && text.split(/\s+/u).length > edit.maxWords) ||
       (edit.maxChars !== undefined && Array.from(text).length > edit.maxChars)) return null;
   return { replacement: text };
@@ -75,7 +130,12 @@ export function prepare(stage, plan, items) {
           !usable(fact.scope) || !["observation", "proposal"].includes(fact.kind)) {
         throw new Error(`Missing or invalid evidence ${key} for ${id}`);
       }
-      return { id: key, kind: fact.kind, claim: fact.claim, scope: fact.scope };
+      const { kind, claim, scope, denominator, matched } = fact;
+      if (denominator !== undefined && !usable(denominator)) throw new Error(`Invalid denominator for ${key}`);
+      if (matched !== undefined && (!denominator || typeof matched !== "boolean")) {
+        throw new Error(`Expected a denominator and boolean matched flag for ${key}`);
+      }
+      return { id: key, kind, claim, scope, ...(denominator !== undefined && { denominator, matched: matched ?? false }) };
     });
     return [id, { id, job, evidence: facts }];
   }));

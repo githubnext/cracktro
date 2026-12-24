@@ -1,10 +1,37 @@
+import { existsSync, readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import { levels, roles } from "../story/model-routing.mjs";
+import { modelKey } from "./models.mjs";
+import { validCopy } from "./packets.mjs";
+
+const envFile = new URL("../env.sh", import.meta.url);
+const configured = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : null;
 
 /** @param {keyof typeof roles} role */
 export function route(role, index = 0) {
   const [hint] = roles[role];
-  const models = levels[hint].models;
+  const key = modelKey(role);
+  const models = configured ? configured[key]?.split(",") : levels[hint].models;
+  if (!models?.every(Boolean)) throw new Error(`No configured model for ${role} (${key}) in env.sh`);
   return { model: models[index % models.length], label: role };
+}
+
+/**
+ * @template Copy
+ * @param {(model: string) => Promise<Copy | null>} write
+ * @param {string[]} models
+ */
+export async function draftWithRetry(write, models) {
+  for (const model of new Set(models.slice(0, 2))) {
+    const copy = await write(model);
+    if (copy && validCopy(copy)) return copy;
+  }
+  return null;
+}
+
+export function draftModels() {
+  const primary = route("Slide producer").model;
+  return configured ? [primary, route("Slide producer", 1).model] : [primary];
 }
 
 export const pitchLenses = ["audience journey", "mechanics", "surprise or tradeoff"];

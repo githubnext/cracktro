@@ -1,11 +1,17 @@
 ---
-keywords: skill installation, gh skill install, setup, release pin, prerequisites, Rig, Copilot SDK, npm, TypeScript
+keywords: skill installation, gh skill install, setup, release pin, model discovery, Rig, Copilot SDK, npm, TypeScript, env.sh
 ---
 
 # Setup: install the skill
 
 For coordinated generation, [install Rig first](#rig-for-child-sessions), even
 when Cracktro is already installed. Preview, builds and individual producers skip Rig.
+
+For an explicitly requested **local source preview** in this checkout, use
+the reviewed `skills/cracktro` directly, not a second Cracktro download.
+Scaffold a new private talk with `--minimal` outside the source tree. Keep
+it unpublished and label the runtime unversioned. This does not replace an
+installed consumer's release pin or authorize publishing from source.
 
 Pin reviewed immutable [release](https://github.com/githubnext/cracktro/releases).
 Reinstall: keep layout `release`. Gitignore `.agents/skills/cracktro/`.
@@ -78,14 +84,21 @@ examples, `readonly.mjs`, routing, Node types and `tsconfig.json`, then lints an
 all examples offline. Reuse the printed directory for the session; don't
 regenerate it per phase. Missing dependency → stop and request provisioning.
 
-In a tool-disabled environment, check the [model route](child-sessions-coordinate.md#model-and-reasoning)
-and run one synthetic probe from scratch. The SDK can spawn local stdio without
+In a tool-disabled environment, discover models once in fresh scratch before
+the synthetic probe. The SDK can spawn local stdio without
 `copilot` on PATH; don't reject it based on PATH alone. With `COPILOT_SDK_URI`
 omit `--server`; hosted workflows follow Rig's `runtime.md`.
 
 ```sh
-cd "$RIG_WORK" && printf '%s\n' probe | node --import ./readonly.mjs node_modules/rig/run.ts rig/ready.ts --server
+cd "$RIG_WORK" && node rig/models.mjs &&
+printf '%s\n' probe | node --import ./readonly.mjs node_modules/rig/run.ts rig/ready.ts --server
 ```
+
+`models.mjs` calls the Copilot SDK's `listModels()` without inference. It
+writes [role selections](rig/README.md#model-discovery) to private `env.sh`
+without overwriting an existing file. Reuse it in fresh shells; the examples
+read it automatically. Record `BLOCKED` roles and delegate those tasks through
+the host. Discovery failure is not permission to guess a model or change hosts.
 
 Require `{"ready":["A","B"]}`. Keep `--import ./readonly.mjs` on every
 Copilot inference launch, including retries. Never retry without the guard.

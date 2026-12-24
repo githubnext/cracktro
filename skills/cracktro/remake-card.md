@@ -109,6 +109,13 @@ Never copy sample facts, verdicts or scores.
 
 ## Render and verify
 
+Before integration, supply `#### Reading` equivalents for visuals and check
+citations against the source. For each chart outcome, set `data-cr-chart`
+on its container and `data-cr-chart-mark` on animated descendants. Confirm
+full-motion `signals.records` counts every expected chart in `chartMotion`
+and all animate. Zero detected charts isn't a pass for a chart slide.
+Resolve text overlaps at every step in both themes before handoff.
+
 From the checkout root, add `--shared` in shared checkouts:
 
 ```bash

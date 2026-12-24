@@ -3,6 +3,8 @@ import { s } from "rig";
 export const evidence = s.nonEmptyArray(s.object({
   id: s.nonEmptyString, kind: s.enum("observation", "proposal"),
   claim: s.nonEmptyString, scope: s.nonEmptyString,
+  denominator: s.optional(s.nonEmptyString),
+  matched: s.optional(s.boolean),
 }));
 
 export const slide = s.object({ id: s.nonEmptyString, job: s.nonEmptyString, evidence });

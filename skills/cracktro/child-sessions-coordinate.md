@@ -61,15 +61,22 @@ including for short talks and shared checkouts. Record each stage's input revisi
 IDs, outcome or specific fallback in the journal. Never send private scratch paths
 to producers.
 
-1. **Before dispatch:** after approval and shell integration, save the scoped
+1. **Before dispatch:** after approval and shell integration, check [metadata
+   hooks](setup-build.md#required-metadata-hooks) against the configured page
+   URL before building. Don't invent a public URL for a local preview.
+   Save the scoped
    evidence and slide assignments in `plan.json`. Use `packets.mjs` to prepare
    `draft.ts` for each ready batch needing new copy. Check each `reply.copy`
    against its assigned observations and proposals, including units, direction
    and causal claims. Exclude frozen, accepted and in-flight work.
-   Blocked ID → retry or use host drafting for that ID only.
+   Draft retries once on a distinct discovered model if available. Use host
+   drafting only for still-blocked IDs. Never relax explicit model pins.
 2. **Assign one producer per slide.** Before dispatch, [challenge unsettled
    concepts](rig/README.md#challenge-the-concept-before-dispatch) with `design.ts`,
-   especially the finale. Reuse its checked beats for missing dossier fields.
+   especially the finale. Check the joined picks for repeated worlds,
+   single-screen controls and matching comparison denominators. Resolve
+   conflicts with existing alternatives first; adapt beats to the approved
+   mechanism before filling missing dossier fields.
    Inline only that slide's approved draft and design in its brief.
    Keep shell, theme and slide ownership separate.
    No whole-deck producer. Shared checkout → serialize conflicting writes,
@@ -90,7 +97,9 @@ the pending stage from saved inputs; never repeat accepted pitches or drafts.
 
 ### Route once, reuse accepted work
 
-- Before fan-out, read `roles` and `levels` from `story/model-routing.mjs`.
+- Before fan-out, reuse [Rig's discovered models](rig/README.md#model-discovery)
+  in `RIG_WORK/env.sh` for Rig calls. SDK availability does not establish host
+  child availability. For host tasks, read `roles` and `levels` from `story/model-routing.mjs`.
   For each named role, `roles[role][0]` selects the level; use its `models` and
   [substitution rules](#model-and-reasoning). Set `model` per agent or call, not
   once for the workflow. Apply effort through a supported engine or host option,

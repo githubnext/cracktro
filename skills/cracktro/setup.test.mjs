@@ -78,9 +78,17 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
   assert.equal(JSON.parse(readFileSync(join(work, "package.json"))).type, "module");
   assert.equal(JSON.parse(readFileSync(join(work, "tsconfig.json"))).compilerOptions.module, "NodeNext");
   for (const path of ["node_modules/rig/rig.ts", "node_modules/@types/node/package.json",
-    "rig/pitches.ts", "rig/synthesis.ts", "rig/story-schema.ts", "rig/routes.mjs", "rig/packets.mjs", "story/model-routing.mjs"]) {
+    "rig/pitches.ts", "rig/synthesis.ts", "rig/story-schema.ts", "rig/routes.mjs", "rig/models.mjs", "rig/packets.mjs", "story/model-routing.mjs"]) {
     assert.ok(existsSync(join(work, path)), path);
   }
+  writeFileSync(join(work, "env.sh"), "export CRACKTRO_RIG_STORY_PITCHER=first,second\n");
+  const routed = execFileSync(process.execPath, ["--input-type=module", "-e", `
+    import { route } from "./rig/routes.mjs";
+    import assert from "node:assert/strict";
+    assert.throws(() => route("Editor"), /No configured model/);
+    console.log(route("Story pitcher", 1).model);
+  `], { cwd: work, encoding: "utf8" });
+  assert.equal(routed.trim(), "second");
   for (const [program, reasoningEffort] of [["ready", "low"], ["review", "high"]]) {
     const output = execFileSync(process.execPath,
       ["--import", "./readonly.mjs", "node_modules/rig/run.mjs", `rig/${program}.ts`], { cwd: work });
