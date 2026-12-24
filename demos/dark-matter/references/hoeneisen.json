@@ -1,0 +1,26 @@
+{
+  "id": "hoeneisen",
+  "type": "article-journal",
+  "title": "Warm Dark Matter Properties from Dwarf Spheroidal Galaxy Observations",
+  "author": [
+    {
+      "family": "Hoeneisen",
+      "given": "Bruce"
+    }
+  ],
+  "issued": {
+    "date-parts": [
+      [
+        2026,
+        3,
+        12
+      ]
+    ]
+  },
+  "container-title": "International Journal of Astronomy and Astrophysics",
+  "volume": "16",
+  "issue": "1",
+  "page": "25-40",
+  "DOI": "10.4236/ijaa.2026.161003",
+  "URL": "https://content.scirp.org/pdf/ijaa_4501482.pdf"
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "defaultLocale": "en",
+  "sourceMatching": true,
+  "locales": {
+    "en": {
+      "label": "English",
+      "file": "locales/en.json"
+    },
+    "es-CL": {
+      "label": "Español (Chile)",
+      "file": "locales/es-CL.json"
+    }
+  }
+}

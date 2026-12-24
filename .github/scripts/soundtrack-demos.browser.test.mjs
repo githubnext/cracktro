@@ -474,6 +474,13 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     assert.equal(await button.getAttribute("aria-pressed"), "true");
   }, ["your-story", "first-idea", "reported-results", "next-step", "atlas-recurse", "atlas-shapes", "atlas-gains", "atlas-cost"]);
 
+  await demo("dark-matter", "pattern", async ({ page, meter, mute }) => {
+    await page.keyboard.press("ArrowRight");
+    await page.locator('[data-story="pattern"][data-phase="1"]').waitFor();
+    await page.waitForFunction(level => level() > -65, meter);
+    await mute();
+  });
+
   await demo("ocean-carbon", "carbon-lab", async ({ page, meter, button, mute }) => {
     await page.keyboard.press("Alt+ArrowRight");
     await page.waitForURL("**#filter");

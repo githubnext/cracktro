@@ -1,0 +1,70 @@
+{
+  "revision": "3649bd68745ac9f233edf592cfed8ef47b60a6ac",
+  "author": "pelikhan",
+  "reviewers": [
+    "atacama-judge",
+    "luz-judge",
+    "cielo-judge",
+    "luna-judge"
+  ],
+  "inputFingerprint": "637b089552d92149ee9e6aa617ad1fa368cac0b517d8293ead86524e31e10c02",
+  "ranked": 8,
+  "min": 86,
+  "median": 88.7,
+  "below": [],
+  "belowTarget": [],
+  "targetCount": 8,
+  "targetRequired": 7,
+  "targetShare": 1,
+  "distributionPass": true,
+  "boringnessFailures": [],
+  "missing": [],
+  "liveness": {
+    "content": 7,
+    "simulations": 0,
+    "animations": 5,
+    "data": 2,
+    "live": 5,
+    "longestQuiet": [
+      "warm"
+    ],
+    "chartFailures": [],
+    "bands": [
+      {
+        "id": "Under the stars",
+        "content": 2,
+        "simulations": 0
+      },
+      {
+        "id": "Early motion",
+        "content": 1,
+        "simulations": 0
+      },
+      {
+        "id": "The estimates",
+        "content": 2,
+        "simulations": 0
+      },
+      {
+        "id": "The open question",
+        "content": 1,
+        "simulations": 0
+      },
+      {
+        "id": "The string",
+        "content": 1,
+        "simulations": 0
+      }
+    ],
+    "inertBands": [],
+    "complete": true,
+    "pass": true,
+    "revision": "3649bd68745ac9f233edf592cfed8ef47b60a6ac"
+  },
+  "errors": [],
+  "finale": {
+    "id": "finale",
+    "score": 100
+  },
+  "pass": true
+}

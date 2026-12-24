@@ -1,0 +1,11 @@
+{
+  "thesis": "Stars reveal a gravitational pull. Identifying the particles behind it requires more evidence.",
+  "bands": [
+    {"id":"The kite","solo":true,"arc":"Start with an invisible wind and the tug of a kite.","slides":["title"]},
+    {"id":"Under the stars","arc":"Follow two directions of stellar motion, then show the inferred extra mass.","slides":["stars","gravity"]},
+    {"id":"Early motion","solo":true,"arc":"Disperse small clumps to explain what warm means.","slides":["warm"]},
+    {"id":"The estimates","arc":"Count the model estimates in range, then vary one assumption for Leo I.","slides":["pattern","leo"]},
+    {"id":"The open question","solo":true,"arc":"Compare a suggested mass with conflicting limits from other studies.","slides":["limits"]},
+    {"id":"The string","solo":true,"arc":"Return to the kite. Distinguish the pull we can trace from the particle we cannot yet identify.","slides":["finale"]}
+  ]
+}
