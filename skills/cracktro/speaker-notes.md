@@ -48,4 +48,4 @@ Keep research URLs here, never in public notes.
    Resolve against slide, implementation and public-content rules, not votes.
 3. Read aloud. Match cues to visual. No hidden prerequisites.
 4. Check order, length, acronyms, illustration/provenance caveats. Run syntax, browser
-   and public-content checks. Verify toolbar/N toggle, slide changes, mobile scroll.
+   and public-content checks. Verify More tools menu/N toggle, slide changes, mobile scroll.

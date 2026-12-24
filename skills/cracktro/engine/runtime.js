@@ -264,7 +264,7 @@
   const strokeIcon = (attrs, ...kids) => svgElement("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, ...kids);
   const path = (d, attrs = {}) => svgElement("path", { d, ...attrs });
   // Only runtime chrome uses this builder. Public h(), slide classes and author CSS stay verbatim.
-  const chromeClass = name => /^(?:(?:prv|fz|smp|shr|tmr|lby|tourp|awd|evd|evb|cc|kb|ph|ct-a11y)(?:-[\w-]+)?|bg|gridc|wash|progress|skt|dots|drow|stp|vnb|vnb-t|arrows|notes|snd|fzb|smb|ntb|ksb|ccb|vcb|pwb|tmb|wzb|shb|mob|drb|ink|ink-pad|proto|xbadge)$/.test(name) && !["cc-on", "evd-hold", "tmr-vt"].includes(name) ? `cr-${name}` : name;
+  const chromeClass = name => /^(?:(?:prv|fz|smp|shr|tmr|mrm|lby|tourp|awd|evd|evb|cc|kb|ph|ct-a11y)(?:-[\w-]+)?|bg|gridc|wash|progress|skt|dots|drow|stp|vnb|vnb-t|arrows|notes|snd|fzb|smb|mrb|ksb|ccb|vcb|pwb|tmb|wzb|shb|mob|drb|ink|ink-pad|proto|xbadge)$/.test(name) && !["cc-on", "evd-hold", "tmr-vt"].includes(name) ? `cr-${name}` : name;
   const chromeClasses = names => String(names).replace(/\S+/g, chromeClass);
   const chromeSelector = selector => selector.replace(/\.([a-zA-Z_][\w-]*)/g, (_, name) => `.${chromeClass(name)}`);
   const chromeElement = (tag, attrs = {}, ...kids) => h(tag, attrs.class == null ? attrs : { ...attrs, class: chromeClasses(attrs.class) }, ...kids);
@@ -5056,8 +5056,8 @@
   body.light .dots button { background: #1f232833; }
   body.light .dots button.hd { background: transparent; box-shadow: inset 0 0 0 2px #1f232859; }
   body.light .dots button.on { background: #1f2328; box-shadow: none; }
-  body.light .snd, body.light .fzb, body.light .smb, body.light .ntb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .shb, body.light .cr-dock-action, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
-  body.light .snd:enabled:hover, body.light .fzb:hover, body.light .smb:hover, body.light .ntb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .cr-dock-action:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
+  body.light .snd, body.light .fzb, body.light .smb, body.light .mrb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .shb, body.light .cr-dock-action, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
+  body.light .snd:enabled:hover, body.light .fzb:hover, body.light .smb:hover, body.light .mrb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .cr-dock-action:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
   /* research prototype badge on every gh cao slide (top right, clear of the chrome) */
   .proto { position: absolute; right: 110px; top: 76px; display: flex; align-items: center; gap: 14px; padding: 12px 22px; border: 2px dashed #e3b341; border-radius: 999px; background: #0d1117cc; font: 600 20px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #e3b341; z-index: 5; }
   .proto i { width: 12px; height: 12px; border-radius: 50%; background: #e3b341; box-shadow: 0 0 12px #e3b341; animation: proto-blink 1.6s ease-in-out infinite; }
@@ -5108,7 +5108,7 @@
   .prv-top .prv-stp:empty { display: none; }
   .prv-top .prv-stp.end { opacity: .55; }
   /* --- example column button (dock): only on a column's head and its examples --- */
-  .vnb { position: fixed; right: calc(424px + var(--dock-extra, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
+  .vnb { position: fixed; right: calc(344px + var(--dock-extra, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); font: 600 13px/1 var(--mono); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; touch-action: manipulation; }
   .vnb.on { display: flex; }
   .vnb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
@@ -5206,31 +5206,33 @@
   body.compact-nav .dots { display: none; }
   body:is(.compact-nav, .step-nav) .arrows { display: flex; }
   /* compact dock: translucent after a few idle seconds (body.nav-idle); any touch, key or focus restores it. */
-  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
+  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
     transform .45s cubic-bezier(.2,.9,.2,1), bottom .45s cubic-bezier(.2,.9,.2,1); }
-  body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { opacity: .4; }
+  body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { opacity: .4; }
   body.compact-nav.nav-idle .stp { opacity: .3; }
   body.compact-nav.nav-idle .stp.end { opacity: .15; }
-  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .arrows:has(.wiggle), .vnb.wiggle, .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .ntb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .cr-dock-action:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { transition: none; } }
-  .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .cr-dock-action { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
+  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .arrows:has(.wiggle), .vnb.wiggle, .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .mrb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .cr-dock-action:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { transition: none; } }
+  .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .shb, .cr-dock-action { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
-  .snd:enabled:hover, .fzb:hover, .smb:hover, .ntb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover, .cr-dock-action:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
+  .snd:enabled:hover, .fzb:hover, .smb:hover, .mrb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover, .cr-dock-action:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
   .snd:disabled { opacity: .6; cursor: default; }
-  .snd svg, .fzb svg, .smb svg, .ntb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .shb svg, .cr-dock-action svg { width: 100%; height: 100%; display: block; }
+  .snd svg, .fzb svg, .smb svg, .mrb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .shb svg, .cr-dock-action svg { width: 100%; height: 100%; display: block; }
   .fzb { right: calc(64px + var(--sr)); }
   .smb { right: calc(104px + var(--sr)); }
-  .ntb { right: calc(144px + var(--sr)); }
+  /* more tools: a menu of secondary controls (notes, language, timer, bibliography, kiosk and deck menu tools) */
+  .mrb { right: calc(144px + var(--sr)); }
+  /* kiosk stop and break timer (Ctrl+3) show in the kiosk dock only; the more menu starts them in show mode */
   .ksb { right: calc(184px + var(--sr)); }
+  body:not(.kiosk) :is(.ksb, .tmb) { display: none; }
   /* share (S): a dialog that builds a deep link with kiosk, sound, tour, CC and voice options */
-  .shb { right: calc(224px + var(--sr)); }
-  /* break timer (Ctrl+3): beside share, and kept in kiosk mode (left of the presenter button) */
+  .shb { right: calc(184px + var(--sr)); }
   .tmb { right: calc(264px + var(--sr)); }
   /* workflow wizard (W): only when create() receives config.wizard */
-  .wzb { right: calc(304px + var(--sr)); }
+  .wzb { right: calc(224px + var(--sr)); }
   .wzb:hover { color: #e3b341; border-color: #d29922; }
   /* Deck tools share the wizard row when there is room, and the ink row on small screens. */
-  .cr-toolbar { --offset: calc(304px + var(--wz, 0px)); position: fixed; right: calc(var(--offset) + var(--sr)); bottom: calc(10px + var(--sb));
+  .cr-toolbar { --offset: calc(224px + var(--wz, 0px)); position: fixed; right: calc(var(--offset) + var(--sr)); bottom: calc(10px + var(--sb));
     z-index: 5; display: flex; gap: 6px; max-width: calc(100vw - var(--offset) - var(--sr) - var(--sl) - 12px); overflow-x: auto; scrollbar-width: none; }
   .cr-toolbar > button { position: static; flex: none; fill: currentColor; }
   .cr-toolbar > button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
@@ -5244,13 +5246,13 @@
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
   .drb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
   .drb svg { width: 100%; height: 100%; display: block; }
-  .drb.ar { right: calc(304px + var(--dock-extra, 0px) + var(--sr)); }
-  .drb.bx { right: calc(344px + var(--dock-extra, 0px) + var(--sr)); }
-  .drb.zm { right: calc(384px + var(--dock-extra, 0px) + var(--sr)); }
-  .drb.cl { right: calc(424px + var(--dock-extra, 0px) + var(--sr)); display: none; }
+  .drb.ar { right: calc(224px + var(--dock-extra, 0px) + var(--sr)); }
+  .drb.bx { right: calc(264px + var(--dock-extra, 0px) + var(--sr)); }
+  .drb.zm { right: calc(304px + var(--dock-extra, 0px) + var(--sr)); }
+  .drb.cl { right: calc(344px + var(--dock-extra, 0px) + var(--sr)); display: none; }
   .drb.cl.on { display: block; }
   @media (width > 900px) {
-    body:has(.drb.cl.on) .vnb { right: calc(464px + var(--dock-extra, 0px) + var(--sr)); }
+    body:has(.drb.cl.on) .vnb { right: calc(384px + var(--dock-extra, 0px) + var(--sr)); }
   }
   .drb[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
   body.light .drb { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
@@ -5262,10 +5264,29 @@
   body:is(.inking, .zooming) .ink-pad { display: block; }
   /* zoom: the stage magnifies around the pointer; the eased move is only for turning it on, off or a key step */
   .stage.zt { transition: transform .3s cubic-bezier(.2, .7, .2, 1); }
-  .ntb[aria-pressed="true"] { color: #f0f6fc; border-color: currentColor; box-shadow: inset 0 -3px currentColor; }
-  body.light .ntb[aria-pressed="true"] { color: #1f2328; }
+  .mrb[aria-expanded="true"] { color: #f0f6fc; border-color: currentColor; box-shadow: inset 0 -3px currentColor; }
+  body.light .mrb[aria-expanded="true"] { color: #1f2328; }
+  /* the more menu opens above its button; deck tools placed in it move to the kiosk dock while kiosk mode runs */
+  .mrm { position: fixed; right: calc(144px + var(--sr)); bottom: calc(52px + var(--sb)); z-index: 7; display: flex; flex-direction: column; gap: 2px;
+    min-width: 230px; max-height: calc(100dvh - 72px - var(--sb)); overflow-y: auto; padding: 6px; border: 1px solid var(--ui-line); border-radius: 10px;
+    background: #151b23f5; color: var(--ui-fg); box-shadow: 0 8px 24px #01040980; font: 500 15px/1.2 var(--sans); }
+  .mrm[hidden], body:is(.kiosk, .lobby, .rec, .presenter, .embed) .mrm { display: none !important; }
+  .mrm > button { position: static; display: flex; align-items: center; gap: 10px; width: 100%; height: auto; padding: 8px 10px; border: 0; border-radius: 6px;
+    background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; opacity: 1; box-shadow: none; }
+  body.compact-nav.nav-idle .mrm > button { opacity: 1; }
+  .mrm > button:is(:hover, :focus-visible) { background: #ffffff14; color: var(--ui-hi); outline: none; }
+  .mrm > button:focus-visible { box-shadow: inset 0 0 0 2px currentColor; }
+  .mrm > button svg { width: 20px; height: 20px; flex: none; }
+  .mrm-l { flex: 1; white-space: nowrap; }
+  .mrm-k { font: 500 12px/1 var(--mono); color: #9198a1; white-space: nowrap; }
+  .mrm > [aria-checked="true"] { color: var(--ui-hi); box-shadow: inset 3px 0 currentColor; }
+  body:not(.kiosk) .mrm > [data-visibility="kiosk"], .cr-toolbar .mrm-l { display: none; }
+  body.light .mrm { background: #ffffff; border-color: #d1d9e0; color: #1f2328; box-shadow: 0 8px 24px #1f232826; }
+  body.light .mrm > button { border: 0; background: transparent; color: inherit; }
+  body.light .mrm > button:is(:hover, :focus-visible) { background: #1f23280f; color: #1f2328; }
+  body.light .mrm-k { color: #59636e; }
   /* kiosk mode: slides rotate on their own; keep the sound toggle visible while the stop button fades when idle */
-  body.kiosk :is(.dots, .arrows, .stp, .vnb, .fzb, .smb, .ntb, .wzb, .shb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
+  body.kiosk :is(.dots, .arrows, .stp, .vnb, .fzb, .smb, .mrb, .wzb, .shb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
   body.kiosk :is(.ksb, .snd) { opacity: 1; color: #f0f6fc; border-color: #f0f6fc; transition: opacity .4s, color .2s, border-color .2s; }
   body.kiosk .snd { right: calc(144px + var(--sr)); }
   body.kiosk.nav-idle .ksb:not(:focus-visible) { opacity: 0; }
@@ -5299,7 +5320,7 @@
   body.light.kiosk .cr-dock-action { color: #1f2328; border-color: #1f2328; }
   /* the presenter window: the live slide on the left (the deck's own stage, synced with the audience window), and a
      side panel with the clock, elapsed time, next slide, speaker notes and controls */
-  body.presenter :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .pwb, .tmb, .wzb, .shb, .drb, .tourp, .notes, .progress, .cc) { display: none !important; }
+  body.presenter :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .pwb, .tmb, .wzb, .shb, .drb, .tourp, .notes, .progress, .cc) { display: none !important; }
   .prv { display: none; }
   body.presenter .prv { position: fixed; top: 0; right: 0; bottom: 0; width: var(--pvw); z-index: 6; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px;
     background: #0d1117; border-left: 1px solid #3d444d; color: #f0f6fc; font: 400 15px/1.4 var(--sans); }
@@ -5368,21 +5389,20 @@
     .drb.bx { right: calc(64px + var(--sr)); }
     .drb.zm { right: calc(104px + var(--sr)); }
     .drb.cl { right: calc(144px + var(--sr)); }
-    .vnb { right: calc(304px + var(--wz, 0px) + var(--sr)); }
+    .vnb { right: calc(224px + var(--wz, 0px) + var(--sr)); }
     .notes { bottom: calc(94px + var(--sb)); }
   }
   @media (max-width: 640px) {
     body:not(.kiosk) .cr-toolbar.separate { bottom: calc(94px + var(--sb)); }
     body.kiosk .cr-toolbar { --offset: 224px; bottom: calc(52px + var(--sb)); }
-    .snd, .fzb, .smb, .ntb, .ksb, .vnb { bottom: calc(52px + var(--sb)); }
+    .snd, .fzb, .smb, .mrb, .ksb, .vnb { bottom: calc(52px + var(--sb)); }
     /* kiosk's stop and sound buttons move up a row: the presenter button closes up beside captions */
     .pwb { right: calc(144px + var(--sr)); }
     .tmb { right: calc(184px + var(--sr)); }
-    /* the tools row is full on a phone: the column button keeps its old slot and the wizard joins the arrows' row, at the left */
-    .vnb { right: calc(224px + var(--sr)); }
+    /* the wizard and share join the arrows' row, at the left, so the column button follows the more button */
+    .vnb { right: calc(184px + var(--sr)); }
     .wzb { right: auto; left: calc(12px + var(--sl)); }
     .shb { right: auto; left: calc(52px + var(--sl)); }
-    body:not(.kiosk) .tmb { right: auto; left: calc(92px + var(--sl)); }
     /* The drawing tools take a third row above the tools row. */
     .drb { bottom: calc(94px + var(--sb)); }
     .drb.zm { right: calc(104px + var(--sr)); }
@@ -5392,6 +5412,7 @@
     .notes { bottom: calc(136px + var(--sb)); padding: 14px 16px; font-size: 16px; line-height: 1.5; }
     .notes .cue { grid-template-columns: 1fr; }
     .notes .cue + .cue { margin-top: 12px; padding-top: 12px; }
+    .mrm { bottom: calc(94px + var(--sb)); }
   }
 
   /* --- slide search (full-screen dialog) --- */
@@ -5663,12 +5684,12 @@
   /* --- kiosk lobby: a shared kiosk link waits for one click, the gesture that may start sound, fullscreen and the animations --- */
   .lby { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px;
     background: #0d1117e6; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f0f6fc; text-align: center; font-family: var(--sans); }
-  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
+  body.lobby :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
   body.lobby .stage * { animation-play-state: paused !important; }
   /* --- embed: one slide in an iframe, no chrome and no input (the stage is inert) --- */
-  body.embed :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb, .tourp, .notes, .progress, .cc) { display: none !important; }
+  body.embed :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb, .tourp, .notes, .progress, .cc) { display: none !important; }
   /* a video recording (share dialog, Video tab) films the stage alone: no chrome, no pointer */
-  body.rec :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .pwb, .tmb, .ink-pad, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
+  body.rec :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .mrb, .ksb, .ccb, .vcb, .wzb, .shb, .drb, .pwb, .tmb, .ink-pad, .tourp, .notes, .progress, .evb-slot) { display: none !important; }
   body.rec, body.rec * { cursor: none !important; }
   body.rec .cc-box { bottom: 72px !important; }
   .lby-k { margin: 0; font: 600 14px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #79c0ff; }
@@ -7328,33 +7349,77 @@
   const toolbarButtons = new Map();
   /** @type {(() => void) | undefined} */
   let layoutToolbar;
+  // The more menu holds secondary controls: the runtime's notes, timer and kiosk items plus tools registered with
+  // placement "menu". Menu tools move to the kiosk dock while kiosk mode runs, where the menu is hidden.
+  const moreMenu = chromeElement("div", { class: "mrm", id: "cracktro-more", role: "menu", "aria-label": "More tools", hidden: true });
+  for (const t of ["touchstart", "touchend"]) moreMenu.addEventListener(t, e => e.stopPropagation(), { passive: true });
+  /** @type {HTMLButtonElement | null} */
+  let moreButton = null;
+  // Built-in items and runtime tools keep this order; other menu tools follow in registration order.
+  const MENU_ORDER = ["cr-notes", "cracktro-locale", "cr-timer", "cr-bibliography", "cr-kiosk"];
+  const moreItems = () => /** @type {HTMLButtonElement[]} */ ([...moreMenu.children].filter(b => b.getClientRects().length));
+  function closeMore(focusButton = false) {
+    if (moreMenu.hidden) return;
+    moreMenu.hidden = true;
+    moreButton?.setAttribute("aria-expanded", "false");
+    if (focusButton) moreButton?.focus({ preventScroll: true });
+  }
+  function openMore(focus = "first") {
+    if (!moreButton) return;
+    moreMenu.hidden = false;
+    moreButton.setAttribute("aria-expanded", "true");
+    const items = moreItems();
+    (focus === "last" ? items.at(-1) : items[0])?.focus({ preventScroll: true });
+  }
+  function placeTools() {
+    const kioskOn = document.body.classList.contains("kiosk");
+    if (kioskOn) closeMore();
+    for (const b of toolbarButtons.values()) {
+      if (b.dataset.placement !== "menu") continue;
+      const home = kioskOn ? toolbar : moreMenu;
+      if (b.parentNode !== home) home.append(b);
+      if (kioskOn) b.removeAttribute("role"), b.removeAttribute("tabindex");
+      else b.setAttribute("role", "menuitem"), b.setAttribute("tabindex", "-1");
+    }
+    const rank = el => { const i = MENU_ORDER.indexOf(el.dataset.toolbarId || el.dataset.menuId); return i < 0 ? MENU_ORDER.length : i; };
+    const sorted = [...moreMenu.children].map((el, i) => ({ el, i })).sort((a, b) => rank(a.el) - rank(b.el) || a.i - b.i).map(x => x.el);
+    if (sorted.some((el, i) => el !== moreMenu.children[i])) moreMenu.append(...sorted);
+    layoutToolbar?.();
+  }
   /** @type {CracktroDeck.API["registerToolbarButton"]} */
   function registerToolbarButton(options) {
-    const { id, label, icon, visibility = "show", onClick } = options || {};
+    const { id, label, icon, visibility = "show", placement = "dock", onClick } = options || {};
     const where = "CracktroDeck.registerToolbarButton";
     if (typeof id !== "string" || !id.trim()) throw new TypeError(`${where}: id is required`);
     if (toolbarButtons.has(id)) throw new Error(`${where}: ${id} is registered twice`);
     if (typeof label !== "string" || !label.trim()) throw new TypeError(`${where}: label is required`);
     if (!validIcon(icon)) throw new TypeError(`${where}: icon must be a CracktroDeck.aw.icons name or a list of 24-grid SVG paths`);
     if (!["show", "kiosk", "both"].includes(visibility)) throw new TypeError(`${where}: visibility must be "show", "kiosk" or "both"`);
+    if (!["dock", "menu"].includes(placement)) throw new TypeError(`${where}: placement must be "dock" or "menu"`);
     if (typeof onClick !== "function") throw new TypeError(`${where}: onClick is required`);
     const mark = deckIcon(icon);
     mark.setAttribute("aria-hidden", "true");
     const button = deckElement("button", {
       class: "cr-dock-action", type: "button", title: label, "aria-label": label,
-      "data-toolbar-id": id, "data-visibility": visibility,
+      "data-toolbar-id": id, "data-visibility": visibility, "data-placement": placement,
       onclick: e => {
         e.stopPropagation();
-        if (DECK && button.getClientRects().length)
-          onClick({ deck: DECK, button, mode: document.body.classList.contains("kiosk") ? "kiosk" : "show" });
+        if (!DECK || !button.getClientRects().length) return;
+        const inMenu = moreMenu.contains(button);
+        // focus the more button first so a dialog the tool opens returns focus to a visible control
+        if (inMenu) moreButton?.focus({ preventScroll: true });
+        onClick({ deck: DECK, button, mode: document.body.classList.contains("kiosk") ? "kiosk" : "show" });
+        if (inMenu) closeMore();
       },
-    }, mark);
+    }, mark, ...(placement === "menu" ? [chromeElement("span", { class: "mrm-l" }, label)] : []));
     toolbarButtons.set(id, button);
-    toolbar.append(button);
+    if (placement === "menu") placeTools();
+    else toolbar.append(button);
     layoutToolbar?.();
     return () => {
       if (toolbarButtons.get(id) !== button) return;
       toolbarButtons.delete(id);
+      if (button.contains(document.activeElement) && moreMenu.contains(button)) closeMore(true);
       button.remove();
       layoutToolbar?.();
     };
@@ -8384,20 +8449,58 @@
     smBtn.append(strokeIcon({ "aria-hidden": "true" }, [4, 10, 16].flatMap(y =>
       (y === 10 ? [3.5, 10] : [3.5, 10, 16.5]).map(x => svgElement("rect", { x, y, width: x === 16.5 ? 4 : 5, height: 4, rx: 1 })))));
     const notes = h("aside", { class: "notes", id: "speaker-notes", "aria-label": "Speaker notes", "aria-live": "polite", tabindex: "0" });
-    const notesBtn = h("button", {
-      class: "ntb",
+    // more tools: a menu button holding the secondary controls (see moreMenu)
+    const mrBtn = h("button", {
+      class: "mrb",
       type: "button",
-      "aria-label": "Toggle speaker notes (N)",
-      "aria-keyshortcuts": "N",
-      "aria-controls": "speaker-notes",
-      "aria-pressed": "false",
-      title: "Speaker notes on/off (N)",
+      "aria-label": "More tools",
+      "aria-haspopup": "menu",
+      "aria-controls": "cracktro-more",
+      "aria-expanded": "false",
+      title: "More tools: notes, language, timer, bibliography, kiosk",
       onclick: e => {
         e.stopPropagation();
-        toggleNotes();
+        moreMenu.hidden ? openMore() : closeMore(true);
       },
+      onkeydown: e => {
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        e.preventDefault();
+        e.stopPropagation();
+        openMore(e.key === "ArrowUp" ? "last" : "first");
+      },
+    }, strokeIcon({ "aria-hidden": "true" }, ...[5, 12, 19].map(cx => svgElement("circle", { cx, cy: 12, r: 1.5, fill: "currentColor" }))));
+    for (const t of ["touchstart", "touchend"]) mrBtn.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    if (!EMBED && !PRESENTER) moreButton = mrBtn;
+    // built-in menu items close the menu and return focus to its button before they act
+    const menuItem = (id, label, keys, icon, act, attrs = {}) => h("button", {
+      class: "mrm-i", type: "button", role: "menuitem", tabindex: "-1", "data-menu-id": id, "aria-keyshortcuts": keys, title: `${label} (${keys.replace("Control+", "Ctrl+")})`,
+      ...attrs,
+      onclick: e => {
+        e.stopPropagation();
+        closeMore(true);
+        act();
+      },
+    }, icon, h("span", { class: "mrm-l" }, label), h("kbd", { class: "mrm-k", "aria-hidden": "true" }, keys.replace("Control+", "Ctrl+")));
+    const notesBtn = menuItem("cr-notes", "Speaker notes", "N",
+      strokeIcon({ "aria-hidden": "true" }, svgElement("rect", { x: 4, y: 3, width: 16, height: 18, rx: 2 }), path("M8 8h8M8 12h8M8 16h5")),
+      () => toggleNotes(), { role: "menuitemcheckbox", "aria-checked": "false", "aria-controls": "speaker-notes" });
+    moreMenu.addEventListener("keydown", e => {
+      const items = moreItems(), at = items.indexOf(/** @type {any} */ (document.activeElement));
+      const move = to => (e.preventDefault(), items[(to + items.length) % items.length]?.focus({ preventScroll: true }));
+      if (e.key === "ArrowDown") move(at + 1);
+      else if (e.key === "ArrowUp") move(at < 0 ? -1 : at - 1);
+      else if (e.key === "Home") move(0);
+      else if (e.key === "End") move(-1);
+      else if (e.key === "Escape") (e.preventDefault(), closeMore(true));
+      // Tab leaves from the more button, so the next stop follows it in the dock
+      else if (e.key === "Tab") closeMore(true);
+      else if (e.key !== "Enter" && e.key !== " ") return;
+      e.stopPropagation();
     });
-    notesBtn.append(strokeIcon({}, svgElement("rect", { x: 4, y: 3, width: 16, height: 18, rx: 2 }), path("M8 8h8M8 12h8M8 16h5")));
+    // a press outside the menu and its button dismisses it
+    addEventListener("pointerdown", e => {
+      if (!moreMenu.hidden && !moreMenu.contains(/** @type {Node} */ (e.target)) && !mrBtn.contains(/** @type {Node} */ (e.target))) closeMore();
+    }, true);
     // Notes whose every line is "Label: text" (the What/Why/When convention) render as labelled cue blocks;
     // anything else stays plain text. Built with text nodes only, so notes are never parsed as HTML.
     function renderNotes(text, el, n) {
@@ -8409,8 +8512,8 @@
     }
     function toggleNotes() {
       const visible = notes.classList.toggle("on");
-      notesBtn.setAttribute("aria-pressed", String(visible));
-      if (!visible && notes.contains(document.activeElement)) notesBtn.focus();
+      notesBtn.setAttribute("aria-checked", String(visible));
+      if (!visible && notes.contains(document.activeElement)) mrBtn.focus();
     }
     for (const t of ["touchstart", "touchend"]) notes.addEventListener(t, e => e.stopPropagation(), { passive: true });
     // kiosk mode (K): rotates the visible main-line slides in fullscreen; the same dock button stops it
@@ -8524,6 +8627,17 @@
     });
     tmb.append(strokeIcon({}, svgElement("circle", { cx: 12, cy: 13, r: 8 }), path("M12 9v4l2.5 2.5M10 2h4M12 2v3")));
     for (const t of ["touchstart", "touchend"]) tmb.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    // in show mode the timer and kiosk start from the more menu; kiosk mode's own dock keeps both buttons
+    const timerItem = menuItem("cr-timer", "Break timer", "Control+3",
+      strokeIcon({ "aria-hidden": "true" }, svgElement("circle", { cx: 12, cy: 13, r: 8 }), path("M12 9v4l2.5 2.5M10 2h4M12 2v3")), () => openTimer(), { "aria-haspopup": "dialog" });
+    const kioskItem = menuItem("cr-kiosk", "Kiosk mode", "K",
+      strokeIcon({ "aria-hidden": "true" }, path("M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"), path("M10 9l5 3-5 3z", { fill: "currentColor" })),
+      () => setKiosk(true) && ksb.focus({ preventScroll: true }));
+    if (moreButton) {
+      for (const stale of moreMenu.querySelectorAll("[data-menu-id]")) stale.remove();
+      moreMenu.prepend(notesBtn, timerItem, kioskItem);
+      placeTools();
+    }
     // tour pill (top right, only during a tour): the tour title and position open the map; × shows every slide again.
     // After a jump out of a tour it stays as a way back: it resumes the tour where it was left (B); × forgets it.
     const tourT = h("span", { class: "tourp-t" }),
@@ -8949,11 +9063,12 @@
       bxBtn,
       zmBtn,
       clBtn,
-      notesBtn,
+      mrBtn,
       smBtn,
       fzBtn,
       snd,
       notes,
+      ...(moreButton ? [moreMenu] : []),
       tourP
     ];
     for (const node of stageOnly) node.classList.add("cracktro-stage-only");
@@ -9398,6 +9513,7 @@
         ? strokeIcon({}, svgElement("rect", { x: 7, y: 7, width: 10, height: 10, rx: 1.5, fill: "currentColor" }))
         : strokeIcon({}, path("M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"), path("M10 9l5 3-5 3z", { fill: "currentColor" })));
       document.body.classList.toggle("kiosk", !!kiosk);
+      placeTools();
     };
     function setKiosk(on) {
       on = !!on && !PRESENTER && !readingMode;
@@ -9978,7 +10094,7 @@
         if (!tmr.contains(target)) e.key === "Escape" ? tmrClose() : tmrKey(e);
         return;
       }
-      if (fz.open || smp.open || accessibility.open || shr.open || wizOpen() || evdOpen() || target.closest?.("dialog:modal")) return; // dialogs handle their own keys
+      if (fz.open || smp.open || accessibility.open || shr.open || wizOpen() || evdOpen() || target.closest?.("dialog:modal, .cr-mrm")) return; // dialogs and the more menu handle their own keys
       if (target.closest?.(".cr-notes") && !["n", "N", "Escape"].includes(e.key)) return;
       if (target.closest?.(".cr-bib-index input, .cr-bib-copy textarea") || (target.closest?.(".cr-bib-index, .bh-chapter") && ["PageDown", "PageUp", "Home", "End", "ArrowUp", "ArrowDown", " "].includes(e.key))) return;
       if (inkKey(e)) {
@@ -11314,7 +11430,7 @@
       document.body.append(bibDialog);
       bibDialog.addEventListener("click", e => { if (e.target === bibDialog) bibDialog.close(); });
       if (!EMBED && !PRESENTER) registerToolbarButton({
-        id: "cr-bibliography", label: "Browse bibliography", onClick: () => openBibliography(),
+        id: "cr-bibliography", label: "Browse bibliography", placement: "menu", onClick: () => openBibliography(),
         icon: ["M2 4h6a5 5 0 0 1 4 2 5 5 0 0 1 4-2h6v15h-6a5 5 0 0 0-4 2 5 5 0 0 0-4-2H2zm2 2v11h4l3 .5V7L8 6zm16 0h-4l-3 1v10.5l3-.5h4z"],
       });
     }
@@ -14747,7 +14863,7 @@
       })).then(api => {
         if (!EMBED && !PRESENTER && localizationOptions.picker !== false && api.languages().length > 1) {
           const id = "cracktro-locale";
-          registerToolbarButton({ id, label: "Cycle language", icon: "globe", visibility: "both",
+          registerToolbarButton({ id, label: "Cycle language", icon: "globe", visibility: "both", placement: "menu",
             onClick: () => { api.cycle(); } });
           const button = toolbarButtons.get(id);
           button.addEventListener("keydown", e => {
@@ -14757,6 +14873,7 @@
             const ids = api.languages(), current = api.language(), next = ids[(ids.indexOf(current) + 1) % ids.length];
             button.setAttribute("aria-label", `Cycle language (${current})`);
             button.title = `Language: ${current}. Switch to ${next}`;
+            button.querySelector(".cr-mrm-l")?.replaceChildren(`Language: ${current}`);
           };
           window.addEventListener("cracktro:language", paint);
           paint();
