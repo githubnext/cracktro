@@ -1,6 +1,6 @@
 # An invisible pull / Una fuerza invisible
 
-Eight illustrated scenes for families, based on [Bruce Hoeneisen’s 2026 paper](https://doi.org/10.4236/ijaa.2026.161003). Follow a kite above the Andes, test an idea about particle motion, count 27 galaxies and see how two assumptions change the estimate for Leo I. The [source notes](refresh/paper.md) distinguish the author's measurements and assumptions from the illustrations.
+Eight illustrated scenes for families, based on [Bruce Hoeneisen’s 2026 paper](https://doi.org/10.4236/ijaa.2026.161003). Follow a kite above the Andes, test an idea about particle motion, count 27 galaxies and see how two assumptions change the estimate for Leo I. The [source notes](refresh/paper.md) distinguish observations from model estimates and illustrations.
 
 From the repository root:
 

@@ -7,13 +7,19 @@
     again: "Start again",
     language: "Español (Chile)",
     total: "Each light stands for one galaxy",
-    key: "19 in range   ·   8 outside",
+    inside: "19 in range",
+    outside: "8 outside",
+    rest: "At rest",
+    approach: "Coming closer",
+    recede: "Moving away",
+    before: "Where they started",
     low: "Less ordinary matter near the center",
     high: "More ordinary matter near the center",
     spread: "Lines show statistical uncertainty",
     light: "Lighter",
     heavy: "Heavier",
-    other: "Other studies",
+    other: "Minimum in some studies",
+    allowed: "Allowed masses",
     schematic: "Illustration, not to scale",
     paper: "Read the paper",
     subject: "Dark matter",
@@ -24,12 +30,13 @@
     "title.a": "Think of a kite tugging on a string. Even with your eyes shut, you know the wind is there.",
     "title.b": "Bruce Hoeneisen looked for a different invisible influence in small galaxies: gravity.",
     "stars.tag": "The observation",
-    "stars.heading": "Is that star coming closer?",
+    "stars.heading": "A shift in light reveals motion",
     "stars.text": "A dwarf galaxy is a small family of stars. How can we tell which ones are moving toward us?",
     "stars.action": "Follow the light",
     "stars.result":
-      "The light shifts a little toward blue as a star approaches, toward red as it moves away. The size of the shift tells us how fast it moves along our line of sight.",
-    "stars.alt": "A telescope looks along two paths. One star approaches and the other moves away.",
+      "Look at the dark lines in the rainbow. They shift toward blue as a star approaches and red as it moves away. A bigger shift means a higher speed toward or away from us.",
+    "stars.alt":
+      "Three strips of starlight. Compared with a star at rest, the dark lines shift toward blue for a star approaching us and red for one moving away.",
     "stars.a": "Think of an ambulance siren changing pitch as it passes. Light has a similar trick.",
     "stars.b": "The shifts are tiny. The colors in the drawing make the two directions easier to follow.",
     "gravity.tag": "The missing mass",
@@ -44,25 +51,27 @@
     "gravity.b":
       "Other teams used the stars to estimate how much dark matter there was at different distances from the center. Hoeneisen used those estimates.",
     "warm.tag": "A thought experiment",
-    "warm.heading": "What does “warm” mean?",
+    "warm.heading": "Faster particles can erase clumps",
     "warm.text":
       "Imagine tiny clumps of matter in the young universe. If the particles moved faster in all directions, would those clumps hold their shape?",
     "warm.action": "Speed up the particles",
     "warm.result":
       "Faster particles spread farther. They can smooth out small clumps before gravity builds galaxies. That extra motion is what “warm” means here.",
-    "warm.alt": "The same dots spread out from three tight clusters. This is a sketch of the idea, not a simulation.",
-    "warm.a": "No one put a thermometer in space. Here we are asking how fast the particles moved relative to one another.",
+    "warm.alt":
+      "Dots spread out from three clusters. Dashed circles show where they started. This is a sketch, not a simulation.",
+    "warm.a":
+      "No one put a thermometer in space. Here we are asking how fast the particles moved relative to one another.",
     "warm.b":
       "Small clumps can be the seeds of galaxies. Could tiny galaxies today preserve clues about that early motion?",
     "pattern.tag": "The paper’s result",
-    "pattern.heading": "27 galaxies, one question",
+    "pattern.heading": "Do all 27 galaxies fit the pattern?",
     "pattern.text":
       "Bruce Hoeneisen asked how fast dark matter might have moved long ago. His model works backward from how tightly it’s packed in each galaxy today.",
     "pattern.action": "Count the galaxies",
     "pattern.result":
-      "For 19 galaxies, the model gave values from 45 to 131 meters per second. These are clues about dark matter, not speeds measured for individual stars.",
+      "Not all. For 19 of 27 galaxies, the model puts dark matter’s early motion in the range Hoeneisen highlights. These are estimates, not measured star speeds.",
     "pattern.alt":
-      "Of 27 galaxy symbols, 19 filled lights mark estimates in the range and eight hollow circles fall outside.",
+      "A loop encloses 19 galaxy symbols with estimates from 45 to 131 meters per second. Eight more lie outside the loop.",
     "pattern.a":
       "This is the range the author highlights. Each symbol counts one galaxy, and the positions are not a map of the sky.",
     "pattern.b": "He suggests these galaxies formed early and changed little. That assumption needs its own test.",
@@ -75,11 +84,12 @@
       "The estimate drops from 118 to 102 m/s. The uncertainty ranges overlap. Nothing happened to the stars. We changed an assumption.",
     "leo.alt":
       "Two model estimates for Leo I: 118 plus or minus 11 and 102 plus or minus 8 meters per second. The ranges overlap from 107 to 110.",
-    "leo.a": "Stars and gas also contribute gravity. We can give them a bigger share in the model and see what happens.",
+    "leo.a":
+      "Stars and gas also contribute gravity. We can give them a bigger share in the model and see what happens.",
     "leo.b":
       "These are two calculations with the same observations. The lines show only part of the uncertainty, not all the ways the model could be wrong.",
     "limits.tag": "An open question",
-    "limits.heading": "The mass estimates don’t agree",
+    "limits.heading": "The particle may be too light",
     "limits.text":
       "Hoeneisen thinks the pattern points to warm dark matter. When he uses a standard model to estimate particle mass from motion, he gets a value below the minimum some other studies allow.",
     "limits.alt": "A diagram compares the lower mass suggested by the paper with a higher minimum from other studies.",
@@ -99,8 +109,10 @@
 .sky-scene.active .vol-move {
   transition: transform 1.15s cubic-bezier(.34,0,.14,1), opacity 1s ease, stroke-dashoffset 1.15s ease;
 }
-.sky-scene[data-phase="1"] .vol-nearer { transform: translateX(-162px); }
-.sky-scene[data-phase="1"] .vol-farther { transform: translateX(162px); }
+.sky-scene[data-phase="1"] .vol-telescope { transform: translate(-20px,135px) scale(.54); }
+.sky-scene[data-phase="1"] .vol-nearer { transform: translateX(-55px); }
+.sky-scene[data-phase="1"] .vol-farther { transform: translateX(55px); }
+.sky-scene[data-phase="0"] .vol-reveal { opacity: 0; }
 .sky-scene .vol-field { transform-origin: 380px 330px; transform: scale(.43); opacity: 0; }
 .sky-scene[data-phase="1"] .vol-field { transform: scale(1); opacity: 1; }
 .sky-scene.active[data-phase="1"] .vol-contour { stroke-dasharray: 100; animation: vol-trace 1.15s ease-out; }
@@ -109,13 +121,10 @@
 @keyframes vol-light { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 104; } }
 .sky-scene[data-phase="1"] .vol-grain { transform: translate(var(--vol-x),var(--vol-y)); }
 .sky-scene[data-phase="1"] .vol-nursery { opacity: 0; }
-.sky-scene .vol-ray { transform-origin: 380px 300px; }
-.sky-scene.active .vol-ray { animation: vol-ray 1.25s ease-out; }
-.sky-scene.active .vol-range { animation: vol-range 1.25s ease-out; }
+.sky-scene.active .vol-drop { animation: vol-drop 1.25s ease-out; }
 .sky-scene.active .vol-gust { animation: vol-wind 2s ease-out; }
 .sky-scene.active .vol-comet { animation: vol-thread 2.4s ease-in-out; }
-@keyframes vol-ray { from { transform: skewX(-30.96376deg); } }
-@keyframes vol-range { from { transform: translateX(-96px); } }
+@keyframes vol-drop { from { transform: translateY(-210px); } }
 @keyframes vol-wind { from { transform: translate(-36px,18px); stroke-dashoffset: 68; } }
 @keyframes vol-thread { from { transform: translate(calc(-1 * var(--vol-x)),calc(-1 * var(--vol-y))); opacity: .14; } }
 `;
@@ -137,6 +146,7 @@
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const g = (attrs, ...nodes) => s("g", attrs, ...nodes);
     const at = (x, y, ...nodes) => g({ transform: `translate(${x} ${y})` }, ...nodes);
+    const caption = (x, y, key) => s("text", { x, y, class: "vol-source", "data-i18n": key }, copy[key]);
     const paper = (d, fill, opacity = 1) => s("path", { d, fill, opacity });
     const line = (d, stroke, width = 1, opacity = 1, attrs = {}) =>
       s("path", { d, stroke, "stroke-width": width, opacity, ...attrs });
@@ -318,7 +328,10 @@
         peaks.map(([x, y, w, h]) =>
           g(
             { transform: `translate(${x} ${y}) scale(${w / 145} ${h})` },
-            paper("M-146 121L-89 76-76 70-55 44-42 41-26 18-18 17 0 0 8 7 15 7 29 27 46 38 80 78 156 116V167H-146Z", ridge),
+            paper(
+              "M-146 121L-89 76-76 70-55 44-42 41-26 18-18 17 0 0 8 7 15 7 29 27 46 38 80 78 156 116V167H-146Z",
+              ridge,
+            ),
             paper("M0 0L-12 39-9 50-61 112-24 93-53 142H143L80 78 46 38 29 27 15 7 8 7Z", "#1d335e", 0.93),
             paper(
               "M-89 76L-76 70-55 44-42 41-26 18-18 17 0 0 8 7 15 7 29 27 46 38 61 56 34 39 29 41 12 20 18 39 7 29 0 41 3 13-15 36-12 26-36 55-32 41-49 52-63 72-58 56Z",
@@ -532,8 +545,7 @@
       ];
     }
     function sight(y, near) {
-      const color = near ? blue : gold,
-        key = near ? "blue" : "gold";
+      const color = near ? blue : gold;
       const head = near ? "M216-13L193 0 216 13" : "M490-13L513 0 490 13";
       return at(
         0,
@@ -546,23 +558,56 @@
           near ? 434 : 272,
           0,
           g(
-            { class: `vol-move ${near ? "vol-nearer" : "vol-farther"}` },
-            dot(0, 0, 89, paint(key), 0.57),
-            dot(0, 0, 46, paint(key), 0.75),
-            g({ transform: "rotate(48)" }, spark(0, 0, 43, color, key)),
+            { transform: "rotate(48)" },
+            dot(0, 0, 89, paint("milk"), 0.57),
+            dot(0, 0, 46, paint("milk"), 0.75),
+            spark(0, 0, 43, milk, "milk"),
             line("M-25 0H25M0-25V25", milk, 1.8, 0.81),
-            dot(0, 0, 16, color),
+            dot(0, 0, 16, milk),
             dot(0, 0, 10, "#ffffee"),
           ),
         ),
       );
     }
     function stars() {
+      const spectrum = gradient(
+        "spectrum",
+        [
+          [0, "#7475ef"],
+          [0.2, blue],
+          [0.4, ice],
+          [0.62, sun],
+          [0.8, gold],
+          [1, coral],
+        ],
+        across,
+      );
       return [
         night(false),
         wash(318, 344, 304, 277, "blue", 0.13),
-        g({ transform: "translate(267 461) rotate(-48)" }, sight(-60, true), sight(60, false)),
-        telescope(),
+        g(
+          { class: "vol-telescope vol-move" },
+          g({ transform: "translate(267 461) rotate(-48)" }, sight(-60, true), sight(60, false)),
+          telescope(),
+        ),
+        g(
+          { class: "vol-reveal vol-move" },
+          ["approach", "rest", "recede"].map((key, i) => {
+            const y = 140 + i * 163;
+            return [
+              caption(530, y - 22, key),
+              s("rect", { x: 337, y, width: 386, height: 61, rx: 7, fill: spectrum }),
+              g(
+                { class: `vol-move ${["vol-nearer", "", "vol-farther"][i]}` },
+                ...[453, 487, 530, 610].map((x) => line(`M${x} ${y}v61`, ink, x === 530 ? 12 : 5)),
+              ),
+              line(`M530 ${y + 64}v24`, milk, 3),
+              i === 1
+                ? null
+                : line(`M530 ${y + 77}h${i ? 55 : -55}l${i ? -10 : 10} -8m0 16l${i ? 10 : -10} -8`, milk, 3),
+            ];
+          }),
+        ),
       ];
     }
     function gravity() {
@@ -625,67 +670,53 @@
           const spread = 0.025 + 0.18 * rand();
           const cx = round(x + (tx - x) * spread + rand() * 36 - 18),
             cy = round(y + (ty - y) * spread + rand() * 36 - 18);
-          return dot(cx, cy, round(11 + rand() * 12), sparks[Math.floor(rand() * 3)], 0.98, {
+          return dot(cx, cy, round(11 + rand() * 12), sparks[i % 3], 0.98, {
             class: "vol-grain vol-move",
             "--vol-x": `${round(tx - cx)}px`,
             "--vol-y": `${round(ty - cy)}px`,
           });
         }),
+        g(
+          { class: "vol-reveal vol-move" },
+          sites.map(([x, y], i) => {
+            const color = [ice, gold, milk][i];
+            return at(
+              x,
+              y,
+              dot(0, 0, 77, ink, 0.78, { stroke: color, "stroke-width": 3, "stroke-dasharray": "5 8" }),
+              many(5, (j) =>
+                g(
+                  { transform: `rotate(${j * 72 + i * 22})` },
+                  line("M14 0Q52 -14 113 0l-14 -13M113 0l-18 7", color, 3, 0.94),
+                  dot(115, 0, 5, color),
+                ),
+              ),
+            );
+          }),
+          line("M437 505L523 604H748", milk, 1.8),
+          caption(636, 590, "before"),
+        ),
       ];
     }
     function limits() {
-      const beam = (d, color) => [
-        line(d, color, 23, 0.064),
-        line(d, color, 10, 0.15),
-        line(d, color, 3.7),
-        line(d, milk, 1.3),
-      ];
-      function bracket(x, color, key) {
-        return at(
-          x,
-          460,
-          wash(0, 0, 142, 57, key, 0.29),
-          paper("M-92 0H92V55H-92Z", color, 0.11),
-          line("M-92 53V0H92V53", color, 5),
-          line("M-92 53H92", color, 9),
-          dot(0, 0, 9, ink),
-          dot(0, 0, 6, color),
-          dot(0, 0, 2.5, milk),
-        );
-      }
       return [
         night(false),
-        dwarf(380, 131, 0.73),
-        beam("M380 180V300", milk),
-        beam("M380 300L188 460", ice),
-        g({ class: "vol-ray" }, beam("M380 300L508 460", gold)),
-        at(
-          380,
-          300,
-          dot(0, 0, 66, paint("iris"), 0.62),
-          paper("M0-24L28 0 0 24-28 0Z", milk),
-          paper("M-24 0L0-19V19Z", ice),
-          paper("M24 0L0-19V19Z", gold),
-          paper("M-24 0H24L0 19Z", iris, 0.45),
-        ),
+        dwarf(201, 150, 0.59),
+        line("M201 307V487", ice, 3, 0.8, { "stroke-dasharray": "4 9" }),
+        s("text", { x: 201, y: 289, class: "vol-source" }, "Hoeneisen"),
+        paper("M430 272H696L731 392 696 512H430Z", gold, 0.18),
+        line("M430 512V225H680", gold, 3),
+        line("M430 512V272", gold, 8),
+        caption(546, 205, "other"),
+        caption(565, 388, "allowed"),
+        line("M465 414H663L649 402M663 414L649 426", gold, 4),
         line("M57 513H707M692 504L708 513 692 522", milk, 2.8, 0.87),
-        many(33, (i) => line(`M${60 + i * 19.8} 516v${i % 4 ? 9 : 19}`, milk, i % 4 ? 1.5 : 2.8, 0.7)),
-        bracket(188, ice, "ice"),
-        s("text", { x: 188, y: 496, class: "vol-source" }, "Hoeneisen"),
         g(
-          { class: "vol-range" },
-          bracket(508, gold, "gold"),
-          s("text", { x: 508, y: 496, class: "vol-source", "data-i18n": "other" }, copy.other),
+          { class: "vol-drop" },
+          dot(201, 513, 78, paint("ice"), 0.8),
+          dot(201, 513, 26, ink, 1, { stroke: ice, "stroke-width": 5 }),
+          spark(201, 513, 16, ice, "ice"),
         ),
-        many(9, (i) => {
-          const x = 61 + 79 * i,
-            r = 3 + i * 2.2;
-          return [
-            dot(x, 564, r * 1.65, paint("iris"), 0.36),
-            dot(x, 564, r, iris, 0.82),
-            dot(x - r * 0.27, 564 - r * 0.35, r * 0.36, milk, 0.69),
-          ];
-        }),
       ];
     }
     function finale() {
@@ -792,6 +823,8 @@
 .sky-scene .sky-prose {margin:28px 0 32px;color:#dae7f5;text-wrap:pretty;max-width:655px}
 .sky-scene .sky-art {position:absolute;left:763px;top:96px;width:805px;height:700px;pointer-events:none}
 .sky-scene .sky-art svg {width:100%;height:100%;overflow:visible}
+.sky-scene:is([data-story="stars"],[data-story="warm"],[data-story="pattern"]) h2 {font-size:66px}
+.sky-scene:is([data-story="stars"],[data-story="pattern"]) .sky-prose {font-size:32px}
 .sky-scene[data-story="finale"] .sky-art,.sky-scene[data-story="title"] .sky-art {left:728px;top:72px;width:866px;height:752px}
 .sky-scene[data-story="gravity"] .sky-art {width:778px}
 .sky-scene[data-story="stars"] .sky-art svg {height:96%}
@@ -811,13 +844,14 @@
 .sky-scene .sky-plot text {font:580 28px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.02em;fill:#f9f4e9;text-anchor:middle}
 .sky-scene .sky-plot .measure {font:600 55px Georgia,serif;letter-spacing:-.03em;fill:var(--honey)}
 .sky-scene .sky-plot .measure.sky-new {fill:var(--aqua)}
-.sky-scene .sky-plot .count {font:500 105px Georgia,serif;letter-spacing:-.06em;fill:var(--aqua)}
+.sky-scene .sky-plot .count {font:500 58px Georgia,serif;letter-spacing:-.04em;fill:var(--aqua)}
 .sky-scene .sky-plot .fine {font-size:22px;fill:#b2c6df;letter-spacing:.008em}
 .sky-scene.active .sky-plot .sky-moving {transition:transform .78s cubic-bezier(.2,.7,.2,1),opacity .52s ease}
 .sky-scene[data-phase="0"] .sky-plot .sky-new {opacity:0}
 .sky-scene[data-phase="0"] .sky-plot .sky-range {transform:translate(192px,-214px)}
 .sky-scene[data-phase="0"] .sky-plot .sky-dot {transform:translate(var(--dx),var(--dy))}
-.sky-scene[data-phase="1"] .sky-plot .sky-old {opacity:0}
+.sky-scene[data-phase="1"] .sky-spiral {stroke:#0a2538}
+.sky-scene[data-phase="1"] .sky-spiral + path {fill:#0a2538}
 .sky-scene .sky-axis {position:absolute; bottom:35px;left:45px;right:45px;display:flex;justify-content:space-between;font-size:24px;color:#dae7f5}
 .sky-scene .sky-note {font-size:20px;color:#a8c3dc;letter-spacing:.01em;position:absolute;bottom:4px;width:100%;text-align:center}
 .sky-scene.cr-still *, html.motion-off .sky-scene * {transition:none!important;animation:none!important}
@@ -836,10 +870,12 @@
       s("svg", { viewBox: "0 0 760 660", class: "sky-plot", "data-cr-chart": id }, ...children);
     const mark = { "data-cr-chart-mark": "" };
     function galaxies() {
+      const cluster = [3, 4, 5, 4, 3].flatMap((n, row) =>
+        Array.from({ length: n }, (_, col) => [240 + (col - (n - 1) / 2) * 74, 226 + row * 67]),
+      );
       const symbols = Array.from({ length: 27 }, (_, i) => {
-        const hit = i < 19,
-          x = 76 + (i % 9) * 76,
-          y = 259 + Math.floor(i / 9) * 86;
+        const hit = i < cluster.length;
+        const [x, y] = hit ? cluster[i] : [562 + ((i - 19) % 2) * 86, 240 + Math.floor((i - 19) / 2) * 80];
         const a = i * 2.4,
           r = 36 + Math.sqrt(i + 1) * 48;
         const dx = Math.round(380 + r * Math.cos(a) - x),
@@ -847,23 +883,39 @@
         return s(
           "g",
           { ...mark, class: "sky-moving sky-dot", style: `--dx:${dx}px;--dy:${dy}px` },
-          s("circle", { cx: x, cy: y, r: 25, fill: "#12294a", stroke: "#92abcd", "stroke-width": 2.5 }),
-          s("g", { class: "sky-old sky-moving" }, glyph(x, y, 15, "#fff2da")),
-          hit
-            ? s(
-                "g",
-                { class: "sky-new sky-moving" },
-                s("circle", { cx: x, cy: y, r: 26, fill: "#75eedc" }),
-                glyph(x, y, 21, "#0d3f4a"),
-              )
-            : null,
+          s("circle", { cx: x, cy: y, r: 26, fill: "#12294a", stroke: "#92abcd", "stroke-width": 2 }),
+          s("circle", {
+            cx: x,
+            cy: y,
+            r: 26,
+            fill: hit ? "#75eedc" : "#ffb578",
+            class: "sky-new sky-moving",
+          }),
+          s(
+            "g",
+            { transform: `translate(${x} ${y}) rotate(${i * 47})` },
+            s("path", {
+              d: "M-19 6C-26-15 7-24 12-8C15 3 1 12-4 2M19-6C26 15-7 24-12 8C-15-3-1-12 4-2",
+              stroke: "#fff2da",
+              "stroke-width": 3.5,
+              fill: "none",
+              class: "sky-spiral",
+            }),
+            glyph(0, 0, 10, "#fff2da"),
+          ),
         );
       });
       return chart(
         "dwarfs",
+        s(
+          "g",
+          { class: "sky-new sky-moving" },
+          s("circle", { cx: 240, cy: 360, r: 194, fill: "#75eedc12", stroke: "#75eedc", "stroke-width": 3 }),
+          s("text", { x: 240, y: 98, class: "count" }, "45–131 m/s"),
+          s("text", { x: 240, y: 142, "data-i18n": "inside" }, copy.inside),
+          s("text", { x: 605, y: 181, "data-i18n": "outside" }, copy.outside),
+        ),
         ...symbols,
-        s("text", { x: 380, y: 156, class: "count sky-new sky-moving" }, "19 / 27"),
-        label(539, "key", "sky-new sky-moving"),
         label(604, "total", "fine"),
       );
     }
@@ -1012,7 +1064,13 @@
       night: { degrees: [1, null, null, null, 3, null, null, null] },
     },
     layers: {
-      lead: { instrument: "bloom", motif: ["thread", "lift", "thread", "fall"], gain: 0.075, everyBars: 2, cutoff: 1450 },
+      lead: {
+        instrument: "bloom",
+        motif: ["thread", "lift", "thread", "fall"],
+        gain: 0.075,
+        everyBars: 2,
+        cutoff: 1450,
+      },
       echo: { instrument: "pluck", motif: ["night", "fall"], gain: 0.024, everyBars: 4, cutoff: 850 },
       bass: { instrument: "bass", motif: "night", beats: 0.5, gain: 0.021, transpose: -12 },
     },

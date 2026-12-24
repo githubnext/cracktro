@@ -36,11 +36,11 @@ animation: ambient
 
 docs: refresh/paper.md
 
-### Is that star coming closer? {#stars}
+### A shift in light reveals motion {#stars}
 
 #### Summary
 
-The light shifts a little toward blue as a star approaches, toward red as it moves away. The size of the shift tells us how fast it moves along our line of sight.
+Look at the dark lines in the rainbow. They shift toward blue as a star approaches and red as it moves away. A bigger shift means a higher speed toward or away from us.
 
 #### Keywords
 
@@ -53,7 +53,7 @@ dark matter, The observation, velocity
 
 #### Reading
 
-[{"type":"text","text":"A dwarf galaxy is a small family of stars. How can we tell which ones are moving toward us?"},{"type":"text","text":"The light shifts a little toward blue as a star approaches, toward red as it moves away. The size of the shift tells us how fast it moves along our line of sight."},{"type":"text","text":"Think of an ambulance siren changing pitch as it passes. Light has a similar trick."},{"type":"text","text":"The shifts are tiny. The colors in the drawing make the two directions easier to follow."}]
+[{"type":"text","text":"A dwarf galaxy is a small family of stars. How can we tell which ones are moving toward us?"},{"type":"text","text":"Look at the dark lines in the rainbow. They shift toward blue as a star approaches and red as it moves away. A bigger shift means a higher speed toward or away from us."},{"type":"text","text":"Think of an ambulance siren changing pitch as it passes. Light has a similar trick."},{"type":"text","text":"The shifts are tiny. The colors in the drawing make the two directions easier to follow."}]
 
 #### Visualization
 
@@ -110,7 +110,7 @@ animation: staged-transition
 
 docs: refresh/paper.md
 
-### What does “warm” mean? {#warm}
+### Faster particles can erase clumps {#warm}
 
 #### Summary
 
@@ -147,11 +147,11 @@ animation: staged-transition
 
 docs: refresh/paper.md
 
-### 27 galaxies, one question {#pattern}
+### Do all 27 galaxies fit the pattern? {#pattern}
 
 #### Summary
 
-For 19 galaxies, the model gave values from 45 to 131 meters per second. These are clues about dark matter, not speeds measured for individual stars.
+Not all. For 19 of 27 galaxies, the model puts dark matter’s early motion in the range Hoeneisen highlights. These are estimates, not measured star speeds.
 
 #### Keywords
 
@@ -164,7 +164,7 @@ dark matter, The paper’s result, dwarf galaxies
 
 #### Reading
 
-[{"type":"text","text":"Bruce Hoeneisen asked how fast dark matter might have moved long ago. His model works backward from how tightly it’s packed in each galaxy today."},{"type":"text","text":"For 19 galaxies, the model gave values from 45 to 131 meters per second. These are clues about dark matter, not speeds measured for individual stars."},{"type":"text","text":"This is the range the author highlights. Each symbol counts one galaxy, and the positions are not a map of the sky."},{"type":"text","text":"He suggests these galaxies formed early and changed little. That assumption needs its own test."}]
+[{"type":"text","text":"Bruce Hoeneisen asked how fast dark matter might have moved long ago. His model works backward from how tightly it’s packed in each galaxy today."},{"type":"text","text":"Not all. For 19 of 27 galaxies, the model puts dark matter’s early motion in the range Hoeneisen highlights. These are estimates, not measured star speeds."},{"type":"text","text":"A loop encloses 19 galaxy symbols with estimates from 45 to 131 meters per second. Eight more lie outside the loop."},{"type":"text","text":"This is the range the author highlights. Each symbol counts one galaxy, and the positions are not a map of the sky."},{"type":"text","text":"He suggests these galaxies formed early and changed little. That assumption needs its own test."}]
 
 #### Visualization
 
@@ -225,7 +225,7 @@ animation: staged-transition
 
 docs: refresh/paper.md
 
-### The mass estimates don’t agree {#limits}
+### The particle may be too light {#limits}
 
 #### Summary
 
