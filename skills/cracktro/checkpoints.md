@@ -1,3 +1,7 @@
+---
+keywords: checkpoints, self-test, quiz, ontology relationships, word bank, band review, recall
+---
+
 # Checkpoints
 
 Optional self-test slides generated from the deck's [ontology](bibliography.md#ontology-explorer).

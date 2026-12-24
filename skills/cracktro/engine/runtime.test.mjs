@@ -323,7 +323,7 @@ test("HTML and SVG builders append recursively nested children in order", () => 
 });
 
 test("tile labels use a nonempty kicker only when the normalized heading exceeds 32 characters", () => {
-  const section = source.slice(source.indexOf("    const headingText ="), source.indexOf("    const slug = "));
+  const section = source.slice(source.indexOf("    const headingText ="), source.indexOf("    const slug = (/** @type {string} */ t) =>"));
   const { label } = new Function(`${section} return { label };`)();
   const slide = (heading, kicker) => ({
     el: { querySelector: selector => selector === ".kicker"
