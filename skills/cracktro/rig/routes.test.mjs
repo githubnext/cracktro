@@ -332,6 +332,15 @@ test("repairs retry only once with the reason and keep inclusive word and charac
   }), { replacement: "Two jobs!" });
 });
 
+test("exact corrections run the same checks without calling a writer or rewriting a rejection", async () => {
+  const edit = { text: "88% of tasks", evidence: [{ claim: "88% of runs passed" }], maxWords: 3 };
+  const correct = exactReplacement => repairWithRetry({ ...edit, exactReplacement }, assert.fail);
+  assert.deepEqual(await correct("88% of runs"), { replacement: "88% of runs" });
+  assert.deepEqual(await correct("99% of runs"), { blocked: true, reason: "unsupported-number" });
+  assert.deepEqual(await correct("88% of the runs"), { blocked: true, reason: "word-limit" });
+  assert.deepEqual(await correct("88% of tasks"), { blocked: true, reason: "unchanged" });
+});
+
 test("synthesis requires a full set of supported pitches, including on resume", () => {
   const pitches = ["Journey", "Mechanics", "Tradeoff"].map(hook => ({
     hook, thesis: "A claim", questions: ["Why?"], payoff: "A decision", evidenceIds: ["E1"], caveats: [],

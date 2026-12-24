@@ -426,6 +426,11 @@ separated) and `maxChars` (Unicode code points) are inclusive: under 30 words
 means `maxWords: 29`. For a prediction or decision prompt with no setup or
 answer, set `questionOnly: true` (one question, no extra sentences).
 Use numeric literals from assigned evidence. Skip repair when nothing was rejected.
+If the editor has already approved exact wording, put it in `exactReplacement`
+instead of asking a model to repeat it in `constraints`. The workflow validates
+it locally and returns the replacement or a block without inference or retry.
+Check the denominator separately: a supported percentage can still describe
+the wrong population (runs versus distinct tasks).
 Use `avoid: ["cost per turn", "5.2×"]` for exact rejected wording or answers that
 must stay hidden in that field. Matching ignores case and repeated whitespace;
 still check paraphrases and implied answers.

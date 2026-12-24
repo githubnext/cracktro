@@ -249,6 +249,11 @@ function rejection(edit, reply) {
 }
 
 export async function repairWithRetry(edit, write) {
+  if (edit.exactReplacement !== undefined) {
+    const replacement = edit.exactReplacement.trim();
+    const reason = rejection(edit, { replacement });
+    return reason ? { blocked: true, reason } : { replacement };
+  }
   let reason;
   for (let attempt = 0; attempt < 2; attempt++) {
     const reply = await write(reason);

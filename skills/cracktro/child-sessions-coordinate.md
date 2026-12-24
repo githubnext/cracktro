@@ -110,7 +110,8 @@ to producers.
 4. **Only on rejection:** use `packets.mjs repair` and `repair.ts` for flagged
    fields with numeric limits. Set `questionOnly: true` for a standalone
    prediction or decision question. It retries once without widening limits.
-   Verify replacements against the source. Send each
+   For approved wording set `exactReplacement` to validate without inference.
+   Verify each number **and its denominator** against the source after edits. Send each
    accepted change to its slide owner; visual or interaction defects go straight
    to that owner. Recheck the changed revision, not the original draft.
 

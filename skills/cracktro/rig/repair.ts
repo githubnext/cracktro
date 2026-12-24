@@ -7,6 +7,7 @@ import { guidance } from "./guidance.ts";
 const edit = s.object({
   id: s.string, field: s.enum("headline", "subhead", "caption"),
   text: s.string, defect: s.nonEmptyString, constraints: s.string, evidence,
+  exactReplacement: s.optional(s.string),
   maxWords: s.optional(s.positiveInt), maxChars: s.optional(s.positiveInt),
   avoid: s.optional(s.nonEmptyArray(s.nonEmptyString)),
   questionOnly: s.optional(s.boolean),
