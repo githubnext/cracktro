@@ -23,12 +23,6 @@ const soundtrack = {
   },
   bands: { dark: { axis: { instrument: "pad", notes: [57], gain: .026, cutoff: 520 } } },
   slides: {
-    replicas: {
-      reflection: { instrument: "drone", notes: [66], bind: {
-        gain: { source: "--reveal-1", range: [0, .023] },
-        pan: { source: "--reveal-2", range: [-.55, .55] },
-      } },
-    },
     backlog: {
       rim: { instrument: "drone", notes: [66], bind: {
         gain: { source: "--waiting", input: [15, 55], range: [.023, 0], smooth: .24 },
