@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id:"default-call",
-  experience:{ soundtrack:{
+  graph:{ soundtrack:{
     bed:{ instrument:"pad", notes:[50, 55, 57], gain:.011, cutoff:620 },
     maybe:{ instrument:"glass", motif:"footnote", everyBars:2, transpose:-5, gain:.009, cutoff:1500 },
   } },

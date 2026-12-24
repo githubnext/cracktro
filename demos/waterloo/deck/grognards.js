@@ -12,7 +12,7 @@ window.CracktroDeck.slide({
       background: var(--parchment); color: var(--brown); padding: 30px 38px; font-size: 34px; }
     .wl-grognards aside h3 { color: inherit; margin-bottom: 12px; }
   `,
-  build({ h, bust, C, rgb, shade, hash }) {
+  build({ h, bust, C, rgb, shade, hash, parts }) {
     const portrait = bust("grenadier", "An Old Guard grenadier in a tall black bearskin with a red plume.",
       paint, { position: [62, 37, 144], target: [0, 32, 0], pixel: 1 / 3, capacity: 2100 });
     function paint(b) {
@@ -64,6 +64,8 @@ window.CracktroDeck.slide({
       h("aside", { class: "wl-panel" },
         h("h3", {}, "Les grognards"),
         h("p", {}, "Your Old Guard veterans earned a nickname: the grumblers. What did they grumble about? Hard marches and pay that came late.")));
-    return { id: "grognards", group: "road", el, ...portrait.mount(el) };
+    return { id: "grognards", group: "road", el, graph: {
+      scene3D: portrait.scene3D, soundtrack: parts.grognards,
+    } };
   },
 });

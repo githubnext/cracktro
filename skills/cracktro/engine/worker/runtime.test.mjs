@@ -1,15 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loopGraph, slideLoopDocuments } from "../loop.js";
+import { graphDocuments } from "../animation.js";
 import { operators } from "../operators/index.js";
 import { createRuntime, evaluateAt } from "./runtime.js";
 import { enginePort } from "./index.js";
 import { sharedBytes, sharedViews } from "../protocol.js";
 
 const score = { version: 1, bpm: 120, rowsPerBeat: 4, tracks: {} };
+function testGraph(expressions, { duration = Number.MAX_VALUE, context = {} } = {}) {
+  const computed = Object.fromEntries(Object.entries(expressions).map(([key, value]) => [key, `expr:${value}`]));
+  return { version: 2, operators: { loop: { op: "Host", params: { host: false }, context: { ...context, ...computed } } },
+    slides: [{ id: "loop", root: "loop", start: 0, duration }], transitions: [] };
+}
 const registry = {
   ...operators,
-  Group: { ...operators.Loop, inputs: { layers: "layer[]" } },
+  Group: { ...operators.Host, inputs: { layers: "layer[]" } },
   Value: {
     inputs: { n: "number", label: "string" }, defaults: { n: 0, label: "A" },
     mount(ctx, p) {
@@ -21,7 +26,7 @@ const registry = {
   },
 };
 const graph = {
-  version: 1,
+  version: 2,
   operators: {
     root: { op: "Group", inputs: { layers: ["a", "b"] } },
     a: { op: "Value", bind: { n: "2 * (beat + bar)" } },
@@ -82,7 +87,7 @@ test("only structural changes replace nodes; surviving slots compact", () => {
 });
 
 test("preroll hides incoming roots and transitions extend outgoing lifetime", () => {
-  const doc = loopGraph({ "--time": "t" }, { duration: 1 });
+  const doc = testGraph({ "--time": "t" }, { duration: 1 });
   doc.slides.push({ id: "next", root: "loop", start: 2, duration: 2 });
   doc.transitions.push({ from: "loop", to: "next", op: "Crossfade", at: 1, duration: 1 });
   const runtime = createRuntime();
@@ -94,7 +99,7 @@ test("preroll hides incoming roots and transitions extend outgoing lifetime", ()
 
 test("a failed first sample does not consume the next frame's mount patch", () => {
   const runtime = createRuntime();
-  runtime.load(loopGraph({ "--x": "1 / t" }), score);
+  runtime.load(testGraph({ "--x": "1 / t" }), score);
   assert.throws(() => runtime.evaluate(0), /Non-finite/);
   const frame = runtime.evaluate(1);
   assert.ok(frame.changed);
@@ -103,7 +108,7 @@ test("a failed first sample does not consume the next frame's mount patch", () =
 });
 
 test("delayed host graphs do not apply styles during preroll or create a wrapper", () => {
-  const doc = loopGraph({ "--x": "t" }, { context: { "--color": "green" } });
+  const doc = testGraph({ "--x": "t" }, { context: { "--color": "green" } });
   doc.operators.loop.params.host = true;
   doc.slides[0].start = 1;
   const runtime = createRuntime();
@@ -115,7 +120,7 @@ test("delayed host graphs do not apply styles during preroll or create a wrapper
 });
 
 test("host layer and projected points seek together without remounting or changing host markup", () => {
-  const doc = loopGraph({});
+  const doc = testGraph({});
   doc.operators = {
     loop: { op: "Layer", params: { host: true }, inputs: { layers: ["field"] }, context: { "--phase": "expr:beat" } },
     field: { op: "Layer", inputs: { layers: ["strand"] } },
@@ -141,7 +146,7 @@ test("host layer and projected points seek together without remounting or changi
 });
 
 test("canvas clouds draw the same projection on seek without per-point DOM slots", () => {
-  const doc = loopGraph({});
+  const doc = testGraph({});
   doc.operators.loop = { op: "PointCloud", params: { count: 1, canvasSize: 896 }, bind: { shape: "beat" } };
   const runtime = createRuntime();
   assert.equal(runtime.load(doc, score), null);
@@ -166,36 +171,36 @@ test("canvas clouds draw the same projection on seek without per-point DOM slots
   assert.ok(runtime.load(doc, score).detail.some(e => e.path === "operators.loop.params.canvasSize"));
 });
 
-test("the loop helper publishes identical samples over shared and transferable banks", () => {
+test("the worker publishes identical samples over shared and transferable banks", () => {
   for (const transport of ["sab", "transfer"]) {
     const messages = [], sab = new SharedArrayBuffer(sharedBytes(3));
     const port = enginePort(message => messages.push(message));
     port({ type: "init", transport, sab });
-    port({ type: "load", graph: loopGraph({ "--time": "t", "--pulse": "cos(0) + beat" }), tracks: score });
+    port({ type: "load", graph: testGraph({ "--time": "t", "--pulse": "cos(0) + beat" }), tracks: score });
     port({ type: "seek", t: 3 });
-    assert.equal(messages[0].type, "patch");
+    assert.equal(messages[1].type, "patch");
     const { header, times, banks } = sharedViews(sab);
     if (transport === "sab") {
       assert.equal(times[header[1]], 3);
-      assert.equal(header[2], messages[0].layoutVersion);
+      assert.equal(header[2], messages[1].layoutVersion);
       assert.deepEqual([...banks[header[1]].slice(0, header[3])], [3, 7]);
     } else assert.deepEqual([...messages.at(-1).values], [3, 7]);
   }
 });
 
 test("observation slots and ambient poses change together on a held score in both transports", () => {
-  const { graph, tracks } = slideLoopDocuments(200, "loop", {
+  const { graph, tracks } = graphDocuments({ signals: { progress: 200, load: { from: "model.load" } } }, "host", {
     intensity: "normal", targets: { motor: { type: "pulse", bind: { weight: "--load" } } },
   });
   for (const transport of ["sab", "transfer"]) {
     const messages = [], sab = new SharedArrayBuffer(sharedBytes());
     const port = enginePort(message => messages.push(message));
     port({ type: "init", transport, sab });
-    port({ type: "load", graph, tracks, channels: ["--load"] });
-    assert.equal(messages.length, 0, "no synthetic initial sample");
+    port({ type: "load", graph, tracks });
+    assert.deepEqual(messages.map(m => m.type), ["compiled"], "no synthetic initial sample");
     for (const [load, time] of [[.25, 1], [.75, 2], [.5, null]]) {
       port({ type: "seek", t: .2, ambientTime: time, signals: { "--load": load } });
-      const { slots } = messages[0];
+      const { slots } = messages[1];
       const { header, banks } = sharedViews(sab);
       const values = transport === "sab" ? banks[header[1]] : messages.at(-1).values;
       const read = prop => values[slots.find(s => s.prop === prop).slot];
@@ -206,15 +211,12 @@ test("observation slots and ambient poses change together on a held score in bot
     assert.equal(messages.filter(m => m.type === "patch").length, 1);
   }
   const runtime = createRuntime();
-  assert.equal(runtime.load(graph, tracks, ["color"]).type, "error");
-  runtime.load(graph, tracks, ["--progress"]);
-  assert.throws(() => runtime.sampleAt(0, null, { "--progress": .3 }), /Duplicate observation/);
-  runtime.load(graph, tracks, ["--load"]);
-  assert.throws(() => runtime.sampleAt(0, null, { "--load": Infinity }), /Invalid observation/);
+  runtime.load(graph, tracks);
+  assert.throws(() => runtime.sampleAt(0, null, { "--load": Infinity }), /signals.load: Non-finite/);
 });
 
 test("a host loop sends static and animated context to node zero and releases it at the end", () => {
-  const doc = loopGraph({ "--x": "2 * t" }, { duration: 2, context: { "--color": "red" } });
+  const doc = testGraph({ "--x": "2 * t" }, { duration: 2, context: { "--color": "red" } });
   doc.operators.loop.params.host = true;
   const runtime = createRuntime();
   assert.equal(runtime.load(doc, score), null);

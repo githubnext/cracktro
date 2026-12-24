@@ -48,7 +48,7 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
       });
       const skins = { normal: {}, quiet: { sound: { music: false } }, zero: { sound: { volume: 0 } } };
       window.controller = create({ sound, scoreButton, skins, voice: { slides: { one: ["", 1] } }, slides: [
-        { id: "one", group: "dark", el, loop: 100, ambient: { targets: { core: "breathe" } } },
+        { id: "one", group: "dark", el, graph: { signals: { progress: 100 }, ambient: { targets: { core: "breathe" } } } },
         { id: "two", group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Next")) },
       ] });
     }, { scoreButton, music });
@@ -257,7 +257,7 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
           enter() { step = 0; },
           onNext() { if (step === 3) return false; if (++step === 1) sound.send(); return true; },
           onPrev() { if (!step) return false; step--; return true; },
-          experience: { soundtrack: { goal: { instrument: "pluck", notes: [81], cue: { step: 2 } } } } },
+          graph: { soundtrack: { goal: { instrument: "pluck", notes: [81], cue: { step: 2 } } } } },
         { id: "next", group: "dark", el: el() },
       ] });
     });

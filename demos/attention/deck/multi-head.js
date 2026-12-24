@@ -2,11 +2,6 @@
   const model = new URL("multi-head-model.js", document.currentScript.src).href;
   window.CracktroDeck.slide({
     id:"multi-head",
-    experience:{ soundtrack:{
-      headA:{ instrument:"glass", motif:"headA", everyBars:2, pan:-.45, gain:.008, cutoff:2200 },
-      headB:{ instrument:"glass", motif:"headB", everyBars:2, transpose:-12, pan:.45, gain:.008, cutoff:2000 },
-      merge:{ instrument:"glass", notes:[64, 69, 71], gain:.007, cutoff:2200, cue:{ step:2 } },
-    } },
     scope:true,
     css:`
       .multi-head-slide { padding:70px 120px; }
@@ -125,8 +120,26 @@
         }
       };
       buttons.forEach((button, query) => button.addEventListener("click", () => choose(query)));
-      const slide = {
+      const simulation = {
+        autostart:false,
+        sims:{ attention:{ model, seed:1 } },
+        ready({ attention }) {
+          if (!attention.ready || attention.status === "FAILED") { fail(attention.error); return; }
+          sim = attention;
+          attention.onFrame(({ state }) => { if (sim === attention) paint(state); });
+          if (queuedQuery !== undefined) {
+            choose(queuedQuery);
+            queuedQuery = undefined;
+          }
+        }
+      };
+      return {
         group:"mechanism", stepNav:true, el,
+        graph:{ sim:simulation, soundtrack:{
+          headA:{ instrument:"glass", motif:"headA", everyBars:2, pan:-.45, gain:.008, cutoff:2200 },
+          headB:{ instrument:"glass", motif:"headB", everyBars:2, transpose:-12, pan:.45, gain:.008, cutoff:2000 },
+          merge:{ instrument:"glass", notes:[64, 69, 71], gain:.007, cutoff:2200, cue:{ step:2 } },
+        } },
         ...stepper(2, {
           el,
           describe:[
@@ -147,19 +160,6 @@
         },
         notes:"What: Choose a query word in a synthetic comparison of two attention heads.\nWhy: Each head scores the same positions with its own projections and can favor different tokens.\nWhen: Look for a change in the two patterns before revealing concatenation and the learned output projection.",
       };
-      return window.CracktroSim.attach(slide, {
-        autostart:false,
-        sims:{ attention:{ model, seed:1 } },
-        ready({ attention }) {
-          if (!attention.ready || attention.status === "FAILED") { fail(attention.error); return; }
-          sim = attention;
-          attention.onFrame(({ state }) => { if (sim === attention) paint(state); });
-          if (queuedQuery !== undefined) {
-            choose(queuedQuery);
-            queuedQuery = undefined;
-          }
-        }
-      });
     },
   });
 })();

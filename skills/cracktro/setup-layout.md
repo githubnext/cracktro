@@ -58,7 +58,7 @@ installation or publisher settings.
   copies and empty directories. Review unverifiable files manually. Unchanged files stay untouched.
   Prefer runtime-relative URLs.
   Literal imports and worker model URLs that resolve beside the deck (for example,
-  `import("./loop.js")` in `deck.js` or `new URL("../physics2d.js", document.currentScript.src)`
+  `import("./animation.js")` in `deck.js` or `new URL("../physics2d.js", document.currentScript.src)`
   in a slide) still need local files. Scaffold maintains those dependencies without rewriting slide code.
   Decks with a `workers/` directory keep the small `slide-worker.js` bootstrap beside it so
   `registerWorker` always loads that deck's own code.
@@ -74,6 +74,7 @@ installation or publisher settings.
 | `imageGeneration` | `auto` (default, subject to authorization) or `off` for slide imagery, including MCP, brand tools and AI edits. See [image direction](images.md). |
 | `thumbnailGeneration` | `on` (default) or `off`, independently of `imageGeneration`. Controls social and loading-screen thumbnail creation, not reuse of approved covers. |
 | `ontology` | `off` (default) or `on` to append the [Ontology explorer](bibliography.md#ontology-explorer) from a reviewed, publication-approved `.github/cracktro-ontology.json` snapshot. It shares the final band with the automatic Bibliography when present. |
+| `checkpoints` | `off` (default) or `on` (needs `ontology: on`) to close bands with automatic [checkpoint](checkpoints.md) slides that quiz the viewer on the ontology's relationships. |
 | `voice` | Optional folder outside the deck; scaffold copies it to `<deck>/voice/` (default). See `voice.md` |
 | `staleness` | Optional JSON overriding staleness heuristics; see `staleness.md` |
 | `social-title`, `social-description`, `social-image-alt`, `social-image` | Public share copy, required image alt text for publishing, optional custom image URL (defaults to `og.png` beside the page) |

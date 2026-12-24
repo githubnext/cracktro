@@ -205,13 +205,8 @@
         });
       }
 
-      return {
-        ...slide,
-        tick(t, frame) {
-          scroll(frame.values["--seconds"]);
-          return slide.tick.call(this, t, frame);
-        },
-      };
+      slide.graph.render = frame => scroll(frame.values["--seconds"]);
+      return slide;
     },
   });
 })();

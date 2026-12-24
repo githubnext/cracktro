@@ -27,8 +27,10 @@ runnable recipes; search it by mechanism or engine during the [metaphor pass](me
 
 The names below are `CracktroSim` factories in [engine/sim.js](engine/sim.js)
 unless marked otherwise. Each returns worker options, not a visualization.
-Use `CracktroSim.attach` for slide lifetime, `ready` for controls and `onFrame`
-for drawing. See [slide wiring](simulator-slides.md) and the [model catalog](simulator-catalog.md)
+Use `graph.sim` or the lower-level `CracktroSim.attach` for slide lifetime,
+`ready` for controls and `onFrame` for drawing. Share accepted observations
+through [graph signals](animation-graph.md#choose-the-source).
+See [slide wiring](simulator-slides.md) and the [model catalog](simulator-catalog.md)
 for playback and copy-only examples.
 
 | Concept and source | Change or advance → show the observable | What to ask; when to switch |

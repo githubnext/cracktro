@@ -1,5 +1,5 @@
 ---
-keywords: lifecycle, transitions, enter, leave, tick, still, slide clock, lazyEngine
+keywords: lifecycle, transitions, enter, leave, tick, still, slide clock, graphFor, graphDocuments, lazyEngine
 ---
 
 # Cracktro mechanics: slide lifecycle
@@ -28,7 +28,8 @@ staging: never infer the final frame from a 200 ms transform sample or a fixed
 - `enter(dir)` resets the slide. It can run again without a `leave` (linked
   peer reconnect, lobby replay): keep it idempotent. `leave` runs on slide
   changes and same-slide restarts.
-- `tick(t)` runs only for the current unparked slide. `t` is an absolute
+- `tick(t, frame)` runs only for the current unparked slide. Draw from the
+  applied graph `frame` when present. Without a graph, `t` is an absolute
   monotonic timestamp in **milliseconds**, not time since entry or a frame
   delta: capture `start = CracktroDeck.now()` in `enter` and use `t - start`.
 - Never use wall time: tour jumps park a slide without re-entering it and stop
@@ -43,7 +44,7 @@ then hold their last frame; re-entry restarts the count.
 - Set deck-wide with `CracktroDeck.create({ animationLoops: 4 })` or
   `animationLoops: Infinity`; anything but a positive integer or `Infinity`
   throws.
-- A slide's own `tick` loop must clamp too:
+- For a repeating graph set `cycleMs`. A standalone `tick` loop must clamp too:
   `const e = Math.min(t - start, CracktroDeck.animationLoops() * cycle - 1)`.
 
 **Export and capture.**
@@ -84,31 +85,28 @@ then hold their last frame; re-entry restarts the count.
 
 ### Coordinated effects
 
-Use one [experience](experience.md) for a graph, simulation, idle poses,
-shader, 3D scene and local score. Keep authored hooks on the slide; do not
-also spread the same adapters. [Migrate a slide](experience/upgrade.md).
+Use one [animation graph](animation-graph.md) for signals, simulation, idle
+poses, shader, 3D scene and local score. Keep authored hooks on the slide;
+do not also spread the same adapters. [Migrate a slide](animation-graph-v2.md).
 
 ### Slide shaders
 
-Spread `...CracktroDeck.shader(el, effect, { host })` for an optional WebGL
-visual driven by the applied graph frame. `loadShaderLayer` is the manual
-alternative. Keep simulation, controls and accessible content outside the
-shader; follow [shaders.md](shaders.md).
-For [3D](cracktro3d.md), spread `...CracktroDeck.scene3D(el, scene)` into
-the slide. Full slide by default; pass `{ host }` to embed.
+Put an effect in `graph.shader` or a scene in `graph.scene3D`. Both fill
+the slide by default; supply `host` to embed. Put custom adapters under
+`shader.options` or `scene3D.options`. Keep simulation, controls
+and accessible content outside the canvas. See [shaders](shaders.md)
+and [3D](cracktro3d.md).
 
 ### Worker graph loop
 
-Choose per slide ([Authoring animation graphs](animation-graph.md)).
-Set `loop: "legacy"` for `tick(t)` alone. Otherwise add `graph` or its
-`loop` shorthand beside `id` in `CracktroDeck.slide` or on the slide
-returned by `build`, never both. Refresh the engine; leave `create()` and
-HTML unchanged. Reuse an existing `.meter` descendant:
+Add `graph` beside `id` in `CracktroDeck.slide` or on the slide returned
+by `build`, never both. Omit it for `tick(t)` alone. Refresh the engine;
+no new script tags. Reuse an existing `.meter` descendant:
 
 ```js
 CracktroDeck.slide({
   id: "progress",
-  loop: 600,
+  graph: 600,
   scope: true,
   css: `.meter { transform-origin: left; transform: scaleX(var(--progress, 0)); }`,
   build: ({ h }) => ({
@@ -118,10 +116,10 @@ CracktroDeck.slide({
 });
 ```
 
-`loop: 600` means `loop: { cues: { progress: { duration: 600 } } }`.
+`graph: 600` means `graph: { signals: { progress: 600 } }`.
 It drives `--progress` linearly from 0 to 1 over 600 ms once per visit,
 then holds. Zero is immediate. Reduced motion and export use 1. Return a
-number from `loopFor` to apply the same timing to several slides.
+number from `graphFor` to apply the same timing to several slides.
 For a delay or easing, expand the cue instead of adding a timer.
 
 Each visit gets a private worker, graph, tracks, variables and elapsed clock.
@@ -130,28 +128,29 @@ after the first sample. `t` is the usual deck clock in milliseconds.
 `frame.t` is the latest applied slide-local time in seconds, not the time
 just requested. `frame.values["--progress"]` reads the host's numeric value;
 `frame.nodes[id]` reads a mounted node's animated values (host ID 0).
-Snapshots are immutable and can repeat while playback is held. Export
+Snapshots are immutable and can repeat while playback is held. Check
+`frame.revision` and `frame.observationRevision`, not elapsed time alone.
+`graph.render(frame)` can paint a custom view from that sample. Export
 delivers the sampled frame to `tick` before the authored `still` hook.
 The graph does not replace navigation, `enter`, `leave`, steps or `remaining`. Leaving terminates the
 worker and restores the slide's inline variables. Slides can reuse names.
 No worker starts for legacy slides. Serve graph slides over HTTP(S);
 worker failures report `cracktro:error`, never a silent switch to `tick`.
 
-- `cues` accepts one map of `CracktroScenes` millisecond timings and
-  exposes `--name` from 0 to 1. No callback or independent timer is needed.
+- `signals` accepts named timings, e.g. `signals: { fade: { duration: 400 } }`
+  exposes `--fade` from 0 to 1 in 400 ms. No independent timer is needed.
   Optional `bezier: [x1, y1, x2, y2]` samples a CSS easing curve into linear keys.
   `duration: 0` jumps at `delay`. The graph holds at the last cue end.
-- `bindings` sets variables from expressions or tracks, e.g.
-  `loop: { bindings: { "--angle": "t * 180" }, cycleMs: 2000, stillMs: 500 }`.
+- For a continuous expression, use
+  `graph: { signals: { angle: "t * 180" }, cycleMs: 2000, stillMs: 500 }`.
   `cycleMs` caps continuous playback according to `animationLoops`; it
   does not wrap `t`. Use `stillMs` for reduced motion and export (default:
   last cue end or 0). The runtime waits for that worker sample on export.
-- `graph: { operators, root, tracks, stillMs }` defaults to version 1.
-  Omit `root` for a single operator, or use a local `slides` list instead.
-  `loop: { graph, tracks, stillMs }` still runs complete versioned documents on
-  this slide alone. Graph times are seconds relative to slide entry. Its
-  internal timeline never navigates the deck. Do not combine `graph`
-  with shorthand bindings, context or cues, or supply separate tracks for cues.
+- `graph: { operators, root, tracks, stillMs }` defaults to version 2;
+  `tracks` stays at version 1. Omit `root` for a single operator, or use a
+  local `slides` list with `transitions` instead. Graph times are seconds
+  relative to slide entry. Its internal timeline never navigates the deck.
+  Use `signal:name` in an operator's `bind` or `context` to reuse a signal.
 - For a presenter-driven sequence, use `StepRise` with `params: { count: 3 }`,
   a `reveal` track, and a `steps()` hook returning `[done, 3]`. Put `stepMs`
   (the duration including delay) and `stillMs` (initial entrance end) on
@@ -176,49 +175,39 @@ worker failures report `cracktro:error`, never a silent switch to `tick`.
   3.25 projection units instead of emitting point elements or slots. Position
   `.ct-cloud canvas` in CSS. Omit `canvasSize` or set it to zero for DOM points.
 
-With neither declaration, `create({ loopFor(slide) { ... } })` can return a
-shared shorthand for matching slides. Returning `undefined` or omitting
-the helper keeps the legacy lifecycle. Explicit choices always win.
+With no explicit graph, `create({ graphFor(slide) { ... } })` can return
+a graph for matching slides. Return `undefined` for slides that need no
+graph, including any static `file:` fallback. Inspect the current graph
+with `controller.inspectGraph()` when checking samples and settlement.
 
-For stand-alone tooling, `slideLoopDocuments(spec, id)` from `loop.js`
-returns `{ graph, tracks, stillMs, endMs }` for one configuration. Use
-`cueTracks(cues)` for only the progress bindings and their score.
+#### Standalone sampling
 
-#### Standalone host
-
-For an HTTP(S)-served host, `createLoop` in the scaffolded `loop.js` module
-binds CSS variables on an existing element to a worker graph. Use a reviewed
-external module, not an inline script. For example, in a module beside
-`loop.js`:
+For standalone tooling, `graphDocuments(spec, id)` from `animation.js`
+returns `{ graph, tracks, stillMs, endMs }`. Use `cueTracks(cues)` if only
+converting a map of `{ duration, delay, bezier }` timings. To check a pose
+without a DOM or running the slide, use a Node module beside `animation.js`:
 
 ```js
-import { createLoop } from "./loop.js";
+import { graphDocuments } from "./animation.js";
+import { evaluateAt } from "./worker/runtime.js";
 
-const loop = createLoop(document.querySelector(".meter"), {
-  "--phase": "t * 2",
-  "--level": "(1 + sin(beat)) / 2",
-});
-loop.play();
+const { graph, tracks } = graphDocuments({
+  signals: { phase: "t * 2", level: "(1 + sin(beat)) / 2" },
+}, "meter");
+const sample = evaluateAt(graph, tracks, .5);
 ```
 
-Use `opacity: var(--level)` or `transform: rotate(calc(var(--phase) * 1rad))`
-in CSS. Call `pause()`, `seek(seconds)`, `play()` and `destroy()` from the
-host lifecycle. Destroy restores prior inline variables. The optional third
-argument accepts `audioTime` (a host clock returning seconds), `inputs`
-(event-to-data readers), `onError`, and a versioned `tracks` document.
-With audio, seek and pause the audio source as well. Use one loop per host.
-
-`loopGraph(bindings, options)` returns plain version-1 data for a new layer
-instead of mounting a player. A binding is a `track:name` or arithmetic over
-`t` (seconds), `beat` and `bar` (four beats), with parentheses, `+ - * / %`
-and `sin`, `cos`, `abs`, `floor`, `sqrt`. Default timing is 120 BPM and four
-rows per beat. Keys are sorted by row; the left key selects `step` (default),
+Expect `--phase` 1 at half a second. On the slide use
+`opacity: var(--level)` or `transform: rotate(calc(var(--phase) * 1rad))`.
+See [expressions and tracks](animation-graph.md#score-one-action-then-connect-the-parts).
+An expression-only graph defaults to 120 BPM and four rows per beat.
+A generated cue score uses one row per ms. Keys are sorted by row;
+the left key selects `step` (default),
 `linear`, `smooth` or `ramp` (`expm1(x)/expm1(1)`). Values clamp at either
 end and empty tracks return zero.
 
-This helper does not serialize a slide's `tick` function or implicitly
-replace deck playback. Browsers require a served origin for this module and
-its worker. Direct `file:` playback cannot start it.
+These helpers do not serialize the slide's `tick` or `render` functions.
+Use the deck runtime for browser playback over HTTP(S).
 
 ### Managed slide workers
 

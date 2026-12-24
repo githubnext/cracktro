@@ -149,7 +149,7 @@ window.CracktroDeck.slide({
           : "Use Gust size to set equal departures from 6 m/s. Predict the average transfer velocity.";
         update();
       },
-    }), experience: { soundtrack }, ambientInputs: () => wind, notes: [
+    }), graph: { soundtrack, inputs: () => wind }, notes: [
       "What: Set the gust size and ask whether equal wind changes cancel in modeled transfer velocity.",
       "Why: The shared zero shows why the gust adds more than the lull takes away when wind is squared.",
       "When: After revealing the surplus, turn to how the model coefficient was calibrated.",

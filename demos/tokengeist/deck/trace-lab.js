@@ -1,15 +1,5 @@
 window.CracktroDeck.slide({
   id: "trace-lab", scope: true,
-  experience: {
-    soundtrack: {
-      restatement: { instrument: "drone", notes: [64], gain: .026 },
-      afterimage: { instrument: "bloom", motif: ["trace", "imprint"], everyBars: 3, gain: .07, cutoff: 1250 },
-      build: { instrument: "pad", notes: [57], pan: -.28, cutoff: 650,
-        bind: { gain: { source: "--build-id", range: [0, .032], smooth: .2 } } },
-      cap: { instrument: "pad", notes: [71], pan: .28, cutoff: 850,
-        bind: { gain: { source: "--budget-cap", range: [0, .028], smooth: .2 } } },
-    },
-  },
   css: `
     .tl-rig { display:block; width:100%; height:400px; margin:12px 0 0; overflow:visible; font-family:system-ui,sans-serif; }
     .tl-rig text { fill:#15283c; }
@@ -307,7 +297,17 @@ window.CracktroDeck.slide({
     reset.addEventListener("click", () => set(1, 85, true));
     paint(false);
     return { group: "story", el,
-      ambientInputs: () => sourceMix,
+      graph: {
+        inputs: () => sourceMix,
+        soundtrack: {
+          restatement: { instrument: "drone", notes: [64], gain: .026 },
+          afterimage: { instrument: "bloom", motif: ["trace", "imprint"], everyBars: 3, gain: .07, cutoff: 1250 },
+          build: { instrument: "pad", notes: [57], pan: -.28, cutoff: 650,
+            bind: { gain: { source: "--build-id", range: [0, .032], smooth: .2 } } },
+          cap: { instrument: "pad", notes: [71], pan: .28, cutoff: 850,
+            bind: { gain: { source: "--budget-cap", range: [0, .028], smooth: .2 } } },
+        },
+      },
       notes: "What: The cutoff ruler shows T5’s two synthetic candidate scores, 0.90 and 0.81, against α × 0.90; these are supplied numbers, not model outputs.\nWhy: Depth decides whether T5 is expanded at all, while the local cutoff decides which of its edges survives; only enough depth reaches T1 through the tool link.\nWhen: After the 0.95 step, try 0.90: 0.81 equals 0.90 × 0.90 and the inclusive rule keeps the cap.",
       ...stepper(2, { el, describe: ["At four hops and 0.85, both user sources are reached.", "At 0.95, the budget source drops out; the tool chain still reaches the build ID."],
         onStep(i, total, { instant }) { set(i === 0 ? 1 : 4, i === 2 ? 95 : 85, !instant); } }),

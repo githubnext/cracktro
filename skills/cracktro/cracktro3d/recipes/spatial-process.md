@@ -43,7 +43,7 @@ animation: staged-transition
 CracktroDeck.slide({
   id: "spatial-process",
   build({ h, plate }) {
-    const { el, host, mount } = plate(h, "Parcel route", "The upper belt clears the crossing.",
+    const { host, mount } = plate(h, "Parcel route", "The upper belt clears the crossing.",
       "A lift raises the parcel above the lower track. It crosses without entering the traffic below.",
       ["Two crossing tracks", "Ride the lift", "Cross above traffic", "Reach the far side"]);
     const scene = {
@@ -55,7 +55,7 @@ CracktroDeck.slide({
         { id: "parcel", color: "#ffc158", scale: [.9, .9, .9] },
       ],
     };
-    return mount(CracktroDeck.scene3D(el, scene, {
+    return mount(scene, {
       host,
       update({ nodes }, { values }) {
         const y = -1.3 + 1.92 * values["--reveal-1"];
@@ -63,7 +63,7 @@ CracktroDeck.slide({
         nodes.get("lift").position[1] = y;
         nodes.get("parcel").position.set([x, y + .55, 0]);
       },
-    }));
+    });
   },
 });
 ```

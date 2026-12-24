@@ -1,5 +1,5 @@
 ---
-keywords: soundtrack, game music, action sounds, drum call, playback, audio preview
+keywords: soundtrack, graph.soundtrack, game music, action sounds, drum call, playback, audio preview
 ---
 
 # Game music and action sounds
@@ -16,7 +16,7 @@ and give it its own hook in `deck.js`. Use three kinds of sound:
 | What the player hears | Where to put it | Lifetime |
 | --- | --- | --- |
 | Theme and groove | `soundtrack.layers` | Repeat across the whole deck, independent of slide duration and input |
-| Change of arrangement | `bands[group]`, `slides[id]` or [experience.soundtrack](experience.md) | Join or leave the running tune; `sync: "deck"` aligns repeating parts |
+| Change of arrangement | `bands[group]` or [graph.soundtrack](animation-graph.md#choose-the-outputs) | Join or leave the running tune; `sync: "deck"` aligns repeating parts |
 | Action | `sounds`, `ui` or a local `cue` | Respond once to an accepted action or observed milestone |
 
 For instance, a routing game can start with the same tune on any slide.
@@ -39,9 +39,10 @@ const soundtrack = {
   bands: { lab: {
     ratchet: { instrument: "mechanical", everyBars: .25, sync: "deck", gain: .012 },
   } },
-  slides: {
-    sorting: { ready: { instrument: "pluck", notes: [74, 81], cue: { step: 2 } } },
-  },
+};
+// In the sorting slide's build(), include this in the returned graph.
+const graph = {
+  soundtrack: { ready: { instrument: "pluck", notes: [74, 81], cue: { step: 2 } } },
 };
 const sounds = {
   send: { always: true, gap: .08, events: [
@@ -76,12 +77,13 @@ script injection or new worker. See the [starter](starter/deck.js) and
 ## Score contract
 
 - `layers` spans the deck, `bands[group]` survives consecutive slides of
-  the same group, `slides[id]` starts fresh each visit. Each is a map of
+  the same group, `graph.soundtrack` starts fresh each visit. Each is a map of
   stable layer IDs to declarations (up to 12 per scope). They add, not
-  override. `slides[id]: false` retires **all** score layers; returning
+  override. `graph.soundtrack: false` retires **all** score layers; returning
   starts them anew. Reserve this for an explicit rest. An empty object
-  only omits local parts. Put a slide's layers in `experience.soundtrack`
-  **or** `slides[id]`, not both.
+  only omits local parts. Keep `soundtrack.slides[id]` for generated band
+  headers and appendices. The compiled score also exposes authored layers
+  under `slides[id]` for inspection and grading.
 - `sync: "deck"` on a repeating articulation joins the phase of the
   running score. Enter halfway through a phrase and hear the remaining
   notes, not a replay or a burst. Omit it for a local phrase starting at
@@ -123,8 +125,8 @@ script injection or new worker. See the [starter](starter/deck.js) and
   appear. If the entry is late, shorten the rests or remove the probability
   gate; never add a catch-up note.
 - For a **fixed snapshot**, pass `frame` instead of `intensity` to
-  `soundtrackPlan`. Supply `frame.values` (merge accepted `ambientInputs()`
-  first, then graph slots) and any bound `t`, `ambientTime` or `ambient`
+  `soundtrackPlan`. Supply `frame.values` with the accepted input values
+  and graph slots, and any bound `t`, `ambientTime` or `ambient`
   poses. The plan uses the player's mappings to select phrases and omit
   layers with missing scalars or zero target gain or intensity. For example,
   on [Night Shift](images/examples/README.md), compare
@@ -151,9 +153,9 @@ script injection or new worker. See the [starter](starter/deck.js) and
   wins over intensity smoothing. The OS or Q neutralizes motion, **not**
   music. Center motion mappings on the neutral pose and keep a separate
   audible bed if mapping strength to zero.
-- Use [graph expressions and tracks](animation-graph.md) to produce host
-  slots; never read back CSS. Slots win over `ambientInputs()` (latest
-  accepted observations, pure read, no simulator calls). Missing scalar
+- Use [graph signals and tracks](animation-graph.md) to produce host
+  slots; never read back CSS. Use `graph.inputs()` for a pure read of
+  accepted observations, not simulator calls. Missing scalar
   bindings silence that layer without consuming upcoming notes. When a
   sample arrives, the player skips missed notes and can still play a cue
   whose condition holds. Absent poses leave the layer's base values.
@@ -170,6 +172,43 @@ script injection or new worker. See the [starter](starter/deck.js) and
   For a completed reveal, use `--reveal-1` and its actual final value.
   Prefer a single transition to narrating every click. These are sampled
   events, not a lossless queue: don't use for a sub-frame spike or evidence.
+
+### Slide-local scores
+
+Keep the deck-wide lead, groove, tempo, seed and motifs in `deck.js`.
+Use `graph.soundtrack` for the slide's own layers. Keep generated appendix
+mutes in `soundtrack.slides` on the deck. Check IDs with `deck.list()`.
+Pass only shared layers through `kit` and treat them as read-only:
+
+| Intent | `graph.soundtrack` |
+|---|---|
+| Reuse a map or combine layers ([GAN](../../demos/gan/deck.js)) | `inks` or `{ press, handoff }` |
+| Extend a whole map ([title](../../demos/wanninkhof/deck/title.js)) | `{ ...sea, gusts }` |
+| Adapt one layer ([gust lab](../../demos/wanninkhof/deck/gust-lab.js)) | `{ mean: { ...sea.mean, bind: { intensity: prediction } }, lull, gust }` |
+
+In [one band](../../demos/attention/deck.js), compare local voices
+(`multi-head`), `graph.soundtrack: false` (`attention`, full rest)
+and no local declaration (`architecture`, inherited music only).
+For a step, slider or selector, expose the value that paints the chart:
+
+```js
+return { el, group: "dark", graph: {
+  inputs: () => ({ "--dial": dial }),
+  signals: { load: { source: "input", key: "--dial" } },
+  soundtrack: { motor: { instrument: "drone", notes: [45],
+    bind: { gain: { source: "--load", range: [0, .025] } } } },
+} };
+```
+
+Check changes beyond the final still. In [radio shadow](../../demos/odyssey/deck/radio-shadow.js),
+follow `--bandwidth` (120, 40, 120); only the local voice dips. Try all
+four [switch combinations](../../demos/tokengeist/deck/trace-lab.js).
+Mute and resume on a non-default [selection](../../demos/self-determination/deck/support.js).
+For [aggregates](../../demos/path-dependence/deck/urn-lab.js) compare the
+actual shares after the same seed and interventions, not rounded labels.
+Listen from step zero: `copies` on advance 2 in [copy-number](../../demos/cyp2d6/deck/copy-number.js),
+`pinned` on advance 3 in [alignment](../../demos/cyp2d6/deck/alignment.js),
+neither on entry. Silent traversal can't verify timing.
 
 ## Write a drum call
 
@@ -219,7 +258,7 @@ or the viewer muted it. Deck, band or slide layers replace the band
 transition for that visit. A slide entry of `false` suppresses both.
 
 Use `create({ sound: false })` for a silent deck with no working speaker,
-including [slide-local scores](experience/upgrade.md#optional-scores).
+including [slide-local scores](#slide-local-scores).
 For a custom sequencer that already supplies music, `synth({ soundtrack: false })`
 keeps the legacy synth without the automatic tune. Existing `extend` and low-level
 [SynthKit](mechanics-styling.md#themes-sound-and-audio-isolation) remain

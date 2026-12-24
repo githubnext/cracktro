@@ -6,22 +6,23 @@ cover the starter intro and its exit, not the other authored slides. Capture
 times are approximate. The per-slide choice supersedes the original
 single-renderer cutover requirement.
 
-For an existing deck, use the [upgrade playbook](UPGRADING.md#playbook-upgrade-an-existing-tutorial-deck)
-to compare a fresh scaffold and merge the relevant changes without replacing authored content.
+This report records the original port and measurements. For an existing deck,
+use the [animation graph v2 migration](../../skills/cracktro/animation-graph-v2.md)
+and [upgrade playbook](UPGRADING.md#playbook-upgrade-an-existing-tutorial-deck)
+to compare a fresh scaffold without replacing authored content.
 
 ## Available now
 
 Phases 1-4 added the shared protocol, UI applier, worker graph evaluator and
-track sampler under `skills/cracktro/engine/`. `loopGraph` builds JSON;
-`createLoop` mounts the same graph on an existing host and drives its CSS
-variables without a host animation callback. See the
-[loop API](../../skills/cracktro/mechanics-lifecycle.md#worker-graph-loop).
+track sampler under `skills/cracktro/engine/`. Today `graphDocuments`
+in `animation.js` compiles a slide's `graph` into data. The runtime drives
+host CSS variables without a host animation callback. See the
+[graph API](../../skills/cracktro/mechanics-lifecycle.md#worker-graph-loop).
 Scaffolding copies the module tree. These are source-file ES modules, not
 scripts constructed from deck data. No new dependencies were added.
 
 Phase 5 includes automatic graph, track and operator version checks and a
-pure migration pipeline. Current schemas are v1; fixture versions exercise
-upgrades without introducing a fictional production v2.
+pure migration pipeline. Current schemas: graph v2, tracks v1.
 
 ### Phase 5: tutorial title
 
@@ -51,9 +52,9 @@ precise (up to 3.508% and 5.105% respectively). The old timeline isn't
 seekable; this is visual evidence, not pixel identity or a deterministic
 comparison of shared transitions.
 
-The [migration helpers](UPGRADING.md) accept a self-contained graph and
-score, or convert a slide's millisecond cues and expression bindings to
-those documents. A configured slide uses a private worker and may retain
+The [graph compiler](../../skills/cracktro/animation-graph.md) accepts
+signals, native operators and tracks in one declaration.
+A configured slide uses a private worker and may retain
 `tick(t, frame)` for UI work. Each ordinary visit resets local time; leaving releases
 the worker and its variables. The mixed browser fixture exercises a legacy
 slide and two graph slides that reuse names, including reverse navigation,
@@ -97,7 +98,8 @@ stay native; file previews use native headings and a static glow.
 The remaining content is mixed by design. Generated band
 headers, shader painting, interactive simulations, crew physics, live DOM
 queries and lazy builds do not become deterministic by moving just their
-clock. The production operators are `Loop`, `StepRise`, `Layer` and `PointCloud`. The worker samples
+clock. The [operators](../../skills/cracktro/engine/operators/index.js) include
+`Host`, `StepRise`, `Layer` and `PointCloud`. The worker samples
 tracks and expressions; it does not offload the callback, style resolution,
 layout or painting. A full graph adds little over shorthand for one binding.
 
@@ -119,10 +121,10 @@ and wire dashes do not justify continuous inherited style updates.
 ### Animation graph examples
 
 The two subsequent Features slides bring the starter to 50 authored modules.
-The radar maps two tracks and two expressions to a single host `Loop`.
+The radar maps two tracks and two expressions to a single `Host`.
 [The orbital loom](../../skills/cracktro/starter/deck/feature-orbital-loom.js)
 uses seven operators: four `PointCloud` strands, a `Layer` grouping them,
-a score `Loop` and a host `Layer`. One sample drives all 544 points, the
+a score `Host` and a host `Layer`. One sample drives all 544 points, the
 phase marker, node emphasis and the six pulses on routes computed by MSAGL
 at authoring time. The 5 s still shows the trefoil. Direct-file playback
 uses a static SVG illustration, not a worker.

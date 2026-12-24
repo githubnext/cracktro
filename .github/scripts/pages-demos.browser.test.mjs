@@ -127,6 +127,10 @@ test("the starter directory opens staged demos in new tabs with working presente
   assert.match(await derivatives.locator("output").innerText(), /Accept \{IF, ID\}/);
   await derivatives.getByRole("button", { name: "x", exact: true }).click();
   assert.match(await derivatives.locator("output").innerText(), /Accept \{ID\}/);
+  await mask.emulateMedia({ reducedMotion: "no-preference" });
+  await mask.goto(new URL("demos/llguidance/?motion=1#measured-replay", url).href);
+  await mask.waitForFunction(() => document.querySelector(".slide.active .mask-layer")
+    ?.getAnimations().some(animation => animation.playState === "paused" && animation.currentTime > 250));
   await mask.close();
   const waterlooCard = page.locator(".slide.active").getByRole("link", { name: /Waterloo/ });
   assert.equal(await waterlooCard.getAttribute("href"), "./demos/waterloo/");

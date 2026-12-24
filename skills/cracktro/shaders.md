@@ -1,5 +1,5 @@
 ---
-keywords: shaders, GLSL, uniforms, presets, field composition, native files
+keywords: shaders, graph.shader, GLSL, uniforms, presets, field composition, native files
 ---
 
 # Author a slide shader
@@ -26,11 +26,14 @@ a fallback, return:
 
 ```js
 return {
-  el, group: "dark", loop: { cues: { throughput: { duration: 1800 } } },
-  ...CracktroDeck.shader(el, {
-    shader: "flow", params: { density: 5, speed: .6 },
-    bind: { intensity: "--throughput" },
-  }, { host }),
+  el, group: "dark",
+  graph: {
+    signals: { throughput: 1800 },
+    shader: {
+      host, shader: "flow", params: { density: 5, speed: .6 },
+      bind: { intensity: "--throughput" },
+    },
+  },
 };
 ```
 
@@ -42,8 +45,8 @@ loss, aborts on leave and exposes the fallback without WebGL or in forced
 colors. A host should own one layer. Use separate hosts for multiple layers.
 
 `params` are constants. `bind` maps **scalar** parameter names to applied
-`frame.values` channels. Use the same property in CSS, SVG or 3D. Chain
-`view.tick(t, frame)` if adding HTML readouts. Never derive phase from `t`
+`frame.values` channels. Use the same property in CSS, SVG or 3D. Use
+`render(frame)` for HTML readouts. Never derive phase from `t`
 (deck milliseconds), wall time or a delta. The [animation graph](animation-graph.md)
 owns pause, steps, seeking, replay, loop limits and `stillMs` for reduced
 motion and exports. Without a graph, time is zero. Bind only channels
@@ -51,9 +54,10 @@ present at every sample. [Flow and HTML meter](starter/deck/flow.js).
 
 ## Recipes
 
-Each object below replaces the second argument to `CracktroDeck.shader`.
-Use `loop: { bindings: { "--amount": ".5 + .25 * sin(t)" }, cycleMs: 6283, stillMs: 1571 }`
-for these examples. All are one pass. [Exact defaults, ranges and socket
+Each object below goes in `graph.shader` (add `host` to embed and
+`options` for a custom adapter).
+Use `signals: { amount: ".5 + .25 * sin(t)" }, cycleMs: 6283, stillMs: 1571`
+on the same graph. All are one pass. [Exact defaults, ranges and socket
 types](shaders/catalog.md) are generated from the registries. Omitted RGB
 colors follow light/dark bands; overrides are fixed.
 
@@ -158,7 +162,7 @@ const scene = {
   objects: [{ id: "map", geometry: "plane", material: "topo" }],
 };
 const shaders = new Map([["hills", { shader: "surface", bind: { elevation: "--height" } }]]);
-const view = CracktroDeck.scene3D(el, scene, { host, shaders });
+const scene3D = { ...scene, host, options: { shaders } };
 ```
 
 Use a subdivided XY grid for real relief: generated UV is local XY + .5,
@@ -179,10 +183,11 @@ Use reviewed options outside effect data. From a [simulator](simulator-slides.md
 `onFrame`, retain the latest accepted snapshot of this visit. For a flow layer:
 
 ```js
-const view = CracktroDeck.shader(el, { shader: "flow", params: { speed: 0 } }, {
-  host, snapshot: () => latest,
+const options = {
+  snapshot: () => latest,
   adapt: sample => ({ intensity: sample.state.utilization }),
-});
+};
+return { el, graph: { sim, shader: { shader: "flow", params: { speed: 0 }, host, options } } };
 ```
 
 The layer shows the fallback while `snapshot()` returns null or undefined.

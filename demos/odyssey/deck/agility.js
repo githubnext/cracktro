@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id: "agility",
-  experience: { soundtrack: false },
+  graph: { soundtrack: false },
   build({ art, text, mono, rect, path, disc, g, at, draw, see, frame }) {
     const stimulus = [
       ["STEP-UP", "M0 36H105V0H211"],

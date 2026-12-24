@@ -7,6 +7,7 @@ interface Window {
     visibleLine(brush: unknown, from?: number, to?: number): void;
   };
   WaterlooScore: CracktroDeck.Soundtrack & Required<Pick<CracktroDeck.Soundtrack, "bpm" | "motifs">>;
+  WaterlooParts: NonNullable<CracktroDeck.Soundtrack["slides"]>;
   CracktroSoundtrack?(score: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, read: () => { time: number }): {
     enter(slide: { id: string }, time: number): void;
   };

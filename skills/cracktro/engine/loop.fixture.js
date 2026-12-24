@@ -1,5 +1,6 @@
-import { createLoop } from "./loop.js";
+import { scheduleGraph } from "./animation.js";
 
-const loop = createLoop(document.querySelector("main"), { "--progress": "t / 2" });
-loop.seek(1);
-document.querySelector("button").addEventListener("click", () => loop.destroy());
+const graph = scheduleGraph(document.querySelector("main"), { signals: { progress: "t / 2" }, stillMs: 1000 },
+  { reducedMotion: () => false, onError: console.error });
+await graph.still();
+document.querySelector("button").addEventListener("click", () => graph.destroy());

@@ -12,7 +12,7 @@
   ],
   "edges": [
     { "source": "deck", "target": "band", "type": "groups slides into", "reviewed": true, "publish": true },
-    { "source": "map", "target": "band", "type": "shows each", "reviewed": true, "publish": true },
+    { "source": "map", "target": "band", "type": "shows one row per", "reviewed": true, "publish": true },
     { "source": "band", "target": "slide", "type": "contains", "reviewed": true, "publish": true },
     { "source": "slide", "target": "column", "type": "can lead to", "reviewed": true, "publish": true },
     { "source": "slide", "target": "step", "type": "can reveal", "reviewed": true, "publish": true },

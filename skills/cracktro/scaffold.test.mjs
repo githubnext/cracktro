@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
-import { slideLoopDocuments } from "./engine/loop.js";
+import { graphDocuments } from "./engine/animation.js";
 import { evaluateAt } from "./engine/worker/runtime.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, engineSource, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
@@ -359,7 +359,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
       id
     );
   const { sound } = deckConfig(shared);
-  assert.ok(sound.soundtrack.slides["feature-orbital-loom"].sphere.bind.gain);
+  assert.equal(sound.soundtrack.slides, undefined);
   const groove = sound.soundtrack.layers.drive;
   assert.ok(groove);
   assert.ok(sound.soundtrack.motifs[groove.motif]?.degrees.length > 1);
@@ -1212,11 +1212,11 @@ test("a shared deck keeps slide-relative worker models and standalone host modul
     const other = new URL("../plot.js", runtimeBase);
     import("./graph.js");
   `);
-  writeFileSync(join(dir, "deck.js"), 'import { createLoop } from "./loop.js";');
+  writeFileSync(join(dir, "deck.js"), 'import { scheduleGraph } from "./animation.js";');
   mkdirSync(join(dir, "workers"));
   writeFileSync(join(dir, "workers/total.js"), "CracktroWorker.register(values => values.length);");
   run();
-  for (const file of ["slide-worker.js", "physics2d.js", "loop.js", "applier.js", "protocol.js", "worker/index.js", "worker/runtime.js",
+  for (const file of ["slide-worker.js", "physics2d.js", "animation.js", "applier.js", "protocol.js", "worker/index.js", "worker/runtime.js",
     "worker/validate.js", "worker/tracks.js", "worker/expression.js", "migrations/index.js", "operators/Ambient.js"]) {
     assert.deepEqual(readFileSync(join(dir, file)), readFileSync(join(ENGINE_DIR, file)), file);
   }
@@ -1390,6 +1390,7 @@ test("loadLayout resolves deck paths and exposes the repository's skill release"
     imageGeneration: "auto",
     thumbnailGeneration: "on",
     visualization: "editorial",
+    checkpoints: "off",
   });
   writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nimageGeneration: off\n---\n");
   assert.equal(loadLayout(dir).imageGeneration, "off");
@@ -1635,9 +1636,9 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules("window.CracktroTreemap"), ["treemap"]);
   assert.deepEqual(optionalModules('CracktroDeck.lazyEngine("3d", options)'), ["3d"]);
   assert.deepEqual(optionalModules("CracktroDeck.scene3D(el, scene)"), ["3d"]);
-  assert.deepEqual(optionalModules("experience: { signals: { lift: 500 } }"), []);
-  assert.deepEqual(optionalModules('experience: { shader: "flow", scene3D: scene, sim: lab }'), ["sim", "3d", "shaders"]);
-  assert.deepEqual(optionalModules("experience: { sim, shader }"), ["sim", "shaders"]);
+  assert.deepEqual(optionalModules("graph: { signals: { lift: 500 } }"), []);
+  assert.deepEqual(optionalModules('graph: { shader: "flow", scene3D: scene, sim: lab }'), ["sim", "3d", "shaders"]);
+  assert.deepEqual(optionalModules("graph: { sim, shader }"), ["sim", "shaders"]);
   assert.ok(!engineFiles("").includes("cracktro3d.js"));
   assert.ok(!engineFiles("").includes("shader-program.js"));
   const layers = engineFiles("CracktroDeck.shader(el, effect)");
@@ -1668,7 +1669,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {
@@ -1728,8 +1729,6 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const api = { skins: BUILTIN_SKINS, synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence,
     lazyEngine: () => ({ enter() {}, leave() {} }) };
   const modules = [];
-  api.scene3D = (_el, spec, { update } = {}) => ({ scene: new Scene(spec), updateScene: update, enter() {}, still() {} });
-  api.shader = () => ({ tick() {} });
   api.image = id => new TestElement("img", { id });
   api.slide = mod => modules.push(mod);
   const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: {
@@ -1916,7 +1915,7 @@ test("show-evidence pins each flow node's evidence and steps from corner button 
 });
 
 function entrance(slide) {
-  const { graph, tracks, stillMs } = slideLoopDocuments(slide.loop);
+  const { graph, tracks, stillMs } = graphDocuments(slide.graph);
   return {
     stillMs,
     at(ms) {
@@ -1951,7 +1950,7 @@ test("citation entrance traces the fields in order and exports the complete prom
 
 test("animation graph example drives multiple host properties and reproduces its still frame", () => {
   const slide = loadStarter().find(item => item.id === "feature-animation-graph");
-  const { graph, tracks, stillMs } = slideLoopDocuments(slide.graph);
+  const { graph, tracks, stillMs } = graphDocuments(slide.graph);
   const at = ms => {
     const { slots, values } = evaluateAt(graph, tracks, ms / 1000);
     assert.ok(slots.every(slot => slot.id === 0));
@@ -1964,7 +1963,9 @@ test("animation graph example drives multiple host properties and reproduces its
 
 test("orbital loom routes match the live graph and its diagram and sculpture share a score", () => {
   const slide = loadStarter().find(item => item.id === "feature-orbital-loom");
-  const { graph, tracks, stillMs } = slideLoopDocuments(slide.graph);
+  assert.equal(slide.graph.soundtrack.sphere.bind.gain.source, "--form");
+  assert.equal(slide.graph.soundtrack.galaxy.bind.gain.source, "--form");
+  const { graph, tracks, stillMs } = graphDocuments(slide.graph);
   const spec = JSON.parse(readFileSync(new URL("./graph/feature-orbital-loom.json", import.meta.url)));
   const edges = Object.entries(graph.operators).flatMap(([id, node]) =>
     Array.from(node.inputs?.layers ?? [], child => [child, id]));
@@ -1989,12 +1990,13 @@ test("orbital loom routes match the live graph and its diagram and sculpture sha
 
 test("Cracktro3D separates 27 cubes in lockstep with the accessible description", () => {
   const slide = loadStarter(true).find(item => item.id === "feature-cracktro3d");
-  const { graph, tracks } = slideLoopDocuments(slide.graph);
-  const { scene, el, updateScene } = slide;
-  const figure = el.descendants().find(node => node.attrs.role === "img");
+  const { graph, tracks } = graphDocuments(slide.graph);
+  const { options, ...spec } = slide.graph.scene3D;
+  const scene = new Scene(spec);
+  const figure = slide.el.descendants().find(node => node.attrs.role === "img");
   const sample = () => {
     const { slots, values } = evaluateAt(graph, tracks, slide.graph.stepMs / 1000, { steps: Array(slide.steps()[0]).fill(0) });
-    scene.sample(16 / 9, { values: Object.fromEntries(slots.map(s => [s.prop, values[s.slot]])) }, undefined, updateScene);
+    scene.sample(16 / 9, { values: Object.fromEntries(slots.map(s => [s.prop, values[s.slot]])) }, undefined, options.update);
     return [0, 1, 2].map(i => scene.nodes.get(`cube${i}-4`).world[13]);
   };
   assert.equal([...scene.nodes].filter(([id, node]) => id.startsWith("cube") && node.geometry).length, 27);
@@ -2031,7 +2033,7 @@ test("reduced motion shows citation and data-story content without a worker entr
   const slides = loadStarter(true);
   for (const id of ["citation-research", "feature-data-story"]) {
     const slide = slides.find(item => item.id === id);
-    assert.equal(slide.loop, undefined);
+    assert.equal(slide.graph, undefined);
     assert.equal(slide.el.classList.contains("ct-heading-loop"), false);
   }
 });
@@ -2327,6 +2329,27 @@ test("ontology staging and preview use the pinned local graph assets", async t =
   checkOntologyAssets(dir);
   writeFileSync(join(stagedDeck, "msagl.js"), "modified");
   assert.throws(() => checkOntologyAssets(stagedDeck), /unexpected MSAGL pin/);
+});
+
+test("checkpoints: on ships the room client and lazy quiz; off removes the generated page tags", async t => {
+  const root = fixture(t), dir = join(root, "talk"), url = "https://example.org/talk/";
+  mkdirSync(join(root, ".github"));
+  const layout = mode => writeFileSync(join(root, LAYOUT), `---\ndeck: talk\nontology: on\ncheckpoints: ${mode}\nurl: ${url}\n---\n`);
+  layout("on");
+  execFileSync(process.execPath, [SCAFFOLD, "--minimal", "--title", "Concepts"], { cwd: root });
+  const source = readFileSync(join(dir, "index.html"), "utf8");
+  assert.match(source, /<meta name="cracktro-checkpoints" content="on">/);
+  assert.match(source, /runtime\.js"><\/script>\s*<script defer data-cracktro-checkpoint-room src="\.\/room\.js">/);
+  assert.doesNotMatch(source, /<script[^>]+src="\.\/quiz\.js"/);
+  assert.deepEqual(readFileSync(join(dir, "checkpoint.js")), readFileSync(join(ENGINE_DIR, "checkpoint.js")));
+  const { stagedDeck, html } = await stageDeck({ root, dir, slidesFile: join(dir, "slides.md"), stageDir: "out" });
+  assert.match(html, /<meta name="cracktro-checkpoints" content="on">/);
+  for (const file of ["checkpoint.js", "quiz.js", "room.js"]) assert.ok(existsSync(join(stagedDeck, file)), file);
+  layout("off");
+  execFileSync(process.execPath, [SCAFFOLD], { cwd: root });
+  assert.doesNotMatch(readFileSync(join(dir, "index.html"), "utf8"), /cracktro-checkpoints|data-cracktro-checkpoint-room/);
+  assert.ok(optionalModules('<meta name="cracktro-checkpoints" content="on">').includes("checkpoint"));
+  assert.ok(!optionalModules('<meta name="cracktro-checkpoints" content="off">').includes("checkpoint"));
 });
 
 test("--stage publishes cited records without the authoring registry, provenance or agent-only Markdown", async t => {

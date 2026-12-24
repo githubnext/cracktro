@@ -1,7 +1,7 @@
 CracktroDeck.slide({
   id: "concrete-scale",
   build({ h, plate }) {
-    const { el, host, mount } = plate(h, "Server floor", "48 servers fill six racks.",
+    const { host, mount } = plate(h, "Server floor", "48 servers fill six racks.",
       "Each rack holds eight servers. The first rack stays gold as five more fill the row.",
       ["One rack  /  8 servers", "Fill the row", "6 racks  /  48 servers"]);
     const scene = {
@@ -11,7 +11,7 @@ CracktroDeck.slide({
         { id: "servers", instances: 48, color: "#ffffff" },
       ],
     };
-    return mount(CracktroDeck.scene3D(el, scene, {
+    return mount(scene, {
       host, antialias: false,
       update({ nodes, camera }, { values }) {
         const servers = nodes.get("servers");
@@ -25,6 +25,6 @@ CracktroDeck.slide({
         camera.position.set([-1 + 4 * back, 2 + 2 * back, 6 + 4 * back]);
         camera.target[0] = -3.25 * (1 - back);
       },
-    }));
+    });
   },
 });

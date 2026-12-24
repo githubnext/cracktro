@@ -42,7 +42,8 @@ Label (calls, produces, constrains, verifies). Verify via primary sources; never
 Compare first-token time vs decode throughput before claiming improvement. Other kernels optional.
 
 No working map or tentative findings in deck. Export only requested, separately reviewed,
-publication-approved [snapshot](bibliography.md#ontology-explorer).
+publication-approved [snapshot](bibliography.md#ontology-explorer). With `checkpoints: on`
+its relationships also become band-end [checkpoint](checkpoints.md) questions: label edges with specific verbs.
 
 ## 2. Qualify the repository first
 

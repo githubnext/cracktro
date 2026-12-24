@@ -1,7 +1,7 @@
 /* global CracktroSim */
 // Example slides that consume the reference simulators. Load after runtime.js and sim.js, next to this folder's
 // models (handshake.js, monte-carlo.js, capacity.js, sky.js). Visuals are deliberately plain DOM: the point is the wiring.
-// Each slide attaches its simulators, so they start when the slide enters and stop when it is left.
+// Each graph declares its simulators, so they start when the slide enters and stop when it is left.
 (() => {
   const here = /** @type {HTMLScriptElement} */ (document.currentScript).src;
   const model = (/** @type {string} */ file) => new URL(file, here).href;
@@ -18,20 +18,7 @@
         h("p", {}, "Waiting to build: ", build, " · waiting to test: ", test, " · completed jobs: ", completed),
         status);
       let bursts = 0;
-      return CracktroSim.attach({
-        group: "dark", el,
-        enter() { bursts = 0; status.textContent = ""; },
-        onNext() {
-          if (bursts >= 2) return false;
-          bursts++;
-          const queue = this.sims.sims?.queue;
-          queue?.ready?.then(() => queue.commands.Inject({ count: 8 })).catch(() => {
-            if (this.sims.sims?.queue === queue) status.textContent = "Could not add the burst of jobs.";
-          });
-          return true;
-        },
-        steps: () => [bursts, 2],
-      }, {
+      const sim = {
         sims: { queue: CracktroSim.pipeline({
           arrivalInterval: 2,
           stages: [
@@ -49,7 +36,21 @@
           queue.bind(test, "stages.1.queued");
           queue.bind(completed, "completed");
         },
-      });
+      };
+      return {
+        group: "dark", el, graph: { sim },
+        enter() { bursts = 0; status.textContent = ""; },
+        onNext() {
+          if (bursts >= 2) return false;
+          bursts++;
+          const queue = this.sims.sims?.queue;
+          queue?.ready?.then(() => queue.commands.Inject({ count: 8 })).catch(() => {
+            if (this.sims.sims?.queue === queue) status.textContent = "Could not add the burst of jobs.";
+          });
+          return true;
+        },
+        steps: () => [bursts, 2],
+      };
     },
   });
 
@@ -104,16 +105,7 @@
         results.hidden = true;
         status.textContent = "Could not load the simulation. Reload this slide to try again. If using a local preview, restart its server before reloading.";
       };
-      const slide = CracktroSim.attach({
-        group: "dark", el,
-        enter() {
-          disconnect();
-          controlSlot.replaceChildren(h("p", {}, "Loading runner slider…"));
-          results.hidden = true;
-          status.textContent = "Loading simulation…";
-        },
-        leave: disconnect,
-      }, {
+      const sim = {
         autostart: false, // Inputs publish the comparison; there is no time evolution.
         sims: { queue: {
           model: model("capacity.js"),
@@ -137,7 +129,17 @@
             results.hidden = false;
           });
         },
-      });
+      };
+      const slide = {
+        group: "dark", el, graph: { sim },
+        enter() {
+          disconnect();
+          controlSlot.replaceChildren(h("p", {}, "Loading runner slider…"));
+          results.hidden = true;
+          status.textContent = "Loading simulation…";
+        },
+        leave: disconnect,
+      };
       return slide;
     },
   });
@@ -173,14 +175,7 @@
         slide.sims.close();
         status.textContent = "Could not load the simulation.";
       };
-      const slide = CracktroSim.attach({
-        group: "dark", el,
-        enter() {
-          disconnect();
-          status.textContent = "Loading controls…";
-        },
-        leave: disconnect,
-      }, {
+      const sim = {
         autostart: false,
         sims: { sky: {
           model: model("sky.js"),
@@ -211,7 +206,15 @@
             if (slide.sims.sims?.sky === sky) fail();
           }
         },
-      });
+      };
+      const slide = {
+        group: "dark", el, graph: { sim },
+        enter() {
+          disconnect();
+          status.textContent = "Loading controls…";
+        },
+        leave: disconnect,
+      };
       return slide;
     },
   });
@@ -223,17 +226,7 @@
       const client = h("b", {}, "CLOSED"), server = h("b", {}, "LISTEN"), log = h("pre", {});
       const el = h("section", { class: "slide" }, h("h1", {}, "A handshake, one event per step"), h("p", {}, "client ", client, " · server ", server), log);
       let n = 0;
-      return CracktroSim.attach({
-        group: "dark", el,
-        enter() { n = 0; },
-        onNext() {
-          const sim = this.sims.sims?.tcp;
-          if (!sim || n >= 6) return false;
-          (n++ === 0 ? sim.commands.Connect({}) : sim.step()).catch(() => {});
-          return true;
-        },
-        steps: () => [n, 6],
-      }, {
+      const sim = {
         autostart: false,
         sims: { tcp: { model: model("handshake.js"), seed: 1 } },
         ready({ tcp }) {
@@ -241,7 +234,18 @@
           tcp.bind(server, "server");
           tcp.onFrame((/** @type {any} */ s) => { log.textContent = (s.state.log || []).join("\n"); });
         },
-      });
+      };
+      return {
+        group: "dark", el, graph: { sim },
+        enter() { n = 0; },
+        onNext() {
+          const tcp = this.sims.sims?.tcp;
+          if (!tcp || n >= 6) return false;
+          (n++ === 0 ? tcp.commands.Connect({}) : tcp.step()).catch(() => {});
+          return true;
+        },
+        steps: () => [n, 6],
+      };
     },
   });
 
@@ -253,14 +257,15 @@
       const cells = Object.fromEntries(names.map(n => [n, h("b", {}, "…")]));
       const el = h("section", { class: "slide" }, h("h1", {}, "Three estimates of π, three workers"),
         ...names.map(n => h("p", {}, `worker ${n}: `, cells[n])));
-      return CracktroSim.attach({ group: "dark", el }, {
+      const sim = {
         sims: Object.fromEntries(names.map(n => [n, { model: model("monte-carlo.js"), config: { batch: 1_000_000 } }])),
         ready(sims) {
           for (const n of names) {
             sims[n].bind(cells[n], (/** @type {any} */ s) => `${s.state.estimate.toFixed(5)} ± ${s.state.stderr.toExponential(1)} (${s.state.samples.toExponential(1)} samples)`);
           }
         },
-      });
+      };
+      return { group: "dark", el, graph: { sim } };
     },
   });
 })();

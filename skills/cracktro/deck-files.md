@@ -39,7 +39,8 @@ slides.push({
   notes: "What: ...\nWhy: ...\nWhen: ...",
   el: h("section", { class: "slide demo-review" }, /* content */),
   enter(dir) {},          // 1 forward, -1 back; reset local state here
-  tick(t) {},             // current-slide clock, paused while parked
+  graph: 600,             // optional: --progress rises over 600 ms
+  tick(t, frame) {},      // applied graph sample, paused while parked
   onNext() {},            // true only when an in-slide step was consumed
   onPrev() {},
   steps() { return [done, total]; }, // required when onNext is supplied
@@ -48,7 +49,9 @@ slides.push({
 });
 ```
 
-- Slide clock: `CracktroDeck.now()` or `tick(t)`, never wall time.
+- [Animation graph](animation-graph.md): declare `graph` here or beside the
+  registration `id`, not both. Draw from `frame.t` (seconds) and `frame.values`.
+  Without a graph, use `CracktroDeck.now()` or `tick(t)` (ms), never wall time.
 - Runtime helpers: `h`, `letters`, `font`, `aw`, `synth`, `create`.
   See [CSS namespaces](mechanics-styling.md), [icons/diagrams](mechanics-diagrams.md),
   [steps](mechanics-steps.md).

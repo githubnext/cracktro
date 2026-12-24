@@ -69,7 +69,7 @@ report. Exit 0: silent or no failure, 1: failures, 2: tool error.
 | `contract` | The engine's `compileSoundtrack` rejects the declaration. |
 | `dead-scope` | A `slides` id or `bands` group matches no slide in the manifest. |
 | `dead-cue` | A `{ step }` cue exceeds the slide's `steps`. |
-| `quiet` | A `quiet` slide inherits or declares any layer. Use `slides[id]: false`. |
+| `quiet` | A `quiet` slide inherits or declares any layer. Set `graph.soundtrack` to `false` on an authored slide or `soundtrack.slides[id]` to `false` for a generated appendix. |
 | `headroom` | Peak layer gains on one slide sum above .25. |
 | `voices` | The real player exceeds 24 simultaneous sources or rejects an attack at its 32-source limit. |
 

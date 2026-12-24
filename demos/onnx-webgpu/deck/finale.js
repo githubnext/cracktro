@@ -186,7 +186,7 @@ window.CracktroDeck.slide({
       },
     });
     return { group: "finale", ...navigation, el,
-      experience: { soundtrack: {
+      graph: { soundtrack: {
         echo: { instrument: "bloom", motif: ["return", "feed"], beats: 1.5, everyBars: 4.5, gain: .065, cutoff: 850 },
       } },
       notes: "What: Read the user's screen: a blank before the first token is time to first token; slow gaps between tokens set tokens per second.\nWhy: Accuracy, kernel time and user-visible waits are different measures, and each PR compares with its own baseline.\nWhen: After changing a kernel, rerun the same prompt and measure the gap you set out to fix." };

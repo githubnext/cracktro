@@ -58,7 +58,7 @@ Regenerate exports from the reviewed revision after fixes.
   and independent [render review](image-quality.md). Generated or materially AI-edited
   slide images: visible **Made by AI**.
 - Animate turning points. Use stills for contrast. Plan holds at story/metaphor review.
-  Coordinate via shared [experience signal](experience.md). [Ambient motion](ambient.md):
+  Share signals on one [animation graph](animation-graph.md) per slide. [Ambient motion](ambient.md):
   characters, machinery, scenery only; never measurements or prose. Compare Q off in browser.
   Never count idle motion as step, interaction, simulation or liveness.
 - Story boxes, cards, comparisons: default to [presenter steps](mechanics-steps.md#boxes-and-changing-readouts).
@@ -128,7 +128,8 @@ Every brief: readers and assumptions, not just product users.
   depth and pace. Specialist detail optional.
 - Unfamiliar acronym: [link first on-slide use only](acronym-definitions.md). Name slide in briefs.
 - Map terms, dependencies and story path via [ontology](repo-analysis.md#map-the-project-before-outlining),
-  even with explorer off.
+  even with explorer off. Published snapshot can also drive band-end
+  [checkpoints](checkpoints.md): `checkpoints: on|off` (default `off`, needs `ontology: on`).
 - Simplify the explanation, never the truth. Keep sources, uncertainty, limits, measured/synthetic labels.
 
 ## Construction gates
@@ -217,8 +218,8 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `mechanics.md` | `mechanics-*`: **slides** files · **steps** · **lifecycle** transitions · **diagrams** · **styling** CSS · **ui** · **automation** `whenSettled`, verify CLIs. |
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
-| [experience.md](experience.md) | Coordinate motion, simulations, shaders, 3D and sound · [migration](experience/upgrade.md). |
-| `animation-graph.md` | `loop`, worker `graph`, tracks, beats, CSS/MSAGL sync, stills. |
+| [animation-graph.md](animation-graph.md) | Coordinate motion, simulations, shaders, 3D and sound via `graph`: signals, tracks, beats, CSS/MSAGL sync, stills. |
+| [animation-graph-v2.md](animation-graph-v2.md) | Animation Graph v2 migration playbook: dry run, convert slides and integrations, verify parity, roll back. |
 | `ambient.md` | Hold motion [recipes](ambient/catalog.md): HTML/SVG, Canvas, 3D, simulations, shaders. |
 | [soundtrack.md](soundtrack.md) | Game audio: [composition](soundtrack-composition.md), continuous music, action sounds, [recipes](soundtrack-recipes.md), listening checks and [sources](soundtrack-references.md). |
 | `data-stories.md` | `data-story-*`: **apis** `CracktroMeasurements`, `CracktroPlot` · **recipes**. |
@@ -232,6 +233,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `repotown.md` | RepoTown cutscenes or game; `repotown-release.md` vendoring, upgrades. |
 | `data-refresh.md` | Measurements and refresh plans; `data-refresh-live.md` live data on stage. |
 | `bibliography.md` | Public sources, CSL-JSON, citations, `hbib(ref, label)` migration, index, Ontology explorer. |
+| `checkpoints.md` | `checkpoints: on`: band-end self-test slides from the ontology, question shapes, verb wording. |
 | `brand.md` · `brand-grid.md` | Colour, accent, typography · logo grids. |
 | `concept-style.md` · `guide-style.md` | Concept interludes · guide-slide examples. |
 | `interaction-design.md` | Reader actions. |

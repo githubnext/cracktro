@@ -18,7 +18,7 @@ node <skill-dir>/story/check.mjs --print-schema                    # allowed val
 - Always record the [spatial check](cracktro3d-storytelling.md#record-the-decision).
   Selected 3D: supply camera sheet, HTML equivalent and deterministic endpoint.
   Match `Visualization` to the recipe and [hybrid transition](cracktro3d-recipes.md#hybrid-transitions).
-  The checker statically scans `deck/<id>.js` for `scene3D` calls or experience properties;
+  The checker statically scans `deck/<id>.js` for `scene3D` calls or `graph.scene3D` declarations;
   declare shared techniques per caller. Verify descriptions and holds on captures.
 - No paths → layout `stories` → `<deck>/stories` → `<root>/.cracktro-work/stories`.
   Skip empty directories. Missing configured path fails. Check printed absolute sources.

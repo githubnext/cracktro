@@ -10,24 +10,6 @@ const soundtrack = {
     line: { instrument: "bloom", motif: ["shift", "relief"], transpose: 12, gain: .075, cutoff: 1400, everyBars: 2 },
     beat: { instrument: "kick", everyBars: .25, gain: .022 },
   },
-  slides: {
-    "night-shift": {
-      motor: { instrument: "pad", notes: [53], gain: .021, cutoff: 460 },
-      fold: { instrument: "pluck", motif: "handoff", gain: .032, cutoff: 950, everyBars: 2 },
-    },
-    dispatch: {
-      bay: { instrument: "pad", notes: [53], cutoff: 460, bind: {
-        gain: { source: "--bay-busy", range: [0, .021] },
-      } },
-      // Presence, not length: a longer queue should not sound like higher throughput.
-      sort: { instrument: "drone", notes: [60], pan: -.55, bind: {
-        gain: { source: "--sort-wait", range: [0, .021], smooth: .16 },
-      } },
-      load: { instrument: "drone", notes: [48], pan: .55, bind: {
-        gain: { source: "--load-wait", range: [0, .023], smooth: .16 },
-      } },
-    },
-  },
 };
 
 window.CracktroDeck.create({

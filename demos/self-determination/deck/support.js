@@ -173,14 +173,13 @@ window.CracktroDeck.slide({
       "--formats":Number(i === 0), "--checks":Number(i === 1), "--voices":Number(i === 2),
     }));
     return { group:"context", el, ...nav, stepNav:true,
-      experience:{ soundtrack:{
+      graph:{ inputs:() => margins[nav.current()], soundtrack:{
         pin:{ instrument:"drone", notes:[55], gain:.03 },
         paper:{ instrument:"bloom", motif:["fold","unfold"], everyBars:3, gain:.07, cutoff:1050 },
         fork:margin("--formats", 62, .32),
         marks:margin("--checks", 59, .32),
         exchange:margin("--voices", 64, -.32),
       } },
-      ambientInputs:() => margins[nav.current()],
       notes:"What: Follow the same Room B checklist. Mina can choose how to pass it on or use the checked example; Sam takes it and names his next action.\nWhy: Choice can support autonomy, a clear example can support competence, and a two-way handoff can support relatedness. The task itself does not change.\nWhen: Link back to reasons for acting, then use the next slide to distinguish this fictional example from measured associations.",
     };
   },

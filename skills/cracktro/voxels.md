@@ -34,7 +34,8 @@ const compiled = CracktroVoxels.compile({
     bind: { "rotation.y": "--turn" }, render: { quality: "medium", ao: true },
   }],
 }, { host });
-return { el, ...CracktroDeck.scene3D(el, compiled.scene, compiled.options) };
+return { el, graph: { signals: { turn: ".1 * sin(t)" },
+  scene3D: { ...compiled.scene, options: compiled.options } } };
 ```
 
 ## Clickable subjects
@@ -52,7 +53,7 @@ const pass = CracktroVoxels.subjects([{
   button, centre: [0, .68, .15], size: [.8, 1.48, .6],
 }]);
 const compiled = CracktroVoxels.compile({ scene, volumes }, { host, pass });
-return { el, ...CracktroDeck.scene3D(el, compiled.scene, compiled.options) };
+return { el, graph: { scene3D: { ...compiled.scene, options: compiled.options } } };
 ```
 
 For a sourced image, set `display: historical` and `element: drummer-portrait`
@@ -69,7 +70,7 @@ depth test: use `visible: () => ...` to exclude concealed or unrevealed
 subjects. Read the same state as the scene update, not a separate clock.
 With other native passes, use `passes: [pass, labels]` instead of `pass`.
 For box instances without volumes, pass the same options directly to
-`CracktroDeck.scene3D`.
+`graph.scene3D.options`.
 
 ## Voxel particles
 

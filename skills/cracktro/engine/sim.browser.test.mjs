@@ -40,7 +40,7 @@ CracktroDeck.slide({ id: "simulator-parent", build: ({ h }) => ({
 <script>
 CracktroDeck.slide({ id: "start", build: ({ h }) => ({ group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Start")) }) });
 CracktroDeck.create({ width: 1600, height: 900,
-  kit: ({ h, reveal }) => ({ em: text => h("em", {}, text), steps: reveal }),
+  kit: ({ h, reveal }) => ({ em: text => h("em", {}, text), steps: reveal, entryGraph: () => undefined }),
   sound: { muted: true, cut() {}, techno() {}, slide() {}, touch() {}, step() {}, toggle: () => true, ui() {} } });
 </script>`;
 

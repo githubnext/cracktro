@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { renderCatalog } from "../../ambient/catalog.mjs";
 import { Scene } from "../cracktro3d.js";
-import { ambientUniforms, applyAmbient2D, slideLoopDocuments } from "../loop.js";
+import { ambientUniforms, applyAmbient2D, graphDocuments } from "../animation.js";
 import { createRuntime, evaluateAt } from "../worker/runtime.js";
 import { enginePort } from "../worker/index.js";
 import { ambientInstance, recipes, smoothNoise } from "./Ambient.js";
@@ -14,8 +14,8 @@ test("published recipes match the operator registry; regenerate with node ambien
   assert.equal(readFileSync(new URL("../../ambient/catalog.md", import.meta.url), "utf8").replaceAll("\r\n", "\n"), renderCatalog());
 });
 
-function sampler(targets, options = {}, loop = { cues: {} }) {
-  const { graph, tracks } = slideLoopDocuments(loop, "test", { targets, ...options });
+function sampler(targets, options = {}, spec = {}) {
+  const { graph, tracks } = graphDocuments(spec, "test", { targets, ...options });
   const runtime = createRuntime();
   assert.equal(runtime.load(graph, tracks), null);
   return (time, signals) => {
@@ -50,7 +50,7 @@ test("frequency, bias, phase and weighted pose composition use narrative and ext
   const hover = { type: "hover", amplitude: .1, bias: .02, frequency: .25, phase: 0, bind: { intensity: "--load", weight: "--idle" } };
   const scale = { type: "breathe", amplitude: .1, period: 4, phase: Math.PI / 2 };
   const sample = sampler({ a: [hover, hover, scale, scale] }, { variation: 0, intensity: "normal" },
-    { bindings: { "--idle": "cos(t) * .5" } });
+    { signals: { idle: "cos(t) * .5" } });
   const signals = Object.freeze({ "--load": .5 });
   close(sample(0, signals).a.scale, 1.21);
   close(sample(1, signals).a.y, .06);
@@ -70,11 +70,12 @@ test("frequency, bias, phase and weighted pose composition use narrative and ext
 test("one transfer per seek at a held cue, independent of population size", () => {
   for (const count of [1, 20, 100]) {
     const targets = Object.fromEntries(Array.from({ length: count }, (_, i) => [`agent${i}`, ["hover", "breathe"]]));
-    const { graph, tracks } = slideLoopDocuments({ cues: { enter: { duration: 100 } }, ambient: { targets } });
+    const { graph, tracks } = graphDocuments({ signals: { enter: 100 }, ambient: { targets } });
     const sent = [];
     const port = enginePort((msg, transfer) => sent.push(structuredClone(msg, { transfer })));
     port({ type: "init", transport: "transfer" });
     port({ type: "load", graph, tracks });
+    port({ type: "seek", t: 0, ambientTime: null });
     sent.length = 0;
     for (const time of [1, 2, 1]) port({ type: "seek", t: .1, ambientTime: time });
     assert.deepEqual(sent.map(m => m.type), ["frame", "frame", "frame"]);
@@ -123,7 +124,7 @@ test("local and world pivot transforms follow simulation and graph bindings with
 test("bad recipes fail graph validation before playback", () => {
   for (const invalid of ["missing", { type: "hover", period: 0 }, { type: "glance", duration: 8 },
     { type: "drift", bind: { weight: "code" } }, { type: "pulse", variation: 2 }]) {
-    const { graph, tracks } = slideLoopDocuments({ ambient: { targets: { bad: invalid } } });
+    const { graph, tracks } = graphDocuments({ ambient: { targets: { bad: invalid } } });
     assert.throws(() => evaluateAt(graph, tracks, 1), e => e.detail.some(d => d.message.includes("Ambient bad")));
   }
 });

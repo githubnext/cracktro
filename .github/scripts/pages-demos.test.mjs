@@ -54,6 +54,8 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   const gallery = await readFile(join(site, "gallery/index.html"), "utf8");
   assert.match(gallery, /<base href="\.\.\/">/);
   assert.match(gallery, /href="\.\/"/);
+  assert.match(await readFile(join(site, "index.html"), "utf8"), /<meta name="cracktro-checkpoints" content="on">/);
+  assert.ok(existsSync(join(site, "runtime/checkpoint.js")));
   const cards = [];
   for (const path of ["", "demos/attention/", "demos/cyp2d6/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");

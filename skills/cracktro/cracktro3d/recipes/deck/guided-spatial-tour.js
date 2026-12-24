@@ -1,7 +1,7 @@
 CracktroDeck.slide({
   id: "guided-spatial-tour",
   build({ h, plate }) {
-    const { el, host, mount } = plate(h, "Wayfinding", "The relay sits by the notch.",
+    const { host, mount } = plate(h, "Wayfinding", "The relay sits by the notch.",
       "Find the notch on the board’s front edge. The relay is the first component behind it, not in the back row.",
       ["Map the board", "Approach the notch", "Locate the relay", "Place it in context"]);
     const scene = {
@@ -18,7 +18,7 @@ CracktroDeck.slide({
         })),
       ],
     };
-    return mount(CracktroDeck.scene3D(el, scene, {
+    return mount(scene, {
       host, antialias: false,
       update({ nodes, camera }, { values }) {
         const zoom = values["--reveal-1"] - values["--reveal-3"];
@@ -27,6 +27,6 @@ CracktroDeck.slide({
         const focus = values["--reveal-2"];
         nodes.get("part2").color.set([.61 + .39 * focus, .71, .79 - .55 * focus]);
       },
-    }));
+    });
   },
 });

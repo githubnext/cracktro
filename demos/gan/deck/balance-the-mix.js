@@ -129,8 +129,7 @@ window.CracktroDeck.slide({
     });
     return {
       el, group:"game", stepNav:true,
-      experience: { soundtrack: inks },
-      ambientInputs: () => mix,
+      graph: { soundtrack: inks, inputs: () => mix },
       ...stepper(1, {
         el,
         describe:["Level the scale by matching the generator to the 50/50 data mix. Both optimal real scores become 50 percent."],

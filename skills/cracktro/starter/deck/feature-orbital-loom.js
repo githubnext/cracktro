@@ -99,7 +99,7 @@ window.CracktroDeck.slide({
       ice: cloud("#71f6ff", 0), iris: cloud("#b09aff", 1),
       rose: cloud("#ff82ba", 2), gold: cloud("#ffcf79", 3),
       weave: { op: "Layer", inputs: { layers: ["ice", "iris", "rose", "gold"] } },
-      score: { op: "Loop", params: { host: true }, context: {
+      score: { op: "Host", params: { host: true }, context: {
         "--form": "track:form", "--burst": "track:burst",
       } },
       stage: { op: "Layer", params: { host: true }, inputs: { layers: ["weave", "score"] },
@@ -115,7 +115,7 @@ window.CracktroDeck.slide({
     };
     const color = id => operators[id].context?.["--silk"] ?? "#deeaff";
     const diagram = s("svg", { class: "ct-loom-map", width: L.w, height: L.h, role: "img",
-      "aria-label": "Ice, iris, rose and gold feed the weave layer. Weave and the score loop feed the stage layer." },
+      "aria-label": "Ice, iris, rose and gold feed the weave layer. Weave and the score host feed the stage layer." },
       L.edges.map(edge => s("g", { class: `ct-loom-edge ${edge.from}`, color: color(edge.from) },
         s("path", { class: "ct-loom-route", d: edge.d + edge.head }),
         s("path", { class: "ct-loom-pulse", d: edge.d, pathLength: 100 }))),
@@ -148,9 +148,19 @@ window.CracktroDeck.slide({
     );
     return {
       id: "feature-orbital-loom", group: "features", el,
-      ...(file ? { loop: "legacy" } : { graph }),
+      graph: {
+        ...(file ? {} : graph),
+        // The loom's phase marker and outer voices read the same form track.
+        soundtrack: {
+          knot: { instrument: "drone", notes: [55], gain: .032 },
+          sphere: { instrument: "pad", notes: [48], pan: -.3,
+            bind: { gain: { source: "--form", input: [0, 1], range: [.027, 0] } } },
+          galaxy: { instrument: "pad", notes: [62], pan: .3,
+            bind: { gain: { source: "--form", input: [1, 2], range: [0, .021] } } },
+        },
+      },
       reading: { blocks: [
-        { type: "text", text: "Each PointCloud projects 136 points. The four clouds share form and burst tracks but differ in radius, phase, tilt and twist. The weave Layer collects them. The score Loop moves the underline with the same form track and lights the rim on each burst. Both feed the stage Layer." },
+        { type: "text", text: "Each PointCloud projects 136 points. The four clouds share form and burst tracks but differ in radius, phase, tilt and twist. The weave Layer collects them. The score Host moves the underline with the same form track and lights the rim on each burst. Both feed the stage Layer." },
         { type: "text", text: "MSAGL placed the seven operators and routed their six connections at authoring time. Each pulse travels one route in two beats. The stage Layer writes the beat and pulse position onto the slide so the diagram moves with the sculpture. Here is the complete animation graph:" },
         { type: "code", text: JSON.stringify(graph, null, 2) },
       ] },

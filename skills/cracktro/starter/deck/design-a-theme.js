@@ -3,7 +3,7 @@ window.CracktroDeck.slide({
   id: "design-a-theme",
   graph: window.location?.protocol === "file:" ? undefined : {
     operators: {
-      glow: { op: "Loop", params: { host: true }, context: { "--drift": "expr:(1 - cos(t * 3.141592653589793 / 7)) / 2" } },
+      glow: { op: "Host", params: { host: true }, context: { "--drift": "expr:(1 - cos(t * 3.141592653589793 / 7)) / 2" } },
     },
     root: "glow",
     cycleMs: 14000,

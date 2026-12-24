@@ -67,6 +67,41 @@
       },
     };
   }
+  // Checkpoints ask each ontology relationship at the end of the first band by which both of its concepts have been
+  // taught. `bands` lists each row's slide ids (header first); a concept is taught in the last band showing it.
+  function planCheckpoints(/** @type {CracktroDeck.Ontology} */ graph, /** @type {(string | undefined)[][]} */ bands) {
+    /** @type {Map<string, number>} */
+    const bandOf = new Map(bands.flatMap((ids, band) => ids.filter(id => id !== undefined).map(id => /** @type {[string, number]} */ ([id, band]))));
+    /** @type {Map<string, number>} */
+    const taught = new Map();
+    for (const node of graph.nodes) {
+      const last = Math.max(-1, ...node.slides.map(id => bandOf.get(id) ?? -1));
+      if (last >= 0) taught.set(node.id, last);
+    }
+    /** @type {Map<number, CracktroDeck.CheckpointPlan>} */
+    const plans = new Map();
+    graph.edges.forEach((edge, i) => {
+      const a = taught.get(edge.source), b = taught.get(edge.target);
+      if (a === undefined || b === undefined || edge.source === edge.target) return;
+      const band = Math.max(a, b);
+      let plan = plans.get(band);
+      if (!plan) plans.set(band, plan = { band, edges: [], concepts: [], known: [] });
+      plan.edges.push(i);
+    });
+    for (const plan of plans.values()) for (const [id, band] of taught) {
+      if (band <= plan.band) plan.known.push(id);
+      if (band === plan.band) plan.concepts.push(id);
+    }
+    return [...plans.values()].sort((x, y) => x.band - y.band);
+  }
+  // A slide's link id: `base` itself, or base-2, base-3… once an earlier slide took it. `seen` collects the ids.
+  function claimId(/** @type {string} */ base, /** @type {Set<string>} */ seen) {
+    let id = base;
+    for (let k = 2; seen.has(id); k++) id = `${base}-${k}`;
+    seen.add(id);
+    return id;
+  }
+
   // ---------- diagnostics ----------
   // Namespaced logging through debug.js (window.CracktroDebug, beside runtime.js). Without ?debug=, localStorage
   // "debug" or window.DEBUG every logger is one shared no-op; with one, debug.js loads and the messages logged
@@ -6392,9 +6427,9 @@
   }
   // ---------- slide workers ----------
   /** @param {CracktroDeck.Slide} slide */
-  function motionLayer(slide) {
+  function motionLayer(slide, ambient) {
     const scene = ambientScenes.get(slide.el);
-    const config = slide.ambient ?? scene?.ambient ?? slide.graph?.ambient;
+    const config = typeof ambient === "string" ? { default: ambient } : ambient ?? scene?.ambient;
     if (!config && !scene && !hasAmbientElements) return;
     const targets = { ...config?.targets };
     const elements = new Map();
@@ -6484,88 +6519,134 @@
   }
   /** @type {WeakSet<Animation>} */
   const loopCapped = new WeakSet();
-  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoopSpec | CracktroDeck.SlideGraph} spec */
-  function attachLoop(slide, spec, layer, soundtrack, observations, frameAnimations = false) {
+  const graphVisits = new WeakMap();
+  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideGraph} spec */
+  function attachGraph(slide, spec, layer, soundtrack, observations, views, frameAnimations = false) {
     const { enter, leave, remaining, still, tick } = slide;
     const effects = frameAnimations ? frameEffects(slide) : undefined;
     const starts = [];
-    let start = 0, visit = 0;
-    /** @type {{readonly held:boolean, tick(ms:number):CracktroDeck.SlideFrame | undefined, remaining(ms:number):number, still():Promise<CracktroDeck.SlideFrame | undefined>, destroy():void} | undefined} */
-    let loop;
+    let start = 0, visit = 0, direction = 1, rendererUs, lastFrame;
+    /** @type {{offset:number, paused?:number}} */
+    let clock = { offset: 0 };
+    /** @type {{readonly held:boolean, tick(ms:number):CracktroDeck.SlideFrame | undefined, remaining(ms:number):number,
+     * still():Promise<CracktroDeck.SlideFrame>, destroy():void, inspect():CracktroDeck.GraphInspection,
+     * control(action:string, elapsed:number, ms?:number):void} | undefined} */
+    let scheduler;
     /** @type {Promise<void> | undefined} */
     let loading;
     let failure;
     const report = error => {
       failure = error;
-      console.error(`CracktroDeck: loop for #${slide.id}`, error);
+      console.error(`CracktroDeck: graph for #${slide.id}`, error);
       window.dispatchEvent(new CustomEvent("cracktro:error", { detail: { error } }));
     };
     function stop() {
       visit++;
       effects?.reset();
-      loop?.destroy();
-      loop = loading = failure = undefined;
+      scheduler?.destroy();
+      scheduler = loading = failure = lastFrame = rendererUs = undefined;
     }
     function mount() {
       if (loading) return loading;
       if (location.protocol === "file:") {
-        report(new Error(`CracktroDeck: serve #${slide.id} over HTTP(S) to use its worker loop`));
+        report(new Error(`CracktroDeck: serve #${slide.id} over HTTP(S) to use its animation graph`));
         loading = Promise.resolve();
         return loading;
       }
       const current = visit;
-      loading = loadEngineScript("loop.js", "CracktroSlideLoop", RUNTIME_SRC, "module").then(() => {
+      loading = loadEngineScript("animation.js", "CracktroAnimation", RUNTIME_SRC, "module").then(() => {
         if (current !== visit || failure) return;
-        // A plain game tune doesn't need a copy of every animation slot on every frame.
-        const score = soundtrack?.spec, local = score?.slides?.[slide.id];
-        const scoreFrame = score && local !== false && [score.layers, score.bands?.[slide.group], local]
-          .some(rows => rows && Object.values(rows).some(row => row?.bind || row?.cue));
-        loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, {
-          reducedMotion, animationLoops, onError: report, frameAnimations, captureFrame: frameAnimations || !!tick || scoreFrame, steps: slide.steps?.bind(slide),
-          ...layer, ambientInputs: slide.ambientInputs, observations, starts,
+        scheduler = Reflect.get(window, "CracktroAnimation")(slide.el, spec, {
+          reducedMotion, animationLoops, onError: report, frameAnimations, steps: slide.steps?.bind(slide),
+          ambient: layer?.ambient, ambientElements: layer?.ambientElements, observations, starts, visit, direction, clock,
+          deckTime: () => now() / 1000,
+          audio: () => {
+            const kit = soundtrack?.kit;
+            return { time: kit?.ac?.currentTime ?? 0, playing: Number(kit?.ac?.state === "running" && !kit.muted) };
+          },
         });
-        loop.tick(now() - start);
+        scheduler.tick(now() - start);
       }).catch(error => { if (current === visit) report(error); });
       return loading;
     }
+    graphVisits.set(slide, {
+      inspect: () => ({
+        visit, rendererUs, ...scheduler?.inspect(),
+        outputs: [...Object.keys(graphOutputs).filter(key => spec[key] !== undefined),
+          ...(spec.render ? ["render"] : []), ...(layer ? ["ambient"] : []), ...(spec.soundtrack ? ["soundtrack"] : [])],
+        ...(failure && { failure: failure.message }),
+      }),
+      control(action, ms) {
+        if (!scheduler) throw new Error(`Graph for #${slide.id} is not active`);
+        scheduler.control(action, now() - start, ms);
+      },
+    });
     slide.enter = function (dir) {
       stop();
       starts.length = 0;
+      clock = { offset: 0 };
+      direction = dir;
       start = now();
       enter?.call(this, dir);
+      const current = visit;
+      for (const view of views) Promise.resolve(view.enter(dir)).catch(error => {
+        if (current === visit) report(error);
+      });
       void mount();
     };
     slide.leave = function (dir) {
       stop();
+      for (const view of views) {
+        try { view.leave(dir); } catch (error) { report(error); }
+      }
       leave?.call(this, dir);
     };
+    function apply(t, frame, capture = false) {
+      if (soundtrack) soundtrack.frame = frame;
+      if (!frame) return;
+      const before = performance.now();
+      if (frame !== lastFrame) {
+        spec.render?.(frame);
+        lastFrame = frame;
+      }
+      tick?.call(slide, t, frame);
+      // A timeline can invalidate a native snapshot even on a held frame.
+      for (const view of views) view.tick(t, frame);
+      effects?.sample(frame.domains.effects, capture || scheduler?.held);
+      rendererUs = Math.round((performance.now() - before) * 1000);
+    }
     slide.tick = function (t) {
       // A parked tour resumes without enter; reuse its original deck-clock origin.
       if (!loading) void mount();
       const error = observations?.error;
       if (!failure && error) {
-        loop?.destroy();
-        loop = undefined;
+        scheduler?.destroy();
         report(error);
       }
-      const frame = loop?.tick(t - start);
-      if (soundtrack) soundtrack.frame = frame;
-      if (frame) tick?.call(this, t, frame);
-      if (frame && effects) effects.sample(frame.t, loop?.held);
+      if (!failure) {
+        try { apply(t, scheduler?.tick(t - start)); }
+        catch (error) { scheduler?.destroy(); report(error); }
+      }
     };
     slide.remaining = function () {
-      return Math.max(remaining?.call(this) ?? 0, failure ? 0 : Math.max(effects?.remaining() ?? 0, loop?.remaining(now() - start) ?? 1));
+      let left = remaining?.call(this) ?? 0;
+      if (failure) return left;
+      for (const view of views) left = Math.max(left, view.remaining());
+      return Math.max(left, clock.paused === undefined ? effects?.remaining() ?? 0 : 0, scheduler?.remaining(now() - start) ?? 1);
     };
     slide.still = async function () {
       const current = visit;
       await mount();
       if (failure) throw failure;
       if (observations?.error) throw observations.error;
-      if (current !== visit) throw new DOMException("Slide loop stopped", "AbortError");
-      const frame = await loop.still();
-      if (current !== visit) throw new DOMException("Slide loop stopped", "AbortError");
-      if (frame) tick?.call(this, now(), frame);
+      if (current !== visit) throw new DOMException("Graph stopped", "AbortError");
+      const frame = await scheduler.still();
+      if (current !== visit) throw new DOMException("Graph stopped", "AbortError");
+      apply(now(), frame, true);
       await still?.call(this);
+      if (current !== visit) throw new DOMException("Graph stopped", "AbortError");
+      await Promise.all(views.map(view => view.still()));
+      if (current !== visit) throw new DOMException("Graph stopped", "AbortError");
       if (frame) effects?.sample(frame.t, true);
     };
   }
@@ -6633,6 +6714,8 @@
     shader: [["shaders.js", "CracktroShaders"]],
     graph: [["graph.js", "CracktroGraph"]],
     ontology: [["graph.js", "CracktroGraph"], ["ontology.js", "CracktroOntology"]],
+    checkpoint: [["checkpoint.js", "CracktroCheckpoint"]],
+    "checkpoint-room": [["checkpoint.js", "CracktroCheckpoint"], ["quiz.js", "CracktroQuiz"]],
     kinetic: [["kinetic.js", "CracktroKinetic"]],
     repotown: [["repotown.js", "CracktroRepotown"]],
     uas: [["sim.js", "CracktroSim"], ["uas.js", "CracktroUAS"], ["uas-explorer.js", "CracktroUASExplorer"], ["uas-modules.js", "CracktroUASModules"]],
@@ -6735,7 +6818,7 @@
     let draw;
     const name = engineScripts[id][0][1];
     const hooks = lazyEngine(id, {
-      el, wait, steps: 0, error: message => `${name}: ${message}`,
+      el, wait, steps: 0, prewarm: "load", error: message => `${name}: ${message}`,
       mount() {
         const view = Reflect.get(window, name).slide(options.host ?? el, scene, options);
         draw = view.tick;
@@ -6782,28 +6865,29 @@
     return renderer;
   }
 
-  // ---------- slide experiences ----------
+  // ---------- graph sources and output adapters ----------
   /** @typedef {Map<string, {key: string, from: string, path: string[], input?: [number, number]}[]>} ObservationSources */
-  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.Experience} spec */
-  function attachExperience(slide, spec) {
-    const fail = message => { throw new TypeError(`CracktroDeck: #${slide.id} experience: ${message}`); };
+  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideGraph} spec */
+  function graphSources(slide, spec) {
+    const fail = message => { throw new TypeError(`CracktroDeck: #${slide.id} graph: ${message}`); };
     const record = value => value && typeof value === "object" && !Array.isArray(value);
     if (!record(spec)) fail("expected an object");
-    const { signals = {}, cycleMs, stillMs, loop, graph, ambient, sim, shader: effect, scene3D: scene, soundtrack, ...extra } = spec;
-    if (Object.keys(extra).length) fail(`unknown field ${Object.keys(extra)[0]}`);
-    if (slide.loop !== undefined || slide.graph !== undefined || slide.ambient !== undefined)
-      fail("move loop, graph and ambient inside experience");
+    const { signals = {}, ambient, sim, scene3D: scene, soundtrack } = spec;
+    for (const key of Object.keys(spec)) if (!["signals", "inputs", "render", "cycleMs", "stillMs", "stepMs",
+      "subgraphs", "operators", "version", "root", "slides", "transitions", "tracks", "content", "context",
+      "ambient", "sim", "shader", "scene3D", "soundtrack"].includes(key)) fail(`unknown field ${key}`);
+    if (spec.version !== undefined && spec.version !== 2) fail(`expected version 2, got ${spec.version}`);
+    if (spec.inputs !== undefined && typeof spec.inputs !== "function") fail("expected inputs()");
+    if (spec.render !== undefined && typeof spec.render !== "function") fail("expected render(frame)");
     if (!record(signals)) fail("expected a signals map");
-    const cues = Object.create(null), bindings = Object.create(null);
     /** @type {ObservationSources} */
     const sources = new Map();
     for (const [name, signal] of Object.entries(signals)) {
-      if (!/^[a-zA-Z_][\w-]*$/.test(name)) fail(`invalid signal ${name}; omit the -- prefix`);
+      if (!/^[\w-]+$/.test(name) || name.startsWith("--")) fail(`invalid signal ${name}; omit the -- prefix`);
       const key = `--${name}`;
-      if (typeof signal === "string") bindings[key] = signal;
-      else if (signal && typeof signal === "object" && "from" in signal) {
+      if (signal && typeof signal === "object" && "from" in signal) {
         const { from, input } = signal;
-        if (typeof from !== "string" || !/^[\w-]+(?:\.[\w-]+)+$/.test(from) ||
+        if (typeof from !== "string" || !/^[\w-]+(?:\.\$time|(?:\.[\w-]+)+)$/.test(from) ||
             Object.keys(signal).some(k => k !== "from" && k !== "input")) fail(`invalid source for ${key}`);
         const [model, ...path] = from.split(".");
         if (!Object.hasOwn(sim?.sims ?? {}, model)) fail(`unknown simulator ${model} for ${key}`);
@@ -6811,33 +6895,11 @@
           fail(`expected increasing input for ${key}`);
         if (!sources.has(model)) sources.set(model, []);
         sources.get(model).push({ key, from, path, input });
-      } else {
-        const cue = typeof signal === "number" ? { duration: signal } : signal;
-        if (!record(cue) || !("duration" in cue) || !Number.isFinite(cue.duration) || cue.duration < 0 ||
-            Object.keys(cue).some(k => !["delay", "duration", "bezier"].includes(k))) fail(`invalid cue ${key}`);
-        cues[name] = cue;
       }
     }
-    const hasCues = Object.keys(cues).length > 0, hasExpressions = Object.keys(bindings).length > 0;
-    if (loop !== undefined || graph !== undefined) {
-      if ((loop !== undefined && graph !== undefined) || hasCues || hasExpressions || cycleMs !== undefined || stillMs !== undefined)
-        fail("choose signals timing, loop or graph");
-      if (typeof loop === "string") fail("expected a duration or loop configuration");
-      slide.loop = loop;
-      slide.graph = graph;
-    } else if (hasCues || hasExpressions || cycleMs !== undefined || stillMs !== undefined || sources.size) {
-      if (hasCues && cycleMs !== undefined) fail("cycleMs cannot accompany finite cues");
-      // Simulation alone doesn't advance narrative time or spend a loop budget.
-      slide.loop = { bindings, cycleMs, stillMs };
-      if (hasCues || (!hasExpressions && cycleMs === undefined)) slide.loop.cues = cues;
-    }
-    if ([ambient, graph?.ambient, scene?.ambient].filter(a => a !== undefined).length > 1) fail("duplicate ambient settings");
-    if (ambient !== undefined) {
-      if (typeof ambient !== "string" && !record(ambient)) fail("expected an ambient recipe name or layer");
-      slide.ambient = typeof ambient === "string" ? { default: ambient } : ambient;
-    }
+    if (ambient !== undefined && scene?.ambient !== undefined) fail("duplicate ambient settings");
+    if (ambient !== undefined && typeof ambient !== "string" && !record(ambient)) fail("expected an ambient recipe name or layer");
     if (soundtrack !== undefined && soundtrack !== false && !record(soundtrack)) fail("expected soundtrack layers or false");
-    if (effect !== undefined || scene !== undefined) attachExperienceViews(slide, effect, scene, fail);
     if (sim === undefined) return;
     if (!window.CracktroSim) fail("missing sim.js; rerun scaffold --with sim");
     if ("sims" in slide || !record(sim?.sims)) fail("declare sim.sims once");
@@ -6845,47 +6907,36 @@
       window.CracktroSim.attach(slide, sim);
       return;
     }
-    if (slide.ambientInputs) fail("use simulation signals instead of ambientInputs");
     return observeSimulations(slide, sim, sources);
   }
 
-  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.Experience["shader"]} effect
-   * @param {CracktroDeck.Experience["scene3D"]} scene @param {(message: string) => never} fail */
-  function attachExperienceViews(slide, effect, scene, fail) {
-    /** @type {ReturnType<CracktroDeck.API["scene3D"]>[]} */
+  // Trusted lazy adapters consume an applied frame and own one visit-scoped surface.
+  const surface = (mount, accepts, expected) => Object.freeze({
+    mount, accepts, expected, input: "SlideFrame", output: "canvas", lifecycle: "visit",
+    evaluation: "on sample or invalidation", determinism: "depends on native options and GPU",
+  });
+  const graphOutputs = Object.freeze({
+    shader: surface(shader, field => !!field?.shader, "shader preset or effect"),
+    scene3D: surface(scene3D, scene => Array.isArray(scene?.objects), "scene3D.objects"),
+  });
+  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideGraph} spec */
+  function graphViews(slide, spec) {
+    const hosts = new Set();
     const views = [];
-    const field = typeof effect === "string" ? { shader: effect } : effect;
-    if (field !== undefined && !field?.shader) fail("expected a shader preset or effect");
-    if (scene !== undefined && !Array.isArray(scene?.objects)) fail("expected scene3D.objects");
-    if (field && scene && (field.host ?? slide.el) === (scene.host ?? slide.el)) fail("each visual needs a distinct host");
-    if (field) {
-      const { host = slide.el, ...description } = field;
-      if (!slide.el.contains(host)) fail("shader host must be inside the slide");
-      views.push(shader(slide.el, description, { host }));
+    const fail = message => { throw new TypeError(`CracktroDeck: #${slide.id} graph: ${message}`); };
+    for (const [name, adapter] of Object.entries(graphOutputs)) {
+      const output = spec[name];
+      if (output === undefined) continue;
+      const value = name === "shader" && typeof output === "string" ? { shader: output } : output;
+      if (!adapter.accepts(value)) fail(`expected ${adapter.expected}`);
+      const { options = {}, host = options.host ?? slide.el, ...description } = value;
+      if (options.host && options.host !== host) fail(`${name} has conflicting hosts`);
+      if (!slide.el.contains(host)) fail(`${name} host must be inside the slide`);
+      if (hosts.has(host)) fail("each visual needs a distinct host");
+      hosts.add(host);
+      views.push(adapter.mount(slide.el, description, { ...options, host }));
     }
-    if (scene) {
-      const { host = slide.el, ...description } = scene;
-      if (!slide.el.contains(host)) fail("scene3D host must be inside the slide");
-      views.push(scene3D(slide.el, description, { host }));
-    }
-    const { enter, tick, remaining, still, leave } = slide;
-    slide.enter = function (dir) {
-      enter?.call(this, dir);
-      for (const view of views) view.enter(dir);
-    };
-    slide.tick = function (time, frame) {
-      for (const view of views) view.tick(time, frame);
-      tick?.call(this, time, frame);
-    };
-    slide.remaining = function () { return Math.max(remaining?.call(this) ?? 0, ...views.map(view => view.remaining())); };
-    slide.still = async function () {
-      await Promise.all(views.map(view => view.still()));
-      await still?.call(this);
-    };
-    slide.leave = function (dir) {
-      for (const view of views) view.leave(dir);
-      leave?.call(this, dir);
-    };
+    return views;
   }
 
   /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.Sim.AttachSpec} sim @param {ObservationSources} sources */
@@ -6908,8 +6959,8 @@
             if (attached.sims.sims !== sims || error) return;
             let next = values;
             for (const { key, from, path, input } of fields) {
-              let n = snapshot.state;
-              for (const part of path) n = n != null && Object.hasOwn(n, part) ? n[part] : undefined;
+              let n = path[0] === "$time" ? snapshot.position.time : snapshot.state;
+              if (path[0] !== "$time") for (const part of path) n = n != null && Object.hasOwn(n, part) ? n[part] : undefined;
               if (snapshot.error || !Number.isFinite(n)) {
                 error = new Error(`Invalid observation ${from} on #${slide.id}: ${snapshot.error || "expected a finite number"}`);
                 return;
@@ -6928,7 +6979,7 @@
       },
     });
     return {
-      channels,
+      get pending() { return channels.filter(key => !active || !Object.hasOwn(values, key)); },
       get error() {
         for (const model of sources.keys())
           if (attached.sims.sims?.[model]?.status === "FAILED") error ??= new Error(`Simulator ${model} failed on #${slide.id}`);
@@ -6943,6 +6994,10 @@
   // index.html loads those files before deck.js, and create() without `slides` builds them in load order.
   /** @type {CracktroDeck.SlideModule[]} */
   const MODULES = [];
+  function rejectLegacyGraph(slide) {
+    for (const key of ["loop", "experience", "ambient", "ambientInputs"]) if (Object.hasOwn(slide, key))
+      throw new TypeError(`CracktroDeck: #${slide.id} ${key} was removed; run engine/upgrade-graph.mjs and declare graph`);
+  }
   /** @param {CracktroDeck.SlideModule} mod */
   function slide(mod) {
     if (!mod || typeof mod.id !== "string" || !mod.id) throw new Error("CracktroDeck.slide: id is required");
@@ -6964,21 +7019,10 @@
       if (!s || typeof s !== "object" || !s.el) throw new Error(`CracktroDeck.slide: #${m.id} build() must return a slide with an el`);
       if (s.id == null) s.id = m.id;
       else if (s.id !== m.id) throw new Error(`CracktroDeck.slide: #${m.id} build() returned #${s.id}`);
-      if (m.loop !== undefined) {
-        if (s.loop !== undefined) throw new Error(`CracktroDeck: duplicate loop for #${m.id}`);
-        s.loop = m.loop;
-      }
+      rejectLegacyGraph(m);
       if (m.graph !== undefined) {
         if (s.graph !== undefined) throw new Error(`CracktroDeck: duplicate graph for #${m.id}`);
         s.graph = m.graph;
-      }
-      if (m.ambient !== undefined) {
-        if (s.ambient !== undefined) throw new Error(`CracktroDeck: duplicate ambient for #${m.id}`);
-        s.ambient = m.ambient;
-      }
-      if (m.experience !== undefined) {
-        if (s.experience !== undefined) throw new Error(`CracktroDeck: duplicate experience for #${m.id}`);
-        s.experience = m.experience;
       }
       if (m.scope) s.el?.setAttribute?.("data-slide-scope", m.id);
       return s;
@@ -7465,25 +7509,19 @@
     const modules = config.slides ? [] : [...MODULES];
     const authored = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : buildModules(modules, kit);
     const ambientSlides = new Set();
+    if ("loopFor" in config) throw new TypeError("CracktroDeck: loopFor was removed; use graphFor");
     for (const slide of authored) {
-      const observations = slide.experience === undefined ? undefined : attachExperience(slide, slide.experience);
-      const layer = motionLayer(slide);
-      if (layer) ambientSlides.add(slide.el);
-      if (slide.graph !== undefined) {
-        if (slide.loop !== undefined) throw new Error(`CracktroDeck: choose graph or loop for #${slide.id}`);
-        if (!slide.graph?.operators) throw new TypeError(`CracktroDeck: #${slide.id} graph needs operators`);
-        attachLoop(slide, slide.graph, layer, soundtrack, observations, config.frameAnimations);
-        continue;
-      }
-      let loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
-      if (loop === undefined && config.frameAnimations && location.protocol !== "file:") loop = { bindings: {} };
-      if (loop === undefined || loop === "legacy") {
-        if (layer) attachLoop(slide, { cues: {} }, layer, soundtrack);
-        continue;
-      }
-      if (typeof loop === "number" ? !Number.isFinite(loop) || loop < 0 : !loop || typeof loop !== "object" || Array.isArray(loop))
-        throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy", a nonnegative duration in ms or a graph configuration`);
-      attachLoop(slide, loop, layer, soundtrack, observations, config.frameAnimations);
+      rejectLegacyGraph(slide);
+      const declaration = slide.graph === undefined ? config.graphFor?.(slide) : slide.graph;
+      const spec = typeof declaration === "number" ? { signals: { progress: declaration } } : declaration === undefined ? {} : declaration;
+      const observations = graphSources(slide, spec);
+      const views = graphViews(slide, spec);
+      const layer = motionLayer(slide, spec.ambient);
+      if (declaration !== undefined) slide.graph = spec;
+      const effects = config.frameAnimations && location.protocol !== "file:" && (declaration !== undefined || !slide.tick);
+      if (!layer && !effects && !Object.keys(spec).some(key => key !== "soundtrack" && key !== "sim")) continue;
+      ambientSlides.add(slide.el);
+      attachGraph(slide, spec, layer, soundtrack, observations, views, effects);
     }
     const progressScope = DECK_STORE_SCOPE ? `@${STORE_SCOPE}` : location.pathname;
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${progressScope}:${name}`;
@@ -7829,6 +7867,98 @@
       const k = s.el.querySelector(".kicker")?.textContent.trim();
       return t.length > 32 && k ? k : t;
     };
+    const slug = (/** @type {string} */ t) =>
+      t
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/ı/g, "i")
+        .replace(/['’]/g, "")
+        .replace(/&/g, " and ")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+    const publishedReading = config.captions?.reading || window.CracktroReading;
+    const ontology = readOntology();
+    // A slide's link id before collisions: its own `id`, else a slug of its heading, else of its group.
+    const linkBase = (/** @type {CracktroDeck.Slide} */ s) => s.id || slug(headingText(s)) || slug(String(s.group)) || "slide";
+    // Checkpoints (layout `checkpoints: on`, checkpoints.md): a generated slide closes each band by whose end both
+    // concepts of an ontology relationship have been taught. They join before numbering so headers and the map list them.
+    /** @type {Map<CracktroDeck.Slide, Promise<void>>} */
+    const checkpointEntries = new Map();
+    /** @type {Set<CracktroDeck.Slide>} */
+    const checkpointSlides = new Set();
+    if (ontology && document.querySelector('meta[name="cracktro-checkpoints"]')?.getAttribute("content")?.trim() === "on") {
+      // Link ids are assigned after numbering (below), checkpoints last: plan with the ids the other slides will get,
+      // walking headers (whose heading is the band title) and slides in that same order.
+      /** @type {Set<string>} */
+      const seen = new Set();
+      const bands = rows.map(r => [
+        ...(BANDS[r.group] ? [claimId(BANDS[r.group].id || slug(BANDS[r.group].title) || slug(String(r.group)) || "slide", seen)] : []),
+        ...r.items.map(s => claimId(linkBase(s), seen)),
+      ]);
+      const labels = new Map(ontology.nodes.map(node => [node.id, node.label]));
+      for (const plan of planCheckpoints(ontology, bands)) {
+        const row = rows[plan.band], name = BANDS[row.group]?.kicker || rowName(row.group), count = plan.edges.length;
+        const bandSlug = String(row.group).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        const id = `checkpoint-${bandSlug.slice(0, 48).replace(/-+$/, "") || "band"}`;
+        const wait = h("p", { role: "status" }, "Loading questions…");
+        const solo = h("div", {}, wait);
+        const liveWait = h("p", { role: "status" }, "Loading room quiz…");
+        const live = h("div", { hidden: true, style: "position:absolute;inset:0", class: "ck-room" }, liveWait);
+        const el = h("section", { class: "slide cr-checkpoint" }, h("h2", { hidden: true }, `Checkpoint: ${name}`), solo, live);
+        /** @type {CracktroDeck.Slide} */
+        const slide = {
+          id, group: row.group, el,
+          notes: `What: An automatic checkpoint with questions drawn from the ontology relationships taught by the end of ${name}.\nWhy: Recalling a relationship right after it was taught shows what to revisit.\nWhen: Optional. Answer on the slide, or press → to move on.`,
+          reading: {
+            summary: `Checkpoint: recall ${count} relationship${count === 1 ? "" : "s"} taught by the end of ${name}.`,
+            blocks: [{ type: "table", caption: "Relationships in this checkpoint", columns: ["Concept", "Relationship", "Concept"],
+              rows: plan.edges.map(i => [labels.get(ontology.edges[i].source), ontology.edges[i].label, labels.get(ontology.edges[i].target)]) }],
+          },
+        };
+        function seed() {
+          let value = 2166136261;
+          for (const c of String(slide.id)) value = Math.imul(value ^ /** @type {number} */ (c.codePointAt(0)), 16777619);
+          return value;
+        }
+        const hooks = lazyEngine("checkpoint", {
+          el: solo, wait, steps: 0, error: message => `Questions unavailable: ${message}`,
+          mount: () => {
+            return window.CracktroCheckpoint.mount({
+              el: solo, title: name, graph: ontology, plan, seed: seed(),
+              links: node => [...conceptLinks(node), autoOntology >= 0 && vis(autoOntology) ? h("a", { href: hashFor(autoOntology, node.id) }, "Open in Ontology") : null],
+            });
+          },
+        });
+        const roomHooks = lazyEngine("checkpoint-room", {
+          el: live, wait: liveWait, steps: 0, error: message => `Room quiz unavailable: ${message}`,
+          mount: () => {
+            return window.CracktroCheckpoint.mountRoom({
+              el: live, id: String(slide.id), title: name, graph: ontology, plan, seed: seed(), services,
+              isLive: () => !live.hidden && slides[cur] === slide && (restoring || !(pdfBusy || capBusy || vidRun)),
+            });
+          },
+        });
+        let activeHooks = hooks;
+        Object.assign(slide, {
+          enter(direction) {
+            const status = window.CracktroRoom?.status();
+            const inRoom = !EMBED && (restoring || !(pdfBusy || capBusy || vidRun)) &&
+              (status === "connecting" || status === "live" || status === "offline");
+            solo.hidden = inRoom;
+            live.hidden = !inRoom;
+            activeHooks = inRoom ? roomHooks : hooks;
+            checkpointEntries.set(slide, Promise.resolve(activeHooks.enter(direction)));
+          },
+          leave: direction => activeHooks.leave(direction),
+          onNext: () => activeHooks.onNext(),
+          steps: () => activeHooks.steps(),
+          still: hooks.still,
+        });
+        row.items.push(slide);
+        checkpointSlides.add(slide);
+      }
+    }
     {
       const parts = rows.filter(r => BANDS[r.group]);
       let num = 1;
@@ -7946,32 +8076,24 @@
     // Stable link ids (#id): a slide's own `id`, else a slug of its heading, so shared links survive reordering.
     // A rename changes the slug; pin the old link by setting `id` on the slide. Duplicates get -2, -3, ...
     {
-      const slug = t =>
-        t
-          .normalize("NFKD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toLowerCase()
-          .replace(/ı/g, "i")
-          .replace(/['’]/g, "")
-          .replace(/&/g, " and ")
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "");
+      /** @type {Set<string>} */
       const seen = new Set();
       for (const s of slides) {
-        const base = s.id || slug(headingText(s)) || slug(String(s.group)) || "slide";
-        let id = base;
-        for (let k = 2; seen.has(id); k++) id = `${base}-${k}`;
+        if (checkpointSlides.has(s)) continue;
+        const base = linkBase(s);
+        const id = claimId(base, seen);
         if (id !== base && lockRules.has(base)) throw new Error(`CracktroDeck: duplicate locked slide id #${base}`);
-        seen.add(id);
         s.id = id;
       }
+      // Checkpoints claim theirs last, so they never shift the ids checkpoint planning used (above).
+      for (const s of checkpointSlides) s.id = claimId(String(s.id), seen);
     }
     if (!EMBED && !PRESENTER && config.sound !== false) {
       let local;
       for (const slide of slides) {
-        const layers = slide.experience?.soundtrack;
+        const layers = typeof slide.graph === "object" ? slide.graph.soundtrack : undefined;
         if (layers === undefined) continue;
-        if (!soundtrack) throw new Error(`CracktroDeck: #${slide.id} experience needs synth({ soundtrack: {} })`);
+        if (!soundtrack) throw new Error(`CracktroDeck: #${slide.id} graph needs synth({ soundtrack: {} })`);
         local ??= { ...soundtrack.spec.slides };
         if (Object.hasOwn(local, slide.id)) throw new Error(`CracktroDeck: duplicate soundtrack for #${slide.id}`);
         Object.defineProperty(local, slide.id, { value: layers, enumerable: true });
@@ -7980,8 +8102,6 @@
     }
     let learningStorage = null;
     try { learningStorage = localStorage; } catch {}
-    const publishedReading = config.captions?.reading || window.CracktroReading;
-    const ontology = readOntology();
     const needsBibliography = slides.some((_, n) => citations(n).length) && !slides.some(s => publishedReading?.[s.id]?.bibliographyIndex);
     // Append after placement and ID assignment so authored links and slide numbers stay stable.
     function appendReference(title, el) {
@@ -9608,7 +9728,7 @@
         // Parking disposed the canvases and workers. Restore them without replaying slide steps.
         for (const renderer of r.renderers) void renderer.enter(dir);
         const slide = slides[n];
-        if (slide.experience?.sim) slide.sims.open().catch(error => console.error(`CracktroDeck: resuming #${slide.id}`, error));
+        if (typeof slide.graph === "object" && slide.graph.sim) slide.sims.open().catch(error => console.error(`CracktroDeck: resuming #${slide.id}`, error));
       } else {
         clockOff = 0;
         restartLoops(el);
@@ -10685,9 +10805,11 @@
         } catch {}
       }
       return slides.map((s, i) => {
-        const part = parts.find(p => typeof p?.url === "string" && p.url.endsWith(`#${s.id}`)) || parts.find(p => p?.position === i + 1),
+        // Checkpoints are generated, so the page metadata never lists them: they index their own reading summary.
+        const generated = checkpointSlides.has(s),
+          part = generated ? undefined : parts.find(p => typeof p?.url === "string" && p.url.endsWith(`#${s.id}`)) || parts.find(p => p?.position === i + 1),
           title = headingText(s) || part?.name || `Slide ${i + 1}`,
-          summary = fzNorm(locks.has(s) ? "" : part?.description || ""),
+          summary = fzNorm(locks.has(s) ? "" : generated ? s.reading?.summary || "" : part?.description || ""),
           keywords = fzNorm(!locks.has(s) && typeof part?.keywords === "string" ? part.keywords : ""),
           body = fzNorm(`${fzText(s.el)} ${s.notes || ""}`);
         return {
@@ -12985,6 +13107,11 @@
         if (!s.el.querySelector(".co-graph svg"))
           throw new Error(s.el.querySelector('[role="status"]:not([hidden])')?.textContent || "Ontology graph did not render");
       }
+      if (checkpointSlides.has(s)) {
+        await checkpointEntries.get(s);
+        const wait = s.el.querySelector(':scope > div:not([hidden]) > [role="status"]:not([hidden])');
+        if (wait) throw new Error(wait.textContent || "Checkpoint did not render");
+      }
       await pdfFrame();
       let done = false;
       for (let k = 0; k < 120; k++) {
@@ -13752,6 +13879,8 @@
     const capLines = i => {
       const s = slides[i],
         lines = authoredCaptions(s.id);
+      // Checkpoints have no captions or voice (checkpoints.md): no fallback lines to show or speak.
+      if (checkpointSlides.has(s)) return [];
       if (Array.isArray(lines) && lines.length) return lines;
       const summary = (fzIndex ??= fzBuild())[i]?.summary;
       return [`Now showing: ${headingText(s) || label(s)}.`, summary || (s.notes || "").split("\n")[0].replace(/^[A-Z][A-Za-z]{0,15}:\s+/, "")].filter(Boolean);
@@ -14662,6 +14791,13 @@
       captions: on => setCap((capPref = on ?? !capOn)),
       voice: on => setVoice((voicePref = (on ?? !voiceOn) && VOICE)),
       sound: on => setSound(on ?? sfx.muted),
+      inspectGraph: () => graphVisits.get(slides[cur])?.inspect(),
+      controlGraph(action, ms = undefined) {
+        const visit = graphVisits.get(slides[cur]);
+        if (!visit) throw new Error("No active animation graph");
+        visit.control(action, ms);
+        settlement.invalidate();
+      },
       soundState: () => ({
         available: sfx !== SILENT, on: sfx !== SILENT && !sfx.muted,
         ...(soundtrack && {
@@ -14751,6 +14887,7 @@
         customView: !!view && !view.tour,
         captions: capOn,
         kiosk: !!kiosk,
+        graph: controller.inspectGraph(),
       });
       /** @param {AbortSignal} [signal] */
       const checkDeck = signal => {

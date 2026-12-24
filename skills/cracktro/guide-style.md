@@ -24,8 +24,9 @@ Next on the main line: `gde-` (Workflows evolve. Runs select.).
    in board pixels. Wires: one `s("svg", { viewBox: "0 0 1700 600" }, ...)` of `s("path", { d })`.
    Shared parts: `gd-lab` (mono uppercase label), `gd-box` (+`.on`), `gd-wire` (+`.on`: blue flowing
    dash), `gd-ok` (blue `✓`), `gd-bad` (orange `✗`).
-5. **One loop.** Reset all in `enter()`. Start phase table ~1 s later via `tick(t)`,
-   throttled to 110 ms. Step through real guide names, `gh aw compile` messages, measured counts.
+5. **One clock.** Set the [graph](animation-graph.md) to start the phase table
+   about 1 s after entry. Use `render(frame)` to show real guide names,
+   `gh aw compile` messages and measured counts at each phase.
 6. **Caption (`gd-cap`).** Mono uppercase at `top: 972px`, left of the sound button. Measured data:
    `MEASURED · snapshot <date> · <window>`; synthetic-derived visualization: `SYNTHETIC`.
 7. **Notes.** What/Why/When per `speaker-notes.md`. Only when the slide visualizes synthetic data,

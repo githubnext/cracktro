@@ -29,28 +29,26 @@ window.CracktroDeck.slide({
       shader: { vertex: `${shaderBase}/assets/shaders/land.vert`, fragment: `${shaderBase}/assets/shaders/land.frag` },
       bind: { gain: "--reveal-2" },
     }]]);
-    const view = window.CracktroDeck.scene3D(el, scene, { host, shaders, antialias: false,
+    const options = { shaders, antialias: false,
       update({ camera }, { values }) {
         const tilt = values["--reveal-1"];
         camera.position.set([tilt, 8 - 4.3 * tilt, .01 + 6 * tilt]);
       },
-    });
+    };
     const steps = reveal(el, 2, {
       describe: ["Tilt the contour map", "Raise both peaks without changing their contours"] });
     return {
-      ...slide, ...view, ...steps,
+      ...slide, ...steps,
       graph: {
+        scene3D: { ...scene, host, options },
+        render(frame) {
+          reading.textContent = `Vertical scale   ${frame.values["--reveal-2"].toFixed(2)}×`;
+        },
         operators: { map: { op: "StepRise", params: { count: 2 } } },
         tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
           reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 900, value: 1 }],
         } },
         stepMs: 900, stillMs: 0,
-      },
-      enter(dir) { steps.enter(dir); return view.enter(dir); },
-      still() { steps.still(); return view.still(); },
-      tick(t, frame) {
-        reading.textContent = `Vertical scale   ${frame.values["--reveal-2"].toFixed(2)}×`;
-        view.tick(t, frame);
       },
     };
   },

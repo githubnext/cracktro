@@ -439,7 +439,7 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
     if (driver) {
       addFinding(findings, {
         rule: "deck/animation-clock", severity: "warning", file, line, slideId,
-        message: `${driver}() can bypass graph timing; use loop bindings or graph and draw from tick(t, frame) using frame.t or frame.values`,
+        message: `${driver}() can bypass graph timing; declare graph signals and draw from render(frame) using frame.t or frame.values`,
       });
     }
 
@@ -862,7 +862,7 @@ function lintCssBlock(cssText, {
       if (times?.every(time => parseFloat(time) === 0) || value === "0") continue;
       addFinding(findings, {
         rule: "deck/animation-clock", severity: "warning", file, line, slideId,
-        message: `CSS ${prop} on "${rule.selector}" runs outside graph timing; bind styles to loop expressions or StepRise values instead`,
+        message: `CSS ${prop} on "${rule.selector}" runs outside graph timing; bind styles to graph signals or StepRise values instead`,
       });
     }
     if (isPerSlide && !rule.media.includes("prefers-reduced-motion")) {

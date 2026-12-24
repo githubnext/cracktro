@@ -1,5 +1,5 @@
 ---
-keywords: ambient motion, idle animation, gesture, binding, timing, reduced motion
+keywords: ambient motion, graph.ambient, idle animation, gesture, binding, timing, reduced motion
 ---
 
 # Ambient motion
@@ -18,22 +18,24 @@ or clouds moving during holds without advancing the narrated or measured scene.
 
 ## One property
 
-In `build({ h, s, uid })`, give each moving object a stable ID. Return
-`ambient` beside `el` if scene defaults or non-element targets are needed.
-No explicit `loop`, 3D engine or WebGL needed for HTML/SVG. Serve over HTTP(S).
+In `build({ h, s, uid })`, give each moving object a stable ID. HTML/SVG
+elements can carry their own recipes without a 3D engine or WebGL.
+For defaults or non-element targets use `graph.ambient`. Serve over HTTP(S).
 
 ```js
 const robot = h("div", { id: uid("robot"), ambient: "breathe" }, illustration);
 const tree = s("g", { id: uid("tree"), style: { transformOrigin: "50% 100%" },
   ambient: [{ type: "hover", amplitude: .02, period: 4 }, "sway"] }, branches);
-const scene = {
+const graph = {
   ambient: { seed: 42, intensity: "subtle", variation: .2 },
-  objects: [{ id: "satellite", geometry: "sphere", ambient: ["hover", "sway"] }],
+  scene3D: {
+    objects: [{ id: "satellite", geometry: "sphere", ambient: ["hover", "sway"] }],
+  },
 };
 ```
 
-Use one configuration: slide (or registration), otherwise scene, otherwise
-`graph.ambient`. `default: "breathe"` applies to 3D objects and **opted-in**
+Use one [graph](animation-graph.md). An ambient layer's `default: "breathe"`
+applies to 3D objects and **opted-in**
 `h`/`s` elements with `ambient: true`. Set a recipe to override, `false` to
 skip that object's own motion. Children still follow their parent. Prefer
 one moving group to defaults on every part. Keep connected SVG nodes and
@@ -72,13 +74,16 @@ const motor = h("i", { id: uid("motor"), ambient: {
   type: "vibrate", bind: { intensity: "--load", weight: "--idle" },
 } });
 // In the returned slide; update load only from accepted simulator snapshots.
-return { el, group: "dark", loop: { cues: { idle: { duration: 500 } } },
-  ambientInputs: () => ({ "--load": load }) };
+return { el, group: "dark", graph: {
+  signals: { idle: 500, load: { source: "input", key: "--occupancy" } },
+  inputs: () => ({ "--occupancy": load }),
+} };
 ```
 
 Use the latest finite normalized observation, initially suppressing motion
-until known. Show missing data separately. Numeric animated host slots
-(including StepRise) take precedence over `ambientInputs()`. Bindings are
+until known. Show missing data separately. For a single model field,
+use a [simulation signal](animation-graph.md#choose-the-source) directly.
+Keep `graph.inputs()` a pure read of accepted values. Bindings are
 clamped to 0–1; missing/nonfinite inputs fail. Do not read CSS back or send
 poses to the model. Use a descending track to suppress idle motion during
 a primary action. The [factory](ambient/examples/deck.js) shows aggregate
@@ -96,16 +101,18 @@ no recipe plays sound by default. Use a shared target for a crowd.
   attribute defaults to a centered fill box. Put authored transforms on a
   parent for a local pivot. Stronger CSS wins; multiply existing opacity by
   `var(--ambient-opacity, 1)` explicitly when sharing it.
-- [3D](cracktro3d.md): `scene3D(el, scene)` discovers objects at build time.
+- [3D](cracktro3d.md): `graph.scene3D` or the low-level `scene3D(el, scene)`
+  adapter discovers objects at build time.
   After bindings and snapshot updates, multiply the base world matrix on the
   right by local `T Rz Ry Rx S`, about optional object-local `pivot: [x,y,z]`.
   Local translation uses model units before scale. `space: "world"` instead
   left-multiplies about the transformed pivot in world units. Descendants
   inherit transforms and light modulation. Built-in materials clamp RGB;
   custom programs consume uniforms explicitly. No camera recipe.
-- Canvas and shaders: declare `ambient: { targets: { field: "drift" } }`.
-  In `tick(ms, frame)` read the immutable applied `frame.ambient.field`, not
-  the wall clock. Import these helpers from the scaffold's `loop.js`:
+- Canvas and shaders: declare `ambient: { targets: { field: "drift" } }`
+  inside `graph`. In `render(frame)` or `tick(ms, frame)` read the immutable
+  `frame.ambient.field`, not the wall clock. Import these helpers from
+  the scaffold's `animation.js`:
 
 ```js
 ctx.save();
@@ -115,7 +122,7 @@ ctx.restore();
 ```
 
   For a [managed shader](shaders.md#adapt-data-not-code), keep targets on the
-  slide, not inside the effect. Declare just the parameters the shader uses:
+  graph, not inside the effect. Declare just the parameters the shader uses:
 
 ```js
 const view = CracktroDeck.shader(el, {
@@ -123,7 +130,7 @@ const view = CracktroDeck.shader(el, {
 }, { host, adapt: (_, frame) => ({
   u_ambientTime: frame.ambientTime, u_strength: frame.ambient.field.strength,
 }) });
-return { el, group: "dark", ambient: { targets: { field: "drift" } }, ...view };
+return { el, group: "dark", graph: { ambient: { targets: { field: "drift" } } }, ...view };
 ```
 
   A legacy `layer.draw(frame.t, ambientUniforms(frame, "field"))` accepts
@@ -145,11 +152,10 @@ return { el, group: "dark", ambient: { targets: { field: "drift" } }, ...view };
 
 ## Timing and review
 
-One final `Ambient` root runs on the existing graph worker. A slide without
-a score gets an empty finite cue list. Cue end, `stepMs` and `cycleMs` times
-the loop limit still bound **only** their narrative tracks. Unbounded legacy
-expressions remain unbounded. On held scores the worker reuses the narrative
-slots but recomposes offsets from time and current signals. Each presentation
+One final `Ambient` root runs on the existing graph worker. Cue end,
+`stepMs` and `cycleMs` times the loop limit bound **only** narrative
+tracks. On holds the worker recomposes offsets from ambient time and
+current signals without extending the score. Each presentation
 tick applies CSS and hands the same sample to Canvas and shader adapters;
 worker replies during a pause wait for the next tick. Returning to a parked
 tour remounts managed shader and 3D canvases without replaying the entrance.

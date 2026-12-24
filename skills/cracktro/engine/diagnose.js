@@ -749,6 +749,7 @@
       const limit = o.limit ?? 40;
       return {
         ...at,
+        graph: deck.inspectGraph?.(),
         settled,
         stage: [sb.w, sb.h],
         source: bridge.moduleSource(slideOf(p.index).id) ? rel(bridge.moduleSource(slideOf(p.index).id)) : null,

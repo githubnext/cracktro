@@ -76,7 +76,8 @@ if enterprise SAML blocks access.
 - **Navigate a system.** Follow a request through a dependency graph with a
   [guided tour](skills/cracktro/graph-tours.md), or compare directory sizes in a
   [treemap](skills/cracktro/treemap.md).
-- **Show structure and motion.** Animate diagrams, slice through a
+- **Show structure and motion.** Use one [animation graph](skills/cracktro/animation-graph.md)
+  to synchronize diagrams, 3D and sound. Slice through a
   [voxel model](skills/cracktro/voxels.md) or assemble a scene from
   [3D meshes](skills/cracktro/cracktro3d.md).
 - **Run experiments.** Give viewers controls for a [simulation running in a Web Worker](skills/cracktro/simulator.md)
