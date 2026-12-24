@@ -57,8 +57,9 @@ from a reset button. Showing two leaders with separately named denominators
 does not by itself compare their magnitudes. Leave connector direction and
 which label belongs to which dial to visual review.
 Check a prediction lands a readable answer, not just a persistent prompt.
-hiddenAtEntry lists aria-hidden DOM text which
-may still occur in first. Don't infer a leak or certify concealment from it;
+Entry and sampled steps mark unique ARIA-hidden matches as [aria-hidden].
+hiddenAtEntry lists the original hidden entry labels. Frames can still contain questions and answers
+in DOM order, not reveal order. Don't infer a leak or certify concealment from it;
 defer visibility to opening-frame inspection. The engine abbreviates even two
 authors as "et al." in numbered citations; that alone is not a credit conflict.
 Don't demand missing statistics not supplied by the source. Read the whole
@@ -75,7 +76,8 @@ baseline together; an explicit comparison can clarify a shorthand stop rule.
 Counts and flags are clues, not proof. evidenceControl reports only a detected runtime
 control, not whether a citation exists. Never propose editing signals. Check for contradictions,
 missing qualifiers, unsupported claims and reading order breaks.
-Check both states and captions for equivalent wording. Reassess accepted defects;
+Check both states and captions for equivalent wording. A headline need not
+repeat scope stated in adjacent labels or narration. Reassess accepted defects;
 reopen dismissed ones only if you can explain why the prior reason no longer holds.
 Respect evidenceLimit: don't demand dates or facts the source cannot supply.
 Distinguish a contradiction from information unavailable in a text-only review.
@@ -90,6 +92,7 @@ export default workflow({
   meta: { name: "review", description: "Read-only transcript review" },
   input: s.object({ ...band, slides: s.nonEmptyArray(s.object({
     ...slideFields,
+    hiddenByStep: s.optional(s.array(s.array(s.string))),
     chartBoxes: s.array(s.object({ x: s.int, y: s.int, width: s.int, height: s.int })),
   })), reviewIds: s.optional(s.array(s.nonEmptyString)) }),
   body: async ({ input, call }) => {

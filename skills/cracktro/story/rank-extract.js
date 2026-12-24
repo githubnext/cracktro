@@ -156,9 +156,10 @@
       animated = sample() || animated;
       const first = text(s.el);
       // innerText can include a future answer translated outside a clipped slot.
-      const hiddenAtEntry = Array.from(s.el.querySelectorAll('[aria-hidden="true"]'))
+      const hiddenText = frame => Array.from(s.el.querySelectorAll('[aria-hidden="true"]'))
         .filter(node => !node.parentElement?.closest('[aria-hidden="true"]'))
-        .map(node => text(node).slice(0, 120)).filter(value => value && first.includes(value)).slice(0, 12);
+        .map(node => text(node).slice(0, 120)).filter(value => value && frame.includes(value)).slice(0, 12);
+      const hiddenAtEntry = hiddenText(first);
       // A slide whose markup changes on its own, or that draws pixels the extractor does not read (a canvas, an iframe
       // or a video, possibly mounted late by a lazy engine), cannot show whether a step moved or swapped: its steps are
       // not judged.
@@ -181,7 +182,7 @@
       let observable = !!watch && quiet && !opaque();
       let changed = 0, stepMoving = 0;
       let steps = 0;
-      const stepText = [];
+      const stepText = [], hiddenByStep = [];
       while (steps < maxSteps && typeof s.onNext === "function") {
         const before = watch?.count() ?? 0;
         const running = new Set(stepAnimations(s.el).map(([a]) => a));
@@ -207,7 +208,9 @@
           look();
           counts.push(watch?.count() ?? 0);
         }
-        stepText.push(text(s.el).slice(0, cap));
+        const frame = text(s.el).slice(0, cap);
+        stepText.push(frame);
+        hiddenByStep.push(hiddenText(frame));
         if (!moved && counts[3] === before) continue;
         changed++;
         // one change after onNext is a swap rendered on the next frame; scripted motion keeps changing across samples
@@ -285,7 +288,8 @@
         ...(images.size ? { images: [...images] } : {}),
         numbers: [...new Set(nums)].slice(0, 30),
         text: { first: first.slice(0, cap), steps: stepText, last: last.slice(0, cap),
-          ...(hiddenAtEntry.length && { hiddenAtEntry }), ...(pressedControls.length && { pressedControls }),
+          ...(hiddenAtEntry.length && { hiddenAtEntry }), ...(hiddenByStep.some(labels => labels.length) && { hiddenByStep }),
+          ...(pressedControls.length && { pressedControls }),
           ...(buttonLabels.length && { buttonLabels }), ...(liveFeedback.length && { liveFeedback }),
           ...(diagramLabels.length && { diagramLabels }) },
         source: probe(s),

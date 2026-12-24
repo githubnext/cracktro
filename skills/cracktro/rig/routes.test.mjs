@@ -184,6 +184,7 @@ test("invalid drafts retry once on a distinct model without repeating accepted s
   }
   assert.ok(validCopy({ ...copy, headline: "Set {x, y}" }));
   assert.ok(validCopy({ ...copy, subhead: "One run, 'headline' and all" }));
+  assert.ok(validCopy({ ...copy, subhead: "Queue [A] (one run)" }));
   const calls = [];
   const results = await batches(plan.slides, tasks => Promise.all(tasks.map(run => run())), slide =>
     draftWithRetry(async model => {
@@ -199,6 +200,17 @@ test("invalid drafts retry once on a distinct model without repeating accepted s
     assert.deepEqual(attempts, [...new Set(models)].slice(0, 2));
     assert.equal(log.mock.calls.at(-1).arguments[0], "Rig draft: missing reply, blocked");
   }
+});
+
+test("strict draft replies omit null reveals from packets and retry leaked stage directions", async t => {
+  t.mock.method(console, "error", () => {});
+  const copy = { headline: "Which queue?", subhead: "One run", captions: ["Predict", "Queue A"] };
+  const result = await draftWithRetry(async model => model === "primary"
+    ? { ...copy, subhead: "One run.](reveal after advance)", revealHeadline: null }
+    : { ...copy, revealHeadline: null }, ["primary", "alternate"]);
+  assert.deepEqual(result, copy);
+  const reveal = { ...copy, revealHeadline: "Queue A finished first" };
+  assert.deepEqual(await draftWithRetry(async () => reveal, ["primary"]), reveal);
 });
 
 test("design gate reserves distinct alternatives without attaching stale beats", () => {
@@ -348,6 +360,20 @@ test("source limitations survive copy edits but not new evidence", () => {
   assert.deepEqual(reviewScope(recheck(current, prior, decisions)).history, decisions);
   current.slides[0].evidence[0].credit = "Tuesday";
   assert.deepEqual(recheck(current, prior, decisions).history, []);
+});
+
+test("editor separates hidden text per frame without changing Rank or repeated labels", () => {
+  const text = { ...records[1].text, first: "Guess. Fast won. A or A?", hiddenAtEntry: ["Fast won.", "A"],
+    steps: ["Fast won. hidden", "Fast won."], hiddenByStep: [["Fast won.", "hidden"], []] };
+  const packet = prepare("review", plan, [records[0], { ...records[1], steps: 2, text }]);
+  const slide = packet.slides[1];
+  const entry = "Guess. [aria-hidden] A or A?";
+  const scoped = reviewScope(packet).slides[1];
+  assert.equal(scoped.first, entry);
+  assert.deepEqual(scoped.steps, ["[aria-hidden] [aria-hidden]", "Fast won."]);
+  assert.deepEqual(slide.steps, ["Fast won. hidden", "Fast won."]);
+  assert.equal(reviewScope({ ...packet, reviewIds: [packet.slides[0].id] }).boundaries[0].entry, entry);
+  assert.equal(slide.first, "Guess. Fast won. A or A?");
 });
 
 test("editor sees both transitions around a revision without re-reviewing unchanged slides", () => {

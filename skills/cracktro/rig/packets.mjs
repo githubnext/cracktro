@@ -11,7 +11,8 @@ function usableProse(text) {
 }
 
 function usableCopy(text) {
-  if (!usableProse(text) || /,\s*["'](?:headline|subhead|revealHeadline|captions)["']\s*:/i.test(text)) return false;
+  if (!usableProse(text) || text.includes("](") ||
+      /,\s*["'](?:headline|subhead|revealHeadline|captions)["']\s*:/i.test(text)) return false;
   let depth = 0;
   for (const character of text) {
     if (character === "{") depth++;
@@ -262,6 +263,22 @@ export function recheck(current, previous, decisions) {
   return { ...current, history, reviewIds: [...now.keys()].filter(id => changed.has(id)) };
 }
 
+function editorialFrame(frame, hidden = []) {
+  // Don't guess which occurrence is hidden when a visible label repeats it.
+  const spans = [];
+  for (const label of hidden) {
+    const start = frame.indexOf(label);
+    if (!label || start < 0 || start !== frame.lastIndexOf(label)) continue;
+    spans.push({ start, end: start + label.length });
+  }
+  let result = "", offset = 0;
+  for (const { start, end } of spans.sort((a, b) => a.start - b.start)) {
+    if (start >= offset) result += frame.slice(offset, start) + "[aria-hidden]";
+    offset = Math.max(offset, end);
+  }
+  return result + frame.slice(offset);
+}
+
 // Keep the full transcript on disk for the next comparison, not in every model call.
 export function reviewScope(packet) {
   const { audience, slides, history = [], reviewIds } = packet;
@@ -275,11 +292,15 @@ export function reviewScope(packet) {
   for (let i = 1; i < slides.length; i++) {
     const left = slides[i - 1], right = slides[i];
     if (ids.has(left.id) === ids.has(right.id)) continue;
-    boundaries.push({ from: left.id, to: right.id, exit: left.last, entry: right.first,
+    boundaries.push({ from: left.id, to: right.id, exit: left.last, entry: editorialFrame(right.first, right.hiddenAtEntry),
       outgoing: left.captions.at(-1) ?? "", incoming: right.captions[0] ?? "" });
   }
   // Keep sampled geometry for change detection, not as evidence of a rendered ratio.
-  return { audience, slides: selected.map(({ chartBoxes, ...slide }) => slide), boundaries, history: history.filter(item => ids.has(item.id)) };
+  return { audience, slides: selected.map(({ chartBoxes, hiddenByStep, ...slide }) => ({
+    ...slide, first: editorialFrame(slide.first, slide.hiddenAtEntry),
+    steps: slide.steps.map((frame, i) => editorialFrame(frame, hiddenByStep?.[i])),
+  })),
+    boundaries, history: history.filter(item => ids.has(item.id)) };
 }
 
 function rejection(edit, reply) {
@@ -386,6 +407,7 @@ export function prepare(stage, plan, items) {
     }
     return { id, first: text.first, last: text.last, captions, evidence: assignment(id).evidence,
       ...(text.hiddenAtEntry?.length && { hiddenAtEntry: text.hiddenAtEntry }),
+      ...(text.hiddenByStep?.length && { hiddenByStep: text.hiddenByStep }),
       ...(text.pressedControls?.length && { pressedControls: text.pressedControls }),
       ...(text.buttonLabels?.length && { buttonLabels: text.buttonLabels }),
       ...(text.liveFeedback?.length && { liveFeedback: text.liveFeedback }),

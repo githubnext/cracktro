@@ -10,10 +10,12 @@ export const evidence = s.nonEmptyArray(s.object({
 }));
 
 export const slide = s.object({ id: s.nonEmptyString, job: s.nonEmptyString, evidence });
-export const copy = s.object({
+const copyFields = {
   headline: s.nonEmptyString, subhead: s.nonEmptyString, captions: s.nonEmptyArray(s.nonEmptyString),
-  revealHeadline: s.optional(s.nonEmptyString),
-});
+};
+// Strict response formats require every key. Saved packets still omit absent reveals.
+export const draftCopy = s.object({ ...copyFields, revealHeadline: s.nullable(s.nonEmptyString) });
+export const copy = s.object({ ...copyFields, revealHeadline: s.optional(s.nonEmptyString) });
 export const concept = s.object({
   name: s.nonEmptyString, metaphor: s.nonEmptyString, mechanics: s.nonEmptyString,
   screens: s.int, control: s.enum("step", "automatic", "other"),

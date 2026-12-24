@@ -235,7 +235,11 @@ node --import ./readonly.mjs node_modules/rig/run.ts rig/draft.ts --server < dra
 ```
 
 Keep evidence IDs out of public text. Assigned `E<number>` tokens fail draft
-validation; duplicate headlines must be repaired before design.
+validation; duplicate headlines must be repaired before design. Write plain
+text: Markdown link syntax (`](`), including stray stage directions, fails
+draft and repair validation. Strict model responses must include
+`revealHeadline` (null when absent). The workflow drops null before saving
+so downstream packets retain their optional field.
 For predictions, use `headline` for the opening question and `revealHeadline`
 for the scoped answer. Keep the latter out of the seeded heading and opening
 frame. Give it to the producer for the settled reveal. Existing packets without
@@ -401,6 +405,10 @@ The transcript retains up to 24 sampled mark boxes for change detection, not
 for the Editor. Labels and selection are partial DOM hints. Check proportional
 geometry, emphasis and clipping independently on settled frames at each step.
 `hiddenAtEntry` flags ARIA-hidden text that may still appear in the DOM transcript.
+`hiddenByStep` records each sampled step independently. Only the Editor's
+entry, incoming boundary and step text replace unique matches for that frame
+with `[aria-hidden]`. Repeated labels and the saved transcript stay intact.
+Verify actual reveal order on screen, not from DOM order.
 `pressedControls` lists visible toggle labels and their last live state, including
 controls outside charts. Exercise alternatives before changing shared narration.
 `buttonLabels` separates actions such as “Try again” from `liveFeedback`

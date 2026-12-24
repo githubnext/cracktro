@@ -124,11 +124,14 @@ test("extract recognizes runtime and legacy evidence buttons when flagging numbe
 test("flag hidden opening text without deleting it from the Rank transcript", async () => {
   const { rank, slides: [a] } = page();
   const query = a.el.querySelectorAll;
-  a.el.querySelectorAll = selector => selector === '[aria-hidden="true"]' && !a.step
-    ? [{ innerText: "step 0" }, { textContent: "unrendered" }] : query(selector);
+  a.el.querySelectorAll = selector => selector === '[aria-hidden="true"]' && a.step < 2
+    ? [{ innerText: `step ${a.step}` }, { textContent: "unrendered" }] : query(selector);
   const [first, second] = await plain(rank.extract(fast));
   assert.deepEqual(first.text.hiddenAtEntry, ["step 0"]);
   assert.equal(first.text.first, "a step 0");
+  assert.deepEqual(first.text.hiddenByStep, [["step 1"], [], [], []]);
+  assert.equal(first.text.steps[0], "a step 1");
+  assert.equal(second.text.hiddenByStep, undefined);
   assert.equal(second.text.hiddenAtEntry, undefined);
 });
 
