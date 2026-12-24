@@ -1,5 +1,5 @@
 ---
-keywords: workspaces, multiple presentations, workspace.mjs, Cracktro.md, shared runtime, resource overrides, gallery skins, GitHub Pages, migration, upgrade
+keywords: workspaces, multiple presentations, workspace.mjs, Cracktro.md, shared runtime, resource overrides, gallery routes, GitHub Pages, migration, upgrade
 ---
 
 # One repository, independent presentations
@@ -222,6 +222,8 @@ require a reviewed immutable tag. The upstream root
 `starter: tutorial` rebuilds the tutorial from the skill in temporary storage,
 not from generated files. The workspace `runtime: "demo"` identifies the
 existing deck that owns the in-place development engine, not a second pin.
+The gallery is served at `/` and the tutorial at `/demo/`, relative to the
+Pages project prefix. The other demos remain under `/demos/`.
 Use `node skills/cracktro/workspace.mjs preview` to try checkout
 changes, adding `.` for the starter or `demos/attention` for one demo.
 For a production rehearsal, run

@@ -48,7 +48,7 @@ test("the starter and published demos load a local card and favicon before the r
   t.after(() => server.close());
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  for await (const card of glob(["og.png", "demos/**/og.png"], { cwd: site })) {
+  for await (const card of glob(["demo/og.png", "demos/**/og.png"], { cwd: site })) {
     const path = card.replaceAll("\\", "/").replace(/og\.png$/, "");
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const gate = Promise.withResolvers();
@@ -88,6 +88,7 @@ test("the starter directory opens staged demos in new tabs with working presente
   await stagePages(site);
   const server = await serve(temp);
   const url = `http://127.0.0.1:${server.address().port}/cracktro/`;
+  const starterUrl = new URL("demo/", url).href;
   t.after(() => server.close());
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
@@ -96,11 +97,11 @@ test("the starter directory opens staged demos in new tabs with working presente
   page.setDefaultTimeout(7500);
   const [checkpoint] = await Promise.all([
     page.waitForResponse(`${url}runtime/checkpoint.js`),
-    page.goto(`${url}#checkpoint-cite`),
+    page.goto(`${starterUrl}#checkpoint-cite`),
   ]);
   assert.ok(checkpoint.ok());
   await page.locator(".slide.active .ck-q").waitFor();
-  await page.goto(`${url}#feature-demos`);
+  await page.goto(`${starterUrl}#feature-demos`);
   const speaker = page => page.getByRole("button", { name: "Toggle sound (M)", exact: true });
   await speaker(page).click();
   assert.equal(await speaker(page).getAttribute("aria-pressed"), "false");
@@ -111,20 +112,21 @@ test("the starter directory opens staged demos in new tabs with working presente
   }
 
   const chlorineCard = page.locator(".slide.active").getByRole("link", { name: /The Last Chlorine/ });
-  assert.equal(await chlorineCard.getAttribute("href"), "./demos/the-last-chlorine/");
+  assert.equal(await chlorineCard.getAttribute("href"), "../demos/the-last-chlorine/");
   const [chlorine] = await Promise.all([page.waitForEvent("popup"), chlorineCard.click()]);
   const chlorineUrl = new URL("demos/the-last-chlorine/", url);
   await chlorine.locator(".slide.active").getByRole("heading", { name: "The Last Chlorine" }).waitFor({ timeout: 7500 });
   assert.equal(new URL(chlorine.url()).pathname, chlorineUrl.pathname);
   await chlorine.getByRole("button", { name: "Browse all presentations" }).click();
-  await chlorine.waitForURL(`${url}gallery/`);
+  await chlorine.waitForURL(url);
   const gallery = chlorine.getByRole("region", { name: "Presentations" });
   assert.equal(await gallery.getByRole("link", { name: /The Last Chlorine/ }).evaluate(a => a.href), chlorineUrl.href);
-  assert.equal(await gallery.getByRole("link", { name: /Start here/ }).evaluate(a => a.href), url);
+  await gallery.getByRole("link", { name: /Start here/ }).click();
+  await chlorine.waitForURL(starterUrl);
   await chlorine.close();
 
   const maskCard = page.locator(".slide.active").getByRole("link", { name: /LLGuidance/ });
-  assert.equal(await maskCard.getAttribute("href"), "./demos/llguidance/");
+  assert.equal(await maskCard.getAttribute("href"), "../demos/llguidance/");
   const [mask] = await Promise.all([page.waitForEvent("popup"), maskCard.click()]);
   await mask.getByRole("heading", { name: "One extra byte can veto a token" }).waitFor();
   await mask.goto(new URL("demos/llguidance/#derivative-lab", url).href);
@@ -139,7 +141,7 @@ test("the starter directory opens staged demos in new tabs with working presente
     ?.getAnimations().some(animation => animation.playState === "paused" && animation.currentTime > 250));
   await mask.close();
   const waterlooCard = page.locator(".slide.active").getByRole("link", { name: /Waterloo/ });
-  assert.equal(await waterlooCard.getAttribute("href"), "./demos/waterloo/");
+  assert.equal(await waterlooCard.getAttribute("href"), "../demos/waterloo/");
   const [waterloo] = await Promise.all([page.waitForEvent("popup"), waterlooCard.click()]);
   await waterloo.locator(".slide.active").getByRole("heading", { name: "Waterloo", exact: true }).waitFor();
   assert.equal(new URL(waterloo.url()).pathname, new URL("demos/waterloo/", url).pathname);
@@ -174,7 +176,7 @@ test("the starter directory opens staged demos in new tabs with working presente
   await onnx.close();
 
   const card = page.locator(".slide.active").getByRole("link", { name: /Generative Adversarial Nets/ });
-  assert.equal(await card.getAttribute("href"), "./demos/gan/");
+  assert.equal(await card.getAttribute("href"), "../demos/gan/");
   const [demo] = await Promise.all([page.waitForEvent("popup"), card.click()]);
   const gan = new URL("demos/gan/", url);
   await demo.locator(".slide.active").getByRole("heading", { name: "Generative Adversarial Nets" }).waitFor({ timeout: 7500 });
@@ -200,7 +202,7 @@ test("the starter directory opens staged demos in new tabs with working presente
   await demo.close();
 
   const gustCard = page.locator(".slide.active").getByRole("link", { name: /The Weight of a Gust/ });
-  assert.equal(await gustCard.getAttribute("href"), "./demos/wanninkhof/");
+  assert.equal(await gustCard.getAttribute("href"), "../demos/wanninkhof/");
   const [ocean] = await Promise.all([page.waitForEvent("popup"), gustCard.click()]);
   const wanninkhof = new URL("demos/wanninkhof/", url);
   await ocean.locator(".slide.active").getByRole("heading", { name: "The same mean can hide gusts." }).waitFor();
@@ -238,7 +240,7 @@ test("the starter directory opens staged demos in new tabs with working presente
   await variance.getByText("52 m²/s²", { exact: true }).waitFor({ state: "hidden" });
 
   const carbonCard = page.locator(".slide.active").getByRole("link", { name: /The Hidden Carbon Bill/ });
-  assert.equal(await carbonCard.getAttribute("href"), "./demos/ocean-carbon/");
+  assert.equal(await carbonCard.getAttribute("href"), "../demos/ocean-carbon/");
   const [carbon] = await Promise.all([page.waitForEvent("popup"), carbonCard.click()]);
   const carbonUrl = new URL("demos/ocean-carbon/", url);
   await carbon.locator(".slide.active").getByRole("heading", { name: "The Hidden Carbon Bill", exact: true }).waitFor();
@@ -257,13 +259,13 @@ test("the starter directory opens staged demos in new tabs with working presente
   await carbon.close();
 
   const pathCard = page.locator(".slide.active").getByRole("link", { name: /Organizational Path Dependence/ });
-  assert.equal(await pathCard.getAttribute("href"), "./demos/path-dependence/");
+  assert.equal(await pathCard.getAttribute("href"), "../demos/path-dependence/");
   const [pathDeck] = await Promise.all([page.waitForEvent("popup"), pathCard.click()]);
   await pathDeck.locator(".slide.active").getByRole("heading", { name: "Organizational Path Dependence" }).waitFor({ timeout: 7500 });
   assert.equal(new URL(pathDeck.url()).pathname, new URL("demos/path-dependence/", url).pathname);
 
   const sdtCard = page.locator(".slide.active").getByRole("link", { name: /Self-determination theory/ });
-  assert.equal(await sdtCard.getAttribute("href"), "./demos/self-determination/");
+  assert.equal(await sdtCard.getAttribute("href"), "../demos/self-determination/");
   const [sdt] = await Promise.all([page.waitForEvent("popup"), sdtCard.click()]);
   const sdtUrl = new URL("demos/self-determination/", url);
   await sdt.locator(".slide.active").getByRole("heading", { name: "Self-determination theory" }).waitFor();
@@ -295,7 +297,7 @@ test("the starter directory opens staged demos in new tabs with working presente
 
   const cmosCard = page.locator(".slide.active").getByRole("link", { name: /Same Beat, Less Power/ });
   const directory = page.locator(".slide.active .ct-demo-directory");
-  assert.equal(await cmosCard.getAttribute("href"), "./demos/low-power-cmos/");
+  assert.equal(await cmosCard.getAttribute("href"), "../demos/low-power-cmos/");
   const [lastCard, map] = await Promise.all([
     directory.locator("li").last().boundingBox(),
     page.locator(".slide.active .ct-demo-map").boundingBox(),

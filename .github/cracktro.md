@@ -1,14 +1,14 @@
 ---
 deck: demo
 starter: tutorial
-page: /
+page: demo
 category: Start here
 slides: demo/slides.md
 serve: .
-url: https://githubnext.github.io/cracktro/
+url: https://githubnext.github.io/cracktro/demo/
 social-title: "Cracktro: Interactive talk decks"
 social-description: Turn a repository into an interactive talk with the Cracktro agent skill.
-social-image: https://githubnext.github.io/cracktro/og.png
+social-image: https://githubnext.github.io/cracktro/demo/og.png
 social-image-alt: Cracktro interactive talk decks, with a stack of terminal slides and a green play button.
 voice: starter-voice
 people: mascots
@@ -30,5 +30,5 @@ GitHub Pages by `.github/workflows/pages.yml`. Its recorded voice track lives in
 [checkpoint](../skills/cracktro/checkpoints.md) slide (`#checkpoint-cite`, `#checkpoint-move`, `#checkpoint-show`).
 
 The share card is rendered from `skills/cracktro/starter/og.html` and this layout.
-`url` is the repository's Pages homepage;
-the publishing workflow deploys the demo at that URL rather than under `/demo/`.
+The publishing workflow deploys the demo under `/demo/` and the gallery at the
+repository's Pages homepage.
