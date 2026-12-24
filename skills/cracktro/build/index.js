@@ -102,6 +102,7 @@ export function resolveBuildOptions(options = {}) {
     shortUrl: shortLink(options.shortUrl ?? layout?.shortUrl ?? ""),
     slidesFile: resolve(root, options.slides ?? layout?.slides ?? join(deck, "slides.md")),
     ontology: deck === layout?.deck ? layout.ontology : undefined,
+    checkpoints: deck === layout?.deck ? layout.checkpoints : "off",
     runtime: deck === layout?.deck ? layout.runtime : undefined,
     indexFile: join(deck, "index.html"),
     outDir: resolve(root, options.outDir ?? "dist"),

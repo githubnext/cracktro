@@ -402,7 +402,12 @@
 
   /** Registers a live question slide (CracktroDeck.slide) and returns its activity config. */
   function slide(cfg) {
-    const D = root.CracktroDeck;
+    const { activity, build } = questionModule(cfg, () => liveSlide === cfg.id && !deckFlag("embed"));
+    root.CracktroDeck.slide({ id: cfg.id, css: takeCss(), build });
+    return activity;
+  }
+
+  function questionModule(cfg, isLive) {
     const scored = cfg.vote !== true;
     const { id, question, kicker = scored ? "Live quiz" : "Live vote", timer: look = "bar", music = true, notes, group } = cfg;
     if (typeof id !== "string" || !ID.test(id)) throw new Error("CracktroQuiz: id must be 1-64 letters, digits, '_', '.' or '-'");
@@ -420,9 +425,8 @@
       ...(!scored && typeof cfg.change === "boolean" ? { change: cfg.change } : {}),
     };
     const answerList = answers.map((a, i) => `${label(a, i)}: ${a.text}`);
-    D.slide({
-      id,
-      css: takeCss(),
+    return {
+      activity,
       build: services => {
         const { h, s } = services;
         const tiles = answers.map((a, i) => {
@@ -473,11 +477,11 @@
         }
         const elapsedOf = v => (v.timer ? v.timer.elapsed + (v.timer.running && !v.local ? performance.now() - v.at : 0) : 0);
         function register() {
-          if (!inRoom() || liveSlide !== id || deckFlag("embed")) return;
+          if (!inRoom() || !isLive()) return;
           send(room().activity(activity));
         }
         function act(action) {
-          if (!canCommand(id)) return false;
+          if (room()?.status?.() !== "live" || !isLive()) return false;
           send(command(activity, action, remote()));
           return true;
         }
@@ -502,7 +506,7 @@
           if (!v.local) live.append(h("b", {}, String(v.answered ?? 0)), ` / ${v.count ?? 0} answered`);
           foot.textContent = v.local
             ? { ready: "Press → to start the countdown", open: "Press → to reveal the answer", paused: "Paused", locked: "Press → to reveal", revealed: scored ? `Answer: ${label(answers[correct], correct)}, ${answers[correct].text}` : "" }[phase] || ""
-            : { ready: "Waiting for Start · press → or use the toolbar", open: scored ? "Answer on your phone: fast and right scores most" : "Vote on your phone", paused: "Paused", locked: "Answers locked", revealed: scored ? "" : "Thanks for voting", leaderboard: "" }[phase] || "";
+            : { ready: "Waiting for Start · press → or use the toolbar", open: scored ? (timing ? "Answer on your phone: fast and right scores most" : "Answer on your phone") : "Vote on your phone", paused: "Paused", locked: "Answers locked", revealed: scored ? "" : "Thanks for voting", leaderboard: "" }[phase] || "";
           if (phase === "leaderboard") {
             const key = JSON.stringify(v.leaders || []);
             if (key !== boardKey) {
@@ -570,7 +574,7 @@
             blocks: [
               { type: "table", caption: scored ? "Answers" : "Choices", columns: ["", "Answer"], rows: answers.map((a, i) => [label(a, i), a.text]) },
               ...(scored ? [{ type: "text", text: `Correct answer: ${label(answers[correct], correct)}, ${answers[correct].text}.` }] : []),
-              { type: "text", text: scored ? `Live quiz: ${timing ? `${timing.seconds} seconds; ` : ""}a correct answer scores 500 points plus up to 500 for speed.` : "Live vote: unscored." },
+              { type: "text", text: scored ? (timing ? `Live quiz: ${timing.seconds} seconds; a correct answer scores 500 points plus up to 500 for speed.` : "Live quiz: a correct answer scores 1000 points.") : "Live vote: unscored." },
             ],
           },
           enter() {
@@ -606,7 +610,7 @@
             live.textContent = "";
           },
           steps() {
-            return [inRoom() && !canCommand(id) ? 2 : Math.min(2, steps(view())), 2];
+            return [inRoom() && (room()?.status?.() !== "live" || !isLive()) ? 2 : Math.min(2, steps(view())), 2];
           },
           remaining: () => 0,
           onNext() {
@@ -636,10 +640,19 @@
           },
         };
       },
-    });
-    return activity;
+    };
   }
   const vote = cfg => slide({ ...cfg, vote: true });
+
+  // Generated checkpoints already own a slide; mount the same quiz view without registering a new deck module.
+  function mountQuestion(el, cfg, services, isLive) {
+    const view = questionModule(cfg, isLive).build(services);
+    if (!doc.getElementById("cracktro-mounted-quiz-css"))
+      doc.head.append(services.h("style", { id: "cracktro-mounted-quiz-css", textContent: `${CSS}\n.ck-room > .cq { position: absolute; inset: 0; background: #0d1117; }` }));
+    view.el.classList.remove("slide");
+    el.append(view.el);
+    return view;
+  }
 
   /** Registers a leaderboard slide: → reveals the room's cumulative scores (top `count`, default 10). */
   function leaderboard(cfg = {}) {
@@ -726,5 +739,5 @@
     return activity;
   }
 
-  return Object.freeze({ IDENTITIES, SHAPE_PATHS, TIMER, realMs, shownLeft, points, slide, vote, leaderboard, synth, soundtrack });
+  return Object.freeze({ IDENTITIES, SHAPE_PATHS, TIMER, realMs, shownLeft, points, slide, vote, leaderboard, synth, soundtrack, mountQuestion });
 });

@@ -96,6 +96,10 @@ Save both with `sourceDigest`:
 
 ## 3. Compete on story, not truth
 
+For a deck, use the completed synthesis for the [creative interview](../creative-direction.md#research-then-interview)
+or infer preferences. Reconcile any audience change with the assessor. Use
+the paper competition below **instead of** the non-paper pitch pass.
+
 Use [Adventure Design](../adventure.md), the [metaphor pass](../metaphors.md#metaphor-pass)
 for each substantive band, and the argument map below. Contrast traces,
 stress invariants or vary estimators. For observational studies test rival
@@ -129,6 +133,11 @@ Set `$paperSource` to PDF dump `index.json` or non-PDF discovery JSON.
 Require `ready` (valid phases, same pinned SHA-256); review evidence separately.
 
 ## 4–5. Design, then produce
+
+Use the selected arc and band designs to [preview and refine](../creative-direction.md#preview-and-refine)
+the whole talk. Finalize `.github/cracktro.md` and announce autonomous production
+before shell creation. With `coordinate.mjs`, handle the interview on synthesis
+return and the creative handoff at the start of `prepare`, before writing files.
 
 One designer per band: [interaction](../interaction-design.md), [learning](../learning/index.md),
 [simulator catalog first](../simulator-catalog.md), then [worker contract](../simulator.md).

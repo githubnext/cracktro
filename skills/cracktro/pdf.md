@@ -22,6 +22,8 @@ destination, format and accessibility requirements. Reuse suitable decks.
   count before publishing a carousel.
 - The Ontology slide exports the first page of the unfiltered concept graph as
   a static overview. Filters, zoom, and concept inspection remain in the web deck.
+- A [checkpoint](checkpoints.md) slide exports its round's questions and options as
+  a worksheet; answering remains in the web deck.
 - Default 1920 × 1080 stage → 16:9 JPEG pages at 960 × 540 pt; other stage
   sizes export at their aspect ratio. No page-layout or portrait control.
 - Rasterized: no selectable/searchable text, live links, tags or reading
