@@ -1,8 +1,20 @@
 ---
-keywords: browser verification, Playwright, Chromium, browser prerequisites, screenshots, preflight, CHROME_PATH, npm ci
+keywords: browser verification, Playwright, Chromium, browser prerequisites, screenshots, preflight, CHROME_PATH, npm ci, offline playback, HTTP smoke
 ---
 
 # Setup: host browser verification
+
+## Choose the launch mode
+
+- **HTTP preview:** from the consumer root, keep `node <skill-dir>/serve.mjs --port 0`
+  running in a separate terminal or attached session. Wait for the printed deck
+  URL, then run `node <skill-dir>/verify/smoke.mjs "$DECK_URL"` with that exact
+  URL. Don't guess a port. If startup fails, inspect server output before retrying.
+- **Local file:** run `node <skill-dir>/verify/walk.mjs file:///absolute/path/to/index.html`
+  with spaces percent-encoded. `smoke.mjs` accepts HTTP(S) only. To verify
+  offline capability, also check playback with the network disabled.
+- **ZIP:** [extract and check the delivered archive](verify/smoke.md#standalone-archive-handoff)
+  in the recipient's launch mode. A source preview cannot verify the archive.
 
 ## Host browser smoke test
 

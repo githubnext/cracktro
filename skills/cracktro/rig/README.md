@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, model routing, story pitches, caption repair, transcript review, readonly.mjs, tool isolation
+keywords: Rig examples, slide orchestration, visual concepts, story dossiers, caption repair, transcript review, readonly.mjs, editorial decisions, evidence IDs, producer packets
 ---
 
 # Optional Rig programs
@@ -14,9 +14,10 @@ accepted work, skip approval or replace isolated producers, browser checks or St
 | `pitches.ts` | `audience`, `intent`, `evidence` strings; include source IDs and limits. | Original brief plus three blind pitches in lens order. |
 | `synthesis.ts` | Saved `{brief,pitches}` from `pitches.ts`. | One proposed arc and rationale, or `blocked`. Stop for [storyboard approval](../creative-direction.md#map-the-whole-adventure). |
 | `story.ts` | Same brief as `pitches.ts`. | Runs both stages together instead of separate launches. |
-| `draft.ts` | Approved `direction` and `slides` array of `{id,job,evidence}`. | One copy suggestion per ID. Send only the accepted suggestion to its producer. |
-| `repair.ts` | `rejected` array of `{id,field,text,defect,constraints}`. | Filter first. One headline, subhead or caption per ID per pass. Check the replacement against its constraints before accepting. |
-| `review.ts` | `audience`, `evidence` and ordered `slides` of `{id,visible,captions}`; captions are strings in an array. | Advisory text issues only. For visual evidence use the [review handoff](../child-sessions-review.md#visual-handoff), not this program. |
+| `draft.ts` | Direction and ready slides with assigned evidence. | One producer packet per successful ID. |
+| `design.ts` | Approved packets for slides needing a visual concept or dossier beats. | Three alternatives, a recommendation and partial narrative fields, not scores. |
+| `repair.ts` | Rejected fields with evidence and optional numeric limits. | One replacement per slide per pass. |
+| `review.ts` | Audience and ordered Rank text, captions and evidence per slide. | Advisory findings keyed by slide and evidence ID. Use the [review handoff](../child-sessions-review.md#visual-handoff) for visuals. |
 
 ## Run a selected example
 
@@ -25,7 +26,7 @@ the private directory printed by `rig/setup.mjs`. It contains the checked
 examples and routing files. Keep deck data in private JSON, never executable source.
 Use a read-only, tool-disabled host; prompt instructions alone don't enforce this.
 
-For Rig 0.1.12 with Copilot SDK 2.0.15, `--import ./readonly.mjs` overrides
+For Rig 0.1.13 with Copilot SDK 2.0.15, `--import ./readonly.mjs` overrides
 session creation in this Node process only. It excludes built-in, MCP and
 custom tools and denies permission requests. It sets low effort for the
 `ready.ts` probe and high effort for the other bundled programs. Keep the
@@ -73,30 +74,115 @@ Keep `RIG_WORK` through final handoff. In that directory, reuse the probe's
 tool restrictions and transport for every command. Use separate files per
 batch and revision; the commands below illustrate one batch.
 
-After approval, put only ready slides needing copy in `draft-input.json`.
-Before assigning producers, run:
+After approval, save one private `plan.json` in presentation order. Reuse the
+brief's source IDs. Record the comparison direction, units, aggregation and
+limits in each claim and scope. Label proposed tests separately from findings.
+
+```json
+{
+  "audience": "Engineers",
+  "direction": "Show the queue, then propose a test",
+  "evidence": {
+    "E1": {"kind":"observation","claim":"Two jobs waited","scope":"One run; cause unknown"},
+    "E2": {"kind":"proposal","claim":"Try another worker","scope":"Future test, not a measured improvement"}
+  },
+  "slides": [
+    {"id":"wait","job":"Show the queue","evidenceIds":["E1"]},
+    {"id":"test","job":"Propose a test","evidenceIds":["E2"]}
+  ]
+}
+```
+
+`packets.mjs` reads JSON locally without inference. Select only ready IDs
+needing new copy. Stop on preparation errors; never use a stale input file.
 
 ```sh
+node rig/packets.mjs draft plan.json wait test > draft-input.json &&
 node --import ./readonly.mjs node_modules/rig/run.ts rig/draft.ts --server < draft-input.json > drafts.json
 ```
 
-Check IDs and evidence, then [dispatch one producer per slide](../child-sessions-coordinate.md#rig-production-handoff).
-After integration, use the actual ordered transcript, **not** `drafts.json`:
+Check `reply.copy` against `reply.slide.evidence`, including comparison
+direction and causality. Inline only the approved `reply` (direction, slide
+assignment and copy) in [that producer's brief](../child-sessions-coordinate.md#rig-production-handoff).
+Blank or placeholder copy blocks the affected ID. To retry only `wait`, pass
+`wait` alone to `draft` and save the result separately.
+
+### Challenge the concept before dispatch
+
+For new treatments, especially the finale, name only approved IDs. Include
+the slide's role and any fixed visual constraints in `job`. Skip settled
+designs. Use the current approved copy, not a superseded draft.
 
 ```sh
+node rig/packets.mjs design drafts.json test > design-input.json &&
+node --import ./readonly.mjs node_modules/rig/run.ts rig/design.ts --server < design-input.json > designs.json
+```
+
+One call per slide combines concept exploration and dossier drafting. Reject
+a generic treatment that would work unchanged for another topic. Check the
+recommended mechanics against the storyboard and neighboring slides. Hand
+only the matching approved design to its owner. Don't repeat exploration.
+
+Use `reply.narrative` to fill **missing** thesis, limits and beats in the
+existing dossier. Preserve approved fields, vocabulary and provenance.
+Verify each beat against the actual dossier evidence IDs and rendered steps.
+Never promote a proposal to measured evidence. The producer completes concept
+scores, star levels and layout; the Editor owns review. Run
+`node <skill-dir>/story/check.mjs ".cracktro-work/stories"` from the host
+before accepting the assembled dossiers. The design packet alone isn't one.
+
+### Review and adjudicate
+
+After integration, use fresh `rank.mjs signals` records for the same revision,
+**not** `drafts.json`. IDs must match the complete plan in order. The helper
+extracts first and last text plus captions, not intermediate frames; retain
+independent all-step review.
+
+```sh
+node rig/packets.mjs review plan.json records.json > transcript.json &&
 node --import ./readonly.mjs node_modules/rig/run.ts rig/review.ts --server < transcript.json > review.json
 ```
 
-If copy is rejected, map each finding to the actual field, original text and
-constraints. Don't pass the issues array directly to `repair.ts`. Skip repair
-when nothing was rejected.
+Verify each finding against its `id` and `evidenceId`. Correct incomplete
+source context in the plan rather than rewriting supported claims. Keep the
+Editor's decisions beside that revision's transcript in `decisions.json`.
+Copy the defect, mark `accepted` (needs a fix) or `dismissed`, and record why:
 
-```sh
-printf '%s\n' '{"rejected":[{"id":"intro","field":"headline","text":"Queues grew from two to four","defect":"Too long","constraints":"Under 20 characters; preserve both counts."}]}' |
-  node --import ./readonly.mjs node_modules/rig/run.ts rig/repair.ts --server
+```json
+[{"id":"wait","evidenceId":"E1","defect":"Missing scope","decision":"dismissed","reason":"The final frame specifies one run."}]
 ```
 
-Draft and repair return ordered `{id,reply}` or `{id,blocked:true}` entries.
+On the next revision, use this **instead of** a second blind review:
+
+```sh
+node rig/packets.mjs review plan.json new-records.json transcript.json decisions.json > new-transcript.json &&
+node --import ./readonly.mjs node_modules/rig/run.ts rig/review.ts --server < new-transcript.json > new-review.json
+```
+
+Only unchanged audience, slide text, captions and assigned evidence carry
+decision context forward. Review the entire new sequence. Decisions aren't
+scores or automatic exemptions; explain any reopened dismissal. Retain a
+new decision list for the current transcript, including still-relevant decisions.
+
+### Repair only rejected fields
+
+Save `edits.json` as an array with one `headline`, `subhead` or `caption`
+per rejected slide. Use the actual text. Optional `maxWords` (whitespace
+separated) and `maxChars` (Unicode code points) are inclusive: under 30 words
+means `maxWords: 29`. Skip repair when nothing was rejected.
+
+```json
+[{"id":"wait","field":"headline","text":"Two jobs always wait","defect":"Only one run was observed","constraints":"Keep the count","maxWords":8}]
+```
+
+```sh
+node rig/packets.mjs repair plan.json edits.json > repair-input.json &&
+node --import ./readonly.mjs node_modules/rig/run.ts rig/repair.ts --server < repair-input.json > repairs.json
+```
+
+Draft, design and repair return ordered `{id,reply}` or `{id,blocked:true}` entries.
+Unchanged, blank, placeholder or over-limit replacements are blocked. Check
+meaning and style before accepting; the numeric checks don't establish truth.
 Reserve up to four free slots before a batch; reduce the batch size if other
 work is running. Retry only blocked IDs. Check ID coverage and facts against
 the original inputs. Keep results with the revision in private scratch.

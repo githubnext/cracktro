@@ -13,7 +13,7 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    arc → storyboard review → check nine layout fields + pin → production.
    Non-paper: scan → three independent [pitches](story-pitches.md) → Story architect → slide briefs.
    `default-deck.md`, `addons.md`. Share [journal](story-rank-procedure.md#generation-report).
-2. [`draft.ts` before dispatch](child-sessions-coordinate.md#rig-production-handoff).
+2. [Pre-dispatch: `draft.ts`, `design.ts`](child-sessions-coordinate.md#rig-production-handoff).
    Delegate even read-only tasks. Summaries and paths only.
    `child-sessions-handoff.md`, `child-sessions-roles.md`,
    [models](child-sessions-coordinate.md#model-and-reasoning).
@@ -28,11 +28,11 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Verifier: `bibliography.mjs check` and `verify/social-card.mjs` (read-only).
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
    (`child-sessions-review.md`): full SHA, changed IDs, host checks.
-   Require evidence and fresh independent reviewer for that SHA. Only you store ranks.
-   `review.ts` → flagged copy only: `repair.ts`.
+   Require fresh independent reviewer for that SHA. Resume by band. Only you store ranks.
+   `review.ts` + decisions → flagged copy: `repair.ts`.
    Verified → `playtest/SKILL.md` → `optimize/SKILL.md`.
-5. **Before final export or handoff:** match current-SHA ranks to all non-frozen IDs.
-   Verifier runs `verify/ci.mjs --serve --tests`.
+5. **Before final export or handoff:** current-SHA ranks for all non-frozen IDs.
+   Verifier: `verify/ci.mjs --serve --tests`.
    Report [liveness](story-rank.md#deck-liveness) and [mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
    Require `--require-ranks` and 85+ share; empty `below`, `boringnessFailures`, `missing`.
    Run [finale gate](story-rank-procedure.md#finale-gate).

@@ -42,7 +42,7 @@ inside Rig, not the deck project. Keep both skills out of Git:
 
 ```bash
 if [ ! -f .agents/skills/rig/SKILL.md ]; then
-  gh skill install githubnext/rig rig --agent universal >/dev/null </dev/null
+  gh skill install githubnext/rig rig --agent universal --pin v0.1.13 >/dev/null </dev/null
 fi &&
 (
   cd .agents/skills/rig || exit 1

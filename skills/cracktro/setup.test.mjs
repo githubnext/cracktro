@@ -27,9 +27,11 @@ test("slide PR guides agree on inline screenshots and the no-upload fallback", (
 
 test("generation checks Rig before research and installs a missing copy before Cracktro", () => {
   const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+  const installRig = /if \[ ! -f \.agents\/skills\/rig\/SKILL\.md \]; then\s+gh skill install githubnext\/rig rig --agent universal --pin v0\.1\.13\b/;
+  assert.match(read("setup-install.md"), installRig);
   for (const path of ["../../README.md", "README.md", "../cracktro-setup/SKILL.md"]) {
     const beforeCracktro = read(path).split("gh skill install githubnext/cracktro")[0];
-    assert.match(beforeCracktro, /if \[ ! -f \.agents\/skills\/rig\/SKILL\.md \]; then\s+gh skill install githubnext\/rig rig --agent universal/, path);
+    assert.match(beforeCracktro, installRig, path);
   }
   for (const path of ["SKILL.md", "coordinator-card.md"]) {
     assert.match(read(path).split("creative-direction.md")[0], /setup-install\.md#rig-for-child-sessions/, path);
@@ -76,7 +78,7 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
   assert.equal(JSON.parse(readFileSync(join(work, "package.json"))).type, "module");
   assert.equal(JSON.parse(readFileSync(join(work, "tsconfig.json"))).compilerOptions.module, "NodeNext");
   for (const path of ["node_modules/rig/rig.ts", "node_modules/@types/node/package.json",
-    "rig/pitches.ts", "rig/synthesis.ts", "rig/story-schema.ts", "rig/routes.mjs", "story/model-routing.mjs"]) {
+    "rig/pitches.ts", "rig/synthesis.ts", "rig/story-schema.ts", "rig/routes.mjs", "rig/packets.mjs", "story/model-routing.mjs"]) {
     assert.ok(existsSync(join(work, path)), path);
   }
   for (const [program, reasoningEffort] of [["ready", "low"], ["review", "high"]]) {

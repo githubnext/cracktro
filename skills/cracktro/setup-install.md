@@ -43,13 +43,14 @@ gitignored, so absence is expected. Ignore `/.agents/skills/rig/` in the host
 
 ```bash
 if [ ! -f .agents/skills/rig/SKILL.md ]; then
-  gh skill install githubnext/rig rig --agent universal >/dev/null </dev/null
+  gh skill install githubnext/rig rig --agent universal --pin v0.1.13 >/dev/null </dev/null
 fi
 ```
 
-Wait for `gh` to **exit 0** before npm or probes. The copy can take minutes;
-early files don't mean it finished. Keep stderr, skip the file list, and wait
-for completion instead of polling or starting a second install.
+[Rig v0.1.13](https://github.com/githubnext/rig/releases/tag/v0.1.13) omits
+samples from the install to reduce download time. Reuse a working installation;
+don't upgrade it mid-run. Wait for `gh` to **exit 0** before npm or probes.
+Keep stderr for diagnostics. Don't poll for files or start a second install.
 
 **Assume the Copilot SDK is not installed.** `gh skill install` copies files
 only. Once per new install or upgrade, the operator provisions Rig's declared

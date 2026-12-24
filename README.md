@@ -20,7 +20,7 @@ install Rig and its Copilot SDK dependencies first, then Cracktro:
 
 ```bash
 if [ ! -f .agents/skills/rig/SKILL.md ]; then
-  gh skill install githubnext/rig rig --agent universal >/dev/null </dev/null
+  gh skill install githubnext/rig rig --agent universal --pin v0.1.13 >/dev/null </dev/null
 fi &&
 (
   cd .agents/skills/rig || exit 1

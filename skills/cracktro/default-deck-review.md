@@ -11,7 +11,8 @@ and compare band slides; Rank reviewers confirm on renders. Return findings and 
 
 - [Review the joined transcript and repair flagged copy](child-sessions-coordinate.md#rig-production-handoff)
   in the existing Rig workspace. Keep it through final handoff.
-- Per slide in a fresh Editor session (`story-review.md`), then the deck pass; apply its change requests.
+- Per slide in a fresh Editor session (`story-review.md`), then the deck pass;
+  [record dispositions](rig/README.md#review-and-adjudicate) and apply accepted changes.
 - Compare all bands in order against `.github/cracktro.md` and the storyboard.
   After verification, [review the whole experience](creative-direction.md#review-the-complete-experience)
   with blind playtest observations before final handoff.
@@ -25,6 +26,9 @@ and compare band slides; Rank reviewers confirm on renders. Return findings and 
 ## Rank
 
 [Judge renders](story-rank-procedure.md#procedure) with `rank --all`, including title and band headers.
+Record each band's integrated reviewer ID. On revision, send fresh records and
+captures to [that reviewer](child-sessions-review.md#visual-handoff) for fresh scores.
+Replace only if unavailable; record the reason.
 Require at least **80%** at **85/100** or higher and all at **70/100** or higher. Revise and re-rank
 within budget. Missing or stale scores fail. Store passes with `story/rank.mjs store`.
 Final frame: central message and [90/100 gate](story-rank-procedure.md#finale-gate).

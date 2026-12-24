@@ -26,7 +26,7 @@ try {
   symlinkSync(join(modules, "@microsoft"), join(scratch, "node_modules/@microsoft"), link);
   copyFileSync(new URL("./readonly.mjs", import.meta.url), join(scratch, "readonly.mjs"));
   for (const file of readdirSync(import.meta.dirname)) {
-    if (file.endsWith(".ts") || file === "routes.mjs") {
+    if (file.endsWith(".ts") || file === "routes.mjs" || file === "packets.mjs") {
       copyFileSync(join(import.meta.dirname, file), join(scratch, "rig", file));
     }
   }

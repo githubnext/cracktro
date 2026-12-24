@@ -61,18 +61,26 @@ including for short talks and shared checkouts. Record each stage's input revisi
 IDs, outcome or specific fallback in the journal. Never send private scratch paths
 to producers.
 
-1. **Before dispatch:** after approval and shell integration, run `draft.ts` for
-   each ready batch needing new copy. Check one result per requested ID against
-   the brief. Reuse approved copy; exclude frozen, accepted and in-flight work.
+1. **Before dispatch:** after approval and shell integration, save the scoped
+   evidence and slide assignments in `plan.json`. Use `packets.mjs` to prepare
+   `draft.ts` for each ready batch needing new copy. Check each `reply.copy`
+   against its assigned observations and proposals, including units, direction
+   and causal claims. Exclude frozen, accepted and in-flight work.
    Blocked ID → retry or use host drafting for that ID only.
-2. **Assign one producer per slide.** Inline that slide's accepted copy and
-   evidence in its brief. Keep shell, theme and slide ownership separate.
+2. **Assign one producer per slide.** Before dispatch, [challenge unsettled
+   concepts](rig/README.md#challenge-the-concept-before-dispatch) with `design.ts`,
+   especially the finale. Reuse its checked beats for missing dossier fields.
+   Inline only that slide's approved draft and design in its brief.
+   Keep shell, theme and slide ownership separate.
    No whole-deck producer. Shared checkout → serialize conflicting writes,
    not the assignments. Rig suggests copy; the producer implements and verifies it.
-3. **After integration:** run `review.ts` on the joined, ordered transcript
-   from the verified revision. Give its findings to the Editor for the all-step
-   review. Keep visual review, Rank and independent verification separate.
-4. **Only on rejection:** use `repair.ts` for flagged copy fields. Send each
+3. **After integration:** use `packets.mjs review` with the plan and fresh Rank
+   records. Run `review.ts` on the joined, ordered transcript from the verified
+   revision. Give its evidence-linked findings to the Editor for the all-step
+   review. [Record decisions](rig/README.md#review-and-adjudicate) for subsequent
+   revisions. Keep visual review, Rank and independent verification separate.
+4. **Only on rejection:** use `packets.mjs repair` and `repair.ts` for flagged
+   fields with numeric limits. Verify replacements against the source. Send each
    accepted change to its slide owner; visual or interaction defects go straight
    to that owner. Recheck the changed revision, not the original draft.
 
@@ -95,8 +103,9 @@ the pending stage from saved inputs; never repeat accepted pitches or drafts.
   assigned evidence to each producer after approval. Never replace isolated edits,
   browser checks or independent reviewers with a text-only call.
 - Save validated outputs by task, input revision and route. For a caption repair,
-  filter by failing ID **before** fan-out, send only that caption and defect,
-  then validate the joined result. Don't rerun pitches or unaffected drafts.
+  filter by failing ID **before** fan-out. Send only that caption, defect,
+  constraints and assigned evidence, then validate the joined result.
+  Don't rerun pitches or unaffected drafts.
   Changed evidence or routing requirements invalidate affected outputs; integrated
   verification and fresh review still apply to every new revision.
 

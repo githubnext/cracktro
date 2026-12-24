@@ -10,7 +10,8 @@ producer per slide. Apply [phase 6](default-deck.md) §Rules and §Execution con
 
 ## Concept
 
-- Explore ≥3 concepts (`story-delight.md`); implement one metaphor through mechanics.
+- Explore ≥3 concepts (`story-delight.md`); reuse [Rig design candidates](rig/README.md#challenge-the-concept-before-dispatch)
+  rather than starting over. Implement one metaphor through mechanics.
   Honor approved simulator beats. Reuse worlds only for planned motifs; check before selection:
   `node <skill-dir>/story/check.mjs --inventory ".cracktro-work/stories"`.
 - Measured → score three distinct visualizations against inventory and layout `visualization`
