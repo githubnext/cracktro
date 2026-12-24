@@ -30,6 +30,16 @@
       "topRemainingFrictionPoints": ["CDP blurredVision and reducedContrast and 400% device zoom not exercised", "Reading view tab order has an extra stop after the Jump select", "No line-spacing control"],
       "followUp": "Verify the PR in GitHub. Next, try reading palettes under reducedContrast."
     },
+    "3": {
+      "utcDate": "2026-12-24",
+      "commit": "c0e53a2e5c7f1c915961576fd260a66caacc9b5c",
+      "persona": "Color-vision deficiency",
+      "modesUsed": ["Dark color-vision theme protan via Tab, Enter, Tab, Tab, ArrowDown"],
+      "emulationsUsed": ["CDP protanopia", "offline Machado simulation for protan, deutan, tritan"],
+      "outcome": "Browser worked. Orbital loom iris (violet) and rose (pink) merged into one blue under the protan theme (CIELAB dE 6). Retuned protan weights: loom min dE 28, status min 23. Unit regression added; axe before/after identical. Fast suite: 4 environment failures. Could not fetch origin/main (command blocked). PR proposed, pending.",
+      "topRemainingFrictionPoints": ["Deutan green/amber status pair min dE 16 and tritan still collapse some pairs; per-colour mapping cannot guarantee separation", "Slide-drawn canvases and graph colours are not adapted", "Dialog dims the stage so theme result is not previewed until it closes", "Only 4 of ~16 data slides inspected under emulation"],
+      "followUp": "Verify PR in GitHub. Next: tritan and deutan tuning, non-colour cues in charts."
+    },
     "4": {
       "utcDate": "2026-12-16",
       "commit": "f702a6d45ce297e4982227e9babbb96f4f0d339b",
@@ -92,6 +102,8 @@
     }
   },
   "findings": [
+    {"key": "p3+color-vision-theme+protan-merges-violet-pink", "status": "pending PR proposed", "followUp": "Verify in GitHub"},
+    {"key": "p3+color-vision-theme+deutan-tritan-pair-collapse", "status": "open", "followUp": "Tune deutan/tritan weights with status and series sets"},
     {"key": "p2+reading-view+no-text-size-control", "status": "pending PR proposed", "followUp": "Verify in GitHub; line spacing control is a possible follow-up"}
   ]
 }
