@@ -214,8 +214,21 @@
       animated = sample() || animated;
       observable &&= !opaque();
       // capture() can re-enter the slide. Measure the last live state before it does.
+      if (charts.size) await deck.whenSettled?.();
+      const visible = el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      const label = el => (el.getAttribute("aria-label") || text(el)).trim().slice(0, 120);
+      const chartGroups = Array.from(s.el.querySelectorAll(chartSelector)).filter(visible).slice(0, 8)
+        .map(chart => ({
+          label: label(chart),
+          marks: Array.from(chart.querySelectorAll("[data-cr-chart-mark]"))
+            .filter(mark => mark.closest(chartSelector) === chart && visible(mark)).slice(0, 24)
+            .map(mark => ({
+              label: label(mark),
+              selected: mark.getAttribute("aria-selected") === "true" || mark.matches('[aria-current]:not([aria-current="false"])'),
+            })),
+        }));
       const chartBoxes = Array.from(s.el.querySelectorAll("[data-cr-chart] [data-cr-chart-mark]"))
-        .filter(mark => mark.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+        .filter(visible)
         .slice(0, 24).map(mark => {
           const { x, y, width, height } = mark.getBoundingClientRect();
           return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
@@ -245,6 +258,7 @@
         animated,
         chartMotion: { total: charts.size, animated: [...charts.values()].filter(Boolean).length },
         chartBoxes,
+        chartGroups,
         // steps that changed the frame and those that moved getting there; null when the slide cannot be observed
         stepMotion: observable ? { changed, moving: stepMoving } : null,
         simulation: !!s.sims,

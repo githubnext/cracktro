@@ -100,5 +100,13 @@ test("@browser runCiGate --serve runs smoke and overflow in a single shared brow
   assert.equal(report.ok, true, JSON.stringify(report.errors));
   assert.equal(launches, 1, "smoke and overflow must share a single Chromium launch");
   assert.ok(report.smoke.slides >= 2);
+  assert.equal(report.mobile.slides, report.smoke.slides);
   assert.deepEqual(report.overflow.findings, []);
+  const file = join(root, "public/cracktro/index.html");
+  writeFileSync(file, readFileSync(file, "utf8").replace("</head>",
+    "<style>@media (pointer: coarse) { .stage { width: 4000px !important; } }</style></head>"));
+  const cropped = await runCiGate({ root, serve: true, overflow: false, json: true }, { chromium });
+  assert.equal(cropped.ok, false);
+  assert.equal(cropped.smoke.slides, report.smoke.slides);
+  assert.match(cropped.mobile.error, /does not fit 844x390/);
 });

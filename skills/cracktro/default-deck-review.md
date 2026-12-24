@@ -39,7 +39,9 @@ Respect [shared budget](story-rank-procedure.md#bounded-refinement);
 
 - Render the mosaic of all impacted slides with
   `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960`
-  (omit ids for new decks). Verifier: inspect the PNG for pacing, variety, consistency and blanks;
+  (omit ids for initial and final new-deck overviews only). During improvements use
+  `--refine` with only this round's repair IDs; skip if none.
+  Verifier: inspect the PNG for pacing, variety, consistency and blanks;
   use full resolution for fine text, citations, contrast and flagged defects. Fix and regenerate
   on final revision. Return path and findings. Missing prerequisites [block](setup-verify.md#required-impacted-slide-mosaic).
 - `node --check` each edited JS file; `node <skill-dir>/refresh/evidence.mjs` exits 0.

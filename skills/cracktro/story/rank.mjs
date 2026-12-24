@@ -420,6 +420,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
       animated: r.animated,
       chartMotion: r.chartMotion,
       chartBoxes: r.chartBoxes,
+      chartGroups: r.chartGroups,
       stepMotion: r.stepMotion,
       simulation: !!r.simulation,
       evidence: r.evidence,

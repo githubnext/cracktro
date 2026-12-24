@@ -28,6 +28,7 @@ Always uses a 1280x720 viewport, reduced motion and the runtime's settled API.
   --timeout <ms>     Load/settle timeout (default: 10000)
   --max-steps <n>    Safety limit per slide, not a press count (default: 1000)
   --mosaic <file>    Also write one labeled PNG of all selected slides' final builds
+  --refine           Require explicit repair IDs and --mosaic; never default to the whole deck
   --image-width <n>  Downsample captured PNGs to at most this width (default: 1280)
   --mosaic-width <n> Limit mosaic width in pixels (requires --mosaic)
   --help            Show help without requiring a browser
@@ -45,7 +46,7 @@ Do not pass --user-data-dir; Playwright manages profile isolation and cleanup.
 export function parseCLI(args, { defaultOut = "screenshots" } = {}) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: { help: { type: "boolean" }, theme: { type: "string", default: "light" }, out: { type: "string", ...(defaultOut && { default: defaultOut }) }, timeout: { type: "string", default: "10000" }, "max-steps": { type: "string", default: "1000" }, mosaic: { type: "string" }, "image-width": { type: "string" }, "mosaic-width": { type: "string" } },
+    options: { help: { type: "boolean" }, theme: { type: "string", default: "light" }, out: { type: "string", ...(defaultOut && { default: defaultOut }) }, timeout: { type: "string", default: "10000" }, "max-steps": { type: "string", default: "1000" }, mosaic: { type: "string" }, refine: { type: "boolean" }, "image-width": { type: "string" }, "mosaic-width": { type: "string" } },
   });
   if (values.help) return { help: true };
   if (!positionals.length) throw new Error("A deck URL is required. Use --help for usage.");
@@ -60,8 +61,10 @@ export function parseCLI(args, { defaultOut = "screenshots" } = {}) {
   if (imageWidth !== undefined && (!Number.isSafeInteger(imageWidth) || imageWidth <= 0 || imageWidth > 1280)) throw new Error("--image-width must be a positive integer no greater than 1280.");
   if (mosaicWidth !== undefined && (!Number.isSafeInteger(mosaicWidth) || mosaicWidth <= 0 || mosaicWidth > 32000)) throw new Error("--mosaic-width must be a positive integer no greater than 32000.");
   if (mosaicWidth !== undefined && values.mosaic === undefined) throw new Error("--mosaic-width requires --mosaic.");
+  const ids = positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean);
+  if (values.refine && (!values.mosaic || !ids.length)) throw new Error("--refine requires repair slide IDs and --mosaic");
   return {
-    url: url.href, ids: positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean), theme: values.theme,
+    url: url.href, ids, theme: values.theme,
     outDir: values.out && resolve(values.out), timeout, maxSteps,
     ...(values.mosaic && { mosaic: resolve(values.mosaic) }),
     ...(imageWidth !== undefined && { imageWidth }),
@@ -437,7 +440,7 @@ export async function launchBrowser(chromium, env = process.env) {
   }
 }
 
-export async function withBrowserPage({ url, timeout = 10000, chromium, browser, viewport = { width: 1280, height: 720 }, theme = "light" }, visit) {
+export async function withBrowserPage({ url, timeout = 10000, chromium, browser, viewport = { width: 1280, height: 720 }, mobile = false, theme = "light" }, visit) {
   const ownBrowser = !browser;
   if (ownBrowser) {
     chromium ||= await loadPlaywright();
@@ -445,7 +448,8 @@ export async function withBrowserPage({ url, timeout = 10000, chromium, browser,
   }
   let page;
   try {
-    page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: theme });
+    page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: theme,
+      ...(mobile && { isMobile: true, hasTouch: true }) });
     const errors = [];
     page.on("pageerror", error => {
       // Surface the author's call site even when a runtime helper threw first.
@@ -478,8 +482,8 @@ export async function withBrowserPage({ url, timeout = 10000, chromium, browser,
   }
 }
 
-export async function withDeckPage({ url, ids = [], timeout = 10000, chromium, browser, theme = "light" }, visit) {
-  return withBrowserPage({ url: screenshotURL(url), timeout, chromium, browser, theme }, async page => {
+export async function withDeckPage({ url, ids = [], timeout = 10000, chromium, browser, theme = "light", mobile, viewport }, visit) {
+  return withBrowserPage({ url: screenshotURL(url), timeout, chromium, browser, theme, mobile, viewport }, async page => {
     await page.waitForFunction(() => window.CracktroDeck?.deck?.());
     const slides = await page.evaluate(() => {
       const deck = window.CracktroDeck.deck();

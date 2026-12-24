@@ -79,7 +79,8 @@ node <skill-dir>/verify/shoot.mjs \
 - Default PNG includes chrome. Chrome-free PR images → capture `.stage`.
   Never commit captures.
 - Creation/edit → run `--mosaic screenshots/deck-mosaic.png` and inspect
-  image. Include all directly/indirectly impacted slides. New deck → omit ids
+  image. Improvements → `--refine` with only this round's repair IDs; skip if none.
+  Initial/final overview → all impacted slides; new deck → omit ids
   ([scope](setup-verify.md#required-impacted-slide-mosaic)). One labeled mosaic
   of final settled builds in selection order (no ids → deck order).
   Per-step captures stage-only in this mode.

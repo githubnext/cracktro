@@ -364,6 +364,13 @@ test("mosaic captures stage-only final builds for every slide, including headers
   assert.deepEqual(tiles.map(tile => tile.label), ["1. title (step 0)", "2. header (step 2)", "3. last (step 1)"]);
   assert.ok(page.shots.every(shot => shot.state.settled));
   assert.equal(closed, 2);
+  launches = 0;
+  tiles.length = 0;
+  const args = parseCLI(["https://example.test/", "last", "--refine", "--mosaic", join(dir, "all.png"), "--out", dir]);
+  const subset = await shoot({ ...args, chromium: { launch: async () => browser }, log() {} });
+  assert.deepEqual(subset, { slides: 1, frames: 2 });
+  assert.deepEqual(tiles.map(tile => tile.label), ["3. last (step 1)"]);
+  assert.throws(() => parseCLI(["https://example.test/", "", "--refine", "--mosaic", "partial.png"]), /repair slide IDs/);
 });
 
 test("mosaic rejects empty or oversized inventories and closes its page on image failures", async () => {

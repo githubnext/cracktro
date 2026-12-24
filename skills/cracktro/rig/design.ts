@@ -28,6 +28,11 @@ why it beats the runner-up. Make the reveal enact the specific comparison or dec
 not a decorative toggle. For a finale, show the audience's next action and its consequence.
 Anchor a proposed test in the observed baseline. Hold the decision and outcome together
 in the final frame; keep any stop cue legible and clear of moving marks.
+If a condition fails, show the stop action immediately, before another attempt.
+When a winner changes, keep both comparisons visible and directly label each
+winner after motion ends. Don't rely on color or a fleeting highlight.
+Audit every intermediate state. Remove neutral states that compete with a
+winner and steps that don't advance the explanation.
 Draft a thesis (at most 220 characters), limits and 2-5 assertion/visual beats for that
 mechanic. Cite exact assigned evidence IDs per beat. Keep proposals hypothetical.
 Do not invent measurements, causal links, review scores or implementation details.`,

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
 import { batches, completePitches, draftWithRetry } from "./routes.mjs";
-import { approvedPackets, challengePacket, checkDesigns, prepare, recheck, repairWithRetry, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
+import { approvedPackets, challengePacket, checkDesigns, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
   const models = [
@@ -56,6 +56,23 @@ test("ready producers and rejected fields receive only their assigned evidence",
   assert.deepEqual(prepare("repair", plan, [edit]).rejected, [{ ...edit, evidence: facts }]);
   assert.throws(() => prepare("draft", plan, ["unknown"]), /Unknown slide/);
   assert.throws(() => prepare("draft", { ...plan, evidence: {} }, ["wait"]), /E1/);
+});
+
+test("challenge relinks only unknown pairs once and retains valid findings when another blocks dispatch", async () => {
+  const assignments = [{ ref: 1, id: "wait", evidenceId: "E2" }, { ref: 2, id: "test", evidenceId: "E2" }];
+  const issue = { defect: "Leaked answer", fix: "Delay the headline" };
+  const unknown = { ref: 7, ...issue };
+  const result = await resolveChallenge(assignments, [{ ref: 2, ...issue }, unknown, { ref: 8, ...issue }], async invalid => {
+    assert.deepEqual(invalid.map(item => item.ref), [7, 8]);
+    return [null, 1];
+  });
+  assert.equal(result.blocked, true);
+  assert.match(result.errors[0], /Finding 2: unknown assignment for ref 7/);
+  assert.deepEqual(result.assignments, assignments);
+  assert.deepEqual(result.unresolved, [unknown]);
+  assert.deepEqual(result.issues, [{ ...issue, id: "test", evidenceId: "E2" }, { ...issue, id: "wait", evidenceId: "E2" }]);
+  assert.deepEqual(await resolveChallenge(assignments, [], assert.fail), { issues: [] });
+  await assert.rejects(resolveChallenge(assignments), /Missing challenge/);
 });
 
 test("review joins Rank states in plan order and rejects cross-slide citations", () => {
@@ -197,7 +214,7 @@ test("recheck carries editorial decisions only for unchanged slides, audience an
   assert.deepEqual(recheck(current, prior, decisions).history, decisions.slice(0, 1));
   current.slides[1].first = "Proposed";
   assert.deepEqual(recheck(current, prior, decisions), { ...current, history: decisions.slice(0, 1), reviewIds: ["test"] });
-  assert.deepEqual(reviewScope(recheck(prior, prior, decisions)).slides, [prior.slides[1]]);
+  assert.deepEqual(reviewScope(recheck(prior, prior, decisions)).slides.map(s => s.id), ["test"]);
   current.slides[0].evidence[0].scope = "Two runs";
   assert.deepEqual(recheck(current, prior, decisions).history, []);
   assert.deepEqual(recheck(current, prior, decisions).reviewIds, ["wait", "test"]);
@@ -205,24 +222,47 @@ test("recheck carries editorial decisions only for unchanged slides, audience an
   assert.throws(() => recheck(current, prior, [{ ...decisions[0], evidenceId: "E2" }]), /Invalid editorial/);
 });
 
+test("source limitations survive copy edits but not new evidence", () => {
+  const prior = prepare("review", plan, records);
+  const decisions = [{ id: "wait", evidenceId: "E1", defect: "Missing date", decision: "dismissed",
+    reason: "Only relative days available", evidenceLimit: true }];
+  const current = structuredClone(prior);
+  current.slides[0].first = "New wording";
+  assert.deepEqual(reviewScope(recheck(current, prior, decisions)).history, decisions);
+  current.slides[0].evidence[0].credit = "Tuesday";
+  assert.deepEqual(recheck(current, prior, decisions).history, []);
+});
+
 test("editor sees both transitions around a revision without re-reviewing unchanged slides", () => {
   const prior = prepare("review", plan, records);
   const [left, middle] = prior.slides;
   const right = { ...left, id: "end", first: "Decide", captions: ["Next"] };
   prior.slides.push(right);
-  assert.deepEqual(reviewScope(prior).slides, prior.slides);
+  const groups = [{ label: "Wait", marks: [{ label: "Job A", selected: true }] }];
+  const scoped = reviewScope(prepare("review", plan, [{ ...records[0], chartGroups: groups }, records[1]]));
+  assert.deepEqual(scoped.slides[0].chartGroups, groups);
+  assert.ok(scoped.slides.every(slide => !("chartBoxes" in slide)));
   assert.deepEqual(reviewScope(recheck(prior, prior, [])).slides, []);
   const revised = { ...middle, captions: ["Open", "Close"] };
   const current = { ...prior, slides: [left, revised, right] };
   const scope = reviewScope(recheck(current, prior, []));
-  assert.deepEqual(scope.slides, [revised]);
+  const { chartBoxes, ...editorial } = revised;
+  assert.deepEqual(scope.slides, [editorial]);
   assert.deepEqual(scope.boundaries, [
     { from: left.id, to: middle.id, exit: left.last, entry: middle.first, outgoing: left.captions.at(-1), incoming: "Open" },
     { from: middle.id, to: right.id, exit: middle.last, entry: right.first, outgoing: "Close", incoming: "Next" },
   ]);
   const reordered = { ...prior, slides: prior.slides.toReversed() };
-  assert.deepEqual(reviewScope(recheck(reordered, prior, [])).slides, reordered.slides);
+  assert.deepEqual(reviewScope(recheck(reordered, prior, [])).slides.map(s => s.id), reordered.slides.map(s => s.id));
   assert.throws(() => reviewScope({ ...prior, reviewIds: ["unknown"] }), /Invalid editorial/);
+});
+
+test("repairs cannot add a verdict to a question or invent an unassigned percentage", async () => {
+  const edit = { text: "Who decides?", questionOnly: true, evidence: [{ claim: "43% of calls" }] };
+  const repair = replacement => repairWithRetry(edit, async () => ({ replacement }));
+  assert.deepEqual(await repair("Decider not yet named. Should we run it?"), { blocked: true, reason: "question-only" });
+  assert.deepEqual(await repair("Was it 35%?"), { blocked: true, reason: "unsupported-number" });
+  assert.deepEqual(await repair("Was it 43%?"), { replacement: "Was it 43%?" });
 });
 
 test("repairs retry only once with the reason and keep inclusive word and character limits", async () => {

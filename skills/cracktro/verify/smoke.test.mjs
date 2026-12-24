@@ -71,6 +71,7 @@ ${mode === "console" ? 'console.error("startup console failure");' : ""}
 const { h } = CracktroDeck;
 const svg = document.getElementById("art").content.firstElementChild;
 CracktroDeck.create({
+  sound: false,
   slides: ["intro", "last slide"].map(id => ({
     id, group: "main", el: h("section", { class: "slide" }, h("h1", {}, id), id === "last slide" ? svg : null),
     enter() {

@@ -50,7 +50,7 @@ export function validateSlideIds(slides) {
   }
 }
 
-export async function checkSlides(page, slides, { timeout = 10000, allSlides = slides } = {}) {
+export async function checkSlides(page, slides, { timeout = 10000, allSlides = slides, viewport } = {}) {
   validateSlideIds(allSlides);
   validateSlideIds(slides);
   for (const { id, index } of slides) {
@@ -64,6 +64,14 @@ export async function checkSlides(page, slides, { timeout = 10000, allSlides = s
       await page.evaluate(timeout => window.CracktroDeck.deck().whenSettled({ timeout }), timeout);
     } catch (error) {
       throw new Error(`Slide id "${id}" did not resolve and settle: ${error.message}`);
+    }
+    if (viewport) {
+      const box = await page.locator(".stage").first().boundingBox();
+      const scale = await page.evaluate(() => window.visualViewport?.scale ?? 1);
+      if (!box || box.width <= 0 || box.height <= 0 || box.x < -1 || box.y < -1 ||
+          (box.x + box.width) * scale > viewport.width + 1 || (box.y + box.height) * scale > viewport.height + 1) {
+        throw new Error(`#${id}: stage ${JSON.stringify(box)} does not fit ${viewport.width}x${viewport.height}`);
+      }
     }
     const slideIssue = await page.evaluate(index => {
       const svgNS = "http://www.w3.org/2000/svg";
@@ -98,7 +106,8 @@ export async function checkSlides(page, slides, { timeout = 10000, allSlides = s
 }
 
 export async function smoke({ log = console.log, timeout = 10000, ...options }) {
-  const result = await withDeckPage({ ...options, timeout }, (page, selected, allSlides) => checkSlides(page, selected, { timeout, allSlides }));
+  const result = await withDeckPage({ ...options, timeout }, (page, selected, allSlides) =>
+    checkSlides(page, selected, { timeout, allSlides, viewport: options.mobile ? options.viewport : undefined }));
   log(`Smoke passed: ${result.slides} slide ids resolve; no malformed SVG, console errors or page errors.`);
   return result;
 }

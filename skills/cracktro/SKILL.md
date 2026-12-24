@@ -106,8 +106,8 @@ Regenerate exports from the reviewed revision after fixes.
   Child-local inputs and release; no coordinator paths (`child-sessions-handoff.md`).
   Run up to four producers in parallel (`--port 0` each). Merge serially.
   With children or fresh subagents available, coordinator never produces or migrates slides inline.
-- Text returns only. Logs/images on disk. Same revision: reuse band reviewer.
-  After merge: re-extract, assign fresh reviewers.
+- Text returns only. Logs/images on disk. After merge: re-extract and resume
+  the same independent band reviewers with current evidence.
 
 ## Deck layout (mandatory, first)
 
@@ -176,9 +176,10 @@ current. Track Pages separately.
 5. Render **single-image mosaic of all impacted slides**:
    `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960`.
    Include [indirect effects](setup-verify.md#required-impacted-slide-mosaic).
-   New deck or global change: omit ids. Inspect PNG for pace, variety, consistency,
+   Initial/final new deck or global change: omit ids. Improvements: `--refine`
+   with only this round's repair IDs; skip if none. Inspect PNG for pace, variety, consistency,
    missing/blank slides. Still review slides and steps; recapture details at full resolution.
-   Fix, regenerate, hand off local path. Never commit captures.
+   Hand off final local path. Never commit captures.
    Missing browser: report blocked.
    Compare the [whole experience](creative-direction.md#review-the-complete-experience)
    to the contract and storyboard with editorial and playtest evidence.

@@ -4,8 +4,8 @@ keywords: remake card, slide producer, dossier, finish.mjs, finish receipts, run
 
 # One slide: producer card
 
-Honor brief: reviewed release, layout, audience, host rules, files. Missing inputs, ownership
-conflict or base mismatch → stop and report.
+Honor release, layout, audience, host rules and scope. Missing inputs, ownership
+conflict or wrong base → stop and report.
 `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check.
 `Migration`: same, for its rows plus their verify steps.
 
@@ -17,16 +17,15 @@ conflict or base mismatch → stop and report.
   diffs, rank extracts or tool spill files.
 - Your scaffold stub `deck/<id>.js` already exists; overwrite or edit it in place.
   Never delete a file `index.html` loads.
-- Compaction → resume from id, decisions, changed anchors, pending checks. Read needed ranges
-  only. No linked guide, checker source or example preloads.
+- Resume from id, decisions, anchors and pending checks. No guide, checker or example preloads.
 - Preserve id, band, order, structural slides, frozen content. Small anchored edits only; no
   scripted replacement. Local helpers; report shared needs (simulator modules, script tags).
   Never stage generated captions, edit Rank fields, run `store`, push or open PR.
 
 ## Make one point
 
-1. Target supplied audience. Verify claims against evidence and data plan. Flag gaps; never invent
-   measurements. All shipped content public, including notes and source. Follow host visibility,
+1. Verify claims against evidence and plan. Flag gaps; never invent measurements.
+   Notes and source are public too. Follow host visibility,
    asset, licensing and people rules (`content-rules.md` §Reusable rules). Mascot mode → no private
    details or real identities. Serious topics → role icons. `github` art → suggest `asset-generator`
    MCP (`asset-generator.md`) if enabled and allowed.
@@ -35,10 +34,9 @@ conflict or base mismatch → stop and report.
    Measurements require source, population, window, snapshot, baseline, limits, reproducible
    refresh plan. Causality requires attributed impact. Attach Show evidence to source node
    (`refresh/evidence.md`). Label only synthetic-data visuals **SYNTHETIC**, never concepts.
-   In the slide list, Notes is `illustrative` only when notes disclose that synthetic data, otherwise omit it.
-   Illustrating a scientific paper's math? Place a [Show the math](paper/SKILL.md#explain-the-math)
-   button beside the visual with `CracktroDeck.explain`. Trace the displayed result to the paper's
-   equation or method, distinguishing illustrative inputs from reported findings.
+   Notes is `illustrative` only when notes disclose that synthetic data, otherwise omit it.
+   Paper math: add [Show the math](paper/SKILL.md#explain-the-math) beside the visual
+   (`CracktroDeck.explain`). Trace results to the paper's method; separate examples from findings.
 3. Unique heading, no band prefix. Match Markdown to the initial runtime heading
    (the question, not its later answer). Plan 2–5 beats (assertion, evidence ids, visual);
    one still may hold several. Serve [assigned role](adventure.md) without interaction or audio.
@@ -49,8 +47,8 @@ conflict or base mismatch → stop and report.
    lookup, conventional charts, code, tables and prose flat.
    Keep boldest truthful image thumbnail-readable.
    Check [simulation fit](story-delight.md#simulation-fit). Simulation wins → [build and verify](simulation/SKILL.md).
-   For assigned simulation beats vary presentation only; preserve tested mechanism, lever,
-   observable and callback world. Report conflicts to the coordinator; never substitute animation.
+   Assigned simulation: vary presentation only. Keep mechanism, lever, observable and callback
+   world. Report conflicts; never substitute animation.
    Measured → record [snapshot or live](data-refresh.md#choose-snapshot-or-live-at-design-time)
    in refresh plan before selection.
    Data → compare three technique sets or compositions against inventory and neighbours.
@@ -112,11 +110,11 @@ Never copy sample facts, verdicts or scores.
 
 Before Visualization, `#### Reading` for visuals: raw JSON
 `[{"type":"text","text":"Describe the finding."}]`. Show credits: source,
-sample, period. Mark chart containers `data-cr-chart`, animated children
-`data-cr-chart-mark`. Full-motion `chartMotion` must count every expected
-chart and all must animate. Measure rendered ratios after layout; prevent flex
-shrink on proportional marks. Namespace slide classes; `.stage` belongs to the
-runtime. Use opaque text surfaces. Fix overlaps every step, both themes.
+sample, period. Mark `data-cr-chart` containers and animated `data-cr-chart-mark`
+children. Full-motion `chartMotion` must count and animate every expected chart.
+Opacity alone isn't step motion. `still-switch`: move geometry ≥200 ms or report
+the encoding cap. Measure settled ratios; prevent flex shrink. Namespace classes;
+never style `.stage`. Use opaque text surfaces. Fix overlaps every step, both themes.
 
 Shared: defer finish until writers stop; add `--shared`. Coordinated:
 `--receipt "$RECEIPTS"` (fresh dir); return `ID.json` privately.
@@ -131,9 +129,9 @@ Otherwise recorded voice → check disk (`voice.md`), rebuild changed clips
 (`tts/voice.mjs build --slides "$SLIDE_ID"`), run `node "$SKILL_DIR/tts/voice.mjs" check`.
 Never install voice for preview.
 
-**Distinct port per slide.** Omit the URL: verify owns its server. Manually use
-`node "$SKILL_DIR/serve.mjs" --port 0` (add `--room-port 0` with `--room`); use only
-its printed URL. Retry `EADDRINUSE` with `--port 0`; always stop only your server.
+**Distinct port per slide.** Omit the URL. Manual:
+`node "$SKILL_DIR/serve.mjs" --port 0` (`--room` needs `--room-port 0`); use its
+printed URL. Retry `EADDRINUSE` with `--port 0`; stop only your server.
 Report counts, exits, skips, blockers, failing ids, first cause and temporary paths
 (`verify.json` includes `signals.records`).
 Review `<id>.sheet.png` first; open full frames for marked or unclear cells.

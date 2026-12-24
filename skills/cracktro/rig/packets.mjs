@@ -106,13 +106,35 @@ export function checkDesigns(approved, results) {
   });
 }
 
+export async function resolveChallenge(assignments, findings, relink) {
+  if (!Array.isArray(findings)) throw new Error("Missing challenge findings array");
+  const pairs = new Map(assignments.map(item => [item.ref, item]));
+  const invalid = findings.filter(item => !pairs.has(item.ref) && usable(item.defect) && usable(item.fix));
+  const refs = invalid.length ? await relink(invalid) : [];
+  const corrections = new Map();
+  if (refs?.length === invalid.length) invalid.forEach((item, i) => corrections.set(item, refs[i]));
+  const issues = [], errors = [], unresolved = [];
+  for (const [index, item] of findings.entries()) {
+    const { ref, defect, fix } = item;
+    const pair = pairs.get(ref) ?? pairs.get(corrections.get(item));
+    if (!pair || !usable(defect) || !usable(fix)) {
+      errors.push(`Finding ${index + 1}: ${pair ? "incomplete defect or fix" : "unknown assignment"} for ref ${ref}`);
+      unresolved.push(item);
+    } else issues.push({ id: pair.id, evidenceId: pair.evidenceId, defect, fix });
+  }
+  return errors.length ? { blocked: true, errors, assignments, unresolved, issues } : { issues };
+}
+
 export function reviewError(slides, issues) {
   if (!Array.isArray(issues)) return "Missing editorial findings array";
   for (const [index, issue] of issues.entries()) {
     const slide = slides.find(item => item.id === issue.id);
     const label = `Finding ${index + 1}`;
-    if (!slide) return `${label}: unassigned slide ID`;
-    if (!slide.evidence.some(fact => fact.id === issue.evidenceId)) return `${label}: unassigned evidence ID for ${slide.id}`;
+    if (!slide || !slide.evidence.some(fact => fact.id === issue.evidenceId)) {
+      const reason = slide ? `unassigned evidence ID for ${slide.id}` : "unassigned slide ID";
+      const allowed = (slide ? [slide] : slides).map(item => [item.id, item.evidence.map(fact => fact.id)]);
+      return `${label}: ${reason}; received ${JSON.stringify([issue.id, issue.evidenceId])}; allowed ${JSON.stringify(allowed)}`;
+    }
     if (!usable(issue.defect) || !usable(issue.fix)) return `${label}: incomplete defect or fix for ${slide.id}`;
   }
 }
@@ -140,12 +162,14 @@ export function recheck(current, previous, decisions) {
     isDeepStrictEqual([...now.keys()], [...prior.keys()]);
   const changed = new Set(current.slides.filter(slide =>
     !sameSequence || !sameTranscript(slide, prior.get(slide.id))).map(slide => slide.id));
-  const history = decisions.filter(({ id, evidenceId, defect, decision, reason }) => {
+  const history = decisions.filter(({ id, evidenceId, defect, decision, reason, evidenceLimit }) => {
     if (!prior.get(id)?.evidence.some(fact => fact.id === evidenceId) || !usable(defect) ||
-        !["accepted", "dismissed"].includes(decision) || !usable(reason)) {
+        !["accepted", "dismissed"].includes(decision) || !usable(reason) ||
+        (evidenceLimit !== undefined && (typeof evidenceLimit !== "boolean" || decision !== "dismissed"))) {
       throw new Error(`Invalid editorial decision for ${id}`);
     }
-    return sameSequence && !changed.has(id);
+    return sameSequence && (!changed.has(id) || (evidenceLimit &&
+      isDeepStrictEqual(prior.get(id).evidence, now.get(id).evidence)));
   });
   for (const item of history) if (item.decision === "accepted") changed.add(item.id);
   return { ...current, history, reviewIds: [...now.keys()].filter(id => changed.has(id)) };
@@ -167,7 +191,8 @@ export function reviewScope(packet) {
     boundaries.push({ from: left.id, to: right.id, exit: left.last, entry: right.first,
       outgoing: left.captions.at(-1) ?? "", incoming: right.captions[0] ?? "" });
   }
-  return { audience, slides: selected, boundaries, history: history.filter(item => ids.has(item.id)) };
+  // Keep sampled geometry for change detection, not as evidence of a rendered ratio.
+  return { audience, slides: selected.map(({ chartBoxes, ...slide }) => slide), boundaries, history: history.filter(item => ids.has(item.id)) };
 }
 
 function rejection(edit, reply) {
@@ -176,6 +201,13 @@ function rejection(edit, reply) {
   if (leaksId(text, edit.evidence ?? [])) return "internal-evidence-id";
   const normalize = value => value.trim().toLowerCase().replace(/\s+/gu, " ");
   if (edit.avoid?.some(phrase => normalize(text).includes(normalize(phrase)))) return "forbidden-phrase";
+  if (edit.questionOnly && !/^[^.!?。！？]+[?？]$/u.test(text.replace(/(\d)\.(?=\d)/g, "$1"))) return "question-only";
+  if (edit.evidence?.length) {
+    const numbers = value => value.match(/\d+(?:[.,]\d+)*(?:%|×)?/gu) ?? [];
+    const supported = new Set(edit.evidence.flatMap(({ claim, scope, denominator, unit, credit }) =>
+      numbers([claim, scope, denominator, unit, credit].join(" "))));
+    if (numbers(text).some(number => !supported.has(number))) return "unsupported-number";
+  }
   if (text === edit.text.trim()) return "unchanged";
   if (edit.maxWords !== undefined && text.split(/\s+/u).length > edit.maxWords) return "word-limit";
   if (edit.maxChars !== undefined && Array.from(text).length > edit.maxChars) return "character-limit";
@@ -251,7 +283,7 @@ export function prepare(stage, plan, items) {
   if (items.length !== ids.length || items.some((record, i) => record.id !== ids[i])) {
     throw new Error("Rank records must match the complete plan in presentation order");
   }
-  return { audience, slides: items.map(({ id, text, captions, steps, chartMotion, chartBoxes, stepMotion, flags, evidence, fingerprint, unresolved }) => {
+  return { audience, slides: items.map(({ id, text, captions, steps, chartMotion, chartBoxes, chartGroups, stepMotion, flags, evidence, fingerprint, unresolved }) => {
     if (typeof text?.first !== "string" || typeof text.last !== "string" || !Array.isArray(captions) ||
         !Array.isArray(text.steps) || text.steps.length !== steps || !chartMotion || !Array.isArray(flags) ||
         !Array.isArray(chartBoxes) || typeof evidence !== "boolean") {
@@ -259,6 +291,7 @@ export function prepare(stage, plan, items) {
     }
     return { id, first: text.first, last: text.last, captions, evidence: assignment(id).evidence,
       ...(!unresolved && /^[a-f0-9]{12}$/.test(fingerprint) && { fingerprint }),
+      ...(chartGroups && { chartGroups }),
       steps: text.steps, chartMotion, chartBoxes, stepMotion: stepMotion ?? null, flags, evidenceControl: evidence };
   }) };
 }

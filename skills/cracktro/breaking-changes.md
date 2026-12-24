@@ -12,12 +12,18 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- **Consumer CI:** `verify/ci.mjs --serve` and `--url` now fail on a cropped
+  mobile landscape stage. Refresh `runtime.js` via scaffold, retain the viewport
+  meta tag and remove conflicting stage sizing. Check `mobile` in JSON reports.
+
 - **Rig production programs:** replace free-text draft/review evidence and
   hand-built repair inputs with [plan.json and packets.mjs](rig/README.md#production-and-review).
   Read draft copy at `reply.copy` and review citations at `issues[].evidenceId`.
   Supply at least two draft caption turns to match the slide parser.
   Remove internal `E<number>` references and duplicate draft headings before
-  design. For finish receipts, match Markdown to the initial runtime heading,
+  design. Check `challenge.ts` output for `blocked: true` before consuming
+  `issues`; resolve `errors` against `assignments`. Supply numeric literals
+  used in repairs in the assigned evidence. For finish receipts, match Markdown to the initial runtime heading,
   not a later reveal. Rebuild Rig scratch for the new guide snapshot.
   Observations need `source`, `sampleSize` and `window` strings. For comparison
   evidence supply `unit` and `denominator` and declare `matched: true` only

@@ -4897,6 +4897,10 @@
   *, *::before, *::after, *::backdrop { cursor: default !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0d1117; color: #f0f6fc;
     font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  /* Keep the unscaled stage from expanding the mobile layout viewport before fit(). */
+  @media screen and (pointer: coarse) {
+    body:not(.cracktro-reading):has(.stage) { position: fixed; inset: 0; }
+  }
   /* light mode (data-scheme: scheme "light", scheme "auto" under prefers-color-scheme: light, or a skin's scheme "light") */
   html[data-scheme="light"], html[data-scheme="light"] body { background: #f6f8fa; color-scheme: light; }
   html[data-scheme="dark"] { color-scheme: dark; }

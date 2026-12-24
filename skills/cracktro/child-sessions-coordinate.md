@@ -66,7 +66,8 @@ to producers.
 1. **Before dispatch:** after approval and shell integration, check [metadata
    hooks](setup-build.md#required-metadata-hooks) against the configured page
    URL before building. Don't invent a public URL for a local preview.
-   Save the scoped
+   Have the shell verifier check mobile landscape fit with `verify/ci.mjs --serve`
+   before fan-out. Save the scoped
    evidence and slide assignments in `plan.json`. Use `packets.mjs` to prepare
    `draft.ts` for each ready batch needing new copy. Check each `reply.copy`
    against its assigned observations and proposals, including units, direction
@@ -80,8 +81,9 @@ to producers.
    conflicts with existing alternatives first; adapt beats to the approved
    mechanism before filling missing dossier fields.
    Run `challenge.ts` on resolved picks; adjudicate premature reveals, scale
-   errors and generic finales. Inline only that slide's approved draft,
-   design, visible credits and expected chart count in its brief.
+   errors and generic finales. `blocked: true` → keep valid issues and resolve
+   invalid references before dispatch. Inline only that slide's approved draft,
+   design, band ID and role, visible credits and expected chart count in its brief.
    Use [starter seeding and finish receipts](rig/README.md#producer-receipts-and-integration).
    Require receipts before merging isolated work. Shared checkout: private
    fragments first, then finish on stable files, never during sibling edits.
@@ -95,7 +97,8 @@ to producers.
    review. [Record decisions](rig/README.md#review-and-adjudicate) for subsequent
    revisions. Keep visual review, Rank and independent verification separate.
 4. **Only on rejection:** use `packets.mjs repair` and `repair.ts` for flagged
-   fields with numeric limits. It retries once without widening limits.
+   fields with numeric limits. Set `questionOnly: true` for a standalone
+   prediction or decision question. It retries once without widening limits.
    Verify replacements against the source. Send each
    accepted change to its slide owner; visual or interaction defects go straight
    to that owner. Recheck the changed revision, not the original draft.

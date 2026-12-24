@@ -4,21 +4,25 @@ import { evidence, findings } from "./story-schema.ts";
 import { reviewError, reviewScope } from "./packets.mjs";
 import { guidance } from "./guidance.ts";
 
+const slideFields = {
+  fingerprint: s.optional(s.string),
+  id: s.nonEmptyString, first: s.string, last: s.string, captions: s.array(s.string), evidence,
+  steps: s.array(s.string), flags: s.array(s.string),
+  chartMotion: s.object({ total: s.int, animated: s.int }),
+  chartGroups: s.optional(s.array(s.object({
+    label: s.string, marks: s.array(s.object({ label: s.string, selected: s.boolean })),
+  }))),
+  evidenceControl: s.boolean,
+  stepMotion: s.nullable(s.object({ changed: s.int, moving: s.int })),
+};
 const band = {
   audience: s.nonEmptyString,
   history: s.optional(s.array(s.object({
     id: s.nonEmptyString, evidenceId: s.nonEmptyString, defect: s.nonEmptyString,
     decision: s.enum("accepted", "dismissed"), reason: s.nonEmptyString,
+    evidenceLimit: s.optional(s.boolean),
   }))),
-  slides: s.nonEmptyArray(s.object({
-    fingerprint: s.optional(s.string),
-    id: s.nonEmptyString, first: s.string, last: s.string, captions: s.array(s.string), evidence,
-    steps: s.array(s.string), flags: s.array(s.string),
-    chartMotion: s.object({ total: s.int, animated: s.int }),
-    chartBoxes: s.array(s.object({ x: s.int, y: s.int, width: s.int, height: s.int })),
-    evidenceControl: s.boolean,
-    stepMotion: s.nullable(s.object({ changed: s.int, moving: s.int })),
-  })),
+  slides: s.nonEmptyArray(s.object(slideFields)),
 };
 
 // Agent role: check the joined transcript, not screenshots or visual quality.
@@ -34,14 +38,17 @@ each slide's scoped evidence. Distinguish proposed tests and illustrative exampl
 from observations. Flattened text loses columns; do not infer label-to-value
 pairings from adjacency alone. Identify
 premature reveals, missing credits (source, sample and period), static swaps and
-missing chart motion. Check for possible scale errors using up to 24 last-live mark
-boxes in CSS pixels, in DOM order. Boxes may be moving, clipped or unrelated;
-do not infer a wrong ratio from sampled boxes alone. Respect explicit conditional language.
+missing chart motion. chartGroups are partial last-live DOM labels, not pixels;
+selected means explicit ARIA selection, not visual emphasis. Missing labels or
+selection do not prove an omission. Leave scale, clipping, highlights and
+spatial relationships to settled-frame visual review. Respect conditional language.
 Counts and flags are clues, not proof. evidenceControl reports only a detected runtime
 control, not whether a citation exists. Never propose editing signals. Check for contradictions,
 missing qualifiers, unsupported claims and reading order breaks.
 Check both states and captions for equivalent wording. Reassess accepted defects;
 reopen dismissed ones only if you can explain why the prior reason no longer holds.
+Respect evidenceLimit: don't demand dates or facts the source cannot supply.
+Distinguish a contradiction from information unavailable in a text-only review.
 Quote the conflicting text in the defect. Copy id from the slide and evidenceId from
 that slide's evidence entry verbatim. Merge duplicate findings and keep each defect and fix
 to one short sentence. Return no issues if supported. Do not score slides.`,
@@ -51,7 +58,10 @@ to one short sentence. Return no issues if supported. Do not score slides.`,
 // Workflow role: return advisory editorial findings without certifying a revision.
 export default workflow({
   meta: { name: "review", description: "Read-only transcript review" },
-  input: s.object({ ...band, reviewIds: s.optional(s.array(s.nonEmptyString)) }),
+  input: s.object({ ...band, slides: s.nonEmptyArray(s.object({
+    ...slideFields,
+    chartBoxes: s.array(s.object({ x: s.int, y: s.int, width: s.int, height: s.int })),
+  })), reviewIds: s.optional(s.array(s.nonEmptyString)) }),
   body: async ({ input, call }) => {
     const scope = reviewScope(input);
     if (!scope.slides.length) return { reused: true, reviewedIds: [], issues: [] };

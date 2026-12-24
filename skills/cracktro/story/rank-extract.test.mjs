@@ -52,7 +52,7 @@ function page({ reduced = false, source: why = reduced ? "system" : "none", capt
     fetch: async (url, init) => (posts.push([url, init.body]), { ok: true }),
   });
   vm.runInContext(source, context);
-  return { rank: window.CracktroRank, posts, slides };
+  return { rank: window.CracktroRank, posts, slides, deck };
 }
 
 const fast = { settle: 0, step: 0 };
@@ -122,14 +122,21 @@ test("extract recognizes runtime and legacy evidence buttons when flagging numbe
 });
 
 test("chart measurements reflect the last live step, not the reset state after capture", async () => {
-  const { rank, slides: [a] } = page();
+  const { rank, slides: [a], deck } = page();
+  let settled = false;
+  deck.whenSettled = async () => { settled = a.step === 4; };
+  const chart = { checkVisibility: () => true, getAttribute: () => "Queue", querySelectorAll: () => [mark] };
+  const mark = { checkVisibility: () => true, closest: () => chart,
+    getAttribute: key => key === "aria-label" ? "Job A" : "true",
+    getBoundingClientRect: () => ({ x: 1.2, y: 12, width: settled ? a.step * 50 : 30, height: 10 }) };
   const query = a.el.querySelectorAll;
-  a.el.querySelectorAll = selector => selector === "[data-cr-chart] [data-cr-chart-mark]" ? [
+  a.el.querySelectorAll = selector => selector === "[data-cr-chart]" ? [chart] : selector === "[data-cr-chart] [data-cr-chart-mark]" ? [
     { checkVisibility: () => false },
-    { checkVisibility: () => true, getBoundingClientRect: () => ({ x: 1.2, y: 12, width: a.step * 50, height: 10 }) },
+    mark,
   ] : query(selector);
   const [record] = await plain(rank.extract(fast));
   assert.deepEqual(record.chartBoxes, [{ x: 1, y: 12, width: 200, height: 10 }]);
+  assert.deepEqual(record.chartGroups, [{ label: "Queue", marks: [{ label: "Job A", selected: true }] }]);
 });
 
 test("extract refuses reduced motion unless an accessibility review asks for it", async () => {

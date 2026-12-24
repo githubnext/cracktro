@@ -125,6 +125,9 @@ Check one local slide and save both themes, diagnostics and signals under the te
     }
     const reason = chartFailure(record);
     if (reason) throw new Error(`#${id}: ${reason}; ${jsonFile}`);
+    if (record.flags.includes("still-switch")) {
+      console.warn(`WARN #${id}: still-switch caps encoding at 1. Opacity alone is not step motion; check the reveal before handoff. ${jsonFile}`);
+    }
   }
   console.log(`PASS verify: ${report}`);
 

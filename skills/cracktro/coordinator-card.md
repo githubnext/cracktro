@@ -14,21 +14,21 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Non-paper: scan → three independent [pitches](story-pitches.md) → Story architect → slide briefs.
    `default-deck.md`, `addons.md`. Share [journal](story-rank-procedure.md#generation-report).
 2. [Pre-dispatch: `draft.ts`, `design.ts`](child-sessions-coordinate.md#rig-production-handoff).
-   Delegate even read-only tasks. Summaries and paths only.
+   Delegate reads too. Summaries and paths only.
    `child-sessions-handoff.md`, `child-sessions-roles.md`,
    [models](child-sessions-coordinate.md#model-and-reasoning).
    Scaffold → share only [integrated preview](setup-discover.md#dedicated-user-preview).
    One producer per slide, up to four in parallel: `rank.mjs locate`, `--port 0` each.
-   Preserve frozen/structural slides. No inline edits.
+   Preserve frozen/structural slides.
 3. Visual batches: read-only `cracktro-review`.
 4. Verify SHA, ownership, checks, artifacts. Serial merges; sync reorders
    (`scaffold.mjs --sync-scripts`), commit captions, archive. Refresh ranges and neighbours per batch.
-   Merge shared records once. `story-rank-remake.md` §Near misses.
+   Merge records once. `story-rank-remake.md` §Near misses.
    Theme: favicon and card per `thumbnailGeneration` (`setup-layout.md`).
-   Verifier: `bibliography.mjs check` and `verify/social-card.mjs` (read-only).
+   Verify: `bibliography.mjs check`, `verify/social-card.mjs`.
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
    (`child-sessions-review.md`): full SHA, changed IDs, host checks.
-   Require fresh independent reviewer for that SHA. Resume by band. Only you store ranks.
+   Resume ≥2 independent reviewers per band for each SHA. Only you store ranks.
    `review.ts` + decisions → flagged copy: `repair.ts`.
    Verified → `playtest/SKILL.md` → `optimize/SKILL.md`.
 5. **Before final export or handoff:** current-SHA ranks for all non-frozen IDs.
@@ -36,7 +36,7 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Report [liveness](story-rank.md#deck-liveness) and [mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
    Require `--require-ranks` and 85+ share; empty `below`, `boringnessFailures`, `missing`.
    Run [finale gate](story-rank-procedure.md#finale-gate).
-   [Fix, re-extract, re-rank](story-rank-procedure.md#bounded-refinement).
+   [Refine](story-rank-procedure.md#bounded-refinement): mosaic only repair IDs.
    Check any explicitly requested minimum against the ranked rows.
    Missing extract or independent review: report blocked.
    No invented scores. `score --store` and `--no-rank` never count. Report skips.

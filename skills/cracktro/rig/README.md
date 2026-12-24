@@ -35,6 +35,8 @@ starts with metaphor mechanics and can call `read_cracktro_guide` with
 `{"topic":"interaction"}` to match an action to the audience's question.
 Pitches and synthesis use story craft and adventure planning; drafts and repairs
 use beats, copy and captions; challenge and review use visual and editorial tests.
+Check a targeted rule for unfamiliar mechanics, visual comparisons or editorial
+flags not covered by the excerpt. Reuse answers instead of repeating lookups.
 Guidance is not evidence and doesn't replace independent browser review or Rank.
 
 `guides.mjs` selects exact Markdown headings from the skill version copied at setup.
@@ -225,8 +227,12 @@ Read `challenge-input.json` at `scenes[]` (not `slides[]`); match
 dispatch. Check for leaked answers, a generic
 finale and misleading comparisons. Revise only affected copy or designs;
 never pass a blocked alternative or treat a clean report as visual approval.
-If validation names a finding with an unassigned ID, check that pair against
-the packet. Don't repeat an unchanged launch; use a fresh host critic if blocked.
+The critic selects numbered slide/evidence pairs; the workflow restores both IDs.
+Only unknown references get one relinking pass; it cannot rewrite findings.
+Check `blocked` before dispatch. If true, retain valid `issues`, inspect `errors`
+against `assignments` and have a host critic resolve only `unresolved` findings.
+Never guess an ID or repeat an unchanged launch. For a reversal, require both
+winners to remain identifiable. A failed condition must show how to stop immediately.
 
 ### Producer receipts and integration
 
@@ -275,9 +281,10 @@ verification. Check source accuracy and proportional geometry in the browser.
 After integration, use fresh `rank.mjs signals` records for the same revision,
 **not** `drafts.json`. IDs must match the complete plan in order. The helper
 includes entry, sampled step and final text, captions, motion counts, flags,
-evidence control presence and up to 24 visible chart mark boxes (CSS pixels,
-DOM order, last live step). Boxes can include clipped content; samples aren't
-settled screenshots. Retain independent all-step review.
+evidence control presence and grouped chart labels with explicit ARIA selection.
+The transcript retains up to 24 sampled mark boxes for change detection, not
+for the Editor. Labels and selection are partial DOM hints. Check proportional
+geometry, emphasis and clipping independently on settled frames at each step.
 
 ```sh
 node rig/packets.mjs review plan.json records.json > transcript.json &&
@@ -310,13 +317,18 @@ This does not relax rendered geometry checks. It includes the neighboring exit/e
 text and captions for each boundary. `reviewedIds` reports coverage; `reused: true`
 means no model call was needed. Neither replaces fresh independent visual review or Rank.
 Carry still-relevant decisions forward and explain any reopened dismissal.
+For a dismissal about unavailable source information (e.g. no collection date),
+set `evidenceLimit: true`. It follows copy edits while the assigned evidence,
+audience and order stay unchanged. Never use this for a missing on-slide qualifier.
 
 ### Repair only rejected fields
 
 Save `edits.json` as an array with one `headline`, `subhead` or `caption`
 per rejected slide. Use the actual text. Optional `maxWords` (whitespace
 separated) and `maxChars` (Unicode code points) are inclusive: under 30 words
-means `maxWords: 29`. Skip repair when nothing was rejected.
+means `maxWords: 29`. For a prediction or decision prompt with no setup or
+answer, set `questionOnly: true` (one question, no extra sentences).
+Use numeric literals from assigned evidence. Skip repair when nothing was rejected.
 Use `avoid: ["cost per turn", "5.2×"]` for exact rejected wording or answers that
 must stay hidden in that field. Matching ignores case and repeated whitespace;
 still check paraphrases and implied answers.
@@ -336,7 +348,8 @@ node --import ./readonly.mjs node_modules/rig/run.ts rig/repair.ts --server < re
 Draft, design and repair return ordered `{id,reply}` or `{id,blocked:true}` entries.
 Repair retries once on the same model with the rejection reason and unchanged
 limits. Remaining blocks include `reason`: `unchanged`, `invalid-copy`,
-`internal-evidence-id`, `forbidden-phrase`, `word-limit` or `character-limit`. Don't widen limits automatically. Check
+`internal-evidence-id`, `forbidden-phrase`, `question-only`, `unsupported-number`,
+`word-limit` or `character-limit`. Don't widen limits automatically. Check
 meaning and style before accepting; the numeric checks don't establish truth.
 Reserve up to four free slots before a batch; reduce the batch size if other
 work is running. Never retry accepted IDs. Check ID coverage and facts against

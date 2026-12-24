@@ -16,7 +16,8 @@ Screenshots and citation counts never prove support.
   use them as evidence of candidate rendering, fit or browser behavior; recapture
   after the candidate is accepted and promoted to a staged preview.
 - Send a deck or band overview first: `verify/shoot.mjs --image-width 640`, optionally
-  `--mosaic <file> --mosaic-width 960`. Recapture flagged slides at full resolution.
+  `--mosaic <file> --mosaic-width 960`. For [improvement mosaics](setup-verify.md#required-impacted-slide-mosaic)
+  use `--refine` with only this round's repair IDs; skip if none. Recapture flagged slides at full resolution.
   Downsampling never replaces full-motion or Rank evidence.
 - Send existing reviewer exact readable paths. No directories, inline images or base64.
   Prefer same-worktree `task`; isolated → [verified transfer](child-sessions-handoff.md#isolated-child-handoff),
@@ -25,8 +26,8 @@ Screenshots and citation counts never prove support.
   compact records. Use [the Rank template](child-sessions-roles.md#brief-template):
   0–3 per criterion, never 0–2. Use exact CLI totals, not rounded reviewer estimates.
   No transcripts, methods, source or author reasoning.
-- Producer review → batch final themes and flagged steps. Ranking → one reviewer per band,
-  never per image. Keep returned agent id per band through confirmation. Send follow-ups by id,
+- Producer review → batch final themes and flagged steps. Integrated Rank → at least two independent reviewers per band,
+  never per image. Keep each returned agent id per band through refinement and confirmation. Send follow-ups by id,
   not display name. Resume unavailable → replace for outstanding cases only.
 - Require full motion, not reduced PNGs alone. Separate Editor's all-step review.
 - Report inspected ids/steps/themes plus `clean`, `{slide,step,theme,defect,suggestedFix}` entries

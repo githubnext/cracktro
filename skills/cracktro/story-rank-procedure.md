@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, final handoff
+keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, reviewer continuity, refinement mosaic, final handoff
 ---
 
 # Story rank: procedure
@@ -94,6 +94,8 @@ Include titles and band headers. [Boringness](story-rank.md#rubric-03-each) abov
 2. Allow **at most three refinement rounds per generation run after the baseline** across all slides
    and gates. Count every dispatched batch, including targeted fixes, remakes and failed attempts.
    Integrate accepted changes, extract the full deck and obtain independent review before another round.
+   [Improvement mosaic](setup-verify.md#required-impacted-slide-mosaic): `--refine` with only this round's
+   attempted IDs, never the full extract or all below-target slides. No attempts → skip.
    Technical re-extraction grants no edits. Never reset on SHA, reviewer, phase or gate changes.
 3. If an edited slide still fails without beating its best independent total this run, or repeats
    a boringness or liveness failure, require a **concept reset** next. Preserve rubric, facts,
@@ -212,7 +214,9 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 
 - Judge every `kind: "slide"` on `judge:`. Rerank requested → `--fresh` (all).
   Cached scores for band context only.
-- Per batch: ≥2 fresh independent reviewer subagents, neither author nor coordinator.
+- At baseline assign ≥2 independent reviewers per band, neither author, producer's reviewer nor coordinator.
+  Resume the same handles across merges and refinements. Replace only on failed resume
+  or lost independence; record why privately. Rejudge current evidence, never carry scores forward.
   Send all slides in band order with heading and Summary (`storytelling.md` "Deck inventory").
   Never mix bands. Split only above ~25 slides.
 - Report stable reviewer handles. Unknown author/reviewer identity → block independence gate.
@@ -220,6 +224,10 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
   No source, full guide or transcript.
 - Independent JSON arrays of `{ id, scores, why, fix }`. Resolve disagreements against rubric
   and renders; never average or duplicate rows.
+- Compare against the prior verdict **after** independent scoring. Same resolved fingerprint
+  but changed criterion? Require `why` to cite the changed render, context or rubric correction.
+  Reconcile unexplained drift with the same reviewers before storage. A matching fingerprint
+  alone neither proves unchanged pixels nor justifies reusing a score.
 - For records with `images` (including titles and headers), also supply the
   [image rubric and evidence](image-quality.md). Include one `imageReviews`
   entry per ID in the slide's JSON object. Check all uses, including intermediate

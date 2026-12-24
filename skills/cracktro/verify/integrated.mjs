@@ -874,6 +874,7 @@ export async function runIntegratedVerification(options, deps = {}) {
         animated: record.animated,
         chartMotion: record.chartMotion,
         chartBoxes: record.chartBoxes,
+        chartGroups: record.chartGroups,
         evidence: record.evidence,
         stepMotion: record.stepMotion,
         simulation: record.simulation,

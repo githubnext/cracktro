@@ -39,7 +39,7 @@ Save arc (thesis, roles, transitions) beside ranked table in session files.
 - Read summary only: id, Visualization, before/after notes, checks, outputs.
 - Merge in planned order (shared checkout → integrate and commit outputs). Regenerate and commit
   captions, then `archive_session`. Refresh band context from merged fields each batch.
-- Rerun [steps 1–5 and 7](story-rank-procedure.md#procedure) on the merged deck with fresh independent final-frame reviewers. [Report](story-rank-procedure.md#generation-report) before/after totals. Charge the batch including targeted fixes to the [shared budget](story-rank-procedure.md#bounded-refinement).
+- Rerun [steps 1–5 and 7](story-rank-procedure.md#procedure) on the merged deck with current frames and the same independent band reviewers. [Report](story-rank-procedure.md#generation-report) before/after totals. Charge the batch including targeted fixes to the [shared budget](story-rank-procedure.md#bounded-refinement).
 
 ### Near misses: targeted fix, not a remake
 

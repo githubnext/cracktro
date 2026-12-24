@@ -1,5 +1,5 @@
 ---
-keywords: browser verification, Playwright, Chromium, browser prerequisites, screenshots, preflight, CHROME_PATH, npm ci, offline playback, HTTP smoke
+keywords: browser verification, Playwright, Chromium, mobile landscape, screenshots, refinement mosaic, CHROME_PATH, npm ci, offline playback, HTTP smoke
 ---
 
 # Setup: host browser verification
@@ -47,7 +47,7 @@ test("Cracktro renders its slide inventory", async ({ page }) => {
 
 ### Required impacted-slide mosaic
 
-Before handoff: one image, all impacted slides.
+Initial overview and final handoff: one image, all impacted slides.
 
 ```bash
 node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960
@@ -61,8 +61,25 @@ node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screensh
 - `--image-width` downsamples per-step PNGs in `--out` after 1280x720 rendering, with or
   without a mosaic. `--mosaic-width` requires `--mosaic`. Recapture flagged slides without
   `--image-width` for text, citations, detail and interaction checks.
-- Fix and regenerate after the last edit. Hand off the local path; never commit captures.
+- Hand off the final local path; never commit captures.
   Missing prerequisites below block this gate.
+
+**Improvement rounds:** regenerate only the slides assigned work in this round,
+even for a new deck. Resolve the accepted Rank `started` attempts to stable IDs
+before edits; for visual fixes use the open defect IDs. Pass them in deck order,
+not all changed files, prior misses, neighbours or the whole band. No work → skip.
+
+```bash
+node <skill-dir>/verify/shoot.mjs "$URL" "$REPAIR_IDS" --refine --out "$ROUND_DIR" --image-width 640 --mosaic "$ROUND_DIR/repairs.png" --mosaic-width 960
+```
+
+Keep the baseline separate. `--refine` rejects a missing selection. This limits
+only the improvement mosaic, not full-deck extraction, current-SHA review or CI.
+Generate the final overview once after the last edit, not after each attempt.
+
+`verify/ci.mjs --serve` or `--url` also checks the settled stage at each slide's
+entry on an 844×390 touch viewport, even with `--no-overflow`. Check the shell
+before production. Refresh the runtime rather than adding slide-local sizing CSS.
 
 ### Optional screenshot verification
 

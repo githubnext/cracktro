@@ -34,7 +34,7 @@ Run Cracktro's deterministic consumer-deck CI gate from .github/cracktro.md:
   2. Canonical slides.md + index.html metadata + deck parity check
   3. Static JS, CSS, slides.md hygiene/step-sync, and test-suite linter
   4. Recorded voice sync check when <voice>/index.js is present
-  5. Optional single-browser headless smoke + overflow gate (--serve or --url)
+  5. Optional single-browser headless smoke, mobile landscape fit + overflow gate (--serve or --url)
 
 Replaces hand-rolled engine re-tests in consumer Playwright suites.
 
@@ -215,12 +215,15 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
       try {
         const smokeStart = Date.now();
         report.smoke = await smoke({ url: targetUrl, timeout, browser, log: () => {} });
+        report.mobile = await smoke({ url: targetUrl, timeout, browser, log: () => {},
+          mobile: true, viewport: { width: 844, height: 390 } });
         dbg("smoke slides=%s in %dms", report.smoke?.slides, Date.now() - smokeStart);
       } catch (err) {
         dbg("smoke failed: %s", err.message);
-        report.smoke = { ok: false, error: err.message };
+        if (report.smoke?.slides) report.mobile = { ok: false, error: err.message };
+        else report.smoke = { ok: false, error: err.message };
         report.ok = false;
-        report.errors.push(`smoke: ${err.message}`);
+        report.errors.push(`${report.mobile ? "mobile landscape" : "smoke"}: ${err.message}`);
       }
       if (overflow && report.smoke?.slides) {
         const overflowStart = Date.now();
@@ -258,6 +261,7 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
     if (report.smoke) {
       log(`smoke: ${report.smoke.slides ? `${report.smoke.slides} slide(s) resolved` : `FAIL (${report.smoke.error})`}`);
     }
+    if (report.mobile) log(`mobile landscape: ${report.mobile.slides ? `${report.mobile.slides} slide(s) fit` : `FAIL (${report.mobile.error})`}`);
     if (report.overflow) {
       const totalIssues = report.overflow.findings.length + report.overflow.overlaps.length + report.overflow.bleeds.length + report.overflow.images.length;
       log(`overflow: ${totalIssues === 0 ? "PASS" : `FAIL (${totalIssues} finding(s))`} across ${report.overflow.frames} frame(s)`);
