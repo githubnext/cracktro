@@ -27,7 +27,8 @@ Screenshots and citation counts never prove support.
   0–3 per criterion, never 0–2. Use exact CLI totals, not rounded reviewer estimates.
   No transcripts, methods, source or author reasoning.
 - Producer review → batch final themes and flagged steps. Integrated Rank → at least two independent reviewers per band,
-  never per image. Keep each returned agent id per band through refinement and confirmation. Send follow-ups by id,
+  never per image. Use resumable background reviewers when synchronous handles
+  are one-shot. Keep each returned agent id per band through refinement and confirmation. Send follow-ups by id,
   not display name. Resume unavailable → replace for outstanding cases only.
 - Require full motion, not reduced PNGs alone. Separate Editor's all-step review.
 - Report inspected ids/steps/themes plus `clean`, `{slide,step,theme,defect,suggestedFix}` entries

@@ -255,7 +255,10 @@ the whole invocation. It checks single-screen step or automatic controls
 and matches each concept's `comparisons` to the exact evidence IDs and
 denominators and units. Require a baseline and scale; proportional lengths
 must start at `zero`. Check the actual depiction too: matching labels cannot prove
-that the marks represent the right population.
+that the marks represent the right population. `reviewGeometryWith` flags
+successive proportional-length picks. Compare their reveals before approval:
+if both just fill bars, try a different mechanism from the saved alternatives.
+Keep a shared scale when it helps comparison. Don't bind guesses to navigation keys.
 
 On `blocked` with a `reason`, check the suggested `alternative` before new
 inference. Reuse the retained `concepts` array in a new `reply`, set `pick` to
@@ -302,6 +305,10 @@ Only unknown references get one relinking pass; it cannot rewrite findings.
 Check `blocked` before dispatch. If true, retain valid `issues`, inspect `errors`
 against `assignments` and have a host critic cover missing replies and
 `unresolved` findings only for `blockedIds`. Never relaunch completed scenes.
+Missing replies retain their assignments. Challenge and transcript critics allow
+one in-session JSON repair on parse or schema failure. Keep stderr with the run:
+`Rig editor:` reports request failures, repair turns or exhausted output errors
+and response length, not raw text. A missing reply alone doesn't prove truncation.
 Never guess an ID or repeat an unchanged launch. For a reversal, require both
 winners to remain identifiable. A failed condition must show how to stop immediately.
 
@@ -392,7 +399,9 @@ only, it ignores isolated one-pixel fluctuations in positive sampled mark widths
 This does not relax rendered geometry checks. It includes the neighboring exit/entry
 text and captions for each boundary. `reviewedIds` reports coverage; `reused: true`
 means no model call was needed. Neither replaces fresh independent visual review or Rank.
-Carry still-relevant decisions forward and explain any reopened dismissal.
+Accepted defects follow edits while evidence, audience and order stay unchanged.
+Verify the fix, then omit resolved items from the next decisions file. Explain
+any reopened dismissal.
 For a dismissal about unavailable source information (e.g. no collection date),
 set `evidenceLimit: true`. It follows copy edits while the assigned evidence,
 audience and order stay unchanged. Never use this for a missing on-slide qualifier.

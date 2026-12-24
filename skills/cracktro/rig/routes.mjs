@@ -4,6 +4,21 @@ import { levels, roles } from "../story/model-routing.mjs";
 import { modelKey } from "./models.mjs";
 import { validCopy } from "./packets.mjs";
 
+/** @type {import("rig").AgentAddon} */
+export async function reportEditorFailure(context, next) {
+  let returned = false;
+  try {
+    await next();
+    returned = true;
+  } finally {
+    if (!returned || context.error || context.nextPrompt) {
+      const kind = !returned ? "request" : context.nextPrompt ? "repair" :
+        context.error?.kind === "parse" ? "parse" : "validation";
+      console.error(`Rig editor: ${kind}, turn ${context.turn}, response chars ${context.response?.length ?? 0}`);
+    }
+  }
+}
+
 const envFile = new URL("../env.sh", import.meta.url);
 const configured = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : null;
 

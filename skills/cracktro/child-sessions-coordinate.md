@@ -76,7 +76,8 @@ to producers.
    drafting only for still-blocked IDs. Never relax explicit model pins.
 2. **Assign one producer per slide.** Before dispatch, [challenge unsettled
    concepts](rig/README.md#challenge-the-concept-before-dispatch) with `design.ts`,
-   especially the finale. Check the joined picks for repeated worlds,
+   especially the finale. Check `reviewGeometryWith` for repeated reveals
+   even when names differ. Check the joined picks for repeated worlds,
    single-screen controls and matching comparison denominators. Resolve
    conflicts with existing alternatives first; adapt beats to the approved
    mechanism before filling missing dossier fields.
@@ -84,6 +85,10 @@ to producers.
    errors and generic finales. `blocked: true` → keep valid issues and resolve
    invalid references before dispatch. Inline only that slide's approved draft,
    design, band ID and role, visible credits and expected chart count in its brief.
+   For charts, give tick labels real layout width and reset transitions under
+   `.still`. For non-chart mechanisms, CSS transitions can move a step without
+   counting toward deck liveness. Use meaningful finite keyframes when the
+   mechanism needs to count; a zero-chart receipt does not establish liveness.
    Use [starter seeding and finish receipts](rig/README.md#producer-receipts-and-integration).
    Require receipts before merging isolated work. Shared checkout: private
    fragments first, then finish on stable files, never during sibling edits.

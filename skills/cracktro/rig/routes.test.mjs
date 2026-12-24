@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
-import { batches, completePitches, draftWithRetry } from "./routes.mjs";
+import { batches, completePitches, draftWithRetry, reportEditorFailure } from "./routes.mjs";
 import { approvedPackets, challengePacket, checkDesigns, combineChallenges, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
@@ -75,12 +75,25 @@ test("challenge relinks only unknown pairs once and retains valid findings when 
   await assert.rejects(resolveChallenge(assignments), /Missing challenge/);
 });
 
+test("editor diagnostics preserve failures without exposing model text", async t => {
+  const log = t.mock.method(console, "error", () => {});
+  const context = { turn: 2, response: "private" };
+  await reportEditorFailure(context, async () => {});
+  await assert.rejects(reportEditorFailure(context, async () => { throw new Error("private"); }), /private/);
+  await reportEditorFailure(context, async () => { context.error = { kind: "parse", message: "private" }; });
+  assert.deepEqual(log.mock.calls.map(call => call.arguments[0]), [
+    "Rig editor: request, turn 2, response chars 7", "Rig editor: parse, turn 2, response chars 7",
+  ]);
+});
+
 test("missing and placeholder challenge replies block only their scenes and preserve coverage", async () => {
   const issue = { ref: 1, defect: "False tie", fix: "placeholder" };
   const reply = await resolveChallenge([{ ref: 1, id: "tie", evidenceId: "E1" }], [issue], assert.fail);
   const valid = { id: "test", evidenceId: "E3", defect: "Late stop", fix: "Stop immediately" };
   const report = combineChallenges([{ id: "tie", reply }, { id: "split", blocked: true },
-    { id: "test", reply: { issues: [valid] } }, { id: "end", reply: { issues: [] } }]);
+    { id: "test", reply: { issues: [valid] } }, { id: "end", reply: { issues: [] } }],
+    [{ id: "split", assignments: [{ ref: 2, id: "split", evidenceId: "E2" }] }]);
+  assert.deepEqual(report.assignments.map(item => item.ref), [1, 2]);
   assert.deepEqual(report.reviewedIds, ["test", "end"]);
   assert.deepEqual(report.blockedIds, ["tie", "split"]);
   assert.match(report.errors[1], /split: missing challenge/);
@@ -160,6 +173,13 @@ test("design gate reserves distinct alternatives without attaching stale beats",
   assert.ok(checked.slice(1).every(item => item.blocked));
   const matched = { slide: { id: "h", evidence: [{ ...evidence[0], matched: true }] } };
   assert.equal(checkDesigns([matched], [results[7]])[0], results[7]);
+  const picks = [results[0], result("b", { ...concept("Clock"), mechanics: "Use arrow keys to move to the next step" }),
+    result("c", { ...concept("Dial"), mechanics: "Use arrow keys to set a guess" }),
+    result("d", { ...concept("Meter"), mechanics: "Move a marker, then press Enter to lock it" })];
+  const checks = checkDesigns(picks.map(({ id }) => ({ slide: { id, evidence } })), picks);
+  assert.equal(checks[1].reviewGeometryWith, "a");
+  assert.equal(checks[1].reply, picks[1].reply);
+  assert.ok(checks.slice(2).every(item => item.blocked));
 });
 
 test("design uses selected drafts only and requires distinct concepts and grounded beats", () => {
@@ -216,7 +236,7 @@ test("recheck skips one-pixel sampled width noise only for the same resolved Ran
   assert.deepEqual(ids(), ["wait"]);
 });
 
-test("recheck carries editorial decisions only for unchanged slides, audience and evidence", () => {
+test("recheck retains accepted defects through copy edits but drops stale decisions", () => {
   const prior = prepare("review", plan, records);
   const decisions = [
     { id: "wait", evidenceId: "E1", defect: "Missing scope", decision: "dismissed", reason: "Caption says one run" },
@@ -224,11 +244,13 @@ test("recheck carries editorial decisions only for unchanged slides, audience an
   ];
   const current = structuredClone(prior);
   current.slides[1].steps[0] = "Answer revealed";
-  assert.deepEqual(recheck(current, prior, decisions).history, decisions.slice(0, 1));
+  assert.deepEqual(reviewScope(recheck(current, prior, decisions)).history, decisions.slice(1));
   current.slides[1].first = "Proposed";
-  assert.deepEqual(recheck(current, prior, decisions), { ...current, history: decisions.slice(0, 1), reviewIds: ["test"] });
+  assert.deepEqual(recheck(current, prior, decisions), { ...current, history: decisions, reviewIds: ["test"] });
   assert.deepEqual(reviewScope(recheck(prior, prior, decisions)).slides.map(s => s.id), ["test"]);
-  current.slides[0].evidence[0].scope = "Two runs";
+  current.slides[0].first = "New opening";
+  assert.deepEqual(recheck(current, prior, decisions).history, decisions.slice(1));
+  current.slides[1].evidence[0].scope = "Two runs";
   assert.deepEqual(recheck(current, prior, decisions).history, []);
   assert.deepEqual(recheck(current, prior, decisions).reviewIds, ["wait", "test"]);
   assert.deepEqual(recheck({ ...prior, audience: "Managers" }, prior, decisions).history, []);

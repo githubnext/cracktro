@@ -1,5 +1,5 @@
-import { agent, s, workflow } from "rig";
-import { route } from "./routes.mjs";
+import { agent, repair, s, workflow } from "rig";
+import { reportEditorFailure, route } from "./routes.mjs";
 import { evidence, findings } from "./story-schema.ts";
 import { reviewError, reviewScope } from "./packets.mjs";
 import { guidance } from "./guidance.ts";
@@ -30,6 +30,8 @@ const band = {
 // Agent role: check the joined transcript, not screenshots or visual quality.
 const editor = agent({
   ...guidance("review"),
+  addons: [reportEditorFailure, repair()],
+  maxTurns: 2,
   input: s.object({ ...band, boundaries: s.array(s.object({
     from: s.string, to: s.string, exit: s.string, entry: s.string, outgoing: s.string, incoming: s.string,
   })) }),
@@ -37,7 +39,7 @@ const editor = agent({
 Boundaries give adjacent unchanged context. Never infer a transition across omitted slides.
 Report only on supplied slide IDs. Check first, sampled steps, last and captions against
 each slide's scoped evidence. Distinguish proposed tests and illustrative examples
-from observations. Flattened text loses columns; do not infer label-to-value
+from observations. Flattened text loses columns and joins SVG labels; do not infer label-to-value
 pairings from adjacency alone. hiddenAtEntry lists aria-hidden DOM text which
 may still occur in first. Don't infer a leak or certify concealment from it;
 defer visibility to opening-frame inspection. The engine abbreviates even two

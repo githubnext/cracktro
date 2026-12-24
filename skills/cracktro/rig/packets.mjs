@@ -67,7 +67,11 @@ function worldKeys(concept) {
 function designConflict(concept, visuals, evidence, used) {
   const interaction = /\b(?:drag(?:s|ging|ged)?|scroll(?:s|ing|ed)?|(?:multiple|several|multi|two|three|four|[2-9]|\d{2,})[ -]+(?:screens?|pages?|monitors?))\b/i;
   if (concept.screens !== 1 || !["step", "automatic"].includes(concept.control) ||
-      [concept.mechanics, ...visuals].some(text => interaction.test(text.replace(/\b(?:no|without|never)\b[^.;]*/gi, "")))) {
+      [concept.mechanics, ...visuals].some(text => {
+        const actions = text.replace(/\b(?:no|without|never)\b[^.;]*/gi, "");
+        return interaction.test(actions) ||
+          /\barrow keys?\b[^.;]*\b(?:set|select|pick|choose|adjust|lock|move (?:an? |the )?(?:marker|cursor|slider))\b|\b(?:press|presses|hit|hits) Enter to (?:lock|submit|confirm)\b/i.test(actions);
+      })) {
     return "Requires single-screen redesign";
   }
   const expected = evidence.filter(fact => fact.denominator);
@@ -91,6 +95,7 @@ function designConflict(concept, visuals, evidence, used) {
 
 export function checkDesigns(approved, results) {
   const used = new Map();
+  let previousLength;
   return results.map((result, index) => {
     if (result.blocked) return result;
     const { id, reply } = result;
@@ -102,7 +107,11 @@ export function checkDesigns(approved, results) {
       c !== pick && !designConflict(c, [], slide.evidence, used)) : pick;
     if (candidate) for (const key of worldKeys(candidate)) used.set(key, id);
     // A different concept needs new beats and approval, not the old rationale.
-    return reason ? { id, blocked: true, reason, alternative: candidate, concepts: reply.concepts } : result;
+    if (reason) return { id, blocked: true, reason, alternative: candidate, concepts: reply.concepts };
+    const length = pick.comparisons.some(c => c.geometry === "proportional-length");
+    const neighbor = previousLength;
+    previousLength = length ? id : undefined;
+    return length && neighbor ? { ...result, reviewGeometryWith: neighbor } : result;
   });
 }
 
@@ -125,12 +134,15 @@ export async function resolveChallenge(assignments, findings, relink) {
   return errors.length ? { blocked: true, errors, assignments, unresolved, issues } : { issues };
 }
 
-export function combineChallenges(results) {
+export function combineChallenges(results, jobs) {
   const issues = [], errors = [], assignments = [], unresolved = [], reviewedIds = [], blockedIds = [];
   for (const { id, reply } of results) {
     if (!reply || reply.blocked) {
       blockedIds.push(id);
-      if (!reply) errors.push(`${id}: missing challenge response`);
+      if (!reply) {
+        errors.push(`${id}: missing challenge response`);
+        assignments.push(...jobs.find(job => job.id === id).assignments);
+      }
       else {
         errors.push(...reply.errors.map(error => `${id}: ${error}`));
         assignments.push(...reply.assignments);
@@ -185,7 +197,7 @@ export function recheck(current, previous, decisions) {
         (evidenceLimit !== undefined && (typeof evidenceLimit !== "boolean" || decision !== "dismissed"))) {
       throw new Error(`Invalid editorial decision for ${id}`);
     }
-    return sameSequence && (!changed.has(id) || (evidenceLimit &&
+    return sameSequence && (!changed.has(id) || ((decision === "accepted" || evidenceLimit) &&
       isDeepStrictEqual(prior.get(id).evidence, now.get(id).evidence)));
   });
   for (const item of history) if (item.decision === "accepted") changed.add(item.id);
