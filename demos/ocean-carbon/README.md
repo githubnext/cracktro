@@ -5,10 +5,9 @@ An interactive preview based on [Carlos M. Duarte's 2010 C-MORE lecture](https:/
 From the repository root:
 
 ```sh
-node .github/scripts/recompile-decks.mjs
-node skills/cracktro/serve.mjs --dir demos/ocean-carbon --serve . --port 0
+node skills/cracktro/workspace.mjs preview demos/ocean-carbon --port 0
 ```
 
-Use Right or Space to advance and Left to rewind. The **50%** and **10%** buttons on the carbon lab also work by keyboard. The lab holds new biomass production fixed; its numbers are not field estimates.
+Use Right or Space to advance and Left to rewind. The **50%** and **10%** buttons on the carbon lab also work by keyboard and select the corresponding presenter step. The lab holds new biomass production fixed; its numbers are not field estimates.
 
 Use the deck's Reading and Bibliography views for text equivalents and citations, or read the [slide notes](slides.md) and [evidence ledger](refresh/lecture.md). This preview has not completed independent paper-finish review.

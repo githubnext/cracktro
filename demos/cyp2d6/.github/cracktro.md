@@ -24,3 +24,8 @@ pharmacogenomic (PGx) software. They know drugs, doses and lab reports; most
 have not read a PharmVar allele definition. Assume no sequencing background:
 introduce SNV, haplotype, diplotype and copy number before using them. Keep
 clinical guidance to what the review states; it is not prescribing advice.
+
+## Calculator accessibility
+
+The activity-score chart's accessible name and live status report the selected
+alleles, calculated score and phenotype whenever the calculation changes.

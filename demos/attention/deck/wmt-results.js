@@ -25,7 +25,7 @@ window.CracktroDeck.slide({
     const benchmark=1060, scale=210;
     const plot=(y,direction,base,prior,big,beat,alternate)=>{
       const x=score=>benchmark+(score-prior)*scale;
-      const mark=(score,label,kind,shift=0)=> {
+      const mark=(score,label,kind,shift=0,labelOffset=0,anchor="middle")=> {
         const px=x(score), isBig=kind==="big", isPrior=kind==="prior";
         const color=isBig?cyan:isPrior?gold:muted;
         const point=isPrior
@@ -34,7 +34,7 @@ window.CracktroDeck.slide({
             stroke:color,"stroke-width":kind==="alternate"?3:0});
         return s("g",{class:"wmt-mark","data-cr-chart-mark":""},
           line(px,y,px,y+(shift>0?49:-35),color),
-          point,text(px,y+shift,`${label} ${score.toFixed(isPrior?2:1)}`,25,color,isBig?800:650,"middle"));
+          point,text(px+labelOffset,y+shift,`${label} ${score.toFixed(isPrior?2:1)}`,25,color,isBig?800:650,anchor));
       };
       return s("g",{"data-beat":beat,"data-cr-chart":""},
         text(32,y-8,direction,30,ink,800),
@@ -43,9 +43,9 @@ window.CracktroDeck.slide({
         line(x(prior),y,x(big),y,cyan,{"stroke-width":5}),
         mark(prior,"Prior","prior",-46),
         mark(base,"Base","base",76),
-        mark(big,alternate?"Table 2: Big":"Big","big",76),
+        mark(big,alternate?"Table 2: Big":"Big","big",76,alternate?10:0,alternate?"start":"middle"),
         ...(alternate?[
-          mark(alternate,"§6: Big","alternate",76),
+          mark(alternate,"§6: Big","alternate",76,-10,"end"),
           s("g",{class:"wmt-mark"},
             s("path",{d:`M${x(prior)-8} ${y+119} H${x(alternate)} m12 -8 -12 8 12 8`,
               stroke:muted,"stroke-width":4,fill:"none"}),

@@ -16,7 +16,6 @@ window.CracktroDeck.slide({
     .lc-finale-lock { display: block; width: 100%; height: 100%; }
     .lc-finale-punch { align-self: center; margin: 0; color: var(--lc-ink); font-size: 53px; font-weight: 750; line-height: 1; letter-spacing: -.025em; }
     .lc-finale-punch strong { color: var(--lc-amber); }
-    .lc-finale-punch[hidden] { display: none; }
     .lc-finale-hold { opacity: 0; }
     .slide[data-step="1"] .lc-finale-hold { opacity: 1; }
     .slide.active[data-step="1"]:not(.cr-still) .lc-finale-hold { animation: lc-finale-mark .52s ease-out backwards paused; }
@@ -75,8 +74,9 @@ window.CracktroDeck.slide({
       h("p", {}, headline),
       h("p", {}, detail));
     const toggle = h("button", { class: "lc-finale-toggle", type: "button" }, "Reveal answer");
-    const punch = h("figcaption", { class: "lc-finale-punch", hidden: true },
+    const punch = h("figcaption", { class: "lc-finale-punch" },
       "Gone does not mean ", h("strong", {}, "finished."));
+    const figure = h("figure", { class: "lc-finale-viz" }, lock);
     const readout = lcReadout();
     const el = lcFrame({
       kicker: "Hypothetical lab reports",
@@ -87,7 +87,7 @@ window.CracktroDeck.slide({
           report("A", "Ethylene was present at baseline.", "No tracer links it to the solvent."),
           report("B", "The solvent's tag reached ethylene.", h("strong", {}, "Vinyl chloride remains.")),
           toggle),
-        h("figure", { class: "lc-finale-viz" }, lock, punch)),
+        figure),
       readout: readout.el,
       source: "Discussion, p. 2150 · laboratory study; reports are hypothetical",
     });
@@ -96,7 +96,8 @@ window.CracktroDeck.slide({
       describe: ["Neither proves complete conversion. Report A does not establish where its ethylene came from. Report B verifies that some solvent became ethylene, but vinyl chloride remains."],
       onStep(i, _total, { instant }) {
         const revealed = i === 1;
-        punch.hidden = !revealed;
+        if (revealed) figure.append(punch);
+        else punch.remove();
         toggle.textContent = revealed ? "Reset question" : "Reveal answer";
         readout.set(revealed
           ? "Neither. A leaves origin unverified. B verifies some conversion, but vinyl chloride remains."

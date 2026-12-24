@@ -18,3 +18,6 @@ for its original score, *Tick Budget*. The Reading view includes a text
 equivalent for each diagram. The [evidence ledger](refresh/chandrakasan-paper.md)
 distinguishes the teaching model from the original observations and the paper's
 layout-based calculations.
+
+On the silicon comparison, each row pairs a layout name with its supply voltage;
+area and power use separate scales relative to the basic layout.

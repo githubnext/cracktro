@@ -10,7 +10,8 @@ window.CracktroDeck.slide({
   },
   css: `
     svg .takeaway-motion { --cr-tween: transform .68s cubic-bezier(.22,.7,.25,1), opacity .68s ease; }
-    [data-step="1"] svg .takeaway-trim { transform: translateY(36px); opacity: 0; }
+    svg .takeaway-packet { transform-box: fill-box; transform-origin: center; }
+    [data-step="1"] svg .takeaway-packet { transform: scaleX(.55); }
     [data-step="1"] svg .takeaway-tile { transform: translate(var(--tile-x), var(--tile-y)); }
     svg .takeaway-pop { animation: takeaway-arrive .48s ease-out both paused; }
     svg .takeaway-heavy { stroke-width: 6px; }
@@ -54,7 +55,7 @@ window.CracktroDeck.slide({
       path("M314 190h15l8-10 9 20 10-10h50", "teal-line takeaway-heavy"),
       path(waveform, "teal-line takeaway-heavy"),
       Array.from({ length: 9 }, (_, i) =>
-        rect(410 + 62 * i, 235, 27, 16, `teal${i % 2 ? " takeaway-motion takeaway-trim" : ""}`, 3)),
+        rect(410 + 62 * i, 235, 27, 16, "teal takeaway-motion takeaway-packet", 3, { "data-call-packet": "" })),
       path("M410 261v8H933v-8", "thin"),
       mono(671, 291, "SAME TIME WINDOW", "middle"),
       see(1, [

@@ -146,7 +146,7 @@ window.CracktroDeck.slide({
     // Downstream path: only enough depth reaches T1 through the recorded tool link.
     const chip = (id, cx, cy, role, label, user) => {
       const g = svg("g", { class: `tl-chip${user ? " tl-user" : ""}` },
-        svg("rect", { x: cx, y: cy - 34, width: 128, height: 68, rx: 10 }),
+        svg("rect", { x: cx, y: cy - 34, width: id === 4 ? 150 : 128, height: 68, rx: 10 }),
         svg("text", { x: cx + 12, y: cy - 10, class: "tl-chip-role" }, role),
         svg("text", { x: cx + 12, y: cy + 21, class: "tl-chip-label" }, label));
       rig.append(g);

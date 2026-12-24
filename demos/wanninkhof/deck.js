@@ -56,6 +56,7 @@
     .gust[data-step="1"] svg .histogram { fill: var(--lime); }
     .gust .grow { transform-box: fill-box; transform-origin: left center; animation: gust-grow .65s ease-out both paused; }
     .gust .show[aria-hidden="true"] .grow { animation: none; }
+    .gust svg .delta { font-size: 40px; }
     .gust .rotate-flow { transform-origin: 717px 248px; --cr-tween: transform .55s ease; }
     .gust .rotate-flow path { stroke-width: 9; --cr-tween: stroke-width .55s ease; }
     .gust:is([data-step="1"],[data-step="2"]) .rotate-flow { transform: rotate(180deg); }

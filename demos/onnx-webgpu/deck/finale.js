@@ -13,6 +13,14 @@ window.CracktroDeck.slide({
     .finale:not([data-step="0"]) .finale-sent { opacity: 1; }
     .finale[data-step="1"] .finale-sent.finale-later { opacity: 0; }
     .finale-chat .finale-gauge.finale-interval { stroke-width: 14; stroke-linecap: butt; }
+    .finale-chat .finale-terminal { fill: var(--paper); stroke: var(--ink); stroke-width: 4; }
+    .finale-chat .finale-terminal-label { font: 650 16px ui-monospace, monospace; fill: var(--ink); }
+    .finale .finale-terminal, .finale .finale-terminal-label {
+      opacity: 0; visibility: hidden; --cr-tween: opacity .3s ease, visibility .3s;
+    }
+    .finale:is(.active, .leaving):is([data-step="2"], [data-step="3"]) :is(.finale-terminal, .finale-terminal-label) {
+      opacity: 1; visibility: visible;
+    }
     .finale-chat .finale-blank-after, .finale:not([data-step="0"]) .finale-blank-before { visibility: hidden; }
     .finale:not([data-step="0"]) .finale-blank-after { visibility: visible; }
     .finale-chat .finale-caret {
@@ -121,6 +129,8 @@ window.CracktroDeck.slide({
       }),
       s("path", { class: "finale-gauge", "data-from": "1", pathLength: 1, d: `M${caretStart - 8} 250V276H${firstX - 6}V250` }),
       s("path", { class: "finale-gauge", "data-from": "2", pathLength: 1, d: `M${firstX} 263H${lastX}${ticks}M${lastX} 250V276` }),
+      s("circle", { class: "finale-terminal", cx: lastX, cy: 263, r: 8 }),
+      s("text", { x: lastX, y: 241, class: "finale-terminal-label", "text-anchor": "middle" }, "END"),
       s("path", { class: "finale-replay", pathLength: 1, d: "M1640 176H1668Q1694 176 1694 150V112" }),
       s("path", { class: "finale-replay-head", d: "M1680 114L1694 92L1708 114Z" }),
       s("text", { x: 1580, y: 100, class: "finale-replay-label", "text-anchor": "end" }, "SAME PROMPT"),
@@ -162,8 +172,8 @@ window.CracktroDeck.slide({
     const labels = [
       "A prompt has been sent and the reply bubble is still blank, with the cursor waiting at its start.",
       "The first token lands. An orange gauge spans from sending the prompt to that arrival: time to first token.",
-      "The remaining tokens trickle in. A cyan gauge ticks off each arrival: one interval is the time between tokens; counting arrivals per second gives tokens per second.",
-      "An arrow loops from the end of the reply back to the same prompt: rerun it after changing a kernel. Six PRs, six baselines: don’t add the gains.",
+      "The remaining tokens trickle in. A cyan gauge ticks off each arrival: one interval is the time between tokens; counting arrivals per second gives tokens per second. An outlined ring marks the end of the schematic reply.",
+      "An arrow loops from the end of the reply back to the same prompt: rerun it after changing a kernel. An outlined ring marks the reply end. Six PRs, six baselines: don’t add the gains.",
     ];
     const hide = (item, hidden) => {
       item.inert = hidden;
