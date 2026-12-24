@@ -820,6 +820,27 @@ test("standalone talks require independent whole-deck pitches before slide assig
   assert.match(pitches, /record all three hooks and theses.*generation report/);
 });
 
+test("creative checkpoints cannot require operator presence before production", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
+  const guide = read("creative-direction.md");
+  assert.match(guide, /Explicit autopilot.*no reply channel.*Skip prompts and waits/);
+  assert.match(guide, /host-enforced timeout.*at most once.*Only blocking questions.*Never invoke an unbounded prompt/);
+  assert.match(guide, /timed out or unanswered.*continue on autopilot.*silence is not confirmation/);
+  assert.match(read("default-deck.md"), /After phases 1–3 are complete.*creative interview.*story-pitches\.md.*storyboard and treatment comparison.*finalize the contract.*before phase 5/);
+  assert.match(read("paper/SKILL.md"), /completed synthesis.*creative interview.*preview and refine.*autonomous production before shell creation/);
+  assert.match(read("child-sessions-roles.md"), /downstream brief.*creative direction.*panel cues.*acceptance test/);
+  assert.match(read("playtest/SKILL.md"), /after.*blind visits and grading.*creative acceptance criteria/);
+});
+
+test("creative handoff separates delegated decisions from defaults and checks setup before dispatch", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
+  const handoff = read("creative-direction.md").split("## Hand off to production")[1];
+  assert.match(handoff, /`Confirmed` contains only explicit operator choices.*scope they delegated.*defaults for unknowns under `Inferred`/);
+  assert.match(handoff, /Repair missing or duplicate labels.*release cannot be verified.*report the setup blocker.*ordered slide IDs.*Announce the handoff/);
+  assert.match(read("setup-layout.md"), /scaffold\.mjs --version.*layout pin.*Never copy sample values or write placeholders.*Do not claim production started/);
+  assert.match(read("child-sessions-roles.md").split("## Context")[1], /Confirmed: <choices>\. Inferred: <defaults>/);
+});
+
 test("deck coordination stays text-only and delegates capture batches to a read-only reviewer", () => {
   const read = file => readFileSync(here(`../${file}`), "utf8");
   const intro = read("SKILL.md").split("## Deck layout")[0];

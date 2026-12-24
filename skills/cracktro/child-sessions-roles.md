@@ -1,5 +1,5 @@
 ---
-keywords: child sessions, roles, preloads, brief template, pipeline, delegation
+keywords: child sessions, roles, preloads, brief template, pipeline, delegation, creative brief
 ---
 
 # Child sessions: roles, preloads, brief template and pipeline
@@ -29,11 +29,11 @@ keywords: child sessions, roles, preloads, brief template, pipeline, delegation
 | Story pitcher | 4, before synthesis | `story-pitches.md` | audience, `context.md`, C4 summary, `inventory.json`, all dossiers, one lens | read-only; one whole-deck pitch in reply | large/high |
 | Story architect | 4, after pitches | `story-pitches.md` §Synthesize, don't vote; `storytelling.md`; `story-craft.md`; `default-deck-arc.md`; `slide-patterns-archetypes.md` §Pick an archetype | `context.md`, C4 summary, `inventory.json`, all dossiers and independent pitches | `clusters.json`, dossier `narrative`, `stories/deck.json` with bands, roles, archetypes and transition questions; decision rationale in reply | large/high |
 | Metaphor scout | 4, after draft arc and before gate | [story-building metaphor pass](metaphors.md#scout-metaphors-for-the-story); `simulator-catalog.md` §Model catalog | audience, draft `stories/deck.json`, relevant theses and evidence | validated private `.cracktro-work/metaphors.json`; tested recipe results, limits and proposed arc changes in the handoff; no slide edits | large/high |
-| Theme designer | 5 | `default-deck-theme.md`; `brand.md`; `theme-design.md`; `mechanics-styling.md` §Themes | `context.md`, `brand.json`, `brand/`, band list from `stories/deck.json` | its own brand research in `brand/`, moodboard `theme.md`, first skin, band `THEME`s, tokens and loader colours in `deck.js`, themed `favicon.svg` linked from `index.html` and `og.html`, captures; commit | small/high |
+| Theme designer | 4 preview; 5 production | [preview](creative-direction.md#preview-and-refine); production: `default-deck-theme.md`; `brand.md`; `theme-design.md`; `mechanics-styling.md` §Themes | `context.md`, available `brand.json`, `brand/`, band list from `stories/deck.json` | Preview: private `theme.md` moodboard and storyboard only; stop. Production: brand research in `brand/`, first skin, band `THEME`s, tokens and loader colours in `deck.js`, themed `favicon.svg` linked from `index.html` and `og.html`, captures; commit | small/high |
 | Synth designer | 5 | `default-deck-synth.md`; `mechanics-styling.md` §Themes, sound and audio isolation | `context.md`, moodboard, theme commit | Continuous `soundtrack` and action `sounds` in `deck.js`; commit | small/high |
 | Shell builder | 6 | `default-deck.md` §Execution contract; `default-deck-slides.md`; `mechanics-slides.md`; `slide-patterns-title.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit | small/high |
 | Slide producer | 6 | `remake-card.md` | its dossier, band and relevant audience, policy and evidence excerpts, source ranges, approved metaphor-plan entries when applicable | its slide block or module, its slide-list section (with Visualization), assigned refresh plan with `review.stage: plan`, recorded clip and voice index, dossier `concepts[]`, `layout`; commit | small/high |
-| Editor | 7 | `story-review.md`; `storytelling.md` | one band's dossiers and captures, `stories/deck.json` | dossier `review` and the persisted refresh Story block updated to `review.stage: slide`; change requests in its reply; read-only for slide code | small/high |
+| Editor | 4 preview; 7 review | Preview: [treatment comparison](creative-direction.md#preview-and-refine); review: `story-review.md`; `storytelling.md` | Preview: brief and boards; review: one band's dossiers and captures, `stories/deck.json` | Preview: read-only recommendation. Review: dossier `review` and the persisted refresh Story block updated to `review.stage: slide`; change requests in its reply; read-only for slide code | small/high |
 | Rank runner | 7 | `story-rank-procedure.md` §Procedure; `SKILL.md` §Preview loop | merged branch | full-motion extract, records and captures on disk; rank summary and confirmation inputs for the coordinator; never stores or commits ranks | small/low |
 | Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | audience, compact records, calibration anchors and accessible capture paths | read-only; return scores and visual defects as text, never images or files | small/high |
 | Verifier | 7 | `SKILL.md` §Preview loop; `default-deck-review.md`; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects | small/low |
@@ -47,7 +47,7 @@ keywords: child sessions, roles, preloads, brief template, pipeline, delegation
   [calibration slides](story-rank.md#rubric-03-each).
 - **Small deck** (<~12 AWs): may combine Intent + Evidence per batch. Keep independent pitches.
   Separate research from production. Always fresh Editor and Rank reviewers.
-- **Theme designer**: dedicated browser child. Research landing page, docs and brand pages
+- **Theme designer**: dedicated browser child. Research available landing page, docs and brand pages
   independently; never reuse starter green grid (`default-deck-theme.md`).
 - **Cited work:** researchers inspect authoritative sources, reuse/register verified
   [CSL records](bibliography.md), map slide ids, roles and limits. One writer per new record.
@@ -62,9 +62,21 @@ keywords: child sessions, roles, preloads, brief template, pipeline, delegation
 - Before the next batch, commit regenerated captions, archive integrated producers and refresh
   source ranges, neighbours and the visualization inventory from the merged deck.
 
+For every downstream brief, inline the relevant `.github/cracktro.md` creative
+direction: objective, band entry/exit, panel cues, skin, energy, participation,
+constraints and acceptance test. Keep `Confirmed` and `Inferred` separate when
+relaying decisions; delegation does not make the chosen default operator-approved.
+Deliver private references via [verified transfer](child-sessions-handoff.md#image-handoff).
+Respect narrower role inputs: audience and permitted context only for independent
+assessment, blind playtesters and Rank review; Editors compare against the board.
+
+For a workspace, brief the member, workspace pin, shared resources and local
+override paths. Use `workspace.mjs preview <member> --port 0` instead of
+`serve.mjs`. Keep shared files out of slide tasks.
+
 ## Brief template
 
-Inline ≤30 lines before inputs. Omit unused fields. Deliver larger inputs, never parent paths.
+Inline ≤30 lines. Omit unused fields. Transfer large inputs; no parent paths.
 
 For Rank reviewers, use only this template:
 
@@ -89,12 +101,11 @@ Producer: <SKILL_DIR, DECK_DIR, SLIDE_ID, STORY_FILE, SLIDES_FILE and JS_FILE wi
 CSS anchor, helper names, caption/voice commands and host checks>.
 Preview: distinct port per slide. Omit the URL for verify/slide.mjs; otherwise use serve.mjs --port 0
 and only its printed URL. Never share ports or stop another worker's server. Close yours on exit.
-Workspace: use workspace.mjs preview <member> --port 0 instead. Include the workspace
-pin, selected resources and local override paths. Do not edit shared files in a slide task.
 
 ## Context
 Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and assumptions>.
-<Repository mode, layout, people, visibility, host rules, phase decisions and frozen slides>.
+<Mode, layout, people, visibility, host rules, phase decisions, frozen slides>.
+<Band, panels, acceptance>. Confirmed: <choices>. Inferred: <defaults>.
 <Browser capability record from preflight.mjs, package/browser policy and blocked status; no sibling paths>.
 <Slide: rank row if remaking, band thesis/question, role, incoming/outgoing questions,
 same-band neighbours in order: id, heading, Summary, archetype/Visualization>.
@@ -120,10 +131,10 @@ flowchart LR
   S[Layout scout] --> L[Coordinator: layout + scaffold --minimal]
   C[Context] --> R[Intent + evidence batches]
   I[Inventory] --> R
-  R --> B[Three independent story pitchers] --> A[Story architect synthesizes] --> X[Metaphor scout tests simulations] --> G{Phase 4 gate}
-  D[C4 summary] --> B
-  L --> G
-  G --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, up to four in parallel]
+  R --> F[Interview or infer brief] --> B[Three independent story pitchers] --> A[Story architect synthesizes] --> X[Metaphor scout tests simulations] --> G[Storyboard review]
+  D[C4 summary] --> F
+  L --> F
+  G --> J[Phase 4 contract and autonomous handoff] --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, up to four in parallel]
   P --> M[Serial merges and verification] --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Coordinator: store] --> V[Verifier]
   N2 -->|"below 75, or 75 to below 80 not eligible"| P
   N2 -->|"75 to below 80, fix names at most two criteria, no prior targeted fix"| T[Targeted fix] --> M

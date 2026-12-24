@@ -3,7 +3,7 @@ name: cracktro
 description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
 license: MIT
 metadata:
-    keywords: Cracktro, talk deck, workspaces, authoring, routing, guide index, slide creation, verification, Story Rank, final handoff
+    keywords: Cracktro, talk deck, workspaces, authoring, creative direction, routing, slide creation, verification, Story Rank, final handoff
 ---
 
 # Cracktro talk deck
@@ -12,6 +12,13 @@ metadata:
 Find candidates from the skill directory: `rg -il -g '*.md' '^ *keywords:.*(screen reader|contrast)' .`
 Replace the example terms with your topic. If nothing matches, search the full text.
 Edit host deck, not installed skill.
+
+New deck: follow [creative direction](creative-direction.md). Research before
+interviewing; propose an arc and storyboard before production. Interactive or
+autopilot, [fill and check the nine-field contract](creative-direction.md#hand-off-to-production)
+in `.github/cracktro.md` (or the [workspace member's](workspaces.md) `Cracktro.md`)
+before announcing autonomous production.
+Never wait indefinitely for an operator. On updates inherit the contract.
 
 For every new non-paper deck, including standalone technical talks, run
 [independent story pitches](story-pitches.md) before choosing the thesis or assigning slides.
@@ -101,12 +108,14 @@ Regenerate exports from the reviewed revision after fixes.
 - Host root: read `.github/cracktro.md` for `<deck>`, `<slides>`, `<serve>` (preview root),
   `url`, `audience`, optional `<tests>` (browser spec), integrations, deployment.
   `<skill-dir>` = active installation.
-- Missing layout: discover and confirm via `setup.md` before creation. Prefer [Pages](setup-publish.md).
+- Missing layout: discover via `setup.md`; [local fallback](setup-layout.md#5-write-githubcracktromd)
+  if unconfirmed. Prefer [Pages](setup-publish.md) when authorized.
   Don't assume gh-aw voice, asset/URL or test rules. Missing integrations: report not run.
 - Before the first commit, even in a single session, check `git config user.name`
   and `git config user.email`. Preserve configured identity. Fill gaps locally or with `git -c`.
   Use `gh api user` for name (or login) and `<id>+<login>@users.noreply.github.com` only
-  when the authenticated account is the intended author. Otherwise ask;
+  when the authenticated account is the intended author. Otherwise ask if available
+  or defer committing and continue local work;
   never borrow another author's identity from Git history.
 
 ## Audience (authoring context)
@@ -157,6 +166,8 @@ current. Track Pages separately.
    missing/blank slides. Still review slides and steps; recapture details at full resolution.
    Fix, regenerate, hand off local path. Never commit captures.
    Missing browser: report blocked.
+   Compare the [whole experience](creative-direction.md#review-the-complete-experience)
+   to the contract and storyboard with editorial and playtest evidence.
 6. Report minimum, median, 85+ share and required count, ids below 85 (flag below 70),
    measured source and snapshot.
 
@@ -193,6 +204,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | File | Load when |
 |---|---|
 | `coordinator-card.md` | Dispatch, text-only review, integration, reports. |
+| `creative-direction.md` | Research-informed interview, autopilot, band map, visual pre-production, handoff and creative review. |
 | `remake-card.md` | One assigned slide. |
 | `child-sessions.md` | `child-sessions-*`: **coordinate** rules, ports · **handoff** inputs, skill · **roles** preloads, brief · **review** visual, integrated · **restart** checkpoints. |
 | `default-deck.md` | Repository talk gates; `default-deck-*`: context, inventory, evidence, arc, theme, synth, slides, review. |

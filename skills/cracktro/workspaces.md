@@ -88,7 +88,9 @@ On-call engineers who already know the service.
 
 `deck` defaults to `public`, `slides` to `slides.md`. Paths are member-relative.
 Keep narrative, storyboard, bands, stories, configuration, voice, local assets
-and data here. `release`, `version` and `runtime` cannot be set by a member.
+and data here. Record the [creative contract](creative-direction.md#hand-off-to-production)
+in this layout, not at the workspace root. `release`, `version` and `runtime`
+cannot be set by a member.
 `page` defaults to the member directory relative to the workspace. Set it to
 retain a URL after a move. Overlapping pages and `runtime/` or `shared/` are
 reserved. To keep one presentation at the site root, give it `page: /` and

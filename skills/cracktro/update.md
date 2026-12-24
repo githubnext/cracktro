@@ -25,7 +25,9 @@ data refresh, checks and Story Rank.
 - No `.github/cracktro.md`: follow `setup.md`. Never guess paths, never scaffold replacement talk.
 - Read layout `audience` summary and Audience section; [backfill](setup-layout.md#mine-the-audience)
   before authoring. Preserve audience unless asked. Match opportunities, evidence and complexity
-  to goal, tone and familiarity.
+  to goal, tone and familiarity. Inherit `## Creative direction` and storyboard
+  cues in briefs and review. For a requested redirect, [revisit affected decisions](creative-direction.md)
+  after research; don't require a new interview or contract for routine maintenance.
 - Never invent data. Measured stays measured; label visualizations derived
   from synthetic data `SYNTHETIC` and leave conceptual visuals unlabelled.
 - Check can't run (missing browser, token, prereq): report as **blocked**, not pass.

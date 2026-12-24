@@ -25,18 +25,20 @@ Plan the [band adventure](adventure.md) before assigning scenes. Cover purpose, 
 | 4 | Choose structure and devices; plan beats | `story-craft.md` §2–5 | `narrative.structure`, `techniques`, `beats[]` |
 | 5 | Choose the deck's skin to fit its story, topic and conference context | `theme-skins.md`; `theme-design.md` when creating a skin | Chosen or inherited deck-level skin and its rationale |
 | 6 | Choose snapshot or live delivery for measured data; explore ≥ 3 concepts, screen metaphors for [simulation fit](story-delight.md#simulation-fit), and select one | `story-delight.md`, `visual-language.md`, `data-refresh.md` | `concepts[]`, `metaphor`, `visualization`; delivery choice in the measured slide's refresh plan |
-| 7 | Produce slides; then compose their bands and deck | `remake-card.md`, `slide-patterns.md`, `data-stories.md`, `mechanics.md`, `story-craft.md` §6 | `layout`, `interaction`, `deck.js`, `slides.md` Visualization; `band.role`, band arcs and transitions, deck metadata; live binding and registered miner if selected |
+| 7 | Produce slides; integrate the planned bands and deck | `remake-card.md`, `slide-patterns.md`, `data-stories.md`, `mechanics.md`, `story-craft.md` §6 | `layout`, `interaction`, `deck.js`, `slides.md` Visualization; `band.role`, band arcs and transitions, deck metadata; live binding and registered miner if selected |
 | 8 | Editorial review | `story-review.md` | `review` |
 
 - Ledger → thesis → metaphor. Contradiction → revisit earlier stage.
 - Stage 5: choose a [skin](theme-skins.md) that reinforces the story and suits its topic, audience and presentation setting, including a named conference. For a new talk without a clear fit or brand, use the [project-name fallback](theme-skins.md#choosing-a-skin). Create a custom skin only when the shipped looks cannot meet the brief (`theme-design.md`). Preserve evidence and meaning. For an existing deck, inherit its skin unless the user asks for a deck-wide change; never choose a different skin per slide. For new default decks hand direction to the theme designer for repository branding.
-- New default: deck research → [independent pitches](story-pitches.md) once → architect drafts thesis/arc →
-  [metaphor scout](metaphors.md#scout-metaphors-for-the-story) tests band simulations → phase 4 gate.
+- New default: deck research → [creative brief](creative-direction.md#research-then-interview) →
+  [independent pitches](story-pitches.md) once → architect drafts thesis/arc →
+  [metaphor scout](metaphors.md#scout-metaphors-for-the-story) tests band simulations →
+  stage 5 storyboard review and creative contract at the phase 4 gate.
   Producers still explore per-slide concepts.
 - Optional [ontology](repo-analysis.md#map-the-project-before-outlining): trace audience question
   to evidenced outcome. Prerequisites first; explain links at transitions. Side branches optional.
   Graph ≠ evidence or slide order.
-- Stage 7: compose bands/deck after slides. Stage 8: check composition.
+- Stage 7: integrate against the band map. Stage 8: check composition against the storyboard.
   `story-rank.md` scoring/remakes never replace review.
 
 Special cases:
