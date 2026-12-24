@@ -359,7 +359,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
       id
     );
   const { sound } = deckConfig(shared);
-  assert.ok(sound.soundtrack.slides["feature-orbital-loom"].sphere.bind.gain);
+  assert.equal(sound.soundtrack.slides, undefined);
   const groove = sound.soundtrack.layers.drive;
   assert.ok(groove);
   assert.ok(sound.soundtrack.motifs[groove.motif]?.degrees.length > 1);
@@ -1729,8 +1729,6 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const api = { skins: BUILTIN_SKINS, synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence,
     lazyEngine: () => ({ enter() {}, leave() {} }) };
   const modules = [];
-  api.scene3D = (_el, spec, { update } = {}) => ({ scene: new Scene(spec), updateScene: update, enter() {}, still() {} });
-  api.shader = () => ({ tick() {} });
   api.image = id => new TestElement("img", { id });
   api.slide = mod => modules.push(mod);
   const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: {
@@ -1965,6 +1963,8 @@ test("animation graph example drives multiple host properties and reproduces its
 
 test("orbital loom routes match the live graph and its diagram and sculpture share a score", () => {
   const slide = loadStarter().find(item => item.id === "feature-orbital-loom");
+  assert.equal(slide.graph.soundtrack.sphere.bind.gain.source, "--form");
+  assert.equal(slide.graph.soundtrack.galaxy.bind.gain.source, "--form");
   const { graph, tracks, stillMs } = graphDocuments(slide.graph);
   const spec = JSON.parse(readFileSync(new URL("./graph/feature-orbital-loom.json", import.meta.url)));
   const edges = Object.entries(graph.operators).flatMap(([id, node]) =>
@@ -1991,11 +1991,12 @@ test("orbital loom routes match the live graph and its diagram and sculpture sha
 test("Cracktro3D separates 27 cubes in lockstep with the accessible description", () => {
   const slide = loadStarter(true).find(item => item.id === "feature-cracktro3d");
   const { graph, tracks } = graphDocuments(slide.graph);
-  const { scene, el, updateScene } = slide;
-  const figure = el.descendants().find(node => node.attrs.role === "img");
+  const { options, ...spec } = slide.graph.scene3D;
+  const scene = new Scene(spec);
+  const figure = slide.el.descendants().find(node => node.attrs.role === "img");
   const sample = () => {
     const { slots, values } = evaluateAt(graph, tracks, slide.graph.stepMs / 1000, { steps: Array(slide.steps()[0]).fill(0) });
-    scene.sample(16 / 9, { values: Object.fromEntries(slots.map(s => [s.prop, values[s.slot]])) }, undefined, updateScene);
+    scene.sample(16 / 9, { values: Object.fromEntries(slots.map(s => [s.prop, values[s.slot]])) }, undefined, options.update);
     return [0, 1, 2].map(i => scene.nodes.get(`cube${i}-4`).world[13]);
   };
   assert.equal([...scene.nodes].filter(([id, node]) => id.startsWith("cube") && node.geometry).length, 27);

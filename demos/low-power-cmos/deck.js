@@ -133,13 +133,13 @@
       rhythm: { instrument: "bass", motif: "bass", everyBars: 1, beats: .5, transpose: -12, gain: .04 },
       kick: { instrument: "kick", everyBars: .5, gain: .022 },
     },
-    slides: {
-      routes: { relay: { instrument: "mechanical", everyBars: .25, gain: .014 } },
-      "silicon-receipt": { relay: { instrument: "mechanical", everyBars: .25, gain: .014 } },
-    },
   } });
   window.CracktroDeck.create({
     frameAnimations: true,
+    graphFor({ id }) {
+      if (id === "routes" || id === "silicon-receipt")
+        return { soundtrack: { relay: { instrument: "mechanical", everyBars: .25, gain: .014 } } };
+    },
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,
     solo: { "The question": "The question", "The design rule": "The design rule" },
     last: "finale", captions: window.CracktroCaptions, css, kit, sound,

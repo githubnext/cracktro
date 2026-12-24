@@ -50,7 +50,18 @@
       const steps = CracktroDeck.stepper(2, { el, onStep: seek });
       const slide = {
         id: "backlog", group: "dark", el, ...steps,
-        graph: { scene3D, inputs: () => snapshot ? { "--waiting": snapshot.state.queued } : {} },
+        graph: {
+          scene3D,
+          inputs: () => snapshot ? { "--waiting": snapshot.state.queued } : {},
+          soundtrack: {
+            rim: { instrument: "drone", notes: [66], bind: {
+              gain: { source: "--waiting", input: [15, 55], range: [.023, 0], smooth: .24 },
+            } },
+            floor: { instrument: "pad", notes: [54], cutoff: 480, bind: {
+              gain: { source: "--waiting", input: [15, 55], range: [0, .03], smooth: .24 },
+            } },
+          },
+        },
         notes: "Illustrative M/M/3 queue: Poisson arrivals, independent exponential service, unlimited waiting space. Step between event counts, not equal intervals of time.",
         enter(dir) {
           pending?.resolve();

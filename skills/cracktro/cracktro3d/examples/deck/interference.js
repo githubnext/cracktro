@@ -67,6 +67,18 @@ CracktroDeck.slide({
       scene, { fullScreen: true, programs: new Map([["waves", waves]]), pass, antialias: false });
     readout.textContent = "Equal frequency / in phase";
     return { group: "dark", el,
-      graph: { scene3D, signals: { phase, swell: `cos(${phase})` }, cycleMs: 4000, stillMs: 750 } };
+      graph: {
+        scene3D, signals: { phase, swell: `cos(${phase})` },
+        soundtrack: {
+          trough: { instrument: "pad", notes: [54], cutoff: 480, bind: {
+            gain: { source: "--swell", input: [-1, 1], range: [0, .03] },
+          } },
+          crest: { instrument: "drone", notes: [66], bind: {
+            gain: { source: "--swell", input: [-1, 1], range: [.023, 0] },
+          } },
+        },
+        cycleMs: 4000, stillMs: 750,
+      },
+    };
   },
 });

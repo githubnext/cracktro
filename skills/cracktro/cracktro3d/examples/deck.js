@@ -22,30 +22,6 @@ const soundtrack = {
     arc: { instrument: "chip", motif: ["orbit", "drift"], beats: .5, gain: .04, cutoff: 1300 },
   },
   bands: { dark: { axis: { instrument: "pad", notes: [57], gain: .026, cutoff: 520 } } },
-  slides: {
-    replicas: {
-      reflection: { instrument: "drone", notes: [66], bind: {
-        gain: { source: "--reveal-1", range: [0, .023] },
-        pan: { source: "--reveal-2", range: [-.55, .55] },
-      } },
-    },
-    backlog: {
-      rim: { instrument: "drone", notes: [66], bind: {
-        gain: { source: "--waiting", input: [15, 55], range: [.023, 0], smooth: .24 },
-      } },
-      floor: { instrument: "pad", notes: [54], cutoff: 480, bind: {
-        gain: { source: "--waiting", input: [15, 55], range: [0, .03], smooth: .24 },
-      } },
-    },
-    interference: {
-      trough: { instrument: "pad", notes: [54], cutoff: 480, bind: {
-        gain: { source: "--swell", input: [-1, 1], range: [0, .03] },
-      } },
-      crest: { instrument: "drone", notes: [66], bind: {
-        gain: { source: "--swell", input: [-1, 1], range: [.023, 0] },
-      } },
-    },
-  },
 };
 
 CracktroDeck.create({ scheme: "dark",

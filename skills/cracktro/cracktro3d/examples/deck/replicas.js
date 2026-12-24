@@ -43,6 +43,12 @@ CracktroDeck.slide({
     return { group: "dark", el, ...steps,
       graph: {
         scene3D: { ...scene, host },
+        soundtrack: {
+          reflection: { instrument: "drone", notes: [66], bind: {
+            gain: { source: "--reveal-1", range: [0, .023] },
+            pan: { source: "--reveal-2", range: [-.55, .55] },
+          } },
+        },
         operators: { copies: { op: "StepRise", params: { count: 2 } } },
         tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
           reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 850, value: 1 }],

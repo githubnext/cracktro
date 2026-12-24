@@ -31,16 +31,16 @@ const sound = CracktroDeck.synth({ muted: false, soundtrack: {
     ...theme,
   },
   bands: { dark: { room } },
-  slides: bench ? {} : {
-    "waiting-svg": waitingScore, "waiting-3d": waitingScore,
-    factory: {
-      motor: { instrument: "air", gain: .007, bind: {
-        cutoff: { source: "--load", range: [180, 640], smooth: .6 } } },
-      line: { instrument: "pulse", motif: ["sparse", "busy"], everyBars: 2, sync: "deck", gain: .012, cutoff: 900, bind: {
-        intensity: { source: "--load", input: [.25, .9], range: [0, 1], smooth: .3 } } },
-    },
-  },
 } });
+const studyScores = {
+  "waiting-svg": waitingScore, "waiting-3d": waitingScore,
+  factory: {
+    motor: { instrument: "air", gain: .007, bind: {
+      cutoff: { source: "--load", range: [180, 640], smooth: .6 } } },
+    line: { instrument: "pulse", motif: ["sparse", "busy"], everyBars: 2, sync: "deck", gain: .012, cutoff: 900, bind: {
+      intensity: { source: "--load", input: [.25, .9], range: [0, 1], smooth: .3 } } },
+  },
+};
 const musicButtons = [];
 function paintMusic() {
   const on = !!CracktroDeck.deck()?.soundState().on;
@@ -64,7 +64,10 @@ function study(id, number, title, accent, copy, description) {
     h("footer", {}, h("label", {}, "Intensity", intensity), music, "Q   /   Toggle all motion"));
   const signals = { "--gain": .65, "--idle": 1 };
   intensity.oninput = () => { signals["--gain"] = +intensity.value / 100; };
-  const slide = { id, group: "dark", el, graph: { ambient: { seed: 42, intensity: "normal" }, inputs: () => signals } };
+  const slide = { id, group: "dark", el, graph: {
+    ambient: { seed: 42, intensity: "normal" }, inputs: () => signals,
+    soundtrack: bench ? undefined : studyScores[id],
+  } };
   return { art, status, slide, signals };
 }
 

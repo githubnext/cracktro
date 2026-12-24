@@ -92,7 +92,7 @@ treatment with a more immersive alternative on the *same* difficult beat.
 - **Energy:** draw a color script across bands. Vary hue, pace, tension, visual
   density, motion, sound, spatial immersion and interaction load without changing
   the skin or semantic encodings. Plan rests. Coordinate reveals and holds on
-  one [animation graph](animation-graph.md) per slide via [experience](experience.md);
+  one [animation graph](animation-graph.md) per slide;
   [ambient motion](ambient.md) is scenery, never evidence or liveness.
 - **Cracktro-ness:** choose how far a presenter-led explanation becomes a live
   demo, playable adventure or demoscene performance. Name who acts and why.

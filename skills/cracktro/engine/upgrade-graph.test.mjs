@@ -107,6 +107,16 @@ test("move literal slide scores together or leave ambiguous ownership intact", (
   assert.match(upgradeGraph(conflict).manual[0].reason, /Duplicate graph.soundtrack/);
 });
 
+test("external scores require review without blocking independent slide migrations", () => {
+  const result = convert(`CracktroDeck.create({
+    sound: CracktroDeck.synth({ soundtrack }),
+    slides: [{ id: "intro", el, loop: 200 }]
+  });`);
+  assert.match(result.source, /synth\(\{ soundtrack \}\)/);
+  assert.match(result.source, /graph: 200/);
+  assert.deepEqual(result.manual.map(m => m.reason), ["Review external soundtrack.slides for local graph ownership"]);
+});
+
 test("upgrade literal defaults and module timing without moving a built-in stepper or unrelated methods", () => {
   const { source } = convert(`const kit = { loopFor: () => 200 };
   CracktroDeck.slide({ id: "x", experience: { soundtrack: false }, build({ stepper }) {
