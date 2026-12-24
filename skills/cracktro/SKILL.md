@@ -199,7 +199,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
 | [animation-graph.md](animation-graph.md) | Coordinate motion, simulations, shaders, 3D and sound via `graph`: signals, tracks, beats, CSS/MSAGL sync, stills. |
-| [animation-graph-v2.md](animation-graph-v2.md) | Migrate existing slides and tooling to animation graph v2. |
+| [animation-graph-v2.md](animation-graph-v2.md) | Animation Graph v2 migration playbook: dry run, convert slides and integrations, verify parity, roll back. |
 | `ambient.md` | Hold motion [recipes](ambient/catalog.md): HTML/SVG, Canvas, 3D, simulations, shaders. |
 | [soundtrack.md](soundtrack.md) | Game audio: [composition](soundtrack-composition.md), continuous music, action sounds, [recipes](soundtrack-recipes.md), listening checks and [sources](soundtrack-references.md). |
 | `data-stories.md` | `data-story-*`: **apis** `CracktroMeasurements`, `CracktroPlot` · **recipes**. |

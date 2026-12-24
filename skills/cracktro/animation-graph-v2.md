@@ -1,19 +1,34 @@
 ---
-keywords: animation graph migration, upgrade-graph.mjs, v0.11.5, loopFor, ambientInputs, experience migration, external decks, graph v2
+keywords: animation graph migration, migration playbook, upgrade-graph.mjs, v0.11.5, loopFor, ambientInputs, experience migration, external decks, graph v2, rollback
 ---
 
-# Migrate an authored deck from v0.11.5 to animation graph v2
+# Animation Graph v2 migration playbook
 
-Follow [update](update.md) for pinning, ownership, frozen slides and before captures.
-Use the **target** skill. Scaffolding installs its engine but leaves your slide JavaScript intact.
-Review the old runtime and keep a clean, restorable working tree.
-If a deck cannot migrate yet, keep its matching skill and installed runtime
-pinned to [v0.11.5](https://github.com/githubnext/cracktro/releases/tag/v0.11.5).
+Use this when upgrading a v0.11.5 or earlier deck to a release containing
+Animation Graph v2. **Publish the authored sources and runtime together.**
+Scaffolding alone leaves old declarations in place, and v2 rejects them.
+
+## 1. Establish a rollback point
+
+From the consumer repository root, follow [update steps 1–3](update.md#1-release-notes-differential).
+Record the clean deck revision, layout release, installed skill version and runtime
+stamp. Resolve mismatches before changing anything. If the runtime is shared,
+inventory every consumer. Stop if a frozen slide needs a change without approval.
+
+On the old runtime, capture an entrance, a stepped sequence and each kind of
+interactive output the deck uses. Record slide IDs, step order, control values,
+model seed or recording, mute state and export poses. Use the same browser,
+viewport and inputs after migration. Keep evidence in `.cracktro-work/update/`.
+
+## 2. Preview the conversion
+
+Use the **target** skill from the [reviewed immutable release](setup-install.md).
+Set `SKILL` to its installed directory, `DECK` to the layout's deck directory
+and `SLIDE` to one assigned, editable slide file. Quote paths containing spaces.
 
 ```sh
-node <skill-dir>/engine/upgrade-graph.mjs --dry-run --json <deck>
-node <skill-dir>/engine/upgrade-graph.mjs --write <deck>/deck/<id>.js
-node <skill-dir>/engine/upgrade-graph.mjs --json <deck>/deck/<id>.js
+mkdir -p .cracktro-work/update
+node "$SKILL/engine/upgrade-graph.mjs" --dry-run --json "$DECK" > .cracktro-work/update/graph-before.json
 ```
 
 Pass one or more files or deck directories. A directory selects only `deck.js` and
@@ -23,10 +38,27 @@ read `Frozen` metadata: write only assigned, editable files. Inspect the diff af
 
 `--json` prints `{ from: "v0.11.5", graphVersion: 2, write, files: [{ file, changed, written, changes, manual }] }`.
 `changes` lists original lines and fields; `manual` lists lines and reasons. Review
-items don't cause a nonzero exit. Argument, file or syntax-check failures do.
-On the second pass expect no changes; verify every outstanding manual item separately.
+items don't cause a nonzero exit. Argument, file or syntax-check failures do:
+stop and resolve the error before writing. Assign each finding to a slide or
+shared-helper owner. An empty report does not prove that dynamic code is safe.
 
-## One graph owner per slide
+## 3. Convert one slide at a time
+
+Follow the [migration assignment rules](update.md#6-apply-findings). Start with
+one representative slide, inspect its diff, then repeat for the other assigned
+files. Handle shared defaults and helpers separately. Never bulk-write the deck.
+
+```sh
+node "$SKILL/engine/upgrade-graph.mjs" --write "$SLIDE"
+git diff -- "$SLIDE"
+node "$SKILL/engine/upgrade-graph.mjs" --dry-run --json "$SLIDE"
+```
+
+**Expected:** `changed: false` on the second pass. If a `manual` item remains,
+record how its behavior was preserved or why it is unrelated. Do not delete
+a hook merely to make the report empty.
+
+### One graph owner per slide
 
 Use the [animation graph](animation-graph.md) on the module **or** the slide returned
 by `build`. Keep the existing ID, timing, steps, CSS variable reads, controls and hooks.
@@ -54,7 +86,7 @@ return { group, el, graph: {
 | `loopFor` in `create` or `load` | Use `graphFor(slide)` returning the new declaration or `undefined`. The CLI renames simple constant-duration defaults; review conditional defaults by hand. |
 | `loop: "legacy"` | Omit the graph for that branch. Keep the slide's own `tick` if needed. |
 
-## Manual review
+### Manual review
 
 - The CLI targets literal `CracktroDeck.slide` declarations, direct returns and literal
   `create`/`load` slide arrays. It doesn't resolve arbitrary aliases, helper factories,
@@ -84,7 +116,35 @@ return { group, el, graph: {
   between `soundtrack.slides[id]` and `graph.soundtrack`. Preserve mutes, cues and
   inherited music. Check the [soundtrack contract](soundtrack.md).
 
-Refresh the runtime and loaded modules together. Run `scaffold.mjs --validate-sources`,
-`build/cli.mjs --check --lint` and the [update checks](update.md#5-lint-build-fix-all).
-Compare entry, each step, back, re-entry, reduced motion, stills, mute and model state
-against the same interventions before migration. Check for stale workers or canvases on exit.
+## 4. Verify the integrated deck
+
+Refresh the runtime, worker files and optional modules together using
+[update step 4](update.md#4-new-runtime). If already refreshed, verify the
+stamp matches the target. Repeat the inventory with the same extra helper
+paths as before, then run the [host and preview checks](update.md#5-lint-build-fix-all).
+
+```sh
+node "$SKILL/engine/upgrade-graph.mjs" --dry-run --json "$DECK" > .cracktro-work/update/graph-after.json
+node "$SKILL/scaffold.mjs" --validate-sources
+node "$SKILL/build/cli.mjs" --check --lint
+```
+
+| Exercise | Compare with the baseline |
+|---|---|
+| Entry, pause, seek, replay, Next and Back | Same cue endpoints, step order and labels. Ambient motion may continue without blocking settlement. |
+| Controls, simulation and audio | At the same accepted observation, HTML, Canvas, shader, 3D, voxels and score agree. Mute stays muted. Use a recording rather than expecting live arrivals to repeat. |
+| Rapid exit, re-entry and tour return | No stale frame, duplicate canvas, worker growth or duplicate playback. Inspect `CracktroDeck.deck().inspectGraph()` for failures and pending observations. |
+| Reduced motion, stills, PDF and video | Final poses and accessible labels remain readable. Capture does not unlock audio. |
+| [Performance](perf.md) | Compare frame delivery, busy time and memory on the same device. Target 60 FPS; investigate any motion below 30 FPS. |
+
+## 5. Publish or roll back
+
+Publish only when every consumer has no pending rewrites, all manual findings
+are accounted for and the applicable checks pass. Report blocked checks as
+blocked. Ship the deck, engine, layout and CI pins in one release.
+
+If a check fails, hold publication. To roll back, restore the saved deck revision
+and pins, reinstall its matching skill, refresh the complete runtime for all
+affected consumers and repeat the baseline smoke checks. For decks still on
+[v0.11.5](https://github.com/githubnext/cracktro/releases/tag/v0.11.5), keep that
+release until migration is possible. Never mix v1 workers with a v2 runtime.

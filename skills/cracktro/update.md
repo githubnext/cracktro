@@ -93,7 +93,8 @@ Compare usage vs target: diff capabilities + guides `visual-language.md`, `slide
 
 Flag hand-rolled helpers, repeated in-band archetypes, static text better shown interactively
 or through measurement, missing evidence/captions/notes and stale data. When crossing the
-[animation graph v2 boundary](animation-graph-v2.md) after v0.11.5, record a **breaking**
+animation graph v2 boundary after v0.11.5, start the [migration playbook](animation-graph-v2.md)
+before refreshing the runtime. Record a **breaking**
 row for authored slide declarations and a separate row for shared `loopFor` or adapter code.
 Scaffolding alone does not convert those sources.
 
@@ -222,7 +223,7 @@ Plus:
    - **Animation graph v2** → assigned child runs
      `node <skill-dir>/engine/upgrade-graph.mjs --json <deck>/deck/<id>.js` first.
      Review `changes` and `manual`, repeat with `--write` on that file only, then follow
-     [the v0.11.5 migration checklist](animation-graph-v2.md) and verify the rendered result.
+     [the v2 migration playbook](animation-graph-v2.md#3-convert-one-slide-at-a-time) and verify the rendered result.
      Assign shared `deck.js` separately. Don't bulk-write across frozen or unassigned slides.
    - `deck/one-file-per-slide` flags monolithic `deck.js` or multi-slide `deck/*.js` →
      dedicated child runs `node <skill-dir>/split-deck.mjs` (`--dry-run` first) before migration children.
