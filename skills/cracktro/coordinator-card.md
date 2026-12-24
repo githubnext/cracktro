@@ -32,7 +32,7 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    `review.ts` + decisions → flagged copy: `repair.ts`.
    Verified → `playtest/SKILL.md` → `optimize/SKILL.md`.
 5. **Before final export or handoff:** current-SHA ranks for all non-frozen IDs.
-   Verifier: `verify/ci.mjs --serve --tests`.
+   Verifier: `verify/ci.mjs --serve`; append `--tests <path>` only for existing host tests.
    Report [liveness](story-rank.md#deck-liveness) and [mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
    Require `--require-ranks` and 85+ share; empty `below`, `boringnessFailures`, `missing`.
    Run [finale gate](story-rank-procedure.md#finale-gate).

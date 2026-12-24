@@ -24,6 +24,8 @@ set of items. Preserve the comparison population in every beat.
 Describe what a generic treatment would hide. Recommend one by exact name and explain
 why it beats the runner-up. Make the reveal enact the specific comparison or decision,
 not a decorative toggle. For a finale, show the audience's next action and its consequence.
+Anchor a proposed test in the observed baseline. Hold the decision and outcome together
+in the final frame; keep any stop cue legible and clear of moving marks.
 Draft a thesis (at most 220 characters), limits and 2-5 assertion/visual beats for that
 mechanic. Cite exact assigned evidence IDs per beat. Keep proposals hypothetical.
 Do not invent measurements, causal links, review scores or implementation details.`,

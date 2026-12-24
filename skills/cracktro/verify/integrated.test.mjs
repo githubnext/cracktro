@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { acceptReceiverWrite, integratedHTML, parseCLI, runIntegratedVerification } from "./integrated.mjs";
 
 const SHA = "a".repeat(40);
@@ -161,6 +162,25 @@ test("integrated CLI requires a full SHA, explicit scope, preview, and context",
   assert.throws(() => parseCLI(["--sha", SHA, "--all", "--serve", "--url", "https://example.test", "--context", "x"]), /exactly one/);
 });
 
+test("built-in consumer CI needs no host spec and preserves explicit host checks", async t => {
+  const f = await fixture(t);
+  const context = JSON.parse(await readFile(f.contextFile, "utf8"));
+  context.checks.unshift("consumer-ci");
+  await writeFile(f.contextFile, JSON.stringify(context));
+  const run = f.deps.runChecks;
+  let observed;
+  f.deps.runChecks = (checks, ...rest) => {
+    observed = checks;
+    return run(checks, ...rest);
+  };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "complete");
+  assert.deepEqual(observed, [
+    { name: "consumer-ci", argv: [process.execPath, fileURLToPath(new URL("./ci.mjs", import.meta.url)), "--serve"] },
+    context.checks[1],
+  ]);
+});
+
 test("check context rejects inline code and data URLs", async t => {
   const f = await fixture(t);
   const context = {
@@ -225,6 +245,7 @@ test("bundle output is rejected anywhere inside the Git top-level, not just a ne
 test("dirty or changed revisions block before checks and evidence capture", async t => {
   for (const [state, expected] of [
     [{ head: SHA, status: " M slides.md" }, /not clean/],
+    [{ head: SHA, status: "?? .cracktro-work/stories/deck.json" }, /Move private .*scratch/],
     [{ head: "b".repeat(40), status: "" }, /does not match/],
   ]) {
     const f = await fixture(t);

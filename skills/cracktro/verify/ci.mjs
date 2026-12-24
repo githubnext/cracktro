@@ -19,7 +19,7 @@ import {
 } from "../build/index.js";
 import createDebug from "../debug.mjs";
 import { validateDeckSources } from "../scaffold.mjs";
-import { bindPageUrl } from "../build/slides.js";
+import { presentationMetadata, syncPageUrl } from "../build/slides.js";
 import { startPreview } from "../serve.mjs";
 import { verifyOverflow } from "./overflow.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
@@ -139,8 +139,9 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
   const slides = loadSlides(layout.slides);
   const indexHtml = await readFile(join(layout.deck, "index.html"), "utf8");
   const pageUrl = layout.url || "https://cracktro.local/deck/";
-  // An unpublished scaffold has an empty JSON-LD URL. Bind only the in-memory preview.
-  injectSlideMetadata(layout.url ? indexHtml : bindPageUrl(indexHtml, pageUrl), slides, pageUrl, layout.shortUrl);
+  // Unpublished shells may omit the URL. Never rewrite a configured or conflicting URL.
+  const unbound = !layout.url && ["", undefined].includes(presentationMetadata(indexHtml).data.url);
+  injectSlideMetadata(unbound ? syncPageUrl(indexHtml, pageUrl) : indexHtml, slides, pageUrl, layout.shortUrl);
   renderCaptions(slides);
   if (slides.some(slide => slide.bibliography || slide.bibliographyIndex)) {
     const metadata = indexHtml.includes('src="./reading.js"') ? "reading.js" : "captions.js";

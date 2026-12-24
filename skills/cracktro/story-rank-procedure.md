@@ -281,7 +281,9 @@ liveness. Attach `rank-report.json` and `liveness.json`, not just `--summary`.
 
 Find actual last slide in presentation order from current full extract. Match ID in
 score-ordered `--json` rows. Always inspect rendered final frame: central takeaway,
-one punchy message, one memorable visual.
+one punchy message, one memorable visual. For a decision, can the audience
+see both the action and its consequence without replaying the animation?
+Keep stop cues unobscured. Distinguish the observed baseline from any proposed test.
 
 Require a current Story Rank of **90/100 or higher** on that slide. A missing,
 stale or lower rank blocks deck completion even if `--require-ranks` passes.

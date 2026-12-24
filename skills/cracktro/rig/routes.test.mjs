@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
 import { batches, completePitches, draftWithRetry } from "./routes.mjs";
-import { approvedPackets, challengePacket, checkDesigns, prepare, recheck, repairWithRetry, validCopy, validDesign, validReview } from "./packets.mjs";
+import { approvedPackets, challengePacket, checkDesigns, prepare, recheck, repairWithRetry, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
   const models = [
@@ -163,11 +163,33 @@ test("recheck carries editorial decisions only for unchanged slides, audience an
   current.slides[1].steps[0] = "Answer revealed";
   assert.deepEqual(recheck(current, prior, decisions).history, decisions.slice(0, 1));
   current.slides[1].first = "Proposed";
-  assert.deepEqual(recheck(current, prior, decisions), { ...current, history: decisions.slice(0, 1) });
+  assert.deepEqual(recheck(current, prior, decisions), { ...current, history: decisions.slice(0, 1), reviewIds: ["test"] });
+  assert.deepEqual(reviewScope(recheck(prior, prior, decisions)).slides, [prior.slides[1]]);
   current.slides[0].evidence[0].scope = "Two runs";
   assert.deepEqual(recheck(current, prior, decisions).history, []);
+  assert.deepEqual(recheck(current, prior, decisions).reviewIds, ["wait", "test"]);
   assert.deepEqual(recheck({ ...prior, audience: "Managers" }, prior, decisions).history, []);
   assert.throws(() => recheck(current, prior, [{ ...decisions[0], evidenceId: "E2" }]), /Invalid editorial/);
+});
+
+test("editor sees both transitions around a revision without re-reviewing unchanged slides", () => {
+  const prior = prepare("review", plan, records);
+  const [left, middle] = prior.slides;
+  const right = { ...left, id: "end", first: "Decide", captions: ["Next"] };
+  prior.slides.push(right);
+  assert.deepEqual(reviewScope(prior).slides, prior.slides);
+  assert.deepEqual(reviewScope(recheck(prior, prior, [])).slides, []);
+  const revised = { ...middle, captions: ["Open", "Close"] };
+  const current = { ...prior, slides: [left, revised, right] };
+  const scope = reviewScope(recheck(current, prior, []));
+  assert.deepEqual(scope.slides, [revised]);
+  assert.deepEqual(scope.boundaries, [
+    { from: left.id, to: middle.id, exit: left.last, entry: middle.first, outgoing: left.captions.at(-1), incoming: "Open" },
+    { from: middle.id, to: right.id, exit: middle.last, entry: right.first, outgoing: "Close", incoming: "Next" },
+  ]);
+  const reordered = { ...prior, slides: prior.slides.toReversed() };
+  assert.deepEqual(reviewScope(recheck(reordered, prior, [])).slides, reordered.slides);
+  assert.throws(() => reviewScope({ ...prior, reviewIds: ["unknown"] }), /Invalid editorial/);
 });
 
 test("repairs retry only once with the reason and keep inclusive word and character limits", async () => {

@@ -118,9 +118,10 @@ Optional; mark available only with evidence.
 - **Voice track**: needs `voice.md` and its parser import.
 - **Deck tests**: optional `tests` points to an existing host browser spec; record runner and prerequisites.
   - Never assume `docs/tests/talk.spec.ts` exists; never copy Cracktro engine unit tests into the host spec
-    (`build/cli.mjs --lint --tests` flags positional `#3` navigation and `new Function` deck evals).
-  - `node <skill-dir>/verify/ci.mjs --serve --tests` gates source hygiene, metadata/deck parity, static
-    deck/CSS/test lint, recorded voice sync and single-browser smoke + overflow. Omit `--serve` without a
+    (`build/cli.mjs --lint --tests <path>` flags positional `#3` navigation and `new Function` deck evals).
+  - `node <skill-dir>/verify/ci.mjs --serve` gates source hygiene, metadata/deck parity, static
+    deck/CSS lint, recorded voice sync and single-browser smoke + overflow. Append `--tests <path>`
+    only to lint a discovered host spec or test directory. Omit `--serve` without a
     browser harness, or pass `--url <deck-url>` for an integrated build. Standalone: [verify/smoke.md](verify/smoke.md).
   - Browser checks need an existing harness and never install dependencies.
 - **Story dossiers**: optional `stories` points to the host file or directory. A file such as

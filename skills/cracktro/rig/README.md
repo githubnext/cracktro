@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, challenge.ts, finish receipts, caption repair, transcript review, readonly.mjs, editorial decisions, evidence IDs, producer packets
+keywords: Rig examples, slide orchestration, challenge.ts, finish receipts, caption repair, transcript review, readonly.mjs, editorial recheck, evidence IDs, producer packets
 ---
 
 # Optional Rig programs
@@ -164,6 +164,9 @@ One call per slide combines concept exploration and dossier drafting. Reject
 a generic treatment that would work unchanged for another topic. Check the
 recommended mechanics against the storyboard and neighboring slides. Hand
 only the matching approved design to its owner. Don't repeat exploration.
+Before dispatch, name the finale's decision and what visibly changes. For a
+proposed experiment, connect the observed baseline to the next test without
+predicting its result. Keep any stop cue readable after motion settles.
 
 Use `reply.narrative` to fill **missing** thesis, limits and beats in the
 existing dossier. Preserve approved fields, vocabulary and provenance.
@@ -260,10 +263,14 @@ node rig/packets.mjs review plan.json new-records.json transcript.json decisions
 node --import ./readonly.mjs node_modules/rig/run.ts rig/review.ts --server < new-transcript.json > new-review.json
 ```
 
-Only unchanged audience, slide text, sampled measurements, captions and assigned evidence carry
-decision context forward. Review the entire new sequence. Decisions aren't
-scores or automatic exemptions; explain any reopened dismissal. Retain a
-new decision list for the current transcript, including still-relevant decisions.
+Always supply complete ordered records. Use only a previously reviewed transcript
+with adjudicated findings; otherwise run the full review. Don't hand-pick `reviewIds`.
+The first pass and any audience or slide sequence change get full review.
+Otherwise Rig sends slides with changed text, captions, measurements, flags or evidence
+and unchanged slides with accepted defects. It includes the neighboring exit/entry
+text and captions for each boundary. `reviewedIds` reports coverage; `reused: true`
+means no model call was needed. Neither replaces fresh independent visual review or Rank.
+Carry still-relevant decisions forward and explain any reopened dismissal.
 
 ### Repair only rejected fields
 
@@ -271,6 +278,9 @@ Save `edits.json` as an array with one `headline`, `subhead` or `caption`
 per rejected slide. Use the actual text. Optional `maxWords` (whitespace
 separated) and `maxChars` (Unicode code points) are inclusive: under 30 words
 means `maxWords: 29`. Skip repair when nothing was rejected.
+Send unclear visual decisions to the producer, not copy repair. A stalled
+[concept reset](../story-rank-procedure.md#bounded-refinement) stops that slide;
+report an unmet finale rather than dispatching another rewrite.
 
 ```json
 [{"id":"wait","field":"headline","text":"Two jobs always wait","defect":"Only one run was observed","constraints":"Keep the count","maxWords":8}]

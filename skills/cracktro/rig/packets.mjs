@@ -104,14 +104,38 @@ export function validReview(slides, issues) {
 export function recheck(current, previous, decisions) {
   const prior = new Map(previous.slides.map(slide => [slide.id, slide]));
   const now = new Map(current.slides.map(slide => [slide.id, slide]));
+  const sameSequence = current.audience === previous.audience &&
+    isDeepStrictEqual([...now.keys()], [...prior.keys()]);
+  const changed = new Set(current.slides.filter(slide =>
+    !sameSequence || !isDeepStrictEqual(slide, prior.get(slide.id))).map(slide => slide.id));
   const history = decisions.filter(({ id, evidenceId, defect, decision, reason }) => {
     if (!prior.get(id)?.evidence.some(fact => fact.id === evidenceId) || !usable(defect) ||
         !["accepted", "dismissed"].includes(decision) || !usable(reason)) {
       throw new Error(`Invalid editorial decision for ${id}`);
     }
-    return current.audience === previous.audience && isDeepStrictEqual(now.get(id), prior.get(id));
+    return sameSequence && !changed.has(id);
   });
-  return { ...current, history };
+  for (const item of history) if (item.decision === "accepted") changed.add(item.id);
+  return { ...current, history, reviewIds: [...now.keys()].filter(id => changed.has(id)) };
+}
+
+// Keep the full transcript on disk for the next comparison, not in every model call.
+export function reviewScope(packet) {
+  const { audience, slides, history = [], reviewIds } = packet;
+  const ids = new Set(reviewIds ?? slides.map(slide => slide.id));
+  const selected = slides.filter(slide => ids.has(slide.id));
+  if (selected.length !== ids.size || (reviewIds && reviewIds.length !== ids.size) ||
+      history.some(item => item.decision === "accepted" && !ids.has(item.id))) {
+    throw new Error("Invalid editorial review scope");
+  }
+  const boundaries = [];
+  for (let i = 1; i < slides.length; i++) {
+    const left = slides[i - 1], right = slides[i];
+    if (ids.has(left.id) === ids.has(right.id)) continue;
+    boundaries.push({ from: left.id, to: right.id, exit: left.last, entry: right.first,
+      outgoing: left.captions.at(-1) ?? "", incoming: right.captions[0] ?? "" });
+  }
+  return { audience, slides: selected, boundaries, history: history.filter(item => ids.has(item.id)) };
 }
 
 function rejection(edit, reply) {

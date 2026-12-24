@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { findChrome } from "../perf/perf.mjs";
 import { parseCLI, runCiGate } from "./ci.mjs";
 import { loadPlaywright } from "./shoot.mjs";
+import { presentationMetadata } from "../build/slides.js";
 
 const CLI = fileURLToPath(new URL("./ci.mjs", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
@@ -29,6 +30,17 @@ test("unpublished scaffolds need no URL but a configured URL must match the deck
   const root = makeRepo(t, "");
   const check = () => runCiGate({ root, json: true }, { log() {} });
   assert.ok((await check()).ok);
+  const file = join(root, "public/cracktro/index.html");
+  const original = readFileSync(file, "utf8");
+  const { block, data } = presentationMetadata(original);
+  const render = () => original.replace(block[0], () => block[1] + JSON.stringify(data) + block[3]);
+  data.url = "https://other.test/";
+  writeFileSync(file, render());
+  await assert.rejects(check(), /JSON-LD url .* does not match/);
+  delete data.url;
+  writeFileSync(file, render());
+  assert.ok((await check()).ok);
+  assert.equal(readFileSync(file, "utf8"), render());
   writeFileSync(join(root, ".github/cracktro.md"),
     "---\ndeck: public/cracktro\nslides: slides.md\nurl: https://example.test/published/\n---\n");
   await assert.rejects(check(), /JSON-LD url .* does not match/);

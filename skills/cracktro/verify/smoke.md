@@ -51,9 +51,12 @@ node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --sheet --diagnose --si
 # edit loop: one local slide, immediate check then brief results on save
 node <skill-dir>/verify/slide.mjs --watch <slide-id>
 # whole-deck CI gate (never hand-roll engine unit tests in the host)
-node <skill-dir>/verify/ci.mjs --serve --tests
+node <skill-dir>/verify/ci.mjs --serve
 ```
 
+- CI: append `--tests <path>` for each existing host test file or directory to lint.
+  Omit the flag if none exists. Run required host suites separately. For unpublished
+  layouts, CI fills an absent or empty JSON-LD URL in memory only; conflicting URLs fail.
 - `--watch`: one id, no URL, implies `--brief`. Persistent preview and Chromium,
   fresh page per check. Triggers: `deck/<id>.js`, `deck/<id>.css`, shared `deck.js`,
   root CSS, slide Markdown (including `slides/<id>.md`). Saves coalesce; checks serialize.

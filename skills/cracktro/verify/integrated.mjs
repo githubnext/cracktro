@@ -20,6 +20,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
+import { fileURLToPath } from "node:url";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, slideSourceFiles } from "../build/slides.js";
 import { registryFiles } from "../build/bibliography.js";
@@ -61,11 +62,11 @@ previewInstructions, policyDecisions, and required deterministic checks:
     "audience": "The intended audience",
     "previewInstructions": "Host-specific preview notes",
     "policyDecisions": ["Relevant decisions"],
-    "checks": [
-      { "name": "consumer-ci", "argv": ["node", "checks/ci.mjs"] }
-    ]
+    "checks": ["consumer-ci"]
   }
 
+The "consumer-ci" entry runs the bundled verify/ci.mjs --serve. Add required
+host checks as {"name":"host","argv":["node","checks/ci.mjs"]}.
 Checks run sequentially from the repository root without a shell. Use only
 trusted check programs. Output goes to the private bundle, never the worktree.
 
@@ -161,7 +162,10 @@ function validateContext(value) {
   }
   if (!Array.isArray(value.checks) || value.checks.length === 0) throw new Error("Context needs at least one required check.");
   const names = new Set();
-  for (const check of value.checks) {
+  const checks = value.checks.map(check => check === "consumer-ci"
+    ? { name: check, argv: [process.execPath, fileURLToPath(new URL("./ci.mjs", import.meta.url)), "--serve"] }
+    : check);
+  for (const check of checks) {
     if (!check || typeof check.name !== "string" || !/^[a-z0-9][a-z0-9._-]*$/i.test(check.name) || names.has(check.name)) {
       throw new Error("Every check needs a unique simple name.");
     }
@@ -189,7 +193,7 @@ function validateContext(value) {
     audience: value.audience.trim(),
     previewInstructions: value.previewInstructions.trim(),
     policyDecisions: value.policyDecisions ?? [],
-    checks: value.checks.map(({ name, argv }) => ({ name, argv })),
+    checks: checks.map(({ name, argv }) => ({ name, argv })),
   };
 }
 
@@ -682,7 +686,11 @@ export async function runIntegratedVerification(options, deps = {}) {
     if (initial.head.toLowerCase() !== sha.toLowerCase()) {
       throw new Error(`HEAD does not match requested revision: expected ${sha}, got ${initial.head}.`);
     }
-    if (initial.status) throw new Error("Repository worktree is not clean; verification inputs may be dirty.");
+    if (initial.status) {
+      const scratch = /^\?\? \.cracktro-work\//m.test(initial.status)
+        ? " Move private .cracktro-work/ scratch outside the checkout or ignore it; never ignore deck inputs." : "";
+      throw new Error(`Repository worktree is not clean; verification inputs may be dirty.${scratch}`);
+    }
     preflightPassed = true;
     layout = (deps.loadLayout ?? loadLayout)(root);
     slides = (deps.loadSlides ?? loadSlides)(layout.slides);

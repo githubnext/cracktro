@@ -1,5 +1,5 @@
 ---
-keywords: visual review, child sessions, screenshots, integrated verification, revision
+keywords: visual review, child sessions, screenshots, integrated verification, revision, consumer-ci, host checks
 ---
 
 # Child sessions: visual review and integrated verification
@@ -73,11 +73,16 @@ or report the missing prerequisite or artifact.
   "audience": "The intended audience",
   "previewInstructions": "How the host preview is provided",
   "policyDecisions": ["Applicable decisions"],
-  "checks": [
-    { "name": "consumer-ci", "argv": ["node", "checks/ci.mjs"] }
-  ]
+  "checks": ["consumer-ci"]
 }
 ```
+
+`"consumer-ci"` runs the bundled `verify/ci.mjs --serve` without assuming a host spec.
+To lint discovered host tests, replace it with an explicit check object using
+`"name": "consumer-ci"` and `"argv": ["node", "<skill-dir>/verify/ci.mjs", "--serve", "--tests", "<existing-path>"]`
+with real paths. Add required host commands as separate named checks; report missing
+required inputs. Check `git status --short` before dispatch. Keep private scratch
+outside the checkout or ignored, never hide render inputs.
 
 Pass `--sha <full-sha> --serve --context <json-file>` plus `--ids <changed-ids>` or
 `--all` (initial rank, all non-frozen slides). Keep context outside the worktree.
