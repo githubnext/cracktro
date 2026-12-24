@@ -62,6 +62,8 @@ test("CI test runner selects suites, generates the demo, and propagates failures
     'export const findChrome = () => process.env.FIXTURE_NO_CHROME ? undefined : "/fixture/chrome";'
   );
   const fast = join(dir, "skills/cracktro/build/fixture.test.mjs");
+  const workspace = join(dir, "skills/cracktro/workspace.test.mjs");
+  writeFileSync(workspace, "");
   const browser = join(dir, "skills/cracktro/build/fixture.browser.test.mjs");
   const bench = join(dir, "skills/cracktro/engine/bench.test.mjs");
   const perf = join(dir, "skills/cracktro/fixture.perf.test.mjs");
@@ -93,12 +95,12 @@ test("CI test runner selects suites, generates the demo, and propagates failures
   const relative = name => `skills/cracktro/${name}`;
   const [scaffold, parallel, ...extra] = isolated.stdout.trim().split("\n");
   assert.equal(scaffold, relative("scaffold.mjs"));
-  assert.equal(parallel, `--test --test-concurrency=4 --test-skip-pattern=@browser|@slow ${relative("build/fixture.test.mjs")}`);
+  assert.equal(parallel, `--test --test-concurrency=4 --test-skip-pattern=@browser|@slow ${relative("build/fixture.test.mjs")} ${relative("workspace.test.mjs")}`);
   assert.deepEqual(extra, []);
   const full = run(["full"], { PATH: `${dir}:${env.PATH}` });
   assert.equal(full.status, 0, full.stderr);
   const [, fullParallel, fullSerial, ...fullExtra] = full.stdout.trim().split("\n");
-  assert.equal(fullParallel, `--test ${relative("build/fixture.test.mjs")}`);
+  assert.deepEqual(fullParallel.split(" ").slice(1).sort(), [relative("build/fixture.test.mjs"), relative("workspace.test.mjs")]);
   assert.deepEqual(fullSerial.split(" ").slice(0, 2), ["--test", "--test-concurrency=1"]);
   assert.deepEqual(fullSerial.split(" ").slice(2).sort(), [
     relative("build/fixture.browser.test.mjs"), relative("engine/bench.test.mjs"),

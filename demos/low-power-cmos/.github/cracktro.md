@@ -2,7 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
-runtime: ../../demo
+publish: references, refresh, slides
 url: https://githubnext.github.io/cracktro/demos/low-power-cmos/
 social-title: Same Beat, Less Power
 social-description: How can slower transistors keep the same output rate?

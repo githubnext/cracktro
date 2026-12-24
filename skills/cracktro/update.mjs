@@ -1,12 +1,14 @@
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { findWorkspace } from "./build/layout.js";
 import { checkOntologyAssets } from "./build/ontology.js";
 import { isMain } from "./is-main.mjs";
 import { checkNoSymlinkAncestors, copyEngineFiles, CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles } from "./scaffold.mjs";
 
 export function updateRuntime(dir, { sharedRuntime = false, selected = [] } = {}) {
   dir = resolve(dir);
+  if (findWorkspace(dir)) throw new Error("Use workspace.mjs upgrade to update the shared runtime for all presentations");
   if (!lstatSync(dir).isDirectory()) throw new Error(`Not a deck directory: ${dir}`);
   const index = join(dir, "index.html");
   checkNoSymlinkAncestors(dir, index);

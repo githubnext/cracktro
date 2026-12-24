@@ -56,7 +56,7 @@ refresh_gallery
 
 if [ "$suite" = fast ]; then
   # Keep the quick suite focused on core tooling, excluding browser and slow checks.
-  find .github/scripts skills/cracktro/build skills/cracktro/engine -name '*.test.mjs' "$@" ! -name '*.browser.test.mjs' ! -name 'bench.test.mjs' \
+  find .github/scripts skills/cracktro/build skills/cracktro/engine skills/cracktro/workspace.test.mjs -name '*.test.mjs' "$@" ! -name '*.browser.test.mjs' ! -name 'bench.test.mjs' \
     -exec node --test --test-concurrency=4 --test-skip-pattern='@browser|@slow' {} +
 elif [ "$suite" = full ]; then
   # Keep browser tests and CPU benchmarks away from parallel load.

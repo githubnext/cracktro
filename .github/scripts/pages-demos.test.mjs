@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
+import { stagePages } from "./pages-demos.mjs";
 import { checkImages, imageInfo, renderImages } from "../../skills/cracktro/build/images.js";
 import { checkOntologyAssets } from "../../skills/cracktro/build/ontology.js";
-import { CORE_ENGINE, readLayout, starterIndex } from "../../skills/cracktro/scaffold.mjs";
+import { CORE_ENGINE, readLayout } from "../../skills/cracktro/scaffold.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 
@@ -18,6 +18,7 @@ test("gallery authoring previews serve the shared runtime at the deck's script U
     if (!entry.isDirectory()) continue;
     const { name } = entry;
     const cwd = fileURLToPath(new URL(`${name}/`, root));
+    if (!existsSync(join(cwd, ".github/cracktro.md"))) continue;
     assert.deepEqual(CORE_ENGINE.filter(file => existsSync(join(cwd, file))), [], name);
     const { server, url } = await startPreview({ cwd, port: 0, log() {} });
     try {
@@ -48,16 +49,17 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   const jsonLd = demoHtml.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
   assert.ok(jsonLd);
   assert.equal(JSON.parse(jsonLd[1]).url, demoLayout.url);
-  const layout = readLayout(await readFile(new URL("../cracktro.md", import.meta.url), "utf8"));
-  await writeFile(join(site, "runtime.js"), "// Site runtime");
-  await writeFile(join(site, "index.html"), starterIndex("Cracktro", undefined, undefined, layout.url, [], "auto", false, layout));
   await stagePages(site);
-  checkOntologyAssets(site);
+  checkOntologyAssets(join(site, "runtime"));
+  const gallery = await readFile(join(site, "gallery/index.html"), "utf8");
+  assert.match(gallery, /<base href="\.\.\/">/);
+  assert.match(gallery, /href="\.\/"/);
   assert.match(await readFile(join(site, "index.html"), "utf8"), /<meta name="cracktro-checkpoints" content="on">/);
-  assert.ok(existsSync(join(site, "checkpoint.js")));
+  assert.ok(existsSync(join(site, "runtime/checkpoint.js")));
   const cards = [];
   for (const path of ["", "demos/attention/", "demos/cyp2d6/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
+    assert.ok(gallery.includes(`href="./${path}"`), path);
     const ontology = html.match(/<template id="cracktro-ontology">(.*?)<\/template>/);
     if (ontology) {
       const graph = JSON.parse(ontology[1]);
@@ -85,13 +87,14 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
 test("Pages demos reuse the site's runtime and ship their slide scripts and evidence", async t => {
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-demos-"));
   t.after(() => rm(site, { recursive: true, force: true }));
-  await writeFile(join(site, "runtime.js"), "// Site runtime");
-  await stagePagesDemos(site);
+  await stagePages(site);
+  const engine = join(site, "runtime");
+  await assert.rejects(access(join(site, "runtime.js")), { code: "ENOENT" });
   for (const [demo, slide] of [["attention", "title"], ["cyp2d6", "core-alleles"], ["gan", "balance-the-mix"], ["llguidance", "derivative-lab"], ["low-power-cmos", "square-law"], ["ocean-carbon", "carbon-lab"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["the-last-chlorine", "title"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"], ["waterloo", "the-hill-is-a-trap"]]) {
     const index = pathToFileURL(join(site, "demos", demo, "index.html"));
     const html = await readFile(index, "utf8");
     const scripts = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(([, src]) => new URL(src, index));
-    assert.equal(fileURLToPath(scripts[0]), join(site, "runtime.js"));
+    assert.equal(fileURLToPath(scripts[0]), join(engine, "runtime.js"));
     assert.ok(scripts.some(url => url.pathname.endsWith(`/deck/${slide}.js`)));
     for (const script of scripts) assert.ok((await readFile(script, "utf8")).length);
     assert.ok(html.includes(`https://githubnext.github.io/cracktro/demos/${demo}/#title`));
@@ -99,15 +102,16 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   assert.equal(await readFile(join(site, "demos/llguidance/replay.py"), "utf8"),
     await readFile(new URL("../../demos/llguidance/replay.py", import.meta.url), "utf8"));
   const waterloo = await readFile(join(site, "demos/waterloo/index.html"), "utf8");
-  assert.match(waterloo, /type="module" src="\.\.\/\.\.\/voxels\.js"/);
+  assert.match(waterloo, /type="module" src="\.\.\/\.\.\/runtime\/voxels\.js"/);
   assert.match(waterloo, /src="\.\/scenes\.js"/);
   assert.match(waterloo, /src="\.\/images\.js"/);
   const plates = checkImages(join(site, "demos/waterloo"));
   assert.ok(plates.assets.length);
   assert.equal(await readFile(join(site, "demos/waterloo/images.js"), "utf8"), renderImages(plates));
-  await assert.rejects(access(join(site, "scenes.js")), { code: "ENOENT" });
-  for (const file of ["voxels.js", "cracktro3d.js", "voxel-worker.js", "voxel-bricks.js", "assets/voxels/raycast.frag", "demos/waterloo/chapters.svg"])
-    await access(join(site, file));
+  await assert.rejects(access(join(engine, "scenes.js")), { code: "ENOENT" });
+  for (const file of ["voxels.js", "cracktro3d.js", "voxel-worker.js", "voxel-bricks.js", "assets/voxels/raycast.frag"])
+    await access(join(engine, file));
+  await access(join(site, "demos/waterloo/chapters.svg"));
   const cyp2d6 = join(site, "demos", "cyp2d6");
   await assert.rejects(access(join(cyp2d6, ".github", "cracktro-generation.jsonl")), { code: "ENOENT" });
   assert.match(await readFile(join(cyp2d6, "bibliography.bib"), "utf8"), /10\.1002\/cpt\.1643/);
@@ -133,8 +137,8 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   await assert.rejects(access(join(pathDemo, "sim.js")), { code: "ENOENT" });
   await assert.rejects(access(join(pathDemo, "fonts")), { code: "ENOENT" });
   await assert.rejects(access(join(pathDemo, "assets/avatars")), { code: "ENOENT" });
-  await access(join(site, "knobs.js"));
-  assert.match(await readFile(join(pathDemo, "index.html"), "utf8"), /src="\.\.\/\.\.\/sim\.js"/);
+  await access(join(engine, "knobs.js"));
+  assert.match(await readFile(join(pathDemo, "index.html"), "utf8"), /src="\.\.\/\.\.\/runtime\/sim\.js"/);
   const sdt = join(site, "demos", "self-determination");
   assert.match(await readFile(join(sdt, "bibliography.bib"), "utf8"), /10\.1037\/0003-066X\.55\.1\.68/i);
   assert.match(await readFile(join(sdt, "slides", "reason-map.md"), "utf8"), /locator: figure 1/);
@@ -151,22 +155,17 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
 test("Pages stages paper demos with or without verified completion and warns only when unverified", async t => {
   const temp = await mkdtemp(join(tmpdir(), "cracktro-pages-paper-gate-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
-  const sourceRoot = join(temp, "source");
+  const sourceRoot = join(temp, "demos");
   const site = join(temp, "site");
   await Promise.all([mkdir(sourceRoot), mkdir(site)]);
   for (const demo of ["paper", "ordinary"]) {
     await cp(new URL("../../demos/onnx-webgpu/", import.meta.url), join(sourceRoot, demo), { recursive: true });
   }
   await cp(new URL("../../demos/gan/bibliography.csl.json", import.meta.url), join(sourceRoot, "paper", "bibliography.csl.json"));
-  await writeFile(join(site, "runtime.js"), "// Site runtime");
-  const registry = {
-    ordinary: { assets: [], paper: false },
-    paper: { assets: [], paper: false },
-  };
   const warning = t.mock.method(console, "warn", () => {});
   const stage = async issue => {
     warning.mock.resetCalls();
-    await stagePagesDemos(site, false, { registry, sourceRoot });
+    await stagePages(site, sourceRoot);
     await access(join(site, "demos", "paper", "index.html"));
     await access(join(site, "demos", "ordinary", "index.html"));
     await assert.rejects(access(join(site, "demos", "paper", ".github", "paper-finish.json")));
@@ -213,14 +212,6 @@ test("Pages stages paper demos with or without verified completion and warns onl
   await rm(join(paperRoot, "og.png"));
   const failedSite = join(temp, "failed-site");
   await mkdir(failedSite);
-  await writeFile(join(failedSite, "runtime.js"), "// Site runtime");
-  await assert.rejects(stagePagesDemos(failedSite, false, { registry, sourceRoot }), /og\.png/);
-  const files = await readdir(join(paperRoot, "deck"));
-  assert.deepEqual((await readdir(join(failedSite, "demos", "paper", "deck"))).sort(), files.sort());
-  for (const file of files) {
-    assert.deepEqual(
-      await readFile(join(failedSite, "demos", "paper", "deck", file)),
-      await readFile(join(paperRoot, "deck", file)),
-    );
-  }
+  await assert.rejects(stagePages(failedSite, sourceRoot), /og\.png/);
+  assert.deepEqual(await readdir(failedSite), [], "a failed build leaves no partial deployment");
 });

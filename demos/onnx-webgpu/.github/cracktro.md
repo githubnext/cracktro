@@ -2,7 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
-runtime: ../../demo
+publish: none
 url: https://githubnext.github.io/cracktro/demos/onnx-webgpu/
 social-image: https://githubnext.github.io/cracktro/demos/onnx-webgpu/og.png
 social-image-alt: Inside the token factory. A trail of tokens passes through a glowing WebGPU chip.

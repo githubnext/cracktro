@@ -7,7 +7,9 @@ description: Install and load the Cracktro skill before any Cracktro deck work.
 
 Before any Cracktro deck task:
 
-1. Read `release` from `.github/cracktro.md` front matter. Missing: stop; ask the user.
+1. Check the repository root for `cracktro.workspace.json` first. If present, use its
+   `release` for every presentation and follow `workspaces.md` after installation.
+   Otherwise read `release` from `.github/cracktro.md` front matter. Missing: stop; ask the user.
 2. Unless `.agents/skills/cracktro/SKILL.md` has `metadata.github-ref: refs/tags/$release`, install it.
    Fast path first: from the repository root, run this POSIX script with `release` set. It checks for
    `git`, `curl`, `tar` and `awk`, resolves the tag to its commit SHA, then uses anonymous `curl`

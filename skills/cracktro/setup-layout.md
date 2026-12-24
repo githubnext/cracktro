@@ -5,6 +5,9 @@ keywords: setup layout, cracktro.md, audience, creative contract, preview paths,
 # Setup: mine the audience and write the layout
 
 Writes `.github/cracktro.md` after [discovery](setup-discover.md).
+For a [workspace](workspaces.md), use the member layout instead. Reuse the
+audience and creative sections below, not the standalone release, runtime,
+installation or publisher settings.
 
 ### Mine the audience
 

@@ -5,7 +5,10 @@ keywords: creative direction, pre-production, operator interview, autopilot, sto
 # Direct the talk before building slides
 
 The coordinator owns the conversation and the creative contract in the host's
-**`.github/cracktro.md`**. Interactive and autopilot runs do the same work;
+**`.github/cracktro.md`**. In a [workspace](workspaces.md), use the selected
+member's `Cracktro.md` or legacy layout throughout instead. Keep its storyboard
+local and verify the workspace pin; never copy the release into the member.
+Interactive and autopilot runs do the same work;
 only the source of decisions changes. Use the [layout template](setup-layout.md#5-write-githubcracktromd)
 and existing roles, not a second plan or a new runtime setting.
 [Worked runs](creative-examples.md) show the handoff.

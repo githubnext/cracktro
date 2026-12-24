@@ -2,7 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
-runtime: ../../demo
+publish: references, refresh, slides
 url: https://githubnext.github.io/cracktro/demos/wanninkhof/
 social-title: The Weight of a Gust
 social-description: Two seas have the same average wind. Why do they exchange gas at different rates?

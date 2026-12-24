@@ -9,6 +9,9 @@ import { VISUALIZATION_MODES, visualizationMode } from "./visualization.js";
 
 export const LAYOUT = ".github/cracktro.md";
 export const ONTOLOGY = ".github/cracktro-ontology.json";
+export const WORKSPACE = "cracktro.workspace.json";
+export const MEMBER = "Cracktro.md";
+export const WORKSPACE_OUTPUT = ".cracktro-output";
 
 // `key: value` lines; quote values containing `#` to distinguish them from a trailing comment.
 export const readLayout = text => {
@@ -28,10 +31,41 @@ const layoutValue = raw => {
   return quoted?.[2] ?? value.split(/(?:^|\s)#/, 1)[0].trimEnd();
 };
 
-// Nearest directory at or above `start` holding LAYOUT, else "".
+export const findWorkspace = start => {
+  for (let dir = resolve(start); ; dir = dirname(dir)) {
+    if (process.permission && !process.permission.has("fs.read", join(dir, WORKSPACE))) return "";
+    if (existsSync(join(dir, WORKSPACE))) {
+      if (resolve(start) === dir) return dir;
+      const { roots = ["."] } = JSON.parse(readFileSync(join(dir, WORKSPACE), "utf8"));
+      const included = roots.some(root => {
+        const path = relative(resolve(dir, root), resolve(start));
+        return !isAbsolute(path) && path !== ".." && !path.startsWith(`..${sep}`);
+      });
+      return included ? dir : "";
+    }
+    if (existsSync(join(dir, ".git")) || dirname(dir) === dir) return "";
+  }
+};
+
+export function layoutSource(root) {
+  const workspace = findWorkspace(root);
+  const marker = workspace && existsSync(join(root, MEMBER));
+  const layout = readLayout(readFileSync(join(root, marker ? MEMBER : LAYOUT), "utf8"));
+  if (!workspace) return layout;
+  const config = JSON.parse(readFileSync(join(workspace, WORKSPACE), "utf8"));
+  const runtime = join(workspace, config.runtime ?? `${WORKSPACE_OUTPUT}/site/runtime`);
+  return {
+    ...(marker && { deck: "public", slides: "slides.md" }), ...layout,
+    release: config.release,
+    serve: relative(root, workspace) || ".",
+    runtime: relative(root, runtime) || ".",
+  };
+}
+
+// Nearest directory at or above `start` holding a layout, else "".
 export const findLayoutRoot = start => {
   for (let dir = resolve(start); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, LAYOUT))) return dir;
+    if (existsSync(join(dir, LAYOUT)) || (existsSync(join(dir, MEMBER)) && findWorkspace(dir))) return dir;
     if (dirname(dir) === dir) return "";
   }
 };
@@ -117,7 +151,7 @@ export function deckSource(dir) {
  */
 export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoot(HERE)) {
   if (!root) throw new Error(`cracktro: no ${LAYOUT} above ${process.cwd()} or ${HERE}; follow the cracktro skill's setup.md to write it`);
-  const fm = readLayout(readFileSync(join(root, LAYOUT), "utf8"));
+  const fm = layoutSource(root);
   const imageGeneration = fm.imageGeneration ?? "auto";
   if (!["auto", "off"].includes(imageGeneration)) throw new Error("cracktro: imageGeneration must be auto or off");
   const thumbnailGeneration = thumbnailMode(fm.thumbnailGeneration);

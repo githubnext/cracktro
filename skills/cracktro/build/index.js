@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
+import { findLayoutRoot, LAYOUT, loadLayout, MEMBER, findWorkspace } from "./layout.js";
 import { injectSlideMetadata, loadSlides, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
 import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
@@ -81,7 +81,7 @@ function canonicalUrl(value) {
  */
 export function resolveBuildOptions(options = {}) {
   const root = resolve(options.root ?? (findLayoutRoot(process.cwd()) || process.cwd()));
-  const layout = existsSync(join(root, LAYOUT)) ? loadLayout(root) : undefined;
+  const layout = existsSync(join(root, LAYOUT)) || (existsSync(join(root, MEMBER)) && findWorkspace(root)) ? loadLayout(root) : undefined;
   if (options.publicDir === false) throw new Error("cracktro: a publicDir containing the static deck is required");
   const publicDir = resolve(root, options.publicDir ?? layout?.serve ?? "public");
   const deck = resolve(root, options.deck ?? (options.page != null ? join(publicDir, options.page) : layout?.deck ?? join(publicDir, "cracktro")));

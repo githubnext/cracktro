@@ -39,7 +39,7 @@ change. When adding a captioned starter slide or changing
 its captions, rebuild the affected clip and commit it with the updated voice index
 as described in [voice.md](skills/cracktro/voice.md#voice-folder-outside-the-deck).
 Performance test files are named `perf.test.mjs` or `*.perf.test.mjs` and belong
-to the performance suite. The fast suite covers test files in `.github/scripts`,
+to the performance suite. The fast suite covers `skills/cracktro/workspace.test.mjs` and test files in `.github/scripts`,
 `skills/cracktro/build` and `skills/cracktro/engine`; it excludes browser files
 and skips mixed-suite tests whose names include `@browser` or `@slow`. It runs
 with concurrency 4. The full suite covers all other Node tests plus browser and
@@ -53,9 +53,15 @@ Add each deck's listening probe there so the full suite discovers it and
 shares one browser across decks. These checks do not replace a
 [listening review](skills/cracktro/soundtrack-grade.md#listening-review).
 
-Gallery layouts use `serve: ../..` and `runtime: ../../demo`. Run the recompile
-command above before previewing from `demos/<name>/` on a fresh checkout.
-Pages relocates the shared engine scripts to the published site root.
+This repository is a [workspace](skills/cracktro/workspaces.md). Run
+`node skills/cracktro/workspace.mjs preview` for the assembled gallery,
+or append `demos/<name>` for one talk (`.` for the tutorial). No installation
+is needed for this checkout preview. For in-place legacy previews, run the
+recompile command above first; layouts inherit the `demo/` authoring runtime.
+Pages builds the engine and demos from the same `main` checkout without a
+release pin. Installed workspaces still require an immutable release tag.
+Pages serves the tutorial at `/`, the gallery at `/gallery/` and one
+runtime at `/runtime/` under the project prefix.
 
 The CI workflow runs the fast suite on pull requests and pushes to `main`.
 The separate Performance workflow runs the performance suite only on pushes to
@@ -68,17 +74,18 @@ node --test skills/cracktro/build/visualization.test.mjs
 To refresh this repository's social cards, edit `skills/cracktro/starter/og.html`
 or `demos/<demo>/og.html`, then run `node .github/scripts/render-social-cards.mjs`
 with Playwright and Chromium. Inspect the resulting `og.png` files before committing.
-Pages publishes the tutorial and the registered demos with their cards and favicons.
+Pages discovers `demos/<name>/Cracktro.md` and existing `.github/cracktro.md`
+layouts automatically. No central asset registry or per-demo workflow is needed.
 Gallery decks and their social previews link to their own `favicon.svg`; examples
 inside the skill can reuse `starter/favicon.svg`. Check those links with
 `node --test .github/scripts/demo-favicons.test.mjs`.
-When registering a Pages demo, keep its `.github/cracktro.md` URL and social-image
+When adding a Pages demo, keep its layout URL and social-image
 metadata aligned with the source `index.html` canonical link, JSON-LD URL and card
 tags. The Pages metadata test checks this source contract before validating staged
 output.
-If a demo asset fails to stage, Pages waits for that demo's in-flight writes
-before reporting the error. The staging directory can then be safely cleaned up,
-but its partial contents should not be published.
+Declare additional public evidence or assets in an in-place demo's `publish:`
+list. If any demo fails to stage, the job stops before uploading the site and
+the last complete publication remains available.
 
 The paper finish check is advisory during staging: missing, failed or stale evidence
 is logged without blocking a valid build or certifying the deck as complete.
@@ -207,6 +214,7 @@ node --test skills/cracktro/room/room.test.mjs skills/cracktro/room/room.browser
 | Cracktro3D | [Authoring and design](skills/cracktro/cracktro3d.md), `skills/cracktro/engine/cracktro3d.js`, `skills/cracktro/cracktro3d/examples/` | Lazy slide adapter, graph samples, GPU resources, WebGL2 browser and export tests |
 | CracktroVoxels | [Volume contract](skills/cracktro/voxels.md), `skills/cracktro/engine/voxel*.js`, `skills/cracktro/engine/assets/voxels/` | Worker packing, ray traversal, snapshot and writer transactions, [comparison with instances](skills/cracktro/perf.md#voxel-comparison) |
 | Scaffold and starter deck | `skills/cracktro/scaffold.mjs` and `skills/cracktro/starter/` | Generated starter files (`starter/deck.js` shared CSS and kit, `starter/deck/<id>.js` one slide each), slide script tags, layout paths, files preserved on rerun, the deck `README.md` update bootstrap (`starter/README.md`) |
+| [Workspaces](skills/cracktro/workspaces.md) | `skills/cracktro/workspace.mjs` and `skills/cracktro/workspace/` | Member discovery, shared dependencies, gallery, incremental staging, migration and single-job Pages template |
 | Build integration | `skills/cracktro/build/` | Layout parsing, slide metadata, static deck/CSS/test linting (`lint.js`, `cli.mjs --lint`), generated captions and slide index |
 | Localization | `skills/cracktro/build/localization.js`, `localization-files.js`, `engine/localization.js` | Shared resource compiler, position solver and browser picker/relayout; `engine/localization.js` forwards to the shared source in this checkout, while scaffold/update ship the implementation directly beside the runtime. See [localization.md](skills/cracktro/localization.md). |
 | Verification CLIs | `skills/cracktro/verify/` (`slide.mjs`, `ci.mjs`, `integrated.mjs`, `integrated-runner.js`, `smoke.mjs`, `overflow.mjs`, `diagnose.mjs`, `shoot.mjs`, `walk.mjs`, `soundtrack-slides.mjs`, `arrows.mjs`, `social.mjs`) | Revision-bound integrated Rank evidence (`integrated.mjs` and its browser runner), single-browser per-slide authoring checks (`slide.mjs`), consumer-deck CI gating (`ci.mjs`), stepped smoke/overflow/sub-step diagnostics and captures |

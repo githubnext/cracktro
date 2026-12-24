@@ -4,6 +4,9 @@ keywords: GitHub Pages, publishing, deployment, workflow, hosting, GitHub logo, 
 
 # Setup: wire GitHub Pages publishing
 
+`cracktro.workspace.json` present? Use the [single workspace publisher](workspaces.md#publish)
+instead of these standalone examples. Never add a job per presentation.
+
 Confirm layout. Refresh engine, captions, metadata from committed sources.
 CI: no AI, live data, voice generation or commits.
 

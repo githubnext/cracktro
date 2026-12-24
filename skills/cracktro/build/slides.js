@@ -537,6 +537,30 @@ function setShortLink(html, shortUrl) {
 
 const JSON_LD = /(<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>)([\s\S]*?)(<\/script\s*>)/gi;
 
+export function presentationMetadata(html) {
+  const blocks = [];
+  for (const block of html.matchAll(JSON_LD)) {
+    let data;
+    try {
+      data = JSON.parse(block[2]);
+    } catch (error) {
+      throw new Error(`talk page JSON-LD is not valid JSON: ${/** @type {Error} */ error.message}`);
+    }
+    if (data?.["@type"] === "PresentationDigitalDocument") blocks.push({ block, data });
+  }
+  if (blocks.length !== 1) throw new Error(`talk page must have exactly one PresentationDigitalDocument JSON-LD block, found ${blocks.length}`);
+  return blocks[0];
+}
+
+// Workspace starters leave the deployment URL blank until Pages supplies its base.
+export function bindPageUrl(html, pageUrl) {
+  const { block, data } = presentationMetadata(html);
+  if (data.url !== "") return html;
+  data.url = pageUrl;
+  const canonical = /rel=["']canonical["']/i.test(html) ? "" : `<link rel="canonical" href="${attr(pageUrl)}">\n    `;
+  return html.replace(block[0], () => canonical + block[1] + serializeJsonLd(data) + block[3]);
+}
+
 /**
  * Sets `hasPart` on the page's single PresentationDigitalDocument JSON-LD block and fills the agent guide's slide
  * index between its `@slide-index-begin`/`@slide-index-end` lines. With a short link, also adds it to JSON-LD `sameAs`
@@ -549,18 +573,7 @@ const JSON_LD = /(<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>)([\s\
  */
 export function injectSlideMetadata(html, slides, pageUrl, shortUrl = "") {
   const short = shortLink(shortUrl);
-  const blocks = [...html.matchAll(JSON_LD)].filter(match => {
-    let data;
-    try {
-      data = JSON.parse(match[2]);
-    } catch (error) {
-      throw new Error(`talk page JSON-LD is not valid JSON: ${/** @type {Error} */ error.message}`);
-    }
-    return data?.["@type"] === "PresentationDigitalDocument";
-  });
-  if (blocks.length !== 1) throw new Error(`talk page must have exactly one PresentationDigitalDocument JSON-LD block, found ${blocks.length}`);
-  const [block] = blocks;
-  const data = JSON.parse(block[2]);
+  const { block, data } = presentationMetadata(html);
   if (data.url !== pageUrl) throw new Error(`talk page JSON-LD url "${data.url}" does not match "${pageUrl}"`);
   data.hasPart = slideParts(slides, pageUrl);
   if (short) {

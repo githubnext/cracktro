@@ -4,6 +4,10 @@ keywords: addons, extensions, plugins, third-party skills, publishing
 
 # Authoring addons
 
+In a [workspace](workspaces.md), scan once at the workspace root. Reuse its
+reviewed components before creating a local equivalent. Keep recipes and agent
+instructions outside the public shared directory.
+
 Skip for analysis, blind reviews, assigned children. After layout/audience, before arc/design:
 `node <skill-dir>/addons.mjs` once at host root. Sorted JSON array of repo-relative paths.
 `[]`: normal guides. Blocked scan or missing requested recipe: report, never silently substitute.

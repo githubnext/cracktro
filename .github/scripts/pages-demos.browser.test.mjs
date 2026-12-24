@@ -1,14 +1,41 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { cp, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { glob, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { serve } from "../../skills/cracktro/perf/perf.mjs";
-import { CORE_ENGINE, starterIndex } from "../../skills/cracktro/scaffold.mjs";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { launchBrowser, loadPlaywright, soundtrackMeter } from "../../skills/cracktro/verify/shoot.mjs";
-import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
+import { workspace } from "../../skills/cracktro/workspace.mjs";
+import { stagePages } from "./pages-demos.mjs";
+
+test("the gallery skin controls the turning grid and respects reduced motion without JavaScript", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const root = join(import.meta.dirname, "../../skills/cracktro/workspace/fixtures/observatory");
+  const { server, url } = await workspace(["preview", "--source", "--root", root, "--port", "0"]);
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ javaScriptEnabled: false, reducedMotion: "no-preference", viewport: { width: 390, height: 844 } });
+  await page.goto(url);
+  const backdrop = page.locator(".gallery-backdrop");
+  assert.equal(await backdrop.evaluate(el => getComputedStyle(el).color), "rgb(184, 164, 255)");
+  const angles = await backdrop.evaluate(el => {
+    const [turn] = el.getAnimations({ subtree: true });
+    return [0, 120000].map(time => {
+      turn.currentTime = time;
+      return getComputedStyle(el, "::before").rotate;
+    });
+  });
+  assert.deepEqual(angles, ["15deg", "105deg"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await backdrop.evaluate(el => getComputedStyle(el, "::before").animationName), "none");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.getByRole("link", { name: /A curtain of light/ }).click();
+  assert.equal(new URL(page.url()).pathname, "/aurora/");
+});
 
 test("the starter and published demos load a local card and favicon before the runtime arrives", async t => {
   let chromium;
@@ -16,16 +43,13 @@ test("the starter and published demos load a local card and favicon before the r
   catch (error) { return t.skip(error.message); }
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-loader-"));
   t.after(() => rm(site, { recursive: true, force: true }));
-  await writeFile(join(site, "runtime.js"), "// delayed runtime");
-  await writeFile(join(site, "index.html"), starterIndex("Cracktro"));
-  await cp(new URL("../../skills/cracktro/starter/favicon.svg", import.meta.url), join(site, "favicon.svg"));
+  await stagePages(site);
   const { server, url } = await startPreview({ dir: site, serve: site, port: 0 });
   t.after(() => server.close());
-  await stagePages(site);
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  const demos = await readdir(join(site, "demos"));
-  for (const path of ["", ...demos.map(demo => `demos/${demo}/`)]) {
+  for await (const card of glob(["og.png", "demos/**/og.png"], { cwd: site })) {
+    const path = card.replaceAll("\\", "/").replace(/og\.png$/, "");
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const gate = Promise.withResolvers();
     await page.route("**/runtime.js", async route => {
@@ -61,8 +85,6 @@ test("the starter directory opens staged demos in new tabs with working presente
   const temp = await mkdtemp(join(tmpdir(), "cracktro-pages-directory-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const site = join(temp, "cracktro");
-  const root = join(import.meta.dirname, "../..");
-  execFileSync(process.execPath, ["skills/cracktro/scaffold.mjs", "--dir", site, "--title", "Cracktro"], { cwd: root });
   await stagePages(site);
   const server = await serve(temp);
   const url = `http://127.0.0.1:${server.address().port}/cracktro/`;
@@ -72,6 +94,12 @@ test("the starter directory opens staged demos in new tabs with working presente
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   page.setDefaultTimeout(7500);
+  const [checkpoint] = await Promise.all([
+    page.waitForResponse(`${url}runtime/checkpoint.js`),
+    page.goto(`${url}#checkpoint-cite`),
+  ]);
+  assert.ok(checkpoint.ok());
+  await page.locator(".slide.active .ck-q").waitFor();
   await page.goto(`${url}#feature-demos`);
   const speaker = page => page.getByRole("button", { name: "Toggle sound (M)", exact: true });
   await speaker(page).click();
@@ -88,6 +116,11 @@ test("the starter directory opens staged demos in new tabs with working presente
   const chlorineUrl = new URL("demos/the-last-chlorine/", url);
   await chlorine.locator(".slide.active").getByRole("heading", { name: "The Last Chlorine" }).waitFor({ timeout: 7500 });
   assert.equal(new URL(chlorine.url()).pathname, chlorineUrl.pathname);
+  await chlorine.getByRole("button", { name: "Browse all presentations" }).click();
+  await chlorine.waitForURL(`${url}gallery/`);
+  const gallery = chlorine.getByRole("region", { name: "Presentations" });
+  assert.equal(await gallery.getByRole("link", { name: /The Last Chlorine/ }).evaluate(a => a.href), chlorineUrl.href);
+  assert.equal(await gallery.getByRole("link", { name: /Start here/ }).evaluate(a => a.href), url);
   await chlorine.close();
 
   const maskCard = page.locator(".slide.active").getByRole("link", { name: /LLGuidance/ });
@@ -456,9 +489,7 @@ test("the token factory traces routes and keeps comparisons visible through the 
 
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-motion-"));
   t.after(() => rm(site, { recursive: true, force: true }));
-  await Promise.all(CORE_ENGINE.map(file =>
-    cp(join(import.meta.dirname, "../../skills/cracktro/engine", file), join(site, file))));
-  await stagePagesDemos(site);
+  await stagePages(site);
   const { server, url } = await startPreview({ dir: join(site, "demos", "onnx-webgpu"), serve: site, port: 0 });
   t.after(() => server.close());
   const browser = await launchBrowser(chromium);

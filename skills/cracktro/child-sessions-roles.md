@@ -70,6 +70,10 @@ Deliver private references via [verified transfer](child-sessions-handoff.md#ima
 Respect narrower role inputs: audience and permitted context only for independent
 assessment, blind playtesters and Rank review; Editors compare against the board.
 
+For a workspace, brief the member, workspace pin, shared resources and local
+override paths. Use `workspace.mjs preview <member> --port 0` instead of
+`serve.mjs`. Keep shared files out of slide tasks.
+
 ## Brief template
 
 Inline ≤30 lines. Omit unused fields. Transfer large inputs; no parent paths.

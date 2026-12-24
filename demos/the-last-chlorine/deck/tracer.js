@@ -32,8 +32,8 @@ window.CracktroDeck.slide({
     }
   `,
   build({ h, s, stepper, lcFrame, lcReadout }) {
-    const fmt = (value, digits = 0, unit = "") =>
-      window.CracktroMeasurements?.format({ value, digits, unit }) ?? `${value.toFixed(digits)}${unit}`;
+    const fmt = (value, digits = 0, unit) =>
+      window.CracktroMeasurements?.format({ value, digits, unit }) ?? `${value.toFixed(digits)}${unit ?? ""}`;
     const bottles = [
       { id: "VI-M5", donor: "Methanol", operation: 80, incubation: 30, additions: 28, shares: [[68.7, 1], [26.7, 1]] },
       { id: "VI-G5", donor: "Glucose", operation: 90, incubation: 24, additions: 24, shares: [[7.67, 2], [87.9, 1]] },

@@ -4,7 +4,7 @@ Cracktro is a coding agent skill that turns a repository or research paper into
 an interactive browser presentation. Walk through a code change, trace a claim
 back to its source, or let the audience test a prediction.
 
-[Open the starter deck](https://githubnext.github.io/cracktro/) · [Get started](#get-started) · [Features](#features) · [Playable demos](#playable-demos) · [Contribute](#contribute)
+[Open the starter deck](https://githubnext.github.io/cracktro/) · [Browse the gallery](https://githubnext.github.io/cracktro/gallery/) · [Get started](#get-started) · [Features](#features) · [Playable demos](#playable-demos) · [Contribute](#contribute)
 
 ## Cracktro in motion
 
@@ -30,6 +30,10 @@ Then ask your coding agent:
 See the [skill guide](skills/cracktro/README.md) for prerequisites, preview
 commands and examples. To try the starter in this checkout instead, see
 [Open the demo in GitHub Copilot](#open-the-demo-in-github-copilot).
+
+Hosting several talks? [Cracktro workspaces](skills/cracktro/workspaces.md)
+discover each `Cracktro.md` and publish one gallery with a shared runtime,
+resource library and Pages workflow.
 
 <details>
 <summary>Install options, GitHub Actions and SAML troubleshooting</summary>
