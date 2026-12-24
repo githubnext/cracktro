@@ -1,4 +1,5 @@
 :root { --paper: #10152a; --card: #1d2541; --ink: #f4f3ff; --accent: #8fddd7; }
+.gallery-backdrop { --gallery-grid: #b8a4ff; --gallery-period: 480s; }
 .instrument { display: grid; align-content: center; gap: 36px; padding: 150px; color: #f4f3ff; font: 46px/1.35 system-ui; }
 .instrument h1 { font-size: 106px; letter-spacing: -.05em; margin: 0; }
 .instrument strong { color: var(--accent); font: 700 34px monospace; letter-spacing: .12em; }

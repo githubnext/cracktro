@@ -1,5 +1,5 @@
 ---
-keywords: workspaces, multiple presentations, workspace.mjs, Cracktro.md, shared runtime, resource overrides, gallery, GitHub Pages, migration, upgrade
+keywords: workspaces, multiple presentations, workspace.mjs, Cracktro.md, shared runtime, resource overrides, gallery skins, GitHub Pages, migration, upgrade
 ---
 
 # One repository, independent presentations
@@ -134,8 +134,22 @@ ones, and run `validate` plus affected browser previews.
   Relative references inside CSS resolve beside that CSS; override the CSS
   too to rebase those references. Use existing [simulator](simulator.md)
   and worker contracts. Never import a participant-supplied URL.
-- Share gallery branding with `gallery.style` (a shared CSS path); set
-  `--paper`, `--ink`, `--card` and `--accent`. No gallery script required.
+
+## Skin the landing page
+
+Set `gallery.style` to a stylesheet relative to the shared directory. It loads
+after the gallery defaults and applies only to the landing page unless also
+listed in `resources`. The blueprint grid and soft glows use `--accent` by
+default. The grid turns once every six minutes and stays still with reduced
+motion. No deck runtime or gallery script is needed.
+
+```css
+:root { --paper: #10152a; --ink: #f4f3ff; --card: #1d2541; --accent: #8fddd7; }
+.gallery-backdrop { --gallery-grid: #b8a4ff; --gallery-period: 480s; }
+```
+
+For a flat background, use `.gallery-backdrop { display: none; }`. See the
+[observatory skin](workspace/fixtures/observatory/cracktro-shared/night.css).
 
 ## Publish
 

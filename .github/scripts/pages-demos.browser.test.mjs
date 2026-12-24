@@ -6,7 +6,36 @@ import test from "node:test";
 import { serve } from "../../skills/cracktro/perf/perf.mjs";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { launchBrowser, loadPlaywright, soundtrackMeter } from "../../skills/cracktro/verify/shoot.mjs";
+import { workspace } from "../../skills/cracktro/workspace.mjs";
 import { stagePages } from "./pages-demos.mjs";
+
+test("the gallery skin controls the turning grid and respects reduced motion without JavaScript", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const root = join(import.meta.dirname, "../../skills/cracktro/workspace/fixtures/observatory");
+  const { server, url } = await workspace(["preview", "--source", "--root", root, "--port", "0"]);
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ javaScriptEnabled: false, reducedMotion: "no-preference", viewport: { width: 390, height: 844 } });
+  await page.goto(url);
+  const backdrop = page.locator(".gallery-backdrop");
+  assert.equal(await backdrop.evaluate(el => getComputedStyle(el).color), "rgb(184, 164, 255)");
+  const angles = await backdrop.evaluate(el => {
+    const [turn] = el.getAnimations({ subtree: true });
+    return [0, 120000].map(time => {
+      turn.currentTime = time;
+      return getComputedStyle(el, "::before").rotate;
+    });
+  });
+  assert.deepEqual(angles, ["15deg", "105deg"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await backdrop.evaluate(el => getComputedStyle(el, "::before").animationName), "none");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.getByRole("link", { name: /A curtain of light/ }).click();
+  assert.equal(new URL(page.url()).pathname, "/aurora/");
+});
 
 test("the starter and published demos load a local card and favicon before the runtime arrives", async t => {
   let chromium;
