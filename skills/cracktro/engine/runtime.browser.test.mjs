@@ -1567,6 +1567,24 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         assert.ok(Math.abs(result.scaledWidth - result.innerWidth) < 1);
       }
     });
+    await t.test("drawing ink changes the active tool without overriding deck ink", async () => {
+      const p = await page("?motion=0", 1280, 720);
+      const colors = await p.evaluate(() => {
+        const style = document.createElement("style");
+        style.textContent = ":root { --ink: #123456 }";
+        document.head.append(style);
+        const heading = document.createElement("span");
+        heading.style.color = "var(--ink)";
+        document.querySelector(".fixture").append(heading);
+        const arrow = document.querySelector('.cr-drb[aria-label="Draw arrows"]');
+        arrow.style.transition = "none";
+        const before = getComputedStyle(heading).color;
+        arrow.click();
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "r", code: "KeyR", bubbles: true }));
+        return [before, getComputedStyle(heading).color, getComputedStyle(arrow).color];
+      });
+      assert.deepEqual(colors, ["rgb(18, 52, 86)", "rgb(18, 52, 86)", "rgb(248, 81, 73)"]);
+    });
     await t.test("the pointing dock is arrow, box and zoom side by side, and Ctrl+4 is left to the browser", async () => {
       const p = await page("?motion=0", 1280, 720);
       const result = await p.evaluate(() => {

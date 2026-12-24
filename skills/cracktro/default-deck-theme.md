@@ -24,7 +24,8 @@ Never imitate conference branding or skip repository identity and contrast check
 2. **Palette.** Hero hue priority: guidelines → logo → sniffed primary → `context.md` motifs.
    Monochrome: logo background, docs links or domain motif, never default green. Use one ramp for
    `accent`, `--ui-accent`, title gradient and `pal` glows. Tint `base` very dark in that hue or
-   the logo's complementary background. Source every hex.
+   the logo's complementary background. Source every hex. The drawing controls
+   use `--cr-drawing-ink`, separate from a deck's `--ink` text colour.
 3. **Background.** Derive `pattern`, `cell`, `ang`, `glow`, `drift`, `blend` from motifs.
    Infrastructure → `grid`; science/data → `dots`; security/compliance → `cross`; writing/docs →
    `lines`; minimal → `none`. Motion → diagonal; calm → wide; precision → dense.
