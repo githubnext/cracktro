@@ -77,6 +77,12 @@ the level's fallback list if needed. `env.sh` contains only role choices and
 comments, never credentials. `routes.mjs` reads those values as data without
 executing shell code. Keep the same account and transport for the run.
 
+For any `small/high` route, budget for the selected model's output window.
+Keep high reasoning effort; request compact typed results, not reasoning traces.
+If a batch risks truncation, split by ID, retain necessary comparison context
+and check coverage before combining results. A missing result is not a clean
+review or proof of truncation. Check the stop reason when available.
+
 For [host or experiment pins](../child-sessions-coordinate.md#model-and-reasoning),
 set `CRACKTRO_RIG_LAYOUT_SCOUT`, `CRACKTRO_RIG_STORY_PITCHER`,
 `CRACKTRO_RIG_STORY_ARCHITECT`, `CRACKTRO_RIG_METAPHOR_SCOUT`,
@@ -289,10 +295,13 @@ Read `challenge-input.json` at `scenes[]` (not `slides[]`); match
 dispatch. Check for leaked answers, a generic
 finale and misleading comparisons. Revise only affected copy or designs;
 never pass a blocked alternative or treat a clean report as visual approval.
-The critic selects numbered slide/evidence pairs; the workflow restores both IDs.
+Each small/high critic receives one scene and nearby headlines for context,
+up to four in parallel. The critic selects numbered slide/evidence pairs;
+the workflow restores both IDs. Check `reviewedIds` against the requested IDs.
 Only unknown references get one relinking pass; it cannot rewrite findings.
 Check `blocked` before dispatch. If true, retain valid `issues`, inspect `errors`
-against `assignments` and have a host critic resolve only `unresolved` findings.
+against `assignments` and have a host critic cover missing replies and
+`unresolved` findings only for `blockedIds`. Never relaunch completed scenes.
 Never guess an ID or repeat an unchanged launch. For a reversal, require both
 winners to remain identifiable. A failed condition must show how to stop immediately.
 
@@ -348,6 +357,8 @@ The transcript retains up to 24 sampled mark boxes for change detection, not
 for the Editor. Labels and selection are partial DOM hints. Check proportional
 geometry, emphasis and clipping independently on settled frames at each step.
 `hiddenAtEntry` flags ARIA-hidden text that may still appear in the DOM transcript.
+`pressedControls` lists visible toggle labels and their last live state, including
+controls outside charts. Exercise alternatives before changing shared narration.
 Verify prediction leaks on the opening frame. Compare author credits against
 the registry, not just the runtime's shortened “et al.” labels.
 

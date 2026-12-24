@@ -8,6 +8,7 @@ const slideFields = {
   fingerprint: s.optional(s.string),
   id: s.nonEmptyString, first: s.string, last: s.string, captions: s.array(s.string), evidence,
   hiddenAtEntry: s.optional(s.array(s.string)),
+  pressedControls: s.optional(s.array(s.object({ label: s.string, pressed: s.boolean }))),
   steps: s.array(s.string), flags: s.array(s.string),
   chartMotion: s.object({ total: s.int, animated: s.int }),
   chartGroups: s.optional(s.array(s.object({
@@ -43,7 +44,10 @@ defer visibility to opening-frame inspection. The engine abbreviates even two
 authors as "et al." in numbered citations; that alone is not a credit conflict.
 Don't demand missing statistics not supplied by the source. Read the whole
 caption for sample restrictions; matched:false forbids pairing individual
-items, not discussing a named subset. Identify
+items, not discussing a named subset. pressedControls reports the last live
+selection, not every valid state. Don't hardcode a default choice into shared
+narration. Check selection-dependent claims against the interaction in browser review.
+Identify
 premature reveals, missing credits (source, sample and period), static swaps and
 missing chart motion. chartGroups are partial last-live DOM labels, not pixels;
 selected means explicit ARIA selection, not visual emphasis. Missing labels or

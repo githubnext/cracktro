@@ -171,7 +171,10 @@ the pending stage from saved inputs; never repeat accepted pitches or drafts.
   another producer's result. Put the [preview rule](#preview-ports) in **every kickoff**; producers do not
   preload this guide.
 - **Commit identity**: before first commit check name/email (`SKILL.md`). Missing either →
-  include `git -c user.name=<name> -c user.email=<email> commit` in every committing brief.
+  follow `SKILL.md`'s identity policy. With confirmed values, include
+  `git -c user.name=<name> -c user.email=<email> commit` in every committing brief.
+  Otherwise report the SHA gate blocked before production. A shared preview
+  and fresh local scores cannot substitute for integrated revision verification.
 - **Self-contained kickoffs**: inline full brief. Optional `.cracktro-work/kickoffs/<role>-<id>.md`
   for coordinator only. Deliver per
   [Isolated child handoff](child-sessions-handoff.md#isolated-child-handoff).
@@ -206,6 +209,11 @@ shared-checkout subagents. User choices, host policy and experiment pins overrid
 | large/high | Plan or choose the story: thesis, arc, band order, transitions and payoff | `claude-opus-5.5` or `gpt-6.3-astra` |
 | small/high | Research, design, implement or judge an assigned slice | `claude-haiku-5.5` or `gpt-6-luna`; `claude-sonnet-5.5` or `gpt-6.2-sol` if needed |
 | small/low | Follow a fixed checklist, scout paths, extract or capture | `claude-haiku-5.5` or `gpt-6-luna` |
+
+For bounded reasoning, prefer a small model that supports high effort. Keep
+effort high and size the response to that model's output limit, not its input
+context. Split large assignments at slide or evidence boundaries before
+escalating. Require coverage by ID and retry only missing or invalid items.
 
 - `create_session`: set `kickoff.model` to available ID, `kickoff.reasoning_effort` to `high`
   or `low`. Keep context tier. `task`: override `model` and `reasoning_effort` only if permitted.

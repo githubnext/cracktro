@@ -221,6 +221,10 @@
       if (charts.size) await deck.whenSettled?.();
       const visible = el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
       const label = el => (el.getAttribute("aria-label") || text(el)).trim().slice(0, 120);
+      const pressedControls = Array.from(s.el.querySelectorAll('[aria-pressed="true"], [aria-pressed="false"]'))
+        .filter(visible).slice(0, 16).map(control => ({
+          label: label(control), pressed: control.getAttribute("aria-pressed") === "true",
+        }));
       const chartGroups = Array.from(s.el.querySelectorAll(chartSelector)).filter(visible).slice(0, 8)
         .map(chart => ({
           label: label(chart),
@@ -275,7 +279,7 @@
         ...(images.size ? { images: [...images] } : {}),
         numbers: [...new Set(nums)].slice(0, 30),
         text: { first: first.slice(0, cap), steps: stepText, last: last.slice(0, cap),
-          ...(hiddenAtEntry.length && { hiddenAtEntry }) },
+          ...(hiddenAtEntry.length && { hiddenAtEntry }), ...(pressedControls.length && { pressedControls }) },
         source: probe(s),
         final: shot.final,
         motion,

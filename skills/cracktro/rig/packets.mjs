@@ -125,6 +125,23 @@ export async function resolveChallenge(assignments, findings, relink) {
   return errors.length ? { blocked: true, errors, assignments, unresolved, issues } : { issues };
 }
 
+export function combineChallenges(results) {
+  const issues = [], errors = [], assignments = [], unresolved = [], reviewedIds = [], blockedIds = [];
+  for (const { id, reply } of results) {
+    if (!reply || reply.blocked) {
+      blockedIds.push(id);
+      if (!reply) errors.push(`${id}: missing challenge response`);
+      else {
+        errors.push(...reply.errors.map(error => `${id}: ${error}`));
+        assignments.push(...reply.assignments);
+        unresolved.push(...reply.unresolved);
+      }
+    } else reviewedIds.push(id);
+    if (reply) issues.push(...reply.issues);
+  }
+  return { issues, reviewedIds, ...(blockedIds.length && { blocked: true, blockedIds, errors, assignments, unresolved }) };
+}
+
 export function reviewError(slides, issues) {
   if (!Array.isArray(issues)) return "Missing editorial findings array";
   for (const [index, issue] of issues.entries()) {
@@ -291,6 +308,7 @@ export function prepare(stage, plan, items) {
     }
     return { id, first: text.first, last: text.last, captions, evidence: assignment(id).evidence,
       ...(text.hiddenAtEntry?.length && { hiddenAtEntry: text.hiddenAtEntry }),
+      ...(text.pressedControls?.length && { pressedControls: text.pressedControls }),
       ...(!unresolved && /^[a-f0-9]{12}$/.test(fingerprint) && { fingerprint }),
       ...(chartGroups && { chartGroups }),
       steps: text.steps, chartMotion, chartBoxes, stepMotion: stepMotion ?? null, flags, evidenceControl: evidence };

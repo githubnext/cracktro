@@ -132,6 +132,18 @@ test("flag hidden opening text without deleting it from the Rank transcript", as
   assert.equal(second.text.hiddenAtEntry, undefined);
 });
 
+test("sample visible pressed and unpressed choices outside charts before capture resets them", async () => {
+  const { rank, slides: [a] } = page();
+  const query = a.el.querySelectorAll;
+  a.el.querySelectorAll = selector => selector.includes("aria-pressed") && a.step === 4
+    ? ["Context", "Feedback", "Hidden"].map((innerText, index) => ({
+      innerText, checkVisibility: () => index !== 2,
+      getAttribute: key => key === "aria-pressed" ? String(index === 0) : null,
+    })) : query(selector);
+  const [record] = await plain(rank.extract(fast));
+  assert.deepEqual(record.text.pressedControls, [{ label: "Context", pressed: true }, { label: "Feedback", pressed: false }]);
+});
+
 test("chart measurements reflect the last live step, not the reset state after capture", async () => {
   const { rank, slides: [a], deck } = page();
   let settled = false;

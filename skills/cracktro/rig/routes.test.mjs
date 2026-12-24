@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
 import { batches, completePitches, draftWithRetry } from "./routes.mjs";
-import { approvedPackets, challengePacket, checkDesigns, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
+import { approvedPackets, challengePacket, checkDesigns, combineChallenges, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
   const models = [
@@ -73,6 +73,19 @@ test("challenge relinks only unknown pairs once and retains valid findings when 
   assert.deepEqual(result.issues, [{ ...issue, id: "test", evidenceId: "E2" }, { ...issue, id: "wait", evidenceId: "E2" }]);
   assert.deepEqual(await resolveChallenge(assignments, [], assert.fail), { issues: [] });
   await assert.rejects(resolveChallenge(assignments), /Missing challenge/);
+});
+
+test("missing and placeholder challenge replies block only their scenes and preserve coverage", async () => {
+  const issue = { ref: 1, defect: "False tie", fix: "placeholder" };
+  const reply = await resolveChallenge([{ ref: 1, id: "tie", evidenceId: "E1" }], [issue], assert.fail);
+  const valid = { id: "test", evidenceId: "E3", defect: "Late stop", fix: "Stop immediately" };
+  const report = combineChallenges([{ id: "tie", reply }, { id: "split", blocked: true },
+    { id: "test", reply: { issues: [valid] } }, { id: "end", reply: { issues: [] } }]);
+  assert.deepEqual(report.reviewedIds, ["test", "end"]);
+  assert.deepEqual(report.blockedIds, ["tie", "split"]);
+  assert.match(report.errors[1], /split: missing challenge/);
+  assert.deepEqual(report.issues, [valid]);
+  assert.deepEqual(report.unresolved, [issue]);
 });
 
 test("review joins Rank states in plan order and rejects cross-slide citations", () => {
@@ -239,9 +252,10 @@ test("editor sees both transitions around a revision without re-reviewing unchan
   const right = { ...left, id: "end", first: "Decide", captions: ["Next"] };
   prior.slides.push(right);
   const groups = [{ label: "Wait", marks: [{ label: "Job A", selected: true }] }];
-  const text = { ...records[0].text, hiddenAtEntry: ["5.2×"] };
+  const text = { ...records[0].text, hiddenAtEntry: ["5.2×"], pressedControls: [{ label: "Feedback", pressed: false }] };
   const scoped = reviewScope(prepare("review", plan, [{ ...records[0], text, chartGroups: groups }, records[1]]));
   assert.deepEqual(scoped.slides[0].hiddenAtEntry, ["5.2×"]);
+  assert.deepEqual(scoped.slides[0].pressedControls, text.pressedControls);
   assert.deepEqual(scoped.slides[0].chartGroups, groups);
   assert.ok(scoped.slides.every(slide => !("chartBoxes" in slide)));
   assert.deepEqual(reviewScope(recheck(prior, prior, [])).slides, []);
