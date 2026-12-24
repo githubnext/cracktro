@@ -119,7 +119,7 @@ test("@browser first Tab reveals accessibility settings and opens a keyboard-fri
   const dockGap = (left, right) => js(`document.querySelector('${right}').getBoundingClientRect().left -
     document.querySelector('${left}').getBoundingClientRect().right`);
   assert.equal(await dockGap(".cr-smb", ".cr-fzb"), 6);
-  assert.equal(await dockGap(".cr-mrb", ".cr-smb"), 6);
+  assert.equal(await dockGap(".cr-snd", ".cr-mrb"), 6);
   const idleDock = await js(`(async () => {
     const look = sel => {
       const style = getComputedStyle(document.querySelector(sel));
@@ -362,7 +362,7 @@ test("@browser first Tab reveals accessibility settings and opens a keyboard-fri
     await send("Emulation.setDeviceMetricsOverride", { width, height: 640, deviceScaleFactor: 1, mobile: false });
     await navigate(`?view=stage&width=${width}#columns-hold-examples`);
     assert.equal(await dockGap(".cr-smb", ".cr-fzb"), 6);
-    assert.equal(await dockGap(".cr-vnb", width <= 900 ? ".cr-mrb" : ".cr-drb.zm"), 6);
+    assert.equal(await dockGap(".cr-vnb", width <= 900 ? ".cr-smb" : ".cr-drb.zm"), 6);
     if (width > 900) {
       await js("document.querySelector('.cr-drb.cl').classList.add('on')");
       assert.equal(await dockGap(".cr-vnb", ".cr-drb.cl"), 6);

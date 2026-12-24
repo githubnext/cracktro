@@ -5218,10 +5218,11 @@
   .snd:enabled:hover, .fzb:hover, .smb:hover, .mrb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .cr-dock-action:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
   .snd:disabled { opacity: .6; cursor: default; }
   .snd svg, .fzb svg, .smb svg, .mrb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .cr-dock-action svg { width: 100%; height: 100%; display: block; }
-  .fzb { right: calc(64px + var(--sr)); }
-  .smb { right: calc(104px + var(--sr)); }
-  /* more tools: a menu of secondary controls (notes, language, timer, bibliography, kiosk and deck menu tools) */
-  .mrb { right: calc(144px + var(--sr)); }
+  /* more tools: a menu of secondary controls (notes, language, timer, bibliography, share, kiosk and deck menu tools), rightmost in the dock */
+  .mrb { right: calc(24px + var(--sr)); }
+  .snd { right: calc(64px + var(--sr)); }
+  .fzb { right: calc(104px + var(--sr)); }
+  .smb { right: calc(144px + var(--sr)); }
   /* kiosk stop and break timer (Ctrl+3) show in the kiosk dock only; the more menu starts them in show mode */
   .ksb { right: calc(184px + var(--sr)); }
   body:not(.kiosk) :is(.ksb, .tmb) { display: none; }
@@ -5265,12 +5266,12 @@
   .mrb[aria-expanded="true"] { color: #f0f6fc; border-color: currentColor; box-shadow: inset 0 -3px currentColor; }
   body.light .mrb[aria-expanded="true"] { color: #1f2328; }
   /* the more menu opens above its button; deck tools placed in it move to the kiosk dock while kiosk mode runs */
-  .mrm { position: fixed; right: calc(144px + var(--sr)); bottom: calc(52px + var(--sb)); z-index: 7; display: flex; flex-direction: column; gap: 2px;
+  .mrm { position: fixed; right: calc(24px + var(--sr)); bottom: calc(52px + var(--sb)); z-index: 7; display: flex; flex-direction: column; gap: 2px;
     min-width: 230px; max-height: calc(100dvh - 72px - var(--sb)); overflow-y: auto; padding: 6px; border: 1px solid var(--ui-line); border-radius: 10px;
     background: #151b23f5; color: var(--ui-fg); box-shadow: 0 8px 24px #01040980; font: 500 15px/1.2 var(--sans); }
   .mrm[hidden], body:is(.kiosk, .lobby, .rec, .presenter, .embed) .mrm { display: none !important; }
   .mrm > button { position: static; display: flex; align-items: center; gap: 10px; width: 100%; height: auto; padding: 8px 10px; border: 0; border-radius: 6px;
-    background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; opacity: 1; box-shadow: none; }
+    background: transparent; color: inherit; fill: currentColor; font: inherit; text-align: left; cursor: pointer; opacity: 1; box-shadow: none; }
   body.compact-nav.nav-idle .mrm > button { opacity: 1; }
   .mrm > button:is(:hover, :focus-visible) { background: #ffffff14; color: var(--ui-hi); outline: none; }
   .mrm > button:focus-visible { box-shadow: inset 0 0 0 2px currentColor; }

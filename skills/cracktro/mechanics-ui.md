@@ -23,7 +23,7 @@ const unregister = CracktroDeck.registerToolbarButton({
 ```
 
 - `onClick` runs in the user gesture; `mode` is `"show"` or `"kiosk"`.
-- The **More tools** dock button (⋯) opens a menu of secondary controls:
+- The **More tools** dock button (⋯, rightmost in the dock) opens a menu of secondary controls:
   Speaker notes (N), Language, Break timer (Ctrl+3), Browse bibliography,
   Share a link (S) and Kiosk mode (K), then deck tools registered with `placement: "menu"`. Use it
   for tools the presenter rarely needs. Menu tools show their label; choosing
@@ -51,7 +51,7 @@ const unregister = CracktroDeck.registerToolbarButton({
 - The slide map (G or the dock grid button) has an **Accessibility** entry. A
   slide picked in the map or in search adds a browser-history entry, so Back
   returns to the slide you left. The
-  grid icon sits between More tools and Search and stays visible when the dark dock
+  grid icon sits left of Search and stays visible when the dark dock
   dims. The Examples button hugs the last visible control in its row, moving
   left on desktop only when Clear drawings is visible.
 - **Disable animations** and Q update the same saved preference as
