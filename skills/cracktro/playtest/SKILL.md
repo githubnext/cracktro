@@ -98,6 +98,11 @@ node <skill-dir>/verify/playtest.mjs "$URL" actions.json "$PRIVATE/frames" > "$P
   partial diagnostic, no optimization score. Synthetic readers detect regressions,
   not human engagement, retention or learning.
 
+For an authored deck, **after** blind visits and grading, give Editors the
+observations and [creative acceptance criteria](../creative-direction.md#review-the-complete-experience).
+Compare the complete route with `.github/cracktro.md` and the storyboard;
+never prime testers with intended discoveries or the ending.
+
 ## Optional human study
 
 Default off. Require informed opt-in, applicable ethics review, equivalent

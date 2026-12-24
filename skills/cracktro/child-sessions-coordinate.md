@@ -31,7 +31,8 @@ and short replies. Child commits and merges assume isolation; otherwise use the
     no shared checkout may be updated.
   - Missing inputs, install access or `create_session`: use the shared-checkout fallback.
     No subagents: run all roles and checks sequentially and disclose at handoff.
-- **Waiting**: end turn; host wakes on idle. No `sleep` polling or `read_agent` for child sessions.
+- **Waiting for children only**: end turn; host wakes on idle. No `sleep` polling or `read_agent`
+  for child sessions. Never wait this way for [operator feedback](creative-direction.md#decide-how-to-collaborate).
 - **Concurrency**: run up to four independent slide producers in parallel, including their browser checks, for new
   slides, updates and remakes; one isolated worktree per slide. Memory/port pressure → keep
   four producers drafting and queue only their `verify/slide.mjs` runs; never fall back
