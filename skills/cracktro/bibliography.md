@@ -180,8 +180,9 @@ Refresh older runtimes before using `hbib`.
 ### Check for duplicate links and overlaps
 
 Run on **reviewed local decks only**: unlike migration, this loads each deck in
-[Chromium](perf.md) and advances through its settled steps. From the repository
-root, with the shared demo runtime built:
+[Chromium](perf.md) and advances through its settled steps. Browser inspection
+uses fixed probes in the shared verification driver; bibliography data is passed
+as data, not executed. From the repository root, with the shared demo runtime built:
 
 ```sh
 node skills/cracktro/bibliography/lint.mjs demo out/cracktro-starters/*/ demos/*/
