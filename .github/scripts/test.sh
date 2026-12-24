@@ -1,13 +1,23 @@
 #!/bin/sh
 set -eu
 
-if [ "$#" -gt 1 ]; then
-  echo "Usage: sh .github/scripts/test.sh [fast|full|perf]" >&2
+usage() {
+  echo "Usage: sh .github/scripts/test.sh [loop|fast|full|perf]" >&2
   exit 2
+}
+
+if [ "$#" -gt 1 ]; then
+  usage
 fi
 
 suite=${1-fast}
 case "$suite" in
+  loop)
+    exec node --test --test-reporter=dot \
+      skills/cracktro/build/build.test.mjs \
+      skills/cracktro/engine/runtime.test.mjs \
+      skills/cracktro/engine/lazy-engine.test.mjs
+    ;;
   fast)
     set -- ! -name 'perf.test.mjs' ! -name '*.perf.test.mjs'
     ;;
@@ -25,8 +35,7 @@ case "$suite" in
     set -- '(' -name 'perf.test.mjs' -o -name '*.perf.test.mjs' ')'
     ;;
   *)
-    echo "Usage: sh .github/scripts/test.sh [fast|full|perf]" >&2
-    exit 2
+    usage
     ;;
 esac
 

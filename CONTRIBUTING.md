@@ -20,6 +20,13 @@ See [script isolation](skills/cracktro/script-isolation.md) for permission profi
 
 The Node tests use Node's built-in test runner and do not require an npm
 install. Optional browser tooling is locked in `skills/cracktro/package-lock.json`.
+For quick agentic feedback after the nearest test, run
+`sh .github/scripts/test.sh loop` from the repository root. It runs the build,
+runtime, and lazy-engine unit suites without generating the demo or launching a
+browser. The dot reporter keeps passing output short, prints failure details,
+and preserves the test runner's exit status without piping through `tail`.
+Use broader coverage for changes outside this smoke suite.
+
 From the repository root, run the fast core suite with
 `sh .github/scripts/test.sh` (or `sh .github/scripts/test.sh fast`), the full
 non-performance suite with `sh .github/scripts/test.sh full`, and the
