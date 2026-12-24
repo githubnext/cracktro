@@ -10,7 +10,7 @@ window.CracktroDeck.slide({
     @keyframes align-masks { from { transform: translateY(var(--offset)); } to { transform: translateY(0); } }
     @media screen and (prefers-reduced-motion: no-preference) {
       html:not(.motion-off) :scope.active:not(.cr-still,.still) .mask-layer {
-        animation: align-masks .9s ease-in-out .25s backwards;
+        animation: align-masks .9s ease-in-out .25s backwards paused;
       }
     }
   `,
