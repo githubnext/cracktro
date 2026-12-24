@@ -10,6 +10,9 @@ and compare band slides; Rank reviewers confirm on renders. Return findings and 
 ## Editorial review
 
 - Per slide in a fresh Editor session (`story-review.md`), then the deck pass; apply its change requests.
+- Compare all bands in order against `.github/cracktro.md` and the storyboard.
+  After verification, [review the whole experience](creative-direction.md#review-the-complete-experience)
+  with blind playtest observations before final handoff.
 - `node <skill-dir>/story/check.mjs ".cracktro-work/stories"` and `node <skill-dir>/story/check.mjs` (host
   dossiers and persisted `refresh/` blocks); check the printed absolute source paths. Discovery order:
   `storytelling.md`. Without a host layout: `node <skill-dir>/story/check.mjs --deck <deck>`.

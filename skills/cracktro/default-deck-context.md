@@ -58,7 +58,8 @@ Brief reply only. Cite docs and source paths. Flag gaps and guesses. End with on
 ## Brand sniff
 
 Use `homepageUrl`, else first product site linked by README or docs (not organization site).
-No clear public page: ask, never guess.
+No clear public page: report the gap, skip the sniff and use repository
+identity sources below. Never guess a URL or wait for one.
 
 ```bash
 node <skill-dir>/refresh/brand.mjs "<landing-url>" > brand.json

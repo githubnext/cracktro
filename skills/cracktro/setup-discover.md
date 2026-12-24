@@ -23,7 +23,8 @@ Check root, `docs/`, `website/`, `site/`, `www/`.
 | `vite.config.*` | Vite | `publicDir` relative to Vite `root` (default `<root>/public`) | `base` |
 | none | no docs site | a new top-level folder | Pages or none |
 
-- Multiple sites/monorepo: ask which host.
+- Multiple sites/monorepo: identify the requested host from evidence. If unclear,
+  use the [local fallback](setup-layout.md#5-write-githubcracktromd), not a guessed deployment.
 - No site: propose standalone `cracktro/` on Pages at `/cracktro/` or
   [site root](setup-publish.md#deck-at-the-site-root). Respect opt-out.
 
