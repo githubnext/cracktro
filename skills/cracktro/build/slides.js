@@ -561,6 +561,13 @@ export function bindPageUrl(html, pageUrl) {
   return html.replace(block[0], () => canonical + block[1] + serializeJsonLd(data) + block[3]);
 }
 
+export function syncPageUrl(html, pageUrl) {
+  const { block, data } = presentationMetadata(html);
+  if (data.url === pageUrl) return html;
+  data.url = pageUrl;
+  return html.replace(block[0], () => block[1] + serializeJsonLd(data) + block[3]);
+}
+
 /**
  * Sets `hasPart` on the page's single PresentationDigitalDocument JSON-LD block and fills the agent guide's slide
  * index between its `@slide-index-begin`/`@slide-index-end` lines. With a short link, also adds it to JSON-LD `sameAs`
