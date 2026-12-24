@@ -214,15 +214,17 @@ reverting that change, reinstalling the old tag and rebuilding all talks.
 
 ## This repository
 
-The upstream checkout uses `skills/cracktro/workspace.mjs` with the pinned
-engine installed in `.agents/skills/cracktro/`. The source tooling can therefore
-publish against the last release before workspace support ships. Its root
+Only the upstream engine repository uses `"source": "skills/cracktro"` instead
+of `release`. Pages checks out the triggering `main` revision once for the tooling,
+engine and demos so breaking changes ship together. The runtime reports
+`unversioned`, never a release tag. Installed workspaces reject `source` and
+require a reviewed immutable tag. The upstream root
 `starter: tutorial` rebuilds the tutorial from the skill in temporary storage,
 not from generated files. The workspace `runtime: "demo"` identifies the
 existing deck that owns the in-place development engine, not a second pin.
-Use `node skills/cracktro/workspace.mjs preview --source` to try checkout
+Use `node skills/cracktro/workspace.mjs preview` to try checkout
 changes, adding `.` for the starter or `demos/attention` for one demo.
-For a production rehearsal, install the workspace tag and run
+For a production rehearsal, run
 `node .github/scripts/pages-demos.mjs` from the repository root.
 
 ## Try the example

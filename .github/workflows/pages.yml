@@ -29,12 +29,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      - name: Install the workspace release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          release=$(jq -er '.release | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' cracktro.workspace.json)
-          gh skill install githubnext/cracktro "skills/cracktro@$release" --agent universal --scope project --force </dev/null
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

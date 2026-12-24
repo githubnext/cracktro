@@ -1,8 +1,8 @@
-/* global CracktroDeck, CracktroSim */
-import { ambientUniforms, applyAmbient2D } from "../../engine/loop.js";
+/* global CracktroDeck */
+import { ambientUniforms, applyAmbient2D } from "../../engine/animation.js";
 import { ambientInstance } from "../../engine/operators/Ambient.js";
 
-const { h, s, stepper, scene3D } = CracktroDeck;
+const { h, s, stepper } = CracktroDeck;
 const colors = ["#a4a4fe", "#74edcd", "#ffc079"];
 const bench = new URLSearchParams(location.search).has("bench");
 // The same Dorian lead runs through every study. The field steers it in stereo;
@@ -31,16 +31,16 @@ const sound = CracktroDeck.synth({ muted: false, soundtrack: {
     ...theme,
   },
   bands: { dark: { room } },
-  slides: bench ? {} : {
-    "waiting-svg": waitingScore, "waiting-3d": waitingScore,
-    factory: {
-      motor: { instrument: "air", gain: .007, bind: {
-        cutoff: { source: "--load", range: [180, 640], smooth: .6 } } },
-      line: { instrument: "pulse", motif: ["sparse", "busy"], everyBars: 2, sync: "deck", gain: .012, cutoff: 900, bind: {
-        intensity: { source: "--load", input: [.25, .9], range: [0, 1], smooth: .3 } } },
-    },
-  },
 } });
+const studyScores = {
+  "waiting-svg": waitingScore, "waiting-3d": waitingScore,
+  factory: {
+    motor: { instrument: "air", gain: .007, bind: {
+      cutoff: { source: "--load", range: [180, 640], smooth: .6 } } },
+    line: { instrument: "pulse", motif: ["sparse", "busy"], everyBars: 2, sync: "deck", gain: .012, cutoff: 900, bind: {
+      intensity: { source: "--load", input: [.25, .9], range: [0, 1], smooth: .3 } } },
+  },
+};
 const musicButtons = [];
 function paintMusic() {
   const on = !!CracktroDeck.deck()?.soundState().on;
@@ -64,7 +64,10 @@ function study(id, number, title, accent, copy, description) {
     h("footer", {}, h("label", {}, "Intensity", intensity), music, "Q   /   Toggle all motion"));
   const signals = { "--gain": .65, "--idle": 1 };
   intensity.oninput = () => { signals["--gain"] = +intensity.value / 100; };
-  const slide = { id, group: "dark", el, ambient: { seed: 42, intensity: "normal" }, ambientInputs: () => signals };
+  const slide = { id, group: "dark", el, graph: {
+    ambient: { seed: 42, intensity: "normal" }, inputs: () => signals,
+    soundtrack: bench ? undefined : studyScores[id],
+  } };
   return { art, status, slide, signals };
 }
 
@@ -77,7 +80,7 @@ function waiting(spatial) {
     signals["--idle"] = 1 - i;
     status.textContent = i ? "Assigned  /  holding position" : "Idle  /  press → to assign";
   } });
-  slide.graph = { operators: { lift: { op: "StepRise" } }, stepMs: 600,
+  slide.graph = { ...slide.graph, operators: { lift: { op: "StepRise" } }, stepMs: 600,
     tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
       reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 600, value: .38 }],
     } } };
@@ -112,8 +115,9 @@ function waiting(spatial) {
         ] },
     ];
   });
-  const view = scene3D(slide.el, { objects, camera: { type: "orthographic", position: [0,2,10], height: 7.4 } }, { host: art });
-  return { ...slide, ...steps, ...view, enter(dir) { steps.enter(dir); return view.enter(dir); } };
+  slide.graph.scene3D = { host: art, objects, camera: { type: "orthographic", position: [0,2,10], height: 7.4 } };
+  const { still, ...navigation } = steps;
+  return { ...slide, ...navigation };
 }
 
 function factory() {
@@ -154,19 +158,9 @@ function factory() {
     queue.seek({ step: checkpoints[i] }).catch(error => { if (current === queue) fail(error); });
   }
   const steps = stepper(2, { el: slide.el, onStep: seek });
-  return CracktroSim.attach({ ...slide, ...steps,
-    enter(dir) {
-      queue = undefined;
-      activity(0);
-      pending = Promise.withResolvers();
-      status.textContent = "Sampling queue…";
-      steps.enter(dir);
-    },
-    leave() { queue = undefined; finish(); },
-    remaining: () => pending ? 1 : 0,
-    still: () => pending?.promise,
-  }, { autostart: false, sims: { line: { model: new URL("../../sim/work-queue.js", import.meta.url).href,
-    seed: 7, config: { workers: 3, arrivalRate: 3, serviceRate: .5 } } },
+  slide.graph.sim = {
+    autostart: false, sims: { line: { model: new URL("../../sim/work-queue.js", import.meta.url).href,
+      seed: 7, config: { workers: 3, arrivalRate: 3, serviceRate: .5 } } },
     ready({ line }) {
       if (line.status === "FAILED") return fail(line.error);
       queue = line;
@@ -178,7 +172,19 @@ function factory() {
       });
       seek(steps.current());
     },
-  });
+  };
+  return { ...slide, ...steps,
+    enter(dir) {
+      queue = undefined;
+      activity(0);
+      pending = Promise.withResolvers();
+      status.textContent = "Sampling queue…";
+      steps.enter(dir);
+    },
+    leave() { queue = undefined; finish(); },
+    remaining: () => pending ? 1 : 0,
+    still: () => pending?.promise,
+  };
 }
 
 function population(gpu = false, count = 2400) {
@@ -186,7 +192,7 @@ function population(gpu = false, count = 2400) {
     "One orbit drives the whole field. Each dot turns that shared motion in its own direction.",
     gpu ? "A decorative spiral of mint particles." : "A decorative spiral of violet, mint and amber particles.");
   status.textContent = `${count.toLocaleString("en-US")} particles  /  ${gpu ? "WebGL2" : "Canvas"}`;
-  slide.ambient.targets = { field: { type: "orbit", amplitude: .04, bind: { intensity: "--gain" } } };
+  slide.graph.ambient.targets = { field: { type: "orbit", amplitude: .04, bind: { intensity: "--gain" } } };
   let points;
   function field(pose) {
     return points ??= Array.from({ length: count }, (_, i) => {
@@ -202,25 +208,29 @@ function population(gpu = false, count = 2400) {
       params: { u_offset: [0,0,0] },
     }]]);
     art.append(h("p", {}, "Instancing requires WebGL2."));
-    return { ...slide, ...scene3D(slide.el, {
+    slide.graph.scene3D = {
       camera: { type: "orthographic", position: [0,0,3], height: 2.2 },
       materials: { dots: { program: "swarm" } },
       objects: [{ id: "dots", geometry: "points", instances: count, material: "dots" }],
-    }, { host: art, shaders,
-      adapt: (_, node, frame) => ({ u_offset: ambientUniforms(frame, "field").u_offset }),
-      update({ nodes }, frame) {
-        const dots = nodes.get("dots");
-        if (!dots.count) {
-          field(frame.ambient.field).forEach(({x,y,phase,gain},i) =>
-            dots.instance(i, [x*1.4,y,0], undefined, [gain,gain,1], [0,0,phase]));
-          dots.count = count;
-        }
-      } }) };
+      host: art, options: {
+        shaders,
+        adapt: (_, node, frame) => ({ u_offset: ambientUniforms(frame, "field").u_offset }),
+        update({ nodes }, frame) {
+          const dots = nodes.get("dots");
+          if (!dots.count) {
+            field(frame.ambient.field).forEach(({x,y,phase,gain},i) =>
+              dots.instance(i, [x*1.4,y,0], undefined, [gain,gain,1], [0,0,phase]));
+            dots.count = count;
+          }
+        },
+      },
+    };
+    return slide;
   }
   const canvas = h("canvas", { width: 1080, height: 720 });
   art.append(canvas);
   const ctx = canvas.getContext("2d");
-  return { ...slide, tick(t, frame) {
+  slide.graph.render = frame => {
     ctx.clearRect(0,0,1080,720);
     const p = frame.ambient.field;
     ctx.save();
@@ -238,7 +248,8 @@ function population(gpu = false, count = 2400) {
       ctx.fill();
     });
     ctx.restore();
-  } };
+  };
+  return slide;
 }
 
 function grid(svg, count) {

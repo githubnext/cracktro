@@ -45,7 +45,7 @@ animation: staged-transition
 CracktroDeck.slide({
   id: "planar-spatial-morph",
   build({ h, plate }) {
-    const { el, host, mount } = plate(h, "Topography", "Two peaks share a saddle.",
+    const { host, mount } = plate(h, "Topography", "Two peaks share a saddle.",
       "Peaks at strips 3 and 7 rise 4 units. Strip 5 connects them at 2 units, a dip hidden in the map.",
       ["Map the footprint", "Tilt to the horizon", "Raise the terrain", "Read the profile"]);
     const heights = [1, 2, 4, 3, 2, 3, 4, 2, 1];
@@ -56,7 +56,7 @@ CracktroDeck.slide({
         color: height === 4 ? "#ffc158" : "#86a6c2",
       })),
     };
-    return mount(CracktroDeck.scene3D(el, scene, {
+    return mount(scene, {
       host,
       update({ nodes, camera }, { values }) {
         // Serialize overlapping reveals so the camera holds throughout extrusion.
@@ -70,7 +70,7 @@ CracktroDeck.slide({
           tile.position[1] = tile.scale[1] / 2 - 2 * rise;
         });
       },
-    }));
+    });
   },
 });
 ```

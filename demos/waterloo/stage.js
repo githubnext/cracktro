@@ -3,6 +3,7 @@ window.WaterlooStage = services => {
   "use strict";
   const { h, s, stepper } = services;
   const V = window.WaterlooArmies;
+  const parts = window.WaterlooParts;
   const { clamp, mix, mix3, smooth, span, blendLight, C } = V;
   const VERBS = ["hides", "shields", "exhausts", "blinds", "springs"];
   // One choice for the whole deck: fold a note once and later notes arrive folded.
@@ -138,11 +139,11 @@ window.WaterlooStage = services => {
       const { p, t, f } = cfg.camera?.(cam, k, stage) ?? cam;
       return { position: p, target: t, fov: f };
     }
-    const view = V.scene(el, {
+    const view = V.scene({
       host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics, volumes: cfg.volumes, pixel: cfg.pixel,
       subject: subject && { button: subject, centre: cfg.subject.centre, size: cfg.subject.size,
         visible: () => !cfg.subject.visible || cfg.subject.visible(k) },
-      figures: true, ambientTargets: { ...(haze && { haze: "drift" }), ...(live && { weather: "drift" }), ...cfg.ambientTargets },
+      figures: true,
       layers: Object.fromEntries(layers.map(name => [name, { capacity: capacity[name] ?? (name === "ground" ? 7200 : 14000), glow: name === "glow" }])),
       paint: (brushes, frame, stage) => cfg.paint(brushes, k, stage),
       paintAmbient: cfg.paintAmbient && ((brushes, sample) => cfg.paintAmbient(brushes, k, sample)),
@@ -172,14 +173,15 @@ window.WaterlooStage = services => {
       tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: { reveal: [{ row: 0, value: 0, interp: "linear" }, { row: ms, value: 1 }] } },
       stepMs: ms, stillMs: first,
     } : {
-      operators: { pulse: { op: "Loop", params: { host: true }, context: { "--seconds": "expr:t" } } },
+      operators: { pulse: { op: "Host", params: { host: true }, context: { "--seconds": "expr:t" } } },
       stillMs: first,
     };
+    graph.ambient = { targets: { figures: "breathe", ...(haze && { haze: "drift" }), ...(live && { weather: "drift" }), ...cfg.ambientTargets } };
+    graph.scene3D = view.scene3D;
+    graph.soundtrack = parts[id];
     return {
-      id, group, key, under, el, graph, ...view, onNext: steps.onNext, onPrev: steps.onPrev, steps: steps.steps, describe: steps.describe,
+      id, group, key, under, el, graph, redraw: view.redraw, ...steps,
       stepNav: controls.length > 0 || notes.length > 0, notes: cfg.speaker,
-      enter(dir) { steps.enter(dir); return view.enter(dir); },
-      still() { steps.still(); return view.still(); },
     };
   }
 
@@ -188,7 +190,7 @@ window.WaterlooStage = services => {
       h("p", { class: "wl-description", id: `${id}-description` }, description));
     const button = h("button", { type: "button", hidden: true, id: `${id}-portrait`,
       "aria-label": id === "napoleon" ? "View Napoleon’s portrait" : "View the grenadier’s uniform" });
-    const mount = el => V.scene(el, {
+    const { scene3D } = V.scene({
       host, brush: V.Brush, layers: { figure: { capacity, pivot: [0, -6, 0], ambient: [
         { type: "breathe", amplitude: .012 }, { type: "sway", axis: "y", amplitude: .045 },
       ] } }, pixel,
@@ -198,11 +200,11 @@ window.WaterlooStage = services => {
       light: () => ({ ...V.lights.noon, dir: [-.6, .7, .85], fog: [250, 500], top: V.lights.dusk.top, low: V.lights.dusk.low }),
       disc: { at: target.map((v, i) => v - position[i]), size: .18 },
     });
-    return { host: h("div", { class: "bust" }, host, button), mount };
+    return { host: h("div", { class: "bust" }, host, button), scene3D };
   }
 
   const guess = { value: 0 };
   // A narrow space groups thousands unambiguously in both editions.
   const count = value => window.CracktroMeasurements.format({ value }).replaceAll(",", "\u202f");
-  return { ...V, h, s, C, guess, count, diorama, bust, marchClock, fieldNotes, trapBadges, bicorne, column, pixels, VERBS };
+  return { ...V, h, s, C, guess, count, diorama, bust, parts, marchClock, fieldNotes, trapBadges, bicorne, column, pixels, VERBS };
 };

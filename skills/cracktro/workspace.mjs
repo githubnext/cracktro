@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { findWorkspace, MEMBER, WORKSPACE, WORKSPACE_OUTPUT as OUTPUT } from "./build/layout.js";
 import { isMain } from "./is-main.mjs";
 import { installedRelease, RELEASE_TAG } from "./release.mjs";
-import { cleanRuntimeCopies, engineSourceIn, relocateRuntime, runtimePrefix } from "./scaffold.mjs";
+import { cleanRuntimeCopies, relocateRuntime, runtimePrefix } from "./scaffold.mjs";
 import { startPreview } from "./serve.mjs";
 import { assemble } from "./workspace/build.mjs";
 import { checkNewMember, discover, local, slash } from "./workspace/discover.mjs";
@@ -95,20 +95,20 @@ export async function workspace(args, release = installedRelease()) {
   const upgrade = command === "upgrade";
   if (!existing && !migrate && command !== "init") throw new Error(`Missing ${file}; run init or migrate`);
   const config = existing ? JSON.parse(read(file)) : { release: release.tag };
-  let source;
-  // The upstream checkout builds with its current tooling but ships the installed engine.
-  if (!release.tag && !values.source && config.runtime) {
-    const installed = local(root, ".agents/skills/cracktro");
-    release = installedRelease(join(installed, "SKILL.md"));
-    source = engineSourceIn(installed);
+  // Only the engine's own workspace ships the same checkout as its demos.
+  const selfHosted = config.source === "skills/cracktro" && join(root, config.source) === import.meta.dirname &&
+    !release.tag && !("release" in config);
+  if ("source" in config && !selfHosted) throw new Error("Only the Cracktro source checkout can own the workspace engine");
+  if (!selfHosted && !RELEASE_TAG.test(config.release)) {
+    throw new Error("Install a reviewed vMAJOR.MINOR.PATCH release first");
   }
-  if (!RELEASE_TAG.test(config.release)) throw new Error("Install a reviewed vMAJOR.MINOR.PATCH release first");
   if (upgrade) {
+    if (selfHosted) throw new Error("Update the engine and demos together in the source checkout");
     if (!release.tag) throw new Error("Install the target release before upgrading");
     config.release = release.tag;
   }
   const sourcePreview = values.source && command === "preview" && !release.tag;
-  if (command !== "list" && !sourcePreview && release.tag !== config.release) {
+  if (command !== "list" && !selfHosted && !sourcePreview && release.tag !== config.release) {
     throw new Error(`Workspace requires ${config.release}; install that release or use upgrade`);
   }
   const configure = ["init", "migrate", "upgrade"].includes(command) ? publisher(root, values.retire, config.workflow) : null;
@@ -136,7 +136,7 @@ export async function workspace(args, release = installedRelease()) {
   if (command === "list") return { message: talks.map(t => `${t.id}\t${t.page}/`).join("\n"), talks };
   const publish = ["build", "upgrade", "migrate"].includes(command) || (command === "scaffold" && !member);
   const result = await assemble({
-    root, config, shared, talks: selected, release, source, url: values.url, publish,
+    root, config, shared, talks: selected, release, url: values.url, publish,
     scaffold: command === "scaffold" || command === "add",
     force: upgrade || migrate || command === "validate",
     commit: configure && (() => {

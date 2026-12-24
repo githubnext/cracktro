@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { registryFiles } from "../build/bibliography.js";
-import { ONTOLOGY, WORKSPACE_OUTPUT as OUTPUT } from "../build/layout.js";
+import { ONTOLOGY, WORKSPACE, WORKSPACE_OUTPUT as OUTPUT } from "../build/layout.js";
 import { loadSlides, slideSourceFiles } from "../build/slides.js";
 import {
   copyRuntime, ENGINE, engineSource, loadedSlideIds, optionalModules, runtimePrefix, scaffoldMember,
@@ -113,6 +113,9 @@ async function buildMember(context, talk) {
     const scratch = mkdtempSync(join(dirname(site), "seed-"));
     const target = path => join(scratch, relative(talk.root, path));
     for (const path of inputs) copy(path, target(path));
+    // A seed is outside the configured discovery roots. Keep its Cracktro.md
+    // visible to the build's layout loader, including ontology and checkpoints.
+    if (!talk.legacy) writeFileSync(join(scratch, WORKSPACE), "{}");
     talk = { ...talk, root: scratch, deck: target(talk.deck), slidesFile: target(talk.slidesFile) };
     await seed(root, talk, selected, config);
     context.scratch.push(scratch);
@@ -162,7 +165,7 @@ async function buildMember(context, talk) {
 }
 
 // Assemble a fresh tree even on a cache hit. Never overlay a previous deployment.
-export async function assemble({ root, config, shared, talks, release, source = engineSource, url, scaffold, force, publish, commit }) {
+export async function assemble({ root, config, shared, talks, release, url, scaffold, force, publish, commit }) {
   const output = local(root, OUTPUT);
   const manifest = local(output, "manifest.json");
   if (existsSync(output) && !existsSync(manifest)) throw new Error(`Unmanaged output: ${output}`);
@@ -173,7 +176,7 @@ export async function assemble({ root, config, shared, talks, release, source = 
   const rebuilt = [];
   try {
     const platform = hash(JSON.stringify([config.release, release.treeSha, hash(readFileSync(import.meta.filename)),
-      ENGINE.map(file => hash(readFileSync(source(file))))]));
+      ENGINE.map(file => hash(readFileSync(engineSource(file))))]));
     const context = { root, config, site, shared, previous, platform, checked: new Set(), scaffold, scratch: [],
       url: (url || config.url || "http://localhost/").replace(/\/?$/, "/") };
     const entries = [];
@@ -193,7 +196,7 @@ export async function assemble({ root, config, shared, talks, release, source = 
       if (reserved && existsSync(join(site, reserved))) throw new Error(`Presentation conflicts with workspace path: ${reserved}`);
     }
     for (const path of files(shared)) copy(path, join(site, "shared", relative(shared, path)));
-    copyRuntime(join(site, "runtime"), [...modules], { release, source });
+    copyRuntime(join(site, "runtime"), [...modules], { release });
     for (const { page } of talks) {
       const dir = join(site, page);
       const scripts = scriptSources(read(join(dir, "index.html")));

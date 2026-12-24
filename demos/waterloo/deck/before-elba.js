@@ -21,7 +21,7 @@ window.CracktroDeck.slide({
     .wl-before-elba .flight path { stroke-dashoffset: clamp(0, 1 - var(--elapsed, 2) / 1.25, 1); }
     .wl-before-elba .flight path:last-child { stroke-dashoffset: clamp(0, (1.95 - var(--elapsed, 2)) / .7, 1); }
   `,
-  build({ h, s, bust, C, rgb }) {
+  build({ h, s, bust, C, rgb, parts }) {
     const portrait = bust("napoleon", "Napoleon in a black bicorne hat, his right hand tucked inside his waistcoat.",
       paint, { position: [45, 28, 116], target: [0, 25, 0], pixel: .25, capacity: 320 });
     function paint(b) {
@@ -71,6 +71,9 @@ window.CracktroDeck.slide({
         h("p", {}, h("b", {}, "1800 · Banque de France"), "The bank helps pay your soldiers."),
         h("p", {}, h("b", {}, "1802 · Lycées"), "State secondary schools, at first for boys only."),
         h("p", {}, h("b", {}, "1804 · Civil Code"), "One set of rules for marriage and property across France.")));
-    return { id: "before-elba", group: "road", el, ...portrait.mount(el), loop: { bindings: { "--elapsed": "t" }, stillMs: 2000 } };
+    return { id: "before-elba", group: "road", el, graph: {
+      signals: { elapsed: "t" }, stillMs: 2000,
+      scene3D: portrait.scene3D, soundtrack: parts["before-elba"],
+    } };
   },
 });

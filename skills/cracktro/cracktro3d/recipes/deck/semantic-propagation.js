@@ -1,7 +1,7 @@
 CracktroDeck.slide({
   id: "semantic-propagation",
   build({ h, plate }) {
-    const { el, host, mount } = plate(h, "Four-neighbor model", "Two hops reach 13 sites.",
+    const { host, mount } = plate(h, "Four-neighbor model", "Two hops reach 13 sites.",
       "An alert moves one site per hop, never diagonally. After two hops, 13 of 25 sites have it.",
       ["Origin only: 1 of 25", "One hop: 5 of 25", "Two hops: 13 of 25"]);
     const states = [0,1,2].map(revision => {
@@ -21,18 +21,14 @@ CracktroDeck.slide({
       }
       return { revision, bricks };
     });
-    let accepted = states[0];
     const { scene, options } = CracktroVoxels.compile({
       scene: { camera: { type: "orthographic", position: [3,9,6], height: 7.6, target: [0,-.5,0] } },
       volumes: [{ id: "sites", size: [16,8,16], cellSize: .33, channels: ["material","story"],
         palette: { quiet: { color: "#6591b1" }, alert: { color: "#ff9867", emission: .1 } },
         source: { type: "cells", cells: [] }, maxPatches: 4, render: { quality: "low", highlight: 1 } }],
-    }, { host, snapshot: () => accepted });
-    const view = CracktroDeck.scene3D(el, scene, options);
-    return mount({ ...view, tick(time, frame) {
-      const v = frame?.values;
-      accepted = states[Math.round((v?.["--reveal-1"] ?? 0) + (v?.["--reveal-2"] ?? 0))];
-      view.tick(time, frame);
+    }, { host, snapshot({ values }) {
+      return states[Math.round(values["--reveal-1"] + values["--reveal-2"])];
     } });
+    return mount(scene, options);
   },
 });

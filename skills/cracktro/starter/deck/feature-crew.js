@@ -78,7 +78,7 @@ window.CracktroDeck.slide({
         crew.reset?.();
         st.enter(dir);
       },
-      loop: { bindings: { "--crew-ms": "t * 1000" } },
+      graph: { signals: { "crew-ms": "t * 1000" } },
       tick(_, frame) {
         crew.tick?.(frame.values["--crew-ms"]);
       },

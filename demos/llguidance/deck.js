@@ -229,6 +229,7 @@
   };
   const fonts = new URL("fonts/", document.querySelector('script[src$="/runtime.js"]').src);
   window.CracktroDeck.create({
+    frameAnimations: true,
     scheme: "light",
     skins: { science: { ...window.CracktroDeck.skins.science, sound: { volume: .8, ui: 0 } } },
     skin: "science",

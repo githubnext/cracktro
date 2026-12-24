@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id:"tradeoffs",
-  experience:{ soundtrack:false },
+  graph:{ soundtrack:false },
   scope:true,
   css:`
     .trade-slide { box-sizing:border-box; padding:68px 100px; }

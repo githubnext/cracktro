@@ -65,16 +65,12 @@ test("the simulator catalog links to real sources and covers every registered ex
 function example(worker) {
   const previousDocument = globalThis.document;
   globalThis.document = { createElement: tag => new Element(tag, {}) };
-  globalThis.CracktroSim = {
-    attach(slide, spec) {
-      const queue = spec.sims.queue;
-      queue.worker = () => worker(queue.model);
-      return CracktroSim.attach(slide, spec);
-    },
-  };
   const module = slides.find(s => s.id === "sim-capacity");
   const slide = module.build({ h: (tag, attrs, ...kids) => new Element(tag, attrs, ...kids) });
   slide.id = module.id;
+  const queue = slide.graph.sim.sims.queue;
+  queue.worker = () => worker(queue.model);
+  CracktroSim.attach(slide, slide.graph.sim);
   const find = (node, predicate) => predicate(node) ? node : node.children.filter(child => child instanceof Element).map(child => find(child, predicate)).find(Boolean);
   return {
     slide,
@@ -84,7 +80,7 @@ function example(worker) {
     status: find(slide.el, e => e.attrs.role === "status"),
     results: find(slide.el, e => e.attrs.class === "sim-capacity-results"),
     find,
-    restore() { globalThis.document = previousDocument; delete globalThis.CracktroSim; },
+    restore() { globalThis.document = previousDocument; },
   };
 }
 

@@ -2,7 +2,7 @@ window.CracktroDeck.slide({
   id: "takeaway",
   scope: true,
   notes: "What: A live call and a map both get a lower estimate for their share of a link.\nWhy: Keeping a conversation live and keeping a map useful are different jobs, so the applications make different cuts.\nWhen: Ask what each app should protect, then reveal the two hypothetical choices and hold.",
-  experience: {
+  graph: {
     soundtrack: {
       return: { instrument: "bloom", motif: ["echo", "route"], transpose: -12, beats: 2,
         everyBars: 3, gain: .067, cutoff: 800 },

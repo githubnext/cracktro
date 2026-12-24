@@ -2,7 +2,7 @@ CracktroDeck.slide({
   id: "section-reveal",
   build({ h, plate }) {
     const conclusion = "Three separate channels run through the block. None connects to its neighbor.";
-    const { el, host, mount } = plate(h, "Half section", "Three paths stay separate.", conclusion,
+    const { host, mount } = plate(h, "Half section", "Three paths stay separate.", conclusion,
       ["Inspect the sealed block", "Cut down to layer 8 of 16", "Trace the three channels"]);
     const size = [44,16,28], data = new Uint8Array(44*16*28);
     for (let z = 0; z < 28; z++) for (let y = 0; y < 16; y++) for (let x = 0; x < 44; x++) {
@@ -23,6 +23,6 @@ CracktroDeck.slide({
         { id: "trace", hold: true }],
       accessibility: { conclusion, redundantCues: ["count","shape"] }, export: { stage: "trace", ambient: "neutral" },
     });
-    return mount(CracktroDeck.scene3D(el, scene, { ...options, host }));
+    return mount(scene, { ...options, host });
   },
 });

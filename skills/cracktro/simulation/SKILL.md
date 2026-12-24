@@ -43,7 +43,9 @@ Check [band fit](../adventure.md) and [engine map](../adventure-engines.md).
 - Prove every formula, threshold claim and underlying `step` rule in companion Lean 4 file ([lean.md](../lean.md)). Never ship Lean in browser.
 - Randomness → fixed `seed`. Built-in Reset/Pause/Step/Seek.
 - State assumptions; cite faithful behavior and measured rates. Synthetic data visualization → `SYNTHETIC`; conceptual simulation → no label required.
-- Reuse Cracktro (`CracktroSim.attach`, `bind`, `onFrame`, slide steps, deck CSS). No new framework, library or render engine.
+- Reuse `graph.sim` and [graph signals](../animation-graph.md#choose-the-source)
+  or low-level `CracktroSim.attach`, `bind`, `onFrame`. Keep slide steps and
+  deck CSS. No new framework, library or render engine.
 - Side-by-side fixed steps → [`sync: true` and `clock.onFrame`](../simulator-slides.md#synchronized-groups), never independent snapshots.
 - Pair hue with label/icon. Never red/green alone.
 

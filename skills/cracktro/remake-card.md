@@ -97,7 +97,9 @@ Never copy sample facts, verdicts or scores.
   presses. For non-text changes supply `describe` or `#### Steps`; `stepNav: true` when controls keep arrows.
 - Story boxes/cases → [presenter steps](mechanics-steps.md#boxes-and-changing-readouts).
   Animate readout replacements. Verify main path with Next/Back alone through slide exit.
-- Use `tick(t)` or `CracktroDeck.now()`, not wall time. Cap cycles with `CracktroDeck.animationLoops()`;
+- Share one [animation graph](animation-graph.md) across outputs. Use `cycleMs` and draw from
+  the applied `frame`. Without a graph use `tick(t)` or `CracktroDeck.now()`, never wall
+  time. Cap custom cycles with `CracktroDeck.animationLoops()`;
   hold the last frame. Provide deterministic `still()` and suppress step transitions under `.still`
   and `prefers-reduced-motion: reduce`. With `CracktroDeck.reducedMotion()`, `.motion-off` and
   `prefers-reduced-motion`, drop animation, not steps.

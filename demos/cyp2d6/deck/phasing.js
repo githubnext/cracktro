@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id:"phasing",
-  experience:{ soundtrack:{
+  graph:{ soundtrack:{
     bed:{ instrument:"pad", notes:[50, 57], gain:.01, cutoff:760 },
     copyA:{ instrument:"glass", motif:"footnote", everyBars:2, pan:-.5, gain:.009, cutoff:2200 },
     copyB:{ instrument:"glass", motif:"cis", everyBars:3, transpose:-12, pan:.5, gain:.009, cutoff:2200 },

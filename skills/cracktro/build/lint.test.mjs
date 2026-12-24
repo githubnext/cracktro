@@ -405,7 +405,7 @@ test("animation-clock catches independent clocks even alongside a graph and mana
 test("animation-clock accepts graph sampling, expression bindings and motion resets", t => {
   const ws = makeWorkspace(t);
   ws.write("deck/sample.js", `CracktroDeck.slide({
-    id: "sample", scope: true, loop: { bindings: { "--angle": "t * 90" } },
+    id: "sample", scope: true, graph: { signals: { angle: "t * 90" } },
     css: \`.arm { transform: rotate(calc(var(--angle) * 1deg)); transition: none; }\`,
     build() {
       // requestAnimationFrame(draw)

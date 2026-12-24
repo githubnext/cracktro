@@ -548,7 +548,7 @@ const Cracktro3D = (() => {
       frame = sample;
       if (!renderer) return;
       try {
-        const next = options.snapshot?.();
+        const next = options.snapshot?.(frame);
         if (!dirty && !changed && next === snapshot) return;
         snapshot = next;
         canvas.hidden = forced.matches;

@@ -60,6 +60,9 @@ await deck.whenSettled();
   `CustomEvent.detail`.
 - Infinite animations and JavaScript slide clocks are **not frozen**; use Q,
   reduced motion or still-state logic for a still image.
+- For a [graph slide](animation-graph.md#check-before-shipping), compare
+  `deck.inspectGraph()` with the visible result. Settlement alone does not
+  prove that the expected inputs reached the drawing.
 - Embedded preview panels can throttle frames enough to time out; use the CLI
   below instead.
 

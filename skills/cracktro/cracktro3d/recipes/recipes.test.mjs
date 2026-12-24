@@ -122,16 +122,7 @@ for (const id of SPATIAL_RECIPES) test(`${id}: the documented scene resolves to 
     [volume] = spec.volumes;
     return compile(spec, options);
   } };
-  globalThis.CracktroDeck = {
-    slide(spec) { slide = spec; },
-    scene3D(el, spec, { update, snapshot }) {
-      const scene = new Scene(spec);
-      return { scene, update, tick(time, frame) {
-        accepted = snapshot?.();
-        scene.sample(1.375, frame, accepted, update);
-      } };
-    },
-  };
+  globalThis.CracktroDeck = { slide(spec) { slide = spec; } };
   t.after(() => {
     delete globalThis.CracktroDeck;
     delete globalThis.CracktroVoxels;
@@ -139,14 +130,15 @@ for (const id of SPATIAL_RECIPES) test(`${id}: the documented scene resolves to 
   });
   await import(source);
   let steps;
-  const { scene, update, tick } = slide.build({ plate(h, topic, title, description, beats) {
+  const { scene, update, snapshot } = slide.build({ plate(h, topic, title, description, beats) {
     assert.equal(description, story.spatial.description);
     steps = beats.length - 1;
-    return { mount: view => view };
+    return { mount: (spec, { update, snapshot }) => ({ scene: new Scene(spec), update, snapshot }) };
   } });
   const sample = step => {
     const values = Object.fromEntries(Array.from({ length: steps }, (_, i) => [`--reveal-${i + 1}`, Number(i < step)]));
-    tick(0, { values });
+    accepted = snapshot?.({ values });
+    scene.sample(1.375, { values }, accepted, update);
     return accepted;
   };
   sample(0);

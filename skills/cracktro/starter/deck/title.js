@@ -103,7 +103,10 @@ window.CracktroDeck.slide({
       id: "title",
       group: "intro",
       techno: .2,
-      graph: enabled ? { ...intro.graph, tracks: intro.tracks } : undefined,
+      graph: {
+        ...(enabled ? { ...intro.graph, tracks: intro.tracks } : {}),
+        soundtrack: { ready: { instrument: "pluck", notes: [72, 79], gain: .05, cue: { step: 3 } } },
+      },
       stepNav: true,
       enter: dir => paint(dir < 0 ? beats.length : 0),
       liveData: {

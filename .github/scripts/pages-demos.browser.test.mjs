@@ -94,6 +94,12 @@ test("the starter directory opens staged demos in new tabs with working presente
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   page.setDefaultTimeout(7500);
+  const [checkpoint] = await Promise.all([
+    page.waitForResponse(`${url}runtime/checkpoint.js`),
+    page.goto(`${url}#checkpoint-cite`),
+  ]);
+  assert.ok(checkpoint.ok());
+  await page.locator(".slide.active .ck-q").waitFor();
   await page.goto(`${url}#feature-demos`);
   const speaker = page => page.getByRole("button", { name: "Toggle sound (M)", exact: true });
   await speaker(page).click();
@@ -127,6 +133,10 @@ test("the starter directory opens staged demos in new tabs with working presente
   assert.match(await derivatives.locator("output").innerText(), /Accept \{IF, ID\}/);
   await derivatives.getByRole("button", { name: "x", exact: true }).click();
   assert.match(await derivatives.locator("output").innerText(), /Accept \{ID\}/);
+  await mask.emulateMedia({ reducedMotion: "no-preference" });
+  await mask.goto(new URL("demos/llguidance/?motion=1#measured-replay", url).href);
+  await mask.waitForFunction(() => document.querySelector(".slide.active .mask-layer")
+    ?.getAnimations().some(animation => animation.playState === "paused" && animation.currentTime > 250));
   await mask.close();
   const waterlooCard = page.locator(".slide.active").getByRole("link", { name: /Waterloo/ });
   assert.equal(await waterlooCard.getAttribute("href"), "./demos/waterloo/");

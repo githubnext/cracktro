@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id:"copy-number",
-  experience:{ soundtrack:{
+  graph:{ soundtrack:{
     partials:{ instrument:"pad", notes:[62, 69], gain:.006, cutoff:1400 },
     copies:{ instrument:"glass", notes:[74, 81], gain:.007, cutoff:2400, cue:{ step:2 } },
   } },

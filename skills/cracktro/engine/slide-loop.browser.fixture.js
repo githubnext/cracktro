@@ -22,29 +22,36 @@ const first = {
 };
 first.el.style.setProperty("--reveal", "0.1");
 CracktroDeck.slide({
-  id: "legacy", loop: "legacy",
+  id: "legacy",
   build: () => ({
     group: "demo", el: h("section", { class: "slide legacy" }, h("h1", {}, "Legacy")),
     tick(t) { this.el.dataset.ticked = String(Number.isFinite(t)); },
   }),
 });
 CracktroDeck.slide({
-  id: "first", loop: { cues: { reveal: { duration: 150 } }, stillMs: 75 },
-  ambient: { default: "breathe" },
+  id: "first", graph: {
+    signals: { reveal: 150, dial: { source: "input", key: "--value" } },
+    inputs: () => ({ "--value": Number(first.el.dataset.dial ?? 0) }),
+    stillMs: 75, ambient: "breathe",
+    render(frame) {
+      for (const part of [frame, frame.inputs, frame.domains, frame.nodes, frame.ambient.badge])
+        if (!Object.isFrozen(part)) throw new Error("Mutable graph frame");
+    },
+  },
   build: () => first,
 });
 CracktroDeck.slide({
   id: "second",
   build: () => ({
     group: "demo", el: h("section", { class: "slide second" }, h("h1", {}, "Second")),
-    ambient: { targets: { disk: "orbit" } },
     tick(t, frame) {
       if (Math.fround(frame.t) !== frame.values["--seconds"]) throw new Error("Stale sample");
       this.el.dataset.seconds = frame.t;
       this.el.dataset.motion = frame.ambientTime;
     },
     graph: {
-      operators: { loop: { op: "Loop", params: { host: true }, context: { "--seconds": "expr:t", "--reveal": "track:reveal" } } },
+      ambient: { targets: { disk: "orbit" } },
+      operators: { loop: { op: "Host", params: { host: true }, context: { "--seconds": "expr:t", "--reveal": "track:reveal" } } },
       tracks: { version: 1, bpm: 120, rowsPerBeat: 4, tracks: { reveal: [{ row: 0, value: 7 }] } },
       cycleMs: 101, stillMs: 250,
     },
@@ -80,7 +87,7 @@ CracktroDeck.slide({
   build: () => stepped,
 });
 CracktroDeck.slide({
-  id: "meter", loop: 150,
+  id: "meter", graph: 150,
   build: () => ({
     group: "demo", el: h("section", { class: "slide meter" }, h("h1", {}, "Meter")),
     tick(t, frame) { this.el.dataset.progress = frame.values["--progress"]; },
@@ -93,7 +100,7 @@ const deck = create({ animationLoops: 1, tours: { single: { slides: ["stepped"] 
     .first.active h1 { animation: sample-in 150ms linear both paused; --cr-tween: transform 500ms linear; }
     .first[data-clicked] h1 { transform: translateX(100px); }
   `,
-  loopFor() { throw new Error("Explicit choice overridden"); } });
+  graphFor(slide) { if (slide.id !== "legacy") throw new Error("Explicit choice overridden"); } });
 document.body.append(h("button", { id: "detour", onclick() { deck.tour("single"); deck.go("legacy"); } }, "Detour"));
 const capture = h("button", { id: "snapshot", onclick: async () => {
   if (stepped.el.classList.contains("active")) return stepped.still();

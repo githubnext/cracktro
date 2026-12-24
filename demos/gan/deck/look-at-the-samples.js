@@ -97,7 +97,7 @@ window.CracktroDeck.slide({
       "Pull back to the same two lit paths on a larger map. Inputs outside the paths remain unprobed by this test, so their outputs are unknown. The map is schematic and not to scale.",
     ];
     return {
-      el, group:"limits", stepNav:true, experience:{ soundtrack:false },
+      el, group:"limits", stepNav:true, graph:{ soundtrack:false },
       ...stepper(1, {
         el, describe:descriptions.slice(1),
         onStep(i) {

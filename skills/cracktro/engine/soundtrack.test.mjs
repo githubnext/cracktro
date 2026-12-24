@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compileSoundtrack, createSoundtrack, soundtrackPlan } from "./soundtrack.js";
-import { slideLoopDocuments } from "./loop.js";
+import { graphDocuments } from "./animation.js";
 import { createRuntime } from "./worker/runtime.js";
 
 const pad = { instrument: "pad", notes: [50, 57] };
@@ -88,7 +88,7 @@ test("seeded score on a hold: rests, phrase alternation, precise bounded lookahe
 
 test("StepRise, shared sync pose, reduced motion, inversion, clamping and voice ducking", t => {
   const breath = { type: "breathe", phase: 0, sync: "core", amplitude: .1 };
-  const { graph, tracks } = slideLoopDocuments({ operators: { lift: { op: "StepRise" } }, stepMs: 500,
+  const { graph, tracks } = graphDocuments({ operators: { lift: { op: "StepRise" } }, stepMs: 500,
     tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: { reveal: [{ row: 0, value: 0 }, { row: 500, value: 1 }] } },
     ambient: { variation: 0, intensity: "normal", targets: { a: breath, b: breath } } });
   const runtime = createRuntime();
@@ -119,13 +119,11 @@ test("StepRise, shared sync pose, reduced motion, inversion, clamping and voice 
 });
 
 test("cue identities survive repeated samples and mute; observation crossings rearm only below hysteresis", t => {
-  let load = 0;
   const cues = [{ step: 1 }, { row: 4 }, { beat: 1 }, { source: "--load", above: .7, hysteresis: .2, cooldown: 2 }];
   const f = fixture(t, { slides: { one: Object.fromEntries(cues.map((cue, i) => [i, { ...pluck, cue }])) } });
-  f.player.enter({ ...slide, ambientInputs: () => ({ "--load": load }) }, 0);
-  f.state.frame = { values: {}, t: .5, beat: 1, row: 4 };
+  f.player.enter(slide, 0);
+  f.state.frame = { values: {}, inputs: { "--load": .9 }, t: .5, beat: 1, row: 4 };
   f.state.step = 1;
-  load = .9;
   f.tick(.5);
   f.tick(.5);
   assert.equal(f.events.length, 4);
@@ -133,7 +131,7 @@ test("cue identities survive repeated samples and mute; observation crossings re
   f.tick(.6);
   f.kit.muted = false;
   for (const [i, v] of [.9, .4, .8, .6, .9, .4, .9].entries()) {
-    load = v;
+    f.state.frame = { ...f.state.frame, inputs: { "--load": v } };
     f.tick(.7 + .5 * i);
   }
   assert.equal(f.events.length, 5);

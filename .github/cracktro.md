@@ -14,6 +14,7 @@ voice: starter-voice
 people: mascots
 engines: workflow
 ontology: on
+checkpoints: on
 visualization: editorial
 ---
 
@@ -23,6 +24,10 @@ The demo is generated from the starter deck in `skills/cracktro/starter` by
 `skills/cracktro/scaffold.mjs`. It is used by the unit tests and is deployed to
 GitHub Pages by `.github/workflows/pages.yml`. Its recorded voice track lives in
 `starter-voice/`, outside the skill, and the scaffold copies it into the deck.
+
+`ontology: on` adds the Ontology explorer from `.github/cracktro-ontology.json`, and
+`checkpoints: on` closes each band that teaches a relationship with a
+[checkpoint](../skills/cracktro/checkpoints.md) slide (`#checkpoint-cite`, `#checkpoint-move`, `#checkpoint-show`).
 
 The share card is rendered from `skills/cracktro/starter/og.html` and this layout.
 `url` is the repository's Pages homepage;

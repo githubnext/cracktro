@@ -65,6 +65,32 @@ test("marker-only discovery stops at boundaries; one pin, workflow and job survi
   await assert.rejects(run("validate"), /belong to the workspace/);
 });
 
+test("consumer workspaces cannot publish using the engine checkout instead of a release", async t => {
+  const { write, run, invoke } = consumer(t);
+  write(WORKSPACE, JSON.stringify({ source: "skills/cracktro" }));
+  await assert.rejects(run("build"), /Only the Cracktro source checkout/);
+  await assert.rejects(invoke(null, "build"), /Only the Cracktro source checkout/);
+  write(WORKSPACE, JSON.stringify({ release: "v1.2.3" }));
+  await assert.rejects(invoke(null, "build", "--source"), /requires v1.2.3/);
+});
+
+test("marker-only talks under narrowed roots retain ontology and shared checkpoints in staging", async t => {
+  const { path, write, run, site } = consumer(t);
+  write(WORKSPACE, JSON.stringify({ release: "v1.2.3", roots: ["talks"] }));
+  write("talks/one/Cracktro.md", "---\nontology: on\ncheckpoints: on\n---\n# Concepts");
+  const ok = { reviewed: true, publish: true };
+  write("talks/one/.github/cracktro-ontology.json", JSON.stringify({
+    ...ok, version: 1, nodes: [{ ...ok, id: "idea", label: "An idea", type: "Concept", slides: ["first-idea"] }], edges: [],
+  }));
+  await run("build");
+  const html = site("talks/one/index.html");
+  assert.match(html, /<template id="cracktro-ontology">.*"first-idea"/);
+  assert.match(html, /<meta name="cracktro-checkpoints" content="on">/);
+  assert.match(html, /data-cracktro-checkpoint-room src="\.\.\/\.\.\/runtime\/room\.js"/);
+  for (const file of ["room.js", "checkpoint.js", "quiz.js"]) assert.ok(existsSync(path(`.cracktro-output/site/runtime/${file}`)), file);
+  assert.ok(!existsSync(path("talks/one/public")));
+});
+
 test("incremental deployment reuses complete pages, honors overrides and removes deleted talks", async t => {
   const { path, read, write, run, site } = consumer(t);
   write(WORKSPACE, JSON.stringify({ release: "v1.2.3", resources: ["theme.css", "kit.js"] }));

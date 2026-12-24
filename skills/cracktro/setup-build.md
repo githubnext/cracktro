@@ -177,6 +177,7 @@ No top-level folder; unpack directly into layout `deck` (paths match a scaffolde
 | Path | Contents |
 |---|---|
 | `runtime.js`, `runtime.d.ts` | Browser runtime, stamped with the release tag (`CracktroDeck.release`), and TypeScript declarations |
+| `animation.js`, `operators/`, `worker/` | [Animation graph](animation-graph.md) compiler, registered operators and sampling worker. Refresh together with the runtime. |
 | `pdf.js` | PDF exporter, loaded by `runtime.js` from beside it |
 | `debug.js` | Diagnostic logger, loaded by `runtime.js` only when debugging is requested |
 | `brand-grid.js` | Opt-in Brand Grid engine (`window.CracktroBrandGrid`) |

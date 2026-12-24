@@ -8,10 +8,12 @@ Design the slide first with [simulation/SKILL.md](simulation/SKILL.md).
 Run the model in a worker; render and animate published state on the slide.
 Leave orchestration, transport, clock and lifecycle to Cracktro.
 
-For [adaptive sound](soundtrack.md) and visuals, use an [experience signal](experience.md)
-from a numeric state field. For a custom aggregate, publish it in
-`ambientInputs()` only after accepting the model frame. Never schedule a
-sound on a seek request or infer a result from a running animation.
+For [adaptive sound](soundtrack.md) and visuals, use a [graph signal](animation-graph.md#choose-the-source)
+from a numeric state field, e.g. `graph: { sim, signals: { load:
+{ from: "q.stages.0.queued", input: [0, 5] } } }` with model `q` in `sim.sims`.
+For a custom aggregate, expose it through `graph.inputs()` only after
+accepting the model frame. Never schedule a sound on a seek request or
+infer a result from a running animation.
 
 Sources: `engine/sim.js` (window and worker sides), `engine/sim.proto` (generated contract),
 `engine/knobs.js` (control kit), `sim.mjs` (Node test helper), `sim/` (reference models, example

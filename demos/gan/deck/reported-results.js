@@ -101,7 +101,7 @@ window.CracktroDeck.slide({
     ];
     return {
       el, group: "evidence",
-      experience: { soundtrack: false },
+      graph: { soundtrack: false },
       notes: "What: The paper fits a Gaussian Parzen density to generated samples, then scores held-out data.\nWhy: GAN drops from first on digits to second on faces in this table. That ordering is not a significance result or a universal winner.\nWhen: After the selected samples, reveal the two ranks in turn. Then ask what tests could separate coverage from discriminability.",
       ...stepper(2, { el, describe, onStep(i) {
         for (const stage of [rankLeft, mnist]) stage.toggleAttribute("data-revealed", i >= 1);

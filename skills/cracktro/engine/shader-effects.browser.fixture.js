@@ -3,7 +3,7 @@ import { loadShaderLayer } from "./shaders.js";
 import { createProgram, prepareShader } from "./shader-program.js";
 import { Renderer, Scene } from "./cracktro3d.js";
 import { presets } from "./shader-presets.js";
-import { slideLoop } from "./loop.js";
+import { scheduleGraph } from "./animation.js";
 
 function pixels(gl) {
   const data = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
@@ -50,11 +50,11 @@ export async function effects(host, check, event) {
     });
     let weight = .25, failure;
     const marker = document.createElement("i");
-    const loop = slideLoop(host, {
-      cues: { enter: { duration: 500 } },
+    const loop = scheduleGraph(host, {
+      signals: { enter: 500 }, inputs: () => ({ "--idle": weight }),
       ambient: { intensity: "normal", targets: { marker: { type: "pulse", bind: { weight: "--idle" } } } },
-    }, { captureFrame: true, reducedMotion: () => false, onError: error => { failure = error; },
-      ambientElements: new Map([["marker", marker]]), ambientInputs: () => ({ "--idle": weight }) });
+    }, { reducedMotion: () => false, onError: error => { failure = error; },
+      ambientElements: new Map([["marker", marker]]) });
     async function applied(ms) {
       for (let i = 0; i < 120; i++) {
         const sample = loop.tick(ms);

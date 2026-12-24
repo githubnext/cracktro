@@ -17,7 +17,7 @@ window.CracktroDeck.slide({
     }
   `,
   notes: "What: A laptop turns a corner and enters a radio shadow.\nWhy: Odyssey gives each app a say in what to sacrifice when the one link gets worse.\nWhen: Open the walk with an imagined example, not a reconstruction of a trial.",
-  experience: {
+  graph: {
     soundtrack: {
       signal: { instrument: "glass", motif: ["route", "echo"], everyBars: 3, gain: .023, cutoff: 1250 },
     },

@@ -19,15 +19,15 @@ window.CracktroDeck.slide({
     .factory-cover svg text { paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; }
   `,
   build({ h, factory, factoryGraph }) {
-    const experience = {
-      graph: factoryGraph,
+    const graph = {
+      ...factoryGraph,
       soundtrack: {
         motor: { instrument: "drone", notes: [52], gain: .032,
           bind: { pan: { source: "--factory-output", range: [-.25, .25] } } },
         feed: { instrument: "bloom", motif: ["feed", "turn"], everyBars: 3, gain: .08, cutoff: 1100 },
       },
     };
-    return { group: "intro", experience, el: h("section", { class: "slide factory factory-cover" },
+    return { group: "intro", graph, el: h("section", { class: "slide factory factory-cover" },
       h("div", {},
         h("p", { class: "factory-eyebrow" }, "ONNX Runtime  /  WebGPU  /  December 2026"),
         h("h1", {}, "Inside the ", h("br"), "token factory"),

@@ -46,6 +46,29 @@ for (const transport of ["transfer", "sab"]) test(`slide-local graphs isolate na
   assert.equal(page.workers().length, 1);
   assert.equal(await page.locator(".first > h1:only-child").count(), 1);
   await advances("#badge", "style");
+  const initial = await page.evaluate(() => {
+    const deck = CracktroDeck.deck();
+    const info = deck.inspectGraph();
+    deck.controlGraph("pause");
+    deck.controlGraph("seek", 75);
+    document.querySelector(".first").dataset.dial = "42";
+    return info;
+  });
+  assert.equal(initial.time, .15);
+  await page.waitForFunction(() => {
+    const deck = CracktroDeck.deck(), graph = deck.inspectGraph();
+    return graph.paused && graph.time === .075 && graph.signals["--dial"] === 42 && deck.slides[deck.current()].remaining() === 0;
+  });
+  await advances("#badge", "style");
+  const pose = await page.evaluate(() => CracktroDeck.deck().inspectGraph());
+  assert.equal(pose.signals["--reveal"], .5);
+  assert.ok(pose.revision > initial.revision && pose.observationRevision > initial.observationRevision);
+  await page.evaluate(() => {
+    const deck = CracktroDeck.deck();
+    deck.controlGraph("seek", 0);
+    deck.controlGraph("resume");
+  });
+  await page.locator('.first[data-sample="1"]').waitFor();
   assert.match(await page.locator("#badge").getAttribute("style"), /transform: rotate\(13deg\)/);
   await page.keyboard.press("ArrowRight");
   assert.equal(await page.locator(".first").getAttribute("data-clicked"), "yes");

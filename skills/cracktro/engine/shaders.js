@@ -112,7 +112,7 @@ export async function loadShaderLayer(host, source, { signal, debug, snapshot, a
     },
     tick(_, sample = stillFrame) {
       if (disposed) return;
-      const next = snapshot?.();
+      const next = snapshot?.(sample);
       if (snapshot && next == null) {
         frame = data = overrides = undefined;
         return fallback();

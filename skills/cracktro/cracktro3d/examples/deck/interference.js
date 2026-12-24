@@ -2,7 +2,6 @@
 const phase = "t * 1.570796327";
 CracktroDeck.slide({
   id: "interference",
-  loop: { bindings: { "--phase": phase, "--swell": `cos(${phase})` }, cycleMs: 4000, stillMs: 750 },
   build({ h }) {
     const positions = [], indices = [], size = 224;
     for (let row = 0; row <= size; row++) for (let col = 0; col <= size; col++) {
@@ -62,11 +61,24 @@ CracktroDeck.slide({
         for (let row = 0; row <= size; row += 4) gl.drawArrays(gl.LINE_STRIP, row*(size+1), size+1);
       },
     };
-    const { el, view, readout } = study(h, 3, "Wave interference", "Two waves,", "one surface.",
+    const { el, scene3D, readout } = study(h, 3, "Wave interference", "Two waves,", "one surface.",
       "Where crests meet, the surface rises higher. Where a crest meets a trough, the waves cancel.",
       "Two point sources emit circular waves. Bright ridges mark reinforcement and flat channels mark cancellation.",
       scene, { fullScreen: true, programs: new Map([["waves", waves]]), pass, antialias: false });
     readout.textContent = "Equal frequency / in phase";
-    return { group: "dark", el, ...view };
+    return { group: "dark", el,
+      graph: {
+        scene3D, signals: { phase, swell: `cos(${phase})` },
+        soundtrack: {
+          trough: { instrument: "pad", notes: [54], cutoff: 480, bind: {
+            gain: { source: "--swell", input: [-1, 1], range: [0, .03] },
+          } },
+          crest: { instrument: "drone", notes: [66], bind: {
+            gain: { source: "--swell", input: [-1, 1], range: [.023, 0] },
+          } },
+        },
+        cycleMs: 4000, stillMs: 750,
+      },
+    };
   },
 });

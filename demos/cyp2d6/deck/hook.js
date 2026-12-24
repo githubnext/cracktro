@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id:"hook",
-  experience:{ soundtrack:{
+  graph:{ soundtrack:{
     bed:{ instrument:"pad", notes:[50, 57], gain:.012, cutoff:760 },
     labA:{ instrument:"glass", motif:"footnote", everyBars:2, pan:-.45, gain:.009, cutoff:2200 },
     labB:{ instrument:"glass", motif:"echo", everyBars:2, transpose:-12, pan:.45, gain:.008, cutoff:2200 },

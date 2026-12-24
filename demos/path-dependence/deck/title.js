@@ -88,7 +88,7 @@ window.CracktroDeck.slide({
         h("p", { class: "tt-src" }, ["Organizational Path Dependence · ", hbib("sydow-2009", "Sydow, Schreyögg & Koch"), " · AMR 2009"])));
     return {
       el, group: "intro", ...stepper(0, { el }),
-      experience: {
+      graph: {
         soundtrack: {
           choices: { instrument: "glass", motif: "choices", beats: .75, everyBars: 3, gain: .028, cutoff: 920 },
           path: { instrument: "bloom", motif: ["branching", "narrowing"], everyBars: 3, gain: .078, cutoff: 1050 },

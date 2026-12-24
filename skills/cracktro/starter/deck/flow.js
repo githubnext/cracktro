@@ -12,16 +12,14 @@ window.CracktroDeck.slide({
     };
     if (window.location?.protocol === "file:") return slide;
     el.querySelector(".copy").append(h("div", { class: "meter", "aria-hidden": "true" }));
-    const view = window.CracktroDeck.shader(el, {
-      shader: "flow", params: { density: 5, speed: .625 },
-      bind: { intensity: "--throughput" },
-    }, { host });
     return {
-      ...slide, ...view,
-      loop: { bindings: { "--throughput": ".55 + .25 * sin(t * .785398163)" }, cycleMs: 8000, stillMs: 2000 },
+      ...slide,
+      graph: {
+        signals: { throughput: ".55 + .25 * sin(t * .785398163)" }, cycleMs: 8000, stillMs: 2000,
+        shader: { host, shader: "flow", params: { density: 5, speed: .625 }, bind: { intensity: "--throughput" } },
+      },
       tick(t, frame) {
         reading.textContent = `Throughput index   ${Math.round(frame.values["--throughput"] * 100)} / 100`;
-        view.tick(t, frame);
       },
     };
   },

@@ -27,21 +27,19 @@ an exact answer.
    Repeat the notch in an SVG threshold, a spatial gate and a profile tick,
    not just a shader. Use one accent role plus shape, pattern, count or label.
 4. Pick a family, then a capability. Run scaffold with `--with art-direction`
-   or reference `CracktroArt` and rerun scaffold. Only spatial slides also
-   reference `scene3D`. The page compiler runs synchronously; WebGL loads on
+   or reference `CracktroArt` and rerun scaffold. Spatial studies need the
+   `3d` module. The page compiler runs synchronously; WebGL loads on
    entry. For 2D consume `tokens`, `report.dressing` and the same `bind`/paint
    without a renderer. [Four cards and running examples](art-direction/studies.md).
 
 ```js
 const directed = CracktroArt.compile(description);
-const view = description.medium === "2d" ? undefined :
-  CracktroDeck.scene3D(el, directed.scene, { ...directed.options, host });
-return { group: "studies", ...directed.bind(el, host, view, (state, frame) => {
+return { group: "studies", ...directed.bind(el, host, (state, frame) => {
   caption.textContent = state.stage;
 }) };
 ```
 
-`bind` combines the existing stepper and StepRise graph. Don't add another loop.
+`bind` combines the existing stepper and [StepRise graph](animation-graph.md#let-the-presenter-set-the-pace). Don't add another graph.
 `frame` is the immutable graph sample; `sample(frame)` is an absolute projection,
 not a clock. `position` and `size` override template coordinates in world units,
 `composition.height` frames an orthographic view. Use `count` or ordered

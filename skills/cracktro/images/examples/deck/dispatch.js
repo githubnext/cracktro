@@ -61,7 +61,21 @@ window.CracktroDeck.slide({
     toggle.onclick = () => step.current() ? step.onPrev() : step.onNext();
     const slide = {
       id: "dispatch", group: "light", el, ...step,
-      ambientInputs: () => inputs,
+      graph: {
+        inputs: () => inputs,
+        soundtrack: {
+          bay: { instrument: "pad", notes: [53], cutoff: 460, bind: {
+            gain: { source: "--bay-busy", range: [0, .021] },
+          } },
+          // Presence, not length: a longer queue should not sound like higher throughput.
+          sort: { instrument: "drone", notes: [60], pan: -.55, bind: {
+            gain: { source: "--sort-wait", range: [0, .021], smooth: .16 },
+          } },
+          load: { instrument: "drone", notes: [48], pan: .55, bind: {
+            gain: { source: "--load-wait", range: [0, .023], smooth: .16 },
+          } },
+        },
+      },
       notes: "Illustrative prediction challenge. Nine identical parcels, unlimited queues, no travel time. Predict shipments after six seconds. Add two sorters, keeping the single bay fixed. The wait moves downstream; more sorting does not speed up loading. Compare waiting with busy, not just the boxes on the belt. These are not depot measurements.",
       enter(dir) {
         step.enter(dir);
@@ -78,7 +92,7 @@ window.CracktroDeck.slide({
       slide.enter = unavailable;
       return slide;
     }
-    return window.CracktroSim.attach(slide, {
+    slide.graph.sim = {
       autostart: false,
       sims: { queue: {
         ...window.CracktroSim.pipeline({
@@ -112,6 +126,7 @@ window.CracktroDeck.slide({
         });
         run(queue, step.current() ? 3 : 1);
       },
-    });
+    };
+    return slide;
   },
 });

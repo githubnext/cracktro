@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { upgrade } from "./index.js";
-import { loopGraph } from "../loop.js";
+import { graphDocuments } from "../animation.js";
 import { operators } from "../operators/index.js";
 import { compile } from "../worker/validate.js";
 
@@ -16,9 +16,9 @@ test("ordered schema steps are pure and current documents are unchanged", () => 
 });
 
 test("operator parameters migrate before validation, missing and future versions are diagnosed", () => {
-  const registry = { Loop: { ...operators.Loop, version: 2, defaults: {}, inputs: { speed: "number" },
+  const registry = { Host: { ...operators.Host, version: 2, defaults: {}, inputs: { speed: "number" },
     migrations: [({ params }) => ({ version: 2, params: { speed: params.rate } })] } };
-  const doc = loopGraph({}), tracks = { version: 1, bpm: 120, rowsPerBeat: 4, tracks: {} };
+  const { graph: doc, tracks } = graphDocuments({}, "loop");
   doc.operators.loop.params = { rate: 3 };
   const result = compile(doc, tracks, registry);
   assert.deepEqual(result.errors, []);

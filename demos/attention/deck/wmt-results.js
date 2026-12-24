@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id:"wmt-results",
-  experience:{ soundtrack:false },
+  graph:{ soundtrack:false },
   scope:true,
   css:`
     .wmt-slide { box-sizing:border-box; padding:68px 100px; }

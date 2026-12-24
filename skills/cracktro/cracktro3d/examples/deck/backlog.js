@@ -1,4 +1,4 @@
-/* global CracktroDeck, CracktroSim, study */
+/* global CracktroDeck, study */
 // Illustrative M/M/3 queue. Only the worker determines arrivals, completions and occupancy.
 (() => {
   const model = new URL("../../../sim/work-queue.js", document.currentScript.src).href;
@@ -15,7 +15,7 @@
           { id: "workers", color: "#ffffff", geometry: "cylinder", instances: 3 },
         ],
       };
-      const { el, view, readout } = study(h, 2, "Queueing   /   Simulation", "The backlog", "builds up.",
+      const { el, scene3D, readout } = study(h, 2, "Queueing   /   Simulation", "The backlog", "builds up.",
         "Three workers can finish 1.5 jobs per second on average. At 3 arrivals per second, the waiting line grows.",
         "Each block is a waiting job. The three cylinders are workers. The counts come from a seeded queue simulation.",
         scene, {
@@ -49,8 +49,19 @@
       }
       const steps = CracktroDeck.stepper(2, { el, onStep: seek });
       const slide = {
-        id: "backlog", group: "dark", el, ...view, ...steps,
-        ambientInputs: () => snapshot ? { "--waiting": snapshot.state.queued } : {},
+        id: "backlog", group: "dark", el, ...steps,
+        graph: {
+          scene3D,
+          inputs: () => snapshot ? { "--waiting": snapshot.state.queued } : {},
+          soundtrack: {
+            rim: { instrument: "drone", notes: [66], bind: {
+              gain: { source: "--waiting", input: [15, 55], range: [.023, 0], smooth: .24 },
+            } },
+            floor: { instrument: "pad", notes: [54], cutoff: 480, bind: {
+              gain: { source: "--waiting", input: [15, 55], range: [0, .03], smooth: .24 },
+            } },
+          },
+        },
         notes: "Illustrative M/M/3 queue: Poisson arrivals, independent exponential service, unlimited waiting space. Step between event counts, not equal intervals of time.",
         enter(dir) {
           pending?.resolve();
@@ -59,21 +70,15 @@
           pending = Promise.withResolvers();
           readout.textContent = "Starting queue…";
           steps.enter(dir);
-          return view.enter(dir);
         },
-        remaining: () => !snapshot && !failed ? 1 : view.remaining(),
-        async still() {
-          const visit = pending;
-          if (!snapshot && !failed) await pending.promise;
-          if (visit === pending) await view.still();
-        },
-        leave(dir) {
+        remaining: () => !snapshot && !failed ? 1 : 0,
+        still: () => pending.promise,
+        leave() {
           pending?.resolve();
           pending = active = snapshot = undefined;
-          view.leave(dir);
         },
       };
-      return CracktroSim.attach(slide, {
+      slide.graph.sim = {
         autostart: false,
         sims: { queue: { model, seed: 7, config: { workers: 3, arrivalRate: 3, serviceRate: .5 } } },
         ready({ queue }) {
@@ -87,7 +92,8 @@
           });
           seek(steps.current());
         },
-      });
+      };
+      return slide;
     },
   });
 })();

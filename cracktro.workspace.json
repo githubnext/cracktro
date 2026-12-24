@@ -1,5 +1,5 @@
 {
-  "release": "v0.11.5",
+  "source": "skills/cracktro",
   "roots": ["demos"],
   "runtime": "demo",
   "workflow": "pages.yml",

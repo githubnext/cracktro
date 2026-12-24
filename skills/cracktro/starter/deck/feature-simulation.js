@@ -32,7 +32,7 @@
       .ct-sim-metric small { display: block; margin-top: 8px; color: #9198a1; font: 500 16px var(--mono); }
       .ct-sim-note { grid-column: 1 / -1; margin: 4px 0 0; color: #c9d1d9; font-size: 22px; }
     `,
-    build: ({ h, s, head, em, steps }) => {
+    build: ({ h, s, head, em, steps, entryGraph }) => {
       const AGENT_STEPS = [1, 2, 4];
       const ARRIVAL_RATE = 3, PREP_RATE = 1.25, REVIEW_RATE = 2.5;
       // Three simulation seconds per hour makes all three default intervals exact in microseconds.
@@ -142,7 +142,7 @@
           onPrev: st.onPrev,
         };
       if (!window.CracktroSim) return slide;
-      return window.CracktroSim.attach(slide, {
+      const simSpec = {
           autostart: false,
           sims: {
             queue: window.CracktroSim.pipeline({
@@ -198,7 +198,9 @@
               if (sim === queue) console.warn("Simulation failed to start", error);
             }
           },
-        });
+        };
+      slide.graph = { ...entryGraph(el), sim: simSpec };
+      return slide;
     },
   });
 })();
