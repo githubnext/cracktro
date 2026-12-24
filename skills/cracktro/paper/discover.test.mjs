@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { discover } from "./discover.mjs";
+import { preparePaper } from "../rig/paper-packet.mjs";
 
 const sha = "abcdef0123".repeat(4);
 
@@ -159,6 +160,7 @@ test("dump pairs adjacent vector plots, preserves table cells and flags textless
   assert.equal(index.document.sha256, createHash("sha256").update(pdf).digest("hex"));
   assert.equal(index.pages.length, 5);
   const [plots, table, scan, partial, bitmap] = index.pages;
+  assert.throws(() => preparePaper(out, [1]), /keep local papers offline/);
   assert.match(read(plots.text), /96\.8%/);
   assert.deepEqual(plots.visuals.map(v => v.label), ["Fig. 1", "Fig. 2"]);
   const [left, right] = plots.visuals;
@@ -182,4 +184,26 @@ test("dump pairs adjacent vector plots, preserves table cells and flags textless
     assert.equal(readFileSync(join(out, path)).toString("ascii", 1, 4), "PNG");
   }
   assert.notEqual(spawnSync(process.execPath, args).status, 0, "never overwrite a reviewed dump");
+});
+
+test("Rig packets preserve native order and table layout without forwarding source metadata", async t => {
+  if (!existsSync(new URL("./node_modules/pdfjs-dist", import.meta.url))) return t.skip("Optional PDF reader");
+  const dir = mkdtempSync(join(tmpdir(), "paper packet "));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const dump = join(dir, "dump");
+  const pdf = fixturePdf([`BT /F 10 Tf 30 250 Td (Table 1: Results with the specified exclusion applied to both groups) Tj ET
+    30 170 200 60 re S 130 170 m 130 230 l S 30 200 m 230 200 l S
+    BT /F 10 Tf 40 210 Td (Group) Tj 100 0 Td (Rate) Tj -100 -30 Td (Control) Tj 100 0 Td (96.8%) Tj ET`]);
+  const result = await discover("https://example.org/paper.pdf", { dump, resolve: false, fetchPaper: async () => pdf });
+  const packet = preparePaper(dump, [1]);
+  assert.equal(packet.sourceDigest, result.documents[0].sha256);
+  assert.doesNotMatch(JSON.stringify(packet), /example.org|source.pdf|pages\//);
+  assert.equal(packet.pages[0].text, readFileSync(join(dump, "pages/001.txt"), "utf8"));
+  const [table] = packet.pages[0].visuals;
+  assert.match(table.layout, /Control\s+96\.8%/);
+  assert.deepEqual(table.rows[1], ["Control", "96.8%"]);
+  assert.throws(() => preparePaper(dump, [1, 1]), /distinct/);
+  assert.throws(() => preparePaper(dump, [2]), /Invalid dump page/);
+  writeFileSync(join(dump, "source.pdf"), "changed");
+  assert.throws(() => preparePaper(dump, [1]), /digest mismatch/);
 });

@@ -54,6 +54,13 @@ no narrative. Isolate outputs in
 public formative material and opaque handle only; never save the sealed bank
 or share it with authors. Wait for literature before synthesis.
 
+For public PDFs cleared for inference, the Paper child uses
+[`paper.ts`](../rig/README.md#source-pdf-extraction) when Rig is ready.
+Keep extraction leads private and separate. Independently verify claims,
+qualifiers and panel mappings against the original before recording them.
+Local/private, unavailable or blocked → read offline from the same dump.
+Never replace the five jobs or the pre-production gate with text extraction.
+
 | Child | Return |
 |---|---|
 | Paper | Claims, definitions, mathematical model, assumptions, novelty vs prior art, methods, discoveries, negative results, exceptions, exact locators. Every figure/panel including appendices → caption, page, private visual reference, takeaway. |

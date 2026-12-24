@@ -1,7 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { levels, roles } from "../story/model-routing.mjs";
 
-const tasks = ["Layout scout", "Story pitcher", "Story architect", "Slide producer", "Metaphor scout", "Editor"];
+const tasks = ["Layout scout", "Story pitcher", "Story architect", "Slide producer", "Metaphor scout", "Editor",
+  "Evidence researcher"];
 
 export function modelKey(role) {
   return `CRACKTRO_RIG_${role.toUpperCase().replaceAll(" ", "_")}`;

@@ -1,5 +1,5 @@
 ---
-keywords: PDF extraction, paper dump, passages, evidence, readers, figures
+keywords: PDF extraction, paper dump, passages, evidence, readers, figures, paper.ts, table layout
 ---
 
 # Read a PDF once, check evidence in context
@@ -63,6 +63,11 @@ inspect visually or rerun local OCR with correct language pack.
 
 Share read-only index + selected paths only. Cite version, digest, page,
 section, figure/table/panel, not scratch filename. Interpretations → research reports.
+
+## Optional text extraction
+
+For public papers approved for model use, [Rig packet preparation](../rig/README.md#source-pdf-extraction)
+reuses this dump. Keep local/private papers offline.
 
 ## Why combine readers?
 

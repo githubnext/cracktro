@@ -11,6 +11,7 @@ accepted work, skip approval or replace isolated producers, browser checks or St
 | Program | JSON input | Result and stop |
 |---|---|---|
 | `ready.ts` | Send a nonempty string such as `probe`. | Synthetic inference only. Require `{"ready":["A","B"]}`. Use deterministic dependency checks for real tasks. |
+| `paper.ts` | [Selected public PDF pages](#source-pdf-extraction) from the existing dump. | Passage and panel leads for independent inspection, never visual sign-off. |
 | `pitches.ts` | `audience`, `intent`, `evidence` strings; include source IDs and limits. | Original brief plus three blind pitches in lens order. |
 | `synthesis.ts` | Saved `{brief,pitches}` from `pitches.ts`. | One proposed arc and rationale, or `blocked`. Stop for [storyboard approval](../creative-direction.md#map-the-whole-adventure). |
 | `story.ts` | Same brief as `pitches.ts`. | Runs both stages together instead of separate launches. |
@@ -95,6 +96,32 @@ editing the scratch programs:
 node node_modules/rig/eslint/lint.js rig
 node node_modules/rig/node_modules/typescript/bin/tsc -p tsconfig.json
 ```
+
+### Source PDF extraction
+
+For the [paper researcher](../paper/SKILL.md), only on public material cleared
+for model use. Keep local and private papers offline. Use the same private
+[PDF.js dump](../paper/dump.md), not deck export. From `RIG_WORK` after
+discovery (`CRACKTRO_RIG_EVIDENCE_RESEARCHER`, small/high):
+
+```sh
+node rig/paper-packet.mjs "$scratch/paper" 2 3 > pages.json &&
+node --import ./readonly.mjs node_modules/rig/run.ts rig/paper.ts --server < pages.json > leads.json
+```
+
+Select 1–4 ascending one-based PDF pages per packet (48 KiB total, up to 32
+crops/page). The helper checks the PDF digest and sends native text, warning
+counts, captions, crop IDs and table hints, not filenames, URLs from discovery,
+images or OCR files. Split oversized selections; inspect scans, warnings,
+missing replies and `blocked` pages manually. Never truncate or silently skip.
+
+Check `sourceDigest` against the pinned index. `findings` quote native text;
+matching a substring proves neither reading order nor the interpretation.
+`figures` covers indexed crops, including tables and unresolved regions, not
+necessarily every figure. Compare each with the original, page, caption and
+marks. Reconcile across packets, assign unique dossier evidence IDs and remap
+panel `evidence` before synthesis. Never use `leads.json` as the research
+report or final inventory.
 
 ### Independent pitches and synthesis
 

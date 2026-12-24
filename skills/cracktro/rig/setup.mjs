@@ -20,7 +20,7 @@ execFileSync(process.execPath, ["--input-type=module", "-e",
 
 const scratch = mkdtempSync(join(tmpdir(), "cracktro-rig-"));
 try {
-  for (const dir of ["node_modules", "rig", "story"]) mkdirSync(join(scratch, dir));
+  for (const dir of ["node_modules", "rig", "story", "paper"]) mkdirSync(join(scratch, dir));
   const link = process.platform === "win32" ? "junction" : "dir";
   symlinkSync(rig, join(scratch, "node_modules/rig"), link);
   symlinkSync(join(modules, "@types"), join(scratch, "node_modules/@types"), link);
@@ -43,7 +43,7 @@ try {
   }
   writeFileSync(join(scratch, "rig/instructions.json"), JSON.stringify(instructions));
   for (const file of readdirSync(import.meta.dirname)) {
-    if (file.endsWith(".ts") || ["routes.mjs", "packets.mjs", "models.mjs", "guides.mjs"].includes(file)) {
+    if (file.endsWith(".ts") || ["routes.mjs", "packets.mjs", "models.mjs", "guides.mjs", "paper-packet.mjs"].includes(file)) {
       copyFileSync(join(import.meta.dirname, file), join(scratch, "rig", file));
     }
   }

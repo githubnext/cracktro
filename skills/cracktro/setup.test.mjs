@@ -83,6 +83,7 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
   assert.equal(JSON.parse(readFileSync(join(work, "package.json"))).type, "module");
   assert.equal(JSON.parse(readFileSync(join(work, "tsconfig.json"))).compilerOptions.module, "NodeNext");
   for (const path of ["node_modules/rig/rig.ts", "node_modules/@types/node/package.json",
+    "rig/paper.ts", "rig/paper-packet.mjs", "paper/dump.md",
     "rig/pitches.ts", "rig/synthesis.ts", "rig/story-schema.ts", "rig/routes.mjs", "rig/models.mjs", "rig/packets.mjs", "story/model-routing.mjs"]) {
     assert.ok(existsSync(join(work, path)), path);
   }
@@ -110,6 +111,7 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
     import { guidance } from "./rig/guidance.ts";
     const { systemMessage, tools: definitions } = guidance("design");
     assert.match(systemMessage, /Metaphor through mechanics/);
+    assert.match(guidance("paper").systemMessage, /Read selectively/);
     assert.match(guidance("pitches").systemMessage, /Discover the story/);
     assert.match(guidance("review").systemMessage, /Legible boxes/);
     const session = new CopilotClient().createSession({

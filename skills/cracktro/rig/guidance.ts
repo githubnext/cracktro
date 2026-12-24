@@ -20,6 +20,7 @@ For a whole curated section use {"topic":"charts"} instead. Never supply both.`,
 });
 
 const routes = {
+  paper: ["paper", "evidence"],
   pitches: ["discovery", "structure", "adventure", "evidence"],
   synthesis: ["synthesis", "arc", "adventure", "payoff"],
   draft: ["beats", "captions", "copy", "evidence"],
@@ -30,6 +31,7 @@ const routes = {
 } satisfies Record<string, (keyof typeof sections)[]>;
 
 const searches = {
+  paper: "inferred cells",
   pitches: "transfer case",
   synthesis: "band rhythm",
   draft: "odd turns",
