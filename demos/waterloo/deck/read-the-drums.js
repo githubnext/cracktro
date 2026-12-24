@@ -23,7 +23,7 @@ window.CracktroDeck.slide({
     .drum-sheet .wl-source { padding-left: 34px; }
     .drum-sheet [role=status] { color: var(--gold); min-height: 40px; padding-left: 34px; }
   `,
-  build({ h, hbib, sound, scene, Brush }) {
+  build({ h, hbib, sound, scene, Brush, parts }) {
     const { bpm, motifs } = window.WaterlooScore;
     const calls = [["assembly", "L’Assemblée", "Assemble"], ["march", "La Marche", "March"], ["charge", "La Charge", "Charge"]];
     const signs = ["–", "•", "●", "F", "r", "R", "="];
@@ -31,14 +31,6 @@ window.CracktroDeck.slide({
     const status = h("p", { role: "status" });
     const host = h("div", { role: "img", "aria-label": "A French drummer plays the highlighted strokes." });
     const button = h("button", { type: "button", hidden: true, id: "drummer-portrait", "aria-label": "View the drummer’s uniform" });
-    const graph = {
-      operators: {
-        drum: { op: "Host", params: { host: true }, context: { "--drum-slot": "expr:beat * 2" } },
-      },
-      ambient: { targets: { figures: "breathe" } },
-      tracks: { version: 1, bpm, rowsPerBeat: 2, tracks: {} },
-      stillMs: 0,
-    };
     const spacing = 30 / bpm;
     const rest = -.2;
     let left = rest, right = rest;
@@ -164,7 +156,7 @@ window.CracktroDeck.slide({
         h("p", { class: "wl-source" }, h("span", { "data-i18n": "read-the-drums.source.article" }, "The "), hbib("bnf-tambours", "1754 Instruction des tambours"),
           " names these calls (BnF, cahiers 1–2). We wrote the rhythms. They are not transcriptions."),
         status));
-    const view = scene(el, {
+    const view = scene({
       host, brush: Brush, layers: { figure: { capacity: 64 } }, figures: true,
       subject: { button, centre: [0, .68, .15], size: [.7, 1.36, .7] },
       camera: () => ({ position: [.66, 1.52, 2.65], target: [0, .73, .13], fov: 33 }),
@@ -175,15 +167,23 @@ window.CracktroDeck.slide({
         figure.end();
       },
     });
-    return { id: "read-the-drums", group: "trap", el, graph, ...view,
+    return {
+      id: "read-the-drums", group: "trap", el,
+      graph: {
+        operators: {
+          drum: { op: "Host", params: { host: true }, context: { "--drum-slot": "expr:beat * 2" } },
+        },
+        ambient: { targets: { figures: "breathe" } },
+        tracks: { version: 1, bpm, rowsPerBeat: 2, tracks: {} },
+        stillMs: 0,
+        scene3D: view.scene3D, soundtrack: parts["read-the-drums"],
+      },
       tick(t, frame) {
         if (active) follow(active, frame.values["--drum-slot"]);
-        view.tick(t, frame);
       },
-      leave(dir) { stop(); view.leave(dir); },
-      enter(dir) {
+      leave: stop,
+      enter() {
         if (!sound.muted && sound.drumKit?.ac?.state === "running") play(rows[1].row);
-        return view.enter(dir);
       },
     };
   },
