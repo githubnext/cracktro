@@ -189,6 +189,18 @@ for their complete source lines as well as slide text. Recorded voice is not
 translated. Source matching does not invent a translation for unmatched text;
 review dynamic states and accessible descriptions in every language.
 
+### Evidence and math panels
+
+`CracktroDeck.explain` and `CracktroDeck.evidence` panels open outside the stage, so
+the engine translates them itself with the active locale's source matching (any
+localized deck, with or without `sourceMatching`). Add English resource values for
+each panel `title`, `text`, `note` and step `text`, plus `Show the math`,
+`Show evidence` and `Close · Esc`, and translate them like slide text. Buttons are
+relabelled on every language switch. Formulas, `"quoted text"` inside formulas and
+evidence excerpt lines stay as authored: they quote the source, so keep them in its
+language. Step text from a function is translated after it runs; use named
+placeholders for live values.
+
 ### Freshness checks in scaffold
 
 Every scaffold mode, including `--validate-sources`, `--runtime-only` and staging,

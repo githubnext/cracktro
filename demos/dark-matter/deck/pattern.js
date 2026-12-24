@@ -4,6 +4,6 @@ window.CracktroDeck.slide({
   build: ({ scene, notes }) => ({
     notes: notes("pattern"),
     group: "The estimates",
-    ...scene("pattern", 4, "§ 5 · p. 33", 9),
+    ...scene("pattern", 4, "Eqs. (2), (9) · p. 33", 9),
   }),
 });

@@ -861,6 +861,17 @@
   };
   let evidenceShow = null; // set by create(): opens the panel for a config and its trigger button
   const evidenceCfg = new WeakMap(); // button -> config, so a linked presenter or audience window opens the same panel
+  // The active language's source translator (see localization); evidence and math buttons and their panels read it.
+  let evidenceTranslate = text => text;
+  // A Show evidence or Show the math button's name in the active language. Source matching skips these buttons
+  // (data-i18n-ignore) so a language switch relabels them from their config, never from a previous translation.
+  /** @param {HTMLElement} b @param {any} cfg @param {(text: string) => string} tr */
+  const evidenceLabel = (b, cfg, tr) => {
+    const math = b.hasAttribute("data-cr-explain");
+    const name = math ? `${tr("Show the math")}: ${tr(cfg.title)}` : tr("Show evidence");
+    b.setAttribute("aria-label", name);
+    b.title = math ? name : `${tr("Show evidence")}: ${tr(EVIDENCE_KINDS[cfg.kind])}`;
+  };
   // Validates an evidence config (throws "<who>: why"); shared by evidence() and aw nodes drawn with `evidence`.
   /** @param {CracktroDeck.Evidence} cfg @param {string} [who] */
   const evidenceCheck = (cfg, who = "CracktroDeck.evidence") => {
@@ -899,11 +910,12 @@
       class: "evb",
       type: "button",
       "aria-haspopup": "dialog",
-      "aria-label": "Show evidence",
-      title: `Show evidence: ${EVIDENCE_KINDS[kind]}`,
+      "data-i18n-ignore": "",
+      "data-cr-evidence": kind,
       onclick: e => (e.stopPropagation(), evidenceShow?.(cfg, b)),
     });
     evidenceCfg.set(b, cfg);
+    evidenceLabel(b, cfg, evidenceTranslate);
     b.append(strokeIcon({ "aria-hidden": "true" }, path("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"), path("m10 12-2 2 2 2M14 12l2 2-2 2")));
     return b;
   };
@@ -1037,7 +1049,8 @@
     if (!hasMath) throw new Error("CracktroDeck.explain: steps must include at least one formula");
     return steps;
   };
-  const explainStepNodes = steps =>
+  /** @param {any} steps @param {(text: string) => string} [tr] translates each step's text into the active language */
+  const explainStepNodes = (steps, tr = text => text) =>
     chromeElement(
       "div",
       { class: "evd-steps" },
@@ -1045,7 +1058,7 @@
         chromeElement(
           "div",
           { class: "evd-step" },
-          chromeElement("p", { class: "evd-note" }, evidenceText(text)),
+          chromeElement("p", { class: "evd-note" }, evidenceText(tr(text))),
           formulas != null ? chromeElement("div", { class: "evd-math" }, mathLines(formulas).map(line => math(line, { display: true }))) : null
         )
       )
@@ -1068,11 +1081,12 @@
       class: "evb evb-math",
       type: "button",
       "aria-haspopup": "dialog",
-      "aria-label": `Show the math: ${cfg.title}`,
-      title: `Show the math: ${cfg.title}`,
+      "data-i18n-ignore": "",
+      "data-cr-explain": "",
       onclick: e => (e.stopPropagation(), evidenceShow?.(cfg, b)),
     });
     evidenceCfg.set(b, cfg);
+    evidenceLabel(b, cfg, evidenceTranslate);
     b.append(strokeIcon({ "aria-hidden": "true" }, path("M18 5H6l6 7-6 7h12")));
     return b;
   };
@@ -11608,7 +11622,8 @@
       for (const d of [fz, smp, shr]) if (d.open) d.close();
       // a peer's panel leaves this audience window's kiosk view as it is
       if (kiosk && !peer) setKiosk(false);
-      const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evdHide() }, "Close · Esc");
+      const tr = translateSource;
+      const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: tr("Close (Esc)"), onclick: () => evdHide() }, tr("Close · Esc"));
       const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null || !!cfg.citation;
       evd.classList.toggle(EVD_TIP, tip);
       evd.classList.toggle("cr-acronym-dialog", isAcronym);
@@ -11662,7 +11677,7 @@
         let eqs = null;
         if (cfg.steps != null) {
           try {
-            eqs = explainStepNodes(cfg.steps);
+            eqs = explainStepNodes(cfg.steps, tr);
           } catch (e) {
             console.warn(e);
             eqs = h("p", { class: "evd-note" }, `Could not render the explanation: ${/** @type {Error} */ (e).message}`);
@@ -11681,17 +11696,17 @@
         }
         evd.setAttribute("aria-describedby", isAcronym ? "evd-acronym-note" : "evd-d");
         const title = isAcronym
-          ? h("p", { class: "evd-k" }, "Definition")
-          : h("h2", { class: "evd-t", id: "evd-t" }, cfg.citation ? `Reference · ${cfg.citation.ref}` : cfg.title);
+          ? h("p", { class: "evd-k" }, tr("Definition"))
+          : h("h2", { class: "evd-t", id: "evd-t" }, cfg.citation ? `${tr("Reference")} · ${cfg.citation.ref}` : tr(cfg.title));
         const note = typeof cfg.text === "string" && cfg.steps == null
-          ? h("p", { class: "evd-note", ...(isAcronym && { id: "evd-acronym-note" }) }, isAcronym ? cfg.text : evidenceText(cfg.text))
+          ? h("p", { class: "evd-note", ...(isAcronym && { id: "evd-acronym-note" }) }, isAcronym ? cfg.text : evidenceText(tr(cfg.text)))
           : null;
         evd.replaceChildren(
           h(
             "div",
             { class: "evd-b" },
             h("div", { class: "evd-bar" }, title, close),
-            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": cfg.citation ? "Citation" : "Explanation" },
+            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": tr(cfg.citation ? "Citation" : "Explanation") },
               isAcronym ? definitionHead(cfg.title, h("p", { class: "cr-acronym-expansion", id: "evd-expansion" }, cfg.expansion), "evd-t") : null,
               eqs, note)
           )
@@ -11700,7 +11715,7 @@
         evd.removeAttribute("aria-describedby");
         evdEvidence(cfg, close);
       }
-      const node = trigger?.hasAttribute?.("data-aw-tooltip") ? evdNode(trigger, cfg.title) : null;
+      const node = trigger?.hasAttribute?.("data-aw-tooltip") ? evdNode(trigger, tr(cfg.title)) : null;
       if (node) {
         const t = /** @type {HTMLElement} */ (evd.querySelector("#evd-t"));
         t.classList.add(EVD_TN);
@@ -11761,7 +11776,11 @@
     }
     // fills the panel with an evidence config's excerpt, note and source link (and its generating workflow)
     function evdEvidence(cfg, close) {
-      const { kind, title, file, lines, first, mark = [], note, href, outcome, source } = cfg;
+      // Title and notes follow the active language; excerpt lines stay verbatim because they quote the source.
+      const tr = translateSource;
+      const { kind, file, lines, first, mark = [], href, outcome, source } = cfg,
+        title = tr(cfg.title),
+        note = cfg.note && tr(cfg.note);
       const span = (a, b) => (a === b ? `line ${a}` : `lines ${a}–${b}`),
         last = first + lines.length - 1,
         range = span(first, last),
@@ -11802,7 +11821,7 @@
                 { class: "evd-gen", "aria-label": "Generated by" },
                 h("p", { class: "evd-f" }, `Generated by · ${source.file ? `${source.file} · ` : ""}${span(source.first, srcLast)}`),
                 excerpt(source.lines, source.first, source.mark || [], EVIDENCE_KINDS[source.kind] || "Workflow source", false),
-                source.note ? h("p", { class: "evd-note" }, source.note) : null,
+                source.note ? h("p", { class: "evd-note" }, tr(source.note)) : null,
                 pinLink(source.href, source.first, srcLast)
               )
             : null
@@ -14716,7 +14735,11 @@
         root: stage, storageKey: storeKey("aw-language"), picker: !EMBED && !PRESENTER && localizationOptions.picker !== false,
         renderLetters: text => { resetIndex(); return letters(text); },
         onLanguage: (locale, translate) => {
-          translateSource = translate;
+          translateSource = evidenceTranslate = translate;
+          for (const b of document.querySelectorAll("[data-cr-explain], [data-cr-evidence]")) {
+            const cfg = evidenceCfg.get(b);
+            if (cfg) evidenceLabel(/** @type {HTMLElement} */ (b), cfg, translate);
+          }
           if (CAP.scripts) for (const [id, lines] of Object.entries(sourceCaptions)) CAP.scripts[id] = lines.map(translate);
           capPlans.clear();
           if (capOn) capEnter();
