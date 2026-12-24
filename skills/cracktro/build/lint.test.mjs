@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { execFile, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -169,9 +169,9 @@ runtime
 
 test("starter variants and gallery demos are clean under strict animation lint", () => {
   const gallery = join(SKILL_DIR, "../../demos");
-  const demos = readdirSync(gallery, { withFileTypes: true }).filter(entry => entry.isDirectory());
+  const demos = readdirSync(gallery).map(name => join(gallery, name)).filter(dir => existsSync(join(dir, ".github/cracktro.md")));
   for (const deck of [join(SKILL_DIR, "starter"), join(SKILL_DIR, "starter/light"), join(SKILL_DIR, "starter/minimal"),
-    ...demos.map(entry => join(gallery, entry.name))]) {
+    ...demos]) {
     assert.deepEqual(lintDeck(deck, undefined, { animations: true }).findings, []);
   }
 });

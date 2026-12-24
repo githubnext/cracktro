@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { loadLayout, WORKSPACE } from "./build/layout.js";
 import { runtimeRelease } from "./release.mjs";
 import { copyRuntime, scaffoldMember, stageDeck } from "./scaffold.mjs";
+import { updateRuntime } from "./update.mjs";
 import { workspace } from "./workspace.mjs";
 
 function consumer(t) {
@@ -53,6 +54,7 @@ test("marker-only discovery stops at boundaries; one pin, workflow and job survi
   assert.equal(layout.deck, path("talks/red/public"));
   assert.equal(layout.release, "v1.2.3");
   assert.equal(layout.runtime, path(".cracktro-output/site/runtime"));
+  assert.throws(() => updateRuntime(layout.deck), /workspace\.mjs upgrade/);
   assert.ok(!existsSync(path("talks/red/public/runtime.js")));
   assert.deepEqual(readdirSync(path(".github/workflows")), ["cracktro-pages.yml"]);
   const yaml = read(".github/workflows/cracktro-pages.yml");
@@ -174,6 +176,24 @@ test("failed builds and upgrades leave the previous site and pin intact; upgrade
   assert.equal(JSON.parse(read(WORKSPACE)).release, "v2.0.0");
   assert.equal(runtimeRelease(site("runtime/runtime.js")).tag, "v2.0.0");
   assert.match(site("index.html"), /changed/);
+});
+
+test("validation checks local sidecar scripts and only publishes visible evidence files", async t => {
+  const { path, run, read, write, site } = consumer(t);
+  await run("init");
+  await run("add", "talk");
+  write("talk/Cracktro.md", "---\npublish: slides, chart.js\n---\n# Chart");
+  const index = "talk/public/index.html";
+  write(index, read(index).replace('<script defer src="./deck.js">', '<script defer src="./chart.js"></script>$&'));
+  write("talk/public/chart.js", "const incomplete =");
+  await assert.rejects(run("validate"), /talk:.*--check.*chart\.js/);
+  write("talk/public/chart.js", "window.chart = {};");
+  write("talk/public/slides/notes.md", "Published");
+  write("talk/public/slides/.draft", "Private");
+  write("talk/public/slides/node_modules/pkg/index.js", "Dependency");
+  await run("build");
+  assert.equal(site("talk/slides/notes.md"), "Published");
+  assert.deepEqual(readdirSync(path(".cracktro-output/site/talk/slides")), ["notes.md"]);
 });
 
 test("standalone staging still works; migration preserves layout URLs, consolidates publishers and runtime", async t => {

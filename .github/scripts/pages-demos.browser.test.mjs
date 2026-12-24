@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { glob, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -19,8 +19,8 @@ test("the starter and published demos load a local card and favicon before the r
   t.after(() => server.close());
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  const demos = await readdir(join(site, "demos"));
-  for (const path of ["", ...demos.map(demo => `demos/${demo}/`)]) {
+  for await (const card of glob(["og.png", "demos/**/og.png"], { cwd: site })) {
+    const path = card.replaceAll("\\", "/").replace(/og\.png$/, "");
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const gate = Promise.withResolvers();
     await page.route("**/runtime.js", async route => {

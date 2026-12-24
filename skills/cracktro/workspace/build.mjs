@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { registryFiles } from "../build/bibliography.js";
 import { ONTOLOGY, WORKSPACE_OUTPUT as OUTPUT } from "../build/layout.js";
@@ -13,6 +13,8 @@ import { files, ignored, inside, local, publicPath, slash } from "./discover.mjs
 import { gallery } from "./gallery.mjs";
 
 const read = path => readFileSync(path, "utf8");
+const scriptSources = html => [...html.matchAll(/<script\b[^>]*?\ssrc=["']([^"']+)["']/gi)].map(m => m[1]);
+const scriptPath = (dir, src) => join(dir, decodeURIComponent(src.split(/[?#]/)[0]));
 const hash = data => createHash("sha256").update(data).digest("hex");
 const fingerprint = (root, paths) => hash(JSON.stringify(paths.map(path => [slash(relative(root, path)), hash(readFileSync(path))])));
 const copy = (source, target) => {
@@ -57,7 +59,7 @@ function linkResources(html, resources, prefix) {
 
 function checkScripts(paths, checked) {
   for (const path of paths) {
-    if (checked.has(path) || !path.endsWith(".js")) continue;
+    if (checked.has(path) || !/\.m?js$/.test(path)) continue;
     checked.add(path);
     execFileSync(process.execPath, ["--check", path], { stdio: ["ignore", "ignore", "pipe"] });
   }
@@ -120,7 +122,9 @@ async function buildMember(context, talk) {
   const ids = new Set([...loadedSlideIds(index), ...loadSlides(slidesFile).map(slide => slide.id)]);
   const missing = unloadedSlides(index, slideFiles(deck).filter(id => ids.has(id)));
   if (missing.length) throw new Error(missing.join("; "));
-  checkScripts([...scripts, join(deck, "deck.js"), ...files(join(deck, "deck"))], checked);
+  const localScripts = scriptSources(index).map(src => scriptPath(deck, src))
+    .filter(path => inside(deck, path) && existsSync(path));
+  checkScripts([...scripts, ...localScripts, join(deck, "deck.js"), ...files(join(deck, "deck"))], checked);
   const extra = layout.publish && layout.publish !== "none" ? layout.publish.split(",").map(s => publicPath(s.trim())) : [];
   const allowed = new Set(["deck", "deck.js", "favicon.svg", "og.png", "slides.md", "resources", ...extra]);
   const result = await stageDeck({
@@ -138,7 +142,9 @@ async function buildMember(context, talk) {
   });
   if (!result.slides.length) throw new Error("Empty presentation");
   for (const name of extra) {
-    if (name === "references" || name === "slides") cpSync(join(deck, name), join(destination, name), { recursive: true });
+    if (name === "references" || name === "slides") {
+      for (const file of files(join(deck, name))) copy(file, join(destination, relative(deck, file)));
+    }
     if (!existsSync(join(destination, name))) throw new Error(`Missing public asset: ${name}`);
   }
   let html = linkResources(result.html, resources, runtimePrefix(destination, join(site, "shared")));
@@ -190,12 +196,12 @@ export async function assemble({ root, config, shared, talks, release, source = 
     copyRuntime(join(site, "runtime"), [...modules], { release, source });
     for (const { page } of talks) {
       const dir = join(site, page);
-      const scripts = [...read(join(dir, "index.html")).matchAll(/<script\b[^>]*?\ssrc=["']([^"']+)["']/gi)].map(m => m[1]);
+      const scripts = scriptSources(read(join(dir, "index.html")));
       const runtime = runtimePrefix(dir, join(site, "runtime")) + "runtime.js";
       const engines = scripts.filter(src => /(?:^|\/)runtime\.js(?:[?#]|$)/.test(src));
       if (engines.length !== 1 || engines[0] !== runtime) throw new Error(`${page}: expected exactly one shared runtime`);
       for (const src of scripts) {
-        const path = join(dir, decodeURIComponent(src.split(/[?#]/)[0]));
+        const path = scriptPath(dir, src);
         if (!inside(site, path) || !existsSync(path)) throw new Error(`${page}: missing staged script ${src}`);
       }
     }

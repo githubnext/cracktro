@@ -18,6 +18,7 @@ test("gallery authoring previews serve the shared runtime at the deck's script U
     if (!entry.isDirectory()) continue;
     const { name } = entry;
     const cwd = fileURLToPath(new URL(`${name}/`, root));
+    if (!existsSync(join(cwd, ".github/cracktro.md"))) continue;
     assert.deepEqual(CORE_ENGINE.filter(file => existsSync(join(cwd, file))), [], name);
     const { server, url } = await startPreview({ cwd, port: 0, log() {} });
     try {

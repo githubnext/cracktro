@@ -23,7 +23,7 @@ No registration. `scaffold` without a path prepares all members. Edit the
 member's `public/deck.js`, `public/deck/<id>.js`, `slides.md` and `slides/`
 together. Reruns retain authored files. For example, refresh slide tags and
 captions with `node <skill-dir>/scaffold.mjs --root talks/field-notes --sync-scripts --reading`.
-Never use standalone `--dir`, `--stage` or `--runtime-only` here.
+Never use standalone `--dir`, `--stage`, `--runtime-only` or `update.mjs` here.
 
 ```sh
 node "$ws" validate
@@ -163,7 +163,8 @@ references, voice and declared dependencies. A cache hit also requires
 matching staged bytes. A fresh tree includes hits, never removed pages;
 the gallery and public shared tree are refreshed every time. `validate`
 and `upgrade` bypass cache. Build checks cover sources, script syntax,
-staged script paths and the existing deck/metadata compiler. They do not
+local scripts referenced by the page, staged script paths and the existing
+deck/metadata compiler. They do not
 replace browser checks of custom JavaScript. A failure before deployment
 leaves the previous Pages deployment in place.
 

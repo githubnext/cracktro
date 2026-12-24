@@ -1142,7 +1142,8 @@ function planScaffold(root, o, workspaceLayout) {
   const layout = workspaceLayout ?? (workspace && findLayoutRoot(root) === root ? layoutSource(root) :
     existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {});
   const owner = workspace && layout.runtime && layout.deck && resolve(root, layout.runtime) === resolve(root, layout.deck);
-  if (workspace && !owner && !o["runtime-only"] && (o.dir || o.stage || !(o.reading || o["validate-sources"] || o["sync-scripts"] || o["accept-localization"]))) {
+  if (workspace && !owner && (o.dir || o.stage ||
+      !(o["runtime-only"] || o.reading || o["validate-sources"] || o["sync-scripts"] || o["accept-localization"]))) {
     throw new Error("Use workspace.mjs scaffold, preview or build in a Cracktro workspace");
   }
   if (!o.dir && !layout.deck) {
