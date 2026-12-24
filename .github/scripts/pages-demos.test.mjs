@@ -119,6 +119,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   await access(join(site, "demos/waterloo/chapters.svg"));
   const darkMatter = join(site, "demos", "dark-matter");
   assert.match(await readFile(join(darkMatter, "bibliography.csl.json"), "utf8"), /10\.4236\/ijaa\.2026\.161003/);
+  assert.match(await readFile(join(darkMatter, "bibliography.bib"), "utf8"), /10\.3847\/1538-4357\/ad4ed8/);
   assert.match(await readFile(join(darkMatter, "locales/es-CL.json"), "utf8"), /volantín/);
   const cyp2d6 = join(site, "demos", "cyp2d6");
   await assert.rejects(access(join(cyp2d6, ".github", "cracktro-generation.jsonl")), { code: "ENOENT" });

@@ -36,6 +36,17 @@ animation: ambient
 
 docs: refresh/paper.md
 
+#### Rank
+
+total: 86
+scores: thesis 1, arc 3, focus 3, encoding 3, evidence -, voice 3, memorability 3
+fingerprint: 0033b880efb3
+review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+rubric: 3
+ranked: 2026-12-24
+why: The red kite tugging above the Andes makes an invisible influence tangible in both languages, but the heading names the mystery without saying what reveals it.
+fix: Use a visual analogy with wind trails bending the kite tail toward a star; title: “A kite reveals the wind. Stars reveal a pull.”
+
 ### A shift in light reveals motion {#stars}
 
 #### Summary
@@ -72,6 +83,17 @@ animation: staged-transition
 #### Evidence
 
 docs: refresh/paper.md
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 56f6f5931580
+review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+rubric: 3
+ranked: 2026-12-24
+why: The bold line shifts clearly against the resting rainbow, but the orange arrow from the receding star points straight at the approaching spectrum, inviting the wrong pairing.
+fix: Use direct labeling and aligned small multiples: put the approaching star beside the upper strip and the receding star beside the lower one; title: “Shifting lines tell us which way a star moves.”
 
 ### The stars alone can’t explain the pull {#gravity}
 
@@ -110,6 +132,17 @@ animation: staged-transition
 
 docs: refresh/paper.md
 
+#### Rank
+
+total: 90.9
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 624b559f69dd
+review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+rubric: 3
+ranked: 2026-12-24
+why: The same star field gains a much larger inferred halo and the text explicitly rules out a photo, though the regular rings could read as orbits rather than a mass estimate.
+fix: Use an annotated contour overlay: label the halo as inferred mass and retain two stellar motion arrows beneath it; title: “Moving stars point to more mass than we see.”
+
 ### Faster particles can erase clumps {#warm}
 
 #### Summary
@@ -146,6 +179,17 @@ animation: staged-transition
 #### Evidence
 
 docs: refresh/paper.md
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: f8f1a2a05ee4
+review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+rubric: 3
+ranked: 2026-12-24
+why: The three clumps scatter into one field in a clearly marked thought experiment, but the dark masks over their origins suggest empty holes rather than a smoother distribution.
+fix: Use a before-and-after overlay: keep thin dashed outlines without obscuring particles inside them; title: “Fast particles can smooth out the seeds of galaxies.”
 
 ### Do all 27 galaxies fit the pattern? {#pattern}
 
@@ -186,6 +230,17 @@ animation: staged-transition
 
 docs: refresh/paper.md
 
+#### Rank
+
+total: 86.4
+scores: thesis 2, arc 3, focus 3, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: ba5b1fa07dbb
+review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+rubric: 3
+ranked: 2026-12-24
+why: The countable 19 inside and eight outside answer the question, but the cited 45–131 m/s range relies on the paragraph to identify it as a model estimate and the heading never states the result.
+fix: Use a directly labeled unit chart: attach “Estimated early dark matter speed” to the range and link the count to its source; title: “19 of 27 estimates fall in the highlighted range.”
+
 ### One assumption changes the answer {#leo}
 
 #### Summary
@@ -225,6 +280,17 @@ animation: staged-transition
 
 docs: refresh/paper.md
 
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 2833ded428d2
+review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+rubric: 3
+ranked: 2026-12-24
+why: One unchanged galaxy branches into two sourced estimates on a shared scale, making the distinction from starlight concrete; the faint overlap strip competes with large numbers and unfamiliar ± notation.
+fix: Use a paired interval plot with a direct “both ranges include these speeds” callout on the overlap; title: “The same starlight gives two estimates when we change the model.”
+
 ### The particle may be too light {#limits}
 
 #### Summary
@@ -257,10 +323,25 @@ animation: staged-transition
   role: counterpoint
   locator: pages 34–35
   claim: The inferred thermal relic mass is below some published lower bounds.
+- ref: liu-shan-zhang
+  role: counterpoint
+  locator: figure 3
+  claim: Different observations give different lower limits on the mass of a warm dark matter particle.
+  note: The illustration shows the direction of the comparison, not a universal cutoff.
 
 #### Evidence
 
 docs: refresh/paper.md
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 7e812933af6f
+rubric: 3
+ranked: 2026-12-24
+why: In both languages the lone particle sits clearly short of the cited threshold, showing why a good fit cannot settle the question, but the bright galaxy competes with that gap.
+fix: “The estimated mass falls below some studies’ limits” / “La masa estimada queda por debajo del mínimo de algunos estudios” — use direct annotation: dim the galaxy and bracket the gap between the particle and the threshold.
 
 ### We can trace the pull. What’s pulling? {#finale}
 
@@ -297,3 +378,14 @@ animation: ambient
 #### Evidence
 
 docs: refresh/paper.md
+
+#### Rank
+
+total: 100
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: c5ff16c50256
+review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+rubric: 3
+ranked: 2026-12-24
+why: The kite string becoming a sweep of stars completes the opening analogy, and the question about another galaxy makes clear why a gravitational clue cannot identify a particle.
+fix: Use a visual callback: echo the shifted spectrum along the string and let it end in an open question at the galaxy; title: “Starlight reveals the pull, not the particle.”

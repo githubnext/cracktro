@@ -7,7 +7,7 @@ deck: .
 page: demos/dark-matter
 slides: slides.md
 serve: ../..
-publish: references, refresh, locales, localization.json
+publish: references, refresh, locales, localization.json, bibliography.bib
 url: https://githubnext.github.io/cracktro/demos/dark-matter/
 social-title: An invisible pull / Una fuerza invisible
 social-description: What can stars tell us about dark matter? A family story in English and Chilean Spanish.

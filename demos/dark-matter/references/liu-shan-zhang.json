@@ -1,0 +1,16 @@
+{
+  "id": "liu-shan-zhang",
+  "type": "article-journal",
+  "title": "New Galaxy UV Luminosity Constraints on Warm Dark Matter from JWST",
+  "author": [
+    { "family": "Liu", "given": "Bin" },
+    { "family": "Shan", "given": "Huanyuan" },
+    { "family": "Zhang", "given": "Jiajun" }
+  ],
+  "issued": { "date-parts": [[2024, 6, 1]] },
+  "container-title": "The Astrophysical Journal",
+  "volume": "968",
+  "issue": "2",
+  "page": "79",
+  "DOI": "10.3847/1538-4357/ad4ed8"
+}
