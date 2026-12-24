@@ -13,8 +13,9 @@ keywords: coordinator card, text only, delegation, creative handoff, verificatio
    Workflows: `default-deck.md`.
    Share [journal](story-rank-procedure.md#generation-report).
    [Addons](addons.md). Delegate browser work and Rank.
-2. **Dispatch.** `child-sessions-coordinate.md` (model/effort), `child-sessions-handoff.md`,
-   `child-sessions-roles.md`. Scaffold → share only integrated
+2. **Dispatch before detail.** [Send bounded tasks to children before opening their inputs](child-sessions-coordinate.md#dispatch-before-reading),
+   including sequential and read-only work. Keep findings and artifact paths, not raw evidence.
+   Follow `child-sessions-handoff.md` and `child-sessions-roles.md`. Scaffold → share only integrated
    [user preview](setup-discover.md#dedicated-user-preview).
    Up to four producers in parallel: `rank.mjs locate`, host rules, `--port 0` each.
    Preserve frozen/structural slides. No inline edits.

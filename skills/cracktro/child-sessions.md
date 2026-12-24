@@ -1,12 +1,13 @@
 ---
-keywords: child sessions, coordination, context budget, delegation, parallel work
+keywords: child sessions, coordination, context budget, context explosion, compaction, delegation, parallel work
 ---
 
 # Child sessions: keep the coordinator's context small
 
 Creation (`default-deck.md`), remakes (`story-rank.md`), changes/migrations (`update.md`):
-one **coordinator** plans, gates, merges. One **child session** per research, story, production
-or review task. Role-only preloads; short replies.
+one **coordinator** plans, gates, merges. Default to **one child session per bounded task**,
+even when tasks must run in sequence. [Dispatch before reading](child-sessions-coordinate.md#dispatch-before-reading),
+not after gathering the full context. Role-only preloads; short replies.
 
 | When you need to… | Load |
 |---|---|
