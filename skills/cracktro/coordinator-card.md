@@ -1,5 +1,5 @@
 ---
-keywords: coordinator card, text only, delegation, creative handoff, verification, playtest, final handoff
+keywords: coordinator card, text only, delegation, model routing, creative handoff, verification, playtest, final handoff
 ---
 
 # Deck coordinator: text only
@@ -15,7 +15,9 @@ keywords: coordinator card, text only, delegation, creative handoff, verificatio
    [Addons](addons.md). Delegate browser work and Rank.
 2. **Dispatch before detail.** [Send bounded tasks to children before opening their inputs](child-sessions-coordinate.md#dispatch-before-reading),
    including sequential and read-only work. Keep findings and artifact paths, not raw evidence.
-   Follow `child-sessions-handoff.md` and `child-sessions-roles.md`. Scaffold → share only integrated
+   Follow `child-sessions-handoff.md`, `child-sessions-roles.md`, and
+   [model and reasoning guidance](child-sessions-coordinate.md#model-and-reasoning).
+   Scaffold → share only integrated
    [user preview](setup-discover.md#dedicated-user-preview).
    Up to four producers in parallel: `rank.mjs locate`, host rules, `--port 0` each.
    Preserve frozen/structural slides. No inline edits.
