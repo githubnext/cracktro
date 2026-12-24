@@ -1,5 +1,5 @@
 ---
-keywords: default deck, first talk, repository modes, agentic workflows, phases, construction gates
+keywords: default deck, first talk, repository modes, agentic workflows, phases, creative checkpoints, construction gates
 ---
 
 # Default deck: a repository's agentic workflows, as a talk
@@ -53,10 +53,11 @@ Phase 2 → `inventory.json` `mode`.
   `stories/<slide-id>.json` (dossiers), `stories/deck.json` (arcs), `theme.md` (moodboard).
   For `gh aw logs --json` downloads use `-o` scratch, bound collection and clean
   up ([data refresh](data-refresh.md#log-downloads-and-scratch)).
-- Phase 4 gate: present context, features, campaigns, experiments, clusters, [band plan](adventure.md)
+- Phase 4 gate (coordinator decision, not operator approval): present context, features,
+  campaigns, experiments, clusters, [band plan](adventure.md)
   (theme, question, progression, payoff), deck arc, AW theses, choice over alternatives.
   Per simulator: audience prediction and payoff. Justify substantive still bands.
-  Interactive → confirm; autopilot → state assumptions, continue.
+  Use [nonblocking checkpoints](creative-direction.md#decide-how-to-collaborate) throughout.
 
 ## Construction gates
 
@@ -102,7 +103,8 @@ dossier `intent`, `evidence[]`, evidence ranges.
 
 ### 4. Cluster, discover stories and compose the arc
 
-After phases 1–3 are complete, run the [independent story pitch pass](story-pitches.md)
+After phases 1–3 are complete, use the findings for the [creative interview](creative-direction.md#research-then-interview)
+or infer the brief on autopilot. Run the [independent story pitch pass](story-pitches.md)
 once for the whole deck. Collect the pitches before starting the Story architect.
 The architect synthesizes them (stages 3–4) into clusters, band arcs, a [deck skeleton and archetypes](default-deck-arc.md)
 → `clusters.json`, dossier `narrative`, `stories/deck.json`.
@@ -114,14 +116,21 @@ for the whole deck per [role routing](child-sessions-roles.md#roles-and-preloads
 evidence-backed theses, band arcs and slide IDs. The [pass](metaphors.md#scout-metaphors-for-the-story)
 returns the validated private `metaphors.json`,
 simulator results, story changes and still bands. Return thesis, band order or ID changes to the
-Story architect for revision and scout for revalidation. Integrate before phase 4 approval.
+Story architect for revision and scout for revalidation. Integrate before the phase 4 gate.
+
+#### Creative handoff
+
+Check the full arc and band map. Dispatch the Theme designer for a
+[storyboard and treatment comparison](creative-direction.md#preview-and-refine)
+only. Review, refine and [finalize the contract](creative-direction.md#hand-off-to-production)
+in `.github/cracktro.md` before phase 5. Announce autonomous production and continue.
 
 ### 5. Build the branded theme and synth
 
 #### Theme designer
 
-Always its own child → [default-deck-theme.md](default-deck-theme.md): brand research, palette, pattern,
-skin, moodboard, favicon.
+Always its own child → [default-deck-theme.md](default-deck-theme.md): implement the
+chosen treatment using the preview moodboard, brand research, palette, pattern, skin and favicon.
 
 #### Synth designer
 
@@ -148,7 +157,7 @@ Verifier checks integrated deck before preview handoff and PR.
 ## Execution contract
 
 - [Coordinator](coordinator-card.md) owns layout, gate, `deck.json`, merges and report.
-  Setup gaps → Layout scout mines missing audience; coordinator confirms new paths/deployment.
+  Setup gaps → Layout scout mines missing audience; coordinator uses [layout rules](setup-layout.md).
 - `child-sessions.md`: full inline brief, role preloads, same-release local install, input/output
   transfer. Shared fallback → serialize Git writes.
 - Children or subagents available → never research, design or produce slides inline.

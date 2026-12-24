@@ -24,7 +24,8 @@ test("default deck routes completed research through story pitches before synthe
   assert.match(files.get("skills/cracktro/story-pitches.md"), /^# Independent story pitches$/m);
   assert.match(phase, /After the draft arc and before the phase 4 gate, dispatch one dedicated \*\*Metaphor scout\*\* child/);
   assert.match(phase, /returns the validated private\s+`metaphors\.json`/);
-  assert.match(files.get(roles), /R --> B\[Three independent story pitchers\] --> A\[Story architect synthesizes\] --> X\[Metaphor scout tests simulations\] --> G/);
+  assert.match(files.get(roles), /R --> F\[Interview or infer brief\] --> B\[Three independent story pitchers\] --> A\[Story architect synthesizes\] --> X\[Metaphor scout tests simulations\] --> G\[Storyboard review\]/);
+  assert.match(files.get(roles), /G --> J\[Phase 4 contract and autonomous handoff\] --> K\[Theme designer\]/);
 });
 
 test("sync repairs a valid but wrong effort and model ID without changing other cells or line endings", () => {
