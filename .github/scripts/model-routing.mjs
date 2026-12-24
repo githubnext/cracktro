@@ -73,16 +73,16 @@ function syncTable(file, lines, scan, report, write) {
 
 export function checkRouting(files, write = false) {
   const errors = [], updates = new Map();
+  const link = "child-sessions-coordinate.md#model-and-reasoning";
   const required = new Map([
     [coordinator, ["### Model and reasoning", "kickoff.model", "kickoff.reasoning_effort", "child-sessions-roles.md#roles-and-preloads"]],
-    [skill + "coordinator-card.md", ["model/effort", "child-sessions-roles.md"]],
     [skill + "remake-card.md", [reviewer]],
   ]);
-  for (const file of ["SKILL.md", "README.md", "child-sessions.md", "child-sessions-roles.md",
+  for (const file of ["SKILL.md", "README.md", "coordinator-card.md", "child-sessions.md", "child-sessions-roles.md",
     "paper/SKILL.md", "optimize/SKILL.md", "playtest/SKILL.md"]) {
-    const link = "child-sessions-coordinate.md#model-and-reasoning";
     const parts = [file.includes("/") ? `(../${link})` : `(${link})`];
     if (file === "SKILL.md" || file === "README.md") parts.push(summary);
+    if (file === "coordinator-card.md") parts.push("child-sessions-roles.md");
     if (file.endsWith("/SKILL.md")) parts.push("modelHint");
     required.set(skill + file, parts);
   }

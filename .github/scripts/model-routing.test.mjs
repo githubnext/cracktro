@@ -49,9 +49,12 @@ test("structural errors and inline overrides are reported, not silently rewritte
   changed.set(roles, files.get(roles).replace("| Layout scout |", "| Editor |").replace("| Verifier |", "| New role |"));
   changed.set("skills/cracktro/agents/extra.agent.md", "---\nmodel: auto\n---\n");
   changed.set("skills/cracktro/other/SKILL.md", "Use Opus for everything.\nLeave model and reasoning effort unset.");
+  const card = "skills/cracktro/coordinator-card.md";
+  changed.set(card, files.get(card).replace("#model-and-reasoning", ""));
   changed.set("skills/cracktro/remake-card.md", files.get("skills/cracktro/remake-card.md").replace("small/high", "large/high"));
   const { errors } = checkRouting(changed, true);
   for (const text of ["missing role: Layout scout", "duplicate role row: Editor", "New role",
-    "extra.agent.md:2", "other/SKILL.md:1", "other/SKILL.md:2", "remake-card.md: missing"])
+    "extra.agent.md:2", "other/SKILL.md:1", "other/SKILL.md:2",
+    `${card}: missing (child-sessions-coordinate.md#model-and-reasoning)`, "remake-card.md: missing"])
     assert.ok(errors.some(error => error.includes(text)), `${text}: ${errors.join("\n")}`);
 });
