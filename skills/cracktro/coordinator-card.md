@@ -4,15 +4,16 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
 
 # Deck coordinator: text only
 
-1. **Scope.** `workspaces.md` if applicable. Layout, audience (`setup.md`), visibility,
+1. [Install Rig first; probe inference](setup-install.md#rig-for-child-sessions).
+   `workspaces.md`, layout, audience (`setup.md`), visibility,
    `content-rules.md`, pin, base, Git identity.
    Paper: `paper/SKILL.md`; refresh: `update.md` §§1–8 in order; migrations in children.
    New: [creative direction](creative-direction.md): research → nonblocking interview →
    arc → storyboard review → check nine layout fields + pin → production.
    Non-paper: scan → three independent [pitches](story-pitches.md) → Story architect → slide briefs.
    `default-deck.md`, `addons.md`. Share [journal](story-rank-procedure.md#generation-report).
-2. **Dispatch before detail.** [Plan batches with Rig](child-sessions-coordinate.md#rig-batch-planning).
-   Delegate even sequential, read-only, browser and Rank tasks. Keep summaries and paths only.
+2. [Dispatch before detail](child-sessions-coordinate.md#rig-batch-planning).
+   Delegate sequential, read-only, browser and Rank tasks. Summaries and paths only.
    `child-sessions-handoff.md`, `child-sessions-roles.md`,
    [models](child-sessions-coordinate.md#model-and-reasoning).
    Scaffold → share only [integrated preview](setup-discover.md#dedicated-user-preview).
@@ -33,7 +34,7 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Report [liveness](story-rank.md#deck-liveness) and [mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
    Require `--require-ranks` and 85+ share; empty `below`, `boringnessFailures`, `missing`.
    Run [finale gate](story-rank-procedure.md#finale-gate).
-   [Fix failing slides, re-extract and re-rank](story-rank-procedure.md#bounded-refinement).
+   [Fix, re-extract, re-rank](story-rank-procedure.md#bounded-refinement).
    Check any explicitly requested minimum against the ranked rows.
    Missing extract or independent review: report blocked.
    No invented scores. `score --store` and `--no-rank` never count. Report skips.

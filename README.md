@@ -15,14 +15,23 @@ back to its source, or let the audience test a prediction.
 
 ## Get started
 
-In the repository where you want the deck, install the skill with GitHub CLI:
+For local deck generation, use Node.js 24+ and npm. From the host repository,
+install Rig and its Copilot SDK dependencies first, then Cracktro:
 
 ```bash
+if [ ! -f .agents/skills/rig/SKILL.md ]; then
+  gh skill install githubnext/rig rig --agent universal </dev/null
+fi
+(
+  cd .agents/skills/rig || exit 1
+  npm install --workspaces=false --ignore-scripts --no-save --no-package-lock --no-audit --no-fund &&
+    node --input-type=module -e 'await import("@microsoft/copilot-sdk"); await import("./rig.ts")'
+)
 gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
 ```
 
-Ask your coding agent to create a deck. The coordinator [installs Rig on demand](skills/cracktro/setup-install.md#rig-for-child-sessions)
-to coordinate slide batches; preview and builds need only Cracktro.
+Ignore both installed skill directories in Git. The coordinator [checks Rig inference](skills/cracktro/setup-install.md#rig-for-child-sessions)
+before research. Preview and builds need only Cracktro.
 
 ```text
 /cracktro create deck

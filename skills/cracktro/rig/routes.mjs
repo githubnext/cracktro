@@ -7,6 +7,17 @@ export function route(role, index = 0) {
   return { model: models[index % models.length], label: role };
 }
 
+export const pitchLenses = ["audience journey", "mechanics", "surprise or tradeoff"];
+
+export function completePitches(pitches) {
+  const text = value => typeof value === "string" && value.trim().length > 0;
+  const list = values => Array.isArray(values) && values.length > 0 && values.every(text);
+  return pitches.length === pitchLenses.length && pitches.every(pitch =>
+    pitch && text(pitch.hook) && text(pitch.thesis) && text(pitch.payoff) &&
+    list(pitch.questions) && list(pitch.evidenceIds) && Array.isArray(pitch.caveats) &&
+    pitch.caveats.every(text));
+}
+
 /**
  * @template {{id: string}} Item
  * @template Reply

@@ -1,10 +1,14 @@
 ---
-keywords: setup, install, layout, publishing, verification, first deck
+keywords: setup, install, Rig, layout, publishing, verification, first deck
 ---
 
 # Setup: install, layout, publishing and verification
 
-Check for `cracktro.workspace.json` first. For a workspace or several talks,
+Generating a deck, remaking slides or coordinating a multi-slide update?
+**Coordinator: [install Rig first, provision its SDK and verify inference](setup-install.md#rig-for-child-sessions)**
+before discovery, research or dispatch. Skip for preview, build and individual producers.
+
+For layout, check for `cracktro.workspace.json` first. For a workspace or several talks,
 use [workspaces.md](workspaces.md). Otherwise read `.github/cracktro.md`.
 Missing? Discover read-only, then write.
 Load current step only.

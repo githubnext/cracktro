@@ -5,7 +5,22 @@ description: Install and load the Cracktro skill before any Cracktro deck work.
 
 # Cracktro setup
 
-Before any Cracktro deck task:
+For creation, remakes and multi-slide updates, the coordinator installs Rig first
+in the host checkout if permitted. Ignore `/.agents/skills/rig/` in Git.
+Skip this for preview, builds and individual producers.
+
+```sh
+if [ ! -f .agents/skills/rig/SKILL.md ]; then
+  gh skill install githubnext/rig rig --agent universal </dev/null
+fi
+```
+
+Assume the Copilot SDK is absent even if the CLI works. After loading Cracktro,
+follow `setup-install.md` §Rig for child sessions for operator provisioning
+inside `.agents/skills/rig/` and verify both imports before research or dispatch.
+Record any install failure instead of retrying it.
+
+For all Cracktro deck tasks:
 
 1. Check the repository root for `cracktro.workspace.json` first. If present, use its
    `release` for every presentation and follow `workspaces.md` after installation.

@@ -35,9 +35,20 @@ See the [coordinator's model mapping](child-sessions-coordinate.md#model-and-rea
 
 ## Install
 
-Host repo: install latest release. Keep out of Git:
+For local generation, install Rig first in the coordinator checkout. Assume a
+clean machine: the Copilot CLI does not supply Rig's npm dependencies. With
+Node.js 24+ and npm, [provision the SDK](setup-install.md#rig-for-child-sessions)
+inside Rig, not the deck project. Keep both skills out of Git:
 
 ```bash
+if [ ! -f .agents/skills/rig/SKILL.md ]; then
+  gh skill install githubnext/rig rig --agent universal </dev/null
+fi
+(
+  cd .agents/skills/rig || exit 1
+  npm install --workspaces=false --ignore-scripts --no-save --no-package-lock --no-audit --no-fund &&
+    node --input-type=module -e 'await import("@microsoft/copilot-sdk"); await import("./rig.ts")'
+)
 gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
 echo ".agents/skills/cracktro/" >> .gitignore
 echo ".agents/skills/rig/" >> .gitignore
@@ -48,8 +59,8 @@ echo ".agents/skills/rig/" >> .gitignore
 - Faster pinned install without `gh` API calls:
   [release tarball script](setup-install.md#fast-install-from-a-release-tarball).
   SAML HTTP 403: [anonymous `curl` fallback](setup-install.md#when-saml-blocks-github-cli).
-- The coordinator [installs Rig on demand](setup-install.md#rig-for-child-sessions) for slide batches,
-  not in producer worktrees or build jobs.
+- [Preflight Rig](setup-install.md#rig-for-child-sessions) before research or pitches.
+  Skip Rig in producer worktrees, preview and build jobs.
 - Never commit or vendor installed skills. Rerun the Cracktro command (idempotent with `--force`)
   after a fresh clone, in a new worktree or in CI ([CI recipes](setup-build.md#build-integration));
   the optional `cracktro-setup` skill can do it on demand ([installation](setup-install.md#install)).

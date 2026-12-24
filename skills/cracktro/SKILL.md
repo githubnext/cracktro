@@ -13,6 +13,12 @@ Find candidates from the skill directory: `rg -il -g '*.md' '^ *keywords:.*(scre
 Replace the example terms with your topic. If nothing matches, search the full text.
 Edit host deck, not installed skill.
 
+**Coordinator: install Rig first** for creation, remakes and multi-slide updates.
+Assume no Copilot SDK. Before research, pitches or any child dispatch,
+[install Rig, provision its dependencies and verify inference](setup-install.md#rig-for-child-sessions)
+in this checkout, even when using Cracktro from source. A missing directory is
+not a fallback reason. If denied or blocked, record why and use host delegation.
+
 New deck: follow [creative direction](creative-direction.md). Research before
 interviewing; propose an arc and storyboard before production. Interactive or
 autopilot, [fill and check the nine-field contract](creative-direction.md#hand-off-to-production)

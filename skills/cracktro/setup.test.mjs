@@ -24,6 +24,17 @@ test("slide PR guides agree on inline screenshots and the no-upload fallback", (
   }
 });
 
+test("generation checks Rig before research and installs a missing copy before Cracktro", () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+  for (const path of ["../../README.md", "README.md", "../cracktro-setup/SKILL.md"]) {
+    const beforeCracktro = read(path).split("gh skill install githubnext/cracktro")[0];
+    assert.match(beforeCracktro, /if \[ ! -f \.agents\/skills\/rig\/SKILL\.md \]; then\s+gh skill install githubnext\/rig rig --agent universal/, path);
+  }
+  for (const path of ["SKILL.md", "coordinator-card.md"]) {
+    assert.match(read(path).split("creative-direction.md")[0], /setup-install\.md#rig-for-child-sessions/, path);
+  }
+});
+
 test("documented skill installs close stdin in agent shells", () => {
   for (const path of [
     "../../README.md", "README.md", "../cracktro-setup/SKILL.md",

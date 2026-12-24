@@ -1,11 +1,15 @@
 ---
-keywords: story pitches, independent proposals, synthesis, thesis, hook, architect, multiple writers, source scan, standalone talks
+keywords: story pitches, independent proposals, synthesis, Rig, thesis, hook, architect, multiple writers, source scan, standalone talks
 ---
 
 # Independent story pitches
 
 Run once per new non-paper deck, before thesis, arc or slide assignments.
 For workflow talks this is [phase 4](default-deck.md#4-cluster-discover-stories-and-compose-the-arc).
+
+After [Rig preflight](setup-install.md#rig-for-child-sessions), use
+[`pitches.ts` then `synthesis.ts`](rig/README.md#independent-pitches-and-synthesis)
+for steps 3–4 and synthesis when available. Use host agents for blocked work only.
 
 1. Scan the supplied sources. For technical talks, trace a worked example through the
    relevant docs and implementation. Give each claim a source reference; distinguish

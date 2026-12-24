@@ -1,8 +1,11 @@
 ---
-keywords: skill installation, gh skill install, setup, release pin, prerequisites, Rig
+keywords: skill installation, gh skill install, setup, release pin, prerequisites, Rig, Copilot SDK, npm
 ---
 
 # Setup: install the skill
+
+For coordinated generation, [install Rig first](#rig-for-child-sessions), even
+when Cracktro is already installed. Preview, builds and individual producers skip Rig.
 
 Pin reviewed immutable [release](https://github.com/githubnext/cracktro/releases).
 Reinstall: keep layout `release`. Gitignore `.agents/skills/cracktro/`.
@@ -33,19 +36,38 @@ echo ".agents/skills/cracktro/" >> .gitignore
 
 ### Rig for child sessions
 
-Before the first coordinated phase, check for `.agents/skills/rig/SKILL.md`
-in the coordinator checkout. Ignore `/.agents/skills/rig/` in the host `.gitignore`.
-Only if missing and installation is permitted, run:
+Before discovery, research, pitches or child dispatch, check the coordinator's
+current host root, including fresh worktrees and isolated fixtures. Rig is
+gitignored, so absence is expected. Ignore `/.agents/skills/rig/` in the host
+`.gitignore`. If permitted, install on demand before considering host fallback:
 
 ```bash
-gh skill install githubnext/rig rig --agent universal </dev/null
+if [ ! -f .agents/skills/rig/SKILL.md ]; then
+  gh skill install githubnext/rig rig --agent universal </dev/null
+fi
+```
+
+**Assume the Copilot SDK is not installed.** `gh skill install` copies files
+only. A signed-in Copilot CLI is not the Node SDK. For each fresh checkout or
+Rig upgrade, have the operator or environment setup provision the dependencies
+from Rig's own reviewed `package.json` with Node 24+ and npm. This uses the
+SDK version declared by that release, not `latest`, and leaves the host
+manifest and lockfile alone:
+
+```bash
+(
+  cd .agents/skills/rig || exit 1
+  npm install --workspaces=false --ignore-scripts --no-save --no-package-lock --no-audit --no-fund &&
+    node --input-type=module -e 'await import("@microsoft/copilot-sdk"); await import("./rig.ts")'
+)
 ```
 
 Read the installed `SKILL.md` and `dynamic-workflows.md`. Preflight once per environment:
 
-1. `gh skill install` copies files only. Check Node 24+ and the installed skill's
-   declared `@microsoft/copilot-sdk` dependency. Missing SDK → request provisioning,
-   not a different endpoint. Rig typechecking also needs TypeScript and a `tsconfig.json`.
+1. Verify both imports from the Rig directory. If dependencies are missing,
+   stop the Rig launch and give the operator the setup command above. Don't
+   install packages from a Rig prompt or switch endpoints to fix module resolution.
+   Rig typechecking separately needs TypeScript and a `tsconfig.json`.
 2. In private scratch, ensure the program can import `rig` (e.g. link a **new**
    `node_modules/rig` to the absolute installed skill directory). A working launcher
    alone doesn't establish that. Keep helper imports beside the program.
@@ -57,7 +79,8 @@ Read the installed `SKILL.md` and `dynamic-workflows.md`. Preflight once per env
    not the default `small` alias. Verify live structured inference once: given
    independent A and B and C waiting for A, require ready IDs A and B.
 
-If unavailable, report the gap and use the
+Record the probe result or specific blocker (permission, install, SDK, transport
+or model) before dispatch. If blocked, report the gap and use the
 [same dispatch rules](child-sessions-coordinate.md#rig-batch-planning) manually.
 Never vendor Rig or require it for preview, builds or individual producers.
 

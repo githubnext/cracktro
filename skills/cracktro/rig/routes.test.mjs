@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { batches } from "./routes.mjs";
+import { batches, completePitches } from "./routes.mjs";
+
+test("synthesis requires a full set of supported pitches, including on resume", () => {
+  const pitches = ["Journey", "Mechanics", "Tradeoff"].map(hook => ({
+    hook, thesis: "A claim", questions: ["Why?"], payoff: "A decision", evidenceIds: ["E1"], caveats: [],
+  }));
+  assert.ok(completePitches(pitches));
+  assert.ok(!completePitches(pitches.slice(1)));
+  assert.ok(!completePitches([pitches[0], null, pitches[2]]));
+  assert.ok(!completePitches([{ ...pitches[0], evidenceIds: [" "] }, ...pitches.slice(1)]));
+});
 
 test("bounded Rig batches keep successful siblings and identify a missing reply", async () => {
   const sizes = [];
