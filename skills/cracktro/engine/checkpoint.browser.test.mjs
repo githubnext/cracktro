@@ -62,6 +62,20 @@ test("checkpoints: band-end questions with score, streak, re-queued misses, revi
   assert.equal(await status.textContent(), "Question 1 of 2 · Score 0 · Streak 0");
   assert.equal(await checkpoint.locator(".ck-q").textContent(), "Main idea is shown by …?");
   assert.ok(requests.includes(`${url}checkpoint.js`));
+  // The band's theme: no backdrop over the band background, the deck's type family, the band header's accent.
+  const look = await checkpoint.evaluate(ck => {
+    const section = ck.closest(".cr-checkpoint"), probe = document.createElement("i");
+    const header = CracktroDeck.deck().slides.find(s => s.id === "your-story").el;
+    probe.style.cssText = "font-family:var(--sans);color:var(--ck-ac)";
+    section.append(probe);
+    const want = getComputedStyle(probe), got = getComputedStyle(ck), accent = section.style.getPropertyValue("--ck-ac");
+    const result = { backdrop: got.backgroundColor, font: got.fontFamily === want.fontFamily,
+      kicker: getComputedStyle(ck.querySelector(".ck-kicker")).color === want.color,
+      accent: accent !== "" && accent === header.style.getPropertyValue("--bh") };
+    probe.remove();
+    return result;
+  });
+  assert.deepEqual(look, { backdrop: "rgba(0, 0, 0, 0)", font: true, kicker: true, accent: true });
 
   await checkpoint.getByRole("button", { name: "Main idea", exact: true }).click();
   assert.equal(await feedback.textContent(), "Not quite. Main idea is shown by Concrete case.");
