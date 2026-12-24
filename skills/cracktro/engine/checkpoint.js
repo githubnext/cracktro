@@ -36,7 +36,7 @@
     const list = plan.edges.map((index, k) => {
       const edge = graph.edges[index], from = byId.get(edge.source), to = byId.get(edge.target);
       const fact = `${from.label} ${edge.label} ${to.label}.`;
-      const out = graph.edges.filter(e => e.source === from.id && e.target !== from.id);
+      const out = graph.edges.filter(e => e.source === from.id);
       if (k % 2) {
         const valid = new Set(out.filter(e => e.target === to.id).map(e => e.label));
         const own = new Set(out.map(e => e.label));
@@ -45,7 +45,8 @@
         const wrong = [...verbs.filter(label => !own.has(label)), ...verbs.filter(label => own.has(label))];
         if (wrong.length) return ask("blank", [`${from.label} `, ` ${to.label}.`], edge.label, wrong, fact, to.id);
       }
-      // Anything the source relates to could read as true, so it is never offered; the source itself always can be.
+      // Anything the source relates to, itself included through a self-relationship, could read as true, so it is
+      // never offered.
       const related = new Set(out.map(e => e.target));
       const pool = shuffle(known.filter(node => !related.has(node.id)));
       const wrong = [...pool.filter(node => node.type === to.type), ...pool.filter(node => node.type !== to.type)].map(node => node.label);
@@ -80,8 +81,10 @@
           if (!s.missed.has(q)) s.score++;
         } else {
           s.streak = 0;
-          s.missed.add(q);
-          if (!s.queue.includes(q, s.pos + 1)) s.queue.push(q);
+          if (!s.missed.has(q)) {
+            s.missed.add(q);
+            s.queue.push(q);
+          }
         }
         return true;
       },

@@ -56,6 +56,15 @@ test("with a single verb the blanks ask for the concept, and long checkpoints ke
   assert.equal(questions(ring, { band: 0, edges: ring.edges.map((_, i) => i), concepts: all, known: all }, rand(1)).length, LIMIT);
 });
 
+test("a self-relationship keeps the source out of the wrong answers", () => {
+  const self = { nodes, edges: [edge("a", "a", "contains"), edge("a", "b", "contains")] };
+  for (let seed = 0; seed < 20; seed++) {
+    const [q] = questions(self, { band: 0, edges: [1], concepts: [], known: ["a", "b", "c", "d"] }, rand(seed));
+    assert.deepEqual(q.parts, ["Alpha contains …?"]);
+    assert.ok(!q.options.includes("Alpha"), `seed ${seed}: Alpha contains Alpha`);
+  }
+});
+
 test("a checkpoint session re-queues a missed question once and scores only first tries", () => {
   const s = session(2);
   assert.equal(s.answer(false), true);
@@ -72,4 +81,15 @@ test("a checkpoint session re-queues a missed question once and scores only firs
   assert.equal(s.streak, 2);
   assert.equal(s.current(), -1);
   assert.deepEqual([...s.missed], [0]);
+});
+
+test("a question missed again in review does not come back a third time", () => {
+  const s = session(1);
+  s.answer(false);
+  s.next();
+  s.answer(false);
+  s.next();
+  assert.deepEqual(s.queue, [0, 0]);
+  assert.equal(s.current(), -1);
+  assert.equal(s.score, 0);
 });

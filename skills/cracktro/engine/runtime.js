@@ -94,6 +94,13 @@
     }
     return [...plans.values()].sort((x, y) => x.band - y.band);
   }
+  // A slide's link id: `base` itself, or base-2, base-3… once an earlier slide took it. `seen` collects the ids.
+  function claimId(/** @type {string} */ base, /** @type {Set<string>} */ seen) {
+    let id = base;
+    for (let k = 2; seen.has(id); k++) id = `${base}-${k}`;
+    seen.add(id);
+    return id;
+  }
 
   // ---------- diagnostics ----------
   // Namespaced logging through debug.js (window.CracktroDebug, beside runtime.js). Without ?debug=, localStorage
@@ -7870,25 +7877,27 @@
         .replace(/^-+|-+$/g, "");
     const publishedReading = config.captions?.reading || window.CracktroReading;
     const ontology = readOntology();
+    // A slide's link id before collisions: its own `id`, else a slug of its heading, else of its group.
+    const linkBase = (/** @type {CracktroDeck.Slide} */ s) => s.id || slug(headingText(s)) || slug(String(s.group)) || "slide";
     // Checkpoints (layout `checkpoints: on`, checkpoints.md): a generated slide closes each band by whose end both
     // concepts of an ontology relationship have been taught. They join before numbering so headers and the map list them.
     /** @type {Map<CracktroDeck.Slide, Promise<void>>} */
     const checkpointEntries = new Map();
+    /** @type {Set<CracktroDeck.Slide>} */
+    const checkpointSlides = new Set();
     if (ontology && document.querySelector('meta[name="cracktro-checkpoints"]')?.getAttribute("content")?.trim() === "on") {
-      // Ids are assigned after numbering (below); plan with the id each slide will get.
-      const linkId = (/** @type {CracktroDeck.Slide} */ s) => s.id || slug(headingText(s)) || undefined;
-      const headerId = (/** @type {string} */ group) => BANDS[group] && (BANDS[group].id || slug(BANDS[group].title) || undefined);
-      const bands = rows.map(r => [headerId(r.group), ...r.items.map(linkId)]);
-      const taken = new Set([...bands.flat(), ...Object.keys(publishedReading || {})]);
+      // Link ids are assigned after numbering (below), checkpoints last: plan with the ids the other slides will get,
+      // walking headers (whose heading is the band title) and slides in that same order.
+      /** @type {Set<string>} */
+      const seen = new Set();
+      const bands = rows.map(r => [
+        ...(BANDS[r.group] ? [claimId(BANDS[r.group].id || slug(BANDS[r.group].title) || slug(String(r.group)) || "slide", seen)] : []),
+        ...r.items.map(s => claimId(linkBase(s), seen)),
+      ]);
       const labels = new Map(ontology.nodes.map(node => [node.id, node.label]));
       for (const plan of planCheckpoints(ontology, bands)) {
         const row = rows[plan.band], name = BANDS[row.group]?.kicker || rowName(row.group), count = plan.edges.length;
-        const base = `checkpoint-${String(row.group).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "band"}`;
-        let id = base;
-        for (let k = 2; taken.has(id); k++) id = `${base}-${k}`;
-        taken.add(id);
-        let seed = 2166136261;
-        for (const c of id) seed = Math.imul(seed ^ /** @type {number} */ (c.codePointAt(0)), 16777619);
+        const id = `checkpoint-${String(row.group).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "band"}`;
         const wait = h("p", { role: "status" }, "Loading questions…");
         const el = h("section", { class: "slide cr-checkpoint" }, h("h2", { hidden: true }, `Checkpoint: ${name}`), wait);
         /** @type {CracktroDeck.Slide} */
@@ -7903,16 +7912,22 @@
         };
         const hooks = lazyEngine("checkpoint", {
           el, wait, steps: 0, error: message => `Questions unavailable: ${message}`,
-          mount: () => window.CracktroCheckpoint.mount({
-            el, title: name, graph: ontology, plan, seed,
-            links: node => [...conceptLinks(node), autoOntology >= 0 && vis(autoOntology) ? h("a", { href: hashFor(autoOntology, node.id) }, "Open in Ontology") : null],
-          }),
+          mount: () => {
+            // Seeded by the final link id, so every window and visit draws the same round.
+            let seed = 2166136261;
+            for (const c of String(slide.id)) seed = Math.imul(seed ^ /** @type {number} */ (c.codePointAt(0)), 16777619);
+            return window.CracktroCheckpoint.mount({
+              el, title: name, graph: ontology, plan, seed,
+              links: node => [...conceptLinks(node), autoOntology >= 0 && vis(autoOntology) ? h("a", { href: hashFor(autoOntology, node.id) }, "Open in Ontology") : null],
+            });
+          },
         });
         Object.assign(slide, {
           enter: direction => { checkpointEntries.set(slide, Promise.resolve(hooks.enter(direction))); },
           leave: hooks.leave, still: hooks.still,
         });
         row.items.push(slide);
+        checkpointSlides.add(slide);
       }
     }
     {
@@ -8032,15 +8047,17 @@
     // Stable link ids (#id): a slide's own `id`, else a slug of its heading, so shared links survive reordering.
     // A rename changes the slug; pin the old link by setting `id` on the slide. Duplicates get -2, -3, ...
     {
+      /** @type {Set<string>} */
       const seen = new Set();
       for (const s of slides) {
-        const base = s.id || slug(headingText(s)) || slug(String(s.group)) || "slide";
-        let id = base;
-        for (let k = 2; seen.has(id); k++) id = `${base}-${k}`;
+        if (checkpointSlides.has(s)) continue;
+        const base = linkBase(s);
+        const id = claimId(base, seen);
         if (id !== base && lockRules.has(base)) throw new Error(`CracktroDeck: duplicate locked slide id #${base}`);
-        seen.add(id);
         s.id = id;
       }
+      // Checkpoints claim theirs last, so they never shift the ids checkpoint planning used (above).
+      for (const s of checkpointSlides) s.id = claimId(String(s.id), seen);
     }
     if (!EMBED && !PRESENTER && config.sound !== false) {
       let local;

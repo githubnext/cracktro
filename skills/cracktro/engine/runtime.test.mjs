@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const types = readFileSync(new URL("./runtime.d.ts", import.meta.url), "utf8");
 const createLearning = new Function(`${source.slice(source.indexOf("  function createLearning("), source.indexOf("  // ---------- diagnostics"))} return createLearning;`)();
-const planCheckpoints = new Function(`${source.slice(source.indexOf("  function planCheckpoints("), source.indexOf("  // ---------- diagnostics"))} return planCheckpoints;`)();
+const { planCheckpoints, claimId } = new Function(`${source.slice(source.indexOf("  function planCheckpoints("), source.indexOf("  // ---------- diagnostics"))} return { planCheckpoints, claimId };`)();
 
 test("checkpoints ask a relationship at the end of the first band that taught both concepts", () => {
   const node = (id, ...slides) => ({ id, label: id, type: "T", slides, refs: [] });
@@ -22,6 +22,16 @@ test("checkpoints ask a relationship at the end of the first band that taught bo
     { band: 4, edges: [1], concepts: ["map"], known: ["deck", "band", "map", "cite"] },
   ]);
   assert.deepEqual(planCheckpoints(graph, []), []);
+});
+
+test("checkpoints plan with collision-resolved link ids", () => {
+  // Two slides headed "Overview" link as #overview and #overview-2, in deck order.
+  const seen = new Set();
+  const bands = [["intro", "overview"], ["overview"]].map(bases => bases.map(base => claimId(base, seen)));
+  assert.deepEqual(bands, [["intro", "overview"], ["overview-2"]]);
+  const node = (id, ...slides) => ({ id, label: id, type: "T", slides, refs: [] });
+  const graph = { nodes: [node("a", "overview"), node("b", "overview-2")], edges: [{ source: "a", target: "b", label: "rel" }] };
+  assert.deepEqual(planCheckpoints(graph, bands), [{ band: 1, edges: [0], concepts: ["b"], known: ["a", "b"] }]);
 });
 
 test("live slide data ignores a departed visit and restores bundled rendering", async () => {
