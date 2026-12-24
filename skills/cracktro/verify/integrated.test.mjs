@@ -488,6 +488,7 @@ test("failed extension keeps the prior manifest and check logs unchanged", async
   const first = await runIntegratedVerification(f.options, f.deps);
   assert.equal(first.status, "complete");
   const canonicalManifest = await readFile(join(f.outDir, "manifest.json"), "utf8");
+  const history = await readFile(first.artifacts.runLog, "utf8");
   const logPath = first.artifacts.logs["host-ci"];
   const canonicalLog = await readFile(logPath, "utf8");
   f.deps.captureEvidence = async () => { throw new Error("capture failed during extension"); };
@@ -499,6 +500,10 @@ test("failed extension keeps the prior manifest and check logs unchanged", async
   }, f.deps);
   assert.equal(extension.status, "blocked");
   assert.match(extension.firstFailure.message, /capture failed during extension/);
+  assert.equal(await readFile(first.artifacts.runLog, "utf8"), history);
+  const attempt = await readFile(extension.artifacts.runLog, "utf8");
+  assert.ok(attempt.startsWith(history));
+  assert.equal(JSON.parse(attempt.slice(history.length)).status, "blocked");
   assert.equal(await readFile(join(f.outDir, "manifest.json"), "utf8"), canonicalManifest);
   assert.equal(await readFile(logPath, "utf8"), canonicalLog);
 });
@@ -511,6 +516,7 @@ test("extension sorts merged records into slide-list order", async t => {
   });
   const first = await runIntegratedVerification({ ...f.options, ids: ["slide-b"] }, f.deps);
   assert.equal(first.status, "complete");
+  const prior = await readFile(first.artifacts.runLog, "utf8");
   const extension = await runIntegratedVerification({
     ...f.options,
     ids: null,
@@ -519,6 +525,9 @@ test("extension sorts merged records into slide-list order", async t => {
   }, f.deps);
   assert.equal(extension.status, "complete");
   const ids = ["slide-a", "slide-b", "slide-c"];
+  const history = await readFile(extension.artifacts.runLog, "utf8");
+  assert.ok(history.startsWith(prior));
+  assert.deepEqual(history.trimEnd().split("\n").map(line => JSON.parse(line).requested), [["slide-b"], ids]);
   assert.deepEqual(JSON.parse(await readFile(extension.artifacts.extract, "utf8")).map(record => record.id), ids);
   assert.deepEqual(JSON.parse(await readFile(extension.artifacts.reviewerInputs, "utf8")).records.map(record => record.id), ids);
   assert.deepEqual(f.livenessCalls.at(-1).ids, ids);
@@ -626,13 +635,14 @@ test("metaphor passes are validated, applied to liveness, and fingerprinted for 
 
 test("failure messages are capped while run logs retain full detail", async t => {
   const f = await fixture(t);
-  const detail = "browser console failure ".repeat(150);
+  const detail = "browser console failure\n".repeat(150);
   f.deps.captureEvidence = async () => { throw new Error(detail); };
   const report = await runIntegratedVerification(f.options, f.deps);
   assert.equal(report.status, "blocked");
   assert.ok(report.firstFailure.message.length <= 1000);
   const log = await readFile(report.artifacts.runLog, "utf8");
-  assert.ok(log.includes(detail));
+  assert.equal(log.split("\n").length, 2);
+  assert.deepEqual(JSON.parse(log).failures, [{ kind: "blocked", message: detail }]);
 });
 
 test("revision blockers take precedence over failed checks and preserve check results", async t => {

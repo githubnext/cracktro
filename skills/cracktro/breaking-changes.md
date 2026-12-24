@@ -12,6 +12,10 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- **Integrated verification:** follow `artifacts.runLog` instead of opening
+  `run.log`. Parse each line of `run.jsonl` separately and read `failures[].message`.
+  Start a fresh bundle after upgrading.
+
 - **Consumer CI:** `verify/ci.mjs --serve` and `--url` now fail on a cropped
   mobile landscape stage. Refresh `runtime.js` via scaffold, retain the viewport
   meta tag and remove conflicting stage sizing. Check `mobile` in JSON reports.

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
+import { appendJsonLine } from "../append-jsonl.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, createReadStream, openSync } from "node:fs";
@@ -519,6 +520,7 @@ async function layoutFingerprint(root, layout, {
 async function verificationSourcesFingerprint(fs) {
   const sources = [
     ["entrypoint", new URL("../is-main.mjs", import.meta.url)],
+    ["journal", new URL("../append-jsonl.mjs", import.meta.url)],
     ["verifier", new URL("./integrated.mjs", import.meta.url)],
     ["runner", new URL("./integrated-runner.js", import.meta.url)],
     ["extractor", new URL("../story/rank-extract.js", import.meta.url)],
@@ -644,11 +646,11 @@ export async function runIntegratedVerification(options, deps = {}) {
   let extensionStage = null;
   let sawBlockedFailure = false;
   let sawFailedCheck = false;
-  const runLog = [];
+  const failures = [];
   const addFailure = (message, kind = "blocked", logPath = null) => {
-    runLog.push(message);
+    failures.push({ kind, message });
     if (!manifest.firstFailure) {
-      const path = logPath ?? ((bundleCreated || extensionAccepted) ? join(workingDir, "run.log") : null);
+      const path = logPath ?? ((bundleCreated || extensionAccepted) ? join(workingDir, "run.jsonl") : null);
       const limit = 1000;
       manifest.firstFailure = {
         kind,
@@ -950,8 +952,10 @@ export async function runIntegratedVerification(options, deps = {}) {
   if (!manifest.firstFailure) manifest.status = "complete";
   if (bundleCreated || extensionAccepted) {
     try {
-      manifest.artifacts.runLog = join(workingDir, "run.log");
-      await fs.writeFile(manifest.artifacts.runLog, `${runLog.join("\n")}\n`, { mode: 0o600 });
+      manifest.artifacts.runLog = join(workingDir, "run.jsonl");
+      appendJsonLine(manifest.artifacts.runLog, {
+        sha, requested: manifest.coverage.requested, status: manifest.status, failures,
+      });
       if (extensionAccepted && manifest.status !== "complete") {
         manifest.artifacts.attempt = join(workingDir, "attempt.json");
         await fs.writeFile(manifest.artifacts.attempt, `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 });
@@ -975,7 +979,7 @@ export async function runIntegratedVerification(options, deps = {}) {
       }
     } catch (error) {
       manifest.status = "blocked";
-      if (!manifest.firstFailure) manifest.firstFailure = { kind: "blocked", message: `Could not persist manifest: ${error.message}` };
+      if (!manifest.firstFailure) manifest.firstFailure = { kind: "blocked", message: `Could not persist verification evidence: ${error.message}` };
     }
   }
   if (extensionStage && !extensionAccepted) await rm(extensionStage, { recursive: true, force: true }).catch(() => {});

@@ -1,4 +1,4 @@
-import { appendFile } from "node:fs/promises";
+import { appendJsonLine } from "../append-jsonl.mjs";
 import { audits, modelHint } from "./model-routing.mjs";
 
 export { audits };
@@ -133,7 +133,7 @@ export async function optimize({ baseline, protocol, sealed, metric, margin, tar
   const sessions = new Set();
   const revisions = new Set();
   const used = { sessions: 0, units: 0, iterations: 0 };
-  const log = entry => appendFile(ledger, JSON.stringify({ ...entry, used }) + "\n", { mode: 0o600 });
+  const log = entry => appendJsonLine(ledger, { ...entry, used });
   const exhausted = new Error("budget");
   const run = async (role, input, { modelHint }) => {
     const units = host.cost(role, input, { modelHint });

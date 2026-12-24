@@ -1,5 +1,5 @@
 ---
-keywords: visual review, child sessions, screenshots, integrated verification, revision, consumer-ci, host checks
+keywords: visual review, child sessions, screenshots, integrated verification, revision, consumer-ci, host checks, run.jsonl
 ---
 
 # Child sessions: visual review and integrated verification
@@ -67,6 +67,10 @@ first actionable failure and log path, and exact artifact paths verified readabl
 ([Visual handoff](#visual-handoff)). Keep logs, images and extracts on disk. Only the coordinator merges,
 gates and stores ranks. For inaccessible revisions or artifacts use a same-worktree read-only subagent
 or report the missing prerequisite or artifact.
+
+`artifacts.runLog` points to private `run.jsonl`: one verdict per bundle attempt
+with SHA, requested IDs, status and full failures. Failed extensions append only
+in their staging copy. Per-check `.log` files retain raw command output.
 
 `verify/integrated.mjs` context JSON (checks run shell-free from repo root):
 

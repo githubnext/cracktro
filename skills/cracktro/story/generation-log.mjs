@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { appendJsonLine } from "../append-jsonl.mjs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { isMain } from "../is-main.mjs";
@@ -118,7 +119,7 @@ export function appendGenerationEvent(deckRoot, event) {
     checkRankProgress(history, event);
   }
   mkdirSync(dirname(file), { recursive: true });
-  appendFileSync(file, `${JSON.stringify({ version: 1, ...event, run })}\n`, "utf8");
+  appendJsonLine(file, { version: 1, ...event, run });
 }
 
 if (isMain(import.meta.url)) {

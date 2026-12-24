@@ -45,9 +45,11 @@ flowchart LR
 ## 1. Commit the source under test
 
 Commit pending integration changes on the branch, excluding unrelated work.
-A child sees only committed revisions. Record the round number, full SHA and
-the hypotheses this round tests in session scratch, for example
-`files/rig-loop.md`.
+A child sees only committed revisions. Start a private session journal at
+`files/rig-loop-<round>.jsonl` with the round number, full SHA and hypotheses.
+Append each event as one JSON object with
+`node skills/cracktro/append-jsonl.mjs "$journal" < event.json`.
+Append the child ID after launch. Never rewrite earlier entries; append corrections.
 
 ## 2. Start a fresh child
 
@@ -79,7 +81,8 @@ messages or idle notifications. Don't sleep, poll or start a parallel trial.
 
 ## 3. Monitor milestones
 
-For each milestone, add a row to the round's stage table. Compare it with the
+For each milestone, append stage, status, elapsed seconds and concise evidence
+to the round's journal. Build the final table from those events. Compare with the
 previous round and note new friction. Never change the running child's source
 or workspace; fixes prepared in the parent only apply to the next round. You
 may send **one** short corrective message per issue when the child:

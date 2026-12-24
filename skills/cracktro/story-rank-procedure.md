@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, reviewer continuity, refinement mosaic, final handoff
+keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, reviewer continuity, refinement mosaic, final handoff, JSONL
 ---
 
 # Story rank: procedure
@@ -108,6 +108,13 @@ Include titles and band headers. [Boringness](story-rank.md#rubric-03-each) abov
    Never lower thresholds or block otherwise valid Pages build over Rank.
 
 ### Generation report
+
+Use append-only `.jsonl` for all transaction logs, including private stage
+journals and experiment ledgers. Append one newline-terminated object per
+event, including corrections. Never rewrite history or maintain a growing
+JSON array. For private journals without a dedicated writer, use
+`node <skill-dir>/append-jsonl.mjs "$journal" < event.json`. Stop and inspect
+an unterminated tail. Checkpoints and final reports are snapshots, not logs.
 
 Kickoff → `uuidgen`, append `discovery` to tracked deck `.github/cracktro-generation.jsonl`.
 Append verdict per phase and Rank round, even early stops. Sole writer:
