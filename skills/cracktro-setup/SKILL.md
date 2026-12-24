@@ -11,13 +11,13 @@ Skip this for preview, builds and individual producers.
 
 ```sh
 if [ ! -f .agents/skills/rig/SKILL.md ]; then
-  gh skill install githubnext/rig rig --agent universal </dev/null
+  gh skill install githubnext/rig rig --agent universal >/dev/null </dev/null
 fi
 ```
 
-Assume the Copilot SDK is absent even if the CLI works. After loading Cracktro,
-follow `setup-install.md` §Rig for child sessions for operator provisioning
-inside `.agents/skills/rig/` and verify both imports before research or dispatch.
+Wait for `gh` to finish before touching the install. After loading Cracktro,
+follow `setup-install.md` §Rig for child sessions for one SDK + TypeScript
+install and `rig/setup.mjs` preflight before research or dispatch.
 Record any install failure instead of retrying it.
 
 For all Cracktro deck tasks:

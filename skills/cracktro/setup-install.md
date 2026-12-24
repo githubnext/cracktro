@@ -1,5 +1,5 @@
 ---
-keywords: skill installation, gh skill install, setup, release pin, prerequisites, Rig, Copilot SDK, npm
+keywords: skill installation, gh skill install, setup, release pin, prerequisites, Rig, Copilot SDK, npm, TypeScript
 ---
 
 # Setup: install the skill
@@ -43,41 +43,52 @@ gitignored, so absence is expected. Ignore `/.agents/skills/rig/` in the host
 
 ```bash
 if [ ! -f .agents/skills/rig/SKILL.md ]; then
-  gh skill install githubnext/rig rig --agent universal </dev/null
+  gh skill install githubnext/rig rig --agent universal >/dev/null </dev/null
 fi
 ```
 
+Wait for `gh` to **exit 0** before npm or probes. The copy can take minutes;
+early files don't mean it finished. Keep stderr, skip the file list, and wait
+for completion instead of polling or starting a second install.
+
 **Assume the Copilot SDK is not installed.** `gh skill install` copies files
-only. A signed-in Copilot CLI is not the Node SDK. For each fresh checkout or
-Rig upgrade, have the operator or environment setup provision the dependencies
-from Rig's own reviewed `package.json` with Node 24+ and npm. This uses the
-SDK version declared by that release, not `latest`, and leaves the host
-manifest and lockfile alone:
+only. Once per new install or upgrade, the operator provisions Rig's declared
+SDK, Node types and TypeScript together with Node 24+ and npm. Skip this if
+the quickstart already did it. Don't change host dependencies or install
+packages from a Rig prompt.
 
 ```bash
 (
   cd .agents/skills/rig || exit 1
-  npm install --workspaces=false --ignore-scripts --no-save --no-package-lock --no-audit --no-fund &&
-    node --input-type=module -e 'await import("@microsoft/copilot-sdk"); await import("./rig.ts")'
+  npm install --workspaces=false --ignore-scripts --no-save --no-package-lock --no-audit --no-fund typescript@5.9.3
 )
 ```
 
-Read the installed `SKILL.md` and `dynamic-workflows.md`. Preflight once per environment:
+Read the installed `SKILL.md` and `dynamic-workflows.md`. From the host root,
+set `SKILL_DIR` to the reviewed Cracktro source or installation. Run once:
 
-1. Verify both imports from the Rig directory. If dependencies are missing,
-   stop the Rig launch and give the operator the setup command above. Don't
-   install packages from a Rig prompt or switch endpoints to fix module resolution.
-   Rig typechecking separately needs TypeScript and a `tsconfig.json`.
-2. In private scratch, ensure the program can import `rig` (e.g. link a **new**
-   `node_modules/rig` to the absolute installed skill directory). A working launcher
-   alone doesn't establish that. Keep helper imports beside the program.
-3. For local authenticated Copilot CLI use file mode:
-   `node node_modules/rig/run.ts plan.ts --server < plan.json`. Supply JSON matching
-   `input` (`{}` for an empty object), not empty stdin. For a configured SDK endpoint
-   (`COPILOT_SDK_URI`) omit `--server`. Hosted workflows follow Rig's `runtime.md`.
-4. Use an available [role model](child-sessions-coordinate.md#model-and-reasoning),
-   not the default `small` alias. Verify live structured inference once: given
-   independent A and B and C waiting for A, require ready IDs A and B.
+```sh
+SKILL_DIR=.agents/skills/cracktro
+RIG_WORK=$(node "$SKILL_DIR/rig/setup.mjs") && printf '%s\n' "$RIG_WORK"
+```
+
+The helper checks SDK and Rig imports, creates private ESM scratch with the
+examples, routing, Node types and `tsconfig.json`, then lints and typechecks
+all examples offline. Reuse the printed directory for the session; don't
+regenerate it per phase. Missing dependency → stop and request provisioning.
+
+In a tool-disabled environment, check the [model route](child-sessions-coordinate.md#model-and-reasoning)
+and run one synthetic probe from scratch. The SDK can spawn local stdio without
+`copilot` on PATH; don't reject it based on PATH alone. With `COPILOT_SDK_URI`
+omit `--server`; hosted workflows follow Rig's `runtime.md`.
+
+```sh
+cd "$RIG_WORK" && printf '%s\n' probe | node node_modules/rig/run.ts rig/ready.ts --server
+```
+
+Require `{"ready":["A","B"]}`. Use [file-mode examples](rig/README.md)
+with nonempty, schema-matching stdin for subsequent work. Delete only this
+scratch directory after preserving required results.
 
 Record the probe result or specific blocker (permission, install, SDK, transport
 or model) before dispatch. If blocked, report the gap and use the

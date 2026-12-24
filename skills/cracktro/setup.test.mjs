@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readLayout } from "./build/layout.js";
@@ -32,6 +33,42 @@ test("generation checks Rig before research and installs a missing copy before C
   }
   for (const path of ["SKILL.md", "coordinator-card.md"]) {
     assert.match(read(path).split("creative-direction.md")[0], /setup-install\.md#rig-for-child-sessions/, path);
+  }
+});
+
+test("Rig preflight prepares isolated ESM programs and publishes no path on typecheck failure", t => {
+  const dir = mkdtempSync(join(tmpdir(), "rig setup "));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const rig = join(dir, ".agents/skills/rig");
+  const modules = join(rig, "node_modules");
+  for (const path of ["eslint", "node_modules/@types/node", "node_modules/@microsoft/copilot-sdk", "node_modules/typescript/bin"]) {
+    mkdirSync(join(rig, path), { recursive: true });
+  }
+  const run = () => spawnSync(process.execPath, [join(SKILL, "rig/setup.mjs")], {
+    cwd: dir, encoding: "utf8", env: { ...process.env, TMPDIR: dir, TEMP: dir, TMP: dir },
+  });
+  writeFileSync(join(rig, "SKILL.md"), "");
+  writeFileSync(join(rig, "rig.ts"), "");
+  writeFileSync(join(rig, "eslint/lint.js"), "");
+  writeFileSync(join(modules, "@types/node/package.json"), "{}");
+  writeFileSync(join(modules, "@microsoft/copilot-sdk/package.json"), '{"main":"index.js"}');
+  writeFileSync(join(modules, "@microsoft/copilot-sdk/index.js"), "");
+  const compiler = join(modules, "typescript/bin/tsc");
+  assert.match(run().stderr, /Missing .*typescript/);
+  writeFileSync(compiler, "process.exit(1)");
+  const failed = run();
+  assert.notEqual(failed.status, 0);
+  assert.equal(failed.stdout, "");
+  assert.deepEqual(readdirSync(dir), [".agents"]);
+  writeFileSync(compiler, "");
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  const work = result.stdout.trim();
+  assert.equal(JSON.parse(readFileSync(join(work, "package.json"))).type, "module");
+  assert.equal(JSON.parse(readFileSync(join(work, "tsconfig.json"))).compilerOptions.module, "NodeNext");
+  for (const path of ["node_modules/rig/rig.ts", "node_modules/@types/node/package.json",
+    "rig/pitches.ts", "rig/synthesis.ts", "rig/story-schema.ts", "rig/routes.mjs", "story/model-routing.mjs"]) {
+    assert.ok(existsSync(join(work, path)), path);
   }
 });
 

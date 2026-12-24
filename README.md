@@ -20,13 +20,12 @@ install Rig and its Copilot SDK dependencies first, then Cracktro:
 
 ```bash
 if [ ! -f .agents/skills/rig/SKILL.md ]; then
-  gh skill install githubnext/rig rig --agent universal </dev/null
-fi
+  gh skill install githubnext/rig rig --agent universal >/dev/null </dev/null
+fi &&
 (
   cd .agents/skills/rig || exit 1
-  npm install --workspaces=false --ignore-scripts --no-save --no-package-lock --no-audit --no-fund &&
-    node --input-type=module -e 'await import("@microsoft/copilot-sdk"); await import("./rig.ts")'
-)
+  npm install --workspaces=false --ignore-scripts --no-save --no-package-lock --no-audit --no-fund typescript@5.9.3
+) &&
 gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
 ```
 

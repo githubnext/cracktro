@@ -20,11 +20,9 @@ work, skip approval or replace isolated producers, browser checks or Story Rank.
 
 ## Run a selected example
 
-Follow [Rig setup](../setup-install.md#rig-for-child-sessions) from a clean
-checkout: provision the SDK inside Rig and verify both imports before using the launcher. Copy the
-`.ts` files and `routes.mjs` into a private scratch `rig/` directory and copy
-`../story/model-routing.mjs` to its sibling `story/`. Resolve `rig` from scratch
-`node_modules/rig`. Keep deck data in private JSON, never executable source.
+Follow [Rig setup](../setup-install.md#rig-for-child-sessions) once. Work from
+the private directory printed by `rig/setup.mjs`. It contains the checked
+examples and routing files. Keep deck data in private JSON, never executable source.
 Use a read-only, tool-disabled host; prompt instructions alone don't enforce this.
 
 Before dispatch, adapt `route()` in the scratch copy to available
@@ -34,7 +32,13 @@ pitcher when available, otherwise record reduced diversity. Set effort in a
 supported host or engine and record substitutions; these examples set model IDs
 only. Don't run a second pitch round just to change the routing log.
 
-From scratch, with the local CLI and a provisioned Rig environment:
+The commands below use local stdio. Only repeat lint and typecheck after
+editing the scratch programs or routing:
+
+```sh
+node node_modules/rig/eslint/lint.js rig
+node node_modules/rig/node_modules/typescript/bin/tsc -p tsconfig.json
+```
 
 ### Independent pitches and synthesis
 
@@ -42,9 +46,6 @@ Use separate runs to preserve the pitches if synthesis fails. Supply the approve
 research brief in `brief.json`; do not include a preferred thesis or draft arc.
 
 ```sh
-node node_modules/rig/eslint/lint.js rig/*.ts rig/routes.mjs
-node node_modules/rig/run.ts rig/pitches.ts --typecheck
-node node_modules/rig/run.ts rig/synthesis.ts --typecheck
 node node_modules/rig/run.ts rig/pitches.ts --server < brief.json > pitches.json
 ```
 
@@ -62,8 +63,6 @@ with the saved packet. Never run `story.ts` in addition to the separate stages.
 ### Targeted repair
 
 ```sh
-node node_modules/rig/eslint/lint.js rig/repair.ts rig/routes.mjs
-node node_modules/rig/run.ts rig/repair.ts --typecheck
 printf '%s\n' '{"rejected":[{"id":"intro","field":"headline","text":"Queues grew from two to four","defect":"Too long","constraints":"Under 20 characters; preserve both counts."}]}' |
   node node_modules/rig/run.ts rig/repair.ts --server
 ```
