@@ -109,6 +109,11 @@ const fixture = `<!doctype html><meta charset="utf-8"><body>
   <div style="position:absolute;left:750px;top:600px;font:32px/40px sans-serif">Faint grid line</div>
   <div style="position:absolute;left:1200px;top:640px;width:500px;height:3px;background:#333"></div>
   <span style="position:absolute;left:1250px;top:622px;padding:4px 12px;background:#eee;font:24px/30px sans-serif">[1] Sydow et al., 2009</span>
+  <svg style="position:absolute;left:100px;top:700px;width:900px;height:120px">
+    <text id="rpc" x="29" y="60" style="font:40px sans-serif">RPC logs observations; no probes.</text>
+  </svg>
+  <div id="footer" style="position:absolute;left:100px;top:734px;width:900px;border-top:1px solid #a2aaa0;padding-top:35px;font:18px monospace">Mechanism schematic</div>
+  <hr style="position:absolute;left:100px;top:760px;width:900px;margin:0;border:0;border-top:1px solid black">
 </section>
 <section class="slide">
   <div style="position:absolute;left:100px;top:100px;width:300px;height:80px;box-sizing:border-box;padding:10px;display:grid;align-content:start;background:#eee;font:30px/36px monospace">
@@ -204,10 +209,12 @@ test("@browser rendered scaled stages detect overflow and text collisions on act
     [0, "text", "#label", "#other-label"],
     [0, "graphic", "#source", "#slips"],
     [0, "graphic", "#struck", "#rule"],
+    [0, "graphic", "#rpc", "#footer"],
     [1, "cover", "#subtitle", "#card"],
     [1, "text", "#label", "#other-label"],
     [1, "graphic", "#source", "#slips"],
     [1, "graphic", "#struck", "#rule"],
+    [1, "graphic", "#rpc", "#footer"],
   ], JSON.stringify(overlap.overlaps));
   assert.ok(overlap.overlaps.every(f => !f.selector.includes("#inline-heading") && !f.otherSelector.includes("#inline-heading")),
     "inline child text is not mistaken for overlapping independent text");
