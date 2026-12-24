@@ -7,6 +7,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { findChrome } from "../perf/perf.mjs";
 import { loadPlaywright } from "../verify/shoot.mjs";
+import { checkReceipts } from "./handoff.mjs";
+import { loadLayout } from "../build/layout.js";
 
 const here = file => fileURLToPath(new URL(file, import.meta.url));
 
@@ -17,7 +19,7 @@ function fixture(t, chrome) {
   const write = (file, text) => writeFileSync(join(cwd, file), text);
   const env = { ...process.env, TMPDIR: cwd, TMP: cwd, TEMP: cwd, DEBUG: "", CHROME_PATH: chrome };
   mkdirSync(join(cwd, ".github"));
-  write(".github/cracktro.md", "---\ndeck: public/talk\nslides: slides.md\n---\n");
+  write(".github/cracktro.md", "---\ndeck: public/talk\nslides: slides.md\nurl: https://example.test/talk/\n---\n");
   execFileSync(process.execPath, [here("../scaffold.mjs"), "--minimal", "--title", "Fixture"], { cwd, env });
   const run = (...args) => spawnSync(process.execPath, [here("./finish.mjs"), ...args], { cwd, env, encoding: "utf8" });
   return { cwd, read, write, run };
@@ -61,8 +63,12 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   const edit = (file, before, after) => write(file, read(file).replace(before, after));
   edit("slides/title.md", "Welcome to this presentation.", "New opening.");
   edit("slides/first-idea.md", "What is the one idea to remember?", "Pending neighbour.");
-  const result = run("title");
+  const result = run("title", "--receipt", cwd);
   assert.equal(result.status, 0, result.stderr || result.stdout);
+  const layout = loadLayout(cwd);
+  checkReceipts(layout, cwd, ["title:0"]);
+  assert.throws(() => checkReceipts(layout, cwd, ["title:1"]), /expected 1 animated/);
+  assert.throws(() => checkReceipts(layout, cwd, ["first-idea:0"]), /ENOENT/);
   const lines = result.stdout.trim().split("\n");
   assert.deepEqual(lines.map(l => l.split(":")[0]), [
     "PASS syntax", "PASS story-check", "SKIP evidence", "PASS verify", "PASS reading",
@@ -75,6 +81,7 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   assert.ok(existsSync(report.sheets[0]));
   const title = read("slides/title.md");
   write("slides/title.md", `${title}\n#### Visualization\n\nslide-type: data\ntechniques: bar-chart\ncomposition: single\nanimation: progressive-reveal\n`);
+  assert.throws(() => checkReceipts(layout, cwd, ["title:0"]), /stale/);
   const brokenChart = run("title");
   assert.equal(brokenChart.status, 1);
   assert.match(brokenChart.stderr, /^FAIL verify: #title: no chart marked with data-cr-chart; .*verify\.json\n$/);
@@ -121,4 +128,28 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   const boring = run("title", "--shared", "--scores", scores);
   assert.equal(boring.status, 1);
   assert.match(boring.stderr, /^FAIL rank-total: boringness 2\/3 exceeds 1/m);
+});
+
+test("@browser integration checks receipts before rebuilding Reading and running consumer CI", async t => {
+  let chromium;
+  try {
+    chromium = await loadPlaywright();
+  } catch (error) {
+    return t.skip(error.message);
+  }
+  const chrome = findChrome() || chromium.executablePath();
+  if (!existsSync(chrome)) return t.skip(`No Chromium at ${chrome}`);
+  const { cwd, read, write, run } = fixture(t, chrome);
+  const integrate = spec => spawnSync(process.execPath, [here("./handoff.mjs"), "integrate", cwd, spec],
+    { cwd, encoding: "utf8", env: { ...process.env, TMPDIR: cwd, CHROME_PATH: chrome } });
+  const result = run("title", "--shared", "--receipt", cwd);
+  assert.equal(result.status, 0, result.stderr);
+  const captions = "public/talk/captions.js";
+  write(captions, "// stale");
+  assert.equal(integrate("title:1").status, 1);
+  assert.equal(read(captions), "// stale");
+  const pass = integrate("title:0");
+  assert.equal(pass.status, 0, pass.stderr || pass.stdout);
+  assert.match(pass.stdout, /overflow: PASS/);
+  assert.match(read(captions), /Welcome to this presentation/);
 });

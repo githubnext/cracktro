@@ -15,10 +15,12 @@ The Release workflow files those bullets under the new tag.
 - **Rig production programs:** replace free-text draft/review evidence and
   hand-built repair inputs with [plan.json and packets.mjs](rig/README.md#production-and-review).
   Read draft copy at `reply.copy` and review citations at `issues[].evidenceId`.
-  For comparison evidence supply `denominator` and declare `matched: true` only
+  Observations need `source`, `sampleSize` and `window` strings. For comparison
+  evidence supply `unit` and `denominator` and declare `matched: true` only
   for matched items. Regenerate stale design inputs from approved drafts; a
   blocked design's `alternative` requires approval and new beats, not dispatch.
-  Existing decks and pitch inputs need no changes.
+  Regenerate Rank signals with the current extractor for step text and chart
+  boxes before Rig review. Existing decks and pitch inputs need no changes.
 
 ## v0.12.0
 

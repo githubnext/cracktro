@@ -84,6 +84,7 @@ test("extract records the runtime's final frame, step count and motion state", a
     ["b", 4, "indeterminate", "b step 0", "b step 4 final 12% of 3 runs"],
   ]);
   assert.deepEqual(records[0].motion, { reduced: false, animationsOff: false, prefersReduced: false, source: "none" });
+  assert.deepEqual(records[0].text.steps, ["a step 1", "a step 2", "a step 3", "a step 4"]);
   assert.deepEqual(records[0].numbers, ["4", "12%", "3"]);
 });
 
@@ -103,7 +104,8 @@ test("extract distinguishes attached simulations and brief step animations from 
 });
 
 test("extract recognizes runtime and legacy evidence buttons when flagging numbers", async () => {
-  const element = () => ({ setAttribute(name, value) { if (name === "class") this.className = value; }, append() {}, addEventListener() {} });
+  const element = () => ({ setAttribute(name, value) { if (name === "class") this.className = value; },
+    hasAttribute() { return false; }, append() {}, addEventListener() {} });
   globalThis.window = {};
   globalThis.document = { createElement: element, createElementNS: element };
   globalThis.location = { search: "", hash: "" };
@@ -117,6 +119,17 @@ test("extract recognizes runtime and legacy evidence buttons when flagging numbe
     assert.equal(record.evidence, evidenceButton !== null);
     assert.equal(flags(record).includes("unlabelled-numbers"), evidenceButton === null);
   }
+});
+
+test("chart measurements reflect the last live step, not the reset state after capture", async () => {
+  const { rank, slides: [a] } = page();
+  const query = a.el.querySelectorAll;
+  a.el.querySelectorAll = selector => selector === "[data-cr-chart] [data-cr-chart-mark]" ? [
+    { checkVisibility: () => false },
+    { checkVisibility: () => true, getBoundingClientRect: () => ({ x: 1.2, y: 12, width: a.step * 50, height: 10 }) },
+  ] : query(selector);
+  const [record] = await plain(rank.extract(fast));
+  assert.deepEqual(record.chartBoxes, [{ x: 1, y: 12, width: 200, height: 10 }]);
 });
 
 test("extract refuses reduced motion unless an accessibility review asks for it", async () => {

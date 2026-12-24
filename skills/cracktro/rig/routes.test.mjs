@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
 import { batches, completePitches, draftWithRetry } from "./routes.mjs";
-import { approvedPackets, checkedRepair, checkDesigns, prepare, recheck, validCopy, validDesign, validReview } from "./packets.mjs";
+import { approvedPackets, challengePacket, checkDesigns, prepare, recheck, repairWithRetry, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
   const models = [
@@ -33,7 +33,8 @@ test("unavailable tiers are explicit and untrusted model IDs cannot add shell co
 const plan = {
   audience: "Engineers", direction: "Compare queues",
   evidence: {
-    E1: { kind: "observation", claim: "Two jobs waited", scope: "One run" },
+    E1: { kind: "observation", claim: "Two jobs waited", scope: "One run",
+      source: "Log A", sampleSize: "n=2", window: "Day 1" },
     E2: { kind: "proposal", claim: "Add a worker", scope: "Future experiment" },
   },
   slides: [
@@ -41,6 +42,11 @@ const plan = {
     { id: "test", job: "Propose a test", evidenceIds: ["E2"] },
   ],
 };
+const records = plan.slides.map(({ id }) => ({
+  id, text: { first: "Start", steps: ["Predict"], last: "End" }, captions: ["Spoken"], source: "private",
+  steps: 1, chartMotion: { total: 1, animated: 1 }, stepMotion: { changed: 1, moving: 0 }, flags: ["still-switch"],
+  chartBoxes: [{ x: 20, y: 40, width: 200, height: 10 }], evidence: true,
+}));
 
 test("ready producers and rejected fields receive only their assigned evidence", () => {
   const draft = prepare("draft", plan, ["test"]);
@@ -53,12 +59,15 @@ test("ready producers and rejected fields receive only their assigned evidence",
 });
 
 test("review joins Rank states in plan order and rejects cross-slide citations", () => {
-  const records = plan.slides.map(({ id }) => ({
-    id, text: { first: "Start", last: "End" }, captions: ["Spoken"], source: "private",
-  }));
   const { slides } = prepare("review", plan, records);
   assert.deepEqual(slides[0], { id: "wait", first: "Start", last: "End", captions: ["Spoken"],
-    evidence: [{ id: "E1", ...plan.evidence.E1 }] });
+    steps: ["Predict"], chartMotion: records[0].chartMotion, stepMotion: records[0].stepMotion, flags: ["still-switch"],
+    chartBoxes: records[0].chartBoxes, evidenceControl: true,
+    evidence: [{ id: "E1", kind: "observation", claim: "Two jobs waited", scope: "One run", credit: "Log A · n=2 · Day 1" }] });
+  assert.throws(() => prepare("review", plan, [{ ...records[0], steps: 2 }, records[1]]), /Incomplete Rank/);
+  const missing = structuredClone(plan);
+  delete missing.evidence.E1.sampleSize;
+  assert.throws(() => prepare("draft", missing, ["wait"]), /sampleSize/);
   const issue = { id: "wait", evidenceId: "E1", defect: "Missing scope", fix: "Say one run" };
   assert.ok(validReview(slides, [issue]));
   assert.ok(!validReview(slides, [{ ...issue, evidenceId: "E2" }]));
@@ -89,8 +98,9 @@ test("invalid drafts retry once on a distinct model without repeating accepted s
 });
 
 test("design gate reserves distinct alternatives without attaching stale beats", () => {
-  const evidence = [{ id: "E1", denominator: "Shared passes within one benchmark" }];
-  const comparisons = [{ evidenceId: "E1", denominator: evidence[0].denominator, requiresMatched: false }];
+  const evidence = [{ id: "E1", denominator: "Shared passes within one benchmark", unit: "tokens" }];
+  const comparisons = [{ evidenceId: "E1", denominator: evidence[0].denominator, requiresMatched: false,
+    unit: "tokens", geometry: "proportional-length", baseline: "zero", scale: "1px per token" }];
   const concept = name => ({ name, metaphor: name, mechanics: `Reveal ${name} without scrolling or dragging`, screens: 1, control: "step", comparisons });
   const result = (id, ...concepts) => ({ id, reply: {
     pick: concepts[0].name, concepts, narrative: { beats: [{ visual: "Reveal the comparison" }] },
@@ -104,6 +114,8 @@ test("design gate reserves distinct alternatives without attaching stale beats",
     result("f", { ...concept("Map"), screens: 4 }),
     result("g", { ...concept("Atlas"), control: "other" }),
     result("h", { ...concept("Rail"), comparisons: [{ ...comparisons[0], requiresMatched: true }] }),
+    result("i", { ...concept("Rule"), comparisons: [{ ...comparisons[0], baseline: "first total" }] }),
+    result("j", { ...concept("Roll"), comparisons: [{ ...comparisons[0], unit: "tasks" }] }),
   ];
   const checked = checkDesigns(results.map(({ id }) => ({ slide: { id, evidence } })), results);
   assert.equal(checked[0], results[0]);
@@ -124,10 +136,16 @@ test("design uses selected drafts only and requires distinct concepts and ground
   const drafts = [{ id: "wait", reply }, { id: "test", blocked: true }];
   assert.deepEqual(approvedPackets(drafts, ["wait"]), { approved: [reply] });
   assert.throws(() => approvedPackets(drafts, ["test"]), /usable draft/);
-  const concepts = ["Line", "Clock", "Ledger"].map(name => ({ name, metaphor: name, mechanics: `Reveal ${name}` }));
+  const concepts = ["Line", "Clock", "Ledger"].map(name => ({ name, metaphor: name, mechanics: `Reveal ${name}`,
+    screens: 1, control: "step", comparisons: [] }));
   const beats = ["Enter", "Wait"].map(visual => ({ visual, assertion: "Two jobs queued", evidence: ["E1"] }));
   const narrative = { thesis: copy.headline, limits: ["One run"], beats };
   const design = { concepts, narrative, pick: "Line", risk: "Hiding the count", rationale: "Visible queue" };
+  const designs = [{ id: "wait", reply: design }];
+  const challenge = challengePacket(plan, drafts, designs);
+  assert.deepEqual(challenge.scenes, [{ slide, copy, concept: concepts[0], beats, finale: false }]);
+  assert.throws(() => challengePacket(plan, drafts, [{ id: "wait", blocked: true }]), /Blocked/);
+  assert.throws(() => challengePacket({ ...plan, direction: "Other" }, drafts, designs), /stale/);
   assert.ok(validDesign(slide.evidence, design));
   assert.ok(!validDesign(slide.evidence, { ...design, pick: "Toggle" }));
   assert.ok(!validDesign(slide.evidence, { ...design, concepts: [concepts[0], concepts[1], concepts[0]] }));
@@ -136,13 +154,14 @@ test("design uses selected drafts only and requires distinct concepts and ground
 });
 
 test("recheck carries editorial decisions only for unchanged slides, audience and evidence", () => {
-  const records = plan.slides.map(({ id }) => ({ id, text: { first: "Start", last: "End" }, captions: ["One run"] }));
   const prior = prepare("review", plan, records);
   const decisions = [
     { id: "wait", evidenceId: "E1", defect: "Missing scope", decision: "dismissed", reason: "Caption says one run" },
     { id: "test", evidenceId: "E2", defect: "Ambiguous", decision: "accepted", reason: "Must say proposed" },
   ];
   const current = structuredClone(prior);
+  current.slides[1].steps[0] = "Answer revealed";
+  assert.deepEqual(recheck(current, prior, decisions).history, decisions.slice(0, 1));
   current.slides[1].first = "Proposed";
   assert.deepEqual(recheck(current, prior, decisions), { ...current, history: decisions.slice(0, 1) });
   current.slides[0].evidence[0].scope = "Two runs";
@@ -151,12 +170,21 @@ test("recheck carries editorial decisions only for unchanged slides, audience an
   assert.throws(() => recheck(current, prior, [{ ...decisions[0], evidenceId: "E2" }]), /Invalid editorial/);
 });
 
-test("repairs must change copy and meet inclusive word and character limits", () => {
+test("repairs retry only once with the reason and keep inclusive word and character limits", async () => {
   const edit = { text: "Old", maxWords: 2, maxChars: 9 };
-  for (const replacement of ["  Old ", "TODO", "a b c", "Three jobs", " "]) {
-    assert.equal(checkedRepair(edit, { replacement }), null);
+  for (const [replacement, reason] of [["  Old ", "unchanged"], ["TODO", "invalid-copy"],
+    ["a b c", "word-limit"], ["Three jobs", "character-limit"], [" ", "invalid-copy"]]) {
+    const attempts = [];
+    const result = await repairWithRetry(edit, async why => { attempts.push(why); return { replacement }; });
+    assert.deepEqual(attempts, [undefined, reason]);
+    assert.deepEqual(result, { blocked: true, reason });
   }
-  assert.deepEqual(checkedRepair(edit, { replacement: "  Two jobs! " }), { replacement: "Two jobs!" });
+  assert.deepEqual(await repairWithRetry(edit, async why => why ? { replacement: "  Two jobs! " } : null),
+    { replacement: "Two jobs!" });
+  assert.deepEqual(await repairWithRetry(edit, async why => {
+    assert.equal(why, undefined);
+    return { replacement: "Two jobs!" };
+  }), { replacement: "Two jobs!" });
 });
 
 test("synthesis requires a full set of supported pitches, including on resume", () => {

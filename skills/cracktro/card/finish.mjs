@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, loadLayout } from "../build/layout.js";
 import { RANK_FLOOR, boringness } from "../build/rank.js";
-import { loadSlides } from "../build/slides.js";
+import { loadSlides, missingReading } from "../build/slides.js";
+import { slideDigest } from "./handoff.mjs";
 import { chartFailure } from "../story/rank.mjs";
 import { defaultPaths, load } from "../story/check.mjs";
 import { verifySlide } from "../verify/slide.mjs";
 
-const usage = "Usage: node <skill-dir>/card/finish.mjs <id> [--story FILE] [--scores FILE] [--shared]";
+const usage = "Usage: node <skill-dir>/card/finish.mjs <id> [--story FILE] [--scores FILE] [--shared] [--receipt DIR]";
 const tool = name => fileURLToPath(new URL(`../${name}`, import.meta.url));
 const line = text => text.trim().replace(/\s*\r?\n\s*/g, "; ");
 
@@ -60,17 +61,19 @@ async function finish() {
       story: { type: "string" },
       scores: { type: "string" },
       shared: { type: "boolean" },
+      receipt: { type: "string" },
     },
   });
   if (values.help) {
     console.log(`${usage}
 Check one local slide and save both themes, diagnostics and signals under the temporary directory.
 --story selects a dossier instead of layout discovery. --scores totals a review without storing Rank.
+--receipt writes ID.json to an existing private directory after success; never overwrites.
 --shared skips the generated captions write. No files are staged or committed.`);
     return;
   }
   const [id] = positionals;
-  if (positionals.length !== 1 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || values.story === "" || values.scores === "") {
+  if (positionals.length !== 1 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || values.story === "" || values.scores === "" || values.receipt === "") {
     throw new Error(usage);
   }
   step = "layout";
@@ -86,6 +89,8 @@ Check one local slide and save both themes, diagnostics and signals under the te
   step = "story-check";
   const slide = loadSlides(slides).find(slide => slide.id === id);
   if (!slide) throw new Error(`Unknown slide #${id} in ${path(slides)}`);
+  const digest = values.receipt && slideDigest(deck, slide);
+  if (values.receipt && missingReading([slide]).length) throw new Error(`#${id} needs a Reading equivalent`);
   const story = storyFile(root, id, values.story);
   const check = run([tool("story/check.mjs"), "--deck", deck, "--slides", slides, "--no-rank", ...(story ? [story] : [])]);
   console.log(`PASS story-check: no rank gate; ${check.stdout.split("\n").at(-1)}${check.stderr ? `; ${line(check.stderr)}` : ""}`);
@@ -138,6 +143,11 @@ Check one local slide and save both themes, diagnostics and signals under the te
     const name = path(file);
     if (name.startsWith(`.cracktro-work${sep}`) || name.startsWith(`..${sep}`) || isAbsolute(name)) handoff.push(name);
     else sources.push(name);
+  }
+  if (values.receipt) {
+    step = "receipt";
+    const receipt = { id, status: "pass", digest, chartMotion: record.chartMotion };
+    writeFileSync(join(values.receipt, `${id}.json`), JSON.stringify(receipt) + "\n", { flag: "wx", mode: 0o600 });
   }
   console.log(`Commit candidates${values.shared ? " (coordinator only)" : ""}: ${JSON.stringify(sources)}; handoff only: ${JSON.stringify(handoff)}`);
   console.log(`PASS ${id}${total ? ` ${total}/100` : ""}`);

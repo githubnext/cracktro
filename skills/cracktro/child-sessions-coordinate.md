@@ -1,5 +1,5 @@
 ---
-keywords: coordinator, child sessions, dispatch, Rig, batch planning, context budget, compaction, preview ports, model routing, reasoning
+keywords: coordinator, child sessions, dispatch, Rig, batch planning, finish receipts, compaction, preview ports, model routing, reasoning
 ---
 
 # Child sessions: coordinator rules and preview ports
@@ -77,7 +77,11 @@ to producers.
    single-screen controls and matching comparison denominators. Resolve
    conflicts with existing alternatives first; adapt beats to the approved
    mechanism before filling missing dossier fields.
-   Inline only that slide's approved draft and design in its brief.
+   Run `challenge.ts` on resolved picks; adjudicate premature reveals, scale
+   errors and generic finales. Inline only that slide's approved draft,
+   design, visible credits and expected chart count in its brief.
+   Require [finish receipts](rig/README.md#producer-receipts-and-integration)
+   before merging; run `card/handoff.mjs integrate` before independent review.
    Keep shell, theme and slide ownership separate.
    No whole-deck producer. Shared checkout → serialize conflicting writes,
    not the assignments. Rig suggests copy; the producer implements and verifies it.
@@ -87,7 +91,8 @@ to producers.
    review. [Record decisions](rig/README.md#review-and-adjudicate) for subsequent
    revisions. Keep visual review, Rank and independent verification separate.
 4. **Only on rejection:** use `packets.mjs repair` and `repair.ts` for flagged
-   fields with numeric limits. Verify replacements against the source. Send each
+   fields with numeric limits. It retries once without widening limits.
+   Verify replacements against the source. Send each
    accepted change to its slide owner; visual or interaction defects go straight
    to that owner. Recheck the changed revision, not the original draft.
 

@@ -1,5 +1,5 @@
 ---
-keywords: remake card, slide producer, dossier, slide list, runtime contract, paper illustrations
+keywords: remake card, slide producer, dossier, finish.mjs, finish receipts, runtime contract, paper illustrations
 ---
 
 # One slide: producer card
@@ -109,21 +109,22 @@ Never copy sample facts, verdicts or scores.
 
 ## Render and verify
 
-Before integration, supply `#### Reading` equivalents for visuals and check
-citations against the source. For each chart outcome, set `data-cr-chart`
+Supply `#### Reading` for visuals. Show assigned credits; check source,
+sample and period. For each chart, set `data-cr-chart`
 on its container and `data-cr-chart-mark` on animated descendants. Confirm
 full-motion `signals.records` counts every expected chart in `chartMotion`
 and all animate. Zero detected charts isn't a pass for a chart slide.
 Resolve text overlaps at every step in both themes before handoff.
 
-From the checkout root, add `--shared` in shared checkouts:
+From checkout root, add `--shared` if shared. For coordinated work add
+`--receipt "$RECEIPTS"`; return `ID.json` privately.
 
 ```bash
 node "$SKILL_DIR/card/finish.mjs" "$SLIDE_ID" --story "$STORY_FILE"
 ```
 
 Finish: syntax, story, evidence, themes, chart motion → refresh Reading and captions.
-`--shared` → no writes; return fields for integrated captions and voice.
+`--shared` → no caption writes; return fields for captions and voice.
 Otherwise recorded voice → check disk (`voice.md`), rebuild changed clips
 (`tts/voice.mjs build --slides "$SLIDE_ID"`), run `node "$SKILL_DIR/tts/voice.mjs" check`.
 Never install voice for preview.

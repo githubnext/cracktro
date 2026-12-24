@@ -1,6 +1,6 @@
 // Cracktro story-rank extractor: runs inside a loaded cracktro deck page (classic script, no dependencies).
 // Walks every slide through all its in-slide steps and records what the audience sees: heading, step count,
-// visible text at the first step and at the runtime's final frame (controller.capture, the frame PDF export draws),
+// visible text at entry, each sampled step and the runtime's final frame (controller.capture, the frame PDF export draws),
 // visual mark counts, evidence/illustrative cues and step motion (steps that changed the slide and those that moved;
 // ../story-rank.md "Step motion").
 // Ranking needs full motion: it refuses a page where reducedMotion() is true (open the deck with ?motion=1 in a tab
@@ -177,6 +177,7 @@
       let observable = !!watch && quiet && !opaque();
       let changed = 0, stepMoving = 0;
       let steps = 0;
+      const stepText = [];
       while (steps < maxSteps && typeof s.onNext === "function") {
         const before = watch?.count() ?? 0;
         const running = new Set(stepAnimations(s.el).map(([a]) => a));
@@ -202,6 +203,7 @@
           look();
           counts.push(watch?.count() ?? 0);
         }
+        stepText.push(text(s.el).slice(0, cap));
         if (!moved && counts[3] === before) continue;
         changed++;
         // one change after onNext is a swap rendered on the next frame; scripted motion keeps changing across samples
@@ -211,6 +213,13 @@
       await wait(settle);
       animated = sample() || animated;
       observable &&= !opaque();
+      // capture() can re-enter the slide. Measure the last live state before it does.
+      const chartBoxes = Array.from(s.el.querySelectorAll("[data-cr-chart] [data-cr-chart-mark]"))
+        .filter(mark => mark.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+        .slice(0, 24).map(mark => {
+          const { x, y, width, height } = mark.getBoundingClientRect();
+          return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+        });
       const marks = {
         svg: s.el.querySelectorAll("svg *").length,
         canvas: s.el.querySelectorAll("canvas").length,
@@ -235,6 +244,7 @@
         stepped: typeof s.onNext === "function" || typeof s.onKey === "function",
         animated,
         chartMotion: { total: charts.size, animated: [...charts.values()].filter(Boolean).length },
+        chartBoxes,
         // steps that changed the frame and those that moved getting there; null when the slide cannot be observed
         stepMotion: observable ? { changed, moving: stepMoving } : null,
         simulation: !!s.sims,
@@ -246,7 +256,7 @@
         marks,
         ...(images.size ? { images: [...images] } : {}),
         numbers: [...new Set(nums)].slice(0, 30),
-        text: { first: first.slice(0, cap), last: last.slice(0, cap) },
+        text: { first: first.slice(0, cap), steps: stepText, last: last.slice(0, cap) },
         source: probe(s),
         final: shot.final,
         motion,

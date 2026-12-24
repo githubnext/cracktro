@@ -66,6 +66,14 @@ function designConflict(concept, visuals, evidence, used) {
       (!c.requiresMatched || fact.matched === true)))) {
     return "Comparison denominator differs from evidence";
   }
+  for (const comparison of concept.comparisons) {
+    const fact = expected.find(f => f.id === comparison.evidenceId);
+    if (!usable(fact.unit) || comparison.unit !== fact.unit || !usable(comparison.scale) ||
+        !usable(comparison.baseline) || !["proportional-length", "other"].includes(comparison.geometry) ||
+        (comparison.geometry === "proportional-length" && comparison.baseline !== "zero")) {
+      return "Check comparison unit, scale and baseline";
+    }
+  }
   for (const key of worldKeys(concept)) {
     if (used.has(key)) return `Repeated visual world with ${used.get(key)}`;
   }
@@ -106,12 +114,39 @@ export function recheck(current, previous, decisions) {
   return { ...current, history };
 }
 
-export function checkedRepair(edit, reply) {
+function rejection(edit, reply) {
   const text = reply?.replacement?.trim();
-  if (!usableCopy(text) || text === edit.text.trim() ||
-      (edit.maxWords !== undefined && text.split(/\s+/u).length > edit.maxWords) ||
-      (edit.maxChars !== undefined && Array.from(text).length > edit.maxChars)) return null;
-  return { replacement: text };
+  if (!usableCopy(text)) return "invalid-copy";
+  if (text === edit.text.trim()) return "unchanged";
+  if (edit.maxWords !== undefined && text.split(/\s+/u).length > edit.maxWords) return "word-limit";
+  if (edit.maxChars !== undefined && Array.from(text).length > edit.maxChars) return "character-limit";
+}
+
+export async function repairWithRetry(edit, write) {
+  let reason;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const reply = await write(reason);
+    reason = rejection(edit, reply);
+    if (!reason) return { replacement: reply.replacement.trim() };
+  }
+  return { blocked: true, reason };
+}
+
+export function challengePacket(plan, drafts, designs) {
+  const ids = designs.map(item => item.id);
+  const { approved } = approvedPackets(drafts, ids);
+  const ordered = plan.slides.filter(slide => ids.includes(slide.id)).map(slide => slide.id);
+  if (!ids.length || !isDeepStrictEqual(ids, ordered)) throw new Error("Expected designs in plan order");
+  const { slides } = prepare("draft", plan, ids);
+  const scenes = checkDesigns(approved, designs).map(({ id, reply, blocked }, index) => {
+    const slide = slides[index];
+    const draft = approved[index];
+    if (blocked || !isDeepStrictEqual(draft.slide, slide) || draft.direction !== plan.direction ||
+        !validDesign(slide.evidence, reply)) throw new Error(`Blocked or stale design: ${id}`);
+    return { slide, copy: draft.copy, concept: reply.concepts.find(c => c.name === reply.pick),
+      beats: reply.narrative.beats, finale: id === plan.slides.at(-1).id };
+  });
+  return { audience: plan.audience, scenes };
 }
 
 export function prepare(stage, plan, items) {
@@ -130,12 +165,18 @@ export function prepare(stage, plan, items) {
           !usable(fact.scope) || !["observation", "proposal"].includes(fact.kind)) {
         throw new Error(`Missing or invalid evidence ${key} for ${id}`);
       }
-      const { kind, claim, scope, denominator, matched } = fact;
+      const { kind, claim, scope, denominator, matched, source, sampleSize, window, unit } = fact;
+      if (kind === "observation" && ![source, sampleSize, window].every(usableCopy)) {
+        throw new Error(`Missing source, sampleSize or window for ${key}`);
+      }
+      if (denominator !== undefined && !usableCopy(unit)) throw new Error(`Missing comparison unit for ${key}`);
       if (denominator !== undefined && !usable(denominator)) throw new Error(`Invalid denominator for ${key}`);
       if (matched !== undefined && (!denominator || typeof matched !== "boolean")) {
         throw new Error(`Expected a denominator and boolean matched flag for ${key}`);
       }
-      return { id: key, kind, claim, scope, ...(denominator !== undefined && { denominator, matched: matched ?? false }) };
+      return { id: key, kind, claim, scope,
+        ...(kind === "observation" && { credit: `${source} · ${sampleSize} · ${window}` }),
+        ...(denominator !== undefined && { denominator, unit, matched: matched ?? false }) };
     });
     return [id, { id, job, evidence: facts }];
   }));
@@ -151,22 +192,26 @@ export function prepare(stage, plan, items) {
   if (items.length !== ids.length || items.some((record, i) => record.id !== ids[i])) {
     throw new Error("Rank records must match the complete plan in presentation order");
   }
-  return { audience, slides: items.map(({ id, text, captions }) => {
-    if (typeof text?.first !== "string" || typeof text.last !== "string" || !Array.isArray(captions)) {
+  return { audience, slides: items.map(({ id, text, captions, steps, chartMotion, chartBoxes, stepMotion, flags, evidence }) => {
+    if (typeof text?.first !== "string" || typeof text.last !== "string" || !Array.isArray(captions) ||
+        !Array.isArray(text.steps) || text.steps.length !== steps || !chartMotion || !Array.isArray(flags) ||
+        !Array.isArray(chartBoxes) || typeof evidence !== "boolean") {
       throw new Error(`Incomplete Rank record: ${id}`);
     }
-    return { id, first: text.first, last: text.last, captions, evidence: assignment(id).evidence };
+    return { id, first: text.first, last: text.last, captions, evidence: assignment(id).evidence,
+      steps: text.steps, chartMotion, chartBoxes, stepMotion: stepMotion ?? null, flags, evidenceControl: evidence };
   }) };
 }
 
 if (import.meta.main) {
   const [stage, source, ...args] = process.argv.slice(2);
   const read = file => JSON.parse(readFileSync(file, "utf8"));
-  if (!source || !args.length || (stage === "repair" && args.length !== 1) ||
+  if (!source || !args.length || (stage === "repair" && args.length !== 1) || (stage === "challenge" && args.length !== 2) ||
       (stage === "review" && ![1, 3].includes(args.length))) {
-    throw new Error("Usage: packets.mjs draft PLAN ID... | design DRAFTS ID... | review PLAN RECORDS [PREVIOUS DECISIONS] | repair PLAN EDITS");
+    throw new Error("Usage: packets.mjs draft PLAN ID... | design DRAFTS ID... | challenge PLAN DRAFTS DESIGNS | review PLAN RECORDS [PREVIOUS DECISIONS] | repair PLAN EDITS");
   }
   const packet = stage === "design" ? approvedPackets(read(source), args)
+    : stage === "challenge" ? challengePacket(read(source), read(args[0]), read(args[1]))
     : prepare(stage, read(source), stage === "draft" ? args : read(args[0]));
   console.log(JSON.stringify(stage === "review" && args.length === 3
     ? recheck(packet, read(args[1]), read(args[2])) : packet));

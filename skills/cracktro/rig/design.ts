@@ -1,16 +1,9 @@
 import { agent, s, workflow, type InferSchema } from "rig";
 import { batches, route } from "./routes.mjs";
-import { copy, slide } from "./story-schema.ts";
+import { beats, concept, copy, slide } from "./story-schema.ts";
 import { checkDesigns, validDesign } from "./packets.mjs";
 
 const packet = s.object({ direction: s.nonEmptyString, slide, copy });
-const concept = s.object({
-  name: s.nonEmptyString, metaphor: s.nonEmptyString, mechanics: s.nonEmptyString,
-  screens: s.int, control: s.enum("step", "automatic", "other"),
-  comparisons: s.array(s.object({
-    evidenceId: s.nonEmptyString, denominator: s.nonEmptyString, requiresMatched: s.boolean,
-  })),
-});
 
 // Agent role: challenge a generic visual treatment and draft evidence-backed dossier fields.
 const designer = agent({
@@ -19,7 +12,11 @@ const designer = agent({
 Name each metaphor world in one to three words. Keep each on a single screen
 with a keyboard step or automatic reveal. Describe only actions the viewer uses,
 not excluded controls. For each concept, copy every evidence ID with a
-denominator and its exact denominator into comparisons, or [] if none. Do not imply
+denominator and its exact denominator and unit into comparisons, or [] if none.
+Specify baseline and scale (how marks encode values). For proportional-length use
+baseline "zero" and one common linear scale, not stacked segments for separate totals.
+For other geometry describe the reference and encoding. Make supplied credits visible.
+Do not imply
 matched tasks across different benchmarks. Set requiresMatched if the design tracks
 the same individual items across groups (including reusing icons to imply identity).
 Unless the evidence explicitly says matched: true, use separate groups, not a shared
@@ -35,9 +32,7 @@ Do not invent measurements, causal links, review scores or implementation detail
     pick: s.nonEmptyString, rationale: s.nonEmptyString,
     narrative: s.object({
       thesis: s.nonEmptyString, limits: s.nonEmptyArray(s.nonEmptyString),
-      beats: s.nonEmptyArray(s.object({
-        assertion: s.nonEmptyString, visual: s.nonEmptyString, evidence: s.nonEmptyArray(s.nonEmptyString),
-      })),
+      beats,
     }),
   }),
 });

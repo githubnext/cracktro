@@ -128,6 +128,7 @@ async function fixture(t, { slides: fixtureSlides, deckAtRoot = false } = {}) {
           final: "steps",
           motion: { reduced: false, accessibility: false },
           stepMotion: { changed: 0, moving: 0 },
+          chartMotion: { total: 1, animated: 1 },
           text: { first: "first", last: "last" },
         })),
         captures,
@@ -316,6 +317,7 @@ test("same-revision extension adds only uncovered slides and rejects changed set
   assert.equal(extension.liveness.status, "passed");
   const reviewer = JSON.parse(await readFile(extension.artifacts.reviewerInputs, "utf8"));
   assert.deepEqual(reviewer.records.map(record => record.id), ["slide-a", "slide-b"]);
+  assert.deepEqual(reviewer.records[0].chartMotion, { total: 1, animated: 1 });
   assert.deepEqual(reviewer.records.map(({ revision, fingerprint }) => ({ revision, fingerprint })), [
     { revision: SHA, fingerprint: "a".repeat(12) },
     { revision: SHA, fingerprint: "b".repeat(12) },

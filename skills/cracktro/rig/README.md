@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, visual concepts, story dossiers, caption repair, transcript review, readonly.mjs, editorial decisions, evidence IDs, producer packets
+keywords: Rig examples, slide orchestration, challenge.ts, finish receipts, caption repair, transcript review, readonly.mjs, editorial decisions, evidence IDs, producer packets
 ---
 
 # Optional Rig programs
@@ -16,6 +16,7 @@ accepted work, skip approval or replace isolated producers, browser checks or St
 | `story.ts` | Same brief as `pitches.ts`. | Runs both stages together instead of separate launches. |
 | `draft.ts` | Direction and ready slides with assigned evidence. | One producer packet per successful ID. |
 | `design.ts` | Approved packets for slides needing a visual concept or dossier beats. | Three alternatives, a recommendation and partial narrative fields, not scores. |
+| `challenge.ts` | Ordered picks, copy, beats and evidence, without the designer's rationale. | Independent Editor findings before production, not Rank. |
 | `repair.ts` | Rejected fields with evidence and optional numeric limits. | One replacement per slide per pass. |
 | `review.ts` | Audience and ordered Rank text, captions and evidence per slide. | Advisory findings keyed by slide and evidence ID. Use the [review handoff](../child-sessions-review.md#visual-handoff) for visuals. |
 
@@ -92,7 +93,11 @@ batch and revision; the commands below illustrate one batch.
 
 After approval, save one private `plan.json` in presentation order. Reuse the
 brief's source IDs. Record the comparison direction, units, aggregation and
-limits in each claim and scope. For comparisons, add `denominator` to each
+limits in each claim and scope. For every observation, transcribe `source`
+(including locator), `sampleSize` and `window` as strings from research.
+If unavailable say "sample not reported" or "period not reported"; never
+guess. The helper combines these into a visible `credit` for the producer.
+For comparisons, add `unit` and `denominator` to each
 relevant evidence entry: state exactly which population is counted or matched,
 including the benchmark boundary. Set `matched: true` only if the source
 establishes that the same individual items occur in both groups. Otherwise
@@ -104,7 +109,7 @@ tests separately from findings.
   "audience": "Engineers",
   "direction": "Show the queue, then propose a test",
   "evidence": {
-    "E1": {"kind":"observation","claim":"Two jobs waited","scope":"One run; cause unknown","denominator":"Jobs in this run"},
+    "E1": {"kind":"observation","claim":"Two jobs waited","scope":"One run; cause unknown","source":"Queue log A","sampleSize":"n=8 jobs","window":"Day 1","unit":"jobs","denominator":"Jobs in this run"},
     "E2": {"kind":"proposal","claim":"Try another worker","scope":"Future test, not a measured improvement"}
   },
   "slides": [
@@ -144,7 +149,8 @@ Group all ready designs in presentation order; calls run in groups of four.
 The cross-slide check compares selected names and metaphor phrases across
 the whole invocation. It checks single-screen step or automatic controls
 and matches each concept's `comparisons` to the exact evidence IDs and
-denominators. Check the actual depiction too: matching labels cannot prove
+denominators and units. Require a baseline and scale; proportional lengths
+must start at `zero`. Check the actual depiction too: matching labels cannot prove
 that the marks represent the right population.
 
 On `blocked` with a `reason`, check the suggested `alternative` before new
@@ -166,12 +172,53 @@ scores, star levels and layout; the Editor owns review. Run
 `node <skill-dir>/story/check.mjs ".cracktro-work/stories"` from the host
 before accepting the assembled dossiers. The design packet alone isn't one.
 
+Pass only resolved picks in plan order (including any revised beats) to a
+fresh Editor call. The helper marks the last **plan** slide as the finale,
+not the last slide in a partial batch.
+
+```sh
+node rig/packets.mjs challenge plan.json drafts.json designs.json > challenge-input.json &&
+node --import ./readonly.mjs node_modules/rig/run.ts rig/challenge.ts --server < challenge-input.json > challenges.json
+```
+
+Adjudicate `issues` before dispatch. Check for leaked answers, a generic
+finale and misleading comparisons. Revise only affected copy or designs;
+never pass a blocked alternative or treat a clean report as visual approval.
+
+### Producer receipts and integration
+
+Set expected chart counts in the brief, independently of browser detection.
+Use a fresh private directory per revision. In the producer checkout run:
+
+```sh
+node "$SKILL_DIR/card/finish.mjs" wait --story "$STORY_FILE" --receipt "$RECEIPTS" &&
+node "$SKILL_DIR/card/handoff.mjs" check "$RECEIPTS" wait:1
+```
+
+Use `--shared` on finish for shared checkouts. Require exit zero and collect
+each `ID.json` privately before merging. Receipts bind parsed slide content
+(except Rank), module or monolithic JS, and slide CSS to the full-motion
+chart counts. They don't certify the shell, dossier, assets or review.
+Rerun finish on changed work; never edit receipts. From the integrated root,
+pass **all assigned IDs** with their expected counts, including zeros:
+
+```sh
+node "$SKILL_DIR/card/handoff.mjs" integrate "$RECEIPTS" wait:1 test:0
+```
+
+This rechecks the receipts, rejects missing Reading equivalents, synchronizes
+script order and Reading, then runs consumer CI with metadata, bibliography,
+lint, smoke and all-step overflow checks. Resolve blockers before independent
+verification. Check source accuracy and proportional geometry in the browser.
+
 ### Review and adjudicate
 
 After integration, use fresh `rank.mjs signals` records for the same revision,
 **not** `drafts.json`. IDs must match the complete plan in order. The helper
-extracts first and last text plus captions, not intermediate frames; retain
-independent all-step review.
+includes entry, sampled step and final text, captions, motion counts, flags,
+evidence control presence and up to 24 visible chart mark boxes (CSS pixels,
+DOM order, last live step). Boxes can include clipped content; samples aren't
+settled screenshots. Retain independent all-step review.
 
 ```sh
 node rig/packets.mjs review plan.json records.json > transcript.json &&
@@ -194,7 +241,7 @@ node rig/packets.mjs review plan.json new-records.json transcript.json decisions
 node --import ./readonly.mjs node_modules/rig/run.ts rig/review.ts --server < new-transcript.json > new-review.json
 ```
 
-Only unchanged audience, slide text, captions and assigned evidence carry
+Only unchanged audience, slide text, sampled measurements, captions and assigned evidence carry
 decision context forward. Review the entire new sequence. Decisions aren't
 scores or automatic exemptions; explain any reopened dismissal. Retain a
 new decision list for the current transcript, including still-relevant decisions.
@@ -216,7 +263,9 @@ node --import ./readonly.mjs node_modules/rig/run.ts rig/repair.ts --server < re
 ```
 
 Draft, design and repair return ordered `{id,reply}` or `{id,blocked:true}` entries.
-Unchanged, blank, placeholder or over-limit replacements are blocked. Check
+Repair retries once on the same model with the rejection reason and unchanged
+limits. Remaining blocks include `reason`: `unchanged`, `invalid-copy`,
+`word-limit` or `character-limit`. Don't widen limits automatically. Check
 meaning and style before accepting; the numeric checks don't establish truth.
 Reserve up to four free slots before a batch; reduce the batch size if other
 work is running. Never retry accepted IDs. Check ID coverage and facts against
