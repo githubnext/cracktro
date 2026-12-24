@@ -24,7 +24,8 @@ window.CracktroDeck.slide({
       soundtrack: {
         motor: { instrument: "drone", notes: [52], gain: .032,
           bind: { pan: { source: "--factory-output", range: [-.25, .25] } } },
-        feed: { instrument: "bloom", motif: ["feed", "turn"], everyBars: 3, gain: .08, cutoff: 1100 },
+        belt: { instrument: "bass", motif: "belt", beats: .5, transpose: -12, gain: .017 },
+        feed: { instrument: "bloom", motif: ["feed", "turn", "feed", "return"], everyBars: 3, gain: .08, cutoff: 1100 },
       },
     };
     return { group: "intro", graph, el: h("section", { class: "slide factory factory-cover" },

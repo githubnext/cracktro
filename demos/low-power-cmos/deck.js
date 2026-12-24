@@ -121,17 +121,18 @@
   };
 
   const sound = window.CracktroDeck.synth({ muted: true, soundtrack: {
-    seed: 1992, bpm: 108, key: "D", scale: "dorian",
+    // Clock gating: paired edges break into longer rests over a steady divided clock.
+    seed: 1992, bpm: 124, key: "D", scale: "dorian",
     motifs: {
-      call: { degrees: [1, null, 5, 6, null, 5, 3, null, 2, null, 3, 5, null, 2, 1, null] },
-      answer: { degrees: [5, null, 8, 9, null, 8, 6, 5, null, 6, 3, null, 2, null, 3, null] },
-      turn: { degrees: [5, null, 8, null, 9, 8, null, 5, 6, null, 4, 3, null, 2, null, 5] },
-      bass: { degrees: [1, null, null, 5, null, 1, 7, null] },
+      call: { degrees: [8, 5, null, 8, 5, null, 10, 9, null, null, 8, 5, null, null, 6, null] },
+      answer: { degrees: [6, 9, null, 6, 9, null, 12, 10, null, null, 9, 6, null, 5, null, null] },
+      turn: { degrees: [10, 8, null, 9, 7, null, 8, 6, null, 5, null, null, 3, null, 5, 7] },
+      bass: { degrees: [1, null, 1, null, null, 5, null, 3] },
     },
     layers: {
       lead: { instrument: "chip", motif: ["call", "answer", "call", "turn"], everyBars: 2, beats: .5, gain: .042 },
       rhythm: { instrument: "bass", motif: "bass", everyBars: 1, beats: .5, transpose: -12, gain: .04 },
-      kick: { instrument: "kick", everyBars: .5, gain: .022 },
+      kick: { instrument: "kick", everyBars: 1, gain: .022 },
     },
   } });
   window.CracktroDeck.create({

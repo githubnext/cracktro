@@ -301,7 +301,8 @@ window.CracktroDeck.slide({
         inputs: () => sourceMix,
         soundtrack: {
           restatement: { instrument: "drone", notes: [64], gain: .026 },
-          afterimage: { instrument: "bloom", motif: ["trace", "imprint"], everyBars: 3, gain: .07, cutoff: 1250 },
+          afterimage: { instrument: "bloom", motif: ["trace", "imprint", "trace", "fade"], everyBars: 3, gain: .07, cutoff: 1250 },
+          shadow: { instrument: "bass", motif: "shadow", everyBars: 3, transpose: -12, gain: .016 },
           build: { instrument: "pad", notes: [57], pan: -.28, cutoff: 650,
             bind: { gain: { source: "--build-id", range: [0, .032], smooth: .2 } } },
           cap: { instrument: "pad", notes: [71], pan: .28, cutoff: 850,

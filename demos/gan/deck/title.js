@@ -73,12 +73,7 @@ window.CracktroDeck.slide({
       art);
     return {
       el, group:"intro", ...stepper(0, { el }),
-      graph: {
-        soundtrack: {
-          press,
-          ink: { instrument: "bloom", motif: ["offset", "impression"], everyBars: 3, gain: .08, cutoff: 1250 },
-        },
-      },
+      graph: { soundtrack: { press } },
       notes:"What: A printed diamond can look real even when the generator never prints the triangle or circle.\nWhy: Judging individual samples and checking what categories the batch covers are different jobs.\nWhen: Ask what the judge can see in one ticket before moving to how it learns.",
     };
   },

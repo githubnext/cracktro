@@ -246,19 +246,22 @@
     sound: window.CracktroDeck.synth({
       muted: false, ui: false, whoosh: false,
       soundtrack: {
-        seed: 59008, bpm: 84, key: "A", scale: "dorian",
+        // A common prefix forks twice; only the final branch descends to the root.
+        seed: 59008, bpm: 102, key: "A", scale: "dorian",
         motifs: {
-          branch: { degrees: [5, null, 9, 8, null, 6, null, 5, 3, null, 5, null, 9, null, 8, null] },
-          merge: { degrees: [5, null, 9, 8, null, 10, null, 9, 6, null, 5, null, 3, 2, 1, null] },
-          root: { degrees: [1, null, 5, 4, 1, null, 3, 5] },
-          echo: { degrees: [null, 12, null, null, 10, null, 9, null] },
+          branch: { degrees: [5, 8, null, 9, 6, null, 5, null] },
+          extend: { degrees: [5, 8, null, 9, 10, 12, null, 9] },
+          merge: { degrees: [5, 8, null, 9, 5, 3, 2, 1] },
+          root: { degrees: [1, null, 3, null, null, 7, null, 3] },
+          echo: { degrees: [null, null, 12, null, null, 10, null, 9] },
+          prune: { degrees: [null, null, 12, null, null, 8, null, null] },
         },
         layers: {
-          signal: { instrument: "bloom", motif: ["branch", "merge"], everyBars: 4, gain: .078 },
-          floor: { instrument: "pluck", motif: "root", transpose: -12, everyBars: 4, beats: 2, gain: .013, cutoff: 850 },
+          signal: { instrument: "bloom", motif: ["branch", "extend", "branch", "merge"], everyBars: 2, gain: .073 },
+          floor: { instrument: "bass", motif: "root", transpose: -12, beats: .5, gain: .023, cutoff: 480 },
         },
         bands: {
-          story: { reply: { instrument: "glass", motif: "echo", everyBars: 4, beats: 2, sync: "deck", gain: .006 } },
+          story: { reply: { instrument: "glass", motif: ["echo", "prune"], everyBars: 2, sync: "deck", gain: .006 } },
           finale: { resolve: { instrument: "pad", notes: [45, 52, 60], gain: .03 } },
         },
       },

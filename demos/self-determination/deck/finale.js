@@ -1,5 +1,6 @@
 window.CracktroDeck.slide({
   id:"finale",
+  graph:{ soundtrack:false },
   scope:true,
   css:`
     .pantry-scene { display:grid; grid-template-columns:420px minmax(0,1fr); gap:54px; align-items:center; min-height:0; }

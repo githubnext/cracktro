@@ -34,12 +34,20 @@
   };
   function carbonCopy() {
     return synth({ muted:false, soundtrack:{
-      seed:1745, bpm:72, key:"G",
+      // Carbon Copy: turn the falling third upward, then let the reply find its own ending.
+      seed:1745, bpm:76, key:"G",
       motifs:{
         double:{ degrees:[null,5,1,null,null,5,1] },
-        fold:{ degrees:[8,12,11,null,10,9,8,null,9,10,null,8] },
-        unfold:{ degrees:[10,9,8,null,12,13,null,12,10,9,8] },
+        fold:{ degrees:[10,8,null,9,12,null,10,9] },
+        unfold:{ degrees:[8,10,null,9,12,13,null,12] },
+        pass:{ degrees:[12,13,10,null,9,8,null,9] },
+        crease:{ degrees:[1,null,5,null,null,6,null,5] },
       },
+      layers:{
+        paper:{ instrument:"bloom", motif:["fold","unfold","fold","pass"], everyBars:2, gain:.072, cutoff:1050 },
+        crease:{ instrument:"bass", motif:"crease", everyBars:2, transpose:-12, gain:.016 },
+      },
+      slides:{ bibliography:false },
     } });
   }
   create({

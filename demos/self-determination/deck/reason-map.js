@@ -1,5 +1,6 @@
 window.CracktroDeck.slide({
   id:"reason-map",
+  graph:{ soundtrack:false },
   scope:true,
   css:`
     .sdt-room-b-work { align-self:center; display:grid; gap:20px; }

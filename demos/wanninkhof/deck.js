@@ -130,11 +130,14 @@
     breeze: { instrument: "air", cutoff: 640, gain: .012 },
   };
   const sound = window.CracktroDeck.synth({ muted: false, soundtrack: {
-    seed: 1992, bpm: 60, key: "D", scale: "dorian",
+    // Equal spans, unequal arcs: the gust climbs a sixth, the lull falls a third.
+    seed: 1992, bpm: 70, key: "D", scale: "dorian",
     motifs: {
       spells: { degrees: [null, 9, 1, 9, 1] },
-      swell: { degrees: [8, 10, 12, null, 14, 12, null, 10, 8] },
-      ebb: { degrees: [12, null, 10, 8, 7, null, 5, 7, 8, null, 10] },
+      swell: { degrees: [8, null, 13, 12, null, 10, 8, null, 6, 7, null, 8] },
+      ebb: { degrees: [8, null, 6, 7, null, 8, 10, null, 12, 10, null, 8] },
+      spray: { degrees: [8, null, 13, 12, 14, null, 13, 12, null, 10, 9, null] },
+      current: { degrees: [1, null, null, 5, null, 6, 1, null, null, 5, null, 4] },
     },
   } });
   window.CracktroDeck.create({

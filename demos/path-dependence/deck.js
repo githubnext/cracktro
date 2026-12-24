@@ -36,13 +36,15 @@
     base: [12, 18, 32], pal: ["#111a2e", "#16203a", "#1a1f38", "#0c1220"],
     grid: [174, 184, 207, .024, .08], accent: ["#ffb547", "#63e0d0", "#ff7a5c"], cell: 44, ang: 0, prog: [.03],
   };
-  // One Strand: four scattered notes become simultaneous alternatives in the urn.
+  // One Strand: identical openings diverge, then the same two notes crowd out the rest.
   const soundtrack = {
-    seed: 2009, bpm: 72, key: "D", scale: "dorian",
+    seed: 2009, bpm: 86, key: "D", scale: "dorian",
     motifs: {
       choices: { degrees: [10, 5, 7, null, 1] },
-      branching: { degrees: [10, 12, null, 14, 12, 10, null, 8, 9, null, 10] },
-      narrowing: { degrees: [14, 12, 10, null, 9, 8, null, 9, 10, 9, 8] },
+      branching: { degrees: [12, null, 9, 10, 12, null, 14, 13, null, 12, 10, null] },
+      narrowing: { degrees: [12, null, 9, 10, 12, null, 10, 12, null, 10, 12, null] },
+      reopen: { degrees: [12, null, 9, 10, 9, 8, null, 9, 10, null, 13, 14] },
+      draw: { degrees: [1, 5, null, null, 1, null, 5, null, 1, null, null, 7] },
     },
   };
   window.CracktroDeck.create({

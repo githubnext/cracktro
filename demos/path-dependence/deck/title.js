@@ -91,7 +91,8 @@ window.CracktroDeck.slide({
       graph: {
         soundtrack: {
           choices: { instrument: "glass", motif: "choices", beats: .75, everyBars: 3, gain: .028, cutoff: 920 },
-          path: { instrument: "bloom", motif: ["branching", "narrowing"], everyBars: 3, gain: .078, cutoff: 1050 },
+          path: { instrument: "bloom", motif: ["branching", "narrowing", "branching", "reopen"], everyBars: 3, gain: .078, cutoff: 1050 },
+          draw: { instrument: "bass", motif: "draw", transpose: -12, everyBars: 3, gain: .015 },
         },
       },
       notes: "What: The amber path draws left to right, curling into shrinking self-reinforcing loops after the critical juncture, and every teal option it passes after the critical juncture greys out while the options before it stay teal, until it runs alone in a coral lock-in corridor: the silhouette of the paper's Figure 1.\nWhy: Sets the deck's motif: stars are options, amber is the path, coral is lock-in.\nWhen: Open the talk here; name the paper and ask who has watched a team get stuck.",

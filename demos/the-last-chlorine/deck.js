@@ -42,25 +42,25 @@
     base: [7, 24, 32], pal: ["#071c26", "#103943", "#16434a", "#1a4f54"], grid: [0, 0, 0, 0, 0], glow: 0,
     accent: ["#72ebd1", "#ffbf78", "#a4c5c6", "#edfdf7"], ang: 0, cell: 52, prog: [0],
   };
-  // "Lock Water": a rising minor-sixth call, a stepwise reply, and a short low turnaround.
+  // "Double Lock": two quick knocks, a spill over the fifth, then the pump answers below.
   const sound = synth({
     muted: true,
     whoosh: false,
     soundtrack: {
-      seed: 1989, bpm: 94, key: "D", scale: "dorian",
+      seed: 1989, bpm: 98, key: "D", scale: "dorian",
       motifs: {
-        gate: { degrees: [5, null, null, 10, 9, null, 8, null, 4, null, 5, null, null, 6, 5, null] },
-        water: { degrees: [5, null, 8, null, 9, 10, null, 12, 10, null, 9, null, 8, null, 5, null] },
-        return: { degrees: [8, null, 7, 6, null, 5, null, 4, 3, null, 4, null, null, 3, 4, null] },
-        pump: { degrees: [1, null, null, 5, null, null, 1, null, 4, null, null, 4, null, 5, null, null] },
+        gate: { degrees: [5, 5, null, 9, null, 8, 6, null, 5, null, null, 3, 4, null, 5, null] },
+        water: { degrees: [6, 6, null, 10, null, 9, 8, null, 7, 6, null, 5, null, null, 4, null] },
+        return: { degrees: [8, 8, null, 5, null, 6, 4, null, 3, null, 2, 1, null, null, 3, 4] },
+        pump: { degrees: [1, null, null, null, 1, null, null, 5, null, 4, null, null, 4, null, null, 5] },
       },
       layers: {
         lead: { instrument: "pluck", motif: ["gate", "water", "gate", "return"], beats: .5, everyBars: 2, gain: .055, cutoff: 1600 },
         bass: { instrument: "bass", motif: "pump", beats: .5, everyBars: 2, transpose: -12, gain: .04, cutoff: 520 },
       },
       bands: {
-        route: { click: { instrument: "mechanical", everyBars: .5, gain: .014 } },
-        tracing: { echo: { instrument: "glass", notes: [74, 81], everyBars: 4, gain: .025 } },
+        route: { click: { instrument: "mechanical", everyBars: .5, sync: "deck", gain: .014 } },
+        tracing: { echo: { instrument: "glass", notes: [74, 81], everyBars: 4, sync: "deck", gain: .025 } },
         limits: { undertow: { instrument: "pad", notes: [50, 57], gain: .023, cutoff: 630 } },
       },
     },
