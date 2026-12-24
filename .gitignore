@@ -79,6 +79,9 @@ web_modules/
 out
 demo/
 _site/
+/.agents/skills/cracktro/
+/.cracktro-output/
+/.cracktro-stage-*/
 
 # Nuxt.js build / generate output
 .nuxt

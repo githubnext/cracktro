@@ -1,4 +1,4 @@
-name: Deploy demo to GitHub Pages
+name: Publish Cracktro workspace
 
 on:
   push:
@@ -12,12 +12,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  publish:
     if: github.repository == 'githubnext/cracktro' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,25 +29,22 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - name: Build starter and demos
+      - name: Install the workspace release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node skills/cracktro/scaffold.mjs --dir _site --title Cracktro
-          node .github/scripts/pages-demos.mjs
+          release=$(jq -er '.release | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' cracktro.workspace.json)
+          gh skill install githubnext/cracktro "skills/cracktro@$release" --agent universal --scope project --force </dev/null
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cracktro-output
+          key: cracktro-site-${{ github.sha }}
+          restore-keys: cracktro-site-
+      - name: Check paper evidence and build the workspace
+        run: node .github/scripts/pages-demos.mjs
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: _site
-
-  deploy:
-    if: github.repository == 'githubnext/cracktro' && github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
+          path: .cracktro-output/site
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

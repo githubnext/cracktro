@@ -1,5 +1,8 @@
 ---
 deck: demo
+starter: tutorial
+page: /
+category: Start here
 slides: demo/slides.md
 serve: .
 url: https://githubnext.github.io/cracktro/

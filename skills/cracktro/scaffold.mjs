@@ -40,11 +40,11 @@ import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands } from "./build/deck.js";
 import { checkImages, renderImages } from "./build/images.js";
-import { enginesMode, findLayoutRoot, LAYOUT, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
+import { enginesMode, findLayoutRoot, findWorkspace, LAYOUT, layoutSource, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
 import { acceptLocalizations, checkLocalizations } from "./build/localization-files.js";
 import { describeRelease, installedRelease, RELEASE_TAG, stampRuntime } from "./release.mjs";
-import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
+import { bindPageUrl, createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
 import { parseRemote, repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 import createDebug from "./debug.mjs";
 
@@ -166,9 +166,8 @@ export const CORE_ENGINE = [
 ];
 
 // The compiler and browser ship the same dependency-free localization implementation.
-export const engineSource = file => file === "localization.js"
-  ? fileURLToPath(new URL("./build/localization.js", import.meta.url))
-  : join(ENGINE_DIR, file);
+export const engineSourceIn = skill => file => join(skill, file === "localization.js" ? "build" : "engine", file);
+export const engineSource = engineSourceIn(HERE);
 
 // Keep the complete release module graph, including the module worker, out of decks that don't use RepoTown.
 const repotown = JSON.parse(readFileSync(join(ENGINE_DIR, "repotown/release.json"), "utf8"));
@@ -691,7 +690,7 @@ export const syncSlideScripts = (html, ids) => {
   });
 };
 
-const runtimePrefix = (dir, runtime) => {
+export const runtimePrefix = (dir, runtime) => {
   const path = relative(dir, runtime).split(sep).map(part => encodeURIComponent(part).replaceAll("'", "%27")).join("/");
   return path ? `${path === ".." || path.startsWith("../") ? "" : "./"}${path}/` : "./";
 };
@@ -760,18 +759,18 @@ export const checkNoSymlinkAncestors = (base, target) => {
   }
 };
 
-export function copyRuntime(dir, modules, { release = installedRelease(), optionalOnly = false } = {}) {
+export function copyRuntime(dir, modules, { release = installedRelease(), optionalOnly = false, source = engineSource } = {}) {
   if (modules.includes("ontology")) checkOntologyAssets(ENGINE_DIR);
   const files = engineFiles("", modules).filter(file => !optionalOnly || !CORE_ENGINE.includes(file));
-  return copyEngineFiles(dir, files, release);
+  return copyEngineFiles(dir, files, release, source);
 }
 
-export function copyEngineFiles(dir, files, release = installedRelease()) {
+export function copyEngineFiles(dir, files, release = installedRelease(), sourceFile = engineSource) {
   const writes = [];
   for (const file of files) {
     const target = join(dir, file);
     checkNoSymlinkAncestors(dir, target);
-    const source = readFileSync(engineSource(file));
+    const source = readFileSync(sourceFile(file));
     const content = file === "runtime.js" && release.tag ? Buffer.from(stampRuntime(source.toString("utf8"), release.tag)) : source;
     if (!existsSync(target) || !readFileSync(target).equals(content)) writes.push({ target, content });
   }
@@ -818,7 +817,7 @@ function relocateCardFonts(html, from, to) {
 }
 
 // A filename alone isn't proof of ownership: a deck can have its own scenes.js, for example.
-function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
+export function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
   const html = readFileSync(join(dir, "index.html"), "utf8");
   const scripts = new Set([...html.matchAll(/<script\b[^>]*?\ssrc=["']([^"']+)["']/gi)].map(match => match[1]));
   const prefix = runtimePrefix(dir, runtime);
@@ -887,11 +886,14 @@ export async function stageDeck({
   page,
   pageUrl,
   site,
+  sharedRuntime,
+  stageRoot = root,
+  include = () => true,
   warn = console.warn,
 }) {
   const repo = resolve(root);
-  const outDir = deckDirIn(repo, stageDir);
-  checkNoSymlinkAncestors(repo, outDir);
+  const outDir = deckDirIn(stageRoot, stageDir);
+  checkNoSymlinkAncestors(stageRoot, outDir);
   if (pathExistsOrLink(outDir)) {
     throw new Error("Cracktro staging path already exists; choose an empty path.");
   }
@@ -919,12 +921,13 @@ export async function stageDeck({
   const engines = enginesMode(layout.engines);
   let html = syncMeta(syncPeopleMeta(readFileSync(config.indexFile, "utf8"), people), "engines", engines);
   const sourcePrefix = scriptPrefix(html);
-  html = syncEngineScripts(html, optionalModules(sources, selected), "./", dir);
+  const prefix = sharedRuntime ? runtimePrefix(stagedDeck, sharedRuntime) : "./";
+  html = syncEngineScripts(html, optionalModules(sources, selected), prefix, dir);
   const ids = slideFiles(dir, readSlidesMarkdown(slidesFile));
   if (syncScripts) html = syncSlideScripts(html, ids);
-  for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, indexFile)}: ${warning}`);
+  if (!sharedRuntime) for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, indexFile)}: ${warning}`);
   // Render before creating the destination so invalid source hooks don't block a retry.
-  const result = render(html);
+  const result = render(sharedRuntime ? bindPageUrl(html, config.pageUrl) : html);
   const modules = optionalModules(sources, result.ontology ? [...selected, "ontology"] : selected);
   if (modules.includes("ontology")) checkOntologyAssets(ENGINE_DIR);
 
@@ -940,12 +943,13 @@ export async function stageDeck({
   if (existsSync(registry) || result.slides.some(slide => slide.bibliographyIndex)) {
     for (const file of slideSourceFiles(slidesFile)) authoring.add(resolve(file));
   }
-  cpSync(dir, stagedDeck, { recursive: true, filter: path => !authoring.has(resolve(path)) });
+  cpSync(dir, stagedDeck, { recursive: true, filter: path => !authoring.has(resolve(path)) && include(path) });
   const card = join(stagedDeck, "og.html");
-  if (sourcePrefix && sourcePrefix !== "./" && existsSync(card)) {
+  if (sourcePrefix && sourcePrefix !== prefix && existsSync(card)) {
     checkNoSymlinkAncestors(stagedDeck, card);
     const original = readFileSync(card, "utf8");
-    const updated = relocateCardFonts(original, sourcePrefix, "./");
+    const moved = relocateCardFonts(original, sourcePrefix, prefix);
+    const updated = sharedRuntime ? relocateCardFonts(moved, "./", prefix) : moved;
     if (updated !== original) writeFileSync(card, updated);
   }
   for (const file of voiceFiles) {
@@ -954,8 +958,8 @@ export async function stageDeck({
   }
 
   const release = installedRelease();
-  copyRuntime(stagedDeck, modules, { release });
-  if (!existsSync(join(stagedDeck, "README.md"))) {
+  if (!sharedRuntime) copyRuntime(stagedDeck, modules, { release });
+  if (!sharedRuntime && !existsSync(join(stagedDeck, "README.md"))) {
     writeFileSync(join(stagedDeck, "README.md"), deckReadme());
   }
 
@@ -1038,6 +1042,7 @@ if (isMain(import.meta.url)) {
     console.log(`Usage: node <skill-dir>/scaffold.mjs [options]
 
 Create, sync, or stage a Cracktro deck; existing talk files are preserved.
+For cracktro.workspace.json repositories use workspace.mjs (see workspaces.md).
 
   --root DIR          Layout root (repeat for a set; default: nearest layout, else git root)
                       Check all layouts and runtime destinations before writing decks
@@ -1130,10 +1135,16 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   }
 }
 
-function planScaffold(root, o) {
+function planScaffold(root, o, workspaceLayout) {
   checkNoSymlinkAncestors(dirname(root), root);
   const layoutFile = join(root, LAYOUT);
-  const layout = existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {};
+  const workspace = !workspaceLayout && findWorkspace(root);
+  const layout = workspaceLayout ?? (workspace && findLayoutRoot(root) === root ? layoutSource(root) :
+    existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {});
+  const owner = workspace && layout.runtime && layout.deck && resolve(root, layout.runtime) === resolve(root, layout.deck);
+  if (workspace && !owner && !o["runtime-only"] && (o.dir || o.stage || !(o.reading || o["validate-sources"] || o["sync-scripts"] || o["accept-localization"]))) {
+    throw new Error("Use workspace.mjs scaffold, preview or build in a Cracktro workspace");
+  }
   if (!o.dir && !layout.deck) {
     throw new Error(`no deck layout; follow ${join(HERE, "setup.md")} to discover this repository's docs and write ${LAYOUT}, or pass --dir DIR`);
   }
@@ -1167,6 +1178,12 @@ function planScaffold(root, o) {
     validatePreviewUrl(layout["short-url"], "short-url");
   }
   return { ...plan, people, engines, thumbnails };
+}
+
+export async function scaffoldMember(root, layout, title, selected) {
+  const options = { minimal: layout.starter !== "tutorial", title, scheme: layout.scheme || "auto", workspace: true };
+  if (!SCHEMES.includes(options.scheme)) throw new Error(`Invalid scheme: ${options.scheme}`);
+  return scaffold(planScaffold(root, options, layout), options, selected, installedRelease());
 }
 
 async function scaffold(plan, o, selected, release) {
@@ -1336,7 +1353,8 @@ async function scaffold(plan, o, selected, release) {
     return true;
   }).length;
   let project = title;
-  if (!existsSync(deckFile) && (o.minimal || o.scheme === "light")) {
+  if (!o.workspace && (!process.permission || process.permission.has("child")) &&
+      !existsSync(deckFile) && (o.minimal || o.scheme === "light")) {
     const origin = spawnSync("git", ["remote", "get-url", "origin"], { cwd: root, encoding: "utf8" });
     project = parseRemote(origin.stdout).split("/").at(-1) || o.title || basename(root);
   }
@@ -1369,7 +1387,7 @@ async function scaffold(plan, o, selected, release) {
   const graph = loadOntology(snapshot, slides);
   const sources = deckSources(dir);
   const modules = optionalModules(sources, graph ? [...selected, "ontology"] : selected);
-  if (write(join(dir, "README.md"), deckReadme())) wrote.push(relative(root, join(dir, "README.md")));
+  if (!o.workspace && write(join(dir, "README.md"), deckReadme())) wrote.push(relative(root, join(dir, "README.md")));
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   if (!existsSync(captionsFile)) {
     writeFileSync(captionsFile, renderCaptions(slides));
@@ -1380,6 +1398,7 @@ async function scaffold(plan, o, selected, release) {
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncOntology(syncNoScript(syncMeta(syncPeopleMeta(html, people), "engines", engines), dir), graph);
   if (synced !== originalHtml) writeFileSync(index, synced);
+  if (o.workspace) return { dir, runtime, modules };
   for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, runtime)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
   if (indexWritten && !o.dir) console.log(`publishing: customize favicon.svg${thumbnails ? " and og.html" : ""}${layout.url && (thumbnails || layout["social-image"]) ? ", check layout social-image-alt" : ""}, then run node ${shellQuote(join(HERE, "verify/social-card.mjs"))} --root ${shellQuote(root)} --write`);

@@ -3,7 +3,7 @@ name: cracktro
 description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
 license: MIT
 metadata:
-    keywords: Cracktro, talk deck, authoring, routing, guide index, slide creation, verification, Story Rank, final handoff
+    keywords: Cracktro, talk deck, workspaces, authoring, routing, guide index, slide creation, verification, Story Rank, final handoff
 ---
 
 # Cracktro talk deck
@@ -91,6 +91,13 @@ Regenerate exports from the reviewed revision after fixes.
 
 ## Deck layout (mandatory, first)
 
+- Before creating or scaffolding, check the host root for `cracktro.workspace.json`.
+  If present, follow [workspaces.md](workspaces.md) instead of standalone setup.
+  Run `node <skill-dir>/workspace.mjs list`; select one member. Read its `Cracktro.md`
+  or legacy layout and the shared authoring instructions. Reuse shared skins, components
+  and extensions first. Keep storyboards, arcs, bands, slides, data and overrides local.
+  Identify affected talks and validate all before changing shared resources. Never add
+  another pin, runtime or workflow. Use the workspace preview, even for one talk.
 - Host root: read `.github/cracktro.md` for `<deck>`, `<slides>`, `<serve>` (preview root),
   `url`, `audience`, optional `<tests>` (browser spec), integrations, deployment.
   `<skill-dir>` = active installation.

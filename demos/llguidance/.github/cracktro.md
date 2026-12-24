@@ -2,7 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
-runtime: ../../demo
+publish: replay.py
 url: https://githubnext.github.io/cracktro/demos/llguidance/
 social-image: https://githubnext.github.io/cracktro/demos/llguidance/og.png
 social-image-alt: From the prefix [12, a closing bracket earns bit 1 but an extra zero earns bit 0.

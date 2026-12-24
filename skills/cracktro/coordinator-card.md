@@ -9,6 +9,8 @@ Follow `child-sessions-coordinate.md` for model/effort selection and role dispat
 After verification: `playtest/SKILL.md`, then `optimize/SKILL.md`.
 
 1. **Scope.** Confirm layout, audience, visibility, policy, release, base, Git identity.
+   Check `cracktro.workspace.json` first. For [workspaces](workspaces.md), brief
+   one member with its shared resource IDs, workspace pin and local edit boundary.
    Missing layout/audience → `setup.md`. Apply `content-rules.md` and `SKILL.md`.
    Paper: `paper/SKILL.md`; refresh: `update.md` §§1–8 in order; migrations in children.
    New non-paper: scan → three independent [whole-deck pitches](story-pitches.md)
@@ -18,7 +20,8 @@ After verification: `playtest/SKILL.md`, then `optimize/SKILL.md`.
 2. **Dispatch.** `child-sessions-coordinate.md`, `child-sessions-handoff.md`,
    `child-sessions-roles.md`. Scaffold → share only integrated
    [user preview](setup-discover.md#dedicated-user-preview).
-   Up to four parallel producers: `rank.mjs locate` ranges, host rules, separate `--port 0` previews.
+   Up to four producers in parallel: `rank.mjs locate` ranges, host rules, separate
+   `--port 0` previews (`workspace.mjs preview <member>` for workspace talks).
    Preserve frozen and structural slides. No inline slide edits.
 3. **Review.** Batch captures for read-only `cracktro-review` (`child-sessions-review.md` §Visual handoff).
    Separate text-only and editorial feedback.

@@ -1,0 +1,9 @@
+{
+  "release": "v0.11.5",
+  "resources": ["night.css", "instrument.js", "gallery.js"],
+  "gallery": {
+    "title": "The night observatory",
+    "description": "Three field notes on reading the sky, from the horizon to deep space.",
+    "style": "night.css"
+  }
+}

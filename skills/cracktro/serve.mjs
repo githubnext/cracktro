@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 import { isMain } from "./is-main.mjs";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { watch } from "node:fs";
+import { existsSync, watch } from "node:fs";
 import { createServer } from "node:http";
 import { open, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { findLayoutRoot, LAYOUT, ONTOLOGY, ontologyFile, readLayout } from "./build/layout.js";
+import { findLayoutRoot, findWorkspace, LAYOUT, layoutSource, ONTOLOGY, ontologyFile } from "./build/layout.js";
 import { loadOntology, syncOntology } from "./build/ontology.js";
 import { loadLocalization } from "./build/localization-files.js";
 import { syncLocalization } from "./build/localization.js";
@@ -144,7 +144,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     serve = serveDir === undefined ? dirname(deck) : resolve(cwd, serveDir);
     // In-place demo decks share the checkout's engine and have no generated index.
     if (findLayoutRoot(deck) === deck) {
-      const layout = readLayout(await readFile(join(deck, LAYOUT), "utf8"));
+      const layout = layoutSource(deck);
       if (layout.deck && resolve(deck, layout.deck) === deck) snapshot = ontologyFile(deck, layout.ontology);
     }
     log("explicit --dir: deck %s serve %s", deck, serve);
@@ -154,7 +154,10 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       log("no %s above %s", LAYOUT, cwd);
       throw new Error(`no ${LAYOUT} above ${cwd}; follow setup.md or pass --dir DIR`);
     }
-    const layout = readLayout(await readFile(join(root, LAYOUT), "utf8"));
+    const layout = layoutSource(root);
+    if (findWorkspace(root) && !existsSync(join(root, LAYOUT))) {
+      throw new Error("Use workspace.mjs preview [member] to serve the assembled workspace, not its source tree");
+    }
     if (!layout.deck) throw new Error(`${join(root, LAYOUT)} needs a deck in its front matter`);
     deck = resolve(root, layout.deck);
     serve = layout.serve ? resolve(root, layout.serve) : dirname(deck);

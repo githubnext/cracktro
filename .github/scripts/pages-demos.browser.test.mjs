@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { cp, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { serve } from "../../skills/cracktro/perf/perf.mjs";
-import { CORE_ENGINE, starterIndex } from "../../skills/cracktro/scaffold.mjs";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { launchBrowser, loadPlaywright, soundtrackMeter } from "../../skills/cracktro/verify/shoot.mjs";
-import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
+import { stagePages } from "./pages-demos.mjs";
 
 test("the starter and published demos load a local card and favicon before the runtime arrives", async t => {
   let chromium;
@@ -16,12 +14,9 @@ test("the starter and published demos load a local card and favicon before the r
   catch (error) { return t.skip(error.message); }
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-loader-"));
   t.after(() => rm(site, { recursive: true, force: true }));
-  await writeFile(join(site, "runtime.js"), "// delayed runtime");
-  await writeFile(join(site, "index.html"), starterIndex("Cracktro"));
-  await cp(new URL("../../skills/cracktro/starter/favicon.svg", import.meta.url), join(site, "favicon.svg"));
+  await stagePages(site);
   const { server, url } = await startPreview({ dir: site, serve: site, port: 0 });
   t.after(() => server.close());
-  await stagePages(site);
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const demos = await readdir(join(site, "demos"));
@@ -61,8 +56,6 @@ test("the starter directory opens staged demos in new tabs with working presente
   const temp = await mkdtemp(join(tmpdir(), "cracktro-pages-directory-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const site = join(temp, "cracktro");
-  const root = join(import.meta.dirname, "../..");
-  execFileSync(process.execPath, ["skills/cracktro/scaffold.mjs", "--dir", site, "--title", "Cracktro"], { cwd: root });
   await stagePages(site);
   const server = await serve(temp);
   const url = `http://127.0.0.1:${server.address().port}/cracktro/`;
@@ -88,6 +81,11 @@ test("the starter directory opens staged demos in new tabs with working presente
   const chlorineUrl = new URL("demos/the-last-chlorine/", url);
   await chlorine.locator(".slide.active").getByRole("heading", { name: "The Last Chlorine" }).waitFor({ timeout: 7500 });
   assert.equal(new URL(chlorine.url()).pathname, chlorineUrl.pathname);
+  await chlorine.getByRole("button", { name: "Browse all presentations" }).click();
+  await chlorine.waitForURL(`${url}gallery/`);
+  const gallery = chlorine.getByRole("region", { name: "Presentations" });
+  assert.equal(await gallery.getByRole("link", { name: /The Last Chlorine/ }).evaluate(a => a.href), chlorineUrl.href);
+  assert.equal(await gallery.getByRole("link", { name: /Start here/ }).evaluate(a => a.href), url);
   await chlorine.close();
 
   const maskCard = page.locator(".slide.active").getByRole("link", { name: /LLGuidance/ });
@@ -452,9 +450,7 @@ test("the token factory traces routes and keeps comparisons visible through the 
 
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-motion-"));
   t.after(() => rm(site, { recursive: true, force: true }));
-  await Promise.all(CORE_ENGINE.map(file =>
-    cp(join(import.meta.dirname, "../../skills/cracktro/engine", file), join(site, file))));
-  await stagePagesDemos(site);
+  await stagePages(site);
   const { server, url } = await startPreview({ dir: join(site, "demos", "onnx-webgpu"), serve: site, port: 0 });
   t.after(() => server.close());
   const browser = await launchBrowser(chromium);

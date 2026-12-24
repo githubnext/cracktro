@@ -1,0 +1,210 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { loadLayout, WORKSPACE } from "./build/layout.js";
+import { runtimeRelease } from "./release.mjs";
+import { copyRuntime, scaffoldMember, stageDeck } from "./scaffold.mjs";
+import { workspace } from "./workspace.mjs";
+
+function consumer(t) {
+  const root = mkdtempSync(join(tmpdir(), "cracktro workspace "));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const path = name => join(root, name);
+  const write = (name, text) => {
+    mkdirSync(dirname(path(name)), { recursive: true });
+    writeFileSync(path(name), text);
+  };
+  const read = name => readFileSync(path(name), "utf8");
+  const invoke = (tag, ...args) => workspace(["--root", root, ...args], { tag });
+  const run = (...args) => invoke("v1.2.3", ...args);
+  const site = name => read(`.cracktro-output/site/${name}`);
+  return { root, path, write, read, site, run, invoke };
+}
+
+test("marker-only discovery stops at boundaries; one pin, workflow and job survive rescaffolding", async t => {
+  const { path, write, read, run, invoke, site } = consumer(t);
+  await run("init");
+  await run("init");
+  for (const dir of ["node_modules/n", "out", "dist", ".agents", "vendor", "other/src", "nested", "talks/red/inner"]) {
+    write(`${dir}/Cracktro.md`, "# Not a talk");
+  }
+  write("other/package.json", "{}");
+  write(`nested/${WORKSPACE}`, "{}");
+  write("talks/red/Cracktro.md", "# Red & blue");
+  assert.deepEqual((await run("list")).talks.map(t => t.id), ["talks/red"]);
+  await assert.rejects(run("add", "other/new"), /Nested project/);
+  await assert.rejects(invoke("v2.0.0", "build"), /requires v1.2.3/);
+  await run("build");
+  assert.match(site("index.html"), /Red &amp; blue/);
+  assert.ok(!existsSync(path("talks/red/public")));
+  assert.deepEqual((await run("build")).rebuilt, []);
+  await run("add", "talks/green");
+  assert.ok(!existsSync(path("talks/red/public")));
+  await run("scaffold", "talks/red");
+  const file = "talks/red/public/deck.js";
+  const authored = read(file) + "\n// my talk\n";
+  write(file, authored);
+  await run("scaffold");
+  await run("scaffold");
+  assert.equal(read(file), authored);
+  const layout = loadLayout(path("talks/red"));
+  assert.equal(layout.deck, path("talks/red/public"));
+  assert.equal(layout.release, "v1.2.3");
+  assert.equal(layout.runtime, path(".cracktro-output/site/runtime"));
+  assert.ok(!existsSync(path("talks/red/public/runtime.js")));
+  assert.deepEqual(readdirSync(path(".github/workflows")), ["cracktro-pages.yml"]);
+  const yaml = read(".github/workflows/cracktro-pages.yml");
+  assert.deepEqual([...yaml.split("jobs:\n")[1].matchAll(/^  ([\w-]+):/gm)].map(m => m[1]), ["publish"]);
+  assert.match(yaml, /\.release .*cracktro\.workspace\.json/);
+  assert.match(yaml, /workspace\.mjs build[\s\S]*upload-pages-artifact@[\s\S]*deploy-pages@/);
+  write("talks/red/Cracktro.md", "---\nrelease: v1.2.3\n---\n");
+  await assert.rejects(run("validate"), /belong to the workspace/);
+});
+
+test("incremental deployment reuses complete pages, honors overrides and removes deleted talks", async t => {
+  const { path, read, write, run, site } = consumer(t);
+  write(WORKSPACE, JSON.stringify({ release: "v1.2.3", resources: ["theme.css", "kit.js"] }));
+  write("cracktro-shared/theme.css", "body { color: red }");
+  write("cracktro-shared/kit.js", "window.kit = {};");
+  write("a/Cracktro.md", "---\ntitle: <A>\npage: talks/a\ntags: first, test\n---\n");
+  write("b/Cracktro.md", "---\ngallery: off\n---\n# Private listing");
+  write("b/public/resources/theme.css", "body { color: blue }");
+  const build = () => run("build", "--url", "https://org.github.io/project");
+  assert.deepEqual((await build()).rebuilt, ["a", "b"]);
+  assert.match(site("index.html"), /href="\.\/talks\/a\/"[\s\S]*&lt;A&gt;[\s\S]*<span>test/);
+  assert.doesNotMatch(site("index.html"), /Private listing/);
+  assert.match(site("talks/a/index.html"), /https:\/\/org.github.io\/project\/talks\/a\//);
+  assert.match(site("talks/a/index.html"), /\.\.\/\.\.\/runtime\/runtime.js[\s\S]*\.\.\/\.\.\/shared\/theme.css[\s\S]*shared\/kit.js[\s\S]*\.\/deck\.js/);
+  assert.match(site("b/index.html"), /href="\.\/resources\/theme.css"/);
+  assert.deepEqual((await build()).rebuilt, []);
+  write("cracktro-shared/theme.css", "body { color: pink }");
+  assert.deepEqual((await build()).rebuilt, ["a"]);
+  assert.match(site("b/resources/theme.css"), /blue/);
+  write("b/Cracktro.md", read("b/Cracktro.md") + "\nEdited\n");
+  assert.deepEqual((await build()).rebuilt, ["b"]);
+  write(".cracktro-output/site/b/deck.js", "truncated");
+  assert.deepEqual((await build()).rebuilt, ["b"]);
+  rmSync(path("a/Cracktro.md"));
+  write("c/Cracktro.md", "# C");
+  assert.deepEqual((await build()).rebuilt, ["c"]);
+  assert.ok(!existsSync(path(".cracktro-output/site/talks")));
+  assert.match(site("b/deck.js"), /CracktroDeck.create/);
+  assert.match(site("index.html"), /href="\.\/c\/"/);
+  write("c/Cracktro.md", "---\npage: b\n---\n");
+  await assert.rejects(build(), /Overlapping page/);
+  assert.match(site("index.html"), /href="\.\/c\/"/);
+});
+
+test("a root talk keeps its URL, nested gallery and single custom publisher across upgrades", async t => {
+  const { path, write, read, site, run, invoke } = consumer(t);
+  write(WORKSPACE, JSON.stringify({ release: "v1.2.3", roots: ["talks"], gallery: { page: "talks/gallery" }, workflow: "pages.yml" }));
+  const publisher = "jobs:\n  publish:\n    steps:\n      - uses: actions/deploy-pages@v4\n";
+  write(".github/workflows/pages.yml", publisher);
+  write("Cracktro.md", "---\npage: /\n---\n# Welcome");
+  write("talks/one/Cracktro.md", "# One");
+  await run("init");
+  await assert.rejects(run("add", "talks/gallery"), /overlapping page/);
+  assert.ok(!existsSync(path("talks/gallery")));
+  await run("scaffold");
+  const original = read("public/index.html");
+  assert.match(site("talks/gallery/index.html"), /<base href="\.\.\/\.\.\/">[\s\S]*href="\.\/"[\s\S]*href="\.\/talks\/one\/"/);
+  assert.match(site("index.html"), /src="\.\/runtime\/runtime.js"/);
+  rmSync(path("talks/one/Cracktro.md"));
+  assert.deepEqual((await run("build")).rebuilt, []);
+  assert.ok(!existsSync(path(".cracktro-output/site/talks/one")));
+  const preview = await run("preview", "--port", "0");
+  try {
+    assert.equal(new URL(preview.url).pathname, "/talks/gallery/");
+    assert.match(await (await fetch(preview.url)).text(), /Welcome/);
+  } finally {
+    await new Promise(resolve => preview.server.close(resolve));
+  }
+  await invoke("v2.0.0", "upgrade");
+  assert.equal(read("public/index.html"), original);
+  assert.deepEqual(readdirSync(path(".github/workflows")), ["pages.yml"]);
+  assert.equal(read(".github/workflows/pages.yml"), publisher);
+  write(".github/workflows/cracktro-pages.yml", "# Managed by Cracktro workspace.mjs\n" + publisher);
+  await assert.rejects(invoke("v2.0.0", "init"), /Existing Pages publisher/);
+});
+
+test("the three-talk example previews one or all with the same shared skin, kit and extension", async t => {
+  const { root, invoke } = consumer(t);
+  cpSync(new URL("./workspace/fixtures/observatory/", import.meta.url), root, { recursive: true });
+  const { release } = JSON.parse(readFileSync(join(root, WORKSPACE), "utf8"));
+  for (const member of [[], ["eclipse"]]) {
+    const preview = await invoke(release, "preview", "--port", "0", ...member);
+    try {
+      const get = async name => {
+        const response = await fetch(new URL(name, preview.url));
+        assert.equal(response.status, 200, name);
+        return response.text();
+      };
+      if (!member.length) assert.equal((await get("./")).match(/<article>/g).length, 3);
+      for (const name of member.length ? member : ["aurora", "eclipse", "galaxies"]) {
+        assert.match(await get(`/${name}/`), /night\.css[\s\S]*instrument\.js[\s\S]*gallery\.js/);
+        assert.equal((await fetch(new URL(`/${name}/runtime.js`, preview.url))).status, 404);
+      }
+      assert.match(await get("/shared/gallery.js"), /registerToolbarButton/);
+      assert.equal(runtimeRelease(await get("/runtime/runtime.js")).tag, release);
+      if (member.length) assert.equal((await fetch(new URL("/aurora/", preview.url))).status, 404);
+    } finally {
+      await new Promise(resolve => preview.server.close(resolve));
+    }
+  }
+});
+
+test("failed builds and upgrades leave the previous site and pin intact; upgrades validate all talks", async t => {
+  const { run, invoke, write, site, read } = consumer(t);
+  await run("init");
+  for (const id of ["first", "last"]) write(`${id}/Cracktro.md`, `# ${id}`);
+  await run("scaffold");
+  const before = site("index.html");
+  const original = read("last/public/deck.js");
+  write("first/Cracktro.md", "# changed");
+  write("last/public/deck.js", "if (");
+  await assert.rejects(run("build"), /last:.*--check/);
+  await assert.rejects(invoke("v2.0.0", "upgrade"), /last:.*--check/);
+  assert.equal(JSON.parse(read(WORKSPACE)).release, "v1.2.3");
+  assert.equal(site("index.html"), before);
+  assert.equal(runtimeRelease(site("runtime/runtime.js")).tag, "v1.2.3");
+  write("last/public/deck.js", original);
+  assert.deepEqual((await invoke("v2.0.0", "upgrade")).rebuilt, ["first", "last"]);
+  assert.equal(JSON.parse(read(WORKSPACE)).release, "v2.0.0");
+  assert.equal(runtimeRelease(site("runtime/runtime.js")).tag, "v2.0.0");
+  assert.match(site("index.html"), /changed/);
+});
+
+test("standalone staging still works; migration preserves layout URLs, consolidates publishers and runtime", async t => {
+  const { root, read, site, run, write, path } = consumer(t);
+  const layout = { deck: "web/talk", serve: "web", url: "https://example.org/repo/talk/" };
+  write(".github/cracktro.md", "---\ndeck: web/talk\nserve: web\nrelease: v1.0.0\nurl: https://example.org/repo/talk/\n---\n# Story\n");
+  const { dir, modules } = await scaffoldMember(root, layout, "Story", []);
+  copyRuntime(dir, modules);
+  const staged = await stageDeck({ root, layout, dir, slidesFile: join(dir, "slides.md"), stageDir: path("out") });
+  assert.ok(existsSync(join(staged.stagedDeck, "runtime.js")));
+  write(".github/workflows/old.yml", "uses: actions/deploy-pages@v4\n");
+  await assert.rejects(run("migrate"), /Existing Pages publisher/);
+  assert.ok(!existsSync(path(WORKSPACE)));
+  await run("migrate", "--retire", "old.yml");
+  await run("migrate");
+  assert.equal(read(".github/cracktro/retired/old.yml"), "uses: actions/deploy-pages@v4\n");
+  assert.deepEqual(readdirSync(path(".github/workflows")), ["cracktro-pages.yml"]);
+  assert.doesNotMatch(read(".github/cracktro.md"), /^release:/m);
+  assert.ok(!existsSync(join(dir, "runtime.js")));
+  assert.match(site("talk/index.html"), /src="\.\.\/runtime\/runtime\.js"/);
+  assert.match(site("index.html"), /href="\.\/talk\/"/);
+});
+
+test("discovery rejects traversal, nested public output and symlinks", { skip: process.platform === "win32" }, async t => {
+  const { path, run, write } = consumer(t);
+  await run("init");
+  write("bad/Cracktro.md", "---\ndeck: ../outside\n---");
+  await assert.rejects(run("build"), /outside/);
+  write("bad/Cracktro.md", "---\npage: runtime\n---");
+  await assert.rejects(run("build"), /Reserved page/);
+  write("bad/Cracktro.md", "# Bad");
+  symlinkSync(path("bad/Cracktro.md"), path("cracktro-shared"));
+  await assert.rejects(run("build"), /symbolic links/);
+});

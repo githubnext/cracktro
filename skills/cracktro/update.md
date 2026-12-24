@@ -5,6 +5,10 @@ keywords: update, upgrade, release notes, usage scan, data refresh, before and a
 
 # Update an existing Cracktro
 
+For `cracktro.workspace.json`, take the release baseline from the workspace,
+review usage in every member, then use [workspace upgrade and rollback](workspaces.md#upgrade-and-rollback)
+instead of repinning or scaffolding an individual runtime.
+
 Update, upgrade, refresh or audit in one pass. Even at current pin, run usage scan, product review,
 data refresh, checks and Story Rank.
 

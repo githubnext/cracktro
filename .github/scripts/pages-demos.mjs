@@ -1,32 +1,14 @@
-import { access, cp, mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createBuild } from "../../skills/cracktro/build/index.js";
-import { writeBibliography } from "../../skills/cracktro/build/bibliography.js";
-import { loadLayout } from "../../skills/cracktro/build/layout.js";
-import { loadOntology, syncOntology } from "../../skills/cracktro/build/ontology.js";
+import { access, cp, readFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { RANK_TARGET_SHARE } from "../../skills/cracktro/build/rank.js";
-import { loadSlides } from "../../skills/cracktro/build/slides.js";
 import { isMain } from "../../skills/cracktro/is-main.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
-import { copyRuntime, deckSources, optionalModules, relocateRuntime, syncLoaderThumbnail } from "../../skills/cracktro/scaffold.mjs";
+import { installedRelease } from "../../skills/cracktro/release.mjs";
+import { workspace } from "../../skills/cracktro/workspace.mjs";
+import { assemble } from "../../skills/cracktro/workspace/build.mjs";
+import { discover } from "../../skills/cracktro/workspace/discover.mjs";
 
-const demos = {
-  attention: { assets: ["references", "slides"], paper: true },
-  cyp2d6: { assets: ["references", "slides", "bibliography.bib"], paper: true },
-  gan: { assets: ["references", "refresh", "slides"], paper: true },
-  llguidance: { assets: ["replay.py"], paper: false },
-  "low-power-cmos": { assets: ["references", "refresh", "slides"], paper: true },
-  "ocean-carbon": { assets: ["references", "refresh"], paper: true },
-  "the-last-chlorine": { assets: ["references", "refresh", "slides"], paper: true },
-  "onnx-webgpu": { assets: [], paper: false },
-  odyssey: { assets: ["references", "refresh"], paper: true },
-  "path-dependence": { assets: ["references", "refresh", "sim", "slides"], paper: true },
-  "self-determination": { assets: ["references", "slides", "bibliography.bib"], paper: true },
-  tokengeist: { assets: ["figures", "references", "slides"], paper: true },
-  wanninkhof: { assets: ["references", "refresh", "slides"], paper: true },
-  waterloo: { assets: ["armies.js", "assets", "chapters.svg", "field.js", "images.js", "images.json", "references", "refresh", "scenes.js", "score.js", "stage.js"], paper: false },
-};
+const repository = join(import.meta.dirname, "../..");
 
 async function paperFinishIssue(root) {
   const path = join(root, ".github", "paper-finish.json");
@@ -76,47 +58,30 @@ async function hasPaperBibliography(root) {
   return false;
 }
 
-export async function stagePages(site) {
-  await cp(new URL("../../skills/cracktro/starter/og.png", import.meta.url), join(site, "og.png"));
-  const index = join(site, "index.html");
-  const starter = await readFile(index, "utf8");
-  // Pages scaffolds into _site instead of the configured demo/ directory.
-  const layout = loadLayout(fileURLToPath(new URL("../../", import.meta.url)));
-  const graph = loadOntology(layout.ontology, loadSlides(join(layout.root, "skills/cracktro/starter/slides.md")));
-  await stagePagesDemos(site, !!graph);
-  const withDemos = starter.replace(/<html\b/, '<html data-cracktro-demo-base="./demos/"');
-  await writeFile(index, syncOntology(syncLoaderThumbnail(withDemos, "./og.png"), graph));
-}
-
-export async function stagePagesDemos(site, starterGraph = false, {
-  registry = demos,
-  sourceRoot = fileURLToPath(new URL("../../demos/", import.meta.url)),
-} = {}) {
-  await access(join(site, "runtime.js"));
-  const modules = new Set(starterGraph ? ["ontology"] : []);
-  for (const [demo, { assets, paper }] of Object.entries(registry)) {
-    const root = join(sourceRoot, demo);
-    if (typeof paper !== "boolean") throw new Error(`${demo}: gallery registration must declare whether it is a paper demo`);
-    if (paper || await hasPaperBibliography(root)) {
+async function reviewPapers(talks) {
+  for (const { root, layout } of talks) {
+    if (layout.paper === "on" || await hasPaperBibliography(root)) {
       const issue = await paperFinishIssue(root);
-      if (issue) console.warn(`${demo}: Pages staging without verified paper completion: ${issue}; rerun paper/finish.mjs for these inputs`);
+      if (issue) console.warn(`${basename(root)}: Pages staging without verified paper completion: ${issue}; rerun paper/finish.mjs for these inputs`);
     }
-    const { html, captions, bibliography, ontology } = await createBuild({ root }).validate();
-    for (const name of optionalModules(deckSources(root), ontology ? ["ontology"] : [])) modules.add(name);
-    const publishedHtml = relocateRuntime(html, "../../", root);
-    const destination = join(site, "demos", demo);
-    await mkdir(destination, { recursive: true });
-    // Let in-flight writes finish before callers can clean up a failed staging directory.
-    const results = await Promise.allSettled([
-      ...["deck", "deck.js", "favicon.svg", "og.png", "slides.md", ...assets].map(file => cp(join(root, file), join(destination, file), { recursive: true })),
-      writeFile(join(destination, "index.html"), publishedHtml),
-      writeFile(join(destination, "captions.js"), captions),
-    ]);
-    const failure = results.find(result => result.status === "rejected");
-    if (failure) throw failure.reason;
-    writeBibliography(destination, bibliography);
   }
-  copyRuntime(site, [...modules], { optionalOnly: true });
 }
 
-if (isMain(import.meta.url)) await stagePages("_site");
+// Browser and fixture tests use the same staging path with the checkout engine.
+export async function stagePages(site, sourceRoot) {
+  const root = sourceRoot ? dirname(sourceRoot) : repository;
+  const config = sourceRoot ? { roots: [basename(sourceRoot)] } : JSON.parse(await readFile(join(root, "cracktro.workspace.json"), "utf8"));
+  const { talks, shared } = discover(root, config);
+  await reviewPapers(talks);
+  const result = await assemble({ root, talks, shared, config, release: installedRelease(), force: true });
+  try {
+    await cp(result.site, site, { recursive: true });
+  } finally {
+    result.cleanup();
+  }
+}
+
+if (isMain(import.meta.url)) {
+  await reviewPapers((await workspace(["list"])).talks);
+  console.log((await workspace(["build"])).message);
+}

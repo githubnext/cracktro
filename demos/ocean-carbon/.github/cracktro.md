@@ -2,7 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
-runtime: ../../demo
+publish: references, refresh
 url: https://githubnext.github.io/cracktro/demos/ocean-carbon/
 social-title: The Hidden Carbon Bill
 social-description: Follow the carbon that never makes it into new bacterial cells.

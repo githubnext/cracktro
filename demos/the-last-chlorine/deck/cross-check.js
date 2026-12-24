@@ -26,8 +26,8 @@ window.CracktroDeck.slide({
     .lc-cross-loss.shown { visibility:visible; }
   `,
   build({ h, s, stepper, lcFrame, lcReadout }) {
-    const fmt = (value, digits = 0, unit = "") =>
-      window.CracktroMeasurements?.format({ value, digits, unit }) ?? `${value.toFixed(digits)}${unit}`;
+    const fmt = (value, digits = 0, unit) =>
+      window.CracktroMeasurements?.format({ value, digits, unit }) ?? `${value.toFixed(digits)}${unit ?? ""}`;
     const days = [
       { day: 53, values: [22.4, 112.5] },
       { day: 119, values: [41.9, 48.0] },

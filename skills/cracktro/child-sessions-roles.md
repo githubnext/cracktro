@@ -89,6 +89,8 @@ Producer: <SKILL_DIR, DECK_DIR, SLIDE_ID, STORY_FILE, SLIDES_FILE and JS_FILE wi
 CSS anchor, helper names, caption/voice commands and host checks>.
 Preview: distinct port per slide. Omit the URL for verify/slide.mjs; otherwise use serve.mjs --port 0
 and only its printed URL. Never share ports or stop another worker's server. Close yours on exit.
+Workspace: use workspace.mjs preview <member> --port 0 instead. Include the workspace
+pin, selected resources and local override paths. Do not edit shared files in a slide task.
 
 ## Context
 Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and assumptions>.

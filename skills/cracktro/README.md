@@ -20,6 +20,9 @@ independent `thumbnailGeneration: on` by default, `off` to skip. Playback needs 
 [Addons](addons.md): put Markdown recipes in host repo or separate skill.
 No runtime plugin or Cracktro install changes.
 
+[Workspaces](workspaces.md): host multiple independent talks with one release,
+runtime, shared library, gallery and Pages workflow.
+
 ## Requirements
 
 A Git repository root, Git, Node.js, a GitHub CLI with `gh skill` (preview), and a coding agent

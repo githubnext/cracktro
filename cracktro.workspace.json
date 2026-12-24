@@ -1,0 +1,13 @@
+{
+  "release": "v0.11.5",
+  "roots": ["demos"],
+  "runtime": "demo",
+  "workflow": "pages.yml",
+  "resources": ["gallery.js"],
+  "url": "https://githubnext.github.io/cracktro/",
+  "gallery": {
+    "page": "gallery",
+    "title": "Cracktro gallery",
+    "description": "Explore the starter and interactive presentations made with Cracktro."
+  }
+}
