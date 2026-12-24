@@ -221,9 +221,22 @@ test("design uses selected drafts only and requires distinct concepts and ground
   const beats = ["Enter", "Wait"].map(visual => ({ visual, assertion: "Two jobs queued", evidence: ["E1"] }));
   const narrative = { thesis: copy.headline, limits: ["One run"], beats };
   const design = { concepts, narrative, pick: "Line", risk: "Hiding the count", rationale: "Visible queue" };
-  const designs = [{ id: "wait", reply: design }];
+  const designs = [{ id: "wait", reply: design, reviewGeometryWith: "old", reviewDenominators: true }];
   const challenge = challengePacket(plan, drafts, designs);
   assert.deepEqual(challenge.scenes, [{ slide, copy, concept: concepts[0], beats, finale: false }]);
+  const mixed = structuredClone(plan);
+  mixed.slides[0].evidenceIds.push("E2");
+  mixed.evidence.E1.denominator = "All jobs";
+  mixed.evidence.E1.unit = "jobs";
+  mixed.evidence.E2.denominator = "All workers";
+  mixed.evidence.E2.unit = "workers";
+  const [updated] = prepare("draft", mixed, ["wait"]).slides;
+  const revised = structuredClone(design);
+  revised.concepts[0].comparisons = updated.evidence.map(({ id, denominator, unit }) => ({
+    evidenceId: id, denominator, unit, requiresMatched: false, geometry: "other", baseline: "empty", scale: "separate",
+  }));
+  const packet = challengePacket(mixed, [{ id: "wait", reply: { ...reply, slide: updated } }], [{ id: "wait", reply: revised }]);
+  assert.equal(packet.scenes[0].reviewDenominators, true);
   assert.throws(() => challengePacket(plan, drafts, [{ id: "wait", blocked: true }]), /Blocked/);
   assert.throws(() => challengePacket({ ...plan, direction: "Other" }, drafts, designs), /stale/);
   assert.ok(validDesign(slide.evidence, design));

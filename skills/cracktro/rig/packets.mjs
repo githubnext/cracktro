@@ -275,13 +275,16 @@ export function challengePacket(plan, drafts, designs) {
   const ordered = plan.slides.filter(slide => ids.includes(slide.id)).map(slide => slide.id);
   if (!ids.length || !isDeepStrictEqual(ids, ordered)) throw new Error("Expected designs in plan order");
   const { slides } = prepare("draft", plan, ids);
-  const scenes = checkDesigns(approved, designs).map(({ id, reply, blocked }, index) => {
+  // Recompute warnings after the coordinator substitutes a saved alternative.
+  const picks = designs.map(({ id, reply, blocked }) => ({ id, reply, blocked }));
+  const scenes = checkDesigns(approved, picks).map(({ id, reply, blocked, reviewGeometryWith, reviewDenominators }, index) => {
     const slide = slides[index];
     const draft = approved[index];
     if (blocked || !isDeepStrictEqual(draft.slide, slide) || draft.direction !== plan.direction ||
         !validDesign(slide.evidence, reply)) throw new Error(`Blocked or stale design: ${id}`);
     return { slide, copy: draft.copy, concept: reply.concepts.find(c => c.name === reply.pick),
-      beats: reply.narrative.beats, finale: id === plan.slides.at(-1).id };
+      beats: reply.narrative.beats, finale: id === plan.slides.at(-1).id,
+      ...(reviewGeometryWith && { reviewGeometryWith }), ...(reviewDenominators && { reviewDenominators }) };
   });
   return { audience: plan.audience, scenes };
 }

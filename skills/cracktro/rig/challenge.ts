@@ -4,7 +4,8 @@ import { combineChallenges, resolveChallenge } from "./packets.mjs";
 import { batches, reportEditorFailure, route } from "./routes.mjs";
 import { guidance } from "./guidance.ts";
 
-const scene = s.object({ slide, copy, concept, beats, finale: s.boolean });
+const scene = s.object({ slide, copy, concept, beats, finale: s.boolean,
+  reviewGeometryWith: s.optional(s.nonEmptyString), reviewDenominators: s.optional(s.boolean) });
 const assignmentsSchema = s.nonEmptyArray(s.object({
   ref: s.int, id: s.nonEmptyString, evidenceId: s.nonEmptyString, claim: s.nonEmptyString,
 }));
@@ -27,8 +28,12 @@ Don't invent thresholds, sample counts or measured results for a proposal.
 Flag a stop path that requires continuing the test first, or a proposed test
 disconnected from the observed baseline. For a reversal, can viewers identify
 both winners after the reveal without remembering an earlier frame?
-For different denominators, flag aligned grids or sloping connectors implying
+reviewGeometryWith means the preceding choice also encodes length. Check what
+the current mechanism teaches beyond two filling bars with new labels. Keep
+accurate scales; suggest a subject-specific reveal, not decorative motion.
+For different denominators (reviewDenominators), flag aligned grids or sloping connectors implying
 a rise or fall even if a disclaimer says not to compare magnitudes.
+These flags prompt inspection, not automatic defects.
 Flag ambiguous neutral states and transitions that teach nothing new.
 Check scope, matched populations, units, credits, baseline, proportional geometry and scale.
 Challenge misleading encodings even if the labels are correct. Return only actionable

@@ -309,6 +309,10 @@ node --import ./readonly.mjs node_modules/rig/run.ts rig/challenge.ts --server <
 ```
 
 Read `challenge-input.json` at `scenes[]` (not `slides[]`); match
+the recomputed `reviewGeometryWith` and `reviewDenominators` flags to the
+approved picks after any substitutions. These are inspection prompts, not
+failures. For adjacent length encodings, check both scenes together: a new
+name or prediction button alone doesn't distinguish two meter fills. Match
 `scene.slide.id` to `challenges.json` → `issues[].id`. Adjudicate before
 dispatch. Check for leaked answers, a generic
 finale and misleading comparisons. Revise only affected copy or designs;
@@ -379,6 +383,8 @@ After integration, use fresh `rank.mjs signals` records for the same revision,
 **not** `drafts.json`. IDs must match the complete plan in order. The helper
 includes entry, sampled step and final text, captions, motion counts, flags,
 evidence control presence and grouped chart labels with explicit ARIA selection.
+Use evidence to check what the slide claims, not to require every source
+detail on screen. Keep qualifiers that affect the meaning of a displayed result.
 The transcript retains up to 24 sampled mark boxes for change detection, not
 for the Editor. Labels and selection are partial DOM hints. Check proportional
 geometry, emphasis and clipping independently on settled frames at each step.

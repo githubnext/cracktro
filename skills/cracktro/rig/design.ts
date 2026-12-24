@@ -48,7 +48,10 @@ with the answer, not before; leave the result readable in the final frame.
 Audit every intermediate state. Remove neutral states that compete with a
 winner and steps that don't advance the explanation.
 For a hidden quantitative gap, reveal its magnitude on a shared scale, not
-just two numeric readouts. Never invent runner-up values or baseline measurements.
+just two numeric readouts. A guess followed by two filling meters is not a
+mechanism on its own. Make the measured process generate the lengths, so
+the reveal would still be specific to this story without the labels.
+Never invent runner-up values or baseline measurements.
 Draft a thesis (at most 220 characters), limits and 2-5 assertion/visual beats for that
 mechanic. Cite exact assigned evidence IDs per beat. Keep proposals hypothetical.
 Do not invent measurements, causal links, review scores or implementation details.`,
