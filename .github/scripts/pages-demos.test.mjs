@@ -54,6 +54,8 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   checkOntologyAssets(join(site, "runtime"));
   const gallery = await readFile(join(site, "index.html"), "utf8");
   assert.match(gallery, /<h1>Cracktro gallery<\/h1>/);
+  assert.match(gallery, /<a class="gallery-github" href="https:\/\/github\.com\/githubnext\/cracktro"/);
+  assert.match(gallery, /aria-label="View source on GitHub"/);
   assert.doesNotMatch(gallery, /<base\b/);
   const starter = await readFile(join(site, "demo/index.html"), "utf8");
   assert.match(starter, /<meta name="cracktro-checkpoints" content="on">/);

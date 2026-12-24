@@ -53,7 +53,8 @@ Optional settings, with an illustrative tag:
   "gallery": {
     "title": "Field notes",
     "description": "Short talks from the lab",
-    "style": "studio/brand.css"
+    "style": "studio/brand.css",
+    "github": "https://github.com/owner/project"
   }
 }
 ```
@@ -100,6 +101,8 @@ Gallery title falls back to `social-title`, the first H1, then
 directory name. Description falls back to `social-description`, then the
 presentation's JSON-LD description; thumbnail to
 `og.png`. `gallery: off` hides the card, **not** the public page.
+Set `gallery.github` to a repository URL to add an accessible GitHub logo
+button in the landing-page header.
 
 Prefer a separate public directory. For existing in-place decks (`deck: .`),
 use `publish: none` for the standard deck files alone or `publish: images,
