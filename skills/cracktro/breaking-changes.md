@@ -12,6 +12,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.12.0
+
 - **Upstream Pages routes:** use `/` instead of `/gallery/` for the Cracktro
   workspace gallery, and `/demo/` for the starter deck and its slide fragments
   (for example, `/cracktro/demo/#feature-demos` on GitHub Pages). Consumer
