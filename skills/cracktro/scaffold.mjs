@@ -482,6 +482,18 @@ export const validatePreviewUrl = (value, key) => {
   }
 };
 
+function metaTags(tags) {
+  return Object.entries(tags).map(([key, value]) => {
+    const attr = key.startsWith("og:") ? "property" : "name";
+    return { key, value, html: `<meta ${attr}="${key}" content="${esc(value)}">` };
+  });
+}
+
+export function socialCopyTags(title, description) {
+  return metaTags({ description, "og:title": title, "og:description": description,
+    "twitter:title": title, "twitter:description": description });
+}
+
 export function socialCardTags(image, alt, info) {
   const tags = { "twitter:card": image ? "summary_large_image" : "summary" };
   if (image) {
@@ -495,10 +507,7 @@ export function socialCardTags(image, alt, info) {
     tags["twitter:image"] = image;
     if (alt) tags["twitter:image:alt"] = alt;
   }
-  return Object.entries(tags).map(([key, value]) => {
-    const attr = key.startsWith("og:") ? "property" : "name";
-    return { key, value, html: `<meta ${attr}="${key}" content="${esc(value)}">` };
-  });
+  return metaTags(tags);
 }
 
 export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true, plot = false, measurements = false, images = false) => {
@@ -507,6 +516,7 @@ export const starterIndex = (title, people = "mascots", engines = "workflow", ur
   validatePreviewUrl(url, "url");
   validatePreviewUrl(image, "social-image");
   validatePreviewUrl(shortUrl, "short-url");
+  const [summary, ...copy] = socialCopyTags(socialTitle, description);
   const document = {
     "@context": "https://schema.org",
     "@type": "PresentationDigitalDocument",
@@ -527,12 +537,9 @@ ${scheme === "dark" ? "" : `    <meta name="color-scheme" content="${scheme === 
     <meta name="cracktro-engines" content="${esc(engines)}">
     <title>${esc(title)}</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-    <meta name="description" content="${esc(description)}">
+    ${summary.html}
     <meta property="og:type" content="website">
-    <meta property="og:title" content="${esc(socialTitle)}">
-    <meta property="og:description" content="${esc(description)}">
-    <meta name="twitter:title" content="${esc(socialTitle)}">
-    <meta name="twitter:description" content="${esc(description)}">
+    ${copy.map(tag => tag.html).join("\n    ")}
     ${socialCardTags(image, imageAlt).map(tag => tag.html).join("\n    ")}
 ${url ? `    <link rel="canonical" href="${esc(url)}">
     <meta property="og:url" content="${esc(url)}">

@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { imageInfo } from "../build/images.js";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
 import { isMain } from "../is-main.mjs";
-import { loaderThumbnailState, socialCardTags, syncLoaderThumbnail, validateDeckSources, validatePreviewUrl } from "../scaffold.mjs";
+import { loaderThumbnailState, socialCardTags, socialCopyTags, syncLoaderThumbnail, validateDeckSources, validatePreviewUrl } from "../scaffold.mjs";
 import { renderSocial } from "./social.mjs";
 
 const HELP = `Usage: node <skill-dir>/verify/social-card.mjs [--root DIR] [--write | --live]
@@ -23,7 +23,7 @@ prepare the local loader only. Default: read-only local check.
 `;
 
 // Read source tags, not the post-JavaScript DOM. Keep offsets for surgical edits.
-function cardHead(html) {
+function cardHead(html, keys = /^(?:twitter:card|(?:og|twitter):image(?::[\w-]+)?)$/) {
   const tokens = /<!--[\s\S]*?-->|<(script|style|title|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>|<\/?[a-z][\w:-]*(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
   const tags = [];
   let start, icon;
@@ -44,11 +44,16 @@ function cardHead(html) {
       continue;
     }
     const key = (attrs.property ?? attrs.name ?? "").toLowerCase();
-    if (!/^(?:twitter:card|(?:og|twitter):image(?::[\w-]+)?)$/.test(key)) continue;
+    if (!keys.test(key)) continue;
     const content = attrs.content?.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
     tags.push({ key, content, property: !!attrs.property, index: match.index, length: tag.length });
   }
   throw new Error("Expected an explicit <head>...</head>.");
+}
+
+export function syncSocialCopy(html, title, description) {
+  const copy = socialCopyTags(title, description);
+  return syncCard(html, cardHead(html, /^(?:description|(?:og|twitter):(?:title|description))$/), copy);
 }
 
 function withFavicon(html, deck, write) {

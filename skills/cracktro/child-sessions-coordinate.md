@@ -89,6 +89,9 @@ to producers.
    fragments first, then finish on stable files, never during sibling edits.
    Run `card/handoff.mjs integrate` before independent review.
    Keep shell, theme and slide ownership separate.
+   Once the first skin and public copy are approved, route unsettled
+   [branding](rig/README.md#branding-after-theme-approval) to the theme owner
+   (`branding.ts` even with thumbnails off). Serialize application with shell edits.
    No whole-deck producer. Shared checkout → serialize conflicting writes,
    not the assignments. Rig suggests copy; the producer implements and verifies it.
 3. **After integration:** use `packets.mjs review` with the plan and fresh Rank

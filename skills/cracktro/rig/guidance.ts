@@ -21,6 +21,7 @@ For a whole curated section use {"topic":"charts"} instead. Never supply both.`,
 
 const routes = {
   paper: ["paper", "evidence"],
+  branding: ["favicon", "copy", "visual"],
   pitches: ["discovery", "structure", "adventure", "evidence"],
   synthesis: ["synthesis", "arc", "adventure", "payoff"],
   draft: ["beats", "captions", "copy", "evidence"],
@@ -32,6 +33,7 @@ const routes = {
 
 const searches = {
   paper: "inferred cells",
+  branding: "thumbnailGeneration",
   pitches: "transfer case",
   synthesis: "band rhythm",
   draft: "odd turns",

@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, challenge.ts, finish receipts, transcript review, readonly.mjs, grep instructions, guide router, read_cracktro_guide, list_cracktro_keywords
+keywords: Rig examples, slide orchestration, challenge.ts, branding.ts, transcript review, readonly.mjs, grep instructions, guide router, read_cracktro_guide, list_cracktro_keywords
 ---
 
 # Optional Rig programs
@@ -17,6 +17,7 @@ accepted work, skip approval or replace isolated producers, browser checks or St
 | `story.ts` | Same brief as `pitches.ts`. | Runs both stages together instead of separate launches. |
 | `draft.ts` | Direction and ready slides with assigned evidence. | One producer packet per successful ID. |
 | `design.ts` | Approved packets for slides needing a visual concept or dossier beats. | Three alternatives, a recommendation and partial narrative fields, not scores. |
+| `branding.ts` | Approved title, first skin and public slide summaries. | One motif and slide ID for the theme owner; no file writes. |
 | `challenge.ts` | Ordered picks, copy, beats and evidence, without the designer's rationale. | Independent Editor findings before production, not Rank. |
 | `repair.ts` | Rejected fields with evidence and optional numeric limits. | One replacement per slide per pass. |
 | `review.ts` | Audience and ordered Rank text, captions and evidence per slide. | Advisory findings keyed by slide and evidence ID. Use the [review handoff](../child-sessions-review.md#visual-handoff) for visuals. |
@@ -79,7 +80,7 @@ executing shell code. Keep the same account and transport for the run.
 For [host or experiment pins](../child-sessions-coordinate.md#model-and-reasoning),
 set `CRACKTRO_RIG_LAYOUT_SCOUT`, `CRACKTRO_RIG_STORY_PITCHER`,
 `CRACKTRO_RIG_STORY_ARCHITECT`, `CRACKTRO_RIG_METAPHOR_SCOUT`,
-`CRACKTRO_RIG_SLIDE_PRODUCER` (draft and repair) or `CRACKTRO_RIG_EDITOR`
+`CRACKTRO_RIG_SLIDE_PRODUCER` (draft and repair), `CRACKTRO_RIG_THEME_DESIGNER` or `CRACKTRO_RIG_EDITOR`
 **before discovery**. Overrides must be advertised and effort-compatible.
 Slide drafts use the first compatible producer model and reserve the next
 distinct choice for one retry. A single explicit producer pin disables that
@@ -142,6 +143,40 @@ node --import ./readonly.mjs node_modules/rig/run.ts rig/synthesis.ts --server <
 
 Inspect `blocked` even on exit zero. On architect failure retry only synthesis
 with the saved packet. Never run `story.ts` in addition to the separate stages.
+
+### Branding after theme approval
+
+For a new deck with unsettled branding, have the theme owner save `branding.json`
+in `RIG_WORK`. Use approved public text only; include short candidate summaries
+that can stand alone as the share description. Use the default skin's colors.
+
+```json
+{"title":"Where did the tokens go?","theme":{"direction":"Compare two traces","base":"#09141f","accent":"#72f5ce"},"slides":[{"id":"gap","summary":"Compare token use alongside task outcomes."}]}
+```
+
+From `RIG_WORK`, even with `thumbnailGeneration: off`:
+
+```sh
+node --import ./readonly.mjs node_modules/rig/run.ts rig/branding.ts --server < branding.json > choice.json
+```
+
+Review `{slideId,motif}` (`trace`, `bars`, `fork` or `orbit`) against the same
+packet. If no mark fits, use the [manual favicon procedure](../default-deck-theme.md#favicon).
+After scaffold, serialize with shell edits. From the host root, with `SKILL_DIR`
+pointing to the installed Cracktro skill (not the private Rig copy):
+
+```sh
+node "$SKILL_DIR/rig/apply-branding.mjs" "$RIG_WORK/branding.json" "$RIG_WORK/choice.json"
+```
+
+Check the changed files. The host updates static description and OG/Twitter copy
+(layout `social-title` and `social-description` win), not page title or URLs.
+Only missing or stock art is replaced; custom art needs manual review. Inspect
+the favicon at 16 × 16. With thumbnails on and no cover, review the themed
+`og.html` for fit. Follow [social publishing](../setup-layout.md#favicon-and-social-card):
+set real image alt text for publishing, never infer URLs, and run
+`verify/social-card.mjs --write` then `verify/social-card.mjs` even when off.
+Those commands own icon links, cover reuse, rendering, image tags and loader sync.
 
 ### Production and review
 

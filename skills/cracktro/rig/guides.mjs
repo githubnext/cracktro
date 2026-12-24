@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 export const sections = {
   paper: ["paper/dump.md", "Read selectively"],
+  favicon: ["default-deck-theme.md", "Favicon"],
   discovery: ["story-craft.md", "1. Discover the story (stage 3)"],
   structure: ["story-craft.md", "2. Narrative structure (stage 4, `narrative.structure`)"],
   beats: ["story-craft.md", "5. Beats"],

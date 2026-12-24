@@ -24,7 +24,8 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
 4. Verify SHA, ownership, checks, artifacts. Serial merges; sync reorders
    (`scaffold.mjs --sync-scripts`), commit captions, archive. Refresh ranges and neighbours per batch.
    Merge records once. `story-rank-remake.md` §Near misses.
-   Theme: favicon and card per `thumbnailGeneration` (`setup-layout.md`).
+   Theme: [branding.ts](rig/README.md#branding-after-theme-approval) for favicon
+   and share copy even when `thumbnailGeneration` is off; card per `setup-layout.md`.
    Verify: `bibliography.mjs check`, `verify/social-card.mjs`.
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
    (`child-sessions-review.md`): full SHA, changed IDs, host checks.
