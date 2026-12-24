@@ -4,7 +4,7 @@ window.CracktroDeck.slide({
   css: `
     .ll-figure .zoom { display: none; }
     .ll-figure [data-probe]:focus + .zoom,
-    .ll-figure:not(:focus-within) [data-probe]:first-of-type + .zoom { display: block; }
+    .ll-figure:not(:focus-within) [data-default-probe] + .zoom { display: block; }
     .ll-figure g[data-probe]:is(:focus,:hover) { outline: none; }
     .ll-figure [data-probe]:is(:focus,:hover) .hit-area { stroke: var(--cool); stroke-width: 3; }
     @keyframes align-masks { from { transform: translateY(var(--offset)); } to { transform: translateY(0); } }
@@ -69,7 +69,7 @@ window.CracktroDeck.slide({
         const y = 85 + i * 76;
         const ids = enabled[i];
         const eos = Number(ids.includes(260));
-        const row = s("g", { tabindex: 0, "data-probe": input, role: "button",
+        const row = s("g", { tabindex: 0, "data-probe": input, ...(i === 2 ? { "data-default-probe": "" } : {}), role: "button",
           "aria-label": `${input}: both ${bits}, EOS ${eos}, zero differences in 261 bits, enabled IDs ${ids.join(", ")}` },
           s("rect", { class: "hit-area", x: 4, y: y - 35, width: 1652, height: 70, fill: "transparent" }),
           label(16, y + 12, input, 36, "cool", "start"),
@@ -80,7 +80,7 @@ window.CracktroDeck.slide({
           label(1489, y + 11, bits, 33), label(1612, y + 12, String(eos), 36, eos ? "cool" : "soft"));
         return [row,
           s("g", { class: "zoom", "pointer-events": "none" },
-            label(16, 343, input, 36, "cool", "start"), label(16, 391, "both masks", 28, "soft", "start"),
+            label(16, 343, input, 36, "cool", "start"), label(16, 391, `EOS 260: ${eos}`, 28, "soft", "start"),
             probes.map((token, j) => {
               const cx = 351 + 231 * j;
               return s("g", {}, slot(cx - 105, 307, 210, 106, bits[j] === "1" ? "cool" : "soft", bits[j] === "1" ? .12 : .02),

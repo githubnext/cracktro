@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { startPreview } from "../../skills/cracktro/serve.mjs";
+import { workspace } from "../../skills/cracktro/workspace.mjs";
 import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
 
 test("the voltage lab works with presenter steps, keyboard controls, and Reading view", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
-  const cwd = fileURLToPath(new URL(".", import.meta.url));
-  const preview = await startPreview({ cwd, port: 0 });
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const preview = await workspace(["preview", "demos/low-power-cmos", "--root", root, "--port", "0"]);
   t.after(() => preview.server.close());
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
@@ -44,4 +44,28 @@ test("the voltage lab works with presenter steps, keyboard controls, and Reading
   await reader.getByRole("heading", { name: "Closed captions" }).waitFor();
   await reader.getByRole("button", { name: "Next slide" }).click();
   await reader.getByRole("heading", { name: "Will lower voltage meet the deadline?" }).waitFor();
+});
+
+test("the final layout comparison keeps its design and voltage labels separate", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const preview = await workspace(["preview", "demos/low-power-cmos", "--root", root, "--port", "0"]);
+  t.after(() => preview.server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+  await page.goto(`${preview.url}#silicon-receipt`);
+  const slide = page.locator(".slide.active");
+  await slide.getByText("Basic", { exact: true }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  const design = slide.getByText("Parallel + pipeline", { exact: true });
+  const voltage = slide.getByText("2.0 V", { exact: true });
+  await design.waitFor();
+  const designBox = await design.boundingBox();
+  const voltageBox = await voltage.boundingBox();
+  assert.ok(designBox && voltageBox, "both labels are visible");
+  assert.ok(designBox.x + designBox.width + 4 <= voltageBox.x, "design and voltage labels do not overlap");
 });

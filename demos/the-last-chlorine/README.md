@@ -12,6 +12,8 @@ node skills/cracktro/serve.mjs --dir demos/the-last-chlorine --serve . --port 0
 ```
 
 Use the arrow keys to advance and rewind, **G** for the map, **Q** for reduced
-motion, or **M** to hear the optional soundtrack. The
+motion, or **M** to hear the optional soundtrack. On the finale, **Reveal
+answer** exposes the takeaway visually and to assistive technology; **Reset
+question** hides it again. The
 [slide notes](slides.md) and [measurement provenance](refresh/freedman-gossett-paper.md)
 can be read without opening the deck.

@@ -81,11 +81,7 @@ window.CracktroDeck.slide({
       if (status.textContent !== summary) status.textContent = summary;
     }
 
-    high.addEventListener("click", () => setYield(0.5));
-    low.addEventListener("click", () => setYield(0.1));
-    setYield(0.5);
-
-    return frame({
+    const slide = frame({
       id, tag: "Carbon budget lab", group: "The carbon split",
       title: "Same growth. Different carbon bill.",
       lead: "Make 10 new units of bacterial biomass. How much carbon does it take at each yield?",
@@ -93,5 +89,12 @@ window.CracktroDeck.slide({
       steps: ["Compare at 10% yield"],
       onStep: n => setYield(n === 0 ? 0.5 : 0.1),
     });
+    high.addEventListener("click", () => {
+      if (slide.steps()[0] !== 0) window.CracktroDeck.deck().step(-1);
+    });
+    low.addEventListener("click", () => {
+      if (slide.steps()[0] !== 1) window.CracktroDeck.deck().step(1);
+    });
+    return slide;
   },
 });

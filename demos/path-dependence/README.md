@@ -26,6 +26,8 @@ Each voice follows its share of adopters, leveling off at 55%. Change the
 seed to hear another note dominate, then weaken feedback to hear the chord
 reopen, with a fifth voice for entrant E. The original chord returns once
 when the fourth pilot opens the route. Reading and references stay silent.
+Manual urn runs announce the final leader, lock-in verdict and entrant picks
+to screen readers.
 
 Figure 1 is redrawn, not reproduced. The urn runs on **Replay the urn** are
 synthetic, simulated live by the seeded model in [`sim/urn.js`](sim/urn.js), and

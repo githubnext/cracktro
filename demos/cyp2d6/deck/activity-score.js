@@ -11,6 +11,7 @@ window.CracktroDeck.slide({
     .as-ruler svg { display:block; width:100%; height:100%; max-height:560px; overflow:visible; }
     .as-note { font-size:27px; color:var(--ink); min-height:38px; }
     .as-note b { color:var(--verm-ink); }
+    .as-live { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   `,
   build({ h, s, stepper, cypHead, cypFoot, cypGlide }) {
     const alleles = [
@@ -26,7 +27,8 @@ window.CracktroDeck.slide({
       return { select, el:h("div", { class:"as-chrom" }, h("label", { for:id }, label), select) };
     };
     const c1 = chrom("Allele 1", "as-a"), c2 = chrom("Allele 2", "as-b");
-    const note = h("p", { class:"as-note", role:"status" });
+    const note = h("p", { class:"as-note" });
+    const status = h("p", { class:"as-live", role:"status" });
     const block = (fill, labelY) => {
       const bar = s("rect", { x:0, y:0, width:U, height:84, fill });
       const fillBox = s("g", {}, bar);
@@ -44,14 +46,14 @@ window.CracktroDeck.slide({
     const ghostText = s("text", { x:0, y:226, "text-anchor":"middle", "font-size":24, "font-weight":700, fill:"var(--verm-ink)", stroke:"#fff", "stroke-width":8, "paint-order":"stroke" }, "was 0.5");
     const ghost = s("g", { visibility:"hidden" }, ghostBox, ghostText);
     const verdict = s("text", { x:X(0), y:520, "font-size":46, "font-weight":700, fill:"var(--ink)" }, "");
-    const ruler = h("div", { class:"as-ruler", "data-cr-chart":"" },
-      s("svg", { viewBox:"0 0 1712 540", role:"img", "aria-label":"Two allele bars whose lengths are their activity values stack end to end above an activity-score ruler with poor, intermediate, normal and ultrarapid zones; a pin marks the sum." },
+    const chart = s("svg", { viewBox:"0 0 1712 540", role:"img" },
         ...zones.map(([lo, hi, c, top]) => s("rect", { x:X(lo), y:top, width:X(hi) - X(lo), height:340 - top, fill:c })),
         ...[0, 0.5, 1, 1.25, 1.5, 2, 2.25, 2.5, 3, 3.5, 4].map(v => s("g", {},
           s("path", { d:`M${X(v)} 340v14`, stroke:"var(--sci-axis,#333)", "stroke-width":2 }),
           s("text", { x:X(v), y:384, "text-anchor":"middle", "font-size":v % 0.5 ? 21 : 27, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, String(v)))),
         ...names.map(([v, t, c, anchor]) => s("text", { x:X(v), y:436, "text-anchor":anchor, "font-size":32, "font-weight":700, fill:c }, t)),
-        ghost, pin, ...A.nodes, ...B.nodes, verdict));
+        ghost, pin, ...A.nodes, ...B.nodes, verdict);
+    const ruler = h("div", { class:"as-ruler", "data-cr-chart":"" }, chart);
     let downgraded = true;
     const sync = () => [c1.select, c2.select].forEach(sel => [...sel.options].forEach(o => o.toggleAttribute("selected", o.value === sel.value)));
     const place = (blk, start, v, name) => {
@@ -70,9 +72,12 @@ window.CracktroDeck.slide({
       sync();
       place(A, 0, va, a); place(B, va, vb, b);
       const [code, name] = phenotype(sum);
+      const result = `${a}/${b}: activity score ${fmt(sum)}, ${name} metabolizer (${code}).`;
       pinText.textContent = `AS ${fmt(sum)}`;
       cypGlide(pin, `translate(${X(sum)}px, 0px)`);
       verdict.textContent = `${a}/${b} → ${name} metabolizer (${code})`;
+      chart.setAttribute("aria-label", `Two allele bars stack above an activity-score ruler. ${result}`);
+      status.textContent = result;
       const cut = b === "*10" && downgraded;
       ghost.setAttribute("visibility", cut ? "visible" : "hidden");
       ghostBox.setAttribute("x", X(sum)); ghostBox.setAttribute("width", X(sum + 0.25) - X(sum));
@@ -88,7 +93,7 @@ window.CracktroDeck.slide({
         "Add the allele values; the sum picks the zone. Normal 1, decreased 0.25 or 0.5, none 0."),
       h("div", { class:"as-body" },
         h("div", { class:"as-pick" }, c1.el, c2.el),
-        ruler, note),
+        ruler, note, status),
       cypFoot(h, "Zones: PM AS = 0 · IM 0 < AS < 1.25 · NM 1.25 ≤ AS ≤ 2.25 · UM AS > 2.25 · CPIC–DPWG consensus"));
     const nav = stepper(1, { el,
       onStep(i) {

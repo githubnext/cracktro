@@ -9,7 +9,7 @@ node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/wanninkhof --serve . --port 0
 ```
 
-Use the arrow keys to advance and reveal the builds. On **Do the gust and lull cancel out?**, use Tab to reach the gust slider, then the arrow keys to change the gust size. The experiment is synthetic; it does not simulate physical ocean flow. See the [archival evidence ledger](refresh/wanninkhof-paper.md) and the bibliography at the end of the talk.
+Use the arrow keys to advance and reveal the builds. On **Do the gust and lull cancel out?**, use Tab to reach the gust slider, then the arrow keys to change the gust size. Reset returns it to 4 m/s; after advancing, the right card shows the two-interval average and its surplus over steady wind. The experiment is synthetic; it does not simulate physical ocean flow. See the [archival evidence ledger](refresh/wanninkhof-paper.md) and the bibliography at the end of the talk.
 
 At `#surface`, predict the net CO₂ direction, then advance to [open the water column](stories/surface.json). Advance again to swap the pressures, then once more to compare winds. Arrow widths are schematic, not measured ratios.
 
