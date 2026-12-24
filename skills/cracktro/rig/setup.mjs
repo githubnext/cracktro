@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { guideFiles } from "./guides.mjs";
@@ -27,6 +27,20 @@ try {
   symlinkSync(join(modules, "@microsoft"), join(scratch, "node_modules/@microsoft"), link);
   copyFileSync(new URL("./readonly.mjs", import.meta.url), join(scratch, "readonly.mjs"));
   for (const file of guideFiles) copyFileSync(new URL(`../${file}`, import.meta.url), join(scratch, file));
+  const skill = realpathSync(join(import.meta.dirname, ".."));
+  const instructions = [];
+  for (const file of globSync("**/*.md", {
+    cwd: skill,
+    exclude: ["**/node_modules/**", "**/fixtures/**", "**/fixture/**", "starter/**/slides.md",
+      "starter/**/slides/**", "starter/content/**", "staleness/slide-freshness.md"],
+  }).sort()) {
+    const path = join(skill, file);
+    if (realpathSync(path) !== path) continue;
+    const text = readFileSync(path, "utf8").replaceAll("\r\n", "\n");
+    const front = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1];
+    if (front && /^ *keywords:/m.test(front)) instructions.push([file.replaceAll("\\", "/"), text]);
+  }
+  writeFileSync(join(scratch, "rig/instructions.json"), JSON.stringify(instructions));
   for (const file of readdirSync(import.meta.dirname)) {
     if (file.endsWith(".ts") || ["routes.mjs", "packets.mjs", "models.mjs", "guides.mjs"].includes(file)) {
       copyFileSync(join(import.meta.dirname, file), join(scratch, "rig", file));

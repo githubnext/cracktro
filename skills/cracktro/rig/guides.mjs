@@ -34,8 +34,32 @@ for (const [topic, [file, heading]] of Object.entries(sections)) {
   excerpts.set(topic, `${file} / ${section.trim()}`);
 }
 
-/** @param {{topic: string}} input */
-export function readGuide({ topic }) {
+let instructions;
+function grepGuides(query) {
+  const needle = query.trim().toLowerCase();
+  if (!needle || needle.length > 120 || /[\r\n]/.test(needle)) {
+    throw new Error("Use a single search phrase of 1-120 characters");
+  }
+  instructions ??= JSON.parse(readFileSync(new URL("./instructions.json", import.meta.url), "utf8"));
+  const hits = [];
+  for (const [file, text] of instructions) {
+    if (!text.toLowerCase().includes(needle)) continue;
+    const lines = text.split("\n");
+    for (const [i, line] of lines.entries()) {
+      const at = line.toLowerCase().indexOf(needle);
+      if (at < 0) continue;
+      if (hits.length === 10) return hits.join("\n\n") + "\n\nMore matches; narrow the phrase.";
+      const start = Math.max(0, at - 100);
+      hits.push(`${file}:${i + 1}: ${line.slice(start, start + 360)}\n${lines[i + 1]?.slice(0, 180) ?? ""}`.trimEnd());
+    }
+  }
+  return hits.join("\n\n") || "No matching instruction lines.";
+}
+
+/** @param {{topic?: string, grep?: string}} input */
+export function readGuide({ topic, grep }) {
+  if ((topic === undefined) === (grep === undefined)) throw new Error("Supply exactly one of topic or grep");
+  if (grep !== undefined) return grepGuides(grep);
   const text = excerpts.get(topic);
   if (!text) throw new Error(`Unknown Cracktro topic. Choose: ${topics.join(", ")}`);
   return text;

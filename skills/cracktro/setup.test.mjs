@@ -53,7 +53,7 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
   writeFileSync(join(rig, "package.json"), '{"type":"module","main":"rig.ts"}');
   writeFileSync(join(rig, "rig.ts"), `
     export const defineTool = (name, options) => ({ name, ...options });
-    export const s = { object: fields => fields, enum: (...values) => values };
+    export const s = { object: fields => fields, enum: (...values) => values, optional: field => field, nonEmptyString: "string" };
   `);
   writeFileSync(join(rig, "eslint/lint.js"), "");
   writeFileSync(join(modules, "@types/node/package.json"), "{}");
@@ -87,6 +87,7 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
     assert.ok(existsSync(join(work, path)), path);
   }
   writeFileSync(join(work, "env.sh"), "export CRACKTRO_RIG_STORY_PITCHER=first,second\n");
+  writeFileSync(join(work, "private.md"), "private-scratch-only");
   const routed = execFileSync(process.execPath, ["--input-type=module", "-e", `
     import { route } from "./rig/routes.mjs";
     import assert from "node:assert/strict";
@@ -124,6 +125,13 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
       const [reader] = session.tools.definitions;
       assert.match(reader.handler({ topic: "interaction" }), /Match the action to the question/);
       assert.throws(() => reader.handler({ topic: "../env.sh" }), /Unknown Cracktro topic/);
+      assert.match(reader.handler({ grep: "COLOR CONTRAST" }), /a11y\\.md:\\d+: .*color contrast/);
+      assert.match(reader.handler({ grep: "verify\\/ci.mjs --serve" }), /verify\\/smoke\\.md:\\d+:/);
+      assert.match(reader.handler({ grep: "slide" }), /More matches/);
+      assert.match(reader.handler({ grep: "private-scratch-only" }), /^No matching/);
+      assert.match(reader.handler({ grep: "^.*$" }), /^No matching/);
+      assert.throws(() => reader.handler({ grep: " " }), /search phrase/);
+      assert.throws(() => reader.handler({ topic: "copy", grep: "copy" }), /exactly one/);
     }
   `);
   for (const program of ["ready", "design"]) {

@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, challenge.ts, finish receipts, caption repair, transcript review, readonly.mjs, editorial recheck, guide router, read_cracktro_guide
+keywords: Rig examples, slide orchestration, challenge.ts, finish receipts, caption repair, transcript review, readonly.mjs, grep instructions, guide router, read_cracktro_guide
 ---
 
 # Optional Rig programs
@@ -39,8 +39,12 @@ Guidance is not evidence and doesn't replace independent browser review or Rank.
 
 `guides.mjs` selects exact Markdown headings from the skill version copied at setup.
 Add topics there and route them in `guidance.ts`; rerun setup after guide changes.
-Missing sections fail setup. The tool retrieves excerpts from memory, never paths,
-URLs, other agents' input or consumer files.
+Missing sections fail setup. For questions outside the topic list, pass
+`{"grep":"color contrast"}` **instead of** `topic`. This searches the setup
+snapshot of keyword-tagged Markdown guides, including nested guides, like
+`grep -Fi` (literal, case-insensitive). Use a single phrase of 1–120 characters.
+Results show up to ten matches with relative file, line number and a short excerpt.
+Narrow broad queries. Neither mode accepts file paths to open, shell commands or URLs.
 
 For Rig 0.1.13 with Copilot SDK 2.0.15, `--import ./readonly.mjs` overrides
 session creation in this Node process only. It allows only the registered

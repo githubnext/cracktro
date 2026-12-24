@@ -106,7 +106,8 @@ Require `{"ready":["A","B"]}`. Keep `--import ./readonly.mjs` on every
 Copilot inference launch, including retries. Never retry without the guard.
 Record the absolute `RIG_WORK` path and
 guarded launch settings in private coordinator notes. The probe has no tools;
-authoring and review can read only curated guide sections. Restore the settings in
+authoring and review can read curated sections or grep the instruction snapshot.
+Restore the settings in
 fresh shells. **Keep scratch through final handoff**, not just synthesis:
 [production, editorial review and repairs](child-sessions-coordinate.md#rig-production-handoff)
 reuse it. Only after the last check and handoff, preserve required results
