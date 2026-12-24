@@ -178,7 +178,6 @@
       build: { ratchet: { instrument: "mechanical", everyBars: .25, sync: "deck", gain: .018, cutoff: 4800 } },
     },
     slides: {
-      title: { ready: { instrument: "pluck", notes: [72, 79], gain: .05, cue: { step: 3 } } },
       // The loom's phase marker and outer voices read the same form track.
       "feature-orbital-loom": {
         knot: { instrument: "drone", notes: [55], gain: .032 },
