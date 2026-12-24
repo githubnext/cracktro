@@ -55,12 +55,15 @@ window.CracktroDeck.slide({
           ground.at(.23, .14, -.8 + side * .19, side * .78).box(0, 0, 0, .62, .08, .13, C.brass);
       },
       paint({ fold }, k) {
-        if (k.raw[1] > 0) return;
-        for (const side of [-1, 1]) {
-          fold.at(2.7 + side * .98, .17, -1.48, side * .61).box(0, 0, 0, 2.38, .02, .04, C.thatch);
-          fold.at(2.7 + side * .98, .17, -.08, -side * .61).box(0, 0, 0, 2.38, .02, .04, C.thatch);
+        fold.begin();
+        if (k.raw[1] <= 0) {
+          for (const side of [-1, 1]) {
+            fold.at(2.7 + side * .98, .17, -1.48, side * .61).box(0, 0, 0, 2.38, .02, .04, C.thatch);
+            fold.at(2.7 + side * .98, .17, -.08, -side * .61).box(0, 0, 0, 2.38, .02, .04, C.thatch);
+          }
+          seal(fold, 2.7, -.8, 1.35);
         }
-        seal(fold, 2.7, -.8, 1.35);
+        fold.end();
       },
     });
   },

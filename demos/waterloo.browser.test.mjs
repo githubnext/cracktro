@@ -16,6 +16,31 @@ test("Waterloo has no animation clocks outside the graph", () => {
   assert.deepEqual(findings.filter(f => f.rule === "deck/animation-clock"), []);
 });
 
+test("the cipher scene stays rendered across repeated paints and step changes", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium, { ...process.env,
+    CRACKTRO_SHOOT_CHROME_ARGS: [...TEST_STORAGE_ARGS, "--enable-unsafe-swiftshader", process.env.CRACKTRO_SHOOT_CHROME_ARGS].join(" ") });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  t.after(() => page.close());
+  await page.goto(`http://127.0.0.1:${server.address().port}/demos/waterloo/?lang=en#a-letter-in-numbers`);
+  const world = page.locator(".wl-a-letter-in-numbers.active .wl-world");
+  await page.waitForFunction(() => document.querySelector(".wl-a-letter-in-numbers.active .wl-world[data-rendered]"));
+  await page.waitForTimeout(250);
+  assert.equal(await world.getAttribute("data-rendered"), "");
+
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction(() => document.querySelector(".wl-a-letter-in-numbers.active .wl-line")?.textContent.includes("Maret"));
+  assert.equal(await world.getAttribute("data-rendered"), "");
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForFunction(() => document.querySelector(".wl-a-letter-in-numbers.active .wl-line")?.textContent.includes("Three years before"));
+  assert.equal(await world.getAttribute("data-rendered"), "");
+});
+
 test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

@@ -104,6 +104,10 @@ return { el, graph: { sim, scene3D: { ...scene, options } } };
   and rewrite the active prefix from index zero. Counts are validated before
   drawing, even for hidden nodes, with the offending node and capacity in the
   error. Never mutate snapshots or accumulate deltas.
+- If a custom paint callback uses a stateful instance brush, call `begin()` at
+  the start of every repaint and `end()` on every path, including when the new
+  frame is empty. Repaints replace the active instances; they must not append
+  to the previous frame.
 - Particles: overwrite `geometry.positions` and optional `normals`; increment
   `geometry.version` once. Keep topology fixed.
 - Unchanged inputs skip redraw. Export waits for the matching snapshot, not seek acknowledgement.
