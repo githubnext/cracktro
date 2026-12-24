@@ -1390,6 +1390,7 @@ test("loadLayout resolves deck paths and exposes the repository's skill release"
     imageGeneration: "auto",
     thumbnailGeneration: "on",
     visualization: "editorial",
+    checkpoints: "off",
   });
   writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nimageGeneration: off\n---\n");
   assert.equal(loadLayout(dir).imageGeneration, "off");
@@ -1668,7 +1669,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {
@@ -2327,6 +2328,27 @@ test("ontology staging and preview use the pinned local graph assets", async t =
   checkOntologyAssets(dir);
   writeFileSync(join(stagedDeck, "msagl.js"), "modified");
   assert.throws(() => checkOntologyAssets(stagedDeck), /unexpected MSAGL pin/);
+});
+
+test("checkpoints: on ships the room client and lazy quiz; off removes the generated page tags", async t => {
+  const root = fixture(t), dir = join(root, "talk"), url = "https://example.org/talk/";
+  mkdirSync(join(root, ".github"));
+  const layout = mode => writeFileSync(join(root, LAYOUT), `---\ndeck: talk\nontology: on\ncheckpoints: ${mode}\nurl: ${url}\n---\n`);
+  layout("on");
+  execFileSync(process.execPath, [SCAFFOLD, "--minimal", "--title", "Concepts"], { cwd: root });
+  const source = readFileSync(join(dir, "index.html"), "utf8");
+  assert.match(source, /<meta name="cracktro-checkpoints" content="on">/);
+  assert.match(source, /runtime\.js"><\/script>\s*<script defer data-cracktro-checkpoint-room src="\.\/room\.js">/);
+  assert.doesNotMatch(source, /<script[^>]+src="\.\/quiz\.js"/);
+  assert.deepEqual(readFileSync(join(dir, "checkpoint.js")), readFileSync(join(ENGINE_DIR, "checkpoint.js")));
+  const { stagedDeck, html } = await stageDeck({ root, dir, slidesFile: join(dir, "slides.md"), stageDir: "out" });
+  assert.match(html, /<meta name="cracktro-checkpoints" content="on">/);
+  for (const file of ["checkpoint.js", "quiz.js", "room.js"]) assert.ok(existsSync(join(stagedDeck, file)), file);
+  layout("off");
+  execFileSync(process.execPath, [SCAFFOLD], { cwd: root });
+  assert.doesNotMatch(readFileSync(join(dir, "index.html"), "utf8"), /cracktro-checkpoints|data-cracktro-checkpoint-room/);
+  assert.ok(optionalModules('<meta name="cracktro-checkpoints" content="on">').includes("checkpoint"));
+  assert.ok(!optionalModules('<meta name="cracktro-checkpoints" content="off">').includes("checkpoint"));
 });
 
 test("--stage publishes cited records without the authoring registry, provenance or agent-only Markdown", async t => {

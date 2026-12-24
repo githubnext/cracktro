@@ -16,6 +16,8 @@ Try “Art-direct the opening, then let the audience test the bottleneck.”
 See [image direction](images.md) and the [Night shift example](images/examples/README.md).
 Skip slide art generation: `imageGeneration: off`. [Social/loading thumbnails](setup-layout.md#favicon-and-social-card):
 independent `thumbnailGeneration: on` by default, `off` to skip. Playback needs neither.
+Self-test slides: `checkpoints: on` (with `ontology: on`) closes each band with a
+[checkpoint](checkpoints.md) quiz on the ontology's relationships; `off` by default.
 
 [Addons](addons.md): put Markdown recipes in host repo or separate skill.
 No runtime plugin or Cracktro install changes.

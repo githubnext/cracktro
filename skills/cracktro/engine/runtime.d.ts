@@ -16,6 +16,27 @@ interface Window {
     onSelect(id: string): void;
     links(node: CracktroDeck.Concept): CracktroDeck.Child[];
   }) => CracktroDeck.EngineHooks & { selectConcept(id: string): void };
+  CracktroCheckpoint?: {
+    mount(options: {
+      el: HTMLElement;
+      title: string;
+      graph: CracktroDeck.Ontology;
+      plan: CracktroDeck.CheckpointPlan;
+      seed: number;
+      links(node: CracktroDeck.Concept): CracktroDeck.Child[];
+    }): CracktroDeck.EngineHooks;
+    mountRoom(options: {
+      el: HTMLElement;
+      id: string;
+      title: string;
+      graph: CracktroDeck.Ontology;
+      plan: CracktroDeck.CheckpointPlan;
+      seed: number;
+      services: Pick<CracktroDeck.Services, "h" | "s" | "sound">;
+      isLive(): boolean;
+    }): CracktroDeck.EngineHooks;
+  };
+  CracktroRoom?: { status(): "off" | "locked" | "connecting" | "live" | "offline" | "denied" };
   cracktroDispose?: (reason: "leave") => void;
 }
 
@@ -174,7 +195,14 @@ declare namespace CracktroDeck {
     nodes: Concept[];
     edges: { source: string; target: string; label: string }[];
   }
-  type LazyEngineId = "graph" | "ontology" | "kinetic" | "repotown" | "uas" | "3d" | "shader";
+  /** One automatic checkpoint: the row it closes, the ontology edges (by index) it asks about, the concepts last taught in that row and every concept taught up to it. */
+  interface CheckpointPlan {
+    band: number;
+    edges: number[];
+    concepts: string[];
+    known: string[];
+  }
+  type LazyEngineId = "graph" | "ontology" | "checkpoint" | "checkpoint-room" | "kinetic" | "repotown" | "uas" | "3d" | "shader";
   type EngineHooks = Pick<Slide, "enter" | "leave" | "steps" | "onNext" | "onPrev" | "describe" | "remaining" | "still">;
   interface LazyEngineOptions {
     el: HTMLElement;

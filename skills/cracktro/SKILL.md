@@ -120,7 +120,8 @@ Every brief: readers and assumptions, not just product users.
   depth and pace. Specialist detail optional.
 - Unfamiliar acronym: [link first on-slide use only](acronym-definitions.md). Name slide in briefs.
 - Map terms, dependencies and story path via [ontology](repo-analysis.md#map-the-project-before-outlining),
-  even with explorer off.
+  even with explorer off. Published snapshot can also drive band-end
+  [checkpoints](checkpoints.md): `checkpoints: on|off` (default `off`, needs `ontology: on`).
 - Simplify the explanation, never the truth. Keep sources, uncertainty, limits, measured/synthetic labels.
 
 ## Construction gates
@@ -224,6 +225,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `repotown.md` | RepoTown cutscenes or game; `repotown-release.md` vendoring, upgrades. |
 | `data-refresh.md` | Measurements and refresh plans; `data-refresh-live.md` live data on stage. |
 | `bibliography.md` | Public sources, CSL-JSON, citations, `hbib(ref, label)` migration, index, Ontology explorer. |
+| `checkpoints.md` | `checkpoints: on`: band-end self-test slides from the ontology, question shapes, verb wording. |
 | `brand.md` · `brand-grid.md` | Colour, accent, typography · logo grids. |
 | `concept-style.md` · `guide-style.md` | Concept interludes · guide-slide examples. |
 | `interaction-design.md` | Reader actions. |

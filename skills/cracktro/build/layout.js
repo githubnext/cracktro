@@ -77,6 +77,15 @@ export function ontologyFile(root, mode = "off") {
   return mode === "on" ? join(root, ONTOLOGY) : undefined;
 }
 
+// The layout's `checkpoints` key: `on` adds automatic checkpoint slides that quiz the viewer on the ontology's
+// relationships at the end of each band (checkpoints.md). It needs `ontology: on`. The deck page mirrors it as
+// <meta name="cracktro-checkpoints"> for the runtime.
+export function checkpointsMode(value = "off", ontology = "off") {
+  if (value !== "on" && value !== "off") throw new Error("cracktro: checkpoints must be on or off");
+  if (value === "on" && ontology !== "on") throw new Error("cracktro: checkpoints: on needs ontology: on");
+  return value;
+}
+
 // The layout's `visualization` key: the repository's visualization preference, `editorial` (default), `analytical` or
 // `experimental`; it sets the visualization inventory's soft-penalty thresholds (story/check.mjs --visuals).
 export const VISUALIZATION = VISUALIZATION_MODES;
@@ -113,10 +122,11 @@ export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoo
   if (!["auto", "off"].includes(imageGeneration)) throw new Error("cracktro: imageGeneration must be auto or off");
   const thumbnailGeneration = thumbnailMode(fm.thumbnailGeneration);
   const ontology = ontologyFile(root, fm.ontology);
+  const checkpoints = checkpointsMode(fm.checkpoints, fm.ontology);
   if (!fm.deck) throw new Error(`cracktro: ${join(root, LAYOUT)} has no \`deck\` in its front matter`);
   const deck = resolve(root, fm.deck);
   const serve = fm.serve ? resolve(root, fm.serve) : dirname(deck);
   const page = relative(serve, deck).split(sep).join("/");
   if (page.startsWith("..") || isAbsolute(page)) throw new Error(`cracktro: layout deck ${fm.deck} is not inside serve ${fm.serve}`);
-  return { root, deck, ...(fm.runtime && { runtime: runtimeDirectory(root, fm, deck) }), slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, thumbnailGeneration, visualization: visualizationMode(fm.visualization), ...(ontology && { ontology }), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
+  return { root, deck, ...(fm.runtime && { runtime: runtimeDirectory(root, fm, deck) }), slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, thumbnailGeneration, visualization: visualizationMode(fm.visualization), checkpoints, ...(ontology && { ontology }), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
 }
