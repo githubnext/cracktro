@@ -186,11 +186,11 @@ animation: staged-transition
 
 docs: refresh/paper.md
 
-### Same stars, different answer {#leo}
+### One assumption changes the answer {#leo}
 
 #### Summary
 
-The estimate drops from 118 to 102 m/s. The uncertainty ranges overlap. Nothing happened to the stars. We changed an assumption.
+With more gravity coming from ordinary matter, the model’s estimate drops from 118 to 102 m/s. The ranges overlap. The starlight we measured hasn’t changed.
 
 #### Keywords
 
@@ -203,7 +203,7 @@ dark matter, Try it with Leo I, Leo I
 
 #### Reading
 
-[{"type":"text","text":"Keep the observations of Leo I fixed. Will the speed estimate change if we assume there’s more ordinary matter, like stars and gas, near the center?"},{"type":"text","text":"The estimate drops from 118 to 102 m/s. The uncertainty ranges overlap. Nothing happened to the stars. We changed an assumption."},{"type":"text","text":"Stars and gas also contribute gravity. We can give them a bigger share in the model and see what happens."},{"type":"text","text":"These are two calculations with the same observations. The lines show only part of the uncertainty, not all the ways the model could be wrong."}]
+[{"type":"text","text":"Keep the same stars in Leo I. What happens to the estimated speed of dark matter if we assume there’s more ordinary matter, like stars and gas, near the center?"},{"type":"text","text":"With more gravity coming from ordinary matter, the model’s estimate drops from 118 to 102 m/s. The ranges overlap. The starlight we measured hasn’t changed."},{"type":"text","text":"Stars and gas also contribute gravity. We can give them a bigger share in the model and see what happens."},{"type":"text","text":"These are two calculations with the same observations. The lines show only part of the uncertainty, not all the ways the model could be wrong."}]
 
 #### Visualization
 

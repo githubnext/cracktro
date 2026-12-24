@@ -5,7 +5,7 @@
       "sourceLocale": "en",
       "files": {
         "deck.js": {
-          "hash": "b1e6cd7536277adbfb1b712f60150cb7a0acf2bff9e1bad7ccc7a83a5814f704"
+          "hash": "3d16283c413a628c82d4071278425d6c06bda8c2e0810f74342dab1055b199ad"
         },
         "deck/finale.js": {
           "hash": "4a18b1399e21b1761721eaf13a7bd4aff186682cd759e6c170143736754a7cd7"
@@ -66,6 +66,9 @@
         "finale.text": {
           "hash": "fd83c1a0425af315dae9a17d504ee38a65bab40f20dff5ff19360a60e2d8dce8"
         },
+        "fixed": {
+          "hash": "7d39d70ccc8b438cd806bea78a4dde21dae261fbcf37368b5aaa2bc0242acfe8"
+        },
         "gravity.a": {
           "hash": "0bda0b49a85b1a2ccc6712ea878c60fa402fe035af36da9974ee64fb8f5f9dcb"
         },
@@ -115,16 +118,16 @@
           "hash": "b1fe449cc4c83a8b9d76fa9fd30a30a332d4b7a5718669092574a9239b8dd835"
         },
         "leo.heading": {
-          "hash": "0bbc63b37976fe7b5a0dfaba92da11b5200d75112b143c67b3c7f10ae0363e52"
+          "hash": "dafb79bda8903b86e5046f98b4799c4712322d5e0e67e211d3cc05689dfb7e5e"
         },
         "leo.result": {
-          "hash": "58baf832ead6f5d626e75a924ca7e73cd3d66a828c09d8b303ef5868729b5c7c"
+          "hash": "a7dd38d96b95227e873152f9edaf2953e2807019410d06ad17037097a5466743"
         },
         "leo.tag": {
           "hash": "ac7a60097b22ae4efe9f5c87917a19f2e1473feec7183097c067ffb477cd6641"
         },
         "leo.text": {
-          "hash": "dcf39e610a72e1d7849e969da1f0d7a3482ef2d75e2a839d1f4f6e4beffccf05"
+          "hash": "d14ac73f535520d66ed61fa075d000a54e3745df2f9d6f6b369e91e5ff64ea83"
         },
         "light": {
           "hash": "f4fa829bda8124a09a0b6cf17a19c3aec3e1f5c49917a73eb44dff900abdadcc"
@@ -186,6 +189,9 @@
         "pattern.text": {
           "hash": "613cde223d0637ecf8aa88108265b6018b20df28e51750130a303a36f4b3eb5b"
         },
+        "predicted": {
+          "hash": "89a4b12e39e77a78310c2af5a713ec458bbf66417cfca6914bfe58e21a382f65"
+        },
         "recede": {
           "hash": "2864c754dd0dd4798eacf8a59433e3fa5ce48ed1d481b76accd99c609c54843b"
         },
@@ -194,6 +200,9 @@
         },
         "schematic": {
           "hash": "7b4693689c82252337bcdb533153b2715ef1cfc7a2bec49528829d92c334d9af"
+        },
+        "speed": {
+          "hash": "4775e4a0f277b14f6769506c3ff57027f70a476ce1b87fff45ec72093299bacb"
         },
         "spread": {
           "hash": "54efbd40f7fa911d6db93132024d7ca17a9fdff1217545d3b25400da672a56c0"
@@ -279,7 +288,7 @@
       "sourceLocale": "en",
       "files": {
         "deck.js": {
-          "hash": "b1e6cd7536277adbfb1b712f60150cb7a0acf2bff9e1bad7ccc7a83a5814f704"
+          "hash": "3d16283c413a628c82d4071278425d6c06bda8c2e0810f74342dab1055b199ad"
         },
         "deck/finale.js": {
           "hash": "4a18b1399e21b1761721eaf13a7bd4aff186682cd759e6c170143736754a7cd7"
@@ -340,6 +349,9 @@
         "finale.text": {
           "hash": "c51cd6a5cc6818b7b30e642e7fac15e656b9d64631a6df6ce201dc1f0f9861e0"
         },
+        "fixed": {
+          "hash": "6703f77aafcc9e1c3968781db783150e1b951b93eebbf4e3766e24c14b5e47b8"
+        },
         "gravity.a": {
           "hash": "dbe71c180464cc3a5331f3e1535c5339b04e398d7844542db49676b8a37dfb87"
         },
@@ -389,16 +401,16 @@
           "hash": "8e277c8855c167a18348840b38614c3030fb42f58c0e72cbda0fd36d8bb9f32a"
         },
         "leo.heading": {
-          "hash": "961ebafbccc8bb9997d4a95217d65c195ce683fbc1a58315522fc25c9c19bc8c"
+          "hash": "39adc3698bd7503afc2ee3ce0a06cc548670c6eeeaaddd6e939a7cfe61f36437"
         },
         "leo.result": {
-          "hash": "753d30ef7cae95bff43765abb5234e3be90c857ba8f09ffb64ba3236c4dc7f7a"
+          "hash": "5994b3597c54736c1199284cfbcf8c29d28b80276f8650e92a7121804e11c7aa"
         },
         "leo.tag": {
           "hash": "2170fc5bc481cd1cee197e4142bb6ed798614507649202970083fc3f2244fcaa"
         },
         "leo.text": {
-          "hash": "c2ecff735fd1a43b15da8129899760fe463f1934d8437aafc3c7fd7ce59a5c01"
+          "hash": "3347812be3aae3458014f66165b265d4768629552ab55820fb6dec5b20e111f7"
         },
         "light": {
           "hash": "0106463859121e69a21c37e1b991453c2d8437fb4b438ddf2b9267eadeafe48e"
@@ -460,6 +472,9 @@
         "pattern.text": {
           "hash": "3e50d19d97282aeed4fa7ec0bfd53ddafb802d75a8f873ca70c244b54e858f6e"
         },
+        "predicted": {
+          "hash": "cc7d6f3db8dbd52e9df2a76b3c8cad705ac7d23da9c69785501f972aea512dcd"
+        },
         "recede": {
           "hash": "976e87e1893c42f128d63fc9979dc8ba0bbb510b4038ee93372f2863c5554e6b"
         },
@@ -468,6 +483,9 @@
         },
         "schematic": {
           "hash": "0b4941bc11cc7236fff433e6374441e3a5fd92a723e0fa77009d533dedfde52a"
+        },
+        "speed": {
+          "hash": "8a378421100ad9a8cc63794157029cd108ecdc22b08385f847bbd990200c37ba"
         },
         "spread": {
           "hash": "9af6bc31b5b39eb5ec1b354f05c6690b2e37208cb7e90344e5d974043668024d"

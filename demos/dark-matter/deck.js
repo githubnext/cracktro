@@ -13,12 +13,15 @@
     approach: "Coming closer",
     recede: "Moving away",
     before: "Where they started",
+    speed: "Estimated dark matter speed",
+    fixed: "Same stars",
     low: "Less ordinary matter near the center",
     high: "More ordinary matter near the center",
     spread: "Lines show statistical uncertainty",
     light: "Lighter",
     heavy: "Heavier",
     other: "Minimum in some studies",
+    predicted: "Predicted particle mass",
     allowed: "Allowed masses",
     schematic: "Illustration, not to scale",
     paper: "Read the paper",
@@ -76,12 +79,12 @@
       "This is the range the author highlights. Each symbol counts one galaxy, and the positions are not a map of the sky.",
     "pattern.b": "He suggests these galaxies formed early and changed little. That assumption needs its own test.",
     "leo.tag": "Try it with Leo I",
-    "leo.heading": "Same stars, different answer",
+    "leo.heading": "One assumption changes the answer",
     "leo.text":
-      "Keep the observations of Leo I fixed. Will the speed estimate change if we assume there’s more ordinary matter, like stars and gas, near the center?",
+      "Keep the same stars in Leo I. What happens to the estimated speed of dark matter if we assume there’s more ordinary matter, like stars and gas, near the center?",
     "leo.action": "Try more ordinary matter",
     "leo.result":
-      "The estimate drops from 118 to 102 m/s. The uncertainty ranges overlap. Nothing happened to the stars. We changed an assumption.",
+      "With more gravity coming from ordinary matter, the model’s estimate drops from 118 to 102 m/s. The ranges overlap. The starlight we measured hasn’t changed.",
     "leo.alt":
       "Two model estimates for Leo I: 118 plus or minus 11 and 102 plus or minus 8 meters per second. The ranges overlap from 107 to 110.",
     "leo.a":
@@ -702,12 +705,14 @@
       return [
         night(false),
         dwarf(201, 150, 0.59),
-        line("M201 307V487", ice, 3, 0.8, { "stroke-dasharray": "4 9" }),
-        s("text", { x: 201, y: 289, class: "vol-source" }, "Hoeneisen"),
+        line("M201 350V487", ice, 3, 0.8, { "stroke-dasharray": "4 9" }),
+        caption(201, 291, "predicted"),
+        s("text", { x: 201, y: 327, class: "vol-source" }, "Hoeneisen (2026)"),
         paper("M430 272H696L731 392 696 512H430Z", gold, 0.18),
         line("M430 512V225H680", gold, 3),
         line("M430 512V272", gold, 8),
         caption(546, 205, "other"),
+        s("text", { x: 546, y: 163, class: "vol-source" }, "Liu, Shan & Zhang (2024) · Fig. 3"),
         caption(565, 388, "allowed"),
         line("M465 414H663L649 402M663 414L649 426", gold, 4),
         line("M57 513H707M692 504L708 513 692 522", milk, 2.8, 0.87),
@@ -715,7 +720,6 @@
           { class: "vol-drop" },
           dot(201, 513, 78, paint("ice"), 0.8),
           dot(201, 513, 26, ink, 1, { stroke: ice, "stroke-width": 5 }),
-          spark(201, 513, 16, ice, "ice"),
         ),
       ];
     }
@@ -783,6 +787,7 @@
         }),
       ];
     }
+    if (id === "leo") return g({}, s("defs", {}, defs), dwarf(110, 306, 0.44));
     const scene = { title: opening, stars, gravity, warm, limits, finale }[id]();
     return s(
       "svg",
@@ -823,8 +828,8 @@
 .sky-scene .sky-prose {margin:28px 0 32px;color:#dae7f5;text-wrap:pretty;max-width:655px}
 .sky-scene .sky-art {position:absolute;left:763px;top:96px;width:805px;height:700px;pointer-events:none}
 .sky-scene .sky-art svg {width:100%;height:100%;overflow:visible}
-.sky-scene:is([data-story="stars"],[data-story="warm"],[data-story="pattern"]) h2 {font-size:66px}
-.sky-scene:is([data-story="stars"],[data-story="pattern"]) .sky-prose {font-size:32px}
+.sky-scene:is([data-story="stars"],[data-story="warm"],[data-story="pattern"],[data-story="leo"]) h2 {font-size:66px}
+.sky-scene:is([data-story="stars"],[data-story="pattern"],[data-story="leo"]) .sky-prose {font-size:32px}
 .sky-scene[data-story="finale"] .sky-art,.sky-scene[data-story="title"] .sky-art {left:728px;top:72px;width:866px;height:752px}
 .sky-scene[data-story="gravity"] .sky-art {width:778px}
 .sky-scene[data-story="stars"] .sky-art svg {height:96%}
@@ -848,7 +853,7 @@
 .sky-scene .sky-plot .fine {font-size:22px;fill:#b2c6df;letter-spacing:.008em}
 .sky-scene.active .sky-plot .sky-moving {transition:transform .78s cubic-bezier(.2,.7,.2,1),opacity .52s ease}
 .sky-scene[data-phase="0"] .sky-plot .sky-new {opacity:0}
-.sky-scene[data-phase="0"] .sky-plot .sky-range {transform:translate(192px,-214px)}
+.sky-scene[data-phase="0"] .sky-plot .sky-range {transform:translate(160px,-136px)}
 .sky-scene[data-phase="0"] .sky-plot .sky-dot {transform:translate(var(--dx),var(--dy))}
 .sky-scene[data-phase="1"] .sky-spiral {stroke:#0a2538}
 .sky-scene[data-phase="1"] .sky-spiral + path {fill:#0a2538}
@@ -859,7 +864,7 @@
 `;
   const kit = ({ h, s, stepper }) => {
     const el = (tag, key, attrs = {}) => h(tag, { ...attrs, "data-i18n": key }, copy[key]);
-    const label = (y, key, cls = "") => s("text", { x: 380, y, class: cls, "data-i18n": key }, copy[key]);
+    const label = (y, key, cls = "", x = 380) => s("text", { x, y, class: cls, "data-i18n": key }, copy[key]);
     const glyph = (x, y, size, fill) =>
       s("path", {
         transform: `translate(${x} ${y}) scale(${size})`,
@@ -867,7 +872,7 @@
         d: "M0 -1 Q.08 -.12 .87 0 Q.08 .12 0 1 Q-.08 .12 -.87 0 Q-.08 -.12 0 -1Z",
       });
     const chart = (id, ...children) =>
-      s("svg", { viewBox: "0 0 760 660", class: "sky-plot", "data-cr-chart": id }, ...children);
+      s("svg", { viewBox: "0 0 760 660", fill: "none", class: "sky-plot", "data-cr-chart": id }, ...children);
     const mark = { "data-cr-chart-mark": "" };
     function galaxies() {
       const cluster = [3, 4, 5, 4, 3].flatMap((n, row) =>
@@ -920,7 +925,7 @@
       );
     }
     function leo() {
-      const x = (value) => 380 + (value - 110) * 12;
+      const x = (value) => 480 + (value - 110) * 10;
       const bar = (v, e, y, color, cls) =>
         s(
           "g",
@@ -935,25 +940,47 @@
         );
       return chart(
         "leo",
+        label(64, "speed"),
+        celestial(s, "leo"),
+        s("text", { x: 110, y: 203 }, "Leo I"),
+        label(424, "fixed", "fine", 110),
+        s("path", {
+          d: "M164 290Q200 252 254 252H450",
+          stroke: "#ffb578",
+          "stroke-width": 3,
+          "stroke-dasharray": "5 6",
+        }),
+        s("path", {
+          d: "M164 334Q200 388 254 388H320",
+          stroke: "#75eedc",
+          "stroke-width": 3,
+          "stroke-dasharray": "5 6",
+          class: "sky-new sky-moving",
+        }),
         s("rect", {
           x: x(107),
-          width: 36,
-          y: 218,
-          height: 255,
+          width: x(110) - x(107),
+          y: 231,
+          height: 178,
           fill: "#75eedc",
           opacity: 0.16,
           class: "sky-new sky-moving",
         }),
         ...[90, 100, 110, 120, 130].flatMap((v) => [
-          s("path", { d: `M${x(v)} 212V498`, stroke: "#597497", "stroke-width": 1.6, "stroke-dasharray": "3 7" }),
-          s("text", { x: x(v), y: 535, class: "fine" }, String(v)),
+          s("path", {
+            d: `M${x(v)} 229V296M${x(v)} 344V411`,
+            stroke: "#597497",
+            "stroke-width": 1.6,
+            "stroke-dasharray": "3 7",
+          }),
+          s("text", { x: x(v), y: 328, class: "fine" }, String(v)),
         ]),
-        label(87, "low"),
-        s("text", { x: 380, y: 161, class: "measure" }, "118 ± 11 m/s"),
-        bar(118, 11, 237, "#ffb578", ""),
-        label(303, "high", "sky-new sky-moving"),
-        s("text", { x: 380, y: 384, class: "measure sky-new sky-moving" }, "102 ± 8 m/s"),
-        bar(102, 8, 451, "#75eedc", "sky-moving sky-range sky-new"),
+        label(136, "low", "", 455),
+        s("text", { x: 480, y: 203, class: "measure" }, "118 ± 11 m/s"),
+        bar(118, 11, 252, "#ffb578", ""),
+        s("text", { x: 480, y: 474, class: "measure sky-new sky-moving" }, "102 ± 8 m/s"),
+        label(522, "high", "sky-new sky-moving", 455),
+        bar(102, 8, 388, "#75eedc", "sky-moving sky-range sky-new"),
         label(602, "spread", "fine"),
       );
     }
