@@ -84,6 +84,7 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
   assert.equal(JSON.parse(readFileSync(join(work, "tsconfig.json"))).compilerOptions.module, "NodeNext");
   for (const path of ["node_modules/rig/rig.ts", "node_modules/@types/node/package.json",
     "rig/paper.ts", "rig/paper-packet.mjs", "paper/dump.md",
+    "rig/branding.ts", "default-deck-theme.md",
     "rig/pitches.ts", "rig/synthesis.ts", "rig/story-schema.ts", "rig/routes.mjs", "rig/models.mjs", "rig/packets.mjs", "story/model-routing.mjs"]) {
     assert.ok(existsSync(join(work, path)), path);
   }
@@ -112,6 +113,7 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
     const { systemMessage, tools: definitions } = guidance("design");
     assert.match(systemMessage, /Metaphor through mechanics/);
     assert.match(guidance("paper").systemMessage, /Read selectively/);
+    assert.match(guidance("branding").systemMessage, /Ship branded/);
     assert.match(guidance("pitches").systemMessage, /Discover the story/);
     assert.match(guidance("review").systemMessage, /Legible boxes/);
     const session = new CopilotClient().createSession({
@@ -131,7 +133,7 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
       assert.equal(keywords.handler({ filter: "STORY-CRAFT.MD" }), index.split("\\n").find(row => row.startsWith("story-craft.md:")));
       assert.match(keywords.handler({ filter: "VISUAL GRADING" }), /cracktro-review\\.agent\\.md:/);
       assert.equal(keywords.handler({ filter: "private-scratch-only" }), "No matching guide keywords.");
-      for (const stage of ["pitches", "synthesis", "draft", "design", "challenge", "review", "repair"]) {
+      for (const stage of ["paper", "branding", "pitches", "synthesis", "draft", "design", "challenge", "review", "repair"]) {
         const prompt = guidance(stage).systemMessage;
         const example = prompt.match(/\\{"grep":"[^"]+"\\}/)?.[0];
         assert.ok(example, stage);
