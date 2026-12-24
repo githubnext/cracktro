@@ -16,18 +16,28 @@ function usableCopy(text) {
   return depth === 0;
 }
 
-export function validCopy(copy) {
+function leaksId(text, evidence) {
+  const tokens = text.match(/\bE\d+\b/gi) ?? [];
+  return tokens.some(token => evidence.some(fact => fact.id.toLowerCase() === token.toLowerCase()));
+}
+
+export function validCopy(copy, evidence = []) {
   return usableCopy(copy.headline) && usableCopy(copy.subhead) &&
-    Array.isArray(copy.captions) && copy.captions.length >= 2 && copy.captions.every(usableCopy);
+    Array.isArray(copy.captions) && copy.captions.length >= 2 && copy.captions.every(usableCopy) &&
+    ![copy.headline, copy.subhead, ...copy.captions].some(text => leaksId(text, evidence));
 }
 
 export function approvedPackets(drafts, ids) {
+  const headings = new Map();
   return { approved: ids.map(id => {
     const matches = drafts.filter(draft => draft.id === id);
     const packet = matches[0]?.reply;
-    if (matches.length !== 1 || packet?.slide?.id !== id || !packet.copy || !validCopy(packet.copy)) {
+    if (matches.length !== 1 || packet?.slide?.id !== id || !packet.copy || !validCopy(packet.copy, packet.slide.evidence)) {
       throw new Error(`Expected one usable draft for ${id}`);
     }
+    const heading = packet.copy.headline.trim().replace(/\s+/gu, " ").toLowerCase();
+    if (headings.has(heading)) throw new Error(`Duplicate headline for ${id} and ${headings.get(heading)}; repair before design`);
+    headings.set(heading, id);
     return packet;
   }) };
 }
@@ -92,13 +102,35 @@ export function checkDesigns(approved, results) {
       c !== pick && !designConflict(c, [], slide.evidence, used)) : pick;
     if (candidate) for (const key of worldKeys(candidate)) used.set(key, id);
     // A different concept needs new beats and approval, not the old rationale.
-    return reason ? { id, blocked: true, reason, alternative: candidate } : result;
+    return reason ? { id, blocked: true, reason, alternative: candidate, concepts: reply.concepts } : result;
   });
 }
 
+export function reviewError(slides, issues) {
+  if (!Array.isArray(issues)) return "Missing editorial findings array";
+  for (const [index, issue] of issues.entries()) {
+    const slide = slides.find(item => item.id === issue.id);
+    const label = `Finding ${index + 1}`;
+    if (!slide) return `${label}: unassigned slide ID`;
+    if (!slide.evidence.some(fact => fact.id === issue.evidenceId)) return `${label}: unassigned evidence ID for ${slide.id}`;
+    if (!usable(issue.defect) || !usable(issue.fix)) return `${label}: incomplete defect or fix for ${slide.id}`;
+  }
+}
+
 export function validReview(slides, issues) {
-  return issues.every(issue => usable(issue.defect) && usable(issue.fix) &&
-    slides.some(slide => slide.id === issue.id && slide.evidence.some(fact => fact.id === issue.evidenceId)));
+  return !reviewError(slides, issues);
+}
+
+function sameTranscript(slide, prior) {
+  if (isDeepStrictEqual(slide, prior)) return true;
+  if (!prior || !slide.fingerprint || slide.fingerprint !== prior.fingerprint ||
+      !isDeepStrictEqual({ ...slide, chartBoxes: prior.chartBoxes }, prior)) return false;
+  // Animation sampling can round the same bar width to adjacent CSS pixels.
+  return slide.chartBoxes.length === prior.chartBoxes.length && slide.chartBoxes.every((box, i) => {
+    const old = prior.chartBoxes[i];
+    return Math.abs(box.width - old.width) <= 1 && Math.min(box.width, old.width) > 0 &&
+      isDeepStrictEqual({ ...box, width: old.width }, old);
+  });
 }
 
 export function recheck(current, previous, decisions) {
@@ -107,7 +139,7 @@ export function recheck(current, previous, decisions) {
   const sameSequence = current.audience === previous.audience &&
     isDeepStrictEqual([...now.keys()], [...prior.keys()]);
   const changed = new Set(current.slides.filter(slide =>
-    !sameSequence || !isDeepStrictEqual(slide, prior.get(slide.id))).map(slide => slide.id));
+    !sameSequence || !sameTranscript(slide, prior.get(slide.id))).map(slide => slide.id));
   const history = decisions.filter(({ id, evidenceId, defect, decision, reason }) => {
     if (!prior.get(id)?.evidence.some(fact => fact.id === evidenceId) || !usable(defect) ||
         !["accepted", "dismissed"].includes(decision) || !usable(reason)) {
@@ -141,6 +173,9 @@ export function reviewScope(packet) {
 function rejection(edit, reply) {
   const text = reply?.replacement?.trim();
   if (!usableCopy(text)) return "invalid-copy";
+  if (leaksId(text, edit.evidence ?? [])) return "internal-evidence-id";
+  const normalize = value => value.trim().toLowerCase().replace(/\s+/gu, " ");
+  if (edit.avoid?.some(phrase => normalize(text).includes(normalize(phrase)))) return "forbidden-phrase";
   if (text === edit.text.trim()) return "unchanged";
   if (edit.maxWords !== undefined && text.split(/\s+/u).length > edit.maxWords) return "word-limit";
   if (edit.maxChars !== undefined && Array.from(text).length > edit.maxChars) return "character-limit";
@@ -186,7 +221,7 @@ export function prepare(stage, plan, items) {
     const facts = evidenceIds.map(key => {
       const fact = evidence?.[key];
       if (!usable(key) || !usable(fact?.claim) || !Object.hasOwn(evidence, key) ||
-          !usable(fact.scope) || !["observation", "proposal"].includes(fact.kind)) {
+          !usable(fact.scope) || !["observation", "proposal", "illustration"].includes(fact.kind)) {
         throw new Error(`Missing or invalid evidence ${key} for ${id}`);
       }
       const { kind, claim, scope, denominator, matched, source, sampleSize, window, unit } = fact;
@@ -216,13 +251,14 @@ export function prepare(stage, plan, items) {
   if (items.length !== ids.length || items.some((record, i) => record.id !== ids[i])) {
     throw new Error("Rank records must match the complete plan in presentation order");
   }
-  return { audience, slides: items.map(({ id, text, captions, steps, chartMotion, chartBoxes, stepMotion, flags, evidence }) => {
+  return { audience, slides: items.map(({ id, text, captions, steps, chartMotion, chartBoxes, stepMotion, flags, evidence, fingerprint, unresolved }) => {
     if (typeof text?.first !== "string" || typeof text.last !== "string" || !Array.isArray(captions) ||
         !Array.isArray(text.steps) || text.steps.length !== steps || !chartMotion || !Array.isArray(flags) ||
         !Array.isArray(chartBoxes) || typeof evidence !== "boolean") {
       throw new Error(`Incomplete Rank record: ${id}`);
     }
     return { id, first: text.first, last: text.last, captions, evidence: assignment(id).evidence,
+      ...(!unresolved && /^[a-f0-9]{12}$/.test(fingerprint) && { fingerprint }),
       steps: text.steps, chartMotion, chartBoxes, stepMotion: stepMotion ?? null, flags, evidenceControl: evidence };
   }) };
 }

@@ -109,6 +109,11 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   assert.deepEqual(Object.keys(report.diagnose.themes), ["light", "dark"]);
   assert.ok(existsSync(report.sheets[0]));
   const title = read("slides/title.md");
+  edit("slides/title.md", "### Fixture", "### Different headline");
+  mkdirSync(join(cwd, "receipts"));
+  const mismatch = run("title", "--receipt", join(cwd, "receipts"));
+  assert.match(mismatch.stderr, /match the Markdown heading to the initial runtime heading/);
+  assert.ok(!existsSync(join(cwd, "receipts/title.json")));
   write("slides/title.md", `${title}\n#### Visualization\n\nslide-type: data\ntechniques: bar-chart\ncomposition: single\nanimation: progressive-reveal\n`);
   assert.throws(() => checkReceipts(layout, cwd, ["title:0"]), /stale/);
   const brokenChart = run("title");

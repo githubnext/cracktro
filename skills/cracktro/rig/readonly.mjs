@@ -7,10 +7,16 @@ const createSession = CopilotClient.prototype.createSession;
 if (typeof createSession !== "function") throw new Error("Unsupported Copilot SDK session API");
 const probe = basename(process.argv[2] ?? "") === "ready.ts";
 
+function loggedGuide(input) {
+  const text = readGuide(input);
+  console.error(`Rig guide: ${input.topic ?? "grep"}`);
+  return text;
+}
+
 CopilotClient.prototype.createSession = function (options) {
   const reader = options.tools?.definitions?.find(tool => tool.name === toolName && tool.handler === readGuide);
   const tools = !probe && reader
-    ? { definitions: [reader], availableTools: [`custom:${toolName}`], excludedTools: ["builtin:*", "mcp:*"] }
+    ? { definitions: [{ ...reader, handler: loggedGuide }], availableTools: [`custom:${toolName}`], excludedTools: ["builtin:*", "mcp:*"] }
     : { availableTools: [], excludedTools: ["builtin:*", "mcp:*", "custom:*"] };
   return createSession.call(this, {
     ...options,

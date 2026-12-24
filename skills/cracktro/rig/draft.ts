@@ -12,7 +12,8 @@ subhead and at least two spoken caption turns (Host asks, Builder responds). For
 or polls keep the answer out of the headline, subhead and opening caption; reveal it only
 after the choice. Preserve scope, units, denominators and direction of comparisons. Never
 imply shared tasks across unrelated benchmarks, infer causality from observations or present
-a proposed test as a result. No placeholders, stray braces or invented numbers.`,
+a proposed test as a result. Label illustrations as examples. Never print internal evidence IDs.
+No placeholders, stray braces or invented numbers.`,
   output: copy,
 });
 
@@ -24,7 +25,7 @@ export default workflow({
     const models = draftModels();
     return batches(input.slides, parallel, async slide => {
       const copy = await draftWithRetry((model: string) =>
-        call(writer, { direction: input.direction, slide }, { model, label: slide.id, maxTurns: 1 }), models);
+        call(writer, { direction: input.direction, slide }, { model, label: slide.id, maxTurns: 1 }), models, slide.evidence);
       return copy ? { direction: input.direction, slide, copy } : null;
     });
   },

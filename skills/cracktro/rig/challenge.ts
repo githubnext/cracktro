@@ -1,6 +1,6 @@
 import { agent, s, workflow } from "rig";
 import { beats, concept, copy, findings, slide } from "./story-schema.ts";
-import { validReview } from "./packets.mjs";
+import { reviewError } from "./packets.mjs";
 import { route } from "./routes.mjs";
 import { guidance } from "./guidance.ts";
 
@@ -31,9 +31,8 @@ export default workflow({
   input: sequence,
   body: async ({ input, call }) => {
     const report = await call(critic, input, route("Editor"));
-    if (!report || !validReview(input.scenes.map(({ slide }) => slide), report.issues)) {
-      throw new Error("Missing challenge or unassigned finding");
-    }
+    const error = reviewError(input.scenes.map(({ slide }) => slide), report?.issues);
+    if (error) throw new Error(error);
     return report;
   },
 });

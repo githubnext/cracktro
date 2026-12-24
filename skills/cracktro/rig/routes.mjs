@@ -21,10 +21,10 @@ export function route(role, index = 0) {
  * @param {(model: string) => Promise<Copy | null>} write
  * @param {string[]} models
  */
-export async function draftWithRetry(write, models) {
+export async function draftWithRetry(write, models, evidence = []) {
   for (const model of new Set(models.slice(0, 2))) {
     const copy = await write(model);
-    if (copy && validCopy(copy)) return copy;
+    if (copy && validCopy(copy, evidence)) return copy;
   }
   return null;
 }

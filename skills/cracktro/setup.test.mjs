@@ -121,7 +121,7 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
       assert.equal(session.tools.definitions, undefined);
     } else {
       assert.deepEqual(session.tools.availableTools, ["custom:read_cracktro_guide"]);
-      assert.deepEqual(session.tools.definitions, definitions);
+      assert.deepEqual(session.tools.definitions.map(tool => tool.name), ["read_cracktro_guide"]);
       const [reader] = session.tools.definitions;
       assert.match(reader.handler({ topic: "interaction" }), /Match the action to the question/);
       assert.throws(() => reader.handler({ topic: "../env.sh" }), /Unknown Cracktro topic/);
@@ -135,7 +135,13 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
     }
   `);
   for (const program of ["ready", "design"]) {
-    execFileSync(process.execPath, ["--import", "./readonly.mjs", "check-reader.mjs", `rig/${program}.ts`], { cwd: work });
+    const check = spawnSync(process.execPath, ["--import", "./readonly.mjs", "check-reader.mjs", `rig/${program}.ts`], { cwd: work, encoding: "utf8" });
+    assert.equal(check.status, 0, check.stderr);
+    if (program === "design") {
+      assert.match(check.stderr, /Rig guide: interaction/);
+      assert.match(check.stderr, /Rig guide: grep/);
+      assert.doesNotMatch(check.stderr, /private-scratch-only|COLOR CONTRAST/);
+    }
   }
 });
 

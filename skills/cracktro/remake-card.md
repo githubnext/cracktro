@@ -39,7 +39,8 @@ conflict or base mismatch → stop and report.
    Illustrating a scientific paper's math? Place a [Show the math](paper/SKILL.md#explain-the-math)
    button beside the visual with `CracktroDeck.explain`. Trace the displayed result to the paper's
    equation or method, distinguishing illustrative inputs from reported findings.
-3. Unique finding heading, no band prefix. Plan 2–5 beats (assertion, evidence ids, visual);
+3. Unique heading, no band prefix. Match Markdown to the initial runtime heading
+   (the question, not its later answer). Plan 2–5 beats (assertion, evidence ids, visual);
    one still may hold several. Serve [assigned role](adventure.md) without interaction or audio.
 4. Explore ≥3 concepts across three of 5/7/9/11 stars, starting at 11.
    Ask: hidden depth? interior/assembly? felt scale? meaningful path? spatial population,
@@ -113,7 +114,9 @@ Before Visualization, `#### Reading` for visuals: raw JSON
 `[{"type":"text","text":"Describe the finding."}]`. Show credits: source,
 sample, period. Mark chart containers `data-cr-chart`, animated children
 `data-cr-chart-mark`. Full-motion `chartMotion` must count every expected
-chart and all must animate. Fix overlaps every step, both themes.
+chart and all must animate. Measure rendered ratios after layout; prevent flex
+shrink on proportional marks. Namespace slide classes; `.stage` belongs to the
+runtime. Use opaque text surfaces. Fix overlaps every step, both themes.
 
 Shared: defer finish until writers stop; add `--shared`. Coordinated:
 `--receipt "$RECEIPTS"` (fresh dir); return `ID.json` privately.

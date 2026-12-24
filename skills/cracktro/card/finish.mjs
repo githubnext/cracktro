@@ -120,6 +120,9 @@ Check one local slide and save both themes, diagnostics and signals under the te
   const record = result.signals.records.find(record => record.id === id);
   if (!record) throw new Error(`No signals for #${id}; ${jsonFile}`);
   if (!record.frozen) {
+    if (receiptFile && record.heading !== slide.heading) {
+      throw new Error(`#${id}: match the Markdown heading to the initial runtime heading "${record.heading}" before Rank; ${jsonFile}`);
+    }
     const reason = chartFailure(record);
     if (reason) throw new Error(`#${id}: ${reason}; ${jsonFile}`);
   }

@@ -45,6 +45,8 @@ snapshot of keyword-tagged Markdown guides, including nested guides, like
 `grep -Fi` (literal, case-insensitive). Use a single phrase of 1–120 characters.
 Results show up to ten matches with relative file, line number and a short excerpt.
 Narrow broad queries. Neither mode accepts file paths to open, shell commands or URLs.
+The guard prints `Rig guide: <topic>` or `Rig guide: grep` to stderr per successful
+lookup, never the query or excerpt. Inline primary excerpts don't generate calls.
 
 For Rig 0.1.13 with Copilot SDK 2.0.15, `--import ./readonly.mjs` overrides
 session creation in this Node process only. It allows only the registered
@@ -122,7 +124,9 @@ relevant evidence entry: state exactly which population is counted or matched,
 including the benchmark boundary. Set `matched: true` only if the source
 establishes that the same individual items occur in both groups. Otherwise
 the gate rejects concepts declaring `requiresMatched: true`. Label proposed
-tests separately from findings.
+tests separately from findings. Use `kind: "illustration"` for a clearly labeled
+synthetic worked example, never to bypass observation credits. Before drafting,
+check original figures for exact values and group sizes when prose rounds or omits them.
 
 ```json
 {
@@ -147,6 +151,8 @@ node rig/packets.mjs draft plan.json wait test > draft-input.json &&
 node --import ./readonly.mjs node_modules/rig/run.ts rig/draft.ts --server < draft-input.json > drafts.json
 ```
 
+Keep evidence IDs out of public text. Assigned `E<number>` tokens fail draft
+validation; duplicate headlines must be repaired before design.
 Check `reply.copy` against `reply.slide.evidence`, including comparison
 direction and causality. Inline only the approved `reply` (direction, slide
 assignment and copy) in [that producer's brief](../child-sessions-coordinate.md#rig-production-handoff).
@@ -175,7 +181,9 @@ must start at `zero`. Check the actual depiction too: matching labels cannot pro
 that the marks represent the right population.
 
 On `blocked` with a `reason`, check the suggested `alternative` before new
-inference. Adapt its beats and rationale and get approval before dispatch;
+inference. Reuse the retained `concepts` array in a new `reply`, set `pick` to
+the approved alternative's name and write fresh `risk`, `rationale` and `narrative`
+for it. Rerun packet validation and get approval before dispatch;
 never attach the rejected pick's narration. Check prior batches and planned
 motifs against the deck inventory. Treat name matches as review flags, not
 proof of duplication.
@@ -210,6 +218,8 @@ Read `challenge-input.json` at `scenes[]` (not `slides[]`); match
 dispatch. Check for leaked answers, a generic
 finale and misleading comparisons. Revise only affected copy or designs;
 never pass a blocked alternative or treat a clean report as visual approval.
+If validation names a finding with an unassigned ID, check that pair against
+the packet. Don't repeat an unchanged launch; use a fresh host critic if blocked.
 
 ### Producer receipts and integration
 
@@ -287,7 +297,9 @@ Always supply complete ordered records. Use only a previously reviewed transcrip
 with adjudicated findings; otherwise run the full review. Don't hand-pick `reviewIds`.
 The first pass and any audience or slide sequence change get full review.
 Otherwise Rig sends slides with changed text, captions, measurements, flags or evidence
-and unchanged slides with accepted defects. It includes the neighboring exit/entry
+and unchanged slides with accepted defects. For the same resolved Rank fingerprint
+only, it ignores isolated one-pixel fluctuations in positive sampled mark widths.
+This does not relax rendered geometry checks. It includes the neighboring exit/entry
 text and captions for each boundary. `reviewedIds` reports coverage; `reused: true`
 means no model call was needed. Neither replaces fresh independent visual review or Rank.
 Carry still-relevant decisions forward and explain any reopened dismissal.
@@ -298,6 +310,9 @@ Save `edits.json` as an array with one `headline`, `subhead` or `caption`
 per rejected slide. Use the actual text. Optional `maxWords` (whitespace
 separated) and `maxChars` (Unicode code points) are inclusive: under 30 words
 means `maxWords: 29`. Skip repair when nothing was rejected.
+Use `avoid: ["cost per turn", "5.2×"]` for exact rejected wording or answers that
+must stay hidden in that field. Matching ignores case and repeated whitespace;
+still check paraphrases and implied answers.
 Send unclear visual decisions to the producer, not copy repair. A stalled
 [concept reset](../story-rank-procedure.md#bounded-refinement) stops that slide;
 report an unmet finale rather than dispatching another rewrite.
@@ -314,7 +329,7 @@ node --import ./readonly.mjs node_modules/rig/run.ts rig/repair.ts --server < re
 Draft, design and repair return ordered `{id,reply}` or `{id,blocked:true}` entries.
 Repair retries once on the same model with the rejection reason and unchanged
 limits. Remaining blocks include `reason`: `unchanged`, `invalid-copy`,
-`word-limit` or `character-limit`. Don't widen limits automatically. Check
+`internal-evidence-id`, `forbidden-phrase`, `word-limit` or `character-limit`. Don't widen limits automatically. Check
 meaning and style before accepting; the numeric checks don't establish truth.
 Reserve up to four free slots before a batch; reduce the batch size if other
 work is running. Never retry accepted IDs. Check ID coverage and facts against

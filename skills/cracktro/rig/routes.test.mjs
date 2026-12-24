@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
 import { batches, completePitches, draftWithRetry } from "./routes.mjs";
-import { approvedPackets, challengePacket, checkDesigns, prepare, recheck, repairWithRetry, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
+import { approvedPackets, challengePacket, checkDesigns, prepare, recheck, repairWithRetry, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
   const models = [
@@ -71,6 +71,8 @@ test("review joins Rank states in plan order and rejects cross-slide citations",
   const issue = { id: "wait", evidenceId: "E1", defect: "Missing scope", fix: "Say one run" };
   assert.ok(validReview(slides, [issue]));
   assert.ok(!validReview(slides, [{ ...issue, evidenceId: "E2" }]));
+  assert.match(reviewError(slides, [issue, { ...issue, evidenceId: "E2" }]), /Finding 2: unassigned evidence ID for wait/);
+  assert.match(reviewError(slides, undefined), /Missing/);
   assert.throws(() => prepare("review", plan, records.slice(1)), /complete plan/);
   assert.throws(() => prepare("review", plan, records.toReversed()), /presentation order/);
 });
@@ -120,6 +122,7 @@ test("design gate reserves distinct alternatives without attaching stale beats",
   const checked = checkDesigns(results.map(({ id }) => ({ slide: { id, evidence } })), results);
   assert.equal(checked[0], results[0]);
   assert.equal(checked[1].alternative.name, "Gate");
+  assert.deepEqual(checked[1].concepts, results[1].reply.concepts);
   assert.equal(checked[1].reply, undefined);
   assert.equal(checked[2].alternative.name, "Queue");
   assert.match(checked[3].reason, /denominator/);
@@ -151,6 +154,36 @@ test("design uses selected drafts only and requires distinct concepts and ground
   assert.ok(!validDesign(slide.evidence, { ...design, concepts: [concepts[0], concepts[1], concepts[0]] }));
   assert.ok(!validDesign(slide.evidence, { ...design, narrative: { ...narrative, beats: beats.slice(1) } }));
   assert.ok(!validDesign(slide.evidence, { ...design, narrative: { ...narrative, beats: [beats[0], { ...beats[1], evidence: ["E2"] }] } }));
+});
+
+test("draft gate catches internal IDs and duplicate headlines before design", async () => {
+  const copy = { headline: "One queue", subhead: "One run", captions: ["Where?", "Here."] };
+  const example = structuredClone(plan);
+  example.evidence.E2.kind = "illustration";
+  const { slides } = prepare("draft", example, ["wait", "test"]);
+  assert.equal(slides[1].evidence[0].kind, "illustration");
+  assert.deepEqual(await draftWithRetry(async model => model === "first"
+    ? { ...copy, captions: ["Where?", "See [E1]."] } : copy, ["first", "next"], slides[0].evidence), copy);
+  const drafts = slides.map(slide => ({ id: slide.id, reply: { slide, copy: { ...copy } } }));
+  drafts[1].reply.copy.headline = " ONE   QUEUE ";
+  assert.throws(() => approvedPackets(drafts, ["wait", "test"]), /Duplicate headline for test and wait/);
+});
+
+test("recheck skips one-pixel sampled width noise only for the same resolved Rank source", () => {
+  const measured = structuredClone(records);
+  measured[0].fingerprint = "170ee57d38f8";
+  const prior = prepare("review", plan, structuredClone(measured));
+  const ids = () => recheck(prepare("review", plan, measured), prior, []).reviewIds;
+  measured[0].chartBoxes[0].width++;
+  assert.deepEqual(ids(), []);
+  measured[0].chartBoxes[0].width++;
+  assert.deepEqual(ids(), ["wait"]);
+  measured[0].chartBoxes[0].width--;
+  measured[0].fingerprint = "170ee57d38f9";
+  assert.deepEqual(ids(), ["wait"]);
+  measured[0].fingerprint = "170ee57d38f8";
+  measured[0].text.steps[0] = "Reveal";
+  assert.deepEqual(ids(), ["wait"]);
 });
 
 test("recheck carries editorial decisions only for unchanged slides, audience and evidence", () => {
@@ -194,6 +227,10 @@ test("editor sees both transitions around a revision without re-reviewing unchan
 
 test("repairs retry only once with the reason and keep inclusive word and character limits", async () => {
   const edit = { text: "Old", maxWords: 2, maxChars: 9 };
+  assert.deepEqual(await repairWithRetry({ ...edit, avoid: ["cost per"] }, async reason =>
+    ({ replacement: reason === "forbidden-phrase" ? "Two jobs!" : "COST  per" })), { replacement: "Two jobs!" });
+  assert.deepEqual(await repairWithRetry({ ...edit, evidence: [{ id: "E1" }] }, async () =>
+    ({ replacement: "See E1" })), { blocked: true, reason: "internal-evidence-id" });
   for (const [replacement, reason] of [["  Old ", "unchanged"], ["TODO", "invalid-copy"],
     ["a b c", "word-limit"], ["Three jobs", "character-limit"], [" ", "invalid-copy"]]) {
     const attempts = [];
