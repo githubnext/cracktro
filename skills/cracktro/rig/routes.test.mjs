@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
 import { batches, completePitches, completeProposal, draftWithRetry, reportDraftFailure, reportEditorFailure } from "./routes.mjs";
-import { approvedPackets, challengePacket, challengeWithFallback, checkDesigns, combineChallenges, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
+import { approvedPackets, challengePacket, challengeWithFallback, checkDesigns, combineChallenges, designWithRetry, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
   const models = [
@@ -211,6 +211,22 @@ test("strict draft replies omit null reveals from packets and retry leaked stage
   assert.deepEqual(result, copy);
   const reveal = { ...copy, revealHeadline: "Queue A finished first" };
   assert.deepEqual(await draftWithRetry(async () => reveal, ["primary"]), reveal);
+});
+
+test("design retries incomplete proposals once, not valid designs or missing calls", async t => {
+  t.mock.method(console, "error", () => {});
+  const evidence = [{ id: "E1" }];
+  const concepts = ["Clock", "Ledger", "Line"].map(name => ({ name, metaphor: name, mechanics: `Reveal ${name}` }));
+  const design = { concepts, pick: "Clock", risk: "Ambiguous time", rationale: "Clock shows delay",
+    narrative: { thesis: "Wait times grew", limits: ["One run"],
+      beats: ["Start", "Finish"].map(visual => ({ visual, assertion: "Two jobs waited", evidence: ["E1"] })) } };
+  const filler = { ...design, concepts: [concepts[0]], risk: "x" };
+  for (const [first, second, expected, calls] of [[design, null, design, 1], [null, design, null, 1],
+    [filler, design, design, 2], [filler, { ...design, rationale: "x" }, null, 2]]) {
+    const ask = t.mock.fn(async correction => correction ? second : first);
+    assert.equal(await designWithRetry(evidence, ask), expected);
+    assert.equal(ask.mock.callCount(), calls);
+  }
 });
 
 test("design gate reserves distinct alternatives without attaching stale beats", () => {

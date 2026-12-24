@@ -290,7 +290,11 @@ never attach the rejected pick's narration. Check prior batches and planned
 motifs against the deck inventory. Treat name matches as review flags, not
 proof of duplication.
 
-One call per slide combines concept exploration and dossier drafting. Reject
+One call per slide combines concept exploration and dossier drafting.
+An incomplete typed design (such as one placeholder concept) gets one
+automatic correction for that slide only. Count `Rig design: invalid proposal,
+retrying` lines. A missing call or failed correction stays blocked. Conflicts
+between usable designs still go to the host with their alternatives. Reject
 a generic treatment that would work unchanged for another topic. Check the
 recommended mechanics against the storyboard and neighboring slides. Hand
 only the matching approved design to its owner. Don't repeat exploration.
@@ -366,6 +370,8 @@ sections. Review and transfer only to a fresh scaffold, preserving required
 headers and authored work. Producers refine keywords, Reading and credits.
 
 Set expected chart counts in the brief, independently of browser detection.
+Include the [mark animation requirement](../remake-card.md#render-and-verify)
+in each chart assignment. A graph updating attributes alone won't pass.
 Count custom plots too, even without a chart helper. Use a fresh private
 directory per revision; `finish.mjs` creates it if missing. In the producer checkout run:
 

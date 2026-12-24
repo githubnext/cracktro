@@ -1,5 +1,5 @@
 ---
-keywords: remake card, slide producer, dossier, finish.mjs, finish receipts, runtime contract, paper illustrations
+keywords: remake card, slide producer, dossier, finish.mjs, finish receipts, runtime contract, paper illustrations, chart motion, data-cr-chart-mark
 ---
 
 # One slide: producer card
@@ -114,6 +114,10 @@ Before Visualization, `#### Reading` for visuals: raw JSON
 sample, period. Mark `data-cr-chart` containers and animated `data-cr-chart-mark`
 children, including custom dot plots and shared rulers encoding values.
 Full-motion `chartMotion` must count and animate every expected chart.
+Run a finite CSS or Web Animation ≥200 ms on a visible marked child during
+entry or a step, e.g. reveal the measured span with `clip-path` from zero.
+Graph or `tick()` updates alone, container movement and decorative scans
+don't establish [chart motion](story-rank.md#deck-liveness).
 Opacity alone isn't step motion. `still-switch`: move geometry ≥200 ms or report
 the encoding cap. Measure settled ratios; prevent flex shrink. Namespace classes;
 never style `.stage`. Use opaque text surfaces. Fix overlaps every step, both themes.

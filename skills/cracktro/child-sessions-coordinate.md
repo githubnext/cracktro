@@ -88,7 +88,10 @@ to producers.
    For predictions include `copy.revealHeadline` when supplied: keep the initial
    heading in Markdown, and show the answer only after the audience guesses.
    Check both opening and settled frames. Keep URLs out of Summary.
-   For charts, give tick labels real layout width and reset transitions under
+   For each expected chart, explicitly assign a `data-cr-chart` container and
+   a visible `data-cr-chart-mark` descendant with a finite animation of at
+   least 200 ms that explains the data. Graph updates alone don't count.
+   Give tick labels real layout width and reset transitions under
    `.still`. For non-chart mechanisms, CSS transitions can move a step without
    counting toward deck liveness. Use meaningful finite keyframes when the
    mechanism needs to count; a zero-chart receipt does not establish liveness.

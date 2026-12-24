@@ -57,11 +57,25 @@ export function validDesign(evidence, design) {
   const { concepts, pick, risk, rationale, narrative: { thesis, limits, beats } } = design;
   const ids = new Set(evidence.map(fact => fact.id));
   const distinct = key => new Set(concepts.map(c => c[key].trim().toLowerCase())).size === 3;
-  return concepts.length === 3 && concepts.every(c => [c.name, c.metaphor, c.mechanics].every(usable)) &&
+  return concepts.length === 3 && concepts.every(c => [c.name, c.metaphor, c.mechanics].every(usableProse)) &&
     distinct("name") && distinct("metaphor") && distinct("mechanics") && concepts.some(c => c.name === pick) &&
-    [risk, rationale, thesis, ...limits].every(usable) && thesis.length <= 220 && limits.length > 0 &&
+    [risk, rationale, thesis, ...limits].every(usableProse) && thesis.length <= 220 && limits.length > 0 &&
     beats.length >= 2 && beats.length <= 5 && beats.every(beat =>
-      usable(beat.assertion) && usable(beat.visual) && beat.evidence.length && beat.evidence.every(id => ids.has(id)));
+      usableProse(beat.assertion) && usableProse(beat.visual) && beat.evidence.length && beat.evidence.every(id => ids.has(id)));
+}
+
+/** @template Design
+ * @param {Array<{id: string}>} evidence
+ * @param {(correction?: string) => Promise<Design | null>} ask
+ */
+export async function designWithRetry(evidence, ask) {
+  const design = await ask();
+  if (!design || validDesign(evidence, design)) return design;
+  console.error("Rig design: invalid proposal, retrying");
+  const revised = await ask("Replace the incomplete proposal. Supply three distinct concepts, an exact pick, risk, rationale, a thesis within 220 characters, limits and 2-5 beats with assigned evidence IDs. No filler.");
+  if (revised && validDesign(evidence, revised)) return revised;
+  console.error("Rig design: correction failed, blocked");
+  return null;
 }
 
 // Compare neighboring word pairs as well as full names: "Tape Splice" and
