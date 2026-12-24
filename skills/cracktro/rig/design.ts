@@ -33,6 +33,8 @@ When a winner changes, keep both comparisons visible and directly label each
 winner after motion ends. Don't rely on color or a fleeting highlight.
 Audit every intermediate state. Remove neutral states that compete with a
 winner and steps that don't advance the explanation.
+For a hidden quantitative gap, reveal its magnitude on a shared scale, not
+just two numeric readouts. Never invent runner-up values or baseline measurements.
 Draft a thesis (at most 220 characters), limits and 2-5 assertion/visual beats for that
 mechanic. Cite exact assigned evidence IDs per beat. Keep proposals hypothetical.
 Do not invent measurements, causal links, review scores or implementation details.`,

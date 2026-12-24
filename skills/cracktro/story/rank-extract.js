@@ -155,6 +155,10 @@
       await wait(settle);
       animated = sample() || animated;
       const first = text(s.el);
+      // innerText can include a future answer translated outside a clipped slot.
+      const hiddenAtEntry = Array.from(s.el.querySelectorAll('[aria-hidden="true"]'))
+        .filter(node => !node.parentElement?.closest('[aria-hidden="true"]'))
+        .map(node => text(node).slice(0, 120)).filter(value => value && first.includes(value)).slice(0, 12);
       // A slide whose markup changes on its own, or that draws pixels the extractor does not read (a canvas, an iframe
       // or a video, possibly mounted late by a lazy engine), cannot show whether a step moved or swapped: its steps are
       // not judged.
@@ -270,7 +274,8 @@
         marks,
         ...(images.size ? { images: [...images] } : {}),
         numbers: [...new Set(nums)].slice(0, 30),
-        text: { first: first.slice(0, cap), steps: stepText, last: last.slice(0, cap) },
+        text: { first: first.slice(0, cap), steps: stepText, last: last.slice(0, cap),
+          ...(hiddenAtEntry.length && { hiddenAtEntry }) },
         source: probe(s),
         final: shot.final,
         motion,

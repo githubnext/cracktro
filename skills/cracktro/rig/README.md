@@ -347,6 +347,9 @@ evidence control presence and grouped chart labels with explicit ARIA selection.
 The transcript retains up to 24 sampled mark boxes for change detection, not
 for the Editor. Labels and selection are partial DOM hints. Check proportional
 geometry, emphasis and clipping independently on settled frames at each step.
+`hiddenAtEntry` flags ARIA-hidden text that may still appear in the DOM transcript.
+Verify prediction leaks on the opening frame. Compare author credits against
+the registry, not just the runtime's shortened “et al.” labels.
 
 ```sh
 node rig/packets.mjs review plan.json records.json > transcript.json &&

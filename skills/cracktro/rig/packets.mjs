@@ -290,6 +290,7 @@ export function prepare(stage, plan, items) {
       throw new Error(`Incomplete Rank record: ${id}`);
     }
     return { id, first: text.first, last: text.last, captions, evidence: assignment(id).evidence,
+      ...(text.hiddenAtEntry?.length && { hiddenAtEntry: text.hiddenAtEntry }),
       ...(!unresolved && /^[a-f0-9]{12}$/.test(fingerprint) && { fingerprint }),
       ...(chartGroups && { chartGroups }),
       steps: text.steps, chartMotion, chartBoxes, stepMotion: stepMotion ?? null, flags, evidenceControl: evidence };

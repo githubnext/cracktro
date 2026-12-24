@@ -239,7 +239,9 @@ test("editor sees both transitions around a revision without re-reviewing unchan
   const right = { ...left, id: "end", first: "Decide", captions: ["Next"] };
   prior.slides.push(right);
   const groups = [{ label: "Wait", marks: [{ label: "Job A", selected: true }] }];
-  const scoped = reviewScope(prepare("review", plan, [{ ...records[0], chartGroups: groups }, records[1]]));
+  const text = { ...records[0].text, hiddenAtEntry: ["5.2×"] };
+  const scoped = reviewScope(prepare("review", plan, [{ ...records[0], text, chartGroups: groups }, records[1]]));
+  assert.deepEqual(scoped.slides[0].hiddenAtEntry, ["5.2×"]);
   assert.deepEqual(scoped.slides[0].chartGroups, groups);
   assert.ok(scoped.slides.every(slide => !("chartBoxes" in slide)));
   assert.deepEqual(reviewScope(recheck(prior, prior, [])).slides, []);

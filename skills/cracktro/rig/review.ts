@@ -7,6 +7,7 @@ import { guidance } from "./guidance.ts";
 const slideFields = {
   fingerprint: s.optional(s.string),
   id: s.nonEmptyString, first: s.string, last: s.string, captions: s.array(s.string), evidence,
+  hiddenAtEntry: s.optional(s.array(s.string)),
   steps: s.array(s.string), flags: s.array(s.string),
   chartMotion: s.object({ total: s.int, animated: s.int }),
   chartGroups: s.optional(s.array(s.object({
@@ -36,7 +37,13 @@ Boundaries give adjacent unchanged context. Never infer a transition across omit
 Report only on supplied slide IDs. Check first, sampled steps, last and captions against
 each slide's scoped evidence. Distinguish proposed tests and illustrative examples
 from observations. Flattened text loses columns; do not infer label-to-value
-pairings from adjacency alone. Identify
+pairings from adjacency alone. hiddenAtEntry lists aria-hidden DOM text which
+may still occur in first. Don't infer a leak or certify concealment from it;
+defer visibility to opening-frame inspection. The engine abbreviates even two
+authors as "et al." in numbered citations; that alone is not a credit conflict.
+Don't demand missing statistics not supplied by the source. Read the whole
+caption for sample restrictions; matched:false forbids pairing individual
+items, not discussing a named subset. Identify
 premature reveals, missing credits (source, sample and period), static swaps and
 missing chart motion. chartGroups are partial last-live DOM labels, not pixels;
 selected means explicit ARIA selection, not visual emphasis. Missing labels or

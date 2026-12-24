@@ -121,6 +121,17 @@ test("extract recognizes runtime and legacy evidence buttons when flagging numbe
   }
 });
 
+test("flag hidden opening text without deleting it from the Rank transcript", async () => {
+  const { rank, slides: [a] } = page();
+  const query = a.el.querySelectorAll;
+  a.el.querySelectorAll = selector => selector === '[aria-hidden="true"]' && !a.step
+    ? [{ innerText: "step 0" }, { textContent: "unrendered" }] : query(selector);
+  const [first, second] = await plain(rank.extract(fast));
+  assert.deepEqual(first.text.hiddenAtEntry, ["step 0"]);
+  assert.equal(first.text.first, "a step 0");
+  assert.equal(second.text.hiddenAtEntry, undefined);
+});
+
 test("chart measurements reflect the last live step, not the reset state after capture", async () => {
   const { rank, slides: [a], deck } = page();
   let settled = false;

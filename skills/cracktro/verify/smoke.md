@@ -33,7 +33,10 @@ unzip -q /path/to/deck.zip -d "$CHECK_DIR"
   node <skill-dir>/verify/walk.mjs file:///absolute/path/to/extracted/index.html
   ```
 
-- HTTP: serve extracted deck. Smoke-test exact printed URL:
+- HTTP: serve extracted deck. Prefer this for decks loading modules such as
+  `soundtrack.js`: browsers may block them from `file:` even offline. Include
+  loopback launch instructions and never claim direct-file playback from an HTTP check.
+  Smoke-test exact printed URL:
 
   ```bash
   node <skill-dir>/serve.mjs --dir "$CHECK_DIR/<deck-root>" --port 0
