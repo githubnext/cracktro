@@ -33,7 +33,8 @@ conflict or wrong base → stop and report.
 2. Workflow: intent + evidence → thesis. Separate mechanism, activity, outcome, impact.
    Measurements require source, population, window, snapshot, baseline, limits, reproducible
    refresh plan. Causality requires attributed impact. Attach Show evidence to source node
-   (`refresh/evidence.md`). Label only synthetic-data visuals **SYNTHETIC**, never concepts.
+   (`refresh/evidence.md`). Use literal panel data, including `href`, not expressions.
+   Label only synthetic-data visuals **SYNTHETIC**, never concepts.
    Notes is `illustrative` only when notes disclose that synthetic data, otherwise omit it.
    Paper math: add [Show the math](paper/SKILL.md#explain-the-math) beside the visual
    (`CracktroDeck.explain`). Trace results to the paper's method; separate examples from findings.
@@ -111,7 +112,8 @@ Never copy sample facts, verdicts or scores.
 Before Visualization, `#### Reading` for visuals: raw JSON
 `[{"type":"text","text":"Describe the finding."}]`. Show credits: source,
 sample, period. Mark `data-cr-chart` containers and animated `data-cr-chart-mark`
-children. Full-motion `chartMotion` must count and animate every expected chart.
+children, including custom dot plots and shared rulers encoding values.
+Full-motion `chartMotion` must count and animate every expected chart.
 Opacity alone isn't step motion. `still-switch`: move geometry ≥200 ms or report
 the encoding cap. Measure settled ratios; prevent flex shrink. Namespace classes;
 never style `.stage`. Use opaque text surfaces. Fix overlaps every step, both themes.

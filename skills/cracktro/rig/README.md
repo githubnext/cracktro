@@ -147,8 +147,11 @@ brief. Keep model IDs, author names and routing logs out of the packet.
 node --import ./readonly.mjs node_modules/rig/run.ts rig/synthesis.ts --server < pitches.json > proposal.json
 ```
 
-Inspect `blocked` even on exit zero. On architect failure retry only synthesis
-with the saved packet. Never run `story.ts` in addition to the separate stages.
+Inspect `blocked` even on exit zero. A blank hook, thesis, question, evidence ID,
+payoff, caveat or rationale triggers one architect-only correction (`retried: true`).
+An empty caveat list is valid. If still incomplete, keep the pitches and resolve
+the arc with the host. On a missing reply retry only synthesis with the saved
+packet. Never run `story.ts` in addition to the separate stages.
 
 ### Branding after theme approval
 
@@ -333,7 +336,8 @@ sections. Review and transfer only to a fresh scaffold, preserving required
 headers and authored work. Producers refine keywords, Reading and credits.
 
 Set expected chart counts in the brief, independently of browser detection.
-Use a fresh private directory per revision. In the producer checkout run:
+Count custom plots too, even without a chart helper. Use a fresh private
+directory per revision; `finish.mjs` creates it if missing. In the producer checkout run:
 
 ```sh
 node "$SKILL_DIR/card/finish.mjs" wait --story "$STORY_FILE" --receipt "$RECEIPTS" &&

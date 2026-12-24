@@ -53,13 +53,21 @@ export function draftModels() {
 
 export const pitchLenses = ["audience journey", "mechanics", "surprise or tradeoff"];
 
-export function completePitches(pitches) {
-  const text = value => typeof value === "string" && value.trim().length > 0;
+const text = value => typeof value === "string" && value.trim().length > 0;
+
+function completePitch(pitch) {
   const list = values => Array.isArray(values) && values.length > 0 && values.every(text);
-  return pitches.length === pitchLenses.length && pitches.every(pitch =>
-    pitch && text(pitch.hook) && text(pitch.thesis) && text(pitch.payoff) &&
+  return pitch && text(pitch.hook) && text(pitch.thesis) && text(pitch.payoff) &&
     list(pitch.questions) && list(pitch.evidenceIds) && Array.isArray(pitch.caveats) &&
-    pitch.caveats.every(text));
+    pitch.caveats.every(text);
+}
+
+export function completePitches(pitches) {
+  return pitches.length === pitchLenses.length && pitches.every(completePitch);
+}
+
+export function completeProposal(proposal) {
+  return completePitch(proposal?.arc) && text(proposal.rationale);
 }
 
 /**

@@ -18,6 +18,9 @@ or locking a guess. Vary encoding and reveal, not just metaphor names.
 If labels vanished, what would the motion still show? Make reversal cross,
 repetition accumulate or a cutoff interrupt the path, not merely select it.
 Avoid an intermediate false tie when revealing unequal lengths.
+Give each prediction one focal question. Clear competing guesses on reveal.
+When a value would vanish at the scale of a larger total, label it directly
+or use a clearly separate detail view; never inflate a small mark.
 For each concept, copy every evidence ID with a
 denominator and its exact denominator and unit into comparisons, or [] if none.
 Specify baseline and scale (how marks encode values). For proportional-length use
@@ -31,7 +34,8 @@ set of items. Preserve the comparison population in every beat.
 Describe what a generic treatment would hide. Recommend one by exact name and explain
 why it beats the runner-up. Make the reveal enact the specific comparison or decision,
 not a decorative toggle. For a finale, show the audience's next action and its consequence.
-Anchor a proposed test in the observed baseline. Hold the decision and outcome together
+Show what stays fixed and connect the proposed change to its baseline
+in the same visual. Hold the decision and outcome together
 in the final frame; keep any stop cue legible and clear of moving marks.
 If a condition fails, show the stop action immediately, before another attempt.
 When a winner changes, keep both comparisons visible and directly label each

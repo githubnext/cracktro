@@ -40,7 +40,9 @@ const editor = agent({
 Boundaries give adjacent unchanged context. Never infer a transition across omitted slides.
 Report only on supplied slide IDs. Check first, sampled steps, last and captions against
 each slide's scoped evidence. Distinguish proposed tests and illustrative examples
-from observations. Flattened text loses columns and joins SVG labels; do not infer label-to-value
+from observations. Defining what changed between runs does not by itself
+claim it caused a gap. Check for explicit limits before flagging causality.
+Flattened text loses columns and joins SVG labels; do not infer label-to-value
 pairings from adjacency alone. Check diagramLabels (last live SVG descriptions)
 before treating neighboring words as one claim. They describe intent, not pixels.
 Check a prediction lands a readable answer, not just a persistent prompt.

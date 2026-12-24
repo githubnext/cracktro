@@ -7934,8 +7934,12 @@
     // the column a slide belongs to (its head), or null
     const colOf = s => s.parent || (s.kids?.length ? s : null);
     // A slide's heading as one readable line (per-letter lines joined by spaces); the search index reuses it.
-    const headingText = s => {
-      const hd = s.el.querySelector("h1, h2, h3");
+    const headingText = (s, preserveSlug = false) => {
+      let hd = s.el.querySelector("h1, h2, h3");
+      if (!preserveSlug && hd?.querySelector("br")) {
+        hd = hd.cloneNode(true);
+        hd.querySelectorAll("br").forEach(br => br.replaceWith(" "));
+      }
       const ls = hd ? [...hd.querySelectorAll(".line")] : [];
       return (ls.length ? ls.map(l => l.textContent).join(" ") : hd?.textContent || "")
         .replace(/\s+/g, " ")
@@ -7961,7 +7965,7 @@
     const publishedReading = config.captions?.reading || window.CracktroReading;
     const ontology = readOntology();
     // A slide's link id before collisions: its own `id`, else a slug of its heading, else of its group.
-    const linkBase = (/** @type {CracktroDeck.Slide} */ s) => s.id || slug(headingText(s)) || slug(String(s.group)) || "slide";
+    const linkBase = (/** @type {CracktroDeck.Slide} */ s) => s.id || slug(headingText(s, true)) || slug(String(s.group)) || "slide";
     // Checkpoints (layout `checkpoints: on`, checkpoints.md): a generated slide closes each band by whose end both
     // concepts of an ontology relationship have been taught. They join before numbering so headers and the map list them.
     /** @type {Map<CracktroDeck.Slide, Promise<void>>} */

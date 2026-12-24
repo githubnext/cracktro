@@ -338,7 +338,7 @@ test("tile labels use a nonempty kicker only when the normalized heading exceeds
   const slide = (heading, kicker) => ({
     el: { querySelector: selector => selector === ".kicker"
       ? kicker == null ? null : { textContent: kicker }
-      : { textContent: heading, querySelectorAll: () => [] } },
+      : { textContent: heading, querySelector: () => null, querySelectorAll: () => [] } },
   });
   assert.equal(label(slide("x".repeat(32), "kicker")), "x".repeat(32));
   assert.equal(label(slide("x".repeat(33), "  kicker  ")), "kicker");

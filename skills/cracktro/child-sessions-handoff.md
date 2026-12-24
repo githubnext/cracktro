@@ -86,7 +86,9 @@ Ports isolate listeners, **not files**.
   Before handoff validate each private fragment independently (no layout or sibling reads):
   `node <skill-dir>/story/apply-fragment.mjs --fragment .cracktro-work/fragments/<id>.md --check-id <id>`.
   Do not run deck-wide checks or `finish.mjs` while siblings edit. This check
-  does not replace assembled validation or receipts.
+  does not render the slide or replace assembled validation or receipts.
+  Use resumable background producers when synchronous handles are one-shot;
+  keep them for layout corrections after assembly.
   Never edit one file concurrently. Pause all writers → coordinator alone integrates slides,
   shell changes, captions and recorded voice; runs producer checks on stable checkout (same ports
   policy), commits and archives. Rejudge changes before storing ranks.
@@ -96,6 +98,8 @@ Ports isolate listeners, **not files**.
   or inline list; override `--slides <file>`. First static preview: `node <skill-dir>/scaffold.mjs --reading`.
   No `--only` unless `captions.js` (legacy `reading.js`) covers other slides. New modules →
   add `--sync-scripts` same invocation. Later single edits → `--reading --only <id>`. Serialize writes.
+  After evidence changes run `node <skill-dir>/refresh/evidence.mjs check` once
+  before parallel finish checks: one invalid panel blocks every slide.
 - **Commits**: coordinator per completed ownership set. Subagent commits required → serialize
   **all** Git mutations. Stage new owned files explicitly; options before `--`:
   `git -c user.name=<name> -c user.email=<email> commit --only -m "<subject>" -m "<trailer>" -- <owned-paths>`.

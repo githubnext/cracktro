@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,7 +68,7 @@ async function finish() {
     console.log(`${usage}
 Check one local slide and save both themes, diagnostics and signals under the temporary directory.
 --story selects a dossier instead of layout discovery. --scores totals a review without storing Rank.
---receipt writes ID.json to an existing private directory after success; never overwrites.
+--receipt creates a missing private directory and writes ID.json only after success; never overwrites.
 --shared skips the generated captions write. No files are staged or committed.`);
     return;
   }
@@ -79,6 +79,7 @@ Check one local slide and save both themes, diagnostics and signals under the te
   step = "receipt";
   const receiptFile = values.receipt && join(values.receipt, `${id}.json`);
   if (receiptFile) {
+    mkdirSync(values.receipt, { recursive: true, mode: 0o700 });
     if (!lstatSync(values.receipt).isDirectory()) throw new Error(`Expected receipt directory: ${values.receipt}`);
     if (lstatSync(receiptFile, { throwIfNoEntry: false })) {
       throw new Error(`${receiptFile} already exists; use a fresh receipt directory for this revision`);

@@ -187,6 +187,27 @@ function launch(workspace) {
   };
 }
 
+test("heading metadata separates explicit line breaks without changing published slugs", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const fixture = html.replace('id:"first",group:"dark"', 'group:"dark"')
+    .replace(':"Fixture"),', ':"Pass rate",h("br",{}),h("em",{},"falls")),');
+  await page.route("**/*", route => {
+    if (route.request().isNavigationRequest()) return route.fulfill({ contentType: "text/html", body: fixture });
+    if (route.request().url().endsWith("/runtime.js")) return route.fulfill({ contentType: "text/javascript", body: runtime });
+    return route.abort();
+  });
+  await page.goto("https://deck.test/");
+  const first = await page.evaluate(() => CracktroDeck.deck().list()[0]);
+  assert.equal(first.heading, "Pass rate falls");
+  assert.equal(first.id, "pass-ratefalls");
+  assert.equal(await page.locator(".fixture h1 br").count(), 1);
+});
+
 test("Pages deck links to its hosting repository without adding chrome to previews", { timeout: 30000 }, async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

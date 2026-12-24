@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
-import { batches, completePitches, draftWithRetry, reportEditorFailure } from "./routes.mjs";
+import { batches, completePitches, completeProposal, draftWithRetry, reportEditorFailure } from "./routes.mjs";
 import { approvedPackets, challengePacket, checkDesigns, combineChallenges, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
@@ -340,6 +340,13 @@ test("synthesis requires a full set of supported pitches, including on resume", 
   assert.ok(!completePitches(pitches.slice(1)));
   assert.ok(!completePitches([pitches[0], null, pitches[2]]));
   assert.ok(!completePitches([{ ...pitches[0], evidenceIds: [" "] }, ...pitches.slice(1)]));
+  const proposal = { arc: pitches[0], rationale: "The question sets up the decision." };
+  assert.ok(completeProposal(proposal));
+  assert.ok(!completeProposal(null));
+  assert.ok(!completeProposal({ ...proposal, rationale: " " }));
+  for (const missing of [{ hook: "" }, { thesis: " " }, { payoff: "" }, { questions: ["Why?", ""] }]) {
+    assert.ok(!completeProposal({ ...proposal, arc: { ...proposal.arc, ...missing } }));
+  }
 });
 
 test("bounded Rig batches keep successful siblings and identify a missing reply", async () => {

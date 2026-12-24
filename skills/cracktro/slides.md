@@ -88,7 +88,9 @@ why: One-line reason for the weakest criterion.
 fix: Recipe or technique to apply, plus a new action title.
 ```
 
-- **Heading** (before `{#`): match first rendered heading exactly. Lead with takeaway.
+- **Heading** (before `{#`): match first rendered heading exactly. Write a space
+  for a runtime `<br>` between words. Existing automatic link IDs are unchanged.
+  Lead with takeaway.
   Whole band title prefix: build warns, `story/check.mjs` rejects regardless of case/spacing.
   Band headers exempt. In **Build**, avoid **Build: faster releases** and **Build faster releases**.
   Use **Builders ship faster** or **Faster releases start with Build**.
