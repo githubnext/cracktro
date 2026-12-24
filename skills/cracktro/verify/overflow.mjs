@@ -6,8 +6,6 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { withDeckPage, walkSlides } from "./shoot.mjs";
 import { inspectImages } from "./images.mjs";
-import { inspectCredits } from "./credits.mjs";
-import { matchesWork } from "../bibliography/migrate.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/overflow.mjs <url> [ids] [options]
 
@@ -410,18 +408,6 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
   for (const text of textRects) for (const graphic of graphics) cross(text, graphic);
   for (const finding of crossings.values()) overlaps.set(JSON.stringify(["graphic", finding.selector, finding.otherSelector]), finding);
   return { stage: { width, height }, findings: [...findings.values()], overlaps: [...overlaps.values()], bleeds: [...bleeds.values()] };
-}
-
-export async function checkCredits(page, uses) {
-  const direct = {};
-  if (uses?.length) {
-    const urls = await page.locator(".slide.active a[href^='http']").evaluateAll(links => links.map(link => link.href));
-    for (const href of urls) {
-      const refs = new Set(uses.filter(use => matchesWork(href, use.record)).map(use => use.ref));
-      if (refs.size === 1) direct[href] = [...refs];
-    }
-  }
-  return page.evaluate(inspectCredits, direct);
 }
 
 export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 1000, tolerance = 1, log = console.log } = {}) {

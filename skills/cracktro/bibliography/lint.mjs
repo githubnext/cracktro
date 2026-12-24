@@ -5,9 +5,8 @@ import { loadSlides } from "../build/slides.js";
 import { isMain } from "../is-main.mjs";
 import { checkNoSymlinkAncestors } from "../scaffold.mjs";
 import { startPreview } from "../serve.mjs";
-import { launchBrowser, loadPlaywright, walkSlides, withDeckPage } from "../verify/shoot.mjs";
-import { checkCredits } from "../verify/overflow.mjs";
-export { inspectCredits } from "../verify/credits.mjs";
+import { externalSlideLinks, inspectSlideCredits, launchBrowser, loadPlaywright, walkSlides, withDeckPage } from "../verify/shoot.mjs";
+import { matchesWork } from "./migrate.mjs";
 
 // Keep a credit present on every step. Never infer visibility from source order.
 export function dedupeCredits(source, frames) {
@@ -49,7 +48,16 @@ async function audit(browser, dir, write) {
   try {
     await withDeckPage({ url, browser }, async (page, slides) => {
       const count = await walkSlides(page, slides, { timeout: 40000, async visit({ slide, step }) {
-        const { findings, authored } = await checkCredits(page, sources.get(slide.id)?.bibliography);
+        const uses = sources.get(slide.id)?.bibliography;
+        const direct = {};
+        if (uses?.length) {
+          const urls = await externalSlideLinks(page);
+          for (const href of urls) {
+            const refs = new Set(uses.filter(use => matchesWork(href, use.record)).map(use => use.ref));
+            if (refs.size === 1) direct[href] = [...refs];
+          }
+        }
+        const { findings, authored } = await inspectSlideCredits(page, direct);
         if (!frames.has(slide.id)) frames.set(slide.id, []);
         frames.get(slide.id).push(authored);
         for (const message of findings) {
