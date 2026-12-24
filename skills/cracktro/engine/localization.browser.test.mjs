@@ -73,18 +73,29 @@ test("toolbar language control and compiled playback correct measured text, refl
       try { (await window.localizedDeck.localization).language("unknown"); return false; }
       catch (error) { return error.message.includes("unknown language"); }
     }), true);
-    const cycle = page.locator('.cr-toolbar [data-toolbar-id="cracktro-locale"]');
+    const cycle = page.locator('.cr-mrm [data-toolbar-id="cracktro-locale"]');
+    const more = page.getByRole("button", { name: "More tools" });
     assert.equal(await page.locator(".cr-language-picker").count(), 0, "stage dropdown is removed");
     assert.equal(await cycle.getAttribute("aria-label"), "Cycle language (en)");
+    assert.equal(await cycle.isVisible(), false, "the language control waits in the more menu");
+    await more.click();
     await cycle.click();
     assert.equal(await page.evaluate(async () => (await window.localizedDeck.localization).language()), "de");
     assert.equal(await cycle.getAttribute("aria-label"), "Cycle language (de)");
-    await cycle.focus();
+    assert.equal(await cycle.innerText(), "Language: de");
+    assert.equal(await cycle.isVisible(), false, "choosing an item closes the menu");
+    await more.focus();
+    await page.keyboard.press("Enter");
+    while (!(await cycle.evaluate(el => el === document.activeElement))) await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     assert.equal(await page.evaluate(async () => (await window.localizedDeck.localization).language()), "ar");
+    assert.equal(await more.evaluate(el => el === document.activeElement), true, "focus returns to the more button");
+    await page.keyboard.press("Enter");
+    await cycle.focus();
     await page.keyboard.press("Space");
     assert.equal(await page.evaluate(async () => (await window.localizedDeck.localization).language()), "en", "last language wraps to the first");
     assert.equal(await page.evaluate(() => window.localizedDeck.list()[window.localizedDeck.current()].id), "intro");
+    await more.click();
     await cycle.click();
     const title = page.locator('[data-i18n-box="title"]');
     const body = page.locator('[data-i18n-box="body"]');
@@ -135,8 +146,10 @@ test("toolbar language control and compiled playback correct measured text, refl
     await page.evaluate(async () => (await window.localizedDeck.localization).language("ar"));
     assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
     assert.equal(await page.locator("html").getAttribute("lang"), "ar");
-    await cycle.click();
-    await cycle.click();
+    for (let i = 0; i < 2; i++) {
+      await more.click();
+      await cycle.click();
+    }
     await page.reload();
     await page.evaluate(() => window.localizedDeck.localization);
     assert.equal(await title.innerText(), "Welcome", "explicit query language beats saved preference");
@@ -155,9 +168,11 @@ test("toolbar language control and compiled playback correct measured text, refl
     geometry = await positions();
     assert.ok(geometry.top >= geometry.bottom + 16);
     await page.evaluate(async () => (await window.localizedDeck.localization).language("en"));
+    await more.click();
     await cycle.focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.evaluate(() => window.localizedDeck.list()[window.localizedDeck.current()].id), "intro");
+    await page.keyboard.press("Escape");
     await page.evaluate(async () => (await window.localizedDeck.localization).language("en"));
     await page.locator("body").click({ position: { x: 5, y: 5 } });
     await page.keyboard.press("ArrowRight");
@@ -179,7 +194,7 @@ test("toolbar language control and compiled playback correct measured text, refl
     assert.ok((await positions()).top >= (await positions()).bottom + 16, "lazy DOM gets corrected");
 
     await page.evaluate(() => window.localizedDeck.kiosk(true));
-    await cycle.click();
+    await page.locator('.cr-toolbar [data-toolbar-id="cracktro-locale"]').click();
     assert.equal(await page.evaluate(async () => (await window.localizedDeck.localization).language()), "de", "locale button remains usable in kiosk mode");
     await page.evaluate(() => window.localizedDeck.kiosk(false));
 
@@ -214,6 +229,7 @@ test("toolbar language control and compiled playback correct measured text, refl
     await fresh.evaluate(() => window.localizedDeck.localization);
     assert.equal(await fresh.locator("html").getAttribute("lang"), "de", "authored default can override browser language");
     assert.equal(await fresh.locator(".animated").textContent(), "Spiele Marsch", "source matching still uses English");
+    await fresh.getByRole("button", { name: "More tools" }).click();
     await fresh.locator('[data-toolbar-id="cracktro-locale"]').click();
     await fresh.reload();
     await fresh.evaluate(() => window.localizedDeck.localization);

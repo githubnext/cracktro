@@ -283,12 +283,12 @@ Localization uses a fixed engine ES module and therefore requires HTTP(S), not
 opening `index.html` via `file://`. Compiled playback does not fetch resource
 files and can run on a local/offline HTTP server.
 
-For decks with more than one locale, a globe button in the **Deck tools**
-toolbar cycles in manifest order and wraps to the first language. Its accessible
+For decks with more than one locale, a globe **Language** item in the dock's
+**More tools** menu (in the kiosk dock while kiosk mode runs) cycles in manifest order and wraps to the first language. Its accessible
 name identifies the current locale; its tooltip names the next one. It works
 with pointer, Enter or Space, without advancing slides, and persists the same
 deck-scoped preference. While the button has focus, plain Left and Right arrows
-do not navigate the deck. `picker: false` hides the toolbar control. The former
+do not navigate the deck. `picker: false` hides the menu control. The former
 native stage dropdown is not used.
 
 For a localized deck, also put a language button for each manifest locale on
@@ -300,8 +300,8 @@ selected locale with `aria-pressed`, and refresh that state on
 `i18n.language(localeTag)`. Populate locale tags from the manifest because
 `languages()` returns tags, not display labels. Keep the buttons usable with a
 keyboard and visually clear at the presentation size. `language(localeTag)`
-changes the current session but does not save the preference; the Deck tools
-globe button persists it. `picker: false` only hides the globe button, not
+changes the current session but does not save the preference; the More tools
+globe item persists it. `picker: false` only hides the globe button, not
 controls authored on the slide.
 
 Initial selection prefers `?lang=`, then the language preference saved for this

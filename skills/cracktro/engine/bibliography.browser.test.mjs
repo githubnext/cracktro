@@ -360,7 +360,8 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   await footer.press("Enter");
   await page.waitForURL("**#works&ref=paper");
   await page.locator(".active .cr-bib-back").getByRole("link", { name: /First claim/ }).click();
-  await page.getByRole("button", { name: "Browse bibliography" }).click();
+  await page.getByRole("button", { name: "More tools" }).click();
+  await page.getByRole("menuitem", { name: "Browse bibliography" }).click();
   const dialog = page.getByRole("dialog");
   assert.match(await dialog.innerText(), /Section 3/);
   assert.match(await dialog.innerText(), /An example <paper>/);
@@ -432,7 +433,8 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await page.waitForURL("**#uncited");
-  await page.getByRole("button", { name: "Browse bibliography" }).click();
+  await page.getByRole("button", { name: "More tools" }).click();
+  await page.getByRole("menuitem", { name: "Browse bibliography" }).click();
   assert.equal(await dialog.locator("article").count(), 2);
   await dialog.getByRole("combobox").selectOption({ label: "Discussion" });
   assert.equal(await dialog.locator("article:visible").count(), 1);

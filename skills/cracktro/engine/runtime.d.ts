@@ -898,6 +898,8 @@ declare namespace CracktroDeck {
     icon: string | readonly string[];
     /** Normal stage only (default), kiosk only, or both. */
     visibility?: "show" | "kiosk" | "both";
+    /** "dock" (default) shows the button in the dock; "menu" lists it, labelled, in the More tools menu and in the kiosk dock while kiosk mode runs. */
+    placement?: "dock" | "menu";
     /** Runs synchronously in the activating gesture, e.g. to open a deck-owned dialog. */
     onClick(context: { deck: Controller; button: HTMLButtonElement; mode: "show" | "kiosk" }): void;
   }
