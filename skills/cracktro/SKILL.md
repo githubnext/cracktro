@@ -88,8 +88,10 @@ Regenerate exports from the reviewed revision after fixes.
 - **Coordinator**: read §Deck layout, §Audience, then `coordinator-card.md` before any phase guide.
   Load current gate only, never producer cards. Before arc/design: `node <skill-dir>/addons.mjs`
   once at host root. [Recipes](addons.md) to authors only.
-- Delegate research, graph/layout precomputation and verification early; do not wait for compaction.
-  One child per discovery, research, story, skin, slide or review task (`child-sessions.md`).
+- **Child sessions first** for deck creation, remakes, and multi-slide updates. Split and dispatch
+  discovery, research, graph/layout precomputation, story, skin, slide production and review before
+  opening their detailed inputs. Do not wait for compaction. Keep only routing, decisions,
+  integration and user communication inline; see [dispatch rules](child-sessions-coordinate.md#dispatch-before-reading).
   Child-local inputs and release; no coordinator paths (`child-sessions-handoff.md`).
   Run up to four producers in parallel (`--port 0` each). Merge serially.
   With children or fresh subagents available, coordinator never produces or migrates slides inline.

@@ -1,5 +1,5 @@
 ---
-keywords: coordinator, child sessions, preview ports, model routing, reasoning
+keywords: coordinator, child sessions, dispatch, context budget, compaction, preview ports, model routing, reasoning
 ---
 
 # Child sessions: coordinator rules and preview ports
@@ -7,6 +7,24 @@ keywords: coordinator, child sessions, preview ports, model routing, reasoning
 Delegate each research, story, production and review task separately. Require role-only preloads
 and short replies. Child commits and merges assume isolation; otherwise use the
 [shared-checkout fallback](child-sessions-handoff.md#shared-checkout-subagent-fallback).
+
+## Dispatch before reading
+
+- For each phase, inspect only enough to name the next tasks, their dependencies and
+  acceptance checks. Dispatch each bounded task before reading its detailed sources,
+  slide code, logs or captures. Independent work can run in parallel within the limits
+  below. Dependent work still gets a fresh child when its inputs are ready.
+- If a task needs several sources, a broad search, or repeated tool output, put that
+  investigation in a child first, even if it is read-only or concerns just one slide.
+  Inline work is for routing, gates, integration and named, local decisions that need
+  no broad reads, production or independent review.
+- Give each child only its role preloads and assigned inputs. Ask for the outcome,
+  key findings, blockers and artifact paths, plus the commit SHA when applicable.
+  Keep raw evidence in artifacts; don't read it in the coordinator or paste it into
+  the next kickoff. Use a fresh child when the role or evidence scope changes.
+- If the coordinator starts accumulating detailed evidence, stop reading and move
+  the remaining investigation into a child. Save decisions and next actions using
+  the [restart checkpoint](child-sessions-restart.md#checkpoint-and-restart).
 
 ## Coordinator rules
 
