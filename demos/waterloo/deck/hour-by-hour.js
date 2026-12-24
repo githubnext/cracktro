@@ -67,7 +67,7 @@
       .hour-note p { font-size: 28px; line-height: 1.3; }
       .hour-note p + p { margin-top: 6px; font: 600 20px/1.3 var(--mono); color: var(--soft); }
     `,
-    build({ h, hbib, scene, Brush, C, terrain, landmarks, ground, battleLight, rgb, smooth, mix }) {
+    build({ h, hbib, scene, Brush, C, terrain, landmarks, ground, battleLight, rgb, smooth, mix, parts }) {
       const sky = h("div", { class: "hour-sky", "aria-hidden": "true" });
       const field = h("div", { class: "hour-field", "aria-hidden": "true" });
       const map = h("div", { class: "hour-map wl-panel" }, field,
@@ -110,7 +110,7 @@
       const ink = rgb("#12121d");
       // Sample the same historical minute in either direction, including jumps and autoplay.
       const progress = i => smooth((battleTime - times[i - 1]) / (times[i] - times[i - 1]));
-      const view = scene(el, {
+      const view = scene({
         host: field, brush: Brush, pixel: 1,
         layers: { ground: { capacity: 4800 }, army: { capacity: 240, glow: true } },
         camera: () => ({ position: [4, 74, 32], target: [4, 0, 3], fov: 34 }),
@@ -174,23 +174,25 @@
         },
       });
       return {
-        id: "hour-by-hour", group: "battle", el, ...view,
-        enter(dir) { paintedTime = undefined; timeline.reset(dir); return view.enter(dir); },
-        graph: { operators: { clock: { op: "Host", params: { host: true }, context: { "--history-ms": "expr:t * 1000" } } } },
+        id: "hour-by-hour", group: "battle", el,
+        enter(dir) { paintedTime = undefined; timeline.reset(dir); },
+        graph: {
+          operators: { clock: { op: "Host", params: { host: true }, context: { "--history-ms": "expr:t * 1000" } } },
+          scene3D: view.scene3D, soundtrack: parts["hour-by-hour"],
+        },
         tick(time, frame) {
           timeline.tick(frame.values["--history-ms"]);
           if (paintedTime === battleTime) return;
           paintedTime = battleTime;
           // Reduced motion can reuse a graph frame across different timeline stops.
           view.redraw();
-          view.tick(time, frame);
         },
         onNext: () => timeline.next(),
         onPrev: () => timeline.prev(),
         onKey: event => timeline.key(event),
         steps: () => timeline.steps(),
         describe: step => EVENTS[step - 1] ? `About ${EVENTS[step - 1][0]}, ${EVENTS[step - 1][2]}: ${EVENTS[step - 1][1]}` : "The full day",
-        still() { timeline.reset(-1); view.redraw(); return view.still(); },
+        still() { timeline.reset(-1); view.redraw(); },
       };
     },
   });
