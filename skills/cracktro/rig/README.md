@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, challenge.ts, finish receipts, caption repair, transcript review, readonly.mjs, editorial recheck, evidence IDs, producer packets
+keywords: Rig examples, slide orchestration, challenge.ts, finish receipts, caption repair, transcript review, readonly.mjs, editorial recheck, guide router, read_cracktro_guide
 ---
 
 # Optional Rig programs
@@ -25,11 +25,27 @@ accepted work, skip approval or replace isolated producers, browser checks or St
 Follow [Rig setup](../setup-install.md#rig-for-child-sessions) once. Work from
 the private directory printed by `rig/setup.mjs`. It contains the checked
 examples and routing files. Keep deck data in private JSON, never executable source.
-Use a read-only, tool-disabled host; prompt instructions alone don't enforce this.
+Use the read-only guard; prompt instructions alone don't enforce this.
+
+### Guide router
+
+Each creative or editorial agent gets a stage-specific system message from
+`guidance.ts` with a primary excerpt and a topic index. For example, a designer
+starts with metaphor mechanics and can call `read_cracktro_guide` with
+`{"topic":"interaction"}` to match an action to the audience's question.
+Pitches and synthesis use story craft and adventure planning; drafts and repairs
+use beats, copy and captions; challenge and review use visual and editorial tests.
+Guidance is not evidence and doesn't replace independent browser review or Rank.
+
+`guides.mjs` selects exact Markdown headings from the skill version copied at setup.
+Add topics there and route them in `guidance.ts`; rerun setup after guide changes.
+Missing sections fail setup. The tool retrieves excerpts from memory, never paths,
+URLs, other agents' input or consumer files.
 
 For Rig 0.1.13 with Copilot SDK 2.0.15, `--import ./readonly.mjs` overrides
-session creation in this Node process only. It excludes built-in, MCP and
-custom tools and denies permission requests. It sets low effort for the
+session creation in this Node process only. It allows only the registered
+guide reader, excludes built-in and MCP tools and denies permission requests.
+The probe has no tools. The guard sets low effort for the
 `ready.ts` probe and high effort for the other bundled programs. Keep the
 preload for both stdio and SDK endpoints. It does not sandbox TypeScript or
 control other engines. Use only reviewed programs. If the guard cannot be

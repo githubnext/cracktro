@@ -55,7 +55,9 @@ directly; missing Rig alone is not a reason to give up isolation.
 
 ### Rig production handoff
 
-Keep `RIG_WORK` and the same tool-disabled launch settings through final handoff.
+Keep `RIG_WORK` and the same guarded launch settings through final handoff.
+The [system prompt router](rig/README.md#guide-router) supplies stage-specific
+craft guidance. Allow only its guide reader, never general filesystem tools.
 Use the [Rig programs](rig/README.md#production-and-review) when preflight passed,
 including for short talks and shared checkouts. Record each stage's input revision,
 IDs, outcome or specific fallback in the journal. Never send private scratch paths

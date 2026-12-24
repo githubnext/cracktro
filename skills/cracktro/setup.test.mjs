@@ -50,7 +50,11 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
     cwd: dir, encoding: "utf8", env: { ...process.env, TMPDIR: dir, TEMP: dir, TMP: dir },
   });
   writeFileSync(join(rig, "SKILL.md"), "");
-  writeFileSync(join(rig, "rig.ts"), "");
+  writeFileSync(join(rig, "package.json"), '{"type":"module","main":"rig.ts"}');
+  writeFileSync(join(rig, "rig.ts"), `
+    export const defineTool = (name, options) => ({ name, ...options });
+    export const s = { object: fields => fields, enum: (...values) => values };
+  `);
   writeFileSync(join(rig, "eslint/lint.js"), "");
   writeFileSync(join(modules, "@types/node/package.json"), "{}");
   writeFileSync(join(modules, "@microsoft/copilot-sdk/package.json"), '{"type":"module","main":"index.js"}');
@@ -60,7 +64,8 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
     import { CopilotClient } from "@microsoft/copilot-sdk";
     const options = new CopilotClient().createSession({
       model: "same-model", inference: { providers: ["local"] },
-      tools: { definitions: ["example"] }, permissions: { onRequest: () => ({ kind: "approved" }) }
+      tools: { definitions: [{ name: "read_cracktro_guide", handler: () => "fake" }] },
+      permissions: { onRequest: () => ({ kind: "approved" }) }
     });
     console.log(JSON.stringify({ ...options, permissions: options.permissions.onRequest() }));
   `);
@@ -97,6 +102,32 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
       tools: { availableTools: [], excludedTools: ["builtin:*", "mcp:*", "custom:*"] },
       permissions: { kind: "denied-by-rules" },
     });
+  }
+  writeFileSync(join(work, "check-reader.mjs"), `
+    import assert from "node:assert/strict";
+    import { CopilotClient } from "@microsoft/copilot-sdk";
+    import { guidance } from "./rig/guidance.ts";
+    const { systemMessage, tools: definitions } = guidance("design");
+    assert.match(systemMessage, /Metaphor through mechanics/);
+    assert.match(guidance("pitches").systemMessage, /Discover the story/);
+    assert.match(guidance("review").systemMessage, /Legible boxes/);
+    const session = new CopilotClient().createSession({
+      systemMessage, tools: { definitions: [{ name: "other" }, ...definitions] }
+    });
+    assert.equal(session.permissions.onRequest().kind, "denied-by-rules");
+    if (process.argv[2] === "rig/ready.ts") {
+      assert.deepEqual(session.tools.availableTools, []);
+      assert.equal(session.tools.definitions, undefined);
+    } else {
+      assert.deepEqual(session.tools.availableTools, ["custom:read_cracktro_guide"]);
+      assert.deepEqual(session.tools.definitions, definitions);
+      const [reader] = session.tools.definitions;
+      assert.match(reader.handler({ topic: "interaction" }), /Match the action to the question/);
+      assert.throws(() => reader.handler({ topic: "../env.sh" }), /Unknown Cracktro topic/);
+    }
+  `);
+  for (const program of ["ready", "design"]) {
+    execFileSync(process.execPath, ["--import", "./readonly.mjs", "check-reader.mjs", `rig/${program}.ts`], { cwd: work });
   }
 });
 

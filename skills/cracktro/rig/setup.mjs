@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { guideFiles } from "./guides.mjs";
 
 const root = ".agents/skills/rig";
 for (const file of ["SKILL.md", "rig.ts", "eslint/lint.js", "node_modules/@types/node/package.json",
@@ -25,8 +26,9 @@ try {
   symlinkSync(join(modules, "@types"), join(scratch, "node_modules/@types"), link);
   symlinkSync(join(modules, "@microsoft"), join(scratch, "node_modules/@microsoft"), link);
   copyFileSync(new URL("./readonly.mjs", import.meta.url), join(scratch, "readonly.mjs"));
+  for (const file of guideFiles) copyFileSync(new URL(`../${file}`, import.meta.url), join(scratch, file));
   for (const file of readdirSync(import.meta.dirname)) {
-    if (file.endsWith(".ts") || ["routes.mjs", "packets.mjs", "models.mjs"].includes(file)) {
+    if (file.endsWith(".ts") || ["routes.mjs", "packets.mjs", "models.mjs", "guides.mjs"].includes(file)) {
       copyFileSync(join(import.meta.dirname, file), join(scratch, "rig", file));
     }
   }

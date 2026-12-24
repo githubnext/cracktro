@@ -81,11 +81,12 @@ RIG_WORK=$(node "$SKILL_DIR/rig/setup.mjs") && printf '%s\n' "$RIG_WORK"
 ```
 
 The helper checks SDK and Rig imports, creates private ESM scratch with the
-examples, `readonly.mjs`, routing, Node types and `tsconfig.json`, then lints and typechecks
+examples, [guide router](rig/README.md#guide-router) and source guides,
+`readonly.mjs`, model routing, Node types and `tsconfig.json`, then lints and typechecks
 all examples offline. Reuse the printed directory for the session; don't
 regenerate it per phase. Missing dependency → stop and request provisioning.
 
-In a tool-disabled environment, discover models once in fresh scratch before
+Discover models once in fresh scratch before
 the synthetic probe. The SDK can spawn local stdio without
 `copilot` on PATH; don't reject it based on PATH alone. With `COPILOT_SDK_URI`
 omit `--server`; hosted workflows follow Rig's `runtime.md`.
@@ -104,7 +105,8 @@ the host. Discovery failure is not permission to guess a model or change hosts.
 Require `{"ready":["A","B"]}`. Keep `--import ./readonly.mjs` on every
 Copilot inference launch, including retries. Never retry without the guard.
 Record the absolute `RIG_WORK` path and
-tool-disabled launch settings in private coordinator notes. Restore them in
+guarded launch settings in private coordinator notes. The probe has no tools;
+authoring and review can read only curated guide sections. Restore the settings in
 fresh shells. **Keep scratch through final handoff**, not just synthesis:
 [production, editorial review and repairs](child-sessions-coordinate.md#rig-production-handoff)
 reuse it. Only after the last check and handoff, preserve required results
