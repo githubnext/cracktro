@@ -10,6 +10,8 @@ import createDebug from "../debug.mjs";
 
 const dbg = createDebug("cracktro:shoot");
 const playwrightEntries = new WeakMap();
+const browserSetupGuide = "See `skills/cracktro/setup-verify.md#optional-screenshot-verification` for the approved setup.";
+export const PLAYWRIGHT_UNAVAILABLE_MESSAGE = `Playwright is not available. ${browserSetupGuide} The verifier never installs packages.`;
 
 export function resolvedPlaywrightEntry(chromium) {
   return playwrightEntries.get(chromium);
@@ -95,7 +97,7 @@ export async function loadPlaywright(cwd = process.cwd(), globalRoot = npmGlobal
     }
   }
   dbg("playwright not found; searched %d resolution bases", bases.length);
-  throw new Error("Playwright is not available. Run from a project with an existing playwright, @playwright/test or playwright-core installation, or install one globally. Install its Chromium browser separately (`npx playwright install chromium`), or set CHROME_PATH to an existing browser. No packages were installed.");
+  throw new Error(PLAYWRIGHT_UNAVAILABLE_MESSAGE);
 }
 
 export function selectSlides(slides, ids = []) {
@@ -427,11 +429,11 @@ export async function launchBrowser(chromium, env = process.env) {
         return browser;
       } catch (fallbackError) {
         dbg("Chrome channel fallback failed: %s", fallbackError.message);
-        throw new Error(`Cannot launch Chromium: ${error.message}\nGoogle Chrome fallback failed: ${fallbackError.message}\nUse the existing Playwright browser install (\`npx playwright install chromium\`) or set CHROME_PATH.`);
+        throw new Error(`Cannot launch Chromium: ${error.message}\nGoogle Chrome fallback failed: ${fallbackError.message}\nUse CHROME_PATH for an existing browser or follow the approved setup. ${browserSetupGuide}`);
       }
     }
     dbg("chromium launch failed: %s", error.message);
-    throw new Error(`Cannot launch Chromium: ${error.message}\nUse the existing Playwright browser install (\`npx playwright install chromium\`) or set CHROME_PATH.`);
+    throw new Error(`Cannot launch Chromium: ${error.message}\nUse CHROME_PATH for an existing browser or follow the approved setup. ${browserSetupGuide}`);
   }
 }
 

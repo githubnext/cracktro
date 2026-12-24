@@ -1,5 +1,5 @@
 ---
-keywords: setup verification, host browser, smoke test, preview, browser checks, text overlap, overflow.mjs, divider
+keywords: browser verification, Playwright, Chromium, browser prerequisites, screenshots, preflight, CHROME_PATH, npm ci
 ---
 
 # Setup: host browser verification
@@ -65,17 +65,11 @@ consumed-step frames ([settled state](mechanics-automation.md#settled-state-and-
 
   It never installs packages. Reuse `{"status":"browser-ready",...}` only on same host.
   Each child reruns the preflight once. Failure: report one browser-prerequisite
-  blocker; skip deck commands. Use approved local setup, never a sibling worktree's `node_modules`,
-  browser profile or server.
+  blocker; skip deck commands. For authorized package access, use the canonical
+  setup below, never a sibling worktree's `node_modules`, browser profile or server.
 
-  JSON: module/version and executable. Include setup below only for cold children
-  with locked manifest and authorized package access:
-
-  ```bash
-  npm ci --prefix "$SKILL_DIR" --ignore-scripts --no-audit --no-fund
-  "$SKILL_DIR/node_modules/.bin/playwright" install chromium
-  node <skill-dir>/verify/preflight.mjs --json
-  ```
+  JSON: module/version and executable. A cold child with authorized package
+  access may use the locked skill-only setup below.
 
   Then verify the actual launch again. Do not install arbitrary packages or run setup after a successful
   preflight. If the host denies package access or browser download, preserve the exact blocker and use
@@ -83,25 +77,28 @@ consumed-step frames ([settled state](mechanics-automation.md#settled-state-and-
 
 - `--theme light|dark`: set before navigation. Theme-dependent slides: capture both.
 - Require Chromium and existing `playwright`, `@playwright/test` or `playwright-core`
-  (project, skill or global, including `@playwright/cli`). `CHROME_PATH` supplies executable,
-  not module; required for `playwright-core`.
-- No installs. `--help` always available. Missing prerequisites: report screenshots not run.
-  Never add dependencies just for screenshots.
+  (project, skill or global, including `@playwright/cli`). `CHROME_PATH` selects an existing
+  executable; it does not supply the module. With `playwright-core` and no Playwright-managed
+  browser, provide `CHROME_PATH` or have Google Chrome available for the channel fallback.
+- The verifier and preflight never install packages or download browsers. `--help`
+  works without prerequisites. If prerequisites are missing, report screenshots
+  not run. Do not add browser dependencies to the consuming project just for screenshots.
 
 ### Registry blocked or no local install
 
-Use reviewed `node_modules` outside deck repo:
+Use reviewed `node_modules` outside the deck repository:
 
 ```bash
 export CRACKTRO_NODE_MODULES=/absolute/path/to/node_modules
 node <skill-dir>/verify/shoot.mjs <deck-url> --out screenshots
 ```
 
-Or install locked skill dependencies only:
+Or, when package access is authorized, install only the locked skill dependencies and Chromium:
 
 ```bash
 npm ci --prefix "$SKILL_DIR" --ignore-scripts --no-audit --no-fund
 "$SKILL_DIR/node_modules/.bin/playwright" install chromium
+node <skill-dir>/verify/preflight.mjs --json
 ```
 
 - `scaffold --validate-sources`, build lint and slides metadata checks need neither. Browser smoke, overflow,

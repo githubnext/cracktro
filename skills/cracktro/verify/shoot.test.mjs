@@ -6,7 +6,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { captureSlides, launchBrowser, loadPlaywright, parseCLI, resizeFrames, selectSlides, screenshotURL, shoot, walkSlides, withBrowserPage, withDeckPage, writeMosaic } from "./shoot.mjs";
+import { captureSlides, launchBrowser, loadPlaywright, parseCLI, PLAYWRIGHT_UNAVAILABLE_MESSAGE, resizeFrames, selectSlides, screenshotURL, shoot, walkSlides, withBrowserPage, withDeckPage, writeMosaic } from "./shoot.mjs";
 import { preflightBrowser } from "./preflight.mjs";
 import { serve } from "../perf/perf.mjs";
 
@@ -16,6 +16,13 @@ test("CLI help works without optional browser packages", () => {
   assert.match(result.stdout, /1280x720/);
   assert.match(result.stdout, /--theme <light\|dark>/);
   assert.match(result.stdout, /No dependency is installed/);
+});
+
+test("missing Playwright error points to canonical setup without suggesting package installs", () => {
+  assert.match(PLAYWRIGHT_UNAVAILABLE_MESSAGE, /^Playwright is not available\./);
+  assert.match(PLAYWRIGHT_UNAVAILABLE_MESSAGE, /skills\/cracktro\/setup-verify\.md#optional-screenshot-verification/);
+  assert.match(PLAYWRIGHT_UNAVAILABLE_MESSAGE, /verifier never installs packages/i);
+  assert.doesNotMatch(PLAYWRIGHT_UNAVAILABLE_MESSAGE, /\b(?:npm|npx)\b|install chromium/i);
 });
 
 test("launch delegates temporary profile ownership to Playwright, including Chrome/Edge paths with spaces", async () => {
@@ -67,9 +74,9 @@ test("profile overrides fail before launch with temporary-profile guidance", asy
   }
 });
 
-test("launch errors keep the browser failure and installation guidance", async () => {
+test("launch errors keep the browser failure and canonical setup guidance", async () => {
   const chromium = { async launch() { throw new Error("executable missing"); } };
-  await assert.rejects(launchBrowser(chromium, {}), /Cannot launch Chromium: executable missing.*\n.*CHROME_PATH/);
+  await assert.rejects(launchBrowser(chromium, {}), /Cannot launch Chromium: executable missing.*\n.*CHROME_PATH.*skills\/cracktro\/setup-verify\.md#optional-screenshot-verification/);
 });
 
 test("missing Playwright browser falls back to Chrome, preserving launch arguments", async () => {
@@ -92,7 +99,7 @@ test("fallback reports both errors and does not override explicit paths or other
     calls.push(options);
     throw new Error(options.channel ? "Chrome missing" : "Executable doesn't exist at /missing");
   } };
-  await assert.rejects(launchBrowser(chromium, {}), /Executable doesn't exist at \/missing[\s\S]*Chrome missing[\s\S]*CHROME_PATH/);
+  await assert.rejects(launchBrowser(chromium, {}), /Executable doesn't exist at \/missing[\s\S]*Chrome missing[\s\S]*CHROME_PATH[\s\S]*skills\/cracktro\/setup-verify\.md#optional-screenshot-verification/);
   calls.length = 0;
   await assert.rejects(launchBrowser(chromium, { CHROME_PATH: "/explicit" }), /Executable doesn't exist/);
   assert.equal(calls.length, 1);
