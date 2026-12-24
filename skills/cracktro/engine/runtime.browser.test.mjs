@@ -2319,6 +2319,10 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       await press("Enter", 13);
       assert.deepEqual(await p.evaluate(() => [document.querySelector(".cr-notes").classList.contains("on"), document.querySelector('[data-menu-id="cr-notes"]').getAttribute("aria-checked")]), [true, "true"]);
       assert.deepEqual(await state(), { open: false, items: [], focus: "More tools", slide: 0 });
+      assert.deepEqual(await p.evaluate(() => {
+        const n = document.querySelector(".cr-notes");
+        return [n.textContent === "", getComputedStyle(n, "::before").content];
+      }), [true, '"No speaker notes for this slide."'], "a slide without notes says so instead of showing an empty panel");
       await press("ArrowUp", 38);
       assert.equal((await state()).focus, "extra");
       await press("Escape", 27);

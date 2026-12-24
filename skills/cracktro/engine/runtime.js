@@ -5373,6 +5373,7 @@
     background: #151b23f0; border: 1px solid #3d444d; border-radius: 12px; color: #f0f6fc; font: 400 18px/1.55 var(--sans); z-index: 6; display: none;
     white-space: pre-line; overflow-wrap: anywhere; max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain; }
   .notes.on { display: block; }
+  .notes:empty::before { content: "No speaker notes for this slide."; color: #9198a1; }
   body:not(.compact-nav) .notes { left: 330px; }
   @media (width > 900px) { body:has(.cr-toolbar.separate) .notes { bottom: calc(94px + var(--sb)); } }
   /* Labelled cues ("What: ...") get a label column and a divider so each reads as its own block. */
