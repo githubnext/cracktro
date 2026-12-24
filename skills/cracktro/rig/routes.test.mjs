@@ -96,7 +96,9 @@ test("editor diagnostics preserve failures without exposing model text", async t
 
 test("missing and placeholder challenge replies block only their scenes and preserve coverage", async () => {
   const issue = { ref: 1, defect: "False tie", fix: "placeholder" };
-  const reply = await resolveChallenge([{ ref: 1, id: "tie", evidenceId: "E1" }], [issue], assert.fail);
+  const filler = { ref: 1, defect: "x", fix: "x" };
+  const unknown = { ...filler, ref: 9 };
+  const reply = await resolveChallenge([{ ref: 1, id: "tie", evidenceId: "E1" }], [issue, filler, unknown], assert.fail);
   const valid = { id: "test", evidenceId: "E3", defect: "Late stop", fix: "Stop immediately" };
   const report = combineChallenges([{ id: "tie", reply }, { id: "split", blocked: true },
     { id: "test", reply: { issues: [valid] } }, { id: "end", reply: { issues: [] } }],
@@ -104,9 +106,11 @@ test("missing and placeholder challenge replies block only their scenes and pres
   assert.deepEqual(report.assignments.map(item => item.ref), [1, 2]);
   assert.deepEqual(report.reviewedIds, ["test", "end"]);
   assert.deepEqual(report.blockedIds, ["tie", "split"]);
-  assert.match(report.errors[1], /split: missing challenge/);
+  assert.match(report.errors.at(-1), /split: missing challenge/);
   assert.deepEqual(report.issues, [valid]);
-  assert.deepEqual(report.unresolved, [issue]);
+  assert.deepEqual(report.unresolved, [issue, filler, unknown]);
+  assert.match(reviewError([{ id: "tie", evidence: [{ id: "E1" }] }],
+    [{ id: "tie", evidenceId: "E1", defect: "Wrong unit", fix: " X " }]), /incomplete/);
 });
 
 test("review joins Rank states in plan order and rejects cross-slide citations", () => {
@@ -132,10 +136,12 @@ test("invalid drafts retry once on a distinct model without repeating accepted s
   const log = t.mock.method(console, "error", () => {});
   const copy = { headline: "Two jobs waited", subhead: "One run", captions: ["What changed?", "Measure the queue."] };
   for (const bad of [{ headline: "" }, { captions: ["Only one turn"] }, { captions: ["Ask", " "] }, { subhead: "[placeholder]" },
+    { subhead: "One run','revealHeadline':'Two jobs" }, { captions: ['Ask", "headline": "Wait', "Reply"] },
     { headline: "Two jobs}" }, { subhead: " x " }, { captions: ["Ask", "X"] }]) {
     assert.ok(!validCopy({ ...copy, ...bad }));
   }
   assert.ok(validCopy({ ...copy, headline: "Set {x, y}" }));
+  assert.ok(validCopy({ ...copy, subhead: "One run, 'headline' and all" }));
   const calls = [];
   const results = await batches(plan.slides, tasks => Promise.all(tasks.map(run => run())), slide =>
     draftWithRetry(async model => {

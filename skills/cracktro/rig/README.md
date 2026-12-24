@@ -241,6 +241,7 @@ Check `reply.copy` against `reply.slide.evidence`, including comparison
 direction and causality. Inline only the approved `reply` (direction, slide
 assignment and copy) in [that producer's brief](../child-sessions-coordinate.md#rig-production-handoff).
 Missing, blank, placeholder (including literal `x`) or brace-damaged copy,
+an embedded field separator such as `','revealHeadline':'` inside a subhead,
 or fewer than two caption turns,
 triggers one automatic retry for that ID only if discovery found a second
 model. Count `Rig draft:` stderr lines marked `retrying` for internal retries.
@@ -315,7 +316,8 @@ never pass a blocked alternative or treat a clean report as visual approval.
 Each small/high critic receives one scene and nearby headlines for context,
 up to four in parallel. The critic selects numbered slide/evidence pairs;
 the workflow restores both IDs. Check `reviewedIds` against the requested IDs.
-Only unknown references get one relinking pass; it cannot rewrite findings.
+Only unknown references with usable findings get one relinking pass; it cannot
+rewrite findings. A literal `x` in a defect or fix is incomplete, not a clean review.
 Check `blocked` before dispatch. If true, retain valid `issues`, inspect `errors`
 against `assignments` and have a host critic cover missing replies and
 `unresolved` findings only for `blockedIds`. Never relaunch completed scenes.

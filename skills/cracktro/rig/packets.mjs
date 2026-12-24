@@ -6,8 +6,12 @@ function usable(text) {
     !/^(?:placeholder|todo|tbd|lorem ipsum)\b|\[(?:insert\b.*|headline|subhead|caption|placeholder|todo|tbd)\]|\{\{.+?\}\}/i.test(text.trim());
 }
 
+function usableProse(text) {
+  return usable(text) && !/^x+$/i.test(text.trim());
+}
+
 function usableCopy(text) {
-  if (!usable(text) || /^x+$/i.test(text.trim())) return false;
+  if (!usableProse(text) || /,\s*["'](?:headline|subhead|revealHeadline|captions)["']\s*:/i.test(text)) return false;
   let depth = 0;
   for (const character of text) {
     if (character === "{") depth++;
@@ -126,7 +130,7 @@ export function checkDesigns(approved, results) {
 export async function resolveChallenge(assignments, findings, relink) {
   if (!Array.isArray(findings)) throw new Error("Missing challenge findings array");
   const pairs = new Map(assignments.map(item => [item.ref, item]));
-  const invalid = findings.filter(item => !pairs.has(item.ref) && usable(item.defect) && usable(item.fix));
+  const invalid = findings.filter(item => !pairs.has(item.ref) && usableProse(item.defect) && usableProse(item.fix));
   const refs = invalid.length ? await relink(invalid) : [];
   const corrections = new Map();
   if (refs?.length === invalid.length) invalid.forEach((item, i) => corrections.set(item, refs[i]));
@@ -134,7 +138,7 @@ export async function resolveChallenge(assignments, findings, relink) {
   for (const [index, item] of findings.entries()) {
     const { ref, defect, fix } = item;
     const pair = pairs.get(ref) ?? pairs.get(corrections.get(item));
-    if (!pair || !usable(defect) || !usable(fix)) {
+    if (!pair || !usableProse(defect) || !usableProse(fix)) {
       errors.push(`Finding ${index + 1}: ${pair ? "incomplete defect or fix" : "unknown assignment"} for ref ${ref}`);
       unresolved.push(item);
     } else issues.push({ id: pair.id, evidenceId: pair.evidenceId, defect, fix });
@@ -172,7 +176,7 @@ export function reviewError(slides, issues) {
       const allowed = (slide ? [slide] : slides).map(item => [item.id, item.evidence.map(fact => fact.id)]);
       return `${label}: ${reason}; received ${JSON.stringify([issue.id, issue.evidenceId])}; allowed ${JSON.stringify(allowed)}`;
     }
-    if (!usable(issue.defect) || !usable(issue.fix)) return `${label}: incomplete defect or fix for ${slide.id}`;
+    if (!usableProse(issue.defect) || !usableProse(issue.fix)) return `${label}: incomplete defect or fix for ${slide.id}`;
   }
 }
 
