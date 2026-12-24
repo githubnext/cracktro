@@ -1,5 +1,5 @@
 ---
-keywords: bibliography, citations, references, sources, attribution, locator, historical images, image credits, image carousel
+keywords: bibliography, citations, references, sources, attribution, locator, historical images, image credits, duplicate links, overlap
 ---
 
 # Authoring a bibliography
@@ -168,13 +168,38 @@ node skills/cracktro/bibliography/migrate.mjs skills/cracktro/starter demos/*/
 node skills/cracktro/bibliography/migrate.mjs --write skills/cracktro/starter demos/*/
 ```
 
-Require `slides.md` and `deck/<id>.js` per directory. Offline migration converts
+Require `slides.md` and `deck/<id>.js` per directory (generated band headers
+need no module). Offline migration converts
 literal `h(...)` credits with one `data-bibliography-refs` ID or anchors matching
 a unique cited URL, DOI link, versioned arXiv PDF or `#bibliography&ref=...`.
 It skips Frozen slides and converted links. Manually review shared `deck.js` helpers,
 plain text, custom attributes, dynamic links and multi-work lines. Separate caveats;
 retain page/figure locators (links now open the index, not a PDF page).
 Refresh older runtimes before using `hbib`.
+
+### Check for duplicate links and overlaps
+
+Run on **reviewed local decks only**: unlike migration, this loads each deck in
+[Chromium](perf.md) and advances through its settled steps. From the repository
+root, with the shared demo runtime built:
+
+```sh
+node skills/cracktro/bibliography/lint.mjs demo out/cracktro-starters/*/ demos/*/
+node skills/cracktro/bibliography/lint.mjs --write demos/path-dependence
+```
+
+The report gives the first `deck#slide@step` for each duplicate work link or
+collision with text, controls or images (more than two CSS pixels on both axes).
+Index source URLs are compared within each work. Multiple claims, inline detail
+buttons and reuse on different slides are not duplicate links. Review layout
+collisions in the slide builder; the tool doesn't guess CSS or remove citations.
+
+`--write` replaces redundant literal `hbib` calls with their label text only
+when a distinct link to the same work stays visible on every step. It requires
+`slides.md` and a non-Frozen `deck/<id>.js`; review the diff. Changed decks
+are checked again. Unresolved findings and browser errors exit nonzero.
+
+### Bibliography index
 
 An unlocked slide citation appends **Bibliography** automatically (`#bibliography`,
 numbered if taken). No module or Markdown entry needed. Unused records stay private.

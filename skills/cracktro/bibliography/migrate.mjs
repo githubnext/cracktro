@@ -1,10 +1,10 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tokenizeJS } from "../build/lint.js";
 import { loadSlides } from "../build/slides.js";
 import { isMain } from "../is-main.mjs";
 
-function matchesWork(href, record) {
+export function matchesWork(href, record) {
   if (href === `#bibliography&ref=${encodeURIComponent(record.id)}`) return true;
   if (href === record.URL || (record.DOI && href === `https://doi.org/${record.DOI}`)) return true;
   const pdf = /^https:\/\/arxiv\.org\/pdf\/([\w./-]+?)(?:\.pdf)?(?:#page=\d+)?$/.exec(href);
@@ -58,9 +58,10 @@ if (isMain(import.meta.url)) {
   if (!args.length || args.some(arg => arg.startsWith("-")))
     throw new Error("Usage: node bibliography/migrate.mjs [--write] DECK_DIR ...");
   for (const dir of args) {
-    for (const { id, frozen, bibliography } of loadSlides(join(dir, "slides.md"))) {
+    for (const { id, frozen, bibliography, summary } of loadSlides(join(dir, "slides.md"))) {
       if (frozen || !bibliography?.length) continue;
       const file = join(dir, "deck", `${id}.js`);
+      if (!existsSync(file) && /^Band header \(/.test(summary)) continue;
       const source = readFileSync(file, "utf8");
       const result = migrateLinks(source, bibliography);
       if (source === result) continue;

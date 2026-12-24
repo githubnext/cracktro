@@ -158,7 +158,7 @@ window.CracktroDeck.slide({
         [h("strong", {}, "Newcomers adopt it;"), " ordinary choices can’t dislodge the core practice"]));
     const def = h("div", { class: "tp-def" },
       h("blockquote", {}, "Path dependence: “a ", h("span", { class: "k3" }, "rigidified, potentially inefficient"), " action pattern”"),
-      h("cite", {}, [hbib("sydow-2009", "Sydow, Schreyögg & Koch (2009)"), ", PDF p. 8"]));
+      h("cite", {}, ["Sydow, Schreyögg & Koch (2009)", ", PDF p. 8"]));
     const stage = h("div", { class: "tp-stage" }, svg, cards, def);
 
     const el = frame("Figure 1, redrawn", "Each wave of reinforcement shrinks the choices until only a corridor is left",

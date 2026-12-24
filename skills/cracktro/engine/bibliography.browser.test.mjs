@@ -2,6 +2,26 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
+import { inspectCredits } from "../bibliography/lint.mjs";
+
+test("credit lint catches shared targets and overlapping text, ignoring hidden credits", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(new URL("./bibliography.browser.fixture.html?sourceLine&credit&noIndex&collision#first", import.meta.url).href);
+  await page.locator(".active .cr-bib-credit").first().waitFor();
+  await page.addStyleTag({ content: `.slide.active footer:first-of-type, .slide.active h1 {
+    position: absolute; top: 100px; left: 100px; margin: 0; font: 32px sans-serif;
+  }` });
+  const { findings } = await page.evaluate(inspectCredits);
+  assert.ok(findings.some(message => message.startsWith("duplicate paper:")), findings.join("\n"));
+  assert.ok(findings.some(message => message.includes("overlap: Chen (2026) / First claim")), findings.join("\n"));
+  await page.addStyleTag({ content: ".slide.active footer:first-of-type { opacity: 0 }" });
+  assert.deepEqual((await page.evaluate(inspectCredits)).findings, []);
+});
 
 test("bibliography links select an exact work and allow returning to the full list", async t => {
   let chromium;
