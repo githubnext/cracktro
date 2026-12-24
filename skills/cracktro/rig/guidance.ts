@@ -1,5 +1,13 @@
 import { defineTool, s } from "rig";
-import { readGuide, sections, toolName, topics } from "./guides.mjs";
+import { keywordToolName, listKeywords, readGuide, sections, toolName, topics } from "./guides.mjs";
+
+const keywords = defineTool(keywordToolName, {
+  description: `List Cracktro instruction filenames and their frontmatter keywords. Use
+{"filter":"motion"} to match filenames or keywords by case-insensitive substring,
+or {} for the full index. Pick a keyword to grep with read_cracktro_guide.`,
+  parameters: s.object({ filter: s.optional(s.nonEmptyString) }),
+  handler: listKeywords,
+});
 
 const reader = defineTool(toolName, {
   description: `Use {"grep":"zero-based bars"} to find a specific rule across all Cracktro
@@ -34,12 +42,14 @@ const searches = {
 export function guidance(stage: keyof typeof routes) {
   const [primary, ...related] = routes[stage];
   return {
-    tools: [reader],
+    tools: [reader, keywords],
     systemMessage: `Cracktro guide router: ${stage}. Apply the excerpt below.
 For a specific rule, term or flag, grep first: call ${toolName} with
 ${JSON.stringify({ grep: searches[stage] })} for example. Choose a short literal phrase from
 your task. Search is case-insensitive across all guides, not just the topics below.
 Read the file:line excerpts; try a shorter phrase or synonym if nothing matches.
+If unsure what to search for, call ${keywordToolName} with {"filter":"motion"}
+for example, then grep a relevant keyword. Use {} only if you need the full index.
 For broader guidance use {"topic":"${related[0]}"} instead. Choose one mode per call.
 ${related.map(topic => `${topic}: ${sections[topic][1]}`).join("\n")}
 All topics: ${topics.join(", ")}. Read only what this assignment needs.

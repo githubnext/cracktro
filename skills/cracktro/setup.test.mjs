@@ -120,9 +120,15 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
       assert.deepEqual(session.tools.availableTools, []);
       assert.equal(session.tools.definitions, undefined);
     } else {
-      assert.deepEqual(session.tools.availableTools, ["custom:read_cracktro_guide"]);
-      assert.deepEqual(session.tools.definitions.map(tool => tool.name), ["read_cracktro_guide"]);
-      const [reader] = session.tools.definitions;
+      assert.deepEqual(session.tools.availableTools, ["custom:read_cracktro_guide", "custom:list_cracktro_keywords"]);
+      const [reader, keywords] = session.tools.definitions;
+      const index = keywords.handler({});
+      assert.match(index, /^SKILL\\.md: Cracktro, talk deck,/m);
+      assert.match(index, /^agents\\/cracktro-review\\.agent\\.md: cracktro-review,/m);
+      assert.doesNotMatch(index, /private\\.md|^#|^starter\\/slides\\//m);
+      assert.equal(keywords.handler({ filter: "STORY-CRAFT.MD" }), index.split("\\n").find(row => row.startsWith("story-craft.md:")));
+      assert.match(keywords.handler({ filter: "VISUAL GRADING" }), /cracktro-review\\.agent\\.md:/);
+      assert.equal(keywords.handler({ filter: "private-scratch-only" }), "No matching guide keywords.");
       for (const stage of ["pitches", "synthesis", "draft", "design", "challenge", "review", "repair"]) {
         const prompt = guidance(stage).systemMessage;
         const example = prompt.match(/\\{"grep":"[^"]+"\\}/)?.[0];
@@ -146,7 +152,8 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
     if (program === "design") {
       assert.match(check.stderr, /Rig guide: interaction/);
       assert.match(check.stderr, /Rig guide: grep/);
-      assert.doesNotMatch(check.stderr, /private-scratch-only|COLOR CONTRAST/);
+      assert.match(check.stderr, /Rig guide: keywords/);
+      assert.doesNotMatch(check.stderr, /private-scratch-only|COLOR CONTRAST|VISUAL GRADING/);
     }
   }
 });

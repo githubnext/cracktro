@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, challenge.ts, finish receipts, caption repair, transcript review, readonly.mjs, grep instructions, guide router, read_cracktro_guide
+keywords: Rig examples, slide orchestration, challenge.ts, finish receipts, transcript review, readonly.mjs, grep instructions, guide router, read_cracktro_guide, list_cracktro_keywords
 ---
 
 # Optional Rig programs
@@ -48,12 +48,16 @@ snapshot of keyword-tagged Markdown guides, including nested guides, like
 Results show up to ten matches with relative file, line number and a short excerpt.
 Narrow broad queries. If nothing matches, shorten the phrase or try a synonym.
 Neither mode accepts file paths to open, shell commands or URLs.
-The guard prints `Rig guide: <topic>` or `Rig guide: grep` to stderr per successful
-lookup, never the query or excerpt. Inline primary excerpts don't generate calls.
+When you don't know the vocabulary, call `list_cracktro_keywords` with
+`{"filter":"motion"}` to find filenames or keywords containing that text
+(case-insensitive), or `{}` for every instruction file and its keywords.
+Pick a term and grep it with `read_cracktro_guide`. The guard logs only the
+topic, `grep` or `keywords` to stderr, never queries, filters or excerpts.
+Inline primary excerpts don't generate calls.
 
 For Rig 0.1.13 with Copilot SDK 2.0.15, `--import ./readonly.mjs` overrides
 session creation in this Node process only. It allows only the registered
-guide reader, excludes built-in and MCP tools and denies permission requests.
+guide reader and keyword index, excludes built-in and MCP tools and denies permission requests.
 The probe has no tools. The guard sets low effort for the
 `ready.ts` probe and high effort for the other bundled programs. Keep the
 preload for both stdio and SDK endpoints. It does not sandbox TypeScript or

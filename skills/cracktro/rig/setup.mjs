@@ -38,7 +38,8 @@ try {
     if (realpathSync(path) !== path) continue;
     const text = readFileSync(path, "utf8").replaceAll("\r\n", "\n");
     const front = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1];
-    if (front && /^ *keywords:/m.test(front)) instructions.push([file.replaceAll("\\", "/"), text]);
+    const keywords = front?.match(/^ *keywords: *(.+)$/m)?.[1].trim();
+    if (keywords) instructions.push([file.replaceAll("\\", "/"), text, keywords]);
   }
   writeFileSync(join(scratch, "rig/instructions.json"), JSON.stringify(instructions));
   for (const file of readdirSync(import.meta.dirname)) {

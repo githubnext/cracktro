@@ -24,6 +24,7 @@ export const sections = {
 export const guideFiles = new Set(Object.values(sections).map(([file]) => file));
 export const topics = Object.keys(sections);
 export const toolName = "read_cracktro_guide";
+export const keywordToolName = "list_cracktro_keywords";
 
 // Resolve only reviewed headings at startup. Tool arguments never become paths.
 const excerpts = new Map();
@@ -35,14 +36,29 @@ for (const [topic, [file, heading]] of Object.entries(sections)) {
 }
 
 let instructions;
+function snapshot() {
+  return instructions ??= JSON.parse(readFileSync(new URL("./instructions.json", import.meta.url), "utf8"));
+}
+
+/** @param {{filter?: string}} input */
+export function listKeywords({ filter = "" } = {}) {
+  const needle = filter.trim().toLowerCase();
+  const rows = [];
+  for (const [file, , keywords] of snapshot()) {
+    if (file.toLowerCase().includes(needle) || keywords.toLowerCase().includes(needle)) {
+      rows.push(`${file}: ${keywords}`);
+    }
+  }
+  return rows.join("\n") || "No matching guide keywords.";
+}
+
 function grepGuides(query) {
   const needle = query.trim().toLowerCase();
   if (!needle || needle.length > 120 || /[\r\n]/.test(needle)) {
     throw new Error("Use a single search phrase of 1-120 characters");
   }
-  instructions ??= JSON.parse(readFileSync(new URL("./instructions.json", import.meta.url), "utf8"));
   const hits = [];
-  for (const [file, text] of instructions) {
+  for (const [file, text] of snapshot()) {
     if (!text.toLowerCase().includes(needle)) continue;
     const lines = text.split("\n");
     for (const [i, line] of lines.entries()) {
