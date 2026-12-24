@@ -136,6 +136,8 @@ with native MathML, no library).
 - Prefer descriptive variable names over Greek; explain each variable, its units and the practical
   meaning. Wrap variable names in single backticks (rendered as inline code; no other Markdown).
 - Legacy `math` + `text` renders all formulas above one paragraph; use `steps` to interleave.
+- Localized decks: give each title and step text a resource value; the panel translates them
+  and leaves formulas as authored ([localization.md](localization.md#evidence-and-math-panels)).
 
 ```js
 const waitMath = CracktroDeck.explain({

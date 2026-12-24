@@ -24,7 +24,7 @@ visualization: editorial
 
 ## Audience
 
-No astronomy, statistics or equations assumed. On seeing a new galaxy, tell the difference between a measurement of starlight and a claim about a particle.
+No astronomy, statistics or equations assumed. Each slide shows one equation from the paper as optional evidence, explained step by step in plain words in its Show the math panel. On seeing a new galaxy, tell the difference between a measurement of starlight and a claim about a particle.
 
 ## Creative direction
 

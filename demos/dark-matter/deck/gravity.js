@@ -4,6 +4,6 @@ window.CracktroDeck.slide({
   build: ({ scene, notes }) => ({
     notes: notes("gravity"),
     group: "Under the stars",
-    ...scene("gravity", 2, "§ 3 · pp. 28–29", 4),
+    ...scene("gravity", 2, "Table 1, Eq. (5) · p. 28", 4),
   }),
 });

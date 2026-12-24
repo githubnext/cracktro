@@ -9,7 +9,6 @@
     total: "Each light stands for one galaxy",
     inside: "19 in range",
     outside: "8 outside",
-    rest: "At rest",
     approach: "Coming closer",
     recede: "Moving away",
     before: "Where they started",
@@ -21,7 +20,7 @@
     light: "Lighter",
     heavy: "Heavier",
     other: "Minimum in some studies",
-    predicted: "Predicted particle mass",
+    predicted: "This paper’s estimate",
     allowed: "Allowed masses",
     schematic: "Illustration, not to scale",
     paper: "Read the paper",
@@ -31,90 +30,124 @@
     "title.text": "You can’t see the wind, but a kite gives it away. What can stars tell us about dark matter?",
     "title.alt": "A kite catches the wind above the Andes at dusk.",
     "title.a": "Think of a kite tugging on a string. Even with your eyes shut, you know the wind is there.",
-    "title.b": "Bruce Hoeneisen looked for a different invisible influence in small galaxies: gravity.",
+    "title.b": "Bruce Hoeneisen studies something else we notice only by its pull: dark matter in small galaxies.",
     "stars.tag": "The observation",
-    "stars.heading": "A shift in light reveals motion",
-    "stars.text": "A dwarf galaxy is a small family of stars. How can we tell which ones are moving toward us?",
-    "stars.action": "Follow the light",
-    "stars.result":
-      "Look at the dark lines in the rainbow. They shift toward blue as a star approaches and red as it moves away. A bigger shift means a higher speed toward or away from us.",
-    "stars.alt":
-      "Three strips of starlight. Compared with a star at rest, the dark lines shift toward blue for a star approaching us and red for one moving away.",
-    "stars.a": "Think of an ambulance siren changing pitch as it passes. Light has a similar trick.",
-    "stars.b": "The shifts are tiny. The colors in the drawing make the two directions easier to follow.",
+    "stars.heading": "Stars give away their speed toward or away from us",
+    "stars.text": "A dwarf galaxy is a small family of stars. Can we tell which stars are coming toward us and which are moving away?",
+    "stars.action": "Measure the stars",
+    "stars.result": "Yes. Astronomers measure each star’s speed along our line of sight. In 13 nearby dwarf galaxies, those speeds spread by 6 to 23 km/s.",
+    "stars.alt": "First, a telescope watches one star coming closer and one moving away. Then 13 bars show how widely star speeds spread in 13 nearby dwarf galaxies, from 6.2 km/s in Tucana to 23.2 km/s in NGC 6822.",
+    "stars.a": "We only see motion toward us or away from us. That direction is called the line of sight.",
+    "stars.b": "Each bar is one galaxy from Table 2 in the paper. A wider bar means its stars move faster.",
     "gravity.tag": "The missing mass",
     "gravity.heading": "The stars alone can’t explain the pull",
-    "gravity.text":
-      "In many dwarf galaxies, stars move so fast that the gravity of the matter we see can’t explain what holds them together.",
+    "gravity.text": "Star speeds tell us how much mass holds each galaxy together. Is it only the stars we can see?",
     "gravity.action": "Reveal the unseen mass",
-    "gravity.result":
-      "Astronomers use the stars’ motions to map where extra mass must be. We call it dark matter. The rings show an estimate, not a photo.",
-    "gravity.alt": "Broad rings around a group of stars represent where a model places dark matter.",
+    "gravity.result": "No. In every galaxy in the paper’s Table 1, the unseen mass is much larger. In Draco, it is about 500 times the mass of its stars. The fading rings show a model estimate, not a photo.",
+    "gravity.alt": "Rings around a group of stars fade toward the edge, like the estimated dark matter density, which falls with distance from the center.",
     "gravity.a": "Gravity depends on all the mass in a galaxy, even the part that gives off no light.",
-    "gravity.b":
-      "Other teams used the stars to estimate how much dark matter there was at different distances from the center. Hoeneisen used those estimates.",
+    "gravity.b": "Other teams used the stars to estimate how much dark matter there was at different distances from the center. Hoeneisen used those estimates.",
     "warm.tag": "A thought experiment",
     "warm.heading": "Faster particles can erase clumps",
-    "warm.text":
-      "Imagine tiny clumps of matter in the young universe. If the particles moved faster in all directions, would those clumps hold their shape?",
+    "warm.text": "Imagine tiny clumps of matter in the young universe. If the particles moved faster in all directions, would those clumps hold their shape?",
     "warm.action": "Speed up the particles",
-    "warm.result":
-      "Faster particles spread farther. They can smooth out small clumps before gravity builds galaxies. That extra motion is what “warm” means here.",
-    "warm.alt":
-      "Dots spread out from three clusters. Dashed circles show where they started. This is a sketch, not a simulation.",
-    "warm.a":
-      "No one put a thermometer in space. Here we are asking how fast the particles moved relative to one another.",
-    "warm.b":
-      "Small clumps can be the seeds of galaxies. Could tiny galaxies today preserve clues about that early motion?",
+    "warm.result": "Faster particles spread farther. They can smooth out small clumps before gravity builds galaxies. That extra motion is what “warm” means here.",
+    "warm.alt": "Dots spread out from three clusters. Dashed circles show where they started. This is a sketch, not a simulation.",
+    "warm.a": "No one put a thermometer in space. Here we are asking how fast the particles moved relative to one another.",
+    "warm.b": "Small clumps can be the seeds of galaxies. Could tiny galaxies today preserve clues about that early motion?",
     "pattern.tag": "The paper’s result",
     "pattern.heading": "Do all 27 galaxies fit the pattern?",
-    "pattern.text":
-      "Bruce Hoeneisen asked how fast dark matter might have moved long ago. His model works backward from how tightly it’s packed in each galaxy today.",
+    "pattern.text": "Bruce Hoeneisen asked how fast dark matter might have moved long ago. His model works backward from how tightly it’s packed in each galaxy today.",
     "pattern.action": "Count the galaxies",
-    "pattern.result":
-      "Not all. For 19 of 27 galaxies, the model puts dark matter’s early motion in the range Hoeneisen highlights. These are estimates, not measured star speeds.",
-    "pattern.alt":
-      "A loop encloses 19 galaxy symbols with estimates from 45 to 131 meters per second. Eight more lie outside the loop.",
-    "pattern.a":
-      "This is the range the author highlights. Each symbol counts one galaxy, and the positions are not a map of the sky.",
+    "pattern.result": "Not all. For 19 of 27 galaxies, the model puts dark matter’s early motion in the range Hoeneisen highlights. These are estimates, not measured star speeds.",
+    "pattern.alt": "A loop encloses 19 galaxy symbols with estimates from 45 to 131 meters per second. Eight more lie outside the loop.",
+    "pattern.a": "This is the range the author highlights. Each symbol counts one galaxy, and the positions are not a map of the sky.",
     "pattern.b": "He suggests these galaxies formed early and changed little. That assumption needs its own test.",
     "leo.tag": "Try it with Leo I",
     "leo.heading": "One assumption changes the answer",
-    "leo.text":
-      "Keep the same stars in Leo I. What happens to the estimated speed of dark matter if we assume there’s more ordinary matter, like stars and gas, near the center?",
+    "leo.text": "Keep the same stars in Leo I. What happens to the estimated speed of dark matter if we assume there’s more ordinary matter, like stars and gas, near the center?",
     "leo.action": "Try more ordinary matter",
-    "leo.result":
-      "With more gravity coming from ordinary matter, the model’s estimate drops from 118 to 102 m/s. The ranges overlap. The starlight we measured hasn’t changed.",
-    "leo.alt":
-      "Two model estimates for Leo I: 118 plus or minus 11 and 102 plus or minus 8 meters per second. The ranges overlap from 107 to 110.",
-    "leo.a":
-      "Stars and gas also contribute gravity. We can give them a bigger share in the model and see what happens.",
-    "leo.b":
-      "These are two calculations with the same observations. The lines show only part of the uncertainty, not all the ways the model could be wrong.",
+    "leo.result": "With more gravity coming from ordinary matter, the model’s estimate drops from 118 to 102 m/s. The ranges overlap. The starlight we measured hasn’t changed.",
+    "leo.alt": "Two model estimates for Leo I: 118 plus or minus 11 and 102 plus or minus 8 meters per second. The ranges overlap from 107 to 110.",
+    "leo.a": "Stars and gas also contribute gravity. We can give them a bigger share in the model and see what happens.",
+    "leo.b": "These are two calculations with the same observations. The lines show only part of the uncertainty, not all the ways the model could be wrong.",
     "limits.tag": "An open question",
     "limits.heading": "The particle may be too light",
-    "limits.text":
-      "Hoeneisen thinks the pattern points to warm dark matter. When he uses a standard model to estimate particle mass from motion, he gets a value below the minimum some other studies allow.",
-    "limits.alt": "A diagram compares the lower mass suggested by the paper with a higher minimum from other studies.",
-    "limits.a":
-      "Going from motion to the mass of a particle takes more assumptions. How the galaxies formed is one of them.",
-    "limits.b":
-      "We need other ways to check this explanation. A good fit to these galaxies alone cannot settle the question.",
+    "limits.text": "Hoeneisen thinks the pattern points to warm dark matter. On a standard yardstick for particle mass, his estimate is about 1 keV. Some other studies set minimums that reach about 10 keV.",
+    "limits.alt": "On a log scale from 0.1 to 100 keV, the paper’s estimate of 0.94 keV, with a range of 0.52 to 1.36 keV, sits well below a minimum of about 10 keV from some other studies.",
+    "limits.a": "Going from motion to the mass of a particle takes more assumptions. How the galaxies formed is one of them.",
+    "limits.b": "We need other ways to check this explanation. A good fit to these galaxies alone cannot settle the question.",
     "finale.tag": "Back under the same sky",
     "finale.heading": "We can trace the pull. What’s pulling?",
-    "finale.text":
-      "A kite gives away the wind. Stars give away the gravity of dark matter. What dark matter is made of is still a mystery.",
+    "finale.text": "A kite gives away the wind. Stars give away the gravity of dark matter. What dark matter is made of is still a mystery.",
     "finale.alt": "The kite string becomes a trail of stars leading into a distant galaxy.",
     "finale.a": "Imagine a new galaxy with an estimate in the same range. Would that tell us what the particle is?",
     "finale.b": "It would give us one more clue. We would still have to rule out other explanations.",
+    "ui.math": "Show the math",
+    "ui.evidence": "Show evidence",
+    "ui.close": "Close · Esc",
+    "ui.closeTitle": "Close (Esc)",
+    "ui.explanation": "Explanation",
+    logscale: "Log scale, keV",
+    spreadHead: "Spread of star speeds, km/s · Table 2",
+    "title.eq": "Gravity comes from mass, seen or unseen · Eq. (5)",
+    "title.math": "What the paper means by an invisible pull",
+    "title.m1": "Result: in this paper, dark matter is known only through its gravity. The equation ties the pull of gravity to the mass that causes it.",
+    "title.m2": "`g` is the pull of gravity, `G` is Newton’s constant and `ρ_h` is the dark matter density: mass per volume (Eq. 5, p. 28).",
+    "title.m3": "The paper’s first sentence (abstract, p. 25): “Most matter in the Universe is in a ‘dark matter’ form that has only been observed through its gravitational interaction.”",
+    "title.m4": "The kite and the wind are our analogy, not part of the paper.",
+    "stars.eq": "Star spread ≈ dark matter speed · Eq. (6), p. 31",
+    "stars.math": "From star speeds to dark matter speed",
+    "stars.m1": "Result: across 13 nearby dwarf galaxies in Table 2, the spread of star speeds ranges from 6.2 km/s (Tucana) to 23.2 km/s (NGC 6822).",
+    "stars.m2": "`σ_1D` is the spread (standard deviation) of the stars’ line-of-sight speeds. The paper uses it as a stand-in for the dark matter’s radial speed and expects that to hold “within about a factor 2” (Eq. 6, p. 31).",
+    "stars.m3": "For the 27 galaxies in Figures 1–5, other teams turned the line-of-sight speeds of individual stars into dark matter densities with the GravSphere or JAM tools (§3, p. 28).",
+    "stars.m4": "The paper does not show how those speeds are read from starlight, so this slide does not either.",
+    "gravity.eq": "Moving dark matter balances gravity · Eq. (5), p. 28",
+    "gravity.math": "How the paper fits each galaxy",
+    "gravity.m1": "Result: in Draco, the fitted dark matter mass is about 10^8.5 solar masses and the stars are about 10^5.78 (Table 1, p. 28). That is about 500 times more.",
+    "gravity.m2": "Gravity comes from the dark matter density `ρ_h`.",
+    "gravity.m3": "The random motion of dark matter, `⟨v²_rh⟩`, pushes outward like gas pressure and balances gravity. For dwarf spheroidals the paper sets rotation `κ_h = 0`.",
+    "gravity.m4": "Limit: other teams estimated the densities from star speeds; this paper fits them (Figures 1–5). The ratio above is our calculation from Table 1.",
+    "warm.eq": "Small clumps fade first · p. 26",
+    "warm.math": "Why fast particles erase small clumps",
+    "warm.m1": "Result: free streaming weakens small clumps the most, and faster particles reach larger clumps. The paper writes the surviving share as `τ²(k)` (p. 26).",
+    "warm.m2": "`k` measures clump size: a larger `k` means a smaller clump. Clumps with `k` well above the cut-off `k_fs` almost vanish.",
+    "warm.m3": "Faster dark matter means a smaller `k_fs`, so the cut reaches bigger clumps (Eq. 4, p. 27).",
+    "warm.m4": "`v_hrms(1)` is the thermal speed scaled to today, because it falls as the universe expands (Eq. 1, p. 26). The dots on the slide sketch this idea; they are not a simulation from the paper.",
+    "pattern.eq": "Packed density → early speed · Eq. (2), p. 26",
+    "pattern.math": "How each galaxy gives one estimate",
+    "pattern.m1": "Result: 19 of the 27 fitted values fall between 45 and 131 m/s. From that group, the paper estimates 88 ± 43 m/s, times correction factors (Eq. 9, p. 33).",
+    "pattern.m2": "Each galaxy’s value comes from its core density `ρ_h(r_min)` and the dark matter’s speed `⟨v²_rh⟩` (Eq. 2).",
+    "pattern.m3": "Corrections: `f` is 1 if dark matter particles collide and about √3 if they do not; the paper estimates `ε` between 0.5 and 1 for relaxation and `η` ≈ 2.3 for central black holes (pp. 33–34).",
+    "pattern.m4": "Limit: the author calls this an interpretation “that needs to pass the tests of independent observations” (p. 33).",
+    "leo.eq": "Fig. A1, p. 37 · statistical uncertainty only",
+    "leo.math": "Two fits of the same Leo I data",
+    "leo.m1": "Result: with more ordinary matter near the center, the estimate falls from 118 ± 11 to 102 ± 8 m/s. Only the dark matter densities are fitted (Fig. A1).",
+    "leo.m2": "The two fits fix the ordinary-matter density 10 parsecs from the center at two values, 125 times apart.",
+    "leo.m3": "Ordinary matter and dark matter both feel the total pull `g` (Appendix A, Eqs. 12–13, without rotation).",
+    "leo.m4": "The ranges overlap from 107 to 110 m/s. The ± values are statistical. The paper notes: “The baryon density may dominate at very small r in Leo I” (p. 28).",
+    "limits.eq": "For f/(ηε) = 0.5 · Eq. (9), p. 33",
+    "limits.math": "Comparing the mass estimate with other limits",
+    "limits.m1": "Result: the paper’s yardstick mass is 0.94 ∓ 0.42 keV. Published lower bounds that reach about 10 keV disagree with it (§6, p. 34).",
+    "limits.m2": "`m_th` is the “standard thermal relic mass”, a common yardstick. The actual particle mass `m_h` depends on the model (p. 27).",
+    "limits.m3": "Not every check disagrees: the paper says its result “may be consistent” with reionization, with counts of dwarf galaxies and with the masses of the smallest dwarfs (§6, p. 34).",
+    "limits.m4": "The ≈10 keV minimum is the summary the paper cites from Figure 3 of Liu, Shan & Zhang (2024). The Particle Data Group’s model-independent bound for fermion dark matter, about 70 eV, is below the estimate.",
+    "finale.eq": "The model’s estimate, not a measurement · Eq. (9), p. 33",
+    "finale.math": "What we can trace, and what stays open",
+    "finale.m1": "Result: from star motions in 27 galaxies, the paper estimates how warm dark matter is. What the particle is remains open: “These are pieces of a puzzle” (p. 34).",
+    "finale.m2": "The paper says warmness can be described by any one of five equivalent numbers (p. 27).",
+    "finale.m3": "For each new galaxy: “Redundant measurements … are needed to gain confidence in the assumptions” (p. 25).",
   };
   const celestialCSS = `
 .sky-scene.active .vol-move {
   transition: transform 1.15s cubic-bezier(.34,0,.14,1), opacity 1s ease, stroke-dashoffset 1.15s ease;
 }
-.sky-scene[data-phase="1"] .vol-telescope { transform: translate(-20px,135px) scale(.54); }
-.sky-scene[data-phase="1"] .vol-nearer { transform: translateX(-55px); }
-.sky-scene[data-phase="1"] .vol-farther { transform: translateX(55px); }
+.sky-scene[data-phase="1"] .vol-telescope { transform: translate(3px,435px) scale(.3); }
+.sky-scene[data-phase="1"] .vol-sight { opacity: 0; }
+.sky-scene.active[data-phase="1"] .vol-fan { animation: vol-light 1.2s .5s linear backwards; }
+.sky-scene .vol-grow { transform-box: view-box; transform-origin: 520px 0; }
+.sky-scene[data-phase="0"] .vol-grow { transform: scaleX(0); }
+.sky-scene[data-phase="0"] .vol-tip { transform: translateX(var(--vol-x)); opacity: 0; }
 .sky-scene[data-phase="0"] .vol-reveal { opacity: 0; }
 .sky-scene .vol-field { transform-origin: 380px 330px; transform: scale(.43); opacity: 0; }
 .sky-scene[data-phase="1"] .vol-field { transform: scale(1); opacity: 1; }
@@ -125,6 +158,8 @@
 .sky-scene[data-phase="1"] .vol-grain { transform: translate(var(--vol-x),var(--vol-y)); }
 .sky-scene[data-phase="1"] .vol-nursery { opacity: 0; }
 .sky-scene.active .vol-drop { animation: vol-drop 1.25s ease-out; }
+.sky-scene.active .vol-wall { animation: vol-wall 1.3s .9s cubic-bezier(.2,.7,.2,1) backwards; }
+@keyframes vol-wall { from { transform: translateX(260px); opacity: 0; } }
 .sky-scene.active .vol-gust { animation: vol-wind 2s ease-out; }
 .sky-scene.active .vol-comet { animation: vol-thread 2.4s ease-in-out; }
 @keyframes vol-drop { from { transform: translateY(-210px); } }
@@ -572,44 +607,72 @@
         ),
       );
     }
+    // Table 2 (p. 32): line-of-sight velocity spread of 13 Local Field dwarfs, km/s.
+    const table2 = [
+      ["Tucana", 6.2],
+      ["Leo T", 7.5],
+      ["Aquarius", 7.8],
+      ["Antlia B", 8.0],
+      ["Cetus", 8.3],
+      ["Leo A", 9.0],
+      ["Phoenix", 9.3],
+      ["Sagittarius dIrr", 9.4],
+      ["UGC 4879", 9.6],
+      ["IC 1613", 10.8],
+      ["Pegasus dIrr", 12.3],
+      ["WLM", 17.5],
+      ["NGC 6822", 23.2],
+    ];
     function stars() {
-      const spectrum = gradient(
-        "spectrum",
-        [
-          [0, "#7475ef"],
-          [0.2, blue],
-          [0.4, ice],
-          [0.62, sun],
-          [0.8, gold],
-          [1, coral],
-        ],
-        across,
-      );
+      const kms = (v) => 520 + v * 8;
       return [
         night(false),
         wash(318, 344, 304, 277, "blue", 0.13),
         g(
           { class: "vol-telescope vol-move" },
-          g({ transform: "translate(267 461) rotate(-48)" }, sight(-60, true), sight(60, false)),
+          g({ class: "vol-sight vol-move", transform: "translate(267 461) rotate(-48)" }, sight(-60, true), sight(60, false)),
           telescope(),
         ),
         g(
-          { class: "vol-reveal vol-move" },
-          ["approach", "rest", "recede"].map((key, i) => {
-            const y = 140 + i * 163;
+          { class: "vol-reveal vol-move", "data-cr-chart": "spread" },
+          caption(470, 70, "spreadHead"),
+          line("M520 96V532", milk, 1.6, 0.5, { "stroke-dasharray": "3 7" }),
+          table2.map(([name, sigma], i) => {
+            const y = 110 + i * 33,
+              edge = i === 0 || i === table2.length - 1;
             return [
-              caption(530, y - 22, key),
-              s("rect", { x: 337, y, width: 386, height: 61, rx: 7, fill: spectrum }),
+              // the same telescope, now small at lower left, sights each galaxy in Table 2
+              line(`M112 534L${300 - name.length * 11} ${y}`, blue, 1.4, 0.38, {
+                "stroke-dasharray": "2 6",
+                class: "vol-fan",
+              }),
+              s("text", { x: 318, y: y + 7, class: edge ? "vol-name vol-edge" : "vol-name" }, name),
               g(
-                { class: `vol-move ${["vol-nearer", "", "vol-farther"][i]}` },
-                ...[453, 487, 530, 610].map((x) => line(`M${x} ${y}v61`, ink, x === 530 ? 12 : 5)),
+                { class: "vol-grow vol-move", "data-cr-chart-mark": "" },
+                line(`M${kms(-sigma)} ${y}H520`, blue, 14),
+                line(`M520 ${y}H${kms(sigma)}`, gold, 14),
               ),
-              line(`M530 ${y + 64}v24`, milk, 3),
-              i === 1
-                ? null
-                : line(`M530 ${y + 77}h${i ? 55 : -55}l${i ? -10 : 10} -8m0 16l${i ? 10 : -10} -8`, milk, 3),
+              [-1, 1].map((side) =>
+                g(
+                  {
+                    class: "vol-tip vol-move",
+                    "data-cr-chart-mark": "",
+                    style: `--vol-x:${-side * sigma * 8}px`,
+                  },
+                  dot(kms(side * sigma), y, 6, side < 0 ? blue : gold),
+                  dot(kms(side * sigma), y, 2.6, milk),
+                ),
+              ),
+              s("text", { x: kms(sigma) + 14, y: y + 6, class: "vol-value" }, sigma.toFixed(1)),
             ];
           }),
+          line("M334 548H706", milk, 2.4, 0.87),
+          [-20, 0, 20].map((v) => [
+            line(`M${kms(v)} 540v16`, milk, 2.4, 0.87),
+            s("text", { x: kms(v), y: 584, class: "vol-tick" }, v > 0 ? `+${v}` : v ? `−${-v}` : "0"),
+          ]),
+          caption(400, 626, "approach"),
+          caption(640, 626, "recede"),
         ),
       ];
     }
@@ -632,7 +695,11 @@
                 }).join("") + "Z";
               return [
                 line(ring, ice, i % 3 ? 7 : 12, 0.069),
-                line(ring, ice, i % 3 ? 1.7 : 3, i % 3 ? 0.6 : 0.96, { pathLength: 100, class: "vol-contour" }),
+                // Rings fade outward: the fitted density falls with radius (Figs. 1–5).
+                line(ring, ice, i % 3 ? 1.7 : 3, round((i % 3 ? 0.6 : 0.96) * (1 - i / 12)), {
+                  pathLength: 100,
+                  class: "vol-contour",
+                }),
               ];
             }),
           ),
@@ -702,24 +769,35 @@
       ];
     }
     function limits() {
+      // Log scale, 0.1 to 100 keV. Paper: m_th = 0.94 ∓ 0.42 keV (Eq. 9); some lower bounds reach ≈10 keV (p. 34).
+      const kev = (m) => round(57 + 216.67 * (Math.log10(m) + 1));
+      const [est, low, high, floor] = [0.94, 0.52, 1.36, 10].map(kev);
       return [
         night(false),
-        dwarf(201, 150, 0.59),
-        line("M201 350V487", ice, 3, 0.8, { "stroke-dasharray": "4 9" }),
-        caption(201, 291, "predicted"),
-        s("text", { x: 201, y: 327, class: "vol-source" }, "Hoeneisen (2026)"),
-        paper("M430 272H696L731 392 696 512H430Z", gold, 0.18),
-        line("M430 512V225H680", gold, 3),
-        line("M430 512V272", gold, 8),
-        caption(546, 205, "other"),
-        s("text", { x: 546, y: 163, class: "vol-source" }, "Liu, Shan & Zhang (2024) · Fig. 3"),
-        caption(565, 388, "allowed"),
-        line("M465 414H663L649 402M663 414L649 426", gold, 4),
+        dwarf(est, 150, 0.59),
+        line(`M${est} 350V487`, ice, 3, 0.8, { "stroke-dasharray": "4 9" }),
+        caption(est, 291, "predicted"),
+        s("text", { x: est, y: 327, class: "vol-source" }, "Hoeneisen (2026) · 0.94 keV"),
+        g(
+          { class: "vol-wall" },
+          paper(`M${floor} 272H696L731 392 696 512H${floor}Z`, gold, 0.18),
+          line(`M${floor} 512V225H706`, gold, 3),
+          line(`M${floor} 512V272`, gold, 8),
+          caption(566, 205, "other"),
+          s("text", { x: 566, y: 163, class: "vol-source" }, "Liu, Shan & Zhang (2024) · Fig. 3"),
+          caption(604, 388, "allowed"),
+          line(`M${floor + 30} 414H690L676 402M690 414L676 426`, gold, 4),
+        ),
         line("M57 513H707M692 504L708 513 692 522", milk, 2.8, 0.87),
+        [0.1, 1, 10, 100].map((m) => [
+          line(`M${kev(m)} 503v20`, milk, 2.4, 0.87),
+          s("text", { x: kev(m), y: 558, class: "vol-tick" }, String(m)),
+        ]),
+        line(`M${low} 513H${high}M${low} 499v28M${high} 499v28`, ice, 6),
         g(
           { class: "vol-drop" },
-          dot(201, 513, 78, paint("ice"), 0.8),
-          dot(201, 513, 26, ink, 1, { stroke: ice, "stroke-width": 5 }),
+          dot(est, 513, 78, paint("ice"), 0.8),
+          dot(est, 513, 26, ink, 1, { stroke: ice, "stroke-width": 5 }),
         ),
       ];
     }
@@ -833,6 +911,14 @@
 .sky-scene[data-story="finale"] .sky-art,.sky-scene[data-story="title"] .sky-art {left:728px;top:72px;width:866px;height:752px}
 .sky-scene[data-story="gravity"] .sky-art {width:778px}
 .sky-scene[data-story="stars"] .sky-art svg {height:96%}
+.sky-scene .vol-name {font:560 21px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-anchor:end;fill:var(--ivory);opacity:.72}
+.sky-scene .vol-name.vol-edge {font-weight:760;opacity:1}
+.sky-scene .vol-value {font:600 19px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#b2c6df}
+.sky-scene .vol-tick {font:600 22px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-anchor:middle;fill:#b9cce1}
+.sky-scene .sky-eq {display:flex;align-items:center;gap:18px;margin:-6px 0 30px;padding:10px 12px 10px 20px;border-left:3px solid var(--honey);background:#0c183399;border-radius:0 14px 14px 0;font-size:20px;line-height:1.3;color:#b9cce1;letter-spacing:0;max-width:660px}
+.sky-scene .sky-eq math {font-size:29px;color:var(--ivory);white-space:nowrap;flex:none}
+.sky-scene .sky-eq button {flex:none;width:52px;height:52px;padding:0;background:#0c1833cc;border:1.5px solid #7894b5;color:#e6f3ff}
+.sky-scene .sky-eq button:hover {background:#2d4366}
 .sky-scene .vol-source {font:600 23px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-anchor:middle;fill:var(--ivory)}
 .sky-scene[data-story="finale"] .sky-copy {width:618px}
 .sky-scene[data-story="finale"] h2 {font-size:76px}
@@ -854,6 +940,7 @@
 .sky-scene.active .sky-plot .sky-moving {transition:transform .78s cubic-bezier(.2,.7,.2,1),opacity .52s ease}
 .sky-scene[data-phase="0"] .sky-plot .sky-new {opacity:0}
 .sky-scene[data-phase="0"] .sky-plot .sky-range {transform:translate(160px,-136px)}
+.sky-scene[data-phase="0"] .sky-plot .sky-grain {transform:translate(var(--vol-x),var(--vol-y))}
 .sky-scene[data-phase="0"] .sky-plot .sky-dot {transform:translate(var(--dx),var(--dy))}
 .sky-scene[data-phase="1"] .sky-spiral {stroke:#0a2538}
 .sky-scene[data-phase="1"] .sky-spiral + path {fill:#0a2538}
@@ -942,6 +1029,20 @@
         "leo",
         label(64, "speed"),
         celestial(s, "leo"),
+        // Fig. A1 raises ordinary matter at Leo I's center (ρ_b(10 pc) 8×10⁷ → 10¹⁰): grains gather there on reveal.
+        ...Array.from({ length: 16 }, (_, i) => {
+          const a = i * 2.4,
+            r = 6 + (i % 4) * 5,
+            far = 70 + (i % 3) * 22;
+          return s("circle", {
+            cx: Math.round(110 + Math.cos(a) * r),
+            cy: Math.round(306 + Math.sin(a) * r),
+            r: 4.5,
+            fill: "#ffda83",
+            class: "sky-new sky-moving sky-grain",
+            style: `--vol-x:${Math.round(Math.cos(a) * far)}px;--vol-y:${Math.round(Math.sin(a) * far)}px`,
+          });
+        }),
         s("text", { x: 110, y: 203 }, "Leo I"),
         label(424, "fixed", "fine", 110),
         s("path", {
@@ -982,6 +1083,85 @@
         label(522, "high", "sky-new sky-moving", 455),
         bar(102, 8, 388, "#75eedc", "sky-moving sky-range sky-new"),
         label(602, "spread", "fine"),
+      );
+    }
+    // Each slide's key equation from the paper, with a Show the math panel that walks through the evidence.
+    // Formulas stay in the paper's notation and language; the engine translates the step text.
+    const v = "v_(h rms)(1)";
+    const eq9 = `${v} = ((eta epsilon)/f) * (88 +- 43) " m/s"`;
+    const evidence = {
+      title: ["∇ * g = -4 pi G rho_h", [["title.m1", "∇ * g = -4 pi G rho_h"], ["title.m2"], ["title.m3"], ["title.m4"]]],
+      stars: [
+        "sqrt(⟨v_(rh)^2⟩) ~~ sigma_(1D)",
+        [
+          ["stars.m1", '6.2 <= sigma_(1D) <= 23.2 " km/s"'],
+          ["stars.m2", "sqrt(⟨v_(rh)^2⟩) ~~ sigma_(1D)"],
+          ["stars.m3"],
+          ["stars.m4"],
+        ],
+      ],
+      gravity: [
+        "∇(⟨v_(rh)^2⟩ rho_h) = rho_h g",
+        [
+          ["gravity.m1", "10^8.5/10^5.78 ~~ 525"],
+          ["gravity.m2", "∇ * g = -4 pi G rho_h"],
+          ["gravity.m3", "∇(⟨v_(rh)^2⟩ rho_h) = rho_h g(1 - kappa_h)"],
+          ["gravity.m4"],
+        ],
+      ],
+      warm: [
+        "tau^2(k) = exp(-k^2/k_(fs)^2)",
+        [
+          ["warm.m1", "tau^2(k) = exp(-k^2/k_(fs)^2)"],
+          ["warm.m2"],
+          ["warm.m3", `k_(fs) = 1.41 " Mpc"^(-1) * (493 " m/s")/(${v})`],
+          ["warm.m4", `${v} = v_(h rms)(a) ((Omega_c rho_(crit))/(rho_h(a)))^(1/3)`],
+        ],
+      ],
+      pattern: [
+        "v_(h rms)^′(1) = sqrt(3⟨v_(rh)^2⟩) ((Omega_c rho_(crit))/(rho_h(r_(min))))^(1/3)",
+        [
+          ["pattern.m1", eq9],
+          ["pattern.m2", "v_(h rms)^′(1) = sqrt(3⟨v_(rh)^2⟩) ((Omega_c rho_(crit))/(rho_h(r_(min))))^(1/3)"],
+          ["pattern.m3"],
+          ["pattern.m4"],
+        ],
+      ],
+      leo: [
+        'v_(h rms)^′(1): 118 +- 11 -> 102 +- 8 " m/s"',
+        [
+          ["leo.m1", '118 +- 11 " m/s" -> 102 +- 8 " m/s"'],
+          ["leo.m2", 'rho_b(10 " pc") = 8 xx 10^7 " M☉/kpc³"', 'rho_b(10 " pc") = 1 xx 10^10 " M☉/kpc³"'],
+          ["leo.m3", "∇ P_h = rho_h g", "P_h = ⟨v_(rh)^2⟩ rho_h"],
+          ["leo.m4"],
+        ],
+      ],
+      limits: [
+        'm_(th) = (0.94 ∓ 0.42) " keV"',
+        [
+          ["limits.m1", 'm_(th) = (0.94 ∓ 0.42) " keV"'],
+          ["limits.m2", 'm_h = (f/(eta epsilon))^(3/4) * (0.65 ∓ 0.25) " keV"'],
+          ["limits.m3"],
+          ["limits.m4", '70 " eV" = 0.07 " keV" < 0.94 " keV"'],
+        ],
+      ],
+      finale: [eq9, [["finale.m1", eq9], ["finale.m2", `${v} , k_(fs) , m_(th) , m_h , a_(NR)`], ["finale.m3"]]],
+    };
+    function proof(id) {
+      const [formula, steps] = evidence[id];
+      const { math, explain } = window.CracktroDeck;
+      return h(
+        "div",
+        { class: "sky-eq" },
+        h("span", { "data-i18n-ignore": "" }, math(formula)),
+        el("span", id + ".eq"),
+        explain({
+          title: copy[id + ".math"],
+          steps: steps.map(([key, ...formulas]) => ({
+            text: copy[key],
+            ...(formulas.length && { math: formulas.length === 1 ? formulas[0] : formulas }),
+          })),
+        }),
       );
     }
     function scene(id, index, ref, page) {
@@ -1032,7 +1212,8 @@
           { class: "sky-art", role: "img", "data-i18n-aria-label": id + ".alt", "aria-label": copy[id + ".alt"] },
           drawing,
           id === "limits" ? h("div", { class: "sky-axis" }, el("span", "light"), el("span", "heavy")) : null,
-          ["warm", "limits", "stars"].includes(id) ? el("div", "schematic", { class: "sky-note" }) : null,
+          id === "warm" ? el("div", "schematic", { class: "sky-note" }) : null,
+          id === "limits" ? el("div", "logscale", { class: "sky-note" }) : null,
         ),
         h(
           "div",
@@ -1040,6 +1221,7 @@
           h("div", { class: "sky-kicker" }, `0${index + 1}  /  `, el("span", id + ".tag")),
           el(index ? "h2" : "h1", id + ".heading"),
           h("div", { class: "sky-prose", "aria-live": "polite" }, prompt, answer),
+          proof(id),
           h("div", { class: "sky-nav" }, index ? previous : null, advance),
         ),
         h(

@@ -19,12 +19,15 @@ const manifest = {
 };
 const resources = {
   en: { "intro.title": "Welcome", "intro.body": "Build a deck.", "image.alt": "A diagram",
-    play: "Play {call}", call: "March", count: "{count} men" },
+    play: "Play {call}", call: "March", count: "{count} men",
+    math: "Show the math", evidence: "Show evidence", close: "Close · Esc" },
   de: { "intro.title": "Willkommen zu einer ausfuehrlichen Einfuehrung in unsere Praesentation",
     "intro.body": "Eine Praesentation erstellen.", "image.alt": "<img src=x onerror=alert(1)>",
-    play: "Spiele {call}", call: "Marsch", count: "{count} Maenner" },
+    play: "Spiele {call}", call: "Marsch", count: "{count} Maenner",
+    math: "Rechnung zeigen", evidence: "Beleg zeigen", close: "Schliessen · Esc" },
   ar: { "intro.title": "\u0645\u0631\u062d\u0628\u0627", "intro.body": "Build a deck.", "image.alt": "Diagram",
-    play: "Play {call}", call: "March", count: "{count} men" },
+    play: "Play {call}", call: "March", count: "{count} men",
+    math: "Show the math", evidence: "Show evidence", close: "Close · Esc" },
 };
 
 test("toolbar language control and compiled playback correct measured text, reflow changes and preserve navigation", async t => {
@@ -89,9 +92,24 @@ test("toolbar language control and compiled playback correct measured text, refl
     assert.equal(await page.locator(".mixed").textContent(), "Spiele Marsch!");
     assert.equal(await page.locator(".mixed b").textContent(), "!");
     assert.equal(await page.locator(".mixed").getAttribute("title"), "Spiele Marsch");
+    const explainButton = page.locator(".panel-buttons [data-cr-explain]");
+    const evidenceButton = page.locator(".panel-buttons [data-cr-evidence]");
+    assert.equal(await explainButton.getAttribute("aria-label"), "Rechnung zeigen: Marsch", "math button follows the language");
+    assert.equal(await evidenceButton.getAttribute("aria-label"), "Beleg zeigen");
+    await explainButton.evaluate(button => button.click());
+    assert.equal(await page.locator(".cr-evd #evd-t").textContent(), "Marsch");
+    assert.equal(await page.locator(".cr-evd .cr-evd-steps .cr-evd-note").textContent(), "3 Maenner", "step text is translated");
+    assert.equal(await page.locator(".cr-evd math").getAttribute("alttext"), "v = 2", "formulas stay as authored");
+    assert.equal(await page.locator(".cr-evd .cr-fz-x").textContent(), "Schliessen · Esc");
+    await page.keyboard.press("Escape");
+    await evidenceButton.evaluate(button => button.click());
+    assert.equal(await page.locator(".cr-evd #evd-t").textContent(), "Marsch");
+    assert.equal(await page.locator(".cr-evd .cr-evd-note").textContent(), "3 Maenner");
+    assert.match(await page.locator(".cr-evd .cr-evd-code").textContent(), /Play March/, "excerpt lines stay verbatim");
+    await page.keyboard.press("Escape");
     assert.equal(await page.locator(".animated").textContent(), "Spiele Marsch");
     assert.equal(await page.locator(".animated .ch").count(), 12);
-    assert.equal(await page.locator("[data-i18n-ignore]").textContent(), "March");
+    assert.equal(await page.locator("h2[data-i18n-ignore]").textContent(), "March");
     await page.evaluate(() => { document.querySelector(".dynamic").textContent = "17 men"; });
     await page.waitForFunction(() => document.querySelector(".dynamic").textContent === "17 Maenner");
     await page.evaluate(() => window.localizedDeck.captions(true));

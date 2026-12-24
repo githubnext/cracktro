@@ -4,6 +4,6 @@ window.CracktroDeck.slide({
   build: ({ scene, notes }) => ({
     notes: notes("warm"),
     group: "Early motion",
-    ...scene("warm", 3, "§ 2 · pp. 26–27", 2),
+    ...scene("warm", 3, "§ 2, Eqs. (1), (4) · pp. 26–27", 2),
   }),
 });

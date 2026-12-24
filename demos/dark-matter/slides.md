@@ -13,11 +13,11 @@ dark matter, A night in the Andes, kite
 #### Captions
 
 - Think of a kite tugging on a string. Even with your eyes shut, you know the wind is there.
-- Bruce Hoeneisen looked for a different invisible influence in small galaxies: gravity.
+- Bruce Hoeneisen studies something else we notice only by its pull: dark matter in small galaxies.
 
 #### Reading
 
-[{"type":"text","text":"You can’t see the wind, but a kite gives it away. What can stars tell us about dark matter?"},{"type":"text","text":"Think of a kite tugging on a string. Even with your eyes shut, you know the wind is there."},{"type":"text","text":"Bruce Hoeneisen looked for a different invisible influence in small galaxies: gravity."}]
+[{"type":"text","text":"You can’t see the wind, but a kite gives it away. What can stars tell us about dark matter?"},{"type":"text","text":"Think of a kite tugging on a string. Even with your eyes shut, you know the wind is there."},{"type":"text","text":"Bruce Hoeneisen studies something else we notice only by its pull: dark matter in small galaxies."}]
 
 #### Visualization
 
@@ -30,7 +30,9 @@ animation: ambient
 
 - ref: hoeneisen
   role: attribution
-  locator: page 25
+  locator: pages 25–28
+  note: Abstract, p. 25; Eq. (5), p. 28.
+  claim: Dark matter has only been observed through its gravitational interaction; Eq. (5) ties gravity to the dark matter density.
 
 #### Evidence
 
@@ -38,20 +40,19 @@ docs: refresh/paper.md
 
 #### Rank
 
-total: 86
-scores: thesis 1, arc 3, focus 3, encoding 3, evidence -, voice 3, memorability 3
-fingerprint: 0033b880efb3
-review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+total: 93.9
+scores: thesis 2, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: e06750470888
 rubric: 3
 ranked: 2026-12-24
-why: The red kite tugging above the Andes makes an invisible influence tangible in both languages, but the heading names the mystery without saying what reveals it.
-fix: Use a visual analogy with wind trails bending the kite tail toward a star; title: “A kite reveals the wind. Stars reveal a pull.”
+why: A large patterned kite strains in streaking wind over moonlit Andes peaks, so the invisible pull is felt first; the finale calls it back. The heading is an evocative label without a verb.
+fix: Use the slide-patterns title as hook with the action title 'Something invisible is pulling on the stars', and add a faint star cloud that sways with the kite.
 
-### A shift in light reveals motion {#stars}
+### Stars give away their speed toward or away from us {#stars}
 
 #### Summary
 
-Look at the dark lines in the rainbow. They shift toward blue as a star approaches and red as it moves away. A bigger shift means a higher speed toward or away from us.
+Yes. Astronomers measure each star’s speed along our line of sight. In 13 nearby dwarf galaxies, those speeds spread by 6 to 23 km/s.
 
 #### Keywords
 
@@ -59,17 +60,17 @@ dark matter, The observation, velocity
 
 #### Captions
 
-- Think of an ambulance siren changing pitch as it passes. Light has a similar trick.
-- The shifts are tiny. The colors in the drawing make the two directions easier to follow.
+- We only see motion toward us or away from us. That direction is called the line of sight.
+- Each bar is one galaxy from Table 2 in the paper. A wider bar means its stars move faster.
 
 #### Reading
 
-[{"type":"text","text":"A dwarf galaxy is a small family of stars. How can we tell which ones are moving toward us?"},{"type":"text","text":"Look at the dark lines in the rainbow. They shift toward blue as a star approaches and red as it moves away. A bigger shift means a higher speed toward or away from us."},{"type":"text","text":"Think of an ambulance siren changing pitch as it passes. Light has a similar trick."},{"type":"text","text":"The shifts are tiny. The colors in the drawing make the two directions easier to follow."}]
+[{"type":"text","text":"A dwarf galaxy is a small family of stars. Can we tell which stars are coming toward us and which are moving away?"},{"type":"text","text":"Yes. Astronomers measure each star’s speed along our line of sight. In 13 nearby dwarf galaxies, those speeds spread by 6 to 23 km/s."},{"type":"text","text":"We only see motion toward us or away from us. That direction is called the line of sight."},{"type":"text","text":"Each bar is one galaxy from Table 2 in the paper. A wider bar means its stars move faster."}]
 
 #### Visualization
 
 slide-type: diagram
-techniques: custom:sightlines
+techniques: custom:sightlines, interval-plot
 composition: single
 animation: staged-transition
 
@@ -77,8 +78,9 @@ animation: staged-transition
 
 - ref: hoeneisen
   role: supporting
-  locator: page 28
-  claim: The observational inputs include stellar velocities along the line of sight.
+  locator: pages 28–32
+  note: § 3, p. 28; Eq. (6), p. 31; Table 2, p. 32.
+  claim: The observational inputs are line-of-sight velocities of individual stars. Table 2 reports line-of-sight velocity spreads from 6.2 (Tucana) to 23.2 km/s (NGC 6822) for 13 Local Field dwarfs; Eq. (6) equates such a spread with the dark matter radial velocity within about a factor 2.
 
 #### Evidence
 
@@ -86,20 +88,19 @@ docs: refresh/paper.md
 
 #### Rank
 
-total: 86.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: 56f6f5931580
-review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+total: 93.9
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 7cd8ef39f031
 rubric: 3
 ranked: 2026-12-24
-why: The bold line shifts clearly against the resting rainbow, but the orange arrow from the receding star points straight at the approaching spectrum, inviting the wrong pairing.
-fix: Use direct labeling and aligned small multiples: put the approaching star beside the upper strip and the receding star beside the lower one; title: “Shifting lines tell us which way a star moves.”
+why: Telescope shrinks and fans 13 sightlines into Table 2 rows; star marks ride to each bar end; extremes Tucana 6.2 and NGC 6822 23.2 bold.
+fix: Have the second caption explain the mirrored spread instead of restating 6 to 23 km/s (visual-language caption adds perspective), with the title 'Stars in one galaxy move four times faster than in another'.
 
 ### The stars alone can’t explain the pull {#gravity}
 
 #### Summary
 
-Astronomers use the stars’ motions to map where extra mass must be. We call it dark matter. The rings show an estimate, not a photo.
+No. In every galaxy in the paper’s Table 1, the unseen mass is much larger. In Draco, it is about 500 times the mass of its stars. The fading rings show a model estimate, not a photo.
 
 #### Keywords
 
@@ -112,7 +113,7 @@ dark matter, The missing mass, gravity
 
 #### Reading
 
-[{"type":"text","text":"In many dwarf galaxies, stars move so fast that the gravity of the matter we see can’t explain what holds them together."},{"type":"text","text":"Astronomers use the stars’ motions to map where extra mass must be. We call it dark matter. The rings show an estimate, not a photo."},{"type":"text","text":"Gravity depends on all the mass in a galaxy, even the part that gives off no light."},{"type":"text","text":"Other teams used the stars to estimate how much dark matter there was at different distances from the center. Hoeneisen used those estimates."}]
+[{"type":"text","text":"Star speeds tell us how much mass holds each galaxy together. Is it only the stars we can see?"},{"type":"text","text":"No. In every galaxy in the paper’s Table 1, the unseen mass is much larger. In Draco, it is about 500 times the mass of its stars. The fading rings show a model estimate, not a photo."},{"type":"text","text":"Gravity depends on all the mass in a galaxy, even the part that gives off no light."},{"type":"text","text":"Other teams used the stars to estimate how much dark matter there was at different distances from the center. Hoeneisen used those estimates."}]
 
 #### Visualization
 
@@ -125,8 +126,9 @@ animation: staged-transition
 
 - ref: hoeneisen
   role: methodology
-  locator: pages 28–29
-  claim: The analysis uses previously inferred dark matter density profiles.
+  locator: page 28
+  note: Table 1 and Eq. (5), p. 28; fits in Figures 1–5, pp. 27–31.
+  claim: The analysis fits previously inferred dark matter density profiles with the hydrostatic Eq. (5). Table 1 shows dark matter dominating each galaxy; Draco has log M* = 5.78 and log M_h(r_max) = 8.5 (ratio about 500, our calculation).
 
 #### Evidence
 
@@ -134,14 +136,13 @@ docs: refresh/paper.md
 
 #### Rank
 
-total: 90.9
-scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: 624b559f69dd
-review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+total: 81.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 4ab9c4180c66
 rubric: 3
 ranked: 2026-12-24
-why: The same star field gains a much larger inferred halo and the text explicitly rules out a photo, though the regular rings could read as orbits rather than a mass estimate.
-fix: Use an annotated contour overlay: label the halo as inferred mass and retain two stellar motion arrows beneath it; title: “Moving stars point to more mass than we see.”
+why: Teal contour rings spread far past the star cloud, showing unseen mass, but Draco's ~500x ratio from Table 1 appears only in text.
+fix: Use the slide-patterns scale comparison: a balance with one star-mass unit against ~500 halo units for Draco, with the title 'Draco's unseen mass outweighs its stars 500 to 1'.
 
 ### Faster particles can erase clumps {#warm}
 
@@ -174,7 +175,8 @@ animation: staged-transition
 - ref: hoeneisen
   role: supporting
   locator: pages 26–27
-  claim: Free streaming can erase small concentrations of matter.
+  note: Eq. (1) and τ²(k), p. 26; Eq. (4), p. 27.
+  claim: Free streaming attenuates the power spectrum by τ²(k) = exp(−k²/k_fs²); k_fs falls as the comoving thermal velocity rises (Eq. 4).
 
 #### Evidence
 
@@ -182,14 +184,13 @@ docs: refresh/paper.md
 
 #### Rank
 
-total: 86.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: f8f1a2a05ee4
-review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 2c08c225aa94
 rubric: 3
 ranked: 2026-12-24
-why: The three clumps scatter into one field in a clearly marked thought experiment, but the dark masks over their origins suggest empty holes rather than a smoother distribution.
-fix: Use a before-and-after overlay: keep thin dashed outlines without obscuring particles inside them; title: “Fast particles can smooth out the seeds of galaxies.”
+why: Three tight clumps burst outward, with dashed 'Where they started' circles; labelled illustration, not to scale. The final frame is busy.
+fix: Use the data-stories §8 before/after with ghost: a slow clump stays intact beside the fast ones, with the title 'Fast particles smear small clumps flat'.
 
 ### Do all 27 galaxies fit the pattern? {#pattern}
 
@@ -224,7 +225,8 @@ animation: staged-transition
 - ref: hoeneisen
   role: data-source
   locator: page 33
-  claim: The paper reports 19 of 27 fitted values between 45 and 131 m/s before correction.
+  note: § 5 and Eq. (9), p. 33; Eq. (2), p. 26.
+  claim: The paper reports 19 of 27 fitted values between 45 and 131 m/s before correction, and v_hrms(1) = (ηε/f)(88 ± 43) m/s.
 
 #### Evidence
 
@@ -232,14 +234,13 @@ docs: refresh/paper.md
 
 #### Rank
 
-total: 86.4
-scores: thesis 2, arc 3, focus 3, encoding 3, evidence 2, voice 3, memorability 2
-fingerprint: ba5b1fa07dbb
-review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+total: 90.9
+scores: thesis 2, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 02c73623c887
 rubric: 3
 ranked: 2026-12-24
-why: The countable 19 inside and eight outside answer the question, but the cited 45–131 m/s range relies on the paragraph to identify it as a model estimate and the heading never states the result.
-fix: Use a directly labeled unit chart: attach “Estimated early dark matter speed” to the range and link the count to its source; title: “19 of 27 estimates fall in the highlighted range.”
+why: 27 galaxy icons sort into 19 inside the 45–131 m/s ring and 8 outside; a clear unit chart sourced to Eqs. (2) and (9). The heading stays a question.
+fix: Use the slide-patterns unit chart with travel on a 0–200 m/s axis, with the action title '19 of 27 galaxies land in one range'.
 
 ### One assumption changes the answer {#leo}
 
@@ -274,7 +275,8 @@ animation: staged-transition
 - ref: hoeneisen
   role: data-source
   locator: page 37
-  claim: Two assumptions for Leo I give 118 ± 11 and 102 ± 8 m/s, with statistical uncertainties.
+  note: Figure A1 and Appendix A, Eqs. (12)–(13), p. 37.
+  claim: Fixing ρ_b(10 pc) at 8 × 10⁷ or 1 × 10¹⁰ M☉/kpc³ gives 118 ± 11 and 102 ± 8 m/s for Leo I, with statistical uncertainties.
 
 #### Evidence
 
@@ -284,18 +286,17 @@ docs: refresh/paper.md
 
 total: 92.4
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 2833ded428d2
-review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+fingerprint: 8920245d78a6
 rubric: 3
 ranked: 2026-12-24
-why: One unchanged galaxy branches into two sourced estimates on a shared scale, making the distinction from starlight concrete; the faint overlap strip competes with large numbers and unfamiliar ± notation.
-fix: Use a paired interval plot with a direct “both ranges include these speeds” callout on the overlap; title: “The same starlight gives two estimates when we change the model.”
+why: Gold ordinary-matter grains gather at Leo I's core while the estimate slides from 118 to 102 m/s over the same stars; shaded overlap; Fig. A1 statistical uncertainty only. The large numbers crowd the frame.
+fix: Shrink the large value labels into the interval ends and annotate the pour as '8×10⁷ → 10¹⁰' (visual-language annotated delta), with the title 'More ordinary matter lowers Leo I's estimate'.
 
 ### The particle may be too light {#limits}
 
 #### Summary
 
-Hoeneisen thinks the pattern points to warm dark matter. When he uses a standard model to estimate particle mass from motion, he gets a value below the minimum some other studies allow.
+Hoeneisen thinks the pattern points to warm dark matter. On a standard yardstick for particle mass, his estimate is about 1 keV. Some other studies set minimums that reach about 10 keV.
 
 #### Keywords
 
@@ -308,12 +309,12 @@ dark matter, An open question, particle mass
 
 #### Reading
 
-[{"type":"text","text":"Hoeneisen thinks the pattern points to warm dark matter. When he uses a standard model to estimate particle mass from motion, he gets a value below the minimum some other studies allow."},{"type":"text","text":"Going from motion to the mass of a particle takes more assumptions. How the galaxies formed is one of them."},{"type":"text","text":"We need other ways to check this explanation. A good fit to these galaxies alone cannot settle the question."}]
+[{"type":"text","text":"Hoeneisen thinks the pattern points to warm dark matter. On a standard yardstick for particle mass, his estimate is about 1 keV. Some other studies set minimums that reach about 10 keV."},{"type":"text","text":"Going from motion to the mass of a particle takes more assumptions. How the galaxies formed is one of them."},{"type":"text","text":"We need other ways to check this explanation. A good fit to these galaxies alone cannot settle the question."}]
 
 #### Visualization
 
 slide-type: diagram
-techniques: custom:mass-scale
+techniques: custom:mass-scale, custom:log-axis
 composition: single
 animation: staged-transition
 
@@ -321,13 +322,14 @@ animation: staged-transition
 
 - ref: hoeneisen
   role: counterpoint
-  locator: pages 34–35
-  claim: The inferred thermal relic mass is below some published lower bounds.
+  locator: pages 33–34
+  note: Eq. (9), p. 33; § 6, p. 34.
+  claim: The inferred thermal relic mass, 0.94 ∓ 0.42 keV for f/(ηε) = 0.5, is below published lower bounds that reach ≈10 keV, though it may be consistent with reionization, dwarf counts and the smallest dwarf masses.
 - ref: liu-shan-zhang
   role: counterpoint
   locator: figure 3
   claim: Different observations give different lower limits on the mass of a warm dark matter particle.
-  note: The illustration shows the direction of the comparison, not a universal cutoff.
+  note: The ≈10 keV minimum is the value Hoeneisen cites from this summary; the bounds vary by study and are not a universal cutoff.
 
 #### Evidence
 
@@ -337,11 +339,11 @@ docs: refresh/paper.md
 
 total: 92.4
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 7e812933af6f
+fingerprint: dca806216de2
 rubric: 3
 ranked: 2026-12-24
-why: In both languages the lone particle sits clearly short of the cited threshold, showing why a good fit cannot settle the question, but the bright galaxy competes with that gap.
-fix: “The estimated mass falls below some studies’ limits” / “La masa estimada queda por debajo del mínimo de algunos estudios” — use direct annotation: dim the galaxy and bracket the gap between the particle and the threshold.
+why: The 0.94 keV estimate drops in, then the ~10 keV minimum wall slides in to open the gap on the log axis; sourced. Citations and the cluster crowd the upper right.
+fix: Use the data-stories §8 gap callout: bracket 0.94–10 keV as '~10× apart', with the title 'The estimate falls ten times below some limits'.
 
 ### We can trace the pull. What’s pulling? {#finale}
 
@@ -373,7 +375,9 @@ animation: ambient
 
 - ref: hoeneisen
   role: further-reading
-  locator: pages 34–35
+  locator: pages 25–34
+  note: Introduction, p. 25; § 2, p. 27; Eq. (9), p. 33; § 6, p. 34.
+  claim: The warmness estimate is one piece of a puzzle; redundant measurements are needed to gain confidence in the assumptions.
 
 #### Evidence
 
@@ -381,11 +385,10 @@ docs: refresh/paper.md
 
 #### Rank
 
-total: 100
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: c5ff16c50256
-review: ee7cfaf3-4e5f-4cd7-8eda-e7eabfd0d01b
+total: 93.9
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 3
+fingerprint: 869be2bdfc89
 rubric: 3
 ranked: 2026-12-24
-why: The kite string becoming a sweep of stars completes the opening analogy, and the question about another galaxy makes clear why a gravitational clue cannot identify a particle.
-fix: Use a visual callback: echo the shifted spectrum along the string and let it end in an open question at the galaxy; title: “Starlight reveals the pull, not the particle.”
+why: The kite string turns into a star trail into a galaxy, a strong callback; the strip now says the model's estimate, not a measurement. The slide is static.
+fix: Use the visual-language drawing path: draw the string into the haze-veiled galaxy, keeping the title 'We can trace the pull. What's pulling?'.
