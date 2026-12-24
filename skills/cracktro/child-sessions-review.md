@@ -11,6 +11,10 @@ Screenshots and citation counts never prove support.
 
 - Keep screenshots out of coordinator/producer context. Capture to private scratch by revision,
   slide id, step and theme. Reuse only identical revision and render settings.
+- For localization context-only review, prior-revision captures may be used only
+  when their source revision and composition are recorded and unchanged. Never
+  use them as evidence of candidate rendering, fit or browser behavior; recapture
+  after the candidate is accepted and promoted to a staged preview.
 - Send a deck or band overview first: `verify/shoot.mjs --image-width 640`, optionally
   `--mosaic <file> --mosaic-width 960`. Recapture flagged slides at full resolution.
   Downsampling never replaces full-motion or Rank evidence.

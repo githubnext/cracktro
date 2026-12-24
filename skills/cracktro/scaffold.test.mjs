@@ -115,10 +115,18 @@ test("scaffold rejects stale locales until their reviews are explicitly renewed"
   const stale = run(["--validate-sources"]);
   assert.equal(stale.status, 1);
   assert.match(stale.stderr, /stale or unreviewed locales: en, fr/);
+  const baselineIndex = readFileSync(join(deck, "index.html"), "utf8");
+  const beforeAcceptance = run([]);
+  assert.equal(beforeAcceptance.status, 1);
+  assert.match(beforeAcceptance.stderr, /stale or unreviewed locales: en, fr/);
+  assert.equal(readFileSync(join(deck, "index.html"), "utf8"), baselineIndex, "complete but stale locales block staging before acceptance");
   const accept = run(["--accept-localization", "en", "--accept-localization", "fr"]);
   assert.equal(accept.status, 0, accept.stdout + accept.stderr);
   assert.equal(readFileSync(join(deck, "fr.json"), "utf8"), french);
   assert.equal(run(["--validate-sources"]).status, 0);
+  const candidate = run([]);
+  assert.equal(candidate.status, 0, candidate.stdout + candidate.stderr);
+  assert.equal(existsSync(join(deck, "index.html")), true, "acceptance permits candidate staging, not stale baseline screenshot reuse");
   writeFileSync(join(deck, "deck/new-slide.js"), "// additional prose\n");
   const index = readFileSync(join(deck, "index.html"), "utf8");
   const changed = run([]);
