@@ -55,6 +55,9 @@ directly; missing Rig alone is not a reason to give up isolation.
 
 ### Route once, reuse accepted work
 
+Optional [Rig examples](rig/README.md) for inference, pitches, drafting, repairs
+and editorial review. Adapt only the step you need; don't replay the whole sequence.
+
 - Before fan-out, read `roles` and `levels` from `story/model-routing.mjs`.
   For each named role, `roles[role][0]` selects the level; use its `models` and
   [substitution rules](#model-and-reasoning). Set `model` per agent or call, not
