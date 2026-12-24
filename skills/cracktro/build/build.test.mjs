@@ -12,6 +12,7 @@ import { loadSlides, parseSlides, readSlidesMarkdown, renderReading, splitSlides
 import { validateRecords } from "./bibliography.js";
 import { bibtex } from "./bibtex.js";
 import { syncOntology } from "./ontology.js";
+import { loadLayout } from "./layout.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PAGE = "talks/portable/";
@@ -148,6 +149,19 @@ test("ontology is opt-in, fail-closed and never carries raw data or stale links 
   assert.doesNotMatch(createBuild(f.options).render(result.html).html, /cracktro-ontology/);
   f.put("web/output/.github/cracktro-ontology.json", JSON.stringify(snapshot));
   await assert.rejects(buildDeck(f.options), /exclude .github\/cracktro-ontology.json/);
+});
+
+test("checkpoints are opt-in and need the ontology", t => {
+  const f = fixture(t);
+  const layout = readFileSync(join(f.root, ".github/cracktro.md"), "utf8");
+  const keys = value => f.put(".github/cracktro.md", layout.replace("deck:", `${value}deck:`));
+  assert.equal(loadLayout(f.root).checkpoints, "off");
+  keys("ontology: on\ncheckpoints: yes\n");
+  assert.throws(() => createBuild(f.options), /checkpoints must be on or off/);
+  keys("checkpoints: on\n");
+  assert.throws(() => createBuild(f.options), /checkpoints: on needs ontology: on/);
+  keys("ontology: on\ncheckpoints: on\n");
+  assert.equal(loadLayout(f.root).checkpoints, "on");
 });
 
 function sharedOntology(f) {

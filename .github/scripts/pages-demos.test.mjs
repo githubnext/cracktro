@@ -53,6 +53,8 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   await writeFile(join(site, "index.html"), starterIndex("Cracktro", undefined, undefined, layout.url, [], "auto", false, layout));
   await stagePages(site);
   checkOntologyAssets(site);
+  assert.match(await readFile(join(site, "index.html"), "utf8"), /<meta name="cracktro-checkpoints" content="on">/);
+  assert.ok(existsSync(join(site, "checkpoint.js")));
   const cards = [];
   for (const path of ["", "demos/attention/", "demos/cyp2d6/", "demos/gan/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");

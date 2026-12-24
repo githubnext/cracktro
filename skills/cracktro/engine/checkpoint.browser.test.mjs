@@ -1,0 +1,120 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+import { stageDeck } from "../scaffold.mjs";
+import { startPreview } from "../serve.mjs";
+import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
+
+test("checkpoints: band-end questions with score, streak, re-queued misses, review links and never-blocked navigation", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const root = mkdtempSync(join(tmpdir(), "cracktro-checkpoint-")), dir = join(root, "talk");
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".github"));
+  const layout = mode => writeFileSync(join(root, ".github/cracktro.md"),
+    `---\ndeck: talk\nurl: https://example.org/talk/\nontology: on\ncheckpoints: ${mode}\n---\n`);
+  layout("on");
+  const scaffold = (...args) => execFileSync(process.execPath, [fileURLToPath(new URL("../scaffold.mjs", import.meta.url)),
+    "--root", root, ...args], { stdio: "pipe" });
+  scaffold("--minimal", "--title", "Concepts");
+  const ok = { reviewed: true, publish: true };
+  writeFileSync(join(root, ".github/cracktro-ontology.json"), JSON.stringify({ ...ok, version: 1, nodes: [
+    { ...ok, id: "idea", label: "Main idea", type: "Theory", summary: "The single claim the talk defends.", slides: ["first-idea"] },
+    { ...ok, id: "case", label: "Concrete case", type: "Example", slides: ["first-idea"] },
+    { ...ok, id: "step", label: "Next step", type: "Action", slides: ["next-step"] },
+  ], edges: [{ ...ok, source: "idea", target: "case", type: "is shown by" }, { ...ok, source: "case", target: "step", type: "leads to" }] }));
+  await stageDeck({ root, dir, slidesFile: join(dir, "slides.md"), stageDir: "preview" });
+  const output = join(root, "preview/talk");
+  const { server, url } = await startPreview({ dir: output, serve: output, port: 0 });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce", colorScheme: "dark" });
+  page.setDefaultTimeout(6000);
+  const errors = [], requests = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/*", route => {
+    const address = route.request().url();
+    requests.push(address);
+    return address.startsWith(url) ? route.continue() : route.abort();
+  });
+  const engine = () => requests.some(path => path.endsWith("/checkpoint.js"));
+
+  await page.goto(`${url}#title`);
+  await page.locator(".active").first().waitFor();
+  assert.equal(engine(), false, "the engine loads only on a checkpoint");
+  assert.deepEqual(await page.evaluate(() => CracktroDeck.deck().list().map(s => s.id)),
+    ["title", "your-story", "first-idea", "checkpoint-story", "next-step", "checkpoint-finale", "ontology"]);
+
+  await page.goto(`${url}#first-idea`);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**#checkpoint-story");
+  const checkpoint = page.getByRole("group", { name: "Checkpoint: Your story" });
+  await checkpoint.waitFor();
+  const status = checkpoint.locator(".ck-status");
+  const feedback = checkpoint.locator(".ck-feedback");
+  assert.equal(await status.textContent(), "Question 1 of 2 · Score 0 · Streak 0");
+  assert.equal(await checkpoint.locator(".ck-q").textContent(), "Main idea is shown by …?");
+  assert.ok(requests.includes(`${url}checkpoint.js`));
+
+  await checkpoint.getByRole("button", { name: "Main idea", exact: true }).click();
+  assert.equal(await feedback.textContent(), "Not quite. Main idea is shown by Concrete case.");
+  assert.equal(await status.textContent(), "Question 1 of 3 · Score 0 · Streak 0");
+  const review = checkpoint.locator(".ck-review");
+  await review.getByRole("link", { name: "One clear idea" }).waitFor();
+  await review.getByRole("link", { name: "Open in Ontology" }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Next question");
+
+  await page.keyboard.press("Enter");
+  await status.getByText("Question 2 of 3", { exact: false }).waitFor();
+  await checkpoint.getByRole("button", { name: "Main idea", exact: true }).click();
+  assert.equal(await feedback.textContent(), "Correct. Main idea: The single claim the talk defends.");
+  await page.keyboard.press("Enter");
+  await status.getByText("Question 3 of 3", { exact: false }).waitFor();
+  await checkpoint.getByRole("button", { name: "Concrete case", exact: true }).click();
+  await checkpoint.getByRole("button", { name: "See result" }).waitFor();
+  await page.keyboard.press("Enter");
+  await checkpoint.getByText("1 of 2 on the first try").waitFor();
+  assert.equal(await status.textContent(), "Done · Score 1 of 2");
+
+  await checkpoint.getByRole("button", { name: "Play again" }).click();
+  assert.equal(await status.textContent(), "Question 1 of 2 · Score 0 · Streak 0");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**#next-step");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**#checkpoint-finale");
+  const finale = page.locator(".active .ck");
+  await finale.locator(".ck-q").getByText("Concrete case leads to …?").waitFor();
+  await finale.getByRole("group", { name: "Answers" }).getByRole("button", { name: "Next step", exact: true }).waitFor();
+
+  await page.keyboard.press("g");
+  const story = page.getByRole("dialog", { name: "Slide map" }).getByRole("region", { name: /Your story/ });
+  await story.waitFor();
+  assert.ok((await story.getByRole("button").locator("span").allTextContents()).includes("Checkpoint: Your story"));
+
+  await page.goto(`${url}?view=reading#checkpoint-story`);
+  const table = page.locator("table").filter({ has: page.getByText("Relationships in this checkpoint") });
+  await table.waitFor();
+  for (const cell of ["Main idea", "is shown by", "Concrete case"]) await table.getByRole("cell", { name: cell, exact: true }).waitFor();
+
+  await page.goto(`${url}?view=slides#checkpoint-story`);
+  await page.getByRole("group", { name: "Checkpoint: Your story" }).waitFor();
+  await page.evaluate(() => CracktroDeck.deck().slides.find(s => s.id === "checkpoint-story").still());
+  assert.equal(await page.locator(".active .ck-sheet li").count(), 2);
+
+  // Like the people and engines metas, the page meta is scaffold's: a rerun updates the source, a new stage publishes it.
+  layout("off");
+  scaffold();
+  rmSync(join(root, "preview"), { recursive: true });
+  await stageDeck({ root, dir, slidesFile: join(dir, "slides.md"), stageDir: "preview" });
+  await page.goto(`${url}?off#title`);
+  await page.locator(".active").first().waitFor();
+  assert.equal(await page.locator(".cr-checkpoint").count(), 0);
+  assert.deepEqual(errors, []);
+  assert.ok(requests.every(path => path.startsWith(url)), requests.join("\n"));
+});

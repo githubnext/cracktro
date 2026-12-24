@@ -67,6 +67,34 @@
       },
     };
   }
+  // Checkpoints ask each ontology relationship at the end of the first band by which both of its concepts have been
+  // taught. `bands` lists each row's slide ids (header first); a concept is taught in the last band showing it.
+  function planCheckpoints(/** @type {CracktroDeck.Ontology} */ graph, /** @type {(string | undefined)[][]} */ bands) {
+    /** @type {Map<string, number>} */
+    const bandOf = new Map(bands.flatMap((ids, band) => ids.filter(id => id !== undefined).map(id => /** @type {[string, number]} */ ([id, band]))));
+    /** @type {Map<string, number>} */
+    const taught = new Map();
+    for (const node of graph.nodes) {
+      const last = Math.max(-1, ...node.slides.map(id => bandOf.get(id) ?? -1));
+      if (last >= 0) taught.set(node.id, last);
+    }
+    /** @type {Map<number, CracktroDeck.CheckpointPlan>} */
+    const plans = new Map();
+    graph.edges.forEach((edge, i) => {
+      const a = taught.get(edge.source), b = taught.get(edge.target);
+      if (a === undefined || b === undefined || edge.source === edge.target) return;
+      const band = Math.max(a, b);
+      let plan = plans.get(band);
+      if (!plan) plans.set(band, plan = { band, edges: [], concepts: [], known: [] });
+      plan.edges.push(i);
+    });
+    for (const plan of plans.values()) for (const [id, band] of taught) {
+      if (band <= plan.band) plan.known.push(id);
+      if (band === plan.band) plan.concepts.push(id);
+    }
+    return [...plans.values()].sort((x, y) => x.band - y.band);
+  }
+
   // ---------- diagnostics ----------
   // Namespaced logging through debug.js (window.CracktroDebug, beside runtime.js). Without ?debug=, localStorage
   // "debug" or window.DEBUG every logger is one shared no-op; with one, debug.js loads and the messages logged
@@ -6472,6 +6500,7 @@
     shader: [["shaders.js", "CracktroShaders"]],
     graph: [["graph.js", "CracktroGraph"]],
     ontology: [["graph.js", "CracktroGraph"], ["ontology.js", "CracktroOntology"]],
+    checkpoint: [["checkpoint.js", "CracktroCheckpoint"]],
     kinetic: [["kinetic.js", "CracktroKinetic"]],
     repotown: [["repotown.js", "CracktroRepotown"]],
     uas: [["sim.js", "CracktroSim"], ["uas.js", "CracktroUAS"], ["uas-explorer.js", "CracktroUASExplorer"], ["uas-modules.js", "CracktroUASModules"]],
@@ -7642,6 +7671,63 @@
       const k = s.el.querySelector(".kicker")?.textContent.trim();
       return t.length > 32 && k ? k : t;
     };
+    const slug = (/** @type {string} */ t) =>
+      t
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/ı/g, "i")
+        .replace(/['’]/g, "")
+        .replace(/&/g, " and ")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+    const publishedReading = config.captions?.reading || window.CracktroReading;
+    const ontology = readOntology();
+    // Checkpoints (layout `checkpoints: on`, checkpoints.md): a generated slide closes each band by whose end both
+    // concepts of an ontology relationship have been taught. They join before numbering so headers and the map list them.
+    /** @type {Map<CracktroDeck.Slide, Promise<void>>} */
+    const checkpointEntries = new Map();
+    if (ontology && document.querySelector('meta[name="cracktro-checkpoints"]')?.getAttribute("content")?.trim() === "on") {
+      // Ids are assigned after numbering (below); plan with the id each slide will get.
+      const linkId = (/** @type {CracktroDeck.Slide} */ s) => s.id || slug(headingText(s)) || undefined;
+      const headerId = (/** @type {string} */ group) => BANDS[group] && (BANDS[group].id || slug(BANDS[group].title) || undefined);
+      const bands = rows.map(r => [headerId(r.group), ...r.items.map(linkId)]);
+      const taken = new Set([...bands.flat(), ...Object.keys(publishedReading || {})]);
+      const labels = new Map(ontology.nodes.map(node => [node.id, node.label]));
+      for (const plan of planCheckpoints(ontology, bands)) {
+        const row = rows[plan.band], name = BANDS[row.group]?.kicker || rowName(row.group), count = plan.edges.length;
+        const base = `checkpoint-${String(row.group).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "band"}`;
+        let id = base;
+        for (let k = 2; taken.has(id); k++) id = `${base}-${k}`;
+        taken.add(id);
+        let seed = 2166136261;
+        for (const c of id) seed = Math.imul(seed ^ /** @type {number} */ (c.codePointAt(0)), 16777619);
+        const wait = h("p", { role: "status" }, "Loading questions…");
+        const el = h("section", { class: "slide cr-checkpoint" }, h("h2", { hidden: true }, `Checkpoint: ${name}`), wait);
+        /** @type {CracktroDeck.Slide} */
+        const slide = {
+          id, group: row.group, el,
+          notes: `What: An automatic checkpoint with questions drawn from the ontology relationships taught by the end of ${name}.\nWhy: Recalling a relationship right after it was taught shows what to revisit.\nWhen: Optional. Answer on the slide, or press → to move on.`,
+          reading: {
+            summary: `Checkpoint: recall ${count} relationship${count === 1 ? "" : "s"} taught by the end of ${name}.`,
+            blocks: [{ type: "table", caption: "Relationships in this checkpoint", columns: ["Concept", "Relationship", "Concept"],
+              rows: plan.edges.map(i => [labels.get(ontology.edges[i].source), ontology.edges[i].label, labels.get(ontology.edges[i].target)]) }],
+          },
+        };
+        const hooks = lazyEngine("checkpoint", {
+          el, wait, steps: 0, error: message => `Questions unavailable: ${message}`,
+          mount: () => window.CracktroCheckpoint.mount({
+            el, title: name, graph: ontology, plan, seed,
+            links: node => [...conceptLinks(node), autoOntology >= 0 && vis(autoOntology) ? h("a", { href: hashFor(autoOntology, node.id) }, "Open in Ontology") : null],
+          }),
+        });
+        Object.assign(slide, {
+          enter: direction => { checkpointEntries.set(slide, Promise.resolve(hooks.enter(direction))); },
+          leave: hooks.leave, still: hooks.still,
+        });
+        row.items.push(slide);
+      }
+    }
     {
       const parts = rows.filter(r => BANDS[r.group]);
       let num = 1;
@@ -7759,16 +7845,6 @@
     // Stable link ids (#id): a slide's own `id`, else a slug of its heading, so shared links survive reordering.
     // A rename changes the slug; pin the old link by setting `id` on the slide. Duplicates get -2, -3, ...
     {
-      const slug = t =>
-        t
-          .normalize("NFKD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toLowerCase()
-          .replace(/ı/g, "i")
-          .replace(/['’]/g, "")
-          .replace(/&/g, " and ")
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "");
       const seen = new Set();
       for (const s of slides) {
         const base = s.id || slug(headingText(s)) || slug(String(s.group)) || "slide";
@@ -7793,8 +7869,6 @@
     }
     let learningStorage = null;
     try { learningStorage = localStorage; } catch {}
-    const publishedReading = config.captions?.reading || window.CracktroReading;
-    const ontology = readOntology();
     const needsBibliography = slides.some((_, n) => citations(n).length) && !slides.some(s => publishedReading?.[s.id]?.bibliographyIndex);
     // Append after placement and ID assignment so authored links and slide numbers stay stable.
     function appendReference(title, el) {
@@ -12695,6 +12769,7 @@
         if (!s.el.querySelector(".co-graph svg"))
           throw new Error(s.el.querySelector('[role="status"]:not([hidden])')?.textContent || "Ontology graph did not render");
       }
+      await checkpointEntries.get(s);
       await pdfFrame();
       let done = false;
       for (let k = 0; k < 120; k++) {

@@ -6,6 +6,23 @@ import vm from "node:vm";
 const source = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const types = readFileSync(new URL("./runtime.d.ts", import.meta.url), "utf8");
 const createLearning = new Function(`${source.slice(source.indexOf("  function createLearning("), source.indexOf("  // ---------- diagnostics"))} return createLearning;`)();
+const planCheckpoints = new Function(`${source.slice(source.indexOf("  function planCheckpoints("), source.indexOf("  // ---------- diagnostics"))} return planCheckpoints;`)();
+
+test("checkpoints ask a relationship at the end of the first band that taught both concepts", () => {
+  const node = (id, ...slides) => ({ id, label: id, type: "T", slides, refs: [] });
+  const edge = (source, target) => ({ source, target, label: "rel" });
+  const graph = {
+    nodes: [node("deck", "title", "anatomy"), node("band", "bands"), node("map", "map-slide", "bands"), node("loose"), node("cite", "cite-header")],
+    edges: [edge("deck", "band"), edge("map", "band"), edge("band", "loose"), edge("band", "band"), edge("cite", "deck")],
+  };
+  const bands = [["title"], ["build-header", "anatomy"], ["cite-header", undefined], ["move-header", "bands"], [undefined, "map-slide"]];
+  assert.deepEqual(planCheckpoints(graph, bands), [
+    { band: 2, edges: [4], concepts: ["cite"], known: ["deck", "cite"] },
+    { band: 3, edges: [0], concepts: ["band"], known: ["deck", "band", "cite"] },
+    { band: 4, edges: [1], concepts: ["map"], known: ["deck", "band", "map", "cite"] },
+  ]);
+  assert.deepEqual(planCheckpoints(graph, []), []);
+});
 
 test("live slide data ignores a departed visit and restores bundled rendering", async () => {
   const requests = [];
@@ -288,7 +305,7 @@ test("HTML and SVG builders append recursively nested children in order", () => 
 });
 
 test("tile labels use a nonempty kicker only when the normalized heading exceeds 32 characters", () => {
-  const section = source.slice(source.indexOf("    const headingText ="), source.indexOf("    {\n      const parts = rows.filter"));
+  const section = source.slice(source.indexOf("    const headingText ="), source.indexOf("    const slug = "));
   const { label } = new Function(`${section} return { label };`)();
   const slide = (heading, kicker) => ({
     el: { querySelector: selector => selector === ".kicker"

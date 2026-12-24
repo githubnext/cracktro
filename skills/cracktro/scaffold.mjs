@@ -39,7 +39,7 @@ import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands } from "./build/deck.js";
 import { checkImages, renderImages } from "./build/images.js";
-import { enginesMode, findLayoutRoot, LAYOUT, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
+import { checkpointsMode, enginesMode, findLayoutRoot, LAYOUT, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
 import { acceptLocalizations, checkLocalizations } from "./build/localization-files.js";
 import { describeRelease, installedRelease, RELEASE_TAG, stampRuntime } from "./release.mjs";
@@ -220,6 +220,9 @@ export const OPTIONAL_ENGINE = {
   // worker imports the vendored MSAGL layout core (msagl.js, written by graph/vendor.mjs) from beside it.
   graph: { files: ["graph.js", "msagl.js", "msagl-LICENSE.txt"], uses: ["CracktroGraph", "graph.js", "msagl.js"] },
   ontology: { files: ["ontology.js"], uses: [], needs: ["graph"] },
+  // Automatic checkpoint slides (checkpoints.md): loaded lazily by the runtime when the page carries the layout's
+  // `checkpoints: on` meta, which is also how rescans and update.mjs find it.
+  checkpoint: { files: ["checkpoint.js"], uses: ['cracktro-checkpoints" content="on"'] },
   // Live audience room client (window.CracktroRoom, room.md): presence pill and join dialog; idle unless the deck was
   // opened from `serve.mjs --room` with its presenter token.
   room: { files: ["room.js"], uses: ["CracktroRoom", "room.js"], needs: ["avatars"] },
@@ -583,6 +586,9 @@ export const syncMeta = (html, name, value) => {
   return html.replace(/(<meta\s+charset="[^"]*"\s*\/?>)(\r?\n?)(\s*)/i, (_, m, nl, ind) => `${m}${nl || "\n"}${ind}${tag}${nl || "\n"}${ind}`);
 };
 export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people);
+// Mirrors the layout's `checkpoints` mode. Pages without it stay byte-identical: `off` removes the tag.
+export const syncCheckpointsMeta = (html, mode) => mode === "on" ? syncMeta(html, "checkpoints", "on")
+  : html.replace(/[ \t]*<meta\s+name="cracktro-checkpoints"\s+content="[^"]*"\s*\/?>\r?\n?/, "");
 
 // Tutorial by default; starter/minimal/ supplies a title, one band and content slide, and a finale; starter/light/ is
 // the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Schemes "auto" and
@@ -904,7 +910,9 @@ export async function stageDeck({
   const sources = deckSources(dir);
   const people = peopleMode(layout.people);
   const engines = enginesMode(layout.engines);
-  let html = syncMeta(syncPeopleMeta(readFileSync(config.indexFile, "utf8"), people), "engines", engines);
+  // The configured deck's mode, decided like its ontology (build/index.js); other folders never get checkpoints.
+  const checkpoints = config.checkpoints;
+  let html = syncCheckpointsMeta(syncMeta(syncPeopleMeta(readFileSync(config.indexFile, "utf8"), people), "engines", engines), checkpoints);
   const sourcePrefix = scriptPrefix(html);
   html = syncEngineScripts(html, optionalModules(sources, selected), "./", dir);
   const ids = slideFiles(dir, readSlidesMarkdown(slidesFile));
@@ -912,7 +920,7 @@ export async function stageDeck({
   for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, indexFile)}: ${warning}`);
   // Render before creating the destination so invalid source hooks don't block a retry.
   const result = render(html);
-  const modules = optionalModules(sources, result.ontology ? [...selected, "ontology"] : selected);
+  const modules = optionalModules(sources, [...selected, ...(result.ontology ? ["ontology"] : []), ...(checkpoints === "on" ? ["checkpoint"] : [])]);
   if (modules.includes("ontology")) checkOntologyAssets(ENGINE_DIR);
 
   const voiceSource = voice ? resolve(repo, voice) : layout.voice ? resolve(repo, layout.voice) : "";
@@ -1147,17 +1155,18 @@ function planScaffold(root, o) {
   for (const file of ["deck", "deck.js", "captions.js", "reading.js", "voice"]) checkNoSymlinkAncestors(dir, join(dir, file));
   const people = peopleMode(layout.people);
   const engines = enginesMode(layout.engines);
+  const checkpoints = checkpointsMode(layout.checkpoints, layout.ontology);
   const thumbnails = thumbnailMode(layout.thumbnailGeneration) === "on";
   if (!existsSync(index)) {
     validatePreviewUrl(layout.url, "url");
     validatePreviewUrl(layout["social-image"], "social-image");
     validatePreviewUrl(layout["short-url"], "short-url");
   }
-  return { ...plan, people, engines, thumbnails };
+  return { ...plan, people, engines, thumbnails, checkpoints: snapshot ? checkpoints : "off" };
 }
 
 async function scaffold(plan, o, selected, release) {
-  const { root, layout, dir, slidesFile, snapshot, captionsFile, index, runtime, prefix, people, engines, thumbnails } = plan;
+  const { root, layout, dir, slidesFile, snapshot, captionsFile, index, runtime, prefix, people, engines, thumbnails, checkpoints } = plan;
   if (o["accept-localization"]) {
     if (o.stage !== undefined || o.reading || o["sync-scripts"] || o["validate-sources"])
       throw new Error("--accept-localization cannot be combined with other scaffold modes");
@@ -1350,7 +1359,7 @@ async function scaffold(plan, o, selected, release) {
   const slides = loadReadingSlides();
   const graph = loadOntology(snapshot, slides);
   const sources = deckSources(dir);
-  const modules = optionalModules(sources, graph ? [...selected, "ontology"] : selected);
+  const modules = optionalModules(sources, [...selected, ...(graph ? ["ontology"] : []), ...(checkpoints === "on" ? ["checkpoint"] : [])]);
   if (write(join(dir, "README.md"), deckReadme())) wrote.push(relative(root, join(dir, "README.md")));
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   if (!existsSync(captionsFile)) {
@@ -1360,7 +1369,7 @@ async function scaffold(plan, o, selected, release) {
   const originalHtml = readFileSync(index, "utf8");
   const html = syncEngineScripts(originalHtml, indexModules, prefix, dir);
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
-  const synced = syncOntology(syncNoScript(syncMeta(syncPeopleMeta(html, people), "engines", engines), dir), graph);
+  const synced = syncOntology(syncNoScript(syncCheckpointsMeta(syncMeta(syncPeopleMeta(html, people), "engines", engines), checkpoints), dir), graph);
   if (synced !== originalHtml) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, runtime)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);

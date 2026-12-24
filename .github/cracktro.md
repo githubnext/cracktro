@@ -11,6 +11,7 @@ voice: starter-voice
 people: mascots
 engines: workflow
 ontology: on
+checkpoints: on
 visualization: editorial
 ---
 

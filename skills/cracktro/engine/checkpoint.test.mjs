@@ -1,0 +1,75 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const { LIMIT, questions, session } = createRequire(import.meta.url)("./checkpoint.js");
+
+// mulberry32, as CracktroDeck.aw.rand.
+const rand = seed => {
+  let a = seed | 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+const node = (id, label, extra = {}) => ({ id, label, type: "T", slides: ["s"], refs: [], ...extra });
+const nodes = [node("a", "Alpha"), node("b", "Beta", { summary: "Holds every beta part." }), node("c", "Gamma"), node("d", "Delta")];
+const edge = (source, target, label) => ({ source, target, label });
+const graph = { nodes, edges: [edge("a", "b", "contains"), edge("b", "c", "feeds"), edge("a", "c", "contains"), edge("c", "d", "uses")] };
+const plan = { band: 0, edges: [0, 1, 2, 3], concepts: ["a", "b", "c", "d"], known: ["a", "b", "c", "d"] };
+
+test("checkpoint questions alternate concept choices and verb blanks, then ask summaries, never offering a true answer twice", () => {
+  const list = questions(graph, plan, rand(7));
+  assert.deepEqual(list.map(q => q.kind), ["choice", "blank", "choice", "blank", "choice"]);
+  assert.deepEqual(list[0].parts, ["Alpha contains …?"]);
+  assert.ok(list[0].options.includes("Beta"));
+  assert.ok(!list[0].options.includes("Gamma"), "Alpha also contains Gamma");
+  assert.equal(list[0].options[list[0].answer], "Beta");
+  assert.deepEqual(list[1].parts, ["Beta ", " Gamma."]);
+  assert.equal(list[1].options[list[1].answer], "feeds");
+  for (const option of list[1].options) assert.ok(["contains", "feeds", "uses"].includes(option));
+  assert.deepEqual(list.at(-1).parts, ["Which concept is this? “Holds every ___ part.”"]);
+  assert.equal(list.at(-1).options[list.at(-1).answer], "Beta");
+  for (const q of list) {
+    assert.ok(q.options.length >= 2 && q.options.length <= 4, q.parts.join(""));
+    assert.equal(new Set(q.options).size, q.options.length);
+    assert.equal(q.options.filter((_, i) => i === q.answer).length, 1);
+    assert.ok(q.answer >= 0);
+  }
+  assert.deepEqual(questions(graph, plan, rand(7)), list);
+});
+
+test("with a single verb the blanks ask for the concept, and long checkpoints keep LIMIT questions", () => {
+  const same = { nodes, edges: graph.edges.map(e => ({ ...e, label: "rel" })) };
+  const list = questions(same, plan, rand(3));
+  for (const [k, q] of list.entries()) {
+    if (k >= plan.edges.length || k % 2 === 0) continue;
+    const e = same.edges[plan.edges[k]];
+    assert.equal(q.kind, "blank");
+    assert.deepEqual(q.parts, [`${nodes.find(n => n.id === e.source).label} rel `, "."]);
+  }
+  const many = Array.from({ length: 10 }, (_, i) => node(`n${i}`, `Node ${i}`));
+  const ring = { nodes: many, edges: many.map((n, i) => edge(n.id, many[(i + 1) % 10].id, `verb ${i}`)) };
+  const all = many.map(n => n.id);
+  assert.equal(questions(ring, { band: 0, edges: ring.edges.map((_, i) => i), concepts: all, known: all }, rand(1)).length, LIMIT);
+});
+
+test("a checkpoint session re-queues a missed question once and scores only first tries", () => {
+  const s = session(2);
+  assert.equal(s.answer(false), true);
+  assert.deepEqual(s.queue, [0, 1, 0]);
+  assert.equal(s.score, 0);
+  assert.equal(s.streak, 0);
+  assert.equal(s.answer(true), false, "one answer per question");
+  s.next();
+  s.answer(true);
+  s.next();
+  s.answer(true);
+  s.next();
+  assert.equal(s.score, 1);
+  assert.equal(s.streak, 2);
+  assert.equal(s.current(), -1);
+  assert.deepEqual([...s.missed], [0]);
+});

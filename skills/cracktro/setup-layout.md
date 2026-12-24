@@ -55,6 +55,7 @@ Writes `.github/cracktro.md` after [discovery](setup-discover.md).
 | `imageGeneration` | `auto` (default, subject to authorization) or `off` for slide imagery, including MCP, brand tools and AI edits. See [image direction](images.md). |
 | `thumbnailGeneration` | `on` (default) or `off`, independently of `imageGeneration`. Controls social and loading-screen thumbnail creation, not reuse of approved covers. |
 | `ontology` | `off` (default) or `on` to append the [Ontology explorer](bibliography.md#ontology-explorer) from a reviewed, publication-approved `.github/cracktro-ontology.json` snapshot. It shares the final band with the automatic Bibliography when present. |
+| `checkpoints` | `off` (default) or `on` (needs `ontology: on`) to close bands with automatic [checkpoint](checkpoints.md) slides that quiz the viewer on the ontology's relationships. |
 | `voice` | Optional folder outside the deck; scaffold copies it to `<deck>/voice/` (default). See `voice.md` |
 | `staleness` | Optional JSON overriding staleness heuristics; see `staleness.md` |
 | `social-title`, `social-description`, `social-image-alt`, `social-image` | Public share copy, required image alt text for publishing, optional custom image URL (defaults to `og.png` beside the page) |
