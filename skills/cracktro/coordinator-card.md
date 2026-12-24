@@ -4,6 +4,8 @@ keywords: coordinator card, text only, delegation, verification, playtest, final
 
 # Deck coordinator: text only
 
+Follow `child-sessions-coordinate.md` for model/effort selection and role dispatch.
+
 After verification: `playtest/SKILL.md`, then `optimize/SKILL.md`.
 
 1. **Scope.** Confirm layout, audience, visibility, policy, release, base, Git identity.

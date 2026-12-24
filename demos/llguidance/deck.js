@@ -74,18 +74,18 @@
     @media screen and (prefers-reduced-motion: no-preference) {
       html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-figure path.ll-wire:not([data-lit]:not(.cr-reveal-lit) path) {
         stroke-dasharray: 1 1;
-        animation: ll-traverse .68s ease-out var(--delay, 0ms) backwards;
+        animation: ll-traverse .68s ease-out var(--delay, 0ms) backwards paused;
       }
       html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-figure .cr-reveal-lit path.ll-wire { animation-delay: 0ms; }
       html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-derivative .ll-figure > g:not(.ll-current) path.ll-wire {
         animation: none;
       }
       html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-figure :is(.cr-reveal-lit,.ll-current) {
-        animation: ll-focus .42s ease-out;
+        animation: ll-focus .42s ease-out paused;
       }
       html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-figure rect[data-cr-chart-mark] {
         transform-box: fill-box; transform-origin: left center;
-        animation: ll-measure 1.15s cubic-bezier(.25,.65,.25,1) var(--delay, 0ms) backwards;
+        animation: ll-measure 1.15s cubic-bezier(.25,.65,.25,1) var(--delay, 0ms) backwards paused;
       }
     }
   `;

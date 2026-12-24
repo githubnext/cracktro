@@ -11,7 +11,7 @@ window.CracktroDeck.slide({
     }
     @media screen and (prefers-reduced-motion: no-preference) {
       html:not(.motion-off) :scope.active[data-step="3"]:not(.cr-still,.still) .item-dot {
-        animation: cross-tail .7s ease-in-out;
+        animation: cross-tail .7s ease-in-out paused;
       }
     }
   `,
