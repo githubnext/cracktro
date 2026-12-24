@@ -143,6 +143,39 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
       await send("Input.dispatchKeyEvent", { type: "keyUp", key: "End", code: "End", windowsVirtualKeyCode: 35 });
       await until(() => document.querySelector(".sim-capacity-slot + [role=status]").textContent === "Neither schedule queues.");
       assert.deepEqual(await state(), { slide: "sim-capacity", value: "12", summary: "Neither schedule queues.", meters: [0, 0] });
+
+      for (const motion of ["no-preference", "reduce"]) {
+        await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: motion }] });
+        await go("sim-capacity");
+        await until(() => CracktroSim.find("sim-capacity/queue")?.status === "READY");
+        await until(() => document.querySelector(".sim-capacity-results")?.hidden === false);
+        await evaluate(() => {
+          window.statusMutations = 0;
+          const status = document.querySelector(".sim-capacity-slot + [role=status]");
+          status.textContent = "Both schedules queue.";
+          window.statusObserver = new MutationObserver(() => { window.statusMutations++; });
+          window.statusObserver.observe(status, { childList: true, characterData: true, subtree: true });
+        });
+        const beforeStep = await evaluate(() => CracktroDeck.deck().state().steps);
+        await evaluate(() => {
+          const input = document.querySelector(".sim-capacity-panel .cr-sim-slider-input");
+          input.value = "12";
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.value = "4";
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        await until(() => document.querySelector(".sim-capacity-slot + [role=status]").textContent === "Only the fixed schedule queues.");
+        await evaluate(() => new Promise(done => setTimeout(done, 300)));
+        const observed = await evaluate(() => ({
+          summary: document.querySelector(".sim-capacity-slot + [role=status]").textContent,
+          mutations: window.statusMutations,
+          step: CracktroDeck.deck().state().steps,
+        }));
+        assert.equal(observed.summary, "Only the fixed schedule queues.", `current result in ${motion} mode`);
+        assert.equal(observed.step, beforeStep, `control did not consume a presenter step in ${motion} mode`);
+        assert.ok(observed.mutations <= 1, `status changed without per-frame chatter in ${motion} mode: ${observed.mutations}`);
+        await evaluate(() => window.statusObserver.disconnect());
+      }
       await go("start");
       await until(() => !CracktroSim.find("sim-capacity/queue"));
     });

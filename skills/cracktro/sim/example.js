@@ -11,7 +11,7 @@
     id: "sim-work-queue",
     build({ h }) {
       const build = h("b", {}, "0"), test = h("b", {}, "0"), completed = h("b", {}, "0");
-      const status = h("p", { role: "status" });
+      const status = h("p", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
       const el = h("section", { class: "slide" },
         h("h1", {}, "From build to test"),
         h("p", {}, "Illustrative pipeline: one job arrives every two simulated seconds. Press → twice to add two bursts of eight jobs."),
@@ -125,7 +125,8 @@
             const { fixed: a, staggered: b } = snapshot.state;
             fixed.value = a; staggered.value = b;
             fixedCount.textContent = String(a); staggeredCount.textContent = String(b);
-            status.textContent = a && b ? "Both schedules queue." : a ? "Only the fixed schedule queues." : "Neither schedule queues.";
+            const summary = a && b ? "Both schedules queue." : a ? "Only the fixed schedule queues." : "Neither schedule queues.";
+            if (status.textContent !== summary) status.textContent = summary;
             results.hidden = false;
           });
         },
