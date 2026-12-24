@@ -210,6 +210,23 @@ test("indexes successful and failed helper calls without publishing their source
   assert.doesNotMatch(report + JSON.stringify(calls), /private source|private-helper|scratch\.mjs/);
 });
 
+test("Rig launch leads include successful stdin and file runs without exposing program inputs", t => {
+  const state = fixture();
+  t.after(() => rmSync(state, { recursive: true, force: true }));
+  writeSession(state, CHILD, [
+    start("stdin", "bash", { command: 'node "$rig/run.ts" --server <private.ts' }),
+    done("stdin", { shellExecution: { exitCode: 0 } }),
+    start("file", "bash", { command: "printf '{}' | node node_modules/rig/run.ts private.ts --server" }),
+    start("tool", "run_rig", { program: "private source" }),
+    start("other", "bash", { command: "node other/run.ts" }),
+  ]);
+  const sessions = collect([CHILD], { root: state });
+  assert.deepEqual(sessions[0].scriptCandidates.map(c => [c.toolCallId, c.form]), [
+    ["stdin", "Rig launch"], ["file", "Rig launch"], ["tool", "Rig launch"],
+  ]);
+  assert.doesNotMatch(render(sessions), /private/);
+});
+
 test("redacts and detects identifying terms from the session", t => {
   const state = fixture();
   t.after(() => rmSync(state, { recursive: true, force: true }));

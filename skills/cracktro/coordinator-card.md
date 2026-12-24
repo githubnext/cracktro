@@ -1,5 +1,5 @@
 ---
-keywords: coordinator card, text only, delegation, model routing, creative handoff, verification, playtest, final handoff
+keywords: coordinator card, text only, delegation, Rig, verification, playtest, final handoff
 ---
 
 # Deck coordinator: text only
@@ -10,27 +10,23 @@ keywords: coordinator card, text only, delegation, model routing, creative hando
    New: [creative direction](creative-direction.md): research → nonblocking interview →
    arc → storyboard review → check nine layout fields + pin → production.
    Non-paper: scan → three independent [pitches](story-pitches.md) → Story architect → slide briefs.
-   Workflows: `default-deck.md`.
-   Share [journal](story-rank-procedure.md#generation-report).
-   [Addons](addons.md). Delegate browser work and Rank.
-2. **Dispatch before detail.** [Send bounded tasks to children before opening their inputs](child-sessions-coordinate.md#dispatch-before-reading),
-   including sequential and read-only work. Keep findings and artifact paths, not raw evidence.
-   Follow `child-sessions-handoff.md`, `child-sessions-roles.md`, and
-   [model and reasoning guidance](child-sessions-coordinate.md#model-and-reasoning).
-   Scaffold → share only integrated
-   [user preview](setup-discover.md#dedicated-user-preview).
+   `default-deck.md`, `addons.md`. Share [journal](story-rank-procedure.md#generation-report).
+2. **Dispatch before detail.** [Plan batches with Rig](child-sessions-coordinate.md#rig-batch-planning).
+   Delegate even sequential, read-only, browser and Rank tasks. Keep summaries and paths only.
+   `child-sessions-handoff.md`, `child-sessions-roles.md`,
+   [models](child-sessions-coordinate.md#model-and-reasoning).
+   Scaffold → share only [integrated preview](setup-discover.md#dedicated-user-preview).
    Up to four producers in parallel: `rank.mjs locate`, host rules, `--port 0` each.
    Preserve frozen/structural slides. No inline edits.
-3. **Review.** Batch captures for read-only `cracktro-review` (`child-sessions-review.md`).
-   Separate visual and editorial feedback.
-4. **Integrate.** Check SHA, ownership, checks and artifacts. Merge serially; sync reordered scripts
-   (`scaffold.mjs --sync-scripts`), commit captions, archive. Refresh ranges and neighbours each batch.
+3. **Review.** Batch captures for read-only `cracktro-review`. Separate visual and editorial notes.
+4. **Integrate.** Verify SHA, ownership, checks, artifacts. Serial merges; sync reorders
+   (`scaffold.mjs --sync-scripts`), commit captions, archive. Refresh ranges and neighbours per batch.
    Merge shared records once. `story-rank-remake.md` §Near misses.
-   Theme: [favicon and card](setup-layout.md#favicon-and-social-card) per `thumbnailGeneration`.
+   Theme: favicon and card per `thumbnailGeneration` (`setup-layout.md`).
    Verifier: `bibliography.mjs check` and `verify/social-card.mjs` (read-only).
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
-   (`child-sessions-review.md` §Integrated revision verification): full SHA, changed IDs, host
-   checks. Require evidence and fresh independent reviewer for that SHA. Only you store ranks.
+   (`child-sessions-review.md`): full SHA, changed IDs, host checks.
+   Require evidence and fresh independent reviewer for that SHA. Only you store ranks.
    Verified → `playtest/SKILL.md` → `optimize/SKILL.md`.
 5. **Before final export or handoff:** match current-SHA ranks to all non-frozen IDs.
    Verifier runs `verify/ci.mjs --serve --tests`.
@@ -39,12 +35,12 @@ keywords: coordinator card, text only, delegation, model routing, creative hando
    Run [finale gate](story-rank-procedure.md#finale-gate).
    [Fix failing slides, re-extract and re-rank](story-rank-procedure.md#bounded-refinement).
    Check any explicitly requested minimum against the ranked rows.
-   Missing extract or independent review: report blocked, never invent scores or treat
-   `score --store` or `--no-rank` as a rank pass. Report skips.
+   Missing extract or independent review: report blocked.
+   No invented scores. `score --store` and `--no-rank` never count. Report skips.
 
 ```bash
 node "$SKILL_DIR/story/rank.mjs" rank --records "$RECORDS" --scores "$SCORES_FILE" \
   --slides "$SLIDES_FILE" --summary --json "$RANKED_FILE" --require-ranks
 ```
 
-Return status, counts, failing IDs, first error, exit codes, log path. No captures.
+Return status, counts, failing IDs, first error, exit codes, log path.

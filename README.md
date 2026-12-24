@@ -21,7 +21,8 @@ In the repository where you want the deck, install the skill with GitHub CLI:
 gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
 ```
 
-Then ask your coding agent:
+Ask your coding agent to create a deck. The coordinator [installs Rig on demand](skills/cracktro/setup-install.md#rig-for-child-sessions)
+to coordinate slide batches; preview and builds need only Cracktro.
 
 ```text
 /cracktro create deck

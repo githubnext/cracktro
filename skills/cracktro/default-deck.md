@@ -139,7 +139,8 @@ one continuous `soundtrack` and named action `sounds`.
 
 ### 6. Generate slides
 
-Shell builder, then one Slide producer per slide, up to four in parallel with distinct preview ports
+After the shell lands, [plan each batch with Rig](child-sessions-coordinate.md#rig-batch-planning).
+One Slide producer per slide, up to four in parallel with distinct preview ports
 (`--port 0`) → [default-deck-slides.md](default-deck-slides.md): explore concepts and build slides
 ([storytelling stages 6–7](storytelling.md#stages)); update `deck.js`, refresh plans, voice and tours.
 Give each producer its relevant approved metaphor-plan entries and the scout's tested configuration,

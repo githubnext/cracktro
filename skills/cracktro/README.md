@@ -1,5 +1,5 @@
 ---
-keywords: installation, quickstart, prerequisites, preview, automation, PDF export
+keywords: installation, quickstart, prerequisites, Rig, preview, automation, PDF export
 ---
 
 # Cracktro
@@ -40,6 +40,7 @@ Host repo: install latest release. Keep out of Git:
 ```bash
 gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
 echo ".agents/skills/cracktro/" >> .gitignore
+echo ".agents/skills/rig/" >> .gitignore
 ```
 
 - `node .agents/skills/cracktro/scaffold.mjs --version` prints the installed release.
@@ -47,7 +48,9 @@ echo ".agents/skills/cracktro/" >> .gitignore
 - Faster pinned install without `gh` API calls:
   [release tarball script](setup-install.md#fast-install-from-a-release-tarball).
   SAML HTTP 403: [anonymous `curl` fallback](setup-install.md#when-saml-blocks-github-cli).
-- Never commit or vendor the installed skill. Rerun the same command (idempotent with `--force`)
+- The coordinator [installs Rig on demand](setup-install.md#rig-for-child-sessions) for slide batches,
+  not in producer worktrees or build jobs.
+- Never commit or vendor installed skills. Rerun the Cracktro command (idempotent with `--force`)
   after a fresh clone, in a new worktree or in CI ([CI recipes](setup-build.md#build-integration));
   the optional `cracktro-setup` skill can do it on demand ([installation](setup-install.md#install)).
 - Commit the generated deck and `.github/cracktro.md` ([setup.md](setup.md)). The scaffold also

@@ -11,6 +11,7 @@ not after gathering the full context. Role-only preloads; short replies.
 
 | When you need to… | Load |
 |---|---|
+| schedule dependent slide tasks and handle partial batches | [Rig batch planning](child-sessions-coordinate.md#rig-batch-planning) |
 | plan image use across a band and brief its producers | [Image direction](images.md#plan-the-route), [asset handoff](child-sessions-handoff.md#image-handoff) |
 | research a paper, run blind browser sessions, or compare revisions | [Paper2Cracktro](paper/SKILL.md), [playtest](playtest/SKILL.md), [optimize](optimize/SKILL.md) respectively |
 | create, wait for, batch, merge or archive children; preview ports (§Coordinator rules, §Preview ports) | [child-sessions-coordinate.md](child-sessions-coordinate.md) |

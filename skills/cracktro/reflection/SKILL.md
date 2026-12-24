@@ -3,7 +3,7 @@ name: cracktro-reflection-playbook
 description: Reflect on a Cracktro session and all its child sessions and subagents to find what in the Cracktro skill led the agent astray (bugs, wrong or inconsistent instructions, missing guidance or tooling); verify each finding on current main, anonymize, and file one agent-actionable issue in githubnext/cracktro.
 license: MIT
 metadata:
-    keywords: reflection, session digest, anonymization, leaks, deduplication, issue reporting
+    keywords: reflection, session digest, Rig programs, workflow efficiency, model routing, anonymization, leaks, deduplication, issue reporting
 ---
 
 # Cracktro reflection
@@ -98,7 +98,7 @@ Never read whole transcripts. Write `$W/digest.md` per session:
 4. Script warnings/errors: strip paths, dedupe `×N`. Ignore `stale` doc mentions during help/version probes.
 5. Skill files read, subagent prompts, Fusion phase summaries, checkpoints/compactions, final summaries.
 6. Generated scripts **including successes**: writes, patches, inline commands,
-   heredocs, pipelines. Keep local call IDs, not bodies.
+   heredocs, pipelines, Rig launches and `rig` fences. Keep local call IDs, not bodies.
 
 Copilot:
 
@@ -156,6 +156,27 @@ Count affected agents per distinct error for step 7.
    Use observed counts only; mark partial coverage. Prioritize independent reinvention,
    repeated manual steps and helpers that bypass checks or lose evidence.
 
+### Mine Rig programs for shorter instructions
+
+1. Follow `Rig launch` and file-edit candidates to the exact program revision,
+   imported routing helpers, input, result and downstream consumer. Also check
+   `run_rig`, inline programs and saved fences. Inspect as text only. Separate
+   lint/typecheck, launch attempts, completed inference and accepted artifacts.
+   A shell exit or a declared `agent` is not evidence of a model call.
+2. Reconstruct each phase: role, requested vs observed model/effort, input scope,
+   fan-out, dependencies, output schema, checks and retries. Compare with
+   [routing and batch rules](../child-sessions-coordinate.md#rig-batch-planning).
+   Match by task and revision across host children and Rig. Don't count nested
+   calls as host sessions or infer SDK costs from the parent audit.
+3. Compare successful variants with failures. Look for duplicate native and Rig
+   work, repeated context, routing substitutions, unnecessary barriers, full reruns
+   for one rejected item and outputs never consumed. Check whether independence,
+   changed inputs or a required gate justified the work.
+4. Propose the smallest instruction change at the decision point. State the old
+   and proposed call or input scope, what must still pass, and a synthetic check.
+   Distinguish projected savings from measured results. Never publish programs,
+   prompts, payloads or private routing logs.
+
 Drop:
 - Host limits (e.g. sandbox blocks headless Chrome) unless fallback docs missing.
 - Slips despite clear, correct, loaded rule. Several agents misread → flag wording.
@@ -192,7 +213,8 @@ cd "$(cd "$W/main" && pwd -P)"
   Documented usage fails: report bug. Missing reusable step: propose a minimal
   tool extension, never port the session script.
 - Fixed on main → drop or list commit under "Already fixed".
-- Record main SHA + session release (digest "Cracktro versions seen" or consuming `.github/cracktro.md` `release`).
+- Record main SHA + session release. Attribute each digest version to its source
+  (`github-repo` or layout `release`); a Rig tag is not a Cracktro release.
 
 ## 5. Dedupe
 

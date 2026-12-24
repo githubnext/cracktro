@@ -1,5 +1,5 @@
 ---
-keywords: coordinator, child sessions, dispatch, context budget, compaction, preview ports, model routing, reasoning
+keywords: coordinator, child sessions, dispatch, Rig, batch planning, context budget, compaction, preview ports, model routing, reasoning
 ---
 
 # Child sessions: coordinator rules and preview ports
@@ -25,6 +25,53 @@ and short replies. Child commits and merges assume isolation; otherwise use the
 - If the coordinator starts accumulating detailed evidence, stop reading and move
   the remaining investigation into a child. Save decisions and next actions using
   the [restart checkpoint](child-sessions-restart.md#checkpoint-and-restart).
+
+## Rig batch planning
+
+For creation, remakes and multi-slide updates, [load Rig on demand](setup-install.md#rig-for-child-sessions)
+before research or pitches. At each phase, use a Rig `workflow` for repeated typed
+tasks and dependency checks. Don't spend a model call sorting IDs or checking limits. The coordinator
+owns `create_session`, worktrees, operator gates and Git. Without Rig, apply these steps
+directly; missing Rig alone is not a reason to give up isolation.
+
+1. Pass the current phase, full base SHA and ordered tasks as typed `input` (`s.object`,
+   `s.array`). Each task has a stable ID, role, dependencies, owned slide IDs and paths,
+   required inputs, acceptance checks and state (`pending`, `running`, `blocked`, `accepted`).
+   Use journal summaries, never raw evidence. Reject unknown dependencies and cycles.
+2. In the workflow body, select pending tasks in plan order whose gates are open,
+   inputs available and dependencies accepted. Reserve ownership against running and
+   already selected tasks. Respect the [concurrency limits](#coordinator-rules).
+   Return ready IDs and reasons for held tasks. For example, if C needs A's merged
+   slide and B is independent, dispatch A and B together, not C.
+3. Launch each ready ID once with its [role brief](child-sessions-roles.md#brief-template).
+   Record the session ID and base SHA in the journal. Rig `call` is not an isolated
+   worktree. Use `parallel` only for independent, authorized read-only Rig calls;
+   `pipeline` streams items and cannot enforce a whole-batch review gate.
+4. Match replies to assignment and revision. A null result, missing artifact, failed
+   check or stale base blocks that task, not unrelated work. Preserve successful
+   siblings. Accept production only after ordered integration and required verification.
+   Refresh the SHA, ranges and briefs before selecting the next wave. On restart,
+   [reconcile](child-sessions-restart.md#checkpoint-and-restart) before redispatch.
+
+### Route once, reuse accepted work
+
+- Before fan-out, read `roles` and `levels` from `story/model-routing.mjs`.
+  For each named role, `roles[role][0]` selects the level; use its `models` and
+  [substitution rules](#model-and-reasoning). Set `model` per agent or call, not
+  once for the workflow. Apply effort through a supported engine or host option,
+  not an invented `agent` field. Log task ID, role, requested route, observed
+  model/effort (unknown if unreported), substitution and outcome outside blind inputs.
+- For read-only subtasks use **one** execution path, Rig or host, not both.
+  Example: three independent pitches in `parallel`, each with its own model
+  choice and lens. Check diversity before dispatch. Require three valid results
+  before one architect synthesizes them. Pass only the agreed direction and
+  assigned evidence to each producer after approval. Never replace isolated edits,
+  browser checks or independent reviewers with a text-only call.
+- Save validated outputs by task, input revision and route. For a caption repair,
+  filter by failing ID **before** fan-out, send only that caption and defect,
+  then validate the joined result. Don't rerun pitches or unaffected drafts.
+  Changed evidence or routing requirements invalidate affected outputs; integrated
+  verification and fresh review still apply to every new revision.
 
 ## Coordinator rules
 

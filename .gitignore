@@ -80,6 +80,7 @@ out
 demo/
 _site/
 /.agents/skills/cracktro/
+/.agents/skills/rig/
 /.cracktro-output/
 /.cracktro-stage-*/
 

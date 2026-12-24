@@ -1,5 +1,5 @@
 ---
-keywords: skill installation, gh skill install, setup, release pin, prerequisites
+keywords: skill installation, gh skill install, setup, release pin, prerequisites, Rig
 ---
 
 # Setup: install the skill
@@ -30,6 +30,36 @@ echo ".agents/skills/cracktro/" >> .gitignore
   ```bash
   gh skill install github/gh-aw brand-guidelines-research --agent universal --allow-hidden-dirs --pin main </dev/null
   ```
+
+### Rig for child sessions
+
+Before the first coordinated phase, check for `.agents/skills/rig/SKILL.md`
+in the coordinator checkout. Ignore `/.agents/skills/rig/` in the host `.gitignore`.
+Only if missing and installation is permitted, run:
+
+```bash
+gh skill install githubnext/rig rig --agent universal </dev/null
+```
+
+Read the installed `SKILL.md` and `dynamic-workflows.md`. Preflight once per environment:
+
+1. `gh skill install` copies files only. Check Node 24+ and the installed skill's
+   declared `@microsoft/copilot-sdk` dependency. Missing SDK → request provisioning,
+   not a different endpoint. Rig typechecking also needs TypeScript and a `tsconfig.json`.
+2. In private scratch, ensure the program can import `rig` (e.g. link a **new**
+   `node_modules/rig` to the absolute installed skill directory). A working launcher
+   alone doesn't establish that. Keep helper imports beside the program.
+3. For local authenticated Copilot CLI use file mode:
+   `node node_modules/rig/run.ts plan.ts --server < plan.json`. Supply JSON matching
+   `input` (`{}` for an empty object), not empty stdin. For a configured SDK endpoint
+   (`COPILOT_SDK_URI`) omit `--server`. Hosted workflows follow Rig's `runtime.md`.
+4. Use an available [role model](child-sessions-coordinate.md#model-and-reasoning),
+   not the default `small` alias. Verify live structured inference once: given
+   independent A and B and C waiting for A, require ready IDs A and B.
+
+If unavailable, report the gap and use the
+[same dispatch rules](child-sessions-coordinate.md#rig-batch-planning) manually.
+Never vendor Rig or require it for preview, builds or individual producers.
 
 ### When SAML blocks GitHub CLI
 

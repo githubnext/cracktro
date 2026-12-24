@@ -70,6 +70,7 @@ function argSummary(args) {
 // Index calls, not scripts: only inspecting the original request can establish intent or reuse.
 const SCRIPT_FILE = /\.(?:[cm]?[jt]s|py|sh|bash|rb|ps1|awk|jq)$/i;
 function scriptForm(tool, args) {
+  if (tool === "run_rig") return "Rig launch";
   if (tool === "create" || tool === "edit") return SCRIPT_FILE.test(args?.path) ? "file edit" : null;
   if (tool === "apply_patch") {
     const patch = typeof args === "string" ? args : args?.input ?? args?.patch;
@@ -81,6 +82,7 @@ function scriptForm(tool, args) {
   }
   const command = args?.command;
   if (tool !== "bash" || typeof command !== "string") return null;
+  if (/\bnode\s+["']?(?:[^\s"'|;&]*\/rig|\$\{?rig\}?)\/run\.ts["']?(?=\s|$|[<>&;|])/i.test(command)) return "Rig launch";
   for (const match of command.matchAll(/(?:>>?|\btee\s+(?:-a\s+)?)\s*["']?([^\s"'<>;|&]+)/g)) {
     if (SCRIPT_FILE.test(match[1])) return "file edit";
   }
@@ -366,7 +368,7 @@ export function render(sessions) {
     lines.push(
       `- Started ${meta.started ?? "?"} · Copilot ${meta.copilotVersion ?? "?"} · model ${meta.model ?? "?"}`,
       `- Repository ${meta.repository ?? "?"} · branch ${meta.branch ?? "?"}`,
-      `- Cracktro versions seen: ${session.skillVersions.join(", ") || "none"}`,
+      `- Skill and layout versions seen (verify source): ${session.skillVersions.join(", ") || "none"}`,
       `- Turns ${counts.turns} · compactions ${counts.compactions} · tools: ${tools || "none"}`,
       ...(session.cutoff ? [
         `- Evidence cut-off (inclusive): ${session.cutoff}`,

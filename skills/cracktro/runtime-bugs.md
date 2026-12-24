@@ -33,4 +33,5 @@ Engine defects or post-session reflection only.
 
 **Fresh session only**: follow [reflection/SKILL.md](reflection/SKILL.md).
 Review parent and children for tooling gaps, not story/design. Group generated helpers
-by task, successes included. At most one anonymized issue.
+by task, successes included. [Mine Rig programs](reflection/SKILL.md#mine-rig-programs-for-shorter-instructions)
+for avoidable calls, oversized inputs and routing mistakes. At most one anonymized issue.
