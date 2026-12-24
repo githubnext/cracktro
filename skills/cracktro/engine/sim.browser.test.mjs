@@ -153,7 +153,7 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
           window.statusMutations = 0;
           const status = document.querySelector(".sim-capacity-slot + [role=status]");
           status.textContent = "Both schedules queue.";
-          window.statusObserver = new MutationObserver(() => window.statusMutations++);
+          window.statusObserver = new MutationObserver(() => { window.statusMutations++; });
           window.statusObserver.observe(status, { childList: true, characterData: true, subtree: true });
         });
         const beforeStep = await evaluate(() => CracktroDeck.deck().state().steps);
