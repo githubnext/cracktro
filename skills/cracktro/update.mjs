@@ -2,8 +2,11 @@ import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { checkOntologyAssets } from "./build/ontology.js";
+import createDebug from "./debug.mjs";
 import { isMain } from "./is-main.mjs";
 import { checkNoSymlinkAncestors, copyEngineFiles, CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles } from "./scaffold.mjs";
+
+const log = createDebug("cracktro:update");
 
 export function updateRuntime(dir, { sharedRuntime = false, selected = [] } = {}) {
   dir = resolve(dir);
@@ -12,14 +15,18 @@ export function updateRuntime(dir, { sharedRuntime = false, selected = [] } = {}
   checkNoSymlinkAncestors(dir, index);
   const html = readFileSync(index, "utf8");
   const existing = ENGINE.filter(file => existsSync(join(dir, file)));
+  log("refresh %s (shared runtime: %s; selected modules: %s; %d engine file(s) already present)", dir, sharedRuntime, selected.join(",") || "none", existing.length);
   const modules = html.includes('<template id="cracktro-ontology">') ? [...selected, "ontology"] : selected;
   const required = sharedRuntime
     ? (existing.includes("runtime.js") ? CORE_ENGINE : [])
     : engineFiles(deckSources(dir), modules);
+  log("ontology template present: %s; %d required file(s); local runtime mirror: %s", modules.length > selected.length, required.length, existing.includes("runtime.js"));
   const files = new Set([...required, ...existing]);
   if (files.has("ontology.js")) checkOntologyAssets(ENGINE_DIR);
 
-  return copyEngineFiles(dir, files);
+  const changed = copyEngineFiles(dir, files);
+  log("refreshed %s: %d file(s) changed", dir, changed.length);
+  return changed;
 }
 
 if (isMain(import.meta.url)) {
