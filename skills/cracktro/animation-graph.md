@@ -122,7 +122,10 @@ Don't poll CSS or feed presentation values back to a model.
 Put reviewed `snapshot(frame)`, `adapt`, `update` and native passes under
 `scene3D.options` or `shader.options`; they never cross the worker boundary.
 Use `render(frame)` for Canvas or other custom drawing, once per applied
-revision. Never install an adapter twice. A seek acknowledgement isn't a snapshot: for a specific
+revision. The slide's `tick` runs next, before native views read their
+snapshots. A held frame can therefore repaint a changed control or timeline.
+For capture, `still` sets the final pose before the views' final redraw.
+Never install an adapter twice. A seek acknowledgement isn't a snapshot: for a specific
 export instant, finish the intervention and wait for its matching model
 frame via `remaining()` **before** the final graph sample.
 

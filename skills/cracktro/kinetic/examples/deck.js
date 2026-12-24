@@ -10,17 +10,17 @@
     layers: {
       line: { instrument: "chip", motif: ["read", "write"], beats: .5, transpose: 12, cutoff: 1700, gain: .04 },
     },
-    slides: {
-      "kinetic-agent-execution": {
-        request: { instrument: "pluck", notes: [57, 64], gain: .06, pan: -.6, cutoff: 1100, cue: { step: 4 } },
-      },
-      "kinetic-safe-outputs": {
-        writer: { instrument: "glass", notes: [50, 57], gain: .048, pan: .6, cutoff: 850, cue: { step: 2 } },
-      },
-    },
   };
   window.CracktroDeck.create({
     css: "",
+    graphFor({ id }) {
+      if (id === "kinetic-agent-execution") return { soundtrack: {
+        request: { instrument: "pluck", notes: [57, 64], gain: .06, pan: -.6, cutoff: 1100, cue: { step: 4 } },
+      } };
+      if (id === "kinetic-safe-outputs") return { soundtrack: {
+        writer: { instrument: "glass", notes: [50, 57], gain: .048, pan: .6, cutoff: 850, cue: { step: 2 } },
+      } };
+    },
     sound: window.CracktroDeck.synth({ muted: false, soundtrack }),
   });
 })();

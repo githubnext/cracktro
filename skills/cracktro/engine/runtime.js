@@ -6570,13 +6570,13 @@
       if (soundtrack) soundtrack.frame = frame;
       if (!frame) return;
       const before = performance.now();
-      // Adapters also check invalidated surfaces (e.g. resize) on a held frame.
-      for (const view of views) view.tick(t, frame);
       if (frame !== lastFrame) {
         spec.render?.(frame);
         lastFrame = frame;
       }
       tick?.call(slide, t, frame);
+      // A timeline can invalidate a native snapshot even on a held frame.
+      for (const view of views) view.tick(t, frame);
       effects?.sample(frame.domains.effects, capture || scheduler?.held);
       rendererUs = Math.round((performance.now() - before) * 1000);
     }
@@ -6608,9 +6608,10 @@
       const frame = await scheduler.still();
       if (current !== visit) throw new DOMException("Graph stopped", "AbortError");
       apply(now(), frame, true);
+      await still?.call(this);
+      if (current !== visit) throw new DOMException("Graph stopped", "AbortError");
       await Promise.all(views.map(view => view.still()));
       if (current !== visit) throw new DOMException("Graph stopped", "AbortError");
-      await still?.call(this);
       if (frame) effects?.sample(frame.t, true);
     };
   }

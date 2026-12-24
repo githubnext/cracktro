@@ -63,6 +63,33 @@ test("one graph shares accepted state across the DOM, GPUs, and first-interactio
 
   await page.route(`${root}/study`, route => route.fulfill({ contentType: "text/html",
     body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script><script src="/engine/sim.js"></script>' }));
+  await t.test("a native snapshot sees the timeline pose on the same tick and the final still pose", async () => {
+    await page.goto(`${root}/study`);
+    await page.evaluate(() => {
+      const { create, h } = window.CracktroDeck;
+      const el = h("section", { class: "slide" }, h("h1", {}, "Timeline"));
+      let pose = "initial";
+      create({ slides: [{
+        id: "timeline", group: "dark", el,
+        graph: { scene3D: { objects: [], options: {
+          snapshot() { return pose; },
+          update(_, frame, snapshot) { el.dataset.pose = snapshot; },
+        } } },
+        tick() { pose = el.dataset.stop ?? "start"; },
+        still() { pose = "final"; },
+      }] });
+    });
+    await page.locator(".active[data-rendered]").waitFor();
+    const poses = await page.evaluate(async () => {
+      const slide = CracktroDeck.deck().slides[0];
+      slide.el.dataset.stop = "next";
+      slide.tick(performance.now());
+      const next = slide.el.dataset.pose;
+      await slide.still();
+      return [next, slide.el.dataset.pose];
+    });
+    assert.deepEqual(poses, ["next", "final"]);
+  });
   await t.test("a single deck gate disables local layers and mutes without disabling the graph", async () => {
     await page.goto(`${root}/study`);
     const state = await page.evaluate(() => {

@@ -42,6 +42,14 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       page.on("worker", worker => workers.push(new URL(worker.url()).pathname));
       await page.goto(`${url}#title`);
       await page.locator(".wl-title.active").waitFor();
+      if (name === "motion") {
+        const missing = await page.evaluate(() => {
+          const deck = window.CracktroDeck.deck();
+          return deck.slides.filter(slide => slide.el.classList.contains("wl") &&
+            (!slide.graph?.scene3D || slide.graph.soundtrack === undefined)).map(slide => slide.id);
+        });
+        assert.deepEqual(missing, [], "each authored Waterloo scene owns its renderer and score");
+      }
       assert.deepEqual(await shown(page), expected);
       if (expected.line) {
         await page.evaluate(() => window.CracktroDeck.deck().localization);

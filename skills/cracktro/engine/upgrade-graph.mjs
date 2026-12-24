@@ -357,7 +357,10 @@ export function upgradeGraph(source) {
     const score = options && properties(options).find(f => f.key === "soundtrack");
     if (!score) return;
     const literal = single(score.value, "{");
-    if (!literal) return report(score.token, "Review external soundtrack.slides for local graph ownership");
+    if (!literal) {
+      report(score.token, "Review external soundtrack.slides for local graph ownership");
+      return;
+    }
     const slides = properties(literal).find(f => f.key === "slides");
     if (!slides) return;
     try {

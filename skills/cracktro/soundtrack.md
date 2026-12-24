@@ -16,7 +16,7 @@ and give it its own hook in `deck.js`. Use three kinds of sound:
 | What the player hears | Where to put it | Lifetime |
 | --- | --- | --- |
 | Theme and groove | `soundtrack.layers` | Repeat across the whole deck, independent of slide duration and input |
-| Change of arrangement | `bands[group]`, `slides[id]` or [graph.soundtrack](animation-graph.md#choose-the-outputs) | Join or leave the running tune; `sync: "deck"` aligns repeating parts |
+| Change of arrangement | `bands[group]` or [graph.soundtrack](animation-graph.md#choose-the-outputs) | Join or leave the running tune; `sync: "deck"` aligns repeating parts |
 | Action | `sounds`, `ui` or a local `cue` | Respond once to an accepted action or observed milestone |
 
 For instance, a routing game can start with the same tune on any slide.
@@ -39,9 +39,10 @@ const soundtrack = {
   bands: { lab: {
     ratchet: { instrument: "mechanical", everyBars: .25, sync: "deck", gain: .012 },
   } },
-  slides: {
-    sorting: { ready: { instrument: "pluck", notes: [74, 81], cue: { step: 2 } } },
-  },
+};
+// In the sorting slide's build(), include this in the returned graph.
+const graph = {
+  soundtrack: { ready: { instrument: "pluck", notes: [74, 81], cue: { step: 2 } } },
 };
 const sounds = {
   send: { always: true, gap: .08, events: [
@@ -76,12 +77,13 @@ script injection or new worker. See the [starter](starter/deck.js) and
 ## Score contract
 
 - `layers` spans the deck, `bands[group]` survives consecutive slides of
-  the same group, `slides[id]` starts fresh each visit. Each is a map of
+  the same group, `graph.soundtrack` starts fresh each visit. Each is a map of
   stable layer IDs to declarations (up to 12 per scope). They add, not
-  override. `slides[id]: false` retires **all** score layers; returning
+  override. `graph.soundtrack: false` retires **all** score layers; returning
   starts them anew. Reserve this for an explicit rest. An empty object
-  only omits local parts. Put a slide's layers in `graph.soundtrack`
-  **or** `slides[id]`, not both.
+  only omits local parts. Keep `soundtrack.slides[id]` for generated band
+  headers and appendices. The compiled score also exposes authored layers
+  under `slides[id]` for inspection and grading.
 - `sync: "deck"` on a repeating articulation joins the phase of the
   running score. Enter halfway through a phrase and hear the remaining
   notes, not a replay or a burst. Omit it for a local phrase starting at

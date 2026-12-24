@@ -112,9 +112,13 @@ return { group, el, graph: {
 - Keep `sound` and `synth` in deck config. The utility moves an inline
   `soundtrack.slides` map of JSON objects or `false` when every ID matches
   one literal slide in the same config. Review other maps, references and
-  cross-file scores manually. Don't duplicate local score ownership
-  between `soundtrack.slides[id]` and `graph.soundtrack`. Preserve mutes, cues and
+  cross-file scores manually. Put authored layers in `graph.soundtrack`, using
+  `graphFor` only for slides without their own graph. Keep generated band headers
+  and appendix entries in `soundtrack.slides`. Preserve mutes, cues and
   inherited music. Check the [soundtrack contract](soundtrack.md).
+- For paused CSS keyframes, enable `frameAnimations: true` on the deck.
+  With motion enabled, confirm the paused effects' `currentTime` advances;
+  a clean dry run cannot detect an unsampled stylesheet.
 
 ## 4. Verify the integrated deck
 
