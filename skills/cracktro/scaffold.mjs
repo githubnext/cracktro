@@ -52,6 +52,7 @@ export { LAYOUT, readLayout };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const log = createDebug("cracktro:scaffold");
+const logRuntime = log.extend("runtime");
 export const ENGINE_DIR = join(HERE, "engine");
 
 const within = (base, path) => {
@@ -790,8 +791,13 @@ export function copyEngineFiles(dir, files, release = installedRelease()) {
     checkNoSymlinkAncestors(dir, target);
     const source = readFileSync(engineSource(file));
     const content = file === "runtime.js" && release.tag ? Buffer.from(stampRuntime(source.toString("utf8"), release.tag)) : source;
-    if (!existsSync(target) || !readFileSync(target).equals(content)) writes.push({ target, content });
+    const present = existsSync(target);
+    if (!present || !readFileSync(target).equals(content)) {
+      logRuntime("%s %s (%d bytes)", present ? "stale" : "missing", file, content.length);
+      writes.push({ target, content });
+    }
   }
+  logRuntime("engine copy to %s: %d of %d file(s) to write; release tag %s", dir, writes.length, files.length ?? files.size, release.tag ?? "none");
   for (const { target, content } of writes) {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content);
@@ -839,13 +845,19 @@ export function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
   const html = readFileSync(join(dir, "index.html"), "utf8");
   const scripts = new Set([...html.matchAll(/<script\b[^>]*?\ssrc=["']([^"']+)["']/gi)].map(match => match[1]));
   const prefix = runtimePrefix(dir, runtime);
-  if (!scripts.has(`${prefix}runtime.js`)) return;
+  if (!scripts.has(`${prefix}runtime.js`)) {
+    logRuntime("not cleaning %s: index.html does not load %sruntime.js", dir, prefix);
+    return;
+  }
   if (!lstatSync(dir).isDirectory() || realpathSync(dir) === realpathSync(ENGINE_DIR)) {
     throw new Error(`Cannot clean runtime copies in ${dir}`);
   }
   // --runtime-only leaves HTML untouched. Keep the dependencies of any still-local scripts.
   const localScripts = [...scripts].map(src => src.replace(/^\.\//, "").split(/[?#]/)[0]).filter(file => ENGINE.includes(file));
-  if (localScripts.includes("runtime.js")) return;
+  if (localScripts.includes("runtime.js")) {
+    logRuntime("not cleaning %s: index.html still loads a local runtime.js", dir);
+    return;
+  }
   const keep = new Set(optionalModules(localScripts.join("\n")).flatMap(name => OPTIONAL_ENGINE[name].files));
   const nested = within(dir, runtime);
   const required = [...pageFiles(dir)].filter(file => !(nested && within(runtime, join(dir, file))) && !localScripts.includes(file));
@@ -873,6 +885,7 @@ export function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
     if (!local.equals(source)) {
       const tag = file === "runtime.js" && /"tag":"([^"]+)"\}\); \/\/ cracktro-release/.exec(local.toString("utf8"))?.[1];
       if (!tag || !RELEASE_TAG.test(tag) || !local.equals(Buffer.from(stampRuntime(source.toString("utf8"), tag)))) {
+        logRuntime("keeping %s: differs from the installed engine (runtime stamp %s)", path, tag || "none");
         console.warn(`cracktro: keeping ${path}: differs from the installed engine`);
         continue;
       }
@@ -880,6 +893,7 @@ export function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
     copies.push(path);
     for (let folder = dirname(path); folder !== dir; folder = dirname(folder)) folders.add(folder);
   }
+  logRuntime("removing %d local runtime copy(ies) from %s; %d file(s) kept", copies.length, dir, keep.size);
   for (const path of copies) unlinkSync(path);
   for (const folder of [...folders].sort().reverse()) {
     if (!readdirSync(folder).length) rmdirSync(folder);
