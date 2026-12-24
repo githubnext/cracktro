@@ -1,5 +1,5 @@
 ---
-keywords: handoff, child sessions, worktree, shared checkout, subagents, image transfer
+keywords: handoff, child sessions, worktree, shared checkout, subagents, image transfer, apply-fragment.mjs
 ---
 
 # Child sessions: delivering inputs and the shared-checkout fallback
@@ -83,6 +83,10 @@ Ports isolate listeners, **not files**.
   inline or as ignored per-slide fragment. Tell producers: scaffolded
   stub `deck/<id>.js` already exists; overwrite or edit it in place. Never delete a file `index.html` loads.
   Include `#### Captions` and required `#### Reading`, never Rank. Shell builder sets up first.
+  Before handoff validate each private fragment independently (no layout or sibling reads):
+  `node <skill-dir>/story/apply-fragment.mjs --fragment .cracktro-work/fragments/<id>.md --check-id <id>`.
+  Do not run deck-wide checks or `finish.mjs` while siblings edit. This check
+  does not replace assembled validation or receipts.
   Never edit one file concurrently. Pause all writers → coordinator alone integrates slides,
   shell changes, captions and recorded voice; runs producer checks on stable checkout (same ports
   policy), commits and archives. Rejudge changes before storing ranks.

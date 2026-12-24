@@ -15,6 +15,7 @@ The Release workflow files those bullets under the new tag.
 - **Rig production programs:** replace free-text draft/review evidence and
   hand-built repair inputs with [plan.json and packets.mjs](rig/README.md#production-and-review).
   Read draft copy at `reply.copy` and review citations at `issues[].evidenceId`.
+  Supply at least two draft caption turns to match the slide parser.
   Observations need `source`, `sampleSize` and `window` strings. For comparison
   evidence supply `unit` and `denominator` and declare `matched: true` only
   for matched items. Regenerate stale design inputs from approved drafts; a

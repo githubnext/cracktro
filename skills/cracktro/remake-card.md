@@ -63,8 +63,8 @@ Update the supplied dossier. For enums and starter JSON use `node "$SKILL_DIR/st
 (`vocab`, `init`, `slide-md "$STORY_FILE"`) or `node "$SKILL_DIR/story/check.mjs" --print-schema`.
 Never copy sample facts, verdicts or scores.
 
-- Always record [spatial](cracktro3d-storytelling.md#record-the-decision) `candidate` and
-  `reason`. For `scene3D` follow that contract; declare `3d:<recipe>` and `staged-transition`.
+- [Spatial](cracktro3d-storytelling.md#record-the-decision): `candidate`, `reason`;
+  if true include `recipe`, `camera-purpose` even if rejected. `scene3D`: `3d:<recipe>`, `staged-transition`.
 - `narrative`: patterns, thesis (≤220 characters), structure, techniques, limits and beats.
   `concepts[]`: distinct metaphor worlds or `none`, mechanics, scores (integer 0–3); exactly
   one selected with rationale and no zero. Match `metaphor.world`; a real metaphor needs ≥3
@@ -109,15 +109,14 @@ Never copy sample facts, verdicts or scores.
 
 ## Render and verify
 
-Supply `#### Reading` for visuals. Show assigned credits; check source,
-sample and period. For each chart, set `data-cr-chart`
-on its container and `data-cr-chart-mark` on animated descendants. Confirm
-full-motion `signals.records` counts every expected chart in `chartMotion`
-and all animate. Zero detected charts isn't a pass for a chart slide.
-Resolve text overlaps at every step in both themes before handoff.
+Before Visualization, `#### Reading` for visuals: raw JSON
+`[{"type":"text","text":"Describe the finding."}]`. Show credits: source,
+sample, period. Mark chart containers `data-cr-chart`, animated children
+`data-cr-chart-mark`. Full-motion `chartMotion` must count every expected
+chart and all must animate. Fix overlaps every step, both themes.
 
-From checkout root, add `--shared` if shared. For coordinated work add
-`--receipt "$RECEIPTS"`; return `ID.json` privately.
+Shared: defer finish until writers stop; add `--shared`. Coordinated:
+`--receipt "$RECEIPTS"` (fresh dir); return `ID.json` privately.
 
 ```bash
 node "$SKILL_DIR/card/finish.mjs" "$SLIDE_ID" --story "$STORY_FILE"

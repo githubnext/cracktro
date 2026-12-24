@@ -12,18 +12,27 @@ import { loadPlaywright } from "./shoot.mjs";
 const CLI = fileURLToPath(new URL("./ci.mjs", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
 
-function makeRepo(t) {
+function makeRepo(t, url = "https://example.test/cracktro/") {
   const root = mkdtempSync(join(tmpdir(), "cracktro-ci-gate-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, ".github"), { recursive: true });
   writeFileSync(
     join(root, ".github/cracktro.md"),
-    "---\ndeck: public/cracktro\nslides: slides.md\nurl: https://example.test/cracktro/\n---\n"
+    `---\ndeck: public/cracktro\nslides: slides.md\n${url ? `url: ${url}\n` : ""}---\n`
   );
   const res = spawnSync(process.execPath, [SCAFFOLD, "--minimal", "--modular"], { cwd: root, encoding: "utf8" });
   assert.equal(res.status, 0, res.stderr || res.stdout);
   return root;
 }
+
+test("unpublished scaffolds need no URL but a configured URL must match the deck", async t => {
+  const root = makeRepo(t, "");
+  const check = () => runCiGate({ root, json: true }, { log() {} });
+  assert.ok((await check()).ok);
+  writeFileSync(join(root, ".github/cracktro.md"),
+    "---\ndeck: public/cracktro\nslides: slides.md\nurl: https://example.test/published/\n---\n");
+  await assert.rejects(check(), /JSON-LD url .* does not match/);
+});
 
 test("ci CLI parses flags and rejects conflicting options without a browser", () => {
   const help = spawnSync(process.execPath, [CLI, "--help"], { encoding: "utf8" });

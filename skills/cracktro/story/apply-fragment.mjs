@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { loadLayout } from "../build/layout.js";
-import { parseSlideFragment, parseSlides, readSlidesMarkdown, writeSlidesMarkdown } from "../build/slides.js";
+import { missingReading, parseSlideFragment, parseSlides, readSlidesMarkdown, writeSlidesMarkdown } from "../build/slides.js";
 import { isMain } from "../is-main.mjs";
 
 const offsets = text => [0, ...[...text.matchAll(/\n/g)].map(match => match.index + 1)];
@@ -34,12 +34,22 @@ export function applyFragment(text, fragment) {
 export function main(argv = process.argv.slice(2)) {
   const { values } = parseArgs({
     args: argv,
-    options: { fragment: { type: "string" }, slides: { type: "string" } },
+    options: { fragment: { type: "string" }, slides: { type: "string" }, "check-id": { type: "string" } },
   });
-  if (!values.fragment) throw new Error("usage: apply-fragment.mjs --fragment FILE [--slides FILE]");
+  if (!values.fragment || (values["check-id"] !== undefined && values.slides !== undefined)) {
+    throw new Error("usage: apply-fragment.mjs --fragment FILE [--slides FILE | --check-id ID]");
+  }
+  const fragment = readFileSync(values.fragment, "utf8");
+  if (values["check-id"] !== undefined) {
+    const slide = parseSlideFragment(fragment, values.fragment);
+    if (slide.id !== values["check-id"] || slide.rank) throw new Error(`Expected #${values["check-id"]} without Rank`);
+    if (missingReading([slide]).length) throw new Error(`#${slide.id} needs a Reading equivalent`);
+    console.log(`apply-fragment: valid #${slide.id} fragment only; no deck changes`);
+    return;
+  }
   const file = values.slides || loadLayout().slides;
   const original = readSlidesMarkdown(file);
-  const result = applyFragment(original, readFileSync(values.fragment, "utf8"));
+  const result = applyFragment(original, fragment);
   writeSlidesMarkdown(file, result, original);
   console.log(`apply-fragment: updated ${file}`);
 }

@@ -80,8 +80,10 @@ to producers.
    Run `challenge.ts` on resolved picks; adjudicate premature reveals, scale
    errors and generic finales. Inline only that slide's approved draft,
    design, visible credits and expected chart count in its brief.
-   Require [finish receipts](rig/README.md#producer-receipts-and-integration)
-   before merging; run `card/handoff.mjs integrate` before independent review.
+   Use [starter seeding and finish receipts](rig/README.md#producer-receipts-and-integration).
+   Require receipts before merging isolated work. Shared checkout: private
+   fragments first, then finish on stable files, never during sibling edits.
+   Run `card/handoff.mjs integrate` before independent review.
    Keep shell, theme and slide ownership separate.
    No whole-deck producer. Shared checkout → serialize conflicting writes,
    not the assignments. Rig suggests copy; the producer implements and verifies it.
@@ -145,6 +147,8 @@ the pending stage from saved inputs; never repeat accepted pitches or drafts.
     Coordinator alone may authorize `--fast-forward` for fresh isolated children;
     no shared checkout may be updated.
   - Missing inputs, install access or `create_session`: use the shared-checkout fallback.
+    Prefer resumable owners for production and review. If a synchronous task
+    cannot resume, pass only its rejected fields and current files to a new owner.
     No subagents: run all roles and checks sequentially and disclose at handoff.
 - **Waiting for children only**: end turn; host wakes on idle. No `sleep` polling or `read_agent`
   for child sessions. Never wait this way for [operator feedback](creative-direction.md#decide-how-to-collaborate).

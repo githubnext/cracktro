@@ -35,6 +35,18 @@ rubric: 1
 ranked: 2026-01-01
 `;
 
+test("shared producers can check their own Reading and id without a deck or sibling fragments", t => {
+  const cwd = mkdtempSync(join(tmpdir(), "check-fragment-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const run = (id, reading) => {
+    writeFileSync(join(cwd, "draft.md"), slide("intro", "Hello") + `#### Reading\n${reading}\n`);
+    return spawnSync(process.execPath, [cli, "--fragment", "draft.md", "--check-id", id], { cwd, encoding: "utf8" });
+  };
+  assert.match(run("intro", "plain text").stderr, /JSON array/);
+  assert.match(run("other", "deck").stderr, /Expected #other/);
+  assert.equal(run("intro", '[{"type":"text","text":"Hello"}]').status, 0);
+});
+
 test("fragment prerequisites are checked against the assembled deck", () => {
   const intro = slide("intro", "Intro") + "#### Learning\nteaches:\n  - basics\n";
   const quiz = slide("quiz", "Quiz") + "#### Learning\nrequires:\n  - basics\n";

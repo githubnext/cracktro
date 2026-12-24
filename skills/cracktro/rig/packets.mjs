@@ -18,7 +18,7 @@ function usableCopy(text) {
 
 export function validCopy(copy) {
   return usableCopy(copy.headline) && usableCopy(copy.subhead) &&
-    copy.captions.length > 0 && copy.captions.every(usableCopy);
+    Array.isArray(copy.captions) && copy.captions.length >= 2 && copy.captions.every(usableCopy);
 }
 
 export function approvedPackets(drafts, ids) {

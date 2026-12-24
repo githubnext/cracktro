@@ -9,6 +9,8 @@ import { findChrome } from "../perf/perf.mjs";
 import { loadPlaywright } from "../verify/shoot.mjs";
 import { checkReceipts } from "./handoff.mjs";
 import { loadLayout } from "../build/layout.js";
+import { loadSlides } from "../build/slides.js";
+import { seedSlides } from "./seed.mjs";
 
 const here = file => fileURLToPath(new URL(file, import.meta.url));
 
@@ -19,11 +21,38 @@ function fixture(t, chrome) {
   const write = (file, text) => writeFileSync(join(cwd, file), text);
   const env = { ...process.env, TMPDIR: cwd, TMP: cwd, TEMP: cwd, DEBUG: "", CHROME_PATH: chrome };
   mkdirSync(join(cwd, ".github"));
-  write(".github/cracktro.md", "---\ndeck: public/talk\nslides: slides.md\nurl: https://example.test/talk/\n---\n");
+  write(".github/cracktro.md", "---\ndeck: public/talk\nslides: slides.md\n---\n");
   execFileSync(process.execPath, [here("../scaffold.mjs"), "--minimal", "--title", "Fixture"], { cwd, env });
   const run = (...args) => spawnSync(process.execPath, [here("./finish.mjs"), ...args], { cwd, env, encoding: "utf8" });
   return { cwd, read, write, run };
 }
+
+test("approved scenes seed distinct, ordered fragments without replacing prior work", t => {
+  const root = mkdtempSync(join(tmpdir(), "seed-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = join(root, "slides.md");
+  const scenes = ["wait", "run"].map(id => ({ slide: { id }, copy: {
+    headline: `Why ${id}?`, subhead: `Explain ${id}`, captions: [`First ${id}\n#### Rank`, `Then ${id}`],
+  } }));
+  assert.throws(() => seedSlides({ scenes: [scenes[0], { ...scenes[1], copy: scenes[0].copy }] }, file), /duplicate Heading/);
+  assert.ok(!existsSync(file));
+  seedSlides({ scenes }, file);
+  const slides = loadSlides(file);
+  assert.deepEqual(slides.map(s => [s.id, s.summary, s.captions[0]]), [
+    ["wait", "Explain wait", "First wait #### Rank"], ["run", "Explain run", "First run #### Rank"],
+  ]);
+  assert.throws(() => seedSlides({ scenes }, file), /Refusing to overwrite/);
+});
+
+test("existing receipts fail before browser or syntax checks and are never overwritten", t => {
+  const { cwd, read, write, run } = fixture(t);
+  write("title.json", "prior");
+  write("public/talk/deck/title.js", "const bad = ;");
+  const result = run("title", "--receipt", cwd);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^FAIL receipt: .*fresh receipt directory/);
+  assert.equal(read("title.json"), "prior");
+});
 
 test("syntax errors stop the card before even a missing story is checked", t => {
   const { read, write, run } = fixture(t);
@@ -152,4 +181,5 @@ test("@browser integration checks receipts before rebuilding Reading and running
   assert.equal(pass.status, 0, pass.stderr || pass.stdout);
   assert.match(pass.stdout, /overflow: PASS/);
   assert.match(read(captions), /Welcome to this presentation/);
+  assert.doesNotMatch(read("public/talk/index.html"), /https:\/\/cracktro\.local\/deck\//);
 });

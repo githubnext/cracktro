@@ -22,7 +22,9 @@ Screenshots and citation counts never prove support.
   Prefer same-worktree `task`; isolated → [verified transfer](child-sessions-handoff.md#isolated-child-handoff),
   never cross-worktree paths.
 - Brief: `story-rank.md` §Rubric and §Flags (inline or exact ranges), audience, anchors,
-  compact records. No transcripts, methods, source or author reasoning.
+  compact records. Use [the Rank template](child-sessions-roles.md#brief-template):
+  0–3 per criterion, never 0–2. Use exact CLI totals, not rounded reviewer estimates.
+  No transcripts, methods, source or author reasoning.
 - Producer review → batch final themes and flagged steps. Ranking → one reviewer per band,
   never per image. Keep returned agent id per band through confirmation. Send follow-ups by id,
   not display name. Resume unavailable → replace for outstanding cases only.

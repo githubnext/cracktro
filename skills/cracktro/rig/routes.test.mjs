@@ -76,9 +76,9 @@ test("review joins Rank states in plan order and rejects cross-slide citations",
 });
 
 test("invalid drafts retry once on a distinct model without repeating accepted siblings", async () => {
-  const copy = { headline: "Two jobs waited", subhead: "One run", captions: ["Measure the queue."] };
-  for (const bad of [{ headline: "" }, { captions: [" "] }, { subhead: "[placeholder]" },
-    { headline: "Two jobs}" }, { subhead: " x " }, { captions: ["X"] }]) {
+  const copy = { headline: "Two jobs waited", subhead: "One run", captions: ["What changed?", "Measure the queue."] };
+  for (const bad of [{ headline: "" }, { captions: ["Only one turn"] }, { captions: ["Ask", " "] }, { subhead: "[placeholder]" },
+    { headline: "Two jobs}" }, { subhead: " x " }, { captions: ["Ask", "X"] }]) {
     assert.ok(!validCopy({ ...copy, ...bad }));
   }
   assert.ok(validCopy({ ...copy, headline: "Set {x, y}" }));
@@ -131,7 +131,7 @@ test("design gate reserves distinct alternatives without attaching stale beats",
 
 test("design uses selected drafts only and requires distinct concepts and grounded beats", () => {
   const [slide] = prepare("draft", plan, ["wait"]).slides;
-  const copy = { headline: "Two jobs waited", subhead: "One run", captions: ["Observe the queue."] };
+  const copy = { headline: "Two jobs waited", subhead: "One run", captions: ["Where?", "Observe the queue."] };
   const reply = { direction: plan.direction, slide, copy };
   const drafts = [{ id: "wait", reply }, { id: "test", blocked: true }];
   assert.deepEqual(approvedPackets(drafts, ["wait"]), { approved: [reply] });

@@ -81,10 +81,11 @@ Inline ≤30 lines. Omit unused fields. Transfer large inputs; no parent paths.
 For Rank reviewers, use only this template:
 
 ```markdown
-Review <band, ids, revision>. Read only: <Rubric and Flags excerpts>, <audience and anchors>,
-<compact records and exact capture paths>. No shell, file writes, browser or delegation.
-Inspect the assigned frames. Return text only: coverage and clean, defects or blocked reasons;
-separately return [{id,scores,why,fix}] for judged ids. I will validate and save the scores.
+Review <band, ids, revision>. Read only: <Rubric and Flags>, <audience, anchors>,
+<records, capture paths>. No shell, file writes, browser or delegation.
+Inspect frames. Score 0–3 each (evidence null if inapplicable).
+Text only: coverage and clean, defects or blockers; separately [{id,scores,why,fix}].
+I will validate and save the scores.
 ```
 
 ```markdown
@@ -118,8 +119,8 @@ Before using a suggested point, verify it against the delivered data plan; flag 
 reviewer's text score array at SCORES_FILE.>
 
 ## Finish
-<Commit only owned paths with confirmed identity and required trailer, or no commit for read-only
-and shared checkout unless granted the serialized Git writer slot.> Do not push or open a PR.
+<Commit owned paths only, confirmed identity and trailer. Read-only: no commit.
+Shared: commit only in assigned Git slot.> Do not push or open a PR.
 Reply in ≤10 lines: SHA, files, result, checks and skips, capture paths, blockers and added helpers.
 Return required inline outputs separately.
 ```

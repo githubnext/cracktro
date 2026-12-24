@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -76,6 +76,14 @@ Check one local slide and save both themes, diagnostics and signals under the te
   if (positionals.length !== 1 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || values.story === "" || values.scores === "" || values.receipt === "") {
     throw new Error(usage);
   }
+  step = "receipt";
+  const receiptFile = values.receipt && join(values.receipt, `${id}.json`);
+  if (receiptFile) {
+    if (!lstatSync(values.receipt).isDirectory()) throw new Error(`Expected receipt directory: ${values.receipt}`);
+    if (lstatSync(receiptFile, { throwIfNoEntry: false })) {
+      throw new Error(`${receiptFile} already exists; use a fresh receipt directory for this revision`);
+    }
+  }
   step = "layout";
   const { root, deck, slides } = loadLayout(findLayoutRoot(process.cwd()));
   const path = file => relative(root, file);
@@ -144,10 +152,10 @@ Check one local slide and save both themes, diagnostics and signals under the te
     if (name.startsWith(`.cracktro-work${sep}`) || name.startsWith(`..${sep}`) || isAbsolute(name)) handoff.push(name);
     else sources.push(name);
   }
-  if (values.receipt) {
+  if (receiptFile) {
     step = "receipt";
     const receipt = { id, status: "pass", digest, chartMotion: record.chartMotion };
-    writeFileSync(join(values.receipt, `${id}.json`), JSON.stringify(receipt) + "\n", { flag: "wx", mode: 0o600 });
+    writeFileSync(receiptFile, JSON.stringify(receipt) + "\n", { flag: "wx", mode: 0o600 });
   }
   console.log(`Commit candidates${values.shared ? " (coordinator only)" : ""}: ${JSON.stringify(sources)}; handoff only: ${JSON.stringify(handoff)}`);
   console.log(`PASS ${id}${total ? ` ${total}/100` : ""}`);

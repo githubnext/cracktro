@@ -130,7 +130,8 @@ node --import ./readonly.mjs node_modules/rig/run.ts rig/draft.ts --server < dra
 Check `reply.copy` against `reply.slide.evidence`, including comparison
 direction and causality. Inline only the approved `reply` (direction, slide
 assignment and copy) in [that producer's brief](../child-sessions-coordinate.md#rig-production-handoff).
-Missing, blank, placeholder (including literal `x`) or brace-damaged copy
+Missing, blank, placeholder (including literal `x`) or brace-damaged copy,
+or fewer than two caption turns,
 triggers one automatic retry for that ID only if discovery found a second
 model. Don't relaunch the batch. Route remaining blocked IDs to the host.
 
@@ -181,11 +182,26 @@ node rig/packets.mjs challenge plan.json drafts.json designs.json > challenge-in
 node --import ./readonly.mjs node_modules/rig/run.ts rig/challenge.ts --server < challenge-input.json > challenges.json
 ```
 
-Adjudicate `issues` before dispatch. Check for leaked answers, a generic
+Read `challenge-input.json` at `scenes[]` (not `slides[]`); match
+`scene.slide.id` to `challenges.json` → `issues[].id`. Adjudicate before
+dispatch. Check for leaked answers, a generic
 finale and misleading comparisons. Revise only affected copy or designs;
 never pass a blocked alternative or treat a clean report as visual approval.
 
 ### Producer receipts and integration
+
+For a fresh deck with all scenes approved, have the shell builder seed the
+slide list in an empty private directory before syncing script tags:
+
+```sh
+node "$SKILL_DIR/card/seed.mjs" challenge-input.json "$EMPTY_DIR/slides.md"
+```
+
+Use the current approved packet including any corrections. This creates a
+new index and `slides/<id>.md` fragments from `scenes[]` in order. Resolve
+duplicate headlines or subheads in the packet, not by cloning starter
+sections. Review and transfer only to a fresh scaffold, preserving required
+headers and authored work. Producers refine keywords, Reading and credits.
 
 Set expected chart counts in the brief, independently of browser detection.
 Use a fresh private directory per revision. In the producer checkout run:
@@ -195,11 +211,14 @@ node "$SKILL_DIR/card/finish.mjs" wait --story "$STORY_FILE" --receipt "$RECEIPT
 node "$SKILL_DIR/card/handoff.mjs" check "$RECEIPTS" wait:1
 ```
 
-Use `--shared` on finish for shared checkouts. Require exit zero and collect
+In [shared checkouts](../child-sessions-handoff.md#shared-checkout-subagent-fallback)
+check each private fragment first. Run finish with `--shared` only after
+all writers stop and the fragments are applied. Require exit zero and collect
 each `ID.json` privately before merging. Receipts bind parsed slide content
 (except Rank), module or monolithic JS, and slide CSS to the full-motion
 chart counts. They don't certify the shell, dossier, assets or review.
-Rerun finish on changed work; never edit receipts. From the integrated root,
+Rerun finish on changed work with a **new directory**, then collect current
+receipts for the batch; never edit receipts. From the integrated root,
 pass **all assigned IDs** with their expected counts, including zeros:
 
 ```sh
