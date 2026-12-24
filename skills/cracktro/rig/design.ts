@@ -36,6 +36,8 @@ in the final frame; keep any stop cue legible and clear of moving marks.
 If a condition fails, show the stop action immediately, before another attempt.
 When a winner changes, keep both comparisons visible and directly label each
 winner after motion ends. Don't rely on color or a fleeting highlight.
+Keep the opening headline until the prediction is made. Land revealHeadline
+with the answer, not before; leave the result readable in the final frame.
 Audit every intermediate state. Remove neutral states that compete with a
 winner and steps that don't advance the explanation.
 For a hidden quantitative gap, reveal its magnitude on a shared scale, not

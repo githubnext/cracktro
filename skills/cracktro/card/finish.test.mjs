@@ -32,12 +32,13 @@ test("approved scenes seed distinct, ordered fragments without replacing prior w
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = join(root, "slides.md");
   const scenes = ["wait", "run"].map(id => ({ slide: { id }, copy: {
-    headline: `Why ${id}?`, subhead: `Explain ${id}`, captions: [`First ${id}\n#### Rank`, `Then ${id}`],
+    headline: `Why ${id}?`, revealHeadline: `Result for ${id}`, subhead: `Explain ${id}`, captions: [`First ${id}\n#### Rank`, `Then ${id}`],
   } }));
   assert.throws(() => seedSlides({ scenes: [scenes[0], { ...scenes[1], copy: scenes[0].copy }] }, file), /duplicate Heading/);
   assert.ok(!existsSync(file));
   seedSlides({ scenes }, file);
   const slides = loadSlides(file);
+  assert.deepEqual(slides.map(s => s.heading), ["Why wait?", "Why run?"]);
   assert.deepEqual(slides.map(s => [s.id, s.summary, s.captions[0]]), [
     ["wait", "Explain wait", "First wait #### Rank"], ["run", "Explain run", "First run #### Rank"],
   ]);

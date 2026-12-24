@@ -37,9 +37,11 @@ export function route(role, index = 0) {
  * @param {string[]} models
  */
 export async function draftWithRetry(write, models, evidence = []) {
-  for (const model of new Set(models.slice(0, 2))) {
+  const choices = [...new Set(models.slice(0, 2))];
+  for (const [index, model] of choices.entries()) {
     const copy = await write(model);
     if (copy && validCopy(copy, evidence)) return copy;
+    console.error(`Rig draft: ${copy ? "invalid copy" : "missing reply"}, ${choices[index + 1] ? "retrying" : "blocked"}`);
   }
   return null;
 }

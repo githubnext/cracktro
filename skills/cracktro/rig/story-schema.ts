@@ -12,6 +12,7 @@ export const evidence = s.nonEmptyArray(s.object({
 export const slide = s.object({ id: s.nonEmptyString, job: s.nonEmptyString, evidence });
 export const copy = s.object({
   headline: s.nonEmptyString, subhead: s.nonEmptyString, captions: s.nonEmptyArray(s.nonEmptyString),
+  revealHeadline: s.optional(s.nonEmptyString),
 });
 export const concept = s.object({
   name: s.nonEmptyString, metaphor: s.nonEmptyString, mechanics: s.nonEmptyString,

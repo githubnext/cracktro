@@ -230,13 +230,18 @@ node --import ./readonly.mjs node_modules/rig/run.ts rig/draft.ts --server < dra
 
 Keep evidence IDs out of public text. Assigned `E<number>` tokens fail draft
 validation; duplicate headlines must be repaired before design.
+For predictions, use `headline` for the opening question and `revealHeadline`
+for the scoped answer. Keep the latter out of the seeded heading and opening
+frame. Give it to the producer for the settled reveal. Existing packets without
+this optional field still work; verify the last beat visibly answers the prompt.
 Check `reply.copy` against `reply.slide.evidence`, including comparison
 direction and causality. Inline only the approved `reply` (direction, slide
 assignment and copy) in [that producer's brief](../child-sessions-coordinate.md#rig-production-handoff).
 Missing, blank, placeholder (including literal `x`) or brace-damaged copy,
 or fewer than two caption turns,
 triggers one automatic retry for that ID only if discovery found a second
-model. Don't relaunch the batch. Route remaining blocked IDs to the host.
+model. Count `Rig draft:` stderr lines marked `retrying` for internal retries.
+Don't relaunch the batch. Route remaining blocked IDs to the host.
 
 ### Challenge the concept before dispatch
 
@@ -366,6 +371,9 @@ geometry, emphasis and clipping independently on settled frames at each step.
 `hiddenAtEntry` flags ARIA-hidden text that may still appear in the DOM transcript.
 `pressedControls` lists visible toggle labels and their last live state, including
 controls outside charts. Exercise alternatives before changing shared narration.
+`diagramLabels` supplies up to six visible SVG image descriptions (240 characters
+each) from the last live state. Use them to disambiguate flattened diagram text,
+not as proof of rendered layout.
 Verify prediction leaks on the opening frame. Compare author credits against
 the registry, not just the runtime's shortened “et al.” labels.
 

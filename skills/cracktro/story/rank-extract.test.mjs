@@ -132,6 +132,18 @@ test("flag hidden opening text without deleting it from the Rank transcript", as
   assert.equal(second.text.hiddenAtEntry, undefined);
 });
 
+test("retain visible SVG descriptions separately from flattened text before capture resets the slide", async () => {
+  const { rank, slides: [a] } = page();
+  const query = a.el.querySelectorAll;
+  a.el.querySelectorAll = selector => selector === 'svg[role="img"][aria-label]' && a.step === 4
+    ? ["Two attempts, 140k each", "Hidden", " "].map(label => ({
+      checkVisibility: () => label !== "Hidden", getAttribute: () => label,
+    })) : query(selector);
+  const [record, other] = await plain(rank.extract(fast));
+  assert.deepEqual(record.text.diagramLabels, ["Two attempts, 140k each"]);
+  assert.equal(other.text.diagramLabels, undefined);
+});
+
 test("sample visible pressed and unpressed choices outside charts before capture resets them", async () => {
   const { rank, slides: [a] } = page();
   const query = a.el.querySelectorAll;

@@ -9,6 +9,7 @@ const slideFields = {
   id: s.nonEmptyString, first: s.string, last: s.string, captions: s.array(s.string), evidence,
   hiddenAtEntry: s.optional(s.array(s.string)),
   pressedControls: s.optional(s.array(s.object({ label: s.string, pressed: s.boolean }))),
+  diagramLabels: s.optional(s.array(s.nonEmptyString)),
   steps: s.array(s.string), flags: s.array(s.string),
   chartMotion: s.object({ total: s.int, animated: s.int }),
   chartGroups: s.optional(s.array(s.object({
@@ -40,7 +41,10 @@ Boundaries give adjacent unchanged context. Never infer a transition across omit
 Report only on supplied slide IDs. Check first, sampled steps, last and captions against
 each slide's scoped evidence. Distinguish proposed tests and illustrative examples
 from observations. Flattened text loses columns and joins SVG labels; do not infer label-to-value
-pairings from adjacency alone. hiddenAtEntry lists aria-hidden DOM text which
+pairings from adjacency alone. Check diagramLabels (last live SVG descriptions)
+before treating neighboring words as one claim. They describe intent, not pixels.
+Check a prediction lands a readable answer, not just a persistent prompt.
+hiddenAtEntry lists aria-hidden DOM text which
 may still occur in first. Don't infer a leak or certify concealment from it;
 defer visibility to opening-frame inspection. The engine abbreviates even two
 authors as "et al." in numbered citations; that alone is not a credit conflict.
@@ -49,12 +53,12 @@ caption for sample restrictions; matched:false forbids pairing individual
 items, not discussing a named subset. pressedControls reports the last live
 selection, not every valid state. Don't hardcode a default choice into shared
 narration. Check selection-dependent claims against the interaction in browser review.
-Identify
-premature reveals, missing credits (source, sample and period), static swaps and
+Identify premature reveals, missing credits (source, sample and period), static swaps and
 missing chart motion. chartGroups are partial last-live DOM labels, not pixels;
 selected means explicit ARIA selection, not visual emphasis. Missing labels or
 selection do not prove an omission. Leave scale, clipping, highlights and
-spatial relationships to settled-frame visual review. Respect conditional language.
+spatial relationships to settled-frame visual review. Read the proposal and its
+baseline together; an explicit comparison can clarify a shorthand stop rule.
 Counts and flags are clues, not proof. evidenceControl reports only a detected runtime
 control, not whether a citation exists. Never propose editing signals. Check for contradictions,
 missing qualifiers, unsupported claims and reading order breaks.

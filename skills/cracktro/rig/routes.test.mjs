@@ -120,7 +120,8 @@ test("review joins Rank states in plan order and rejects cross-slide citations",
   assert.throws(() => prepare("review", plan, records.toReversed()), /presentation order/);
 });
 
-test("invalid drafts retry once on a distinct model without repeating accepted siblings", async () => {
+test("invalid drafts retry once on a distinct model without repeating accepted siblings", async t => {
+  const log = t.mock.method(console, "error", () => {});
   const copy = { headline: "Two jobs waited", subhead: "One run", captions: ["What changed?", "Measure the queue."] };
   for (const bad of [{ headline: "" }, { captions: ["Only one turn"] }, { captions: ["Ask", " "] }, { subhead: "[placeholder]" },
     { headline: "Two jobs}" }, { subhead: " x " }, { captions: ["Ask", "X"] }]) {
@@ -134,11 +135,13 @@ test("invalid drafts retry once on a distinct model without repeating accepted s
       return slide.id === "test" && model === "first" ? { ...copy, captions: ["x"] } : copy;
     }, ["first", "second"]));
   assert.deepEqual(calls, [["wait", "first"], ["test", "first"], ["test", "second"]]);
+  assert.deepEqual(log.mock.calls.map(call => call.arguments[0]), ["Rig draft: invalid copy, retrying"]);
   assert.deepEqual(results, plan.slides.map(({ id }) => ({ id, reply: copy })));
   for (const models of [["pinned", "pinned"], ["first", "second", "third"]]) {
     const attempts = [];
     assert.equal(await draftWithRetry(async model => { attempts.push(model); return null; }, models), null);
     assert.deepEqual(attempts, [...new Set(models)].slice(0, 2));
+    assert.equal(log.mock.calls.at(-1).arguments[0], "Rig draft: missing reply, blocked");
   }
 });
 
@@ -184,7 +187,10 @@ test("design gate reserves distinct alternatives without attaching stale beats",
 
 test("design uses selected drafts only and requires distinct concepts and grounded beats", () => {
   const [slide] = prepare("draft", plan, ["wait"]).slides;
-  const copy = { headline: "Two jobs waited", subhead: "One run", captions: ["Where?", "Observe the queue."] };
+  const copy = { headline: "How many waited?", revealHeadline: "Two jobs waited", subhead: "One run", captions: ["Where?", "Observe the queue."] };
+  for (const revealHeadline of ["placeholder", " HOW  MANY WAITED? ", "E1 shows two jobs", "Two jobs}"]) {
+    assert.equal(validCopy({ ...copy, revealHeadline }, slide.evidence), false);
+  }
   const reply = { direction: plan.direction, slide, copy };
   const drafts = [{ id: "wait", reply }, { id: "test", blocked: true }];
   assert.deepEqual(approvedPackets(drafts, ["wait"]), { approved: [reply] });
@@ -274,10 +280,12 @@ test("editor sees both transitions around a revision without re-reviewing unchan
   const right = { ...left, id: "end", first: "Decide", captions: ["Next"] };
   prior.slides.push(right);
   const groups = [{ label: "Wait", marks: [{ label: "Job A", selected: true }] }];
-  const text = { ...records[0].text, hiddenAtEntry: ["5.2×"], pressedControls: [{ label: "Feedback", pressed: false }] };
+  const text = { ...records[0].text, hiddenAtEntry: ["5.2×"], diagramLabels: ["Two jobs per run"],
+    pressedControls: [{ label: "Feedback", pressed: false }] };
   const scoped = reviewScope(prepare("review", plan, [{ ...records[0], text, chartGroups: groups }, records[1]]));
   assert.deepEqual(scoped.slides[0].hiddenAtEntry, ["5.2×"]);
   assert.deepEqual(scoped.slides[0].pressedControls, text.pressedControls);
+  assert.deepEqual(scoped.slides[0].diagramLabels, text.diagramLabels);
   assert.deepEqual(scoped.slides[0].chartGroups, groups);
   assert.ok(scoped.slides.every(slide => !("chartBoxes" in slide)));
   assert.deepEqual(reviewScope(recheck(prior, prior, [])).slides, []);

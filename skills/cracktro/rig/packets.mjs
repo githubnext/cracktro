@@ -22,9 +22,15 @@ function leaksId(text, evidence) {
 }
 
 export function validCopy(copy, evidence = []) {
-  return usableCopy(copy.headline) && usableCopy(copy.subhead) &&
-    Array.isArray(copy.captions) && copy.captions.length >= 2 && copy.captions.every(usableCopy) &&
-    ![copy.headline, copy.subhead, ...copy.captions].some(text => leaksId(text, evidence));
+  if (!Array.isArray(copy.captions) || copy.captions.length < 2) return false;
+  const fields = [copy.headline, copy.subhead, ...copy.captions];
+  if (copy.revealHeadline !== undefined) fields.push(copy.revealHeadline);
+  return fields.every(text => usableCopy(text) && !leaksId(text, evidence)) &&
+    (copy.revealHeadline === undefined || normalizedHeading(copy.revealHeadline) !== normalizedHeading(copy.headline));
+}
+
+function normalizedHeading(text) {
+  return text.trim().replace(/\s+/gu, " ").toLowerCase();
 }
 
 export function approvedPackets(drafts, ids) {
@@ -35,7 +41,7 @@ export function approvedPackets(drafts, ids) {
     if (matches.length !== 1 || packet?.slide?.id !== id || !packet.copy || !validCopy(packet.copy, packet.slide.evidence)) {
       throw new Error(`Expected one usable draft for ${id}`);
     }
-    const heading = packet.copy.headline.trim().replace(/\s+/gu, " ").toLowerCase();
+    const heading = normalizedHeading(packet.copy.headline);
     if (headings.has(heading)) throw new Error(`Duplicate headline for ${id} and ${headings.get(heading)}; repair before design`);
     headings.set(heading, id);
     return packet;
@@ -321,6 +327,7 @@ export function prepare(stage, plan, items) {
     return { id, first: text.first, last: text.last, captions, evidence: assignment(id).evidence,
       ...(text.hiddenAtEntry?.length && { hiddenAtEntry: text.hiddenAtEntry }),
       ...(text.pressedControls?.length && { pressedControls: text.pressedControls }),
+      ...(text.diagramLabels?.length && { diagramLabels: text.diagramLabels }),
       ...(!unresolved && /^[a-f0-9]{12}$/.test(fingerprint) && { fingerprint }),
       ...(chartGroups && { chartGroups }),
       steps: text.steps, chartMotion, chartBoxes, stepMotion: stepMotion ?? null, flags, evidenceControl: evidence };

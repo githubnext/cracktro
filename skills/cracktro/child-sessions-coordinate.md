@@ -85,6 +85,9 @@ to producers.
    errors and generic finales. `blocked: true` → keep valid issues and resolve
    invalid references before dispatch. Inline only that slide's approved draft,
    design, band ID and role, visible credits and expected chart count in its brief.
+   For predictions include `copy.revealHeadline` when supplied: keep the initial
+   heading in Markdown, and show the answer only after the audience guesses.
+   Check both opening and settled frames. Keep URLs out of Summary.
    For charts, give tick labels real layout width and reset transitions under
    `.still`. For non-chart mechanisms, CSS transitions can move a step without
    counting toward deck liveness. Use meaningful finite keyframes when the
