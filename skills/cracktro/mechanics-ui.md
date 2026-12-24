@@ -94,7 +94,8 @@ Presentation and overlays:
 - P opens a linked presenter window that syncs navigation, steps, ink and
   evidence panels. Embedded slides (`embed=1`) hide chrome and autoplay locally
   without changing saved mute.
-- N opens speaker notes; Ctrl+1/2/3 give zoom, drawing and timer. Notes, the
+- N opens speaker notes (a slide without notes shows "No speaker notes for this slide.", as the
+  presenter window does); Ctrl+1/2/3 give zoom, drawing and timer. Notes, the
   break timer and kiosk mode are also in the **More tools** menu; kiosk mode's
   dock keeps its own timer and stop buttons. In a
   `scheme: "auto"` deck the slide map bar has a switch labelled with the mode it
