@@ -1,3 +1,7 @@
+---
+keywords: learning router, task index, instruction, assessment, activity design
+---
+
 # Learning: task router
 
 Follow [SKILL.md](SKILL.md); load one row.

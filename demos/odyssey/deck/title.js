@@ -3,8 +3,8 @@ window.CracktroDeck.slide({
   scope: true,
   css: `
     .slide.ody-cover.ody-shadow-cover h1 { font-size: 80px; line-height: .96; letter-spacing: -.065em; }
-    .shadow-walker { animation: shadow-cross 1.65s cubic-bezier(.36,.03,.35,1) both; }
-    .shadow-wave { transform-box: fill-box; transform-origin: center; transform: scaleY(.18); animation: shadow-flatten 1.65s ease both; }
+    .shadow-walker { animation: shadow-cross 1.65s cubic-bezier(.36,.03,.35,1) both paused; }
+    .shadow-wave { transform-box: fill-box; transform-origin: center; transform: scaleY(.18); animation: shadow-flatten 1.65s ease both paused; }
     @keyframes shadow-cross { from { transform: translate(-308px, 132px); } to { transform: none; } }
     @keyframes shadow-flatten {
       0%, 45% { transform: scaleY(1); stroke: var(--teal); }

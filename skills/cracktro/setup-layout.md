@@ -1,3 +1,7 @@
+---
+keywords: setup layout, cracktro.md, audience, preview paths, deployment
+---
+
 # Setup: mine the audience and write the layout
 
 Writes `.github/cracktro.md` after [discovery](setup-discover.md).
@@ -154,7 +158,7 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
 | `--typecheck` | Require TypeScript to check each deck's `deck.js` and `deck/*.js` against the installed runtime declarations. Diagnostics fail the command; no JavaScript is executed or emitted. |
 | `--dir DIR` | Overrides `deck`; relative to the repository root; refuses paths outside it or the OS temp folder |
 | `--minimal` | Title, generated band header, one content slide and finale |
-| `--scheme light\|dark\|auto` | Tutorial and light skeleton use the GitHub skin; `auto` follows viewer preference; `dark` starts in `night`; `--minimal --scheme auto` has no skin ([themes](theme.md)) |
+| `--scheme light\|dark\|auto` | `auto` follows viewer preference. The tutorial starts in `github` (`night` for `dark`). New minimal and light skeletons use a [project-name fallback](theme-skins.md#choosing-a-skin). |
 | `--reading [--only <id>]` | Refresh source captions/metadata for static preview for all slides or just one ([slide metadata](slides.md#format)) |
 | `--sync-scripts` | Sync slide script tags in `index.html` to `<slides>` order and add tags for detected or `--with` page modules |
 | `--stage <out-dir>` | Validate and build existing sources without starter content into a new path; source files untouched. No separate `--validate-sources` needed. For a handwritten index, include the [required metadata hooks](setup-build.md#required-metadata-hooks). |

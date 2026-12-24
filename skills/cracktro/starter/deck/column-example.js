@@ -7,14 +7,14 @@ window.CracktroDeck.slide({
     .ct-cx-body { display: grid; gap: 22px; align-content: start; min-height: 0; }
     .ct-cx-map { position: relative; width: 1640px; height: 396px; }
     .ct-cx-svg { position: absolute; left: 0; top: 0; width: 1640px; height: 360px; overflow: visible; }
-    .ct-cx-svg path { fill: none; stroke: var(--ac); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; transition: stroke .45s; }
+    .ct-cx-svg path { fill: none; stroke: var(--ac); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; --cr-tween: stroke .45s; }
     .ct-cx-kiosk path { stroke: #e3b341; }
     .ct-cx-kiosk .ln { stroke-dasharray: 2 16; }
     .ct-cx :is(g, .ct-cx-k, i).cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
     .ct-cx-row { position: absolute; left: 0; width: 200px; display: grid; gap: 4px; transform: translateY(-50%); font: 500 20px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8b949e; }
     .ct-cx-row.r1 { top: 74px; } .ct-cx-row.r2 { top: 294px; }
     .ct-cx-row i { font: italic 400 20px/1.25 var(--sans); letter-spacing: 0; text-transform: none; color: #e3b341; }
-    .ct-cx-tile { position: absolute; width: 368px; height: 116px; display: grid; grid-template-rows: auto 1fr; gap: 6px; padding: 14px 20px; border: 2px solid #30363d; border-radius: 16px; background: #151b23; transition: border-color .45s, opacity .45s; }
+    .ct-cx-tile { position: absolute; width: 368px; height: 116px; display: grid; grid-template-rows: auto 1fr; gap: 6px; padding: 14px 20px; border: 2px solid #30363d; border-radius: 16px; background: #151b23; --cr-tween: border-color .45s, opacity .45s; }
     .ct-cx-tile.prev { left: 236px; top: 16px; } .ct-cx-tile.pat { left: 746px; top: 16px; } .ct-cx-tile.next { left: 1256px; top: 16px; } .ct-cx-tile.here { left: 746px; top: 236px; }
     .ct-cx-tile .ct-lbl { font: 500 18px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #8b949e; }
     .ct-cx-h { font: 600 26px/1.2 var(--sans); color: #e6edf3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -102,10 +102,8 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         if (!built) build();
+        if (!built) Promise.resolve().then(build);
         st.enter(dir);
-      },
-      tick() {
-        if (!built) build();
       },
       steps: st.steps,
       onNext: st.onNext,

@@ -1,3 +1,7 @@
+---
+keywords: graph demos, starter, feature-graph, massive graphs, static example
+---
+
 # Graph starter demos
 
 Maintain both starter slides using [graph.md](graph.md).

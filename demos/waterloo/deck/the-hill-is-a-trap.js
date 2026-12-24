@@ -15,7 +15,7 @@ window.CracktroDeck.slide({
     .wl-side[data-small] li { padding: 3px 14px; grid-template-columns: auto; }
     .wl-side[data-small] li span { display: none; }
   `,
-  build({ h, C, diorama, terrain, landmarks, ground, grid, span, smooth, mix, guess, places, farm, hash }) {
+  build({ h, C, diorama, terrain, landmarks, ground, grid, span, smooth, mix, guess, count, places, farm, hash, battleLight }) {
     const { FRONT, allies, emperor, visibleLine } = window.WaterlooScenes;
     // The slice of ridge that stays when the rest sinks away.
     const CUT = -2, BACK = 10, SIDE = { p: [-56, 12, 3.7], t: [2, 1.6, 3.7], f: 31 }, CREST = { p: [-32, 8.6, -5.4], t: [4, 2.6, -5.4], f: 28 };
@@ -35,7 +35,7 @@ window.CracktroDeck.slide({
       id: "the-hill-is-a-trap", group: "trap", kicker: "Mont-Saint-Jean, cut open", title: "The hill hides an army",
       alt: "The ridge of Mont-Saint-Jean",
       side,
-      first: 600, ms: 3400, infantry: true,
+      first: 600, ms: 3400,
       foot: "Height exaggerated: the real ridge is low. Historians disagree on how much of the left was hidden.",
       notes: [
         { at: 1, to: 5, title: "He was warned", text: "Reille had fought Wellington in Spain. He told Napoleon how stubborn British infantry was in a prepared position." },
@@ -43,14 +43,14 @@ window.CracktroDeck.slide({
         { at: 1, to: 5, title: "A mixed army", text: "Fewer than half of Wellington's men were British. Others were Dutch, Belgian and German." },
       ],
       beats: [
-        { light: "noon", cam: FRONT, say: "The same hill. The same thin red line. Now cut it open." },
+        { light: battleLight(11.5), cam: FRONT, say: "The same hill. The same thin red line. Now cut it open." },
         { when: "1", cam: SIDE, say: "It hides. About 68,000 men are in Wellington's army, and most of them stand behind the crest.",
           alt: "A slice through the ridge, seen from the side. Your slope is on the right. Behind the crest, on the left, stand blocks of hidden infantry." },
         { when: "2", say: "It shields. Your shot hits the front slope or sails over. Your gunners cannot see what they are aiming at." },
         { when: "3", say: "It exhausts. Your columns cross the valley and climb through mud and tall crops, under fire all the way." },
         { when: "4", cam: CREST, say: "It blinds. The lane along the top is sunken in places. They reach it out of breath and see nothing beyond." },
         { when: "5", say: "It springs. The hidden line steps up and every musket fires. In your column, only the front ranks can answer." },
-        { cam: FRONT, say: "From where you stand, nothing has changed." },
+        { cam: FRONT, say: "Wellington has about 68,000 men. From here you still see one thin line." },
       ],
       labels: [
         { at: [1, 5], text: "Hidden infantry", cls: "al", pos: n => n > 3 ? [2, 4.3, -15.4] : [0, 5.2, -17.5] }, { at: [1, 3], text: "Crest", cls: "plain", pos: [4, 6.4, -9.4] },
@@ -60,7 +60,7 @@ window.CracktroDeck.slide({
       onBeat(n) {
         side.hidden = n === 0; side.toggleAttribute("data-small", n === 6);
         rows.forEach((row, i) => { row.toggleAttribute("data-lit", i < n); row.toggleAttribute("data-now", i === n - 1); });
-        return n === 1 && guess.value ? `You guessed ${window.CracktroMeasurements.format({ value: guess.value })}.` : "";
+        return (n === 1 || n === 6) && guess.value ? `You guessed ${count(guess.value)}.` : "";
       },
       layers: ["ground", "near", "far", "army"], capacity: { ground: 1300, near: 5200, far: 2600, army: 14000 },
       statics({ ground: slice, near, far }) {
@@ -98,9 +98,11 @@ window.CracktroDeck.slide({
         const climb = smooth(k(3)) * 14 + smooth(k(4)) * 4.4;
         if (k(3) > 0 && open > .02) for (const [x, z, r, c] of column) {
           const pz = 9.6 + z - climb, dead = k(5, .5 + hash(c, r) * .12, .92 + hash(r, c) * .06);
-          const lost = r < 4 && hash(c * 3, r) < .72, lostEarly = hash(r * 5, c) < .1 ? k(3, .5 + hash(r) * .2, .9) : 0;
-          if (lost && dead > 0) army.puff(x, ground(x, pz), pz, dead, .9);
-          else if (lostEarly > 0) army.puff(x, ground(x, pz), pz, lostEarly, .8);
+          const early = .5 + hash(r) * .2, lostEarly = hash(r * 5, c) < .1 ? k(3, early, .9) : 0;
+          if (lostEarly > 0) {
+            const at = 9.6 + z - smooth(early) * 14;
+            army.death(x, ground(x, at), at, lostEarly, .8);
+          } else if (r < 4 && hash(c * 3, r) < .72 && dead > 0) army.death(x, ground(x, pz), pz, dead, .9);
           else army.soldier(x, ground(x, pz), pz, Math.PI, { scale: .82, phase: climb, pose: r === 0 && k(5) > .3 ? "aim" : "shoulder" });
         }
         // The attacker's line of sight stops at the bank of the lane.

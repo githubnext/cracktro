@@ -1,3 +1,7 @@
+---
+keywords: default deck, phase 7, editorial review, story rank, verification, publish
+---
+
 # Default deck phase 7: review, verify and publish
 
 Apply [phase 7](default-deck.md) §Rules and §Construction gates. Editors inspect every step

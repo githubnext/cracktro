@@ -54,7 +54,7 @@ window.CracktroDeck.slide({
     const ms = 4200;
     const slide = diorama({
       ms,
-      id: "la-butte-du-lion", group: "after", title: "La Butte du Lion", kicker: "The Lion’s Mound",
+      id: "la-butte-du-lion", group: "after", title: "A monument reshapes the ridge", kicker: "The Lion’s Mound",
       foot: [
         hbib("wallonie-butte", "Connaître la Wallonie"),
         " · ",
@@ -78,6 +78,7 @@ window.CracktroDeck.slide({
       ],
       layers: ["ground", "army", "air"],
       capacity: { ground: 3200, army: 2500, air: 64 },
+      ambientTargets: { air: { type: "hover", amplitude: .45, period: 7 } },
       paintAmbient({ air }, k, sample) {
         air.begin();
         if (k(3) > 0) {
@@ -115,7 +116,7 @@ window.CracktroDeck.slide({
             for (let n = 0; n < 7; n++) {
               const level = ((n + haul * 2 + j * .3) % 7) * levels / 7;
               const r = 17 - level * .375;
-              army.at(Math.sin(angle) * r, 2 + level * .2, Math.cos(angle) * r, angle, scale);
+              army.figureAt(Math.sin(angle) * r, 2 + level * .2, Math.cos(angle) * r, angle, scale, .07, .09);
               person(army, n % 2 ? C.cream : C.blue);
               army.box(0, .365, 0, .16, .025, .15, C.wood)
                 .box(0, .22, .11, .19, .17, .14, C.rye)
@@ -124,7 +125,7 @@ window.CracktroDeck.slide({
           }
           for (let n = -4; n <= 4; n++) {
             const z = 16 - levels * .375 - Math.abs(n) * .3;
-            army.at(n, 2 + levels * .2, z, .8, scale);
+            army.figureAt(n, 2 + levels * .2, z, .8, scale, .07, .09);
             person(army, n % 2 ? C.red : C.cream);
             const swing = .65 + .4 * Math.sin(haul * 26 + n);
             army.box(0, .365, 0, .16, .025, .15, C.wood)
@@ -156,7 +157,7 @@ window.CracktroDeck.slide({
             army.at(0, y, z).box(0, -.1, 0, .72, .2, .07, C.cream);
             for (const x of [-.36, .36]) army.box(x, .09, 0, .045, .2, .07, C.dark);
             if ([16, 25, 85, 144, 149, 201].includes(i)) {
-              army.at(i % 2 ? -.13 : .13, y, z);
+              army.figureAt(i % 2 ? -.13 : .13, y, z, 0, 1, .07, .09);
               person(army, i % 2 ? C.red : C.blue);
             }
           }
@@ -170,6 +171,6 @@ window.CracktroDeck.slide({
       { row: 850, value: .38, interp: "linear" },
       { row: ms, value: 1 },
     ];
-    return { ...slide, ambient: { targets: { air: { type: "hover", amplitude: .45, period: 7 } } } };
+    return slide;
   },
 });

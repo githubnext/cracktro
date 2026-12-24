@@ -1,3 +1,7 @@
+---
+keywords: light mode, color vision, colour blindness, theme schemes, compensation
+---
+
 # Cracktro light decks and color-vision themes
 
 Follow [skin rules](theme.md) for all schemes and color-vision compensation.
@@ -55,6 +59,8 @@ Rules:
   matrices from
   [Machado, Oliveira and Fernandes (2009)](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html),
   redistributes it into the other channels and preserves each colour's relative luminance (within 8-bit rounding).
+  Protan weights are tuned so sibling hues such as violet and pink, and green, red and amber status colours, keep a
+  CIELAB ΔE of at least 20 under simulated protanopia (the pink/violet pair was 6 before).
   It is an enhancement, not a simulation or a guarantee of distinguishability.
 - Family selected in `auto` → dark mode; preserve saved scheme and authored light bands.
   Forced-light deck/skin → stay light, disable selector. Dark skin → resume saved family.

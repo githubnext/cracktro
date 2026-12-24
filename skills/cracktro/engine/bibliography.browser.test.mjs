@@ -31,6 +31,106 @@ test("bibliography links select an exact work and allow returning to the full li
   assert.equal(await visible.count(), 1);
 });
 
+test("historical spotlights share a modal, restore focus and link to the exact bibliography entry", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(new URL("./bibliography.browser.fixture.html?historical&noIndex&collision#first", import.meta.url).href);
+  const slide = page.locator(".slide.active");
+  const thumb = slide.getByRole("button", { name: /Enlarge historical image.*Example portrait/ });
+  const subject = slide.getByRole("button", { name: "View sitter" });
+  const dialog = page.getByRole("dialog", { name: "An example <paper>" });
+  const href = "#bibliography-2&ref=paper";
+  assert.equal(await slide.getByRole("link", { name: "Source [1]" }).getAttribute("href"), href);
+  for (const trigger of [thumb, subject]) {
+    assert.equal(await trigger.getAttribute("aria-haspopup"), "dialog");
+    await trigger.press("Enter");
+    await dialog.waitFor();
+    assert.equal(await dialog.getByRole("img", { name: "Example portrait" }).evaluate(async img => {
+      await img.decode();
+      return img.naturalWidth;
+    }), 160);
+    assert.equal(await dialog.evaluate(el => el.matches(":modal") && el.clientWidth === innerWidth &&
+      el.clientHeight === innerHeight && el.scrollHeight === el.clientHeight), true);
+    assert.match(await dialog.locator("#evd-d").innerText(), /A\. Chen.*2026[\s\S]*Section 3.*Example rights notice/);
+    assert.equal(await dialog.getByRole("link", { name: /Original source/ }).getAttribute("href"), "https://example.org/paper");
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(await dialog.locator(":focus").getAttribute("href"), href);
+    await page.keyboard.press("Tab");
+    assert.match(await dialog.locator(":focus").innerText(), /Close/);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await trigger.locator("css=:scope:focus").waitFor({ timeout: 3000 });
+    assert.equal(await slide.locator("#chart .cr-cite").isVisible(), false);
+  }
+  await thumb.click();
+  await dialog.getByRole("link", { name: "Bibliography [1]" }).click();
+  await page.locator(".active .cr-bib-item[data-ref=paper]").waitFor();
+  assert.equal(new URL(page.url()).hash, href);
+  assert.equal(await page.locator(".active .cr-bib-item:visible").count(), 1);
+});
+
+test("historical galleries navigate credited images without leaving the dialog", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(new URL("./bibliography.browser.fixture.html?historical&gallery&noIndex#first", import.meta.url).href);
+  const trigger = page.getByRole("button", { name: /Enlarge historical image/ });
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  assert.equal(await dialog.getByRole("button", { name: "Previous image" }).getAttribute("aria-disabled"), "true");
+  await dialog.getByRole("button", { name: "Next image" }).click();
+  assert.equal(await dialog.getByRole("img").getAttribute("alt"), "Example map");
+  assert.equal(await dialog.getByRole("link", { name: /Original source/ }).getAttribute("href"), "https://example.org/map");
+  assert.match(await dialog.locator("#evd-d").innerText(), /Map rights notice/);
+  assert.equal(await dialog.getByRole("link", { name: /Bibliography/ }).getAttribute("href"), "#bibliography&ref=map");
+  assert.equal(await dialog.getByRole("button", { name: "Next image" }).getAttribute("aria-disabled"), "true");
+  assert.equal(await dialog.getByRole("button", { name: "Next image" }).evaluate(el => el === document.activeElement), true);
+  await dialog.getByRole("button", { name: "Previous image" }).click();
+  assert.equal(await dialog.getByRole("img").getAttribute("alt"), "Example portrait");
+  await page.keyboard.press("Escape");
+  await trigger.locator("css=:scope:focus").waitFor();
+  const mapTarget = page.getByRole("button", { name: "View map" });
+  await mapTarget.click();
+  assert.equal(await dialog.getByRole("img").getAttribute("alt"), "Example map");
+  await page.keyboard.press("Escape");
+  await mapTarget.locator("css=:scope:focus").waitFor();
+});
+
+test("Escape closes a historical image dialog while preserving fullscreen", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(new URL("./bibliography.browser.fixture.html?historical&noIndex#first", import.meta.url).href);
+  await page.keyboard.press("f");
+  assert.equal(await page.evaluate(() => !!document.fullscreenElement), true);
+  const trigger = page.getByRole("button", { name: /Enlarge historical image.*Example portrait/ });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "An example <paper>" });
+  await dialog.waitFor();
+  const dialogElement = await dialog.elementHandle();
+  await dialogElement.evaluate(el => {
+    el.addEventListener("keydown", event => {
+      if (event.key === "Escape") el.dataset.escapePrevented = String(event.defaultPrevented);
+    });
+  });
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden", timeout: 3000 });
+  assert.equal(await dialogElement.getAttribute("data-escape-prevented"), "true");
+  assert.equal(await page.evaluate(() => !!document.fullscreenElement), true);
+  assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
+});
+
 test("authored source lines replace only matching automatic footer citations", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

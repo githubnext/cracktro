@@ -13,11 +13,15 @@ window.CracktroDeck.slide({
     // Only blanket, pack and hat show, so a sleeping man never reads as a fallen one.
     function sleeper(brush, x, z, yaw, i) {
       brush.at(x, ground(x, z), z, yaw, .95);
-      brush.box(0, .05, 0, .95, .1, 1.7, shade(C.rye, .9)).box(0, .2, .12, .5, .24, 1.05, BLANKET[i % 3]).box(0, .33, .02, .36, .12, .66, shade(BLANKET[i % 3], 1.12));
+      brush.box(0, .05, 0, .95, .1, 1.7, shade(C.rye, .9));
+      brush.figureAt(x, brush.y, z, yaw, .95, .16, .022)
+        .box(0, .2, .12, .5, .24, 1.05, BLANKET[i % 3]).box(0, .33, .02, .36, .12, .66, shade(BLANKET[i % 3], 1.12));
+      brush.at(x, ground(x, z), z, yaw, .95);
       brush.box(0, .22, -.72, .42, .26, .26, C.wood).box(0, .24, -.5, .2, .18, .2, C.skin).box(.46, .2, -.62, .24, .24, .24, C.dark).box(.46, .33, -.62, .06, .12, .06, C.red);
     }
     function sitter(brush, x, z, yaw, i) {
-      brush.at(x, ground(x, z), z, yaw, .95).box(0, .1, .34, .36, .16, .6, C.white).box(0, .36, 0, .5, .52, .4, BLANKET[i % 3]);
+      brush.at(x, ground(x, z), z, yaw, .95).box(0, .1, .34, .36, .16, .6, C.white);
+      brush.figureAt(x, brush.y, z, yaw, .95, .16).box(0, .36, 0, .5, .52, .4, BLANKET[i % 3]);
       brush.box(0, .7, .03, .2, .18, .2, C.skin).box(0, .88, .02, .27, .22, .27, C.dark).box(0, 1.02, .02, .06, .12, .06, C.red);
     }
     function stack(brush, x, z) {
@@ -25,7 +29,8 @@ window.CracktroDeck.slide({
     }
     function heave(brush, x, z, yaw, lean) {
       brush.at(x, ground(x, z), z, yaw, .9, lean);
-      brush.box(-.1, .2, .04, .13, .4, .15, C.white).box(.1, .2, -.16, .13, .4, .15, C.white, .5).box(0, .58, 0, .36, .42, .24, C.french);
+      brush.box(-.1, .2, .04, .13, .4, .15, C.white).box(.1, .2, -.16, .13, .4, .15, C.white, .5);
+      brush.figureAt(x, brush.y, z, yaw, .9, .36, .028, lean).box(0, .58, 0, .36, .42, .24, C.french);
       brush.box(-.22, .66, .24, .1, .1, .48, C.french).box(.22, .66, .24, .1, .1, .48, C.french).box(0, .56, -.15, .24, .24, .08, C.wood);
       brush.box(0, .87, .01, .2, .17, .2, C.skin).box(0, 1.02, .01, .3, .16, .28, C.dark).box(.12, 1.1, .08, .06, .16, .06, C.red);
     }
@@ -69,7 +74,8 @@ window.CracktroDeck.slide({
     const emperor2 = (brush, x, y, z) => brush.emperor(x, y, z, .25, 1.75);
     // A staff officer: blue coat, gold shoulders, hat with a plume. His right arm reaches for the map.
     function staffOfficer(brush, x, y, z, yaw, reach) {
-      brush.at(x, y, z, yaw, 1.6).box(-.1, .2, 0, .14, .4, .17, C.white).box(.1, .2, 0, .14, .4, .17, C.white).box(0, .64, 0, .38, .5, .26, C.guard).box(0, .64, .14, .1, .44, .02, C.gold);
+      brush.at(x, y, z, yaw, 1.6).box(-.1, .2, 0, .14, .4, .17, C.white).box(.1, .2, 0, .14, .4, .17, C.white);
+      brush.figureAt(x, y, z, yaw, 1.6).box(0, .64, 0, .38, .5, .26, C.guard).box(0, .64, .14, .1, .44, .02, C.gold);
       brush.box(-.24, .86, 0, .16, .07, .2, C.gold).box(.24, .86, 0, .16, .07, .2, C.gold).box(.25, .64, 0, .1, .38, .13, C.guard).box(-.24, .76, .12 + reach * .12, .1, .1, .2 + reach * .36, C.guard);
       brush.box(0, .98, .01, .21, .18, .2, C.skin).box(0, 1.1, 0, .3, .1, .6, C.dark).box(0, 1.17, 0, .24, .1, .4, C.dark).box(0, 1.24, 0, .1, .06, .44, C.white);
     }
@@ -77,7 +83,7 @@ window.CracktroDeck.slide({
     return diorama({
       id: "night-of-rain", group: "road", key: "campaign-rations", kicker: "17 to 18 June 1815", title: "Your guns sink into the mud",
       alt: "The French camp behind its guns on a ridge",
-      first: 600, ms: 3600, live: true, infantry: true,
+      first: 600, ms: 3600, live: true,
       foot: "Times are approximate. The 09:00 scene illustrates one account. The marker shows progress, not an exact position.",
       notes: [
         { at: 1, to: 2, title: "When did it stop?", text: "The rain began on the afternoon of 17 June. Witnesses put its end anywhere from 06:00 to 09:00 on 18 June. That left little time for the ground to dry." },
@@ -85,14 +91,14 @@ window.CracktroDeck.slide({
         { at: 4, to: 4, title: "Why the late start?", text: "One account says General Drouot advised Napoleon to wait for drier ground. Historians disagree about how much the mud delayed the attack." },
       ],
       beats: [
-        { time: "22:00", march: 0, words: "Prussians: near Wavre", light: "rain", cam: { p: [-17, 9.5, 31], t: [-4, 1, 13], f: 36 }, say: "The storm began this afternoon. Rain still lashes your camp. Wellington's army waits on the next ridge." },
+        { time: "22:00", march: 0, words: "Prussians: near Wavre", cam: { p: [-17, 9.5, 31], t: [-4, 1, 13], f: 36 }, say: "The storm began this afternoon. Rain still lashes your camp. Wellington's army waits on the next ridge." },
         { time: "02:00", march: 0, words: "Prussians: near Wavre", cam: { p: [-15, 5, 19.6], t: [-7.6, 2.5, 15.1], f: 40 }, say: "The rain eases, then pours down again. Your men sleep in flattened rye, a tall grain. Your heavy guns sink into the mud.",
           alt: "Crews push at guns with sunken wheels. Behind them, men sleep under blankets in the rain." },
-        { time: "08:00", march: 0, words: "Prussians: you see none", light: "dawn", cam: { p: [12.6, 7, 38.5], t: [10, 2.75, 29.4], f: 34 }, drums: "wake up", say: "Breakfast at a farm called Le Caillou. Soult, your chief of staff, wants Grouchy's 33,000 men called back. You wave it off.",
+        { time: "08:00", march: 0, words: "Prussians: you see none", cam: { p: [12.6, 7, 38.5], t: [10, 2.75, 29.4], f: 34 }, drums: "wake up", say: "Breakfast at a farm called Le Caillou. Soult, your chief of staff, wants Grouchy's 33,000 men called back. You wave it off.",
           alt: "In the farmhouse, the gold-edged French command flag marks your place at the map table. A staff officer reaches for the block that represents Grouchy's men." },
         { time: "09:00", march: .1, words: "Prussians: on the road", cam: { p: [6.4, 6.6, 25], t: [3.6, 3.1, 13], f: 34 }, say: "The rain has stopped, but the ground is still soft. In one account, your gunners advise you to wait for it to dry.",
           alt: "Two gunners face your gold-edged command flag. The rain has stopped, but puddles still surround the cannons." },
-        { time: "11:30", march: .5, words: "Prussians: halfway to you", light: "noon", cam: { p: [.6, 9.4, 27.5], t: [.4, -1.1, -4], f: 38 }, say: "Your guns open fire across the valley. You can see Wellington's ridge. You can't see the road from Wavre.",
+        { time: "11:30", march: .5, words: "Prussians: halfway to you", cam: { p: [.6, 9.4, 27.5], t: [.4, -1.1, -4], f: 38 }, say: "Your guns open fire across the valley. You can see Wellington's ridge. You can't see the road from Wavre.",
           alt: "The guns fire across the valley at a thin red line on the far ridge. The Prussian marker is halfway along its road." },
       ],
       labels: [
@@ -116,12 +122,13 @@ window.CracktroDeck.slide({
       paint({ army, glow, rain: drops }, k) {
         const wet = mix(mix(.55, 1, k.shot(1)), 0, smooth(clamp(k.raw[2] / .45)));
         drops.begin();
-        if (wet > 0) rain(drops, k.t, { cx: -9, cz: 21, amount: wet, count: 1100, size: 30, top: 14, color: DROP });
+        if (wet > 0) rain(drops, k.ambientTime, { cx: -9, cz: 21, amount: wet, count: 1100, size: 30, top: 14, color: DROP });
         drops.end();
-        // Only the rain moves on its own. Everything else waits for a step.
+        // Reuse the camp poses when only the rain needs repainting.
         const state = k.raw.join();
-        if (army.state === state) return;
+        if (army.state === state && army.motion === army.figureMotion) return;
         army.state = state;
+        army.motion = army.figureMotion;
         army.begin(); glow.begin();
         battery(army, k);
         const awake = k.raw[2] >= .5;
@@ -144,7 +151,8 @@ window.CracktroDeck.slide({
           emperor(army);
           for (const [i, x] of [.5, 1.7].entries()) {
             const z = 13.7 + i * .25, nod = Math.sin(k(3) * Math.PI * 4) * .06 * +(k(3) < 1);
-            army.at(x, ground(x, z), z, SOUTH + .45, 1.15, nod).box(-.1, .2, 0, .13, .4, .15, C.white).box(.1, .2, 0, .13, .4, .15, C.white).box(0, .58, 0, .36, .42, .24, C.french).box(0, .58, .13, .1, .36, .02, C.white);
+            army.at(x, ground(x, z), z, SOUTH + .45, 1.15, nod).box(-.1, .2, 0, .13, .4, .15, C.white).box(.1, .2, 0, .13, .4, .15, C.white);
+            army.figureAt(x, army.y, z, SOUTH + .45, 1.15, .36, .055, nod).box(0, .58, 0, .36, .42, .24, C.french).box(0, .58, .13, .1, .36, .02, C.white);
             army.box(-.22, .6, .02, .1, .36, .13, C.french).box(.24, .66, .14, .1, .1, .36, C.french).box(0, .87, .01, .2, .17, .2, C.skin).box(0, 1.04, .01, .28, .24, .28, C.dark).box(0, 1.2, .08, .06, .14, .06, C.red);
           }
         }

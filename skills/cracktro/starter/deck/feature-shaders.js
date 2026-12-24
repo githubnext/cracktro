@@ -135,6 +135,7 @@ window.CracktroDeck.slide({
       error: message => `Factory burst shader unavailable: ${message}`,
       mount: base => ({ enter: () => start(base), leave: release }),
     });
+    let elapsed = 0;
     async function start(base) {
       const entry = (load = new AbortController());
       const fragment = new URL("assets/shaders/factory-burst.frag", base).href;
@@ -142,7 +143,7 @@ window.CracktroDeck.slide({
       if (entry.signal.aborted) return next?.dispose();
       layer = next;
       readColors();
-      paint(deck.now());
+      paint(elapsed);
     }
 
     const labels = [
@@ -156,7 +157,7 @@ window.CracktroDeck.slide({
         const live = direction > 0 && !instant && !deck.reducedMotion?.();
         mode.forEach((m, lane) => {
           if (lane >= i) Object.assign(m, { kind: "ready", since: 0 });
-          else if (lane === i - 1 && live) Object.assign(m, { kind: "run", since: deck.now() });
+          else if (lane === i - 1 && live) Object.assign(m, { kind: "run", since: elapsed });
           else Object.assign(m, { kind: "done", since: 0 });
         });
         if (colors) readColors();
@@ -171,6 +172,7 @@ window.CracktroDeck.slide({
         "What: Nine manual triggers hit factories that run one job at a time and queue at most three. Sent to one factory, three are accepted and six are refused; split across three factories, all nine are accepted. Both lanes drain in 12 hours, so throughput rises from 6 to 18 runs a day. The model is illustrative.\nWhy: A fragment shader adds motion to dense state (stripes for running work, cracks for refused triggers) while SVG glyphs and lane labels still carry every state for screen readers, forced colors and machines without WebGL.\nWhen: Press → to fire the burst at one factory, then again to split it. With reduced motion (Q) each press shows the drained board.",
       el,
       enter(dir) {
+        elapsed = 0;
         release();
         st.enter(dir);
         ready = shader.enter(dir);
@@ -178,8 +180,10 @@ window.CracktroDeck.slide({
       leave(dir) {
         shader.leave(dir);
       },
-      tick(t) {
-        paint(t);
+      loop: { bindings: { "--burst-ms": "t * 1000" } },
+      tick(_, frame) {
+        elapsed = frame.values["--burst-ms"];
+        paint(elapsed);
       },
       async still() {
         const entry = load;

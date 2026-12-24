@@ -1,3 +1,7 @@
+---
+keywords: engineering simulation, pipelines, discrete events, agents, stock and flow, Monte Carlo, TLC
+---
+
 # Engineering simulators: pipelines, agents, dynamics, Monte Carlo
 
 Pass `CracktroSim.pipeline`, `agents`, `dynamics` or `monteCarlo` factory output

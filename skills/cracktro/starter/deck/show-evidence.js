@@ -5,20 +5,20 @@ window.CracktroDeck.slide({
   css: `
     /* Each node carries the lines that prove it (#show-evidence): a live flow beside one layer per step */
     .ct-ev { display: grid; grid-template-columns: 600px minmax(0, 1fr); gap: 40px; align-items: start; min-height: 0; }
-    .ct-ev-flow { position: relative; display: grid; gap: 6px; padding: 22px 30px 16px; transition: opacity .45s ease, filter .45s ease; }
+    .ct-ev-flow { position: relative; display: grid; gap: 6px; padding: 22px 30px 16px; --cr-tween: opacity .45s ease, filter .45s ease; }
     .ct-flow-svg.ct-ev-svg { height: auto; aspect-ratio: 600 / 500; overflow: visible; }
-    .ct-ev-svg .ct-ev-pk { fill: #bfffd1; animation: ct-ev-pk 1.6s ease-in-out infinite; }
+    .ct-ev-svg .ct-ev-pk { fill: #bfffd1; animation: ct-ev-pk 1.6s ease-in-out infinite paused; }
     .ct-ev-svg .ct-ev-pk + .ct-ev-pk { animation-delay: -.8s; }
     @keyframes ct-ev-pk { 0% { transform: translateY(0); opacity: 0; } 20%, 80% { opacity: 1; } 100% { transform: translateY(58px); opacity: 0; } }
-    .ct-ev-s[data-step="2"] .ct-ev-pk { animation-play-state: paused; }
-    .ct-ev-svg :is(.ct-ev-ask, .ct-ev-tie, .ct-ev-ring) { opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+    .ct-ev-s[data-step="2"] .ct-ev-pk { animation: none; transform: translateY(29px); }
+    .ct-ev-svg :is(.ct-ev-ask, .ct-ev-tie, .ct-ev-ring) { opacity: 0; --cr-tween: opacity .45s ease; pointer-events: none; }
     .ct-ev-svg .ct-ev-ask path { fill: none; stroke: #8b949e; stroke-width: 2; stroke-dasharray: 6 8; }
     .ct-ev-svg .ct-ev-ask text { fill: #8b949e; font: 700 30px var(--mono); }
     .ct-ev-svg .ct-ev-tie path { fill: none; stroke: var(--ac); stroke-width: 3; stroke-dasharray: 10 7; }
     .ct-ev-svg .ct-ev-tie .tip { stroke-dasharray: none; stroke-linejoin: round; }
     .ct-ev-svg .ct-ev-ring { fill: none; stroke: var(--ac); stroke-width: 4; }
     .ct-ev-s[data-step="0"] .ct-ev-ask, .ct-ev-s:is([data-step="1"], [data-step="2"]) .ct-ev-tie, .ct-ev-s[data-step="3"] .ct-ev-ring { opacity: 1; }
-    .ct-ev-old, .ct-ev-held { position: absolute; top: 16px; right: 20px; padding: 6px 16px; border-radius: 12px; font: 600 20px/1.3 var(--mono); opacity: 0; transition: opacity .45s ease; }
+    .ct-ev-old, .ct-ev-held { position: absolute; top: 16px; right: 20px; padding: 6px 16px; border-radius: 12px; font: 600 20px/1.3 var(--mono); opacity: 0; --cr-tween: opacity .45s ease; }
     .ct-ev-old { border: 2px solid #58a6ff; border-radius: 999px; background: #14345c; color: #f0f6fc;
       box-shadow: 0 4px 14px #0006; font: 650 22px/1.2 var(--sans); }
     .ct-ev-held { border: 1px solid var(--ac); color: var(--ac); }
@@ -26,7 +26,7 @@ window.CracktroDeck.slide({
     .ct-ev-s[data-step="2"] .ct-ev-flow { opacity: .5; filter: saturate(.4); }
     .ct-ev-stage { position: relative; min-height: 0; height: 100%; }
     .ct-ev-l { position: absolute; inset: 0 0 auto; display: grid; gap: 24px; align-content: start; opacity: 0; visibility: hidden; transform: translateY(16px);
-      transition: opacity .45s ease, transform .45s cubic-bezier(.2,.9,.2,1), visibility 0s .45s; }
+      --cr-tween: opacity .45s ease, transform .45s cubic-bezier(.2,.9,.2,1), visibility 0s .45s; }
     .ct-ev-l[data-s="2"] { transform: translateY(80px); }
     ${[0, 1, 2, 3].map(k => `.ct-ev-s[data-step="${k}"] .ct-ev-l[data-s="${k}"]`).join(", ")} { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
     .ct-ev-l .ct-lbl { font: 500 20px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #9198a1; }
@@ -50,7 +50,7 @@ window.CracktroDeck.slide({
     .ct-ev-esc kbd { font-size: 34px; padding: 6px 20px 4px; border-color: var(--ac); }
     .ct-ev-esc b { color: var(--ac); }
     .ct-ev-try { margin: 0; font: 500 28px/1.3 var(--mono); color: var(--ac); }
-    @media (prefers-reduced-motion: reduce) { .ct-ev-svg .ct-ev-pk { animation: none; opacity: 0; } .ct-ev-l, .ct-ev-l[data-s="2"], .ct-ev-flow { transition: none; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-ev-svg .ct-ev-pk { animation: none; opacity: 0; } .ct-ev-l, .ct-ev-l[data-s="2"], .ct-ev-flow { --cr-tween: none; transform: none; } }
   `,
   build: ({ h, s, kbd, head, em, reveal }) => {
     const { aw } = window.CracktroDeck;

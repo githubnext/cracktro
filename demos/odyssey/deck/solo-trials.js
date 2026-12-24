@@ -5,20 +5,20 @@ window.CracktroDeck.slide({
   css: `
     .solo-frame {
       transform-origin: 282px 196px;
-      transition: transform .68s cubic-bezier(.22,.7,.25,1);
+      --cr-tween: transform .68s cubic-bezier(.22,.7,.25,1);
     }
     [data-step="1"] .solo-frame { transform: translate(135px, 30px) rotate(10deg); }
     .solo-spread {
       transform-box: fill-box;
       transform-origin: center;
-      animation: solo-expand .54s .50s ease-out both;
+      animation: solo-expand .54s .50s ease-out both paused;
     }
-    .solo-mean { animation: solo-transfer .54s .50s ease-out both; }
-    .solo-mean-label { animation: solo-land .20s 1.04s ease-out both; }
+    .solo-mean { animation: solo-transfer .54s .50s ease-out both paused; }
+    .solo-mean-label { animation: solo-land .20s 1.04s ease-out both paused; }
     .solo-overlap {
       transform-box: fill-box;
       transform-origin: center;
-      animation: solo-expand .36s .84s ease-out both;
+      animation: solo-expand .36s .84s ease-out both paused;
     }
     @keyframes solo-expand { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     @keyframes solo-transfer {
@@ -29,7 +29,7 @@ window.CracktroDeck.slide({
     .ody-show[aria-hidden="true"] :is(.solo-spread,.solo-mean,.solo-mean-label,.solo-overlap),
     .cr-still :is(.solo-spread,.solo-mean,.solo-mean-label,.solo-overlap),
     html.motion-off :is(.solo-spread,.solo-mean,.solo-mean-label,.solo-overlap) { animation: none; }
-    .cr-still .solo-frame, html.motion-off .solo-frame { transition: none; }
+    .cr-still .solo-frame, html.motion-off .solo-frame { --cr-tween: none; }
     .ody svg .solo-conclusion { font: 700 31px Georgia, serif; }
     .solo-evidence .cr-evb {
       width: 28px;
@@ -40,7 +40,7 @@ window.CracktroDeck.slide({
       opacity: 1;
     }
     @media (prefers-reduced-motion: reduce) {
-      .solo-frame { transition: none; }
+      .solo-frame { --cr-tween: none; }
       :is(.solo-spread,.solo-mean,.solo-mean-label,.solo-overlap) { animation: none; }
     }
   `,
@@ -97,7 +97,7 @@ window.CracktroDeck.slide({
         mono(592, 444, "DOT = MEAN · WHISKERS = ±1 STANDARD DEVIATION"),
       ]),
     ], { "data-cr-chart": "solo-video-drops", "data-ody-summary": result }, "0 0 1440 460");
-    const slide = frame("The experiments", "05 / One app at a time",
+    const slide = frame("05 / One app at a time",
       "Adapting did not cut video drops in the brief dip",
       "The same brief bandwidth dip tested two policies: switch quality when needed, or hold it fixed.",
       visual, [hbib("odyssey", "Noble et al."), " · Figure 10 · Solo video, downward pulse"], 1);
@@ -118,7 +118,7 @@ window.CracktroDeck.slide({
       href: "https://github.com/githubnext/cracktro/blob/1a22f5413c4e2fc3cdec9cdff2c55e19758024e1/demos/odyssey/refresh/odyssey-paper.md?plain=1#L29-L31",
     }));
     return {
-      ...slide,
+      group: "The experiments", ...slide,
       notes: "What: Compare adaptive video with fixed JPEG(99) on the same brief downward pulse.\nWhy: A late frame misses playback, and the trial-to-trial spread was larger than the difference in mean drops.\nWhen: Advance once to cross the deadline and reveal the measured comparison.",
     };
   },

@@ -1,3 +1,7 @@
+---
+keywords: RepoTown, GitHub simulation, game, room integration, residents, standalone
+---
+
 # Render GitHub simulations with RepoTown
 
 Ask one question (e.g. **What's holding up this pull request?**). Use synthetic data;

@@ -1,3 +1,7 @@
+---
+keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, final handoff
+---
+
 # Story rank: procedure
 
 Apply [Rank rubric, flags and shared rules](story-rank.md#rubric-03-each).
@@ -298,6 +302,10 @@ rank.mjs store --records records.json --scores scores.json
 - Coordinator only. Require post-merge extract and judgments; never pre-merge scores.
 - Writes final `#### Rank` per fresh slide, revalidates `slides.md`. Commit alongside ranking
   or remake. Rank-only → no voice rebuild.
+- Before final handoff, rerun `rank --records records.json --summary --require-ranks`
+  against the stored ranks **without `--scores`**. Compare unique ranked IDs with the
+  current non-frozen slide list: overlapping review batches can hide omissions.
+  Check liveness and the finale separately. Keep ranks in authoring sources, not public exports.
 
 ## `#### Rank` field
 

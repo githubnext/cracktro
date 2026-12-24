@@ -1,3 +1,7 @@
+---
+keywords: graph slides, placement, loading, options, graph.js
+---
+
 # Graph slides: placement, options and loading
 
 Shared rules: [graph.md](graph.md).

@@ -1,3 +1,7 @@
+---
+keywords: adventure profile, rating, timeline, rubric, vetoes, story rank
+---
+
 # Adventure Profile v1
 
 Use private JSON, one revision, independent reviewer and evidence channel per

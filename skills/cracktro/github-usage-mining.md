@@ -1,3 +1,7 @@
+---
+keywords: GitHub usage, issues, pull requests, mining, metrics, normalization
+---
+
 # Mine GitHub issues and pull requests
 
 Answer via workflow report or slide evidence. No scorecard or automation.

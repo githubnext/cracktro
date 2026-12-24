@@ -1,3 +1,7 @@
+---
+keywords: child sessions, roles, preloads, brief template, pipeline, delegation
+---
+
 # Child sessions: roles, preloads, brief template and pipeline
 
 ## Roles and preloads

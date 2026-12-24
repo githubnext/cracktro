@@ -23,7 +23,11 @@ ${purpose}
 ${JSON.stringify(example, null, 2)}
 \`\`\``;
   });
-  return `# Statistical worker catalog
+  return `---
+keywords: statistical workers, monteCarlo, inference, bayes, regression, causal, population
+---
+
+# Statistical worker catalog
 
 Generated from \`CracktroSim.statistics.catalog\`. Regenerate from the skill directory
 with \`node sim/catalog.mjs\`. Each JSON block is a runnable \`config\`; see the

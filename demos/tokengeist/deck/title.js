@@ -19,8 +19,8 @@ window.CracktroDeck.slide({
     .tg-ghost-ask { fill:#9d4418; font:700 25px system-ui,sans-serif; }
     .tg-sig-label { fill:#9d4418; font:700 24px ui-monospace,monospace; letter-spacing:.06em; }
     .tg-fog-label { fill:#28465d; font:italic 600 27px Georgia,serif; }
-    .tg-signal { animation:tg-trace 1900ms cubic-bezier(.3,.6,.3,1) 250ms both; }
-    .tg-ghost { animation:tg-rise 700ms ease-out both; }
+    .tg-signal { animation: tg-trace 1900ms cubic-bezier(.3,.6,.3,1) 250ms both paused; }
+    .tg-ghost { animation: tg-rise 700ms ease-out both paused; }
     @keyframes tg-trace { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     @keyframes tg-rise { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
     @media (prefers-reduced-motion:reduce) { .tg-signal,.tg-ghost { animation:none; } }

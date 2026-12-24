@@ -1,3 +1,7 @@
+---
+keywords: UAS, recordings, semantic zoom, cost telemetry, provenance, context
+---
+
 # UAS explorer: recordings, zoom and telemetry provenance
 
 Rules: [uas-explorer.md](uas-explorer.md).

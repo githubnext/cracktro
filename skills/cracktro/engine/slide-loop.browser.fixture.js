@@ -87,6 +87,12 @@ CracktroDeck.slide({
   }),
 });
 const deck = create({ animationLoops: 1, tours: { single: { slides: ["stepped"] } },
+  frameAnimations: true,
+  css: `
+    @keyframes sample-in { from { opacity: .2; } to { opacity: 1; } }
+    .first.active h1 { animation: sample-in 150ms linear both paused; --cr-tween: transform 500ms linear; }
+    .first[data-clicked] h1 { transform: translateX(100px); }
+  `,
   loopFor() { throw new Error("Explicit choice overridden"); } });
 document.body.append(h("button", { id: "detour", onclick() { deck.tour("single"); deck.go("legacy"); } }, "Detour"));
 const capture = h("button", { id: "snapshot", onclick: async () => {

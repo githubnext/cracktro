@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>LLGuidance: One bit per token</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <style>
+      body { margin: 0; background: white; }
+      svg { display: block; font: 700 76px system-ui, sans-serif; fill: #111418; }
+      .trace { font: 600 70px monospace; text-anchor: middle; }
+    </style>
+  </head>
+  <body>
+    <svg width="1200" height="630" role="img" aria-label="From the prefix [12, a closing bracket earns bit 1 but an extra zero earns bit 0.">
+      <text x="88" y="110" fill="#005a8c" font-size="42">LLGuidance</text>
+      <text x="84" y="215" font-size="94">One bit per token</text>
+      <g class="trace">
+        <text x="160" y="453">[12</text>
+        <g fill="#005a8c">
+          <path d="M260 430H539M525 416l14 14-14 14" fill="none" stroke="#005a8c" stroke-width="6"/>
+          <text x="400" y="397">]</text>
+          <circle cx="625" cy="430" r="80" stroke="#005a8c" fill="none" stroke-width="6"/>
+          <circle cx="625" cy="430" r="65" stroke="#005a8c" fill="none" stroke-width="4"/>
+          <text x="625" y="453">1</text>
+        </g>
+        <g fill="#b44e00">
+          <path d="M710 430H947M933 416l14 14-14 14" fill="none" stroke="#b44e00" stroke-width="6"/>
+          <text x="830" y="397">0</text>
+          <circle cx="1035" cy="430" r="80" stroke="#b44e00" fill="none" stroke-width="6"/>
+          <text x="1035" y="453">0</text>
+        </g>
+      </g>
+    </svg>
+  </body>
+</html>

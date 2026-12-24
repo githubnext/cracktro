@@ -37,7 +37,7 @@ window.CracktroDeck.slide({
       const x = Math.min(at(t), route.stop), done = at(t) >= route.stop;
       for (const [i, rx] of RANKS.entries()) for (const [px, pz, , file] of grid(rx, z, 5, 1, .98, 1, -EAST)) {
         const fall = file === 2 && rx < route.stop ? (t - (rx - MUZZLE) / (END - MUZZLE) * .8) / .16 : 0;
-        if (fall > 0) army.puff(px, .1, pz, fall, 1.5);
+        if (fall > 0) army.death(px, 0, pz, fall, 1.5);
         else army.soldier(px, 0, pz, -EAST, { army: "allied", scale: .98, lod: i ? 1 : 2 });
       }
       if (t <= 0) return;
@@ -60,7 +60,8 @@ window.CracktroDeck.slide({
     // Shoulder to the wheel: `lean` tips the whole man towards his heading.
     function heave(brush, x, z, yaw, lean) {
       brush.at(x, 0, z, yaw, .98, lean);
-      brush.box(-.1, .2, .04, .13, .4, .15, C.white).box(.1, .2, -.16, .13, .4, .15, C.white, .5).box(0, .58, 0, .36, .42, .24, C.french);
+      brush.box(-.1, .2, .04, .13, .4, .15, C.white).box(.1, .2, -.16, .13, .4, .15, C.white, .5);
+      brush.figureAt(x, 0, z, yaw, .98, .36, .028, lean).box(0, .58, 0, .36, .42, .24, C.french);
       brush.box(-.22, .66, .24, .1, .1, .48, C.french).box(.22, .66, .24, .1, .1, .48, C.french).box(0, .56, -.15, .24, .24, .08, C.wood);
       brush.box(0, .87, .01, .2, .17, .2, C.skin).box(0, 1.02, .01, .3, .16, .28, C.dark).box(.12, 1.1, .08, .06, .16, .06, C.red);
     }
@@ -85,7 +86,7 @@ window.CracktroDeck.slide({
     const slide = diorama({
       id: "cannon-versus-mud", group: "road", kicker: "Two lanes, one difference", title: "Mud swallows your best weapon",
       alt: "Two firing lanes side by side, a pale dry one and a dark wet one, each with a cannon and eight ranks of soldiers",
-      first: 600, ms: 3600, controls: [dial], infantry: true,
+      first: 600, ms: 3600, controls: [dial],
       foot: "A sketch of the idea. The hops are drawn short and high; it is not a measurement.",
       notes: [
         { at: 1, to: 1, title: "Beautiful daughters", text: "Napoleon trained as a gunner. He called his 12-pounders, guns that fire a 12-pound ball, his belles filles: his beautiful daughters." },

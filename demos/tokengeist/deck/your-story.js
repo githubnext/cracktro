@@ -21,11 +21,11 @@ window.CracktroDeck.slide({
     .tg-lever { stroke:#9d4418; stroke-width:8; stroke-linecap:round; }
     .tg-cut { stroke:#9d4418; stroke-width:7; stroke-linecap:round; }
     .tg-buffer { fill:#28465d; }
-    .tg-engine { animation:tg-stop-train 700ms ease-out both; }
+    .tg-engine { animation: tg-stop-train 700ms ease-out both paused; }
     .tg-engine.tg-reveal-later { animation:none; }
     @keyframes tg-stop-train { from { transform:translateX(110px); } to { transform:none; } }
-    .tg-run { animation:tg-run 1100ms ease-out both; }
-    .tg-gate { animation:tg-drop 520ms ease-out both; }
+    .tg-run { animation: tg-run 1100ms ease-out both paused; }
+    .tg-gate { animation: tg-drop 520ms ease-out both paused; }
     .tg-run.tg-reveal-later,.tg-gate.tg-reveal-later { animation:none; }
     @keyframes tg-run { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     @keyframes tg-drop { from { opacity:0; transform:translateY(-14px); } to { opacity:1; transform:none; } }

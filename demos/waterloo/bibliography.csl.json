@@ -11,6 +11,82 @@
     "type": "entry-encyclopedia"
   },
   {
+    "URL": "https://github.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/blob/7429b50fe87056e8560344a7fd6ad7c68140ad2f/57483-h/images/ill_077_lg.jpg",
+    "author": [
+      {
+        "literal": "Étienne Achille Réveil after Horace Vernet"
+      }
+    ],
+    "container-title": "Étienne Achille Réveil, The Napoleon Gallery (Boston: Estes & Lauriat), 1888. Project Gutenberg eBook 57483 · Plate LXXVII",
+    "id": "plate-napoleon-1815",
+    "issued": {
+      "date-parts": [
+        [
+          1888
+        ]
+      ]
+    },
+    "title": "Napoleon in 1815",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://github.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/blob/7429b50fe87056e8560344a7fd6ad7c68140ad2f/57483-h/images/ill_074_lg.jpg",
+    "author": [
+      {
+        "literal": "Étienne Achille Réveil after Horace Vernet"
+      }
+    ],
+    "container-title": "The Napoleon Gallery (Boston: Estes & Lauriat, 1888), plate LXXIV",
+    "id": "plate-charleroi",
+    "issued": {
+      "date-parts": [
+        [
+          1888
+        ]
+      ]
+    },
+    "title": "Napoleon at Charleroi",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://github.com/GITenberg/Chats-on-Military-Curios_48366/blob/c0a818d21379b49b0ba4182fa7e26ceecb687bbe/48366-h/images/i_006.jpg",
+    "author": [
+      {
+        "literal": "Photographer uncredited; reproduced in Stanley C. Johnson's Chats on Military Curios"
+      }
+    ],
+    "container-title": "Stanley C. Johnson, Chats on Military Curios (New York: Frederick A. Stokes Company, [1915]), frontispiece, “Bronze Medallion of the Duke of Wellington.” Internet Archive; Project Gutenberg #48366.",
+    "id": "plate-wellington-medallion",
+    "issued": {
+      "date-parts": [
+        [
+          1915
+        ]
+      ]
+    },
+    "title": "Bronze medallion of the Duke of Wellington",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://github.com/GITenberg/The-war-drama-of-the-Eagles-b-Napoleon-s-standard-bearers-on-the-battlefield-in-victory-and-d__75293/blob/4c127488839bd74d01ee37c33a2701a707cadc8c/75293-h/images/i_312.jpg",
+    "author": [
+      {
+        "literal": "After Horace Vernet; print lent by T. & H. Parker"
+      }
+    ],
+    "container-title": "Edward Fraser, The War Drama of the Eagles (London: John Murray), 1912. Project Gutenberg eBook 75293 · Plate i_312",
+    "id": "plate-farewell-guard",
+    "issued": {
+      "date-parts": [
+        [
+          1912
+        ]
+      ]
+    },
+    "title": "Napoleon’s Farewell to the Old Guard at Fontainebleau",
+    "type": "graphic"
+  },
+  {
     "URL": "https://collections.museumsvictoria.com.au/articles/17658",
     "author": [
       {
@@ -55,6 +131,25 @@
     "id": "napoleon-org-institutions",
     "title": "Les « masses de granit », de nouvelles institutions et réformes napoléoniennes",
     "type": "webpage"
+  },
+  {
+    "URL": "https://github.com/GITenberg/The-Mentor-Napoleon-Bonaparte-Serial-No-38_49810/blob/beea5c6be76d2ca76706f98cbf99f2fa6e212c44/49810-h/images/i_015.jpg",
+    "author": [
+      {
+        "literal": "After François Gérard"
+      }
+    ],
+    "container-title": "Ida M. Tarbell, The Mentor: Napoleon Bonaparte, serial no. 38 (The Mentor Association), 1913. Project Gutenberg eBook 49810 · Gravure ip_16",
+    "id": "plate-emperor-napoleon",
+    "issued": {
+      "date-parts": [
+        [
+          1913
+        ]
+      ]
+    },
+    "title": "Emperor Napoleon",
+    "type": "graphic"
   },
   {
     "URL": "https://www.napoleon-empire.org/en/chronology/chronology-1815.php",
@@ -203,6 +298,105 @@
     "id": "britannica-grouchy",
     "title": "Why did Napoleon send Marshal Emmanuel de Grouchy after the Prussian army?",
     "type": "entry-encyclopedia"
+  },
+  {
+    "URL": "https://github.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/blob/7429b50fe87056e8560344a7fd6ad7c68140ad2f/57483-h/images/ill_073_lg.jpg",
+    "author": [
+      {
+        "literal": "Étienne Achille Réveil"
+      }
+    ],
+    "container-title": "Étienne Achille Réveil, The Napoleon Gallery (Boston: Estes & Lauriat), 1888. Project Gutenberg eBook 57483 · Plate LXXIII",
+    "id": "plate-return-elba",
+    "issued": {
+      "date-parts": [
+        [
+          1888
+        ]
+      ]
+    },
+    "title": "The Return from Elba",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://github.com/GITenberg/The-war-drama-of-the-Eagles-b-Napoleon-s-standard-bearers-on-the-battlefield-in-victory-and-d__75293/blob/4c127488839bd74d01ee37c33a2701a707cadc8c/75293-h/images/i_001.jpg",
+    "author": [
+      {
+        "literal": "Lacoste aîné after Hippolyte Bellangé, from Émile Marco de Saint-Hilaire’s Histoire de la Garde impériale"
+      }
+    ],
+    "container-title": "Edward Fraser, The War Drama of the Eagles (London: John Murray), 1912. Project Gutenberg eBook 75293 · Frontispiece, plate i_1",
+    "id": "plate-guard-uniform",
+    "issued": {
+      "date-parts": [
+        [
+          1912
+        ]
+      ]
+    },
+    "title": "Porte-aigle, Imperial Guard, and Grenadier Sergeant in Parade Uniform",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://www.jstor.org/stable/650503",
+    "author": [
+      {
+        "family": "Woloch",
+        "given": "Isser"
+      }
+    ],
+    "container-title": "Past & Present",
+    "id": "woloch-conscription",
+    "issued": {
+      "date-parts": [
+        [
+          1986
+        ]
+      ]
+    },
+    "title": "Napoleonic Conscription: State Power and Civil Society",
+    "type": "article-journal"
+  },
+  {
+    "URL": "https://www.mediterranee-antique.fr/Auteurs/Fichiers/GHI/Houssaye/1815/T2/1815_2_11.htm",
+    "author": [
+      {
+        "family": "Houssaye",
+        "given": "Henry"
+      }
+    ],
+    "id": "houssaye-recall",
+    "title": "1815, tome II : Waterloo, livre I, chapitre I",
+    "type": "chapter"
+  },
+  {
+    "URL": "https://www.larousse.fr/dictionnaires/francais/grognard/38352",
+    "author": [
+      {
+        "literal": "Larousse"
+      }
+    ],
+    "id": "larousse-grognard",
+    "title": "Grognard",
+    "type": "entry-dictionary"
+  },
+  {
+    "URL": "https://www.napoleon.org/magazine/dico-d-epoque/grognard/",
+    "author": [
+      {
+        "literal": "Fondation Napoléon"
+      }
+    ],
+    "id": "napoleon-org-grognard",
+    "issued": {
+      "date-parts": [
+        [
+          2016
+        ]
+      ]
+    },
+    "title": "Grognard",
+    "type": "webpage"
   },
   {
     "DOI": "10.1256/wea.246.04",
@@ -354,6 +548,25 @@
     "type": "webpage"
   },
   {
+    "URL": "https://github.com/GITenberg/A-Life-of-Napoleon-Bonaparte-With-a-Sketch-of-Josephine-Empress-of-the-French-Illustrated-fro__59322/blob/124bbaef248d83ba673fc79b51ee856bf3276eb3/59322-h/images/i_270.jpg",
+    "author": [
+      {
+        "literal": "After a lithograph by Nicolas-Toussaint Charlet"
+      }
+    ],
+    "container-title": "Ida M. Tarbell, A Life of Napoleon Bonaparte (New York: McClure, Phillips & Co.), 1905. Project Gutenberg eBook 59322 · p. 270",
+    "id": "plate-before-waterloo",
+    "issued": {
+      "date-parts": [
+        [
+          1905
+        ]
+      ]
+    },
+    "title": "Before Waterloo",
+    "type": "graphic"
+  },
+  {
     "URL": "https://www.napoleon.org/histoire-des-2-empires/articles/les-subistances-militaires-durant-la-campagne-de-1809/",
     "author": [
       {
@@ -392,6 +605,25 @@
     "id": "prussian-spirits-1813",
     "title": "Branntwein supplied to the 3rd Prussian Army Corps in 1813 (I. HA Rep. 151, IC Nr. 4612)",
     "type": "webpage"
+  },
+  {
+    "URL": "https://github.com/GITenberg/Journal-de-marche-du-sergent-Fricasse-de-la-127e-demi-brigade---1792-1802--13-avec-les-unifor__31988/blob/c17e1bbc33ffca225942bccc23bb35f429dc800f/31988-h/images/018.png",
+    "author": [
+      {
+        "literal": "P. Sellier after Benjamin Zix"
+      }
+    ],
+    "container-title": "Jacques Fricasse, Journal de marche du sergent Fricasse, 1792–1802, ed. Lorédan Larchey (Paris). BnF/Gallica; Project Gutenberg #31988 · Plate XVIII",
+    "id": "plate-cuirassiers",
+    "issued": {
+      "date-parts": [
+        [
+          1882
+        ]
+      ]
+    },
+    "title": "Cuirassiers",
+    "type": "graphic"
   },
   {
     "URL": "https://civilwarartillery.com/encyclopedia/round-shot",
@@ -488,6 +720,44 @@
     },
     "title": "Did the appalling weather on the eve of Waterloo change the course of history?",
     "type": "webpage"
+  },
+  {
+    "URL": "https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/20483-h/images/img041.jpg",
+    "author": [
+      {
+        "literal": "Albert Manucy, National Park Service"
+      }
+    ],
+    "container-title": "Artillery Through the Ages, National Park Service Interpretive Series, History No. 3 (U.S. Government Printing Office, 1956 reprint). Project Gutenberg #20483 · Figure 41",
+    "id": "plate-projectiles",
+    "issued": {
+      "date-parts": [
+        [
+          1949
+        ]
+      ]
+    },
+    "title": "Eighteenth century projectiles",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/20483-h/images/img009.jpg",
+    "author": [
+      {
+        "literal": "Albert Manucy, National Park Service"
+      }
+    ],
+    "container-title": "Artillery Through the Ages, National Park Service Interpretive Series, History No. 3 (U.S. Government Printing Office, 1956 reprint). Project Gutenberg #20483 · Figure 9",
+    "id": "plate-french-gun",
+    "issued": {
+      "date-parts": [
+        [
+          1949
+        ]
+      ]
+    },
+    "title": "French 12-pounder field gun (c. 1780)",
+    "type": "graphic"
   },
   {
     "URL": "https://www.britannica.com/place/Mount-Tambora",
@@ -612,6 +882,63 @@
     "type": "webpage"
   },
   {
+    "URL": "https://github.com/GITenberg/The-Wonder-Book-of-Volcanoes-and-Earthquakes_43320/blob/2ed9f099b6509e8b63fb9a6d0f33af8b89ccf8d8/43320-h/images/i_170g.jpg",
+    "author": [
+      {
+        "literal": "Edwin J. Houston (author; map engraver’s imprint indistinct)"
+      }
+    ],
+    "container-title": "Edwin J. Houston, The Wonder Book of Volcanoes and Earthquakes (Frederick A. Stokes). Project Gutenberg #43320 · Figure 24, p. 150",
+    "id": "plate-volcanoes",
+    "issued": {
+      "date-parts": [
+        [
+          1907
+        ]
+      ]
+    },
+    "title": "Map of the World, Showing Location of Active and Recently Extinct Volcanoes",
+    "type": "map"
+  },
+  {
+    "URL": "https://github.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/blob/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/69670-h/images/frontispiece.jpg",
+    "author": [
+      {
+        "literal": "Uncredited engraver in Edward Cotton’s A Voice from Waterloo"
+      }
+    ],
+    "container-title": "Edward Cotton, A Voice from Waterloo, 6th ed. (London: B. Green; title page dated 1862, catalogue lists 1877), 1862. Project Gutenberg eBook 69670 · Frontispiece",
+    "id": "plate-commanders",
+    "issued": {
+      "date-parts": [
+        [
+          1862
+        ]
+      ]
+    },
+    "title": "Napoleon and Wellington",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i162.jpg",
+    "author": [
+      {
+        "literal": "Illustrator uncredited; reproduced in Hilaire Belloc"
+      }
+    ],
+    "container-title": "Waterloo (London: Stephen Swift, 1912), p. 162",
+    "id": "plate-belloc-waterloo",
+    "issued": {
+      "date-parts": [
+        [
+          1912
+        ]
+      ]
+    },
+    "title": "Elements of Waterloo",
+    "type": "graphic"
+  },
+  {
     "URL": "https://www.nam.ac.uk/explore/battle-waterloo",
     "author": [
       {
@@ -683,6 +1010,44 @@
     "id": "clan-maitland",
     "title": "Sir Peregrine Maitland (1777-1854)",
     "type": "webpage"
+  },
+  {
+    "URL": "https://github.com/GITenberg/The-Campaign-of-Waterloo-A-Military-History-Third-Edition_56995/blob/1047d065497c2cab1d2a59d920b5614d6f47f728/56995-h/images/i_c_map_2.jpg",
+    "author": [
+      {
+        "literal": "Geo. H. Walker & Co., Boston (lithography)"
+      }
+    ],
+    "container-title": "John Codman Ropes, The Campaign of Waterloo, 3rd ed. (Charles Scribner’s Sons). Project Gutenberg #56995 · Map 13, 11:15 a.m. · after Craän (1817), the Belgian survey (1882) and Siborne’s Waterloo Letters",
+    "id": "plate-field",
+    "issued": {
+      "date-parts": [
+        [
+          1893
+        ]
+      ]
+    },
+    "title": "Plan of the Field of Waterloo, 1815",
+    "type": "map"
+  },
+  {
+    "URL": "https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i155.jpg",
+    "author": [
+      {
+        "literal": "Illustrator uncredited; reproduced in Hilaire Belloc"
+      }
+    ],
+    "container-title": "Waterloo (London: Stephen Swift, 1912), p. 155",
+    "id": "plate-belloc-ridge",
+    "issued": {
+      "date-parts": [
+        [
+          1912
+        ]
+      ]
+    },
+    "title": "The Waterloo ridges in section",
+    "type": "graphic"
   },
   {
     "URL": "https://www.bernardcornwell.net/questions/5974/",
@@ -785,6 +1150,25 @@
     "type": "webpage"
   },
   {
+    "URL": "https://github.com/GITenberg/Chats-on-Military-Curios_48366/blob/c0a818d21379b49b0ba4182fa7e26ceecb687bbe/48366-h/images/i_077b.jpg",
+    "author": [
+      {
+        "literal": "Photographer uncredited; reproduced in Stanley C. Johnson's Chats on Military Curios"
+      }
+    ],
+    "container-title": "Stanley C. Johnson, Chats on Military Curios (New York: Frederick A. Stokes Company, [1915]), p. 77, lower photograph, “The Action Part of the Above,” below “A Flint-Lock Pistol.” Internet Archive; Project Gutenberg #48366.",
+    "id": "plate-flintlock-action",
+    "issued": {
+      "date-parts": [
+        [
+          1915
+        ]
+      ]
+    },
+    "title": "The lock of a flintlock pistol",
+    "type": "graphic"
+  },
+  {
     "URL": "https://home.nps.gov/articles/brown-bess.htm",
     "author": [
       {
@@ -858,6 +1242,25 @@
     "type": "webpage"
   },
   {
+    "URL": "https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/20483-h/images/img022.jpg",
+    "author": [
+      {
+        "literal": "Albert Manucy, National Park Service"
+      }
+    ],
+    "container-title": "Artillery Through the Ages, National Park Service Interpretive Series, History No. 3 (U.S. Government Printing Office, 1956 reprint). Project Gutenberg #20483 · Figure 22",
+    "id": "plate-trajectories",
+    "issued": {
+      "date-parts": [
+        [
+          1949
+        ]
+      ]
+    },
+    "title": "Trajectories",
+    "type": "graphic"
+  },
+  {
     "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-10-24-3",
     "author": [
       {
@@ -898,6 +1301,25 @@
     },
     "title": "La Campagne de 1815. III. La Bataille de Waterloo",
     "type": "article-journal"
+  },
+  {
+    "URL": "https://github.com/GITenberg/Journal-de-marche-du-sergent-Fricasse-de-la-127e-demi-brigade---1792-1802--13-avec-les-unifor__31988/blob/c17e1bbc33ffca225942bccc23bb35f429dc800f/31988-h/images/013.png",
+    "author": [
+      {
+        "literal": "P. Sellier after an Augsburg engraving of 1802"
+      }
+    ],
+    "container-title": "Jacques Fricasse, Journal de marche du sergent Fricasse, 1792–1802, ed. Lorédan Larchey (Paris). BnF/Gallica; Project Gutenberg #31988 · Plate XIII · BnF, Estampes OB 32 A",
+    "id": "plate-tambour",
+    "issued": {
+      "date-parts": [
+        [
+          1882
+        ]
+      ]
+    },
+    "title": "Tambour",
+    "type": "graphic"
   },
   {
     "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/drum-of-the-1st-foot-guards/",
@@ -964,6 +1386,44 @@
     "type": "webpage"
   },
   {
+    "URL": "https://github.com/GITenberg/The-Campaign-of-Waterloo-A-Military-History-Third-Edition_56995/blob/1047d065497c2cab1d2a59d920b5614d6f47f728/56995-h/images/i_c_map_1.jpg",
+    "author": [
+      {
+        "literal": "Wm. H. Munroe after Edward A. Reeves and Ferraris; Geo. H. Walker & Co. (lithography)"
+      }
+    ],
+    "container-title": "John Codman Ropes, The Campaign of Waterloo, 3rd ed. (Charles Scribner’s Sons). Project Gutenberg #56995 · First end map, retraced 1892 from Ferraris, sheet XIII",
+    "id": "plate-belgium",
+    "issued": {
+      "date-parts": [
+        [
+          1893
+        ]
+      ]
+    },
+    "title": "Part of Belgium",
+    "type": "map"
+  },
+  {
+    "URL": "https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i067.jpg",
+    "author": [
+      {
+        "literal": "Illustrator uncredited; reproduced in Hilaire Belloc"
+      }
+    ],
+    "container-title": "Waterloo (London: Stephen Swift, 1912), p. 67",
+    "id": "plate-belloc-ligny",
+    "issued": {
+      "date-parts": [
+        [
+          1912
+        ]
+      ]
+    },
+    "title": "The Prussian concentration before Ligny",
+    "type": "graphic"
+  },
+  {
     "URL": "https://reuters.screenocean.com/record/751036",
     "author": [
       {
@@ -982,6 +1442,44 @@
     },
     "title": "France: Napoleon's coded letter of 20 October 1812 at auction",
     "type": "webpage"
+  },
+  {
+    "URL": "https://github.com/GITenberg/1812-Napoleon-I-in-Russia_51418/blob/1479214cbb5f376064fd198fb1b2134fe2ace93e/51418-h/images/i_108.jpg",
+    "author": [
+      {
+        "literal": "Vasily Vereshchagin"
+      }
+    ],
+    "container-title": "“1812” Napoleon I in Russia (London: William Heinemann). Project Gutenberg #51418 · Plate facing p. 108",
+    "id": "plate-moscow",
+    "issued": {
+      "date-parts": [
+        [
+          1899
+        ]
+      ]
+    },
+    "title": "Looking towards Moscow",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://github.com/GITenberg/The-History-of-the-2nd-Dragoons-Royal-Scots-Greys-_49488/blob/e17a4ce6c48b1772d935091108da1dadd4c25122/49488-h/images/i004.jpg",
+    "author": [
+      {
+        "literal": "Elizabeth Thompson, Lady Butler (1881 painting, Leeds Art Gallery)"
+      }
+    ],
+    "container-title": "Edward Almack, The History of the Second Dragoons, Royal Scots Greys (London), 1908. Project Gutenberg eBook 49488 · Frontispiece, p. ii",
+    "id": "plate-scotland-forever",
+    "issued": {
+      "date-parts": [
+        [
+          1908
+        ]
+      ]
+    },
+    "title": "Scotland for Ever!",
+    "type": "graphic"
   },
   {
     "URL": "https://timeastra.com/en/battles/waterloo",
@@ -1076,6 +1574,44 @@
     "type": "entry-encyclopedia"
   },
   {
+    "URL": "https://github.com/GITenberg/The-Story-of-Wellington_50434/blob/7de03934abdce5dfc906d650b7629aa53c5a2082/50434-h/images/i_249.jpg",
+    "author": [
+      {
+        "literal": "C. A. Hamilton, Hornsey (photographs)"
+      }
+    ],
+    "container-title": "Harold F. B. Wheeler, The Story of Wellington (London: George G. Harrap & Company, 1912), four photographs facing p. 222; credit in list of illustrations, p. 15. Internet Archive; Project Gutenberg #50434.",
+    "id": "plate-waterloo-farms",
+    "issued": {
+      "date-parts": [
+        [
+          1912
+        ]
+      ]
+    },
+    "title": "Mont St Jean, Hougoumont, La Belle Alliance and La Haye Sainte",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://github.com/GITenberg/Journal-de-marche-du-sergent-Fricasse-de-la-127e-demi-brigade---1792-1802--13-avec-les-unifor__31988/blob/c17e1bbc33ffca225942bccc23bb35f429dc800f/31988-h/images/006.png",
+    "author": [
+      {
+        "literal": "P. Sellier after an Augsburg engraving of 1802"
+      }
+    ],
+    "container-title": "Jacques Fricasse, Journal de marche du sergent Fricasse, 1792–1802, ed. Lorédan Larchey (Paris). BnF/Gallica; Project Gutenberg #31988 · Plate VI · BnF, Estampes O 34 B. A.",
+    "id": "plate-cavaliers",
+    "issued": {
+      "date-parts": [
+        [
+          1882
+        ]
+      ]
+    },
+    "title": "Cavaliers",
+    "type": "graphic"
+  },
+  {
     "URL": "https://annalium.com/battle/waterloo",
     "author": [
       {
@@ -1152,6 +1688,25 @@
     "type": "webpage"
   },
   {
+    "URL": "https://github.com/GITenberg/A-Life-of-Napoleon-Bonaparte-With-a-Sketch-of-Josephine-Empress-of-the-French-Illustrated-fro__59322/blob/124bbaef248d83ba673fc79b51ee856bf3276eb3/59322-h/images/i_242.jpg",
+    "author": [
+      {
+        "literal": "Tardieu after François Gérard"
+      }
+    ],
+    "container-title": "Ida M. Tarbell, A Life of Napoleon Bonaparte (New York: McClure, Phillips & Co.), 1905. Project Gutenberg eBook 59322 · p. 242",
+    "id": "plate-marshal-ney",
+    "issued": {
+      "date-parts": [
+        [
+          1905
+        ]
+      ]
+    },
+    "title": "Marshal Ney",
+    "type": "graphic"
+  },
+  {
     "URL": "https://www.historytoday.com/archive/imperial-guard-waterloo",
     "author": [
       {
@@ -1217,6 +1772,44 @@
     "type": "webpage"
   },
   {
+    "URL": "https://github.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/blob/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/69670-h/images/i_b_086.jpg",
+    "author": [
+      {
+        "literal": "Uncredited engraver in Edward Cotton’s A Voice from Waterloo"
+      }
+    ],
+    "container-title": "Edward Cotton, A Voice from Waterloo, 6th ed. (London: B. Green; title page dated 1862, catalogue lists 1877), 1862. Project Gutenberg eBook 69670 · p. 86",
+    "id": "plate-blucher",
+    "issued": {
+      "date-parts": [
+        [
+          1862
+        ]
+      ]
+    },
+    "title": "Field-Marshal Blücher",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://github.com/GITenberg/War-Medals-and-Their-History_49986/blob/006ef5857bde238af1a8ecc8027d0e51d66001ce/49986-h/images/i_b_052fp_a.jpg",
+    "author": [
+      {
+        "literal": "Photographer uncredited; reproduced by W. Augustus Steward"
+      }
+    ],
+    "container-title": "W. Augustus Steward, War Medals and Their History (London: Stanley Paul & Co., 1915), plate facing p. 52, “Prussian Medals for Napoleonic Wars,” discussed on pp. 357–358. Internet Archive / American Libraries; Project Gutenberg #49986.",
+    "id": "plate-prussian-medals",
+    "issued": {
+      "date-parts": [
+        [
+          1915
+        ]
+      ]
+    },
+    "title": "Prussian medals for the Napoleonic Wars",
+    "type": "graphic"
+  },
+  {
     "URL": "https://researchcentre.army.gov.au/library/australian-army-journal-aaj/volume-2-number-2/finding-hinge-western-way-war-and-elusive-search-victory",
     "author": [
       {
@@ -1225,24 +1818,6 @@
     ],
     "id": "australian-army-hinge",
     "title": "Finding the Hinge: the Western Way of War and the Elusive Search for Victory",
-    "type": "webpage"
-  },
-  {
-    "URL": "https://www.napoleon.org/magazine/dico-d-epoque/grognard/",
-    "author": [
-      {
-        "literal": "Fondation Napoléon"
-      }
-    ],
-    "id": "napoleon-org-grognard",
-    "issued": {
-      "date-parts": [
-        [
-          2016
-        ]
-      ]
-    },
-    "title": "Grognard",
     "type": "webpage"
   },
   {
@@ -1257,6 +1832,25 @@
     "type": "webpage"
   },
   {
+    "URL": "https://github.com/GITenberg/A-Life-of-Napoleon-Bonaparte-With-a-Sketch-of-Josephine-Empress-of-the-French-Illustrated-fro__59322/blob/124bbaef248d83ba673fc79b51ee856bf3276eb3/59322-h/images/i_162.jpg",
+    "author": [
+      {
+        "literal": "Denis Auguste Marie Raffet, lithograph"
+      }
+    ],
+    "container-title": "Ida M. Tarbell, A Life of Napoleon Bonaparte (New York: McClure, Phillips & Co.), 1905. Project Gutenberg eBook 59322 · p. 162",
+    "id": "plate-guard-review",
+    "issued": {
+      "date-parts": [
+        [
+          1905
+        ]
+      ]
+    },
+    "title": "Napoleon Reviewing His Guards",
+    "type": "graphic"
+  },
+  {
     "URL": "https://the-epoch-institute.org/battle/battle-of-waterloo",
     "author": [
       {
@@ -1266,6 +1860,44 @@
     "id": "epoch-waterloo",
     "title": "Battle of Waterloo",
     "type": "webpage"
+  },
+  {
+    "URL": "https://github.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/blob/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/69670-h/images/i_b_099fp.jpg",
+    "author": [
+      {
+        "literal": "Uncredited engraver in Edward Cotton’s A Voice from Waterloo"
+      }
+    ],
+    "container-title": "Edward Cotton, A Voice from Waterloo, 6th ed. (London: B. Green; title page dated 1862, catalogue lists 1877), 1862. Project Gutenberg eBook 69670 · Plate facing p. 99",
+    "id": "plate-belle-alliance",
+    "issued": {
+      "date-parts": [
+        [
+          1862
+        ]
+      ]
+    },
+    "title": "La Belle-Alliance",
+    "type": "graphic"
+  },
+  {
+    "URL": "https://github.com/GITenberg/War-Medals-and-Their-History_49986/blob/006ef5857bde238af1a8ecc8027d0e51d66001ce/49986-h/images/i_b_056fp_c.jpg",
+    "author": [
+      {
+        "literal": "Photographer uncredited; medal designed by Thomas Wyon Jr."
+      }
+    ],
+    "container-title": "W. Augustus Steward, War Medals and Their History (London: Stanley Paul & Co., 1915), plate facing p. 56, “(Reverse.) Waterloo Medal.” Internet Archive / American Libraries; Project Gutenberg #49986.",
+    "id": "plate-waterloo-medal",
+    "issued": {
+      "date-parts": [
+        [
+          1915
+        ]
+      ]
+    },
+    "title": "British Waterloo Medal, reverse",
+    "type": "graphic"
   },
   {
     "URL": "https://storage.imrpress.com/IMR/hmed/application/10.12968/hmed.2015.76.6.363.pdf",
@@ -1406,6 +2038,25 @@
     "type": "webpage"
   },
   {
+    "URL": "https://github.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/blob/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/69670-h/images/i_b_070.jpg",
+    "author": [
+      {
+        "literal": "Uncredited engraver in Edward Cotton’s A Voice from Waterloo"
+      }
+    ],
+    "container-title": "Edward Cotton, A Voice from Waterloo, 6th ed. (London: B. Green; title page dated 1862, catalogue lists 1877), 1862. Project Gutenberg eBook 69670 · p. 70",
+    "id": "plate-uxbridge",
+    "issued": {
+      "date-parts": [
+        [
+          1862
+        ]
+      ]
+    },
+    "title": "Lord Uxbridge",
+    "type": "graphic"
+  },
+  {
     "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-02-33-469-1",
     "author": [
       {
@@ -1415,6 +2066,25 @@
     "id": "nam-losses",
     "title": "Collection item 1971-02-33-469-1",
     "type": "webpage"
+  },
+  {
+    "URL": "https://www.penguin.co.uk/books/412723/waterloo-by-paul-okeeffe/9781446466339",
+    "author": [
+      {
+        "family": "O’Keeffe",
+        "given": "Paul"
+      }
+    ],
+    "id": "okeeffe-aftermath",
+    "issued": {
+      "date-parts": [
+        [
+          2014
+        ]
+      ]
+    },
+    "title": "Waterloo: The Aftermath",
+    "type": "book"
   },
   {
     "URL": "https://bunkeratlas.com/history/battles/battle-of-waterloo",
@@ -1477,6 +2147,25 @@
     "id": "wilkin-bones",
     "title": "Article on the bones of Waterloo",
     "type": "webpage"
+  },
+  {
+    "URL": "https://github.com/GITenberg/The-History-of-the-2nd-Dragoons-Royal-Scots-Greys-_49488/blob/e17a4ce6c48b1772d935091108da1dadd4c25122/49488-h/images/i118.jpg",
+    "author": [
+      {
+        "literal": "2nd Dragoons (Royal Scots Greys), Rouen, 11 September 1815"
+      }
+    ],
+    "container-title": "Edward Almack, The History of the Second Dragoons, Royal Scots Greys (London), 1908. Project Gutenberg eBook 49488 · Illustration 64, first sheet",
+    "id": "plate-waterloo-muster",
+    "issued": {
+      "date-parts": [
+        [
+          1908
+        ]
+      ]
+    },
+    "title": "Muster Role of the Waterloo Men, 2nd (or R.N.B.) Regiment of Dragoons",
+    "type": "graphic"
   },
   {
     "URL": "https://www.rmg.co.uk/collections/objects/rmgc-object-140695",
@@ -1566,6 +2255,25 @@
     "type": "webpage"
   },
   {
+    "URL": "https://github.com/GITenberg/The-Mentor-Napoleon-Bonaparte-Serial-No-38_49810/blob/beea5c6be76d2ca76706f98cbf99f2fa6e212c44/49810-h/images/i_023.jpg",
+    "author": [
+      {
+        "literal": "After Paul Delaroche"
+      }
+    ],
+    "container-title": "Ida M. Tarbell, The Mentor: Napoleon Bonaparte, serial no. 38 (The Mentor Association), 1913. Project Gutenberg eBook 49810 · Gravure ip_24",
+    "id": "plate-st-helena",
+    "issued": {
+      "date-parts": [
+        [
+          1913
+        ]
+      ]
+    },
+    "title": "Napoleon at St. Helena",
+    "type": "graphic"
+  },
+  {
     "URL": "https://connaitrelawallonie.wallonie.be/culture-et-patrimoine/patrimoine/butte-du-lion",
     "author": [
       {
@@ -1597,6 +2305,25 @@
     "id": "waterloo-steps",
     "title": "La Butte du Lion",
     "type": "webpage"
+  },
+  {
+    "URL": "https://github.com/GITenberg/Belgium_46248/blob/6abbeb0cac5a1a460079bbb7fb73444a33318456/46248-h/images/i_232fp.jpg",
+    "author": [
+      {
+        "literal": "Amédée Forestier"
+      }
+    ],
+    "container-title": "G. W. T. Omond, Belgium (London: A. & C. Black). Project Gutenberg #46248 · Plate 49, facing p. 232",
+    "id": "plate-lion",
+    "issued": {
+      "date-parts": [
+        [
+          1908
+        ]
+      ]
+    },
+    "title": "The Farm of La Belle Alliance, and the Mound surmounted by the Belgian Lion, Waterloo",
+    "type": "graphic"
   },
   {
     "URL": "https://www.britannica.com/event/Why-did-rain-delay-the-start-of-the-Battle-of-Waterloo",

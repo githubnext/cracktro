@@ -1,3 +1,7 @@
+---
+keywords: concept slide, green, layout, mascot, motion, style
+---
+
 # Concept slide style
 
 Reserve concepts for turning points, never product features, data or flows. State one idea on a quiet light canvas: problem line, green answer line, one live metaphor. References: The factory mindset, Trust the process.

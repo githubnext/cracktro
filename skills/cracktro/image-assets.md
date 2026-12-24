@@ -1,3 +1,7 @@
+---
+keywords: image assets, local files, validation, provenance, historical images, thumbnails, image licensing, fullscreen dialog, image carousel
+---
+
 # Local image assets
 
 Follow [image direction](images.md) and the [safety checks](content-rules.md#image-safety)
@@ -54,6 +58,26 @@ consuming slide ID without `#`. Write meaningful alt text for the image's purpos
 the selected file meets its brief at the intended size. Neither substitutes for
 [reviewing the rendered slide](image-quality.md). A changed file needs fresh
 review, a new hash, actual dimensions and updated transformations.
+
+## Historical images
+
+For a painting, map or artifact photograph, give the `authentic` asset the
+same ID as its [bibliography entry](bibliography.md#historical-image-credits).
+List every consuming slide in `slides` and add a `display: historical`
+attribution to each. No manual `image()` call is needed. Verify reproduction
+rights for the scan itself, not just the depicted object. Record the source
+edition, exact file and rights record, including territorial limits. Distinguish
+later reconstructions and comparisons from eyewitness evidence.
+
+The thumbnail button opens an uncropped, full-screen dialog with the image's
+alt text, credit, rights note, source and bibliography links. Tab stays in the
+dialog; Escape or Close returns focus to the opener. Multiple historical
+attributions on a slide add previous/next controls; each image retains its
+own credit, note and links. Escape is handled before
+the browser's default action when the browser delivers the key to the dialog;
+some browsers reserve Escape for exiting fullscreen. Keep the separate source
+link visible. Reposition `.cr-historical` in slide CSS to clear controls and
+text at every reveal, and translate the alt text and notes in localized decks.
 
 ## Validate and load
 

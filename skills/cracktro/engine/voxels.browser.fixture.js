@@ -1,6 +1,6 @@
 import { Renderer, Scene, slide } from "./cracktro3d.js";
 import { count, dimensions, index, packDense } from "./voxel-bricks.js";
-import { compile, createVoxelPass, prepareRaycast, register } from "./voxels.js";
+import { compile, createVoxelPass, prepareRaycast, register, subjects } from "./voxels.js";
 
 const canvas = document.querySelector("canvas");
 const result = document.querySelector("output");
@@ -141,13 +141,19 @@ async function workerSources() {
     { ...base, id: "dot", position: [1,0,0], source: { type: "cells", cells: [[4,4,4,"line"]] } },
     { ...base, id: "joint", size: [5,7,6], source: { type: "asset", url: "../joint.vox" } },
   ] };
-  const compiled = compile(spec);
+  const stage = document.createElement("div");
+  stage.style.cssText = "position:fixed;inset:0 auto auto 0;width:240px;height:240px";
   const host = document.createElement("div");
-  host.style.cssText = "position:relative;width:120px;height:120px";
-  document.body.append(host);
+  host.style.cssText = "position:relative;width:120px;height:120px;transform:scale(2);transform-origin:0 0";
+  const button = Object.assign(document.createElement("button"), { type: "button", id: "box-image", ariaLabel: "View box" });
+  stage.append(host, button);
+  document.body.append(stage);
+  let shown = true, centre = [-1,0,0], pan = 0;
+  const pass = subjects([{ button, centre: () => centre, size: [1.6,1.6,1.6], visible: () => shown }]);
+  const compiled = compile(spec, { pass, update({ camera }) { camera.position[0] = camera.target[0] = pan; } });
   const view = slide(host, compiled.scene, compiled.options);
   const pending = view.enter();
-  check(!host.querySelector("canvas"), "partially prepared volume on entry");
+  check(!host.querySelector("canvas") && button.hidden, "partially prepared volume on entry");
   await pending;
   check(data.byteLength === 0, "dense buffer was not transferred");
   view.tick(0);
@@ -158,16 +164,43 @@ async function workerSources() {
     context.readPixels(x,y,1,1,context.RGBA,context.UNSIGNED_BYTE,rgba);
     check(rgba[1] > 100 && rgba[3] === 255, `missing prepared pixels at ${x}`);
   }
+  const box = button.getBoundingClientRect();
+  check(box.left === 12 && box.top === 72 && box.width === 96 && box.height === 96, "scaled subject missed the box");
+  check(document.elementFromPoint(120,120) !== button && getComputedStyle(button).boxShadow === "none", "idle subject leaked");
+  const clicks = [];
+  button.addEventListener("click", () => {
+    if (getComputedStyle(button).boxShadow !== "none")
+      clicks.push(button.matches(":hover") ? "hover" : button.matches(":focus-visible") ? "focus" : "neither");
+  });
+  result.dataset.input = "subject";
+  await event(document, "keyup");
+  delete result.dataset.input;
+  check(clicks.join() === "hover,focus", `expected glowing mouse and keyboard activations, got ${clicks}`);
+  pan = -1;
+  view.tick(0, {});
+  check(button.getBoundingClientRect().left === 72, "subject did not follow camera pan");
+  pan = 0;
+  for (centre of [[4,0,0], [0,0,8]]) {
+    view.tick(0, {});
+    check(button.hidden, "subject outside the camera is still clickable");
+  }
+  centre = [-1,0,0];
+  shown = false;
+  view.tick(0, {});
+  check(button.hidden, "unrevealed subject is still clickable");
+  shown = true;
+  view.tick(0, {});
+  check(!button.hidden, "revealed subject missing");
   const ext = context.getExtension("WEBGL_lose_context");
   const lost = event(image, "webglcontextlost");
   ext.loseContext();
   await lost;
-  check(!host.hasAttribute("data-rendered"), "lost context did not expose HTML");
+  check(!host.hasAttribute("data-rendered") && button.hidden, "lost context did not expose HTML");
   const restored = event(image, "webglcontextrestored");
   await new Promise(resolve => setTimeout(resolve, 0));
   ext.restoreContext();
   await restored;
-  check(image.toDataURL() === before, "restore changed prepared bricks");
+  check(image.toDataURL() === before && !button.hidden, "restore changed prepared bricks or subject");
   host.style.width = "1024px";
   view.tick(0, {});
   const stats = compiled.diagnostics[0];
@@ -175,8 +208,9 @@ async function workerSources() {
     stats.tier === "low" && !stats.ao && !stats.shadows, "tier or shared viewport changed on restore/resize");
   host.style.width = "120px";
   view.leave();
+  check(button.hidden, "subject survived slide leave");
   await view.enter(); view.still();
-  check(host.querySelector("canvas").toDataURL() === before, "revisit changed transferred source");
+  check(host.querySelector("canvas").toDataURL() === before && !button.hidden, "revisit changed transferred source or subject");
   view.leave();
   const bad = compile({ volumes: [{ ...base, id: "bad", source: { type: "dense", size: base.size,
     format: "R8UI", data: new Uint8Array(512).fill(2) } }] });
@@ -187,7 +221,7 @@ async function workerSources() {
   try { compile({ volumes: [{ ...base, id: "bad", source: { type: "asset", url: "https://other.invalid/model.vox" } }] }); }
   catch (error) { rejected = error.message; }
   check(rejected?.includes("same-origin"), "cross-origin model accepted");
-  host.remove();
+  stage.remove();
 }
 
 async function predicatesAndPatches() {

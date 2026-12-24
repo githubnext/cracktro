@@ -249,6 +249,13 @@ const Cracktro3D = (() => {
         slot.object[slot.key] = value;
       }
       update?.(this, frame, snapshot);
+      for (let i = 0; i < this.order.length; i++) {
+        const n = this.order[i];
+        if (!n.instances) continue;
+        const capacity = n.instances.length / 19;
+        if (!Number.isSafeInteger(n.count) || n.count < 0 || n.count > capacity)
+          fail(`${n.id}: count ${n.count} outside instance capacity ${capacity}`);
+      }
       cameraMatrices(this.camera, aspect);
       for (let i = 0; i < this.order.length; i++) {
         const n = this.order[i];
@@ -458,8 +465,6 @@ const Cracktro3D = (() => {
           }
           b.version = g.version;
         }
-        if (n.instances && (!Number.isInteger(n.count) || n.count < 0 || n.count*19 > n.instances.length))
-          fail(`${n.id}: count outside instance capacity`);
         if (n.instances && (mesh.version !== n.version || mesh.count < n.count)) {
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.instances);
           gl.bufferSubData(gl.ARRAY_BUFFER, 0, n.instances, 0, n.count*19);

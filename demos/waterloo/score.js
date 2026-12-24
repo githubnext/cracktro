@@ -77,7 +77,15 @@
         song: { instrument: "bell", motif: "marseillaise", beats: .5, everyBars: 4, sync: "deck", ...between(2, 3, .03) },
         bass: low("road", .034, between(4, 0, .034)),
       },
+      grognards: { march: drum("assembly", .03), lead: tune(["answer"], .018) },
       "night-of-rain": {
+        // StepRise spends 38% on the camera, then battery() staggers the six guns.
+        // Fade to zero so a settled graph sample never stacks six kicks.
+        ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`gun${i + 1}`, {
+          instrument: "kick", gain: .045, pan: (i - 2.5) * .18, cutoff: 600,
+          cue: { source: "--reveal-4", above: .38 + .62 * (.05 + i * .08) },
+          bind: { intensity: { source: "--reveal-4", input: [.75, 1], range: [1, 0] } },
+        }])),
         rain: { instrument: "air", cutoff: 1500, ...between(0, 2, .022) },
         muffled: drum("retreat", .035, { transpose: -5, ...between(0, 2, .035) }),
         dawn: drum("dawn", .045, between(2, 3, .045)),
@@ -149,6 +157,14 @@
         fife: fife("grenadiers", .02, between(4, 0, .02)),
         volley: { instrument: "texture", gain: .08, cutoff: 2400, cue: { step: 4 } },
         prussian: prussian("steady", .012, between(2, 0, .012)),
+      },
+      "up-the-ridge": {
+        left: drum("gallop", .055, { pan: -.65, beats: .25, everyBars: 1 }),
+        right: corps("gallop", .045, { pan: .65, beats: .25, everyBars: 1, delay: .045 }),
+        rumble: { instrument: "drone", notes: [26, 33], cutoff: 280, gain: .03 },
+        cannon: { instrument: "kick", gain: .1, transpose: -6, cue: { step: 1 } },
+        powder: { instrument: "texture", gain: .09, cutoff: 2200, cue: { step: 1 } },
+        smoke: { instrument: "air", cutoff: 900, ...between(1, 0, .025) },
       },
       "horses-and-squares": {
         hooves: drum("gallop", .05, between(0, 4, .05)), bass: low("road", .034),

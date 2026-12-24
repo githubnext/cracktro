@@ -12,7 +12,7 @@ window.CracktroDeck.slide({
     .slide.gan-cover .cover-paper { color:var(--gan-ink); font:740 36px/1.12 var(--sans); letter-spacing:-.025em; }
     .gan-cover .cover-source { color:var(--gan-muted); font:500 23px/1.35 var(--mono); }
     .gan-cover .cover-art { display:block; width:100%; height:auto; }
-    .gan-cover.active .cover-stamp { animation:cover-impression 640ms .2s cubic-bezier(.24,.7,.25,1) both; }
+    .gan-cover.active .cover-stamp { animation: cover-impression 640ms .2s cubic-bezier(.24,.7,.25,1) both paused; }
     @keyframes cover-impression { from { transform:translate(24px,-38px) rotate(13deg); opacity:.2; } }
     .cr-still .cover-stamp, html.motion-off .cover-stamp { animation:none !important; }
     @media (prefers-reduced-motion:reduce) { .gan-cover.active .cover-stamp { animation:none; } }

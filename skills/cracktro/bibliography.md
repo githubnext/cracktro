@@ -1,3 +1,7 @@
+---
+keywords: bibliography, citations, references, sources, attribution, locator, historical images, image credits, image carousel
+---
+
 # Authoring a bibliography
 
 Register each cited work once. Describe each **use** separately: the same paper
@@ -128,6 +132,32 @@ automatic footer chip for that work, not the Markdown citation or its inline
 marker. Don't wrap a credit in another link or button. Leave license links,
 image downloads and evidence controls separate. Use the automatic footer
 when there's no authored credit.
+
+### Historical image credits
+
+Use slide-wide `display: historical` attributions to show a small image with
+a separate numbered bibliography link. Multiple distinct references form a
+gallery in the dialog, in citation order; the first is the slide thumbnail.
+Each `ref` identifies **both** the exact
+CSL record and an `authentic` [local image](image-assets.md#historical-images).
+Include the artist or photographer in `author` (say when uncredited), title,
+edition, plate or accession number and a stable `URL` for the specific image.
+Do not substitute the article that supports the slide's historical claim.
+
+```markdown
+- ref: plate-tambour
+  role: attribution
+  display: historical
+  element: drummer-portrait
+  note: Earlier French uniform, not a record of the calls played at Waterloo. Public domain in the USA.
+```
+
+The required `note` gives the rights statement and any caveats or changes.
+Omit `step`. Omit `element` unless a second, named HTML button on this slide
+should open the same dialog (for instance a [voxel subject](voxels.md#clickable-subjects)).
+Give it an ID matching `element` and an accessible action label. Each gallery
+image needs a distinct target; a target opens the dialog on its own image. Repeat the
+attribution on each slide that uses the plate, with the same `ref`.
 
 ### Migrate existing credits
 

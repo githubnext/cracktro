@@ -7,7 +7,7 @@ import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { captureSlides, screenshotURL } from "../verify/shoot.mjs";
+import { captureSlides, launchBrowser, loadPlaywright, screenshotURL } from "../verify/shoot.mjs";
 import { TEST_STORAGE_ARGS } from "../perf/perf.mjs";
 import { focusOrderFindings } from "../a11y/lint-axe.mjs";
 import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
@@ -186,6 +186,71 @@ function launch(workspace) {
     },
   };
 }
+
+test("Pages deck links to its hosting repository without adding chrome to previews", { timeout: 30000 }, async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  const project = "https://acme.github.io/project/demos/talk/";
+  const custom = "https://talk.example.test/deck/";
+  const account = "https://acme.github.io/";
+  const repo = "https://github.com/acme/project";
+  const accountRepo = "https://github.com/acme/acme.github.io";
+  const metadata = (canonical, slug) => `<link rel="canonical" href="${canonical}"><meta name="cracktro-pages-repo" content="${slug}">`;
+  let head = "";
+  await context.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/runtime.js") return route.fulfill({ contentType: "text/javascript", body: runtime });
+    if (route.request().isNavigationRequest()) return route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: url.hostname === "github.com" ? "<title>Hosting repository</title>" : html.replace("<!doctype html>", `<!doctype html>${head}`),
+    });
+    return route.abort();
+  });
+  const open = async (url, meta = "") => {
+    head = meta;
+    await page.goto(url);
+    await page.waitForFunction(() => window.CracktroDeck?.deck());
+  };
+  const link = page.getByRole("link", { name: /view hosting repository on GitHub/i });
+  await open(`${project}#first&tour=short`);
+  assert.equal(await link.getAttribute("href", { timeout: 2000 }), repo);
+  const box = await link.boundingBox();
+  assert.ok(box && box.y < 24 && box.x + box.width > 350 && box.x + box.width <= 390 && box.width >= 24);
+  const tour = await page.locator(".cr-tourp").boundingBox();
+  assert.ok(tour && tour.x + tour.width <= box.x, "tour and repository controls do not overlap");
+  await link.focus();
+  assert.equal(await link.evaluate(el => el.matches(":focus-visible")), true);
+  const [popup] = await Promise.all([page.waitForEvent("popup"), link.press("Enter")]);
+  await popup.waitForURL(repo);
+  assert.equal(await popup.evaluate(() => window.opener), null);
+  assert.equal(page.url(), `${project}#first&tour=short`);
+  await popup.close();
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await link.isVisible(), false);
+  await page.emulateMedia({ media: "screen" });
+
+  await open(`${account}index.html`);
+  assert.equal(await link.getAttribute("href"), accountRepo);
+  await open(`${account}talks/slides/`, metadata(`${account}talks/slides/`, "acme/acme.github.io"));
+  assert.equal(await link.getAttribute("href"), accountRepo);
+  await open(custom, metadata(custom, "acme/project"));
+  assert.equal(await link.getAttribute("href"), repo);
+
+  for (const [url, meta] of [
+    [`${project}?embed=1&slide=first`],
+    [custom],
+    [custom, metadata(custom, "acme/project/extra")],
+    ["http://localhost:4329/deck/", metadata(custom, "acme/project")],
+  ]) {
+    await open(url, meta);
+    assert.equal(await link.count(), 0, url);
+  }
+});
 
 test("runtime Chromium smoke: chrome isolation, steps, settled transitions and forced desktop", {
   skip: !process.env.CHROME_PATH && "Set CHROME_PATH to run the optional real-browser checks",
@@ -1656,6 +1721,42 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.doesNotMatch(github.heading, /Georgia|Helvetica|^"Segoe UI"/);
       assert.equal(github.up, "");
       assert.doesNotMatch(github.numerals, /tabular-nums/);
+      await p.evaluate(() => localStorage.removeItem(preference("aw-skin")));
+    });
+    await t.test("Lab Paper renders scientific figures and code on a light canvas, then releases its styles", async () => {
+      const p = await page("tutorial?motion=off&skin=labpaper", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
+      const probe = () => p.evaluate(async () => {
+        const { h, ansi, deck: activeDeck } = CracktroDeck;
+        const deck = activeDeck();
+        await deck.whenSettled();
+        const label = h("strong", {}, "FIG. 01");
+        const grid = h("div", { class: "labpaper-grid" }, "Plot");
+        const figure = h("figure", { class: "labpaper-figure" }, h("figcaption", {}, label), grid);
+        const panel = ansi("Sample output");
+        document.querySelector(".stage").append(figure, panel);
+        const canvas = document.querySelector("canvas.cr-bg");
+        const result = {
+          scheme: deck.scheme(),
+          pixel: [...canvas.getContext("2d").getImageData(0, 0, 1, 1).data],
+          figure: getComputedStyle(figure).backgroundColor,
+          label: getComputedStyle(label).color,
+          grid: getComputedStyle(grid).backgroundSize,
+          panel: getComputedStyle(panel).backgroundColor,
+        };
+        figure.remove();
+        panel.remove();
+        return result;
+      });
+      assert.deepEqual(await probe(), {
+        scheme: "light", pixel: [247, 248, 245, 255], figure: "rgb(255, 255, 255)",
+        label: "rgb(23, 76, 222)", grid: "22px 22px", panel: "rgb(18, 36, 62)",
+      });
+      await p.evaluate(() => CracktroDeck.deck().skin("night"));
+      const night = await probe();
+      assert.equal(night.scheme, "dark");
+      assert.equal(night.figure, "rgba(0, 0, 0, 0)");
+      assert.equal(night.grid, "auto");
+      assert.notEqual(night.panel, "rgb(18, 36, 62)");
       await p.evaluate(() => localStorage.removeItem(preference("aw-skin")));
     });
     await t.test("Koka styles the stage and ANSI code and releases the viewer's dark preference on exit", async () => {

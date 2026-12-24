@@ -1,3 +1,7 @@
+---
+keywords: title slide, opening, demo, intro, slide pattern
+---
+
 # Slide patterns: title slide
 
 Follow [shared slide rules](slide-patterns.md).

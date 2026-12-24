@@ -57,18 +57,18 @@
       position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; white-space: nowrap;
     }
     .cmos .show[aria-hidden="true"] { visibility: hidden; }
-    .cmos .draw { stroke-dasharray: 1; animation: cmos-trace .74s cubic-bezier(.25,.55,.3,1) both; }
-    .cmos .reveal { animation: cmos-arrive .42s ease-out both; }
-    .cmos .grow { transform-box: fill-box; transform-origin: left center; animation: cmos-width .55s ease-out both; }
+    .cmos .draw { stroke-dasharray: 1; animation: cmos-trace .74s cubic-bezier(.25,.55,.3,1) both paused; }
+    .cmos .reveal { animation: cmos-arrive .42s ease-out both paused; }
+    .cmos .grow { transform-box: fill-box; transform-origin: left center; animation: cmos-width .55s ease-out both paused; }
     .cmos .show[aria-hidden="true"], .cmos .show[aria-hidden="true"] :is(.draw,.reveal,.grow) { animation: none; }
     @keyframes cmos-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
     @keyframes cmos-arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes cmos-width { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     .cmos.cr-still :is(.draw,.reveal,.grow), .motion-off .cmos :is(.draw,.reveal,.grow) {
-      animation: none; transition: none;
+      animation: none; --cr-tween: none;
     }
     @media (prefers-reduced-motion: reduce) {
-      .cmos :is(.draw,.reveal,.grow) { animation: none; transition: none; }
+      .cmos :is(.draw,.reveal,.grow) { animation: none; --cr-tween: none; }
     }
     @media (max-width: 640px) and (orientation: landscape) {
       body:not(.embed) .slide.cmos { padding-bottom: 235px; }
@@ -139,6 +139,7 @@
     },
   } });
   window.CracktroDeck.create({
+    frameAnimations: true,
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,
     solo: { "The question": "The question", "The design rule": "The design rule" },
     last: "finale", captions: window.CracktroCaptions, css, kit, sound,

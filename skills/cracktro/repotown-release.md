@@ -1,3 +1,7 @@
+---
+keywords: RepoTown release, upgrade, City migration, provenance, checksums
+---
+
 # Repotown release maintenance and City migration
 
 Authoring guide: [repotown.md](repotown.md).

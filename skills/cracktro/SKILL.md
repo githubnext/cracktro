@@ -2,15 +2,31 @@
 name: cracktro
 description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
 license: MIT
+metadata:
+    keywords: Cracktro, talk deck, authoring, routing, guide index, slide creation, verification, Story Rank, final handoff
 ---
 
 # Cracktro talk deck
 
 [Pick role](#start-here). Load [one guide](#routing-load-one-file-per-task).
+Find candidates from the skill directory: `rg -il -g '*.md' '^ *keywords:.*(screen reader|contrast)' .`
+Replace the example terms with your topic. If nothing matches, search the full text.
 Edit host deck, not installed skill.
+
+For every new non-paper deck, including standalone technical talks, run
+[independent story pitches](story-pitches.md) before choosing the thesis or assigning slides.
+Scan the sources for the audience's question, mechanisms, evidence and limits. Give the
+same findings to three independent writers. Each pitches the **whole talk** from a different
+angle. Only then does a separate Story architect synthesize one arc and explain the choice.
+Splitting an outline among slide writers does not count. Papers use [Paper2Cracktro](paper/SKILL.md).
 
 End every deck with a punchy final slide that makes its central message stick:
 one takeaway, one visual. No generic thank-you, link list or recap.
+
+**Before final handoff:** Story Rank and slide improvements are part of generation,
+not a follow-up. Share previews as drafts. For standalone decks too, complete the
+[construction gates](#construction-gates) before delivering a final ZIP, PDF or deck link.
+Regenerate exports from the reviewed revision after fixes.
 
 ## Design before handoff
 
@@ -113,8 +129,13 @@ current. Track Pages separately.
    Require and report [liveness](story-rank.md#deck-liveness). Fix quiet stretches.
    A requested higher score is an acceptance threshold, never an assigned score.
    Missing browser or reviewer evidence blocks the gate. Never invent scores or substitute `score --store`.
-   Revise and re-rank: [three rounds total](story-rank-procedure.md#bounded-refinement)
-   across Rank gates. Stalled? Change concept. Exhausted? Keep deck, report unmet gates. Incomplete.
+   Match reviewed IDs to the full non-frozen slide list, not just counts. `signals` and
+   `liveness` alone are not Story Rank. Fix failing slides, not just the report: address
+   floor, boringness, finale, liveness and requested minimums, then enough misses for the 85+ share.
+   After each batch, re-extract the full deck, independently review renders and re-rank.
+   [Three refinement rounds maximum](story-rank-procedure.md#bounded-refinement) after baseline
+   across Rank gates. Stalled? Change concept. Missing evidence: blocked. Exhausted with
+   unmet gates: incomplete. Keep the draft and report affected IDs and next fixes.
 3. Run `story/check.mjs` and evidence check. Zero items: no pass.
    Freshness: `story/rank.mjs signals`. Report `--no-rank` as opt-out, never pass.
 4. Customize `favicon.svg`; inspect at 16 × 16 (`default-deck-theme.md` §Favicon).
@@ -199,7 +220,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `content-rules.md` | Before public copy, data, people, images or links. |
 | `speaker-notes.md` · `voice.md` | Speaker notes · recorded voice, caption sync. |
 | `a11y.md` · `diagnose.md` | Accessibility · rendering or step defects. |
-| `localization.md` | JSON language resources, picker and corrected layouts. Start a second session as an independent LLM judge; fix and recheck translations before acceptance. |
+| `localization.md` | JSON language resources, toolbar language control and corrected layouts. Start a second session as an independent LLM judge; fix and recheck translations before acceptance. |
 | `perf.md` · `debug.md` | Runtime budgets · `CracktroDebug` logging. |
 | `arrows.md` · [shaders.md](shaders.md) | SVG arrows, wires · [shader presets and operations](shaders/catalog.md), graph bindings, simulation, GLSL and 3D materials. |
 | [cracktro3d-storytelling.md](cracktro3d-storytelling.md) | Concept selection before layout · spatial check, staging, camera beats and stills. |

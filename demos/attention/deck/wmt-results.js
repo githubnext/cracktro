@@ -11,7 +11,7 @@ window.CracktroDeck.slide({
     .wmt-stage footer { position:absolute; left:42px; bottom:10px; color:#cbe0ea; font-size:22px; font-weight:500; }
     .wmt-stage svg { width:100%; height:100%; }
     .wmt-stage [data-beat]:not(.active) { visibility:hidden; }
-    .wmt-stage .active .wmt-mark { animation:wmt-land 640ms ease-out both; }
+    .wmt-stage .active .wmt-mark { animation: wmt-land 640ms ease-out both paused; }
     @keyframes wmt-land { from { transform:translateX(-22px); } to { transform:translateX(0); } }
     :is(.still,.cr-still,.motion-off) .wmt-stage .active .wmt-mark { animation:none; }
     @media (prefers-reduced-motion:reduce) { .wmt-stage .active .wmt-mark { animation:none; } }

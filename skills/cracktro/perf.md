@@ -1,3 +1,7 @@
+---
+keywords: performance, budgets, benchmarks, browser startup, graph frames, voxels
+---
+
 # Cracktro slide performance guard
 
 Run for slow decks or changes to runtime rendering, transitions, animations, timers,

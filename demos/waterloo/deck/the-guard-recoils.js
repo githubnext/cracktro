@@ -21,8 +21,9 @@ window.CracktroDeck.slide({
       if (t <= 0) return brush.soldier(x, y, z, 0, { army: "footguard", pose: "lie", scale: SCALE });
       if (t >= 1) return brush.soldier(x, y, z, 0, { army: "footguard", pose, scale: SCALE, lod: 2 });
       const a = armies.footguard;
-      brush.at(x, y + .12 * (1 - t), z, 0, SCALE, (1 - t) * Math.PI / 2);
-      return brush.box(-.09, .18, 0, .13, .36, .15, a.legs).box(.09, .18, 0, .13, .36, .15, a.legs).box(0, .55, 0, .36, .4, .24, a.coat)
+      const base = y + .12 * (1 - t), tilt = (1 - t) * Math.PI / 2;
+      brush.at(x, base, z, 0, SCALE, tilt).box(-.09, .18, 0, .13, .36, .15, a.legs).box(.09, .18, 0, .13, .36, .15, a.legs);
+      return brush.figureAt(x, base, z, 0, SCALE, .36, .012 + .043 * t, tilt).box(0, .55, 0, .36, .4, .24, a.coat)
         .box(0, .56, .125, .1, .38, .02, C.white).box(0, .82, .01, .2, .17, .2, C.skin).box(0, .97, 0, .24, .2, .24, a.hat);
     }
 
@@ -38,6 +39,7 @@ window.CracktroDeck.slide({
       const y = ground(x, z);
       brush.horse(x, y, z, .5, { scale: 1.3 });
       brush.box(0, 1.0, -.05, .46, .12, .46, C.white).box(-.25, .8, .06, .12, .5, .18, C.black).box(.25, .8, .06, .12, .5, .18, C.black);
+      brush.figureAt(x, y, z, .5, 1.3, 1);
       brush.box(0, 1.3, -.04, .38, .52, .28, C.dark).box(0, 1.64, -.03, .22, .2, .21, C.skin).box(0, 1.78, -.05, .2, .1, .2, C.wood);
       brush.box(.3, 1.7 + wave * .12, 0, .1, .56, .12, C.dark).box(.32 + wave * .16, 2.12 + wave * .12, 0, .62, .13, .24, C.black).box(.32 + wave * .16, 2.24 + wave * .12, 0, .36, .12, .2, C.black);
     }
@@ -45,7 +47,7 @@ window.CracktroDeck.slide({
     return diorama({
       id: "the-guard-recoils", group: "battle", battle: true, kicker: "The last attack", title: "The Guard walks into the trap",
       alt: "Dusk on the ridge of Mont-Saint-Jean",
-      disc: { at: [-.13, -.04, -1], size: .078 },
+      disc: frame => ({ at: [-.13, .09 - .06 * frame.reveal(5), -1], size: .078 }),
       ms: 3200,
       foot: "Height exaggerated. One figure stands for many men. Times are estimates.",
       notes: [
@@ -53,7 +55,7 @@ window.CracktroDeck.slide({
         { at: 4, to: 5, title: "What did he say?", text: "General Cambronne is credited with “The Guard dies, it does not surrender”, and with one much shorter word. He denied saying the first." },
       ],
       beats: [
-        { when: "About 19:30", time: "19:30", march: 1, light: "dusk", cam: SHOULDER,
+        { when: "About 19:30", time: "19:30", march: 1, cam: SHOULDER,
           say: "One reserve is left: the Imperial Guard, your best soldiers, in tall fur hats.",
           alt: "At sunset, you look out from beside the gold-edged French command standard. Two columns of the Imperial Guard wait in the valley, facing a bare ridge." },
         { time: "19:30", march: 1, cam: { p: [1, 5, 13.2], t: [.3, 1.1, -7], f: 38 }, drums: "attack", say: "You send it in. The drums beat, and the columns climb.",
@@ -94,7 +96,7 @@ window.CracktroDeck.slide({
           const run = smooth(k(4, late, 1)) * (2.6 + hash(m.i, m.r) * 2.6) + smooth(end) * 6.4;
           const x = m.x + (hash(m.r, m.i + 9) - .5) * 2.4 * loose + (m.c ? .8 : -.8) * loose, z = FIRST + m.z - up + run;
           if (hit >= 1) continue;
-          if (hit > 0) { army.puff(x, ground(x, z), z, hit, 1.1); continue; }
+          if (hit > 0) { army.death(x, ground(x, z), z, hit, 1.1); continue; }
           const turned = flight > late + .03;
           const yaw = turned ? (hash(m.i, m.r + 2) - .5) * .7 : NORTH;
           army.soldier(x, ground(x, z), z, yaw, { army: "guard", scale: .92, phase: up + run + m.i * .05, lod: k.shot(5) > .6 ? 1 : 2, pose: !turned && m.r === 0 && k(3) > .7 ? "aim" : "shoulder" });

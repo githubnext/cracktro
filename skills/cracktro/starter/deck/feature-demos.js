@@ -7,10 +7,10 @@ window.CracktroDeck.slide({
     .ct-demo-map { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
     .ct-demo-hint { margin: 0; color: #c9d1d9; font: 500 18px/1.2 var(--mono); }
     .ct-demo-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; touch-action: pan-y; padding: 4px 12px 4px 4px; }
-    .ct-demo-directory { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; list-style: none; }
+    .ct-demo-directory { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start; list-style: none; }
     .ct-demo-directory a {
       display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 2px 8px;
-      padding: 5px 14px; border: 1px solid #536280; border-radius: 16px;
+      padding: 3px 10px; border: 1px solid #536280; border-radius: 16px;
       background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 68px; height: 100%; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
@@ -39,6 +39,10 @@ window.CracktroDeck.slide({
           s("circle", { cx: 65, cy: 55, r: 9, fill: "#171d2d" }),
           s("circle", { cx: 145, cy: 55, r: 8, fill: "#171d2d" }),
           s("circle", { cx: 168, cy: 55, r: 8, fill: "#171d2d" })), true),
+      stop(`${demoBase}llguidance/`, "NEW TAB", "LLGuidance: One bit per token",
+        "Trace why a grammar allows ] but rejects ]0 before the model samples a token.",
+        art(path("M18 55h72l54-32h39M90 55l54 32h39M181 77l20 20m0-20-20 20"),
+          s("circle", { cx: 191, cy: 23, r: 12 }), s("circle", { cx: 191, cy: 23, r: 18 })), true),
       stop(`${demoBase}attention/`, "NEW TAB", "Attention is all you need",
         "Follow the Transformer from recurrence and self-attention to multi-head attention.",
         art(path("M26 76 59 43m135-19-33 33M59 43l102 14m-102-14-20 48m122-34 20 38M59 43l33-18m69 32 33-18M92 25l69 50m-69-50L59 43m102-18-69 50"),

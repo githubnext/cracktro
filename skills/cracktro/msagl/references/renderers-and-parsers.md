@@ -1,3 +1,7 @@
+---
+keywords: MSAGL, renderers, parsers, upstream packages, dependencies
+---
+
 # Renderers and parsers (brief)
 
 Cracktro pins only `@msagl/core`. Never add upstream deck dependencies; use `CracktroGraph` or static diagrams ([SKILL.md](../SKILL.md)).

@@ -1,3 +1,7 @@
+---
+keywords: section-reveal, 3D, cross section, sliceY, shell, hidden paths
+---
+
 # Do the hidden paths connect?
 
 Use `3d:section-reveal` to connect shell and cross section; otherwise prefer a flat plan.

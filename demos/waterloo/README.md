@@ -18,12 +18,52 @@ npx --yes --package=typescript@5.9.3 node skills/cracktro/scaffold.mjs --root de
 ```
 
 Open the printed URL. **Right** or **Space** plays the next beat, **G** opens
-the slide map, **M** mutes the drums, and **Q** stops the motion.
+the slide map, **M** mutes the soundtrack and sound effects, and **Q** stops
+the motion. At 11:30 in `night-of-rain`, each gun gives a soft boom as it recoils.
+
+## Historical images
+
+Every story slide, including the four chapter headings, has a framed thumbnail.
+Click it or press **Enter** or **Space** when focused to enlarge the plate.
+Where a thumbnail shows a count, use **Previous image** and **Next image** in
+the dialog to explore the other credited plates.
+The two busts, both drummers and the seated Napoleon on St Helena also glow
+on hover or keyboard focus and open the same image. **Escape** returns you to
+the slide. **Source** goes straight to the work in the bibliography.
+
+The 35 [plate records](references/plates.json) identify the artist or credit
+line, print edition and specific scan. Dates refer to the cited editions, not
+necessarily the events or original artwork. The [manifest](images.json) records
+file hashes, transformations, source links and the **US** public-domain basis
+for each reproduction. Check local rights before republication elsewhere.
+Later views and comparative objects are identified in the slide attributions;
+the flintlock photograph, for example, shows a pistol, not a Waterloo musket.
+
+## Battlefield light
+
+Set a diorama beat's `time` to the local `HH:MM` shown on its march clock.
+`battleLight` in `field.js` supplies the same sky, sun and fog to those beats
+and the hour-by-hour timeline. Relative labels such as `Later` keep the last
+light. For a matching shot without a clock, use `light: battleLight(16)` for
+the cavalry charge, for example.
+
+The overnight storm clears into morning light. After the first guns, powder
+smoke builds to a red afternoon sky before dusk and night. The colours and
+smoke density are illustrative, not weather measurements. Only the smoke
+drift uses ambient time: holding a beat never moves the sun, and **Q** or
+reduced motion keeps the haze still.
+
+`before-elba` and `grognards` show high-resolution 3D busts of Napoleon and
+an Old Guard grenadier that gently breathe and turn in place. The latter distinguishes volunteers, conscription and
+the national recall of 1815. See [the source notes](refresh/claims.md#who-wears-your-blue-coat-grognards)
+for the scope of the count.
 
 ## Languages
 
-Use the language picker or the toolbar's globe button for **English** or
-**Français (1815)**, or append
+Choose **Français (1815)** or **English** directly on the opening slide.
+Choosing either language starts the next slide. The highlighted button shows
+the current language. You can also switch at any time with the language picker
+or the toolbar's globe button, or append
 `?lang=fr` before the slide fragment (for example `?lang=fr#title`).
 New viewers start in French regardless of browser language; `?lang=en` selects
 English, and a saved explicit choice takes precedence on later visits.
@@ -70,19 +110,31 @@ panels; an empty notes container does not displace them.
   as the camera moves. The same `StepRise` animation graph drives the camera,
   tally and blocks of 100 lights, one light per ten
   people. Going back restores the previous count.
-- `armies.js` adds soldiers, horses and guns. Standing infantry breathe and
-  shift their weight between orders on battle slides and other dioramas with
-  `infantry: true`. Reduced motion and **Q** leave their poses still. The horses trot in diagonal
-  pairs as they travel. `scenes.js` sets up shared formations, and `stage.js`
+- `armies.js` adds soldiers, horses and guns. Living figures shift or breathe
+  between beats; horses nod without moving their hooves. Marching, trotting
+  and drum strokes still follow their original cues. Reduced motion and **Q**
+  remove the idle gestures. Use `figureAt` for the moving parts of hand-built
+  figures, keeping terrain, props and measured marks out of the idle pose.
+  `scenes.js` sets up shared formations, and `stage.js`
   handles the march clock, field notes and stepped camera.
+- Chapter screens show numbered stops. Hover over a stop to preview its heading,
+  or select it to jump there. The biography and drum scenes have expandable
+  background notes.
 - [`whats-in-the-cask`](deck/whats-in-the-cask.js) compares campaign rations
-  with one soldier's memory of Waterloo.
+  before a cannonball pierces the British cask.
 - [`one-french-gun`](deck/one-french-gun.js) shows a French crew between
   shots at full slide resolution so the wheels and recoil tracks stay sharp.
 - The battlefield signals sequence starts at [`rally-to-the-flag`](deck/rally-to-the-flag.js).
   Cannon smoke hides a flag, drums signal an attack and a courier carries a written order.
-- [`hour-by-hour`](deck/hour-by-hour.js) uses the history widget to lay the
-  whole day on one clock.
+- [`two-battles-at-once`](deck/two-battles-at-once.js) leaves the depleted
+  reserve in view while you compare two possible starting times.
+- [`hour-by-hour`](deck/hour-by-hour.js) pairs the timeline with a voxel minimap.
+  Colour identifies the army. Three bars mark infantry and a chevron marks
+  Ney's cavalry.
+  The cards, formations and staggered volleys share one clock. Powder smoke,
+  cannonballs and brief blood spills follow the same timeline on rewind and
+  autoplay. The final overview spaces all ten
+  events evenly, not by duration.
 - [`La Butte du Lion`](deck/la-butte-du-lion.js) shows the low ridge of 1815
   before workers carry baskets of soil uphill and shovel it into place.
   A steady drum gives way to a slow tribute
@@ -94,7 +146,10 @@ panels; an empty notes container does not displace them.
   revealing the evidence, one at a time. Use Left to hide the last verdict.
 - Troop blocks are illustrations. A block stands for a unit, not a head count,
   unless the slide says otherwise.
-- Soldiers who fall leave as a puff of smoke. There is no casualty imagery.
+- Fallen soldiers leave a brief spray of red cubes that flatten and disappear.
+  Call `army.death(x, ground(x, z), z, k(beat, impact, end), scale)` at the
+  impact position instead of drawing the soldier. The `StepRise` graph drives
+  the spill; reduced motion skips it. Keep `army.puff` for powder and dirt.
 
 ## Sound
 

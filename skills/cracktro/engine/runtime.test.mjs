@@ -137,6 +137,24 @@ test("color-vision compensation increases separation of representative confusion
   }
 });
 
+test("protan compensation keeps violet, pink and status colors distinguishable under protanopia", () => {
+  const { VISION, visionRgb, hexRgb } = colors;
+  const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const lab = rgb => {
+    const l = VISION.protan.map(row => row.reduce((sum, n, j) => sum + n * lin(rgb[j]), 0));
+    const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+    const [x, y, z] = [f((0.4124 * l[0] + 0.3576 * l[1] + 0.1805 * l[2]) / 0.95047), f(0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]), f((0.0193 * l[0] + 0.1192 * l[1] + 0.9505 * l[2]) / 1.08883)];
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  };
+  const apart = (a, b) => Math.hypot(...lab(visionRgb(hexRgb(a), "protan")).map((v, i) => v - lab(visionRgb(hexRgb(b), "protan"))[i]));
+  // The orbital-loom series (violet iris and pink rose) merged into one blue before the weights were tuned (ΔE 6)
+  assert.ok(apart("#b09aff", "#ff82ba") >= 20, "violet and pink series stay apart");
+  assert.ok(apart("#71f6ff", "#ff82ba") >= 20 && apart("#71f6ff", "#b09aff") >= 20);
+  for (const [a, b] of [["#3fb950", "#f85149"], ["#3fb950", "#d29922"], ["#f85149", "#d29922"]]) {
+    assert.ok(apart(a, b) >= 20, `status ${a}/${b} stay apart`);
+  }
+});
+
 const reveal = new Function(`${source.slice(source.indexOf("  const reveal ="), source.indexOf("  // Show evidence:"))} return reveal;`)();
 function revealFixture(markers, litMarkers = [], dataset) {
   const node = marker => {
@@ -319,10 +337,13 @@ test("tile labels use a nonempty kicker only when the normalized heading exceeds
   assert.equal(label(slide(`  ${"x".repeat(31)}  y  `, "kicker")), "kicker");
 });
 
-test("search jumps push a history entry and list notes cut at a word with an ellipsis", () => {
+test("search and slide map jumps push a history entry and list notes cut at a word with an ellipsis", () => {
   const pick = source.slice(source.indexOf("    function fzPick(i) {"), source.indexOf("    function openSearch() {"));
-  assert.match(pick, /history\.pushState\(null, "", location\.href\);\n\s+go\(hit\.r\.n\)/);
-  assert.match(pick, /!EMBED/);
+  assert.match(pick, /jumpTo\(hit\.r\.n\)/);
+  const jump = source.slice(source.indexOf("    function jumpTo(n) {"), source.indexOf("    function openSearch() {"));
+  assert.match(jump, /history\.pushState\(null, "", location\.href\);\n\s+go\(n\)/);
+  assert.match(jump, /!EMBED/);
+  assert.match(source, /\(smp\.close\(\), jumpTo\(n\)\)/);
   const line = source.slice(source.indexOf("    const fzLine ="), source.indexOf("    const fzKeys ="));
   const fzLine = new Function("fzMark", `${line} return fzLine;`)(t => [t]);
   const notes = `What: ${"word ".repeat(60)}`.trim();

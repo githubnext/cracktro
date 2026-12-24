@@ -9,15 +9,15 @@ window.CracktroDeck.slide({
   css:`
     .ph-body { align-self:center; }
     .ph-body svg { width:100%; height:auto; max-height:520px; overflow:visible; }
-    .ph-res { transition:opacity .5s .9s; }
+    .ph-res { --cr-tween:opacity .5s .9s; }
     .ph-res.off { opacity:0; transition-delay:0s; }
-    .ph-q { transition:opacity .35s; }
+    .ph-q { --cr-tween:opacity .35s; }
     .ph-q.off { opacity:0; }
-    .ph-hit { transform-box:fill-box; transform-origin:center; animation:ph-hit .45s cubic-bezier(.3,1.6,.5,1) backwards; }
+    .ph-hit { transform-box:fill-box; transform-origin:center; animation: ph-hit .45s cubic-bezier(.3,1.6,.5,1) backwards paused; }
     @keyframes ph-hit { from { transform:scale(0); } }
     .cr-still .ph-hit, .motion-off .ph-hit { animation:none; }
   `,
-  build({ h, s, stepper, cypHead, cypFoot, cypGlide }) {
+  build({ h, s, stepper, cypHead, cypFoot, cypGlide, sample }) {
     const L = 120, R = 800, YA = 130, YB = 270, NX = 690;
     const marks = [240, 380, 530];
     const mono = { "font-family":"ui-monospace,Menlo,monospace", "font-weight":700 };
@@ -50,7 +50,7 @@ window.CracktroDeck.slide({
         read.setAttribute("stroke-dashoffset", on ? 0 : 1);
         hits.replaceChildren(...(on ? (place === "cis" ? [...marks, NX] : [NX]) : []).map((x, n) =>
           s("circle", { class:"ph-hit", cx:x, cy:y, r:16, fill:"#fff", stroke:"var(--blue-ink)", "stroke-width":5, style:`animation-delay:${700 + n * 220}ms` })));
-        if (on && !still()) read.animate([{ strokeDashoffset:1 }, { strokeDashoffset:0 }], { duration:1100, delay:400, easing:"cubic-bezier(.5,0,.3,1)", fill:"backwards" });
+        if (on && !still()) sample(read, [{ strokeDashoffset:1 }, { strokeDashoffset:0 }], { duration:1100, delay:400, easing:"cubic-bezier(.5,0,.3,1)", fill:"backwards" });
       };
       return { g, show };
     };

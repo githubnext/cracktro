@@ -1,3 +1,7 @@
+---
+keywords: progressive-construction, 3D, bridge, piers, build order, sequence
+---
+
 # When do the two sides meet?
 
 Use `3d:progressive-construction` for layer or workflow order; a list for step counts.

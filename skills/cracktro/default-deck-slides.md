@@ -1,3 +1,7 @@
+---
+keywords: default deck, phase 6, slide generation, data table, flow slides, team history
+---
+
 # Default deck phase 6: generate slides
 
 One producer per slide. Apply [phase 6](default-deck.md) §Rules and §Execution contract,

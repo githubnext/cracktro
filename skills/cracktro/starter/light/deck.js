@@ -72,9 +72,10 @@
       recipe: window.CracktroDeck.skins.recipe,
       pattern: window.CracktroDeck.skins.pattern,
       chalkboard: window.CracktroDeck.skins.chalkboard,
+      labpaper: window.CracktroDeck.skins.labpaper,
       koka: window.CracktroDeck.skins.koka,
     },
-    skin: "github",
+    skin: "%SKIN%",
     type: {
       sans: '"Mona Sans", -apple-system, "Segoe UI", sans-serif',
       mono: '"Monaspace Neon", ui-monospace, Menlo, monospace',

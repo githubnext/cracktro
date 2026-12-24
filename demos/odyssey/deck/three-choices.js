@@ -6,14 +6,14 @@ window.CracktroDeck.slide({
     .tc-cap {
       transform-box: fill-box; transform-origin: center;
       fill: var(--peach); stroke: var(--orange); stroke-width: 4;
-      transition: transform .68s cubic-bezier(.22,.7,.25,1), fill .68s ease, stroke .68s ease;
+      --cr-tween: transform .68s cubic-bezier(.22,.7,.25,1), fill .68s ease, stroke .68s ease;
     }
-    .tc-pick, .tc-extract { transition: transform .68s cubic-bezier(.22,.7,.25,1); }
-    .tc-side :is(rect,path,circle) { transition: opacity .3s ease; }
+    .tc-pick, .tc-extract { --cr-tween: transform .68s cubic-bezier(.22,.7,.25,1); }
+    .tc-side :is(rect,path,circle) { --cr-tween: opacity .3s ease; }
     .ody[data-step="0"] .tc-side :is(rect,path,circle),
     .ody[data-step="1"] :is(.tc-row-web,.tc-row-speech) .tc-side :is(rect,path,circle),
     .ody[data-step="2"] :is(.tc-row-video,.tc-row-speech) .tc-side :is(rect,path,circle) { opacity: .4; }
-    .tc-focus { fill: none; stroke: var(--teal); stroke-width: 4; opacity: 0; transition: opacity .3s ease; }
+    .tc-focus { fill: none; stroke: var(--teal); stroke-width: 4; opacity: 0; --cr-tween: opacity .3s ease; }
     .ody:not([data-step="0"]) .tc-cap-video,
     .ody:is([data-step="2"],[data-step="3"]) .tc-cap-web,
     .ody[data-step="3"] .tc-cap-speech { transform: scaleX(.5); fill: var(--cream); stroke: var(--teal); }
@@ -26,9 +26,9 @@ window.CracktroDeck.slide({
     .ody[data-step="2"] .tc-row-web .label,
     .ody[data-step="3"] .label { fill: var(--teal); }
     .ody.cr-still :is(.tc-cap,.tc-pick,.tc-extract,.tc-focus,.tc-side *),
-    html.motion-off :is(.tc-cap,.tc-pick,.tc-extract,.tc-focus,.tc-side *) { transition: none; }
+    html.motion-off :is(.tc-cap,.tc-pick,.tc-extract,.tc-focus,.tc-side *) { --cr-tween: none; }
     @media (prefers-reduced-motion: reduce) {
-      :is(.tc-cap,.tc-pick,.tc-extract,.tc-focus,.tc-side *) { transition: none; }
+      :is(.tc-cap,.tc-pick,.tc-extract,.tc-focus,.tc-side *) { --cr-tween: none; }
     }
   `,
   notes: "What: One weak link, three apps, and three different ways to fit through it.\nWhy: Video and Web lower fidelity; speech keeps recognition and moves feature extraction to the laptop.\nWhen: After an upcall, each app decides which lever to use.",
@@ -76,8 +76,8 @@ window.CracktroDeck.slide({
       see(0, text(900, 512, "Remote: ship the raw utterance.", "", "start"), 2),
       see(3, text(900, 512, "Hybrid: send features; matching stays.", "", "start")),
     ]);
-    return frame("The design", "Three ways to adapt", "Video and Web cut bytes; speech moves work",
+    return { group: "The design", ...frame("Three ways to adapt", "Video and Web cut bytes; speech moves work",
       "Start with three payloads that no longer fit. Each app has a different lever.", visual,
-      ["Schematic, not to scale · Janus remote vs. hybrid held recognition quality constant (", hbib("odyssey", "Odyssey paper"), ")"], 3);
+      ["Schematic, not to scale · Janus remote vs. hybrid held recognition quality constant (", hbib("odyssey", "Odyssey paper"), ")"], 3) };
   },
 });

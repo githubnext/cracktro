@@ -1,3 +1,7 @@
+---
+keywords: story dossier, storage, schema, validation, inventory, story/check.mjs
+---
+
 # Story dossier: storage and checks
 
 `story/check.mjs` fields: [storytelling.md](storytelling.md#dossier-one-per-workflow-slide).

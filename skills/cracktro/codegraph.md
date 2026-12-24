@@ -1,3 +1,7 @@
+---
+keywords: CodeGraph, indexing, code search, symbols, dependencies, call graph
+---
+
 # CodeGraph: off-the-shelf code graph
 
 [CodeGraph](https://github.com/colbymchenry/codegraph): tree-sitter → local SQLite (~35 languages; calls, imports, inheritance).

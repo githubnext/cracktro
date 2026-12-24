@@ -176,7 +176,7 @@ export function parseBibliography(field, slide, fail) {
       const range = LOCATOR.exec(value.replace(/^[\w.-]+, (?=lines? )/i, ""));
       if (value !== "abstract" && (!range || Number(range[1]) > Number(range[2]))) fail(index, "invalid source locator");
     }
-    if (key === "display" && !["inline", "footer"].includes(value)) fail(index, "expected inline or footer");
+    if (key === "display" && !["inline", "footer", "historical"].includes(value)) fail(index, "expected inline, footer or historical");
     if (key === "step" && (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(+value) || +value > slide.steps?.length)) fail(index, "invalid citation step");
     if (["element", "measurement", "evidence"].includes(key) && !ID.test(value)) fail(index, `invalid citation ${key} id`);
     try {
@@ -186,9 +186,17 @@ export function parseBibliography(field, slide, fail) {
     }
   }
   if (!entries.length) fail(field.index, "empty Bibliography");
+  const historical = entries.filter(entry => entry.display === "historical");
+  if (new Set(historical.map(entry => entry.ref)).size !== historical.length)
+    fail(field.index, "historical images must have distinct references");
+  const targets = historical.map(entry => entry.element).filter(Boolean);
+  if (new Set(targets).size !== targets.length)
+    fail(field.index, "historical images must have distinct elements");
   for (const entry of entries) {
     if (!ROLES.has(entry.role)) fail(field.index, `${entry.ref}: missing or invalid bibliography role`);
     if (entry.display === "inline" && !entry.element) fail(field.index, "inline citation needs an element id");
+    if (entry.display === "historical" && (entry.role !== "attribution" || !entry.note || entry.step))
+      fail(field.index, "historical image needs a slide-wide attribution and a rights note");
   }
   slide.bibliography = entries;
 }
@@ -199,6 +207,8 @@ export function resolveBibliography(slides, file) {
   for (const slide of slides) for (const entry of slide.bibliography || []) {
     entry.record = registry.get(entry.ref);
     if (!entry.record) throw new Error(`${slide.sourceFile || file}:${slide.line}: #${slide.id}: unresolved citation ${entry.ref}`);
+    if (entry.display === "historical" && (!entry.record.author || !entry.record.URL))
+      throw new Error(`#${slide.id}: historical image ${entry.ref} needs creator credit and a source URL`);
   }
   return slides;
 }

@@ -1,3 +1,7 @@
+---
+keywords: Cracktro3D, WebGL2, scene, meshes, camera, motion binding, simulation
+---
+
 # Cracktro3D
 
 Choose and stage WebGL2 scenes with [storytelling](cracktro3d-storytelling.md)
@@ -95,7 +99,10 @@ const view = CracktroDeck.scene3D(el, scene, {
 - `instances`: model capacity. `count`: active prefix.
   `instance(index, position, rgb, scale, rotation)` takes finite triples.
 - `update`: after bindings, before matrices. Set absolute transforms and
-  `node.uniforms.gain`. Handle empty state. Never mutate snapshots or accumulate deltas.
+  `node.uniforms.gain`; assign `count` on every update, including empty states,
+  and rewrite the active prefix from index zero. Counts are validated before
+  drawing, even for hidden nodes, with the offending node and capacity in the
+  error. Never mutate snapshots or accumulate deltas.
 - Particles: overwrite `geometry.positions` and optional `normals`; increment
   `geometry.version` once. Keep topology fixed.
 - Unchanged inputs skip redraw. Export waits for the matching snapshot, not seek acknowledgement.

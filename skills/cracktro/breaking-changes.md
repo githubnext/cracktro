@@ -1,3 +1,7 @@
+---
+keywords: breaking changes, migration, compatibility, release notes, upgrade
+---
+
 # Cracktro breaking changes
 
 When upgrading, apply entries after your current pin through your target tag,
@@ -7,6 +11,13 @@ short migration bullet per incompatible public change under `Unreleased`.
 The Release workflow files those bullets under the new tag.
 
 ## Unreleased
+
+## v0.11.4
+
+- Localization review writes now use `localization.lock.json` version 2.
+  Upgrade scaffold and CI together before renewing reviews. Version 1 locks
+  remain readable. Integrations should use `checkLocalizations` instead of
+  reading aggregate hashes; see [freshness checks](localization.md#freshness-checks-in-scaffold).
 
 - Bibliography footer markers now link to the index instead of opening a
   dialog. Update integrations targeting `.cr-bib-footer button` to use

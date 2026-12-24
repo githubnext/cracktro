@@ -563,8 +563,7 @@
     return frame;
   }
 
-  /** @param {string} id @param {CracktroDeck.ImageOptions} options @param {boolean} shared */
-  function imageLayer(id, options, shared) {
+  function imageAsset(id) {
     const fail = detail => { throw new Error(`CracktroDeck.image("${id}"): ${detail}`); };
     const matches = window.CracktroImages?.assets?.filter(asset => asset.id === id);
     if (!matches?.length) fail("unknown asset; load images.js before slides");
@@ -575,6 +574,13 @@
     if (!["generated", "ai-edited", "authentic"].includes(source) || typeof alt !== "string" || !alt.trim())
       fail("invalid source or alt");
     if (![iw, ih].every(n => Number.isSafeInteger(n) && n > 0)) fail("invalid source dimensions");
+    return matches[0];
+  }
+
+  /** @param {string} id @param {CracktroDeck.ImageOptions} options @param {boolean} shared */
+  function imageLayer(id, options, shared) {
+    const fail = detail => { throw new Error(`CracktroDeck.image("${id}"): ${detail}`); };
+    const { path, width: iw, height: ih, alt, source } = imageAsset(id);
     const { fit = "cover", crop = [0, 0, 1, 1], focal, safe } = options;
     if (fit !== "cover" && fit !== "contain") fail("expected cover or contain");
     const normalized = (v, length) => Array.isArray(v) && v.length === length && Array.from(v).every(n => Number.isFinite(n) && n >= 0 && n <= 1);
@@ -1236,11 +1242,14 @@
     deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
     tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]],
   };
+  // Share of the lost red/green signal moved into green and blue. Protan weights were tuned so that sibling hues
+  // (violet and pink) and red/green/amber status pairs stay apart under protanopia after the luminance step.
+  const VISION_SPREAD = { protan: [0.5, 0.25], deutan: [0.7, 0.7] };
   const visionRgb = (rgb, family) => {
     const linear = rgb.map(v => v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
     const error = VISION[family].map((row, i) => linear[i] - row.reduce((sum, n, j) => sum + n * linear[j], 0));
     const correction = family === "tritan" ? [error[0] + 0.7 * error[2], error[1] + 0.7 * error[2], 0] :
-      [0, error[1] + 0.7 * error[0], error[2] + 0.7 * error[0]];
+      [0, error[1] + VISION_SPREAD[family][0] * error[0], error[2] + VISION_SPREAD[family][1] * error[0]];
     const adjusted = linear.map((v, i) => {
       const c = Math.max(0, Math.min(1, v + correction[i]));
       return 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
@@ -2072,6 +2081,51 @@
         .stage .kicker { color: var(--ui-accent); font-family: var(--display); text-transform: none; letter-spacing: .04em; }
         body .stage .bh-row li { background: var(--surface); border: 2px solid var(--bh); border-radius: 4px; box-shadow: none; }
         .stage math { font-family: "STIX Two Math", "Cambria Math", serif; }
+      `,
+      sound: { music: false, ui: 0 },
+    },
+    labpaper: {
+      title: "Lab Paper",
+      summary: "Off-white lab paper, cobalt labels and gridded figures for interactive technical talks",
+      imageStyle: "Prefer live diagrams and plots on white graph paper, with navy labels and cobalt annotations. Keep labels and readings as authored text.",
+      scheme: "light",
+      light: {
+        base: [247, 248, 245], pattern: "none", glow: 0, drift: 0,
+        accent: ["#174cde", "#14243a", "#174cde", "#edf2ff"],
+      },
+      lightTokens: {
+        "--surface": "#f7f8f5", "--ui-accent": "#174cde",
+        "--labpaper-ink": "#14243a", "--labpaper-muted": "#526378", "--labpaper-rule": "#cbd3dc",
+        "--labpaper-panel": "#ffffff", "--labpaper-caption": "#f0f3f7",
+        "--labpaper-code-bg": "#12243e", "--labpaper-code-ink": "#d7eaff",
+      },
+      type: {
+        display: 'system-ui, "Segoe UI", sans-serif',
+        sans: 'system-ui, "Segoe UI", sans-serif',
+        mono: 'ui-monospace, Consolas, monospace',
+        weight: 600,
+      },
+      css: `
+        html[data-scheme="light"], html[data-scheme="light"] body { background: var(--surface); }
+        html[data-scheme="light"] body.light { color: var(--labpaper-ink); }
+        body.light .stage :is(h1, h2) { color: var(--labpaper-ink); font-weight: 600; letter-spacing: -.06em; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(var(--labpaper-ink), var(--labpaper-ink)); }
+        body.light .stage .kicker { color: var(--ui-accent); font-weight: 600; letter-spacing: .09em; }
+        .stage .labpaper-figure { margin: 0; background: var(--labpaper-panel); color: var(--labpaper-ink);
+          border: 1px solid var(--labpaper-rule); border-radius: 8px; }
+        .stage .labpaper-figure > figcaption { padding: .65em .9em; border-radius: 7px 7px 0 0;
+          background: var(--labpaper-caption); color: var(--labpaper-muted);
+          font: 600 .75em/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+        .stage .labpaper-figure > figcaption > :is(b, strong) { color: var(--ui-accent); }
+        .stage .labpaper-grid { background-color: var(--labpaper-panel);
+          background-image: linear-gradient(#2247840b 1px, transparent 1px), linear-gradient(90deg, #2247840b 1px, transparent 1px);
+          background-size: 22px 22px; }
+        .stage .cr-ansi:not(.dr-frame .cr-ansi) { --cr-ansi-bgd: var(--labpaper-code-bg); --cr-ansi-fgd: var(--labpaper-code-ink);
+          --cr-ansi-0: #93a4b9; --cr-ansi-8: #93a4b9; border-color: var(--labpaper-rule); border-radius: 5px; }
+        .stage .cr-ansi:not(.dr-frame .cr-ansi) .cr-ansi-n { color: var(--cr-ansi-8); }
+        .stage :is(pre, output).labpaper-output { display: block; padding: 1em; border-radius: 5px;
+          background: var(--labpaper-code-bg); color: var(--labpaper-code-ink); font-family: var(--mono);
+          white-space: pre-wrap; overflow-wrap: anywhere; }
       `,
       sound: { music: false, ui: 0 },
     },
@@ -4862,6 +4916,17 @@
   }
   .ct-a11y-launch:not(:focus) { clip-path: inset(50%); pointer-events: none; }
   body:is(.kiosk, .lobby, .rec) .ct-a11y-launch { display: none; }
+  .cr-pages-repo {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); right: calc(24px + var(--sr)); z-index: 5;
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
+    background: #151b23e6; color: #9198a1;
+  }
+  .cr-pages-repo svg { width: 18px; height: 18px; }
+  .cr-pages-repo:is(:hover, :focus-visible) { color: #f0f6fc; }
+  .cr-pages-repo:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  body.light .cr-pages-repo { background: #f6f8fae6; color: #57606a; }
+  body.light .cr-pages-repo:is(:hover, :focus-visible) { color: #1f2328; }
+  body:is(.kiosk, .lobby, .rec) .cr-pages-repo { display: none; }
   .ct-a11y {
     inline-size: min(24rem, calc(100% - 24px - var(--sl) - var(--sr))); max-block-size: calc(100% - 24px);
     padding: 1rem; background: #0d1117; color: #f0f6fc; border: 2px solid currentColor; border-radius: 8px;
@@ -5699,6 +5764,7 @@
   .dots .drow.out, .dots button.out { display: none; }
   .bh-row li.out { opacity: .3; }
   .tourp { position: fixed; top: 12px; right: calc(24px + var(--sr)); display: none; z-index: 5; font: 600 13px/1 var(--mono); }
+  body:not(.kiosk, .lobby, .rec) > .cr-pages-repo ~ .tourp { right: calc(64px + var(--sr)); }
   body.touring .tourp { display: flex; }
   /* after a jump out of a tour the pill stays as a way back (B), dashed so it reads as a return point, not the tour */
   body.tour-ret .tourp { display: flex; }
@@ -5748,6 +5814,20 @@
     font: 500 ${W * .011}px/1.2 var(--sans); white-space: nowrap; }
   .cr-bib-footer .cr-cite { font-size: ${W * .0115}px; }
   .slide a.cr-bib-credit { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
+  .cr-historical { position: absolute; z-index: 5; right: 3.33%; bottom: 10%; width: ${W * .096}px; margin: 0;
+    background: #101621; color: #fff4d6; box-shadow: 0 4px 14px #0008; }
+  .cr-historical button { position: relative; display: block; padding: 0; width: 100%; aspect-ratio: 3/2; border: 3px solid currentColor;
+    background: #101621; color: inherit; cursor: zoom-in; }
+  .cr-historical img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .cr-historical button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cr-historical button .cr-historical-count { position: absolute; inset: .25em auto auto .25em; width: auto; height: auto;
+    overflow: visible; clip-path: none; padding: .2em .4em; background: #101621; color: white; font: 700 18px/1 var(--mono); }
+  .cr-historical svg { position: absolute; bottom: 0; right: 0; width: 22%; padding: 4%; background: #101621; }
+  .cr-historical a { display: block; padding: .35em .1em; text-align: center; font: 650 ${W * .0115}px/1.2 var(--mono); }
+  .cr-historical:is(:hover, :focus-within), .cr-historical-target:is(:hover, :focus-visible) {
+    box-shadow: 0 0 0 4px #ffda75, 0 0 32px 8px #ffc247aa; }
+  .cr-historical :is(a, button):focus-visible, .cr-historical-target:focus-visible { outline: 5px solid white; outline-offset: 4px; }
+  .cr-historical-target { cursor: zoom-in; }
   :not(.cr-bib-footer) > .cr-cite { margin-left: .35em; vertical-align: baseline; padding: .1em .3em; }
   .cr-cite:hover, .cr-cite:focus-visible { text-decoration: underline; outline: 3px solid currentColor; outline-offset: -4px; }
   .cr-bib-item { overflow-wrap: anywhere; white-space: normal; line-height: 1.45; text-align: start; }
@@ -5856,6 +5936,20 @@
   @media (prefers-reduced-motion: reduce) { .evd, .evd::backdrop { animation: none !important; } }
   /* a flow node's tooltip: a narrower panel with the title and its explanation */
   .evd.evd-tip { width: min(720px, calc(100% - 32px)); }
+  .evd.cr-historical-dialog { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; border-radius: 0;
+    background: #090c12; color: #fff4d6; }
+  .cr-historical-dialog .evd-b { box-sizing: border-box; height: 100%; display: grid;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(35vh, 1fr) auto; overflow-wrap: anywhere; }
+  .cr-historical-dialog .evd-t { font-size: clamp(18px, 2vw, 32px); }
+  .cr-historical-dialog img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .cr-historical-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: .6em 2em;
+    flex-wrap: wrap; font: 500 clamp(16px, 1.2vw, 21px)/1.4 var(--sans); }
+  .cr-historical-dialog footer > div { flex: 1 1 32em; }
+  .cr-historical-dialog .cr-historical-nav { display: flex; align-items: center; gap: .75em; }
+  .cr-historical-dialog .cr-historical-nav button { padding: .4em .8em; font: inherit; cursor: pointer; }
+  .cr-historical-dialog .cr-historical-nav button[aria-disabled="true"] { opacity: .5; cursor: default; }
+  .cr-historical-dialog a { color: #ffda75; text-decoration: underline; text-underline-offset: .18em; }
+  .cr-historical-dialog a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   .evd.evd-tip[open] { display: flex; flex-direction: column; overflow: hidden; }
   .evd-tip .evd-b { min-height: 0; }
   .evd-tip .evd-bar { flex: none; }
@@ -6355,12 +6449,76 @@
     const { default: inherited, ...defaults } = config ?? {};
     return { ambient: { ...defaults, targets }, ambientElements: elements };
   }
+  /** @param {CracktroDeck.Slide} slide */
+  function frameEffects(slide) {
+    let origins = new WeakMap();
+    /** @type {Set<Animation>} */
+    const tweens = new Set();
+    let settling = 0;
+    function clearTweens() {
+      for (const tween of tweens) tween.cancel();
+      tweens.clear();
+    }
+    // Let the cascade resolve both ends of a step synchronously. Only the
+    // paused copies survive the event; the browser never plays the transitions.
+    for (const key of /** @type {const} */ (["onNext", "onPrev"])) {
+      const change = slide[key];
+      if (!change) continue;
+      slide[key] = function () {
+        clearTweens();
+        if (reducedMotion()) return change.call(this);
+        const el = slide.el;
+        el.classList.add("cr-sample-step");
+        try {
+          const before = new Set(el.getAnimations({ subtree: true }));
+          const result = change.call(this);
+          for (const a of el.getAnimations({ subtree: true })) {
+            if (!(a instanceof CSSTransition) || before.has(a) || !(a.effect instanceof KeyframeEffect)) continue;
+            const tween = new Animation(new KeyframeEffect(a.effect));
+            a.cancel();
+            tween.pause();
+            tweens.add(tween);
+          }
+          return result;
+        } finally {
+          el.classList.remove("cr-sample-step");
+        }
+      };
+    }
+    function sample(seconds, finish = false) {
+      const ms = seconds * 1000;
+      settling = 0;
+      const effects = slide.el.getAnimations({ subtree: true });
+      if (slide.el.classList.contains("active")) effects.push(...document.body.getAnimations());
+      for (const animation of effects) {
+        if (animation.playState !== "paused" || !animation.effect) continue;
+        if (!origins.has(animation)) origins.set(animation, ms);
+        const end = Number(animation.effect.getComputedTiming().endTime);
+        const elapsed = Math.max(0, ms - origins.get(animation));
+        const time = finish || reducedMotion() ? (Number.isFinite(end) ? end : 0) : Math.min(elapsed, end);
+        if (animation.currentTime !== time) animation.currentTime = time;
+        if (Number.isFinite(end) && !loopCapped.has(animation)) settling = Math.max(settling, end - time);
+      }
+    }
+    return {
+      sample,
+      remaining: () => settling,
+      reset() {
+        clearTweens();
+        origins = new WeakMap();
+        settling = 0;
+      },
+    };
+  }
+  /** @type {WeakSet<Animation>} */
+  const loopCapped = new WeakSet();
   /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoopSpec | CracktroDeck.SlideGraph} spec */
-  function attachLoop(slide, spec, layer, soundtrack, observations) {
+  function attachLoop(slide, spec, layer, soundtrack, observations, frameAnimations = false) {
     const { enter, leave, remaining, still, tick } = slide;
+    const effects = frameAnimations ? frameEffects(slide) : undefined;
     const starts = [];
     let start = 0, visit = 0;
-    /** @type {{tick(ms:number):CracktroDeck.SlideFrame | undefined, remaining(ms:number):number, still():Promise<CracktroDeck.SlideFrame | undefined>, destroy():void} | undefined} */
+    /** @type {{readonly held:boolean, tick(ms:number):CracktroDeck.SlideFrame | undefined, remaining(ms:number):number, still():Promise<CracktroDeck.SlideFrame | undefined>, destroy():void} | undefined} */
     let loop;
     /** @type {Promise<void> | undefined} */
     let loading;
@@ -6372,6 +6530,7 @@
     };
     function stop() {
       visit++;
+      effects?.reset();
       loop?.destroy();
       loop = loading = failure = undefined;
     }
@@ -6390,7 +6549,7 @@
         const scoreFrame = score && local !== false && [score.layers, score.bands?.[slide.group], local]
           .some(rows => rows && Object.values(rows).some(row => row?.bind || row?.cue));
         loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, {
-          reducedMotion, animationLoops, onError: report, captureFrame: !!tick || scoreFrame, steps: slide.steps?.bind(slide),
+          reducedMotion, animationLoops, onError: report, frameAnimations, captureFrame: frameAnimations || !!tick || scoreFrame, steps: slide.steps?.bind(slide),
           ...layer, ambientInputs: slide.ambientInputs, observations, starts,
         });
         loop.tick(now() - start);
@@ -6420,9 +6579,10 @@
       const frame = loop?.tick(t - start);
       if (soundtrack) soundtrack.frame = frame;
       if (frame) tick?.call(this, t, frame);
+      if (frame && effects) effects.sample(frame.t, loop?.held);
     };
     slide.remaining = function () {
-      return Math.max(remaining?.call(this) ?? 0, failure ? 0 : loop?.remaining(now() - start) ?? 1);
+      return Math.max(remaining?.call(this) ?? 0, failure ? 0 : Math.max(effects?.remaining() ?? 0, loop?.remaining(now() - start) ?? 1));
     };
     slide.still = async function () {
       const current = visit;
@@ -6434,6 +6594,7 @@
       if (current !== visit) throw new DOMException("Slide loop stopped", "AbortError");
       if (frame) tick?.call(this, now(), frame);
       await still?.call(this);
+      if (frame) effects?.sample(frame.t, true);
     };
   }
 
@@ -7239,6 +7400,26 @@
     }
     return { start, stop };
   }
+  function pagesRepository() {
+    const { protocol, hostname, port, pathname, origin } = location;
+    if (!/^https?:$/.test(protocol)) return null;
+
+    // Custom domains and nested account sites need an explicit slug. Match the deployed origin, not a local preview.
+    const slug = document.head.querySelector('meta[name="cracktro-pages-repo"]')?.getAttribute("content")?.trim();
+    if (slug !== undefined) {
+      const canonical = document.head.querySelector('link[rel="canonical"]')?.getAttribute("href");
+      if (canonical && URL.canParse(canonical) && new URL(canonical).origin === origin) {
+        if (/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(slug) && !/\/\.{1,2}$/.test(slug)) return `https://github.com/${slug}`;
+        console.warn("Cracktro: cracktro-pages-repo must be a GitHub owner/repository slug");
+      }
+    }
+
+    const owner = !port && /^([a-z0-9-]+)\.github\.io$/i.exec(hostname)?.[1];
+    if (!owner) return null;
+    const segment = pathname.split("/")[1];
+    const repo = !segment || pathname === "/index.html" ? hostname : segment;
+    return /^[a-z0-9_.-]+$/i.test(repo) ? `https://github.com/${owner}/${repo}` : null;
+  }
   function create(config = {}) {
     if (config.sound === undefined && !EMBED && !PRESENTER) config = { ...config, sound: synth() };
     const h = chromeElement;
@@ -7320,17 +7501,18 @@
       if (slide.graph !== undefined) {
         if (slide.loop !== undefined) throw new Error(`CracktroDeck: choose graph or loop for #${slide.id}`);
         if (!slide.graph?.operators) throw new TypeError(`CracktroDeck: #${slide.id} graph needs operators`);
-        attachLoop(slide, slide.graph, layer, soundtrack, observations);
+        attachLoop(slide, slide.graph, layer, soundtrack, observations, config.frameAnimations);
         continue;
       }
-      const loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
+      let loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
+      if (loop === undefined && config.frameAnimations && location.protocol !== "file:") loop = { bindings: {} };
       if (loop === undefined || loop === "legacy") {
         if (layer) attachLoop(slide, { cues: {} }, layer, soundtrack);
         continue;
       }
       if (typeof loop === "number" ? !Number.isFinite(loop) || loop < 0 : !loop || typeof loop !== "object" || Array.isArray(loop))
         throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy", a nonnegative duration in ms or a graph configuration`);
-      attachLoop(slide, loop, layer, soundtrack, observations);
+      attachLoop(slide, loop, layer, soundtrack, observations, config.frameAnimations);
     }
     const progressScope = DECK_STORE_SCOPE ? `@${STORE_SCOPE}` : location.pathname;
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${progressScope}:${name}`;
@@ -7468,7 +7650,12 @@
     const rowName = g => BANDS[g]?.title || SOLO[g] || g;
     const runtimeStyle = Object.assign(document.createElement("style"), { textContent: runtimeCss(W, H) });
     document.head.append(runtimeStyle);
-    const allCss = [css, ...modules.map(moduleCss)].filter(Boolean).join("\n");
+    const stepCss = config.frameAnimations ? `
+      :where(.slide *) { --cr-tween: none; transition-property: none; }
+      :where(.slide.cr-sample-step *) { transition: var(--cr-tween); }
+      ${location.protocol === "file:" ? ".slide * { animation: none !important; }" : ""}
+    ` : "";
+    const allCss = [stepCss, css, ...modules.map(moduleCss)].filter(Boolean).join("\n");
     const deckCssEl = allCss ? Object.assign(document.createElement("style"), { textContent: allCss }) : null;
     if (deckCssEl) document.head.append(deckCssEl);
     // Keep source colours as var() fallbacks before deriveLight rewrites them. Scoped variables switch palettes
@@ -8666,12 +8853,23 @@
     // voice is opt-in; once turned on it holds for later kiosk runs until it is turned off
     let voiceOn = false,
       voicePref = false;
+    const repoURL = EMBED || PRESENTER ? null : pagesRepository();
+    let repoLink = null;
+    if (repoURL) {
+      const mark = awIconSvg("github", "currentColor");
+      mark.setAttribute("aria-hidden", "true");
+      repoLink = h("a", {
+        class: "cr-pages-repo", href: repoURL, target: "_blank", rel: "noopener noreferrer",
+        title: "View hosting repository on GitHub", "aria-label": "View hosting repository on GitHub (opens in a new tab)",
+      }, mark);
+    }
     const stageOnly = [
       ...(accessibilityLauncher ? [accessibilityLauncher] : []),
       canvas,
       wash,
       gridc,
       stage,
+      ...(repoLink ? [repoLink] : []),
       inkPad,
       ccEl,
       progress,
@@ -9335,8 +9533,6 @@
     // Infinite CSS and Web Animations in the current slide play MAX_LOOPS iterations per visit, then hold their last
     // frame. loopCaps remembers the capped ones per slide so entering it again restarts their count; settling and
     // exports ignore them like the infinite loops they replace.
-    /** @type {WeakSet<Animation>} */
-    const loopCapped = new WeakSet();
     /** @type {WeakMap<Element, Set<Animation>>} */
     const loopCaps = new WeakMap();
     let loopSweep = -Infinity;
@@ -9858,7 +10054,7 @@
       ty = null,
       pinch0 = null,
       ownsPinch = false;
-    const touchIgnored = t => EMBED || readingMode || fz.open || smp.open || accessibility.open || shr.open || lobby || wizOpen() || !!t.closest?.(".cr-notes, .cr-bib-index, .cr-cite, dialog, input, textarea, select, [contenteditable]");
+    const touchIgnored = t => EMBED || readingMode || fz.open || smp.open || accessibility.open || shr.open || lobby || wizOpen() || !!t.closest?.(".cr-notes, .cr-bib-index, .cr-cite, .cr-pages-repo, dialog, input, textarea, select, [contenteditable]");
     const pageZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
     const spread = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
     const webkitGestures = "GestureEvent" in window;
@@ -10715,9 +10911,12 @@
       const hit = fzHits[i];
       if (!hit) return;
       fz.close();
-      // a jump is a step in the browser history, so Back returns to the slide you searched from
-      if (!EMBED && !redT && !rebuilding && hit.r.n !== cur) history.pushState(null, "", location.href);
-      go(hit.r.n);
+      jumpTo(hit.r.n);
+    }
+    // a jump from search or the slide map is a step in the browser history, so Back returns to the slide you left
+    function jumpTo(n) {
+      if (!EMBED && !redT && !rebuilding && n !== cur) history.pushState(null, "", location.href);
+      go(n);
     }
     function openSearch() {
       if (fz.open) return;
@@ -10818,7 +11017,7 @@
           tmrBtn("+1 min", "ArrowUp", "One minute more (↑ or →)", () => tmrAdd(1)),
           tmrTickBtn
         ),
-        h("p", { class: "tmr-hint" }, "↑ ↓ or the wheel: a minute more or less · Space: pause · R: restart · T: tick · Esc: close")
+        h("p", { class: "tmr-hint" }, "↑ → or the wheel up: a minute more · ↓ ← or down: less · Space: pause · R: restart · T: tick · Esc: close")
       )
     );
     document.body.append(tmr);
@@ -11055,7 +11254,7 @@
       });
     }
     /** @param {CracktroDeck.Citation} cite */
-    function sourceInfo({ record: r, ref }) {
+    function sourceInfo({ record: r, ref, display }) {
       const names = r.author || r.editor || [];
       const formatName = a => a.literal || [a.given, a["dropping-particle"], a["non-dropping-particle"], a.family, a.suffix].filter(Boolean).join(" ");
       const authors = names.map(formatName);
@@ -11069,7 +11268,7 @@
         formatDate(r.issued) || year, r["container-title"], r["collection-title"], r.publisher, r["publisher-place"],
         r.volume && `Vol. ${r.volume}`, r.issue && `Issue ${r.issue}`, r.number && `No. ${r.number}`, r.edition && `Edition ${r.edition}`,
         r.page && `pp. ${r.page}`, r.version && `Version ${r.version}`, r.archive_location && `${r.archive || "Archive"}: ${r.archive_location}`,
-        r.type, r.genre, r.language, ...["ISBN", "ISSN", "PMID", "PMCID"].map(key => r[key] && `${key} ${r[key]}`), accessed && `Accessed ${accessed}`,
+        display !== "historical" && r.type, r.genre, r.language, ...["ISBN", "ISSN", "PMID", "PMCID"].map(key => r[key] && `${key} ${r[key]}`), accessed && `Accessed ${accessed}`,
       ].filter(Boolean).join(" · ");
       const links = [];
       if (r.DOI) links.push(`https://doi.org/${r.DOI.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "")}`);
@@ -11218,10 +11417,50 @@
     function bibliographyHref(refs) {
       return `#${slides[bibliographySlide].id}&ref=${encodeURIComponent(refs.join(","))}`;
     }
+    /** @param {HTMLElement} root @param {CracktroDeck.Citation[]} citations */
+    function historicalImage(root, citations) {
+      const elements = citations.map(cite => cite.element).filter(Boolean);
+      if (new Set(elements).size !== elements.length) throw new Error("Historical images must have distinct target elements");
+      const items = citations.map(cite => {
+        const { ref, record, element } = cite;
+        const asset = imageAsset(ref);
+        const { links, detail } = sourceInfo(cite);
+        if (asset.source !== "authentic" || cite.role !== "attribution" || !cite.note || !record.author?.length || !links.includes(record.URL))
+          throw new Error(`Historical image ${ref} requires an authentic asset, attribution, creator, rights note and source URL`);
+        const thumb = h("img", { src: asset.path, alt: asset.alt, "data-ct-image": ref });
+        return { thumb, cite, detail, number: `[${sourceNumbers.get(ref)}]`, element };
+      });
+      const { thumb, cite, number } = items[0];
+      const { ref, record } = cite;
+      const button = h("button", { type: "button" }, h("span", {}, items.length > 1 ? "Enlarge historical images" : "Enlarge historical image"), thumb,
+        items.length > 1 ? h("span", { class: "cr-historical-count", "aria-hidden": "true" }, `1 / ${items.length}`) : null,
+        strokeIcon({ "aria-hidden": "true" }, path("M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6")));
+      const credit = hbib(ref, [h("span", {}, "Source"), ` ${number}`]);
+      credit.title = record.title;
+      const bind = (trigger, index) => {
+        const cfg = { historical: { items, index } };
+        trigger.classList.add("cr-historical-trigger");
+        trigger.setAttribute("aria-haspopup", "dialog");
+        evidenceCfg.set(trigger, cfg);
+        trigger.addEventListener("click", e => { e.stopPropagation(); evidenceShow(cfg, trigger); });
+      };
+      bind(button, 0);
+      items.forEach(({ element, cite }, index) => {
+        if (element) {
+          const target = root.querySelector(`#${CSS.escape(element)}`);
+          if (!(target instanceof HTMLButtonElement)) throw new Error(`Historical image ${cite.ref}: expected a button #${element}`);
+          target.classList.add("cr-historical-target");
+          bind(target, index);
+        }
+      });
+      root.append(h("figure", { class: "cr-historical" }, button, h("figcaption", {}, credit)));
+    }
     function paintCitations(n, step) {
       const uses = citations(n);
       if (!uses.length) return;
       const root = slides[n].el;
+      const historical = uses.filter(c => c.display === "historical");
+      if (historical.length && !root.querySelector(".cr-historical")) historicalImage(root, historical);
       let footer = root.querySelector(".cr-bib-footer");
       if (!footer) {
         const credited = new Set();
@@ -11280,6 +11519,7 @@
     // explanation (.evd-tip);
     // either kind is headed by a copy of the node (evdNode).
     // It slides up over a fading backdrop and, closed by Esc, Close, the backdrop or a peer, slides back down (evdHide).
+    let translateSource = text => text;
     const evd = h("dialog", { class: "evd", "aria-labelledby": "evd-t" });
     const EVD_OUT = chromeClass("evd-out"),
       EVD_TIP = chromeClass("evd-tip"),
@@ -11305,7 +11545,7 @@
       evdOutT = setTimeout(() => evdHide(true), 300);
     }
     // A slide's panel triggers in document order for the linked presenter.
-    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip], .cr-cite, .cr-acronym")];
+    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip], .cr-cite, .cr-acronym, .cr-historical-trigger")];
     const evbCfg = b => {
       const tip = AW_TOOLTIP.get(b.getAttribute("data-aw-tooltip") || "");
       return evidenceCfg.get(b) || tip?.ev || tip;
@@ -11321,8 +11561,52 @@
       const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null || !!cfg.citation;
       evd.classList.toggle(EVD_TIP, tip);
       evd.classList.toggle("cr-acronym-dialog", isAcronym);
+      evd.classList.toggle("cr-historical-dialog", !!cfg.historical);
       evd.setAttribute("aria-labelledby", isAcronym ? "evd-t evd-expansion" : "evd-t");
-      if (tip) {
+      if (cfg.historical) {
+        const { items } = cfg.historical;
+        let index = cfg.historical.index;
+        close.textContent = translateSource("Close · Esc");
+        close.title = close.textContent;
+        evd.setAttribute("aria-describedby", "evd-d");
+        const heading = h("h2", { class: "evd-t", id: "evd-t" });
+        const img = h("img");
+        const description = h("div", { id: "evd-d" });
+        const original = h("a", { target: "_blank", rel: "noopener noreferrer" }, translateSource("Original source ↗"));
+        const bibliography = !EMBED && bibliographySlide >= 0
+          ? h("a", { onclick: () => evdHide(true) }) : null;
+        const status = h("span", { "aria-live": "polite", "aria-atomic": "true" });
+        const previous = h("button", { type: "button", onclick: () => { if (index > 0) show(index - 1); } }, translateSource("Previous image"));
+        const next = h("button", { type: "button", onclick: () => { if (index < items.length - 1) show(index + 1); } }, translateSource("Next image"));
+        function show(i) {
+          index = i;
+          const { thumb, cite, detail, number } = items[index];
+          const title = translateSource(cite.record.title);
+          heading.textContent = title === cite.record.title ? title : `${title} (${cite.record.title})`;
+          img.src = thumb.src;
+          img.alt = translateSource(thumb.alt);
+          const authors = cite.record.author?.map(author => author.literal).filter(Boolean) || [];
+          const localizedDetail = authors.reduce((text, author) => text.replace(author, translateSource(author)), detail);
+          description.replaceChildren(localizedDetail, h("div", {}, [cite.locator, translateSource(cite.note)].filter(Boolean).join(" · ")));
+          original.href = cite.record.URL;
+          if (bibliography) {
+            bibliography.href = bibliographyHref([cite.ref]);
+            bibliography.textContent = `${translateSource("Bibliography")} ${number}`;
+          }
+          status.textContent = `${index + 1} / ${items.length}`;
+          previous.setAttribute("aria-disabled", String(index === 0));
+          next.setAttribute("aria-disabled", String(index === items.length - 1));
+        }
+        show(index);
+        evd.replaceChildren(h("div", { class: "evd-b" },
+          h("div", { class: "evd-bar" }, heading, close),
+          img,
+          h("footer", {},
+            description,
+            items.length > 1 ? h("nav", { class: "cr-historical-nav", "aria-label": translateSource("Historical images") }, previous, status, next) : null,
+            original, bibliography)
+        ));
+      } else if (tip) {
         // formulas are evaluated now, so a function of live state shows the values at the moment the panel opens
         let eqs = null;
         if (cfg.steps != null) {
@@ -11490,6 +11774,12 @@
       evdHide(true);
     }
     evd.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        evdHide(evd.classList.contains(EVD_OUT));
+        return;
+      }
       if (e.key !== "Tab") return;
       const f = [...evd.querySelectorAll("button, a[href], textarea:not([hidden]), [tabindex='0']")];
       const i = f.indexOf(/** @type {any} */ document.activeElement),
@@ -12166,7 +12456,7 @@
                     type: "button",
                     "aria-label": destination,
                     title: `${destination} (arrows to move, Enter)`,
-                    onclick: () => (smpDesign ? smpPick([n], !smpSel.has(n)) : (smp.close(), go(n))),
+                    onclick: () => (smpDesign ? smpPick([n], !smpSel.has(n)) : (smp.close(), jumpTo(n))),
                   },
                   h("b", {}, String(n + 1).padStart(2, "0"), s.kids ? h("i", { title: `${s.kids.length} examples below` }, `↓${s.kids.length}`) : null),
                   h("span", {}, label(s) || rowName(r.group), works ? ` [${works}]` : "")
@@ -14369,6 +14659,7 @@
         root: stage, storageKey: storeKey("aw-language"), picker: !EMBED && !PRESENTER && localizationOptions.picker !== false,
         renderLetters: text => { resetIndex(); return letters(text); },
         onLanguage: (locale, translate) => {
+          translateSource = translate;
           if (CAP.scripts) for (const [id, lines] of Object.entries(sourceCaptions)) CAP.scripts[id] = lines.map(translate);
           capPlans.clear();
           if (capOn) capEnter();
@@ -14379,6 +14670,9 @@
           registerToolbarButton({ id, label: "Cycle language", icon: "globe", visibility: "both",
             onClick: () => { api.cycle(); } });
           const button = toolbarButtons.get(id);
+          button.addEventListener("keydown", e => {
+            if (!e.altKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) e.stopPropagation();
+          });
           const paint = () => {
             const ids = api.languages(), current = api.language(), next = ids[(ids.indexOf(current) + 1) % ids.length];
             button.setAttribute("aria-label", `Cycle language (${current})`);

@@ -123,7 +123,8 @@ declare namespace CracktroDeck {
     element?: string;
     evidence?: string;
     measurement?: string;
-    display?: "inline" | "footer";
+    /** Historical: ref names an authentic image asset; element can name a second trigger button. */
+    display?: "inline" | "footer" | "historical";
     record: {
       title: string;
       author?: { literal?: string; given?: string; family?: string }[];
@@ -900,6 +901,8 @@ declare namespace CracktroDeck {
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
     /** Supply per-slide shorthand only where the author didn't choose a loop or graph. */
     loopFor?(slide: Slide): SlideLoopSpec | undefined;
+    /** Seek paused slide animations from applied graph frames, supplying a continuous loop by default. */
+    frameAnimations?: boolean;
     /** Deck-wide helpers and data merged into the services passed to slide builders. */
     kit?: (services: Services) => Record<string, any>;
     /**
@@ -1992,6 +1995,7 @@ declare namespace CracktroDeck {
       recipe: Readonly<Skin>;
       pattern: Readonly<Skin>;
       chalkboard: Readonly<Skin>;
+      labpaper: Readonly<Skin>;
       koka: Readonly<Skin>;
       dracula: Readonly<Skin & { slideTemplates: Readonly<DraculaSlideTemplates> }>;
     }>;

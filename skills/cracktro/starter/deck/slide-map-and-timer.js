@@ -6,12 +6,12 @@ window.CracktroDeck.slide({
     .ct-smt { gap: 36px; }
     .ct-smt-body { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: minmax(0, 1fr) auto; gap: 18px 36px; min-height: 0; }
     .ct-smt-map { position: relative; min-height: 0; border: 1px solid #3d444d; border-radius: 22px; background: #0d1117e8; overflow: hidden; }
-    .ct-smt-svg { position: absolute; left: 24px; top: 76px; width: calc(100% - 48px); height: calc(100% - 96px); transition: opacity .5s; }
+    .ct-smt-svg { position: absolute; left: 24px; top: 76px; width: calc(100% - 48px); height: calc(100% - 96px); --cr-tween: opacity .5s; }
     .ct-smt-svg .lbl { font: 500 19px var(--mono); fill: #8b949e; letter-spacing: .04em; dominant-baseline: central; }
-    .ct-smt-svg .t { transition: opacity .45s; }
-    .ct-smt-svg .tile { fill: #21262d; stroke: #3d444d; stroke-width: 1.5; transition: fill .45s, stroke .45s; }
+    .ct-smt-svg .t { --cr-tween: opacity .45s; }
+    .ct-smt-svg .tile { fill: #21262d; stroke: #3d444d; stroke-width: 1.5; --cr-tween: fill .45s, stroke .45s; }
     .ct-smt-svg .hd .tile { fill: transparent; stroke-dasharray: 5 4; }
-    .ct-smt-svg .num { font: 500 18px var(--mono); fill: #8b949e; text-anchor: middle; dominant-baseline: central; transition: fill .45s; }
+    .ct-smt-svg .num { font: 500 18px var(--mono); fill: #8b949e; text-anchor: middle; dominant-baseline: central; --cr-tween: fill .45s; }
     .ct-smt-svg .me .tile { stroke: #f0f6fc; stroke-width: 3; }
     .ct-smt-svg .me .num { fill: #f0f6fc; }
     .ct-smt:not([data-step="0"]) .ct-smt-svg .t:not(.stop, .me) { opacity: .35; }
@@ -19,10 +19,10 @@ window.CracktroDeck.slide({
     .ct-smt:not([data-step="0"]) .ct-smt-svg .stop .num { fill: #0d1117; font-weight: 700; }
     .ct-smt[data-step="0"] .ct-smt-svg .sn, .ct-smt:not([data-step="0"]) .ct-smt-svg .stop .num:not(.sn) { display: none; }
     .ct-smt-svg path { fill: none; stroke-linecap: round; }
-    .ct-smt-svg .route { stroke: var(--ac); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s ease-in-out, opacity .45s; }
+    .ct-smt-svg .route { stroke: var(--ac); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; --cr-tween: stroke-dashoffset 1.4s ease-in-out, opacity .45s; }
     .ct-smt:not([data-step="0"]) .ct-smt-svg .route { stroke-dashoffset: 0; }
     .ct-smt:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-smt-svg .route { opacity: .45; }
-    .ct-smt-svg :is(.out, .back, .ring, .tag) { opacity: 0; transition: opacity .45s; }
+    .ct-smt-svg :is(.out, .back, .ring, .tag) { opacity: 0; --cr-tween: opacity .45s; }
     .ct-smt-svg .out { stroke: #f0f6fc; stroke-width: 3; stroke-dasharray: 9 8; }
     .ct-smt-svg .out-h { fill: #f0f6fc; stroke: none; }
     .ct-smt-svg .back { stroke: var(--ac); stroke-width: 5; }
@@ -37,7 +37,7 @@ window.CracktroDeck.slide({
     .ct-smt-svg .tag.peak text { fill: var(--ac); }
     .ct-smt:is([data-step="0"], [data-step="2"]) .ct-smt-svg .tag.here, .ct-smt[data-step="1"] .ct-smt-svg .tag.stop3, .ct-smt[data-step="3"] .ct-smt-svg .tag.peak { opacity: 1; }
     .ct-smt[data-step="4"] .ct-smt-svg { opacity: .18; }
-    .ct-smt-pill { position: absolute; top: 18px; right: 22px; display: flex; font: 600 20px/1 var(--mono); opacity: 0; transition: opacity .45s; }
+    .ct-smt-pill { position: absolute; top: 18px; right: 22px; display: flex; font: 600 20px/1 var(--mono); opacity: 0; --cr-tween: opacity .45s; }
     .ct-smt-pill > span { display: flex; gap: 12px; align-items: center; padding: 11px 16px; border: 1.5px solid #3d444d; border-radius: 10px 0 0 10px; background: #151b23; color: #f0f6fc; }
     .ct-smt-pill > b { padding: 11px 14px; border: 1.5px solid #3d444d; border-left: 0; border-radius: 0 10px 10px 0; background: #151b23; color: #9198a1; font-weight: 400; }
     .ct-smt-pill i { font-style: normal; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--ac); }
@@ -47,22 +47,22 @@ window.CracktroDeck.slide({
     .ct-smt[data-step="2"] .ct-smt-pill > :is(span, b) { border-style: dashed; }
     .ct-smt[data-step="2"] .ct-smt-pill .ret { display: inline; }
     .ct-smt[data-step="2"] .ct-smt-pill .on-tour { display: none; }
-    .ct-smt-tmr { position: absolute; inset: 0; display: grid; place-content: center; opacity: 0; transition: opacity .5s; }
+    .ct-smt-tmr { position: absolute; inset: 0; display: grid; place-content: center; opacity: 0; --cr-tween: opacity .5s; }
     .ct-smt-ring { display: grid; place-content: center; justify-items: center; gap: 14px; width: 360px; height: 360px; border: 10px solid var(--ac); border-radius: 50%; background: #0d1117f2; }
     .ct-smt-ring b { font: 700 88px/1 var(--mono); color: #f0f6fc; }
     .ct-smt-ring i { font: 600 20px/1 var(--mono); font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: var(--ac); }
     .ct-smt-ring > span { font: 500 20px/1 var(--mono); color: #c9d1d9; }
     .ct-smt[data-step="4"] .ct-smt-tmr { opacity: 1; }
     .ct-smt-keys { display: grid; align-content: space-between; gap: 10px; }
-    .ct-smt-k { display: grid; gap: 6px; padding: 8px 0 8px 22px; border-left: 4px solid #30363d; transition: border-color .4s, opacity .45s, transform .45s; }
+    .ct-smt-k { display: grid; gap: 6px; padding: 8px 0 8px 22px; border-left: 4px solid #30363d; --cr-tween: border-color .4s, opacity .45s, transform .45s; }
     .ct-smt-k > div { display: flex; gap: 12px; align-items: center; }
-    .ct-smt-k b { font: 700 28px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; transition: color .4s; }
+    .ct-smt-k b { font: 700 28px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; --cr-tween: color .4s; }
     .ct-smt-k p { margin: 0; font-size: 22px; line-height: 1.3; color: #c9d1d9; }
     .ct-smt-k.cr-reveal-current { border-color: var(--ac); }
     .ct-smt-k.cr-reveal-current b { color: var(--ac); }
     .ct-smt-foot { grid-column: 1 / -1; margin: 0; font-size: 22px; color: #9198a1; }
     .ct-smt-foot kbd { font-size: 18px; padding: 1px 8px; }
-    @media (prefers-reduced-motion: reduce) { .ct-smt-svg, .ct-smt-svg :is(.t, .tile, .num, .route, .out, .back, .ring, .tag), .ct-smt-pill, .ct-smt-tmr, .ct-smt-k { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-smt-svg, .ct-smt-svg :is(.t, .tile, .num, .route, .out, .back, .ring, .tag), .ct-smt-pill, .ct-smt-tmr, .ct-smt-k { --cr-tween: none; } }
   `,
   build: ({ h, s, BANDS, TOURS, kbd, keys, head, em, at, steps }) => {
     const ID = "slide-map-and-timer";
@@ -210,10 +210,8 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         if (!built) build();
+        if (!built) Promise.resolve().then(build);
         st.enter(dir);
-      },
-      tick() {
-        if (!built) build();
       },
       steps: st.steps,
       onNext: st.onNext,

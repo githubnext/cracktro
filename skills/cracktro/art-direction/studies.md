@@ -1,3 +1,7 @@
+---
+keywords: art direction, visual studies, art-debug, projected bounds, focal rank
+---
+
 # Where the line breaks
 
 Run `node skills/cracktro/serve.mjs --dir skills/cracktro/art-direction --serve skills/cracktro --port 0`.

@@ -3,7 +3,7 @@
 window.CracktroDeck.slide({
   id: "feature-tooltips",
   css: `
-    .ct-tt .ct-flow-svg .ct-tt-file { fill: #0d1117; stroke: #3d444d; stroke-width: 2; transition: stroke .45s ease; }
+    .ct-tt .ct-flow-svg .ct-tt-file { fill: #0d1117; stroke: #3d444d; stroke-width: 2; --cr-tween: stroke .45s ease; }
     .ct-tt .ct-flow-svg .ct-tt-bar { fill: #151b23; }
     .ct-tt .ct-flow-svg .ct-tt-name { fill: #9198a1; font: 500 19px var(--mono); }
     .ct-tt[data-step="3"] .ct-flow-svg .ct-tt-file, .ct-tt[data-step="4"] .ct-flow-svg .ct-tt-file { stroke: var(--ac); }
@@ -13,7 +13,7 @@ window.CracktroDeck.slide({
     .ct-tt .ct-flow-svg .ct-tt-ln.peak rect { stroke: var(--ac); }
     .ct-tt .ct-flow-svg .ct-tt-tie { fill: none; stroke: #9198a1; stroke-width: 2; stroke-dasharray: 6 6; }
     .ct-tt .ct-flow-svg .ct-tt-note { fill: var(--ac); font: 600 22px var(--sans); }
-    @media (prefers-reduced-motion: reduce) { .ct-tt .ct-flow-svg .ct-tt-file { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-tt .ct-flow-svg .ct-tt-file { --cr-tween: none; } }
   `,
   build: ({ h, s, head, em, steps }) => {
     // Nodes with `tooltip: { title, text }` open a short explanation in the Show evidence panel; nodes with an `evidence`

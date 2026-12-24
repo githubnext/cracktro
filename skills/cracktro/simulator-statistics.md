@@ -1,3 +1,7 @@
+---
+keywords: statistical simulators, statistics lab, observations, sampling, worker composition
+---
+
 # Statistical simulators
 
 ## Statistics lab

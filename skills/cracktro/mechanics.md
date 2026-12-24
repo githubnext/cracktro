@@ -1,3 +1,7 @@
+---
+keywords: deck mechanics, runtime API, slide contracts, navigation, lifecycle, runtime.d.ts
+---
+
 # Cracktro deck mechanics
 
 `SKILL.md` + host layout → `<skill-dir>`, `<deck>`, `<slides>`.

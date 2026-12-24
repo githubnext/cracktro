@@ -1,8 +1,17 @@
+---
+keywords: story pitches, independent proposals, synthesis, thesis, hook, architect, multiple writers, source scan, standalone talks
+---
+
 # Independent story pitches
 
-Run once per deck in [phase 4](default-deck.md#4-cluster-discover-stories-and-compose-the-arc), before thesis and arc.
+Run once per new non-paper deck, before thesis, arc or slide assignments.
+For workflow talks this is [phase 4](default-deck.md#4-cluster-discover-stories-and-compose-the-arc).
 
-1. Finish background collection, campaigns, experiments, intent and evidence. Gaps → limits.
+1. Scan the supplied sources. For technical talks, trace a worked example through the
+   relevant docs and implementation. Give each claim a source reference; distinguish
+   measured results from illustrations and note gaps. For standalone talks without
+   workflow dossiers, use this evidence brief in place of the repo artifacts below.
+   For workflow talks, finish background collection, campaigns, experiments, intent and evidence.
 2. Three parallel fresh read-only [pitchers](child-sessions-coordinate.md#model-and-reasoning).
    Same audience, `context.md`, C4 summary, `inventory.json`, dossier evidence and limits.
    One deck lens each: audience journey, mechanics, surprise/tradeoff. No draft arc, peer
@@ -14,4 +23,7 @@ Run once per deck in [phase 4](default-deck.md#4-cluster-discover-stories-and-co
 
 Architect gets blind pitches and same evidence brief. Reject unsupported claims.
 Compare audience fit, progression, payoff. One story, not band per pitch.
-Phase 4 gate → angle, rejected alternatives, rationale, limits.
+Before briefing slide producers, record all three hooks and theses, the chosen arc,
+rejected alternatives, rationale and evidence limits in the generation report.
+If dispatch falls back, identify which pitches were independent. Never count slide
+sections written in parallel as alternative stories.

@@ -9,6 +9,12 @@ import { launchBrowser, loadPlaywright, walkSlides } from "../skills/cracktro/ve
 import { readFile } from "node:fs/promises";
 import { compileLocalization } from "../skills/cracktro/build/localization.js";
 import { checkLocalizations } from "../skills/cracktro/build/localization-files.js";
+import { lintDeck } from "../skills/cracktro/build/lint.js";
+
+test("Waterloo has no animation clocks outside the graph", () => {
+  const { findings } = lintDeck(fileURLToPath(new URL("waterloo/", import.meta.url)), undefined, { animations: true });
+  assert.deepEqual(findings.filter(f => f.rule === "deck/animation-clock"), []);
+});
 
 test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   let chromium;
@@ -37,6 +43,13 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       await page.goto(`${url}#title`);
       await page.locator(".wl-title.active").waitFor();
       assert.deepEqual(await shown(page), expected);
+      if (expected.line) {
+        await page.evaluate(() => window.CracktroDeck.deck().localization);
+        const line = await page.locator(".title-line").boundingBox();
+        const slide = await page.locator(".wl-title.active").boundingBox();
+        assert.ok(line.y > slide.y + slide.height / 2 && line.y + line.height <= slide.y + slide.height,
+          "static marching instructions must stay inside the lower half of the title");
+      }
       if (name === "forced colors") await page.locator(".wl-title .wl-description").waitFor();
       if (name !== "motion") return;
       await page.locator(".wl-title .wl-world[data-rendered]").waitFor();
@@ -44,6 +57,99 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       await page.keyboard.press("q");
       await page.waitForFunction(() => document.documentElement.classList.contains("motion-off"));
       assert.deepEqual(await shown(page), { line: true, wave: false });
+    } finally { await page.close(); }
+  });
+
+  await t.test("the timeline minimap follows the battle clock in both directions", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    try {
+      await page.goto(`${url}#hour-by-hour`);
+      const field = page.locator(".slide.active .hour-field .wl-world[data-rendered]");
+      await field.waitFor();
+      assert.deepEqual(await page.locator(".slide.active .hour-key.units span").allTextContents(),
+        ["Infanterie", "Cavalerie"]);
+      const at = async time => {
+        await page.waitForFunction(t => document.querySelector(".slide.active .hour-clock")?.textContent === t, time);
+        return field.screenshot();
+      };
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowRight");
+      const battery = await at("13:00");
+      const horizon = () => page.locator(".slide.active .hour-sky").evaluate(el => el.style.getPropertyValue("--horizon"));
+      const before = await horizon();
+      await page.keyboard.press("ArrowRight");
+      const arrival = await at("13:15");
+      assert.notEqual(await horizon(), before);
+      // Changing sunlight alone also changes the screenshot. Count the gold formation on the right.
+      const formations = (png, charge = false) => page.evaluate(async ({ bytes, charge }) => {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+        ctx.drawImage(bitmap, 0, 0);
+        if (!charge) {
+          const strip = Math.floor(bitmap.width / 5);
+          const { data } = ctx.getImageData(bitmap.width - strip, 0, strip, bitmap.height);
+          let gold = 0;
+          for (let i = 0; i < data.length; i += 4)
+            if (data[i] === 242 && data[i + 1] === 194 && data[i + 2] === 48) gold++;
+          const field = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+          let shot = 0, spill = 0;
+          for (let i = 0; i < field.length; i += 4) {
+            if (field[i] === 16 && field[i + 1] === 16 && field[i + 2] === 24) shot++;
+            if (field[i] === 254 && field[i + 1] === 50 && field[i + 2] === 48) spill++;
+          }
+          return { gold, shot, spill };
+        }
+        // At 16:00 the centre of Ney's chevron rises above its wings, unlike the flat Guard.
+        const blueTop = (x, y) => {
+          const pixels = ctx.getImageData(x, y, 1, 40).data;
+          for (let i = 0; i < pixels.length; i += 4)
+            if (pixels[i] === 143 && pixels[i + 1] === 168 && pixels[i + 2] === 255) return i / 4;
+          throw new Error(`Missing French formation at ${x}, ${y}`);
+        };
+        const rise = (x, y) => Math.min(blueTop(x - 12, y), blueTop(x + 12, y)) - blueTop(x, y);
+        return { cavalry: rise(206, 104), guard: rise(222, 300) };
+      }, { bytes: Array.from(png), charge });
+      const volley = await formations(battery), quiet = await formations(arrival);
+      assert.ok(quiet.gold > volley.gold, "the Prussians did not appear");
+      assert.ok(volley.shot > 0 && volley.spill > 0, "the battery should show cannonballs and an impact");
+      assert.equal(quiet.shot + quiet.spill, 0, "the volley should clear before the Prussians arrive");
+      await page.keyboard.press("ArrowLeft");
+      assert.ok(battery.equals(await at("13:00")), "rewinding did not restore the earlier formations");
+      assert.equal(await horizon(), before);
+      for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+      const { cavalry, guard } = await formations(await at("16:00"), true);
+      assert.ok(cavalry >= 6 && Math.abs(guard) <= 2, `Expected chevron and flat bars, got rises ${cavalry}, ${guard}`);
+    } finally { await page.close(); }
+  });
+
+  await t.test("landing language choices select a language, advance, and remember the selection", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(url);
+      const title = page.locator(".wl-title");
+      const french = title.getByRole("button", { name: "Français (1815)", exact: true });
+      const english = title.getByRole("button", { name: "English", exact: true });
+      await french.waitFor();
+      await page.evaluate(() => window.CracktroDeck.deck().localization);
+      assert.equal(await french.getAttribute("aria-pressed"), "true");
+      await french.click();
+      await page.locator(".wl-count-the-enemy.active").waitFor();
+      assert.equal(await page.locator("html").getAttribute("lang"), "fr");
+
+      await page.evaluate(() => window.CracktroDeck.deck().go("title", { restart: true }));
+      await page.locator(".wl-title.active").waitFor();
+      await english.click();
+      await page.locator(".wl-count-the-enemy.active").waitFor();
+      assert.equal(await page.locator("html").getAttribute("lang"), "en");
+
+      await page.reload();
+      await page.locator(".slide.active").waitFor();
+      assert.equal(await page.locator("html").getAttribute("lang"), "en");
+      await page.evaluate(() => window.CracktroDeck.deck().go("title", { restart: true }));
+      await page.locator(".wl-title.active").waitFor();
+      await french.click();
+      await page.locator(".wl-count-the-enemy.active").waitFor();
+      assert.equal(await page.locator("html").getAttribute("lang"), "fr");
     } finally { await page.close(); }
   });
 
@@ -65,6 +171,74 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  for (const [id, selector] of [
+    ["ride-the-order", ".wl-view"],
+    ["read-the-drums", ".drum-player"],
+    ["before-elba", ".bust"],
+    ["grognards", ".bust"],
+  ]) await t.test(`${id} has idle figure motion independent of the beats`, async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 1280, height: 720 } });
+    try {
+      await page.goto(`${url}#${id}`);
+      const slide = page.locator(`.wl-${id}.active`);
+      const figure = slide.locator(selector);
+      await figure.locator(".wl-world[data-rendered]").waitFor();
+      if (id === "ride-the-order") {
+        const poses = await page.evaluate(() => {
+          const node = { id: "horse-test", instances: new Float32Array(64 * 19), version: 0 };
+          const horse = new window.WaterlooArmies.Brush(node);
+          return [null, { time: 1, strength: .65 }, { time: 2, strength: .65 }].map(motion => {
+            horse.figureMotion = motion;
+            horse.begin().horse(0, 0, 0, Math.PI / 2, { phase: .4, tilt: .1 }).end();
+            const boxes = Array.from({ length: node.count }, (_, i) => Array.from(node.instances.slice(i * 19, (i + 1) * 19)));
+            return { head: boxes[5], hooves: boxes.slice(-12).filter((_, i) => i % 3 === 2) };
+          });
+        });
+        assert.notDeepEqual(poses[1].head, poses[2].head, "the resting horse did not nod");
+        assert.deepEqual(poses.map(p => p.hooves), Array(3).fill(poses[0].hooves), "idle motion altered the authored trot pose");
+      }
+      const before = await figure.screenshot();
+      await page.waitForTimeout(750);
+      assert.ok(!before.equals(await figure.screenshot()), "the figure froze at rest");
+
+      await page.keyboard.press("q");
+      await page.waitForFunction(() => document.documentElement.classList.contains("motion-off"));
+      // The neutral graph sample can render after the motion-off class appears.
+      let previous = await figure.screenshot();
+      let stopped = false;
+      for (let i = 0; i < 4 && !stopped; i++) {
+        await page.waitForTimeout(750);
+        const current = await figure.screenshot();
+        stopped = previous.equals(current);
+        previous = current;
+      }
+      assert.ok(stopped, "the figure kept moving with motion off");
+    } finally { await page.close(); }
+  });
+
+  await t.test("temperature marks follow the graph through a reveal and rewind", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}?lang=fr#year-without-summer`);
+      const slide = page.locator(".wl-year-without-summer.active");
+      await slide.locator(".wl-world[data-rendered]").waitFor();
+      const late = () => slide.locator(".late").evaluateAll(nodes => nodes.map(node => getComputedStyle(node).opacity));
+      for (let i = 1; i <= 3; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
+      }
+      assert.equal(await slide.locator(".dot").last().evaluate(node => getComputedStyle(node).opacity), "1");
+      assert.ok(await slide.locator(".summer > svg").getByText("moyenne", { exact: true }).isVisible());
+      assert.deepEqual(await late(), ["0", "0", "0"]);
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-4: 1;"]').waitFor();
+      assert.deepEqual(await late(), ["1", "1", "1"]);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-4: 0;"]').waitFor();
+      assert.deepEqual(await late(), ["0", "0", "0"]);
+    } finally { await page.close(); }
+  });
+
   await t.test("the sunset is smooth and the field retains fine shades", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
     try {
@@ -83,6 +257,49 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       }, Array.from(png));
       assert.ok(sky > 32 && jump <= 3, `${sky} sky shades, largest adjacent change ${jump}`);
       assert.ok(grass > 32, `only ${grass} red levels in the grass`);
+    } finally { await page.close(); }
+  });
+
+  await t.test("both portraits render in high resolution with accessible descriptions", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    try {
+      for (const [id, name] of [["before-elba", /Napoleon in a black bicorne/], ["grognards", /Old Guard grenadier/]]) {
+        await page.goto(`${url}?lang=en#${id}`);
+        const portrait = page.locator(`.wl-${id}.active`).getByRole("img", { name });
+        const canvas = portrait.locator(".wl-world[data-rendered] canvas");
+        const [width, height] = await canvas.evaluate(el => [el.width, el.height]);
+        assert.ok(width >= 1920 && height >= 1080, `${id} portrait rendered at ${width} x ${height}`);
+      }
+    } finally { await page.close(); }
+  });
+
+  await t.test("the cannon reveal spills blood only along the dry lane and clears it on back", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
+    try {
+      await page.goto(`${url}#cannon-versus-mud`);
+      await page.locator(".wl-cannon-versus-mud.active .wl-world[data-rendered]").waitFor();
+      await page.evaluate(() => {
+        const { Brush } = window.WaterlooArmies;
+        const death = Brush.prototype.death;
+        window.spills = [];
+        Brush.prototype.death = function (x, y, z, progress, scale) {
+          const before = this.n;
+          const result = death.call(this, x, y, z, progress, scale);
+          if (this.n > before) window.spills.push({ z, progress });
+          return result;
+        };
+      });
+      await page.keyboard.press("ArrowRight");
+      await page.waitForFunction(() => window.spills.length > 0);
+      await page.locator('.slide.active[style*="--reveal-1: 1;"]').waitFor();
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-2: 1;"]').waitFor();
+      const spills = await page.evaluate(() => window.spills);
+      assert.ok(spills.every(({ z, progress }) => z < 0 && progress > 0 && progress < 1));
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowLeft");
+      await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 20000 }));
+      assert.equal(await page.evaluate(() => window.spills.length), spills.length);
     } finally { await page.close(); }
   });
 
@@ -135,6 +352,23 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the uphill charge reaches the guns and rewinds in reduced motion", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 960, height: 540 } });
+    try {
+      await page.goto(`${url}?lang=fr#up-the-ridge`);
+      const scene = page.locator(".wl-up-the-ridge.active");
+      await scene.locator(".wl-world[data-rendered]").waitFor();
+      const field = () => page.screenshot({ clip: { x: 120, y: 150, width: 720, height: 270 } });
+      const approach = await field();
+      await page.keyboard.press("ArrowRight");
+      await scene.locator(".wl-line").filter({ hasText: "Le canon tonne" }).waitFor();
+      assert.ok(!approach.equals(await field()));
+      await page.keyboard.press("ArrowLeft");
+      await scene.locator(".wl-line").filter({ hasText: "dix mille" }).waitFor();
+      assert.deepEqual(await field(), approach);
+    } finally { await page.close(); }
+  });
+
   await t.test("the detailed horses fit both cavalry waves", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
@@ -176,7 +410,67 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
-  await t.test("only the sky keeps moving above the completed Lion’s Mound", async () => {
+  await t.test("the battlefield clears by late morning, reddens under fire and darkens after dusk", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}#hour-by-hour`);
+      await page.locator(".wl-hour-by-hour.active").waitFor();
+      const [storm, morning, opening, battery, cavalry, guard, night] = await page.evaluate(() =>
+        [2, 8, 11.5, 13, 16, 19.5, 21.5].map(window.WaterlooField.battleLight));
+      assert.ok(storm.low[0] < morning.low[0] && morning.low[0] < opening.low[0]);
+      assert.ok(opening.low[2] > opening.low[0] && opening.dir[0] > 0);
+      assert.ok(opening.haze < battery.haze && battery.haze < cavalry.haze);
+      assert.ok(cavalry.low[0] > cavalry.low[2] && cavalry.fog[0] < opening.fog[0]);
+      assert.ok(cavalry.dir[0] < 0 && cavalry.dir[1] > guard.dir[1]);
+      assert.ok(night.low[0] < guard.low[0] && night.low[2] > night.low[0]);
+    } finally { await page.close(); }
+  });
+
+  await t.test("battle smoke drifts over the 16:00 charge without advancing the sun", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
+    try {
+      await page.goto(`${url}#horses-and-squares`);
+      await page.locator(".wl-horses-and-squares.active .wl-world[data-rendered]").waitFor();
+      const sky = () => page.screenshot({ clip: { x: 60, y: 2, width: 560, height: 18 } });
+      const before = await sky();
+      await page.waitForTimeout(750);
+      assert.ok(!before.equals(await sky()), "smoke froze during the hold");
+      assert.equal(await page.locator(".active .wl-time").textContent(), "16:00");
+      await page.keyboard.press("q");
+      await page.waitForFunction(() => document.documentElement.classList.contains("motion-off"));
+      await page.waitForTimeout(500);
+      const still = await sky();
+      await page.waitForTimeout(750);
+      assert.deepEqual(await sky(), still);
+      const red = await page.evaluate(async bytes => {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+        ctx.drawImage(bitmap, 0, 0);
+        const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+        return data.every((v, i) => i % 4 !== 0 || v > data[i + 1] && v > data[i + 2]);
+      }, Array.from(still));
+      assert.ok(red, "the held sky should still be smoke-red");
+    } finally { await page.close(); }
+  });
+
+  await t.test("rain keeps moving during a held Waterloo night step", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
+    try {
+      await page.goto(`${url}#night-of-rain`);
+      await page.locator(".wl-night-of-rain.active .wl-world[data-rendered]").waitFor();
+      const rain = { x: 180, y: 80, width: 300, height: 240 };
+      const before = await page.screenshot({ clip: rain });
+      await page.waitForTimeout(750);
+      assert.ok(!before.equals(await page.screenshot({ clip: rain })), "rain froze while the first camp beat was held");
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-1: 1;"]').waitFor();
+      const held = await page.screenshot({ clip: rain });
+      await page.waitForTimeout(750);
+      assert.ok(!held.equals(await page.screenshot({ clip: rain })), "rain froze after advancing a step");
+    } finally { await page.close(); }
+  });
+
+  await t.test("the sky keeps moving without shifting the completed Lion’s Mound", async () => {
     const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
     try {
       await page.goto(`${url}#la-butte-du-lion`);
@@ -184,7 +478,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       for (let i = 1; i <= 3; i++) await page.keyboard.press("ArrowRight");
       await page.locator('.slide.active[style*="--reveal-3: 1;"] .wl-world[data-rendered] canvas').waitFor();
       const sky = { x: 305, y: 10, width: 650, height: 155 };
-      const slope = { x: 350, y: 220, width: 260, height: 100 };
+      const slope = { x: 350, y: 220, width: 70, height: 100 };
       const before = await page.screenshot({ clip: sky });
       const ground = await page.screenshot({ clip: slope });
       assert.ok(!before.equals(await page.screenshot({ clip: sky })), "sky froze after the reveal");
@@ -242,10 +536,33 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     try {
       await page.goto(`${url}#one-cube-ten-men`);
       await page.locator(".wl-one-cube-ten-men.active .wl-world[data-rendered]").waitFor();
-      for (let i = 1; i <= 5; i++) {
+      for (let i = 1; i <= 6; i++) {
         await page.keyboard.press("ArrowRight");
         await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
       }
+      const map = page.locator(".slide.active .wl-tag.place:visible");
+      await map.first().waitFor();
+      assert.deepEqual(await map.allTextContents(), ["Hougoumont", "La Haye Sainte", "Plancenoit"]);
+      assert.match(await page.locator(".slide.active .tally section").innerText(), /19 juin.*50\s000/s);
+      const lights = await page.locator(".slide.active .wl-view > canvas").evaluate(canvas => {
+        const { data, width } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+        const colors = [0x6db6ff, 0xff926d, 0xffdb49];
+        const counts = [0, 0, 0], southeast = [0, 0, 0];
+        // Sample one pixel per map cell, excluding the road and contour colours.
+        for (let y = 224; y <= 784; y += 7) for (let x = 70; x <= 1330; x += 7) {
+          const i = (y * width + x) * 4;
+          const army = colors.indexOf(data[i] << 16 | data[i + 1] << 8 | data[i + 2]);
+          if (army < 0) continue;
+          counts[army]++;
+          if (x > 900 && y > 500) southeast[army]++;
+        }
+        return { counts, southeast };
+      });
+      assert.deepEqual(lights.counts, [2500, 1700, 700]);
+      assert.ok(lights.southeast[0] > 100 && lights.southeast[2] > 350 && lights.southeast[1] < 50);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-6: 0;"]').waitFor();
+      assert.equal(await map.count(), 0);
       await page.keyboard.press("ArrowLeft");
       await page.locator('.slide.active[style*="--reveal-5: 0;"]').waitFor();
       // Sample only the field between the labels and the narration, at the stage's 4x pixel scale.
@@ -290,6 +607,54 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("voxel figures glow and open the same plate as the slide thumbnail", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}?lang=en#before-elba`);
+      const active = page.locator(".slide.active");
+      const subject = active.locator(".cr-voxel-subject");
+      const dialog = page.getByRole("dialog");
+      for (const id of ["before-elba", "grognards", "beat-the-charge", "read-the-drums", "the-last-island"]) {
+        await page.evaluate(id => window.CracktroDeck.deck().go(id), id);
+        await page.locator(`.wl-${id}.active .wl-world[data-rendered]`).waitFor();
+        if (id === "the-last-island") {
+          assert.equal(await subject.isVisible(), false);
+          for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+        }
+        await subject.hover();
+        assert.notEqual(await subject.evaluate(el => getComputedStyle(el).boxShadow), "none", id);
+        await subject.click();
+        await dialog.waitFor();
+        assert.equal(await dialog.locator("img").getAttribute("src"),
+          await active.locator(".cr-historical img").evaluate(img => img.src), id);
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        await page.waitForFunction(() => document.activeElement.matches(".cr-voxel-subject"));
+      }
+      await page.keyboard.press("ArrowRight");
+      await subject.waitFor({ state: "hidden" });
+    } finally { await page.close(); }
+  });
+
+  await t.test("the historical gallery preserves each plate's French description and source", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}?lang=fr#the-hill-is-a-trap`);
+      await page.evaluate(() => window.CracktroDeck.deck().localization);
+      const trigger = page.locator(".slide.active .cr-historical button");
+      assert.equal(await trigger.locator(".cr-historical-count").textContent(), "1 / 2");
+      await trigger.click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Image suivante" }).click();
+      assert.match(await dialog.locator("h2").textContent(), /Les crêtes de Waterloo en coupe \(The Waterloo ridges in section\)/);
+      assert.match(await dialog.locator("img").getAttribute("alt"), /deux crêtes opposées/);
+      assert.match(await dialog.locator("#evd-d").innerText(), /Illustrateur non crédité[\s\S]*Interprétation postérieure/);
+      assert.match(await dialog.getByRole("link", { name: /Source originale/ }).getAttribute("href"), /i155\.jpg$/);
+      await page.keyboard.press("Escape");
+      await trigger.locator("css=:scope:focus").waitFor();
+    } finally { await page.close(); }
+  });
+
   await t.test("French resources cover every slide and step, including dynamic accessible text", async () => {
     const readJSON = async path => JSON.parse(await readFile(new URL(`waterloo/${path}`, import.meta.url), "utf8"));
     const [manifest, en, fr] = await Promise.all(["localization.json", "locales/en.json", "locales/fr.json"].map(readJSON));
@@ -309,6 +674,16 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       const fallbacks = [];
       await walkSlides(page, slides, { timeout: 20000, async visit({ slide, step }) {
         await page.evaluate(async () => (await window.CracktroDeck.deck().localization).relayout());
+        if (!step && slide.id !== "bibliography") {
+          const plate = page.locator(".slide.active .cr-historical");
+          const { ref, alt, credit } = await plate.evaluate(async el => {
+            const img = el.querySelector("img");
+            await img.decode();
+            return { ref: img.dataset.ctImage, alt: img.alt, credit: el.querySelector("a").hash };
+          });
+          assert.equal(alt, fr[`historical.${ref}`], slide.id);
+          assert.equal(credit, `#bibliography&ref=${ref}`, slide.id);
+        }
         const remaining = await page.evaluate(source => {
           const english = new Set(source), root = document.querySelector(".slide.active");
           const values = [];
@@ -324,6 +699,30 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           return values;
         }, sourceOnly);
         fallbacks.push(...remaining.map(text => `${slide.id}/${step}: ${text}`));
+        if (slide.id === "year-without-summer" && step === 4) {
+          const chart = page.locator(".slide.active .summer");
+          const head = await page.locator(".slide.active .wl-head").boundingBox();
+          assert.ok((await chart.boundingBox()).y >= head.y + head.height);
+          assert.match(await chart.textContent(), /1816: −1,64 °C/);
+          assert.doesNotMatch(await chart.textContent(), /average/);
+        }
+        if (slide.id === "two-battles-at-once" && step === 4) {
+          const button = page.locator(".slide.active .prussian-hours button");
+          const time = page.locator(".slide.active .wl-time");
+          const held = await time.textContent();
+          await button.click();
+          assert.equal(await page.locator(".slide.active #prussian-comparison section:visible").count(), 2);
+          assert.equal(await time.textContent(), held);
+          await button.click();
+          assert.equal(await button.getAttribute("aria-expanded"), "false");
+        }
+        if (slide.id === "hour-by-hour" && step === slide.steps) {
+          const cards = await page.locator(".slide.active .hs-card").evaluateAll(nodes => nodes.map(node => {
+            const { left, right } = node.getBoundingClientRect();
+            return left >= 0 && right <= innerWidth && node.scrollHeight <= node.clientHeight + 1;
+          }));
+          assert.deepEqual(cards, Array(10).fill(true));
+        }
         if (slide.id === "theories" && step === 4) {
           assert.deepEqual(await page.locator(".slide.active .theory-verdict").allTextContents(),
             ["FAUX", "FAUX", "NON ÉTABLI", "ÉTAYÉ"]);
@@ -347,8 +746,8 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /Vue rapprochée à Sainte-Hélène/);
         }
         if (slide.id === "la-butte-du-lion" && step === 3) {
-          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 degrés.*41 mètres/);
-          assert.match(await page.locator(".slide.active .wl-description").textContent(), /montgolfières.*machines volantes à ailes fixes/);
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 marches.*41 mètres/);
+          assert.match(await page.locator(".slide.active .wl-description").textContent(), /montgolfières.*deux avions/);
         }
         if (slide.id === "flying-ambulances" && step === 4) {
           assert.match(await page.locator(".slide.active .wl-line").textContent(), /lord Uxbridge.*anecdote/i);
@@ -400,16 +799,48 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       } });
       assert.deepEqual(fallbacks, []);
       await page.evaluate(() => window.CracktroDeck.deck().go("read-the-drums"));
-      await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("en");
+      const cycle = page.locator('.cr-toolbar [data-toolbar-id="cracktro-locale"]');
+      await cycle.click();
       assert.equal(await page.locator(".slide.active h2").textContent(), "Three orders on one drum");
-      await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("fr");
+      await cycle.click();
       assert.equal(await page.locator(".slide.active h2").textContent(), "Trois ordres sur un tambour");
       const citation = page.locator(".slide.active [data-bibliography-refs=bnf-tambours]");
       assert.equal(await citation.textContent(), "Instruction des tambours de 1754");
       assert.match(await citation.getAttribute("href"), /./);
       await page.getByRole("button", { name: "Jouer La Charge", exact: true }).click();
-      await page.waitForFunction(() => /On bat|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
+      await page.waitForFunction(() => /On répète|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
       assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  });
+
+  await t.test("the 11:30 battery sounds once per gun and stays quiet on muted replay", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
+    try {
+      await page.goto(`${url}#night-of-rain`);
+      await page.locator(".wl-night-of-rain.active .wl-world[data-rendered]").waitFor();
+      await page.evaluate(() => {
+        window.CracktroDeck.deck().sound(true);
+        const scene = document.querySelector(".wl-night-of-rain");
+        window.booms = [];
+        const ramp = AudioParam.prototype.exponentialRampToValueAtTime;
+        AudioParam.prototype.exponentialRampToValueAtTime = function (value, end) {
+          // The kick's pitch sweep ends at 48 Hz.
+          if (value === 48) window.booms.push(Number(scene.style.getPropertyValue("--reveal-4")));
+          return ramp.call(this, value, end);
+        };
+      });
+      for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+      const settled = page.locator('.slide.active[style*="--reveal-4: 1;"]');
+      await settled.waitFor();
+      const shots = await page.evaluate(() => window.booms);
+      assert.equal(shots.length, 6);
+      assert.ok(shots.every(v => v > .38 && v < 1), `unexpected volley timing: ${shots}`);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-4: 0;"]').waitFor();
+      await page.evaluate(() => window.CracktroDeck.deck().sound(false));
+      await page.keyboard.press("ArrowRight");
+      await settled.waitFor();
+      assert.deepEqual(await page.evaluate(() => window.booms), shots);
     } finally { await page.close(); }
   });
 
@@ -449,6 +880,8 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     assert.deepEqual(drums("first-assaults", 0), ["assembly"]);
     assert.deepEqual(drums("first-assaults", 1), ["march"]);
     assert.ok(drums("first-assaults", 3).includes("charge"));
+    assert.deepEqual(drums("up-the-ridge", 0), ["gallop"]);
+    assert.deepEqual(drums("up-the-ridge", 1), ["gallop"]);
     assert.deepEqual(drums("the-guard-recoils", 3), []);
     assert.deepEqual(drums("the-guard-recoils", 4), ["recall"]);
     assert.deepEqual(drums("la-butte-du-lion", 0), []);

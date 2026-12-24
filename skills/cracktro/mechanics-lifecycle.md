@@ -1,3 +1,7 @@
+---
+keywords: lifecycle, transitions, enter, leave, tick, still, slide clock, lazyEngine
+---
+
 # Cracktro mechanics: slide lifecycle
 
 Part of [Cracktro deck mechanics](mechanics.md).

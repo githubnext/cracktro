@@ -1,3 +1,7 @@
+---
+keywords: diagram output, layoutDiagram, emit, JSON, JS tree, baking
+---
+
 # Diagram output and baking it into a slide
 
 Rules: [diagram-layout.md](diagram-layout.md).

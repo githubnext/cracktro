@@ -40,7 +40,7 @@ const FENCE = /^\s*(```|~~~)/;
  * @typedef {import("./staleness.js").Evidence} Evidence
  * @typedef {{ type: "text" | "code", text: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
  * @typedef {{ kind?: string, requirement?: string, completion?: string, teaches?: string[], assesses?: string[], requires?: string[] }} Learning
- * @typedef {{ ref: string, role: string, note?: string, claim?: string, locator?: string, step?: number, element?: string, evidence?: string, measurement?: string, display?: "inline" | "footer", record?: ReturnType<typeof import("./bibliography.js").normalizeRecord> }} Citation
+ * @typedef {{ ref: string, role: string, note?: string, claim?: string, locator?: string, step?: number, element?: string, evidence?: string, measurement?: string, display?: "inline" | "footer" | "historical", record?: ReturnType<typeof import("./bibliography.js").normalizeRecord> }} Citation
  * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, sourceFile?: string, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", learning?: Learning, visualization?: Visualization, bibliography?: Citation[], bibliographyIndex?: boolean, evidence?: Evidence, rank?: Rank }} Slide
  * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `evidence` only with a `#### Evidence` field; `rank` only with a `#### Rank` field; `steps` only with a `#### Steps` field (`none` is an empty array).
  */

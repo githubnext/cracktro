@@ -90,6 +90,17 @@ test("the starter directory opens staged demos in new tabs with working presente
   assert.equal(new URL(chlorine.url()).pathname, chlorineUrl.pathname);
   await chlorine.close();
 
+  const maskCard = page.locator(".slide.active").getByRole("link", { name: /LLGuidance/ });
+  assert.equal(await maskCard.getAttribute("href"), "./demos/llguidance/");
+  const [mask] = await Promise.all([page.waitForEvent("popup"), maskCard.click()]);
+  await mask.getByRole("heading", { name: "One extra byte can veto a token" }).waitFor();
+  await mask.goto(new URL("demos/llguidance/#derivative-lab", url).href);
+  const derivatives = mask.locator(".slide.active .ll-controls");
+  for (const key of ["i", "f"]) await derivatives.getByRole("button", { name: key, exact: true }).click();
+  assert.match(await derivatives.locator("output").innerText(), /Accept \{IF, ID\}/);
+  await derivatives.getByRole("button", { name: "x", exact: true }).click();
+  assert.match(await derivatives.locator("output").innerText(), /Accept \{ID\}/);
+  await mask.close();
   const waterlooCard = page.locator(".slide.active").getByRole("link", { name: /Waterloo/ });
   assert.equal(await waterlooCard.getAttribute("href"), "./demos/waterloo/");
   const [waterloo] = await Promise.all([page.waitForEvent("popup"), waterlooCard.click()]);

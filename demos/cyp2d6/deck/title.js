@@ -12,10 +12,10 @@ window.CracktroDeck.slide({
     .cyp-cover svg { width:100%; height:100%; }
     .cyp-cover .race-pill { transform:translateX(0); }
     .cyp-cover.arrived .race-pill { transform:translateX(var(--travel)); }
-    .cyp-cover.released .race-pill { animation:race-run var(--run) linear both; }
+    .cyp-cover.released .race-pill { animation: race-run var(--run) linear both paused; }
     .cyp-cover .race-trail { transform:scaleX(0); transform-box:fill-box; transform-origin:left; }
     .cyp-cover.arrived .race-trail { transform:none; }
-    .cyp-cover.released .race-trail { animation:race-trace var(--run) linear both; }
+    .cyp-cover.released .race-trail { animation: race-trace var(--run) linear both paused; }
     @keyframes race-run { from { transform:translateX(0); } to { transform:translateX(var(--travel)); } }
     @keyframes race-trace { from { transform:scaleX(0); } to { transform:none; } }
   `,

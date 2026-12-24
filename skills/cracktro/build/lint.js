@@ -193,7 +193,56 @@ function isDomCallAt(list, i) {
   return null;
 }
 
-function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest = false, deckLightScheme = false, svgDefIds, arrowPrefixes } = {}) {
+// Inspect the hook itself: a slide can declare a graph and still run a second clock.
+function usesLegacyTick(list, i) {
+  let start = i + 1;
+  if (list[start]?.text === ":") {
+    start++;
+    if (list[start]?.text === "function") start++;
+    if (list[start + 1]?.text === "=>") return true;
+  }
+  if (list[start]?.text !== "(") return false;
+  const end = matchingClose(list, start);
+  if (end < 0) return false;
+  let body = end + 1;
+  const arrow = list[body]?.text === "=>";
+  if (arrow) body++;
+  if (!arrow && list[body]?.text !== "{") return false;
+  if (list[start + 2]?.text !== "," || start + 3 >= end) return true;
+  const clock = list[start + 1].text, frame = list[start + 3].text;
+  let limit = body;
+  if (list[body]?.text === "{") limit = matchingClose(list, body);
+  else {
+    while (limit < list.length && ![",", "}", ";"].includes(list[limit].text)) {
+      limit = Math.max(limit, matchingClose(list, limit)) + 1;
+    }
+  }
+  let sampled = frame === "{";
+  function readsClock(tokens) {
+    return tokens.some((token, j) => {
+      if (token.expressions?.some(e => readsClock(tokenizeJS(e.source)))) return true;
+      if ([".", "?."].includes(tokens[j - 1]?.text)) return false;
+      if (token.text === frame) sampled = true;
+      // Renderer adapters forward both arguments unchanged to the engine.
+      return token.text === clock && !(tokens[j + 1]?.text === "," && tokens[j + 2]?.text === frame && tokens[j + 3]?.text === ")");
+    });
+  }
+  return readsClock(list.slice(body, limit)) || !sampled;
+}
+
+function animationDriver(list, i) {
+  const name = list[i].text;
+  const member = [".", "?."].includes(list[i - 1]?.text);
+  if (name === "tick" && !member && usesLegacyTick(list, i)) return "tick";
+  if (list[i + 1]?.text !== "(") return;
+  if (["requestAnimationFrame", "setInterval", "setTimeout"].includes(name)) return name;
+  if (!member) return;
+  if (name === "animate") return name;
+  const owner = list[i - 2]?.text;
+  if (name === "now" && ["performance", "Date", "CracktroDeck"].includes(owner)) return `${owner}.now`;
+}
+
+function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest = false, animations, deckLightScheme = false, svgDefIds, arrowPrefixes } = {}) {
   const list = tokenizeJS(source);
   const domRule = isTest ? "test/no-unsafe-dom" : "deck/no-unsafe-dom";
   const evalRule = isTest ? "test/no-eval" : "deck/no-eval";
@@ -212,7 +261,7 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
       const exprStarts = lineStarts(source);
       for (const expr of tok.expressions) {
         const exprLine = lineAt(exprStarts, expr.offset) - 1 + lineOffset;
-        scanJsSafety(expr.source, file, findings, { slideId, lineOffset: exprLine, isTest, deckLightScheme, svgDefIds, arrowPrefixes });
+        scanJsSafety(expr.source, file, findings, { slideId, lineOffset: exprLine, isTest, animations, deckLightScheme, svgDefIds, arrowPrefixes });
         if (!isTest) {
           const exprTokens = tokenizeJS(expr.source);
           const domCall = isDomCallAt(exprTokens, 0);
@@ -386,6 +435,13 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
     if (tok.text === "clearInterval" && next?.text === "(") hasClearInterval = true;
     if (tok.text === "requestAnimationFrame" && next?.text === "(") hasRaf = true;
     if (tok.text === "cancelAnimationFrame" && next?.text === "(") hasCancelRaf = true;
+    const driver = animations && animationDriver(list, i);
+    if (driver) {
+      addFinding(findings, {
+        rule: "deck/animation-clock", severity: "warning", file, line, slideId,
+        message: `${driver}() can bypass graph timing; use loop bindings or graph and draw from tick(t, frame) using frame.t or frame.values`,
+      });
+    }
 
     // 6. Collect SVG <defs> element IDs and aw.arrows(prefix) across the deck
     if (svgDefIds && tok.text === "s" && next?.text === "(" && typeof list[i + 2]?.value === "string" && SVG_DEF_TAGS.has(list[i + 2].value) && list[i + 3]?.text === "," && list[i + 4]?.text === "{") {
@@ -446,7 +502,7 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
         file,
         line: 1,
         slideId,
-        message: "setInterval() in a slide without clearInterval() leaks across navigation; prefer slide tick(t) with CracktroDeck.now()",
+        message: "setInterval() in a slide without clearInterval() leaks across navigation; prefer a slide graph",
       });
     }
     if (hasRaf && !hasCancelRaf) {
@@ -456,7 +512,7 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
         file,
         line: 1,
         slideId,
-        message: "requestAnimationFrame() without cancelAnimationFrame() runs continuously; prefer slide tick(t) or cancel pending frames",
+        message: "requestAnimationFrame() without cancelAnimationFrame() runs continuously; prefer a slide graph or cancel pending frames",
       });
     }
   }
@@ -716,6 +772,7 @@ function hasDarkSurface(decls) {
 
 function lintCssBlock(cssText, {
   file,
+  animations,
   lineOffset = 0,
   slideId,
   isPerSlide = false,
@@ -795,6 +852,19 @@ function lintCssBlock(cssText, {
 
     // 3. Collect .still transition-disabling rules vs transitioned selectors in the same slide
     const trans = decls.get("transition") ?? decls.get("transition-duration") ?? "";
+    if (animations) for (const prop of ["animation", "animation-name", "animation-duration", "transition", "transition-duration"]) {
+      const value = decls.get(prop)?.replace(/\s*!important\s*$/i, "");
+      if (!value || /^(none|initial|unset|revert|inherit)$/i.test(value)) continue;
+      // A paused keyframe effect has no advancing clock. Check every item in a list.
+      if (prop === "animation" && !decls.has("animation-play-state") &&
+          splitSelectors(value).every(item => /(?:^|\s)paused$/i.test(item))) continue;
+      const times = value.match(/(?:\d*\.)?\d+m?s\b/gi);
+      if (times?.every(time => parseFloat(time) === 0) || value === "0") continue;
+      addFinding(findings, {
+        rule: "deck/animation-clock", severity: "warning", file, line, slideId,
+        message: `CSS ${prop} on "${rule.selector}" runs outside graph timing; bind styles to loop expressions or StepRise values instead`,
+      });
+    }
     if (isPerSlide && !rule.media.includes("prefers-reduced-motion")) {
       if (/\.(?:still|pdf)\b/.test(rule.selector) && /\bnone\b|^0s?$/.test((decls.get("transition") ?? "").trim())) {
         stillTransitionRules.push(rule.selector);
@@ -1097,6 +1167,7 @@ function resolveSlideIdToken(idProp, constStrings) {
 
 function scanDeckJsFile(source, file, {
   findings,
+  animations,
   isSlideModule = false,
   deckLightScheme = false,
   sharedReducedMotion = "",
@@ -1154,6 +1225,7 @@ function scanDeckJsFile(source, file, {
         if (cssTok?.string) {
           lintCssBlock(cssTok.staticText, {
             file,
+            animations,
             lineOffset: cssTok.line - 1,
             slideId,
             isPerSlide: true,
@@ -1274,10 +1346,10 @@ function scanDeckJsFile(source, file, {
     }
   }
 
-  scanJsSafety(source, file, findings, { slideId: moduleSlideId, deckLightScheme, svgDefIds, arrowPrefixes });
+  scanJsSafety(source, file, findings, { slideId: moduleSlideId, animations, deckLightScheme, svgDefIds, arrowPrefixes });
 }
 
-function scanIndexHtml(html, file, findings) {
+function scanIndexHtml(html, file, findings, animations) {
   const starts = lineStarts(html);
   // Check inline event handlers (onclick=, onload=, ...) and inline <script> blocks without src=
   for (const m of html.matchAll(/<([A-Za-z][\w:-]*)(\s[^>]*?)?>/g)) {
@@ -1298,7 +1370,7 @@ function scanIndexHtml(html, file, findings) {
         const bodyStart = m.index + m[0].length;
         const closeIdx = html.indexOf("</script>", bodyStart);
         if (closeIdx >= 0) {
-          scanJsSafety(html.slice(bodyStart, closeIdx), file, findings, { lineOffset: lineAt(starts, bodyStart) - 1 });
+          scanJsSafety(html.slice(bodyStart, closeIdx), file, findings, { animations, lineOffset: lineAt(starts, bodyStart) - 1 });
         }
       }
     }
@@ -1426,6 +1498,7 @@ function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecor
  * @param {{ slidesFile?: string, people?: "mascots" | "github", storyInventoryFile?: string }} [options]
  */
 export function lintDeck(deck, slides, options = {}) {
+  const { animations } = options;
   const deckDir = resolve(deck);
   const slidesFile = options.slidesFile ? resolve(options.slidesFile) : join(deckDir, "slides.md");
   const storyInventoryFile = options.storyInventoryFile
@@ -1453,7 +1526,7 @@ export function lintDeck(deck, slides, options = {}) {
   const extraScripts = [];
   if (existsSync(indexFile)) {
     const html = readFileSync(indexFile, "utf8");
-    scanIndexHtml(html, indexFile, findings);
+    scanIndexHtml(html, indexFile, findings, animations);
     for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']\.\/([^"'?#]+)["']/gi)) {
       const rel = m[1];
       if (!rel.startsWith("deck/") && rel !== "deck.js" && !ENGINE_SCRIPTS.has(basename(rel))) {
@@ -1486,6 +1559,7 @@ export function lintDeck(deck, slides, options = {}) {
       if (mainTokens[i].text === "css" && (mainTokens[i + 1]?.text === "=" || mainTokens[i + 1]?.text === ":") && mainTokens[i + 2]?.string) {
         const res = lintCssBlock(mainTokens[i + 2].staticText, {
           file: mainDeckFile,
+          animations,
           lineOffset: mainTokens[i + 2].line - 1,
           isPerSlide: false,
           deckLightScheme,
@@ -1497,6 +1571,7 @@ export function lintDeck(deck, slides, options = {}) {
     }
     scanDeckJsFile(mainSource, mainDeckFile, {
       findings,
+      animations,
       isSlideModule: false,
       deckLightScheme,
       sharedReducedMotion,
@@ -1508,7 +1583,7 @@ export function lintDeck(deck, slides, options = {}) {
   }
 
   for (const helperFile of extraScripts) {
-    scanJsSafety(readFileSync(helperFile, "utf8"), helperFile, findings, { deckLightScheme, svgDefIds, arrowPrefixes });
+    scanJsSafety(readFileSync(helperFile, "utf8"), helperFile, findings, { animations, deckLightScheme, svgDefIds, arrowPrefixes });
   }
 
   const slidesDir = join(deckDir, "deck");
@@ -1518,6 +1593,7 @@ export function lintDeck(deck, slides, options = {}) {
       const file = join(slidesDir, name);
       scanDeckJsFile(readFileSync(file, "utf8"), file, {
         findings,
+        animations,
         isSlideModule: true,
         deckLightScheme,
         sharedReducedMotion,
@@ -1546,7 +1622,9 @@ export function lintDeck(deck, slides, options = {}) {
         const solo = spec?.solo === true
           || configuredSolo
           || ["title", "finale"].includes(band.band);
-        if (!solo && !plannedBands.has(band.band) && (band.slides.length < 3 || band.slides.length > 7)) {
+        const header = Array.isArray(spec) ? spec[2] : spec?.id;
+        const planned = plannedBands.has(band.band) || (typeof header === "string" && plannedBands.has(header));
+        if (!solo && !planned && (band.slides.length < 3 || band.slides.length > 7)) {
           addFinding(findings, {
             rule: "deck/band-size",
             severity: "warning",
@@ -1630,7 +1708,7 @@ export function lintDeckTests(targets) {
 }
 
 /** Resolve layout-aware deck + optional tests and lint them together. */
-export function runLint({ root, deck, slides, tests } = {}) {
+export function runLint({ root, deck, slides, tests, animations } = {}) {
   const explicitPaths = Boolean(deck || slides || tests?.length);
   const resolvedRoot = resolve(root ?? ((!explicitPaths && findLayoutRoot(process.cwd())) || process.cwd()));
   const layout = !explicitPaths && existsSync(join(resolvedRoot, LAYOUT)) ? loadLayout(resolvedRoot) : (root && existsSync(join(resolvedRoot, LAYOUT)) ? loadLayout(resolvedRoot) : undefined);
@@ -1644,6 +1722,7 @@ export function runLint({ root, deck, slides, tests } = {}) {
     : basename(storySource) === "deck.json" ? storySource : join(dirname(storySource), "deck.json");
   const deckResult = lintDeck(deckDir, parsedSlides, {
     slidesFile,
+    animations,
     people: layout?.people ?? "mascots",
     storyInventoryFile,
   });

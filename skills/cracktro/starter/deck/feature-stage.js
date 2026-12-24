@@ -19,11 +19,11 @@ window.CracktroDeck.slide({
     .ct-ly-svg .core-t { font: 700 26px var(--mono); fill: #bfffd1; }
     .ct-ly-svg .flash { fill: none; stroke: var(--ac); stroke-width: 14; opacity: 0; }
     .ct-ly-svg .packet { fill: #f0f6fc; stroke: var(--ac); stroke-width: 5; opacity: 0; }
-    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .packet { animation: ct-ly-packet 4.5s linear infinite; }
-    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.in { animation: ct-ly-in 4.5s linear infinite; }
-    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.tok { animation: ct-ly-tok 4.5s linear infinite; }
-    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.run { animation: ct-ly-run 4.5s linear infinite; }
-    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.out { animation: ct-ly-out 4.5s linear infinite; }
+    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .packet { animation: ct-ly-packet 4.5s linear infinite paused; }
+    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.in { animation: ct-ly-in 4.5s linear infinite paused; }
+    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.tok { animation: ct-ly-tok 4.5s linear infinite paused; }
+    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.run { animation: ct-ly-run 4.5s linear infinite paused; }
+    :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash.out { animation: ct-ly-out 4.5s linear infinite paused; }
     /* the packet crosses x = 588, 664, 820, 976 and 1052 at 23.7%, 29.1%, 40%, 51% and 56.3% of the cycle */
     @keyframes ct-ly-packet { 0% { transform: translateX(0); opacity: 0; } 3% { opacity: 1; } 80% { transform: translateX(1140px); opacity: 1; } 86%, 100% { transform: translateX(1140px); opacity: 0; } }
     @keyframes ct-ly-in { 0%, 19% { opacity: 0; } 24% { opacity: .9; } 38%, 100% { opacity: 0; } }

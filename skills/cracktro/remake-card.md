@@ -1,3 +1,7 @@
+---
+keywords: remake card, slide producer, dossier, slide list, runtime contract
+---
+
 # One slide: producer card
 
 Honor brief: reviewed release, layout, audience, host rules, files. Missing inputs, ownership

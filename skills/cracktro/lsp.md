@@ -1,3 +1,7 @@
+---
+keywords: LSP, language servers, code analysis, symbols, references, queries
+---
+
 # Language servers for code analysis
 
 Find candidates with `grep` or `qmd.md`; use `codegraph.md` for fast whole-repo graphs, impact or affected tests.

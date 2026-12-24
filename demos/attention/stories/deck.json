@@ -1,0 +1,9 @@
+{
+  "thesis": "Attention lets each token combine relevant information directly, trading sequential computation for pairwise comparisons.",
+  "bands": [
+    {"id":"intro","solo":true,"arc":"Race a chain against a direct connection to pose the question of distance.","slides":["title"]},
+    {"id":"mechanism","arc":"Start with the sequential bottleneck, calculate a weighted answer, then combine heads into a Transformer.","slides":["bottleneck","attention","multi-head","architecture"]},
+    {"id":"evidence","arc":"Compare translation results before asking what attention costs as sequences grow.","slides":["wmt-results","tradeoffs"]},
+    {"id":"finale","solo":true,"arc":"Return to the direct connection and show what adding context changes.","slides":["finale"]}
+  ]
+}

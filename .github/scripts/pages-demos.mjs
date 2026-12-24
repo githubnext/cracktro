@@ -15,6 +15,7 @@ const demos = {
   attention: { assets: ["references", "slides"], paper: true },
   cyp2d6: { assets: ["references", "slides", "bibliography.bib"], paper: true },
   gan: { assets: ["references", "refresh", "slides"], paper: true },
+  llguidance: { assets: ["replay.py"], paper: false },
   "low-power-cmos": { assets: ["references", "refresh", "slides"], paper: true },
   "ocean-carbon": { assets: ["references", "refresh"], paper: true },
   "the-last-chlorine": { assets: ["references", "refresh", "slides"], paper: true },
@@ -24,7 +25,7 @@ const demos = {
   "self-determination": { assets: ["references", "slides", "bibliography.bib"], paper: true },
   tokengeist: { assets: ["figures", "references", "slides"], paper: true },
   wanninkhof: { assets: ["references", "refresh", "slides"], paper: true },
-  waterloo: { assets: ["armies.js", "chapters.svg", "field.js", "references", "refresh", "scenes.js", "score.js", "stage.js"], paper: false },
+  waterloo: { assets: ["armies.js", "assets", "chapters.svg", "field.js", "images.js", "images.json", "references", "refresh", "scenes.js", "score.js", "stage.js"], paper: false },
 };
 
 async function paperFinishIssue(root) {

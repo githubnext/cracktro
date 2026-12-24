@@ -1,3 +1,7 @@
+---
+keywords: living metaphors, analogy, prediction, intervention, observation, metaphor pass
+---
+
 # Living metaphors
 
 Where possible, explain abstract mechanisms through a **recognizable miniature world governed

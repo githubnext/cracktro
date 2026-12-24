@@ -1,8 +1,27 @@
+---
+keywords: theme skins, built-in themes, skin selection, shipped skins, palette, fallbackSkin, project name hash, Lab Paper, scientific figures
+---
+
 # Cracktro skins: shipped and built-in
 
 Follow [skin rules](theme.md) for all skins and [design steps](theme-design.md) for new ones.
 
 ## Choosing a skin
+
+For a new talk, honor an explicit choice or brand first, then prefer a clear topic,
+audience or venue match. Hosting code on GitHub alone is not a reason to use `github`.
+If no look clearly fits, keep the project-specific `skin` seeded by `--minimal` or
+`--scheme light`. For other authoring paths, use the same fallback:
+
+```sh
+node --input-type=module -e 'import { fallbackSkin } from "./skills/cracktro/scaffold.mjs"; console.log(fallbackSkin(process.argv[1], process.argv[2]))' "project-name" auto
+```
+
+Adjust the import to the installed skill. Set `create({ skin })` to the result and
+include that built-in in `skins`. The scaffold hashes the trimmed, lowercased origin
+repository name (otherwise the supplied title or project folder). `auto` and `dark`
+use dual-scheme skins; `light` adds paper, ink and pastel looks. Record the fallback
+in the rationale, not as evidence of a topic match. Don't reselect on a refresh.
 
 - Viewers: T cycles forward, Shift+T back; `?skin=<name>` or `#<id>&skin=<name>` picks one; the last pick
   persists in `localStorage["aw-skin"]`, keyed with the deck directory like every viewer preference (`mechanics-styling.md` "Themes, sound and audio isolation").
@@ -23,7 +42,7 @@ Follow [skin rules](theme.md) for all skins and [design steps](theme-design.md) 
 | `all-white` | Classic solid white canvas with no grid or glows. |
 | `all-dark` | Classic solid charcoal canvas with no grid or glows, even when the viewer prefers light. |
 | `aurora` | A slowly swirling, blurred rainbow gradient mesh in the style of a macOS wallpaper, animated in CSS. |
-| `github` | GitHub Universe light or Primer dark, with a flat canvas and GitHub green (default for the tutorial and light starter). |
+| `github` | GitHub Universe light or Primer dark, with a flat canvas and GitHub green (default for the auto tutorial). |
 | `academic` | White canvas, navy serif headings, quiet citation styling and no music, for research talks. |
 | `dracula` | Dracula dark or a white light canvas with Alucard hues, Dracula code panels, editor windows and device frames, for coding demos. |
 | `science` | White figure-ready canvas, Helvetica/Arial type, Okabe–Ito data hues, math type and booktabs tables, for biology, medicine and chemistry talks. |
@@ -48,6 +67,7 @@ Follow [skin rules](theme.md) for all skins and [design steps](theme-design.md) 
 | `recipe` | Warm kitchen whites and ingredient and step cards for home cooks. |
 | `pattern` | Cutting-grid marks, stitch lines and measured details for textile makers. |
 | `chalkboard` | Dark board, chalk-like type and spare rules for math educators. |
+| `labpaper` | Off-white lab paper, cobalt labels and gridded `.labpaper-figure` panels for technical talks and simulators. |
 | `koka` | Pale yellow canvas, curved red margin and white code panels inspired by Daan Leijen's Koka slides. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
@@ -60,10 +80,10 @@ Follow [skin rules](theme.md) for all skins and [design steps](theme-design.md) 
   Each stop under scrim: 7:1 body, 4.5:1 muted. Avoid blend modes and brightening filters.
   `prefers-reduced-motion` or Q → freeze layers.
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
-  starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `dracula`,
+  starter exposes the built-ins; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `dracula`,
   `science`, `business`, `editorial`, `fieldbook`, `workshop`, `poster`, `gallery`, `circuit`, `folio`, `tempo`,
   `transit`, `storybook`, `broadcast`, `courtroom`, `weather`, `flightdeck`, `playbill`, `tabletop`, `comics`,
-  `recipe`, `pattern`, `chalkboard` and `koka`.
+  `recipe`, `pattern`, `chalkboard`, `labpaper` and `koka`.
 
 ### Image direction for community skins
 
@@ -87,6 +107,7 @@ Keep labels/titles live. Skin changes preserve existing images.
 | `recipe` | Show a dish or ingredients in soft window light; keep quantities and instructions as live text. |
 | `pattern` | Show fabric swatches and cutting pieces; draw measurements and labels from verified pattern data. |
 | `chalkboard` | Use spare chalk marks as decoration; build formulas, graphs and derivation steps as accessible authored content. |
+| `labpaper` | Draw diagrams and plots from authored data; use white graph paper, navy labels and cobalt annotations. |
 
 ## Built-in skins
 
@@ -147,6 +168,20 @@ Use `--academic-ink`, `--academic-navy`, `--academic-muted` and
 `--academic-rule` with fallbacks in custom slide CSS. Figures retain their
 authored palettes; check marks, labels and legends on white rather than
 assuming the skin recolors them.
+
+### Lab Paper
+
+Use `skins: { labpaper: CracktroDeck.skins.labpaper }, skin: "labpaper"`
+to apply the scientific look of the standalone LLGuidance lecture. It stays light
+regardless of viewer preference, with system sans headings, monospace labels
+and no music. The skin does not add the lecture's layout, diagrams or simulators.
+
+Use `.labpaper-figure` on a `figure` with a `figcaption` for a white panel
+with a ruled frame and pale caption strip. Use `.labpaper-grid` on the
+plot area for a fine grid and `.labpaper-output` on a `pre` or `output`
+for a navy readout. ANSI blocks pick up the navy background automatically.
+For custom slide CSS, use `--labpaper-ink`, `--labpaper-muted`,
+`--labpaper-rule` and `--ui-accent` with fallbacks for other skins.
 
 ### Koka
 

@@ -1,0 +1,11 @@
+{
+  "thesis": "The operating system estimates shared resources; each application decides what fidelity to give up.",
+  "bands": [
+    {"id":"title","solo":true,"arc":"Introduce a walk into a radio shadow.","slides":["title"]},
+    {"id":"The walk","solo":true,"arc":"See why different applications pay different costs as the connection weakens.","slides":["radio-shadow"]},
+    {"id":"The design","arc":"Follow a shared estimate through the system to three distinct adaptation choices.","slides":["shared-signal","three-choices"]},
+    {"id":"The experiments","arc":"Measure detection lag and use it to explain the missed opportunity in a brief dip.","slides":["agility","solo-trials"]},
+    {"id":"The shared link","solo":true,"arc":"Compare competing policies under contention.","slides":["contention"]},
+    {"id":"finale","solo":true,"arc":"Choose what to preserve in a new example.","slides":["takeaway"]}
+  ]
+}

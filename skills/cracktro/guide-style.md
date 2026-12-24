@@ -1,3 +1,7 @@
+---
+keywords: guide slide, blue, gh-aw, usage pattern, step by step, columns
+---
+
 # Guide slide style
 
 Teach one gh-aw usage pattern step by step in blue (not `concept-style.md` green).

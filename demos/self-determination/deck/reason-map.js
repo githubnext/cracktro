@@ -7,7 +7,7 @@ window.CracktroDeck.slide({
     .sdt-room-b-art { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
     .sdt-room-b-after:not(.is-shown), .sdt-room-b-before.is-replaced { visibility:hidden; }
     .sdt-reason-trace { stroke-dashoffset:1; }
-    .sdt-reason-trace.is-drawn { stroke-dashoffset:0; animation:sdt-trace-reason .65s ease both; }
+    .sdt-reason-trace.is-drawn { stroke-dashoffset:0; animation: sdt-trace-reason .65s ease both paused; }
     @keyframes sdt-trace-reason { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
 
     .sdt-room-b-log {

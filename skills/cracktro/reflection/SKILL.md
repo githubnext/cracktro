@@ -2,6 +2,8 @@
 name: cracktro-reflection-playbook
 description: Reflect on a Cracktro session and all its child sessions and subagents to find what in the Cracktro skill led the agent astray (bugs, wrong or inconsistent instructions, missing guidance or tooling); verify each finding on current main, anonymize, and file one agent-actionable issue in githubnext/cracktro.
 license: MIT
+metadata:
+    keywords: reflection, session digest, anonymization, leaks, deduplication, issue reporting
 ---
 
 # Cracktro reflection

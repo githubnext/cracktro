@@ -1,3 +1,7 @@
+---
+keywords: room security, tokens, rate limits, permissions, isolation, tests
+---
+
 # Live room: security model and tests
 
 Part of [room.md](room.md).

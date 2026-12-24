@@ -38,6 +38,14 @@ the battle disagree, most of all about times.
 - Grouchy sent after the Prussians on 17 June with about 33,000 men: https://www.britannica.com/event/Why-did-Napoleon-send-Marshal-Emmanuel-de-Grouchy-after-the-Prussian-army
 - The map is simplified. Towns sit at their real longitude and latitude, coasts and mountains are drawn by hand, and heights, figures and troop counts are not to scale.
 
+## Who wears your blue coat? (`#grognards`)
+
+Independent French review covered all 922 pairs, including the 13 new messages. Recheck confirmed the national scope and the black bearskin in both the caption and portrait description.
+
+- [Isser Woloch, Napoleonic Conscription](https://www.jstor.org/stable/650503) describes the lottery and families’ dependence on sons’ labour. A man's presence in uniform does not show that he preferred battle to farm work.
+- [Henry Houssaye, 1815, II](https://www.mediterranee-antique.fr/Auteurs/Fichiers/GHI/Houssaye/1815/T2/1815_2_11.htm), note 12: 52,446 recalled men incorporated by early June; another 23,448 still travelling. This is a national mobilization figure, not the strength of the Guard or the army at Waterloo. Recall and original enlistment are separate questions.
+- [Larousse](https://www.larousse.fr/dictionnaires/francais/grognard/38352) associates the nickname with the Old Guard. [Fondation Napoléon](https://www.napoleon.org/magazine/dico-d-epoque/grognard/) describes complaints more broadly in the Grande Armée, especially in Poland in 1807, about campaign conditions and irregular pay.
+
 ## Your guns sink into the mud (`#night-of-rain`)
 
 - [Belgorage](https://belgorage.be/almanach/base-de-donnees-almanach-1815-06-17-orages/) places thunderstorms on the afternoon of 17 June, followed by rain of varying intensity overnight. [Wheeler and Demarée](https://doi.org/10.1256/wea.246.04) report estimates for the end of the rain from 06:00 to 09:00 on 18 June. At an approximate 11:30 opening, that leaves only about 2½ to 5½ hours without rain, not necessarily in sunshine.
@@ -150,6 +158,10 @@ the battle disagree, most of all about times.
 - The cask: https://www.thedrinksbusiness.com/2015/06/wine-and-waterloo/
 - Decoster, a farmer and an unwilling guide: https://en.wikipedia.org/wiki/Jean-Baptiste_Decoster_(guide)
 
+## Charge! (`#up-the-ridge`)
+
+“Nearly ten thousand” rounds the disputed estimate of 9,000 below across successive attacks, not a single formation. The ride and the timing of the gunfire are dramatized.
+
 ## Nine thousand horsemen meet a wall (`#horses-and-squares`)
 
 - Cavalry attacks began at about 15:30 or 16:00, depending on the account: https://annalium.com/battle/waterloo
@@ -209,6 +221,7 @@ the battle disagree, most of all about times.
 
 ## One day costs nearly fifty thousand men (`#one-cube-ten-men`)
 
+- Over 50,000 men dead or wounded on the field after midnight on 19 June, a separate estimate: https://www.penguin.co.uk/books/412723/waterloo-by-paul-okeeffe/9781446466339
 - French, around 25,000 killed or wounded, prisoners not included; Wellington over 15,000; Prussians 7,000: https://collection.nam.ac.uk/detail.php?acc=1971-02-33-469-1
 - Wellington about 17,000 and a total of about 49,000: https://www.napoleonicarchive.com/battles/waterloo
 - French range of 24,000 to 27,000; Wellington's 17,000 includes 3,300 missing: https://bunkeratlas.com/history/battles/battle-of-waterloo

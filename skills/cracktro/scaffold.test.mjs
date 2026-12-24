@@ -242,7 +242,7 @@ case "$url" in *archive/${sha}.tar.gz) cp ${shellQuote(tarball)} "$out" ;; *) ex
   assert.match(run.stderr, /cracktro: download failed; retry 1\/3/);
   assert.deepEqual(readdirSync(join(repo, ".agents/skills")), ["cracktro"]);
   const installed = readFileSync(join(repo, ".agents/skills/cracktro/SKILL.md"), "utf8");
-  assert.match(installed, /^metadata:\n    github-repo: githubnext\/cracktro\n    github-ref: refs\/tags\/v1\.2\.3\n    github-path: skills\/cracktro\n    github-tree-sha: [0-9a-f]{40}\n---$/m);
+  assert.match(installed, /^metadata:\n    github-repo: githubnext\/cracktro\n    github-ref: refs\/tags\/v1\.2\.3\n    github-path: skills\/cracktro\n    github-tree-sha: [0-9a-f]{40}\n    keywords: .+\n---$/m);
 
   const missing = spawnSync("/bin/sh", ["-c", script], { cwd: repo, encoding: "utf8", env: { ...process.env, PATH: join(dir, "empty") } });
   assert.equal(missing.status, 127);
@@ -360,7 +360,9 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     );
   const { sound } = deckConfig(shared);
   assert.ok(sound.soundtrack.slides["feature-orbital-loom"].sphere.bind.gain);
-  assert.ok(sound.soundtrack.layers.shuttle.motif.length > 1);
+  const groove = sound.soundtrack.layers.drive;
+  assert.ok(groove);
+  assert.ok(sound.soundtrack.motifs[groove.motif]?.degrees.length > 1);
   assert.equal(sound.music, undefined, "the tutorial never starts another tune on navigation");
   execFileSync("node", ["--check", join(dir, "deck/deck.js")]);
   for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);
@@ -624,6 +626,30 @@ test("minimal option cannot replace an existing tutorial or its captions", t => 
   assert.ok(existsSync(join(dir, "talk/deck/feature-stage.js")));
 });
 
+test("unknown topics get stable, scheme-compatible skins across project names", () => {
+  for (const scheme of ["auto", "dark", "light"]) {
+    const palettes = new Set();
+    for (let i = 0; i < 48; i++) {
+      const config = deckConfig(starterDeck(`project-${i}`, true, scheme));
+      const skin = config.skins[config.skin];
+      assert.ok(skin, config.skin);
+      if (scheme !== "light") assert.ok(skin.dark && !skin.scheme, config.skin);
+      palettes.add((scheme === "light" ? skin.light : skin.dark).base.join(","));
+    }
+    assert.ok(palettes.size >= 5, `${scheme}: ${palettes.size} distinct canvases`);
+  }
+});
+
+test("the origin project name, not the talk title, seeds new deck skins", t => {
+  const dir = fixture(t);
+  execFileSync("git", ["remote", "add", "origin", "git@github.com:owner/Atlas.git"], { cwd: dir });
+  for (const title of ["Bright", "Revised"]) {
+    execFileSync("node", [SCAFFOLD, "--dir", title, "--title", title, "--minimal"], { cwd: dir });
+    const config = deckConfig(readFileSync(join(dir, title, "deck.js"), "utf8"));
+    assert.equal(config.skin, deckConfig(starterDeck("atlas", true)).skin);
+  }
+});
+
 test("--scheme light writes the light skeleton with a light first paint", t => {
   const dir = fixture(t);
   const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Bright", ...args], { cwd: dir, encoding: "utf8" });
@@ -633,7 +659,7 @@ test("--scheme light writes the light skeleton with a light first paint", t => {
   let config;
   runInNewContext(read("deck.js"), { window: { CracktroDeck: { skins: BUILTIN_SKINS, create: value => (config = value) } } });
   assert.equal(config.scheme, "light");
-  assert.equal(config.skin, "github");
+  assert.equal(config.skin, deckConfig(starterDeck("Bright", true, "light")).skin);
   assert.ok(Object.values(config.themes).every(theme => theme.light === undefined), "bands inherit light from the scheme");
   assert.deepEqual(loadSlides(join(dir, "talk/slides.md")).map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
   assert.match(read("slides/title.md"), /^### Bright \{#title\}/);
@@ -740,7 +766,7 @@ test("an unknown --scheme fails before writing any file", t => {
 });
 
 test("both starters expose the presentation skins with distinct display families", () => {
-  const community = ["circuit", "folio", "tempo", "transit", "storybook", "broadcast", "courtroom", "weather", "flightdeck", "playbill", "tabletop", "comics", "recipe", "pattern", "chalkboard"];
+  const community = ["circuit", "folio", "tempo", "transit", "storybook", "broadcast", "courtroom", "weather", "flightdeck", "playbill", "tabletop", "comics", "recipe", "pattern", "chalkboard", "labpaper"];
   const names = ["editorial", "fieldbook", "workshop", "poster", "gallery", ...community, "koka"];
   for (const scheme of ["auto", "light"]) {
     const { skins } = deckConfig(starterDeck("Talk", false, scheme));

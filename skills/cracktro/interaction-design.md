@@ -1,3 +1,7 @@
+---
+keywords: interaction design, reader action, affordance, question, interactive slides
+---
+
 # Choose the reader's action
 
 Name the question, what readers change or inspect, and the difference to notice.

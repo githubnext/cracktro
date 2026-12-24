@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
-import { imageInfo } from "../../skills/cracktro/build/images.js";
+import { checkImages, imageInfo, renderImages } from "../../skills/cracktro/build/images.js";
 import { checkOntologyAssets } from "../../skills/cracktro/build/ontology.js";
 import { CORE_ENGINE, readLayout, starterIndex } from "../../skills/cracktro/scaffold.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
@@ -56,7 +56,7 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   assert.match(await readFile(join(site, "index.html"), "utf8"), /<meta name="cracktro-checkpoints" content="on">/);
   assert.ok(existsSync(join(site, "checkpoint.js")));
   const cards = [];
-  for (const path of ["", "demos/attention/", "demos/cyp2d6/", "demos/gan/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
+  for (const path of ["", "demos/attention/", "demos/cyp2d6/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
     const ontology = html.match(/<template id="cracktro-ontology">(.*?)<\/template>/);
     if (ontology) {
@@ -87,7 +87,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   t.after(() => rm(site, { recursive: true, force: true }));
   await writeFile(join(site, "runtime.js"), "// Site runtime");
   await stagePagesDemos(site);
-  for (const [demo, slide] of [["attention", "title"], ["cyp2d6", "core-alleles"], ["gan", "balance-the-mix"], ["low-power-cmos", "square-law"], ["ocean-carbon", "carbon-lab"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["the-last-chlorine", "title"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"], ["waterloo", "the-hill-is-a-trap"]]) {
+  for (const [demo, slide] of [["attention", "title"], ["cyp2d6", "core-alleles"], ["gan", "balance-the-mix"], ["llguidance", "derivative-lab"], ["low-power-cmos", "square-law"], ["ocean-carbon", "carbon-lab"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["the-last-chlorine", "title"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"], ["waterloo", "the-hill-is-a-trap"]]) {
     const index = pathToFileURL(join(site, "demos", demo, "index.html"));
     const html = await readFile(index, "utf8");
     const scripts = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(([, src]) => new URL(src, index));
@@ -96,9 +96,15 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
     for (const script of scripts) assert.ok((await readFile(script, "utf8")).length);
     assert.ok(html.includes(`https://githubnext.github.io/cracktro/demos/${demo}/#title`));
   }
+  assert.equal(await readFile(join(site, "demos/llguidance/replay.py"), "utf8"),
+    await readFile(new URL("../../demos/llguidance/replay.py", import.meta.url), "utf8"));
   const waterloo = await readFile(join(site, "demos/waterloo/index.html"), "utf8");
   assert.match(waterloo, /type="module" src="\.\.\/\.\.\/voxels\.js"/);
   assert.match(waterloo, /src="\.\/scenes\.js"/);
+  assert.match(waterloo, /src="\.\/images\.js"/);
+  const plates = checkImages(join(site, "demos/waterloo"));
+  assert.ok(plates.assets.length);
+  assert.equal(await readFile(join(site, "demos/waterloo/images.js"), "utf8"), renderImages(plates));
   await assert.rejects(access(join(site, "scenes.js")), { code: "ENOENT" });
   for (const file of ["voxels.js", "cracktro3d.js", "voxel-worker.js", "voxel-bricks.js", "assets/voxels/raycast.frag", "demos/waterloo/chapters.svg"])
     await access(join(site, file));

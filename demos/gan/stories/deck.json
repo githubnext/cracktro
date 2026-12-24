@@ -1,0 +1,10 @@
+{
+  "thesis": "A learned judge can teach a generator, but convincing individual samples do not establish coverage.",
+  "bands": [
+    {"id":"intro","solo":true,"arc":"Introduce the challenge of distinguishing a generated impression from a real one.","slides":["title"]},
+    {"id":"game","arc":"Train the judge and then adjust the generator's mix until the judge loses its advantage.","slides":["teach-the-judge","balance-the-mix"]},
+    {"id":"limits","arc":"Collapse the generator onto one mode and inspect what a sample gallery hides.","slides":["mode-collapse","look-at-the-samples"]},
+    {"id":"evidence","solo":true,"arc":"Examine what the paper's reported results can establish.","slides":["reported-results"]},
+    {"id":"finale","solo":true,"arc":"Apply those limitations to a fresh diagnosis.","slides":["diagnose-the-generator"]}
+  ]
+}

@@ -17,7 +17,7 @@ window.CracktroDeck.slide({
     .lc-tracer-sample { visibility:hidden; }
     .lc-tracer-sample.shown { visibility:visible; }
     .lc-tracer-sample.shown [data-cr-chart-mark] {
-      transform-box:fill-box; transform-origin:left center; animation:lc-tracer-grow 560ms ease-out both;
+      transform-box:fill-box; transform-origin:left center; animation: lc-tracer-grow 560ms ease-out both paused;
     }
     @keyframes lc-tracer-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     .lc-tracer-footer { display:flex; gap:28px; justify-content:space-between; align-items:center; }

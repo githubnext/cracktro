@@ -4,7 +4,7 @@
 
   const css = `
     .slide.bh { background: #12121d; color: #f6f1e4; }
-    .slide.bh::before { content: ""; position: absolute; inset: 0 0 auto; height: 660px; pointer-events: none;
+    .slide.bh::before { content: ""; position: absolute; inset: 0 0 auto; height: 820px; pointer-events: none;
       background: linear-gradient(90deg, #12121df5, #12121dc9 46%, transparent 66%),
         url("chapters.svg") 0 var(--scene, 0%) / 100% 400% no-repeat; }
     /* Select the landscape from the highlighted row of the engine's section map. */
@@ -23,21 +23,36 @@
     .bh .bh-head h2 { margin-top: 76px; font-size: 148px; line-height: 1.06; letter-spacing: .005em; word-spacing: .06em; white-space: nowrap; }
     .bh .bh-head .l-grad .ch { background: none; color: #fff4d6; font-variation-settings: "wght" 900, "wdth" 100; text-shadow: 0 8px #8a482b, 0 16px #100e1c; }
     .bh .bh-q { margin-top: 48px; padding: 0; border: 0; color: #f6f1e4; font-size: 52px; line-height: 1.2; text-wrap: balance; }
-    .bh .bh-row { left: 96px; right: 96px; bottom: 126px; gap: 24px; }
-    .bh .bh-row li { height: 260px; padding: 26px; border: 0; border-radius: 0; background: #25253b; color: #f6f1e4;
-      justify-content: flex-start; gap: 24px; clip-path: polygon(0 12px, 12px 12px, 12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); }
-    .bh .bh-n { color: #f2c230; font: 800 34px/1 var(--mono); }
-    .bh .bh-n::after { content: ""; width: 40px; height: 30px; background: currentColor;
-      clip-path: polygon(0 33%, 60% 33%, 60% 0, 75% 0, 75% 20%, 88% 20%, 88% 40%, 100% 40%, 100% 60%, 88% 60%, 88% 80%, 75% 80%, 75% 100%, 60% 100%, 60% 67%, 0 67%); }
-    .bh .bh-t { flex: none; font-size: 36px; line-height: 1.16; padding-bottom: .2em; font-variation-settings: "wght" 700, "wdth" 100; text-wrap: pretty; }
-    .bh .bh-row li:is(:hover,:focus-visible) { background: #f2c230; color: #12121d; }
-    .bh .bh-row li:is(:hover,:focus-visible) .bh-n { color: inherit; }
+    /* Keep the jump targets, but don't give away the answers before the march. */
+    .slide.bh .bh-row { display: flex; left: 96px; right: 96px; bottom: 128px; gap: 0; justify-content: space-between;
+      background: repeating-linear-gradient(90deg, #81745c 0 12px, transparent 12px 22px) center / 100% 5px no-repeat; }
+    .slide.bh .bh-row li { position: relative; flex: none; height: 80px; padding: 0 26px; border: 0; border-radius: 0;
+      background: #12121d; color: #f2c230; justify-content: center; }
+    .bh .bh-n { color: inherit; font: 800 34px/1 var(--mono); }
+    .bh .bh-k { color: #f6f1e4; background: #25253b; }
+    .slide.bh .bh-row .bh-t { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+      width: 420px; padding: 18px; background: #25253b; color: #fff4d6; font-size: 32px; line-height: 1.18; display: block; }
+    .bh .bh-row li:first-child .bh-t { left: 0; transform: none; }
+    .bh .bh-row li:last-child .bh-t { left: auto; right: 0; transform: none; }
+    .bh .bh-row li:not(:hover,:focus-visible) .bh-t { clip-path: inset(50%); }
+    .slide.bh .bh-row li:is(:hover,:focus-visible) { background: #f2c230; color: #12121d; z-index: 1; }
 
     .slide.wl { --ink: #12121d; --plate: #181827; --line: #4b4c66; --text: #f6f1e4; --soft: #cfcbd8; --gold: #f2c230; --parchment: #f0deb0;
       --brown: #3b2413; --french: #8fa8ff; --allied: #ff8b78; --prussian: #f2c230;
       background: var(--ink); color: var(--text); font: 500 30px/1.3 var(--sans); overflow: hidden; }
     .slide.wl :where(h1,h2,h3,p,ul,ol) { margin: 0; padding: 0; color: inherit; text-transform: none; letter-spacing: 0; }
     .wl [hidden] { display: none !important; }
+    .slide .cr-historical { color: #f2c230; }
+    .slide :is(.cr-historical,.cr-historical button,.cr-historical svg) { background: #181827; }
+    .slide.bh .cr-historical { bottom: 37%; right: 5%; width: 300px; }
+    .wl-title .cr-historical { bottom: 22%; }
+    :is(.wl-reach-and-rate,.wl-read-the-drums,.wl-theories) .cr-historical { top: 36px; bottom: auto; }
+    .wl-reach-and-rate .cr-historical { right: 550px; }
+    :is(.wl-the-hill-is-a-trap,.wl-one-cube-ten-men) .cr-historical { top: 16px; bottom: auto; }
+    .wl-before-elba .cr-historical { left: 600px; top: 202px; bottom: auto; }
+    .wl-grognards .cr-historical { right: 646px; bottom: 454px; }
+    .wl .bust { z-index: 1; }
+    .wl .bust-image { position: absolute; inset: 0; }
     .wl .wl-view { position: absolute; inset: 0; }
     .wl .wl-description { position: absolute; left: 6%; top: 34%; width: 60%; font-size: 42px; }
     .wl .wl-world[data-rendered] + .wl-description { display: none; }
@@ -54,7 +69,7 @@
     .wl .wl-road { position: relative; height: 50px; border-bottom: 6px dotted var(--line); }
     .wl .wl-road svg { display: block; }
     .wl .wl-hat { position: absolute; right: 0; bottom: 2px; width: 72px; }
-    .wl .wl-marker { position: absolute; left: 0; right: 124px; bottom: 2px; transform: translateX(calc(var(--march, 0) * 100%)); transition: transform 1.1s steps(12); }
+    .wl .wl-marker { position: absolute; left: 0; right: 124px; bottom: 2px; transform: translateX(calc(var(--march, 0) * 100%)); }
     .wl .wl-column { width: 78px; margin-left: -8px; }
     .wl .wl-clock-words { display: block; margin-top: 6px; font: 600 20px/1.2 var(--mono); color: var(--soft); }
     .wl .wl-right { position: absolute; right: 64px; top: 190px; width: 460px; display: grid; gap: 14px; }
@@ -88,8 +103,6 @@
     .wl .wl-controls button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1b1405; }
     .wl .wl-controls :is(button,input):focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
     .wl .wl-controls input[type="range"] { width: 380px; height: 32px; accent-color: var(--gold); }
-    .wl.cr-still .wl-marker, html.motion-off .wl .wl-marker { transition: none; }
-    @media (prefers-reduced-motion: reduce) { .wl .wl-marker { transition: none; } }
   `;
 
   /** @returns {Partial<CracktroDeck.Theme>} */
@@ -108,7 +121,7 @@
     themes: { intro: ember, hook: night, road: night, trap: night, battle: ember, after: night, finale: ember },
     solo: { intro: "Waterloo", hook: "The question", finale: "The mud" },
     bands: {
-      road: { title: "The road", id: "the-road", kicker: "The road", question: "How did an emperor with 1,100 men get here, and why is he late?" },
+      road: { title: "The road", id: "the-road", kicker: "The road", question: "How did you win back a throne and end up waiting in the mud?" },
       trap: { title: "The trap", id: "the-trap", kicker: "The trap", question: "Why is one low ridge worth an army?" },
       battle: { title: "The battle", id: "the-battle", kicker: "The battle", question: "Can you break Wellington before Blücher arrives?" },
       after: { title: "The aftermath", id: "the-aftermath", kicker: "The aftermath", question: "What does one day leave behind?" },

@@ -45,17 +45,17 @@
     .ody svg .warm-line { stroke: var(--orange); }
     .ody svg .teal-line { stroke: var(--teal); }
     .ody svg .dash { stroke-dasharray: 8 10; }
-    .ody svg .pressure { stroke-dasharray: 1; animation: ody-draw .7s ease-out both; }
+    .ody svg .pressure { stroke-dasharray: 1; animation: ody-draw .7s ease-out both paused; }
     .ody svg .pipe-wall, .ody svg .pipe-bore { fill: none; stroke-linecap: round; stroke-linejoin: round; }
     .ody svg .pipe-wall { stroke: var(--ink); }
     .ody svg .pipe-bore { stroke: var(--mint); }
     .ody .ody-show[aria-hidden="true"] { visibility: hidden; }
-    .ody svg .pin, .ody svg .packet, .ody svg .lever, .ody svg .film { transition: transform .68s cubic-bezier(.22,.7,.25,1); }
-    .ody svg .beam { transform-box: fill-box; transform-origin: center; transition: transform .68s ease, fill .35s ease; }
+    .ody svg .pin, .ody svg .packet, .ody svg .lever, .ody svg .film { --cr-tween: transform .68s cubic-bezier(.22,.7,.25,1); }
+    .ody svg .beam { transform-box: fill-box; transform-origin: center; --cr-tween: transform .68s ease, fill .35s ease; }
     .ody[data-step="1"] svg .beam { transform: scaleY(.333333); fill: var(--orange); }
     .ody[data-step="1"] svg .pin { transform: translateX(504px); }
     .ody[data-step="2"] svg .pin { transform: translateX(962px); }
-    .ody svg .needle { transform-box: view-box; transform-origin: 722px 220px; transform: rotate(27deg); transition: transform .63s ease; }
+    .ody svg .needle { transform-box: view-box; transform-origin: 722px 220px; transform: rotate(27deg); --cr-tween: transform .63s ease; }
     .ody:not([data-step="0"]) svg .needle { transform: rotate(-49deg); }
     .ody:not([data-step="0"]) svg .tail-packet { transform: translateX(233px); }
     .ody:not([data-step="0"]) svg .film-high { transform: translate(232px, 42px) rotate(9deg); }
@@ -66,13 +66,13 @@
     .ody:not([data-step="0"]) svg .dial-b { transform: rotate(65deg); }
     .ody svg .dial-a { transform-origin: 343px 319px; }
     .ody svg .dial-b { transform-origin: 1097px 319px; }
-    .ody svg .gate { transform-box: fill-box; transform-origin: left center; animation: ody-scale .7s ease-out both; }
-    .ody svg .arrival { animation: ody-come .53s ease-out both; }
-    .ody .ody-lane { opacity: .63; transition: opacity .25s ease; }
+    .ody svg .gate { transform-box: fill-box; transform-origin: left center; animation: ody-scale .7s ease-out both paused; }
+    .ody svg .arrival { animation: ody-come .53s ease-out both paused; }
+    .ody .ody-lane { opacity: .63; --cr-tween: opacity .25s ease; }
     .ody[data-step="0"] .ody-lane-video, .ody[data-step="1"] .ody-lane-web, .ody[data-step="2"] .ody-lane-speech { opacity: 1; }
-    .ody svg .drop-bar { transform-box: fill-box; transform-origin: left center; animation: ody-scale .76s cubic-bezier(.2,.52,.22,1) both; }
+    .ody svg .drop-bar { transform-box: fill-box; transform-origin: left center; animation: ody-scale .76s cubic-bezier(.2,.52,.22,1) both paused; }
     .ody .ody-show[aria-hidden="true"] :is(.pressure,.gate,.arrival,.drop-bar) { animation: none; }
-    .ody-cover .cover-route { stroke-dasharray: 1; animation: ody-draw 1.25s ease-out both; }
+    .ody-cover .cover-route { stroke-dasharray: 1; animation: ody-draw 1.25s ease-out both paused; }
     .ody .ody-contest { display: grid; grid-template: 82px minmax(0,1fr) / 2.45fr 1fr; column-gap: 27px; min-height: 0; }
     .ody .ody-contest > :first-child { grid-column: 1 / -1; }
     .ody .ody-ledger { position: relative; border-left: 2px solid var(--rule); padding: 20px 0 0 23px; display: grid; align-content: center; }
@@ -87,10 +87,10 @@
     @keyframes ody-scale { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     @keyframes ody-come { from { transform: translateY(18px); } to { transform: none; } }
     .ody.cr-still :is(.pressure,.gate,.arrival,.drop-bar,.cover-route) { animation: none; }
-    .ody.cr-still :is(.pin,.beam,.packet,.needle,.lever,.film) { transition: none; }
+    .ody.cr-still :is(.pin,.beam,.packet,.needle,.lever,.film) { --cr-tween: none; }
     @media (prefers-reduced-motion: reduce) {
       .ody :is(.pressure,.gate,.arrival,.drop-bar,.cover-route) { animation: none; }
-      .ody :is(.pin,.beam,.packet,.needle,.lever,.film) { transition: none; }
+      .ody :is(.pin,.beam,.packet,.needle,.lever,.film) { --cr-tween: none; }
     }
   `;
 
@@ -109,7 +109,7 @@
       s("svg", { viewBox, role: "img", "aria-label": description, focusable: "false", class: "ody-art", ...attrs }, children);
     const range = (from, to) => ({ class: "ody-show", "data-at": from, "data-until": to, "aria-hidden": "true" });
     const see = (from, children, to = Infinity) => g(range(from, to), children);
-    const frame = (group, tag, title, lead, visual, footer, steps = 0) => {
+    const frame = (tag, title, lead, visual, footer, steps = 0) => {
       const el = h("section", { class: "slide ody" },
         h("p", { class: "ody-kicker" }, tag), h("h2", {}, title), h("p", { class: "ody-lead" }, lead),
         visual, h("p", { class: "ody-foot" }, footer));
@@ -124,8 +124,7 @@
             n === 0 ? initial : node.dataset.odySummary));
         },
       });
-      return { el, group, enter: controller.enter, onNext: controller.onNext, onPrev: controller.onPrev,
-        steps: controller.steps, still: controller.still, stepNav: steps > 0 };
+      return { el, ...controller, stepNav: steps > 0 };
     };
     const pipe = (d, width) => [
       path(d, "pipe-wall", { "stroke-width": width + 10 }),
@@ -179,6 +178,7 @@
     slides: { bibliography: false },
   } });
   window.CracktroDeck.create({
+    frameAnimations: true,
     width: 1600, height: 900, scheme: "light", animationLoops: 1, captions: window.CracktroCaptions, css, kit,
     sound,
   });

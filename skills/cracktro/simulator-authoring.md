@@ -1,3 +1,7 @@
+---
+keywords: simulator authoring, model file, worker, testing, performance
+---
+
 # Authoring a simulator model
 
 Check the [model catalog](simulator-catalog.md#model-catalog) before writing

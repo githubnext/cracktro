@@ -15,7 +15,7 @@ window.CracktroDeck.slide({
     .lc-cross-day { visibility:hidden; }
     .lc-cross-day.shown { visibility:visible; }
     .lc-cross-day.shown [data-cr-chart-mark] {
-      transform-box:fill-box; transform-origin:center bottom; animation:lc-cross-grow 600ms ease-out both;
+      transform-box:fill-box; transform-origin:center bottom; animation: lc-cross-grow 600ms ease-out both paused;
     }
     @keyframes lc-cross-grow { from { transform:scaleY(0); } to { transform:scaleY(1); } }
     .lc-cross .lc-cross-scope { display:flex; align-items:baseline; gap:20px; margin:0;

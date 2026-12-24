@@ -1,3 +1,7 @@
+---
+keywords: GitHub Pages, publishing, deployment, workflow, hosting, GitHub logo, repository link, custom domain
+---
+
 # Setup: wire GitHub Pages publishing
 
 Confirm layout. Refresh engine, captions, metadata from committed sources.
@@ -19,6 +23,23 @@ CI: no AI, live data, voice generation or commits.
   zizmor --offline --strict-collection .
   poutine --disable-version-check --quiet --fail-on-violation analyze_local .
   ```
+
+### GitHub repository link
+
+The deck's upper-right GitHub logo opens the hosting repository in a new tab.
+On `OWNER.github.io/REPO/`, Cracktro uses the first path segment even for a
+deck in a subdirectory. At the root of `OWNER.github.io`, it links to
+`OWNER/OWNER.github.io`.
+
+For a custom Pages domain or a deck in a subdirectory of the user or
+organization's `OWNER.github.io` site, set the hosting repository explicitly
+in the deck's `<head>`. Keep the absolute canonical URL on the deployed origin
+so the link does not appear on local previews.
+
+```html
+<link rel="canonical" href="https://talks.example.com/demo/">
+<meta name="cracktro-pages-repo" content="OWNER/REPO">
+```
 
 ### Optional PDF for viewers without JavaScript
 

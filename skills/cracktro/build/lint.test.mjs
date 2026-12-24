@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { execFile, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -105,9 +105,11 @@ two
   assert.ok(findings.some(f => f.rule === "deck/band-size" && /two has 2 slide/.test(f.message)));
   assert.doesNotMatch(findings.filter(f => f.rule === "deck/band-size").map(f => f.message).join("\n"), /band solo/);
   assert.ok(findings.some(f => f.rule === "deck/starter-favicon"));
-  ws.write("deck/stories/deck.json", JSON.stringify({ bands: [{ id: "two", arc: "Compare before and after" }] }));
+  ws.write("deck/stories/deck.json", JSON.stringify({ bands: [
+    { id: "small-a", arc: "Pose the question" }, { id: "two", arc: "Compare before and after" },
+  ] }));
   const planned = lintDeck(join(ws.root, "deck"), slides);
-  assert.ok(!planned.findings.some(f => f.rule === "deck/band-size" && /two has/.test(f.message)));
+  assert.ok(!planned.findings.some(f => f.rule === "deck/band-size"));
 });
 
 test("band-size lint exempts story-inventory and runtime-configured solo bands", t => {
@@ -165,12 +167,17 @@ runtime
   assert.deepEqual(findings, []);
 });
 
-test("all shipped starter and reference decks pass lintDeck with zero one-file-per-slide findings", () => {
-  for (const rel of ["starter", "starter/light", "starter/minimal", "brand-grid/reference"]) {
-    const deckDir = join(SKILL_DIR, rel);
-    const result = lintDeck(deckDir);
-    assert.deepEqual(result.findings, [], `unexpected findings in ${rel}`);
+test("starter variants and gallery demos are clean under strict animation lint", () => {
+  const gallery = join(SKILL_DIR, "../../demos");
+  const demos = readdirSync(gallery, { withFileTypes: true }).filter(entry => entry.isDirectory());
+  for (const deck of [join(SKILL_DIR, "starter"), join(SKILL_DIR, "starter/light"), join(SKILL_DIR, "starter/minimal"),
+    ...demos.map(entry => join(gallery, entry.name))]) {
+    assert.deepEqual(lintDeck(deck, undefined, { animations: true }).findings, []);
   }
+});
+
+test("reference and example decks keep one file per slide", () => {
+  assert.deepEqual(lintDeck(join(SKILL_DIR, "brand-grid/reference")).findings, []);
   for (const rel of ["kinetic/examples", "room/examples", "room/examples/quiz"]) {
     const deckDir = join(SKILL_DIR, rel);
     const result = lintDeck(deckDir);
@@ -365,6 +372,62 @@ CracktroDeck.slide({
   assert.deepEqual(findings.map(({ rule, slideId }) => [rule, slideId]), [
     ["slides/step-count-sync", "playback"],
   ]);
+});
+
+test("animation-clock catches independent clocks even alongside a graph and managed timers", t => {
+  const ws = makeWorkspace(t);
+  ws.write("index.html", '<script src="./scene.js"></script>');
+  ws.write("scene.js", `const id = requestAnimationFrame(draw); cancelAnimationFrame(id);
+    const start = performance.now();`);
+  ws.write("deck.js", 'const css = ".marker { transition: transform .4s; }";');
+  ws.write("deck/mixed.js", `CracktroDeck.slide({
+    id: "mixed", scope: true,
+    css: \`.bar { animation: rise 1s; }
+      .still .bar { animation: none; transition: opacity 0ms !important; }\`,
+    build() {
+      const id = setInterval(draw, 16); clearInterval(id);
+      el.animate(keys, 500);
+      return { el, graph, tick(ms, frame) { draw(ms, frame.values); } };
+    }
+  });`);
+  ws.write("deck/legacy.js", `CracktroDeck.slide({ id: "legacy", build() {
+    return { el, tick: time => draw(time) };
+  }});`);
+  const warnings = lintDeck(ws.root, [], { animations: true }).warnings.filter(f => f.rule === "deck/animation-clock");
+  assert.deepEqual(warnings.map(f => [f.slideId, f.line]), [
+    [undefined, 1], [undefined, 1], [undefined, 2], ["legacy", 2], ["mixed", 3], ["mixed", 6], ["mixed", 7], ["mixed", 8],
+  ]);
+  const cli = spawnSync(process.execPath, [join(HERE, "cli.mjs"), "--deck", ws.root, "--lint-animations", "--strict"], { encoding: "utf8" });
+  assert.equal(cli.status, 1);
+  assert.match(cli.stderr, /scene\.js:2: warning: \[deck\/animation-clock\] performance\.now/);
+});
+
+test("animation-clock accepts graph sampling, expression bindings and motion resets", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/sample.js", `CracktroDeck.slide({
+    id: "sample", scope: true, loop: { bindings: { "--angle": "t * 90" } },
+    css: \`.arm { transform: rotate(calc(var(--angle) * 1deg)); transition: none; }\`,
+    build() {
+      // requestAnimationFrame(draw)
+      const label = "performance.now()";
+      return { el, tick(t, frame) { draw(frame.t); view.tick(t, frame); } };
+    }
+  });`);
+  ws.write("deck/chart.js", `CracktroDeck.slide({ id: "chart", graph, build() {
+    return { el, tick: (_, sample) => draw(sample.values["--x"]) };
+  }});`);
+  assert.deepEqual(lintDeck(ws.root, [], { animations: true }).findings.filter(f => f.rule === "deck/animation-clock"), []);
+});
+
+test("animation-clock distinguishes paused effects from mixed and resumed CSS clocks", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck.js", `const css = \`
+    .sample { animation: rise 1s cubic-bezier(.1,.2,.3,1) paused, fade 1s paused; }
+    .mixed { animation: rise 1s, fade 1s paused; }
+    .resume { animation: rise 1s paused; animation-play-state: running; }
+  \`;`);
+  const { warnings } = lintDeck(ws.root, [], { animations: true });
+  assert.deepEqual(warnings.filter(f => f.rule === "deck/animation-clock").map(f => f.line), [3, 4]);
 });
 
 test("lintDeck checks CSS scoping, .still transition resets, reduced-motion, light contrast, and tiny fonts", t => {

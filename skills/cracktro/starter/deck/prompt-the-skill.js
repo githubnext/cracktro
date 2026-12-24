@@ -7,31 +7,31 @@ window.CracktroDeck.slide({
     ${[0, 1, 2, 3, 4].map(k => `.ct-ps[data-step="${k}"] [data-s~="${k}"]`).join(", ")} { --on: 1; }
     .ct-ps-board { position: relative; width: 1640px; height: 470px; }
     .ct-ps-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-    .ct-ps-w { fill: none; stroke: color-mix(in srgb, var(--ac) calc(var(--on) * 100%), #3d444d); stroke-width: 3; stroke-dasharray: 8 10; opacity: calc(.45 + .55 * var(--on)); animation: ct-ps-flow .9s linear infinite; }
+    .ct-ps-w { fill: none; stroke: color-mix(in srgb, var(--ac) calc(var(--on) * 100%), #3d444d); stroke-width: 3; stroke-dasharray: 8 10; opacity: calc(.45 + .55 * var(--on)); animation: ct-ps-flow .9s linear infinite paused; }
     @keyframes ct-ps-flow { to { stroke-dashoffset: calc(-18px * var(--on)); } }
     .ct-ps-lbl { font: 500 18px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
     .ct-ps-prompt { position: absolute; left: 0; top: 120px; width: 470px; height: 240px; padding: 22px 26px; border-radius: 22px 22px 22px 6px; border: 1px solid #3d444d; background: #151b23e0; }
-    .ct-ps-say { position: absolute; left: 26px; right: 16px; top: 58px; display: grid; font: 400 22px/2.2 var(--mono); color: #e6edf3; opacity: var(--on); transition: opacity .4s; }
+    .ct-ps-say { position: absolute; left: 26px; right: 16px; top: 58px; display: grid; font: 400 22px/2.2 var(--mono); color: #e6edf3; opacity: var(--on); --cr-tween: opacity .4s; }
     .ct-ps-say i { color: #6e7681; font-style: normal; }
     .ct-ps-seg { position: relative; }
-    .ct-ps-seg::after { content: attr(data-tag); position: absolute; left: 0; top: calc(100% + 3px); font: 600 14px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--ac); opacity: 0; transition: opacity .4s; }
+    .ct-ps-seg::after { content: attr(data-tag); position: absolute; left: 0; top: calc(100% + 3px); font: 600 14px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--ac); opacity: 0; --cr-tween: opacity .4s; }
     .ct-ps[data-step="4"] .ct-ps-seg[data-tag] { color: var(--ac); text-decoration: underline 2px; text-underline-offset: 4px; }
     .ct-ps[data-step="4"] .ct-ps-seg[data-tag]::after { opacity: 1; }
     .ct-ps-hub { position: absolute; left: 560px; top: 40px; width: 420px; height: 400px; padding: 24px 28px; display: grid; align-content: start; gap: 10px; border-radius: 22px; border: 2px solid #6e7681; background: #151b23; }
     .ct-ps-hub > b { font: 700 46px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
     .ct-ps-hub p { margin: 0; font-size: 22px; line-height: 1.45; color: #8b949e; }
     .ct-ps-route { position: absolute; left: 24px; right: 24px; bottom: 24px; height: 120px; padding: 14px 20px; display: grid; align-content: center; gap: 6px; border-radius: 14px; border: 1px dashed #3d444d; background: #0d1117;
-      font-size: 24px; line-height: 1.3; color: #f0f6fc; opacity: var(--on); transition: opacity .4s; }
+      font-size: 24px; line-height: 1.3; color: #f0f6fc; opacity: var(--on); --cr-tween: opacity .4s; }
     .ct-ps-route em { font: 500 17px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; font-style: normal; color: #9198a1; }
     .ct-ps:not([data-step="0"]) .ct-ps-route { border: 2px solid var(--ac); }
     .ct-ps:not([data-step="0"]) .ct-ps-route em { color: var(--ac); }
     .ct-ps-shelf { position: absolute; left: 1070px; top: 8px; }
     .ct-ps-tile { position: absolute; width: 280px; height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px; border-radius: 12px;
-      border: 1px solid color-mix(in srgb, var(--ac) calc(var(--on) * 100%), #30363d); background: color-mix(in srgb, var(--ac) calc(var(--on) * 16%), #0d1117); opacity: calc(.45 + .55 * var(--on)); transition: opacity .4s, border-color .4s, background .4s; }
+      border: 1px solid color-mix(in srgb, var(--ac) calc(var(--on) * 100%), #30363d); background: color-mix(in srgb, var(--ac) calc(var(--on) * 16%), #0d1117); opacity: calc(.45 + .55 * var(--on)); --cr-tween: opacity .4s, border-color .4s, background .4s; }
     .ct-ps-tile.more { border-style: dashed; }
     .ct-ps-tile code { font: 400 19px/1 var(--mono); color: #c9d1d9; white-space: nowrap; }
     .ct-ps-tile span { font: 600 13px/1 var(--mono); letter-spacing: .05em; flex: none; text-transform: uppercase; color: var(--ac); opacity: var(--on); }
-    @media (prefers-reduced-motion: reduce) { .ct-ps-w { animation: none; } .ct-ps-say, .ct-ps-route, .ct-ps-tile, .ct-ps-seg::after { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-ps-w { animation: none; } .ct-ps-say, .ct-ps-route, .ct-ps-tile, .ct-ps-seg::after { --cr-tween: none; } }
   `,
   build: ({ h, s, row, head, em, steps }) => {
     // Shelf rows (top 44 + 62·row); wired guides sit in the left column so wires never cross a tile.

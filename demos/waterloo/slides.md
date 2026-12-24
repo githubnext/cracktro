@@ -4,7 +4,7 @@
 
 #### Summary
 
-The word WATERLOO stands in chrome letters over blue, white and red bars. A gold-fringed French command flag stands in front of a striped setting sun while guns flash on the far ridge. A slow line of text gives the date and the first instruction.
+A gilt date plaque reads 18 VI 1815. Glints cross the chrome WATERLOO lettering over blue, white and red bars. An imperial eagle tops the French tricolour, with Napoleon's N between laurel branches. Guns flash on the far ridge beneath a striped setting sun. A slow line of text gives the date and the first instruction.
 
 #### Keywords
 
@@ -12,8 +12,8 @@ Waterloo, Napoleon Bonaparte, 18 June 1815
 
 #### Captions
 
-- For the next few minutes you are Napoleon. You see what he sees, and you know only what he knows.
-- This deck looks like a home computer demo from the 1980s. The look is a game. The dates and numbers come from historians.
+- You are Napoleon. Before you give your first order, look at the hill.
+- Can you count an army if you can only see its front rank?
 
 #### Visualization
 
@@ -24,6 +24,15 @@ slide-type: title
 - ref: wikipedia-waterloo
   role: supporting
   claim: Date and place of the battle.
+- ref: plate-napoleon-1815
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
+
+- ref: plate-charleroi
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
 
 #### Evidence
 
@@ -42,7 +51,7 @@ Napoleon, Mont-Saint-Jean, hidden army, guess
 #### Captions
 
 - It is 11:30 on the morning of 18 June 1815. You stand where Napoleon stood and look where he looked. Count what you see on the far hill.
-- Pick a number and keep it. He had to choose with no more than this.
+- Choose a number. What would make you change your mind?
 
 #### Steps
 
@@ -60,6 +69,13 @@ composition: single
 animation: progressive-reveal
 devices: predict-reveal
 
+#### Bibliography
+
+- ref: plate-wellington-medallion
+  role: attribution
+  display: historical
+  note: A portrait medallion, not the Waterloo campaign award. Public domain in the USA.
+
 #### Evidence
 
 docs: refresh/claims.md
@@ -76,12 +92,19 @@ Elba, Belgium, weather
 
 #### Captions
 
-- How did an emperor with 1,100 men get here, and why is he late?
+- How did you win back a throne and end up waiting in the mud?
 - First, how did you lose the throne?
 
 #### Visualization
 
 slide-type: header
+
+#### Bibliography
+
+- ref: plate-farewell-guard
+  role: attribution
+  display: historical
+  note: Public domain in the USA. Resized without cropping.
 
 ### From Corsica to the throne to Elba {#before-elba}
 
@@ -95,9 +118,9 @@ Napoleon Bonaparte, Corsica, First Consul, Banque de France, lycées, Civil Code
 
 #### Captions
 
-- You are Napoleon Bonaparte. Your guns help win the battle for Toulon. The French army makes you a general at just 24. After your victories in Italy, you help seize power in Paris.
-- Even before you crown yourself, your government sets up the Bank of France and state secondary schools. The Civil Code gives France one law for matters like marriage and property.
-- You retreat from Russia in 1812 and lose at Leipzig the next year. In 1814 your enemies enter Paris. You give up the throne. They send you to Elba.
+- Your guns at Toulon made you a general. Victory in Italy made your name known across France.
+- In Paris you take power. Five years later, you put the crown on your own head.
+- Then comes the retreat from Russia. By 1814 the enemy is in Paris. You began on an island. Now you are back on one.
 
 #### Visualization
 
@@ -118,6 +141,11 @@ techniques: timeline
 - ref: napoleon-org-institutions
   role: supporting
   claim: The Banque de France (1800), state lycées for boys (1802) and national Civil Code (1804).
+- ref: plate-emperor-napoleon
+  role: attribution
+  display: historical
+  element: napoleon-portrait
+  note: Public domain in the USA.
 
 #### Evidence
 
@@ -136,9 +164,9 @@ Elba, Golfe-Juan, Laffrey, Grenoble, Paris, Charleroi, Ligny, Quatre Bras, Baisy
 #### Captions
 
 - Follow the three colours. White is the sea, gold is the road to Paris, red is the road to war.
-- He goes through the mountains for a reason. The easy road, along the Rhône, runs through towns that support the king.
+- The easy road follows the Rhône through towns loyal to the king. You take the mountains.
 - Laffrey is the moment it could have ended. One soldier who obeyed his order would have been enough.
-- The last map sets up the whole battle. Remember the men who walk off to the right, because they will be missed.
+- At Ligny you divide your army. Grouchy follows the Prussians. You follow Wellington. How will you reach Grouchy now?
 
 #### Steps
 
@@ -201,6 +229,59 @@ devices: direct-labels
 - ref: britannica-grouchy
   role: supporting
   claim: Grouchy sent after the Prussians on 17 June with about 33,000 men.
+- ref: plate-return-elba
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
+
+- ref: plate-guard-uniform
+  role: attribution
+  display: historical
+  note: The sergeant on the right wears parade dress. Public domain in the USA. Resized without cropping.
+
+#### Evidence
+
+docs: refresh/claims.md
+
+### Who wears your blue coat? {#grognards}
+
+#### Summary
+
+Volunteers serve alongside men who first entered by lot and soldiers recalled in 1815. A grenadier in a bearskin introduces the grognards, veterans of the Old Guard.
+
+#### Keywords
+
+Grande Armée, conscription, volunteers, recall, Old Guard, grognards
+
+#### Captions
+
+- Some men volunteer. Others drew a number that meant they had to leave home. Who will work the farm now?
+- This spring you ordered soldiers back to their units. By early June, more than fifty-two thousand had returned across France.
+- Look for the tall black bearskin. Your Old Guard veterans have a name for grumbling, especially when their pay is late.
+
+#### Visualization
+
+slide-type: concept
+
+#### Bibliography
+
+- ref: woloch-conscription
+  role: supporting
+  claim: Conscription by lot and the cost to families of losing a worker.
+- ref: houssaye-recall
+  role: supporting
+  claim: Volunteers and 52,446 recalled men incorporated by early June 1815 across France, not a count at Waterloo.
+- ref: larousse-grognard
+  role: supporting
+  claim: The nickname specifically associated with soldiers of the Old Guard.
+- ref: napoleon-org-grognard
+  role: supporting
+  claim: Complaints about campaign conditions and irregular pay behind the nickname.
+- ref: plate-guard-uniform
+  role: attribution
+  display: historical
+  element: grenadier-portrait
+  note: The sergeant on the right wears parade dress. Public domain in the USA. Resized without cropping.
 
 #### Evidence
 
@@ -218,7 +299,7 @@ rain, mud, Le Caillou, Soult, Grouchy, delay, Prussians, march clock, Jardin Aî
 
 #### Captions
 
-- Meet the clock in the corner. The hat is you. The small column with the yellow flag is the Prussian army. Watch the gap between them for the rest of the story.
+- The hat marks your position. The yellow flag marks the army you sent Grouchy to chase. You cannot see that road from here.
 - The storm began this afternoon. Through the night the rain eases and comes back. Look at the wheels of your guns.
 - By morning the rain has stopped. How long can you afford to wait for firmer ground?
 - You can see Wellington's ridge, but not the road from Wavre. Look back at the clock as your guns open fire.
@@ -277,6 +358,15 @@ devices: annotation
 - ref: waterloo-health
   role: supporting
   claim: Later writers suggested painful haemorrhoids. The diagnosis and any effect on Napoleon's riding remain uncertain.
+- ref: plate-before-waterloo
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
+
+- ref: plate-charleroi
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
 
 #### Evidence
 
@@ -294,12 +384,12 @@ wine, gin, Branntwein, rations, alcohol, Thomas Morris
 
 #### Captions
 
-- What might a soldier drink before a battle? Your Guard reported wine in 1809. British soldiers could get gin. In 1813 the Prussians bought Branntwein, a distilled spirit.
-- Getting a ration and drinking it are two different things. At Waterloo a British soldier remembered a cannonball going straight through the cask.
+- Your Guard drew wine on an earlier campaign. Across the valley, a British company might draw gin.
+- A wooden cask can hold a ration. Can it stop an iron ball?
 
 #### Steps
 
-- Close in on the British ration cask as a hole appears in its side.
+- A cannonball tears through the British ration cask. Gin pours through the splintered wood.
 
 #### Reading
 
@@ -324,6 +414,10 @@ devices: direct-labels
 - ref: prussian-spirits-1813
   role: supporting
   claim: An archival record concerns Branntwein supplied to the Prussian Third Corps in 1813.
+- ref: plate-cuirassiers
+  role: attribution
+  display: historical
+  note: An earlier camp scene, not Thomas Morris’s account of the cask. Public domain in the USA.
 
 #### Evidence
 
@@ -401,6 +495,15 @@ devices: direct-labels, annotation
 - ref: holt-near-run-thing
   role: counterpoint
   claim: The view that the delay was about drying ground is "not soundly based".
+- ref: plate-projectiles
+  role: attribution
+  display: historical
+  note: Compare the round shot marked 1 with the ball in the mud. Public domain in the USA · U.S. National Park Service.
+
+- ref: plate-french-gun
+  role: attribution
+  display: historical
+  note: A type drawing, not an identified Waterloo gun. Public domain in the USA · U.S. National Park Service.
 
 #### Evidence
 
@@ -418,10 +521,10 @@ Tambora, volcano, year without a summer, 1816, Central England Temperature, HadC
 
 #### Captions
 
-- Tambora began erupting on 5 April 1815. The main blast came on the evening of 10 April, 69 calendar days before Waterloo on 18 June.
-- The 2018 idea is about electrically charged ash rising very high and disturbing clouds. Weather records for 1815 are sparse, so it is hard to test.
-- Neither the dates nor summer temperatures in Central England can confirm or rule out a link to one storm in Belgium.
-- The Smithsonian reports global cooling in both 1815 and 1816. The name “Year Without a Summer” refers to 1816.
+- You know when the rain began. Can you tell where it came from?
+- A cloud above a distant mountain and a storm over your camp. What would connect them?
+- Even a summer’s worth of English weather tells you little about one night in Belgium.
+- Find the coldest summer. Did it come before the battle or after it?
 
 #### Steps
 
@@ -473,6 +576,10 @@ devices: reference-line, highlight, direct-labels
 - ref: nlm-frankenstein
   role: supporting
   claim: Ghost-story contest near Lake Geneva, summer 1816.
+- ref: plate-volcanoes
+  role: attribution
+  display: historical
+  note: A historical distribution map, not a reconstruction of the 1815 ash cloud. Public domain in the USA.
 
 #### Evidence
 
@@ -498,6 +605,18 @@ ridge, range, line of sight
 
 slide-type: header
 
+#### Bibliography
+
+- ref: plate-commanders
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
+
+- ref: plate-belloc-waterloo
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
+
 ### The hill hides an army {#the-hill-is-a-trap}
 
 #### Summary
@@ -512,7 +631,7 @@ Mont-Saint-Jean, reverse slope, ridge, Wellington, Reille, Ohain road
 
 - This is the view you had a moment ago. Now the front of the hill sinks away, and you see what stood behind it.
 - Follow one French column down the list. Each part of the hill takes something from it before it can fight.
-- At the end the hill closes again. Wellington did not need a wall. He needed you to believe what you saw.
+- Back at your guns, the line looks just as thin. Would you still give the same order?
 
 #### Steps
 
@@ -558,6 +677,15 @@ devices: direct-labels, perspective
 - ref: clan-maitland
   role: supporting
   claim: Ground seen in 1814.
+- ref: plate-field
+  role: attribution
+  display: historical
+  note: Later reconstruction of the ridge and the two armies. Public domain in the USA.
+
+- ref: plate-belloc-ridge
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
 
 #### Evidence
 
@@ -624,6 +752,10 @@ devices: direct-labels, annotation
 - ref: hanger-letter
   role: supporting
   claim: Hanger's opinion about 200 yards.
+- ref: plate-flintlock-action
+  role: attribution
+  display: historical
+  note: Ignition comparison only: a pistol, not a Brown Bess musket or a Waterloo find. Public domain in the USA.
 
 #### Evidence
 
@@ -643,7 +775,7 @@ musket, Baker rifle, bayonet, lance, 12-pounder, canister, roundshot, range, rat
 
 - Read the bars as rough guides. A bullet can fly further than its bar, but the shooter can no longer count on a hit.
 - The rifle has a grooved barrel that spins the ball. That makes it more accurate, and slower to load.
-- Many wounded men died of infection days or weeks later.
+- A rifle buys distance. A musket buys time for another shot.
 - A 12-pounder is a cannon that fires a ball of about twelve pounds.
 - Look at what remains in the last step. Without your cannon, your men must walk into range of the muskets.
 
@@ -698,6 +830,10 @@ devices: reference-line, direct-labels
 - ref: nam-rifle-brigade
   role: supporting
   claim: British riflemen wear green jackets, not red ones.
+- ref: plate-trajectories
+  role: attribution
+  display: historical
+  note: Schematic comparison, not measured ranges at Waterloo. Public domain in the USA · U.S. National Park Service.
 
 #### Evidence
 
@@ -742,6 +878,10 @@ animation: progressive-reveal
 - ref: wikipedia-canon-de-12
   role: supporting
   claim: A French 12-pounder had a crew of fifteen and fired about once a minute.
+- ref: plate-french-gun
+  role: attribution
+  display: historical
+  note: A type drawing, not an identified Waterloo gun. Public domain in the USA · U.S. National Park Service.
 
 #### Evidence
 
@@ -785,6 +925,10 @@ animation: progressive-reveal
 - ref: mercer-journal-review
   role: supporting
   claim: Artillery officer Alexander Mercer's view at Waterloo was often obscured by smoke.
+- ref: plate-guard-uniform
+  role: attribution
+  display: historical
+  note: The eagle bearer at left carries the standard. Public domain in the USA. Resized without cropping.
 
 #### Evidence
 
@@ -825,6 +969,11 @@ animation: progressive-reveal
 - ref: quinet-waterloo
   role: supporting
   claim: Quinet describes the drummers beating the charge during the Guard's advance.
+- ref: plate-tambour
+  role: attribution
+  display: historical
+  element: beat-the-charge-subject
+  note: Earlier French uniform, not a record of the calls played at Waterloo. Public domain in the USA.
 
 #### Evidence
 
@@ -843,7 +992,7 @@ tambour, L'Assemblée, La Marche, La Charge, drum notation
 #### Captions
 
 - Loop the march, then switch to the charge. Hear how the gaps disappear?
-- We wrote these rhythms at the same tempo so you can compare them. The names come from a French drum manual.
+- Keep the beat with your hand. The pace stays the same. Which call leaves the least silence?
 
 #### Reading
 
@@ -873,6 +1022,11 @@ animation: playhead
 - ref: ordonnance-tambours-1754
   role: supporting
   claim: The instructions contrast 60 steps per minute with 120 for the charge.
+- ref: plate-tambour
+  role: attribution
+  display: historical
+  element: drummer-portrait
+  note: Earlier French uniform, not a record of the calls played at Waterloo. Public domain in the USA.
 
 #### Evidence
 
@@ -891,7 +1045,7 @@ courier, dispatch, Soult, Grouchy, Walhain, delay
 #### Captions
 
 - At ten in the morning, your chief of staff, Soult, writes to Marshal Grouchy. You can put a whole plan on paper. Now someone has to find him.
-- The rider sets out with a morning order. By one account it is afternoon when he hands it over.
+- The ink is dry. Grouchy is still moving. How much of the morning will the rider spend looking for him?
 
 #### Steps
 
@@ -914,6 +1068,15 @@ devices: direct-labels
 - ref: grouchy-walhain
   role: supporting
   claim: Hooper estimates delivery around 13:00 after nearly three hours in transit.
+- ref: plate-belgium
+  role: attribution
+  display: historical
+  note: Regional context, not the courier’s recorded route. Public domain in the USA.
+
+- ref: plate-belloc-ligny
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
 
 #### Evidence
 
@@ -932,7 +1095,7 @@ French cipher, encryption, Napoleon, Maret, Russia, 1812
 #### Captions
 
 - On 20 October 1812, you send a letter in numbers and sign it “Nap”.
-- In Vilnius, your foreign minister gets a transcript of your plan for the Kremlin. Secrecy and delivery are separate problems.
+- That was Russia, three years ago. At Waterloo your problem is different. How do you get an order into Grouchy’s hands?
 
 #### Steps
 
@@ -955,6 +1118,10 @@ devices: direct-labels
 - ref: reuters-napoleon-cipher
   role: supporting
   claim: Date, numerical cipher, signature, plan for the Kremlin and transcript for Maret in Vilnius.
+- ref: plate-moscow
+  role: attribution
+  display: historical
+  note: A scene from the Russian campaign, not the letter itself. Public domain in the USA.
 
 #### Evidence
 
@@ -979,6 +1146,13 @@ attacks, Wellington, Blücher
 
 slide-type: header
 
+#### Bibliography
+
+- ref: plate-scotland-forever
+  role: attribution
+  display: historical
+  note: The British Scots Greys, not Ney’s French cavalry. Public domain in the USA.
+
 ### Two attacks break on farm and ridge {#first-assaults}
 
 #### Summary
@@ -992,8 +1166,8 @@ Hougoumont, La Haye Sainte, d'Erlon, Grand Battery, British cavalry, Scots Greys
 #### Captions
 
 - Watch the left side of the field. A small job at a farm keeps asking for more men.
-- You hope to see Grouchy in the east. In Hooper's account, a courier reached him only that afternoon with Soult's 10 am order.
-- In Spain in 1812, Britain's George Scovell could read some French messages written in the Great Paris Code. These sources don't show that the Waterloo order was coded or that Wellington or Blücher read it.
+- Now look east. A dark line is coming out of the woods. Is it Grouchy?
+- Prussians. You need to break the centre before they reach your right.
 - The columns meet the parts of the hill you saw in the cut-open view: first the climb, then the blind crest, then the hidden line.
 - Both sides make the same mistake here. A successful charge that does not stop becomes a target.
 
@@ -1061,6 +1235,64 @@ devices: direct-labels, annotation
 - ref: wikipedia-decoster
   role: supporting
   claim: Decoster, a farmer and an unwilling guide.
+- ref: plate-waterloo-farms
+  role: attribution
+  display: historical
+  note: Later photographs of the battlefield sites, not views from 1815. Public domain in the USA.
+
+- ref: plate-belloc-waterloo
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
+
+#### Evidence
+
+docs: refresh/claims.md
+
+### Charge! {#up-the-ridge}
+
+#### Summary
+
+Ride up Mont-Saint-Jean with the French cavalry. The camera drops from above the ranks to the height of a rider as the guns open fire.
+
+#### Keywords
+
+French cavalry, Mont-Saint-Jean, gallop, powder smoke
+
+#### Captions
+
+- First you hear the hooves. Then the guns drown them out.
+- Nearly ten thousand is an estimate for all the waves together.
+
+#### Steps
+
+- The camera races up the slope between the riders as the guns fire from the crest.
+
+#### Reading
+
+[{"type":"text","text":"The view sweeps down among French cavalry galloping uphill. Tricolours bob above the ranks. Hooves thunder on both sides."},{"type":"text","text":"Cannon flash along the crest. Mud flies up beside the horses. The riders plunge into rolling powder smoke."}]
+
+#### Visualization
+
+slide-type: concept
+techniques: 3d:hidden-depth-reveal
+composition: sequential
+animation: staged-transition
+
+#### Bibliography
+
+- ref: wikipedia-waterloo
+  role: counterpoint
+  claim: About 9,000 horsemen, a disputed total.
+- ref: plate-cavaliers
+  role: attribution
+  display: historical
+  note: Earlier cavalry dress, not a depiction of the charge. Public domain in the USA.
+
+- ref: plate-scotland-forever
+  role: attribution
+  display: historical
+  note: The British Scots Greys, not Ney’s French cavalry. Public domain in the USA.
 
 #### Evidence
 
@@ -1124,6 +1356,10 @@ devices: predict-reveal, direct-labels
 - ref: napoleonic-archive-waterloo
   role: supporting
   claim: Horses shot under Ney, four.
+- ref: plate-marshal-ney
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
 
 #### Evidence
 
@@ -1133,7 +1369,7 @@ docs: refresh/claims.md
 
 #### Summary
 
-A tray holds the French reserve. Each Prussian push on the right pulls blocks off it, until Ney asks for troops and almost none are left. A "what if" button starts the battle two hours earlier and moves only the Prussian arrival.
+A tray holds the French reserve. Each Prussian push on the right pulls blocks off it, until Ney asks for troops and almost none are left. An optional comparison keeps the Prussian arrival fixed and moves the French start two hours earlier.
 
 #### Keywords
 
@@ -1142,8 +1378,8 @@ Prussians, Bülow, Blücher, Lobau, Young Guard, Old Guard, Plancenoit, La Haye 
 #### Captions
 
 - Count the empty places on the tray. Each one is a unit that can no longer be sent against Wellington.
-- The late start did not only cost hours. It cost the troops that Napoleon needed at the end of the day.
-- The "what if" keeps the Prussian march the same and changes only the start of the battle. It does not say who would have won.
+- Ney asks for fresh troops just as you take the farm. Which of those units can you spare?
+- Suppose you had attacked two hours earlier. Would the extra time have been enough?
 
 #### Steps
 
@@ -1151,11 +1387,10 @@ Prussians, Bülow, Blücher, Lobau, Young Guard, Old Guard, Plancenoit, La Haye 
 - The eight Young Guard blocks go to Plancenoit, take the village and are pushed out again.
 - Two Old Guard blocks go in and win the village back.
 - A French flag goes up over La Haye Sainte. Ney asks for fresh troops, but only two of sixteen blocks are left.
-- The reserve is back on the tray, five hours after the start. A button starts the battle two hours earlier: the Prussians are then still on the road.
 
 #### Reading
 
-[{"type": "table", "caption": "Where the French reserve goes", "columns": ["About", "Who leaves", "Why"], "rows": [["16:30", "Lobau's corps", "Bülow's Prussians attack from the woods"], ["Later", "All eight Young Guard battalions", "They take the village of Plancenoit, then lose it"], ["Then", "Two Old Guard battalions", "They win the village back"], ["After 18:00", "Almost nobody is left", "Ney asks for troops to finish the attack on the centre"]]}, {"type": "text", "text": "The last step moves the start of the battle earlier. It shows only where the Prussians would be. It does not say who would have won."}]
+[{"type": "table", "caption": "Where the French reserve goes", "columns": ["About", "Who leaves", "Why"], "rows": [["16:30", "Lobau's corps", "Bülow's Prussians attack from the woods"], ["Later", "All eight Young Guard battalions", "They take the village of Plancenoit, then lose it"], ["Then", "Two Old Guard battalions", "They win the village back"], ["After 18:00", "Almost nobody is left", "Ney asks for troops to finish the attack on the centre"]]}, {"type": "text", "text": "The optional comparison shows five hours before the Prussian attack, or seven with an earlier French start and the same Prussian march. It does not say who would have won."}]
 
 #### Visualization
 
@@ -1188,6 +1423,20 @@ devices: direct-labels
 - ref: metablox-ligny
   role: supporting
   claim: Blücher, 72, was pinned under his shot horse at Ligny.
+- ref: plate-blucher
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
+
+- ref: plate-belloc-waterloo
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
+
+- ref: plate-prussian-medals
+  role: attribution
+  display: historical
+  note: Prussian campaign awards, not identified with individual soldiers. Public domain in the USA.
 
 #### Evidence
 
@@ -1249,6 +1498,10 @@ devices: annotation
 - ref: oxford-cambronne
   role: supporting
   claim: Cambronne's words, credited and denied.
+- ref: plate-guard-review
+  role: attribution
+  display: historical
+  note: A review, not a depiction of the final assault. Public domain in the USA.
 
 #### Evidence
 
@@ -1258,7 +1511,7 @@ docs: refresh/claims.md
 
 #### Summary
 
-A timeline of the battle, hour by hour, from about 11:30 to about 21:30. Every event names the side that acts. Every time is an estimate, and the slide says so.
+A timeline of the battle, hour by hour, from about 11:30 to about 21:30. A voxel minimap shows the French attacks, the Prussian approach from the right and the Allied advance. The formations illustrate movement, not troop counts or exact positions. Every time is an estimate.
 
 #### Keywords
 
@@ -1331,6 +1584,20 @@ devices: direct-labels, annotation
 - ref: buttery-chronology
   role: supporting
   claim: The other says about 22:00.
+- ref: plate-belle-alliance
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
+
+- ref: plate-belloc-waterloo
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
+
+- ref: plate-waterloo-farms
+  role: attribution
+  display: historical
+  note: Later photographs of the battlefield sites, not views from 1815. Public domain in the USA.
 
 #### Evidence
 
@@ -1350,11 +1617,18 @@ ambulances, losses, exile, Lion’s Mound, theories
 
 - What does one day leave behind?
 - Follow the wagons off the field, then count the lights.
-- Napoleon told his story from exile. Which claims can you check?
+- Your army has left the field. Who is still out there?
 
 #### Visualization
 
 slide-type: header
+
+#### Bibliography
+
+- ref: plate-waterloo-medal
+  role: attribution
+  display: historical
+  note: The British campaign award, not attributed to a particular soldier. Public domain in the USA.
 
 ### Surgeons race the clock too {#flying-ambulances}
 
@@ -1371,7 +1645,7 @@ Larrey, flying ambulance, triage, field hospital, surgery, amputation, infection
 - The battle ends, and for these men the longest part begins. Look at how small one lantern is on this field.
 - Choose before you go on. You know only what the surgeon knows: how badly each man is hurt.
 - The coats were hidden for a reason. A uniform tells you the rank and the side, but not who needs help first.
-- At Waterloo on 18 June, surgeons performed perhaps 500 amputations on Allied troops. Many wounded men died of infection days or weeks later.
+- One wagon is ready. The men it leaves behind must wait for another journey.
 
 #### Steps
 
@@ -1428,6 +1702,10 @@ devices: predict-reveal, direct-labels
 - ref: nam-uxbridge-saw
   role: supporting
   claim: Museum-held surgical saw used in Uxbridge's amputation.
+- ref: plate-uxbridge
+  role: attribution
+  display: historical
+  note: Portrait of the cavalry commander treated after the battle. Public domain in the USA.
 
 #### Evidence
 
@@ -1445,10 +1723,10 @@ casualties, killed, wounded, missing, losses, Waterloo teeth, unit chart
 
 #### Captions
 
-- Speak quietly here, and leave a pause after each army. The blocks appear at a steady pace.
-- Do not read 49,000 as an exact count. The armies counted in different ways, and historians still disagree.
-- When all the lights are on screen, say nothing for a moment.
-- The last step is about the dead. Researchers have an answer for some of the bones, but not for all of them.
+- Take one light. It stands for ten men who will not answer the next roll call.
+- A hundred lights make one block. That is a thousand men.
+- The three armies do not count alike. Wellington’s return includes men who are missing.
+- Now look back at that first light. Ten men.
 
 #### Steps
 
@@ -1457,6 +1735,8 @@ casualties, killed, wounded, missing, losses, Waterloo teeth, unit chart
 - Blücher's losses: 7 blocks, about 7,000.
 - The view pulls back until all 4,900 lights fit, and the total appears.
 - The lights stay. Two field notes tell what happened to teeth and bones.
+- The same 4,900 lights spread across a sketch of the battlefield. Clusters suggest heavier losses around Hougoumont, La Haye Sainte and Plancenoit. Their relative densities illustrate the fighting, not recorded casualty locations.
+  Paul O’Keeffe estimates over 50,000 dead and wounded on the field after midnight on 19 June. This separate estimate is not added to the lights.
 
 #### Reading
 
@@ -1477,6 +1757,9 @@ devices: direct-labels, annotation
 - ref: nam-losses
   role: supporting
   claim: French, around 25,000 killed or wounded, prisoners not included; Wellington over 15,000; Prussians 7,000.
+- ref: okeeffe-aftermath
+  role: supporting
+  claim: After midnight on 19 June, over 50,000 men lay dead or wounded on the battlefield, by Paul O’Keeffe’s estimate.
 - ref: napoleonic-archive-waterloo
   role: supporting
   claim: Wellington about 17,000 and a total of about 49,000.
@@ -1495,12 +1778,21 @@ devices: direct-labels, annotation
 - ref: wilkin-bones
   role: supporting
   claim: Bones probably dug up for fertiliser or the sugar industry.
+- ref: plate-waterloo-muster
+  role: attribution
+  display: historical
+  note: A roll of participants, not a list of casualties. Public domain in the USA.
+
+- ref: plate-waterloo-medal
+  role: attribution
+  display: historical
+  note: The British campaign award, not attributed to a particular soldier. Public domain in the USA.
 
 #### Evidence
 
 docs: refresh/claims.md
 
-### You spend six years explaining it {#the-last-island}
+### You spend six years explaining Waterloo {#the-last-island}
 
 #### Summary
 
@@ -1567,12 +1859,17 @@ devices: annotation
 - ref: theatrum-belli
   role: supporting
   claim: The French name Mont-Saint-Jean.
+- ref: plate-st-helena
+  role: attribution
+  display: historical
+  element: the-last-island-subject
+  note: Public domain in the USA.
 
 #### Evidence
 
 docs: refresh/claims.md
 
-### La Butte du Lion {#la-butte-du-lion}
+### A monument reshapes the ridge {#la-butte-du-lion}
 
 #### Summary
 
@@ -1585,9 +1882,9 @@ La Butte du Lion, Lion’s Mound, Prince of Orange, William I, battlefield, 1826
 #### Captions
 
 - Look at the skyline you faced in 1815. A low ridge, no lion. The Prince of Orange was wounded in the fighting.
-- His father, King William I of the Netherlands, wanted to mark the spot where he believed it happened. In 1824 workers began moving earth from the battlefield.
-- In 1826 a cast-iron lion stood on a mound 41 metres high. The monument changed the landscape it helps us remember.
-- Today visitors climb 226 steps up the grassy mound to look out over the Belgian fields.
+- Remember the earth that hid Wellington’s men. Where would you have to dig to raise a hill here?
+- A mound that high gives you a view you never had from your guns.
+- Would you recognise the battlefield from up there?
 
 #### Steps
 
@@ -1618,6 +1915,15 @@ animation: progressive-reveal
 - ref: waterloo-steps
   role: supporting
   claim: Visitors climb 226 steps to the summit today.
+- ref: plate-lion
+  role: attribution
+  display: historical
+  note: The later landscape, after construction of the mound. Public domain in the USA.
+
+- ref: plate-belloc-ridge
+  role: attribution
+  display: historical
+  note: A later interpretation, not an eyewitness record. Public domain in the USA.
 
 #### Evidence
 
@@ -1687,12 +1993,16 @@ devices: predict-reveal, direct-labels
 - ref: age-of-revolution-round-shot
   role: supporting
   claim: Some cannonballs lodged in mud at Waterloo instead of bouncing.
+- ref: plate-napoleon-1815
+  role: attribution
+  display: historical
+  note: A later artist’s interpretation, not evidence of Napoleon’s health. Public domain in the USA.
 
 #### Evidence
 
 docs: refresh/claims.md
 
-### You waited for the mud to dry {#mud-and-march}
+### Your guns stood in mud {#mud-and-march}
 
 #### Summary
 
@@ -1704,13 +2014,13 @@ mud, delay, Blücher, Prussians, march
 
 #### Captions
 
-- Read the first sentence, then stop. Let the empty mud on the right stay empty for a moment.
-- It is the same ground and the same rain. One army waited, and the other kept walking.
+- You could see the mud around your wheels.
+- What you couldn’t see was the road from Wavre.
 
 #### Steps
 
-- "You waited for the mud to dry." appears over the French command standard and the sunken gun.
-- "Blücher marched through it." appears, and a deep Prussian column fills the other half.
+- "Your guns stood in mud." appears over the French command standard and the sunken gun.
+- "Blücher kept marching." appears, and a deep Prussian column fills the other half.
 
 #### Reading
 
@@ -1738,6 +2048,10 @@ devices: highlight
 - ref: nam-waterloo
   role: supporting
   claim: Blücher's force numbered about 48,000.
+- ref: plate-prussian-medals
+  role: attribution
+  display: historical
+  note: Prussian campaign awards, not identified with individual soldiers. Public domain in the USA.
 
 #### Evidence
 

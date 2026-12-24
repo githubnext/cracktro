@@ -1,3 +1,7 @@
+---
+keywords: story rank remake, band arc, slide selection, revision, regeneration, targeted fix, slide improvements
+---
+
 # Story rank: arc pass and remakes
 
 Apply [shared Rank rules](story-rank.md#shared-rules) throughout.
@@ -39,11 +43,16 @@ Save arc (thesis, roles, transitions) beside ranked table in session files.
 
 ### Near misses: targeted fix, not a remake
 
-Try one targeted fix only for non-stalled slides when the reviewer names at most two concrete criteria correctable without a concept change:
+For selected slides scoring **75 to below 80**, try one targeted fix only if the slide
+has not stalled and the reviewer names at most two concrete criteria correctable without
+a concept change. Below 75 or ineligible: use a full remake.
 
 - Brief one child (reuse the producer if open): `Targeted fix`, scores, `why`, `fix`, visual findings and ranges. It keeps the selected concept, Visualization and voice unless required otherwise, skips concept exploration and reruns all card checks.
 - Merge → new SHA captures to same [band reviewer](child-sessions-review.md#visual-handoff).
-- Still failing → shared stopping rules. Stall → concept reset next, never another targeted fix.
+- Still below 80 after one targeted fix and selected for another round → full remake.
+  Stall → concept reset next, never another targeted fix. Respect the shared stopping rules.
+  The 85 target is not a hard gate for each slide; the deck must meet the 80% share,
+  the finale must reach 90, and explicit higher minimums still apply.
 
 ### Parallel sessions
 

@@ -1,3 +1,7 @@
+---
+keywords: activity recipes, diagnostic assessment, interactive explanation, practice, learning
+---
+
 # Activity recipes
 
 ## Activity contract

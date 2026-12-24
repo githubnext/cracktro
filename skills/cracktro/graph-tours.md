@@ -1,3 +1,7 @@
+---
+keywords: graph tours, camera stops, playback, motion, compilation, geometry
+---
+
 # Graph tours
 
 Define ordered [graph](graph.md) stops for → / ← navigation.

@@ -1,3 +1,7 @@
+---
+keywords: treemap, hierarchy, weighted tiling, canvas, pan, zoom, navigation
+---
+
 # Hierarchical treemaps
 
 Use `engine/treemap.js` (`window.CracktroTreemap`) for containment and relative size in weighted trees or forests; use the [graph viewer](graph.md) for connections.

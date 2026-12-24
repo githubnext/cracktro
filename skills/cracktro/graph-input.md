@@ -1,3 +1,7 @@
+---
+keywords: graph input, nodes, edges, clusters, layout format
+---
+
 # Graph input, clusters and layout format
 
 Rules: [graph.md](graph.md).

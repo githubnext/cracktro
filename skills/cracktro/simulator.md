@@ -1,3 +1,7 @@
+---
+keywords: micro-simulators, CracktroSim, worker models, setup, faithful, illustrative
+---
+
 # Micro-simulators
 
 Design the slide first with [simulation/SKILL.md](simulation/SKILL.md).

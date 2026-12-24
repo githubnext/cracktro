@@ -26,17 +26,17 @@
     .gan a { color: var(--gan-data); text-underline-offset: .15em; }
     .gan :is(a, button, input):focus-visible { outline: 4px solid var(--gan-gold); outline-offset: 6px; }
     .gan input[type="range"] { accent-color: var(--gan-model); }
-    .gan-move { transition: transform .6s cubic-bezier(.2,.7,.25,1); }
-    .gan.active .gan-enter { animation: gan-in .62s cubic-bezier(.2,.7,.25,1) both; }
-    .gan.active .gan-type { animation: gan-type .38s steps(18, end) both; }
+    .gan-move { --cr-tween: transform .6s cubic-bezier(.2,.7,.25,1); }
+    .gan.active .gan-enter { animation: gan-in .62s cubic-bezier(.2,.7,.25,1) both paused; }
+    .gan.active .gan-type { animation: gan-type .38s steps(18, end) both paused; }
     .slide.gan-cover { grid-template: 1fr / .9fr 1.1fr; align-items: center; gap: 42px; }
     .gan-cover > div { min-width: 0; }
     .gan-cover > .gan-art { width: 100%; }
     @keyframes gan-in { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
     @keyframes gan-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-    html.motion-off .gan :is(.gan-move,.gan-enter,.gan-type), .gan.cr-still :is(.gan-move,.gan-enter,.gan-type) { animation: none; transition: none; }
+    html.motion-off .gan :is(.gan-move,.gan-enter,.gan-type), .gan.cr-still :is(.gan-move,.gan-enter,.gan-type) { animation: none; --cr-tween: none; }
     @media (prefers-reduced-motion: reduce) {
-      .gan :is(.gan-move,.gan-enter,.gan-type) { animation: none; transition: none; }
+      .gan :is(.gan-move,.gan-enter,.gan-type) { animation: none; --cr-tween: none; }
     }
   `;
   const theme = {
@@ -65,6 +65,7 @@
     slides: { bibliography: false },
   };
   window.CracktroDeck.create({
+    frameAnimations: true,
     width: 1920,
     height: 1080,
     scheme: "dark",

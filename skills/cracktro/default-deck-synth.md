@@ -1,3 +1,7 @@
+---
+keywords: default deck, phase 5, synth designer, music, sound design
+---
+
 # Default deck phase 5: synth
 
 Synth designer after theme merge ([default-deck.md](default-deck.md) §Rules):

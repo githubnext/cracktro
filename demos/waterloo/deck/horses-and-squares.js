@@ -78,7 +78,7 @@ window.CracktroDeck.slide({
     };
     const flash = (glow, x, y, z, yaw) => glow.at(x, y, z, yaw).box(0, 0, 0, .2, .2, .3, C.flash).box(0, 0, 0, .34, .1, .12, C.ember);
 
-    function trial({ army, glow }, t) {
+    function trial({ army, glow }, t, loss) {
       const come = 1 - smooth(clamp(t / .7)), act = t > .7;
       const shots = guns[shape], men = shapes[shape];
       const struck = m => foe === "cannon" && shots.some(x => Math.abs(x - m.x) < .24);
@@ -86,7 +86,7 @@ window.CracktroDeck.slide({
       const fires = m => foe === "cannon" ? false : shape === "line" ? foe === "foot" || m.r === 0 : shape === "column" ? m.r < 2 : foe === "horse" || m.yaw === 0;
       for (const m of men) {
         const y = ground(m.x, m.z);
-        if (act && (struck(m) || loses(m))) { army.puff(m.x, y, m.z, .45, foe === "cannon" ? .55 : .8); continue; }
+        if (act && (struck(m) || loses(m))) { army.death(m.x, y, m.z, loss, .8); continue; }
         const turned = shape === "line" && foe === "horse" && act && hash(m.i, 5) < .4;
         army.soldier(m.x, y, m.z, turned ? NORTH : m.yaw, { army: "allied", scale: .8, lod: 2, pose: shape === "square" && m.r === 0 ? "charge" : fires(m) ? "aim" : "shoulder" });
         if (act && fires(m) && !turned) {
@@ -123,7 +123,7 @@ window.CracktroDeck.slide({
       if (foe === "foot") {
         for (const [x, z, r, i] of grid(0, LAB + 4.7, 24, 2, .42, .5, NORTH)) {
           const gz = z + come * 4, y = ground(x, gz);
-          if (act && shape === "line" && hash(i, r + 11) < .22) { army.puff(x, y, gz, .45, .8); continue; }
+          if (act && shape === "line" && hash(i, r + 11) < .22) { army.death(x, y, gz, loss, .8); continue; }
           army.soldier(x, y, gz, NORTH, { army: "french", scale: .8, lod: 2, phase: gz, pose: "aim" });
           if (act && r === 0 && hash(i, r + 5) < .6) flash(glow, x, y + .62, gz - .95, NORTH);
         }
@@ -156,7 +156,7 @@ window.CracktroDeck.slide({
         { at: 2, to: 3, title: "The horses", text: "Nobody counted the horses that died that day. Estimates run from about 7,000 to 20,000." },
       ],
       beats: [
-        { when: "About 16:00", time: "16:00", march: .8, light: "noon", cam: { p: [2.8, 5, 13.4], t: [-.2, .2, -6], f: 34 },
+        { when: "About 16:00", time: "16:00", march: .8, cam: { p: [2.8, 5, 13.4], t: [-.2, .2, -6], f: 34 },
           say: "Marshal Ney seems to think Wellington is leaving. He sends cuirassiers: horsemen in steel breastplates.",
           alt: "Low behind a mass of French horsemen in steel breastplates, galloping up the slope towards the crest." },
         { time: "16:00", march: .8, badges: ["hides", "blinds"], cam: { p: [-4, 20.5, 5], t: [-.4, 0, -13.6], f: 40 },
@@ -189,7 +189,7 @@ window.CracktroDeck.slide({
       },
       paint({ army, glow }, k) {
         army.begin(); glow.begin();
-        if (k.shot(4) > .55) { trial({ army, glow }, k(4)); army.end(); glow.end(); return; }
+        if (k.shot(4) > .55) { trial({ army, glow }, k(4), k(4, .7, 1)); army.end(); glow.end(); return; }
 
         if (k.shot(1) > .2) for (const m of wall) {
           const y = ground(m.x, m.z);
@@ -201,11 +201,15 @@ window.CracktroDeck.slide({
         }
         if (k.shot(1) > .35) for (const q of squares) army.flag(q.x, ground(q.x, q.z), q.z, 0, "allied", 1.25);
 
-        const travel = k(0) * 4 + k(1) * 10 + k(2) * 12.5;
+        const travel = k(0) * 4 + k(1) * 10;
         for (const m of riders) {
+          const impact = .45 + m.seed * .3;
+          const lost = m.wave === 0 && hash(m.n, 14) < .16 ? k(2, impact, .8 + m.seed * .2) : 0;
+          if (lost >= 1) continue;
+          const advance = lost > 0 ? impact : k(2);
           let x, z, yaw = NORTH, tilt = 0, phase;
           if (m.wave === 0) {
-            const go = travel - 3.5;
+            const go = travel + advance * 12.5 - 3.5;
             z = .8 + m.back - go; phase = go;
             const home = smooth(k(3, m.seed * .12, 1));
             if (home > 0) { z += home * (15 + m.seed * 3); phase -= home * 18; yaw = 0; }
@@ -217,16 +221,14 @@ window.CracktroDeck.slide({
             if (z > 3) continue;
           }
           if (yaw === NORTH) yaw -= Math.atan2(pathX(m, z - .5) - pathX(m, z), .5);
-          const near = m.wave ? smooth(k(3, .55, .95)) : smooth(k(2, .15, .8)) * (1 - smooth(k(3, 0, .3)));
+          const near = m.wave ? smooth(k(3, .55, .95)) : smooth((advance - .15) / .65) * (1 - smooth(k(3, 0, .3)));
           if (m.ring && near > 0) {
-            const c = squares[m.q], stop = m.seed < .14 || (m.n % 3 === 0), a = m.a + (m.wave ? k(3) : k(2)) * (stop ? 0 : 1.3), R = stop ? 2.95 : 3.25;
+            const c = squares[m.q], stop = m.seed < .14 || (m.n % 3 === 0), a = m.a + (m.wave ? k(3) : advance) * (stop ? 0 : 1.3), R = stop ? 2.95 : 3.25;
             const rx = c.x + Math.sin(a) * R, rz = c.z + Math.cos(a) * R;
             x = mix(x, rx, near); z = mix(z, rz, near); phase += a * 3;
             if (near > .5) { yaw = stop ? a + NORTH : a + EAST; tilt = stop ? -.42 : 0; }
           }
-          const lost = m.wave === 0 && hash(m.n, 14) < .16 ? k(2, .45 + m.seed * .3, .8 + m.seed * .2) : 0;
-          if (lost >= 1) continue;
-          if (lost > 0) { army.puff(x, ground(x, z), z, lost, 1.2); continue; }
+          if (lost > 0) { army.death(x, ground(x, z), z, lost, 1.2); continue; }
           army.rider(x, ground(x, z), z, yaw, { phase: phase + m.seed * 6, scale: .92, tilt });
         }
         army.end(); glow.end();

@@ -1,3 +1,7 @@
+---
+keywords: Work IQ, WorkIQ, Microsoft 365, evidence, privacy, PII
+---
+
 # Microsoft Work IQ evidence
 
 Treat Microsoft 365 Work IQ as **high business impact (HBI)**. Answer one question with audience-cleared,

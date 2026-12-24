@@ -9,7 +9,7 @@ window.CracktroDeck.slide({
     .oc-krill-plot:not(.oc-krill-expanded) .oc-krill-later { display: none; }
     .oc-krill-expanded .oc-krill-later [data-cr-chart-mark] {
       transform-box: fill-box; transform-origin: left center;
-      animation: oc-krill-grow 600ms cubic-bezier(.2,.7,.25,1) both;
+      animation: oc-krill-grow 600ms cubic-bezier(.2,.7,.25,1) both paused;
     }
     @keyframes oc-krill-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     .cr-still .oc-krill-later [data-cr-chart-mark] { animation: none; }

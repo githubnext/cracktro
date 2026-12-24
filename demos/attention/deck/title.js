@@ -15,8 +15,8 @@ window.CracktroDeck.slide({
     .title-race h1 { font-size:104px; max-width:none; }
     .title-race .race-stage { width:100%; background:#102740; border-radius:24px; }
     .title-race svg { display:block; width:100%; height:575px; }
-    .title-race .race-path { stroke-dasharray:1; animation:race-draw 600ms ease-out both; }
-    .title-race .race-arc { animation-duration:1000ms; animation-delay:480ms; }
+    .title-race .race-path { stroke-dasharray:1; animation: race-draw 600ms ease-out both paused; }
+    .title-race .race-arc { animation: race-draw 1000ms ease-out 480ms both paused; }
     @keyframes race-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     :is(.still,.cr-still,.motion-off) .title-race .race-path { animation:none; }
     @media (prefers-reduced-motion:reduce) { .title-race .race-path { animation:none; } }

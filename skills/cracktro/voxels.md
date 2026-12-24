@@ -1,3 +1,7 @@
+---
+keywords: CracktroVoxels, volume, ray traversal, storage, budgets, snapshots, bloodSpill, voxel particles, clickable voxels, hover glow
+---
+
 # CracktroVoxels
 
 Use bounded voxels for sections, layers or spatial populations; prefer
@@ -32,6 +36,61 @@ const compiled = CracktroVoxels.compile({
 }, { host });
 return { el, ...CracktroDeck.scene3D(el, compiled.scene, compiled.options) };
 ```
+
+## Clickable subjects
+
+Use `CracktroVoxels.subjects` to put a real, named button over a character
+or object. Give the button and canvas the same positioned container. If the
+canvas host has `role="img"` or `aria-hidden`, put the button **beside** the
+host in a positioned wrapper matching the displayed canvas instead.
+
+```js
+const button = h("button", { type: "button", id: "drummer-portrait",
+  hidden: true, "aria-label": "View the drummer's uniform" });
+el.append(button); // Here the canvas host fills el.
+const pass = CracktroVoxels.subjects([{
+  button, centre: [0, .68, .15], size: [.8, 1.48, .6],
+}]);
+const compiled = CracktroVoxels.compile({ scene, volumes }, { host, pass });
+return { el, ...CracktroDeck.scene3D(el, compiled.scene, compiled.options) };
+```
+
+For a sourced image, set `display: historical` and `element: drummer-portrait`
+on its attribution citation. The runtime opens the same image dialog from
+the button or the thumbnail. Other uses can attach a normal `click` listener.
+Hover and keyboard focus add a glow, even on a paused frame. Enter and Space
+activate the button. Keep an HTML alternative for fallback views.
+
+`centre` is a world XYZ point or a function returning one. `size` is the
+positive XYZ extent of a tight, axis-aligned box in world units. The pass
+projects its corners on each draw, clips the rounded hit area to the viewport
+and hides it offscreen or on disposal. This is not per-cell picking or a
+depth test: use `visible: () => ...` to exclude concealed or unrevealed
+subjects. Read the same state as the scene update, not a separate clock.
+With other native passes, use `passes: [pass, labels]` instead of `pass`.
+For box instances without volumes, pass the same options directly to
+`CracktroDeck.scene3D`.
+
+## Voxel particles
+
+For a brief blood spill, draw small box instances in the same depth buffer
+as the volume. `CracktroVoxels.bloodSpill(progress, seed, emit)` samples
+ten drops in local figure units above a ground plane at Y = 0. Pass a
+stable seed in [0, 1) for the burst angle and a normalized
+[graph cue](animation-graph.md#let-the-presenter-set-the-pace) for progress.
+The sampler emits nothing at or outside the endpoints.
+
+```js
+// Inside a reviewed scene update, after resetting the instance layer:
+const progress = sample.values["--reveal-1"] ?? 0;
+CracktroVoxels.bloodSpill(progress, .37, (x, y, z, width, height, landed) => {
+  brush.box(x, y, z, width, height, width, landed ? stain : red);
+});
+```
+
+`brush` is the deck's box writer positioned at the impact, not the moving
+formation. Drops flatten on landing and shrink away without volume edits,
+timers or retained particles. Budget ten instances per simultaneous loss.
 
 ## Sources
 

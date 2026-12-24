@@ -30,6 +30,7 @@ import { isMain } from "./is-main.mjs";
 // the layout differs per repository, so it is discovered, never assumed.
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,7 +45,7 @@ import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontolog
 import { acceptLocalizations, checkLocalizations } from "./build/localization-files.js";
 import { describeRelease, installedRelease, RELEASE_TAG, stampRuntime } from "./release.mjs";
 import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
-import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
+import { parseRemote, repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 import createDebug from "./debug.mjs";
 
 export { LAYOUT, readLayout };
@@ -615,19 +616,31 @@ const variant = (minimal, scheme) => {
   return scheme === "light" ? "light" : minimal ? "minimal" : "";
 };
 const CREATE = "window.CracktroDeck.create({";
-const fillDeck = (title, minimal, scheme) => {
+const dualSkins = ["gallery", "circuit", "tempo", "playbill", "dracula"];
+const lightSkins = [...dualSkins, "editorial", "fieldbook", "workshop", "poster", "folio"];
+
+export function fallbackSkin(project, scheme = "auto") {
+  const choices = scheme === "light" ? lightSkins : dualSkins;
+  const seed = String(project).trim().toLowerCase().normalize("NFC");
+  const hash = createHash("sha256").update(seed).digest().readUInt32BE();
+  return choices[hash % choices.length];
+}
+
+const fillDeck = (title, minimal, scheme, project) => {
   const template = readFileSync(join(STARTER, variant(minimal, scheme), "deck.js"), "utf8");
   const content = variant(minimal, scheme) ? undefined : introDocument("graph").content;
-  const text = template.replace(/"%(TITLE|INTRO_THEME)%"/g, (_, key) =>
-    JSON.stringify(key === "TITLE" ? String(title) : content.theme));
+  const text = template.replace(/"%(TITLE|INTRO_THEME|SKIN)%"/g, (_, key) => {
+    if (key === "SKIN") return JSON.stringify(fallbackSkin(project, scheme));
+    return JSON.stringify(key === "TITLE" ? String(title) : content.theme);
+  });
   if (scheme === "light") return text;
   if (text.split(CREATE).length !== 2) throw new Error(`cracktro: starter deck.js must call ${CREATE}`);
   const skin = !minimal && scheme === "auto" ? '\n    skin: "github",' : "";
   return text.replace(CREATE, `${CREATE}\n    scheme: "${scheme}",${skin}`);
 };
 
-export const starterDeck = (title, minimal = false, scheme = "auto") => {
-  const deck = fillDeck(title, minimal, scheme);
+export const starterDeck = (title, minimal = false, scheme = "auto", project = title) => {
+  const deck = fillDeck(title, minimal, scheme, project);
   if (variant(minimal, scheme)) return deck;
   // Keep the tutorial self-contained while sharing layouts with the standalone examples.
   const helpers = ["sim-lab.js", "shader-plates.js"].map(file => readFileSync(join(STARTER, file), "utf8"));
@@ -1331,7 +1344,12 @@ async function scaffold(plan, o, selected, release) {
     writeFileSync(to, from);
     return true;
   }).length;
-  const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme));
+  let project = title;
+  if (!existsSync(deckFile) && (o.minimal || o.scheme === "light")) {
+    const origin = spawnSync("git", ["remote", "get-url", "origin"], { cwd: root, encoding: "utf8" });
+    project = parseRemote(origin.stdout).split("/").at(-1) || o.title || basename(root);
+  }
+  const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme, project));
   const slidesWritten = !existsSync(slidesFile);
   if (slidesWritten) {
     for (const source of registryFiles(join(STARTER, variant(o.minimal, o.scheme), "slides.md"))) {

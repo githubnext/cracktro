@@ -1,3 +1,7 @@
+---
+keywords: default deck, phase 4, story arc, clusters, campaigns, band order
+---
+
 # Default deck phase 4: cluster, discover stories and compose the arc
 
 Story architect after [independent pitches](story-pitches.md): apply [phase 4](default-deck.md)

@@ -43,13 +43,7 @@ test("statistics keeps the five questions readable without workers", () => {
 });
 
 test("five workers render shared reports, loop together, pause, replay and stop on leave", async t => {
-  const timers = new Set();
-  window.setTimeout = (fn, ms) => {
-    assert.equal(ms, 500);
-    timers.add(fn);
-    return fn;
-  };
-  window.clearTimeout = fn => timers.delete(fn);
+  const sample = ms => slide.tick(0, { values: { "--round-ms": ms } });
   const { slide, buttons: [flip, next, replay, playback], rows, status, charts } = build({
     ...CracktroSim,
     attach(slide, spec) {
@@ -104,12 +98,15 @@ test("five workers render shared reports, loop together, pause, replay and stop 
   flip.click();
   assert.equal(rows.causal.textContent, `+${(100 * effect.estimate).toFixed(1)} pp Paired effect`);
   assert.equal(status.textContent.startsWith("Round 1"), true);
-  assert.equal(timers.size, 1);
-  await [...timers][0]();
+  sample(499);
+  assert.match(status.textContent, /Round 1/);
+  sample(500);
+  sample(500);
   await waitFor(2);
   assert.match(rows.bayes.textContent, /Pass · 1.0%/);
   playback.click();
-  assert.equal(timers.size, 0);
+  sample(1000);
+  assert.match(status.textContent, /Round 2/);
   await replay.click();
   await waitFor(1);
   assert.deepEqual(results(), first);
@@ -120,26 +117,26 @@ test("five workers render shared reports, loop together, pause, replay and stop 
     const split = CracktroSim.statistics.partition(12, 4, 0, random);
     const { observations } = regression.latest().state;
     assert.deepEqual(observations.filter(row => row.split === "validation").map(row => row.index), split.validation);
-    assert.equal(timers.size, 0);
+    sample(1000 + round * 500);
+    assert.match(status.textContent, new RegExp(`Round ${round}`));
   }
   assert.equal(next.getAttribute("aria-disabled"), "true");
   playback.click();
-  await [...timers][0]();
+  sample(4500);
   await waitFor(1);
   assert.deepEqual(results(), first);
   window.CracktroDeck.reducedMotion = () => true;
-  await [...timers][0]();
+  sample(0);
   assert.equal(playback.textContent, "Resume");
-  assert.equal(timers.size, 0);
-  playback.click();
-  await [...timers][0]();
+  await next.click();
   await waitFor(2);
   slide.leave();
-  assert.equal(timers.size, 0);
+  sample(5000);
   assert.equal(slide.sims.sims, null);
   slide.enter();
   await waitFor(1);
   assert.equal(playback.textContent, "Resume");
-  assert.equal(timers.size, 0);
+  sample(500);
+  assert.match(status.textContent, /Round 1/);
   slide.leave();
 });

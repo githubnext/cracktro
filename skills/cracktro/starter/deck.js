@@ -92,8 +92,8 @@
     .ct-flow-svg .return { fill: none; stroke: #e3b341; stroke-width: 3; stroke-dasharray: 10 8; }
     .ct-flow-svg .return-t { fill: #e3b341; font: 500 19px var(--mono); }
     .ct-flow-svg .packet { fill: #bfffd1; opacity: 0; }
-    .ct[data-step="1"] .ct-flow-svg .packet.out { animation: ct-packet-out 2.8s ease-in-out infinite; }
-    .ct[data-step="2"] .ct-flow-svg .packet.in { animation: ct-packet-in 2.8s ease-in-out infinite; }
+    .ct[data-step="1"] .ct-flow-svg .packet.out { animation: ct-packet-out 2.8s ease-in-out infinite paused; }
+    .ct[data-step="2"] .ct-flow-svg .packet.in { animation: ct-packet-in 2.8s ease-in-out infinite paused; }
     .ct-flow-svg .packet:nth-child(3n+2) { animation-delay: -.9s; }
     .ct-flow-svg .packet:nth-child(3n) { animation-delay: -1.8s; }
     @keyframes ct-packet-out {
@@ -109,11 +109,11 @@
     .ct-data-note { grid-column: 1 / -1; margin: 8px 0 0; color: #9198a1; font-size: 23px; }
     @keyframes ct-mark-enter { from { opacity: 0; } to { opacity: 1; } }
     @media (prefers-reduced-motion: no-preference) {
-      .slide.active .ct-mark-enter { animation: ct-mark-enter 650ms ease-out var(--ct-delay, 0ms) backwards; }
+      .slide.active .ct-mark-enter { animation: ct-mark-enter 650ms ease-out var(--ct-delay, 0ms) backwards paused; }
     }
     @media (prefers-reduced-motion: reduce) {
       .ct-flow-svg .packet { animation: none; }
-      .ct-vz-u, .ct-vz-l { transition: none; }
+      .ct-vz-u, .ct-vz-l { --cr-tween: none; }
       .ct-flow-svg .packet { display: none; }
     }
   `;
@@ -403,7 +403,7 @@
         html, html[data-scheme] { background: #0c081c; }
         html[data-scheme="light"] { background: #fcfaff; }
         body, html[data-scheme] body { background: transparent; }
-        canvas.cr-bg { opacity: var(--au-scrim); transition: opacity .9s ease-in-out; }
+        canvas.cr-bg { opacity: var(--au-scrim); }
         body::before, body::after { content: ""; position: fixed; inset: -40vmax; pointer-events: none; will-change: transform; }
         body::before { z-index: -2;
           background:
@@ -413,14 +413,14 @@
             radial-gradient(circle at 28% 70%, var(--au-4) 0, transparent 22%),
             conic-gradient(from 30deg at 50% 50%, var(--au-1), var(--au-2), var(--au-3), var(--au-4), var(--au-5),
               var(--au-6), var(--au-7), var(--au-8), var(--au-1));
-          filter: blur(80px); animation: au-swirl 60s linear infinite; }
+          filter: blur(80px); animation: au-swirl 60s linear infinite paused; }
         body::after { z-index: -1; opacity: .85;
           background:
             radial-gradient(circle at 40% 45%, var(--au-8) 0, transparent 18%),
             radial-gradient(circle at 62% 40%, var(--au-2) 0, transparent 16%),
             radial-gradient(circle at 55% 62%, var(--au-5) 0, transparent 18%),
             radial-gradient(circle at 38% 60%, var(--au-7) 0, transparent 16%);
-          animation: au-drift 26s ease-in-out infinite alternate; }
+          animation: au-drift 26s ease-in-out infinite alternate paused; }
         @keyframes au-swirl { to { transform: rotate(360deg); } }
         @keyframes au-drift {
           0% { transform: translate(-6vw, -4vh) rotate(0deg) scale(1); }
@@ -456,9 +456,11 @@
     recipe: window.CracktroDeck.skins.recipe,
     pattern: window.CracktroDeck.skins.pattern,
     chalkboard: window.CracktroDeck.skins.chalkboard,
+    labpaper: window.CracktroDeck.skins.labpaper,
     koka: window.CracktroDeck.skins.koka,
   };
   window.CracktroDeck.create({
+    frameAnimations: true,
     width: W,
     height: H,
     css: css + engineeringLab.css + shaderPlateCSS,

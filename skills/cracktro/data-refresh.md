@@ -1,3 +1,7 @@
+---
+keywords: data refresh, reproducibility, logs, scratch files, provenance, regeneration
+---
+
 # Cracktro data-slide refresh convention
 
 Require a plan per measured slide. Load only the current plan; check `## Story` for thesis and reconsider conditions.

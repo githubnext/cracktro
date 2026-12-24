@@ -1,3 +1,7 @@
+---
+keywords: staleness, slide freshness, evidence manifest, drift, scoring, verification
+---
+
 # Slide staleness
 
 Prioritize factual review by Git and calendar drift: `0.0` just verified and unchanged, `1.0` maximally stale.

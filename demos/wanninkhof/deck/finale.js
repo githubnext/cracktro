@@ -3,7 +3,7 @@ window.CracktroDeck.slide({
   scope: true,
   css: `
     .gust[data-step="2"] .finale-base { fill: var(--foam); opacity: .7; }
-    .finale-tile { animation: finale-join .28s ease .46s both; }
+    .finale-tile { animation: finale-join .28s ease .46s both paused; }
     .show[aria-hidden="true"] .finale-tile, .cr-still .finale-tile, html.motion-off .finale-tile { animation: none; }
     @keyframes finale-join { from { opacity: 0; } to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .finale-tile { animation: none; } }

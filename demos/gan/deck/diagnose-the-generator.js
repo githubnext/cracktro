@@ -10,10 +10,10 @@ window.CracktroDeck.slide({
       fill:none; stroke:currentColor; stroke-width:4; stroke-linecap:round; stroke-linejoin:round;
     }
     .gan-diagnose-art[data-beat="1"] .dg-trace {
-      stroke-dasharray:1; animation:dg-scan 740ms cubic-bezier(.15,.55,.3,1) both;
+      stroke-dasharray:1; animation: dg-scan 740ms cubic-bezier(.15,.55,.3,1) both paused;
     }
     .gan-diagnose-art .dg-gap { opacity:.45; }
-    .gan-diagnose-art[data-coverage] .dg-gap { opacity:1; transition:opacity 520ms ease-out; }
+    .gan-diagnose-art[data-coverage] .dg-gap { opacity:1; --cr-tween:opacity 520ms ease-out; }
     .gan-diagnose-art[data-coverage] .dg-steady { stroke:currentColor; stroke-width:3; }
     .gan-diagnose-art .dg-label { font-size:22px; }
     .gan-diagnose-art .dg-name { font-size:39px; font-weight:800; }
@@ -28,16 +28,16 @@ window.CracktroDeck.slide({
     .gan-diagnose-art[data-fresh-judge] .dg-probe { visibility:hidden; }
     .gan-diagnose-art[data-fresh-judge] .dg-judge-panel { stroke:var(--gan-gold); }
     .gan-diagnose-art .dg-test-wire { stroke:var(--gan-gold); stroke-width:3; fill:none; }
-    .gan-diagnose-art[data-beat="2"] .dg-test-wire { stroke-dasharray:1; animation:dg-scan 620ms ease-out both; }
-    .gan-diagnose-art [data-current] .dg-takeaway { animation:dg-register 460ms ease-out both; }
+    .gan-diagnose-art[data-beat="2"] .dg-test-wire { stroke-dasharray:1; animation: dg-scan 620ms ease-out both paused; }
+    .gan-diagnose-art [data-current] .dg-takeaway { animation: dg-register 460ms ease-out both paused; }
     @keyframes dg-scan { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     @keyframes dg-register { from { transform:translateY(12px); opacity:.2; } to { transform:none; opacity:1; } }
     :is(.cr-still,.still,.motion-off) .gan-diagnose-art :is(.dg-trace,.dg-test-wire,.dg-gap,.dg-takeaway) {
-      animation:none !important; transition:none !important; stroke-dasharray:none;
+      animation:none !important; --cr-tween:none !important; stroke-dasharray:none;
     }
     @media (prefers-reduced-motion: reduce) {
       .gan-diagnose-art :is(.dg-trace,.dg-test-wire,.dg-gap,.dg-takeaway) {
-        animation:none !important; transition:none !important; stroke-dasharray:none;
+        animation:none !important; --cr-tween:none !important; stroke-dasharray:none;
       }
     }
     .gan-diagnose-source { display:flex; flex-wrap:wrap; gap:.3em 1em; align-items:baseline; }
