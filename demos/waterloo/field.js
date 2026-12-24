@@ -356,7 +356,7 @@ window.WaterlooField = (() => {
 
   const SKY = "sky";
   function scene(el, { host, layers, camera, light, disc, volumes = [], brush: Kind, statics, paint, paintAmbient,
-    figures = false, ambientTargets = {}, live, draw, subject, pixel = 2 }) {
+    figures = false, live, draw, subject, pixel = 2 }) {
     // Terrain shares the scene's render target; medium caps even full-size scenes at 1280px.
     const details = statics ? landscape(Kind, layers, statics, volumes, pixel === 1 ? "high" : "medium") : new Map();
 
@@ -435,8 +435,7 @@ window.WaterlooField = (() => {
     const options = { host: screen, update, programs, antialias: false, snapshot: () => revision, passes };
     const compiled = volumes.length ? window.CracktroVoxels.compile({ scene: spec, volumes }, options) : { scene: spec, options };
     const hooks = window.CracktroDeck.scene3D(el, compiled.scene, compiled.options);
-    return { ...hooks, ...(figures && { ambient: { targets: { figures: "breathe", ...ambientTargets } } }),
-      redraw() { revision++; } };
+    return { ...hooks, redraw() { revision++; } };
   }
 
   return { rgb, palette, clamp, mix, mix3, smooth, span, hash, shade, lights, blendLight, battleLight, glyph, Brush, terrain, grid, rain, scene };

@@ -19,14 +19,14 @@ function viaduct() {
 
 CracktroDeck.slide({
   id: "supports",
-  graph: {
-    operators: { build: { op: "StepRise", params: { count: 1 } } },
-    tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
-      reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 850, value: 1 }],
-    } },
-    stepMs: 850, stillMs: 0,
-  },
   build({ h }) {
+    const graph = {
+      operators: { build: { op: "StepRise", params: { count: 1 } } },
+      tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
+        reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 850, value: 1 }],
+      } },
+      stepMs: 850, stillMs: 0,
+    };
     const explanation = "Each end needs one pier. The two middle piers each support two spans.";
     const host = h("div", { class: "model", role: "img", "aria-label": "Three arches share four orange piers." },
       h("p", {}, "Four piers carry three arches. The two middle piers are shared."));
@@ -37,12 +37,9 @@ CracktroDeck.slide({
       scene: { camera: { type: "orthographic", height: 6, position: [4,4,8] }, light: [.35,.8,1] },
       volumes: [viaduct()],
     }, { host });
-    const view = CracktroDeck.scene3D(el, scene, options);
     const steps = CracktroDeck.stepper(1, { el, describe: ["Join the four piers with three spans."],
       onStep: i => host.setAttribute("aria-label", i ? "Three arches share four orange piers." : "Four piers before spanning.") });
-    return { el, group: "dark", ...view, ...steps,
-      enter(dir) { steps.enter(dir); return view.enter(dir); },
-      still() { steps.still(); return view.still(); } };
+    return { el, group: "dark", ...steps, graph: { ...graph, scene3D: { ...scene, options } } };
   },
 });
 CracktroDeck.slide({
@@ -65,7 +62,7 @@ CracktroDeck.slide({
         render: { ao: true },
       }],
     }, { host });
-    return { el, group: "dark", ...CracktroDeck.scene3D(el, scene, options) };
+    return { el, group: "dark", graph: { scene3D: { ...scene, options } } };
   },
 });
 CracktroDeck.create({ scheme: "dark", css: `

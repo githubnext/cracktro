@@ -1,6 +1,6 @@
 ---
 description: "Cracktro update playbook: new release, product changes, data refresh, all checks green, Story Rank re-run, before/after captures in PR."
-keywords: update, upgrade, release notes, usage scan, data refresh, before and after
+keywords: update, upgrade, release notes, usage scan, data refresh, before and after, upgrade-graph.mjs
 ---
 
 # Update an existing Cracktro
@@ -92,9 +92,10 @@ Compare usage vs target: diff capabilities + guides `visual-language.md`, `slide
 `staleness.md`, `a11y.md`, `voice.md`, `speaker-notes.md`.
 
 Flag hand-rolled helpers, repeated in-band archetypes, static text better shown interactively
-or through measurement, missing evidence/captions/notes and stale data. For manually chained
-graph, simulation, shader, 3D or soundtrack adapters send the owner the
-[experience migration guide](experience/upgrade.md). Don't rewrite supported single-purpose slides.
+or through measurement, missing evidence/captions/notes and stale data. When crossing the
+[animation graph v2 boundary](animation-graph-v2.md) after v0.11.5, record a **breaking**
+row for authored slide declarations and a separate row for shared `loopFor` or adapter code.
+Scaffolding alone does not convert those sources.
 
 Write `.cracktro-work/update/opportunities.md`: `slides | takeaway sharpened | capability | effort |
 adopt/skip + reason`. Adopt only if takeaway clearer, evidence fits, layout `visualization` respected.
@@ -218,6 +219,11 @@ Plus:
    Child applies rows, runs verify steps and card checklist, returns SHA/results. Log each in `diff.md`.
    - **unclear** → migration child checks code; never assume unused.
    - Target guides/starter = reference, never replacement.
+   - **Animation graph v2** → assigned child runs
+     `node <skill-dir>/engine/upgrade-graph.mjs --json <deck>/deck/<id>.js` first.
+     Review `changes` and `manual`, repeat with `--write` on that file only, then follow
+     [the v0.11.5 migration checklist](animation-graph-v2.md) and verify the rendered result.
+     Assign shared `deck.js` separately. Don't bulk-write across frozen or unassigned slides.
    - `deck/one-file-per-slide` flags monolithic `deck.js` or multi-slide `deck/*.js` →
      dedicated child runs `node <skill-dir>/split-deck.mjs` (`--dry-run` first) before migration children.
      Split into `<deck>/deck/<id>.js`; lift shared helpers to `kit`; update `index.html` `<script>`

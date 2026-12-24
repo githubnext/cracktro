@@ -118,7 +118,7 @@ window.CracktroDeck.slide({
     const lesson = "Hard pull requests get extra review more often. The observed same-day merge rate looks worse with extra review, yet assigning each PR both ways in the model shows a benefit. Differences are in percentage points (pp).";
     const { CracktroSim } = window;
     let current, round, playing, paired = false, elapsed = 0, nextRound;
-    /** @type {CracktroDeck.Slide} */
+    /** @type {CracktroDeck.Slide & {graph: CracktroDeck.SlideGraph}} */
     const slide = {
       id: "feature-statistics", group: "features", el, steps: () => [0, 0],
       reading: { blocks: [
@@ -143,7 +143,7 @@ When: The six rounds loop at half a second per round unless reduced motion is en
         readings.forEach((cell, i) => { cell.textContent = questions[i][2]; });
       },
       leave() { current = null; setPlaying(false); lock(true); },
-      loop: { bindings: { "--round-ms": "t * 1000" } },
+      graph: { signals: { "round-ms": "t * 1000" } },
       tick(_, frame) {
         elapsed = frame.values["--round-ms"];
         if (!playing) return;
@@ -241,7 +241,7 @@ When: The six rounds loop at half a second per round unless reduced motion is en
       paired = !paired;
       render();
     });
-    return CracktroSim.attach(slide, {
+    slide.graph.sim = {
       autostart: false,
       sims: {
         population: { ...CracktroSim.population({
@@ -296,6 +296,7 @@ When: The six rounds loop at half a second per round unless reduced motion is en
         }));
         return show(1);
       },
-    });
+    };
+    return slide;
   },
 });

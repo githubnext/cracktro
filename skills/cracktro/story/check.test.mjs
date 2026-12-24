@@ -955,7 +955,7 @@ test("check slide modules, not mentions of scene3D in comments or prose", t => {
   assert.match(checkSpatialSlides([], [{ id: "one", heading: "3D charts always improve understanding" }]).join(), /comprehension/);
   assert.match(checkSpatialSlides([], [{ id: "one", summary: "3D improves comprehension." }]).join(), /comprehension/);
   assert.deepEqual(checkSpatialSlides([], [{ id: "one", summary: "3D does not guarantee comprehension." }]), []);
-  for (const source of ["CracktroDeck.scene3D(el, spec)", "const experience = { scene3D: spec }"]) {
+  for (const source of ["CracktroDeck.scene3D(el, spec)", "const graph = { scene3D: spec }"]) {
     writeFileSync(file, source);
     assert.match(check(), /standard 3d:/);
   }

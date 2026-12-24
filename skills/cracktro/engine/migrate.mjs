@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { isMain } from "../is-main.mjs";
-import { cueTracks } from "./loop.js";
+import { cueTracks } from "./animation.js";
 import { validate } from "./validate.mjs";
 
 export const starterIntro = new URL("../starter/intro.json", import.meta.url);
@@ -25,7 +25,7 @@ export function introDocuments({ content, kicker, reveal }) {
   if (content.href !== `https://github.com/${content.repo}`) throw new Error("Expected the repository HTTPS link");
   const { tracks } = cueTracks({ kicker, reveal });
   const graph = {
-    version: 1, content,
+    version: 2, content,
     stillMs: (kicker.delay ?? 0) + kicker.duration,
     stepMs: (reveal.delay ?? 0) + reveal.duration,
     operators: {

@@ -33,8 +33,9 @@ window.CracktroDeck.slide({
     const button = h("button", { type: "button", hidden: true, id: "drummer-portrait", "aria-label": "View the drummer’s uniform" });
     const graph = {
       operators: {
-        drum: { op: "Loop", params: { host: true }, context: { "--drum-slot": "expr:beat * 2" } },
+        drum: { op: "Host", params: { host: true }, context: { "--drum-slot": "expr:beat * 2" } },
       },
+      ambient: { targets: { figures: "breathe" } },
       tracks: { version: 1, bpm, rowsPerBeat: 2, tracks: {} },
       stillMs: 0,
     };

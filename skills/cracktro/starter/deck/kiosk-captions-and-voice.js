@@ -79,7 +79,7 @@ window.CracktroDeck.slide({
       .ct-kc * { --cr-tween: none !important; }
     }
   `,
-  build: ({ h, s, dockIcon, keys, head, em, at, steps }) => {
+  build: ({ h, s, dockIcon, keys, head, em, at, steps, entryGraph }) => {
     const ID = "kiosk-captions-and-voice";
     // This slide's Captions; the generated reading data wins when the deck has it.
     const CAPS = [
@@ -246,7 +246,7 @@ window.CracktroDeck.slide({
       onPrev: st.onPrev,
     };
     if (!window.CracktroSim) return slide;
-    return window.CracktroSim.attach(slide, {
+    const sim = {
       sims,
       autostart: false,
       ready({ playback }) {
@@ -263,6 +263,8 @@ window.CracktroDeck.slide({
         clip.onchange = run;
         run();
       },
-    });
+    };
+    slide.graph = { ...entryGraph(el), sim };
+    return slide;
   },
 });

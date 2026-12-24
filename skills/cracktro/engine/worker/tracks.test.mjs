@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loopGraph } from "../loop.js";
+import { graphDocuments } from "../animation.js";
 import { createRuntime, evaluateAt } from "./runtime.js";
 
-const graph = loopGraph({ "--value": "track:x", "--beat": "beat", "--bar": "bar" });
+const { graph } = graphDocuments({ signals: { value: "track:x", beat: "beat", bar: "bar" } });
 const score = keys => ({ version: 1, bpm: 120, rowsPerBeat: 4, tracks: { x: keys } });
 
 for (const [interp, expected] of Object.entries({ step: 2, linear: 4, smooth: 3.25, ramp: 3.3223694 })) {

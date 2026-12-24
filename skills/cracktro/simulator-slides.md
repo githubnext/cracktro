@@ -1,5 +1,5 @@
 ---
-keywords: simulator slides, CracktroSim.attach, lifecycle, snapshots, onFrame
+keywords: simulator slides, graph.sim, CracktroSim.attach, lifecycle, snapshots, onFrame
 ---
 
 # Using a simulator from a slide
@@ -10,8 +10,10 @@ positions and numeric readouts independent of decorative poses.
 
 ## Consuming a simulator from a slide
 
-Wrap the slide with `CracktroSim.attach`: simulators are created on enter and closed on leave; the
-slide's own `enter`/`leave` still run. Example: copy `sim/work-queue.js` to
+Put attach options in `graph.sim` to share observed fields with [graph signals](animation-graph.md#choose-the-source).
+The runtime calls `CracktroSim.attach` for you. Simulators are created on
+enter and closed on leave; the slide's own
+`enter`/`leave` still run. Example: copy `sim/work-queue.js` to
 `<deck>/sim/work-queue.js`, scaffold with `--with sim`, register in `<deck>/deck/queue.js`:
 
 ```js
@@ -20,21 +22,25 @@ slide's own `enter`/`leave` still run. Example: copy `sim/work-queue.js` to
   window.CracktroDeck.slide({
     id: "queue",
     build({ h }) {
-      const queued = h("b", {}, "0");
+      const queued = h("b", {}, "–");
       const el = h("section", { class: "slide" }, h("p", {}, "Queued ", queued));
-      return CracktroSim.attach({ group: "dark", el }, {
-        sims: { q: { model, seed: 7, config: { arrivalRate: 1.2 } } },
-        ready({ q }) {
-          if (q.status === "FAILED") { queued.textContent = "unavailable"; return; }
-          q.bind(queued, "queued");
-          q.bind(el, "queued", { style: "--load", format: n => n / 20 });
+      return { group: "dark", el, graph: {
+        signals: { load: { from: "q.queued", input: [0, 20] } },
+        sim: {
+          sims: { q: { model, seed: 7, config: { arrivalRate: 1.2 } } },
+          ready({ q }) {
+            if (q.status === "FAILED") { queued.textContent = "unavailable"; return; }
+            q.bind(queued, "queued");
+          },
         },
-      });
+      }, enter() { queued.textContent = "–"; } };
     },
   });
 })();
 ```
 
+- `--load` is clamped to 0–1. Keep the exact count in the model binding,
+  not the graph's float slot. Never write to `--load` from a second binding.
 - Wire controls in `ready`; draw in `onFrame`. After async UI setup, check
   `slide.sims.sims?.q === q` before updating a visit.
 - Close panel/slider listeners in `leave`; let `attach` close the workers.

@@ -124,6 +124,8 @@ the citations do not imply a full-text review.
 The baseline is [`githubnext/cracktro` at b33b011329da351c3afdf2240d9c03c91be65c7a](https://github.com/githubnext/cracktro/tree/b33b011329da351c3afdf2240d9c03c91be65c7a/skills/cracktro).
 Paths below are relative to `skills/cracktro/` at that revision unless
 marked repository root. Line numbers refer to the baseline, not the new files.
+For current sampling use [animation graph v2](../animation-graph.md) and
+[`engine/animation.js`](../engine/animation.js), not the historical module below.
 
 | Area | Specific sources | What was reused or constrained |
 |---|---|---|

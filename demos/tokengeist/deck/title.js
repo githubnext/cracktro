@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id: "title", scope: true,
-  experience: {
+  graph: {
     soundtrack: {
       ghost: { instrument: "glass", motif: "backward", beats: .5, everyBars: 3, gain: .032, cutoff: 1050 },
       afterimage: { instrument: "bloom", motif: ["trace", "imprint"], everyBars: 3, gain: .08, cutoff: 1250 },

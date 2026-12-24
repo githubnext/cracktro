@@ -1,5 +1,5 @@
 ---
-keywords: Cracktro3D, WebGL2, scene, meshes, camera, motion binding, simulation
+keywords: Cracktro3D, graph.scene3D, WebGL2, scene, meshes, camera, motion binding, simulation
 ---
 
 # Cracktro3D
@@ -15,18 +15,18 @@ volumes, meshes and native passes so transparent meshes can test that depth.
 
 ## Full screen in one call
 
-**Full slide:** spread `...CracktroDeck.scene3D(el, scene)` into the slide.
+**Full slide:** put the scene in `graph.scene3D`.
 Transparent canvas behind HTML/SVG. No wrapper or script tag.
 
-**Embedded:** `...CracktroDeck.scene3D(el, scene, { host })`.
-Size and position `host` inside `el`.
+**Embedded:** `scene3D: { ...scene, host }` on that graph. Size and position
+`host` inside `el`. For native passes or custom snapshot updates, use
+`scene3D: { ...scene, host, options }`.
 
 Rerun scaffold (auto-detect or `--with 3d`). Serve over HTTP(S).
 
 ```js
 CracktroDeck.slide({
   id: "clearance",
-  loop: { cues: { lift: { duration: 800 } } },
   build({ h }) {
     const el = h("section", { class: "slide" },
       h("h2", {}, "Lifting the sensor clears the platform"),
@@ -40,7 +40,7 @@ CracktroDeck.slide({
           bind: { "position.y": "--lift" } },
       ],
     };
-    return { group: "dark", el, ...CracktroDeck.scene3D(el, scene) };
+    return { group: "dark", el, graph: { signals: { lift: 800 }, scene3D: scene } };
   },
 });
 ```
@@ -85,7 +85,7 @@ only the latest accepted snapshot for this visit. Pass hooks outside scene JSON:
 
 ```js
 // Scene leaf: { id: "jobs", instances: 200, color: "#ffffff" }
-const view = CracktroDeck.scene3D(el, scene, {
+const options = {
   snapshot: () => latest,
   update({ nodes }, frame, sample) {
     const row = nodes.get("jobs");
@@ -93,7 +93,8 @@ const view = CracktroDeck.scene3D(el, scene, {
     for (let i = 0; i < row.count; i++)
       row.instance(i, [i % 10, Math.floor(i / 10), 0], [1, .7, .3]);
   },
-});
+};
+return { el, graph: { sim, scene3D: { ...scene, options } } };
 ```
 
 - `instances`: model capacity. `count`: active prefix.

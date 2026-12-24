@@ -71,6 +71,6 @@ window.CracktroDeck.slide({
         h("p", {}, h("b", {}, "1800 · Banque de France"), "The bank helps pay your soldiers."),
         h("p", {}, h("b", {}, "1802 · Lycées"), "State secondary schools, at first for boys only."),
         h("p", {}, h("b", {}, "1804 · Civil Code"), "One set of rules for marriage and property across France.")));
-    return { id: "before-elba", group: "road", el, ...portrait.mount(el), loop: { bindings: { "--elapsed": "t" }, stillMs: 2000 } };
+    return { id: "before-elba", group: "road", el, ...portrait.mount(el), graph: { signals: { elapsed: "t" }, stillMs: 2000 } };
   },
 });

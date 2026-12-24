@@ -102,7 +102,7 @@ window.CracktroDeck.slide({
     const el = h("section", { class: "slide ct features ct-cubes" },
       reticle, h("div", { class: "ct-cubes-kicker" }, "Features · Cracktro3D"),
       h("h2", {}, "How many", h("br", {}), "cubes?"), caption,
-      h("code", {}, "CracktroDeck.scene3D(el, scene)"), figure, phase);
+      h("code", {}, "graph: { scene3D: scene }"), figure, phase);
     const controls = steps(el, 2, {
       figure: { el: figure, labels }, describe: labels.slice(1),
       onStep(i) {
@@ -111,21 +111,19 @@ window.CracktroDeck.slide({
       },
     });
     const file = window.location?.protocol === "file:";
-    const view = file ? null : window.CracktroDeck.scene3D(el, scene, { update });
     return {
-      id: "feature-cracktro3d", group: "features", el, ...view, ...controls,
-      ...(file ? { loop: "legacy" } : { graph: {
+      id: "feature-cracktro3d", group: "features", el, ...controls,
+      ...(!file && { graph: {
+        scene3D: { ...scene, options: { update } },
         operators: { layers: { op: "StepRise", params: { count: 2 } } },
         tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
           reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: stepMs, value: 1 }],
         } },
         stepMs,
       } }),
-      enter(dir) { controls.enter(dir); return view?.enter(dir); },
-      still() { controls.still(); return view?.still(); },
       reading: { blocks: [
         { type: "text", text: "The top view hides two layers. Tilting the stack reveals three layers of nine cubes, including one cube completely enclosed by its neighbors. The total is 27." },
-        { type: "text", text: "CracktroDeck.scene3D(el, scene) puts a transparent canvas behind the whole slide. The first StepRise channel orbits the camera and sweeps a highlight across the cubes. The second pulls the camera back as the layers fan out. The camera holds between steps." },
+        { type: "text", text: "graph.scene3D puts a transparent canvas behind the whole slide. The first StepRise channel orbits the camera and sweeps a highlight across the cubes. The second pulls the camera back as the layers fan out. The camera holds between steps." },
       ] },
       notes: "What: Count the cubes in this illustrative stack, including the hidden center.\nWhy: A top view hides depth. Cracktro3D moves the whole group, then just its outer layers.\nWhen: Press right to tilt, then again to separate the layers.",
     };

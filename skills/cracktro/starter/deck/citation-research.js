@@ -18,7 +18,7 @@ window.CracktroDeck.slide({
       }
     }
   `,
-  build: ({ h, hbib, head, em, entryLoop }) => {
+  build: ({ h, hbib, head, em, entryGraph }) => {
     const cue = delay => ({ delay, duration: 450, bezier: [0, 0, .58, 1] });
     const el = h("section", { class: "slide ct cite" },
       head("Cite sources · research", ["A citation can ", em("leave gaps")], "How often did the best models in the ALCE study lack complete citation support on ELI5?"),
@@ -41,7 +41,7 @@ window.CracktroDeck.slide({
       group: "cite",
       notes: "What: Gao and colleagues report a gap in citation support on ELI5, one of the datasets in their 2023 ALCE study.\nWhy: A missing citation is not a factual error. The annotation keeps the result tied to the dataset the authors tested.\nWhen: Open the footer citation and point out the locator before moving to the code.",
       el,
-      loop: entryLoop(el, {
+      graph: entryGraph(el, {
         "citation-stat": cue(0),
         "citation-field": cue(550),
         "citation-scope": cue(1100),

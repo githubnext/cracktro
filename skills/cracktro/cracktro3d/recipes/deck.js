@@ -16,10 +16,8 @@ function plate(h, topic, title, conclusion, beats) {
     } },
     stepMs: 850, stillMs: 0,
   };
-  return { el, host, mount(view) {
-    return { el, group: "studies", graph, ...view, ...steps,
-      enter(dir) { steps.enter(dir); return view.enter(dir); },
-      still() { steps.still(); return view.still(); },
+  return { host, mount(scene, options) {
+    return { el, group: "studies", graph: { ...graph, scene3D: { ...scene, options } }, ...steps,
       reading: { blocks: [{ type: "text", text: conclusion }] },
     };
   } };

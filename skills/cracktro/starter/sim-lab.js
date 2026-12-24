@@ -73,7 +73,8 @@ const engineeringLab = (() => {
       }
       advance.addEventListener("click", () => move(false));
       rewind.addEventListener("click", () => move(true));
-      const slide = window.CracktroSim.attach({
+      /** @type {CracktroDeck.Slide} */
+      const slide = {
         ...base, el,
         enter() {
           lock(true);
@@ -81,7 +82,9 @@ const engineeringLab = (() => {
           for (const reading of readings) reading.replaceChildren();
         },
         leave() { current = null; },
-      }, {
+      };
+      /** @type {CracktroDeck.Sim.AttachSpec} */
+      const sim = {
         sims: Object.fromEntries(trials.map(({ model, config, seed }, i) => [`trial${i}`, { model, config, seed }])),
         sync: trials.length > 1, autostart: false, onError: fail,
         ready({ trial0 }, _, clock) {
@@ -104,7 +107,8 @@ const engineeringLab = (() => {
           else trial0.onFrame(snapshot => render({ trial0: snapshot }, snapshot.position));
           lock(false);
         },
-      });
+      };
+      slide.graph = { sim };
       return slide;
     };
   }

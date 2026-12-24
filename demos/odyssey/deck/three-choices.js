@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "three-choices",
   scope: true,
-  experience: { soundtrack: false },
+  graph: { soundtrack: false },
   css: `
     .tc-cap {
       transform-box: fill-box; transform-origin: center;

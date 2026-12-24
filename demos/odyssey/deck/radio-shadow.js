@@ -18,20 +18,6 @@ window.CracktroDeck.slide({
       .shadow-bar { animation: none; }
     }
   `,
-  experience: {
-    graph: {
-      operators: { walk: { op: "StepRise", params: { count: 2 } } },
-      tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
-        reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 1050, value: 1 }],
-      } },
-      stepMs: 1050, stillMs: 0,
-    },
-    soundtrack: {
-      sideband: { instrument: "pad", notes: [67], cutoff: 1400, bind: {
-        gain: { source: "--bandwidth", input: [40, 120], range: [0, .032], smooth: .18 },
-      } },
-    },
-  },
   build({ h, art, text, mono, rect, path, g, film, photo, see, frame }) {
     const rates = [120, 40, 120];
     const stops = ["OPEN STREET", "RADIO SHADOW", "BACK IN RANGE"];
@@ -126,7 +112,6 @@ window.CracktroDeck.slide({
     const slide = frame("01 / Setting out", "Each app pays for the shadow differently",
       "Both apps share the laptop's one link. Each chooses what to give up.", h("div", { class: "shadow-walk" }, host, visual),
       "Synthetic walk · Odyssey's high and low experiment settings, not measured street data", rates.length - 1);
-    const view = window.CracktroDeck.scene3D(slide.el, scene, { host, update });
     const announce = step => {
       status.textContent = `${stops[step]} · ${rates[step]} KB/s`;
       sight.textContent = [
@@ -137,13 +122,26 @@ window.CracktroDeck.slide({
       visual.setAttribute("aria-label", summaries[step]);
     };
     return {
-      group: "The walk", ...slide, ...view,
-      enter(dir) { slide.enter(dir); announce(slide.steps()[0]); return view.enter(dir); },
+      group: "The walk", ...slide,
+      enter(dir) { slide.enter(dir); announce(slide.steps()[0]); },
       onNext() { const consumed = slide.onNext(); announce(slide.steps()[0]); return consumed; },
       onPrev() { const consumed = slide.onPrev(); announce(slide.steps()[0]); return consumed; },
-      still() { slide.still(); announce(slide.steps()[0]); return view.still(); },
+      still() { slide.still(); announce(slide.steps()[0]); },
       describe: step => summaries[step],
-      ambientInputs: () => ({ "--bandwidth": rates[slide.steps()[0]] }),
+      graph: {
+        scene3D: { ...scene, host, options: { update } },
+        operators: { walk: { op: "StepRise", params: { count: 2 } } },
+        tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
+          reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 1050, value: 1 }],
+        } },
+        stepMs: 1050, stillMs: 0,
+        inputs: () => ({ "--bandwidth": rates[slide.steps()[0]] }),
+        soundtrack: {
+          sideband: { instrument: "pad", notes: [67], cutoff: 1400, bind: {
+            gain: { source: "--bandwidth", input: [40, 120], range: [0, .032], smooth: .18 },
+          } },
+        },
+      },
       notes: "What: An imagined walk uses the paper's high and low link settings.\nWhy: The drop gives apps a shared constraint, not a shared policy.\nWhen: After recovery, ask who should estimate the link and who should decide what to change.",
     };
   },

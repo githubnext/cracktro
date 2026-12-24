@@ -14,8 +14,8 @@ Load matching contract only:
 | Slide files and `--sync-scripts`, splitting `deck.js`, `scope`/`uid`, `CracktroDeck.load` content loaders, band order, `key`/`under` columns, stable ids, `BANDS` header template | [mechanics-slides.md](mechanics-slides.md) |
 | Keyboard/touch navigation, the `steps()` contract, `reveal`, `data-step`/`data-lit`, `stepper`, timed steps (`scenes.js`), `aw.history` wiring, `deck.step`/`go` | [mechanics-steps.md](mechanics-steps.md) |
 | Transitions and timing, `enter`/`leave`/`tick`/`still`, the slide clock, `animationLoops`, PDF/`capture` frames, reduced motion, shaders, workers, `lazyEngine`, `interactiveFrame` | [mechanics-lifecycle.md](mechanics-lifecycle.md) |
-| Coordinate motion, simulation, visuals and sound through shared signals | [experience.md](experience.md) |
-| Author a slide-local `loop` or animation `graph`, from cues to layered operators | [animation-graph.md](animation-graph.md) |
+| Coordinate motion, simulation, visuals and sound on a slide-local `graph`, from signals to layered operators | [animation-graph.md](animation-graph.md) |
+| Upgrade slide declarations, deck defaults and integrations to graph v2 | [animation-graph-v2.md](animation-graph-v2.md) |
 | HTML card `connect`ors, `aw.icon` names, SVG builders, `aw.lanes`/`edges`/`process`/`cues` | [mechanics-diagrams.md](mechanics-diagrams.md) |
 | ANSI code highlighting (`CracktroDeck.ansi`), reserved runtime CSS classes, CSS layout pitfalls, `THEME`, skins, `synth` and audio buses | [mechanics-styling.md](mechanics-styling.md) |
 | Toolbar buttons, accessibility settings and reading view, tours, presentation/overlays, evidence `kind`s, slide locks, `forceDesktop`/`viewport` | [mechanics-ui.md](mechanics-ui.md) |

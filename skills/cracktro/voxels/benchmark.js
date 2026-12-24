@@ -154,11 +154,12 @@ async function main() {
   const model = await prepare();
   if (query.has("measure")) return measure(model);
   CracktroDeck.slide({
-    id: work, loop: { bindings: { "--turn": ".06 * sin(t)" }, cycleMs: 6200 },
+    id: work, graph: { signals: { turn: ".06 * sin(t)" }, cycleMs: 6200,
+      scene3D: { ...model.scene, options: model.options } },
     build({ h }) {
       const el = h("section", { class: "slide" },
         h("h1", {}, `${work} / ${backend}`), h("p", {}, `${model.cells.toLocaleString("en-US")} occupied cells`));
-      return { el, ...CracktroDeck.scene3D(el, model.scene, model.options) };
+      return { el };
     },
   });
   CracktroDeck.create({ scheme: "dark", css: `

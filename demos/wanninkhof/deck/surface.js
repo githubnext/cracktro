@@ -82,21 +82,17 @@ window.CracktroDeck.slide({
       strong.scale[0] = compare;
       strong.visible = compare > 0;
     }
-    const view = window.CracktroDeck.scene3D(controls.el, scene, { host, update });
     return {
-      ...controls, ...view,
+      ...controls,
       describe: step => descriptions[step],
-      enter(dir) { controls.enter(dir); return view.enter(dir); },
-      still() { controls.still(); return view.still(); },
-      experience: {
+      graph: {
+        scene3D: { ...scene, host, options: { update } },
         soundtrack: sea,
-        graph: {
-          operators: { section: { op: "StepRise", params: { count: 3 } } },
-          tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
-            reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 950, value: 1 }],
-          } },
-          stepMs: 950, stillMs: 0,
-        },
+        operators: { section: { op: "StepRise", params: { count: 3 } } },
+        tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
+          reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 950, value: 1 }],
+        } },
+        stepMs: 950, stillMs: 0,
       },
       group: "The wind at the surface",
       notes: [

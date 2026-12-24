@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
-import { slideLoopDocuments } from "./engine/loop.js";
+import { graphDocuments } from "./engine/animation.js";
 import { evaluateAt } from "./engine/worker/runtime.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, engineSource, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
@@ -1212,11 +1212,11 @@ test("a shared deck keeps slide-relative worker models and standalone host modul
     const other = new URL("../plot.js", runtimeBase);
     import("./graph.js");
   `);
-  writeFileSync(join(dir, "deck.js"), 'import { createLoop } from "./loop.js";');
+  writeFileSync(join(dir, "deck.js"), 'import { scheduleGraph } from "./animation.js";');
   mkdirSync(join(dir, "workers"));
   writeFileSync(join(dir, "workers/total.js"), "CracktroWorker.register(values => values.length);");
   run();
-  for (const file of ["slide-worker.js", "physics2d.js", "loop.js", "applier.js", "protocol.js", "worker/index.js", "worker/runtime.js",
+  for (const file of ["slide-worker.js", "physics2d.js", "animation.js", "applier.js", "protocol.js", "worker/index.js", "worker/runtime.js",
     "worker/validate.js", "worker/tracks.js", "worker/expression.js", "migrations/index.js", "operators/Ambient.js"]) {
     assert.deepEqual(readFileSync(join(dir, file)), readFileSync(join(ENGINE_DIR, file)), file);
   }
@@ -1635,9 +1635,9 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules("window.CracktroTreemap"), ["treemap"]);
   assert.deepEqual(optionalModules('CracktroDeck.lazyEngine("3d", options)'), ["3d"]);
   assert.deepEqual(optionalModules("CracktroDeck.scene3D(el, scene)"), ["3d"]);
-  assert.deepEqual(optionalModules("experience: { signals: { lift: 500 } }"), []);
-  assert.deepEqual(optionalModules('experience: { shader: "flow", scene3D: scene, sim: lab }'), ["sim", "3d", "shaders"]);
-  assert.deepEqual(optionalModules("experience: { sim, shader }"), ["sim", "shaders"]);
+  assert.deepEqual(optionalModules("graph: { signals: { lift: 500 } }"), []);
+  assert.deepEqual(optionalModules('graph: { shader: "flow", scene3D: scene, sim: lab }'), ["sim", "3d", "shaders"]);
+  assert.deepEqual(optionalModules("graph: { sim, shader }"), ["sim", "shaders"]);
   assert.ok(!engineFiles("").includes("cracktro3d.js"));
   assert.ok(!engineFiles("").includes("shader-program.js"));
   const layers = engineFiles("CracktroDeck.shader(el, effect)");
@@ -1916,7 +1916,7 @@ test("show-evidence pins each flow node's evidence and steps from corner button 
 });
 
 function entrance(slide) {
-  const { graph, tracks, stillMs } = slideLoopDocuments(slide.loop);
+  const { graph, tracks, stillMs } = graphDocuments(slide.graph);
   return {
     stillMs,
     at(ms) {
@@ -1951,7 +1951,7 @@ test("citation entrance traces the fields in order and exports the complete prom
 
 test("animation graph example drives multiple host properties and reproduces its still frame", () => {
   const slide = loadStarter().find(item => item.id === "feature-animation-graph");
-  const { graph, tracks, stillMs } = slideLoopDocuments(slide.graph);
+  const { graph, tracks, stillMs } = graphDocuments(slide.graph);
   const at = ms => {
     const { slots, values } = evaluateAt(graph, tracks, ms / 1000);
     assert.ok(slots.every(slot => slot.id === 0));
@@ -1964,7 +1964,7 @@ test("animation graph example drives multiple host properties and reproduces its
 
 test("orbital loom routes match the live graph and its diagram and sculpture share a score", () => {
   const slide = loadStarter().find(item => item.id === "feature-orbital-loom");
-  const { graph, tracks, stillMs } = slideLoopDocuments(slide.graph);
+  const { graph, tracks, stillMs } = graphDocuments(slide.graph);
   const spec = JSON.parse(readFileSync(new URL("./graph/feature-orbital-loom.json", import.meta.url)));
   const edges = Object.entries(graph.operators).flatMap(([id, node]) =>
     Array.from(node.inputs?.layers ?? [], child => [child, id]));
@@ -1989,7 +1989,7 @@ test("orbital loom routes match the live graph and its diagram and sculpture sha
 
 test("Cracktro3D separates 27 cubes in lockstep with the accessible description", () => {
   const slide = loadStarter(true).find(item => item.id === "feature-cracktro3d");
-  const { graph, tracks } = slideLoopDocuments(slide.graph);
+  const { graph, tracks } = graphDocuments(slide.graph);
   const { scene, el, updateScene } = slide;
   const figure = el.descendants().find(node => node.attrs.role === "img");
   const sample = () => {
@@ -2031,7 +2031,7 @@ test("reduced motion shows citation and data-story content without a worker entr
   const slides = loadStarter(true);
   for (const id of ["citation-research", "feature-data-story"]) {
     const slide = slides.find(item => item.id === id);
-    assert.equal(slide.loop, undefined);
+    assert.equal(slide.graph, undefined);
     assert.equal(slide.el.classList.contains("ct-heading-loop"), false);
   }
 });

@@ -126,7 +126,8 @@ Per slide: navigate with the deck's `go()`, wait `--settle` (1300 ms), then samp
   to `.active` (mechanics-lifecycle.md). Infinite CSS/Web Animations cap: `config.animationLoops`
   per visit (8 default, `Infinity` uncaps). No CSS loop cleanup needed.
 - No auto-pause for `el.animate`, `setInterval`, `setTimeout` chains or rAF loops.
-  Bound work. Drive from current slide `tick` or stop on re-entry (`enter`).
+  Prefer [graph signals](animation-graph.md) and `render(frame)` to redraw
+  only on new samples. Bound work and stop custom callbacks on leave.
 - Full-screen drawing: cache or downsample. Background: quarter-resolution fill/glows;
   redraw grid only on size, angle or colour change.
 - Avoid per-frame canvas `shadowBlur`. Static glow: offscreen sprite + `drawImage`.

@@ -137,7 +137,7 @@ export const CORE_ENGINE = [
   "runtime.d.ts",
   "localization.js",
   "slide-worker.js",
-  "loop.js",
+  "animation.js",
   "soundtrack.js",
   "applier.js",
   "protocol.js",
@@ -150,6 +150,7 @@ export const CORE_ENGINE = [
   "worker/runtime.js",
   "worker/validate.js",
   "worker/expression.js",
+  "worker/signals.js",
   "worker/tracks.js",
   // PDF export (share dialog, PDF tab): loaded by runtime.js from beside it on first use.
   "pdf.js",
@@ -261,7 +262,7 @@ export function optionalModules(sources = "", selected = []) {
   };
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
   if (/\bvisual["']?\s*:\s*["']voxels["']/.test(sources)) add("voxels");
-  if (/\bexperience\b/.test(sources)) {
+  if (/\bgraph\b/.test(sources)) {
     if (/\bshader["']?\s*:|[{,]\s*shader\s*[,}]/.test(sources)) add("shaders");
     if (/\bsim["']?\s*:|[{,]\s*sim\s*[,}]/.test(sources)) add("sim");
   }

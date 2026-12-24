@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "solo-trials",
   scope: true,
-  experience: { soundtrack: false },
+  graph: { soundtrack: false },
   css: `
     .solo-frame {
       transform-origin: 282px 196px;

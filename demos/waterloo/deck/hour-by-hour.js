@@ -176,7 +176,7 @@
       return {
         id: "hour-by-hour", group: "battle", el, ...view,
         enter(dir) { paintedTime = undefined; timeline.reset(dir); return view.enter(dir); },
-        graph: { operators: { clock: { op: "Loop", params: { host: true }, context: { "--history-ms": "expr:t * 1000" } } } },
+        graph: { operators: { clock: { op: "Host", params: { host: true }, context: { "--history-ms": "expr:t * 1000" } } } },
         tick(time, frame) {
           timeline.tick(frame.values["--history-ms"]);
           if (paintedTime === battleTime) return;

@@ -41,7 +41,7 @@
         button.onclick = null;
         output.replaceChildren();
       };
-      return window.CracktroSim.attach(slide, {
+      const sim = {
         autostart: false,
         sims: { line: { ...window.CracktroSim.pipeline({ stages: [
           { name: "Sort", serviceTime: 2 }, { name: "Load", serviceTime: 2 },
@@ -69,7 +69,9 @@
           });
           show(1);
         },
-      });
+      };
+      slide.graph = { sim };
+      return slide;
     },
   });
   window.CracktroDeck.create({

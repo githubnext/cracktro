@@ -202,7 +202,30 @@ declare namespace CracktroDeck {
   }
   type AmbientPose = Readonly<Record<"x" | "y" | "z" | "rx" | "ry" | "rz" | "scale" | "opacity" |
     "intensity" | "strength" | "seed" | "phase" | "variation", number>>;
+  interface GraphInspection {
+    visit: number;
+    revision?: number;
+    observationRevision?: number;
+    signals?: SlideFrame["values"];
+    dependencies?: Record<string, string[]>;
+    operators?: ({ id: string } & Pick<import("./protocol.js").GraphNode, "op" | "inputs" | "bind" | "context">)[];
+    time?: number;
+    domains?: string[];
+    outputs?: string[];
+    clocks?: SlideFrame["domains"];
+    pending?: boolean;
+    pendingObservations?: string[];
+    paused?: boolean;
+    failure?: string;
+    workerUs?: number;
+    rendererUs?: number;
+  }
   interface SlideFrame {
+    readonly visit: number;
+    readonly revision: number;
+    readonly observationRevision: number;
+    readonly inputs?: Readonly<Record<`--${string}`, number>>;
+    readonly domains: Readonly<Record<"step" | "stepTime" | "direction" | "deck" | "audio" | "playing" | "effects", number>>;
     /** Time of the latest applied worker sample in slide-local seconds. */
     readonly t: number;
     readonly beat?: number;
@@ -214,45 +237,26 @@ declare namespace CracktroDeck {
     readonly ambientTime?: number;
     readonly ambient?: Readonly<Record<string, AmbientPose>>;
   }
-  interface SlideGraph extends Partial<import("./protocol.js").GraphDoc> {
-    ambient?: AmbientLayer;
-    operators: Record<string, import("./protocol.js").GraphNode>;
+  type GraphSignal = number | string |
+    { duration: number; delay?: number; bezier?: [number, number, number, number] } |
+    { from: `${string}.${string}`; input?: [number, number] } |
+    { recording: { ms: number; value: number }[] } |
+    { source: "input"; key: `--${string}` } |
+    { source: "narrative" | "ambient" | "deck" | "step" | "stepTime" | "direction" | "audio" | "playing" } |
+    { op: string; args: (string | number)[] };
+  interface SlideGraph extends Partial<Omit<import("./protocol.js").GraphDoc, "signals">> {
+    version?: 2;
+    signals?: Record<string, GraphSignal>;
+    inputs?(): Record<`--${string}`, number>;
+    render?(frame: SlideFrame): void;
     root?: string;
     tracks?: import("./protocol.js").TrackDoc;
-    cycleMs?: number;
-    stillMs?: number;
-  }
-  /** A duration in milliseconds drives --progress from 0 to 1 once per visit. */
-  type SlideLoopSpec = number | SlideLoop;
-  interface SlideLoop {
-    /** A complete graph private to this slide, instead of the bindings/cues shorthand. */
-    graph?: import("./protocol.js").GraphDoc;
-    /** Numeric worker expressions or track references, keyed by inherited CSS variable. */
-    bindings?: Record<`--${string}`, string>;
-    /** Millisecond cues, exposed as --name progress from 0 to 1. Mutually exclusive with tracks. */
-    cues?: Record<string, { delay?: number; duration: number; bezier?: [number, number, number, number] }>;
-    tracks?: import("./protocol.js").TrackDoc;
     context?: Record<`--${string}`, string | number>;
-    /** Cycle length for the deck's animation loop cap. */
     cycleMs?: number;
-    /** Export and reduced-motion sample; defaults to the latest cue end or zero. */
-    stillMs?: number;
-  }
-  /** A number is a cue duration (ms); a string is a worker expression.
-   * `from` reads simulator.state at the given path, optionally normalized to 0..1. */
-  type ExperienceSignal = number | string | NonNullable<SlideLoop["cues"]>[string] |
-    { from: `${string}.${string}`; input?: [number, number] };
-  interface Experience {
-    signals?: Record<string, ExperienceSignal>;
-    cycleMs?: number;
-    stillMs?: number;
-    /** Use native timing instead of cue/expression shorthand. */
-    loop?: SlideLoopSpec;
-    graph?: SlideGraph;
     ambient?: AmbientLayer | AmbientRecipe["type"];
     sim?: Sim.AttachSpec;
-    shader?: string | (Parameters<API["shader"]>[1] & { host?: HTMLElement });
-    scene3D?: { host?: HTMLElement; objects: object[]; ambient?: AmbientLayer; [key: string]: unknown };
+    shader?: string | (Parameters<API["shader"]>[1] & { host?: HTMLElement; options?: Parameters<API["shader"]>[2] });
+    scene3D?: { host?: HTMLElement; objects: object[]; ambient?: AmbientLayer; options?: Parameters<API["scene3D"]>[2]; [key: string]: unknown };
     /** Add to the continuous deck music, or explicitly rest the score for this visit. */
     soundtrack?: SoundtrackLayers | false;
   }
@@ -261,14 +265,10 @@ declare namespace CracktroDeck {
     el: HTMLElement & { _lt?: ReturnType<typeof setTimeout> };
     /** Stable `#id` link; defaults to a slug of the heading (set it to keep a link after renaming). */
     id?: string;
-    experience?: Experience;
-    /** Visit-scoped workers supplied by experience.sim or CracktroSim.attach. */
+    /** Visit-scoped workers supplied by graph.sim or CracktroSim.attach. */
     sims?: Sim.Group;
-    /** Omit both declarations or use "legacy" for an ordinary tick(t). */
-    loop?: "legacy" | SlideLoopSpec;
-    graph?: SlideGraph;
-    ambient?: AmbientLayer;
-    ambientInputs?(): Record<`--${string}`, number>;
+    /** A number drives --progress from 0 to 1 in that many milliseconds. */
+    graph?: number | SlideGraph;
     /** Show a lock card until all requirements are met: visit `afterSlides` by id, complete `tour`, and/or reach `notBefore` (YYYY-MM-DD, midnight UTC). Locked slides need a stable id. */
     lock?: SlideLock;
     notes?: string;
@@ -829,11 +829,8 @@ declare namespace CracktroDeck {
   interface SlideModule {
     /** Stable slide id; `build` may omit it, but a different id throws. */
     id: string;
-    experience?: Experience;
     /** Local worker graph. Declare here or on the built slide, not both. */
-    loop?: "legacy" | SlideLoopSpec;
-    graph?: SlideGraph;
-    ambient?: AmbientLayer;
+    graph?: Slide["graph"];
     /** This slide's CSS, appended after `config.css`. */
     css?: string;
     /** Scope `css` selectors and `@keyframes` names to `[data-slide-scope="<id>"]` on the built slide element. */
@@ -882,8 +879,8 @@ declare namespace CracktroDeck {
     localization?: boolean | { manifest?: string; picker?: boolean };
     /** Slides, or a factory receiving the services (extended by `kit`). Omit to build the `CracktroDeck.slide` modules in registration order. */
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
-    /** Supply per-slide shorthand only where the author didn't choose a loop or graph. */
-    loopFor?(slide: Slide): SlideLoopSpec | undefined;
+    /** Supply a default graph only for slides without one. */
+    graphFor?(slide: Slide): Slide["graph"];
     /** Seek paused slide animations from applied graph frames, supplying a continuous loop by default. */
     frameAnimations?: boolean;
     /** Deck-wide helpers and data merged into the services passed to slide builders. */
@@ -1111,6 +1108,9 @@ declare namespace CracktroDeck {
     /** Turn the deck's sound on (`true`), off (`false`) or toggle it (M, the sound button); the choice is announced as the window event `cracktro:sound` (`detail.on`). Call it from a user gesture so the browser allows audio. Returns whether sound is on: always `false` in an embed, the presenter window or a deck without sound. */
     sound(on?: boolean): boolean;
     /** Read-only: whether the deck has sound here (`available`: not an embed, the presenter window or a deck without sound) and whether it is `on`. `score` is a plain-data copy of the built-in or authored soundtrack; `verify/soundtrack-slides.mjs --score` saves it for the grader. */
+    inspectGraph(): GraphInspection | undefined;
+    controlGraph(action: "pause" | "resume"): void;
+    controlGraph(action: "seek", ms: number): void;
     soundState(): {
       available: boolean;
       on: boolean;

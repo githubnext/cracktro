@@ -222,7 +222,7 @@ window.CracktroDeck.slide({
         elapsed = frame.values["--cascade"];
         cascade?.();
       },
-      experience: {
+      graph: {
         signals: { cascade: "t * 1000" },
         soundtrack: {
           opening: { instrument: "glass", notes: [50, 57, 60, 65], gain: .032, cutoff: 920, cue: { step: 5 } },

@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id:"alignment",
-  experience:{ soundtrack:{
+  graph:{ soundtrack:{
     bed:{ instrument:"pad", notes:[50, 57], gain:.011, cutoff:760 },
     pinned:{ instrument:"glass", notes:[69, 81], gain:.009, cutoff:2400, cue:{ step:3 } },
   } },

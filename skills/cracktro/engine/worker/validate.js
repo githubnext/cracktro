@@ -1,6 +1,7 @@
 import { operators } from "../operators/index.js";
 import { expression } from "./expression.js";
 import { compileTracks } from "./tracks.js";
+import { compileSignals } from "./signals.js";
 import { migrate } from "../migrations/index.js";
 
 const record = value => !!value && typeof value === "object" && !Array.isArray(value);
@@ -24,9 +25,15 @@ export function compile(graph, tracks, registry = operators) {
     fail("stillMs", "Expected nonnegative still time");
   if (!Array.isArray(graph?.slides) || !graph.slides.length) fail("slides", "Expected nonempty slide list");
   const docs = record(graph?.operators) ? graph.operators : {};
+  const signals = compileSignals(graph, tracks, fail);
   let ambientRoot;
   function binding(source, path) {
     if (typeof source !== "string") return fail(path, "Expected a binding string");
+    if (source.startsWith("signal:")) {
+      const key = source.slice(7);
+      if (!Object.hasOwn(graph.signals ?? {}, key)) return fail(path, `Unknown signal ${key}`);
+      return frame => frame.named[key];
+    }
     if (source.startsWith("track:")) {
       const key = source.slice(6);
       if (!Object.hasOwn(tracks?.tracks ?? {}, key)) return fail(path, `Unknown track ${key}`);
@@ -82,7 +89,7 @@ export function compile(graph, tracks, registry = operators) {
     for (const [key, value] of Object.entries(spec.context ?? {})) {
       const at = `${path}.context.${key}`;
       if (!/^--[\w-]+$/.test(key)) fail(at, "Expected CSS variable");
-      else if (typeof value === "string" && /^(track|expr):/.test(value)) animated.push([key, binding(value, at)]);
+      else if (typeof value === "string" && /^(track|expr|signal):/.test(value)) animated.push([key, binding(value, at)]);
       else if (Number.isFinite(value) || typeof value === "string") context.push([key, String(value)]);
       else fail(at, "Expected string or number");
     }
@@ -111,5 +118,5 @@ export function compile(graph, tracks, registry = operators) {
         !Number.isFinite(tr.at) || !positive(tr.duration) || !["Crossfade", "Wipe", "Slide", "Flash"].includes(tr.op))
       fail(`transitions.${i}`, "Invalid transition");
   }
-  return { nodes, errors, graph, applied: upgraded.applied, sample: compileTracks(tracks, fail) };
+  return { nodes, errors, graph, signals, applied: upgraded.applied, sample: compileTracks(tracks, fail) };
 }

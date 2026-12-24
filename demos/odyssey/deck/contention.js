@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "contention",
   scope: true,
-  experience: { soundtrack: false },
+  graph: { soundtrack: false },
   css: `
     svg .contention-bar {
       transform-box: fill-box;

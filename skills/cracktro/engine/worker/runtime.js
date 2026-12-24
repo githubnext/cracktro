@@ -16,31 +16,19 @@ function randomFor(id) {
 export function createRuntime({ registry = operators, preroll = 0.25, capacity = Infinity } = {}) {
   let graph, sample, nodes, nextId = 1, layoutVersion = 0, slots = [], mounted = new Map(), held;
   const canvases = new Map(), inputs = new Map();
-  let channels = new Set();
-  function load(doc, score, observations = []) {
-    const result = compile(doc, score, registry);
+  let program;
+  function load(doc, score) {
+    const result = compile(structuredClone(doc), score, registry);
     if (result.errors.length) return { type: "error", message: "Invalid graph or tracks", detail: result.errors };
-    if (!Array.isArray(observations) || observations.some(name => typeof name !== "string" || !/^--[\w-]+$/.test(name)) ||
-        new Set(observations).size !== observations.length)
-      return { type: "error", message: "Expected unique observation channels" };
-    channels = new Set(observations);
-    graph = structuredClone(result.graph);
+    graph = result.graph;
+    program = result.signals;
     sample = result.sample;
     nodes = result.nodes;
     held = undefined;
     inputs.clear();
     return null;
   }
-  // Publish the same observations Ambient read in this sample, even on a held score.
-  function publish(values, signals) {
-    let i = values.length - channels.size;
-    for (const name of channels) {
-      const value = signals?.[name];
-      if (!Number.isFinite(value) || !Number.isFinite(Math.fround(value))) throw new Error(`Invalid observation ${name}`);
-      values[i++] = value;
-    }
-  }
-  function sampleAt(t, ambientTime = t, signals) {
+  function sampleAt(t, ambientTime = t, signals, domains = {}) {
     if (!graph || !Number.isFinite(t)) throw new Error("Load a graph and provide finite time");
     if (ambientTime !== null && !Number.isFinite(ambientTime)) throw new Error("Expected finite ambient time");
     // Reuse the settled score and slot layout, never a previous motion pose.
@@ -52,10 +40,10 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
       instance.def.update(instance.state, t, params, { host, ambientTime, signals, values: instance.values });
       if (!instance.values.every(Number.isFinite)) throw new Error("Non-finite ambient pose");
       values.set(instance.values, offset);
-      publish(values, signals);
       return { ops: [], slots, layoutVersion, values, changed: false };
     }
-    const frame = { ...sample(t), inputs, canvases, sample, ambientTime, signals };
+    const frame = { ...sample(t), inputs, canvases, sample, ambientTime, signals, domains };
+    frame.named = program.sample(frame);
     const ops = [], next = new Map(), table = [], order = [], edits = [];
     function tree(id, slide, parent, path, before) {
       const node = nodes.get(id), { def, bindings, context, animated } = node;
@@ -122,23 +110,20 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
       }
     }
     // A failed sample sends no patch. Keep the last published layout until evaluation succeeds.
-    const graphSlots = table.length;
-    if (channels.size) {
-      for (const { id, prop, ambient } of table)
-        if (id === 0 && ambient === undefined && channels.has(prop)) throw new Error(`Duplicate observation channel ${prop}`);
-      for (const { instance } of order) for (const prop of instance.hostStyles)
-        if (channels.has(prop)) throw new Error(`Duplicate observation channel ${prop}`);
-      for (const prop of channels) table.push({ slot: table.length, id: 0, prop });
-      if (table.length > capacity) throw new RangeError(`Slot capacity ${capacity} exceeded`);
+    const host = new Set();
+    function claim(prop) {
+      if (host.has(prop)) throw new Error(`Conflicting graph bindings for ${prop}`);
+      host.add(prop);
     }
+    for (const { instance } of order) for (const prop of instance.hostStyles) claim(prop);
+    for (const slot of table) if (slot.id === 0 && slot.ambient === undefined) claim(slot.prop);
     const values = new Float32Array(table.length);
-    publish(values, signals);
     for (const { instance, slide, node, offset, params } of order) {
       const { state, def, dynamic, values: local } = instance;
       if (def === operators.Ambient) {
         frame.host = Object.create(null);
         for (const { slot, id, prop, ambient } of table)
-          if (id === 0 && ambient === undefined && slot < graphSlots) frame.host[prop] = values[slot];
+          if (id === 0 && ambient === undefined) frame.host[prop] = values[slot];
       }
       local.fill(0);
       def.update(state, t, params, { ...frame, slide, values: local, random: randomFor(node.id) });
@@ -159,7 +144,7 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
     }
     mounted = next;
     const last = order.at(-1);
-    held = last?.instance.def === operators.Ambient && !last.node.animated.length
+    held = last?.instance.def === operators.Ambient && !last.node.animated.length && program.domains.every(d => d === "narrative")
       ? { ...last, t, host: frame.host, narrative: values.slice(0, last.offset) } : undefined;
     const changed = slots.length !== table.length || table.some(({ id, prop, ambient }, i) =>
       slots[i].id !== id || slots[i].prop !== prop || slots[i].ambient !== ambient);
@@ -168,6 +153,14 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
   }
   return {
     load, sampleAt, evaluate: sampleAt,
+    inspect: () => ({ domains: program.domains, dependencies: program.dependencies }),
+    dispose() {
+      for (const instance of [...mounted.values()].reverse()) instance.def.unmount?.(instance.state);
+      mounted.clear();
+      canvases.clear();
+      inputs.clear();
+      graph = held = undefined;
+    },
     input(kind, data) { inputs.set(kind, data); held = undefined; },
     canvasReady(id, canvas) {
       if ([...mounted.values()].some(instance => instance.container === id)) {
@@ -179,11 +172,11 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
 }
 
 export function evaluateAt(graph, tracks, t, options = {}) {
-  const { steps, ambientTime, signals, ...runtimeOptions } = options;
+  const { steps, ambientTime, signals, domains, ...runtimeOptions } = options;
   const runtime = createRuntime(runtimeOptions);
   const error = runtime.load(graph, tracks);
   if (error) throw Object.assign(new Error(error.message), { detail: error.detail });
   if (steps) runtime.input("steps", steps);
-  const { ops, slots, values } = runtime.sampleAt(t, ambientTime, signals);
+  const { ops, slots, values } = runtime.sampleAt(t, ambientTime, signals, domains);
   return { ops, slots, values };
 }

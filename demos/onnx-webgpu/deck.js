@@ -138,7 +138,7 @@ window.CracktroDeck.create({
     const routeNames = ["intake", "prefill", "output", "again"];
     const factoryGraph = {
       operators: { belt: {
-        op: "Loop", params: { host: true },
+        op: "Host", params: { host: true },
         context: Object.fromEntries(routeNames.map(name => [`--factory-${name}`, `track:${name}`])),
       } },
       tracks: timeline({
@@ -217,7 +217,7 @@ window.CracktroDeck.create({
       return {
         el,
         describe: comparison?.describe,
-        experience: comparison ? { soundtrack: false } : { graph: revealGraph },
+        graph: comparison ? { soundtrack: false } : revealGraph,
         enter(dir) { controller.enter(dir); show(controller.current()); },
         onNext() { if (!controller.onNext()) return false; show(controller.current()); return true; },
         onPrev() { if (!controller.onPrev()) return false; show(controller.current()); return true; },

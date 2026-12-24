@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { slideLoopDocuments } from "./loop.js";
+import { graphDocuments } from "./animation.js";
 import { createRuntime } from "./worker/runtime.js";
 
 const { Scene, Renderer } = createRequire(import.meta.url)("./cracktro3d.js");
@@ -85,8 +85,8 @@ test("parent TRS, visibility, perspective and pole-safe orthographic look-at", (
 });
 
 test("real track and expression samples bind without carrying state across seeks", () => {
-  const { graph, tracks } = slideLoopDocuments({
-    bindings: { "--move": "track:x", "--pulse": "cos(t)", "--lit": "t" },
+  const { graph, tracks } = graphDocuments({
+    signals: { move: "track:x", pulse: "cos(t)", lit: "t" },
     tracks: { version: 1, bpm: 60, rowsPerBeat: 1, tracks: {
       x: [{ row: 0, value: 0, interp: "linear" }, { row: 2, value: 4 }],
     } },

@@ -180,7 +180,7 @@ window.CracktroDeck.slide({
       leave(dir) {
         shader.leave(dir);
       },
-      loop: { bindings: { "--burst-ms": "t * 1000" } },
+      graph: { signals: { "burst-ms": "t * 1000" } },
       tick(_, frame) {
         elapsed = frame.values["--burst-ms"];
         paint(elapsed);

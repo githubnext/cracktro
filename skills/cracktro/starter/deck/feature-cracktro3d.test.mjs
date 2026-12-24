@@ -1,26 +1,17 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { slideLoopDocuments } from "../../engine/loop.js";
+import { graphDocuments } from "../../engine/animation.js";
 import { createRuntime } from "../../engine/worker/runtime.js";
 
 const { Scene } = createRequire(import.meta.url)("../../engine/cracktro3d.js");
 
 test("the 3D showcase lights the turn, separates three readable grids, and rewinds", async () => {
   let module;
-  let sampleScene;
   let step;
   globalThis.window = {
     CracktroDeck: {
       slide(value) { module = value; },
-      scene3D(el, spec, { update }) {
-        const scene = new Scene(spec);
-        sampleScene = frame => {
-          scene.sample(16 / 9, frame, null, update);
-          return scene;
-        };
-        return {};
-      },
     },
   };
   try {
@@ -32,13 +23,16 @@ test("the 3D showcase lights the turn, separates three readable grids, and rewin
       h: element, s: element,
       steps(el, count, { onStep }) { step = onStep; return {}; },
     });
-    const { graph, tracks } = slideLoopDocuments(slide.graph);
+    const { graph, tracks } = graphDocuments(slide.graph);
+    const { options, ...spec } = slide.graph.scene3D;
+    const model = new Scene(spec);
     const runtime = createRuntime();
     assert.equal(runtime.load(graph, tracks), null);
     const sample = (t, starts) => {
       runtime.input("steps", starts);
       const { slots, values } = runtime.sampleAt(t);
-      return sampleScene({ values: Object.fromEntries(slots.map(s => [s.prop, values[s.slot]])) });
+      model.sample(16 / 9, { values: Object.fromEntries(slots.map(s => [s.prop, values[s.slot]])) }, null, options.update);
+      return model;
     };
 
     const scene = sample(0, []);

@@ -73,7 +73,7 @@ window.CracktroDeck.slide({
       art);
     return {
       el, group:"intro", ...stepper(0, { el }),
-      experience: {
+      graph: {
         soundtrack: {
           press,
           ink: { instrument: "bloom", motif: ["offset", "impression"], everyBars: 3, gain: .08, cutoff: 1250 },

@@ -10,7 +10,7 @@ Four PointCloud operators weave 544 points into a sphere, a trefoil knot and a s
 
 #### Keywords
 
-animation graph, PointCloud, Layer, Loop, MSAGL, keyframes, phase, trefoil knot, morphing
+animation graph, PointCloud, Layer, Host, MSAGL, keyframes, phase, trefoil knot, morphing
 
 #### Captions
 

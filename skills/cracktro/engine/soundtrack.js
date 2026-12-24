@@ -367,7 +367,7 @@ export function createSoundtrack(score, kit, read) {
     downbeat ??= time;
     const t = ac.currentTime;
     if (offset === undefined || Math.abs(t - time - offset) > .05) offset = t - time;
-    const inputs = slide.ambientInputs?.();
+    const inputs = frame?.inputs;
     for (const spec of active) {
       const layer = live.get(spec) ?? mount(spec, time);
       const position = positions.get(spec);

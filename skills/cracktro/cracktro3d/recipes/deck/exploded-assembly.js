@@ -1,7 +1,7 @@
 CracktroDeck.slide({
   id: "exploded-assembly",
   build({ h, plate }) {
-    const { el, host, mount } = plate(h, "Assembly", "One pin aligns all three plates.",
+    const { host, mount } = plate(h, "Assembly", "One pin aligns all three plates.",
       "The guide pin passes through the same corner of each plate, keeping the holes aligned as the plates separate.",
       ["Assembled", "Separate along the pin", "Find the shared corner"]);
     const plates = [-1, 0, 1].map(i => ({
@@ -15,7 +15,7 @@ CracktroDeck.slide({
         scale: [.28, 5.25, .28], color: "#ffc158",
       }],
     };
-    return mount(CracktroDeck.scene3D(el, scene, {
+    return mount(scene, {
       host,
       update({ nodes }, { values }) {
         const gap = .38 + 1.55 * values["--reveal-1"];
@@ -24,6 +24,6 @@ CracktroDeck.slide({
         const focus = values["--reveal-2"];
         nodes.get("pin").color.set([.6 + .4 * focus, .76, .86 - .56 * focus]);
       },
-    }));
+    });
   },
 });

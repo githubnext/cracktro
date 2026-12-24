@@ -562,23 +562,21 @@
     if (volumes.length && !globalThis.CracktroVoxels)
       throw new Error("Load the optional CracktroVoxels module before compiling voxel marks.");
     const model = volumes.length ? globalThis.CracktroVoxels.compile({ scene, volumes }, options) : { scene, options };
-    function bind(el, host, renderer, paint) {
-      if (!el.contains(host) || (medium !== "2d" && !renderer)) throw new TypeError("Expected a slide host and its renderer");
+    function bind(el, host, paint) {
+      if (!el.contains(host) || (paint && typeof paint !== "function")) throw new TypeError("Expected a slide host and optional paint callback");
       if (hybrid) identity(hybrid, new Set(cast.map(x => x.id)), (code, key, message) => {
         throw new TypeError(`${code} ${key}: ${message}`);
       }, host);
       const steps = globalThis.CracktroDeck.stepper(count, { el, describe: stages.slice(1).map(s => s.id) });
-      function apply(time, frame) {
+      function apply(frame) {
         const phase = phaseAt(frame), stage = stages[Math.floor(phase)].id, end = endpoint(phase);
         if (host.dataset.endpoint !== end) host.dataset.endpoint = end;
         if (host.dataset.stage !== stage) host.dataset.stage = stage;
         paint?.(poseAt(phase), frame);
-        renderer?.tick(time, frame);
       }
-      return { ...renderer, ...steps, graph, el,
-        enter(dir) { steps.enter(dir); apply(0); return renderer?.enter(dir); },
-        tick: apply,
-        still() { steps.still(); return renderer?.still(); },
+      return { ...steps, el,
+        graph: { ...graph, render: apply, ...(medium !== "2d" && { scene3D: { ...model.scene, host, options: model.options } }) },
+        enter(dir) { steps.enter(dir); apply(); },
         reading: { blocks: [{ type: "text", text: spec.accessibility.conclusion }] } };
     }
     return Object.assign(model, { graph, tokens, poses, sample, bind, report });
