@@ -13846,6 +13846,8 @@
     const capLines = i => {
       const s = slides[i],
         lines = authoredCaptions(s.id);
+      // Checkpoints have no captions or voice (checkpoints.md): no fallback lines to show or speak.
+      if (checkpointSlides.has(s)) return [];
       if (Array.isArray(lines) && lines.length) return lines;
       const summary = (fzIndex ??= fzBuild())[i]?.summary;
       return [`Now showing: ${headingText(s) || label(s)}.`, summary || (s.notes || "").split("\n")[0].replace(/^[A-Z][A-Za-z]{0,15}:\s+/, "")].filter(Boolean);

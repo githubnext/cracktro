@@ -33,12 +33,14 @@
       const options = shuffle([right, ...[...new Set(wrong)].filter(text => text !== right).slice(0, OPTIONS - 1)]);
       return { kind, parts, options, answer: options.indexOf(right), fact, concept };
     };
+    // Viewers see labels, not ids: every relationship whose source reads the same states something about this source.
+    const label = id => byId.get(id).label;
     const list = plan.edges.map((index, k) => {
       const edge = graph.edges[index], from = byId.get(edge.source), to = byId.get(edge.target);
       const fact = `${from.label} ${edge.label} ${to.label}.`;
-      const out = graph.edges.filter(e => e.source === from.id);
+      const out = graph.edges.filter(e => label(e.source) === from.label);
       if (k % 2) {
-        const valid = new Set(out.filter(e => e.target === to.id).map(e => e.label));
+        const valid = new Set(out.filter(e => label(e.target) === to.label).map(e => e.label));
         const own = new Set(out.map(e => e.label));
         const verbs = shuffle([...new Set(graph.edges.map(e => e.label))].filter(label => !valid.has(label)));
         // Verbs the source uses elsewhere read as half-true, so they are offered last.
@@ -47,19 +49,23 @@
       }
       // Anything the source relates to, itself included through a self-relationship, could read as true, so it is
       // never offered.
-      const related = new Set(out.map(e => e.target));
-      const pool = shuffle(known.filter(node => !related.has(node.id)));
+      const related = new Set(out.map(e => label(e.target)));
+      const pool = shuffle(known.filter(node => !related.has(node.label)));
       const wrong = [...pool.filter(node => node.type === to.type), ...pool.filter(node => node.type !== to.type)].map(node => node.label);
       return k % 2 ? ask("blank", [`${from.label} ${edge.label} `, "."], to.label, wrong, fact, to.id)
         : ask("choice", [`${from.label} ${edge.label} …?`], to.label, wrong, fact, to.id);
     });
+    // A summary with its own label blanked out, as the prompt shows it.
+    const mask = node => node.summary.split(new RegExp(node.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).join("___").trim();
     for (const id of plan.concepts) {
       const node = byId.get(id);
       if (!node.summary) continue;
-      // A concept with the same summary would match the prompt too, so it is never offered.
-      const wrong = shuffle(known.filter(other => other.id !== id && other.summary?.trim() !== node.summary.trim())).map(other => other.label);
+      // A concept with the same summary, or one whose summary blanks out to the same prompt, matches it too, so it is
+      // never offered.
+      const masked = mask(node);
+      const wrong = shuffle(known.filter(other => other.id !== id && !(other.summary &&
+        (other.summary.trim() === node.summary.trim() || mask(other) === masked)))).map(other => other.label);
       if (!wrong.some(text => text !== node.label)) continue;
-      const masked = node.summary.split(new RegExp(node.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).join("___");
       list.push(ask("choice", [`Which concept is this? “${masked}”`], node.label, wrong, `${node.label}: ${node.summary}`, id));
     }
     if (list.length <= LIMIT) return list;

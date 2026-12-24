@@ -65,6 +65,26 @@ test("a self-relationship keeps the source out of the wrong answers", () => {
   }
 });
 
+test("distractors are matched by the labels viewers see, not by ids", () => {
+  const twins = [...nodes, node("c2", "Gamma"), node("a2", "Alpha")];
+  const graph = { nodes: twins, edges: [edge("a", "b", "contains"), edge("a", "c", "contains"), edge("a2", "d", "contains")] };
+  for (let seed = 0; seed < 20; seed++) {
+    const [q] = questions(graph, { band: 0, edges: [0], concepts: [], known: twins.map(n => n.id) }, rand(seed));
+    assert.equal(q.options[q.answer], "Beta");
+    for (const stated of ["Gamma", "Delta"]) assert.ok(!q.options.includes(stated), `seed ${seed}: Alpha contains ${stated}`);
+  }
+});
+
+test("summaries that blank out to the same prompt are never offered against each other", () => {
+  const queues = [node("in", "Input queue", { summary: "Input queue stores pending work." }),
+    node("retry", "Retry queue", { summary: "Retry queue stores pending work." }), node("log", "Log")];
+  const list = questions({ nodes: queues, edges: [] }, { band: 0, edges: [], concepts: ["in", "retry"], known: ["in", "retry", "log"] }, rand(2));
+  assert.deepEqual(list.map(q => [q.parts[0], [...q.options].sort()]), [
+    ["Which concept is this? “___ stores pending work.”", ["Input queue", "Log"]],
+    ["Which concept is this? “___ stores pending work.”", ["Log", "Retry queue"]],
+  ]);
+});
+
 test("concepts sharing a summary are never offered against each other", () => {
   const same = "Stores pending work until it can be processed.";
   const queues = [node("in", "Input queue", { summary: same }), node("retry", "Retry queue", { summary: same }), node("log", "Log")];

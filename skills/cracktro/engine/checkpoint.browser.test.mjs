@@ -127,6 +127,17 @@ test("checkpoints: band-end questions with score, streak, re-queued misses, revi
   assert.equal(await round.locator(".ck-status").textContent(), before);
   await round.getByRole("button", { name: "Next question" }).waitFor();
 
+  // Checkpoints stay silent: captions (and speech, which reads the same lines) show nothing for them.
+  await page.evaluate(() => CracktroDeck.deck().captions(true));
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForURL("**#first-idea");
+  await page.waitForFunction(() => document.querySelector(".cr-cc-box").textContent.trim().length > 0);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**#checkpoint-story");
+  await page.waitForTimeout(2500);
+  assert.doesNotMatch(await page.locator(".cr-cc-box").textContent(), /checkpoint/i);
+  await page.evaluate(() => CracktroDeck.deck().captions(false));
+
   // Like the people and engines metas, the page meta is scaffold's: a rerun updates the source, a new stage publishes it.
   layout("off");
   scaffold();
