@@ -112,7 +112,8 @@ Every brief: readers and assumptions, not just product users.
   depth and pace. Specialist detail optional.
 - Unfamiliar acronym: [link first on-slide use only](acronym-definitions.md). Name slide in briefs.
 - Map terms, dependencies and story path via [ontology](repo-analysis.md#map-the-project-before-outlining),
-  even with explorer off.
+  even with explorer off. Published snapshot can also drive band-end
+  [checkpoints](checkpoints.md): `checkpoints: on|off` (default `off`, needs `ontology: on`).
 - Simplify the explanation, never the truth. Keep sources, uncertainty, limits, measured/synthetic labels.
 
 ## Construction gates
