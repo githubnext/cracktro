@@ -177,16 +177,6 @@
     bands: {
       build: { ratchet: { instrument: "mechanical", everyBars: .25, sync: "deck", gain: .018, cutoff: 4800 } },
     },
-    slides: {
-      // The loom's phase marker and outer voices read the same form track.
-      "feature-orbital-loom": {
-        knot: { instrument: "drone", notes: [55], gain: .032 },
-        sphere: { instrument: "pad", notes: [48], pan: -.3,
-          bind: { gain: { source: "--form", input: [0, 1], range: [.027, 0] } } },
-        galaxy: { instrument: "pad", notes: [62], pan: .3,
-          bind: { gain: { source: "--form", input: [1, 2], range: [0, .021] } } },
-      },
-    },
   };
   const sound = window.CracktroDeck.synth({
     muted: false,

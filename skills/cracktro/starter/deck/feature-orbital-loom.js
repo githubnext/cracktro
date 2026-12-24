@@ -148,7 +148,17 @@ window.CracktroDeck.slide({
     );
     return {
       id: "feature-orbital-loom", group: "features", el,
-      ...(!file && { graph }),
+      graph: {
+        ...(file ? {} : graph),
+        // The loom's phase marker and outer voices read the same form track.
+        soundtrack: {
+          knot: { instrument: "drone", notes: [55], gain: .032 },
+          sphere: { instrument: "pad", notes: [48], pan: -.3,
+            bind: { gain: { source: "--form", input: [0, 1], range: [.027, 0] } } },
+          galaxy: { instrument: "pad", notes: [62], pan: .3,
+            bind: { gain: { source: "--form", input: [1, 2], range: [0, .021] } } },
+        },
+      },
       reading: { blocks: [
         { type: "text", text: "Each PointCloud projects 136 points. The four clouds share form and burst tracks but differ in radius, phase, tilt and twist. The weave Layer collects them. The score Host moves the underline with the same form track and lights the rim on each burst. Both feed the stage Layer." },
         { type: "text", text: "MSAGL placed the seven operators and routed their six connections at authoring time. Each pulse travels one route in two beats. The stage Layer writes the beat and pulse position onto the slide so the diagram moves with the sculpture. Here is the complete animation graph:" },

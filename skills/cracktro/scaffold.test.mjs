@@ -359,7 +359,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
       id
     );
   const { sound } = deckConfig(shared);
-  assert.ok(sound.soundtrack.slides["feature-orbital-loom"].sphere.bind.gain);
+  assert.equal(sound.soundtrack.slides, undefined);
   const groove = sound.soundtrack.layers.drive;
   assert.ok(groove);
   assert.ok(sound.soundtrack.motifs[groove.motif]?.degrees.length > 1);
@@ -1964,6 +1964,8 @@ test("animation graph example drives multiple host properties and reproduces its
 
 test("orbital loom routes match the live graph and its diagram and sculpture share a score", () => {
   const slide = loadStarter().find(item => item.id === "feature-orbital-loom");
+  assert.equal(slide.graph.soundtrack.sphere.bind.gain.source, "--form");
+  assert.equal(slide.graph.soundtrack.galaxy.bind.gain.source, "--form");
   const { graph, tracks, stillMs } = graphDocuments(slide.graph);
   const spec = JSON.parse(readFileSync(new URL("./graph/feature-orbital-loom.json", import.meta.url)));
   const edges = Object.entries(graph.operators).flatMap(([id, node]) =>
