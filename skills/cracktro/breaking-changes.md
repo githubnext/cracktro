@@ -1,5 +1,5 @@
 ---
-keywords: breaking changes, migration, compatibility, release notes, upgrade
+keywords: breaking changes, migration, compatibility, release notes, upgrade, Pages URLs
 ---
 
 # Cracktro breaking changes
@@ -11,6 +11,11 @@ short migration bullet per incompatible public change under `Unreleased`.
 The Release workflow files those bullets under the new tag.
 
 ## Unreleased
+
+- **Upstream Pages routes:** use `/` instead of `/gallery/` for the Cracktro
+  workspace gallery, and `/demo/` for the starter deck and its slide fragments
+  (for example, `/cracktro/demo/#feature-demos` on GitHub Pages). Consumer
+  workspace routes are unchanged.
 
 - **Animation graph v2** (upgrading from v0.11.5 or earlier): replace slide
   `experience` and `loop` with one flat `graph`. Move cues and bindings to

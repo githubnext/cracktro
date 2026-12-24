@@ -60,7 +60,7 @@ is needed for this checkout preview. For in-place legacy previews, run the
 recompile command above first; layouts inherit the `demo/` authoring runtime.
 Pages builds the engine and demos from the same `main` checkout without a
 release pin. Installed workspaces still require an immutable release tag.
-Pages serves the tutorial at `/`, the gallery at `/gallery/` and one
+Pages serves the gallery at `/`, the tutorial at `/demo/` and one
 runtime at `/runtime/` under the project prefix.
 
 The CI workflow runs the fast suite on pull requests and pushes to `main`.

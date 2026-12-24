@@ -10,6 +10,7 @@ import { checkImages, imageInfo, renderImages } from "../../skills/cracktro/buil
 import { checkOntologyAssets } from "../../skills/cracktro/build/ontology.js";
 import { CORE_ENGINE, readLayout } from "../../skills/cracktro/scaffold.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
+import { runtimeRelease } from "../../skills/cracktro/release.mjs";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 
 test("gallery authoring previews serve the shared runtime at the deck's script URL", async () => {
@@ -51,19 +52,23 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   assert.equal(JSON.parse(jsonLd[1]).url, demoLayout.url);
   await stagePages(site);
   checkOntologyAssets(join(site, "runtime"));
-  const gallery = await readFile(join(site, "gallery/index.html"), "utf8");
-  assert.match(gallery, /<base href="\.\.\/">/);
-  assert.match(gallery, /href="\.\/"/);
-  assert.match(await readFile(join(site, "index.html"), "utf8"), /<meta name="cracktro-checkpoints" content="on">/);
+  const gallery = await readFile(join(site, "index.html"), "utf8");
+  assert.match(gallery, /<h1>Cracktro gallery<\/h1>/);
+  assert.doesNotMatch(gallery, /<base\b/);
+  const starter = await readFile(join(site, "demo/index.html"), "utf8");
+  assert.match(starter, /<meta name="cracktro-checkpoints" content="on">/);
+  assert.match(starter, /data-cracktro-demo-base="\.\.\/demos\/"/);
+  assert.match(starter, /<link rel="canonical" href="https:\/\/githubnext\.github\.io\/cracktro\/demo\/">/);
+  assert.equal(runtimeRelease(await readFile(join(site, "runtime/runtime.js"), "utf8")), null);
   assert.ok(existsSync(join(site, "runtime/checkpoint.js")));
   const cards = [];
-  for (const path of ["", "demos/attention/", "demos/cyp2d6/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
+  for (const path of ["demo/", "demos/attention/", "demos/cyp2d6/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
     assert.ok(gallery.includes(`href="./${path}"`), path);
     const ontology = html.match(/<template id="cracktro-ontology">(.*?)<\/template>/);
     if (ontology) {
       const graph = JSON.parse(ontology[1]);
-      const snapshot = JSON.parse(await readFile(new URL(`../../${path}.github/cracktro-ontology.json`, import.meta.url), "utf8"));
+      const snapshot = JSON.parse(await readFile(new URL(`../../${path === "demo/" ? "" : path}.github/cracktro-ontology.json`, import.meta.url), "utf8"));
       assert.deepEqual(graph.nodes.map(n => [n.id, n.slides, n.refs]), snapshot.nodes.map(n => [n.id, n.slides, n.refs || []]), path);
       assert.deepEqual(graph.edges, snapshot.edges.map(({ source, target, type }) => ({ source, target, label: type })), path);
     }
