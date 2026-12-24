@@ -39,12 +39,15 @@ Guidance is not evidence and doesn't replace independent browser review or Rank.
 
 `guides.mjs` selects exact Markdown headings from the skill version copied at setup.
 Add topics there and route them in `guidance.ts`; rerun setup after guide changes.
-Missing sections fail setup. For questions outside the topic list, pass
-`{"grep":"color contrast"}` **instead of** `topic`. This searches the setup
+Missing sections fail setup. **Grep first for a specific rule, term or flag**:
+use `{"grep":"zero-based bars"}` for bar scales or `{"grep":"still-switch"}`
+for a motion flag. Use `{"topic":"charts"}` instead for broader design advice.
+Supply exactly one mode per call. Grep searches the setup
 snapshot of keyword-tagged Markdown guides, including nested guides, like
 `grep -Fi` (literal, case-insensitive). Use a single phrase of 1–120 characters.
 Results show up to ten matches with relative file, line number and a short excerpt.
-Narrow broad queries. Neither mode accepts file paths to open, shell commands or URLs.
+Narrow broad queries. If nothing matches, shorten the phrase or try a synonym.
+Neither mode accepts file paths to open, shell commands or URLs.
 The guard prints `Rig guide: <topic>` or `Rig guide: grep` to stderr per successful
 lookup, never the query or excerpt. Inline primary excerpts don't generate calls.
 

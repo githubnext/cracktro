@@ -123,6 +123,12 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
       assert.deepEqual(session.tools.availableTools, ["custom:read_cracktro_guide"]);
       assert.deepEqual(session.tools.definitions.map(tool => tool.name), ["read_cracktro_guide"]);
       const [reader] = session.tools.definitions;
+      for (const stage of ["pitches", "synthesis", "draft", "design", "challenge", "review", "repair"]) {
+        const prompt = guidance(stage).systemMessage;
+        const example = prompt.match(/\\{"grep":"[^"]+"\\}/)?.[0];
+        assert.ok(example, stage);
+        assert.match(reader.handler(JSON.parse(example)), /\\.md:\\d+:/, stage);
+      }
       assert.match(reader.handler({ topic: "interaction" }), /Match the action to the question/);
       assert.throws(() => reader.handler({ topic: "../env.sh" }), /Unknown Cracktro topic/);
       assert.match(reader.handler({ grep: "COLOR CONTRAST" }), /a11y\\.md:\\d+: .*color contrast/);
