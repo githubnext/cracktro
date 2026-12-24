@@ -223,7 +223,7 @@ export const OPTIONAL_ENGINE = {
   ontology: { files: ["ontology.js"], uses: [], needs: ["graph"] },
   // Automatic checkpoint slides (checkpoints.md): loaded lazily by the runtime when the page carries the layout's
   // `checkpoints: on` meta, which is also how rescans and update.mjs find it.
-  checkpoint: { files: ["checkpoint.js"], uses: ['cracktro-checkpoints" content="on"'] },
+  checkpoint: { files: ["checkpoint.js"], uses: ['cracktro-checkpoints" content="on"'], needs: ["quiz"] },
   // Live audience room client (window.CracktroRoom, room.md): presence pill and join dialog; idle unless the deck was
   // opened from `serve.mjs --room` with its presenter token.
   room: { files: ["room.js"], uses: ["CracktroRoom", "room.js"], needs: ["avatars"] },
@@ -591,6 +591,16 @@ export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people)
 export const syncCheckpointsMeta = (html, mode) => mode === "on" ? syncMeta(html, "checkpoints", "on")
   : html.replace(/[ \t]*<meta\s+name="cracktro-checkpoints"\s+content="[^"]*"\s*\/?>\r?\n?/, "");
 
+// Room must read the presenter token before deck.js starts navigation. Keep an authored room tag untouched.
+export function syncCheckpointRoom(html, mode, prefix = "./") {
+  const auto = /[ \t]*<script defer data-cracktro-checkpoint-room src="[^"]*"><\/script>\r?\n?/;
+  if (mode !== "on") return html.replace(auto, "");
+  html = html.replace(auto, "");
+  if (/<script\b[^>]*\ssrc=["'][^"']*\/room\.js["']/i.test(html)) return html;
+  return html.replace(/(<script\b[^>]*\ssrc=["'][^"']*\/runtime\.js["'][^>]*><\/script>)(\r?\n?)([ \t]*)/i,
+    (_, runtime, nl, indent) => `${runtime}${nl || "\n"}${indent}<script defer data-cracktro-checkpoint-room src="${prefix || "./"}room.js"></script>${nl || "\n"}${indent}`);
+}
+
 // Tutorial by default; starter/minimal/ supplies a title, one band and content slide, and a finale; starter/light/ is
 // the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Schemes "auto" and
 // "dark" reuse the dark-authored starters, naming the scheme in create({ scheme }).
@@ -928,6 +938,7 @@ export async function stageDeck({
   let html = syncCheckpointsMeta(syncMeta(syncPeopleMeta(readFileSync(config.indexFile, "utf8"), people), "engines", engines), checkpoints);
   const sourcePrefix = scriptPrefix(html);
   html = syncEngineScripts(html, optionalModules(sources, selected), "./", dir);
+  html = syncCheckpointRoom(html, checkpoints);
   const ids = slideFiles(dir, readSlidesMarkdown(slidesFile));
   if (syncScripts) html = syncSlideScripts(html, ids);
   for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, indexFile)}: ${warning}`);
@@ -1387,7 +1398,7 @@ async function scaffold(plan, o, selected, release) {
   const originalHtml = readFileSync(index, "utf8");
   const html = syncEngineScripts(originalHtml, indexModules, prefix, dir);
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
-  const synced = syncOntology(syncNoScript(syncCheckpointsMeta(syncMeta(syncPeopleMeta(html, people), "engines", engines), checkpoints), dir), graph);
+  const synced = syncOntology(syncNoScript(syncCheckpointRoom(syncCheckpointsMeta(syncMeta(syncPeopleMeta(html, people), "engines", engines), checkpoints), checkpoints, prefix), dir), graph);
   if (synced !== originalHtml) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, runtime)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);

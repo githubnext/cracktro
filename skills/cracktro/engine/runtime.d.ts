@@ -25,7 +25,18 @@ interface Window {
       seed: number;
       links(node: CracktroDeck.Concept): CracktroDeck.Child[];
     }): CracktroDeck.EngineHooks;
+    mountRoom(options: {
+      el: HTMLElement;
+      id: string;
+      title: string;
+      graph: CracktroDeck.Ontology;
+      plan: CracktroDeck.CheckpointPlan;
+      seed: number;
+      services: Pick<CracktroDeck.Services, "h" | "s" | "sound">;
+      isLive(): boolean;
+    }): CracktroDeck.EngineHooks;
   };
+  CracktroRoom?: { status(): "off" | "locked" | "connecting" | "live" | "offline" | "denied" };
   cracktroDispose?: (reason: "leave") => void;
 }
 
@@ -191,7 +202,7 @@ declare namespace CracktroDeck {
     concepts: string[];
     known: string[];
   }
-  type LazyEngineId = "graph" | "ontology" | "checkpoint" | "kinetic" | "repotown" | "uas" | "3d" | "shader";
+  type LazyEngineId = "graph" | "ontology" | "checkpoint" | "checkpoint-room" | "kinetic" | "repotown" | "uas" | "3d" | "shader";
   type EngineHooks = Pick<Slide, "enter" | "leave" | "steps" | "onNext" | "onPrev" | "describe" | "remaining" | "still">;
   interface LazyEngineOptions {
     el: HTMLElement;

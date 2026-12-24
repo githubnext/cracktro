@@ -37,11 +37,12 @@ test("checkpoints: band-end questions with score, streak, re-queued misses, revi
   const page = await browser.newPage({ reducedMotion: "reduce", colorScheme: "dark" });
   page.setDefaultTimeout(6000);
   const errors = [], requests = [];
+  let blockCheckpoint = false;
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route => {
     const address = route.request().url();
     requests.push(address);
-    return address.startsWith(url) ? route.continue() : route.abort();
+    return address.startsWith(url) && !(blockCheckpoint && address.endsWith("/checkpoint.js")) ? route.continue() : route.abort();
   });
   const engine = () => requests.some(path => path.endsWith("/checkpoint.js"));
 
@@ -105,16 +106,15 @@ test("checkpoints: band-end questions with score, streak, re-queued misses, revi
   // Search indexes the checkpoint by its own summary, never another slide's metadata (#next-step's "presentation").
   await page.goto(`${url}?view=slides#checkpoint-story`);
   await page.getByRole("group", { name: "Checkpoint: Your story" }).waitFor();
+  await page.keyboard.press("/");
+  const search = page.getByRole("dialog", { name: "Search slides" });
   const matches = async query => {
-    await page.keyboard.press("/");
-    const box = page.getByRole("combobox", { name: "Search slides" });
-    await box.fill(query);
-    const texts = await page.getByRole("listbox", { name: "Matching slides" }).getByRole("option").allTextContents();
-    await page.keyboard.press("Escape");
-    return texts;
+    await search.getByRole("combobox", { name: "Search slides" }).fill(query);
+    return search.getByRole("listbox", { name: "Matching slides" }).getByRole("option").allTextContents();
   };
   assert.ok((await matches("recall")).some(text => text.includes("Checkpoint: Your story")));
   assert.ok(!(await matches("presentation")).some(text => text.includes("Checkpoint")));
+  await page.keyboard.press("Escape");
 
   // An export's worksheet gives way to the round exactly as it was, an answered question included.
   const round = page.locator(".active .ck");
@@ -137,6 +137,51 @@ test("checkpoints: band-end questions with score, streak, re-queued misses, revi
   await page.waitForTimeout(2500);
   assert.doesNotMatch(await page.locator(".cr-cc-box").textContent(), /checkpoint/i);
   await page.evaluate(() => CracktroDeck.deck().captions(false));
+
+  blockCheckpoint = true;
+  await page.goto(`${url}?failed-checkpoint#title`);
+  await page.locator(".active").first().waitFor();
+  await assert.rejects(page.evaluate(() => CracktroDeck.deck().capture("checkpoint-story", { image: false })),
+    /Questions unavailable: could not load checkpoint\.js/);
+  blockCheckpoint = false;
+
+  const hosted = await startPreview({ dir: output, serve: output, port: 0, room: { host: "127.0.0.1", port: 0 } });
+  t.after(() => hosted.server.close());
+  const room = hosted.room.room;
+  const audience = await browser.newPage({ reducedMotion: "reduce" });
+  audience.on("pageerror", error => errors.push(error.message));
+  await audience.goto(hosted.presenter);
+  await audience.waitForFunction(() => CracktroRoom.status() === "live");
+  await audience.evaluate(() => CracktroDeck.deck().go("checkpoint-story"));
+  await audience.waitForFunction(() => CracktroRoom.state()?.activity?.id === "checkpoint-story");
+  assert.equal(room.state().activity.phase, "ready");
+  assert.equal(room.state().activity.timer, null);
+  assert.equal(await audience.locator(".active .cq-q").textContent(), "Main idea is shown by …?");
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await phone.goto(`${hosted.room.join}#k=${room.joinKey()}`);
+  await phone.locator('input[name="login"]').fill("ducky");
+  await phone.locator("form").evaluate(form => form.requestSubmit());
+  await phone.locator(".follow").waitFor();
+
+  const operator = await browser.newPage({ reducedMotion: "reduce" });
+  operator.on("pageerror", error => errors.push(error.message));
+  await operator.goto(`${hosted.url}#checkpoint-story&presenter=s1&room=${room.hostToken}`);
+  await operator.locator('.crr-ops [data-action="start"]:enabled').waitFor();
+  await audience.keyboard.press("ArrowRight");
+  await phone.getByRole("button", { name: /Concrete case/ }).click();
+  await operator.locator(".crr-ops-status").getByText(/1\/1 answered/).waitFor();
+  await operator.locator('.crr-ops [data-action="reveal"]').click();
+  await phone.locator(".result").waitFor();
+  await audience.locator(".active .cq[data-phase=revealed]").waitFor();
+  assert.equal(room.state().leaders[0].score, 1000);
+
+  const capture = await audience.evaluate(() => CracktroDeck.deck().capture("checkpoint-finale", { image: false }));
+  assert.match(capture.text, /Concrete case leads to/);
+  assert.equal(room.state().activity.id, "checkpoint-story", "export must not register another room quiz");
+  await audience.locator(".active .cq[data-phase=revealed]").waitFor();
+  await audience.keyboard.press("ArrowRight");
+  await audience.waitForURL("**#next-step");
 
   // Like the people and engines metas, the page meta is scaffold's: a rerun updates the source, a new stage publishes it.
   layout("off");

@@ -75,14 +75,33 @@ test("distractors are matched by the labels viewers see, not by ids", () => {
   }
 });
 
-test("summaries that blank out to the same prompt are never offered against each other", () => {
-  const queues = [node("in", "Input queue", { summary: "Input queue stores pending work." }),
-    node("retry", "Retry queue", { summary: "Retry queue stores pending work." }), node("log", "Log")];
-  const list = questions({ nodes: queues, edges: [] }, { band: 0, edges: [], concepts: ["in", "retry"], known: ["in", "retry", "log"] }, rand(2));
-  assert.deepEqual(list.map(q => [q.parts[0], [...q.options].sort()]), [
-    ["Which concept is this? “___ stores pending work.”", ["Input queue", "Log"]],
-    ["Which concept is this? “___ stores pending work.”", ["Log", "Retry queue"]],
-  ]);
+test("questions with no distinct wrong answer are omitted, including target blanks", () => {
+  const dense = { nodes: nodes.slice(0, 2), edges: [
+    edge("a", "b", "contains"), edge("b", "a", "contains"),
+    edge("a", "a", "contains"), edge("b", "b", "contains"),
+  ] };
+  const densePlan = { band: 0, edges: [0, 1], concepts: [], known: ["a", "b"] };
+  assert.deepEqual(questions(dense, densePlan, rand(7)), []);
+
+  const [q] = questions({ ...dense, edges: dense.edges.slice(0, 3) }, densePlan, rand(7));
+  assert.equal(q.kind, "blank");
+  assert.deepEqual(q.parts, ["Beta contains ", "."]);
+  assert.deepEqual([...q.options].sort(), ["Alpha", "Beta"]);
+});
+
+test("relationships with repeated source or target labels exclude true alternatives", () => {
+  const shared = {
+    nodes: [...nodes, node("other-a", "Alpha"), node("other-b", "Beta")],
+    edges: [
+      edge("a", "b", "contains"), edge("other-a", "c", "contains"),
+      edge("other-a", "b", "feeds"), edge("a", "other-b", "checks"), edge("c", "d", "uses"),
+    ],
+  };
+  const [choice, blank] = questions(shared, { ...plan, edges: [0, 2], concepts: [] }, rand(7));
+  assert.deepEqual([...choice.options].sort(), ["Alpha", "Beta", "Delta"]);
+  assert.deepEqual(blank.parts, ["Alpha ", " Beta."]);
+  assert.deepEqual([...blank.options].sort(), ["feeds", "uses"]);
+  assert.equal(blank.options[blank.answer], "feeds");
 });
 
 test("concepts sharing a summary are never offered against each other", () => {
@@ -92,6 +111,20 @@ test("concepts sharing a summary are never offered against each other", () => {
   assert.deepEqual(list.map(q => [q.options[q.answer], [...q.options].sort()]), [["Input queue", ["Input queue", "Log"]], ["Retry queue", ["Log", "Retry queue"]]]);
   const alone = questions({ nodes: queues.slice(0, 2), edges: [] }, { band: 0, edges: [], concepts: ["in", "retry"], known: ["in", "retry"] }, rand(5));
   assert.deepEqual(alone, [], "no unambiguous alternative, no question");
+});
+
+test("different summaries masking to the same prompt are never offered against each other", () => {
+  const queues = [
+    node("in", "Input queue", { summary: "Input queue stores pending work." }),
+    node("retry", "Retry queue", { summary: "Retry queue stores pending work." }),
+    node("retry-copy", "Retry queue"),
+    node("log", "Log"),
+  ];
+  const summaryPlan = { band: 0, edges: [], concepts: ["in", "retry"], known: ["in", "retry", "retry-copy", "log"] };
+  const list = questions({ nodes: queues, edges: [] }, summaryPlan, rand(5));
+  assert.deepEqual(list.map(q => q.parts), Array(2).fill(["Which concept is this? “___ stores pending work.”"]));
+  assert.deepEqual(list.map(q => [q.options[q.answer], [...q.options].sort()]), [["Input queue", ["Input queue", "Log"]], ["Retry queue", ["Log", "Retry queue"]]]);
+  assert.deepEqual(questions({ nodes: queues, edges: [] }, { ...summaryPlan, known: ["in", "retry"] }, rand(5)), []);
 });
 
 test("a checkpoint session re-queues a missed question once and scores only first tries", () => {

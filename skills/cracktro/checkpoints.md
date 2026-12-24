@@ -1,5 +1,5 @@
 ---
-keywords: checkpoints, self-test, quiz, ontology relationships, word bank, band review, recall
+keywords: checkpoints, self-test, self-paced quiz, room quiz, phone answers, ontology relationships, word bank, band review, recall
 ---
 
 # Checkpoints
@@ -46,21 +46,31 @@ Up to six per checkpoint, drawn from the band's relationships in a seeded order:
 - **Fill in the blank:** `Source ___ Target.`, choose the verb from a word bank. With
   only one verb in the ontology, the blank asks for the target concept instead.
 - A concept of the band with a `summary` adds **Which concept is this?** with its
-  label masked in the summary. Concepts with the same summary are never offered
-  against each other.
+  label masked in the summary. Concepts with the same summary or the same masked
+  prompt are never offered against each other.
 
 Wrong answers are anything the ontology does not state: other verbs, or concepts the
-source is not related to, taken only from concepts taught so far. Write specific
+source is not related to, taken only from concepts taught so far. Questions need at
+least one distinct wrong answer. If none qualify, the checkpoint shows a message
+instead of a round; the relationships are still available in reading view. A label
+that also names a valid answer is never used as a distractor. Write specific
 verbs (`shows one row per`, not `shows each`): a vague verb makes a "wrong" answer
 read as true.
 
 ## Playing
 
-Answers are buttons; `→` always moves on and the slide has no steps. Each answer shows
+Outside a live room, answers are buttons and `→` always moves on. Each answer shows
 the stated fact. A missed question comes back once at the end of the round, with links
 to the slides that teach the concept and to the Ontology explorer. The status line
 keeps a score (first tries only) and a streak; **Play again** starts a new round.
 Nothing is stored: a reload starts over.
 
+With `serve.mjs --room`, open the presenter URL printed by the server. Each band
+with an eligible question runs **one untimed [live quiz](room-activities.md#live-quizzes)**.
+Press → to start, → to reveal, then → to move on, or use the presenter toolbar.
+Participants answer on their phones, and a correct answer adds 1,000 points to
+the room leaderboard. Without the presenter token, the full round stays self-paced.
+
 The reading view lists the checkpoint's relationships as a table. A PDF export prints
-the round's questions with their options as a worksheet.
+the round's questions with their options as a worksheet. If the checkpoint engine
+cannot load, export reports the error instead of capturing the loading message.

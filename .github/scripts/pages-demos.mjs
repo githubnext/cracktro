@@ -9,7 +9,7 @@ import { RANK_TARGET_SHARE } from "../../skills/cracktro/build/rank.js";
 import { loadSlides } from "../../skills/cracktro/build/slides.js";
 import { isMain } from "../../skills/cracktro/is-main.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
-import { copyRuntime, deckSources, optionalModules, relocateRuntime, syncCheckpointsMeta, syncLoaderThumbnail } from "../../skills/cracktro/scaffold.mjs";
+import { copyRuntime, deckSources, optionalModules, relocateRuntime, syncCheckpointRoom, syncCheckpointsMeta, syncLoaderThumbnail } from "../../skills/cracktro/scaffold.mjs";
 
 const demos = {
   attention: { assets: ["references", "slides"], paper: true },
@@ -86,7 +86,8 @@ export async function stagePages(site) {
   await stagePagesDemos(site, !!graph);
   if (layout.checkpoints === "on") copyRuntime(site, ["checkpoint"], { optionalOnly: true });
   const withDemos = starter.replace(/<html\b/, '<html data-cracktro-demo-base="./demos/"');
-  await writeFile(index, syncOntology(syncCheckpointsMeta(syncLoaderThumbnail(withDemos, "./og.png"), layout.checkpoints), graph));
+  const checkpoints = syncCheckpointsMeta(syncLoaderThumbnail(withDemos, "./og.png"), layout.checkpoints);
+  await writeFile(index, syncOntology(syncCheckpointRoom(checkpoints, layout.checkpoints), graph));
 }
 
 export async function stagePagesDemos(site, starterGraph = false, {

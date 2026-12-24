@@ -6669,6 +6669,7 @@
     graph: [["graph.js", "CracktroGraph"]],
     ontology: [["graph.js", "CracktroGraph"], ["ontology.js", "CracktroOntology"]],
     checkpoint: [["checkpoint.js", "CracktroCheckpoint"]],
+    "checkpoint-room": [["checkpoint.js", "CracktroCheckpoint"], ["quiz.js", "CracktroQuiz"]],
     kinetic: [["kinetic.js", "CracktroKinetic"]],
     repotown: [["repotown.js", "CracktroRepotown"]],
     uas: [["sim.js", "CracktroSim"], ["uas.js", "CracktroUAS"], ["uas-explorer.js", "CracktroUASExplorer"], ["uas-modules.js", "CracktroUASModules"]],
@@ -7897,9 +7898,13 @@
       const labels = new Map(ontology.nodes.map(node => [node.id, node.label]));
       for (const plan of planCheckpoints(ontology, bands)) {
         const row = rows[plan.band], name = BANDS[row.group]?.kicker || rowName(row.group), count = plan.edges.length;
-        const id = `checkpoint-${String(row.group).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "band"}`;
+        const bandSlug = String(row.group).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        const id = `checkpoint-${bandSlug.slice(0, 48).replace(/-+$/, "") || "band"}`;
         const wait = h("p", { role: "status" }, "Loading questions…");
-        const el = h("section", { class: "slide cr-checkpoint" }, h("h2", { hidden: true }, `Checkpoint: ${name}`), wait);
+        const solo = h("div", {}, wait);
+        const liveWait = h("p", { role: "status" }, "Loading room quiz…");
+        const live = h("div", { hidden: true, style: "position:absolute;inset:0", class: "ck-room" }, liveWait);
+        const el = h("section", { class: "slide cr-checkpoint" }, h("h2", { hidden: true }, `Checkpoint: ${name}`), solo, live);
         /** @type {CracktroDeck.Slide} */
         const slide = {
           id, group: row.group, el,
@@ -7910,21 +7915,44 @@
               rows: plan.edges.map(i => [labels.get(ontology.edges[i].source), ontology.edges[i].label, labels.get(ontology.edges[i].target)]) }],
           },
         };
+        function seed() {
+          let value = 2166136261;
+          for (const c of String(slide.id)) value = Math.imul(value ^ /** @type {number} */ (c.codePointAt(0)), 16777619);
+          return value;
+        }
         const hooks = lazyEngine("checkpoint", {
-          el, wait, steps: 0, error: message => `Questions unavailable: ${message}`,
+          el: solo, wait, steps: 0, error: message => `Questions unavailable: ${message}`,
           mount: () => {
-            // Seeded by the final link id, so every window and visit draws the same round.
-            let seed = 2166136261;
-            for (const c of String(slide.id)) seed = Math.imul(seed ^ /** @type {number} */ (c.codePointAt(0)), 16777619);
             return window.CracktroCheckpoint.mount({
-              el, title: name, graph: ontology, plan, seed,
+              el: solo, title: name, graph: ontology, plan, seed: seed(),
               links: node => [...conceptLinks(node), autoOntology >= 0 && vis(autoOntology) ? h("a", { href: hashFor(autoOntology, node.id) }, "Open in Ontology") : null],
             });
           },
         });
+        const roomHooks = lazyEngine("checkpoint-room", {
+          el: live, wait: liveWait, steps: 0, error: message => `Room quiz unavailable: ${message}`,
+          mount: () => {
+            return window.CracktroCheckpoint.mountRoom({
+              el: live, id: String(slide.id), title: name, graph: ontology, plan, seed: seed(), services,
+              isLive: () => !live.hidden && slides[cur] === slide && (restoring || !(pdfBusy || capBusy || vidRun)),
+            });
+          },
+        });
+        let activeHooks = hooks;
         Object.assign(slide, {
-          enter: direction => { checkpointEntries.set(slide, Promise.resolve(hooks.enter(direction))); },
-          leave: hooks.leave, still: hooks.still,
+          enter(direction) {
+            const status = window.CracktroRoom?.status();
+            const inRoom = !EMBED && (restoring || !(pdfBusy || capBusy || vidRun)) &&
+              (status === "connecting" || status === "live" || status === "offline");
+            solo.hidden = inRoom;
+            live.hidden = !inRoom;
+            activeHooks = inRoom ? roomHooks : hooks;
+            checkpointEntries.set(slide, Promise.resolve(activeHooks.enter(direction)));
+          },
+          leave: direction => activeHooks.leave(direction),
+          onNext: () => activeHooks.onNext(),
+          steps: () => activeHooks.steps(),
+          still: hooks.still,
         });
         row.items.push(slide);
         checkpointSlides.add(slide);
@@ -13078,7 +13106,11 @@
         if (!s.el.querySelector(".co-graph svg"))
           throw new Error(s.el.querySelector('[role="status"]:not([hidden])')?.textContent || "Ontology graph did not render");
       }
-      await checkpointEntries.get(s);
+      if (checkpointSlides.has(s)) {
+        await checkpointEntries.get(s);
+        const wait = s.el.querySelector(':scope > div:not([hidden]) > [role="status"]:not([hidden])');
+        if (wait) throw new Error(wait.textContent || "Checkpoint did not render");
+      }
       await pdfFrame();
       let done = false;
       for (let k = 0; k < 120; k++) {

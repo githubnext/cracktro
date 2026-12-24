@@ -14,6 +14,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
   "use strict";
   const LIMIT = 6, OPTIONS = 4;
+  const maskSummary = ({ label, summary }) =>
+    summary.split(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).join("___");
 
   // One question per planned relationship, alternating a choice of the target concept with a blank for the verb, then
   // one per concept of this band that has a summary. Wrong answers are never true in the ontology; concepts come only
@@ -29,13 +31,16 @@
       return out;
     };
     const known = plan.known.map(id => byId.get(id));
+    const list = [];
     const ask = (kind, parts, right, wrong, fact, concept) => {
-      const options = shuffle([right, ...[...new Set(wrong)].filter(text => text !== right).slice(0, OPTIONS - 1)]);
-      return { kind, parts, options, answer: options.indexOf(right), fact, concept };
+      const distractors = [...new Set(wrong)].filter(text => text !== right).slice(0, OPTIONS - 1);
+      if (!distractors.length) return;
+      const options = shuffle([right, ...distractors]);
+      list.push({ kind, parts, options, answer: options.indexOf(right), fact, concept });
     };
     // Viewers see labels, not ids: every relationship whose source reads the same states something about this source.
     const label = id => byId.get(id).label;
-    const list = plan.edges.map((index, k) => {
+    plan.edges.forEach((index, k) => {
       const edge = graph.edges[index], from = byId.get(edge.source), to = byId.get(edge.target);
       const fact = `${from.label} ${edge.label} ${to.label}.`;
       const out = graph.edges.filter(e => label(e.source) === from.label);
@@ -55,18 +60,15 @@
       return k % 2 ? ask("blank", [`${from.label} ${edge.label} `, "."], to.label, wrong, fact, to.id)
         : ask("choice", [`${from.label} ${edge.label} …?`], to.label, wrong, fact, to.id);
     });
-    // A summary with its own label blanked out, as the prompt shows it.
-    const mask = node => node.summary.split(new RegExp(node.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).join("___").trim();
     for (const id of plan.concepts) {
       const node = byId.get(id);
       if (!node.summary) continue;
-      // A concept with the same summary, or one whose summary blanks out to the same prompt, matches it too, so it is
-      // never offered.
-      const masked = mask(node);
-      const wrong = shuffle(known.filter(other => other.id !== id && !(other.summary &&
-        (other.summary.trim() === node.summary.trim() || mask(other) === masked)))).map(other => other.label);
-      if (!wrong.some(text => text !== node.label)) continue;
-      list.push(ask("choice", [`Which concept is this? “${masked}”`], node.label, wrong, `${node.label}: ${node.summary}`, id));
+      const masked = maskSummary(node), summary = node.summary.trim(), prompt = masked.trim();
+      // Concepts with the same summary or masked prompt can't be wrong answers.
+      const matches = new Set(graph.nodes.filter(other => other.summary
+        && (other.summary.trim() === summary || maskSummary(other).trim() === prompt)).map(other => other.label));
+      const wrong = shuffle(known.filter(other => !matches.has(other.label))).map(other => other.label);
+      ask("choice", [`Which concept is this? “${masked}”`], node.label, wrong, `${node.label}: ${node.summary}`, id);
     }
     if (list.length <= LIMIT) return list;
     const keep = new Set(shuffle(list.map((_, i) => i)).slice(0, LIMIT));
@@ -103,6 +105,19 @@
       },
     };
     return s;
+  }
+
+  function mountRoom({ el, id, title, graph, plan, seed, services, isLive }) {
+    const list = questions(graph, plan, root.CracktroDeck.aw.rand(seed));
+    const question = list.map(q => ({ ...q, prompt: q.parts.join("_____") })).find(q => q.prompt.length <= 280);
+    if (!question) {
+      el.append(services.h("p", { class: "ck-room-empty", role: "status" }, "No questions available for the live room."));
+      return {};
+    }
+    return root.CracktroQuiz.mountQuestion(el, {
+      id, question: question.prompt, answers: question.options, correct: question.answer,
+      kicker: `Checkpoint · ${title}`, seconds: null, music: false, identities: "letters",
+    }, services, isLive);
   }
 
   // The Ontology explorer's palette (engine/ontology.js), so both generated slides read alike in either scheme.
@@ -204,7 +219,8 @@ body.light .cr-checkpoint .ck{color-scheme:light;--paper:#fff;--ink:#1f2328;--li
       if (focus) options[0].focus();
     }
     start();
-    draw(false);
+    if (list.length) draw(false);
+    else status.textContent = "No questions with distinct answer choices.";
     return {
       // The stage keeps its state between visits; after an export the interactive view comes back as it was.
       enter() {
@@ -216,6 +232,7 @@ body.light .cr-checkpoint .ck{color-scheme:light;--paper:#fff;--ink:#1f2328;--li
       leave() {},
       // The export page: every question of the round as a worksheet.
       still() {
+        if (!list.length) return;
         saved ??= { status: status.textContent, nodes: [...body.childNodes] };
         status.textContent = `${list.length} question${list.length === 1 ? "" : "s"}`;
         body.replaceChildren(h("ol", { class: "ck-sheet" }, list.map(question =>
@@ -224,5 +241,5 @@ body.light .cr-checkpoint .ck{color-scheme:light;--paper:#fff;--ink:#1f2328;--li
     };
   }
 
-  return Object.freeze({ LIMIT, questions, session, mount });
+  return Object.freeze({ LIMIT, questions, session, mount, mountRoom });
 });
