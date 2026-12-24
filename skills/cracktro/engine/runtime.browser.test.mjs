@@ -2286,11 +2286,63 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       }), [["show", "kiosk", "show"], false]);
       await p.send("Page.close");
     });
+    await t.test("the more menu holds notes, timer, kiosk and menu-placed deck tools, and follows kiosk mode", async () => {
+      const p = await page("?motion=0&tools", 1280, 720);
+      await assert.rejects(p.evaluate(() => CracktroDeck.registerToolbarButton({ id: "x", label: "X", icon: "issue", placement: "drawer", onClick() {} })), /placement/);
+      const press = async (key, code) => {
+        await p.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, text: key === "Enter" ? "\r" : "" });
+        await p.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
+      };
+      const state = () => p.evaluate(() => {
+        const menu = document.querySelector(".cr-mrm"), more = document.querySelector(".cr-mrb");
+        return {
+          open: !menu.hidden && more.getAttribute("aria-expanded") === "true",
+          items: [...menu.children].filter(b => b.getClientRects().length).map(b => b.dataset.toolbarId || b.dataset.menuId),
+          focus: document.activeElement.dataset.toolbarId || document.activeElement.dataset.menuId || document.activeElement.getAttribute("aria-label"),
+          slide: CracktroDeck.deck().current(),
+        };
+      });
+      const clicks = await p.evaluate(() => {
+        window.menuClicks = [];
+        CracktroDeck.registerToolbarButton({ id: "extra", label: "Extra", icon: "issue", visibility: "both", placement: "menu", onClick: ({ mode }) => menuClicks.push(mode) });
+        const more = document.querySelector(".cr-mrb");
+        more.focus();
+        return { hidden: !document.querySelector('[data-toolbar-id="extra"]').getClientRects().length, label: more.getAttribute("aria-label") };
+      });
+      assert.deepEqual(clicks, { hidden: true, label: "More tools" });
+      await press("ArrowDown", 40);
+      assert.deepEqual(await state(), { open: true, items: ["cr-notes", "cr-timer", "cr-share", "cr-kiosk", "extra"], focus: "cr-notes", slide: 0 });
+      await press("End", 35);
+      assert.equal((await state()).focus, "extra");
+      await press("ArrowDown", 40);
+      assert.equal((await state()).focus, "cr-notes", "arrows wrap and do not change slides");
+      await press("Enter", 13);
+      assert.deepEqual(await p.evaluate(() => [document.querySelector(".cr-notes").classList.contains("on"), document.querySelector('[data-menu-id="cr-notes"]').getAttribute("aria-checked")]), [true, "true"]);
+      assert.deepEqual(await state(), { open: false, items: [], focus: "More tools", slide: 0 });
+      await press("ArrowUp", 38);
+      assert.equal((await state()).focus, "extra");
+      await press("Escape", 27);
+      assert.deepEqual(await state(), { open: false, items: [], focus: "More tools", slide: 0 });
+      assert.deepEqual(await p.evaluate(() => {
+        document.querySelector(".cr-mrb").click();
+        document.querySelector('[data-toolbar-id="extra"]').click();
+        const closed = document.querySelector(".cr-mrm").hidden;
+        document.querySelector(".cr-mrb").click();
+        document.querySelector('[data-menu-id="cr-kiosk"]').click();
+        const kiosk = document.body.classList.contains("kiosk"), extra = document.querySelector('[data-toolbar-id="extra"]');
+        const docked = extra.parentElement.classList.contains("cr-toolbar") && !!extra.getClientRects().length;
+        extra.click();
+        const stopFocused = document.activeElement.classList.contains("cr-ksb");
+        CracktroDeck.deck().kiosk(false);
+        return { closed, kiosk, docked, stopFocused, clicks: menuClicks, back: extra.parentElement.classList.contains("cr-mrm") };
+      }), { closed: true, kiosk: true, docked: true, stopFocused: true, clicks: ["show", "kiosk"], back: true });
+      await p.send("Page.close");
+    });
     await t.test("deck tools and the break timer have non-overlapping dock slots in show and kiosk modes", async () => {
       for (const [width, height] of [[1440, 800], [1024, 768], [800, 700], [375, 700]]) {
         const p = await page("?motion=0&tools", width, height);
         const probe = () => {
-          const shown = [...document.querySelectorAll(".cr-snd, .cr-fzb, .cr-smb, .cr-ntb, .cr-ksb, .cr-ccb, .cr-vcb, .cr-pwb, .cr-dock-action, .cr-wzb, .cr-shb, .cr-drb, .cr-vnb, .cr-arrows")]
+          const shown = [...document.querySelectorAll(".cr-snd, .cr-fzb, .cr-smb, .cr-mrb, .cr-ksb, .cr-ccb, .cr-vcb, .cr-pwb, .cr-dock-action, .cr-wzb, .cr-drb, .cr-vnb, .cr-arrows")]
             .filter(b => getComputedStyle(b).display !== "none" && getComputedStyle(b).visibility !== "hidden" && b.getBoundingClientRect().width)
             .map(b => [b.dataset.toolbarId || b.className, b.getBoundingClientRect().toJSON()]);
           const overlaps = [];
@@ -2299,8 +2351,9 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
           return { tmb: shown.some(([c]) => /\bcr-tmb\b/.test(c)), tools: shown.filter(([c, r]) => !c.startsWith("cr-") && r.left >= 0 && r.right <= innerWidth).map(([c]) => c), overlaps };
         };
         const dock = await p.evaluate(probe);
-        assert.deepEqual(dock, { tmb: true, tools: ["edit", "help"], overlaps: [] }, `${width}px dock`);
+        assert.deepEqual(dock, { tmb: false, tools: ["edit", "help"], overlaps: [] }, `${width}px dock: the timer waits in the more menu`);
         await p.evaluate(() => CracktroDeck.deck().kiosk(true));
+        await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
         assert.deepEqual(await p.evaluate(probe), { tmb: true, tools: ["pause", "help"], overlaps: [] }, `${width}px kiosk dock`);
         if (width === 1440) {
           const opened = await p.evaluate(() => {

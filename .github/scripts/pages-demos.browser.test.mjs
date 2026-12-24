@@ -117,7 +117,8 @@ test("the starter directory opens staged demos in new tabs with working presente
   const chlorineUrl = new URL("demos/the-last-chlorine/", url);
   await chlorine.locator(".slide.active").getByRole("heading", { name: "The Last Chlorine" }).waitFor({ timeout: 7500 });
   assert.equal(new URL(chlorine.url()).pathname, chlorineUrl.pathname);
-  await chlorine.getByRole("button", { name: "Browse all presentations" }).click();
+  await chlorine.getByRole("button", { name: "More tools" }).click();
+  await chlorine.getByRole("menuitem", { name: "Browse all presentations" }).click();
   await chlorine.waitForURL(url);
   const gallery = chlorine.getByRole("region", { name: "Presentations" });
   assert.equal(await gallery.getByRole("link", { name: /The Last Chlorine/ }).evaluate(a => a.href), chlorineUrl.href);

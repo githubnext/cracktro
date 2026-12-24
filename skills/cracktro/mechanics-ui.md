@@ -1,5 +1,5 @@
 ---
-keywords: viewer UI, toolbar, accessibility settings, reading view, tours, overlays
+keywords: viewer UI, toolbar, more tools menu, accessibility settings, reading view, tours, overlays
 ---
 
 # Cracktro mechanics: viewer UI, tours and overlays
@@ -8,8 +8,8 @@ Part of [Cracktro deck mechanics](mechanics.md).
 
 ## Deck toolbar buttons
 
-`CracktroDeck.registerToolbarButton` adds a button directly to the dock; call it
-from a deck script before or after `create()` or `load()`:
+`CracktroDeck.registerToolbarButton` adds a button to the dock or the **More
+tools** menu; call it from a deck script before or after `create()` or `load()`:
 
 ```js
 const unregister = CracktroDeck.registerToolbarButton({
@@ -17,11 +17,20 @@ const unregister = CracktroDeck.registerToolbarButton({
   label: "Edit workflow",         // nonempty: tooltip and accessible name
   icon: ["M3 16 16 3 21 8 8 21H3Z"], // aw.icons name, or filled SVG paths on a 24-unit grid
   visibility: "show",             // "show" (default), "kiosk" or "both"
+  placement: "dock",              // "dock" (default) or "menu"
   onClick: ({ deck, button, mode }) => editorDialog.showModal(),
 });
 ```
 
 - `onClick` runs in the user gesture; `mode` is `"show"` or `"kiosk"`.
+- The **More tools** dock button (⋯, rightmost in the dock) opens a menu of secondary controls:
+  Speaker notes (N), Language, Break timer (Ctrl+3), Browse bibliography,
+  Share a link (S) and Kiosk mode (K), then deck tools registered with `placement: "menu"`. Use it
+  for tools the presenter rarely needs. Menu tools show their label; choosing
+  one closes the menu and returns focus to ⋯. Arrows, Home and End move through
+  the menu; Escape or a press outside closes it. Kiosk mode hides the menu and
+  moves `"both"` or `"kiosk"` menu tools to the kiosk dock beside the stop and
+  timer buttons.
 - Buttons follow the dock's idle fade and Tab order and stay out of the kiosk
   lobby, reading view, embeds, presenter window, recordings and print.
 - Open editors in a native modal `<dialog>`: it keeps keys and swipes out of
@@ -42,7 +51,7 @@ const unregister = CracktroDeck.registerToolbarButton({
 - The slide map (G or the dock grid button) has an **Accessibility** entry. A
   slide picked in the map or in search adds a browser-history entry, so Back
   returns to the slide you left. The
-  grid icon sits between Notes and Search and stays visible when the dark dock
+  grid icon sits left of Search and stays visible when the dark dock
   dims. The Examples button hugs the last visible control in its row, moving
   left on desktop only when Clear drawings is visible.
 - **Disable animations** and Q update the same saved preference as
@@ -79,14 +88,15 @@ const unregister = CracktroDeck.registerToolbarButton({
 
 Presentation and overlays:
 
-- S opens sharing (links, embed, PDF, video). Kiosk launch links open a
+- S or **More tools** › Share a link opens sharing (links, embed, PDF, video). Kiosk launch links open a
   gesture-gated lobby before starting audio/fullscreen. K rotates main-line
   slides; captions and voice are optional integrations.
 - P opens a linked presenter window that syncs navigation, steps, ink and
   evidence panels. Embedded slides (`embed=1`) hide chrome and autoplay locally
   without changing saved mute.
-- N opens speaker notes; Ctrl+1/2/3 give zoom, drawing and timer. The break
-  timer also has a dock button beside share, kept in kiosk mode. In a
+- N opens speaker notes; Ctrl+1/2/3 give zoom, drawing and timer. Notes, the
+  break timer and kiosk mode are also in the **More tools** menu; kiosk mode's
+  dock keeps its own timer and stop buttons. In a
   `scheme: "auto"` deck the slide map bar has a switch labelled with the mode it
   turns on (Light mode or Dark mode).
 - Leaving zoom erases the arrows and boxes drawn while zoomed, as in ZoomIt.

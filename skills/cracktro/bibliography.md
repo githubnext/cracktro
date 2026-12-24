@@ -7,7 +7,7 @@ keywords: bibliography, citations, references, sources, attribution, locator, hi
 Register each cited work once. Describe each **use** separately: the same paper
 can support one slide and challenge another. Skip the registry without citations.
 
-**Browse bibliography** works offline. Filter works and backlinks by **This slide**
+**Browse bibliography** (in the dock's **More tools** menu) works offline. Filter works and backlinks by **This slide**
 or band; use **Copy citation**, follow a link or press Escape. The map brackets
 reference counts; reading view and notes show uses in context.
 
