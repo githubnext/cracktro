@@ -189,6 +189,7 @@ test("setup skill installs the release for the universal agent", () => {
   assert.match(setup, /`metadata\.github-ref: refs\/tags\/\$release`/);
   assert.doesNotMatch(setup, /github-pinned|--pin/);
   assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal/);
+  assert.match(setup, /continue with the user's original request that triggered this setup/);
 });
 
 const tarballScript = text => {
@@ -2410,6 +2411,35 @@ test("--stage publishes a deck whose layout serve is the deck itself at the stag
   assert.ok(existsSync(join(dir, "_site/runtime.js")));
   assert.ok(existsSync(join(dir, "_site/captions.js")));
   assert.ok(!existsSync(join(dir, "_site/cracktro")));
+});
+
+test("scaffold syncs a changed layout URL into existing talk-page JSON-LD before publishing", async t => {
+  const root = fixture(t), dir = join(root, "talk");
+  const localUrl = "http://localhost:8000/cracktro/";
+  const pagesUrl = "https://example.github.io/project/cracktro/";
+  mkdirSync(join(root, ".github"), { recursive: true });
+  const layout = url => writeFileSync(join(root, LAYOUT), `---\ndeck: talk\nserve: .\nurl: ${url}\n---\n`);
+  layout(localUrl);
+  execFileSync(process.execPath, [SCAFFOLD, "--minimal", "--title", "Published Talk"], { cwd: root });
+
+  const index = join(dir, "index.html");
+  const pageUrl = html => JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]).url;
+  assert.equal(pageUrl(readFileSync(index, "utf8")), localUrl);
+
+  layout(pagesUrl);
+  const validation = spawnSync(process.execPath, [SCAFFOLD, "--validate-sources"], { cwd: root, encoding: "utf8" });
+  assert.equal(validation.status, 0, validation.stdout + validation.stderr);
+  assert.equal(pageUrl(readFileSync(index, "utf8")), localUrl, "--validate-sources remains read-only");
+
+  const scaffold = spawnSync(process.execPath, [SCAFFOLD], { cwd: root, encoding: "utf8" });
+  assert.equal(scaffold.status, 0, scaffold.stdout + scaffold.stderr);
+  assert.equal(pageUrl(readFileSync(index, "utf8")), pagesUrl);
+
+  await stageDeck({
+    root, dir, slidesFile: join(dir, "slides.md"), stageDir: "out",
+    layout: { deck: "talk", serve: ".", url: pagesUrl }, pageUrl: pagesUrl,
+  });
+  assert.equal(pageUrl(readFileSync(join(root, "out/talk/index.html"), "utf8")), pagesUrl);
 });
 
 test("--sync-scripts rewrites slide script tags in slides.md order and combines with --reading", t => {

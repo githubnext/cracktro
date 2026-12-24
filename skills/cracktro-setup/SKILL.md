@@ -87,4 +87,7 @@ Before any Cracktro deck task:
    ```
 
 3. Install fails otherwise: stop; report. Never substitute a branch or another source.
-4. Read `.agents/skills/cracktro/SKILL.md`, then `.github/cracktro.md`. Follow both now.
+4. Read `.agents/skills/cracktro/SKILL.md`, then `.github/cracktro.md`. Follow both now,
+   then continue with the user's original request that triggered this setup. Installation
+   is preflight, not task completion: interpret that request using the newly loaded skill
+   and carry it out instead of stopping after installation.

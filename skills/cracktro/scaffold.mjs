@@ -44,7 +44,7 @@ import { checkpointsMode, enginesMode, findLayoutRoot, findWorkspace, LAYOUT, la
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
 import { acceptLocalizations, checkLocalizations } from "./build/localization-files.js";
 import { describeRelease, installedRelease, RELEASE_TAG, stampRuntime } from "./release.mjs";
-import { bindPageUrl, createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
+import { bindPageUrl, createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles, syncPageUrl } from "./build/slides.js";
 import { parseRemote, repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 import createDebug from "./debug.mjs";
 
@@ -1434,7 +1434,8 @@ async function scaffold(plan, o, selected, release) {
   const html = syncEngineScripts(originalHtml, indexModules, prefix, dir);
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncOntology(syncNoScript(syncCheckpointRoom(syncCheckpointsMeta(syncMeta(syncPeopleMeta(html, people), "engines", engines), checkpoints), checkpoints, prefix), dir), graph);
-  if (synced !== originalHtml) writeFileSync(index, synced);
+  const withPageUrl = layout.url ? syncPageUrl(synced, layout.url) : synced;
+  if (withPageUrl !== originalHtml) writeFileSync(index, withPageUrl);
   if (o.workspace) return { dir, runtime, modules };
   for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, runtime)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);

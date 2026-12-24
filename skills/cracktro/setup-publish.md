@@ -1,5 +1,5 @@
 ---
-keywords: GitHub Pages, publishing, deployment, workflow, hosting, GitHub logo, repository link, custom domain
+keywords: GitHub Pages, Pages publishing, static hosting, deployment workflow, canonical URL, standalone deck, site root, root 404, GitHub Actions
 ---
 
 # Setup: wire GitHub Pages publishing
@@ -12,6 +12,9 @@ CI: no AI, live data, voice generation or commits.
 
 ## 6. Wire Pages publishing
 
+- For a previously local-only deck, change layout `url` to the deployed canonical
+  URL and run `scaffold.mjs` after `--validate-sources`; the regular scaffold run
+  updates the talk page's JSON-LD URL. Validation alone does not refresh it.
 - Pin the layout `release` (replacing example `vX.Y.Z`) with
   [`gh skill install`](https://cli.github.com/manual/gh_skill_install). Use immutable release tags,
   not `--pin`, branches or commit SHAs.
@@ -105,8 +108,9 @@ Only if no Pages publisher exists, create `.github/workflows/cracktro-pages.yml`
 
 - Example values: `serve: website/static`, `deck: website/static/cracktro`, `slides: website/static/cracktro/slides.md`,
   skill `.agents/skills/cracktro`, branch `main`. **Replace the pin, paths and branch** from discovery.
-- Standalone `deck: cracktro` uses `serve: .` and still stages at `_cracktro-site/cracktro`. For the deck as
-  the whole site see [Deck at the site root](#deck-at-the-site-root).
+- Standalone `deck: cracktro` uses `serve: .` and stages only at `_cracktro-site/cracktro`, so
+  `https://<owner>.github.io/<repo>/` returns 404. For a single-deck repository that should serve the
+  deck at `/`, use [Deck at the site root](#deck-at-the-site-root); this replaces the Pages site root.
 - The deck must be inside `serve` (or equal for a site-root deck). Never publish the repository root or the
   installed skill. Preserve any non-Pages host site.
 - `--validate-sources` requires source `index.html`, `deck.js` and slides (otherwise scaffold could publish
