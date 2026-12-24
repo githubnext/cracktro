@@ -1,5 +1,5 @@
 ---
-keywords: localization, i18n, translation, language picker, cycle language, resources, relayout, localization.lock.json, merge conflicts
+keywords: localization, i18n, translation, language buttons, starter slide, cycle language, resources, relayout, localization.lock.json, merge conflicts
 ---
 
 # Localization: resources, picker and corrected layouts
@@ -270,6 +270,19 @@ with pointer, Enter or Space, without advancing slides, and persists the same
 deck-scoped preference. While the button has focus, plain Left and Right arrows
 do not navigate the deck. `picker: false` hides the toolbar control. The former
 native stage dropdown is not used.
+
+For a localized deck, also put a language button for each manifest locale on
+the opening slide so viewers can choose directly before the talk begins. Use
+native `type="button"` controls labeled with each language's name, expose the
+selected locale with `aria-pressed`, and refresh that state on
+`cracktro:language`. Once the runtime is ready, get the controller with
+`const i18n = await CracktroDeck.deck().localization`; have each button call
+`i18n.language(localeTag)`. Populate locale tags from the manifest because
+`languages()` returns tags, not display labels. Keep the buttons usable with a
+keyboard and visually clear at the presentation size. `language(localeTag)`
+changes the current session but does not save the preference; the Deck tools
+globe button persists it. `picker: false` only hides the globe button, not
+controls authored on the slide.
 
 Initial selection prefers `?lang=`, then the language preference saved for this
 deck, then browser languages, then `defaultLocale`. Set
