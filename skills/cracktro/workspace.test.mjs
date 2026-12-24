@@ -77,7 +77,7 @@ test("incremental deployment reuses complete pages, honors overrides and removes
   assert.deepEqual((await build()).rebuilt, ["a", "b"]);
   assert.match(site("index.html"), /href="\.\/talks\/a\/"[\s\S]*&lt;A&gt;[\s\S]*<span>test/);
   assert.doesNotMatch(site("index.html"), /Private listing/);
-  assert.match(site("talks/a/index.html"), /https:\/\/org.github.io\/project\/talks\/a\//);
+  assert.match(site("talks/a/index.html"), /https:\/\/org\.github\.io\/project\/talks\/a\//);
   assert.match(site("talks/a/index.html"), /\.\.\/\.\.\/runtime\/runtime.js[\s\S]*\.\.\/\.\.\/shared\/theme.css[\s\S]*shared\/kit.js[\s\S]*\.\/deck\.js/);
   assert.match(site("b/index.html"), /href="\.\/resources\/theme.css"/);
   assert.deepEqual((await build()).rebuilt, []);
