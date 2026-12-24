@@ -49,6 +49,33 @@ test("daily deck refresh prepares history and the Chromium sandbox", () => {
   assert.match(lock, /name: Allow Chromium sandbox\n        run: sudo sysctl -w kernel\.apparmor_restrict_unprivileged_userns=0[\s\S]*?name: Configure Git credentials/);
 });
 
+test("loop validation runs core tests without scaffolding and reports failures", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-loop-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const skill = join(dir, "skills/cracktro");
+  mkdirSync(join(skill, "build"), { recursive: true });
+  mkdirSync(join(skill, "engine"));
+  writeFileSync(join(skill, "scaffold.mjs"), 'throw new Error("unexpected scaffold");');
+  const failingTest = name => `import { test } from "node:test"; test("${name}", () => { throw new Error("${name}"); });`;
+  writeFileSync(join(skill, "build/unrelated.test.mjs"), failingTest("unexpected unrelated test"));
+
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const run = () => spawnSync("sh", [script, "loop"], { cwd: dir, env, encoding: "utf8" });
+  const selected = ["build/build", "engine/runtime", "engine/lazy-engine"];
+  for (const file of selected) {
+    writeFileSync(join(skill, `${file}.test.mjs`), 'import { test } from "node:test"; test("passes", () => {});');
+  }
+  const success = run();
+  assert.equal(success.status, 0, success.stdout + success.stderr);
+  assert.match(success.stdout, /^\.\.\.\s*$/);
+
+  writeFileSync(join(skill, "engine/runtime.test.mjs"), failingTest("core regression"));
+  const failure = run();
+  assert.equal(failure.status, 1, failure.stdout + failure.stderr);
+  assert.match(failure.stdout + failure.stderr, /core regression/);
+});
+
 test("CI test runner selects suites, generates the demo, and propagates failures", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-ci-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

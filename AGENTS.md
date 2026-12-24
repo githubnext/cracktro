@@ -15,7 +15,8 @@ include deck/integration migration in [breaking-changes.md](skills/cracktro/brea
 
 ## Checks
 
-- First: `node --test <nearest.test.mjs>`. Full: `node --test` at root.
+- First: `node --test <nearest.test.mjs>`. Quick loop smoke check:
+  `sh .github/scripts/test.sh loop`. Full: `node --test` at root.
   No install for built-ins. [Perf prerequisites](skills/cracktro/perf.md).
 - [Layout tests](CONTRIBUTING.md#test-and-environment-notes): configured consumer or isolated fixture.
   Never invent `.github/cracktro.md` or decks here. Report blocked tests separately.
