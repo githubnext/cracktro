@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id: "shared-signal",
-  experience: {
+  graph: {
     soundtrack: {
       upcall: { instrument: "pluck", notes: [55, 62], cue: { step: 1 }, gain: .027, cutoff: 950 },
     },

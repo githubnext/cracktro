@@ -111,7 +111,7 @@ declare namespace CracktroArt {
     tokens: Tokens; report: Report; graph?: CracktroDeck.SlideGraph;
     poses: { eye: XYZ; focus: Focus; reveals?: Relationship }[];
     sample(frame?: Pick<CracktroDeck.SlideFrame, "values">): Sample;
-    bind(el: HTMLElement, host: HTMLElement, renderer?: ReturnType<CracktroDeck.API["scene3D"]>,
+    bind(el: HTMLElement, host: HTMLElement,
       paint?: (state: Sample, frame?: CracktroDeck.SlideFrame) => void): Omit<CracktroDeck.Slide, "group">;
   }
   const registry: { roles: Record<Role, [Visual, number, number]>; relations: Relation[];

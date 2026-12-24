@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id:"finale",
-  experience:{ soundtrack:{
+  graph:{ soundtrack:{
     bed:{ instrument:"pad", notes:[50, 57], gain:.01, cutoff:640 },
     recall:{ instrument:"glass", motif:"recall", everyBars:3, gain:.008, cutoff:1700 },
   } },

@@ -47,7 +47,7 @@ window.CracktroDeck.slide({
     .ct-sbs[data-answer="skip"] .ct-sbs-stamp { opacity: 1; }
     @media (prefers-reduced-motion: reduce) { .ct-sbs * { --cr-tween: none !important; } }
   `,
-  build: ({ h, s, kbd, head, em, steps }) => {
+  build: ({ h, s, kbd, head, em, steps, entryGraph }) => {
     const mini = done =>
       h(
         "div",
@@ -160,7 +160,7 @@ window.CracktroDeck.slide({
       trial.style.display = "none";
       return slide;
     }
-    return window.CracktroSim.attach(slide, {
+    const sim = {
       sims: { press: window.CracktroSim.dynamics(config(0, false)) },
       autostart: false,
       ready({ press }) {
@@ -195,6 +195,8 @@ window.CracktroDeck.slide({
         plain.disabled = modified.disabled = cue >= 3;
         reset.disabled = false;
       },
-    });
+    };
+    slide.graph = { ...entryGraph(el), sim };
+    return slide;
   },
 });

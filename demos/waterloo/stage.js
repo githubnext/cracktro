@@ -142,7 +142,7 @@ window.WaterlooStage = services => {
       host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics, volumes: cfg.volumes, pixel: cfg.pixel,
       subject: subject && { button: subject, centre: cfg.subject.centre, size: cfg.subject.size,
         visible: () => !cfg.subject.visible || cfg.subject.visible(k) },
-      figures: true, ambientTargets: { ...(haze && { haze: "drift" }), ...(live && { weather: "drift" }), ...cfg.ambientTargets },
+      figures: true,
       layers: Object.fromEntries(layers.map(name => [name, { capacity: capacity[name] ?? (name === "ground" ? 7200 : 14000), glow: name === "glow" }])),
       paint: (brushes, frame, stage) => cfg.paint(brushes, k, stage),
       paintAmbient: cfg.paintAmbient && ((brushes, sample) => cfg.paintAmbient(brushes, k, sample)),
@@ -172,9 +172,10 @@ window.WaterlooStage = services => {
       tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: { reveal: [{ row: 0, value: 0, interp: "linear" }, { row: ms, value: 1 }] } },
       stepMs: ms, stillMs: first,
     } : {
-      operators: { pulse: { op: "Loop", params: { host: true }, context: { "--seconds": "expr:t" } } },
+      operators: { pulse: { op: "Host", params: { host: true }, context: { "--seconds": "expr:t" } } },
       stillMs: first,
     };
+    graph.ambient = { targets: { figures: "breathe", ...(haze && { haze: "drift" }), ...(live && { weather: "drift" }), ...cfg.ambientTargets } };
     return {
       id, group, key, under, el, graph, ...view, onNext: steps.onNext, onPrev: steps.onPrev, steps: steps.steps, describe: steps.describe,
       stepNav: controls.length > 0 || notes.length > 0, notes: cfg.speaker,

@@ -203,6 +203,7 @@ node --test skills/cracktro/room/room.test.mjs skills/cracktro/room/room.browser
 | Area | Source of truth | Debugging focus |
 |---|---|---|
 | Browser deck runtime | `skills/cracktro/engine/runtime.js` and `runtime.d.ts` | Navigation, transitions, rendering, audio, browser APIs |
+| Animation graphs | [Authoring](skills/cracktro/animation-graph.md), [v2 migration](skills/cracktro/animation-graph-v2.md), `skills/cracktro/engine/animation.js`, `engine/operators/`, `engine/worker/`, `engine/applier.js` | Slide signals, graph documents, tracks, worker sampling and applied frames |
 | Cracktro3D | [Authoring and design](skills/cracktro/cracktro3d.md), `skills/cracktro/engine/cracktro3d.js`, `skills/cracktro/cracktro3d/examples/` | Lazy slide adapter, graph samples, GPU resources, WebGL2 browser and export tests |
 | CracktroVoxels | [Volume contract](skills/cracktro/voxels.md), `skills/cracktro/engine/voxel*.js`, `skills/cracktro/engine/assets/voxels/` | Worker packing, ray traversal, snapshot and writer transactions, [comparison with instances](skills/cracktro/perf.md#voxel-comparison) |
 | Scaffold and starter deck | `skills/cracktro/scaffold.mjs` and `skills/cracktro/starter/` | Generated starter files (`starter/deck.js` shared CSS and kit, `starter/deck/<id>.js` one slide each), slide script tags, layout paths, files preserved on rerun, the deck `README.md` update bootstrap (`starter/README.md`) |

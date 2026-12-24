@@ -6,11 +6,11 @@ illustrative
 
 #### Summary
 
-A slide-local animation graph binds two keyframed tracks and two beat expressions to CSS variables. A radar sweep shows how the host Loop coordinates beam angle, beam width, echo distance and pulse.
+A slide-local animation graph binds two keyframed tracks and two beat expressions to CSS variables. A radar sweep shows how the Host operator coordinates beam angle, beam width, echo distance and pulse.
 
 #### Keywords
 
-animation graph, Loop, host, context, tracks, keyframes, beat, CSS variables, radar, stillMs
+animation graph, Host, context, tracks, keyframes, beat, CSS variables, radar, stillMs
 
 #### Captions
 

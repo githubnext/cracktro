@@ -1,7 +1,7 @@
 CracktroDeck.slide({
   id: "cutaway-peel",
   build({ h, plate }) {
-    const { el, host, mount } = plate(h, "Inside the feeder", "The gate is shut.",
+    const { host, mount } = plate(h, "Inside the feeder", "The gate is shut.",
       "Three parcels are stuck to the left of the gate. The outgoing belt on the right is empty.",
       ["Closed housing", "Lift the cover", "Inspect the three waiting parcels"]);
     const scene = {
@@ -17,7 +17,7 @@ CracktroDeck.slide({
         { id: "lid", color: "#92b0cb", position: [0, 1.2, 0], scale: [6.1, .16, 2.2] },
       ],
     };
-    return mount(CracktroDeck.scene3D(el, scene, {
+    return mount(scene, {
       host,
       update({ nodes }, { values }) {
         const lift = 1.67 * values["--reveal-1"];
@@ -27,6 +27,6 @@ CracktroDeck.slide({
         for (let i = 0; i < 3; i++)
           nodes.get(`parcel${i}`).color.set([.6 + .4 * focus, .76, .86 - .56 * focus]);
       },
-    }));
+    });
   },
 });

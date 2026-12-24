@@ -32,7 +32,7 @@ window.CracktroDeck.slide({
       "--range": "track:distance",
       "--pulse": "expr:1 - beat % 1",
     };
-    const scan = { op: "Loop", params: { host: true }, context };
+    const scan = { op: "Host", params: { host: true }, context };
     /** @type {CracktroDeck.SlideGraph} */
     const graph = {
       operators: { scan },
@@ -66,12 +66,12 @@ window.CracktroDeck.slide({
     );
     const el = h("section", { class: "slide ct features" },
       head("Features · animation graph", ["One clock drives ", em("the whole radar")],
-        "A host Loop writes numbers to CSS variables on this slide. CSS turns them into motion."),
+        "A Host operator writes numbers to CSS variables on this slide. CSS turns them into motion."),
       h("div", { class: "ct-demo ct-radar-board" }, dial,
         h("div", { class: "ct-radar-api" },
           h("div", { class: "ct-demo-label" }, "graph.operators.scan"),
           h("pre", { class: "ct-code" },
-            '{\n  op: "Loop", params: { host: true },\n  context: {\n',
+            '{\n  op: "Host", params: { host: true },\n  context: {\n',
             Object.entries(context).map(([name, binding], i) =>
               h("b", { class: i < 2 ? "" : "ct-echo" }, `    "${name}": "${binding}",\n`)),
             "  }\n}"),
@@ -85,9 +85,9 @@ window.CracktroDeck.slide({
       id: "feature-animation-graph",
       group: "features",
       el,
-      ...(window.location?.protocol === "file:" ? { loop: "legacy" } : { graph }),
+      ...(window.location?.protocol !== "file:" && { graph }),
       reading: { blocks: [
-        { type: "text", text: "Return graph on the slide. The Loop operator targets the slide element with host: true. Each context entry binds a CSS variable to a named track or a numeric expression." },
+        { type: "text", text: "Return graph on the slide. The Host operator targets the slide element with host: true. Each context entry binds a CSS variable to a named track or a numeric expression." },
         { type: "code", text: JSON.stringify(graph, null, 2) },
         { type: "text", text: "At 120 BPM and four rows per beat, row 4 lands at 500 ms. The beam is 72 degrees wide and the echo sits 76% of the way out. The angle is 45 degrees and the pulse is at full strength. This is the still frame for reduced motion and export." },
         { type: "code", text: "transform: rotate(calc(var(--angle, 45) * 1deg));" },

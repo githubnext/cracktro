@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { renderCatalog } from "../shaders/catalog.mjs";
 import { compileGraph } from "./shader-graph.js";
 import { prepareShader } from "./shader-program.js";
-import { slideLoopDocuments } from "./loop.js";
+import { graphDocuments } from "./animation.js";
 import { createRuntime } from "./worker/runtime.js";
 
 test("published shader catalog matches the registries; regenerate with node shaders/catalog.mjs", () => {
@@ -51,7 +51,7 @@ test("diagnostics reject invalid, executable, oversized and cyclic descriptions 
 });
 
 test("applied track values and absolute seconds bind without a second clock", async () => {
-  const { graph, tracks } = slideLoopDocuments({ cues: { load: { duration: 1000 } } });
+  const { graph, tracks } = graphDocuments({ signals: { load: 1000 } });
   const runtime = createRuntime();
   assert.equal(runtime.load(graph, tracks), null);
   const effect = await prepareShader({ shader: "flow", bind: { intensity: "--load" } });

@@ -104,7 +104,7 @@ window.CracktroDeck.slide({
     return {
       group: "draft",
       ...visual,
-      experience: { ...visual.experience, soundtrack: false },
+      graph: { ...visual.graph, soundtrack: false },
       notes: "What: Replace the full sort with workgroup shortlists and a merge.\nWhy: The operator needs two dispatches instead of 173, but decode throughput barely changes.\nWhen: This is the PR's M5 Max snapshot, not a measurement of user latency.",
     };
   },

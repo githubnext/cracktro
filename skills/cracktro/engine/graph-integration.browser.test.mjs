@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { serve } from "../perf/perf.mjs";
 import { declaredSoundtrack, launchBrowser, loadPlaywright, soundtrackMeter } from "../verify/shoot.mjs";
 
-test("a single experience shares accepted state across the graph, DOM, GPUs, and first-interaction score", { timeout: 45000 }, async t => {
+test("one graph shares accepted state across the DOM, GPUs, and first-interaction score", { timeout: 45000 }, async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -69,7 +69,7 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
       const { create, h } = window.CracktroDeck;
       const slide = (id, soundtrack) => ({
         id, group: "dark", el: h("section", { class: "slide" }, h("h1", {}, id)),
-        experience: { signals: { lift: 100 }, soundtrack },
+        graph: { signals: { lift: 100 }, soundtrack },
       });
       return create({ sound: false, slides: [
         slide("entry", { motor: { instrument: "drone", notes: [45] } }), slide("quiet", false),
@@ -92,7 +92,7 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
       const sound = synth({ soundtrack: { layers: {}, bands: { dark: {} } }, musicFallback: true, whoosh: false,
         music: { theme: () => transitions.push("theme") } });
       const slide = (id, soundtrack) => ({ id, group: "dark", el: h("section", { class: "slide" }, h("h1", {}, id)),
-        experience: { soundtrack } });
+        graph: { soundtrack } });
       create({ sound, skins: { normal: { sound: { music: "theme" } } }, slides: [
         slide("entry"), slide("motor", { hum: { instrument: "drone", notes: [45] } }), slide("rest", false), slide("exit"),
       ] });
@@ -110,18 +110,24 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
   });
   await t.test("ambiguous declarations fail at creation with the slide ID", async () => {
     await page.goto(`${root}/study`);
-    for (const [experience, reason] of [
-      [{ signals: { load: 100 }, loop: 200 }, /choose signals timing/],
+    for (const key of ["experience", "loop", "ambient", "ambientInputs"]) {
+      await assert.rejects(page.evaluate(key => {
+        const el = document.createElement("section");
+        window.CracktroDeck.create({ slides: [{ id: "removed", el, group: "dark", [key]: {} }] });
+      }, key), new RegExp(`#removed ${key} was removed; run engine/upgrade-graph`));
+    }
+    for (const [graph, reason] of [
+      [{ signals: { load: 100 }, loop: 200 }, /unknown field loop/],
       [{ signals: { load: { from: "missing.n" } } }, /unknown simulator missing/],
       [{ shader: "flow", scene3D: { objects: [] } }, /distinct host/],
       [{ signals: { "--load": 200 } }, /omit the -- prefix/],
       [{ singals: {} }, /unknown field singals/],
       [{ soundtrack: "unknown" }, /expected soundtrack layers/],
     ]) {
-      await assert.rejects(page.evaluate(experience => {
+      await assert.rejects(page.evaluate(graph => {
         const el = document.createElement("section");
-        window.CracktroDeck.create({ slides: [{ id: "invalid", el, group: "dark", experience }] });
-      }, experience), error => error.message.includes("#invalid") && reason.test(error.message));
+        window.CracktroDeck.create({ slides: [{ id: "invalid", el, group: "dark", graph }] });
+      }, graph), error => error.message.includes("#invalid") && reason.test(error.message));
     }
   });
   await t.test("a deck mute cannot silently override a migrated slide score", async () => {
@@ -129,7 +135,7 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
     await assert.rejects(page.evaluate(() => {
       const { create, h, slide, synth } = window.CracktroDeck;
       slide({
-        id: "walk", experience: { soundtrack: { carrier: { instrument: "drone", notes: [48] } } },
+        id: "walk", graph: { soundtrack: { carrier: { instrument: "drone", notes: [48] } } },
         build: () => ({ group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Walk")) }),
       });
       create({ sound: synth({ soundtrack: { slides: { walk: false } } }) });
@@ -143,8 +149,8 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
       const el = h("section", { class: "slide" }, h("h1", {}, "Queue"), inject);
       create({ tours: { short: { slides: ["queue"] } }, slides: [{
         id: "queue", group: "dark", el,
-        experience: {
-          graph: { operators: { gate: { op: "Loop", params: { host: true }, context: { "--time": "expr:t" } } }, stillMs: 250 },
+        graph: {
+          operators: { gate: { op: "Host", params: { host: true }, context: { "--time": "expr:t" } } }, stillMs: 250,
           signals: { load: { from: "q.stages.0.queued", input: [0, 4] } },
           sim: {
             sims: { q: window.CracktroSim.pipeline({ stages: [{ name: "Pack", serviceTime: 1 }] }) },
@@ -158,8 +164,13 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
       }, { id: "aside", group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Aside")) }] });
     });
     await page.locator('.active[data-load="0"][style*="--time: 0.25;"]').waitFor();
+    const initial = await page.evaluate(() => CracktroDeck.deck().inspectGraph());
     await page.getByRole("button", { name: "Inject" }).click();
     await page.locator('.active[data-load="0.5"][style*="--load: 0.5;"]').waitFor();
+    const updated = await page.evaluate(() => CracktroDeck.deck().inspectGraph());
+    assert.equal(updated.time, initial.time);
+    assert.ok(updated.observationRevision > initial.observationRevision && updated.revision > initial.revision);
+    assert.deepEqual(updated.pendingObservations, []);
     await page.evaluate(() => {
       const deck = window.CracktroDeck.deck();
       deck.tour("short");

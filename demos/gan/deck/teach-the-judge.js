@@ -102,7 +102,7 @@ window.CracktroDeck.slide({
     ];
     return {
       el, group:"game",
-      experience: {
+      graph: {
         soundtrack: {
           press,
           handoff: { instrument: "pluck", notes: [53, 62], gain: .012, cutoff: 1000, cue: { step: 1 } },

@@ -98,17 +98,7 @@
       return control(motion => motion.status === "RUNNING" ? motion.pause() : motion.start());
     });
 
-    return CracktroSim.attach({
-      el, group: "dark",
-      enter() {
-        option.checked = false;
-        controls.disabled = true;
-        result.textContent = "Loading experiment...";
-        balls.forEach(b => { b.path = []; });
-        draw(initial);
-      },
-      leave() { current = null; },
-    }, {
+    const sim = {
       autostart: !matchMedia("(prefers-reduced-motion: reduce)").matches,
       sims: { motion: { model, config: initial, onError: fail } },
       ready({ motion }) {
@@ -139,7 +129,18 @@
           }
         });
       },
-    });
+    };
+    return {
+      el, group: "dark", graph: { sim },
+      enter() {
+        option.checked = false;
+        controls.disabled = true;
+        result.textContent = "Loading experiment...";
+        balls.forEach(b => { b.path = []; });
+        draw(initial);
+      },
+      leave() { current = null; },
+    };
   }
 
   window.CracktroDeck.create({

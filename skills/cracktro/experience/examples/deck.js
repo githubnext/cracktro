@@ -28,7 +28,7 @@ CracktroDeck.slide({
       h("div", { class: "controls" }, send, h("p", { role: "status" }, count, " waiting at the gate"), failure)));
     return {
       group: "dark", el,
-      experience: {
+      graph: {
         signals: {
           lift: 650, waiting: { from: "line.stages.0.queued" }, busy: { from: "line.stages.0.busy" },
           load: { from: "line.stages.0.queued", input: [0, 5] },
@@ -73,7 +73,7 @@ CracktroDeck.slide({
 });
 
 CracktroDeck.slide({
-  id: "hold", experience: { signals: { rise: 500 } },
+  id: "hold", graph: { signals: { rise: 500 } },
   build: ({ h }) => ({ group: "dark", el: h("section", { class: "slide" },
     h("h1", { style: { transform: "translateY(calc(40px - var(--rise, 1) * 40px))" } }, "Capacity sets the pace.")) }),
 });

@@ -1,7 +1,7 @@
 CracktroDeck.slide({
   id: "data-diorama",
   build({ h, plate }) {
-    const { el, host, mount } = plate(h, "Queue model", "A second gate clears the aisle.",
+    const { host, mount } = plate(h, "Queue model", "A second gate clears the aisle.",
       "In this illustrative run, two gates each serve six people. With no arrivals, 18 waiting become 6.",
       ["18 waiting", "Open the second gate", "After one round  /  6 waiting"]);
     const scene = {
@@ -13,7 +13,7 @@ CracktroDeck.slide({
         { id: "people", geometry: "cylinder", instances: 18, color: "#ffffff" },
       ],
     };
-    return mount(CracktroDeck.scene3D(el, scene, {
+    return mount(scene, {
       host, antialias: false,
       update({ nodes }, { values }) {
         nodes.get("gate").position[0] = .98 + 1.7 * values["--reveal-1"];
@@ -24,6 +24,6 @@ CracktroDeck.slide({
           queue.instance(i, [(i % 3 - 1) * 1.14, .42, Math.floor(i / 3) - 2],
             [1, .76, .32], [.68, .84, .68]);
       },
-    }));
+    });
   },
 });

@@ -7,8 +7,8 @@ function study(h, number, topic, title, accent, caption, description, spec, { fu
     h("div", { class: "study-kicker" }, h("b", {}, `0${number}`), topic),
     h("div", { class: "study-copy" }, h("h1", {}, title, h("em", {}, accent)), h("p", {}, caption), readout),
     h("div", { class: "study-foot" }, `Cracktro3D   /   Spatial studies   /   0${number} of 03`));
-  const view = CracktroDeck.scene3D(el, spec, fullScreen ? options : { ...options, host });
-  return { el, view, readout };
+  const scene3D = spec && { ...spec, host: fullScreen ? el : host, options };
+  return { el, host, scene3D, readout };
 }
 
 // Soundings: one A holds while the same F# changes position, depth and phase.

@@ -81,8 +81,7 @@ for (const [index, spec] of artStudies.entries()) CracktroDeck.slide({
       if (spec.medium === "2d") CracktroArt.debug(host, report);
       else host.dataset.artDebug = "";
     }
-    const renderer = spec.medium === "2d" ? undefined : CracktroDeck.scene3D(el, directed.scene, { ...directed.options, host });
-    return { group: "studies", ...directed.bind(el, host, renderer, (state, frame) => {
+    return { group: "studies", ...directed.bind(el, host, (state, frame) => {
       const i = Math.floor(state.phase);
       const label = `0${i + 1} / 0${beats.length}     ${beats[i].caption}`;
       if (caption.textContent !== label) caption.textContent = label;

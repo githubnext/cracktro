@@ -30,13 +30,13 @@ window.CracktroDeck.slide({
     .ct-data-metric strong { display: block; margin: 14px 0 8px; color: #bfffd1; font: 700 50px/1 var(--display); }
     .ct-data-metric p { margin: 0; color: #c9d1d9; font-size: 23px; }
   `,
-  build: ({ h, runDurations, runTable, head, em, at, steps, entryLoop }) => {
+  build: ({ h, runDurations, runTable, head, em, at, steps, entryGraph }) => {
     const values = runDurations;
     const y = CracktroPlot.linear([0, 16], [0, 100]);
-    const cues = {};
+    const signals = {};
     const bars = values.map((value, i) => {
       const cue = `bar-${i}`;
-      cues[cue] = { delay: i * 55, duration: 650, bezier: [0, 0, .58, 1] };
+      signals[cue] = { delay: i * 55, duration: 650, bezier: [0, 0, .58, 1] };
       return h(
         "span",
         { class: `ct-chart-bar${i === values.length - 1 ? " outlier" : ""}`, "--h": `${y.position(value)}%`, "--bar-progress": `var(--${cue}, 0)` },
@@ -101,7 +101,7 @@ window.CracktroDeck.slide({
       notes:
         "What: Eight synthetic run durations share a zero baseline. Reveal a fictional eight-minute guide, the 5.5-minute median, and the 14-minute outlier.\nWhy: The reference and summary make the comparison legible; the highlighted run is six minutes above the example guide. None of these values is measured.\nWhen: Step through the layers with the right arrow, then adapt the pattern to sourced data and a real question.",
       el,
-      loop: entryLoop(el, cues),
+      graph: entryGraph(el, signals),
       enter(dir) {
         st.enter(dir);
       },

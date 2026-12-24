@@ -1,13 +1,6 @@
 /* global CracktroDeck, study */
 CracktroDeck.slide({
   id: "replicas",
-  graph: {
-    operators: { copies: { op: "StepRise", params: { count: 2 } } },
-    tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
-      reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 850, value: 1 }],
-    } },
-    stepMs: 850, stillMs: 0,
-  },
   build({ h }) {
     const gold = "#ffbe60", mint = "#63f6df";
     function store(id, position, color, channel) {
@@ -42,14 +35,20 @@ CracktroDeck.slide({
         })),
       ],
     };
-    const { el, view, readout } = study(h, 1, "Replication", "One write.", "Three copies.",
+    const { el, host, readout } = study(h, 1, "Replication", "One write.", "Three copies.",
       "The primary accepts a write. Each replica stores its own copy, so losing one disk need not erase the record.",
-      "One primary disk sends the same record to two separate replicas.", scene);
+      "One primary disk sends the same record to two separate replicas.");
     const labels = ["Primary written", "First replica written", "Both replicas written"];
-    const steps = CracktroDeck.stepper(2, { el, onStep: i => { readout.textContent = labels[i]; }, describe: labels.slice(1) });
-    return { group: "dark", el, ...view, ...steps,
-      enter(dir) { steps.enter(dir); return view.enter(dir); },
-      still: view.still,
+    const { still, ...steps } = CracktroDeck.stepper(2, { el, onStep: i => { readout.textContent = labels[i]; }, describe: labels.slice(1) });
+    return { group: "dark", el, ...steps,
+      graph: {
+        scene3D: { ...scene, host },
+        operators: { copies: { op: "StepRise", params: { count: 2 } } },
+        tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
+          reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 850, value: 1 }],
+        } },
+        stepMs: 850, stillMs: 0,
+      },
     };
   },
 });

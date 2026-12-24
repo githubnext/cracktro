@@ -122,8 +122,7 @@ window.CracktroDeck.slide({
     let mix;
     return {
       el, group: "limits", stepNav: true,
-      experience: { soundtrack: inks },
-      ambientInputs: () => mix,
+      graph: { soundtrack: inks, inputs: () => mix },
       ...stepper(2, {
         el,
         describe: descriptions.slice(1),

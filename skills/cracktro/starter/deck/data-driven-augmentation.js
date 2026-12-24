@@ -51,7 +51,7 @@ window.CracktroDeck.slide({
     .ct-dd-need { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 6px 18px; font: 500 20px/1.4 var(--mono); color: #f0f6fc; }
     .ct-dd-need span::before { content: "+ "; color: var(--ac); }
   `,
-  build: ({ h, keys, row, head, em, at, steps }) => {
+  build: ({ h, keys, row, head, em, at, steps, entryGraph }) => {
     const rows = [
       { key: "G", title: "Slide map", does: "find any slide" },
       { key: "K", title: "Kiosk", does: "run a loop", now: "auto-advance; Esc stops" },
@@ -157,7 +157,7 @@ window.CracktroDeck.slide({
       result.textContent = "Simulation worker failed.";
       lab.hidden = false;
     };
-    return window.CracktroSim.attach(slide, {
+    const sim = {
       autostart: false,
       sims: {
         runs: {
@@ -189,6 +189,8 @@ window.CracktroDeck.slide({
         duration.oninput = seek;
         seek();
       },
-    });
+    };
+    slide.graph = { ...entryGraph(el), sim };
+    return slide;
   },
 });

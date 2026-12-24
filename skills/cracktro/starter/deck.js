@@ -119,11 +119,11 @@
   `;
 
   // ---------- slide kit ----------
-  /** @returns {CracktroDeck.SlideLoop | undefined} */
-  const entryLoop = (el, cues = {}) => {
+  /** @returns {CracktroDeck.SlideGraph | undefined} */
+  const entryGraph = (el, signals = {}) => {
     if (window.location?.protocol === "file:" || window.CracktroDeck.reducedMotion()) return;
     el.classList.add("ct-heading-loop");
-    return { cues: { "ct-rise": { delay: 100, duration: 900, bezier: [.2, .9, .2, 1] }, ...cues } };
+    return { signals: { "ct-rise": { delay: 100, duration: 900, bezier: [.2, .9, .2, 1] }, ...signals } };
   };
   // Each slide lives in deck/<id>.js and calls CracktroDeck.slide({ id, css, build }); index.html loads those files
   // before this one, in slide order. build() receives the runtime services (h for HTML, s for SVG, reveal, keys, etc.)
@@ -145,7 +145,7 @@
     // reveal mirrors the step on the section (data-step) for slide CSS and calls onStep after every change.
     const steps = (el, n, options) => reveal(el, n, options);
     const runtime = /** @type {HTMLScriptElement} */ (document.querySelector('script[src$="/runtime.js"]'));
-    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon, entryLoop,
+    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon, entryGraph,
       simLab: engineeringLab.kit({ h }, true), shaderPlate,
       shaderBase: new URL(".", runtime.src).href.replace(/\/$/, "") };
   };
@@ -464,8 +464,8 @@
     width: W,
     height: H,
     css: css + engineeringLab.css + shaderPlateCSS,
-    loopFor(slide) {
-      if (!slide.tick && slide.el.querySelector(".cr-head > .kicker")) return entryLoop(slide.el);
+    graphFor(slide) {
+      if (!slide.tick && slide.el.querySelector(".cr-head > .kicker")) return entryGraph(slide.el);
     },
     kit,
     themes: THEME,

@@ -30,6 +30,7 @@ function build(sim) {
     return el;
   }
   const slide = definition.build({ h, s: h, head: () => null, em: text => text });
+  if (slide.graph.sim) sim.attach(slide, slide.graph.sim);
   return { slide, buttons, rows, status, charts };
 }
 

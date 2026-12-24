@@ -33,13 +33,14 @@ window.CracktroDeck.slide({
       },
       output: "land",
     };
-    const view = window.CracktroDeck.shader(el, { shader, params: { level: .88 }, bind: { level: "--level" } }, { host });
     return {
-      ...slide, ...view,
-      loop: { bindings: { "--level": ".62 + .26 * sin(t * .785398163)" }, cycleMs: 8000, stillMs: 2000 },
+      ...slide,
+      graph: {
+        signals: { level: ".62 + .26 * sin(t * .785398163)" }, cycleMs: 8000, stillMs: 2000,
+        shader: { host, shader, params: { level: .88 }, bind: { level: "--level" } },
+      },
       tick(t, frame) {
         reading.textContent = `Highlight   ${frame.values["--level"].toFixed(2)} / 1.00`;
-        view.tick(t, frame);
       },
     };
   },

@@ -1,6 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountTargets } from "./applier.js";
+import { createApplier, mountTargets } from "./applier.js";
+
+test("superseded replies and callbacks retained after disposal cannot publish frames", () => {
+  const applied = [];
+  let stops = 0;
+  const worker = { postMessage() {}, terminate() { stops++; } };
+  const player = createApplier({}, { worker, transport: "transfer", onApplied: t => applied.push(t) });
+  const deliver = worker.onmessage;
+  deliver({ data: { type: "patch", layoutVersion: 1, ops: [], slots: [] } });
+  const reply = revision => deliver({ data: { type: "frame", layoutVersion: 1, t: revision,
+    values: new Float32Array(), revision, capture: true } });
+  player.seek({ t: 1, revision: 1 });
+  player.seek({ t: 2, revision: 2, capture: true });
+  reply(1);
+  reply(2);
+  player.destroy();
+  player.destroy();
+  reply(2);
+  assert.deepEqual(applied, [2]);
+  assert.equal(stops, 1);
+});
 
 test("a graph loop restores host variables on exit and teardown without removing host content", () => {
   const props = new Map([["--time", "9"], ["--color", "green"]]);

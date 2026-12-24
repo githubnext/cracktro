@@ -12,6 +12,18 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- **Animation graph v2** (upgrading from v0.11.5 or earlier): replace slide
+  `experience` and `loop` with one flat `graph`. Move cues and bindings to
+  `signals` (strip `--` on declaration), slide `ambient` to `graph.ambient`,
+  `ambientInputs` to `graph.inputs` and `loopFor` to `graphFor`. Omit `graph`
+  for legacy slides. Integrations: use `Host` instead of `Loop`, graph version
+  2 (tracks stay v1), and `graphDocuments` from `animation.js` instead of
+  `slideLoopDocuments` from `loop.js`. Replace manual applier playback with
+  `controlGraph` and remove the renderer argument from `directed.bind`.
+  Run `node <skill-dir>/engine/upgrade-graph.mjs --dry-run --json <deck>`.
+  [Migrate and verify](animation-graph-v2.md)
+  before shipping the refreshed runtime.
+
 ## v0.11.4
 
 - Localization review writes now use `localization.lock.json` version 2.

@@ -1,7 +1,7 @@
 CracktroDeck.slide({
   id: "progressive-construction",
   build({ h, plate }) {
-    const { el, host, mount } = plate(h, "Corbel arch", "Six courses close the gap.",
+    const { host, mount } = plate(h, "Corbel arch", "Six courses close the gap.",
       "Each course reaches two cells farther in from both sides. Six courses close a 24-cell gap.",
       ["Start with two piers", "Add six pairs of steps", "Cap the closed joint"]);
     const cells = [];
@@ -23,6 +23,6 @@ CracktroDeck.slide({
         source: { type: "cells", cells }, render: { quality: "low", reveal: 0, sliceY: 30/34 },
         bind: { reveal: "--reveal-1", sliceY: { channel: "--reveal-2", from: 30/34, to: 1 } } }],
     }, { host });
-    return mount(CracktroDeck.scene3D(el, scene, options));
+    return mount(scene, options);
   },
 });

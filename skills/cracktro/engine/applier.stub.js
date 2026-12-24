@@ -9,8 +9,8 @@ self.onmessage = ({ data }) => {
     ],
     slots: [{ slot: 0, id: 2, prop: "--x" }],
   });
-  if (data.type === "tick") {
+  if (data.type === "seek") {
     const values = Float32Array.of(50 * data.t);
-    self.postMessage({ type: "frame", layoutVersion: 1, values, t: data.t }, [values.buffer]);
+    self.postMessage({ ...data, type: "frame", layoutVersion: 1, values }, [values.buffer]);
   }
 };

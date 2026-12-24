@@ -36,7 +36,7 @@ window.CracktroDeck.slide({
       tide: { instrument: "bloom", motif: ["swell", "ebb"], everyBars: 3, gain: .075, cutoff: 950 },
       gusts: { instrument: "glass", motif: "spells", everyBars: 3, gain: .018 },
     };
-    return { group: "The question", experience: { soundtrack }, el: h("section", { class: "slide gust gust-cover" },
+    return { group: "The question", graph: { soundtrack }, el: h("section", { class: "slide gust gust-cover" },
       h("div", { class: "copy" },
         h("p", { class: "tag" }, "The Weight of a Gust"),
         h("h1", {}, "The same mean can hide gusts."),

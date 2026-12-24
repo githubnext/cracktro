@@ -14,7 +14,7 @@
           "hash": "231c06c48e7882fd259fe9bc09c250f3ddba78002aa0c1961873615a4f6a9ad2"
         },
         "deck/before-elba.js": {
-          "hash": "68919f83ec02853953be251b12def3ce89506ce4f87fa0453b8a6b8f201623e0"
+          "hash": "ea4f5e2c2ef753a2435495412facb05f87df07a98613dda1cd00b03c59e6b09b"
         },
         "deck/cannon-versus-mud.js": {
           "hash": "835d159aec7380a81c9074130a49d4b70255b647cdc7d17aa091e781dfbde229"
@@ -38,7 +38,7 @@
           "hash": "c9789e491635a97001bdd5fcfcbb5555bee43786f2003d6aeb7cd8c471c88a17"
         },
         "deck/hour-by-hour.js": {
-          "hash": "1a0eaf444434d84dba4c119e5df6381fda68f197917bb7846e5e96cd6d65f336"
+          "hash": "f853ed76273b008f61876092a7521ac55d2fb1193a477493944635350ea9ba39"
         },
         "deck/la-butte-du-lion.js": {
           "hash": "5e9a8b888f35db412a4fd4fc398a5ad69398dd3cfa8ce60b27d0d07b43f718c2"
@@ -62,7 +62,7 @@
           "hash": "71950b19df20ef905a6d93be64163ec5b16b3c17e6a06ca19a57d6a5059e69b4"
         },
         "deck/read-the-drums.js": {
-          "hash": "2775299b8d45a6caf756adfe8bc205ed51ff3034246d722af926b15235101d6b"
+          "hash": "702bf4e04b4ec4c9dbdc00a555ca6c23f34b0a9ac79111041836429f8512e36a"
         },
         "deck/ride-the-order.js": {
           "hash": "9257b661e558fa1d301d585569e7066837f6102c84987f2341849909d729e064"
@@ -107,7 +107,7 @@
           "hash": "99f262dfa452a806c05a7737d75bc12d049a8f00b1475e35616d10da323505a0"
         },
         "stage.js": {
-          "hash": "bec351e93d1f84e01466244304e6fc20c546272ff36d9e0e97bf7f58338bba4d"
+          "hash": "35beffded762bd4de7f6fa091d1c7de966b9b308469abaa60a95d944afda7746"
         }
       },
       "messages": {
@@ -3153,7 +3153,7 @@
           "hash": "231c06c48e7882fd259fe9bc09c250f3ddba78002aa0c1961873615a4f6a9ad2"
         },
         "deck/before-elba.js": {
-          "hash": "68919f83ec02853953be251b12def3ce89506ce4f87fa0453b8a6b8f201623e0"
+          "hash": "ea4f5e2c2ef753a2435495412facb05f87df07a98613dda1cd00b03c59e6b09b"
         },
         "deck/cannon-versus-mud.js": {
           "hash": "835d159aec7380a81c9074130a49d4b70255b647cdc7d17aa091e781dfbde229"
@@ -3177,7 +3177,7 @@
           "hash": "c9789e491635a97001bdd5fcfcbb5555bee43786f2003d6aeb7cd8c471c88a17"
         },
         "deck/hour-by-hour.js": {
-          "hash": "1a0eaf444434d84dba4c119e5df6381fda68f197917bb7846e5e96cd6d65f336"
+          "hash": "f853ed76273b008f61876092a7521ac55d2fb1193a477493944635350ea9ba39"
         },
         "deck/la-butte-du-lion.js": {
           "hash": "5e9a8b888f35db412a4fd4fc398a5ad69398dd3cfa8ce60b27d0d07b43f718c2"
@@ -3201,7 +3201,7 @@
           "hash": "71950b19df20ef905a6d93be64163ec5b16b3c17e6a06ca19a57d6a5059e69b4"
         },
         "deck/read-the-drums.js": {
-          "hash": "2775299b8d45a6caf756adfe8bc205ed51ff3034246d722af926b15235101d6b"
+          "hash": "702bf4e04b4ec4c9dbdc00a555ca6c23f34b0a9ac79111041836429f8512e36a"
         },
         "deck/ride-the-order.js": {
           "hash": "9257b661e558fa1d301d585569e7066837f6102c84987f2341849909d729e064"
@@ -3246,7 +3246,7 @@
           "hash": "99f262dfa452a806c05a7737d75bc12d049a8f00b1475e35616d10da323505a0"
         },
         "stage.js": {
-          "hash": "bec351e93d1f84e01466244304e6fc20c546272ff36d9e0e97bf7f58338bba4d"
+          "hash": "35beffded762bd4de7f6fa091d1c7de966b9b308469abaa60a95d944afda7746"
         }
       },
       "messages": {
