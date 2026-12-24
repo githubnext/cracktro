@@ -127,13 +127,46 @@ export function checkDesigns(approved, results) {
   });
 }
 
-export function findingProblem(item) {
+function findingProblem(item) {
   for (const field of ["defect", "fix"]) {
     const value = item[field];
     if (typeof value !== "string") return `${field} missing or not text`;
     if (!value.trim()) return `${field} blank`;
     if (!usableProse(value)) return `${field} placeholder`;
   }
+}
+
+function verdictProblem(report) {
+  if (!Array.isArray(report?.issues)) return "missing challenge response";
+  const { verdict, issues } = report;
+  if (verdict === "uncertain") return "uncertain verdict";
+  if (verdict === "clear") return issues.length ? "clear with findings" : null;
+  if (verdict !== "concerns") return "missing or invalid verdict";
+  if (!issues.length) return "concerns without findings";
+  const index = issues.findIndex(item => findingProblem(item));
+  return index < 0 ? null : `issues[${index}].${findingProblem(issues[index])}`;
+}
+
+export async function challengeWithFallback(assignments, models, ask, relink) {
+  const choices = [...new Set(models)].slice(0, 2);
+  const findings = [], errors = [];
+  for (const [index, model] of choices.entries()) {
+    const report = await ask(model);
+    const problem = verdictProblem(report);
+    for (const item of Array.isArray(report?.issues) ? report.issues : []) {
+      if (!findings.some(prior => isDeepStrictEqual(prior, item))) findings.push(item);
+    }
+    if (!problem) {
+      // An independent verdict can replace filler, never erase a substantive concern.
+      const result = await resolveChallenge(assignments, findings.filter(item => !findingProblem(item)), relink);
+      return { ...result, attempts: index + 1 };
+    }
+    errors.push(`Attempt ${index + 1}: ${problem}`);
+    console.error(`Rig challenge: ${choices[index + 1] ? "fallback" : "blocked"}, first assignment ${assignments[0].ref}, ${problem}`);
+  }
+  const result = await resolveChallenge(assignments, findings, relink);
+  return { ...result, blocked: true, errors: [...errors, ...(result.errors ?? [])],
+    assignments, unresolved: result.unresolved ?? [], attempts: choices.length };
 }
 
 export async function resolveChallenge(assignments, findings, relink) {
@@ -158,7 +191,10 @@ export async function resolveChallenge(assignments, findings, relink) {
 
 export function combineChallenges(results, jobs) {
   const issues = [], errors = [], assignments = [], unresolved = [], reviewedIds = [], blockedIds = [];
+  const verdicts = [];
   for (const { id, reply } of results) {
+    verdicts.push({ id, verdict: !reply || reply.blocked ? "uncertain" : reply.issues.length ? "concerns" : "clear",
+      attempts: reply?.attempts ?? 1 });
     if (!reply || reply.blocked) {
       blockedIds.push(id);
       if (!reply) {
@@ -173,7 +209,7 @@ export function combineChallenges(results, jobs) {
     } else reviewedIds.push(id);
     if (reply) issues.push(...reply.issues);
   }
-  return { issues, reviewedIds, ...(blockedIds.length && { blocked: true, blockedIds, errors, assignments, unresolved }) };
+  return { issues, reviewedIds, verdicts, ...(blockedIds.length && { blocked: true, blockedIds, errors, assignments, unresolved }) };
 }
 
 export function reviewError(slides, issues) {

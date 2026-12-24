@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { levels, roles } from "../story/model-routing.mjs";
 import { modelKey } from "./models.mjs";
-import { findingProblem, validCopy } from "./packets.mjs";
+import { validCopy } from "./packets.mjs";
 
 function assignmentTag(context) {
   const ref = context.input?.assignments?.[0]?.ref;
@@ -22,7 +22,7 @@ function failureReporter(stage) {
           context.error?.kind === "parse" ? "parse" : "validation";
         // Rig errors can quote private values. Only emit known schema paths.
         const field = context.error?.kind === "validation" && context.error.message.match(
-          /output validation failed: (\$(?:\.(?:headline|subhead|revealHeadline|captions|issues|ref|defect|fix|id|evidenceId)|\[\d+\])*): (missing required field|expected)\b/);
+          /output validation failed: (\$(?:\.(?:headline|subhead|revealHeadline|captions|verdict|issues|ref|defect|fix|id|evidenceId)|\[\d+\])*): (missing required field|expected)\b/);
         const detail = field ? `, ${field[1]} ${field[2] === "expected" ? "invalid value" : "missing"}` : "";
         console.error(`Rig ${stage}: ${kind}, turn ${context.turn}, response chars ${context.response?.length ?? 0}${detail}${assignmentTag(context)}`);
       }
@@ -32,28 +32,6 @@ function failureReporter(stage) {
 
 export const reportEditorFailure = failureReporter("editor");
 export const reportDraftFailure = failureReporter("draft");
-
-/** @type {import("rig").AgentAddon} */
-export async function repairChallenge(context, next) {
-  await next();
-  if (!context.completed || context.error || context.nextPrompt) return;
-  const issues = context.output.issues;
-  const problems = issues.map(findingProblem);
-  const index = problems.findIndex(Boolean);
-  if (index < 0) return;
-  // Leave mixed replies intact: resolveChallenge keeps good findings and blocks the rest.
-  const retry = context.turn < context.maxTurns && problems.every(Boolean);
-  console.error(`Rig challenge: ${retry ? "repair" : "blocked"}, turn ${context.turn}${assignmentTag(context)}, ` +
-    `issues[${index}].${problems[index]}, incomplete ${problems.filter(Boolean).length}/${issues.length}`);
-  if (retry) {
-    context.completed = false;
-    context.output = undefined;
-    context.nextPrompt = `Your findings contained blank or placeholder text. Recheck the original scene.
-Return only JSON with an issues array. For each real issue give the assigned integer ref,
-a specific defect and a concrete fix. If no actionable defect exists, return {"issues":[]}.
-Never insert a dummy issue to fill the schema.`;
-  }
-}
 
 const envFile = new URL("../env.sh", import.meta.url);
 const configured = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : null;
@@ -82,9 +60,10 @@ export async function draftWithRetry(write, models, evidence = []) {
   return null;
 }
 
-export function draftModels() {
-  const primary = route("Slide producer").model;
-  return configured ? [primary, route("Slide producer", 1).model] : [primary];
+/** @param {"Editor" | "Slide producer"} role */
+export function retryModels(role) {
+  const primary = route(role).model;
+  return configured ? [...new Set([primary, route(role, 1).model])] : [primary];
 }
 
 export const pitchLenses = ["audience journey", "mechanics", "surprise or tradeoff"];

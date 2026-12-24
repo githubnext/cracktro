@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, challenge.ts, branding.ts, transcript review, readonly.mjs, grep instructions, guide router, read_cracktro_guide, list_cracktro_keywords
+keywords: Rig examples, slide orchestration, challenge.ts, branding.ts, transcript review, readonly.mjs, critic fallback, guide router, read_cracktro_guide, list_cracktro_keywords
 ---
 
 # Optional Rig programs
@@ -91,6 +91,9 @@ set `CRACKTRO_RIG_LAYOUT_SCOUT`, `CRACKTRO_RIG_STORY_PITCHER`,
 Slide drafts use the first compatible producer model and reserve the next
 distinct choice for one retry. A single explicit producer pin disables that
 substitution. Repair calls use only the primary producer model.
+Challenge prefers Haiku 5.5/high and reserves GPT-6 Luna/high when both are
+available. A single Editor pin disables substitution; use two comma-separated
+IDs to pin the primary and alternate. Transcript review uses the primary.
 Use comma-separated IDs for the three independent pitchers, including a
 third distinct supported planning model when available. Otherwise the two
 catalog choices rotate. Record substitutions and any reduced diversity.
@@ -325,13 +328,16 @@ rewrite findings. A literal `x` in a defect or fix is incomplete, not a clean re
 Check `blocked` before dispatch. If true, retain valid `issues`, inspect `errors`
 against `assignments` and have a host critic cover missing replies and
 `unresolved` findings only for `blockedIds`. Never relaunch completed scenes.
-Missing replies retain their assignments. Challenge and transcript critics allow
-one in-session JSON repair on parse or schema failure. Challenge also uses
-that same turn if **every** finding has blank or placeholder prose. A clean
-`{"issues":[]}` needs no retry. Mixed replies retain valid findings and block
-the incomplete ones for host review, as do incomplete final replies.
-Keep stderr with the run: `Rig challenge:` names the first bad field, blank
-or placeholder, and incomplete count. Match `first assignment` to the first
+Missing replies retain their assignments. Inspect `verdicts[]` for each scene's
+`id`, `verdict` and `attempts`. Only `clear` with no findings or `concerns`
+with substantive findings completes a critique. For `uncertain`, missing,
+inconsistent or filler replies, challenge sends the original scene to a fresh
+critic on the alternate model once, without showing it the first reply.
+Valid findings survive even a second opinion of `clear`. Without a usable
+verdict or with unresolved references, the scene stays `uncertain` and blocked.
+Transcript review still allows one in-session JSON repair.
+Keep stderr with the run: `Rig challenge:` reports fallback or blocking and
+the reason. Match `first assignment` to the first
 numeric `ref` for that scene (number evidence entries from 1 in packet order).
 `Rig editor:` reports request failures, repair turns or exhausted output errors
 and response length, not raw text. Draft and Editor diagnostics include the

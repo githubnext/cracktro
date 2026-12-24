@@ -1,5 +1,5 @@
 import { agent, repair, s, workflow } from "rig";
-import { batches, draftModels, draftWithRetry, reportDraftFailure } from "./routes.mjs";
+import { batches, draftWithRetry, reportDraftFailure, retryModels } from "./routes.mjs";
 import { copy, slide } from "./story-schema.ts";
 import { guidance } from "./guidance.ts";
 
@@ -26,7 +26,7 @@ export default workflow({
   meta: { name: "draft", description: "Suggest slide copy in plan order" },
   input: s.object({ direction: s.string, slides: s.nonEmptyArray(slide) }),
   body: async ({ input, call, parallel }) => {
-    const models = draftModels();
+    const models = retryModels("Slide producer");
     return batches(input.slides, parallel, async slide => {
       const copy = await draftWithRetry((model: string) =>
         call(writer, { direction: input.direction, slide }, { model, label: slide.id, maxTurns: 1 }), models, slide.evidence);

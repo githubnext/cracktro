@@ -27,7 +27,9 @@ export function modelEnvironment(models, pins = {}) {
       lines.push(`# BLOCKED: no compatible ${hint} model for ${role} (${key})`);
       continue;
     }
-    if (role !== "Story pitcher") selected = [...new Set(selected)].slice(0, role === "Slide producer" ? 2 : 1);
+    if (role === "Editor" && pins[key] === undefined) selected = available.length ? available : selected.slice(0, 1);
+    if (role !== "Story pitcher") selected = [...new Set(selected)].slice(0,
+      role === "Slide producer" || role === "Editor" ? 2 : 1);
     if (!selected.every(id => /^[a-zA-Z0-9._/-]+$/.test(id))) throw new Error(`Invalid model ID for ${role}`);
     lines.push(`# ${role}: ${hint}`, `export ${key}=${selected.join(",")}`);
   }

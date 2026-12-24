@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
-import { batches, completePitches, completeProposal, draftWithRetry, repairChallenge, reportDraftFailure, reportEditorFailure } from "./routes.mjs";
-import { approvedPackets, challengePacket, checkDesigns, combineChallenges, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
+import { batches, completePitches, completeProposal, draftWithRetry, reportDraftFailure, reportEditorFailure } from "./routes.mjs";
+import { approvedPackets, challengePacket, challengeWithFallback, checkDesigns, combineChallenges, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
   const models = [
@@ -16,6 +16,9 @@ test("model discovery uses catalog priority, policy, effort and role-specific ov
   assert.equal(env.CRACKTRO_RIG_LAYOUT_SCOUT, "gpt-6-luna");
   assert.equal(env.CRACKTRO_RIG_SLIDE_PRODUCER, "claude-sonnet-5.5,gpt-6.2-sol");
   assert.equal(env.CRACKTRO_RIG_EDITOR, "gpt-6.2-sol");
+  const small = ["gpt-6-luna", "claude-haiku-5.5"].map(id => ({ id, supportedReasoningEfforts: ["high"] }));
+  assert.equal(parseEnv(modelEnvironment(small)).CRACKTRO_RIG_EDITOR, "claude-haiku-5.5,gpt-6-luna");
+  assert.equal(parseEnv(modelEnvironment([small[0], models[4]])).CRACKTRO_RIG_EDITOR, "gpt-6-luna");
   assert.equal(env.CRACKTRO_RIG_STORY_PITCHER, "claude-opus-5.5,gpt-6.3-astra");
   assert.equal(env.CRACKTRO_RIG_STORY_ARCHITECT, "claude-opus-5.5");
   assert.equal(env.OTHER, undefined);
@@ -94,42 +97,43 @@ test("editor diagnostics preserve failures without exposing model text", async t
   ]);
 });
 
-test("challenge uses its one repair turn for filler and blocks exhausted blank findings", async t => {
+test("challenge retries only unusable verdicts on a distinct model and preserves real findings", async t => {
   const log = t.mock.method(console, "error", () => {});
   const assignments = [{ ref: 3, id: "private", evidenceId: "E3" }];
-  async function turn(number, issues) {
-    const context = { turn: number, maxTurns: 2, input: { assignments } };
-    await repairChallenge(context, async () => {
-      context.completed = true;
-      context.output = { issues };
-    });
-    return context;
-  }
-  const filler = { ref: 3, defect: "x", fix: "x" };
-  const first = await turn(1, [filler]);
-  assert.equal(first.completed, false);
-  assert.equal(first.output, undefined);
-  assert.match(first.nextPrompt, /"issues":\[\]/);
-  const blank = { ref: 3, defect: " ", fix: "private" };
-  const last = await turn(2, [blank]);
-  assert.equal(last.nextPrompt, undefined);
-  const result = await resolveChallenge(assignments, last.output.issues, assert.fail);
-  assert.equal(result.blocked, true);
-  assert.deepEqual(result.unresolved, [blank]);
-  assert.match(result.errors[0], /defect blank/);
-  assert.deepEqual(log.mock.calls.map(call => call.arguments[0]), [
-    "Rig challenge: repair, turn 1, first assignment 3, issues[0].defect placeholder, incomplete 1/1",
-    "Rig challenge: blocked, turn 2, first assignment 3, issues[0].defect blank, incomplete 1/1",
-  ]);
+  const clear = { verdict: "clear", issues: [] };
   const good = { ref: 3, defect: "Early answer", fix: "Delay the reveal" };
-  const mixed = await turn(1, [good, { ...good, fix: "" }]);
-  assert.equal(mixed.nextPrompt, undefined);
-  const partial = await resolveChallenge(assignments, mixed.output.issues, assert.fail);
-  assert.equal(partial.issues[0].defect, good.defect);
-  assert.match(partial.errors[0], /Finding 2: fix blank/);
-  assert.equal((await turn(1, [])).completed, true);
-  assert.equal((await turn(2, [good])).completed, true);
-  assert.equal(log.mock.calls.length, 3);
+  const concerns = { verdict: "concerns", issues: [good] };
+  const blank = { ref: 3, defect: " ", fix: "private" };
+  const mixed = { verdict: "concerns", issues: [good, blank] };
+  const run = (first, second, models = ["primary", "alternate", "extra"]) =>
+    challengeWithFallback(assignments, models, async model => {
+      if (model === "primary") return first;
+      assert.equal(model, "alternate");
+      assert.notEqual(second, undefined);
+      return second;
+    }, assert.fail);
+  assert.equal((await run(clear)).attempts, 1);
+  assert.equal((await run(concerns)).attempts, 1);
+  for (const first of [null, { issues: [] }, { verdict: "uncertain", issues: [] },
+    { verdict: "clear", issues: [good] }, { verdict: "concerns", issues: [] }, mixed]) {
+    const result = await run(first, concerns);
+    assert.equal(result.attempts, 2);
+    assert.equal(result.blocked, undefined);
+    assert.equal(result.issues.length, 1);
+  }
+  const recovered = await run(mixed, clear);
+  assert.equal(recovered.issues[0].defect, good.defect);
+  const pinned = await run(mixed, undefined, ["primary", "primary"]);
+  assert.equal(pinned.attempts, 1);
+  assert.equal(pinned.blocked, true);
+  assert.deepEqual(pinned.unresolved, [blank]);
+  const exhausted = await run(null, mixed);
+  assert.equal(exhausted.blocked, true);
+  assert.equal(exhausted.issues.length, 1);
+  assert.match(exhausted.errors[1], /defect blank/);
+  assert.ok(log.mock.calls.every(call => !call.arguments[0].includes("private")));
+  assert.deepEqual(combineChallenges([{ id: "a", reply: recovered }, { id: "b", reply: exhausted }], []).verdicts,
+    [{ id: "a", verdict: "concerns", attempts: 2 }, { id: "b", verdict: "uncertain", attempts: 2 }]);
 });
 
 test("missing and placeholder challenge replies block only their scenes and preserve coverage", async () => {
