@@ -1,5 +1,13 @@
 {
   "slots": {
+    "8": {
+      "date": "2026-12-24",
+      "commit": "fa8d457f4e60061e04f07e1816c562dd57fb7716",
+      "criteria": "2.4.1-2.4.12 sampled, not conformance: title, bypass via reading launcher, focus order/visibility/obscuring/restoration, map location/headings, search/map navigation and link labels. 2.4.13 indicator area/contrast not quantified. Default skin; stage title and reading first/next slides; search/map/share/settings dialogs.",
+      "outcome": "Review performed; required fast-suite validation incomplete. No source changes or PR. Narrow-screen dock focus-order candidate recorded, not asserted as a WCAG failure solely from spatial order.",
+      "evidence": "Checkout SHA matched GitHub main. axe-core 4.11.1 before/after: 65 states each, no slot-8 rules reported. Focused Chromium journey repeated on fresh before/after decks in 10 cases: light/dark at 1280px with normal/reduced motion and 800/600/390px with reduced motion (900px height). 16 title-page Tab stops per case; none hidden or center-obscured. Settings reachable by reverse Tab from current map tile; settings/map/share restore triggers; search intentionally blurs but next Tab continues to sound. Reading entry/next focuses H1, including 300% text size; Back returns to accessibility launcher. At 390px only: title navigation ends at Next band (x332), then jumps left to Break timer (x92). Source orderDock sorts container boxes; arrows and timer tie at x92 although enabled arrows start x252. Screenshot and DOM measurements agree. 50 focused runtime/axe-lint tests pass; fast 495 pass, 2 environment failures. Open labeled/unlabeled PRs checked; history includes merged #179, #21, #46 and #573; no open overlap.",
+      "limitations": "Fast failures: permission/TLS preload access denied and Node 24 lacks --allow-net (repo pins Node 26). No assistive technology or other browser; no exhaustive reveal/author-control review, other skins, kiosk, presenter, embeds or exports. Unrelated contrast/inline-spacing findings were outside slot 8 (AA contrast nodes 153 before, 154 after). Sessions closed (CLI reports no browsers); prescribed server stop succeeded; OS-level PID verification denied by command policy. Retry validation in supported Node environment before proposing a fix."
+    },
     "5": {
       "date": "2026-12-21",
       "commit": "5a558cf92fc448eb5ff6526d808868b68a18e8f9",
@@ -50,6 +58,7 @@
     }
   },
   "findings": {
+    "2.4.3-dock-disabled-nav-container-bounds": {"status": "candidate-needs-criterion-review", "followup": "2026-12-24: reproduced before/after at 390x900, title, light/dark, reduced motion. Tab: Share -> Next step -> Next slide -> Next band -> Break timer (leftward x332 to x92). orderDock measures the navigation container including disabled leading controls; timer and container tie at x92. No focus obstruction in tested interactive controls. Assess whether grouped order impairs meaning/operability before calling a WCAG 2.4.3 A failure; if fixing, add 390px regression beyond existing 1280/800/600 coverage. No patch/PR; fast validation blocked by runner Node/permission prerequisites. No open overlapping work; related merged #179."},
     "scan-slide-map-name-mismatch": {"status": "fixed-on-default-branch", "followup": "scan.js now scans all 42 states on 2026-12-11"},
     "1.4.3-color-contrast-starter": {"status": "unreviewed", "followup": "axe color-contrast mostly on reveal-future (dimmed) content and starter slides; reproduce with a11y/lint-contrast.mjs in slot 4"},
     "2.5.8-target-size-small-viewport": {"status": "unreviewed-design", "followup": "stage scale shrinks controls at <=600 px (sim dials, uas-explorer); needs design decision on small-viewport layout"},
