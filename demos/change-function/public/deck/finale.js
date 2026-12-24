@@ -1,0 +1,3 @@
+window.CracktroDeck.slide({ id:'finale', scope:true, build:({h})=>({group:'finale',
+ notes:'What: Make the first step smaller.\nWhy: A better offer still requires a workable transition.\nWhen: Leave the reader with one practical question.',
+ el:h('section',{class:'slide switch-slide'},h('p',{class:'eyebrow'},'The takeaway'),h('h2',{},'Make the first step smaller'),h('div',{class:'switchboard',role:'img','aria-label':'A switch with a warm amber knob on a cool blue track, representing the step between staying and changing.'},h('div',{class:'track'},h('div',{class:'knob'})),h('p',{class:'takeaway'},'Find the barrier. Make the first step smaller.'))) }) });

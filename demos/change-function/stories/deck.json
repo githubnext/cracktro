@@ -1,0 +1,8 @@
+{
+  "thesis": "A proposed change is easier to assess when we consider both the current problem and the work of switching.",
+  "bands": [
+    { "id": "intro", "solo": true, "arc": "Open with a fictional postponed calendar change.", "slides": ["title"] },
+    { "id": "story", "arc": "Compare the two burdens, try a smaller step, then distinguish a historical snapshot from an explanation of adoption.", "slides": ["status-quo", "adoption-pain", "heuristic", "comparison", "snapshot", "rational-no"] },
+    { "id": "finale", "solo": true, "arc": "Return to the switch with one practical next step.", "slides": ["finale"] }
+  ]
+}
