@@ -49,6 +49,33 @@ enter and closed on leave; the slide's own
 - Bindings are renderer-neutral plain objects (DOM, SVG, Canvas, WebGL). Keep animation in CSS or
   slide mechanics; the simulator only supplies numbers.
 
+### Announce user-triggered simulation results
+
+A control can change the current result without consuming a presenter step. It needs its own
+meaningful completion announcement instead of relying on step descriptions. Add a persistent
+`role="status"` region with a polite live setting near the control, then replace its text only
+when the summary changes:
+
+```js
+const status = h("p", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+queue.onFrame(snapshot => {
+  if (slide.sims.sims?.queue !== queue || snapshot.error) return;
+  const summary = snapshot.state.ready ? "Run complete: ready." : "Run complete: retry needed.";
+  if (status.textContent !== summary) status.textContent = summary;
+});
+```
+
+- Announce completion or failure, not each frame or every intermediate numeric update.
+- Disable pending controls, clear stale results, and show a retry when a run fails. Ignore
+  callbacks for old visits or run IDs; in-flight inputs coalesce to the latest requested value.
+- Keep the most recent completed run's result authoritative. Do not let a superseded response
+  overwrite it. A loading or failure state should not erase the current control's label or values.
+- Review this with normal and reduced motion (`prefers-reduced-motion` or `?motion=off`), keyboard
+  and pointer controls, and the same control action repeated quickly.
+- Link the browser/manual review to [Accessibility review](a11y.md#review-beyond-the-scan).
+  DOM inspection can prove the status region and text; it cannot prove assistive-technology
+  compatibility, so the checklist is not a conformance claim.
+
 | Handle member | Purpose |
 |---|---|
 | `ready` | Promise of the InitializeResponse (capabilities, methods, seed) |
