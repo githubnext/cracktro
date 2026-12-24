@@ -1,5 +1,5 @@
 ---
-keywords: remake card, slide producer, dossier, slide list, runtime contract
+keywords: remake card, slide producer, dossier, slide list, runtime contract, paper illustrations
 ---
 
 # One slide: producer card
@@ -36,6 +36,9 @@ conflict or base mismatch → stop and report.
    refresh plan. Causality requires attributed impact. Attach Show evidence to source node
    (`refresh/evidence.md`). Label only synthetic-data visuals **SYNTHETIC**, never concepts.
    In the slide list, Notes is `illustrative` only when notes disclose that synthetic data, otherwise omit it.
+   Illustrating a scientific paper's math? Place a [Show the math](paper/SKILL.md#explain-the-math)
+   button beside the visual with `CracktroDeck.explain`. Trace the displayed result to the paper's
+   equation or method, distinguishing illustrative inputs from reported findings.
 3. Unique finding heading, no band prefix. Plan 2–5 beats (assertion, evidence ids, visual);
    one still may hold several. Serve [assigned role](adventure.md) without interaction or audio.
 4. Explore ≥3 concepts across three of 5/7/9/11 stars, starting at 11.

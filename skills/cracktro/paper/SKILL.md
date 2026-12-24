@@ -2,7 +2,7 @@
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
 metadata:
-    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity
+    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity, scientific article, Show the math, CracktroDeck.explain
 ---
 
 # Paper2Cracktro
@@ -193,6 +193,26 @@ visual clarity with verified redraws or rights-cleared credited crops, not
 summaries or shrunken pages. Preserve scales, units, legends, direction and
 caveats; never invent values. Describe the same relationship in Reading.
 
+### Explain the math
+
+For every slide illustrating a paper's mathematical relationship, including
+static diagrams and synthetic examples, put a **Show the math** button beside
+the visual. Keep the main point clear without opening it. Use
+[`CracktroDeck.explain({ title, steps })`](../simulator-slides.md#showing-the-math-behind-a-live-number)
+for reader-facing evidence; the private `#### Evidence` manifest isn't visible
+to readers.
+
+1. Start with what the visual shows. Cite the pinned paper and exact equation,
+   figure or methods passage in the panel and in `#### Bibliography`.
+2. Interleave plain-language `text` and `math`. Give the paper's formula,
+   define symbols, units and assumptions, and map terms to marks or controls.
+   Walk through the derivation or substitute the displayed inputs so a reader
+   can check the result. For interactive slides, read current values when the
+   panel opens.
+3. Distinguish the authors' findings from your simplifications or synthetic
+   inputs. State what the illustration cannot establish. If the paper gives
+   no formula, explain the documented method without inventing one.
+
 ### Qualified numeric claims
 
 Keep a quantitative comparison and its qualification together on the final
@@ -235,7 +255,7 @@ Missing evidence → block. Justify N/A.
 | Role | Gate |
 |---|---|
 | fidelity | Trace every slide → claim → evidence → passage (caveats, credit, contradiction). Verify number, comparison and qualification visible together against final `text.last`. Reverse-check every figure/panel. Run `bibliography.mjs check` on generated captions/exports; open References in browser; run `story/check.mjs`. |
-| numbers | Recompute units, denominators, uncertainty, rounding and comparisons against pinned observations. |
+| numbers | Recompute units, denominators, uncertainty, rounding and comparisons against pinned observations. Open each Show the math panel, check the steps against the cited passage and reproduce the displayed result, including after changing inputs. |
 | simulation | Compare known cases, limits, seeds, approximations and recorded output to independent calculations. |
 | story | Compare presentation-size illustration beside original figure/caption. Require equally clear takeaway, marks and limits without narration. Log per figure/slide ID. Check transitions, prerequisites; use [fresh rank reviewers](../story-rank-procedure.md). |
 | liveness | Run `node <skill-dir>/story/rank.mjs liveness --url "$preview" --slides "$slides"` on full motion-enabled audited deck. Attach passing verdict under `liveness`; no `chartFailures`. Watch counted motion in context. Reject decorative loops, empty ticks, misleading motion regardless of score. |
