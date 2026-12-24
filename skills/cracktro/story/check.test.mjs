@@ -767,6 +767,17 @@ test("story and one-slide producer prompts turn simulation-worthy metaphors into
     assert.match(read(guide), /\]\(story-delight\.md#simulation-fit\)/, guide);
 });
 
+test("paper illustrations route producers and scientific reviewers to reader-facing math evidence", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8");
+  const paper = read("paper/SKILL.md");
+  const math = paper.split("### Explain the math\n")[1]?.split("\n### ")[0];
+  assert.ok(math, "provide the producer card's linked math instructions");
+  assert.match(read("remake-card.md"), /\]\(paper\/SKILL\.md#explain-the-math\)/);
+  assert.match(math, /CracktroDeck\.explain\(\{ title, steps \}\)/);
+  assert.match(math, /exact equation[\s\S]*displayed inputs/);
+  assert.match(paper, /^\| numbers \| .*Show the math.*cited passage.*displayed result/m);
+});
+
 test("child-sessions.md preloads name existing guides and sections", () => {
   const guide = readFileSync(here("../child-sessions-roles.md"), "utf8");
   for (const doc of ["SKILL.md", "default-deck.md", "story-rank.md", "storytelling.md", "update.md"])
