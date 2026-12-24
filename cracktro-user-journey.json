@@ -1,7 +1,8 @@
 {
   "runs": [
     {"date": "2026-12-22", "commit": "01399c3", "goal": 2, "variation": "desktop 1280x800; search 'kiosk' then 'pick a demo' via keyboard, in-deck link, browser back/forward; empty-query list", "outcome": "PR #570 merged: search jump history + ellipsis"},
-    {"date": "2026-12-23", "commit": "main@run51455957515", "goal": 3, "variation": "desktop 1440x900; G, arrows/Home/End, B timer row, Ctrl+3 inside map, Esc, tile click across bands, browser Back", "outcome": "PR proposed (pending): map jumps push history; timer hint lists arrows"}
+    {"date": "2026-12-23", "commit": "main@run51455957515", "goal": 3, "variation": "desktop 1440x900; G, arrows/Home/End, B timer row, Ctrl+3 inside map, Esc, tile click across bands, browser Back", "outcome": "PR proposed (pending): map jumps push history; timer hint lists arrows"},
+    {"date": "2026-12-24", "commit": "main@run51680490762", "goal": 4, "variation": "desktop 1280x720; More tools menu, N notes while stepping title->features->feature-demos, Ctrl+3 break timer, K then P presenter popup, popup arrows/H/Shift+H", "outcome": "PR proposed (pending): empty stage notes panel says 'No speaker notes for this slide.'"}
   ],
   "quirks": {
     "g2-search-jump-no-history": {"status": "fixed, PR #570 merged", "severity": "wrong"},
@@ -12,7 +13,11 @@
     "g3-map-tile-jump-no-history": {"status": "fixed in proposed PR (pending)", "severity": "wrong"},
     "g3-timer-hint-omits-left-right-arrows": {"status": "fixed in proposed PR (pending)", "severity": "polish"},
     "g3-ctrl3-noop-inside-map": {"status": "reported, not fixed: map dialog swallows keys; timer lengths are in the map; help text says so", "severity": "polish"},
-    "g3-timer-esc-returns-to-stage-not-map": {"status": "observed, judged by design", "severity": "polish"}
+    "g3-timer-esc-returns-to-stage-not-map": {"status": "observed, judged by design", "severity": "polish"},
+    "g4-stage-notes-empty-panel-no-notes-slide": {"status": "fixed in proposed PR (pending)", "severity": "confusing"},
+    "g4-presenter-view-only-in-kiosk": {"status": "reported, not fixed: P and dock button are kiosk-only by design (shortcut sheet says so); no More tools item; rehearsal timer exists only in presenter window; Ctrl+3 is a countdown break timer", "severity": "confusing"},
+    "g4-step-advanced-after-reload-and-first-input": {"status": "not reproduced in scripted runs (likely playwright-cli reload/snapshot race)", "severity": "wrong"},
+    "g4-question-mark-no-help": {"status": "observed: ? does nothing; shortcut sheet lives in slide map (G)", "severity": "polish"}
   },
-  "env_notes": "bash allowlist blocks pipes, &&, grep with backslash-pipe, heredocs, background jobs, rg; before server on 4329 also serves /after/. fast suite: 2 env failures (lint cli TLS perms, node --allow-net on Node 24). run-code lacks window; use page.evaluate. CracktroDeck.deck().state() gives {index,id,steps}."
+  "env_notes": "bash allowlist blocks pipes, &&, env prefix (CHROME_PATH=... node), echo $?, grep with backslash-pipe or quoted ?, heredocs, background jobs, rg; browser tests skip without CHROME_PATH so cannot run here. before server on 4329 also serves /after/. fast suite: 2 env failures (lint cli TLS perms, node --allow-net on Node 24). run-code lacks window; use page.evaluate; use --filename=/tmp/gh-aw/agent/x.js for run-code scripts. CracktroDeck.deck().state() gives {index,id,steps}. Presenter popup: K then P, context.pages()[1]; selectors .cr-prv-notes .cr-prv-el .cr-prv-pos."
 }
