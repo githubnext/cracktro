@@ -1214,11 +1214,14 @@
     deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
     tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]],
   };
+  // Share of the lost red/green signal moved into green and blue. Protan weights were tuned so that sibling hues
+  // (violet and pink) and red/green/amber status pairs stay apart under protanopia after the luminance step.
+  const VISION_SPREAD = { protan: [0.5, 0.25], deutan: [0.7, 0.7] };
   const visionRgb = (rgb, family) => {
     const linear = rgb.map(v => v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
     const error = VISION[family].map((row, i) => linear[i] - row.reduce((sum, n, j) => sum + n * linear[j], 0));
     const correction = family === "tritan" ? [error[0] + 0.7 * error[2], error[1] + 0.7 * error[2], 0] :
-      [0, error[1] + 0.7 * error[0], error[2] + 0.7 * error[0]];
+      [0, error[1] + VISION_SPREAD[family][0] * error[0], error[2] + VISION_SPREAD[family][1] * error[0]];
     const adjusted = linear.map((v, i) => {
       const c = Math.max(0, Math.min(1, v + correction[i]));
       return 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
