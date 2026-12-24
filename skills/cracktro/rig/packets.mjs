@@ -151,24 +151,34 @@ function findingProblem(item) {
   }
 }
 
-function verdictProblem(report) {
-  if (!Array.isArray(report?.issues)) return "missing challenge response";
-  const { verdict, issues } = report;
-  if (verdict === "uncertain") return "uncertain verdict";
-  if (verdict === "clear") return issues.length ? "clear with findings" : null;
-  if (verdict !== "concerns") return "missing or invalid verdict";
-  if (!issues.length) return "concerns without findings";
-  const index = issues.findIndex(item => findingProblem(item));
-  return index < 0 ? null : `issues[${index}].${findingProblem(issues[index])}`;
+function parseChallenge(report) {
+  const answer = report?.answer?.trim();
+  const issues = [];
+  if (!answer) return { issues, problem: "missing challenge response" };
+  if (/^clear$/i.test(answer)) return { issues };
+  if (/^uncertain$/i.test(answer)) return { issues, problem: "uncertain verdict" };
+  let problem;
+  for (const [index, line] of answer.split(/\r?\n/).entries()) {
+    if (!line.trim()) continue;
+    const [ref, defect, fix, extra] = line.split("|").map(part => part.trim());
+    if (!/^[1-9]\d*$/.test(ref) || !Number.isSafeInteger(Number(ref)) || fix === undefined || extra !== undefined) {
+      problem ??= `line ${index + 1}: expected ref | defect | fix`;
+      continue;
+    }
+    const issue = { ref: Number(ref), defect, fix };
+    issues.push(issue);
+    const error = findingProblem(issue);
+    if (error) problem ??= `line ${index + 1}: ${error}`;
+  }
+  return { issues, problem };
 }
 
 export async function challengeWithFallback(assignments, models, ask, relink) {
   const choices = [...new Set(models)].slice(0, 2);
   const findings = [], errors = [];
   for (const [index, model] of choices.entries()) {
-    const report = await ask(model);
-    const problem = verdictProblem(report);
-    for (const item of Array.isArray(report?.issues) ? report.issues : []) {
+    const { issues, problem } = parseChallenge(await ask(model));
+    for (const item of issues) {
       if (!findings.some(prior => isDeepStrictEqual(prior, item))) findings.push(item);
     }
     if (!problem) {

@@ -100,11 +100,11 @@ test("editor diagnostics preserve failures without exposing model text", async t
 test("challenge retries only unusable verdicts on a distinct model and preserves real findings", async t => {
   const log = t.mock.method(console, "error", () => {});
   const assignments = [{ ref: 3, id: "private", evidenceId: "E3" }];
-  const clear = { verdict: "clear", issues: [] };
+  const clear = { answer: " CLEAR " };
   const good = { ref: 3, defect: "Early answer", fix: "Delay the reveal" };
-  const concerns = { verdict: "concerns", issues: [good] };
-  const blank = { ref: 3, defect: " ", fix: "private" };
-  const mixed = { verdict: "concerns", issues: [good, blank] };
+  const concerns = { answer: "3 | Early answer | Delay the reveal" };
+  const blank = { ref: 3, defect: "", fix: "private" };
+  const mixed = { answer: `${concerns.answer}\r\n3 |  | private` };
   const run = (first, second, models = ["primary", "alternate", "extra"]) =>
     challengeWithFallback(assignments, models, async model => {
       if (model === "primary") return first;
@@ -114,8 +114,11 @@ test("challenge retries only unusable verdicts on a distinct model and preserves
     }, assert.fail);
   assert.equal((await run(clear)).attempts, 1);
   assert.equal((await run(concerns)).attempts, 1);
-  for (const first of [null, { issues: [] }, { verdict: "uncertain", issues: [] },
-    { verdict: "clear", issues: [good] }, { verdict: "concerns", issues: [] }, mixed]) {
+  const multiple = await run({ answer: `${concerns.answer}\n\n3|Missing unit|Label the axis` });
+  assert.deepEqual(multiple.issues.map(issue => issue.defect), ["Early answer", "Missing unit"]);
+  for (const first of [null, { answer: " " }, { answer: "UNCERTAIN" }, { answer: "3|x|x" },
+    { answer: `CLEAR\n${concerns.answer}` }, { answer: "3 | missing fix" }, { answer: "E3|bad|ref" },
+    { answer: "3|a|b|c" }, { answer: "private" }, mixed]) {
     const result = await run(first, concerns);
     assert.equal(result.attempts, 2);
     assert.equal(result.blocked, undefined);

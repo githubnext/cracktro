@@ -329,8 +329,12 @@ dispatch. Check for leaked answers, a generic
 finale and misleading comparisons. Revise only affected copy or designs;
 never pass a blocked alternative or treat a clean report as visual approval.
 Each small/high critic receives one scene and nearby headlines for context,
-up to four in parallel. The critic selects numbered slide/evidence pairs;
-the workflow restores both IDs. Check `reviewedIds` against the requested IDs.
+up to four in parallel. The critic writes just one `answer` string: `CLEAR`,
+`UNCERTAIN`, or one `ref | defect | fix` line per finding. Ask for at most
+two high-impact findings per scene, grounded in the packet. The workflow
+parses the lines, derives the verdict and restores both IDs locally. Malformed
+lines trigger fallback without discarding valid siblings. The saved JSON
+format is unchanged. Check `reviewedIds` against the requested IDs.
 Only unknown references with usable findings get one relinking pass; it cannot
 rewrite findings. A literal `x` in a defect or fix is incomplete, not a clean review.
 Check `blocked` before dispatch. If true, retain valid `issues`, inspect `errors`

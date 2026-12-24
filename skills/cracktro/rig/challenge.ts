@@ -9,7 +9,6 @@ const scene = s.object({ slide, copy, concept, beats, finale: s.boolean,
 const assignmentsSchema = s.nonEmptyArray(s.object({
   ref: s.int, id: s.nonEmptyString, evidenceId: s.nonEmptyString, claim: s.nonEmptyString,
 }));
-// Validate prose per finding so one blank string cannot discard valid siblings.
 const finding = s.object({ ref: s.int, defect: s.string, fix: s.string });
 
 // Agent role: independently challenge selected mechanics before implementation.
@@ -38,15 +37,15 @@ These flags prompt inspection, not automatic defects.
 Flag ambiguous neutral states and transitions that teach nothing new.
 Check scope, matched populations, units, credits, baseline, proportional geometry and scale.
 Challenge misleading encodings even if the labels are correct. Return only actionable
-defects for this scene. Other headlines are context only. Merge related issues.
-Use one short sentence each for defect and concrete fix, never filler.
-Decide the verdict first. Use clear when you found no actionable defect,
-concerns for one or more specific findings, or uncertain if the scene cannot
-be assessed from the packet. For clear or uncertain return an empty issues array.
-Never insert a dummy finding. Each concern needs a substantive defect and fix.
-Copy the integer ref from assignments for the
-affected slide and its evidence, never a scene position or evidence number. No scores.`,
-  output: s.object({ verdict: s.enum("clear", "concerns", "uncertain"), issues: s.array(finding) }),
+defects for this scene. Other headlines are context only. Report at most the
+two most consequential defects supported by the packet. Don't speculate about
+unseen frames, demand unavailable statistics or repeat scope already in view.
+In answer, write CLEAR if nothing needs fixing, or UNCERTAIN if you cannot assess it.
+Otherwise write one line per finding in this format:
+ref | what is wrong | how to fix it
+Use the integer ref from assignments, not the evidence ID. Keep each part short.
+No headings, bullets, scores or filler.`,
+  output: s.object({ answer: s.string }),
 });
 
 // Agent role: relink invalid references without regenerating or rewriting findings.
