@@ -1,5 +1,5 @@
 ---
-keywords: setup verification, host browser, smoke test, preview, browser checks
+keywords: setup verification, host browser, smoke test, preview, browser checks, text overlap, overflow.mjs, divider
 ---
 
 # Setup: host browser verification
@@ -126,7 +126,9 @@ initial frame and every consumed step for:
 - text/geometry outside the scaled stage (tolerance default 1 unscaled stage pixel);
 - in-stage text collisions, including text covered by a higher-painted background box;
 - text crossed by a graphic (`kind: "graphic"`): a visible SVG mark, image, canvas, tinted box or frame
-  border painted through the middle band of a text line. A label sitting wholly on its bar or plate,
+  border painted through a text line. The checker also samples thin horizontal borders directly
+  to catch footer dividers crossing the upper part of an SVG label without flagging underlines.
+  A label sitting wholly on its bar or plate,
   marks with under 1.5:1 contrast against their backdrop, and marks hidden by the text's own opaque
   panel are not reported;
 - text bleeding out of the card, pill or panel framing it.

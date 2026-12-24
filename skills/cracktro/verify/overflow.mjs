@@ -6,6 +6,8 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { withDeckPage, walkSlides } from "./shoot.mjs";
 import { inspectImages } from "./images.mjs";
+import { inspectCredits } from "./credits.mjs";
+import { matchesWork } from "../bibliography/migrate.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/overflow.mjs <url> [ids] [options]
 
@@ -281,7 +283,7 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
     for (const cover of covers) compare(text, cover, "cover");
   }
   // Text crossed by a graphic: SVG marks, images, canvases, tinted boxes or frame borders that
-  // paint through the middle band of a text line, which no underline or tight line box reaches.
+  // paint through a text line, excluding underlines and incidental line-box contact.
   const svgRoot = el => {
     let root = el.closest?.("svg");
     while (root?.ownerSVGElement) root = root.ownerSVGElement;
@@ -355,13 +357,26 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
     const root = svgRoot(text.el);
     if (root && root === svgRoot(graphic.el)) return;
     const t = text.rect, g = graphic.rect, h = t.bottom - t.top;
+    const border = graphic.mode === "border";
     const top = t.top + h * .3, bottom = t.bottom - h * .3;
-    if (g.right <= t.left || g.left >= t.right || g.bottom <= top || g.top >= bottom) return;
+    const upperLimit = border ? t.top + h * .2 : top;
+    if (g.right <= t.left || g.left >= t.right || g.bottom <= upperLimit || g.top >= bottom) return;
     const dx = Math.max(2 * scaleX, (t.right - t.left) / 160), dy = Math.max(scaleY, (bottom - top) / 12);
     const hits = [];
     let total = 0;
-    for (let y = top; y <= bottom + .01; y += dy) {
+    const sampleRow = y => {
       for (let x = t.left + dx / 2; x < t.right; x += dx, total++) if (paints(graphic, x, y)) hits.push([x, y]);
+    };
+    for (let y = top; y <= bottom + .01; y += dy) sampleRow(y);
+    // A thin divider can fall between rows or cross capitals above the middle band.
+    if (border && hits.length < 8) {
+      const box = graphic.el.getBoundingClientRect(), s = style(graphic.el);
+      for (const edge of ["Top", "Bottom"]) {
+        const thickness = parseFloat(s[`border${edge}Width`]) * scaleY;
+        if (!thickness || transparent(s[`border${edge}Color`])) continue;
+        const y = edge === "Top" ? box.top + thickness / 2 : box.bottom - thickness / 2;
+        if (y >= upperLimit && y <= bottom) sampleRow(y);
+      }
     }
     if (hits.length < 8 || visibleContrast(graphic) < 1.5) return;
     // The text's own panel hides the graphic unless hit testing shows the graphic above it; panels
@@ -395,6 +410,18 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
   for (const text of textRects) for (const graphic of graphics) cross(text, graphic);
   for (const finding of crossings.values()) overlaps.set(JSON.stringify(["graphic", finding.selector, finding.otherSelector]), finding);
   return { stage: { width, height }, findings: [...findings.values()], overlaps: [...overlaps.values()], bleeds: [...bleeds.values()] };
+}
+
+export async function checkCredits(page, uses) {
+  const direct = {};
+  if (uses?.length) {
+    const urls = await page.locator(".slide.active a[href^='http']").evaluateAll(links => links.map(link => link.href));
+    for (const href of urls) {
+      const refs = new Set(uses.filter(use => matchesWork(href, use.record)).map(use => use.ref));
+      if (refs.size === 1) direct[href] = [...refs];
+    }
+  }
+  return page.evaluate(inspectCredits, direct);
 }
 
 export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 1000, tolerance = 1, log = console.log } = {}) {
