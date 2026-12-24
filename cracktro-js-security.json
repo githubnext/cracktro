@@ -156,7 +156,19 @@
         {"status": "dismissed", "where": "innerHTML sites", "category": "unchanged: clearing writes only"}
       ],
       "outcome": "noop, no confirmed finding"
+    },
+    {
+      "date": "2026-12-25",
+      "areas": ["update.mjs", "split-slides.mjs", "runtime.js hash/query parse", "build/index.js, integration.js middleware", "art-direction, voxels benchmark", "tts/webgpu.mjs", "http:// grep"],
+      "commit": "main HEAD, no patch",
+      "findings": [
+        {"status": "dismissed", "where": "engine/runtime.js:9346 viewFrom, :10511 parseHash", "category": "tour hasOwn; view payload JSON in try; concept/ref matched against known sets; title via text/tooltip only"},
+        {"status": "dismissed", "where": "build/index.js:155 redirect Location", "category": "base/page from config, url.search percent-encoded"},
+        {"status": "dismissed", "where": "tts/webgpu.mjs:70-110", "category": "127.0.0.1 + UUID token + Host check; asset allowlist; voice id regex /^[ab][fm]_[a-z]+$/ before asset path; body caps"},
+        {"status": "dismissed", "where": "update.mjs, split-slides.mjs", "category": "operator CLI; no exec"}
+      ],
+      "outcome": "noop, no confirmed finding"
     }
   ],
-  "notes": "Run12: preview-watch, optimize, ambient, applier/worker/operators, shader-program clean; avoid grepping engine/msagl.js (minified, huge output); use [(] not \\( in grep -E. Run11: addons, pdf, build writers, migrate, gh-aw-go, src/href sites clean. Run10: images, playtest, outcomes, dossier clean. Run9: bibliography, paper, card, metaphors, cloudflared clean (htmlSpans ReDoS low, unfixed). Run8: adx, workiq, is-main, debug.mjs clean. Run7: a11y, lsp, mergePatch, repotown links, scaffold loader clean. Bash allowlist blocks compound/find/sed; use plain grep -rnF, ls. Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
+  "notes": "Run13: update, split-slides, hash params, build middleware, tts webgpu clean; git rev-parse and compound bash are blocked. Run12: preview-watch, optimize, ambient, applier/worker/operators, shader-program clean; avoid grepping engine/msagl.js (minified, huge output); use [(] not \\( in grep -E. Runs 1-11 covered most dirs (see entries); paper/discover.mjs htmlSpans ReDoS low, unfixed. Remaining ideas: runtime.js markdown/inline renderers, soundtrack.js, ontology.js. Only merged [security] PRs exist (221, 279). Stray notes-tmp.txt in memory dir. Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
 }
