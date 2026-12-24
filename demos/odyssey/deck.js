@@ -161,18 +161,23 @@
   // Sideband: the carrier survives the corner, but the upper voice loses detail.
   // The upcall hands the interval to the apps. Leave the measurements alone.
   const sound = window.CracktroDeck.synth({ muted: false, soundtrack: {
-    seed: 1997, bpm: 75, key: "C", scale: "major",
+    seed: 1997, bpm: 92, key: "C", scale: "major",
     motifs: {
-      route: { degrees: [8, 12, 9, null, 8, 9] },
-      echo: { degrees: [9, 8, 12, null, 10, 9] },
-      clear: { degrees: [8, 9, 10, null, 13, 12, 10, null, 9, 8, null, 6] },
-      shadow: { degrees: [9, null, 8, 6, null, 8, 10, 9, null, 6, 5] },
+      route: { degrees: [8, 13, 10, null, 9, 8] },
+      echo: { degrees: [10, 9, 13, null, 10, 8] },
+      clear: { degrees: [8, 13, 10, null, 9, 8, null, 9] },
+      shadow: { degrees: [8, 13, 10, null, 9, null, 6, null] },
+      corner: { degrees: [10, 9, null, 6, 8, 10, 9, null] },
+      steps: { degrees: [1, null, 5, null, 1, null, null, 6] },
+    },
+    layers: {
+      walk: { instrument: "bloom", motif: ["clear", "shadow", "clear", "corner"], everyBars: 2, gain: .072, cutoff: 1100 },
+      tread: { instrument: "bass", motif: "steps", beats: .5, transpose: -12, gain: .019 },
     },
     bands: {
       "The walk": {
         carrier: { instrument: "drone", notes: [48], gain: .032 },
         receiver: { instrument: "air", gain: .009, cutoff: 850 },
-        walk: { instrument: "bloom", motif: ["clear", "shadow"], everyBars: 3, gain: .075, cutoff: 1100 },
       },
     },
     slides: { bibliography: false },

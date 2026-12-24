@@ -131,7 +131,9 @@ window.CracktroDeck.slide({
     };
     const soundtrack = {
       mean: { ...sea.mean, bind: { intensity: prediction } },
-      tide: { instrument: "bloom", motif: ["swell", "ebb"], everyBars: 3, cutoff: 950,
+      current: { instrument: "bass", motif: "current", everyBars: 3, transpose: -12,
+        bind: { gain: { source: "--swell", range: [0, .016] } } },
+      tide: { instrument: "bloom", motif: ["swell", "ebb", "swell", "spray"], everyBars: 3, cutoff: 950,
         bind: { gain: { source: "--swell", range: [0, .09] } } },
       lull: { ...departureVoice, notes: [50], pan: -.32 },
       gust: { ...departureVoice, notes: [64], pan: .32 },

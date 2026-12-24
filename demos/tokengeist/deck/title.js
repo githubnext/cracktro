@@ -3,7 +3,8 @@ window.CracktroDeck.slide({
   graph: {
     soundtrack: {
       ghost: { instrument: "glass", motif: "backward", beats: .5, everyBars: 3, gain: .032, cutoff: 1050 },
-      afterimage: { instrument: "bloom", motif: ["trace", "imprint"], everyBars: 3, gain: .08, cutoff: 1250 },
+      afterimage: { instrument: "bloom", motif: ["trace", "imprint", "trace", "fade"], everyBars: 3, gain: .08, cutoff: 1250 },
+      shadow: { instrument: "bass", motif: "shadow", everyBars: 3, transpose: -12, gain: .016 },
     },
   },
   css: `

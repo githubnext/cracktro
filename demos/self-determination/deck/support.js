@@ -175,7 +175,6 @@ window.CracktroDeck.slide({
     return { group:"context", el, ...nav, stepNav:true,
       graph:{ inputs:() => margins[nav.current()], soundtrack:{
         pin:{ instrument:"drone", notes:[55], gain:.03 },
-        paper:{ instrument:"bloom", motif:["fold","unfold"], everyBars:3, gain:.07, cutoff:1050 },
         fork:margin("--formats", 62, .32),
         marks:margin("--checks", 59, .32),
         exchange:margin("--voices", 64, -.32),

@@ -1,5 +1,6 @@
 window.CracktroDeck.slide({
   id:"evidence",
+  graph:{ soundtrack:false },
   scope:true,
   css:`
     .ev-head { align-content:start; }

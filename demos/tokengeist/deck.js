@@ -117,11 +117,14 @@
   };
   const { academic } = window.CracktroDeck.skins;
   const sound = window.CracktroDeck.synth({ muted: false, soundtrack: {
-    key: "A", bpm: 75,
+    // Afterimage: a trail of three notes, replayed backwards and fading into a lower register.
+    key: "A", bpm: 80,
     motifs: {
       backward: { degrees: [null, 9, null, 5, null, null, 1] },
-      trace: { degrees: [12, 10, null, 8, 10, 12, null, 13, 12, null, 10] },
-      imprint: { degrees: [10, null, 8, 10, 12, null, 15, 13, 12, 10, 8] },
+      trace: { degrees: [8, 13, 12, null, 10, null, 8, 10, null, 12, null, 13] },
+      imprint: { degrees: [12, 13, 8, null, 10, 8, null, 12, 13, null, 8, null] },
+      fade: { degrees: [12, 13, 8, null, 10, null, 8, null, 5, 6, 3, null] },
+      shadow: { degrees: [1, null, null, 5, null, 3, null, null, 1, null, 5, null] },
     },
   } });
   window.CracktroDeck.create({

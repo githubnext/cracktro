@@ -94,16 +94,18 @@
     return { h, s, sound, text, label, rect, dot, line, flow, art, reveal, frame };
   };
   const soundtrack = {
-    seed: 2010, bpm: 84, key: "D", scale: "dorian",
+    // The surface leap returns as a slow descent over a 3+3+2 undercurrent.
+    seed: 2010, bpm: 78, key: "D", scale: "dorian",
     motifs: {
-      rise: { degrees: [1, null, 5, null, 8, 7, null, 5, null, 3, 5, null, 3, 2, null, 1] },
-      fall: { degrees: [3, null, 7, null, 9, 8, null, 5, null, 4, 3, null, 2, 3, null, 2] },
-      tide: { degrees: [1, null, 1, 5, null, 1, 7, null] },
+      rise: { degrees: [5, null, 10, 9, null, 8, 6, null] },
+      drift: { degrees: [5, null, 10, 12, null, 10, 9, 8] },
+      sink: { degrees: [8, 7, 6, null, 5, null, 3, 4] },
+      tide: { degrees: [1, null, null, 5, null, null, 7, null] },
     },
     layers: {
-      lead: { instrument: "bloom", motif: ["rise", "fall", "rise", "fall"], everyBars: 2, beats: .5, gain: .075, cutoff: 1050 },
-      bass: { instrument: "bass", motif: "tide", beats: .5, transpose: -12, gain: .034 },
-      pulse: { instrument: "kick", everyBars: .5, gain: .021 },
+      lead: { instrument: "bloom", motif: ["rise", "drift", "rise", "sink"], everyBars: 2, gain: .075, cutoff: 1050 },
+      bass: { instrument: "bass", motif: "tide", beats: .5, transpose: -12, gain: .029 },
+      pulse: { instrument: "kick", everyBars: 2, gain: .016 },
     },
   };
   const sounds = { sample: { always: true, gap: .12, events: [

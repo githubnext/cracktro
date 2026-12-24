@@ -5,7 +5,7 @@ window.CracktroDeck.slide({
   graph: {
     soundtrack: {
       return: { instrument: "bloom", motif: ["echo", "route"], transpose: -12, beats: 2,
-        everyBars: 3, gain: .067, cutoff: 800 },
+        everyBars: 3, sync: "deck", gain: .023, cutoff: 800 },
     },
   },
   css: `

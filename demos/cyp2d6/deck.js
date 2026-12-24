@@ -61,17 +61,20 @@
   // the finale recalls the question lower and slower, still open. No cue marks a result,
   // risk or phenotype. UI sounds stay off; M toggles the mix.
   const sound = window.CracktroDeck.synth({ muted:false, soundtrack:{
-    seed:2020, bpm:60, key:"D", scale:"major",
+    seed:2020, bpm:68, key:"D", scale:"major",
     motifs:{
       footnote:{ degrees:[12, null, 13, 9] },
       echo:{ degrees:[null, null, 12, null, 13, null, 9] },
       cis:{ degrees:[9, null, null, 13] },
       recall:{ degrees:[5, null, null, 6, null, null, null, 2] },
-      margin:{ degrees:[12, 13, null, 9, 8, 9, null, 12, null, 10, 9] },
-      aside:{ degrees:[9, null, 12, 13, 12, null, 10, 8, null, 9] },
+      margin:{ degrees:[9, null, 13, 12, null, 10, 9, null] },
+      aside:{ degrees:[9, null, 13, 12, 10, null, 12, 13] },
+      question:{ degrees:[12, 10, null, 9, 6, null, 9, null] },
+      ruled:{ degrees:[1, 5, null, null, 6, null, null, 5] },
     },
     layers:{ room:{ instrument:"air", gain:.008, cutoff:560 },
-      line:{ instrument:"bloom", motif:["margin","aside"], everyBars:3, gain:.08, cutoff:1050 } },
+      line:{ instrument:"bloom", motif:["margin","aside","margin","question"], everyBars:2, gain:.073, cutoff:1050 },
+      ruler:{ instrument:"bass", motif:"ruled", everyBars:2, transpose:-12, gain:.014 } },
     bands:{ score:{ bed:{ instrument:"pad", notes:[50, 57], gain:.05, cutoff:640 } } },
     slides:{ bibliography:false },
   } });

@@ -40,19 +40,22 @@
   // softmax, BLEU and the complexity table stay silent; the finale recalls the question lower
   // and slower, still open. No cue marks a result or a cost.
   const sound = window.CracktroDeck.synth({ muted: false, soundtrack: {
-    seed: 1706, bpm: 66, key: "A", scale: "pentatonic",
+    seed: 1706, bpm: 82, key: "A", scale: "pentatonic",
     motifs: {
       query: { degrees: [9, null, 6, 7] },
       chain: { degrees: [1, 2, 3, 4] },
       headA: { degrees: [9, null, null, 7] },
       headB: { degrees: [null, 6, null, null, 7] },
       recall: { degrees: [4, null, null, 1, null, null, null, 2] },
-      attend: { degrees: [6, 7, 9, null, 8, 7, null, 6, 4, null, 7] },
-      connect: { degrees: [9, null, 7, 6, 7, null, 10, 9, 8, null, 6] },
+      attend: { degrees: [9, 6, null, 7, 8, null, 7, 6] },
+      split: { degrees: [9, 6, null, 7, 10, 9, null, 8] },
+      gather: { degrees: [10, 9, 7, null, 8, 6, null, 7] },
+      link: { degrees: [1, null, 4, null, null, 2, 4, null] },
     },
     layers: {
       room: { instrument: "air", gain: .009, cutoff: 600 },
-      thread: { instrument: "bloom", motif: ["attend", "connect"], everyBars: 3, gain: .072, cutoff: 1150 },
+      thread: { instrument: "bloom", motif: ["attend", "split", "attend", "gather"], everyBars: 2, gain: .068, cutoff: 1150 },
+      links: { instrument: "bass", motif: "link", everyBars: 2, transpose: -12, gain: .018 },
     },
     bands: { mechanism: { bed: { instrument: "pad", notes: [45, 52], gain: .036, cutoff: 680 } } },
     slides: { bibliography: false },

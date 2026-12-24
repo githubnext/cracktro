@@ -54,14 +54,17 @@
       bind: { gain: { source: "--ink-b", range: [0, .044], smooth: .15 } } },
   };
   const soundtrack = {
-    seed: 2014, bpm: 60, key: "F", scale: "dorian",
+    seed: 2014, bpm: 88, key: "F", scale: "dorian",
     motifs: {
-      impression: { degrees: [8, null, 13, 12, 10, 9, null, 8, 6, null, 8] },
-      offset: { degrees: [13, 12, null, 8, 9, null, 10, 12, 9, null, 6] },
+      impression: { degrees: [8, 13, null, 12, 10, null, 9, 8] },
+      offset: { degrees: [13, 8, null, 9, 10, null, 12, 13] },
+      overprint: { degrees: [13, 8, null, 9, 12, 10, 9, null] },
+      roller: { degrees: [1, null, null, 5, 1, null, 3, null] },
     },
-    bands: { game: {
-      registration: { instrument: "bloom", motif: ["impression", "offset"], everyBars: 3, gain: .076, cutoff: 1150 },
-    } },
+    layers: {
+      registration: { instrument: "bloom", motif: ["impression", "offset", "impression", "overprint"], everyBars: 2, gain: .074, cutoff: 1150 },
+      pressRoll: { instrument: "bass", motif: "roller", beats: .5, transpose: -12, gain: .021 },
+    },
     slides: { bibliography: false },
   };
   window.CracktroDeck.create({
