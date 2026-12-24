@@ -439,6 +439,12 @@ Test it with `node --test skills/cracktro/reflection/digest.test.mjs`.
 Reflection issues are ordinary issues: the factory acts on one only after a
 maintainer adds `cracktro:implement`.
 
+To exercise and fix the optional Rig integration directly, invoke
+[`/cracktro-rig-loop`](.github/skills/cracktro-rig-loop/SKILL.md). It runs one
+isolated deck trial at a time against a known source revision, verifies
+source fixes in fresh trials, and stops when no actionable finding remains
+or a blocker or trial limit is reached.
+
 ## Cracktro repository factory
 
 The factory uses Pi with Copilot inference through `copilot-requests: write`.
