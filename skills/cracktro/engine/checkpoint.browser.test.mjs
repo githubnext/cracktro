@@ -90,7 +90,7 @@ test("checkpoints: band-end questions with score, streak, re-queued misses, revi
   await page.waitForURL("**#checkpoint-finale");
   const finale = page.locator(".active .ck");
   await finale.locator(".ck-q").getByText("Concrete case leads to …?").waitFor();
-  await finale.getByRole("group", { name: "Answers" }).getByRole("button", { name: "Next step", exact: true }).waitFor();
+  await finale.getByRole("group", { name: "Answers: Concrete case leads to …?" }).getByRole("button", { name: "Next step", exact: true }).waitFor();
 
   await page.keyboard.press("g");
   const story = page.getByRole("dialog", { name: "Slide map" }).getByRole("region", { name: /Your story/ });
@@ -102,10 +102,30 @@ test("checkpoints: band-end questions with score, streak, re-queued misses, revi
   await table.waitFor();
   for (const cell of ["Main idea", "is shown by", "Concrete case"]) await table.getByRole("cell", { name: cell, exact: true }).waitFor();
 
+  // Search indexes the checkpoint by its own summary, never another slide's metadata (#next-step's "presentation").
   await page.goto(`${url}?view=slides#checkpoint-story`);
   await page.getByRole("group", { name: "Checkpoint: Your story" }).waitFor();
+  const matches = async query => {
+    await page.keyboard.press("/");
+    const box = page.getByRole("combobox", { name: "Search slides" });
+    await box.fill(query);
+    const texts = await page.getByRole("listbox", { name: "Matching slides" }).getByRole("option").allTextContents();
+    await page.keyboard.press("Escape");
+    return texts;
+  };
+  assert.ok((await matches("recall")).some(text => text.includes("Checkpoint: Your story")));
+  assert.ok(!(await matches("presentation")).some(text => text.includes("Checkpoint")));
+
+  // An export's worksheet gives way to the round exactly as it was, an answered question included.
+  const round = page.locator(".active .ck");
+  await round.getByRole("button", { name: "Main idea", exact: true }).click();
+  const before = await round.locator(".ck-status").textContent();
   await page.evaluate(() => CracktroDeck.deck().slides.find(s => s.id === "checkpoint-story").still());
   assert.equal(await page.locator(".active .ck-sheet li").count(), 2);
+  await page.evaluate(() => CracktroDeck.deck().slides.find(s => s.id === "checkpoint-story").enter(1));
+  await round.getByText("Not quite. Main idea is shown by Concrete case.").waitFor();
+  assert.equal(await round.locator(".ck-status").textContent(), before);
+  await round.getByRole("button", { name: "Next question" }).waitFor();
 
   // Like the people and engines metas, the page meta is scaffold's: a rerun updates the source, a new stage publishes it.
   layout("off");

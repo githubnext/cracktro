@@ -65,6 +65,15 @@ test("a self-relationship keeps the source out of the wrong answers", () => {
   }
 });
 
+test("concepts sharing a summary are never offered against each other", () => {
+  const same = "Stores pending work until it can be processed.";
+  const queues = [node("in", "Input queue", { summary: same }), node("retry", "Retry queue", { summary: same }), node("log", "Log")];
+  const list = questions({ nodes: queues, edges: [] }, { band: 0, edges: [], concepts: ["in", "retry"], known: ["in", "retry", "log"] }, rand(5));
+  assert.deepEqual(list.map(q => [q.options[q.answer], [...q.options].sort()]), [["Input queue", ["Input queue", "Log"]], ["Retry queue", ["Log", "Retry queue"]]]);
+  const alone = questions({ nodes: queues.slice(0, 2), edges: [] }, { band: 0, edges: [], concepts: ["in", "retry"], known: ["in", "retry"] }, rand(5));
+  assert.deepEqual(alone, [], "no unambiguous alternative, no question");
+});
+
 test("a checkpoint session re-queues a missed question once and scores only first tries", () => {
   const s = session(2);
   assert.equal(s.answer(false), true);

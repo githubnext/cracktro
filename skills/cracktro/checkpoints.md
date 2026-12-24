@@ -46,7 +46,8 @@ Up to six per checkpoint, drawn from the band's relationships in a seeded order:
 - **Fill in the blank:** `Source ___ Target.`, choose the verb from a word bank. With
   only one verb in the ontology, the blank asks for the target concept instead.
 - A concept of the band with a `summary` adds **Which concept is this?** with its
-  label masked in the summary.
+  label masked in the summary. Concepts with the same summary are never offered
+  against each other.
 
 Wrong answers are anything the ontology does not state: other verbs, or concepts the
 source is not related to, taken only from concepts taught so far. Write specific

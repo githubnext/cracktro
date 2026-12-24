@@ -10776,9 +10776,11 @@
         } catch {}
       }
       return slides.map((s, i) => {
-        const part = parts.find(p => typeof p?.url === "string" && p.url.endsWith(`#${s.id}`)) || parts.find(p => p?.position === i + 1),
+        // Checkpoints are generated, so the page metadata never lists them: they index their own reading summary.
+        const generated = checkpointSlides.has(s),
+          part = generated ? undefined : parts.find(p => typeof p?.url === "string" && p.url.endsWith(`#${s.id}`)) || parts.find(p => p?.position === i + 1),
           title = headingText(s) || part?.name || `Slide ${i + 1}`,
-          summary = fzNorm(locks.has(s) ? "" : part?.description || ""),
+          summary = fzNorm(locks.has(s) ? "" : generated ? s.reading?.summary || "" : part?.description || ""),
           keywords = fzNorm(!locks.has(s) && typeof part?.keywords === "string" ? part.keywords : ""),
           body = fzNorm(`${fzText(s.el)} ${s.notes || ""}`);
         return {

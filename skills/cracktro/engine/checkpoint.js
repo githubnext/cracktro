@@ -56,7 +56,8 @@
     for (const id of plan.concepts) {
       const node = byId.get(id);
       if (!node.summary) continue;
-      const wrong = shuffle(known.filter(other => other.id !== id)).map(other => other.label);
+      // A concept with the same summary would match the prompt too, so it is never offered.
+      const wrong = shuffle(known.filter(other => other.id !== id && other.summary?.trim() !== node.summary.trim())).map(other => other.label);
       if (!wrong.some(text => text !== node.label)) continue;
       const masked = node.summary.split(new RegExp(node.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).join("___");
       list.push(ask("choice", [`Which concept is this? “${masked}”`], node.label, wrong, `${node.label}: ${node.summary}`, id));
@@ -141,7 +142,8 @@ body.light .cr-checkpoint .ck{color-scheme:light;--paper:#fff;--ink:#1f2328;--li
     const body = h("div", { class: "ck-body" });
     el.append(h("div", { class: "ck", role: "group", "aria-label": `Checkpoint: ${title}` },
       h("p", { class: "ck-kicker" }, `Checkpoint · ${title}`), status, body));
-    let round = 0, list, run, sheet = false;
+    // `saved` holds the interactive view (status text and body nodes) while an export's worksheet replaces it.
+    let round = 0, list, run, saved = null;
     const start = () => {
       list = questions(graph, plan, D.aw.rand(seed + round));
       run = session(list.length);
@@ -189,24 +191,26 @@ body.light .cr-checkpoint .ck{color-scheme:light;--paper:#fff;--ink:#1f2328;--li
         next.focus();
         D.uiSound(correct ? "on" : "stop");
       }
+      // The group names its question, so focus landing on the first answer announces the new prompt too.
+      const named = question.kind === "blank" ? `Word bank: ${question.parts.join("blank")}` : `Answers: ${question.parts[0]}`;
       body.replaceChildren(ask, h("div", { class: question.kind === "blank" ? "ck-options ck-bank" : "ck-options", role: "group",
-        "aria-label": question.kind === "blank" ? "Word bank" : "Answers" }, options), feedback, review, next);
+        "aria-label": named }, options), feedback, review, next);
       if (focus) options[0].focus();
     }
     start();
     draw(false);
     return {
-      // The stage keeps its state between visits; only an export's worksheet has to be replaced.
+      // The stage keeps its state between visits; after an export the interactive view comes back as it was.
       enter() {
-        if (!sheet) return;
-        sheet = false;
-        if (run.answered) run.next();
-        draw(false);
+        if (!saved) return;
+        status.textContent = saved.status;
+        body.replaceChildren(...saved.nodes);
+        saved = null;
       },
       leave() {},
       // The export page: every question of the round as a worksheet.
       still() {
-        sheet = true;
+        saved ??= { status: status.textContent, nodes: [...body.childNodes] };
         status.textContent = `${list.length} question${list.length === 1 ? "" : "s"}`;
         body.replaceChildren(h("ol", { class: "ck-sheet" }, list.map(question =>
           h("li", {}, question.parts.join("_____"), h("small", {}, question.options.join(" · "))))));
