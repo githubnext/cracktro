@@ -127,10 +127,19 @@ export function checkDesigns(approved, results) {
   });
 }
 
+export function findingProblem(item) {
+  for (const field of ["defect", "fix"]) {
+    const value = item[field];
+    if (typeof value !== "string") return `${field} missing or not text`;
+    if (!value.trim()) return `${field} blank`;
+    if (!usableProse(value)) return `${field} placeholder`;
+  }
+}
+
 export async function resolveChallenge(assignments, findings, relink) {
   if (!Array.isArray(findings)) throw new Error("Missing challenge findings array");
   const pairs = new Map(assignments.map(item => [item.ref, item]));
-  const invalid = findings.filter(item => !pairs.has(item.ref) && usableProse(item.defect) && usableProse(item.fix));
+  const invalid = findings.filter(item => !pairs.has(item.ref) && !findingProblem(item));
   const refs = invalid.length ? await relink(invalid) : [];
   const corrections = new Map();
   if (refs?.length === invalid.length) invalid.forEach((item, i) => corrections.set(item, refs[i]));
@@ -138,8 +147,9 @@ export async function resolveChallenge(assignments, findings, relink) {
   for (const [index, item] of findings.entries()) {
     const { ref, defect, fix } = item;
     const pair = pairs.get(ref) ?? pairs.get(corrections.get(item));
-    if (!pair || !usableProse(defect) || !usableProse(fix)) {
-      errors.push(`Finding ${index + 1}: ${pair ? "incomplete defect or fix" : "unknown assignment"} for ref ${ref}`);
+    const problem = findingProblem(item);
+    if (!pair || problem) {
+      errors.push(`Finding ${index + 1}: ${problem ?? "unknown assignment"} for ref ${ref}`);
       unresolved.push(item);
     } else issues.push({ id: pair.id, evidenceId: pair.evidenceId, defect, fix });
   }

@@ -1,7 +1,7 @@
 import { agent, repair, s, workflow, type InferSchema } from "rig";
 import { beats, concept, copy, slide } from "./story-schema.ts";
 import { combineChallenges, resolveChallenge } from "./packets.mjs";
-import { batches, reportEditorFailure, route } from "./routes.mjs";
+import { batches, repairChallenge, reportEditorFailure, route } from "./routes.mjs";
 import { guidance } from "./guidance.ts";
 
 const scene = s.object({ slide, copy, concept, beats, finale: s.boolean,
@@ -9,12 +9,13 @@ const scene = s.object({ slide, copy, concept, beats, finale: s.boolean,
 const assignmentsSchema = s.nonEmptyArray(s.object({
   ref: s.int, id: s.nonEmptyString, evidenceId: s.nonEmptyString, claim: s.nonEmptyString,
 }));
-const finding = s.object({ ref: s.int, defect: s.nonEmptyString, fix: s.nonEmptyString });
+// Validate prose per finding so one blank string cannot discard valid siblings.
+const finding = s.object({ ref: s.int, defect: s.string, fix: s.string });
 
 // Agent role: independently challenge selected mechanics before implementation.
 const critic = agent({
   ...guidance("challenge"),
-  addons: [reportEditorFailure, repair()],
+  addons: [repairChallenge, reportEditorFailure, repair()],
   maxTurns: 2,
   input: s.object({ audience: s.nonEmptyString, scene, assignments: assignmentsSchema,
     otherHeadlines: s.array(s.string) }),
@@ -39,7 +40,8 @@ Check scope, matched populations, units, credits, baseline, proportional geometr
 Challenge misleading encodings even if the labels are correct. Return only actionable
 defects for this scene. Other headlines are context only. Merge related issues.
 Use one short sentence each for defect and concrete fix, never filler.
-Return {"issues":[]} if clean. Copy the integer ref from assignments for the
+Return {"issues":[]} if clean. Never emit a dummy issue with empty strings or x.
+Copy the integer ref from assignments for the
 affected slide and its evidence, never a scene position or evidence number. No scores.`,
   output: s.object({ issues: s.array(finding) }),
 });

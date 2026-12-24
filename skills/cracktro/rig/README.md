@@ -326,7 +326,13 @@ Check `blocked` before dispatch. If true, retain valid `issues`, inspect `errors
 against `assignments` and have a host critic cover missing replies and
 `unresolved` findings only for `blockedIds`. Never relaunch completed scenes.
 Missing replies retain their assignments. Challenge and transcript critics allow
-one in-session JSON repair on parse or schema failure. Keep stderr with the run:
+one in-session JSON repair on parse or schema failure. Challenge also uses
+that same turn if **every** finding has blank or placeholder prose. A clean
+`{"issues":[]}` needs no retry. Mixed replies retain valid findings and block
+the incomplete ones for host review, as do incomplete final replies.
+Keep stderr with the run: `Rig challenge:` names the first bad field, blank
+or placeholder, and incomplete count. Match `first assignment` to the first
+numeric `ref` for that scene (number evidence entries from 1 in packet order).
 `Rig editor:` reports request failures, repair turns or exhausted output errors
 and response length, not raw text. Draft and Editor diagnostics include the
 known schema path for missing or invalid fields when available. A missing

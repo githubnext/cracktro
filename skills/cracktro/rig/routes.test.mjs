@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
-import { batches, completePitches, completeProposal, draftWithRetry, reportDraftFailure, reportEditorFailure } from "./routes.mjs";
+import { batches, completePitches, completeProposal, draftWithRetry, repairChallenge, reportDraftFailure, reportEditorFailure } from "./routes.mjs";
 import { approvedPackets, challengePacket, checkDesigns, combineChallenges, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
@@ -92,6 +92,44 @@ test("editor diagnostics preserve failures without exposing model text", async t
     "Rig editor: validation, turn 2, response chars 7, $.issues[0].ref invalid value",
     "Rig draft: validation, turn 2, response chars 7, $.headline missing",
   ]);
+});
+
+test("challenge uses its one repair turn for filler and blocks exhausted blank findings", async t => {
+  const log = t.mock.method(console, "error", () => {});
+  const assignments = [{ ref: 3, id: "private", evidenceId: "E3" }];
+  async function turn(number, issues) {
+    const context = { turn: number, maxTurns: 2, input: { assignments } };
+    await repairChallenge(context, async () => {
+      context.completed = true;
+      context.output = { issues };
+    });
+    return context;
+  }
+  const filler = { ref: 3, defect: "x", fix: "x" };
+  const first = await turn(1, [filler]);
+  assert.equal(first.completed, false);
+  assert.equal(first.output, undefined);
+  assert.match(first.nextPrompt, /"issues":\[\]/);
+  const blank = { ref: 3, defect: " ", fix: "private" };
+  const last = await turn(2, [blank]);
+  assert.equal(last.nextPrompt, undefined);
+  const result = await resolveChallenge(assignments, last.output.issues, assert.fail);
+  assert.equal(result.blocked, true);
+  assert.deepEqual(result.unresolved, [blank]);
+  assert.match(result.errors[0], /defect blank/);
+  assert.deepEqual(log.mock.calls.map(call => call.arguments[0]), [
+    "Rig challenge: repair, turn 1, first assignment 3, issues[0].defect placeholder, incomplete 1/1",
+    "Rig challenge: blocked, turn 2, first assignment 3, issues[0].defect blank, incomplete 1/1",
+  ]);
+  const good = { ref: 3, defect: "Early answer", fix: "Delay the reveal" };
+  const mixed = await turn(1, [good, { ...good, fix: "" }]);
+  assert.equal(mixed.nextPrompt, undefined);
+  const partial = await resolveChallenge(assignments, mixed.output.issues, assert.fail);
+  assert.equal(partial.issues[0].defect, good.defect);
+  assert.match(partial.errors[0], /Finding 2: fix blank/);
+  assert.equal((await turn(1, [])).completed, true);
+  assert.equal((await turn(2, [good])).completed, true);
+  assert.equal(log.mock.calls.length, 3);
 });
 
 test("missing and placeholder challenge replies block only their scenes and preserve coverage", async () => {
