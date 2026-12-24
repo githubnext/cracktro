@@ -23,6 +23,8 @@ the return to decode. On each technical slide, the first advance traces the
 changed route and explains it with a factory analogy; the second shows the
 reported measurement. The diagrams are illustrations, not GPU simulations.
 Reduced-motion viewers see the complete diagram at each step.
+On the finale, an outlined **END** ring marks the last token's trailing edge;
+the accessible description identifies it as the end of the schematic reply.
 
 **Return Path** starts on the first click or keypress unless muted.
 A soft melody turns back over a steady motor. On the attention and GatedDeltaNet

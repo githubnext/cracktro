@@ -51,6 +51,7 @@
       .ul-controls.ul-off { opacity: 0; visibility: hidden; --cr-tween: opacity .3s, visibility 0s .3s; }
       .ul-controls button { padding: 8px 13px; font-size: 19px; }
       .ul-controls .pd-synthetic { margin-left: auto; }
+      .ul-result { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
       .cr-still .ul-art *, html.motion-off .ul-art * { --cr-tween: none !important; animation: none !important; }
       @media (prefers-reduced-motion: reduce) { .ul-art * { --cr-tween: none !important; animation: none !important; } }
     `,
@@ -144,6 +145,7 @@
       const modeBtns = MODES.map(m => btn(m, () => user({ mode: m })));
       const seedBtns = SEEDS.map(n => btn(String(n), () => user({ seed: n })));
       const entBtns = [btn("off", () => user({ entrant: false })), btn("on", () => user({ entrant: true }))];
+      const result = h("div", { class: "ul-result", role: "status" });
       const controls = h("div", { class: "ul-controls" },
         h("div", { class: "ul-group", role: "group", "aria-label": "Feedback strength" }, h("span", {}, "Feedback"), ...modeBtns),
         h("div", { class: "ul-group", role: "group", "aria-label": "Seed" }, h("span", {}, "Seed"), ...seedBtns),
@@ -152,7 +154,7 @@
         h("span", { class: "pd-synthetic" }, "SYNTHETIC"));
 
       let state = { mode: "strong", seed: 1, entrant: false }, view = { prompt: true, strip: false };
-      let slide = null, token = 0, pending = false, lastPicks = null, deferred = null;
+      let slide = null, token = 0, pending = false, lastPicks = null, deferred = null, announceRun = null;
       const shares = {};
       const cache = new Map();
       let queue = Promise.resolve();
@@ -242,13 +244,13 @@
         return cache.get(key);
       };
 
-      async function play(instant) {
+      async function play(instant, announce = false) {
         const my = ++token, sims = slide?.sims?.sims, run = sims?.run, sweep = sims?.sweep;
         lastPicks = null;
         paint("");
         if (!run || run.status === "FAILED" || !sweep || sweep.status === "FAILED") {
           if (run?.status === "FAILED" || sweep?.status === "FAILED") { msg.textContent = "Simulator unavailable"; pending = false; }
-          else deferred = !!instant;
+          else deferred = { instant: !!instant, announce };
           return;
         }
         try {
@@ -259,6 +261,7 @@
           await run.pause().catch(() => {});
           await run.reset({ config: cfg(state), seed: state.seed });
           if (my !== token) return;
+          if (announce) announceRun = run.runId;
           if (instant || view.prompt) await run.seek({ step: view.prompt ? 0 : N });
           else await run.start();
           paintGhost(strongTwin ? (await strongTwin).picks : null);
@@ -279,6 +282,8 @@
       }
 
       function apply(next, opts) {
+        announceRun = null;
+        result.textContent = "";
         state = { ...state, ...next };
         view = { prompt: !!opts.prompt, strip: opts.strip ?? view.strip };
         art.dataset.entrant = state.entrant ? "on" : "off";
@@ -292,9 +297,9 @@
         pending = !view.prompt;
         msg.textContent = "";
         if (lead) lead.textContent = opts.lead || LEAD;
-        return play(opts.instant || window.CracktroDeck.reducedMotion());
+        return play(opts.instant || window.CracktroDeck.reducedMotion(), opts.announce);
       }
-      const user = next => apply(next, { strip: true });
+      const user = next => apply(next, { strip: true, announce: true });
 
       const LEAD = "Each adopter favours what's already popular. Only early luck differs.";
       const BEATS = [
@@ -312,7 +317,7 @@
       ];
       const el = frame("Synthetic experiment · urn lab", "Strong feedback: history, not quality, picks the winner",
         LEAD,
-        h("div", { class: "ul-wrap" }, art, controls),
+        h("div", { class: "ul-wrap" }, art, controls, result),
         h("span", {}, "SYNTHETIC. ", hbib("arthur-1989", "Urns"), " build feedback in from the start (",
           hbib("sydow-2009", "Sydow et al., fn. 3"), ")."));
 
@@ -335,8 +340,18 @@
         },
         ready(sims) {
           if (slide?.sims?.sims !== sims) return;
-          sims.run.onFrame?.(snap => { if (snap.runId === sims.run.runId && snap.state) { paint(snap.state.picks); if (snap.state.adopted >= N) pending = false; } });
-          if (deferred !== null) { const instant = deferred; deferred = null; play(instant); }
+          sims.run.onFrame?.(snap => {
+            if (snap.runId !== sims.run.runId || !snap.state) return;
+            paint(snap.state.picks);
+            if (snap.state.adopted >= N) {
+              pending = false;
+              if (snap.runId === announceRun) {
+                announceRun = null;
+                result.textContent = `${state.mode} feedback, seed ${state.seed}, entrant ${state.entrant ? "on" : "off"}. Leader ${leadBig.textContent}. ${verdictText.textContent}. ${entrantRead.textContent}`;
+              }
+            }
+          });
+          if (deferred !== null) { const { instant, announce } = deferred; deferred = null; play(instant, announce); }
         },
       };
       // Cap each voice well before a monopoly; don't turn a lock-in into a crescendo.

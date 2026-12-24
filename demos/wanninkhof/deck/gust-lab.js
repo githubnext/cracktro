@@ -22,7 +22,7 @@ window.CracktroDeck.slide({
     const gain = text(700, 420, "", "lime", "middle");
     const title = h("span", {}, "Do the gust and lull cancel out?");
     const lead = h("span", {}, "Use Gust size to set equal departures from 6 m/s. Predict the average transfer velocity.");
-    const delta = text(1173, 384, "", "value lime", "middle");
+    const delta = text(1173, 384, "", "value lime delta", "middle");
     const result = text(1173, 431, "", "axis-label mist", "middle");
     const cancelled = rect(956, 177, 0, 32, "shelf", 0);
     const leftover = rect(956, 177, 0, 32, "lime", 0);
@@ -57,7 +57,7 @@ window.CracktroDeck.slide({
           loss, gain,
         ]),
       ]),
-      rect(906, 30, 534, 433, "deep", 16),
+      rect(906, 30, 534, 433, "deep", 16, { "data-result-card": "" }),
       label(956, 85, "SAME MEAN WIND · 6 m/s", "foam"),
       reveal(0, [
         label(956, 131, "EQUAL TIME IN LULL AND GUST", "mist"),

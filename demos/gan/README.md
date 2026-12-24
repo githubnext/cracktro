@@ -25,3 +25,7 @@ The ticket diagrams, two-category calculator, and telemetry exercise are
 original illustrations, not outputs of a trained model. The paper's images
 are linked, not reproduced. See the [evidence snapshot](refresh/gan-paper.md)
 for the authors' reported values and what they do (and do not) measure.
+
+The finale's reveal and inactive-slide accessibility regression can be checked
+with `node --test demos/gan/gan.browser.test.mjs` from the workspace root.
+It requires Playwright and a Chromium-compatible browser.

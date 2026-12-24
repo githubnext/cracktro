@@ -9,7 +9,7 @@ From the repository root, run `node .github/scripts/recompile-decks.mjs` to inst
 Press N for notes. The following links also work as URL fragments in a running preview:
 
 - [Derivative lab](index.html#derivative-lab): compare the two tags after i, if, and ifx before trying punctuation.
-- [Mask replay](index.html#measured-replay): select each prefix to compare the six projected bits with the complete set of enabled IDs.
+- [Mask replay](index.html#measured-replay): the initial detail shows the completed prefix and EOS; select each prefix to compare the six projected bits with the complete set of enabled IDs.
 - [UTF-8 split](index.html#utf8-split): predict the continuation ranges before revealing them. Ask which alphabet the complement uses.
 - [Nested recognition](index.html#same-lexer-different-mask): test two closes, add an opening bracket, and test again. Compare testing with consuming.
 - [Slice proof](index.html#prefix-containment): distinguish failure to certify an entire slice from rejection of an individual token.
