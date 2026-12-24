@@ -144,6 +144,20 @@ test("retain visible SVG descriptions separately from flattened text before capt
   assert.equal(other.text.diagramLabels, undefined);
 });
 
+test("separate reset buttons from live feedback before capture clears the verdict", async () => {
+  const { rank, slides: [a] } = page();
+  const query = a.el.querySelectorAll;
+  a.el.querySelectorAll = selector => {
+    const label = selector.startsWith("button,") ? "Try again" : selector.includes("aria-live") ? "Editing leads" : null;
+    if (!label || a.step !== 4) return query(selector);
+    return [label, "Hidden"].map(innerText => ({ innerText, checkVisibility: () => innerText !== "Hidden" }));
+  };
+  const [record, other] = await plain(rank.extract(fast));
+  assert.deepEqual(record.text.buttonLabels, ["Try again"]);
+  assert.deepEqual(record.text.liveFeedback, ["Editing leads"]);
+  assert.equal(other.text.liveFeedback, undefined);
+});
+
 test("sample visible pressed and unpressed choices outside charts before capture resets them", async () => {
   const { rank, slides: [a] } = page();
   const query = a.el.querySelectorAll;

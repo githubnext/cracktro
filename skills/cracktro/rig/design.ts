@@ -15,7 +15,10 @@ Name each metaphor world in one to three words. Keep each on a single screen
 with a keyboard step or automatic reveal. Describe only actions the viewer uses,
 not excluded controls. Reserve arrow keys for navigation, never for setting
 or locking a guess. Vary encoding and reveal, not just metaphor names.
-If labels vanished, what would the motion still show? Make reversal cross,
+If labels vanished, what would the motion still show? For different denominators,
+switch the active measure and point to its winner. Keep both named results,
+but avoid twin grids, aligned magnitudes or sloping connectors that imply
+a numerical change between unrelated totals. Make same-scale reversal cross,
 repetition accumulate or a cutoff interrupt the path, not merely select it.
 Avoid an intermediate false tie when revealing unequal lengths.
 Give each prediction one focal question. Clear competing guesses on reveal.

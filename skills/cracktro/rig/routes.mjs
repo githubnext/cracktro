@@ -4,20 +4,29 @@ import { levels, roles } from "../story/model-routing.mjs";
 import { modelKey } from "./models.mjs";
 import { validCopy } from "./packets.mjs";
 
-/** @type {import("rig").AgentAddon} */
-export async function reportEditorFailure(context, next) {
-  let returned = false;
-  try {
-    await next();
-    returned = true;
-  } finally {
-    if (!returned || context.error || context.nextPrompt) {
-      const kind = !returned ? "request" : context.nextPrompt ? "repair" :
-        context.error?.kind === "parse" ? "parse" : "validation";
-      console.error(`Rig editor: ${kind}, turn ${context.turn}, response chars ${context.response?.length ?? 0}`);
+/** @returns {import("rig").AgentAddon} */
+function failureReporter(stage) {
+  return async (context, next) => {
+    let returned = false;
+    try {
+      await next();
+      returned = true;
+    } finally {
+      if (!returned || context.error || context.nextPrompt) {
+        const kind = !returned ? "request" : context.nextPrompt ? "repair" :
+          context.error?.kind === "parse" ? "parse" : "validation";
+        // Rig errors can quote private values. Only emit known schema paths.
+        const field = context.error?.kind === "validation" && context.error.message.match(
+          /output validation failed: (\$(?:\.(?:headline|subhead|revealHeadline|captions|issues|ref|defect|fix|id|evidenceId)|\[\d+\])*): (missing required field|expected)\b/);
+        const detail = field ? `, ${field[1]} ${field[2] === "expected" ? "invalid value" : "missing"}` : "";
+        console.error(`Rig ${stage}: ${kind}, turn ${context.turn}, response chars ${context.response?.length ?? 0}${detail}`);
+      }
     }
-  }
+  };
 }
+
+export const reportEditorFailure = failureReporter("editor");
+export const reportDraftFailure = failureReporter("draft");
 
 const envFile = new URL("../env.sh", import.meta.url);
 const configured = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : null;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
-import { batches, completePitches, completeProposal, draftWithRetry, reportEditorFailure } from "./routes.mjs";
+import { batches, completePitches, completeProposal, draftWithRetry, reportDraftFailure, reportEditorFailure } from "./routes.mjs";
 import { approvedPackets, challengePacket, checkDesigns, combineChallenges, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
@@ -81,8 +81,16 @@ test("editor diagnostics preserve failures without exposing model text", async t
   await reportEditorFailure(context, async () => {});
   await assert.rejects(reportEditorFailure(context, async () => { throw new Error("private"); }), /private/);
   await reportEditorFailure(context, async () => { context.error = { kind: "parse", message: "private" }; });
+  await reportEditorFailure(context, async () => {
+    context.error = { kind: "validation", message: "Agent agent output validation failed: $.issues[0].ref: expected integer, got string (private)" };
+  });
+  await reportDraftFailure(context, async () => {
+    context.error = { kind: "validation", message: "Agent agent output validation failed: $.headline: missing required field (expected string)" };
+  });
   assert.deepEqual(log.mock.calls.map(call => call.arguments[0]), [
     "Rig editor: request, turn 2, response chars 7", "Rig editor: parse, turn 2, response chars 7",
+    "Rig editor: validation, turn 2, response chars 7, $.issues[0].ref invalid value",
+    "Rig draft: validation, turn 2, response chars 7, $.headline missing",
   ]);
 });
 
@@ -183,6 +191,13 @@ test("design gate reserves distinct alternatives without attaching stale beats",
   assert.equal(checks[1].reviewGeometryWith, "a");
   assert.equal(checks[1].reply, picks[1].reply);
   assert.ok(checks.slice(2).every(item => item.blocked));
+  const mixed = result("switch", { ...concept("Lever"), comparisons: [
+    ...comparisons, { ...comparisons[0], evidenceId: "E2", denominator: "All calls", unit: "calls" },
+  ] });
+  const slide = { id: mixed.id, evidence: [...evidence, { id: "E2", denominator: "All calls", unit: "calls" }] };
+  const [warning] = checkDesigns([{ slide }], [mixed]);
+  assert.equal(warning.reviewDenominators, true);
+  assert.equal(warning.reply, mixed.reply);
 });
 
 test("design uses selected drafts only and requires distinct concepts and grounded beats", () => {
@@ -281,10 +296,13 @@ test("editor sees both transitions around a revision without re-reviewing unchan
   prior.slides.push(right);
   const groups = [{ label: "Wait", marks: [{ label: "Job A", selected: true }] }];
   const text = { ...records[0].text, hiddenAtEntry: ["5.2×"], diagramLabels: ["Two jobs per run"],
+    buttonLabels: ["Try again"], liveFeedback: ["Editing leads"],
     pressedControls: [{ label: "Feedback", pressed: false }] };
   const scoped = reviewScope(prepare("review", plan, [{ ...records[0], text, chartGroups: groups }, records[1]]));
   assert.deepEqual(scoped.slides[0].hiddenAtEntry, ["5.2×"]);
   assert.deepEqual(scoped.slides[0].pressedControls, text.pressedControls);
+  assert.deepEqual(scoped.slides[0].buttonLabels, text.buttonLabels);
+  assert.deepEqual(scoped.slides[0].liveFeedback, text.liveFeedback);
   assert.deepEqual(scoped.slides[0].diagramLabels, text.diagramLabels);
   assert.deepEqual(scoped.slides[0].chartGroups, groups);
   assert.ok(scoped.slides.every(slide => !("chartBoxes" in slide)));

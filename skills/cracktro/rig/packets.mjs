@@ -117,7 +117,9 @@ export function checkDesigns(approved, results) {
     const length = pick.comparisons.some(c => c.geometry === "proportional-length");
     const neighbor = previousLength;
     previousLength = length ? id : undefined;
-    return length && neighbor ? { ...result, reviewGeometryWith: neighbor } : result;
+    const checked = length && neighbor ? { ...result, reviewGeometryWith: neighbor } : result;
+    const denominators = new Set(pick.comparisons.map(c => c.denominator));
+    return denominators.size > 1 ? { ...checked, reviewDenominators: true } : checked;
   });
 }
 
@@ -332,6 +334,8 @@ export function prepare(stage, plan, items) {
     return { id, first: text.first, last: text.last, captions, evidence: assignment(id).evidence,
       ...(text.hiddenAtEntry?.length && { hiddenAtEntry: text.hiddenAtEntry }),
       ...(text.pressedControls?.length && { pressedControls: text.pressedControls }),
+      ...(text.buttonLabels?.length && { buttonLabels: text.buttonLabels }),
+      ...(text.liveFeedback?.length && { liveFeedback: text.liveFeedback }),
       ...(text.diagramLabels?.length && { diagramLabels: text.diagramLabels }),
       ...(!unresolved && /^[a-f0-9]{12}$/.test(fingerprint) && { fingerprint }),
       ...(chartGroups && { chartGroups }),

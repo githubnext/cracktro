@@ -244,6 +244,8 @@ Missing, blank, placeholder (including literal `x`) or brace-damaged copy,
 or fewer than two caption turns,
 triggers one automatic retry for that ID only if discovery found a second
 model. Count `Rig draft:` stderr lines marked `retrying` for internal retries.
+Each model gets one turn. Check `Rig draft: parse` or `Rig draft: validation`
+before assuming a missing reply was a transport failure.
 Don't relaunch the batch. Route remaining blocked IDs to the host.
 
 ### Challenge the concept before dispatch
@@ -267,6 +269,10 @@ that the marks represent the right population. `reviewGeometryWith` flags
 successive proportional-length picks. Compare their reveals before approval:
 if both just fill bars, try a different mechanism from the saved alternatives.
 Keep a shared scale when it helps comparison. Don't bind guesses to navigation keys.
+`reviewDenominators: true` flags multiple denominators within a pick. Check
+whether the audience should compare winners rather than magnitudes. In that
+case prefer a selector to twin grids or a diagonal connector that suggests a
+decline. A disclaimer alone doesn't fix the geometry.
 
 On `blocked` with a `reason`, check the suggested `alternative` before new
 inference. Reuse the retained `concepts` array in a new `reply`, set `pick` to
@@ -316,7 +322,9 @@ against `assignments` and have a host critic cover missing replies and
 Missing replies retain their assignments. Challenge and transcript critics allow
 one in-session JSON repair on parse or schema failure. Keep stderr with the run:
 `Rig editor:` reports request failures, repair turns or exhausted output errors
-and response length, not raw text. A missing reply alone doesn't prove truncation.
+and response length, not raw text. Draft and Editor diagnostics include the
+known schema path for missing or invalid fields when available. A missing
+reply alone doesn't prove truncation.
 Never guess an ID or repeat an unchanged launch. For a reversal, require both
 winners to remain identifiable. A failed condition must show how to stop immediately.
 
@@ -375,6 +383,9 @@ geometry, emphasis and clipping independently on settled frames at each step.
 `hiddenAtEntry` flags ARIA-hidden text that may still appear in the DOM transcript.
 `pressedControls` lists visible toggle labels and their last live state, including
 controls outside charts. Exercise alternatives before changing shared narration.
+`buttonLabels` separates actions such as “Try again” from `liveFeedback`
+(visible live regions and status text). Both sample the last live step, not
+every click path. Check verdicts in the browser before flagging a wrong guess.
 `diagramLabels` supplies up to six visible SVG image descriptions (240 characters
 each) from the last live state. Use them to disambiguate flattened diagram text,
 not as proof of rendered layout.

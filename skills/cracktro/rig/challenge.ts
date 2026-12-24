@@ -27,6 +27,8 @@ Don't invent thresholds, sample counts or measured results for a proposal.
 Flag a stop path that requires continuing the test first, or a proposed test
 disconnected from the observed baseline. For a reversal, can viewers identify
 both winners after the reveal without remembering an earlier frame?
+For different denominators, flag aligned grids or sloping connectors implying
+a rise or fall even if a disclaimer says not to compare magnitudes.
 Flag ambiguous neutral states and transitions that teach nothing new.
 Check scope, matched populations, units, credits, baseline, proportional geometry and scale.
 Challenge misleading encodings even if the labels are correct. Return only actionable

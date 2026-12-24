@@ -9,6 +9,8 @@ const slideFields = {
   id: s.nonEmptyString, first: s.string, last: s.string, captions: s.array(s.string), evidence,
   hiddenAtEntry: s.optional(s.array(s.string)),
   pressedControls: s.optional(s.array(s.object({ label: s.string, pressed: s.boolean }))),
+  buttonLabels: s.optional(s.array(s.nonEmptyString)),
+  liveFeedback: s.optional(s.array(s.nonEmptyString)),
   diagramLabels: s.optional(s.array(s.nonEmptyString)),
   steps: s.array(s.string), flags: s.array(s.string),
   chartMotion: s.object({ total: s.int, animated: s.int }),
@@ -45,6 +47,11 @@ claim it caused a gap. Check for explicit limits before flagging causality.
 Flattened text loses columns and joins SVG labels; do not infer label-to-value
 pairings from adjacency alone. Check diagramLabels (last live SVG descriptions)
 before treating neighboring words as one claim. They describe intent, not pixels.
+buttonLabels are actions, not verdicts. Check liveFeedback for the last live
+status. A presenter step need not include a guess. Never infer a wrong guess
+from a reset button. Showing two leaders with separately named denominators
+does not by itself compare their magnitudes. Leave connector direction and
+which label belongs to which dial to visual review.
 Check a prediction lands a readable answer, not just a persistent prompt.
 hiddenAtEntry lists aria-hidden DOM text which
 may still occur in first. Don't infer a leak or certify concealment from it;
