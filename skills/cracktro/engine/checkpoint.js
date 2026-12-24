@@ -120,18 +120,21 @@
     }, services, isLive);
   }
 
-  // The Ontology explorer's palette (engine/ontology.js), so both generated slides read alike in either scheme.
+  // The deck's theme: no backdrop of its own, so the band's background shows through; type from the deck's families
+  // (--sans, --display, --mono, --wdth); the band accent (--ck-ac, set by the runtime like a band header's --bh) marks
+  // the kicker, hover, focus and next button; answer cards use the deck's --surface.
   const CSS = `
-.cr-checkpoint .ck{--paper:#0d1117;--ink:#f0f6fc;--line:#8191a5;--hit:#79c0ff;--card:#161e29;--good:#3fb950;--bad:#ff7b72;
+.cr-checkpoint .ck{--ink:#f0f6fc;--line:#8191a5;--hit:var(--ck-ac);--card:color-mix(in srgb,var(--surface) 88%,transparent);
+  --good:#3fb950;--bad:#ff7b72;
   position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:28px;
-  padding:96px 160px;color-scheme:dark;background:var(--paper);color:var(--ink);font:500 32px/1.35 system-ui,sans-serif}
-body.light .cr-checkpoint .ck{color-scheme:light;--paper:#fff;--ink:#1f2328;--line:#596979;--hit:#0550ae;--card:#f0f5fa;--good:#1a7f37;--bad:#cf222e}
+  padding:96px 160px;color-scheme:dark;color:var(--ink);font:500 32px/1.35 var(--sans)}
+body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--good:#1a7f37;--bad:#cf222e}
 .ck [hidden]{display:none}
 .ck p{margin:0}
-.ck-kicker,.ck-status{font:600 24px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em}
+.ck-kicker,.ck-status{font:600 24px/1.2 var(--mono);letter-spacing:.06em}
 .ck-kicker{text-transform:uppercase;color:var(--hit)}
 .ck-body{display:flex;flex-direction:column;gap:28px}
-.ck-q{font:700 52px/1.15 system-ui,sans-serif;text-wrap:balance}
+.ck-q{font:700 52px/1.15 var(--display);font-variation-settings:"wght" 700,"wdth" var(--wdth);text-wrap:balance}
 .ck-gap{display:inline-block;min-width:5em;padding:0 .3em;border-bottom:4px solid var(--line);text-align:center}
 .ck-gap.right{border-color:var(--good)}
 .ck-options{display:grid;grid-template-columns:1fr 1fr;gap:16px}

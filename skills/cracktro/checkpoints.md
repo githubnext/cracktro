@@ -71,6 +71,9 @@ Press → to start, → to reveal, then → to move on, or use the presenter too
 Participants answer on their phones, and a correct answer adds 1,000 points to
 the room leaderboard. Without the presenter token, the full round stays self-paced.
 
+A checkpoint wears its band's theme: the band background, the deck's type families and
+the band accent, re-applied when the skin or colour scheme changes.
+
 The reading view lists the checkpoint's relationships as a table. A PDF export prints
 the round's questions with their options as a worksheet. If the checkpoint engine
 cannot load, export reports the error instead of capturing the loading message.

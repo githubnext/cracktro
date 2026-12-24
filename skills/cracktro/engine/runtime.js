@@ -7904,7 +7904,8 @@
         const solo = h("div", {}, wait);
         const liveWait = h("p", { role: "status" }, "Loading room quiz…");
         const live = h("div", { hidden: true, style: "position:absolute;inset:0", class: "ck-room" }, liveWait);
-        const el = h("section", { class: "slide cr-checkpoint" }, h("h2", { hidden: true }, `Checkpoint: ${name}`), solo, live);
+        const el = h("section", { class: "slide cr-checkpoint", "--ck-ac": THEME[row.group].accent[0] },
+          h("h2", { hidden: true }, `Checkpoint: ${name}`), solo, live);
         /** @type {CracktroDeck.Slide} */
         const slide = {
           id, group: row.group, el,
@@ -9055,6 +9056,7 @@
           r.header.el.style.setProperty("--bh", c[0]);
           r.header.el.style.setProperty("--bh2", c[2]);
         }
+      for (const s of checkpointSlides) s.el.style.setProperty("--ck-ac", THEME[s.group].accent[0]);
       for (const s of slides) s.red = !!THEME[s.group].red;
       if (cur >= 0 && !redT) {
         if (slides[cur].red) paintWash(THEME[slides[cur].group]);
