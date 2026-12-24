@@ -96,9 +96,9 @@ Stop on dirty, missing or diverged; if behind, stop unless fast-forward is autho
 Do not reset, stash, switch a shared checkout or substitute the remote tip.
 Reviewed release: <tag>. <child-local install command and version check>
 Preload: <only this role's list; producer: remake-card.md alone>.
-Inputs: <inline or verified child-local destinations, delivery and return route>.
+Inputs: <inline or verified local paths; delivery and return route>.
 Producer: <SKILL_DIR, DECK_DIR, SLIDE_ID, STORY_FILE, SLIDES_FILE and JS_FILE with ranges,
-CSS anchor, helper names, caption/voice commands and host checks>.
+CSS anchor, helpers, caption/voice commands, host checks, slide draft or repair>.
 Preview: distinct port per slide. Omit the URL for verify/slide.mjs; otherwise use serve.mjs --port 0
 and only its printed URL. Never share ports or stop another worker's server. Close yours on exit.
 
@@ -134,8 +134,10 @@ flowchart LR
   R --> F[Interview or infer brief] --> B[Three independent story pitchers] --> A[Story architect synthesizes] --> X[Metaphor scout tests simulations] --> G[Storyboard review]
   D[C4 summary] --> F
   L --> F
-  G --> J[Phase 4 contract and autonomous handoff] --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, up to four in parallel]
-  P --> M[Serial merges and verification] --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Coordinator: store] --> V[Verifier]
+  G --> J[Phase 4 contract and autonomous handoff] --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder]
+  H --> DRAFT[Draft new copy per slide] --> P[One producer per slide, up to four in parallel]
+  P --> M[Serial merges and verification] --> R2[Joined transcript review] --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Coordinator: store] --> V[Verifier]
+  E -->|rejected copy| FIX[Repair flagged fields] --> P
   N2 -->|"below 75, or 75 to below 80 not eligible"| P
   N2 -->|"75 to below 80, fix names at most two criteria, no prior targeted fix"| T[Targeted fix] --> M
 ```

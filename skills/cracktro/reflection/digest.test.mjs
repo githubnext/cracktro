@@ -217,12 +217,13 @@ test("Rig launch leads include successful stdin and file runs without exposing p
     start("stdin", "bash", { command: 'node "$rig/run.ts" --server <private.ts' }),
     done("stdin", { shellExecution: { exitCode: 0 } }),
     start("file", "bash", { command: "printf '{}' | node node_modules/rig/run.ts private.ts --server" }),
+    start("guarded", "bash", { command: "node --import ./readonly.mjs node_modules/rig/run.ts rig/review.ts --server" }),
     start("tool", "run_rig", { program: "private source" }),
     start("other", "bash", { command: "node other/run.ts" }),
   ]);
   const sessions = collect([CHILD], { root: state });
   assert.deepEqual(sessions[0].scriptCandidates.map(c => [c.toolCallId, c.form]), [
-    ["stdin", "Rig launch"], ["file", "Rig launch"], ["tool", "Rig launch"],
+    ["stdin", "Rig launch"], ["file", "Rig launch"], ["guarded", "Rig launch"], ["tool", "Rig launch"],
   ]);
   assert.doesNotMatch(render(sessions), /private/);
 });

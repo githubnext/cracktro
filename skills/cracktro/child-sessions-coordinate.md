@@ -53,10 +53,34 @@ directly; missing Rig alone is not a reason to give up isolation.
    Refresh the SHA, ranges and briefs before selecting the next wave. On restart,
    [reconcile](child-sessions-restart.md#checkpoint-and-restart) before redispatch.
 
-### Route once, reuse accepted work
+### Rig production handoff
 
-Optional [Rig examples](rig/README.md) for inference, pitches, drafting, repairs
-and editorial review. Adapt only the step you need; don't replay the whole sequence.
+Keep `RIG_WORK` and the same tool-disabled launch settings through final handoff.
+Use the [Rig programs](rig/README.md#production-and-review) when preflight passed,
+including for short talks and shared checkouts. Record each stage's input revision,
+IDs, outcome or specific fallback in the journal. Never send private scratch paths
+to producers.
+
+1. **Before dispatch:** after approval and shell integration, run `draft.ts` for
+   each ready batch needing new copy. Check one result per requested ID against
+   the brief. Reuse approved copy; exclude frozen, accepted and in-flight work.
+   Blocked ID → retry or use host drafting for that ID only.
+2. **Assign one producer per slide.** Inline that slide's accepted copy and
+   evidence in its brief. Keep shell, theme and slide ownership separate.
+   No whole-deck producer. Shared checkout → serialize conflicting writes,
+   not the assignments. Rig suggests copy; the producer implements and verifies it.
+3. **After integration:** run `review.ts` on the joined, ordered transcript
+   from the verified revision. Give its findings to the Editor for the all-step
+   review. Keep visual review, Rank and independent verification separate.
+4. **Only on rejection:** use `repair.ts` for flagged copy fields. Send each
+   accepted change to its slide owner; visual or interaction defects go straight
+   to that owner. Recheck the changed revision, not the original draft.
+
+If scratch is lost, restore it once with `rig/setup.mjs` from the existing
+installation. Restore routing and tool restrictions before inference. Resume
+the pending stage from saved inputs; never repeat accepted pitches or drafts.
+
+### Route once, reuse accepted work
 
 - Before fan-out, read `roles` and `levels` from `story/model-routing.mjs`.
   For each named role, `roles[role][0]` selects the level; use its `models` and

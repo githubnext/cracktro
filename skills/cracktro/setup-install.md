@@ -73,7 +73,7 @@ RIG_WORK=$(node "$SKILL_DIR/rig/setup.mjs") && printf '%s\n' "$RIG_WORK"
 ```
 
 The helper checks SDK and Rig imports, creates private ESM scratch with the
-examples, routing, Node types and `tsconfig.json`, then lints and typechecks
+examples, `readonly.mjs`, routing, Node types and `tsconfig.json`, then lints and typechecks
 all examples offline. Reuse the printed directory for the session; don't
 regenerate it per phase. Missing dependency → stop and request provisioning.
 
@@ -83,12 +83,17 @@ and run one synthetic probe from scratch. The SDK can spawn local stdio without
 omit `--server`; hosted workflows follow Rig's `runtime.md`.
 
 ```sh
-cd "$RIG_WORK" && printf '%s\n' probe | node node_modules/rig/run.ts rig/ready.ts --server
+cd "$RIG_WORK" && printf '%s\n' probe | node --import ./readonly.mjs node_modules/rig/run.ts rig/ready.ts --server
 ```
 
-Require `{"ready":["A","B"]}`. Use [file-mode examples](rig/README.md)
-with nonempty, schema-matching stdin for subsequent work. Delete only this
-scratch directory after preserving required results.
+Require `{"ready":["A","B"]}`. Keep `--import ./readonly.mjs` on every
+Copilot inference launch, including retries. Never retry without the guard.
+Record the absolute `RIG_WORK` path and
+tool-disabled launch settings in private coordinator notes. Restore them in
+fresh shells. **Keep scratch through final handoff**, not just synthesis:
+[production, editorial review and repairs](child-sessions-coordinate.md#rig-production-handoff)
+reuse it. Only after the last check and handoff, preserve required results
+outside scratch, then remove only this run's scratch directory.
 
 Record the probe result or specific blocker (permission, install, SDK, transport
 or model) before dispatch. If blocked, report the gap and use the

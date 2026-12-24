@@ -23,6 +23,8 @@ try {
   const link = process.platform === "win32" ? "junction" : "dir";
   symlinkSync(rig, join(scratch, "node_modules/rig"), link);
   symlinkSync(join(modules, "@types"), join(scratch, "node_modules/@types"), link);
+  symlinkSync(join(modules, "@microsoft"), join(scratch, "node_modules/@microsoft"), link);
+  copyFileSync(new URL("./readonly.mjs", import.meta.url), join(scratch, "readonly.mjs"));
   for (const file of readdirSync(import.meta.dirname)) {
     if (file.endsWith(".ts") || file === "routes.mjs") {
       copyFileSync(join(import.meta.dirname, file), join(scratch, "rig", file));
@@ -39,6 +41,7 @@ try {
     include: ["rig/*.ts", "story/*.mjs"],
   }));
   const checks = { cwd: scratch, stdio };
+  execFileSync(process.execPath, ["readonly.mjs"], checks);
   execFileSync(process.execPath, [join(rig, "eslint/lint.js"), "rig"], checks);
   execFileSync(process.execPath, [compiler, "--project", "tsconfig.json"], checks);
 } catch (error) {

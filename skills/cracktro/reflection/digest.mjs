@@ -82,7 +82,7 @@ function scriptForm(tool, args) {
   }
   const command = args?.command;
   if (tool !== "bash" || typeof command !== "string") return null;
-  if (/\bnode\s+["']?(?:[^\s"'|;&]*\/rig|\$\{?rig\}?)\/run\.ts["']?(?=\s|$|[<>&;|])/i.test(command)) return "Rig launch";
+  if (/\bnode\s+(?:--import(?:=|\s+)[^\s|;&]+\s+)*["']?(?:[^\s"'|;&]*\/rig|\$\{?rig\}?)\/run\.ts["']?(?=\s|$|[<>&;|])/i.test(command)) return "Rig launch";
   for (const match of command.matchAll(/(?:>>?|\btee\s+(?:-a\s+)?)\s*["']?([^\s"'<>;|&]+)/g)) {
     if (SCRIPT_FILE.test(match[1])) return "file edit";
   }

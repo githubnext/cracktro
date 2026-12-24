@@ -51,8 +51,17 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
   writeFileSync(join(rig, "rig.ts"), "");
   writeFileSync(join(rig, "eslint/lint.js"), "");
   writeFileSync(join(modules, "@types/node/package.json"), "{}");
-  writeFileSync(join(modules, "@microsoft/copilot-sdk/package.json"), '{"main":"index.js"}');
-  writeFileSync(join(modules, "@microsoft/copilot-sdk/index.js"), "");
+  writeFileSync(join(modules, "@microsoft/copilot-sdk/package.json"), '{"type":"module","main":"index.js"}');
+  writeFileSync(join(modules, "@microsoft/copilot-sdk/index.js"),
+    "export class CopilotClient { createSession(options) { return options; } }");
+  writeFileSync(join(rig, "run.mjs"), `
+    import { CopilotClient } from "@microsoft/copilot-sdk";
+    const options = new CopilotClient().createSession({
+      model: "same-model", inference: { providers: ["local"] },
+      tools: { definitions: ["example"] }, permissions: { onRequest: () => ({ kind: "approved" }) }
+    });
+    console.log(JSON.stringify({ ...options, permissions: options.permissions.onRequest() }));
+  `);
   const compiler = join(modules, "typescript/bin/tsc");
   assert.match(run().stderr, /Missing .*typescript/);
   writeFileSync(compiler, "process.exit(1)");
@@ -69,6 +78,15 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
   for (const path of ["node_modules/rig/rig.ts", "node_modules/@types/node/package.json",
     "rig/pitches.ts", "rig/synthesis.ts", "rig/story-schema.ts", "rig/routes.mjs", "story/model-routing.mjs"]) {
     assert.ok(existsSync(join(work, path)), path);
+  }
+  for (const [program, reasoningEffort] of [["ready", "low"], ["review", "high"]]) {
+    const output = execFileSync(process.execPath,
+      ["--import", "./readonly.mjs", "node_modules/rig/run.mjs", `rig/${program}.ts`], { cwd: work });
+    assert.deepEqual(JSON.parse(output), {
+      model: "same-model", inference: { providers: ["local"], reasoningEffort },
+      tools: { availableTools: [], excludedTools: ["builtin:*", "mcp:*", "custom:*"] },
+      permissions: { kind: "denied-by-rules" },
+    });
   }
 });
 
@@ -178,6 +196,14 @@ test("audience guidance reaches authoring, child handoffs and review", () => {
   assert.match(children, /## Context\nAudience:/, "include audience in the inline child brief");
   const rank = readFileSync(new URL("./story-rank.md", import.meta.url), "utf8");
   assert.match(rank, /audience changes, run `signals --fresh`/, "do not reuse ranks for a different audience");
+});
+
+test("Rig coordination continues past synthesis through per-slide production and review", () => {
+  const card = readFileSync(join(SKILL, "coordinator-card.md"), "utf8");
+  assert.match(card, /Keep `RIG_WORK` through final handoff/);
+  assert.match(card, /draft\.ts[\s\S]*One producer per slide[\s\S]*Serial merges[\s\S]*review\.ts[\s\S]*repair\.ts/);
+  const install = readFileSync(join(SKILL, "setup-install.md"), "utf8");
+  assert.match(install, /Keep scratch through final handoff/);
 });
 
 test("deck workflows dispatch four independent producers but integrate serially", () => {

@@ -9,6 +9,8 @@ and compare band slides; Rank reviewers confirm on renders. Return findings and 
 
 ## Editorial review
 
+- [Review the joined transcript and repair flagged copy](child-sessions-coordinate.md#rig-production-handoff)
+  in the existing Rig workspace. Keep it through final handoff.
 - Per slide in a fresh Editor session (`story-review.md`), then the deck pass; apply its change requests.
 - Compare all bands in order against `.github/cracktro.md` and the storyboard.
   After verification, [review the whole experience](creative-direction.md#review-the-complete-experience)

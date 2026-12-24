@@ -4,7 +4,8 @@ keywords: default deck, phase 6, slide generation, data table, flow slides, team
 
 # Default deck phase 6: generate slides
 
-One producer per slide. Apply [phase 6](default-deck.md) §Rules and §Execution contract,
+[Draft before dispatch](child-sessions-coordinate.md#rig-production-handoff), one
+producer per slide. Apply [phase 6](default-deck.md) §Rules and §Execution contract,
 [storytelling stages 6–7](storytelling.md#stages).
 
 ## Concept

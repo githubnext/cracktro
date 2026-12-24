@@ -18,6 +18,9 @@ Assume no Copilot SDK. Before research, pitches or any child dispatch,
 [install Rig, provision its dependencies and verify inference](setup-install.md#rig-for-child-sessions)
 in this checkout, even when using Cracktro from source. A missing directory is
 not a fallback reason. If denied or blocked, record why and use host delegation.
+Keep `RIG_WORK` and its tool restrictions through final handoff. After storyboard
+approval, [draft per slide, then review and repair](child-sessions-coordinate.md#rig-production-handoff).
+Never assign the whole deck to one producer, even for a short talk.
 
 New deck: follow [creative direction](creative-direction.md). Research before
 interviewing; propose an arc and storyboard before production. Interactive or
