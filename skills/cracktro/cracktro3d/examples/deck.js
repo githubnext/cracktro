@@ -23,14 +23,6 @@ const soundtrack = {
   },
   bands: { dark: { axis: { instrument: "pad", notes: [57], gain: .026, cutoff: 520 } } },
   slides: {
-    backlog: {
-      rim: { instrument: "drone", notes: [66], bind: {
-        gain: { source: "--waiting", input: [15, 55], range: [.023, 0], smooth: .24 },
-      } },
-      floor: { instrument: "pad", notes: [54], cutoff: 480, bind: {
-        gain: { source: "--waiting", input: [15, 55], range: [0, .03], smooth: .24 },
-      } },
-    },
     interference: {
       trough: { instrument: "pad", notes: [54], cutoff: 480, bind: {
         gain: { source: "--swell", input: [-1, 1], range: [0, .03] },
