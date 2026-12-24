@@ -21,11 +21,11 @@ window.CracktroDeck.slide({
     .gan-diagnose-art .dg-score { font-size:123px; font-weight:850; letter-spacing:-.06em; }
     .gan-diagnose-art .dg-headline { font-size:41px; font-weight:800; }
     .gan-diagnose-art .dg-detail { font-size:29px; }
-    .gan-diagnose-art .dg-instruction { visibility:hidden; }
-    .gan-diagnose-art .dg-instruction[data-current] { visibility:visible; }
-    .gan-diagnose-art .dg-fresh { visibility:hidden; }
-    .gan-diagnose-art[data-fresh-judge] .dg-fresh { visibility:visible; }
-    .gan-diagnose-art[data-fresh-judge] .dg-probe { visibility:hidden; }
+    .gan-diagnose-art .dg-instruction { display:none; }
+    .gan-diagnose-art .dg-instruction[data-current] { display:inline; }
+    .gan-diagnose-art .dg-fresh { display:none; }
+    .gan-diagnose-art[data-fresh-judge] .dg-fresh { display:inline; }
+    .gan-diagnose-art[data-fresh-judge] .dg-probe { display:none; }
     .gan-diagnose-art[data-fresh-judge] .dg-judge-panel { stroke:var(--gan-gold); }
     .gan-diagnose-art .dg-test-wire { stroke:var(--gan-gold); stroke-width:3; fill:none; }
     .gan-diagnose-art[data-beat="2"] .dg-test-wire { stroke-dasharray:1; animation: dg-scan 620ms ease-out both paused; }

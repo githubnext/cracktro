@@ -18,6 +18,12 @@ to explore how the synthetic claim relates to its sources. The deck shares the
 Cracktro runtime with the other demos; it does not call a model or download
 benchmark data.
 
+In the trace lab, **Depth limit** controls how many hops the trace follows.
+**Relative cutoff** prunes candidates below a fraction of the strongest local
+score; use the select or drag the ruler. At four hops, the synthetic T4
+15-minute budget cap remains at 0.90 (an inclusive tie) but is pruned at 0.95.
+**Reset trace** restores one hop and a 0.85 cutoff.
+
 **Ghost Print** starts on the first click or keypress unless muted.
 The title traces two fifths backward (B4, E4, A3) beneath a recurring
 melody. At `#trace-lab`, E4 holds the restatement. Set depth

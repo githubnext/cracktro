@@ -37,14 +37,14 @@ window.CracktroDeck.slide({
     const visual = art(descriptions[0], [
       rect(0, 12, 1440, 439, "panel", 15),
       label(36, 59, "LAYOUT", "muted"),
-      label(355, 59, "SUPPLY", "muted", "middle"),
+      label(410, 59, "SUPPLY", "muted", "middle"),
       line("M36 149H1404M36 311H1404"),
       ...designs.map((design, i) => {
         const y = rowY(i), cls = design.step === 2 ? "mint" : "";
         const volts = design.volts === 5 ? "5" : design.volts.toFixed(1);
         return reveal(design.step, [
           text(36, y + 9, design.name, cls),
-          text(355, y + 9, `${volts} V`, design.step === 1 ? "sky" : cls, "middle"),
+          text(410, y + 9, `${volts} V`, design.step === 1 ? "sky" : cls, "middle"),
         ]);
       }),
       chart("area", "AREA / BASIC", 472, 76, [0, 1, 2, 3, 4], 1, "sky"),

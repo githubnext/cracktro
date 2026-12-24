@@ -7,12 +7,11 @@ attributed to the paper.
 From the repository root, preview the deck with:
 
 ```sh
-node .github/scripts/recompile-decks.mjs
-node skills/cracktro/serve.mjs --dir demos/attention --serve . --port 0
+node skills/cracktro/workspace.mjs preview demos/attention --port 0
 ```
 
-The page loads the starter's shared `demo/runtime.js`, so
-serve the repository root. A pentatonic melody starts on the first click or
+Open the printed URL. The workspace preview stages the deck with its shared
+runtime. A pentatonic melody starts on the first click or
 keypress unless muted. Press **M** or click the speaker to toggle it.
 
 Use the right and left arrow keys to advance and reverse slide steps. Use

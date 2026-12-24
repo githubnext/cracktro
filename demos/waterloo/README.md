@@ -76,6 +76,8 @@ actual dates and uncertainty. This is a newly written period-style translation,
 not an authentic quotation or medieval Old French.
 
 `localization.json` declares the languages and precomputed title-text layout.
+The workspace publishes that manifest and the `locales/` catalogs as public
+assets so the language picker can load them.
 The flat resources in `locales/` cover slide prose, captions, controls and scene
 descriptions. Source matching preserves the shared English slide code, including
 dynamic text; keep the resource keys and named placeholders aligned when editing.
