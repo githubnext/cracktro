@@ -366,6 +366,14 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await mute();
   }, ["look-at-the-samples", "reported-results", "diagnose-the-generator"]);
 
+  await demo("llguidance", "stop-reasons", async ({ page, meter, mute }) => {
+    await page.evaluate(() => CracktroDeck.deck().go("verdict"));
+    await page.waitForFunction(level => level(110) > -70 && level(165) > -70 && level(262) > -70, meter);
+    await page.evaluate(() => CracktroDeck.deck().go("title"));
+    await page.waitForFunction(level => level(110) < -80 && level(165) < -80 && level() > -65, meter);
+    await mute();
+  });
+
   await demo("odyssey", "radio-shadow", async ({ page, meter, mute }) => {
     await page.waitForFunction(level => level(131) > -65 && level(392) > -65, meter);
     await page.keyboard.press("ArrowRight");
