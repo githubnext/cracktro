@@ -10,6 +10,7 @@ import { loadSlides, renderCaptions } from "../build/slides.js";
 import { aggregateBibliography, checkBibliography, loadRegistry, normalizeRecord, parseBibliography, writeBibliography } from "../build/bibliography.js";
 import { acquire } from "./acquire.mjs";
 import { migrateLinks } from "./migrate.mjs";
+import { dedupeCredits } from "./lint.mjs";
 import { publicURL } from "./public.mjs";
 import { bibtex, parseBibtex } from "../build/bibtex.js";
 
@@ -31,6 +32,19 @@ function fixture(t) {
 const book = { id: "one", type: "book", title: "A & B {C}", author: [{ literal: "A and B" }], ISBN: "978-0-306-40615-7" };
 const site = { id: "two", type: "webpage", title: "Guide", URL: "https://example.org/" };
 
+test("deduplication keeps the persistent credit even when the reveal comes first in source", () => {
+  const credit = { ref: "one", text: "Book" }, quote = { ref: "one", text: "Author" };
+  const source = `h("cite", {}, [hbib("one", 'Author'), ", p. 8"]), h("footer", {}, CracktroDeck.hbib("one", "Book"))`;
+  const frames = [[credit], [quote, credit]];
+  const after = dedupeCredits(source, frames);
+  assert.equal(after, `h("cite", {}, ['Author', ", p. 8"]), h("footer", {}, CracktroDeck.hbib("one", "Book"))`);
+  assert.equal(dedupeCredits(after, frames), after);
+  assert.equal(dedupeCredits(source, [[credit], [credit, quote], [quote]]), source);
+  assert.equal(dedupeCredits(source, [[credit, credit]]), source);
+  const dynamic = source.replace("'Author'", "author");
+  assert.equal(dedupeCredits(dynamic, frames), dynamic);
+});
+
 test("bulk migration previews before writing and respects slide-local references", t => {
   const decks = [fixture(t), fixture(t)].map(({ dir }) => join(dir, "deck"));
   const source = `h("a", { href: "https://example.org/" }, "Guide")`;
@@ -38,6 +52,11 @@ test("bulk migration previews before writing and respects slide-local references
     mkdirSync(join(deck, "references"));
     writeFileSync(join(deck, "references", "works.json"), JSON.stringify([book, site]));
     mkdirSync(join(deck, "deck"));
+    const index = join(deck, "slides.md");
+    const slides = readFileSync(index, "utf8");
+    const header = slides.split("### Slide two")[0].replace("Slide one {#one}", "Overview {#intro}")
+      .replace("Summary one.", "Band header (intro): Overview.");
+    writeFileSync(index, header + slides);
     for (const id of ["one", "two"]) writeFileSync(join(deck, "deck", `${id}.js`), source);
   }
   const script = fileURLToPath(new URL("./migrate.mjs", import.meta.url));
