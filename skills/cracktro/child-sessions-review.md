@@ -120,6 +120,7 @@ node "$SKILL_DIR/verify/integrated.mjs" --sha "$SHA" --ids "$CHANGED" --serve \
 
 - `--receipts <dir>` requires a current `card/finish.mjs --receipt` file per `--ids` slide
   (`--receipt-ids` with `--all`). Missing, failed or stale receipts fail before checks or capture.
+  Keep one receipt directory per run: a passing `finish.mjs` rerun replaces that slide's stale receipt.
 - `--mosaic` writes `impacted.png` from this run's final frames, omitting built-in Bibliography
   and Ontology tiles; reference-only changes skip it. Verification still covers those slides.
 - Full non-frozen coverage also writes `liveness.json` (`rank.mjs liveness --revision` shape).

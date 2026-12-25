@@ -123,7 +123,7 @@ the encoding cap. Measure settled ratios; prevent flex shrink. Namespace classes
 never style `.stage`. Use opaque text surfaces. Fix overlaps every step, both themes.
 
 Shared: defer finish until writers stop; add `--shared`. Coordinated:
-`--receipt "$RECEIPTS"` (fresh dir); return `ID.json` privately.
+`--receipt "$RECEIPTS"` (reruns replace stale); return `ID.json` privately.
 
 ```bash
 node "$SKILL_DIR/card/finish.mjs" "$SLIDE_ID" --story "$STORY_FILE"

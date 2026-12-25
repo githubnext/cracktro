@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,7 +68,8 @@ async function finish() {
     console.log(`${usage}
 Check one local slide and save both themes, diagnostics and signals under the temporary directory.
 --story selects a dossier instead of layout discovery. --scores totals a review without storing Rank.
---receipt creates a missing private directory and writes ID.json only after success; never overwrites.
+--receipt creates a missing private directory and writes ID.json only after success. It replaces only
+a stale pass receipt (different slide digest); current or unreadable receipts are never overwritten.
 --shared skips the generated captions write. No files are staged or committed.`);
     return;
   }
@@ -78,11 +79,17 @@ Check one local slide and save both themes, diagnostics and signals under the te
   }
   step = "receipt";
   const receiptFile = values.receipt && join(values.receipt, `${id}.json`);
+  let prior = null;
   if (receiptFile) {
     mkdirSync(values.receipt, { recursive: true, mode: 0o700 });
     if (!lstatSync(values.receipt).isDirectory()) throw new Error(`Expected receipt directory: ${values.receipt}`);
     if (lstatSync(receiptFile, { throwIfNoEntry: false })) {
-      throw new Error(`${receiptFile} already exists; use a fresh receipt directory for this revision`);
+      try {
+        prior = JSON.parse(readFileSync(receiptFile, "utf8"));
+      } catch {}
+      if (prior?.id !== id || typeof prior?.digest !== "string") {
+        throw new Error(`${receiptFile} already exists; use a fresh receipt directory for this revision`);
+      }
     }
   }
   step = "layout";
@@ -99,6 +106,10 @@ Check one local slide and save both themes, diagnostics and signals under the te
   const slide = loadSlides(slides).find(slide => slide.id === id);
   if (!slide) throw new Error(`Unknown slide #${id} in ${path(slides)}`);
   const digest = values.receipt && slideDigest(deck, slide);
+  if (prior && prior.digest === digest) {
+    step = "receipt";
+    throw new Error(`${receiptFile} is already current for #${id}; reuse it`);
+  }
   if (values.receipt && missingReading([slide]).length) throw new Error(`#${id} needs a Reading equivalent`);
   const story = storyFile(root, id, values.story);
   const check = run([tool("story/check.mjs"), "--deck", deck, "--slides", slides, "--no-rank", ...(story ? [story] : [])]);
@@ -162,7 +173,13 @@ Check one local slide and save both themes, diagnostics and signals under the te
   if (receiptFile) {
     step = "receipt";
     const receipt = { id, status: "pass", digest, chartMotion: record.chartMotion };
-    writeFileSync(receiptFile, JSON.stringify(receipt) + "\n", { flag: "wx", mode: 0o600 });
+    const text = JSON.stringify(receipt) + "\n";
+    if (!prior) writeFileSync(receiptFile, text, { flag: "wx", mode: 0o600 });
+    else {
+      const next = `${receiptFile}.${process.pid}.tmp`;
+      writeFileSync(next, text, { flag: "wx", mode: 0o600 });
+      renameSync(next, receiptFile);
+    }
   }
   console.log(`Commit candidates${values.shared ? " (coordinator only)" : ""}: ${JSON.stringify(sources)}; handoff only: ${JSON.stringify(handoff)}`);
   console.log(`PASS ${id}${total ? ` ${total}/100` : ""}`);

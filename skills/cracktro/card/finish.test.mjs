@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { findChrome } from "../perf/perf.mjs";
 import { loadPlaywright } from "../verify/shoot.mjs";
-import { checkReceipts } from "./handoff.mjs";
+import { checkReceipts, slideDigest } from "./handoff.mjs";
 import { loadLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
 import { seedSlides } from "./seed.mjs";
@@ -53,6 +53,21 @@ test("existing receipts fail before browser or syntax checks and are never overw
   assert.equal(result.status, 1);
   assert.match(result.stderr, /^FAIL receipt: .*fresh receipt directory/);
   assert.equal(read("title.json"), "prior");
+});
+
+test("stale receipts may be replaced after a passing run; current ones are kept", t => {
+  const { cwd, read, write, run } = fixture(t);
+  const layout = loadLayout(cwd);
+  const slide = loadSlides(layout.slides).find(s => s.id === "title");
+  write("title.json", JSON.stringify({ id: "title", status: "pass", digest: slideDigest(layout.deck, slide) }));
+  const current = run("title", "--receipt", cwd);
+  assert.match(current.stderr, /^FAIL receipt: .*already current/);
+  const stale = JSON.stringify({ id: "title", status: "pass", digest: "old" });
+  write("title.json", stale);
+  write("public/talk/deck/title.js", "const bad = ;");
+  const failed = run("title", "--receipt", cwd);
+  assert.match(failed.stderr, /^FAIL syntax/, "a stale receipt no longer forces a fresh directory");
+  assert.equal(read("title.json"), stale, "failed runs leave the stale receipt for handoff to reject");
 });
 
 test("syntax errors stop the card before even a missing story is checked", t => {
