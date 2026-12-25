@@ -70,9 +70,11 @@ test("integrated verifier captures a full-motion deck into a revision-bound bund
     serve: true,
     contextFile,
     outDir,
+    mosaic: true,
     timeout: 30000,
   }, testDeps);
   assert.equal(report.status, "complete", JSON.stringify(report.firstFailure));
+  assert.deepEqual((await readFile(report.artifacts.mosaic)).subarray(1, 4).toString(), "PNG");
   assert.equal(report.browser.status, "passed");
   assert.deepEqual(report.coverage.extracted, [slideIds[0]]);
   assert.deepEqual(report.coverage.captured, [slideIds[0]]);

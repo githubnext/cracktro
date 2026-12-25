@@ -343,9 +343,10 @@ export async function writeMosaic(browser, frames, path, { maxWidth } = {}) {
     });
     for (const [i, frame] of frames.entries()) {
       const png = await readFile(frame.path, "base64");
-      await page.evaluate(async ({ png, label, i, columns, cellWidth, cellHeight }) => {
+      const type = /\.jpe?g$/i.test(frame.path) ? "jpeg" : "png";
+      await page.evaluate(async ({ png, type, label, i, columns, cellWidth, cellHeight }) => {
         const image = new Image();
-        image.src = `data:image/png;base64,${png}`;
+        image.src = `data:image/${type};base64,${png}`;
         await image.decode();
         const ctx = document.querySelector("canvas").getContext("2d");
         const scale = cellWidth / 492;
@@ -354,7 +355,7 @@ export async function writeMosaic(browser, frames, path, { maxWidth } = {}) {
         ctx.font = `${16 * scale}px sans-serif`;
         ctx.fillText(label, x, y + 20 * scale, cellWidth - 12 * scale);
         ctx.drawImage(image, x, y + 28 * scale, 480 * scale, 270 * scale);
-      }, { png, label: `${frame.index + 1}. ${frame.id} (step ${frame.step})`, i, columns, cellWidth, cellHeight });
+      }, { png, type, label: `${frame.index + 1}. ${frame.id} (step ${frame.step})`, i, columns, cellWidth, cellHeight });
     }
     await page.screenshot({ path, type: "png" });
     return { path, slides: frames.length, width, height };

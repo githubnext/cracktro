@@ -27,7 +27,9 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Theme: `branding.ts` for favicon and share copy even if thumbnails off (`setup-layout.md`).
    Verify: `bibliography.mjs check`, `verify/social-card.mjs`.
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
-   (`child-sessions-review.md`): full SHA, changed IDs, host checks.
+   (`child-sessions-review.md`): full SHA, changed IDs, host checks. It runs
+   [one invocation](child-sessions-review.md#one-invocation-per-revision) with
+   `--receipts --mosaic --summary` and returns only that summary.
    Resume ≥2 independent reviewers per band for each SHA. Only you store ranks.
    `review.ts` + decisions → flagged copy: `repair.ts`.
    Verified → `playtest/SKILL.md` → `optimize/SKILL.md`.

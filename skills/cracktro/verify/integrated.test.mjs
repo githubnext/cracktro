@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { acceptReceiverWrite, integratedHTML, parseCLI, runIntegratedVerification } from "./integrated.mjs";
+import { acceptReceiverWrite, integratedHTML, parseCLI, runIntegratedVerification, summarizeVerification } from "./integrated.mjs";
+import { slideDigest } from "../card/handoff.mjs";
 
 const SHA = "a".repeat(40);
 
@@ -780,4 +781,120 @@ test("split slide sources and reference registries outside the deck are fingerpr
     assert.equal(report.status, "blocked", input);
     assert.match(report.firstFailure.message, /Layout, slide, or deck inputs changed/, input);
   }
+});
+
+test("integrated CLI validates producer receipt scope and compact output flags", () => {
+  const parsed = parseCLI(["--sha", SHA, "--ids", "slide-a", "--serve", "--context", "c.json",
+    "--receipts", "/tmp/receipts", "--mosaic", "--summary"]);
+  assert.equal(parsed.receipts, "/tmp/receipts");
+  assert.equal(parsed.receiptIds, null);
+  assert.equal(parsed.mosaic, true);
+  assert.equal(parsed.summary, true);
+  assert.throws(() => parseCLI(["--sha", SHA, "--all", "--serve", "--context", "c.json", "--receipts", "r"]), /--receipt-ids/);
+  assert.throws(() => parseCLI(["--sha", SHA, "--all", "--serve", "--context", "c.json", "--receipt-ids", "a"]), /requires --receipts/);
+  assert.deepEqual(parseCLI(["--sha", SHA, "--all", "--serve", "--context", "c.json", "--receipts", "r",
+    "--receipt-ids", "slide-a,slide-b"]).receiptIds, ["slide-a", "slide-b"]);
+});
+
+async function writeReceipt(f, dir, id, override = {}) {
+  await mkdir(dir, { recursive: true });
+  const slide = f.slides.find(item => item.id === id);
+  const digest = slideDigest(join(f.root, "deck"), slide);
+  await writeFile(join(dir, `${id}.json`), JSON.stringify({ id, status: "pass", digest, ...override }));
+}
+
+test("missing or stale producer receipts fail before checks and capture", async t => {
+  const f = await fixture(t);
+  const receipts = join(f.outRoot, "receipts");
+  let calls = 0;
+  const checks = f.deps.runChecks, capture = f.deps.captureEvidence;
+  f.deps.runChecks = async (...args) => { calls++; return checks(...args); };
+  f.deps.captureEvidence = async input => { calls++; return capture(input); };
+  const missing = await runIntegratedVerification({ ...f.options, receipts }, f.deps);
+  assert.equal(missing.status, "failed");
+  assert.match(missing.firstFailure.message, /#slide-a: missing finish receipt/);
+  assert.equal(calls, 0);
+  const summary = summarizeVerification(missing);
+  assert.equal(summary.checks.receipts, "failed");
+  assert.equal(summary.nextAction, "targeted-repair");
+  assert.equal(summary.deliveryReady, false);
+
+  const g = await fixture(t);
+  const staleDir = join(g.outRoot, "receipts");
+  await writeReceipt(g, staleDir, "slide-a", { digest: "0".repeat(64) });
+  const stale = await runIntegratedVerification({ ...g.options, receipts: staleDir }, g.deps);
+  assert.equal(stale.status, "failed");
+  assert.match(stale.firstFailure.message, /#slide-a: stale finish receipt/);
+});
+
+test("passing verification needs independent review and never approves delivery", async t => {
+  const f = await fixture(t);
+  const receipts = join(f.outRoot, "receipts");
+  await writeReceipt(f, receipts, "slide-a");
+  await writeReceipt(f, receipts, "slide-b");
+  const report = await runIntegratedVerification({ ...f.options, ids: ["slide-a", "slide-b"], receipts }, f.deps);
+  assert.equal(report.status, "complete");
+  assert.equal(report.receipts.status, "passed");
+  const summary = summarizeVerification(report, f.options);
+  assert.equal(summary.status, "needs-review");
+  assert.equal(summary.nextAction, "independent-review");
+  assert.equal(summary.deliveryReady, false);
+  assert.deepEqual(summary.changedIds, ["slide-a", "slide-b"]);
+  assert.deepEqual(summary.checks, { receipts: "passed", "host-ci": "passed", browser: "passed", liveness: "passed" });
+  assert.equal(summary.artifacts.manifest, join(f.outDir, "manifest.json"));
+  const liveness = JSON.parse(await readFile(summary.artifacts.liveness, "utf8"));
+  assert.equal(liveness.revision, SHA);
+  assert.equal(liveness.pass, true);
+  assert.ok(summary.artifacts.review && summary.artifacts.extract);
+});
+
+test("revision mismatches and browser failures summarize as blockers", async t => {
+  const f = await fixture(t);
+  f.deps.gitState = async () => ({ head: "b".repeat(40), status: "" });
+  const summary = summarizeVerification(await runIntegratedVerification(f.options, f.deps));
+  assert.equal(summary.status, "blocked");
+  assert.equal(summary.nextAction, "resolve-blocker");
+  assert.match(summary.failures[0].message, /HEAD does not match/);
+
+  const g = await fixture(t);
+  g.deps.captureEvidence = async () => { throw new Error("Playwright is not available."); };
+  const browser = summarizeVerification(await runIntegratedVerification(g.options, g.deps));
+  assert.equal(browser.status, "blocked");
+  assert.equal(browser.checks.browser, "blocked");
+});
+
+test("failed full-deck liveness summarizes as a repair, not review", async t => {
+  const f = await fixture(t);
+  const pulse = f.deps.liveness;
+  f.deps.liveness = (...args) => ({ ...pulse(...args), pass: false, chartFailures: ["slide-a"] });
+  const report = await runIntegratedVerification({ ...f.options, ids: ["slide-a", "slide-b"] }, f.deps);
+  const summary = summarizeVerification(report);
+  assert.equal(summary.status, "failed");
+  assert.equal(summary.checks.liveness, "failed");
+  assert.equal(summary.nextAction, "targeted-repair");
+});
+
+test("impacted mosaics come from this run's captures and skip reference-only changes", async t => {
+  const f = await fixture(t);
+  const capture = f.deps.captureEvidence;
+  let requested;
+  f.deps.captureEvidence = async input => {
+    requested = input.mosaic;
+    const result = await capture(input);
+    const mosaic = join(input.outDir, "captures", "impacted.png");
+    await writeFile(mosaic, "png");
+    return { ...result, mosaic };
+  };
+  const report = await runIntegratedVerification({ ...f.options, mosaic: true }, f.deps);
+  assert.equal(requested, true);
+  assert.equal(report.status, "complete");
+  assert.match(summarizeVerification(report).artifacts.mosaic, /impacted\.png$/);
+
+  const g = await fixture(t);
+  const references = g.deps.captureEvidence;
+  g.deps.captureEvidence = async input => ({ ...(await references(input)), mosaic: null });
+  const skipped = await runIntegratedVerification({ ...g.options, mosaic: true }, g.deps);
+  assert.equal(skipped.status, "complete");
+  assert.match(skipped.mosaic, /skipped/);
+  assert.equal(skipped.artifacts.mosaic, undefined);
 });

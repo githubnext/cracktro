@@ -18,6 +18,23 @@ export function slideDigest(deck, slide) {
   ])).digest("hex");
 }
 
+// Returns one problem per missing, failed or stale finish receipt; never throws for bad receipts.
+export function receiptProblems(deck, slides, dir) {
+  const problems = [];
+  for (const slide of slides) {
+    let receipt;
+    try {
+      receipt = JSON.parse(readFileSync(join(dir, `${slide.id}.json`), "utf8"));
+    } catch (error) {
+      problems.push(`#${slide.id}: ${error.code === "ENOENT" ? "missing" : "unreadable"} finish receipt`);
+      continue;
+    }
+    if (receipt?.id !== slide.id || receipt.status !== "pass") problems.push(`#${slide.id}: invalid finish receipt`);
+    else if (receipt.digest !== slideDigest(deck, slide)) problems.push(`#${slide.id}: stale finish receipt`);
+  }
+  return problems;
+}
+
 export function checkReceipts(layout, dir, expected) {
   const slides = loadSlides(layout.slides);
   const seen = new Set();

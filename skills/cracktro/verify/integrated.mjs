@@ -30,7 +30,8 @@ import { extractErrors, liveness, rankingURL, signals } from "../story/rank.mjs"
 import { validatePass } from "../metaphors/catalog.mjs";
 import { decode as decodeReceivedBody, fileName } from "../story/receive.mjs";
 import { startPreview } from "../serve.mjs";
-import { launchBrowser, loadPlaywright } from "./shoot.mjs";
+import { generatedReferenceIds, launchBrowser, loadPlaywright, writeMosaic } from "./shoot.mjs";
+import { receiptProblems } from "../card/handoff.mjs";
 
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
 const ID = /^[\w.-]+$/;
@@ -81,12 +82,19 @@ trusted check programs. Output goes to the private bundle, never the worktree.
   --metaphors <file> Validated metaphor pass for deck liveness
   --out <directory>  Private bundle directory (default: OS temp/cracktro-integrated/<sha>)
   --extend            Add uncovered IDs to a complete same-revision bundle
+  --receipts <dir>   Require a current card/finish.mjs receipt for each receipt ID
+  --receipt-ids <ids> Receipt IDs (default: --ids; required with --all)
+  --mosaic           Write impacted.png from this run's final frames, omitting
+                     built-in Bibliography and Ontology tiles
+  --summary          Print a compact result with nextAction instead of the manifest
   --timeout <ms>     Browser/check timeout (default: 60000)
   --help             Show this help
 
 Existing --url previews are blocked because their served revision and inputs
 cannot be proven from this checkout; use --serve for revision-bound evidence.
 Exit 0 only for complete passing evidence; 1 for failed or blocked verification.
+Passing evidence means "needs-review": it never approves a deck or replaces
+independent Rank review.
 `;
 
 function hash(value) {
@@ -116,6 +124,10 @@ export function parseCLI(args) {
       metaphors: { type: "string" },
       out: { type: "string" },
       extend: { type: "boolean" },
+      receipts: { type: "string" },
+      "receipt-ids": { type: "string" },
+      mosaic: { type: "boolean" },
+      summary: { type: "boolean" },
       timeout: { type: "string", default: "60000" },
     },
   });
@@ -130,6 +142,15 @@ export function parseCLI(args) {
   const ids = values.ids === undefined ? null : values.ids.split(",").map(id => id.trim());
   if (ids && (ids.some(id => !id) || new Set(ids).size !== ids.length)) throw new Error("--ids must contain unique, nonempty slide ids.");
   if (ids) ids.forEach(safeId);
+  if (values["receipt-ids"] !== undefined && !values.receipts) throw new Error("--receipt-ids requires --receipts.");
+  if (values.receipts && values.all && values["receipt-ids"] === undefined) {
+    throw new Error("--receipts with --all needs --receipt-ids naming the producer slides.");
+  }
+  const receiptIds = values["receipt-ids"] === undefined ? null : values["receipt-ids"].split(",").map(id => id.trim());
+  if (receiptIds && (receiptIds.some(id => !id) || new Set(receiptIds).size !== receiptIds.length)) {
+    throw new Error("--receipt-ids must contain unique, nonempty slide ids.");
+  }
+  if (receiptIds) receiptIds.forEach(safeId);
   let url = null;
   if (values.url) {
     const parsed = new URL(values.url);
@@ -147,6 +168,10 @@ export function parseCLI(args) {
     metaphorsFile: values.metaphors ? resolve(values.metaphors) : null,
     outDir: resolve(values.out ?? join(tmpdir(), "cracktro-integrated", values.sha.toLowerCase())),
     extend: !!values.extend,
+    receipts: values.receipts ? resolve(values.receipts) : null,
+    receiptIds,
+    mosaic: !!values.mosaic,
+    summary: !!values.summary,
     timeout,
   };
 }
@@ -338,7 +363,7 @@ async function writeAtomically(path, contents) {
   }
 }
 
-async function captureEvidence({ root, url, ids, outDir, timeout }) {
+async function captureEvidence({ root, url, ids, outDir, timeout, mosaic = false }) {
   let preview = null;
   let browser = null;
   let page = null;
@@ -434,7 +459,19 @@ async function captureEvidence({ root, url, ids, outDir, timeout }) {
       await access(path);
       if ((await stat(path)).size === 0) throw new Error(`Empty capture artifact: ${path}`);
     }
+    let mosaicPath = null;
+    if (mosaic) {
+      const references = new Set(await generatedReferenceIds(page));
+      const order = new Map(records.map(record => [record.id, record.index]));
+      const frames = ids.filter(id => paths[id] && !references.has(id))
+        .map(id => ({ id, index: order.get(id) ?? ids.indexOf(id), step: "final", path: paths[id] }));
+      if (frames.length) {
+        mosaicPath = join(captureDir, "impacted.png");
+        await writeMosaic(browser, frames, mosaicPath, { maxWidth: 960 });
+      }
+    }
     return {
+      mosaic: mosaicPath,
       records,
       captures: paths,
       indeterminate: captures.indeterminate,
@@ -602,6 +639,9 @@ export async function runIntegratedVerification(options, deps = {}) {
     metaphorsFile = null,
     outDir = join(tmpdir(), "cracktro-integrated", sha),
     extend = false,
+    receipts: receiptsDir = null,
+    receiptIds = null,
+    mosaic = false,
     timeout = 60000,
   } = options;
   const fs = deps.fs ?? { readFile, writeFile, mkdir, chmod, stat, access };
@@ -647,6 +687,7 @@ export async function runIntegratedVerification(options, deps = {}) {
   let sawBlockedFailure = false;
   let sawFailedCheck = false;
   const failures = [];
+  manifest.failures = failures;
   const addFailure = (message, kind = "blocked", logPath = null) => {
     failures.push({ kind, message });
     if (!manifest.firstFailure) {
@@ -789,6 +830,18 @@ export async function runIntegratedVerification(options, deps = {}) {
     manifest.previewInstructions = context.previewInstructions;
     manifest.policyDecisions = context.policyDecisions;
 
+    if (receiptsDir) {
+      const expected = receiptIds ?? requestedIds;
+      if (!expected?.length) throw new Error("Producer receipts need explicit receipt IDs.");
+      const unknownReceipts = expected.filter(id => !byId.has(id));
+      if (unknownReceipts.length) throw new Error(`Unknown receipt slide ID(s): ${unknownReceipts.join(", ")}.`);
+      const problems = (deps.receiptProblems ?? receiptProblems)(layout.deck, expected.map(id => byId.get(id)), receiptsDir);
+      manifest.receipts = { status: problems.length ? "failed" : "passed", ids: [...expected], problems };
+      if (problems.length) {
+        throw Object.assign(new Error(`Producer receipts are missing or stale: ${problems.join("; ")}. Rerun card/finish.mjs for the merged slides before verification.`), { kind: "failed" });
+      }
+    }
+
     const checkRunner = deps.runChecks ?? runChecks;
     const checkResults = await checkRunner(context.checks, root, workingDir, timeout);
     manifest.checks = checkResults;
@@ -803,7 +856,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     }
 
     const capture = deps.captureEvidence ?? captureEvidence;
-    const evidence = await capture({ root, url, ids, outDir: workingDir, timeout });
+    const evidence = await capture({ root, url, ids, outDir: workingDir, timeout, mosaic });
     manifest.browser = { status: "passed", mode: "full-motion" };
     manifest.rendering = { ...currentInputs.settings, browserVersion: evidence.browserVersion };
     const records = evidence.records;
@@ -860,6 +913,14 @@ export async function runIntegratedVerification(options, deps = {}) {
       status: allRankable ? (pulse.pass ? "passed" : "failed") : "incomplete",
       ...pulse,
     };
+    if (allRankable) {
+      manifest.artifacts.liveness = join(workingDir, "liveness.json");
+      await fs.writeFile(manifest.artifacts.liveness, `${JSON.stringify({ ...pulse, revision: sha }, null, 2)}\n`, { mode: 0o600 });
+    }
+    if (mosaic) {
+      if (evidence.mosaic) manifest.artifacts.mosaic = evidence.mosaic;
+      else manifest.mosaic = "skipped: only built-in reference slides changed";
+    }
     if (allRankable && !pulse.pass) addFailure("Full-deck liveness did not pass.", "failed");
     const reviewerInputs = orderedRankedRecords
       .filter(record => manifest.coverage.extracted.includes(record.id))
@@ -909,6 +970,7 @@ export async function runIntegratedVerification(options, deps = {}) {
       manifest.artifacts.reviewerInputs,
       ...Object.values(manifest.artifacts.captures),
       ...checkResults.map(check => check.logPath),
+      ...(manifest.artifacts.mosaic ? [manifest.artifacts.mosaic] : []),
     ]) {
       const bytes = await fs.readFile(path);
       if (bytes.length === 0) throw new Error(`Evidence artifact is empty: ${path}`);
@@ -921,7 +983,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     manifest.artifactDigests = artifactDigests(extractBytes, captureBytes);
 
   } catch (error) {
-    addFailure(error.message);
+    addFailure(error.message, error.kind);
   }
   if (preflightPassed) {
     try {
@@ -987,6 +1049,36 @@ export async function runIntegratedVerification(options, deps = {}) {
   return manifest;
 }
 
+const NEXT_ACTION = { "needs-review": "independent-review", failed: "targeted-repair", blocked: "resolve-blocker" };
+
+// Compact coordinator result. Passing evidence still needs independent review and gates.
+export function summarizeVerification(manifest, { outDir } = {}) {
+  const status = manifest.status === "complete" ? "needs-review" : manifest.status === "failed" ? "failed" : "blocked";
+  const checks = {};
+  if (manifest.receipts) checks.receipts = manifest.receipts.status;
+  for (const check of manifest.checks ?? []) checks[check.name] = check.status;
+  checks.browser = manifest.browser?.status ?? "blocked";
+  if (manifest.liveness) checks.liveness = manifest.liveness.status;
+  const artifacts = manifest.artifacts ?? {};
+  return {
+    status,
+    revision: manifest.requestedSha,
+    changedIds: manifest.coverage?.requested ?? [],
+    checks,
+    artifacts: Object.fromEntries(Object.entries({
+      manifest: outDir && status === "needs-review" ? join(outDir, "manifest.json") : undefined,
+      extract: artifacts.extract,
+      liveness: artifacts.liveness,
+      mosaic: artifacts.mosaic,
+      review: artifacts.reviewerInputs,
+      runLog: artifacts.runLog,
+    }).filter(([, value]) => value)),
+    failures: (manifest.failures ?? []).map(({ kind, message }) => ({ kind, message: message.length > 300 ? `${message.slice(0, 297)}...` : message })),
+    deliveryReady: false,
+    nextAction: NEXT_ACTION[status],
+  };
+}
+
 async function main(argv) {
   const options = parseCLI(argv);
   if (options.help) {
@@ -994,7 +1086,7 @@ async function main(argv) {
     return 0;
   }
   const report = await runIntegratedVerification(options);
-  console.log(JSON.stringify(report, null, 2));
+  console.log(JSON.stringify(options.summary ? summarizeVerification(report, options) : report, null, 2));
   return report.status === "complete" ? 0 : 1;
 }
 

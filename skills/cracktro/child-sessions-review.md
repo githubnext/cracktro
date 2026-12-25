@@ -108,3 +108,22 @@ revision, layout, context, metaphor pass, preview/render settings, browser build
 fingerprint and checks. Reuse only digest-verified extracts and captures; replace bundle only
 on success. Liveness stays `incomplete` until full non-frozen coverage. Verification neither
 scores nor replaces independent review.
+
+### One invocation per revision
+
+Run one verifier invocation per integrated revision; don't hand-assemble its steps:
+
+```bash
+node "$SKILL_DIR/verify/integrated.mjs" --sha "$SHA" --ids "$CHANGED" --serve \
+  --context "$CONTEXT" --receipts "$RECEIPTS" --mosaic --summary --out "$BUNDLE"
+```
+
+- `--receipts <dir>` requires a current `card/finish.mjs --receipt` file per `--ids` slide
+  (`--receipt-ids` with `--all`). Missing, failed or stale receipts fail before checks or capture.
+- `--mosaic` writes `impacted.png` from this run's final frames, omitting built-in Bibliography
+  and Ontology tiles; reference-only changes skip it. Verification still covers those slides.
+- Full non-frozen coverage also writes `liveness.json` (`rank.mjs liveness --revision` shape).
+- `--summary` prints `status`, `changedIds`, per-check results, artifact paths, `failures`,
+  `deliveryReady: false` and `nextAction`: `needs-review` → `independent-review`,
+  `failed` → `targeted-repair`, `blocked` → `resolve-blocker`. `needs-review` is never approval.
+  The full manifest stays in the bundle.
