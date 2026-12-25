@@ -12,6 +12,10 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- **Rig transcript review:** `review.ts` can now return partial JSON instead
+  of exiting nonzero on an invalid citation. Check `blocked` as well as exit
+  status, retain `issues`, and review `blockedIds` before transcript reuse.
+
 - **Integrated verification:** follow `artifacts.runLog` instead of opening
   `run.log`. Parse each line of `run.jsonl` separately and read `failures[].message`.
   Start a fresh bundle after upgrading.

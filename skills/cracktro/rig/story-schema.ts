@@ -28,10 +28,6 @@ export const concept = s.object({
 export const beats = s.nonEmptyArray(s.object({
   assertion: s.nonEmptyString, visual: s.nonEmptyString, evidence: s.nonEmptyArray(s.nonEmptyString),
 }));
-export const findings = s.object({ issues: s.array(s.object({
-  id: s.nonEmptyString, evidenceId: s.nonEmptyString, defect: s.nonEmptyString, fix: s.nonEmptyString,
-})) });
-
 export const brief = s.object({ audience: s.string, intent: s.string, evidence: s.string });
 export const pitch = s.object({
   hook: s.string, thesis: s.string, questions: s.nonEmptyArray(s.string),

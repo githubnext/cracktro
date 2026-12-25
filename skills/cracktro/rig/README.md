@@ -435,7 +435,15 @@ node rig/packets.mjs review plan.json records.json > transcript.json &&
 node --import ./readonly.mjs node_modules/rig/run.ts rig/review.ts --server < transcript.json > review.json
 ```
 
-Verify each finding against its `id` and `evidenceId`. Correct incomplete
+Check `blocked` even on exit zero. The Editor writes `CLEAR`, `UNCERTAIN`
+or one `slide id | evidence id | defect | fix` line per finding. The workflow
+keeps valid `issues` even if another line fails. Inspect `errors` and
+`unresolved`; have the host cover `blockedIds` before reusing the transcript.
+An unknown slide or uncertain answer blocks the entire requested scope.
+Never substitute another slide's evidence to make a finding pass.
+Verify each finding against its `id` and `evidenceId`. Include the baseline
+and metric behind a prediction even if a later slide reveals the answer.
+Correct incomplete
 source context in the plan rather than rewriting supported claims. Keep the
 Editor's decisions beside that revision's transcript in `decisions.json`.
 Copy the defect, mark `accepted` (needs a fix) or `dismissed`, and record why:
@@ -474,7 +482,9 @@ per rejected slide. Use the actual text. Optional `maxWords` (whitespace
 separated) and `maxChars` (Unicode code points) are inclusive: under 30 words
 means `maxWords: 29`. For a prediction or decision prompt with no setup or
 answer, set `questionOnly: true` (one question, no extra sentences).
-Use numeric literals from assigned evidence. Skip repair when nothing was rejected.
+Use numeric literals from assigned evidence. The numeric check accepts spoken
+“5.2 times as many” for `5.2×`, not “5.2 times more”, `5.2%` or a bare `5.2`.
+Skip repair when nothing was rejected.
 If the editor has already approved exact wording, put it in `exactReplacement`
 instead of asking a model to repeat it in `constraints`. The workflow validates
 it locally and returns the replacement or a block without inference or retry.

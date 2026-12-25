@@ -1,7 +1,7 @@
 import { agent, repair, s, workflow } from "rig";
 import { reportEditorFailure, route } from "./routes.mjs";
-import { evidence, findings } from "./story-schema.ts";
-import { reviewError, reviewScope } from "./packets.mjs";
+import { evidence } from "./story-schema.ts";
+import { resolveReview, reviewScope } from "./packets.mjs";
 import { guidance } from "./guidance.ts";
 
 const slideFields = {
@@ -81,10 +81,13 @@ repeat scope stated in adjacent labels or narration. Reassess accepted defects;
 reopen dismissed ones only if you can explain why the prior reason no longer holds.
 Respect evidenceLimit: don't demand dates or facts the source cannot supply.
 Distinguish a contradiction from information unavailable in a text-only review.
-Quote the conflicting text in the defect. Copy id from the slide and evidenceId from
-that slide's evidence entry verbatim. Merge duplicate findings and keep each defect and fix
-to one short sentence. Return no issues if supported. Do not score slides.`,
-  output: findings,
+Check whether the next slide answers a prediction before calling it unanswered.
+In answer write CLEAR if supported, UNCERTAIN if you cannot assess the packet,
+or one line per actionable finding:
+slide id | evidence id | defect | fix
+Copy both IDs verbatim from the same slide. Quote the conflicting text in the defect.
+Merge duplicates. Use short sentences. No headings, bullets or scores.`,
+  output: s.object({ answer: s.string }),
 });
 
 // Workflow role: return advisory editorial findings without certifying a revision.
@@ -100,8 +103,6 @@ export default workflow({
     if (!scope.slides.length) return { reused: true, reviewedIds: [], issues: [] };
     const report = await call(editor, scope, route("Editor"));
     if (!report) throw new Error("Missing review");
-    const error = reviewError(scope.slides, report.issues);
-    if (error) throw new Error(error);
-    return { ...report, reviewedIds: scope.slides.map(({ id }: { id: string }) => id) };
+    return resolveReview(scope.slides, report.answer);
   },
 });

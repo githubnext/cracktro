@@ -107,7 +107,9 @@ to producers.
    not the assignments. Rig suggests copy; the producer implements and verifies it.
 3. **After integration:** use `packets.mjs review` with the plan and fresh Rank
    records. Run `review.ts` on the joined, ordered transcript from the verified
-   revision. Give its evidence-linked findings to the Editor for the all-step
+   revision. Check `blocked` even on exit zero. Keep valid findings and have
+   the host cover `blockedIds` before reusing the transcript. Give the
+   evidence-linked findings to the Editor for the all-step
    review. [Record decisions](rig/README.md#review-and-adjudicate) for subsequent
    revisions. Keep visual review, Rank and independent verification separate.
 4. **Only on rejection:** use `packets.mjs repair` and `repair.ts` for flagged

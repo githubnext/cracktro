@@ -237,22 +237,36 @@ export function combineChallenges(results, jobs) {
   return { issues, reviewedIds, verdicts, ...(blockedIds.length && { blocked: true, blockedIds, errors, assignments, unresolved }) };
 }
 
-export function reviewError(slides, issues) {
-  if (!Array.isArray(issues)) return "Missing editorial findings array";
-  for (const [index, issue] of issues.entries()) {
-    const slide = slides.find(item => item.id === issue.id);
-    const label = `Finding ${index + 1}`;
-    if (!slide || !slide.evidence.some(fact => fact.id === issue.evidenceId)) {
-      const reason = slide ? `unassigned evidence ID for ${slide.id}` : "unassigned slide ID";
-      const allowed = (slide ? [slide] : slides).map(item => [item.id, item.evidence.map(fact => fact.id)]);
-      return `${label}: ${reason}; received ${JSON.stringify([issue.id, issue.evidenceId])}; allowed ${JSON.stringify(allowed)}`;
-    }
-    if (!usableProse(issue.defect) || !usableProse(issue.fix)) return `${label}: incomplete defect or fix for ${slide.id}`;
+export function resolveReview(slides, answer) {
+  const ids = slides.map(slide => slide.id);
+  const issues = [], errors = [], unresolved = [];
+  const blocked = new Set();
+  const text = answer.trim();
+  if (/^clear$/i.test(text)) return { issues, reviewedIds: ids };
+  if (!text || /^uncertain$/i.test(text)) {
+    return { blocked: true, blockedIds: ids, reviewedIds: [], issues, unresolved,
+      errors: [text ? "Uncertain review" : "Empty review"] };
   }
-}
-
-export function validReview(slides, issues) {
-  return !reviewError(slides, issues);
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
+    if (!line.trim()) continue;
+    const [id, evidenceId, defect, fix, extra] = line.split("|").map(part => part.trim());
+    const slide = slides.find(item => item.id === id);
+    const issue = { id, evidenceId, defect, fix };
+    const problem = extra !== undefined || fix === undefined ? "expected slide id | evidence id | defect | fix"
+      : !slide ? "unassigned slide ID"
+      : !slide.evidence.some(fact => fact.id === evidenceId) ? `unassigned evidence ID for ${id}`
+      : findingProblem(issue);
+    if (!problem) {
+      issues.push(issue);
+      continue;
+    }
+    errors.push(`Line ${index + 1}: ${problem}`);
+    if (slide) blocked.add(id);
+    else for (const key of ids) blocked.add(key);
+    if (extra === undefined && fix !== undefined) unresolved.push(issue);
+  }
+  return { issues, reviewedIds: ids.filter(id => !blocked.has(id)),
+    ...(errors.length && { blocked: true, blockedIds: ids.filter(id => blocked.has(id)), errors, unresolved }) };
 }
 
 function sameTranscript(slide, prior) {
@@ -335,7 +349,8 @@ function rejection(edit, reply) {
   if (edit.avoid?.some(phrase => normalize(text).includes(normalize(phrase)))) return "forbidden-phrase";
   if (edit.questionOnly && !/^[^.!?。！？]+[?？]$/u.test(text.replace(/(\d)\.(?=\d)/g, "$1"))) return "question-only";
   if (edit.evidence?.length) {
-    const numbers = value => value.match(/\d+(?:[.,]\d+)*(?:%|×)?/gu) ?? [];
+    const numbers = value => value.replace(/(\d)\s+times\s+as\b/giu, "$1× as")
+      .match(/\d+(?:[.,]\d+)*(?:%|×)?/gu) ?? [];
     const supported = new Set(edit.evidence.flatMap(({ claim, scope, denominator, unit, credit }) =>
       numbers([claim, scope, denominator, unit, credit].join(" "))));
     if (numbers(text).some(number => !supported.has(number))) return "unsupported-number";

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
 import { batches, completePitches, completeProposal, draftWithRetry, reportDraftFailure, reportEditorFailure } from "./routes.mjs";
-import { approvedPackets, challengePacket, challengeWithFallback, checkDesigns, combineChallenges, designWithRetry, prepare, recheck, repairWithRetry, resolveChallenge, reviewError, reviewScope, validCopy, validDesign, validReview } from "./packets.mjs";
+import { approvedPackets, challengePacket, challengeWithFallback, checkDesigns, combineChallenges, designWithRetry, prepare, recheck, repairWithRetry, resolveChallenge, resolveReview, reviewScope, validCopy, validDesign } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
   const models = [
@@ -154,8 +154,6 @@ test("missing and placeholder challenge replies block only their scenes and pres
   assert.match(report.errors.at(-1), /split: missing challenge/);
   assert.deepEqual(report.issues, [valid]);
   assert.deepEqual(report.unresolved, [issue, filler, unknown]);
-  assert.match(reviewError([{ id: "tie", evidence: [{ id: "E1" }] }],
-    [{ id: "tie", evidenceId: "E1", defect: "Wrong unit", fix: " X " }]), /incomplete/);
 });
 
 test("review joins Rank states in plan order and rejects cross-slide citations", () => {
@@ -169,12 +167,30 @@ test("review joins Rank states in plan order and rejects cross-slide citations",
   delete missing.evidence.E1.sampleSize;
   assert.throws(() => prepare("draft", missing, ["wait"]), /sampleSize/);
   const issue = { id: "wait", evidenceId: "E1", defect: "Missing scope", fix: "Say one run" };
-  assert.ok(validReview(slides, [issue]));
-  assert.ok(!validReview(slides, [{ ...issue, evidenceId: "E2" }]));
-  assert.match(reviewError(slides, [issue, { ...issue, evidenceId: "E2" }]), /Finding 2: unassigned evidence ID for wait/);
-  assert.match(reviewError(slides, undefined), /Missing/);
+  const line = "wait | E1 | Missing scope | Say one run";
+  assert.deepEqual(resolveReview(slides, line), { issues: [issue], reviewedIds: ["wait", "test"] });
+  const partial = resolveReview(slides, `${line}\nwait | E2 | Wrong unit | Label the axis`);
+  assert.equal(partial.blocked, true);
+  assert.deepEqual(partial.issues, [issue]);
+  assert.deepEqual(partial.blockedIds, ["wait"]);
+  assert.deepEqual(partial.reviewedIds, ["test"]);
+  assert.equal(partial.unresolved[0].evidenceId, "E2");
+  assert.match(partial.errors[0], /Line 2: unassigned evidence ID for wait/);
   assert.throws(() => prepare("review", plan, records.slice(1)), /complete plan/);
   assert.throws(() => prepare("review", plan, records.toReversed()), /presentation order/);
+});
+
+test("only explicit clear completes an empty review; uncertain scope blocks all requested IDs", () => {
+  const { slides } = prepare("review", plan, records);
+  assert.deepEqual(resolveReview(slides, "CLEAR"), { issues: [], reviewedIds: ["wait", "test"] });
+  for (const answer of [" ", "UNCERTAIN", "unknown|E1|Wrong unit|Correct unit", "CLEAR\nextra"]) {
+    const result = resolveReview(slides, answer);
+    assert.deepEqual(result.blockedIds, ["wait", "test"]);
+    assert.deepEqual(result.reviewedIds, []);
+  }
+  for (const answer of ["wait|E1|Wrong unit| X ", "wait|E1|Missing fix", "wait|E1|a|b|c"]) {
+    assert.deepEqual(resolveReview(slides, answer).blockedIds, ["wait"]);
+  }
 });
 
 test("invalid drafts retry once on a distinct model without repeating accepted siblings", async t => {
@@ -454,6 +470,16 @@ test("repairs retry only once with the reason and keep inclusive word and charac
     assert.equal(why, undefined);
     return { replacement: "Two jobs!" };
   }), { replacement: "Two jobs!" });
+});
+
+test("spoken multiplier repairs preserve the evidence unit and exact wording", async () => {
+  const correct = exactReplacement => repairWithRetry({ text: "Old", exactReplacement,
+    evidence: [{ claim: "5.2× the baseline" }] }, assert.fail);
+  const replacement = "5.2 times as many tokens";
+  assert.deepEqual(await correct(replacement), { replacement });
+  for (const wrong of ["5.2 times more tokens", "5.2 tokens", "5.2%", "5.3 times as many"]) {
+    assert.deepEqual(await correct(wrong), { blocked: true, reason: "unsupported-number" });
+  }
 });
 
 test("exact corrections run the same checks without calling a writer or rewriting a rejection", async () => {
