@@ -12,6 +12,10 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- `scaffold.mjs --sync-scripts` no longer loads unchanged starter slide files
+  absent from a nonempty slide list. Add the slide back to the list to keep it
+  or remove the unused source files after review. Sync never deletes them.
+
 - `verify/ci.mjs` and build lint now fail on each requested test path that matches
   no files. Pass `--tests <path>` for each existing spec or populated test directory
   (API: `tests` or `lintDeckTests` targets). Omit only if no host tests apply.

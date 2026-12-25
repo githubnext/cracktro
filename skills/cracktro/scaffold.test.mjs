@@ -1195,6 +1195,9 @@ test("a runtime reference never creates or refreshes another deck's engine witho
   mkdirSync(join(root, "starter"));
   writeFileSync(join(root, "starter/runtime.js"), "// separately managed");
   run();
+  run("--sync-scripts", "--with", "measurements");
+  assert.match(readFileSync(join(root, "gallery/index.html"), "utf8"), /src="\.\.\/starter\/measurements\.js"/);
+  assert.ok(!existsSync(join(root, "gallery/measurements.js")));
   run("--runtime-only");
   assert.deepEqual(readdirSync(join(root, "starter")), ["runtime.js"]);
   assert.equal(readFileSync(join(root, "starter/runtime.js"), "utf8"), "// separately managed");
@@ -1557,7 +1560,9 @@ test("--with measurements adds its script tag to an existing deck before slide s
   assert.equal((html.match(/src="\.\/measurements\.js"/g) ?? []).length, 1);
 
   writeFileSync(index, html.replace(/^.*src="\.\/measurements\.js".*\r?\n?/m, ""));
+  rmSync(join(dir, "talk/measurements.js"));
   run("--sync-scripts", "--with", "measurements");
+  assert.deepEqual(readFileSync(join(dir, "talk/measurements.js")), readFileSync(join(ENGINE_DIR, "measurements.js")));
   html = readFileSync(index, "utf8");
   assert.match(html, /runtime\.js[\s\S]*measurements\.js[\s\S]*deck\/title\.js[\s\S]*deck\.js/);
   assert.equal((html.match(/src="\.\/measurements\.js"/g) ?? []).length, 1);
@@ -2472,23 +2477,65 @@ test("scaffold syncs a changed layout URL into existing talk-page JSON-LD before
 
 test("--sync-scripts rewrites slide script tags in slides.md order and combines with --reading", t => {
   const dir = fixture(t);
-  execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Sync", "--minimal", "--modular"], { cwd: dir, encoding: "utf8" });
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nserve: .\nurl: https://example.org/talk/\n---\n");
+  execFileSync("node", [SCAFFOLD, "--title", "Sync", "--minimal", "--modular"], { cwd: dir, encoding: "utf8" });
   writeFileSync(join(dir, "talk/deck/middle-point.js"), 'window.CracktroDeck.slide({ id: "middle-point", build: ({ h }) => ({ group: "story", el: h("section") }) });\n');
-  rmSync(join(dir, "talk/deck/first-idea.js"));
+  const unused = join(dir, "talk/deck/first-idea.js");
+  const starter = readFileSync(unused);
   const slidesPath = join(dir, "talk/slides.md");
   const original = readSlidesMarkdown(slidesPath);
   writeSlidesMarkdown(slidesPath, original.replace("{#first-idea}", "{#middle-point}").replace("Replace this with the first point", "Updated middle caption"), original);
   const indexPath = join(dir, "talk/index.html");
-  writeFileSync(indexPath, readFileSync(indexPath, "utf8").replace("./deck/first-idea.js", "./deck/stale.js"));
+  writeFileSync(indexPath, readFileSync(indexPath, "utf8").replace('    <script defer src="./deck/first-idea.js"></script>',
+    '$&\n    <script defer src="./deck/stale.js"></script>'));
 
-  const res = spawnSync("node", [SCAFFOLD, "--dir", "talk", "--sync-scripts", "--reading"], { cwd: dir, encoding: "utf8" });
+  const staged = spawnSync(process.execPath, [SCAFFOLD, "--stage", "out", "--sync-scripts", "--with", "measurements"], { cwd: dir, encoding: "utf8" });
+  assert.equal(staged.status, 0, staged.stderr);
+  assert.doesNotMatch(readFileSync(join(dir, "out/talk/index.html"), "utf8"), /deck\/first-idea\.js/);
+  assert.match(readFileSync(indexPath, "utf8"), /deck\/first-idea\.js[\s\S]*deck\/stale\.js/);
+  assert.ok(!existsSync(join(dir, "talk/measurements.js")));
+
+  const res = spawnSync("node", [SCAFFOLD, "--sync-scripts", "--reading"], { cwd: dir, encoding: "utf8" });
   assert.equal(res.status, 0, res.stderr);
   const html = readFileSync(indexPath, "utf8");
   const scripts = [...html.matchAll(/<script defer src="(\.\/deck\/[^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(scripts, ["./deck/title.js", "./deck/middle-point.js", "./deck/next-step.js"]);
+  assert.match(res.stderr, /first-idea\.js.*starter/);
+  assert.deepEqual(readFileSync(unused), starter);
   assert.deepEqual(unloadedSlides(html, ["title", "middle-point", "next-step"]), []);
   assert.match(readFileSync(join(dir, "talk/captions.js"), "utf8"), /middle-point/);
   assert.equal(syncSlideScripts(html, ["title", "middle-point", "next-step"]), html, "idempotent");
+});
+
+test("--sync-scripts fills missing page dependencies without refreshing existing files or dropping authored extras", t => {
+  const root = fixture(t);
+  const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, "--dir", "talk", ...args], { cwd: root });
+  run("--minimal", "--title", "Sync");
+  const dir = join(root, "talk");
+  const list = join(dir, "slides.md");
+  const markdown = readSlidesMarkdown(list);
+  writeSlidesMarkdown(list, markdown.replace("{#first-idea}", "{#replacement}"), markdown);
+  const authored = "// local changes\n" + readFileSync(join(dir, "deck/first-idea.js"), "utf8");
+  writeFileSync(join(dir, "deck/first-idea.js"), authored);
+  writeFileSync(join(dir, "deck/helper.js"), "window.helper = {};");
+  writeFileSync(join(dir, "deck/replacement.js"), "CracktroMeasurements.format({ value: 42 }); CracktroSim.knobs();");
+  writeFileSync(join(dir, "runtime.js"), "// pinned runtime");
+  writeFileSync(join(dir, "sim.js"), "// existing module");
+  run("--reading");
+  assert.ok(!existsSync(join(dir, "measurements.js")));
+  run("--sync-scripts", "--reading");
+  const html = readFileSync(join(dir, "index.html"), "utf8");
+  assert.match(html, /measurements\.js[\s\S]*deck\/replacement\.js/);
+  for (const file of ["measurements.js", "knobs.js"]) {
+    assert.deepEqual(readFileSync(join(dir, file)), readFileSync(join(ENGINE_DIR, file)));
+  }
+  assert.equal(readFileSync(join(dir, "runtime.js"), "utf8"), "// pinned runtime");
+  assert.equal(readFileSync(join(dir, "sim.js"), "utf8"), "// existing module");
+  assert.equal(readFileSync(join(dir, "deck/first-idea.js"), "utf8"), authored);
+  assert.match(html, /deck\/first-idea\.js/);
+  assert.match(html, /deck\/helper\.js/);
+  assert.ok(!existsSync(join(dir, "plot.js")));
 });
 
 test("--stage validates, refreshes engine/meta, and builds into an isolated staging directory without mutating source files", async t => {
