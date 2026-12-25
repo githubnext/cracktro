@@ -861,6 +861,11 @@ test("deck coordination stays text-only and delegates capture batches to a read-
   assert.match(card, /--summary --json/);
   assert.match(card, /After every merge or revision-changing fix, dispatch a read-only Integrated verifier/);
   assert.match(card, /Resume ≥2 independent reviewers per band for each SHA/);
+  const [loop, finalCheck] = card.split("Before final export or handoff");
+  assert.match(loop, /Resume ≥2 independent reviewers[\s\S]*rank --report[\s\S]*refinement\.mjs plan[\s\S]*resumed producers only/,
+    "plan each refinement round after review, not at handoff; producers make slide fixes");
+  assert.doesNotMatch(finalCheck, /refinement\.mjs/);
+  assert.match(card.split("Pre-dispatch")[0], /generation-report\): kickoff `discovery`/);
   const reviewer = read("agents/cracktro-review.agent.md");
   assert.match(reviewer, /^tools: \[read\]$/m);
   assert.doesNotMatch(read("agents/cracktro-slide.agent.md"), /canvas/);
