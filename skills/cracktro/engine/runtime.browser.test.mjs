@@ -275,6 +275,9 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   splitFixture.set("/starter/favicon.svg", {
     type: "image/svg+xml", body: readFileSync(new URL("../starter/favicon.svg", import.meta.url)),
   });
+  splitFixture.set("/sticker.svg", {
+    type: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="520"><circle cx="260" cy="260" r="240" fill="#42bafe"/></svg>',
+  });
   const workerScripts = new Map([
     ["/slide-worker.js", readFileSync(new URL("./slide-worker.js", import.meta.url), "utf8")],
     ["/workers/traffic.js", `
@@ -2474,6 +2477,40 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(await captureSlides(p, [slides[2], slides[0]], { outDir: workspace, log() {} }), 4,
         "reverse id order still replays the forward initial state and both steps");
     });
+    await t.test("Share exports six deck logos on a transparent PixCut PNG", async () => {
+      const p = await page("?motion=1", 375, 812);
+      const result = await p.evaluate(async () => {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+        const dialog = document.querySelector("dialog.cr-shr");
+        dialog.querySelector('input[value="stickers"]').click();
+        if (/QR code/.test(dialog.innerText) || dialog.querySelector("select").getClientRects().length) throw new Error("Unexpected link options");
+        if (!dialog.querySelector('a[href="https://brencut.brennan.computer/"]')?.getClientRects().length) throw new Error("Missing BrenCut link");
+        let download;
+        document.addEventListener("click", e => {
+          if (e.target.download) {
+            e.preventDefault();
+            download = e.target;
+          }
+        });
+        const button = [...dialog.querySelectorAll("button")].find(b => b.textContent === "Download PNG");
+        button.click();
+        while (button.disabled) await new Promise(done => setTimeout(done, 10));
+        if (download?.download !== "cracktro-stickers-4x7.png") throw new Error(dialog.innerText);
+        const blob = await (await fetch(download.href)).blob();
+        const image = await createImageBitmap(blob);
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0);
+        let count = 0;
+        for (const y of [400, 1050, 1700]) for (const x of [310, 890]) {
+          if (ctx.getImageData(x - 250, y, 1, 1).data[3] || ctx.getImageData(x, y - 250, 1, 1).data[3]) continue;
+          if (ctx.getImageData(x, y, 1, 1).data.join() === "66,186,254,255") count++;
+        }
+        return [blob.type, image.width, image.height, count];
+      });
+      assert.deepEqual(result, ["image/png", 1200, 2100, 6]);
+    });
+
     await t.test("PDF picker exports only selected slides in deck order with populated still frames", async () => {
       const p = await page("?motion=1", 1280, 720);
       await browser.send("Browser.setDownloadBehavior", { behavior: "allowAndName", downloadPath: workspace, eventsEnabled: true });

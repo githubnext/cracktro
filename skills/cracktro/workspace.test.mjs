@@ -106,9 +106,12 @@ test("incremental deployment reuses complete pages, honors overrides and removes
   assert.match(site("talks/a/index.html"), /https:\/\/org\.github\.io\/project\/talks\/a\//);
   assert.match(site("talks/a/index.html"), /\.\.\/\.\.\/runtime\/runtime.js[\s\S]*\.\.\/\.\.\/shared\/theme.css[\s\S]*shared\/kit.js[\s\S]*\.\/deck\.js/);
   assert.match(site("b/index.html"), /href="\.\/resources\/theme.css"/);
+  const sticker = site("talks/a/sticker.svg");
+  assert.notEqual(sticker, site("b/sticker.svg"));
   assert.deepEqual((await build()).rebuilt, []);
   write("cracktro-shared/theme.css", "body { color: pink }");
   assert.deepEqual((await build()).rebuilt, ["a"]);
+  assert.equal(site("talks/a/sticker.svg"), sticker);
   assert.match(site("b/resources/theme.css"), /blue/);
   write("b/Cracktro.md", read("b/Cracktro.md") + "\nEdited\n");
   assert.deepEqual((await build()).rebuilt, ["b"]);
@@ -214,11 +217,14 @@ test("validation checks local sidecar scripts and only publishes visible evidenc
   write("talk/public/chart.js", "const incomplete =");
   await assert.rejects(run("validate"), /talk:.*--check.*chart\.js/);
   write("talk/public/chart.js", "window.chart = {};");
+  write("talk/public/sticker.png", "Deck logo");
   write("talk/public/slides/notes.md", "Published");
   write("talk/public/slides/.draft", "Private");
   write("talk/public/slides/node_modules/pkg/index.js", "Dependency");
   await run("build");
   assert.equal(site("talk/slides/notes.md"), "Published");
+  assert.equal(site("talk/sticker.png"), "Deck logo");
+  assert.match(site("talk/index.html"), /name="cracktro-sticker" content="png"/);
   assert.deepEqual(readdirSync(path(".cracktro-output/site/talk/slides")), ["notes.md"]);
 });
 

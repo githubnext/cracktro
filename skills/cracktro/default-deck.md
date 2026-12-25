@@ -72,6 +72,7 @@ Phase 2 → `inventory.json` `mode`.
    sources and snapshots. Unparsed evidence refs → empty result cannot pass.
 5. Copy `<skill-dir>/update.md` → `.github/instructions/cracktro-update.instructions.md` unless present.
 6. Link repo-themed `favicon.svg`, not starter glyph ([Favicon](default-deck-theme.md#favicon)).
+   Deliver its unique [logo sticker](default-deck-theme.md#logo-sticker).
    Unless opted out, ship and verify [social card](setup-layout.md#favicon-and-social-card).
 7. Final [impacted-slide mosaic](setup-verify.md#required-impacted-slide-mosaic):
    `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`.
@@ -130,7 +131,7 @@ in `.github/cracktro.md` before phase 5. Announce autonomous production and cont
 #### Theme designer
 
 Always its own child → [default-deck-theme.md](default-deck-theme.md): implement the
-chosen treatment using the preview moodboard, brand research, palette, pattern, skin and favicon.
+chosen treatment using the preview moodboard, brand research, palette, pattern, skin, favicon and logo sticker.
 
 #### Synth designer
 

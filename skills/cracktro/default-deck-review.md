@@ -50,6 +50,8 @@ Respect [shared budget](story-rank-procedure.md#bounded-refinement);
   - Each headed band answers `deck.json` question. Inspect full-route [coverage and pacing](adventure-profile.md).
   - `document.querySelector('link[rel~="icon"]')` loads themed `favicon.svg` using `base`
     and hero hue. Starter glyph only for matching identity ([Favicon](default-deck-theme.md#favicon)).
+  - Inspect the [logo sticker](default-deck-theme.md#logo-sticker): distinctive deck mark,
+    transparent exterior and one continuous cut outline at print size.
 - Preview (`SKILL.md`): step every slide to end, capture `.stage`. Click every evidence node/button;
   verify highlighted excerpt and source link. Test skin cycle (T), sound toggle.
   No `create` warnings (tours, ids, deprecated slide `evidence`).

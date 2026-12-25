@@ -157,7 +157,8 @@ current. Track Pages separately.
    unmet gates: incomplete. Keep the draft and report affected IDs and next fixes.
 3. Run `story/check.mjs` and evidence check. Zero items: no pass.
    Freshness: `story/rank.mjs signals`. Report `--no-rank` as opt-out, never pass.
-4. Customize `favicon.svg`; inspect at 16 × 16 (`default-deck-theme.md` §Favicon).
+4. Customize `favicon.svg`; inspect at 16 × 16. Render and inspect the matching
+   [logo sticker](default-deck-theme.md#logo-sticker) for this deck.
    Ship [social card](setup-layout.md#favicon-and-social-card) unless `thumbnailGeneration: off`
    **and** no cover supplied. Before staging: `node <skill-dir>/verify/social-card.mjs --write`.
    Inspect thumbnail. Final revision: verify without `--write`. Deployed: `--live`.

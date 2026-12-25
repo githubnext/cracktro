@@ -70,7 +70,7 @@ async function seed(root, talk, selected, config) {
   await scaffoldMember(talk.root, {
     ...layout, serve: relative(talk.root, root) || ".", runtime: relative(talk.root, join(root, config.runtime ?? `${OUTPUT}/site/runtime`)),
     "social-description": layout.description || layout["social-description"],
-  }, talk.title, selected);
+  }, talk.title, selected, talk.id);
 }
 
 async function buildMember(context, talk) {
@@ -129,9 +129,9 @@ async function buildMember(context, talk) {
     .filter(path => inside(deck, path) && existsSync(path));
   checkScripts([...scripts, ...localScripts, join(deck, "deck.js"), ...files(join(deck, "deck"))], checked);
   const extra = layout.publish && layout.publish !== "none" ? layout.publish.split(",").map(s => publicPath(s.trim())) : [];
-  const allowed = new Set(["deck", "deck.js", "favicon.svg", "og.png", "slides.md", "resources", ...extra]);
+  const allowed = new Set(["deck", "deck.js", "favicon.svg", "og.png", "sticker.svg", "sticker.png", "slides.md", "resources", ...extra]);
   const result = await stageDeck({
-    root: talk.root, layout, dir: deck, slidesFile, pageUrl, selected, page: "/",
+    root: talk.root, layout, dir: deck, slidesFile, pageUrl, selected, page: "/", stickerId: talk.id,
     stageRoot: root, stageDir: destination, sharedRuntime: join(site, "runtime"),
     include(path) {
       if (path === deck) return true;
@@ -176,6 +176,7 @@ export async function assemble({ root, config, shared, talks, release, url, scaf
   const rebuilt = [];
   try {
     const platform = hash(JSON.stringify([config.release, release.treeSha, hash(readFileSync(import.meta.filename)),
+      hash(readFileSync(new URL("../scaffold.mjs", import.meta.url))),
       ENGINE.map(file => hash(readFileSync(engineSource(file))))]));
     const context = { root, config, site, shared, previous, platform, checked: new Set(), scaffold, scratch: [],
       url: (url || config.url || "http://localhost/").replace(/\/?$/, "/") };
