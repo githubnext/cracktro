@@ -1,5 +1,5 @@
 ---
-keywords: skill installation, gh skill install, setup, release pin, model discovery, Rig, Copilot SDK, npm, TypeScript, env.sh
+keywords: skill installation, gh skill install, setup, release pin, model discovery, Rig, Rig bootstrap, readiness probe, Copilot SDK, npm, TypeScript, env.sh
 ---
 
 # Setup: install the skill
@@ -73,10 +73,28 @@ packages from a Rig prompt.
 ```
 
 Read the installed `SKILL.md` and `dynamic-workflows.md`. From the host root,
-set `SKILL_DIR` to the reviewed Cracktro source or installation. Run once:
+set `SKILL_DIR` to the reviewed Cracktro source or installation, then run the
+single supported bootstrap once:
 
 ```sh
 SKILL_DIR=.agents/skills/cracktro
+node "$SKILL_DIR/rig/setup.mjs" --bootstrap --json
+```
+
+It composes the steps below: pin and dependency checks, fresh private scratch,
+guard and typecheck, one model discovery and one guarded probe. It prints
+`status`, `rigVersion`, `work`, `guard`, `modelDiscovery`, `probe`, `attempts`
+and `blockedRoles`; set `RIG_WORK` to `work`. `ready` is the only success.
+Blockers: `missing-install`, `incompatible-rig`, `missing-dependencies`,
+`guard-failed`, `typecheck-failed`, `models-unavailable`, `inference-failed`,
+`probe-mismatch`. It never installs packages or bypasses the guard. Rerunning
+with `--work "$RIG_WORK"` reuses a ready bootstrap of the same skill programs
+and Rig without inference (`reused: true`); a changed skill or Rig reports
+`stale-bootstrap`, and unbootstrapped scratch reports `probe-before-setup`.
+Never reuse another trial's scratch. Without `--bootstrap`, the helper only
+prepares scratch and prints its path:
+
+```sh
 RIG_WORK=$(node "$SKILL_DIR/rig/setup.mjs") && printf '%s\n' "$RIG_WORK"
 ```
 

@@ -4,7 +4,7 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
 
 # Coordinator: text only
 
-1. [Install Rig; probe](setup-install.md#rig-for-child-sessions).
+1. [Install Rig](setup-install.md#rig-for-child-sessions); `rig/setup.mjs --bootstrap --json` once.
    Keep `RIG_WORK` through final handoff.
    `workspaces.md`, layout, audience (`setup.md`), visibility,
    `content-rules.md`, pin, base, Git identity.
