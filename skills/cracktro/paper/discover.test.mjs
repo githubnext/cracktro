@@ -167,6 +167,17 @@ test("dump pairs adjacent vector plots, preserves table cells and flags textless
     `BT /F 10 Tf 60 205 Td (Panel title) Tj ET
      q 140 0 0 100 30 100 cm BI /W 1 /H 1 /BPC 8 /CS /RGB /F /AHx ID 0080FF> EI Q
      BT /F 10 Tf 30 80 Td (Fig. 3. Bitmap) Tj ET`,
+    `BT /F 10 Tf 210 260 Td (Table V: Results by group) Tj ET
+     210 245 m 380 245 l S 210 225 m 380 225 l S 210 205 m 380 205 l S
+     BT /F 10 Tf 210 230 Td (Group) Tj 125 0 Td (Rate) Tj -125 -20 Td (Control) Tj 125 0 Td (80%) Tj ET
+     BT /F 7 Tf 210 197 Td (Rates exclude missing outcomes. A dash means) Tj
+       0 -8 Td (there were no observations for that group.) Tj ET
+     BT /F 10 Tf 20 210 Td (Other column: 40%) Tj ET
+     BT /F 10 Tf 210 145 Td (Following section) Tj ET`,
+    `BT /F 10 Tf 30 250 Td (Table VI: Totals) Tj ET
+     30 230 m 125 230 l S 30 200 m 125 200 l S 30 170 m 125 170 l S
+     BT /F 10 Tf 30 210 Td (Group and extended description) Tj 240 0 Td (Rate) Tj
+       -240 -30 Td (Control) Tj 240 0 Td (72%) Tj ET`,
   ]);
   writeFileSync(input, pdf);
   const args = [fileURLToPath(new URL("discover.mjs", import.meta.url)), input, "--dump", out];
@@ -177,8 +188,8 @@ test("dump pairs adjacent vector plots, preserves table cells and flags textless
   const index = JSON.parse(readFileSync(JSON.parse(result.stdout).dump, "utf8"));
   assert.deepEqual(readFileSync(join(out, "source.pdf")), pdf);
   assert.equal(index.document.sha256, createHash("sha256").update(pdf).digest("hex"));
-  assert.equal(index.pages.length, 5);
-  const [plots, table, scan, partial, bitmap] = index.pages;
+  assert.equal(index.pages.length, 7);
+  const [plots, table, scan, partial, bitmap, columns, ambiguous] = index.pages;
   assert.match(read(plots.text), /96\.8%/);
   assert.deepEqual(plots.visuals.map(v => v.label), ["Fig. 1", "Fig. 2"]);
   const [left, right] = plots.visuals;
@@ -198,6 +209,15 @@ test("dump pairs adjacent vector plots, preserves table cells and flags textless
   assert.equal(bitmap.visuals[0].method, "image");
   const title = JSON.parse(read(bitmap.blocks)).find(block => block.text === "Panel title");
   assert.ok(bitmap.visuals[0].bbox[1] < title.bbox[1], "keep the native panel title above the bitmap");
+  const [column] = columns.visuals;
+  assert.equal(column.method, "context");
+  assert.equal(column.rows, undefined);
+  assert.match(columns.warnings.join(" "), /check context/);
+  assert.match(read(column.layout), /Control\s+80%[\s\S]*no observations for that group/);
+  assert.doesNotMatch(read(column.layout), /Other column|Following section/);
+  assert.ok(column.bbox[0] > 190 && column.bbox[3] < 145, "crop only the table column and its notes");
+  assert.match(read(columns.text), /Other column: 40%/);
+  assert.match(read(ambiguous.visuals[0].layout), /Control\s+72%/, "do not crop to rules crossed by table text");
   for (const path of [...index.sheets, ...index.pages.flatMap(p => [p.image, ...p.visuals.map(v => v.image)])]) {
     assert.equal(readFileSync(join(out, path)).toString("ascii", 1, 4), "PNG");
   }

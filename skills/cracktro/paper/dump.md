@@ -1,5 +1,5 @@
 ---
-keywords: PDF extraction, paper dump, passages, evidence, readers, figures, PDF.js warnings, discover.mjs
+keywords: PDF extraction, paper dump, passages, evidence, readers, figures, table crops, PDF.js warnings, discover.mjs
 ---
 
 # Read a PDF once, check evidence in context
@@ -54,7 +54,10 @@ only once. Page-specific extraction and OCR warnings remain in `index.json`.
    rectangles, grids, approximate `context`. Inspect unlabelled regions,
    every warning. Verify text against panel, caption, footnotes, argument, methods.
 5. Tables → compare `layout` and grid `rows` against image: spanning headers,
-   blanks, minus signs, exponents, units. Charts → verify legend, axes, scale,
+   blanks, minus signs, exponents, units. Repeated horizontal rules can narrow
+   a `context` crop to one column and its adjoining notes, but do not establish
+   cells. Check the outer columns, last row and footnotes against the full page.
+   Charts → verify legend, axes, scale,
    groups, uncertainty, denominator. Exact values → linked data/printed numbers,
    never bar heights, OCR or detached labels. Mark estimates approximate;
    log method. Equations → verify render and available version-matched HTML/TeX.
