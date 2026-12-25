@@ -526,6 +526,26 @@ test("new decks get editable publishing assets without inventing image metadata"
   for (const file of ["favicon.svg", "og.html", "og.png"]) assert.equal(readFileSync(join(dir, "deck", file), "utf8"), `custom ${file}`);
 });
 
+test("sticker art distinguishes equally titled decks, refreshes the mark and preserves edits", t => {
+  const root = fixture(t);
+  const run = name => execFileSync("node", [SCAFFOLD, "--dir", name, "--minimal", "--title", "Ocean Carbon"], { cwd: root });
+  run("one");
+  run("two");
+  const path = join(root, "one/sticker.svg");
+  const original = readFileSync(path, "utf8");
+  assert.match(original, />OC<\/text>/);
+  assert.notEqual(original, readFileSync(join(root, "two/sticker.svg"), "utf8"));
+  const icon = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="8"/></svg>';
+  writeFileSync(join(root, "one/favicon.svg"), icon);
+  run("one");
+  const refreshed = readFileSync(path, "utf8");
+  assert.ok(refreshed.includes(Buffer.from(icon).toString("base64")));
+  const custom = refreshed.replace("#0d1117", "#332211");
+  writeFileSync(path, custom);
+  run("one");
+  assert.equal(readFileSync(path, "utf8"), custom);
+});
+
 test("publishing scaffold preserves preexisting assets and never retrofits existing talk HTML", t => {
   const dir = fixture(t);
   mkdirSync(join(dir, "deck"));

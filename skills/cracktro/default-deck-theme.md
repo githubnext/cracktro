@@ -1,12 +1,12 @@
 ---
-keywords: default deck, phase 5, branded theme, skin, favicon
+keywords: default deck, phase 5, branded theme, skin, favicon, logo sticker, transparent PNG, BrenCut, PixCut S1
 ---
 
-# Default deck phase 5: branded theme and favicon
+# Default deck phase 5: branded theme, favicon and logo sticker
 
 Theme designer ([default-deck.md](default-deck.md) §Rules):
 `context.md`, `brand.json`, `.cracktro-work/brand/` → `.cracktro-work/theme.md`, skin, band
-`THEME`s, tokens, loader colours and `<deck>/favicon.svg`. Skin mechanics: `brand.md`, `theme.md`.
+`THEME`s, tokens, loader colours, `<deck>/favicon.svg` and a deck-specific sticker. Skin mechanics: `brand.md`, `theme.md`.
 
 Research before choosing colours. If neither branding nor topic points to a distinct look,
 use the [project-name fallback](theme-skins.md#choosing-a-skin) as the palette source.
@@ -35,7 +35,7 @@ Never imitate conference branding or skip repository identity and contrast check
 5. **Moodboard.** Return `.cracktro-work/theme.md` inline (≤20 lines): linked sources, hero ramp
    and hex origins, canvas/pattern/motion rationale, fonts/licences, applied guidelines,
    favicon mark/colours/sources, rejections (e.g. "green grid: starter default, not the brand").
-6. **Favicon**: see [Favicon](#favicon).
+6. **Identity assets.** Finish the [favicon](#favicon) and [logo sticker](#logo-sticker) together.
 
 ## Skin
 
@@ -70,3 +70,31 @@ Starter play badge only for Cracktro.
   letters to paths); under 2 KB.
 - Ensure `index.html` and `og.html` contain `<link rel="icon" href="./favicon.svg" type="image/svg+xml">`.
   Unless `thumbnailGeneration: off`, match `og.html` to skin/title art; [render and wire card](setup-layout.md#favicon-and-social-card) before handoff.
+
+## Logo sticker
+
+In phase 5 production, design **one original badge for this talk** alongside
+the favicon and social card. Give it a distinctive motif from the talk, even
+when several decks share a product logo. No QR codes, links or slide thumbnails.
+
+Scaffolding and staging generate `<deck>/sticker.svg` from the deck identity,
+title and local `favicon.svg`. The coloured ring distinguishes decks with the
+same logo. Outside Cracktro's own deck, a starter favicon yields title initials.
+Rerun scaffold after changing the mark. It preserves hand-edited badges.
+
+1. Use the same distinctive mark as the finished favicon and title art. The
+   starter play badge belongs only on Cracktro's own deck. Check [logo rights](default-deck-context.md#visual-identity)
+   for printed stickers; if not permitted, use the talk's original glyph instead.
+   Keep approved logos unmodified and respect their clear space.
+2. Refine `sticker.svg` or supply a custom **520 × 520 px RGBA PNG** as
+   `sticker.png` beside `index.html`. Center the mark on a solid badge in the
+   default skin's `base` and hero hue. Leave 20 px transparent on every side.
+   Use one smooth outer silhouette with rounded corners. Keep counters and
+   gaps inside the badge opaque so only its perimeter cuts. No shadows,
+   detached accents, crop marks or sheet background.
+3. Rerun scaffold after adding or removing `sticker.png`; it takes priority
+   over the generated badge. No image provider is needed, even when social
+   thumbnails are disabled. Commit the artwork and return its path.
+4. Inspect on light and dark backgrounds. Verify the transparent perimeter,
+   one connected badge and legibility at about 41 mm wide. Check the
+   [six-up transparent PNG in BrenCut](pdf.md#pixcut-s1-sticker-sheet).

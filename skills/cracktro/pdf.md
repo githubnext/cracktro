@@ -1,5 +1,5 @@
 ---
-keywords: PDF export, LinkedIn carousel, print, static document, JavaScript disabled
+keywords: PDF export, LinkedIn carousel, print, static document, JavaScript disabled, PixCut S1, transparent PNG, sticker sheet, BrenCut
 ---
 
 # PDF exports and LinkedIn carousels
@@ -91,6 +91,16 @@ node .agents/skills/cracktro/pdf.mjs --dir path/to/deck
   a custom view needs its parent pattern slide.
 - Never reorder the source deck just for an export; explain the limitation or
   author a suitable deck if in scope.
+
+## PixCut S1 sticker sheet
+
+1. Open **S** (Share) → **Stickers** → **Download PNG**. The transparent
+   1200 × 2100 image fits 4 × 7 inch paper at 300 pixels per inch. It already
+   contains six copies of the [deck's artwork](default-deck-theme.md#logo-sticker).
+2. Open [BrenCut](https://brencut.brennan.computer/) and drag the PNG onto
+   the sheet. Press **1** for actual size. Don't duplicate or crop the sheet.
+3. Enable **show cut line** and leave **also cut inner holes** off. Check
+   that the transparent gaps produce six separate outlines before printing.
 
 ## LinkedIn document carousel
 

@@ -26,7 +26,8 @@ keywords: coordinator card, text only, delegation, model routing, creative hando
 4. **Integrate.** Check SHA, ownership, checks and artifacts. Merge serially; sync reordered scripts
    (`scaffold.mjs --sync-scripts`), commit captions, archive. Refresh ranges and neighbours each batch.
    Merge shared records once. `story-rank-remake.md` §Near misses.
-   Theme: [favicon and card](setup-layout.md#favicon-and-social-card) per `thumbnailGeneration`.
+   Theme: [favicon and logo sticker](default-deck-theme.md#logo-sticker);
+   [social card](setup-layout.md#favicon-and-social-card) per `thumbnailGeneration`.
    Verifier: `bibliography.mjs check` and `verify/social-card.mjs` (read-only).
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
    (`child-sessions-review.md` §Integrated revision verification): full SHA, changed IDs, host

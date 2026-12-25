@@ -5584,7 +5584,7 @@
   .shr-pk-e { margin: 0; font: 500 12px/1.4 var(--mono); color: #9198a1; }
   .shr-code { flex-basis: 100%; line-height: 1.45; resize: vertical; word-break: break-all; }
   .shr [hidden] { display: none; }
-  .shr-seg { display: inline-flex; align-self: flex-start; padding: 3px; gap: 3px; border: 1px solid #3d444d; border-radius: 8px; background: #151b23; }
+  .shr-seg { display: inline-flex; flex-wrap: wrap; align-self: flex-start; padding: 3px; gap: 3px; border: 1px solid #3d444d; border-radius: 8px; background: #151b23; }
   .shr-seg label { position: relative; padding: 7px 16px; border-radius: 6px; font: 600 13px/1 var(--mono); color: #9198a1; cursor: pointer; }
   .shr-seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
   .shr-seg label:has(input:checked) { color: #0d1117; background: #4493f8; }
@@ -5592,12 +5592,13 @@
   .shr-note { flex-wrap: wrap; margin: 0; line-height: 1.4; }
   .shr-note b { color: #f0f6fc; }
   .shr-note span { font-weight: 500; letter-spacing: 0; }
+  .shr-note a { color: inherit; text-decoration: underline; }
   .shr-db { cursor: pointer; }
   .shr-db:hover { color: #f0f6fc; border-color: #9198a1; }
   .shr-db.go { color: #0d1117; background: #4493f8; border-color: #4493f8; }
   .shr-db:disabled { opacity: .55; cursor: progress; }
-  .shr-pdf-s { margin: 0; min-height: 1.4em; font: 500 12px/1.4 var(--mono); color: #9198a1; }
-  .shr-pdf-s.err { color: #ffa657; }
+  .shr-pdf-s, .shr-sticker-s { margin: 0; min-height: 1.4em; font: 500 12px/1.4 var(--mono); color: #9198a1; }
+  .shr-pdf-s.err, .shr-sticker-s.err { color: #ffa657; }
   .shr-vo { display: flex; flex-direction: column; gap: 10px; }
   .shr-vid { display: block; width: 100%; max-height: 40vh; aspect-ratio: 16 / 9; background: #000; border: 1px solid #3d444d; border-radius: 6px; }
   .shr-pdf-p { width: 100%; height: 6px; border-radius: 999px; overflow: hidden; background: #151b23; border: 1px solid #3d444d; }
@@ -5615,8 +5616,8 @@
   body.light .shr-seg label { color: #59636e; }
   body.light .shr-seg label:has(input:checked) { color: #ffffff; background: #0969da; }
   body.light .shr-note b { color: #1f2328; }
-  body.light .shr-pdf-s { color: #59636e; }
-  body.light .shr-pdf-s.err { color: #bc4c00; }
+  body.light .shr-pdf-s, body.light .shr-sticker-s { color: #59636e; }
+  body.light .shr-pdf-s.err, body.light .shr-sticker-s.err { color: #bc4c00; }
   body.light .shr-pdf-p { background: #ffffff; border-color: #9ea7b3; }
   body.light .shr-pdf-p i { background: #0969da; }
   /* --- break timer (Ctrl+3 or the slide map): ZoomIt-style full-screen countdown; the ring empties, then a dashed orange ring counts the overtime --- */
@@ -12787,7 +12788,7 @@
     // S (or the dock's share button) opens a dialog that builds a deep link: the current slide, a tour or the current
     // view, and launch options as hash parameters (&kiosk=1, &sound=1|0, &cc=1|0, &voice=1|0). Opening the link
     // applies them once (see launch below); a kiosk link first shows the lobby, whose Start click is the user
-    // gesture browsers require for sound, fullscreen and speech. The Link | Embed | PDF | Video switch at the top turns
+    // gesture browsers require for sound, fullscreen and speech. The switch turns
     // the dialog into iframe code for the current slide alone (see embedCode), a PDF of the chosen slides (see
     // pdfExport) or a recording of them playing (see vidExport).
     const shrOpt = (text, sub) => {
@@ -12820,13 +12821,15 @@
       shrAsEmbed = shrMode("embed"),
       shrAsPdf = shrMode("pdf"),
       shrAsVideo = shrMode("video"),
+      shrAsStickers = shrMode("stickers"),
       shrSeg = h(
         "div",
         { class: "shr-seg", role: "radiogroup", "aria-label": "Share as" },
         h("label", {}, shrAsLink, "Link"),
         h("label", {}, shrAsEmbed, "Embed"),
         h("label", {}, shrAsPdf, "PDF"),
-        h("label", {}, shrAsVideo, "Video")
+        h("label", {}, shrAsVideo, "Video"),
+        h("label", {}, shrAsStickers, "Stickers")
       );
     const shrTour = h("select", { class: "shr-sel", id: "shr-tour", onchange: () => (pdfOff.clear(), shrPaint()) });
     const shrLink = h("input", { type: "text", class: "shr-in", readOnly: true, "aria-label": "Link to share", onfocus: e => e.target.select() });
@@ -12895,6 +12898,14 @@
     const shrHead = h("h2", { class: "shr-h", id: "shr-h" }, "Share a link"),
       shrSlides = h("label", { class: "shr-tl", for: "shr-tour" }, "Slides", shrTour),
       shrLinkRow = h("div", { class: "shr-l" }, shrLink, shrCopy, shrNative, shrTry),
+      shrStickerBtn = h("button", { class: "shr-db go", type: "button", onclick: () => exportStickers() }, "Download PNG"),
+      shrStickerMsg = h("p", { class: "shr-sticker-s", role: "status" }),
+      shrStickerRow = h("div", { class: "shr-l" },
+        h("p", { class: "shr-tl shr-note" }, h("b", {}, "PixCut S1 · 4 × 7 in · six stickers"),
+          h("span", {}, "Download the PNG, open ",
+            h("a", { href: "https://brencut.brennan.computer/", target: "_blank", rel: "noopener noreferrer" }, "BrenCut"),
+            " and drag the PNG onto the sheet. Press 1 for actual size. Turn on “show cut line” and check for six outlines.")),
+        shrStickerBtn, shrStickerMsg),
       shrSlide = h("b", {}),
       shrLinkOpts = h("div", { class: "shr-g" }, shrHere.el, shrKiosk.el, ...(config.sound ? [shrSound.el] : []), shrCc.el, shrVoice.el, ...(SKIN_NAMES.length > 1 ? [shrSkin.el] : [])),
       shrEmbedNote = h("p", { class: "shr-tl shr-note" }, shrSlide, h("span", {}, "plays its steps on its own: silent, no navigation")),
@@ -12976,6 +12987,7 @@
         shrSlides,
         shrLinkOpts,
         shrLinkRow,
+        shrStickerRow,
         shrEmbedNote,
         shrEmbedRow,
         shrPagesRow,
@@ -12998,11 +13010,14 @@
       const e = shrAsEmbed.checked,
         pdf = shrAsPdf.checked,
         vid = shrAsVideo.checked,
+        stickers = shrAsStickers.checked,
         out = pdf || vid,
         k = shrKiosk.input.checked;
-      shrHead.textContent = e ? "Embed a slide" : pdf ? "Download a PDF" : vid ? "Record a video" : "Share a link";
-      shrSlides.hidden = e;
-      shrLinkOpts.hidden = shrLinkRow.hidden = e || out;
+      shrHead.textContent = e ? "Embed a slide" : pdf ? "Download a PDF" : vid ? "Record a video" : stickers ? "Print stickers" : "Share a link";
+      shrStickerRow.hidden = !stickers;
+      shrStickerMsg.textContent = "";
+      shrSlides.hidden = e || stickers;
+      shrLinkOpts.hidden = shrLinkRow.hidden = e || out || stickers;
       shrEmbedNote.hidden = shrEmbedRow.hidden = !e;
       shrPagesRow.hidden = shrPdfNote.hidden = shrPdfRow.hidden = shrPdfMsg.hidden = !out;
       shrStepRow.hidden = shrVidOpts.hidden = shrVidBtn.hidden = !vid;
@@ -13080,6 +13095,46 @@
       shrPaint();
       shr.showModal();
       shrCopy.focus();
+    }
+
+    async function exportStickers() {
+      shrStickerBtn.disabled = true;
+      shrStickerMsg.textContent = "Drawing stickers…";
+      shrStickerMsg.classList.remove("err");
+      try {
+        const logo = new Image();
+        logo.src = document.querySelector('meta[name="cracktro-sticker"]')?.getAttribute("content") === "png" ? "./sticker.png" : "./sticker.svg";
+        try {
+          await logo.decode();
+        } catch {
+          throw new Error(`Could not load ${logo.getAttribute("src")}. Run scaffold.mjs to refresh the deck sticker.`);
+        }
+        // 4 × 7 inches at 300 ppi. Leave transparent gutters for BrenCut.
+        const sheet = document.createElement("canvas");
+        sheet.width = 1200;
+        sheet.height = 2100;
+        const ctx = sheet.getContext("2d");
+        if (!ctx) throw new Error("This browser cannot draw a sticker sheet.");
+        const scale = 520 / Math.max(logo.naturalWidth, logo.naturalHeight);
+        const width = logo.naturalWidth * scale, height = logo.naturalHeight * scale;
+        for (const y of [400, 1050, 1700]) for (const x of [310, 890]) {
+          ctx.drawImage(logo, x - width / 2, y - height / 2, width, height);
+        }
+        const blob = await new Promise(resolve => sheet.toBlob(resolve, "image/png"));
+        if (!blob) throw new Error("Could not encode the sticker PNG.");
+        const url = URL.createObjectURL(blob);
+        const a = h("a", { href: url, download: "cracktro-stickers-4x7.png" });
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        shrStickerMsg.textContent = "Downloaded six stickers.";
+      } catch (e) {
+        shrStickerMsg.classList.add("err");
+        shrStickerMsg.textContent = `Sticker export failed: ${e?.message || e}`;
+      } finally {
+        shrStickerBtn.disabled = false;
+      }
     }
 
     // ---------- pdf ----------

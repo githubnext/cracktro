@@ -607,6 +607,48 @@ export function syncCheckpointRoom(html, mode, prefix = "./") {
 // the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Schemes "auto" and
 // "dark" reuse the dark-authored starters, naming the scheme in create({ scheme }).
 const STARTER = join(HERE, "starter");
+
+// A deck-local badge, not a shared runtime asset. Vary the dial even when
+// several talks use the same product mark. Embed the icon as an inert image.
+function syncSticker(dir, html, identity) {
+  const file = join(dir, "sticker.svg");
+  const png = join(dir, "sticker.png");
+  const icon = join(dir, "favicon.svg");
+  for (const path of [file, png, icon]) checkNoSymlinkAncestors(dir, path);
+  if (existsSync(png)) return syncMeta(html, "sticker", "png");
+  html = html.replace(/[ \t]*<meta name="cracktro-sticker" content="png">\r?\n?/, "");
+  const previous = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const digest = text => createHash("sha256").update(text).digest("hex");
+  // Refresh only unedited generated artwork.
+  if (previous) {
+    const marker = /^<!-- cracktro-sticker:([0-9a-f]+) -->\n/.exec(previous);
+    if (!marker || digest(previous.slice(marker[0].length)) !== marker[1]) return html;
+  }
+  const title = html.match(/<title>([^<]+)<\/title>/i)?.[1] || "Cracktro";
+  const seed = createHash("sha256").update(`${identity}\n${title}`).digest();
+  const hue = seed.readUInt16BE() % 360;
+  const ticks = Array.from(seed, (byte, i) => {
+    const length = 12 + byte % 41;
+    return `  <path transform="rotate(${i * 11.25} 260 260)" d="M260 46v${length}" stroke="hsl(${(hue + (byte >> 2)) % 360},85%,70%)"/>`;
+  });
+  const svg = existsSync(icon) ? readFileSync(icon) : null;
+  const initials = title.replace(/&[\w#]+;/g, " ").match(/[\p{L}\p{N}]+/gu)?.slice(0, 2).map(word => Array.from(word)[0]).join("") || "C";
+  const placeholder = svg && !/^Cracktro\b/i.test(title) && svg.equals(readFileSync(join(STARTER, "favicon.svg")));
+  const mark = svg && !placeholder && /<svg\b/.test(svg.toString())
+    ? `<image x="120" y="120" width="280" height="280" href="data:image/svg+xml;base64,${svg.toString("base64")}"/>`
+    : `<text x="260" y="315" text-anchor="middle" font-family="sans-serif" font-size="156" font-weight="900" fill="white">${esc(initials.toUpperCase())}</text>`;
+  const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" width="520" height="520">
+  <circle cx="260" cy="260" r="240" fill="#0d1117"/>
+  <g stroke-width="17" stroke-linecap="round">
+${ticks.join("\n")}
+  </g>
+  ${mark}
+</svg>
+`;
+  const next = `<!-- cracktro-sticker:${digest(badge)} -->\n${badge}`;
+  if (next !== previous) writeFileSync(file, next);
+  return html;
+}
 const introDocument = name => JSON.parse(readFileSync(join(STARTER, "content", `${name}.json`), "utf8"));
 // Committed beside the deck so anyone (or any agent) can bootstrap an update without the gitignored skill.
 export const deckReadme = () => readFileSync(join(STARTER, "README.md"), "utf8");
@@ -920,6 +962,7 @@ export async function stageDeck({
   site,
   sharedRuntime,
   stageRoot = root,
+  stickerId = layout.url || relative(root, dir).split(sep).join("/"),
   include = () => true,
   warn = console.warn,
 }) {
@@ -979,6 +1022,7 @@ export async function stageDeck({
     for (const file of slideSourceFiles(slidesFile)) authoring.add(resolve(file));
   }
   cpSync(dir, stagedDeck, { recursive: true, filter: path => !authoring.has(resolve(path)) && include(path) });
+  result.html = syncSticker(stagedDeck, result.html, stickerId);
   const card = join(stagedDeck, "og.html");
   if (sourcePrefix && sourcePrefix !== prefix && existsSync(card)) {
     checkNoSymlinkAncestors(stagedDeck, card);
@@ -1217,8 +1261,8 @@ function planScaffold(root, o, workspaceLayout) {
   return { ...plan, people, engines, thumbnails, checkpoints: snapshot ? checkpoints : "off" };
 }
 
-export async function scaffoldMember(root, layout, title, selected) {
-  const options = { minimal: layout.starter !== "tutorial", title, scheme: layout.scheme || "auto", workspace: true };
+export async function scaffoldMember(root, layout, title, selected, stickerId) {
+  const options = { minimal: layout.starter !== "tutorial", title, scheme: layout.scheme || "auto", workspace: true, stickerId };
   if (!SCHEMES.includes(options.scheme)) throw new Error(`Invalid scheme: ${options.scheme}`);
   return scaffold(planScaffold(root, options, layout), options, selected, installedRelease());
 }
@@ -1431,7 +1475,8 @@ async function scaffold(plan, o, selected, release) {
     if (slides.some(slide => slide.bibliography)) writeBibliography(dir, aggregateBibliography(slides, inspectBands(dir, slides).order));
   }
   const originalHtml = readFileSync(index, "utf8");
-  const html = syncEngineScripts(originalHtml, indexModules, prefix, dir);
+  const html = syncSticker(dir, syncEngineScripts(originalHtml, indexModules, prefix, dir),
+    o.stickerId ?? (layout.url || relative(root, dir).split(sep).join("/")));
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncOntology(syncNoScript(syncCheckpointRoom(syncCheckpointsMeta(syncMeta(syncPeopleMeta(html, people), "engines", engines), checkpoints), checkpoints, prefix), dir), graph);
   const withPageUrl = layout.url ? syncPageUrl(synced, layout.url) : synced;
