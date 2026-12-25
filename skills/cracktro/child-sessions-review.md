@@ -16,7 +16,8 @@ Screenshots and citation counts never prove support.
   use them as evidence of candidate rendering, fit or browser behavior; recapture
   after the candidate is accepted and promoted to a staged preview.
 - Send a deck or band overview first: `verify/shoot.mjs --image-width 640`, optionally
-  `--mosaic <file> --mosaic-width 960`. For [improvement mosaics](setup-verify.md#required-impacted-slide-mosaic)
+  `--mosaic <file> --mosaic-width 960`. Built-in Bibliography and Ontology slides
+  need no mosaic tiles. For [improvement mosaics](setup-verify.md#required-impacted-slide-mosaic)
   use `--refine` with only this round's repair IDs; skip if none. Recapture flagged slides at full resolution.
   Downsampling never replaces full-motion or Rank evidence.
 - Send existing reviewer exact readable paths. No directories, inline images or base64.

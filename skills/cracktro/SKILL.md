@@ -173,9 +173,10 @@ current. Track Pages separately.
    **and** no cover supplied. Before staging: `node <skill-dir>/verify/social-card.mjs --write`.
    Inspect thumbnail. Final revision: verify without `--write`. Deployed: `--live`.
    AI-generated/edited thumbnails: visible **Made with AI** on image.
-5. Render **single-image mosaic of all impacted slides**:
+5. Render **one mosaic of all impacted authored slides**:
    `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960`.
    Include [indirect effects](setup-verify.md#required-impacted-slide-mosaic).
+   Built-in Bibliography and Ontology slides are omitted automatically.
    Initial/final new deck or global change: omit ids. Improvements: `--refine`
    with only this round's repair IDs; skip if none. Inspect PNG for pace, variety, consistency,
    missing/blank slides. Still review slides and steps; recapture details at full resolution.

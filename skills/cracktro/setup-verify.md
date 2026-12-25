@@ -47,7 +47,12 @@ test("Cracktro renders its slide inventory", async ({ page }) => {
 
 ### Required impacted-slide mosaic
 
-Initial overview and final handoff: one image, all impacted slides.
+Initial overview and final handoff: one image, all impacted authored slides.
+`--mosaic` automatically omits the built-in Bibliography and Ontology (concept
+map) slides, even when selected explicitly. Keep authored indexes, titles and
+band headers. Don't filter by slide name or ID. This exclusion applies only to
+mosaic tiles, not per-step screenshots or verification. For built-in-only
+changes, skip the mosaic and capture screenshots without `--mosaic`.
 
 ```bash
 node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960

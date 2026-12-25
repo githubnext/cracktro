@@ -332,12 +332,16 @@ test("frame downsampling preserves the rendered layout and writes the requested 
   assert.equal(closed, true);
 });
 
-test("mosaic captures stage-only final builds for every slide, including headers, in deck order", async t => {
+test("mosaic includes authored final builds and headers but omits built-in references only from tiles", async t => {
   const dir = await mkdtemp(join(tmpdir(), "cracktro-mosaic-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const page = fakePage([0, 2, 1]);
-  const slides = [{ index: 0, id: "title" }, { index: 1, id: "header", header: true }, { index: 2, id: "last" }];
-  Object.assign(page.deck, { kiosk() {}, tour() {}, motion() {}, list: () => slides });
+  const page = fakePage([0, 2, 1, 0, 0, 0]);
+  const slides = [{ index: 0, id: "title" }, { index: 1, id: "header", header: true },
+    { index: 2, id: "bibliography" }, { index: 3, id: "ontology" },
+    { index: 4, id: "bibliography-2" }, { index: 5, id: "ontology-2" }];
+  const classes = [".cover", ".header", ".sources", ".concept", ".cr-bib-auto", ".cr-ontology"];
+  Object.assign(page.deck, { kiosk() {}, tour() {}, motion() {}, list: () => slides,
+    slides: slides.map(({ id, index }) => ({ id, el: { matches: selector => selector.includes(classes[index]) } })) });
   Object.assign(page, {
     on() {}, setDefaultTimeout() {}, async goto() {}, async waitForFunction() {},
     locator(selector) { assert.equal(selector, ".stage"); return { first: () => ({
@@ -359,17 +363,21 @@ test("mosaic captures stage-only final builds for every slide, including headers
   }, async close() { closed++; } };
   page.context = () => ({ browser: () => browser });
   const result = await shoot({ url: "https://example.test/", chromium: { launch: async () => browser }, outDir: dir, mosaic: join(dir, "all.png"), mosaicWidth: 960, log() {} });
-  assert.deepEqual(result, { slides: 3, frames: 6 });
+  assert.deepEqual(result, { slides: 6, frames: 9 });
   assert.equal(mosaicViewport.width, 960);
-  assert.deepEqual(tiles.map(tile => tile.label), ["1. title (step 0)", "2. header (step 2)", "3. last (step 1)"]);
+  assert.deepEqual(tiles.map(tile => tile.label), ["1. title (step 0)", "2. header (step 2)",
+    "3. bibliography (step 1)", "4. ontology (step 0)"]);
   assert.ok(page.shots.every(shot => shot.state.settled));
   assert.equal(closed, 2);
   launches = 0;
   tiles.length = 0;
-  const args = parseCLI(["https://example.test/", "last", "--refine", "--mosaic", join(dir, "all.png"), "--out", dir]);
+  const args = parseCLI(["https://example.test/", "bibliography,ontology-2", "--refine", "--mosaic", join(dir, "all.png"), "--out", dir]);
   const subset = await shoot({ ...args, chromium: { launch: async () => browser }, log() {} });
-  assert.deepEqual(subset, { slides: 1, frames: 2 });
-  assert.deepEqual(tiles.map(tile => tile.label), ["3. last (step 1)"]);
+  assert.deepEqual(subset, { slides: 2, frames: 3 });
+  assert.deepEqual(tiles.map(tile => tile.label), ["3. bibliography (step 1)"]);
+  launches = 0;
+  await assert.rejects(shoot({ ...args, ids: ["bibliography-2"], chromium: { launch: async () => browser }, log() {} }),
+    /only built-in reference slides/);
   assert.throws(() => parseCLI(["https://example.test/", "", "--refine", "--mosaic", "partial.png"]), /repair slide IDs/);
 });
 

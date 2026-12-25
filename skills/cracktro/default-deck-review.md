@@ -37,9 +37,10 @@ Respect [shared budget](story-rank-procedure.md#bounded-refinement);
 
 ## Checks
 
-- Render the mosaic of all impacted slides with
+- Render the mosaic of all impacted authored slides with
   `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960`
-  (omit ids for initial and final new-deck overviews only). During improvements use
+  (omit ids for initial and final new-deck overviews only). The tool excludes
+  built-in Bibliography and Ontology tiles automatically. During improvements use
   `--refine` with only this round's repair IDs; skip if none.
   Verifier: inspect the PNG for pacing, variety, consistency and blanks;
   use full resolution for fine text, citations, contrast and flagged defects. Fix and regenerate

@@ -75,7 +75,8 @@ Phase 2 → `inventory.json` `mode`.
    Unless opted out, ship and verify [social card](setup-layout.md#favicon-and-social-card).
 7. Final [impacted-slide mosaic](setup-verify.md#required-impacted-slide-mosaic):
    `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`.
-   New deck → omit ids. Inspect PNG via image viewer, fix defects, regenerate. Hand off path.
+   New deck → omit ids. Built-in Bibliography and Ontology tiles are excluded
+   automatically. Inspect PNG via image viewer, fix defects, regenerate. Hand off path.
    Missing prerequisites → block.
 
 ## Phases

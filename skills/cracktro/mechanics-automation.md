@@ -80,10 +80,11 @@ node <skill-dir>/verify/shoot.mjs \
   Never commit captures.
 - Creation/edit → run `--mosaic screenshots/deck-mosaic.png` and inspect
   image. Improvements → `--refine` with only this round's repair IDs; skip if none.
-  Initial/final overview → all impacted slides; new deck → omit ids
+  Initial/final overview → all impacted authored slides; new deck → omit ids
   ([scope](setup-verify.md#required-impacted-slide-mosaic)). One labeled mosaic
   of final settled builds in selection order (no ids → deck order).
-  Per-step captures stage-only in this mode.
+  Built-in Bibliography and Ontology slides are omitted from the mosaic,
+  not from stage-only per-step captures.
 - It uses an existing `playwright`, `@playwright/test` or `playwright-core`
   (project, skill location or global npm root, including `@playwright/cli`) and
   installs nothing. Set `CHROME_PATH` for an existing browser (`playwright-core`

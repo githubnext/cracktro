@@ -27,7 +27,7 @@ Always uses a 1280x720 viewport, reduced motion and the runtime's settled API.
   --out <directory>  PNG output directory (default: screenshots)
   --timeout <ms>     Load/settle timeout (default: 10000)
   --max-steps <n>    Safety limit per slide, not a press count (default: 1000)
-  --mosaic <file>    Also write one labeled PNG of all selected slides' final builds
+  --mosaic <file>    Label final builds in one PNG; omit built-in Bibliography and Ontology tiles
   --refine           Require explicit repair IDs and --mosaic; never default to the whole deck
   --image-width <n>  Downsample captured PNGs to at most this width (default: 1280)
   --mosaic-width <n> Limit mosaic width in pixels (requires --mosaic)
@@ -516,7 +516,10 @@ export async function shoot({ outDir = resolve("screenshots"), timeout = 10000, 
     const browser = page.context().browser();
     if (imageWidth && imageWidth < 1280) await resizeFrames(browser, allFrames, imageWidth);
     if (mosaic) {
-      const frames = selected.map(slide => ({ ...finalFrames.get(slide.id), index: slide.index }));
+      const references = new Set(await generatedReferenceIds(page));
+      const frames = selected.filter(slide => !references.has(slide.id))
+        .map(slide => ({ ...finalFrames.get(slide.id), index: slide.index }));
+      if (!frames.length && selected.length) throw new Error("Mosaic selection contains only built-in reference slides.");
       await writeMosaic(browser, frames, mosaic, { maxWidth: mosaicWidth });
       log(`Deck mosaic: ${mosaic} (${frames.length} slides, final builds, ${theme}${mosaicWidth ? `, max width ${mosaicWidth}px` : ""})`);
     }
