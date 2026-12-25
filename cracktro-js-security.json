@@ -1,36 +1,16 @@
 {
   "entries": [
     {
-      "date": "2025-12-12",
-      "areas": ["serve.mjs", "room/server.mjs", "perf/", "story/receive.mjs", "verify/gallery.mjs"],
-      "findings": [
-        {"status": "confirmed", "where": "perf/perf.mjs:66 serve()", "category": "path traversal (sibling prefix)", "outcome": "fixed, PR merged"}
-      ],
-      "outcome": "PR created (merged)"
-    },
-    {
       "date": "2026-12-13",
-      "areas": ["refresh/", "tts/", "build/", "a11y/", "starter/ (sink greps)", "verify/gallery.mjs serve follow-up"],
-      "commit": "b132119",
-      "findings": [
-        {"status": "confirmed", "where": "refresh/evidence.mjs:129", "category": "Function() on evidence literal", "outcome": "fixed with parseLiteral; PR merged"},
-        {"status": "dismissed", "where": "tts, refresh, room/github, lsp, build/slides, verify/gallery", "category": "argv arrays, escaped, confined"}
-      ],
-      "outcome": "PR created"
+      "areas": ["earlier runs: perf/perf.mjs:66 serve traversal (PR 221 merged); refresh/evidence.mjs:129 Function() (PR 279 merged); others clean"],
+      "outcome": "2 PRs merged"
     },
     {
       "date": "2026-12-15",
       "areas": ["graph/", "treemap/", "repotown/", "linkedin/", "brand-grid/", "uas/", "staleness/", "story/ rest", "verify/ rest", "release.mjs", "engine/sim.js model loading", "engine/repotown link handling"],
       "commit": "main HEAD, no patch",
       "findings": [
-        {"status": "dismissed", "where": "engine/sim.js:1212 modelFile, :1246 importScripts", "category": "same-origin .js allowlist, tested"},
-        {"status": "dismissed", "where": "engine/runtime.js:974 interactiveFrame", "category": "same-origin http(s) enforced"},
-        {"status": "dismissed", "where": "engine/repotown/modules/util.js:13 link(), task-dialog.js:37, view.js:1145", "category": "http(s) scheme validated before href"},
-        {"status": "dismissed", "where": "repotown/vendor.mjs, brand-grid/catalog.mjs, graph/vendor.mjs", "category": "execFile argv arrays, SHA-pinned archives"},
-        {"status": "dismissed", "where": "staleness/staleness.mjs git()", "category": "execFileSync argv, no shell"},
-        {"status": "dismissed", "where": "verify/gallery.mjs:90, graph/bench.mjs:58, story/receive.mjs:19", "category": "resolve+prefix check / map lookup / name allowlist; loopback"},
-        {"status": "dismissed", "where": "verify/diagnose.mjs:154,194; verify/social.mjs:57", "category": "operator-chosen output path; wx flag"},
-        {"status": "dismissed", "where": "innerHTML/outerHTML/document.write/srcdoc, new Function/eval", "category": "only clearing writes; Function only in *.test.mjs"}
+        {"status": "dismissed", "where": "engine/sim.js model loading, runtime.js interactiveFrame, repotown link(), vendor/staleness execFile, verify/graph/story servers", "category": "same-origin allowlists, http(s) validated, argv arrays, confined paths"}
       ],
       "outcome": "noop, no confirmed finding"
     },
@@ -166,6 +146,18 @@
         {"status": "dismissed", "where": "build/index.js:155 redirect Location", "category": "base/page from config, url.search percent-encoded"},
         {"status": "dismissed", "where": "tts/webgpu.mjs:70-110", "category": "127.0.0.1 + UUID token + Host check; asset allowlist; voice id regex /^[ab][fm]_[a-z]+$/ before asset path; body caps"},
         {"status": "dismissed", "where": "update.mjs, split-slides.mjs", "category": "operator CLI; no exec"}
+      ],
+      "outcome": "noop, no confirmed finding"
+    },
+    {
+      "date": "2026-12-26",
+      "areas": ["workspace/build.mjs", "workspace/discover.mjs", "workspace/gallery.mjs", "workspace.mjs (sinks)", "soundtrack-grade.mjs", "agents/experience/simulation/voxels/shaders sink greps", "runtime.js setAttribute/populateElement"],
+      "commit": "main HEAD, no patch",
+      "findings": [
+        {"status": "dismissed", "where": "workspace/build.mjs:41-60 linkResources, :53 checkScripts execFileSync", "category": "resource names publicPath-regex validated before HTML attr; argv array node --check"},
+        {"status": "dismissed", "where": "workspace/discover.mjs", "category": "local()/inside() confinement, symlink refusal, publicPath allowlist"},
+        {"status": "dismissed", "where": "workspace/gallery.mjs:39 github href", "category": "escaped but scheme unchecked; value from workspace owner config, not remote input; low"},
+        {"status": "dismissed", "where": "engine/runtime.js:200 populateElement", "category": "innerHTML rejected; attrs from deck code (reviewed)"}
       ],
       "outcome": "noop, no confirmed finding"
     }
