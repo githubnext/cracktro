@@ -7,7 +7,7 @@ import { isMain } from "../is-main.mjs";
 //   node rank.mjs total <slide-id> [--scores FILE|-] [--slides FILE]
 //   node rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]
 //   node rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]
-//   node rank.mjs rank --records records.json [--scores FILE|-] [--worst 10] [--all] [--summary [--require-ranks]] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json out.json] [--slides FILE] [--metaphors FILE]
+//   node rank.mjs rank --records records.json [--scores FILE|-] [--fresh] [--worst 10] [--all] [--summary [--require-ranks]] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json out.json] [--slides FILE] [--metaphors FILE]
 //   node rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--metaphors FILE] [--revision SHA]
 //   node rank.mjs store --records records.json --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]
 //   node rank.mjs adventure --review FILE|-
@@ -790,9 +790,11 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     if (!o.records || (cmd === "store" && !o.scores)) throw new Error(`${cmd} needs --records FILE${cmd === "store" ? " --scores FILE" : " [--scores FILE]"}`);
     const records = read(o.records),
       fresh = o.scores ? readScores(o.scores) : [];
+    if (o.report && o.fresh && (!fresh.length || fresh.some(row => row.revision !== o.revision)))
+      throw new Error(`Every adjudicated score needs revision ${o.revision}`);
     const errors = validate(records, fresh);
     const slides = load();
-    const scores = cmd === "rank" ? merge(records, fresh, slides) : fresh;
+    const scores = cmd === "rank" && !o.fresh ? merge(records, fresh, slides) : fresh;
     if (cmd === "rank") {
       if (o["verify-current"]) {
         const stale = staleRecords(records, slides, readDeck(o.deck), readAssets(o.deck));
@@ -864,7 +866,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   }
   log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE|-] [--slides FILE] | rank --records FILE [--scores FILE|-] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]");
   log("       rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]");
-  log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--require-ranks] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json FILE] [--slides FILE]");
+  log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--fresh] [--require-ranks] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json FILE] [--slides FILE]");
   log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS] [--metaphors FILE] [--revision SHA]");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
   log("       rank.mjs adventure --review FILE|-");

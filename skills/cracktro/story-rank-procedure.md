@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, reviewer continuity, refinement mosaic, refinement planner, evidence invalidation, JSONL
+keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, reviewer continuity, refinement mosaic, refinement planner, evidence invalidation, refinement.mjs plan --scores
 ---
 
 # Story rank: procedure
@@ -108,15 +108,26 @@ Include titles and band headers. [Boringness](story-rank.md#rubric-03-each) abov
    missing evidence → **blocked**. Give next concept or decision. New run needs user authorization.
    Never lower thresholds or block otherwise valid Pages build over Rank.
 
-**Planner.** After each integrated verification and independent review, let the
-planner compare evidence instead of rebuilding it by hand:
+**Planner.** After independent review of a complete `--all` bundle, save the
+adjudicated array in `scores.json` with the reviewed full `revision` on **each** row.
+Keep the original reviewer replies private. From the audited checkout, run:
 
 ```bash
-node <skill-dir>/story/refinement.mjs plan --journal "$DECK_ROOT/.github/cracktro-generation.jsonl" \
-  --run "$RUN" --current "$BUNDLE" --previous "$PREVIOUS_BUNDLE" --reviews rank-report.json
+node "$SKILL_DIR/story/refinement.mjs" plan --journal "$DECK_ROOT/.github/cracktro-generation.jsonl" \
+  --run "$RUN" --current "$BUNDLE" --scores "$BUNDLE/scores.json" \
+  --author "$AUTHOR" --reviewers "$REVIEWERS" --previous "$PREVIOUS_BUNDLE"
 ```
 
-It reads `rank-report.json` (rows from its `path` or `--rows`), the current and previous
+Omit `--previous` at baseline only; keep the bundle that started each round.
+Use comma-separated reviewer handles. Pass the same `--metaphors FILE` if applicable.
+This runs `rank --summary --report --fresh` against the verifier's records and
+liveness, writing `rank-report.json` and `ranked.json` inside the current bundle.
+`rank --fresh` ignores stored scores; with `--report`, each score must match `--revision`.
+Low scores are planner input, not approval;
+still run the final `--require-ranks` gate. No custom shell script or second capture.
+
+Alternatively pass `--reviews rank-report.json` instead of `--scores`, `--author`
+and `--reviewers`. The planner reads the report (rows from its `path` or `--rows`), the current and previous
 `verify/integrated.mjs` bundles and Git changes between their revisions. It never scores,
 edits or appends. `decision`: `refine` (targets with criteria, score, required total and
 approach; concept reset after a stall), `gates-met`, `review` (missing, stale or
@@ -266,7 +277,7 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 - Report stable reviewer handles. Unknown author/reviewer identity → block independence gate.
 - Supply only `story-rank.md` §Rubric and §Flags, audience, calibration anchors, compact inputs.
   No source, full guide or transcript.
-- Independent JSON arrays of `{ id, scores, why, fix }`. Resolve disagreements against rubric
+- Independent JSON arrays of `{ id, revision, scores, why, fix }`. Resolve disagreements against rubric
   and renders; never average or duplicate rows.
 - Compare against the prior verdict **after** independent scoring. Same resolved fingerprint
   but changed criterion? Require `why` to cite the changed render, context or rubric correction.

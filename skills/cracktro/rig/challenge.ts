@@ -24,6 +24,7 @@ prediction and prompts left unanswered in the settled frame. A silent guess
 followed by a presenter step is valid; do not require an input. For the marked finale
 require a specific decision and visible consequence, not a generic toggle or recap.
 Can the audience read the choice and its effect together after motion settles?
+Flag designs that move reusable click targets when setup collapses or a verdict appears.
 Don't invent thresholds, sample counts or measured results for a proposal.
 Flag a stop path that requires continuing the test first, or a proposed test
 disconnected from the observed baseline. For a reversal, can viewers identify

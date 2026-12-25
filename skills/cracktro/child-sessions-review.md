@@ -1,5 +1,5 @@
 ---
-keywords: visual review, child sessions, screenshots, integrated verification, revision, consumer-ci, host checks, run.jsonl
+keywords: visual review, child sessions, screenshots, integrated verification, revision, consumer-ci, host checks, run.jsonl, reviewBands
 ---
 
 # Child sessions: visual review and integrated verification
@@ -34,6 +34,7 @@ Screenshots and citation counts never prove support.
 - Require full motion, not reduced PNGs alone. Separate Editor's all-step review.
 - Report inspected ids/steps/themes plus `clean`, `{slide,step,theme,defect,suggestedFix}` entries
   or `blocked` reasons. Rank → separate text JSON array of `{id,scores,why,fix}`.
+  For integrated review include `revision` from the packet on each row.
   Caller checks coverage, saves array, relays relevant defects only. Ambiguous finding →
   producer may inspect one targeted crop.
 - "Fresh" means independent of the producer, not new per recheck. Send changed frames or new SHA paths
@@ -126,6 +127,11 @@ node "$SKILL_DIR/verify/integrated.mjs" --sha "$SHA" --ids "$CHANGED" --serve \
 - `--mosaic` writes `impacted.png` from this run's final frames, omitting built-in Bibliography
   and Ontology tiles; reference-only changes skip it. Verification still covers those slides.
 - Full non-frozen coverage also writes `liveness.json` (`rank.mjs liveness --revision` shape).
+- Dispatch one `artifacts.reviewBands` entry per band: send its `path` to that band's
+  reviewers, not the combined `reviewer-input.json`. Each packet includes the SHA, audience,
+  policy decisions and ordered records with capture paths. `band: null` groups unassigned slides.
+- For repeatable choices, check a second option at its original screen coordinates after
+  the first selection settles. Report a missed click even if the verdict and Rank are correct.
 - `records.json` holds the same records as `rank.mjs signals --fresh`; pass it as `--records`
   to `rank.mjs` and `rig/packets.mjs review` instead of rerunning `signals` or `liveness`.
   Failed checks name their `log` (CI includes smoke and overflow); read it before rerunning a check.

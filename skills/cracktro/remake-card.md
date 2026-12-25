@@ -4,10 +4,10 @@ keywords: remake card, slide producer, dossier, finish.mjs, finish receipts, run
 
 # One slide: producer card
 
-Honor release, layout, audience, host rules and scope. Stop and report missing inputs,
-ownership conflicts or wrong base.
-`Targeted fix`: fix only that issue; keep concept, skip step 4, rerun all checks.
-`Migration`: same for assigned rows plus verification steps.
+Honor release, layout, audience, host rules and scope. Report blockers: missing inputs,
+ownership conflicts or wrong base. Stop.
+`Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check.
+`Migration`: same, for its rows plus their verify steps.
 
 ## Read once, edit locally
 
@@ -17,7 +17,7 @@ ownership conflicts or wrong base.
   diffs, rank extracts or tool spill files.
 - The stub `deck/<id>.js` already exists; overwrite or edit it in place.
   Never delete a file `index.html` loads.
-- Resume from id, decisions, anchors and pending checks. No guide, checker or example preloads.
+- Resume from id, decisions, anchors and checks. No guide, checker or example preloads.
 - Preserve id, band, order, structural slides, frozen content. Small anchored edits only; no
   scripted replacement. Local helpers; report shared needs (simulator modules, script tags).
   Never stage generated captions, edit Rank fields, run `store`, push or open PR.
@@ -97,7 +97,8 @@ Never copy sample facts, verdicts or scores.
   to sync entry (0 forward, `total` back), Next, Back and still. `steps()` counts consumable
   presses. For non-text changes supply `describe` or `#### Steps`; `stepNav: true` when controls keep arrows.
 - Story boxes/cases → [presenter steps](mechanics-steps.md#boxes-and-changing-readouts).
-  Animate readouts; keep buttons fixed as text changes. Verify Next/Back alone through slide exit.
+  Animate readouts, not controls. After setup clears, click another choice at its original
+  center. Verify Next/Back alone through exit.
 - Share one [animation graph](animation-graph.md): `cycleMs`, draw from applied `frame`.
   Otherwise use `tick(t)` or `CracktroDeck.now()`, never wall time.
   Cap custom cycles with `CracktroDeck.animationLoops()`;
@@ -111,9 +112,9 @@ Before Visualization, `#### Reading` for visuals: raw JSON
 `[{"type":"text","text":"Describe the finding."}]`. Show credits: source,
 sample, period. Mark `data-cr-chart` containers and animated `data-cr-chart-mark`
 children, including custom dot plots and shared rulers encoding values.
-Full-motion `chartMotion` must count and animate every expected chart.
-Run a finite CSS or Web Animation ≥200 ms on a visible marked child during
-entry or a step, e.g. reveal the measured span with `clip-path` from zero.
+Full-motion `chartMotion`: count and animate every chart.
+Run a finite CSS or Web Animation ≥200 ms on a visible marked child on
+entry or a step, e.g. reveal from zero with `clip-path`.
 Graph or `tick()` updates alone, container movement and decorative scans
 don't establish [chart motion](story-rank.md#deck-liveness).
 Opacity alone isn't step motion. `still-switch`: move geometry ≥200 ms or report
@@ -133,9 +134,9 @@ Otherwise recorded voice → check disk (`voice.md`), rebuild changed clips
 (`tts/voice.mjs build --slides "$SLIDE_ID"`), run `node "$SKILL_DIR/tts/voice.mjs" check`.
 Never install voice for preview.
 
-**Distinct port per slide.** Omit URL. Manual:
-`node "$SKILL_DIR/serve.mjs" --port 0` (`--room` needs `--room-port 0`); use its
-URL. Retry `EADDRINUSE` with `--port 0`; stop only your server.
+**Distinct port per slide.** Omit the URL. Manual:
+`node "$SKILL_DIR/serve.mjs" --port 0` (`--room` needs `--room-port 0`); use the
+printed URL. Retry `EADDRINUSE` with `--port 0`; stop only your server.
 Report counts, exits, skips, blockers, failing ids, first cause and temporary paths
 (`verify.json` includes `signals.records`).
 Check `<id>.sheet.png`, then full frames for marked or unclear cells.

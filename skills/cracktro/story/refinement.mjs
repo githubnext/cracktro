@@ -1,25 +1,29 @@
 #!/usr/bin/env node
 // Deterministic Story Rank refinement planner. It reads current evidence and the
-// generation log; it never scores, edits, approves or appends events.
+// generation log; it never judges, edits slides, approves or appends events.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { loadLayout } from "../build/layout.js";
 import { parseArgs } from "node:util";
 import { RANK_FLOOR, RANK_TARGET } from "../build/rank.js";
 import { isMain } from "../is-main.mjs";
 import { rankSlotStates, readGenerationLog, validateGenerationEvent } from "./generation-log.mjs";
+import { main as rank } from "./rank.mjs";
 
 export const FINALE_MIN = 90;
 export const MAX_ROUNDS = 3;
 
 const USAGE = `Usage: node <skill-dir>/story/refinement.mjs plan --journal FILE --run UUID --current BUNDLE
-  [--previous BUNDLE] [--reviews rank-report.json] [--rows ranked.json] [--deck DIR] [--root DIR] [--slots id:slot,...]
+  [--previous BUNDLE] [--deck DIR] [--root DIR] [--slots id:slot,...]
+  [--reviews rank-report.json [--rows ranked.json] | --scores FILE --author HANDLE --reviewers HANDLES [--metaphors FILE]]
 
 Reads verify/integrated.mjs bundles (directories with manifest.json), the
 rank.mjs rank --summary --report output and its --json rows, and the tracked
 generation log. Prints one JSON plan: decision, targets, journal events to
-append after acceptance, evidence invalidation and the required refresh.`;
+append after acceptance, evidence invalidation and the required refresh.
+--scores takes adjudicated rows with revision per ID, writes ranked.json and
+rank-report.json in the current bundle and requires --previous after baseline.`;
 
 const readJson = file => JSON.parse(readFileSync(file, "utf8"));
 const unique = list => [...new Set(list)];
@@ -29,6 +33,30 @@ export function loadBundle(dir) {
   let records = [];
   if (manifest.artifacts?.reviewerInputs) records = readJson(manifest.artifacts.reviewerInputs).records ?? [];
   return { manifest, records };
+}
+
+export async function rankBundle({ current, previous, history, run, dir, slides, scores, author, reviewers, metaphors }) {
+  const { requestedSha: revision, artifacts } = current.manifest;
+  if (!current.records.length || current.manifest.status !== "complete" || current.manifest.liveness?.status !== "passed")
+    throw new Error("--scores needs a complete passing --all bundle");
+  const last = history.findLast(row => row.run === run && row.phase === "rank");
+  if (last && (!previous?.records.length || previous.manifest.status !== "complete" ||
+      previous.manifest.liveness?.status !== "passed" || previous.manifest.requestedSha === revision ||
+      (last.status === "started" && last.revision && previous.manifest.requestedSha !== last.revision)))
+    throw new Error("After baseline, supply --previous with the complete bundle used to start this round");
+  const path = resolve(dir, "ranked.json");
+  const reportPath = resolve(dir, "rank-report.json");
+  if ([path, reportPath].includes(resolve(scores))) throw new Error("Keep --scores separate from ranked.json and rank-report.json");
+  const lines = [];
+  // A low score is valid planner input. Rank still validates identities, rubric and liveness.
+  const code = await rank(["rank", "--summary", "--report", "--fresh", "--records", artifacts.records,
+    "--slides", slides, "--scores", scores, "--revision", revision, "--author", author,
+    "--reviewers", reviewers, "--liveness", artifacts.liveness, "--json", path,
+    ...(metaphors ? ["--metaphors", metaphors] : [])], line => lines.push(line));
+  if (code) throw new Error(lines.join("\n"));
+  const report = JSON.parse(lines[0]);
+  writeFileSync(reportPath, `${lines[0]}\n`, { mode: 0o600 });
+  return { report, rows: readJson(path) };
 }
 
 // Classify changed repository paths between two audited revisions.
@@ -276,6 +304,7 @@ if (isMain(import.meta.url)) {
     const { values } = parseArgs({ args, options: {
       journal: { type: "string" }, run: { type: "string" }, current: { type: "string" }, previous: { type: "string" },
       reviews: { type: "string" }, rows: { type: "string" }, deck: { type: "string" }, root: { type: "string" },
+      scores: { type: "string" }, author: { type: "string" }, reviewers: { type: "string" }, metaphors: { type: "string" },
       slots: { type: "string" }, help: { type: "boolean" },
     } });
     if (values.help) {
@@ -284,9 +313,8 @@ if (isMain(import.meta.url)) {
       if (command !== "plan" || !values.journal || !values.run || !values.current) throw new Error(USAGE);
       const current = loadBundle(values.current);
       const previous = values.previous ? loadBundle(values.previous) : null;
-      const report = values.reviews ? readJson(values.reviews) : null;
-      const rowsFile = values.rows ?? report?.path;
-      const rows = rowsFile ? readJson(rowsFile) : null;
+      if (values.scores ? (!values.author || !values.reviewers || values.reviews || values.rows)
+        : (values.author || values.reviewers || values.metaphors)) throw new Error(USAGE);
       const root = values.root ?? current.manifest.inputs?.root ?? process.cwd();
       const top = execFileSync("git", ["-C", root, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
       const files = previous ? changedFiles(top, previous.manifest.requestedSha, current.manifest.requestedSha) : [];
@@ -297,7 +325,17 @@ if (isMain(import.meta.url)) {
         return [id, Number(slot)];
       }));
       const history = readGenerationLog(values.journal);
-      const plan = planRefinement({ run: values.run.toLowerCase(), history, previous, current, report, rows, files, deck, slots });
+      const run = values.run.toLowerCase();
+      let report = values.reviews ? readJson(values.reviews) : null;
+      const rowsFile = values.rows ?? report?.path;
+      let rows = rowsFile ? readJson(rowsFile) : null;
+      if (values.scores) {
+        if (execFileSync("git", ["-C", top, "rev-parse", "HEAD"], { encoding: "utf8" }).trim() !== current.manifest.requestedSha)
+          throw new Error("--scores requires the audited revision at HEAD");
+        ({ report, rows } = await rankBundle({ ...values, run, history, current, previous,
+          dir: values.current, slides: loadLayout(root).slides }));
+      }
+      const plan = planRefinement({ run, history, previous, current, report, rows, files, deck, slots });
       console.log(JSON.stringify(plan, null, 2));
       if (!["refine", "gates-met", "review", "verify"].includes(plan.decision)) process.exitCode = 1;
     }

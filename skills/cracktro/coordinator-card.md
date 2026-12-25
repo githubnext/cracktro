@@ -28,9 +28,9 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Check `bibliography.mjs check`, `verify/social-card.mjs`.
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
    (`child-sessions-review.md`): full SHA, changed IDs, host checks, `--summary`.
-   Resume ≥2 independent reviewers per band for each SHA. Only you store ranks.
-   Then `rank --report` → [`refinement.mjs plan`](story-rank-procedure.md#bounded-refinement) `decision`;
-   slide fixes: resumed producers only.
+   Resume ≥2 independent reviewers per band for each SHA (`reviewBands`).
+   `rank --report` via [`refinement.mjs plan --scores`](story-rank-procedure.md#bounded-refinement);
+   `--previous` on reruns; resumed producers only.
    `review.ts` + decisions → flagged copy: `repair.ts`.
    Verified → `playtest/SKILL.md` → `optimize/SKILL.md`.
 5. **Before final export or handoff:** current-SHA ranks for all non-frozen IDs.
@@ -38,11 +38,11 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Report liveness, [mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
    Require `--require-ranks` and 85+ share; empty `below`, `boringnessFailures`, `missing`.
    Run [finale gate](story-rank-procedure.md#finale-gate).
-   Check any explicitly requested minimum against the ranked rows.
+   Check any explicitly requested minimum against the ranked rows. Only you store ranks.
    Missing extract or independent review: report blocked.
    No invented scores. `score --store`, `--no-rank` never count. Report skips.
 
 ```bash
-node "$SKILL_DIR/story/rank.mjs" rank --records "$RECORDS" --scores "$SCORES_FILE" \
+node "$SKILL_DIR/story/rank.mjs" rank --records "$RECORDS" \
   --slides "$SLIDES_FILE" --summary --json "$RANKED_FILE" --require-ranks
 ```

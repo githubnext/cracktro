@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, slide contracts, challenge.ts, branding.ts, transcript review, readonly.mjs, critic fallback, read_cracktro_guide, list_cracktro_keywords
+keywords: Rig examples, slide orchestration, slide contracts, challenge.ts, stage timing, transcript review, readonly.mjs, critic fallback, read_cracktro_guide, list_cracktro_keywords
 ---
 
 # Optional Rig programs
@@ -67,6 +67,13 @@ The probe has no tools. The guard sets low effort for the
 preload for both stdio and SDK endpoints. It does not sandbox TypeScript or
 control other engines. Use only reviewed programs. If the guard cannot be
 applied, stop Rig and use host delegation.
+
+Keep each launch's stderr privately. On normal process exit, `Rig stage:` JSON
+reports the program, elapsed milliseconds since preload, exit code, target effort
+and SDK session creation attempts by requested model. These are not billed calls,
+credits or confirmed effort. Check workflow results for retries and blocked IDs;
+an exit code alone is not approval. Bootstrap reports `probeElapsedMs` separately
+(zero on reuse). Missing diagnostics mean unknown, not zero.
 
 ### Model discovery
 

@@ -327,6 +327,11 @@ test("required check failures are retained with exit codes while the runner gath
 
 test("same-revision extension adds only uncovered slides and rejects changed settings", async t => {
   const f = await fixture(t);
+  const signals = f.deps.signals;
+  f.deps.signals = input => ({
+    records: signals(input).records.map(row => ({ ...row, band: row.id === "slide-a" ? "../intro" : "finale" })),
+    missing: [],
+  });
   const first = await runIntegratedVerification(f.options, f.deps);
   assert.equal(first.status, "complete");
   assert.deepEqual(first.coverage.extracted, ["slide-a"]);
@@ -342,6 +347,14 @@ test("same-revision extension adds only uncovered slides and rejects changed set
   assert.deepEqual(extension.coverage.extracted, ["slide-a", "slide-b"]);
   assert.equal(extension.liveness.status, "passed");
   const reviewer = JSON.parse(await readFile(extension.artifacts.reviewerInputs, "utf8"));
+  const bands = summarizeVerification(extension, f.options).artifacts.reviewBands;
+  assert.deepEqual(bands.map(({ band, ids }) => [band, ids]), [["../intro", ["slide-a"]], ["finale", ["slide-b"]]]);
+  for (const [index, { path }] of bands.entries()) {
+    assert.equal(path, join(f.outDir, `review-band-${index + 1}.json`));
+    const packet = JSON.parse(await readFile(path, "utf8"));
+    assert.deepEqual(packet, { ...reviewer, records: [reviewer.records[index]] });
+    assert.equal(await readFile(packet.records[0].rendered, "utf8"), `jpeg:${packet.records[0].id}`);
+  }
   assert.deepEqual(reviewer.records.map(record => record.id), ["slide-a", "slide-b"]);
   assert.deepEqual(reviewer.records[0].chartMotion, { total: 1, animated: 1 });
   assert.deepEqual(reviewer.records.map(({ revision, fingerprint }) => ({ revision, fingerprint })), [

@@ -12,6 +12,10 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- **Story Rank:** `rank --fresh` now ignores stored scores. Supply current scores
+  for the full review (include `revision` per row with `--report`) or omit
+  `--fresh` to keep merging matching stored ranks.
+
 - **Rig transcript review:** `review.ts` can now return partial JSON instead
   of exiting nonzero on an invalid citation. Check `blocked` as well as exit
   status, retain `issues`, and review `blockedIds` before transcript reuse.

@@ -98,9 +98,15 @@ test("Rig preflight prepares isolated ESM programs and publishes no path on type
   `], { cwd: work, encoding: "utf8" });
   assert.equal(routed.trim(), "second");
   for (const [program, reasoningEffort] of [["ready", "low"], ["review", "high"]]) {
-    const output = execFileSync(process.execPath,
-      ["--import", "./readonly.mjs", "node_modules/rig/run.mjs", `rig/${program}.ts`], { cwd: work });
-    assert.deepEqual(JSON.parse(output), {
+    const output = spawnSync(process.execPath,
+      ["--import", "./readonly.mjs", "node_modules/rig/run.mjs", `rig/${program}.ts`], { cwd: work, encoding: "utf8" });
+    assert.equal(output.status, 0, output.stderr);
+    if (program === "review") {
+      const { elapsedMs, ...stage } = JSON.parse(output.stderr.replace(/^Rig stage: /, ""));
+      assert.ok(Number.isInteger(elapsedMs) && elapsedMs >= 0);
+      assert.deepEqual(stage, { stage: "review", exitCode: 0, targetEffort: "high", sessionAttempts: { "same-model": 1 } });
+    } else assert.equal(output.stderr, "");
+    assert.deepEqual(JSON.parse(output.stdout), {
       model: "same-model", inference: { providers: ["local"], reasoningEffort },
       tools: { availableTools: [], excludedTools: ["builtin:*", "mcp:*", "custom:*"] },
       permissions: { kind: "denied-by-rules" },

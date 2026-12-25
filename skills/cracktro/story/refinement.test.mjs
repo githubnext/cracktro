@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classifyChanges, invalidate, planRefinement } from "./refinement.mjs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { classifyChanges, invalidate, planRefinement, rankBundle } from "./refinement.mjs";
+import { liveness } from "./rank.mjs";
 
 const RUN = "123e4567-e89b-42d3-a456-426614174000";
 const SHA = "a".repeat(40);
@@ -21,6 +25,37 @@ function reviews(scores, { revision = SHA, reviewers = ["maple", "pine"], livene
 }
 
 const baseline = { wait: 92.4, turns: 77.3, actions: 79, test: 74.2 };
+
+test("bundle scoring keeps low scores for refinement and binds fresh review to both revisions", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-plan-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const slides = join(dir, "slides.md");
+  writeFileSync(slides, "# Slides\n\n## Slides\n\n### Test {#test}\n\n#### Summary\n\nOne.\n\n#### Keywords\n\nk\n\n#### Captions\n\n- c\n- d\n");
+  const records = [{ id: "test", kind: "slide", animated: true, flags: [] }];
+  const current = bundle();
+  current.records = records;
+  const artifacts = { records: join(dir, "records.json"), liveness: join(dir, "liveness.json") };
+  current.manifest.artifacts = artifacts;
+  writeFileSync(artifacts.records, JSON.stringify(records));
+  writeFileSync(artifacts.liveness, JSON.stringify({ ...liveness(records, records), revision: SHA }));
+  const scores = join(dir, "scores.json");
+  const row = { id: "test", revision: SHA, scores: { thesis: 2, arc: 2, focus: 2, encoding: 2, evidence: 2, voice: 2, memorability: 2 } };
+  writeFileSync(scores, JSON.stringify([row]));
+  const args = { dir, slides, scores, current, history: [], run: RUN, author: "writer", reviewers: "maple,pine" };
+  const result = await rankBundle(args);
+  assert.deepEqual(result.report, JSON.parse(readFileSync(join(dir, "rank-report.json"))));
+  assert.deepEqual(result.rows, JSON.parse(readFileSync(join(dir, "ranked.json"))));
+  const plan = planRefinement({ ...args, ...result });
+  assert.equal(plan.decision, "refine");
+  await assert.rejects(rankBundle({ ...args, reviewers: "writer,pine" }), /cannot review/);
+  const previous = bundle({ revision: "b".repeat(40) });
+  const history = [{ ...plan.journal.start, revision: previous.manifest.requestedSha }];
+  await assert.rejects(rankBundle({ ...args, history }), /--previous/);
+  await assert.rejects(rankBundle({ ...args, history, previous: bundle({ revision: "c".repeat(40) }) }), /--previous/);
+  assert.deepEqual(await rankBundle({ ...args, history, previous }), result);
+  writeFileSync(scores, JSON.stringify([{ ...row, revision: previous.manifest.requestedSha }]));
+  await assert.rejects(rankBundle(args), /needs revision/);
+});
 
 test("a baseline verdict and first round are planned from current independent review", () => {
   const plan = planRefinement({ run: RUN, history: [], current: bundle(), ...reviews(baseline) });

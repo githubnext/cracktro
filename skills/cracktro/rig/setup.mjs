@@ -155,7 +155,7 @@ export function bootstrap({ root = RIG_ROOT, work, env = process.env } = {}, dep
       if (!existsSync(stamp)) throw new SetupError("probe-before-setup", `${work} has no completed bootstrap; omit --work to create scratch.`);
       const prior = JSON.parse(readFileSync(stamp, "utf8"));
       if (prior.status === "ready" && prior.fingerprint === fingerprint) {
-        return { ...prior, fingerprint: undefined, work: resolve(work), attempts: 0, reused: true };
+        return { ...prior, fingerprint: undefined, work: resolve(work), attempts: 0, probeElapsedMs: 0, reused: true };
       }
       throw new SetupError("stale-bootstrap", "Skill or Rig changed since this bootstrap; omit --work to create fresh scratch.");
     }
@@ -181,8 +181,10 @@ export function bootstrap({ root = RIG_ROOT, work, env = process.env } = {}, dep
     report.probeRoute = { model, targetEffort: roles["Layout scout"][0].split("/")[1] };
     const server = env.COPILOT_SDK_URI ? [] : ["--server"];
     report.attempts = 1;
+    const started = performance.now();
     const probe = exec(process.execPath, ["--import", "./readonly.mjs", "node_modules/rig/run.ts", "rig/ready.ts", ...server],
       { ...options, input: "probe\n" });
+    report.probeElapsedMs = Math.round(performance.now() - started);
     if (probe.status !== 0) {
       report.probe = "failed";
       throw new SetupError("inference-failed", (probe.stderr || "Probe failed").trim().split("\n").at(-1));

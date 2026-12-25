@@ -952,15 +952,21 @@ export async function runIntegratedVerification(options, deps = {}) {
         visualization: record.visualization,
         text: record.text,
         final: record.final,
-        rendered: manifest.artifacts.captures[record.id],
+        rendered: rewritePaths(manifest.artifacts.captures[record.id], workingDir, outDir),
       }));
-    await fs.writeFile(join(workingDir, "reviewer-input.json"), `${JSON.stringify({
-      revision: sha,
-      audience: context.audience,
-      policyDecisions: context.policyDecisions,
-      records: reviewerInputs,
-    }, null, 2)}\n`, { mode: 0o600 });
-    manifest.artifacts.reviewerInputs = join(workingDir, "reviewer-input.json");
+    const writeReview = async (name, records) => {
+      const path = join(workingDir, name);
+      const packet = { revision: sha, audience: context.audience, policyDecisions: context.policyDecisions, records };
+      await fs.writeFile(path, `${JSON.stringify(packet, null, 2)}\n`, { mode: 0o600 });
+      return path;
+    };
+    manifest.artifacts.reviewerInputs = await writeReview("reviewer-input.json", reviewerInputs);
+    manifest.artifacts.reviewBands = [];
+    for (const [band, records] of Map.groupBy(reviewerInputs, record => record.band ?? null)) {
+      const index = manifest.artifacts.reviewBands.length + 1;
+      const path = await writeReview(`review-band-${index}.json`, records);
+      manifest.artifacts.reviewBands.push({ band, ids: records.map(record => record.id), path });
+    }
     // Same records as `rank.mjs signals --fresh`, for `rank --records` and `packets.mjs review`.
     manifest.artifacts.records = join(workingDir, "records.json");
     await fs.writeFile(manifest.artifacts.records, `${JSON.stringify(orderedRankedRecords, null, 2)}\n`, { mode: 0o600 });
@@ -1077,6 +1083,7 @@ export function summarizeVerification(manifest, { outDir } = {}) {
       liveness: artifacts.liveness,
       mosaic: artifacts.mosaic,
       review: artifacts.reviewerInputs,
+      reviewBands: artifacts.reviewBands,
       records: artifacts.records,
       runLog: artifacts.runLog,
     }).filter(([, value]) => value)),
