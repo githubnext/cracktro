@@ -12,6 +12,10 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- **Rig design packets:** Keep only observations with denominators in
+  `comparisons`. Remove proposal and illustration entries from saved concepts,
+  retain their scope and units in the evidence, and rerun the design checks.
+
 - **Rig Editor adapters:** `resolveReview(slides, report)` now takes
   `{ verdict: "clear" | "concerns" | "uncertain", issues: [{ id, evidenceId, defect, fix }] }`
   instead of pipe-delimited text. Refresh Rig scratch before a new run.

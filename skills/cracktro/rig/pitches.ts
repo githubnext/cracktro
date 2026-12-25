@@ -1,5 +1,5 @@
 import { agent, s, workflow } from "rig";
-import { pitchLenses, route } from "./routes.mjs";
+import { pitchLenses, pitchSlots, route } from "./routes.mjs";
 import { brief, pitch } from "./story-schema.ts";
 import { guidance } from "./guidance.ts";
 
@@ -18,6 +18,6 @@ export default workflow({
   body: async ({ input, call, parallel }) => {
     const pitches = await parallel(pitchLenses.map((lens, i) => () =>
       call(writer, { brief: input, lens }, { ...route("Story pitcher", i), label: lens })));
-    return { brief: input, pitches };
+    return { brief: input, pitches: pitchSlots(pitches) };
   },
 });

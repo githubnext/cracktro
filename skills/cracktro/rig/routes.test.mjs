@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
-import { batches, completePitches, completeProposal, draftWithRetry, reportDraftFailure, reportEditorFailure } from "./routes.mjs";
+import { batches, completePitches, completeProposal, draftWithRetry, pitchSlots, reportDraftFailure, reportEditorFailure } from "./routes.mjs";
 import { approvedPackets, challengePacket, challengeWithFallback, checkDesigns, combineChallenges, contractDefects, contractEdits, designWithRetry, prepare, recheck, repairWithRetry, resolveChallenge, resolveReview, reviewScope, validCopy, validDesign } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
@@ -259,7 +259,7 @@ test("design retries incomplete proposals once, not valid designs or missing cal
 });
 
 test("design gate reserves distinct alternatives without attaching stale beats", () => {
-  const evidence = [{ id: "E1", denominator: "Shared passes within one benchmark", unit: "tokens" }];
+  const evidence = [{ id: "E1", kind: "observation", denominator: "Shared passes within one benchmark", unit: "tokens" }];
   const comparisons = [{ evidenceId: "E1", denominator: evidence[0].denominator, requiresMatched: false,
     unit: "tokens", geometry: "proportional-length", baseline: "zero", scale: "1px per token" }];
   const concept = name => ({ name, metaphor: name, mechanics: `Reveal ${name} without scrolling or dragging`, screens: 1, control: "step", comparisons });
@@ -299,10 +299,16 @@ test("design gate reserves distinct alternatives without attaching stale beats",
   const mixed = result("switch", { ...concept("Lever"), comparisons: [
     ...comparisons, { ...comparisons[0], evidenceId: "E2", denominator: "All calls", unit: "calls" },
   ] });
-  const slide = { id: mixed.id, evidence: [...evidence, { id: "E2", denominator: "All calls", unit: "calls" }] };
+  const slide = { id: mixed.id, evidence: [...evidence, { id: "E2", kind: "observation", denominator: "All calls", unit: "calls" }] };
   const [warning] = checkDesigns([{ slide }], [mixed]);
   assert.equal(warning.reviewDenominators, true);
   assert.equal(warning.reply, mixed.reply);
+  for (const kind of ["proposal", "illustration"]) {
+    const scoped = { ...slide, evidence: [evidence[0], { ...slide.evidence[1], kind }] };
+    const observed = result("switch", concept("Lever"));
+    assert.equal(checkDesigns([{ slide: scoped }], [observed])[0].reply, observed.reply);
+    assert.equal(checkDesigns([{ slide: scoped }], [mixed])[0].blocked, true);
+  }
 });
 
 test("design uses selected drafts only and requires distinct concepts and grounded beats", () => {
@@ -328,8 +334,8 @@ test("design uses selected drafts only and requires distinct concepts and ground
   mixed.slides[0].evidenceIds.push("E2");
   mixed.evidence.E1.denominator = "All jobs";
   mixed.evidence.E1.unit = "jobs";
-  mixed.evidence.E2.denominator = "All workers";
-  mixed.evidence.E2.unit = "workers";
+  mixed.evidence.E2 = { ...plan.evidence.E1, claim: "Three workers started",
+    denominator: "All workers", unit: "workers" };
   const [updated] = prepare("draft", mixed, ["wait"]).slides;
   const revised = structuredClone(design);
   revised.concepts[0].comparisons = updated.evidence.map(({ id, denominator, unit }) => ({
@@ -518,6 +524,8 @@ test("synthesis requires a full set of supported pitches, including on resume", 
     hook, thesis: "A claim", questions: ["Why?"], payoff: "A decision", evidenceIds: ["E1"], caveats: [],
   }));
   assert.ok(completePitches(pitches));
+  assert.deepEqual(pitchSlots([{ ...pitches[0], hook: " " }, ...pitches.slice(1)]),
+    [null, pitches[1], pitches[2]]);
   assert.ok(!completePitches(pitches.slice(1)));
   assert.ok(!completePitches([pitches[0], null, pitches[2]]));
   assert.ok(!completePitches([{ ...pitches[0], evidenceIds: [" "] }, ...pitches.slice(1)]));

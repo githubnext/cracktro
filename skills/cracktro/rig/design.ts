@@ -27,8 +27,9 @@ Give each prediction one focal question. Clear competing guesses on reveal.
 Reserve space for the result. Keep reusable choices fixed when setup disappears.
 When a value would vanish at the scale of a larger total, label it directly
 or use a clearly separate detail view; never inflate a small mark.
-For each concept, copy every evidence ID with a
-denominator and its exact denominator and unit into comparisons, or [] if none.
+For each concept, copy every observation with a denominator into comparisons
+using its exact evidence ID, denominator and unit, or [] if none. Keep proposals
+and illustrations out of comparisons even when they specify a denominator.
 Specify baseline and scale (how marks encode values). For proportional-length use
 baseline "zero" and one common linear scale, not stacked segments for separate totals.
 For other geometry describe the reference and encoding. Make supplied credits visible.

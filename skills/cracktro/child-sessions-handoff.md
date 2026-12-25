@@ -103,7 +103,10 @@ Ports isolate listeners, **not files**.
   add `--sync-scripts` same invocation. Later single edits → `--reading --only <id>`. Serialize writes.
   After evidence changes run `node <skill-dir>/refresh/evidence.mjs check` once
   before parallel finish checks: one invalid panel blocks every slide.
-- **Commits**: coordinator per completed ownership set. Subagent commits required → serialize
+- **Commits**: coordinator per completed ownership set. `finish.mjs` candidates
+  are not exhaustive: include the owned `refresh/<slug>.md` beside the slides
+  for measured data; the heading slug can differ from the slide ID.
+  Subagent commits required → serialize
   **all** Git mutations. Stage new owned files explicitly; options before `--`:
   `git -c user.name=<name> -c user.email=<email> commit --only -m "<subject>" -m "<trailer>" -- <owned-paths>`.
   Paths only after `--`. Never `git add .`, `git add -A` or `git commit -a`.

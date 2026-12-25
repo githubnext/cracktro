@@ -149,7 +149,8 @@ research brief in `brief.json`; do not include a preferred thesis or draft arc.
 node --import ./readonly.mjs node_modules/rig/run.ts rig/pitches.ts --server < brief.json > pitches.json
 ```
 
-Check audience journey, mechanics and surprise/tradeoff in that order. Replace
+Check audience journey, mechanics and surprise/tradeoff in that order.
+Missing or incomplete pitches appear as `null` before synthesis. Replace
 only `null` slots with independent pitches for the missing lenses using the same
 brief. Keep model IDs, author names and routing logs out of the packet.
 
@@ -278,7 +279,9 @@ Group all ready designs in presentation order; calls run in groups of four.
 The cross-slide check compares selected names and metaphor phrases across
 the whole invocation. It checks single-screen step or automatic controls
 and matches each concept's `comparisons` to the exact evidence IDs and
-denominators and units. Require a baseline and scale; proportional lengths
+denominators and units of observations only. Keep proposal and illustration
+denominators in the evidence, not in measured comparisons.
+Require a baseline and scale; proportional lengths
 must start at `zero`. Check the actual depiction too: matching labels cannot prove
 that the marks represent the right population. `reviewGeometryWith` flags
 successive proportional-length picks. Compare their reveals before approval:

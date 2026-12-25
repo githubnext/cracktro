@@ -99,7 +99,7 @@ function designConflict(concept, visuals, evidence, used) {
       })) {
     return "Requires single-screen redesign";
   }
-  const expected = evidence.filter(fact => fact.denominator);
+  const expected = evidence.filter(fact => fact.denominator && fact.kind === "observation");
   if (concept.comparisons.length !== expected.length || expected.some(fact =>
     !concept.comparisons.some(c => c.evidenceId === fact.id && c.denominator === fact.denominator &&
       (!c.requiresMatched || fact.matched === true)))) {

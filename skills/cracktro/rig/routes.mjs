@@ -79,6 +79,10 @@ function completePitch(pitch) {
     pitch.caveats.every(text);
 }
 
+export function pitchSlots(pitches) {
+  return pitches.map(pitch => completePitch(pitch) ? pitch : null);
+}
+
 export function completePitches(pitches) {
   return pitches.length === pitchLenses.length && pitches.every(completePitch);
 }
