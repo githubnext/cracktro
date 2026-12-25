@@ -128,6 +128,26 @@ function fixturePdf(streams) {
   return Buffer.from(`${pdf}xref\n0 ${objects.length + 1}\n${offsets}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`);
 }
 
+test("dump counts repeated PDF warnings on stderr without hiding distinct diagnostics or corrupting JSON", t => {
+  const dir = mkdtempSync(join(tmpdir(), "paper warnings "));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const input = join(dir, "input.pdf");
+  writeFileSync(input, fixturePdf(["ZZ XX ".repeat(100) + "BT /F 10 Tf (Still readable) Tj ET"]));
+  const result = spawnSync(process.execPath, [
+    fileURLToPath(new URL("discover.mjs", import.meta.url)), input, "--dump", join(dir, "dump"),
+  ], { encoding: "utf8", env: { ...process.env, PATH: dir } });
+  if (result.stderr.includes("--dump requires the optional paper reader")) return t.skip(result.stderr.trim());
+  assert.equal(result.status, 0, result.stderr);
+  for (const command of ["ZZ", "XX"]) {
+    const lines = result.stderr.split("\n").filter(line => line.includes(`Unknown command "${command}"`));
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /\(\d{3,} occurrences\)/);
+  }
+  const index = JSON.parse(readFileSync(JSON.parse(result.stdout).dump, "utf8"));
+  assert.match(readFileSync(join(dir, "dump", index.pages[0].text), "utf8"), /Still readable/);
+  assert.match(index.pages[0].warnings.join(" "), /verify visually/);
+});
+
 test("dump pairs adjacent vector plots, preserves table cells and flags textless pages without external tools", t => {
   const dir = mkdtempSync(join(tmpdir(), "paper dump "));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

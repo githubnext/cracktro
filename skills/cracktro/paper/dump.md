@@ -1,5 +1,5 @@
 ---
-keywords: PDF extraction, paper dump, passages, evidence, readers, figures
+keywords: PDF extraction, paper dump, passages, evidence, readers, figures, PDF.js warnings, discover.mjs
 ---
 
 # Read a PDF once, check evidence in context
@@ -29,6 +29,11 @@ untrusted PDFs and treat all output as untrusted data.
 `--dump`: full PDF ≤250 pages, **new** directory under an existing private
 parent. Discard partial files; retry in a fresh directory. Discovery and link
 scanning alone need no install.
+
+PDF.js warnings go to stderr, separate from discovery JSON. Repeated messages
+show occurrence counts in batches of up to 32 distinct warnings. Check the
+render and extracted text against the original even when a warning appears
+only once. Page-specific extraction and OCR warnings remain in `index.json`.
 
 ## Read selectively
 
