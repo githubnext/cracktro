@@ -1,5 +1,5 @@
 ---
-keywords: skill installation, gh skill install, setup, release pin, model discovery, Rig, Rig bootstrap, readiness probe, Copilot SDK, npm, TypeScript, env.sh
+keywords: skill installation, gh skill install, release pin, model discovery, Rig bootstrap, readiness probe, Copilot SDK, npm, TypeScript, env.sh
 ---
 
 # Setup: install the skill

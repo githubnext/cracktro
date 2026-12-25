@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, reviewer continuity, refinement mosaic, refinement planner, evidence invalidation, final handoff, JSONL
+keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, reviewer continuity, refinement mosaic, refinement planner, evidence invalidation, JSONL
 ---
 
 # Story rank: procedure

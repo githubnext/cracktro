@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, slide contracts, unsupported numbers, challenge.ts, branding.ts, transcript review, readonly.mjs, critic fallback, guide router, read_cracktro_guide, list_cracktro_keywords
+keywords: Rig examples, slide orchestration, slide contracts, challenge.ts, branding.ts, transcript review, readonly.mjs, critic fallback, read_cracktro_guide, list_cracktro_keywords
 ---
 
 # Optional Rig programs
