@@ -224,8 +224,7 @@ shared-checkout subagents. User choices, host policy and experiment pins overrid
 | small/high | Research, design, implement or judge an assigned slice | `claude-haiku-5.5` or `gpt-6-luna`; `claude-sonnet-5.5` or `gpt-6.2-sol` if needed |
 | small/low | Follow a fixed checklist, scout paths, extract or capture | `claude-haiku-5.5` or `gpt-6-luna` |
 
-For bounded reasoning, prefer a small model that supports high effort. Keep
-effort high and size the response to that model's output limit, not its input
+Keep the assigned effort and size the response to the model's output limit, not its input
 context. Split large assignments at slide or evidence boundaries before
 escalating. Require coverage by ID and retry only missing or invalid items.
 

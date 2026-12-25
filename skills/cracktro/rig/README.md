@@ -77,8 +77,8 @@ the level's fallback list if needed. `env.sh` contains only role choices and
 comments, never credentials. `routes.mjs` reads those values as data without
 executing shell code. Keep the same account and transport for the run.
 
-For any `small/high` route, budget for the selected model's output window.
-Keep high reasoning effort; request compact typed results, not reasoning traces.
+Follow the [coordinator's routing and output budget guidance](../child-sessions-coordinate.md#model-and-reasoning).
+Request compact typed results, not reasoning traces.
 If a batch risks truncation, split by ID, retain necessary comparison context
 and check coverage before combining results. A missing result is not a clean
 review or proof of truncation. Check the stop reason when available.
@@ -91,8 +91,8 @@ set `CRACKTRO_RIG_LAYOUT_SCOUT`, `CRACKTRO_RIG_STORY_PITCHER`,
 Slide drafts use the first compatible producer model and reserve the next
 distinct choice for one retry. A single explicit producer pin disables that
 substitution. Repair calls use only the primary producer model.
-Challenge prefers Haiku 5.5/high and reserves GPT-6 Luna/high when both are
-available. A single Editor pin disables substitution; use two comma-separated
+Challenge uses the first compatible Editor model and reserves the next
+distinct choice if available. A single Editor pin disables substitution; use two comma-separated
 IDs to pin the primary and alternate. Transcript review uses the primary.
 Use comma-separated IDs for the three independent pitchers, including a
 third distinct supported planning model when available. Otherwise the two
@@ -112,7 +112,7 @@ node node_modules/rig/node_modules/typescript/bin/tsc -p tsconfig.json
 For the [paper researcher](../paper/SKILL.md), only on public material cleared
 for model use. Keep local and private papers offline. Use the same private
 [PDF.js dump](../paper/dump.md), not deck export. From `RIG_WORK` after
-discovery (`CRACKTRO_RIG_EVIDENCE_RESEARCHER`, small/high):
+discovery (`CRACKTRO_RIG_EVIDENCE_RESEARCHER`):
 
 ```sh
 node rig/paper-packet.mjs "$scratch/paper" 2 3 > pages.json &&
@@ -328,7 +328,7 @@ name or prediction button alone doesn't distinguish two meter fills. Match
 dispatch. Check for leaked answers, a generic
 finale and misleading comparisons. Revise only affected copy or designs;
 never pass a blocked alternative or treat a clean report as visual approval.
-Each small/high critic receives one scene and nearby headlines for context,
+Each critic receives one scene and nearby headlines for context,
 up to four in parallel. The critic writes just one `answer` string: `CLEAR`,
 `UNCERTAIN`, or one `ref | defect | fix` line per finding. Ask for at most
 two high-impact findings per scene, grounded in the packet. The workflow
