@@ -17,6 +17,7 @@ import {
   renderCaptions,
   runLint,
 } from "../build/index.js";
+import { bindPageUrl } from "../build/slides.js";
 import createDebug from "../debug.mjs";
 import { validateDeckSources } from "../scaffold.mjs";
 import { startPreview } from "../serve.mjs";
@@ -38,7 +39,7 @@ Run Cracktro's deterministic consumer-deck CI gate from .github/cracktro.md:
 Replaces hand-rolled engine re-tests in consumer Playwright suites.
 
   --root <dir>         Repository root (default: nearest .github/cracktro.md above cwd)
-  --tests <path>       Consumer test file or directory to lint (repeatable)
+  --tests <path>       Lint, not run, consumer tests (repeatable; each path must match files)
   --serve              Start an ephemeral loopback preview and run browser smoke + overflow
   --url <url>          Run browser smoke + overflow against an already-running deck URL
   --no-overflow        Skip stage overflow check when --serve or --url is used
@@ -73,6 +74,7 @@ export function parseCLI(args) {
   });
   if (values.help) return { help: true };
   if (positionals.length) throw new Error("Unexpected positional argument. Use --help for usage.");
+  if (values.tests?.some(path => !path.trim())) throw new Error("--tests needs a nonempty test file or directory path.");
   if (values.serve && values.url) throw new Error("Pass either --serve or --url, not both.");
   let url = null;
   if (values.url) {
@@ -138,7 +140,8 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
   const slides = loadSlides(layout.slides);
   const indexHtml = await readFile(join(layout.deck, "index.html"), "utf8");
   const pageUrl = layout.url || "https://cracktro.local/deck/";
-  injectSlideMetadata(indexHtml, slides, pageUrl, layout.shortUrl);
+  const html = layout.url ? indexHtml : bindPageUrl(indexHtml, pageUrl);
+  injectSlideMetadata(html, slides, pageUrl, layout.shortUrl);
   renderCaptions(slides);
   if (slides.some(slide => slide.bibliography || slide.bibliographyIndex)) {
     const metadata = indexHtml.includes('src="./reading.js"') ? "reading.js" : "captions.js";

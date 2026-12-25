@@ -1,5 +1,5 @@
 ---
-keywords: smoke test, static host, standalone archive, deployment, handoff
+keywords: smoke test, static host, standalone archive, deployment, handoff, verify/ci.mjs, host tests
 ---
 
 # Static-host smoke check
@@ -50,10 +50,13 @@ Related one-launch commands:
 node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --sheet --diagnose --signals --brief --json report.json
 # edit loop: one local slide, immediate check then brief results on save
 node <skill-dir>/verify/slide.mjs --watch <slide-id>
-# whole-deck CI gate (never hand-roll engine unit tests in the host)
-node <skill-dir>/verify/ci.mjs --serve --tests
+# whole-deck CI gate from the layout root
+node <skill-dir>/verify/ci.mjs --serve
 ```
 
+- CI: append `--tests <path>` for each applicable host spec or directory. Each must
+  match files. This lints tests only; run the host suite separately. Report missing
+  required tests as blocked. Never hand-roll engine unit tests in the host.
 - `--watch`: one id, no URL, implies `--brief`. Persistent preview and Chromium,
   fresh page per check. Triggers: `deck/<id>.js`, `deck/<id>.css`, shared `deck.js`,
   root CSS, slide Markdown (including `slides/<id>.md`). Saves coalesce; checks serialize.

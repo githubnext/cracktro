@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -12,13 +12,13 @@ import { loadPlaywright } from "./shoot.mjs";
 const CLI = fileURLToPath(new URL("./ci.mjs", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
 
-function makeRepo(t) {
+function makeRepo(t, url = "https://example.test/cracktro/") {
   const root = mkdtempSync(join(tmpdir(), "cracktro-ci-gate-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, ".github"), { recursive: true });
   writeFileSync(
     join(root, ".github/cracktro.md"),
-    "---\ndeck: public/cracktro\nslides: slides.md\nurl: https://example.test/cracktro/\n---\n"
+    `---\ndeck: public/cracktro\nslides: slides.md\n${url ? `url: ${url}\n` : ""}---\n`
   );
   const res = spawnSync(process.execPath, [SCAFFOLD, "--minimal", "--modular"], { cwd: root, encoding: "utf8" });
   assert.equal(res.status, 0, res.stderr || res.stdout);
@@ -36,8 +36,24 @@ test("ci CLI parses flags and rejects conflicting options without a browser", ()
   assert.deepEqual(opts.tests, ["tests"]);
   assert.equal(opts.strict, true);
 
+  assert.throws(() => parseCLI(["--serve", "--tests"]), /--tests/);
+  assert.throws(() => parseCLI(["--tests", ""]), /--tests/);
   assert.throws(() => parseCLI(["--serve", "--url", "http://127.0.0.1:4329/"]), /either --serve or --url/);
   assert.throws(() => parseCLI(["extra-positional"]), /Unexpected positional/);
+});
+
+test("CI validates a local scaffold in memory but still checks metadata hooks and hosted URLs", async t => {
+  const root = makeRepo(t, "");
+  const index = join(root, "public/cracktro/index.html");
+  const html = readFileSync(index, "utf8");
+  const check = () => runCiGate({ root, json: true }, { log: () => {} });
+  assert.equal((await check()).ok, true);
+  assert.equal(readFileSync(index, "utf8"), html);
+  writeFileSync(index, html.replace("@slide-index-end", "missing"));
+  await assert.rejects(check(), /@slide-index-begin/);
+  writeFileSync(index, html);
+  writeFileSync(join(root, ".github/cracktro.md"), "---\ndeck: public/cracktro\nslides: slides.md\nurl: https://example.test/talk/\n---\n");
+  await assert.rejects(check(), /JSON-LD url "" does not match "https:\/\/example\.test\/talk\/"/);
 });
 
 test("runCiGate validates sources, build metadata, and static deck + test lint without a browser", async t => {
@@ -52,6 +68,17 @@ test("runCiGate validates sources, build metadata, and static deck + test lint w
   const badTest = await runCiGate({ root, tests: ["tests"], json: true }, { log: () => {} });
   assert.equal(badTest.ok, false);
   assert.equal(badTest.lint.findings.some(f => f.rule === "test/no-positional-slide-hashes"), true);
+});
+
+test("CI reports each requested test path that matched nothing even when another spec exists", async t => {
+  const root = makeRepo(t);
+  mkdirSync(join(root, "empty"));
+  writeFileSync(join(root, "talk.spec.ts"), `await page.goto("/#title");\n`);
+  const report = await runCiGate({ root, tests: ["talk.spec.ts", "missing.spec.ts", "empty"], json: true }, { log: () => {} });
+  assert.equal(report.ok, false);
+  assert.equal(report.lint.testFiles, 1);
+  assert.deepEqual(report.lint.findings.filter(f => f.rule === "test/no-matching-files").map(f => f.file),
+    [join(root, "missing.spec.ts"), join(root, "empty")]);
 });
 
 test("@browser runCiGate --serve runs smoke and overflow in a single shared browser launch", async t => {
@@ -74,7 +101,7 @@ test("@browser runCiGate --serve runs smoke and overflow in a single shared brow
       return baseChromium.launch({ ...options, executablePath: chrome });
     },
   };
-  const root = makeRepo(t);
+  const root = makeRepo(t, "");
   const report = await runCiGate({ root, serve: true, timeout: 10000, json: true }, { chromium, log: () => {} });
   assert.equal(report.ok, true, JSON.stringify(report.errors));
   assert.equal(launches, 1, "smoke and overflow must share a single Chromium launch");

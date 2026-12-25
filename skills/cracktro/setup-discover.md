@@ -1,5 +1,5 @@
 ---
-keywords: setup discovery, docs system, deployment, paths, integrations
+keywords: setup discovery, docs system, deployment, paths, integrations, host tests, verify/ci.mjs
 ---
 
 # Setup: discover docs system, deployment, paths and integrations
@@ -118,10 +118,15 @@ Optional; mark available only with evidence.
 - **Voice track**: needs `voice.md` and its parser import.
 - **Deck tests**: optional `tests` points to an existing host browser spec; record runner and prerequisites.
   - Never assume `docs/tests/talk.spec.ts` exists; never copy Cracktro engine unit tests into the host spec
-    (`build/cli.mjs --lint --tests` flags positional `#3` navigation and `new Function` deck evals).
-  - `node <skill-dir>/verify/ci.mjs --serve --tests` gates source hygiene, metadata/deck parity, static
+    (`build/cli.mjs --lint --tests <path>` flags positional `#3` navigation and `new Function` deck evals).
+  - `node <skill-dir>/verify/ci.mjs --serve` gates source hygiene, metadata/deck parity, static
     deck/CSS/test lint, recorded voice sync and single-browser smoke + overflow. Omit `--serve` without a
     browser harness, or pass `--url <deck-url>` for an integrated build. Standalone: [verify/smoke.md](verify/smoke.md).
+  - Append `--tests <path>` per host test file or directory, relative to the layout root.
+    Each path must match files. Omit only when no host tests apply. Lint does not run the
+    suite: run the host command separately and report missing required tests as blocked.
+  - Without a layout `url`, CI binds a blank scaffold JSON-LD `url` in memory only.
+    With a published URL, source metadata must [match exactly](setup-build.md#required-metadata-hooks).
   - Browser checks need an existing harness and never install dependencies.
 - **Story dossiers**: optional `stories` points to the host file or directory. A file such as
   `research/sample.json` can use a sibling `deck.json`; without it, dossier-only validation reports skipped
