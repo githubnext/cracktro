@@ -1,5 +1,5 @@
 ---
-keywords: coordinator card, text only, delegation, Rig, verification, playtest, final handoff
+keywords: coordinator card, delegation, Rig, verification, playtest, handoff
 ---
 
 # Coordinator: text only
@@ -17,7 +17,7 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Delegate reads; pass summaries and paths.
    `child-sessions-handoff.md`, `child-sessions-roles.md`,
    [models](child-sessions-coordinate.md#model-and-reasoning).
-   Scaffold → share only [integrated preview](setup-discover.md#dedicated-user-preview).
+   New: `scaffold.mjs --minimal`. Share only [integrated preview](setup-discover.md#dedicated-user-preview).
    One producer per slide, up to four in parallel: `rank.mjs locate`, `--port 0` each.
    Preserve frozen/structural slides.
 3. Visual batches: read-only `cracktro-review`.

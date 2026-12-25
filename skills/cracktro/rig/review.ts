@@ -82,10 +82,12 @@ reopen dismissed ones only if you can explain why the prior reason no longer hol
 Respect evidenceLimit: don't demand dates or facts the source cannot supply.
 Distinguish a contradiction from information unavailable in a text-only review.
 Check whether the next slide answers a prediction before calling it unanswered.
-In answer write CLEAR if supported, UNCERTAIN if you cannot assess the packet,
-or one line per actionable finding:
+Return CLEAR alone for a clean packet, UNCERTAIN alone if you cannot assess it.
+Otherwise omit clean slides entirely. Never prefix CLEAR with a slide ID.
+Write exactly four fields separated by three pipes per finding:
 slide id | evidence id | defect | fix
-Copy both IDs verbatim from the same slide. Quote the conflicting text in the defect.
+Copy both IDs verbatim from the same slide. Quote the conflicting text in the defect;
+replace any pipe in quoted text with a space.
 Merge duplicates. Use short sentences. No headings, bullets or scores.`,
   output: s.object({ answer: s.string }),
 });

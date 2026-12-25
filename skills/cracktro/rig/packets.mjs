@@ -249,10 +249,11 @@ export function resolveReview(slides, answer) {
   }
   for (const [index, line] of text.split(/\r?\n/).entries()) {
     if (!line.trim()) continue;
-    const [id, evidenceId, defect, fix, extra] = line.split("|").map(part => part.trim());
+    const fields = line.split("|").map(part => part.trim());
+    const [id, evidenceId, defect, fix, extra] = fields;
     const slide = slides.find(item => item.id === id);
     const issue = { id, evidenceId, defect, fix };
-    const problem = extra !== undefined || fix === undefined ? "expected slide id | evidence id | defect | fix"
+    const problem = fields.length !== 4 ? `expected slide id | evidence id | defect | fix; got ${fields.length} fields`
       : !slide ? "unassigned slide ID"
       : !slide.evidence.some(fact => fact.id === evidenceId) ? `unassigned evidence ID for ${id}`
       : findingProblem(issue);

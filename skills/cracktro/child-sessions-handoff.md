@@ -79,6 +79,9 @@ self-contained briefs, preloads and checks. Disclose fallback. Shared files/inde
 branches. Parallel: ≤4 disjoint slide modules or ≤2 other roles. Serialize single-file edits.
 Ports isolate listeners, **not files**.
 
+- **Private fixtures**: choose a host-approved session folder before dispatch.
+  Coordinator access to OS temp doesn't imply producer write access. If no
+  writable location is permitted, report the blocker; don't bypass restrictions.
 - **Outputs**: producers write only assigned module and refresh files. Return canonical fields
   inline or as ignored per-slide fragment. Tell producers: scaffolded
   stub `deck/<id>.js` already exists; overwrite or edit it in place. Never delete a file `index.html` loads.

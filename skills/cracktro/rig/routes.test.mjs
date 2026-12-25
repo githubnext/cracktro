@@ -187,6 +187,11 @@ test("review joins Rank states in plan order and rejects cross-slide citations",
 test("only explicit clear completes an empty review; uncertain scope blocks all requested IDs", () => {
   const { slides } = prepare("review", plan, records);
   assert.deepEqual(resolveReview(slides, "CLEAR"), { issues: [], reviewedIds: ["wait", "test"] });
+  const malformed = resolveReview(slides, "wait | E1 | private copy");
+  assert.deepEqual(malformed.blockedIds, ["wait"]);
+  assert.deepEqual(malformed.reviewedIds, ["test"]);
+  assert.match(malformed.errors[0], /got 3 fields/);
+  assert.doesNotMatch(malformed.errors[0], /private copy/);
   for (const answer of [" ", "UNCERTAIN", "unknown|E1|Wrong unit|Correct unit", "CLEAR\nextra"]) {
     const result = resolveReview(slides, answer);
     assert.deepEqual(result.blockedIds, ["wait", "test"]);

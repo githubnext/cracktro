@@ -9,7 +9,9 @@ when Cracktro is already installed. Preview, builds and individual producers ski
 
 For an explicitly requested **local source preview** in this checkout, use
 the reviewed `skills/cracktro` directly, not a second Cracktro download.
-Scaffold a new private talk with `--minimal` outside the source tree. Keep
+For a private talk outside the source tree, use a fresh host-approved session
+folder writable by the producers, not an OS temp directory. Write the layout
+first, then run `scaffold.mjs --minimal` (no tutorial). Keep
 it unpublished and label the runtime unversioned. Leave its empty page URL
 alone: consumer CI binds a preview URL in memory only. This does not replace an
 installed consumer's release pin or authorize publishing from source.

@@ -465,7 +465,8 @@ node --import ./readonly.mjs node_modules/rig/run.ts rig/review.ts --server < tr
 ```
 
 Check `blocked` even on exit zero. The Editor writes `CLEAR`, `UNCERTAIN`
-or one `slide id | evidence id | defect | fix` line per finding. The workflow
+alone for the packet, or one `slide id | evidence id | defect | fix` line per
+finding, omitting clean slides. Malformed lines report the field count, not private text. The workflow
 keeps valid `issues` even if another line fails. Inspect `errors` and
 `unresolved`; have the host cover `blockedIds` before reusing the transcript.
 An unknown slide or uncertain answer blocks the entire requested scope.
