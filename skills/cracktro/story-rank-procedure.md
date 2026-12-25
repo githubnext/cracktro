@@ -243,6 +243,8 @@ fetch("http://127.0.0.1:<rx>/extract.json", { method: "POST", body: JSON.stringi
 
 ### 2. Signals
 
+After `verify/integrated.mjs`, use its bundle `records.json` (summary `artifacts.records`) and skip this step.
+
 ```bash
 node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --out $TMPDIR/rank/records.json [--fresh]
 ```

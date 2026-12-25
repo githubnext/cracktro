@@ -123,6 +123,9 @@ node "$SKILL_DIR/verify/integrated.mjs" --sha "$SHA" --ids "$CHANGED" --serve \
 - `--mosaic` writes `impacted.png` from this run's final frames, omitting built-in Bibliography
   and Ontology tiles; reference-only changes skip it. Verification still covers those slides.
 - Full non-frozen coverage also writes `liveness.json` (`rank.mjs liveness --revision` shape).
+- `records.json` holds the same records as `rank.mjs signals --fresh`; pass it as `--records`
+  to `rank.mjs` and `rig/packets.mjs review` instead of rerunning `signals` or `liveness`.
+  Failed checks name their `log` (CI includes smoke and overflow); read it before rerunning a check.
 - `--summary` prints `status`, `changedIds`, per-check results, artifact paths, `failures`,
   `deliveryReady: false` and `nextAction`: `needs-review` → `independent-review`,
   `failed` → `targeted-repair`, `blocked` → `resolve-blocker`. `needs-review` is never approval.

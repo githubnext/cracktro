@@ -846,6 +846,21 @@ test("passing verification needs independent review and never approves delivery"
   assert.equal(liveness.revision, SHA);
   assert.equal(liveness.pass, true);
   assert.ok(summary.artifacts.review && summary.artifacts.extract);
+  const records = JSON.parse(await readFile(summary.artifacts.records, "utf8"));
+  assert.ok(Array.isArray(records), "rank --records and packets.mjs review take the plain signals array");
+  assert.deepEqual(records.map(record => record.id), ["slide-a", "slide-b"]);
+});
+
+test("failed checks keep their log path in the summary", async t => {
+  const f = await fixture(t);
+  f.deps.runChecks = async (checks, root, outDir) => Promise.all(checks.map(async check => {
+    const logPath = join(outDir, `${check.name}.log`);
+    await writeFile(logPath, "overflow: title\n");
+    return { ...check, status: "failed", exitCode: 1, logPath };
+  }));
+  const summary = summarizeVerification(await runIntegratedVerification(f.options, f.deps));
+  assert.equal(summary.status, "failed");
+  assert.match(summary.failures[0].log, /host-ci\.log$/);
 });
 
 test("revision mismatches and browser failures summarize as blockers", async t => {

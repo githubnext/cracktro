@@ -689,7 +689,7 @@ export async function runIntegratedVerification(options, deps = {}) {
   const failures = [];
   manifest.failures = failures;
   const addFailure = (message, kind = "blocked", logPath = null) => {
-    failures.push({ kind, message });
+    failures.push({ kind, message, ...(logPath ? { logPath } : {}) });
     if (!manifest.firstFailure) {
       const path = logPath ?? ((bundleCreated || extensionAccepted) ? join(workingDir, "run.jsonl") : null);
       const limit = 1000;
@@ -959,6 +959,9 @@ export async function runIntegratedVerification(options, deps = {}) {
       records: reviewerInputs,
     }, null, 2)}\n`, { mode: 0o600 });
     manifest.artifacts.reviewerInputs = join(workingDir, "reviewer-input.json");
+    // Same records as `rank.mjs signals --fresh`, for `rank --records` and `packets.mjs review`.
+    manifest.artifacts.records = join(workingDir, "records.json");
+    await fs.writeFile(manifest.artifacts.records, `${JSON.stringify(orderedRankedRecords, null, 2)}\n`, { mode: 0o600 });
     manifest.artifacts.logs = Object.fromEntries(checkResults.map(check => [check.name, check.logPath]));
     manifest.artifacts.extract = join(workingDir, "extract.json");
     const reviewerRoundTrip = JSON.parse(await fs.readFile(manifest.artifacts.reviewerInputs, "utf8"));
@@ -968,6 +971,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     for (const path of [
       manifest.artifacts.extract,
       manifest.artifacts.reviewerInputs,
+      manifest.artifacts.records,
       ...Object.values(manifest.artifacts.captures),
       ...checkResults.map(check => check.logPath),
       ...(manifest.artifacts.mosaic ? [manifest.artifacts.mosaic] : []),
@@ -1071,9 +1075,11 @@ export function summarizeVerification(manifest, { outDir } = {}) {
       liveness: artifacts.liveness,
       mosaic: artifacts.mosaic,
       review: artifacts.reviewerInputs,
+      records: artifacts.records,
       runLog: artifacts.runLog,
     }).filter(([, value]) => value)),
-    failures: (manifest.failures ?? []).map(({ kind, message }) => ({ kind, message: message.length > 300 ? `${message.slice(0, 297)}...` : message })),
+    failures: (manifest.failures ?? []).map(({ kind, message, logPath }) => ({
+      kind, message: message.length > 300 ? `${message.slice(0, 297)}...` : message, ...(logPath ? { log: logPath } : {}) })),
     deliveryReady: false,
     nextAction: NEXT_ACTION[status],
   };
