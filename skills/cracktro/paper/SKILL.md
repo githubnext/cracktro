@@ -284,7 +284,7 @@ node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
 - Supply stable GitHub author handle + ≥2 distinct independent reviewer handles,
   excluding author. `$PAPER_ROOT` = exact deck input directory (e.g. `demos/tokengeist`).
   Omit `--inputs` only when running there.
-- Finish runs [`rank --summary --require-ranks --report`](../story-rank-procedure.md#4-rank).
+- Finish runs [`rank --summary --require-ranks --verify-current --report`](../story-rank-procedure.md#4-rank).
   Require current record and score fingerprints against clean `HEAD` metadata
   and source, separate full-deck liveness matching rank summary and revision,
   empty `below`, `boringnessFailures` and `missing`, passing 85+ distribution,

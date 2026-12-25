@@ -156,22 +156,23 @@ export async function finish({ revision, extract, records, scores, slides, metap
         liveness,
       };
     }
-    let rankedRows = [];
-    try {
-      rankedRows = JSON.parse(readFileSync(rankedFile, "utf8"));
-      if (!Array.isArray(rankedRows)) throw new Error("ranked output is not an array");
-    } catch (error) {
-      summary.errors = [...(summary.errors ?? []), `could not read current Rank rows: ${error.message}`];
+    const finale = { id: finaleSlide?.id ?? null, score: null };
+    // Validation errors stop Rank before it writes rows; threshold failures still produce them.
+    if (!summary.errors?.length) {
+      try {
+        const rankedRows = JSON.parse(readFileSync(rankedFile, "utf8"));
+        if (!Array.isArray(rankedRows)) throw new Error("ranked output is not an array");
+        const row = rankedRows.find(row => row.id === finale.id);
+        if (Number.isFinite(row?.total)) finale.score = row.total;
+      } catch (error) {
+        summary.errors = [`could not read current Rank rows: ${error.message}`];
+      }
     }
-    const finaleRank = finaleSlide && rankedRows.find(row => row.id === finaleSlide.id);
-    const finale = {
-      id: finaleSlide?.id ?? null,
-      score: Number.isFinite(finaleRank?.total) ? finaleRank.total : null,
-    };
     if (!finale.id) {
       summary.errors = [...(summary.errors ?? []), "finale slide is missing"];
     } else if (finale.score === null) {
-      summary.errors = [...(summary.errors ?? []), `finale ${finale.id} has no current Rank`];
+      if (!summary.errors?.length || summary.missing?.includes(finale.id))
+        summary.errors = [...(summary.errors ?? []), `finale ${finale.id} has no current Rank`];
     } else if (finale.score < 90) {
       summary.errors = [...(summary.errors ?? []), `finale ${finale.id} Rank ${finale.score}/100 is below 90/100`];
     }

@@ -274,6 +274,26 @@ test("rank sorts worst first, breaks ties on thesis + arc, and worst skips heade
 const DECK = ["const x = 1;", "  // A", "  {", "    slides.push({ enter() { a(); } });", "  }", "  // B", "  {", "    slides.push({ enter() { b(); } });", "  }", ""].join("\n");
 const MD = ["# Slides", "", "## Slides", "", "### S {#s}", "", "#### Summary", "", "One.", "", "#### Keywords", "", "k", "", "#### Captions", "", "- c", "- d", ""].join("\n");
 
+test("signals rejects all in-scope heading mismatches before writing review records", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-headings-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const slides = join(dir, "slides.md"), deck = join(dir, "deck.js");
+  const extract = join(dir, "extract.json"), out = join(dir, "records.json");
+  writeFileSync(slides, MD + MD.slice(MD.indexOf("### S")).replace("S {#s}", "Next {#next}").replace("One.", "Two."));
+  writeFileSync(deck, 'CracktroDeck.slide({ id: "s" });\nCracktroDeck.slide({ id: "next" });\n');
+  writeFileSync(extract, JSON.stringify([rec({ heading: "S." }), rec({ id: "next", heading: "Another" })]));
+  const args = ["signals", "--slides", slides, "--deck", deck, "--extract", extract, "--out", out];
+  const errors = [];
+  assert.equal(await main([...args, "--fresh"], line => errors.push(line)), 1);
+  assert.match(errors.join("\n"), /s: rendered heading "S\.".*Markdown.*"S"/);
+  assert.match(errors.join("\n"), /next: rendered heading "Another".*Markdown.*"Next"/);
+  assert.equal(existsSync(out), false);
+
+  writeFileSync(extract, JSON.stringify([rec({ heading: "S" }), rec({ id: "next", heading: "Another" })]));
+  assert.equal(await main([...args, "--ids", "s"], () => {}), 0);
+  assert.deepEqual(JSON.parse(readFileSync(out, "utf8")).map(record => record.id), ["s"]);
+});
+
 test("fingerprints hash the slide's deck block and slides-file fields, not its animated text", () => {
   assert.equal(deckBlocks(DECK).length, 2);
   assert.match(sourceOf(deckBlocks(DECK), "enter() { b(); }"), /\/\/ B|b\(\)/);
