@@ -328,7 +328,10 @@ assigned figures; counts up to 10 pass), `unknown-evidence`,
 without its observed baseline). `edits` holds draft copy defects in
 [repair](#repair-only-rejected-fields) format, including `revealHeadline` (empty text when missing).
 Send one edit per slide per pass through `packets.mjs repair`. Return
-`design` defects to that slide's designer and `plan` defects to the plan, then
+`design` defects to that slide's designer and `plan` defects to the plan. After
+changing an assignment, refresh `draft.slide` from `packets.mjs draft` in plan
+evidence order, recheck the copy, and update the chosen concept's comparisons
+and beat references together. Then
 rerun the contract. Never regenerate accepted slides. The Editor still judges meaning.
 
 ```sh
@@ -393,8 +396,8 @@ headers and authored work. Producers refine keywords, Reading and credits.
 Set expected chart counts in the brief, independently of browser detection.
 Include the [mark animation requirement](../remake-card.md#render-and-verify)
 in each chart assignment. A graph updating attributes alone won't pass.
-Count custom plots too, even without a chart helper. Use a fresh private
-directory per revision; `finish.mjs` creates it if missing. In the producer checkout run:
+Count custom plots too, even without a chart helper. Use one private receipt
+directory per run; `finish.mjs` creates it if missing. In the producer checkout run:
 
 ```sh
 node "$SKILL_DIR/card/finish.mjs" wait --story "$STORY_FILE" --receipt "$RECEIPTS" &&
@@ -407,8 +410,9 @@ all writers stop and the fragments are applied. Require exit zero and collect
 each `ID.json` privately before merging. Receipts bind parsed slide content
 (except Rank), module or monolithic JS, and slide CSS to the full-motion
 chart counts. They don't certify the shell, dossier, assets or review.
-Rerun finish on changed work with a **new directory**, then collect current
-receipts for the batch; never edit receipts. From the integrated root,
+Reuse current receipts. Rerun finish on changed work in the same directory:
+only passing reruns replace stale receipts. If a receipt is unreadable, use
+a fresh directory; never edit receipts. From the integrated root,
 pass **all assigned IDs** with their expected counts, including zeros:
 
 ```sh
@@ -501,7 +505,8 @@ separated) and `maxChars` (Unicode code points) are inclusive: under 30 words
 means `maxWords: 29`. For a prediction or decision prompt with no setup or
 answer, set `questionOnly: true` (one question, no extra sentences).
 Use numeric literals from assigned evidence. The numeric check accepts spoken
-“5.2 times as many” and “5.2 times Pi’s tokens” for `5.2×`, not “5.2 times more”, `5.2%` or a bare `5.2`.
+“5.2 times as many”, “5.2 times Pi’s tokens” and “the ratio is 5.2 times.”
+for `5.2×`, not “5.2 times more”, a repetition count, `5.2%` or a bare `5.2`.
 Skip repair when nothing was rejected.
 If the editor has already approved exact wording, put it in `exactReplacement`
 instead of asking a model to repeat it in `constraints`. The workflow validates

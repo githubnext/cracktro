@@ -332,7 +332,10 @@ test("design uses selected drafts only and requires distinct concepts and ground
   const packet = challengePacket(mixed, [{ id: "wait", reply: { ...reply, slide: updated } }], [{ id: "wait", reply: revised }]);
   assert.equal(packet.scenes[0].reviewDenominators, true);
   assert.throws(() => challengePacket(plan, drafts, [{ id: "wait", blocked: true }]), /Blocked/);
-  assert.throws(() => challengePacket({ ...plan, direction: "Other" }, drafts, designs), /stale/);
+  assert.throws(() => challengePacket({ ...plan, direction: "Other" }, drafts, designs), /stale design: wait: draft direction/);
+  assert.throws(() => challengePacket(mixed, drafts, designs), /wait: refresh draft.slide.*evidence order/);
+  assert.throws(() => challengePacket(mixed, [{ id: "wait", reply: { ...reply, slide: updated } }], designs),
+    /wait: Comparison denominator differs from evidence/);
   assert.ok(validDesign(slide.evidence, design));
   assert.ok(!validDesign(slide.evidence, { ...design, pick: "Toggle" }));
   assert.ok(!validDesign(slide.evidence, { ...design, concepts: [concepts[0], concepts[1], concepts[0]] }));
@@ -482,7 +485,11 @@ test("spoken multiplier repairs preserve the evidence unit and exact wording", a
     evidence: [{ claim: "5.2× the baseline" }] }, assert.fail);
   const replacement = "5.2 times as many tokens";
   assert.deepEqual(await correct(replacement), { replacement });
-  for (const wrong of ["5.2 times more tokens", "5.2 tokens", "5.2%", "5.3 times as many"]) {
+  for (const text of ["The largest ratio in Figure 2 is 5.2 times.", "5.2 times the tokens of Pi"]) {
+    const edit = { text: "Old", exactReplacement: text, evidence: [{ claim: "Figure 2: 5.2× the baseline" }] };
+    assert.deepEqual(await repairWithRetry(edit, assert.fail), { replacement: text });
+  }
+  for (const wrong of ["5.2 times more tokens", "5.2 tokens", "5.2%", "5.3 times as many", "Ran 5.2 times.", "The ratio was 5.2 times more."]) {
     assert.deepEqual(await correct(wrong), { blocked: true, reason: "unsupported-number" });
   }
 });

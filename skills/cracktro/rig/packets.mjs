@@ -342,7 +342,9 @@ export function reviewScope(packet) {
 }
 
 function numbersIn(value) {
-  return value.replace(/(\d)\s+times(?=\s+(?:as\b|[\p{L}\d_-]+['’]s\b))/giu, "$1×")
+  // A sentence-ending count ("ran 5 times") isn't necessarily a ratio.
+  return value.replace(/(\d)\s+times(?=\s+(?:as\b|[\p{L}\d_-]+['’]s\b|the\s+\w+\s+of\b))/giu, "$1×")
+    .replace(/(\bratio\b[^.!?;\n]*?\b(?:is|was|of)\s+\d+(?:[.,]\d+)?)\s+times(?=\s*(?:[.!?;,]|$))/giu, "$1×")
     .match(/\d+(?:[.,]\d+)*(?:%|×)?/gu) ?? [];
 }
 
@@ -467,11 +469,15 @@ export function challengePacket(plan, drafts, designs) {
   const { slides } = prepare("draft", plan, ids);
   // Recompute warnings after the coordinator substitutes a saved alternative.
   const picks = designs.map(({ id, reply, blocked }) => ({ id, reply, blocked }));
-  const scenes = checkDesigns(approved, picks).map(({ id, reply, blocked, reviewGeometryWith, reviewDenominators }, index) => {
+  const scenes = checkDesigns(approved, picks).map(({ id, reply, blocked, reason, reviewGeometryWith, reviewDenominators }, index) => {
     const slide = slides[index];
     const draft = approved[index];
-    if (blocked || !isDeepStrictEqual(draft.slide, slide) || draft.direction !== plan.direction ||
-        !validDesign(slide.evidence, reply)) throw new Error(`Blocked or stale design: ${id}`);
+    if (draft.direction !== plan.direction) throw new Error(`Blocked or stale design: ${id}: draft direction differs from plan`);
+    if (!isDeepStrictEqual(draft.slide, slide)) {
+      throw new Error(`Blocked or stale design: ${id}: refresh draft.slide from packets.mjs draft (check job, evidence order and metadata)`);
+    }
+    if (blocked) throw new Error(`Blocked or stale design: ${id}: ${reason ?? "no approved proposal"}`);
+    if (!validDesign(slide.evidence, reply)) throw new Error(`Blocked or stale design: ${id}: check concepts, pick, narration and beat evidence IDs`);
     return { slide, copy: draft.copy, concept: reply.concepts.find(c => c.name === reply.pick),
       beats: reply.narrative.beats, finale: id === plan.slides.at(-1).id,
       ...(reviewGeometryWith && { reviewGeometryWith }), ...(reviewDenominators && { reviewDenominators }) };
