@@ -80,7 +80,7 @@ trusted check programs. Output goes to the private bundle, never the worktree.
   --url <url>        Unsupported for revision-bound verification; use --serve
   --context <file>   JSON reviewer context and required check commands
   --metaphors <file> Validated metaphor pass for deck liveness
-  --out <directory>  Private bundle directory (default: OS temp/cracktro-integrated/<sha>)
+  --out <directory>  Private bundle outside the worktree (default: OS temp/cracktro-integrated/<sha>)
   --extend            Add uncovered IDs to a complete same-revision bundle
   --receipts <dir>   Require a current card/finish.mjs receipt for each receipt ID
   --receipt-ids <ids> Receipt IDs (default: --ids; required with --all)
@@ -132,7 +132,9 @@ export function parseCLI(args) {
     },
   });
   if (values.help) return { help: true };
-  if (positionals.length) throw new Error("Unexpected positional argument.");
+  if (positionals.length && (positionals.length !== 1 || positionals[0] !== "." || values.root !== undefined)) {
+    throw new Error("Unexpected positional argument. Use --root <directory> to select a checkout.");
+  }
   if (!SHA.test(values.sha || "")) throw new Error("--sha must be a full 40- or 64-character commit SHA.");
   if (!!values.all === (values.ids !== undefined)) throw new Error("Pass exactly one of --ids or --all.");
   if (!!values.serve === !!values.url) throw new Error("Pass exactly one of --serve or --url.");

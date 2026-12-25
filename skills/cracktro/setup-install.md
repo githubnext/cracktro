@@ -85,6 +85,7 @@ It composes the steps below: pin and dependency checks, fresh private scratch,
 guard and typecheck, one model discovery and one guarded probe. It prints
 `status`, `rigVersion`, `work`, `guard`, `modelDiscovery`, `probe`, `attempts`
 and `blockedRoles`; set `RIG_WORK` to `work`. `ready` is the only success.
+`probeRoute` reports the configured model and `targetEffort`, not observed SDK effort.
 Blockers: `missing-install`, `incompatible-rig`, `missing-dependencies`,
 `guard-failed`, `typecheck-failed`, `models-unavailable`, `inference-failed`,
 `probe-mismatch`. It never installs packages or bypasses the guard. Rerunning

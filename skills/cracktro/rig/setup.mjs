@@ -3,8 +3,10 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { parseArgs } from "node:util";
+import { parseArgs, parseEnv } from "node:util";
 import { guideFiles } from "./guides.mjs";
+import { modelKey } from "./models.mjs";
+import { roles } from "../story/model-routing.mjs";
 
 export const RIG_PIN = "v0.1.13";
 const RIG_ROOT = ".agents/skills/rig";
@@ -167,9 +169,16 @@ export function bootstrap({ root = RIG_ROOT, work, env = process.env } = {}, dep
         throw new SetupError("models-unavailable", (models.stderr || models.stdout || "Model discovery failed").trim().split("\n").at(-1));
       }
     }
-    report.modelDiscovery = "passed";
-    report.blockedRoles = readFileSync(join(report.work, "env.sh"), "utf8").split("\n")
+    const routes = readFileSync(join(report.work, "env.sh"), "utf8");
+    report.blockedRoles = routes.split("\n")
       .filter(line => line.startsWith("# BLOCKED:")).map(line => line.replace(/^# BLOCKED: /, ""));
+    const model = parseEnv(routes)[modelKey("Layout scout")]?.split(",")[0];
+    if (!model) {
+      report.modelDiscovery = "failed";
+      throw new SetupError("models-unavailable", "Missing Layout scout route for readiness probe.");
+    }
+    report.modelDiscovery = "passed";
+    report.probeRoute = { model, targetEffort: roles["Layout scout"][0].split("/")[1] };
     const server = env.COPILOT_SDK_URI ? [] : ["--server"];
     report.attempts = 1;
     const probe = exec(process.execPath, ["--import", "./readonly.mjs", "node_modules/rig/run.ts", "rig/ready.ts", ...server],

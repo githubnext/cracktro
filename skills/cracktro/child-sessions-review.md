@@ -111,7 +111,9 @@ scores nor replaces independent review.
 
 ### One invocation per revision
 
-Run one verifier invocation per integrated revision; don't hand-assemble its steps:
+Run from the consumer root (a lone `.` is optional; never combine it with `--root`).
+Omit `--out` for the private default, or set `BUNDLE` to a fresh directory **outside the worktree**
+(even ignored directories inside it are rejected). Run once per integrated revision:
 
 ```bash
 node "$SKILL_DIR/verify/integrated.mjs" --sha "$SHA" --ids "$CHANGED" --serve \

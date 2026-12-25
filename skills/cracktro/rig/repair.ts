@@ -5,7 +5,7 @@ import { repairWithRetry } from "./packets.mjs";
 import { guidance } from "./guidance.ts";
 
 const edit = s.object({
-  id: s.string, field: s.enum("headline", "subhead", "caption"),
+  id: s.string, field: s.enum("headline", "revealHeadline", "subhead", "caption"),
   text: s.string, defect: s.nonEmptyString, constraints: s.string, evidence,
   exactReplacement: s.optional(s.string),
   maxWords: s.optional(s.positiveInt), maxChars: s.optional(s.positiveInt),

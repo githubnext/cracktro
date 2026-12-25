@@ -559,6 +559,21 @@ test("contract checks reject unsupported figures but accept stated and derived o
   assert.deepEqual(contractDefects({ scenes: [valid] }), []);
 });
 
+test("contract accepts a possessive multiplier and routes missing or unsupported reveals to repair", () => {
+  for (const name of ["Pi's", "Pi’s"]) {
+    const evidence = [{ id: "E1", kind: "observation", claim: `OpenCode averaged 5.2 times ${name} tokens` }];
+    const copy = { headline: "How large was the gap?", revealHeadline: "OpenCode averaged 5.2× Pi's tokens" };
+    const scene = contractScene({ evidence, copy });
+    const packet = { scenes: [scene] };
+    assert.deepEqual(contractDefects(packet), []);
+    for (const text of ["5.2 times more tokens", "5.2% of tokens", "5.2 tokens", undefined]) {
+      scene.copy.revealHeadline = text;
+      const edits = contractEdits(packet, contractDefects(packet));
+      assert.deepEqual(edits.map(edit => [edit.field, edit.text]), [["revealHeadline", text ?? ""]]);
+    }
+  }
+});
+
 test("contract checks keep proposals and illustrations out of measured comparisons", () => {
   const evidence = [
     { id: "E1", kind: "observation", claim: "117 turns per task", scope: "measured runs", denominator: "tasks", unit: "turns" },

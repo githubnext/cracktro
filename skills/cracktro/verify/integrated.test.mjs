@@ -158,6 +158,10 @@ test("integrated CLI requires a full SHA, explicit scope, preview, and context",
     "--context", "/tmp/context.json",
   ]);
   assert.deepEqual(parsed.ids, ["slide-a", "slide-b"]);
+  const args = ["--sha", SHA, "--all", "--serve", "--context", "context.json"];
+  assert.deepEqual(parseCLI([...args, "."]), parseCLI(args));
+  assert.throws(() => parseCLI([...args, "--root", "other", "."]), /positional/);
+  assert.throws(() => parseCLI([...args, "other"]), /positional/);
   assert.throws(() => parseCLI(["--sha", "abc", "--all", "--serve", "--context", "context.json"]), /full 40-/);
   assert.throws(() => parseCLI(["--sha", SHA, "--all", "--ids", "slide-a", "--serve", "--context", "x"]), /exactly one/);
   assert.throws(() => parseCLI(["--sha", SHA, "--all", "--serve", "--url", "https://example.test", "--context", "x"]), /exactly one/);

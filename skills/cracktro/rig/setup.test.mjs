@@ -31,7 +31,7 @@ function deps(work, { models = { status: 0 }, probe = { status: 0, stdout: '{"re
     run: (_command, args) => {
       calls.push(args.join(" "));
       if (args[0] === "rig/models.mjs") {
-        if (models.status === 0) writeFileSync(join(work, "env.sh"), "# BLOCKED: no compatible model for Theme designer\nexport X=y\n");
+        if (models.status === 0) writeFileSync(join(work, "env.sh"), "# BLOCKED: no compatible model for Theme designer\nexport CRACKTRO_RIG_LAYOUT_SCOUT=probe-model\n");
         return { stdout: "", stderr: "", ...models };
       }
       return { stderr: "", ...probe };
@@ -55,6 +55,7 @@ test("bootstrap discovers models once, probes through the guard and stamps the s
   const d = deps(work);
   const report = bootstrap({ root, env: {} }, d);
   assert.equal(report.status, "ready", report.error);
+  assert.deepEqual(report.probeRoute, { model: "probe-model", targetEffort: "low" });
   assert.deepEqual(d.calls, ["rig/models.mjs", "--import ./readonly.mjs node_modules/rig/run.ts rig/ready.ts --server"]);
   assert.deepEqual(report.blockedRoles, ["no compatible model for Theme designer"]);
   assert.equal(report.attempts, 1);
@@ -76,6 +77,10 @@ test("bootstrap blocks on missing model routes, early probes and wrong answers",
 
   const b = rigRoot(t);
   assert.equal(bootstrap({ root: b.root, work: b.work }, deps(b.work)).status, "probe-before-setup");
+  writeFileSync(join(b.work, "env.sh"), "export CRACKTRO_RIG_EDITOR=other\n");
+  const noScout = deps(b.work);
+  assert.equal(bootstrap({ root: b.root }, noScout).status, "models-unavailable");
+  assert.deepEqual(noScout.calls, []);
 
   const c = rigRoot(t);
   const wrong = bootstrap({ root: c.root, env: { COPILOT_SDK_URI: "tcp://x" } }, deps(c.work, { probe: { status: 0, stdout: '{"ready":["A","B","C"]}' } }));

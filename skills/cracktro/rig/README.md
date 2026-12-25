@@ -325,8 +325,9 @@ Exit 1 lists `defects` as `{id, owner, field, defect, fix}`: `unsupported-number
 assigned figures; counts up to 10 pass), `unknown-evidence`,
 `proposal-as-measurement` or `illustration-as-measurement` comparisons,
 `missing-reveal`, `finale-decision` and `finale-boundary` (a proposal-only finale
-without its observed baseline). `edits` holds the `draft` headline, subhead and caption defects in
-[repair](#repair-only-rejected-fields) format; send only those through `packets.mjs repair`. Return
+without its observed baseline). `edits` holds draft copy defects in
+[repair](#repair-only-rejected-fields) format, including `revealHeadline` (empty text when missing).
+Send one edit per slide per pass through `packets.mjs repair`. Return
 `design` defects to that slide's designer and `plan` defects to the plan, then
 rerun the contract. Never regenerate accepted slides. The Editor still judges meaning.
 
@@ -494,13 +495,13 @@ audience and order stay unchanged. Never use this for a missing on-slide qualifi
 
 ### Repair only rejected fields
 
-Save `edits.json` as an array with one `headline`, `subhead` or `caption`
+Save `edits.json` as an array with one `headline`, `revealHeadline`, `subhead` or `caption`
 per rejected slide. Use the actual text. Optional `maxWords` (whitespace
 separated) and `maxChars` (Unicode code points) are inclusive: under 30 words
 means `maxWords: 29`. For a prediction or decision prompt with no setup or
 answer, set `questionOnly: true` (one question, no extra sentences).
 Use numeric literals from assigned evidence. The numeric check accepts spoken
-“5.2 times as many” for `5.2×`, not “5.2 times more”, `5.2%` or a bare `5.2`.
+“5.2 times as many” and “5.2 times Pi’s tokens” for `5.2×`, not “5.2 times more”, `5.2%` or a bare `5.2`.
 Skip repair when nothing was rejected.
 If the editor has already approved exact wording, put it in `exactReplacement`
 instead of asking a model to repeat it in `constraints`. The workflow validates

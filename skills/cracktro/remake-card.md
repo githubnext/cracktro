@@ -97,7 +97,7 @@ Never copy sample facts, verdicts or scores.
   to sync entry (0 forward, `total` back), Next, Back and still. `steps()` counts consumable
   presses. For non-text changes supply `describe` or `#### Steps`; `stepNav: true` when controls keep arrows.
 - Story boxes/cases → [presenter steps](mechanics-steps.md#boxes-and-changing-readouts).
-  Animate readout replacements. Verify main path with Next/Back alone through slide exit.
+  Animate readouts; keep buttons fixed as text changes. Verify Next/Back alone through slide exit.
 - Share one [animation graph](animation-graph.md): `cycleMs`, draw from applied `frame`.
   Otherwise use `tick(t)` or `CracktroDeck.now()`, never wall time.
   Cap custom cycles with `CracktroDeck.animationLoops()`;

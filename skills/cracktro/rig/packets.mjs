@@ -342,7 +342,8 @@ export function reviewScope(packet) {
 }
 
 function numbersIn(value) {
-  return value.replace(/(\d)\s+times\s+as\b/giu, "$1× as").match(/\d+(?:[.,]\d+)*(?:%|×)?/gu) ?? [];
+  return value.replace(/(\d)\s+times(?=\s+(?:as\b|[\p{L}\d_-]+['’]s\b))/giu, "$1×")
+    .match(/\d+(?:[.,]\d+)*(?:%|×)?/gu) ?? [];
 }
 
 function evidenceNumbers(evidence) {
@@ -419,10 +420,10 @@ export function contractEdits(packet, defects) {
   const scenes = new Map(packet.scenes.map(scene => [scene.slide.id, scene]));
   return defects.flatMap(item => {
     const caption = /^captions\[(\d+)\]$/.exec(item.field);
-    if (item.owner !== "draft" || !(caption || ["headline", "subhead"].includes(item.field))) return [];
+    if (item.owner !== "draft" || !(caption || ["headline", "revealHeadline", "subhead"].includes(item.field))) return [];
     const { copy } = scenes.get(item.id);
     return [{ id: item.id, field: caption ? "caption" : item.field,
-      text: caption ? copy.captions[Number(caption[1])] : copy[item.field],
+      text: caption ? copy.captions[Number(caption[1])] : copy[item.field] ?? "",
       defect: item.defect, constraints: item.fix }];
   });
 }
