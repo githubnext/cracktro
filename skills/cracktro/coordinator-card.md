@@ -4,7 +4,7 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
 
 # Coordinator: text only
 
-1. [Install Rig](setup-install.md#rig-for-child-sessions); `rig/setup.mjs --bootstrap --json` once.
+1. [Install Rig; bootstrap](setup-install.md#rig-for-child-sessions).
    Keep `RIG_WORK` through final handoff.
    `workspaces.md`, layout, audience (`setup.md`), visibility,
    `content-rules.md`, pin, base, Git identity.
@@ -12,8 +12,7 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    New: [creative direction](creative-direction.md): research → nonblocking interview →
    arc → storyboard review → check nine layout fields + pin → production.
    Non-paper: scan → three independent [pitches](story-pitches.md) → Story architect → slide briefs.
-   `default-deck.md`, `addons.md`. Share [journal](story-rank-procedure.md#generation-report);
-   milestone messages: `generation-log.mjs summary`, sent in turns you already take.
+   `default-deck.md`, `addons.md`. [Journal](story-rank-procedure.md#generation-report) `summary`.
 2. [Pre-dispatch: `draft.ts`, `design.ts`](child-sessions-coordinate.md#rig-production-handoff).
    Delegate reads too. Summaries and paths only.
    `child-sessions-handoff.md`, `child-sessions-roles.md`,
@@ -28,9 +27,7 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Theme: `branding.ts` for favicon and share copy even if thumbnails off (`setup-layout.md`).
    Verify: `bibliography.mjs check`, `verify/social-card.mjs`.
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
-   (`child-sessions-review.md`): full SHA, changed IDs, host checks. It runs
-   [one invocation](child-sessions-review.md#one-invocation-per-revision) with
-   `--receipts --mosaic --summary` and returns only that summary.
+   (`child-sessions-review.md`): full SHA, changed IDs, host checks, `--summary`.
    Resume ≥2 independent reviewers per band for each SHA. Only you store ranks.
    `review.ts` + decisions → flagged copy: `repair.ts`.
    Verified → `playtest/SKILL.md` → `optimize/SKILL.md`.
@@ -39,8 +36,7 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Report liveness and [mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
    Require `--require-ranks` and 85+ share; empty `below`, `boringnessFailures`, `missing`.
    Run [finale gate](story-rank-procedure.md#finale-gate).
-   [Refine](story-rank-procedure.md#bounded-refinement): mosaic only repair IDs;
-   follow the `story/refinement.mjs plan` decision and journal events.
+   [Refine](story-rank-procedure.md#bounded-refinement) per `refinement.mjs plan`.
    Check any explicitly requested minimum against the ranked rows.
    Missing extract or independent review: report blocked.
    No invented scores. `score --store` and `--no-rank` never count. Report skips.
