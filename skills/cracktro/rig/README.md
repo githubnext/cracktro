@@ -399,6 +399,19 @@ new index and `slides/<id>.md` fragments from `scenes[]` in order. Resolve
 duplicate headlines or subheads in the packet, not by cloning starter
 sections. Review and transfer only to a fresh scaffold, preserving required
 headers and authored work. Producers refine keywords, Reading and credits.
+In `--minimal` mode keep audio unchanged; skip the synth role.
+
+Once the shell registers each slide's group, run from the consumer root:
+
+```sh
+node "$SKILL_DIR/card/handoff.mjs" plan .cracktro-work/metaphors.json
+```
+
+Pass each returned `id` its `intervention` and `observable` in the producer
+brief. Omit the file only when no band needs a simulation. The check excludes
+the title, headers, definitions and frozen slides. A band with three or more
+content slides needs an in-band owner or a validated `still` exemption.
+This checks assignments, not runtime liveness.
 
 Set expected chart counts in the brief, independently of browser detection.
 Include the [mark animation requirement](../remake-card.md#render-and-verify)
@@ -413,7 +426,8 @@ node "$SKILL_DIR/card/handoff.mjs" check "$RECEIPTS" wait:1
 
 In [shared checkouts](../child-sessions-handoff.md#shared-checkout-subagent-fallback)
 check each private fragment first. Run finish with `--shared` only after
-all writers stop and the fragments are applied. Require exit zero and collect
+all writers stop and the fragments are applied. Stop on a shared shell error;
+fix it once before checking siblings. Require exit zero and collect
 each `ID.json` privately before merging. Receipts bind parsed slide content
 (except Rank), module or monolithic JS, and slide CSS to the full-motion
 chart counts. They don't certify the shell, dossier, assets or review.
@@ -464,12 +478,14 @@ node rig/packets.mjs review plan.json records.json > transcript.json &&
 node --import ./readonly.mjs node_modules/rig/run.ts rig/review.ts --server < transcript.json > review.json
 ```
 
-Check `blocked` even on exit zero. The Editor writes `CLEAR`, `UNCERTAIN`
-alone for the packet, or one `slide id | evidence id | defect | fix` line per
-finding, omitting clean slides. Malformed lines report the field count, not private text. The workflow
-keeps valid `issues` even if another line fails. Inspect `errors` and
+Check `blocked` even on exit zero. The transcript Editor returns a typed
+`verdict` and `issues` array. Only `clear` with no issues or `concerns` with
+findings is conclusive. Each issue has `id`, `evidenceId`, `defect` and `fix`;
+quoted pipes are ordinary text. The workflow keeps valid issues if another
+finding fails assignment or prose checks. Inspect `errors` and
 `unresolved`; have the host cover `blockedIds` before reusing the transcript.
-An unknown slide or uncertain answer blocks the entire requested scope.
+An unknown slide, `uncertain` or inconsistent verdict blocks the entire
+requested scope. If schema repair fails, cover the requested scope on the host.
 Never substitute another slide's evidence to make a finding pass.
 Verify each finding against its `id` and `evidenceId`. Include the baseline
 and metric behind a prediction even if a later slide reveals the answer.

@@ -6,7 +6,7 @@ keywords: default deck, first talk, repository modes, agentic workflows, phases,
 
 Use for starter-only or empty `slides`, default decks and workflow talks. Cover GitHub Actions
 and agentic workflows (AWs): context, product, clustered bands, one story with Show evidence per
-AW (`storytelling.md`), dedicated brand child and context-driven synth.
+AW (`storytelling.md`), dedicated brand child and optional sound design.
 
 Use installed `<skill-dir>` and layout `<deck>`, `<slides>`, `<serve>` from `.github/cracktro.md`.
 Load only the current phase's guide.
@@ -135,8 +135,10 @@ chosen treatment using the preview moodboard, brand research, palette, pattern, 
 
 #### Synth designer
 
-Started after the theme commit is merged → [default-deck-synth.md](default-deck-synth.md):
-one continuous `soundtrack` and named action `sounds`.
+Sound is secondary. With `--minimal`, skip this role and go straight from theme
+to shell without changing the soundtrack or action sounds. Otherwise, if the
+brief calls for custom audio, follow [default-deck-synth.md](default-deck-synth.md)
+after merging the theme.
 
 ### 6. Generate slides
 

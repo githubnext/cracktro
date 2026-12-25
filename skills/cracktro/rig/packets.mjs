@@ -237,34 +237,28 @@ export function combineChallenges(results, jobs) {
   return { issues, reviewedIds, verdicts, ...(blockedIds.length && { blocked: true, blockedIds, errors, assignments, unresolved }) };
 }
 
-export function resolveReview(slides, answer) {
+export function resolveReview(slides, { verdict, issues: findings }) {
   const ids = slides.map(slide => slide.id);
   const issues = [], errors = [], unresolved = [];
   const blocked = new Set();
-  const text = answer.trim();
-  if (/^clear$/i.test(text)) return { issues, reviewedIds: ids };
-  if (!text || /^uncertain$/i.test(text)) {
-    return { blocked: true, blockedIds: ids, reviewedIds: [], issues, unresolved,
-      errors: [text ? "Uncertain review" : "Empty review"] };
+  if (verdict !== (findings.length ? "concerns" : "clear")) {
+    errors.push(verdict === "uncertain" ? "Uncertain review" : "Verdict does not match findings");
+    for (const id of ids) blocked.add(id);
   }
-  for (const [index, line] of text.split(/\r?\n/).entries()) {
-    if (!line.trim()) continue;
-    const fields = line.split("|").map(part => part.trim());
-    const [id, evidenceId, defect, fix, extra] = fields;
+  for (const [index, issue] of findings.entries()) {
+    const { id, evidenceId } = issue;
     const slide = slides.find(item => item.id === id);
-    const issue = { id, evidenceId, defect, fix };
-    const problem = fields.length !== 4 ? `expected slide id | evidence id | defect | fix; got ${fields.length} fields`
-      : !slide ? "unassigned slide ID"
+    const problem = !slide ? "unassigned slide ID"
       : !slide.evidence.some(fact => fact.id === evidenceId) ? `unassigned evidence ID for ${id}`
       : findingProblem(issue);
     if (!problem) {
       issues.push(issue);
       continue;
     }
-    errors.push(`Line ${index + 1}: ${problem}`);
+    errors.push(`Finding ${index + 1}: ${problem}`);
     if (slide) blocked.add(id);
     else for (const key of ids) blocked.add(key);
-    if (extra === undefined && fix !== undefined) unresolved.push(issue);
+    unresolved.push(issue);
   }
   return { issues, reviewedIds: ids.filter(id => !blocked.has(id)),
     ...(errors.length && { blocked: true, blockedIds: ids.filter(id => blocked.has(id)), errors, unresolved }) };

@@ -48,9 +48,9 @@ Regenerate exports from the reviewed revision after fixes.
 
 - Plan/review: [Adventure Design](adventure.md). Fill stage with mechanism.
   Bottleneck: parcels piling against tiny gate, not KPI cards.
-- Before bands: compose original [game soundtrack](soundtrack.md)
-  ([hook, groove, action sounds](soundtrack-composition.md)). One tune across holds/navigation.
-  Layer parts and one-shots; never restart. Keep actions clear on mute.
+- Sound is secondary. In `--minimal` mode leave the soundtrack and action
+  sounds unchanged. Otherwise an original [game soundtrack](soundtrack.md)
+  is optional. Keep every action clear on mute.
 - Before each substantive band: [metaphor pass](metaphors.md#metaphor-pass),
   [`node metaphors/catalog.mjs search`](metaphors/catalog.md).
   [Living metaphors](metaphors.md): predict, intervene, observe.

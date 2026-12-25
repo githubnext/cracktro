@@ -22,7 +22,7 @@ function failureReporter(stage) {
           context.error?.kind === "parse" ? "parse" : "validation";
         // Rig errors can quote private values. Only emit known schema paths.
         const field = context.error?.kind === "validation" && context.error.message.match(
-          /output validation failed: (\$(?:\.(?:headline|subhead|revealHeadline|captions|answer|issues|ref|defect|fix|id|evidenceId)|\[\d+\])*): (missing required field|expected)\b/);
+          /output validation failed: (\$(?:\.(?:headline|subhead|revealHeadline|captions|answer|verdict|issues|ref|defect|fix|id|evidenceId)|\[\d+\])*): (missing required field|expected)\b/);
         const detail = field ? `, ${field[1]} ${field[2] === "expected" ? "invalid value" : "missing"}` : "";
         console.error(`Rig ${stage}: ${kind}, turn ${context.turn}, response chars ${context.response?.length ?? 0}${detail}${assignmentTag(context)}`);
       }

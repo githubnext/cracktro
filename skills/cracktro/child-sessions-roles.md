@@ -30,8 +30,8 @@ keywords: child sessions, roles, preloads, brief template, pipeline, delegation,
 | Story architect | 4, after pitches | `story-pitches.md` §Synthesize, don't vote; `storytelling.md`; `story-craft.md`; `default-deck-arc.md`; `slide-patterns-archetypes.md` §Pick an archetype | `context.md`, C4 summary, `inventory.json`, all dossiers and independent pitches | `clusters.json`, dossier `narrative`, `stories/deck.json` with bands, roles, archetypes and transition questions; decision rationale in reply | large/high |
 | Metaphor scout | 4, after draft arc and before gate | [story-building metaphor pass](metaphors.md#scout-metaphors-for-the-story); `simulator-catalog.md` §Model catalog | audience, draft `stories/deck.json`, relevant theses and evidence | validated private `.cracktro-work/metaphors.json`; tested recipe results, limits and proposed arc changes in the handoff; no slide edits | large/high |
 | Theme designer | 4 preview; 5 production | [preview](creative-direction.md#preview-and-refine); production: `default-deck-theme.md`; `brand.md`; `theme-design.md`; `mechanics-styling.md` §Themes | `context.md`, available `brand.json`, `brand/`, band list from `stories/deck.json` | Preview: private `theme.md` moodboard and storyboard only; stop. Production: brand research in `brand/`, first skin, band `THEME`s, tokens and loader colours in `deck.js`, themed `favicon.svg` linked from `index.html` and `og.html`, captures; commit | small/high |
-| Synth designer | 5 | `default-deck-synth.md`; `mechanics-styling.md` §Themes, sound and audio isolation | `context.md`, moodboard, theme commit | Continuous `soundtrack` and action `sounds` in `deck.js`; commit | small/high |
-| Shell builder | 6 | `default-deck.md` §Execution contract; `default-deck-slides.md`; `mechanics-slides.md`; `slide-patterns-title.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit | small/high |
+| Synth designer | 5, custom audio only; skip `--minimal` | `default-deck-synth.md`; `mechanics-styling.md` §Themes, sound and audio isolation | `context.md`, moodboard, theme commit | Continuous `soundtrack` and action `sounds` in `deck.js`; commit | small/high |
+| Shell builder | 6 | `default-deck.md` §Execution contract; `default-deck-slides.md`; `mechanics-slides.md`; `slide-patterns-title.md` §Title slide | `stories/deck.json`, theme commit, optional synth commit | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit | small/high |
 | Slide producer | 6 | `remake-card.md` | its dossier, band and relevant audience, policy and evidence excerpts, source ranges, approved metaphor-plan entries when applicable | its slide block or module, its slide-list section (with Visualization), assigned refresh plan with `review.stage: plan`, recorded clip and voice index, dossier `concepts[]`, `layout`; commit | small/high |
 | Editor | 4 preview; 7 review | Preview: [treatment comparison](creative-direction.md#preview-and-refine); review: `story-review.md`; `storytelling.md` | Preview: brief and boards; review: one band's dossiers and captures, `stories/deck.json` | Preview: read-only recommendation. Review: dossier `review` and the persisted refresh Story block updated to `review.stage: slide`; change requests in its reply; read-only for slide code | small/high |
 | Rank runner | 7 | `story-rank-procedure.md` §Procedure; `SKILL.md` §Preview loop | merged branch | full-motion extract, records and captures on disk; rank summary and confirmation inputs for the coordinator; never stores or commits ranks | small/low |
@@ -136,7 +136,8 @@ flowchart LR
   R --> F[Interview or infer brief] --> B[Three independent story pitchers] --> A[Story architect synthesizes] --> X[Metaphor scout tests simulations] --> G[Storyboard review]
   D[C4 summary] --> F
   L --> F
-  G --> J[Phase 4 contract and autonomous handoff] --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder]
+  G --> J[Phase 4 contract and autonomous handoff] --> K[Theme designer] --> H[Shell builder]
+  K -. Custom audio outside minimal mode .-> Y[Synth designer] --> H
   H --> DRAFT[Draft new copy per slide] --> P[One producer per slide, up to four in parallel]
   P --> M[Serial merges and verification] --> R2[Joined transcript review] --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Coordinator: store] --> V[Verifier]
   E -->|rejected copy| FIX[Repair flagged fields] --> P
@@ -144,7 +145,7 @@ flowchart LR
   N2 -->|"75 to below 80, fix names at most two criteria, no prior targeted fix"| T[Targeted fix] --> M
 ```
 
-Coordinator: merge theme → synth → shell → each producer. Run Editors, Rank runner and reviewers
+Coordinator: merge theme → optional synth (never in `--minimal`) → shell → each producer. Run Editors, Rank runner and reviewers
 on merged branch. Change requests and slides below 80 → new producers (`story-rank-remake.md`
 §Remaking the selected slides). Eligible near miss → one targeted fix (§Near misses); other
 below 80 → full remake. Run Verifier; prepare PR yourself.

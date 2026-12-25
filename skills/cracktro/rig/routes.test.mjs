@@ -166,16 +166,16 @@ test("review joins Rank states in plan order and rejects cross-slide citations",
   const missing = structuredClone(plan);
   delete missing.evidence.E1.sampleSize;
   assert.throws(() => prepare("draft", missing, ["wait"]), /sampleSize/);
-  const issue = { id: "wait", evidenceId: "E1", defect: "Missing scope", fix: "Say one run" };
-  const line = "wait | E1 | Missing scope | Say one run";
-  assert.deepEqual(resolveReview(slides, line), { issues: [issue], reviewedIds: ["wait", "test"] });
-  const partial = resolveReview(slides, `${line}\nwait | E2 | Wrong unit | Label the axis`);
+  const issue = { id: "wait", evidenceId: "E1", defect: "Missing scope in A | B | C | D", fix: "Say one run" };
+  const report = { verdict: "concerns", issues: [issue] };
+  assert.deepEqual(resolveReview(slides, report), { issues: [issue], reviewedIds: ["wait", "test"] });
+  const partial = resolveReview(slides, { ...report, issues: [issue, { ...issue, evidenceId: "E2" }] });
   assert.equal(partial.blocked, true);
   assert.deepEqual(partial.issues, [issue]);
   assert.deepEqual(partial.blockedIds, ["wait"]);
   assert.deepEqual(partial.reviewedIds, ["test"]);
   assert.equal(partial.unresolved[0].evidenceId, "E2");
-  assert.match(partial.errors[0], /Line 2: unassigned evidence ID for wait/);
+  assert.match(partial.errors[0], /Finding 2: unassigned evidence ID for wait/);
   assert.throws(() => prepare("review", plan, records.slice(1)), /complete plan/);
   assert.throws(() => prepare("review", plan, records.toReversed()), /presentation order/);
   const header = { ...records[0], id: "band-1", kind: "header" };
@@ -186,19 +186,20 @@ test("review joins Rank states in plan order and rejects cross-slide citations",
 
 test("only explicit clear completes an empty review; uncertain scope blocks all requested IDs", () => {
   const { slides } = prepare("review", plan, records);
-  assert.deepEqual(resolveReview(slides, "CLEAR"), { issues: [], reviewedIds: ["wait", "test"] });
-  const malformed = resolveReview(slides, "wait | E1 | private copy");
+  const issue = { id: "wait", evidenceId: "E1", defect: "Wrong unit", fix: "Correct unit" };
+  assert.deepEqual(resolveReview(slides, { verdict: "clear", issues: [] }), { issues: [], reviewedIds: ["wait", "test"] });
+  const malformed = resolveReview(slides, { verdict: "concerns", issues: [{ ...issue, defect: "private copy", fix: " X " }] });
   assert.deepEqual(malformed.blockedIds, ["wait"]);
   assert.deepEqual(malformed.reviewedIds, ["test"]);
-  assert.match(malformed.errors[0], /got 3 fields/);
+  assert.match(malformed.errors[0], /fix placeholder/);
   assert.doesNotMatch(malformed.errors[0], /private copy/);
-  for (const answer of [" ", "UNCERTAIN", "unknown|E1|Wrong unit|Correct unit", "CLEAR\nextra"]) {
-    const result = resolveReview(slides, answer);
+  for (const report of [{ verdict: "concerns", issues: [] }, { verdict: "uncertain", issues: [] },
+    { verdict: "concerns", issues: [{ ...issue, id: "unknown" }] },
+    { verdict: "uncertain", issues: [issue] }, { verdict: "clear", issues: [issue] }]) {
+    const result = resolveReview(slides, report);
     assert.deepEqual(result.blockedIds, ["wait", "test"]);
     assert.deepEqual(result.reviewedIds, []);
-  }
-  for (const answer of ["wait|E1|Wrong unit| X ", "wait|E1|Missing fix", "wait|E1|a|b|c"]) {
-    assert.deepEqual(resolveReview(slides, answer).blockedIds, ["wait"]);
+    if (report.issues.includes(issue)) assert.deepEqual(result.issues, [issue]);
   }
 });
 

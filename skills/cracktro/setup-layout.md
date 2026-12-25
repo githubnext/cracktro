@@ -188,7 +188,7 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
 | `--runtime-only` | Refresh existing runtime files and dependencies without changing HTML or captions. |
 | `--typecheck` | Require TypeScript to check each deck's `deck.js` and `deck/*.js` against the installed runtime declarations. Diagnostics fail the command; no JavaScript is executed or emitted. |
 | `--dir DIR` | Overrides `deck`; relative to the repository root; refuses paths outside it or the OS temp folder |
-| `--minimal` | Title, generated band header, one content slide and finale |
+| `--minimal` | Title, generated band header, one content slide and finale. Leave the soundtrack and action sounds unchanged. |
 | `--scheme light\|dark\|auto` | `auto` follows viewer preference. The tutorial starts in `github` (`night` for `dark`). New minimal and light skeletons use a [project-name fallback](theme-skins.md#choosing-a-skin). |
 | `--reading [--only <id>]` | Refresh source captions/metadata for static preview for all slides or just one ([slide metadata](slides.md#format)) |
 | `--sync-scripts` | Sync slide script tags in `index.html` to `<slides>` order and add tags for detected or `--with` page modules |

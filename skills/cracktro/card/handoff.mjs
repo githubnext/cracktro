@@ -3,9 +3,44 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inspectBands } from "../build/deck.js";
 import { findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, missingReading } from "../build/slides.js";
+import { isDefinition } from "../build/visualization.js";
+import { validatePass } from "../metaphors/catalog.mjs";
+import { SUBSTANTIVE_BAND } from "../story/rank.mjs";
 import { runCiGate } from "../verify/ci.mjs";
+
+// Check assignments against the seeded shell, not the scout's declared band sizes.
+export function simulationOwners(slides, { groups, headers }, pass) {
+  if (pass !== undefined) {
+    const errors = validatePass(pass);
+    if (errors.length) throw new Error(errors.join("; "));
+  }
+  const bands = new Map();
+  for (const slide of slides.slice(1)) {
+    if (slide.frozen || headers.has(slide.id) || isDefinition(slide)) continue;
+    const band = groups.get(slide.id);
+    if (!band) throw new Error(`#${slide.id}: specify the slide group before dispatch`);
+    if (!bands.has(band)) bands.set(band, new Set());
+    bands.get(band).add(slide.id);
+  }
+  const owners = [];
+  for (const [band, ids] of bands) {
+    const plan = pass?.bands.find(b => b.id === band);
+    if (ids.size >= SUBSTANTIVE_BAND && !plan?.substantive) {
+      throw new Error(`${band}: ${ids.size} content slides need a simulation plan or justified still`);
+    }
+    if (!plan?.selected || plan.still) continue;
+    for (const mechanism of [plan, ...(plan.additional ?? [])]) {
+      for (const id of mechanism.slides) {
+        if (!ids.has(id)) throw new Error(`${band}: #${id} is not an unfrozen content slide in this band`);
+        owners.push({ band, id, intervention: mechanism.intervention, observable: mechanism.observable });
+      }
+    }
+  }
+  return owners;
+}
 
 export function slideDigest(deck, slide) {
   // A merge can move the Markdown fragment or add Rank without changing the slide.
@@ -55,12 +90,19 @@ export function checkReceipts(layout, dir, expected) {
   return slides;
 }
 
-if (import.meta.main) {
+async function main() {
   const [mode, dir, ...expected] = process.argv.slice(2);
-  if (!["check", "integrate"].includes(mode) || !dir || !expected.length) {
-    throw new Error("Usage: handoff.mjs check|integrate RECEIPT_DIR ID:CHART_COUNT...");
+  const planning = mode === "plan";
+  if (planning ? expected.length > 0 : !["check", "integrate"].includes(mode) || !dir || !expected.length) {
+    throw new Error("Usage: handoff.mjs plan [METAPHORS.json] | check|integrate RECEIPT_DIR ID:CHART_COUNT...");
   }
   const layout = loadLayout(findLayoutRoot(process.cwd()));
+  if (planning) {
+    const slides = loadSlides(layout.slides);
+    const pass = dir ? JSON.parse(readFileSync(dir, "utf8")) : undefined;
+    console.log(JSON.stringify(simulationOwners(slides, inspectBands(layout.deck, slides), pass)));
+    return;
+  }
   const slides = checkReceipts(layout, dir, expected);
   if (mode === "integrate") {
     const missing = missingReading(slides);
@@ -72,3 +114,5 @@ if (import.meta.main) {
   }
   console.log(`PASS ${mode}: ${expected.length} finish receipt(s)`);
 }
+
+if (import.meta.main) await main();

@@ -1,5 +1,5 @@
 ---
-keywords: soundtrack, graph.soundtrack, game music, action sounds, drum call, playback, audio preview
+keywords: soundtrack, graph.soundtrack, game music, action sounds, drum call, playback, audio preview, minimal mode
 ---
 
 # Game music and action sounds
@@ -9,8 +9,9 @@ across bands and on backtracking. Layer actions over the tune. Keep the
 whole deck playable on mute.
 
 `CracktroDeck.create()` supplies a playable default: a Dorian chip lead
-with three different replies, a syncopated bass and a kick. For a new
-deck, write a [brief](soundtrack-composition.md), choose a [play style](soundtrack-recipes.md)
+with three different replies, a syncopated bass and a kick. In `--minimal`
+mode leave the soundtrack and action sounds unchanged. Custom audio is
+secondary: for other decks that need it, write a [brief](soundtrack-composition.md), choose a [play style](soundtrack-recipes.md)
 and give it its own hook in `deck.js`. Use three kinds of sound:
 
 | What the player hears | Where to put it | Lifetime |

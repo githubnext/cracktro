@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { findChrome } from "../perf/perf.mjs";
 import { loadPlaywright } from "../verify/shoot.mjs";
-import { checkReceipts, slideDigest } from "./handoff.mjs";
+import { checkReceipts, simulationOwners, slideDigest } from "./handoff.mjs";
 import { loadLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
 import { seedSlides } from "./seed.mjs";
@@ -26,6 +26,36 @@ function fixture(t, chrome) {
   const run = (...args) => spawnSync(process.execPath, [here("./finish.mjs"), ...args], { cwd, env, encoding: "utf8" });
   return { cwd, read, write, run };
 }
+
+test("a minimal shell with short bands needs no simulation file for dispatch", t => {
+  const { cwd } = fixture(t);
+  const result = execFileSync(process.execPath, [here("./handoff.mjs"), "plan"], { cwd, encoding: "utf8" });
+  assert.deepEqual(JSON.parse(result), []);
+});
+
+test("dispatch checks actual content membership before assigning a band simulation", () => {
+  const slides = [{ id: "title" }, { id: "header" }, { id: "locked", frozen: "keep" },
+    { id: "term", visualization: { "slide-type": "definition" } }, { id: "a" }, { id: "b" }, { id: "c" }];
+  const shell = { groups: new Map(slides.map(s => [s.id, "flow"])), headers: new Set(["header"]) };
+  assert.deepEqual(simulationOwners(slides.slice(0, -1), shell), []);
+  assert.throws(() => simulationOwners(slides, shell), /flow: 3 content slides/);
+  const band = { id: "flow", substantive: true, processes: ["requests wait"], mechanism: "queue grows",
+    candidates: ["supermarket-checkouts", "canal-locks", "custom:airport"].map(metaphor => ({
+      metaphor, breaks: "No routing", scores: { fidelity: 3, clarity: 3, familiarity: 3, feasibility: 3 },
+    })),
+    selected: "supermarket-checkouts", engine: "pipeline", prediction: "Less waiting",
+    intervention: "Add a lane", observable: "Queue length", slides: ["c"] };
+  const pass = { version: 1, deck: "talk", revision: "abc", bands: [band] };
+  assert.deepEqual(simulationOwners(slides, shell, pass),
+    [{ band: "flow", id: "c", intervention: "Add a lane", observable: "Queue length" }]);
+  assert.throws(() => simulationOwners(slides, shell, { ...pass, bands: [{ ...band, slides: ["locked"] }] }), /#locked/);
+  const short = { ...pass, bands: [{ ...band, substantive: false, slides: ["a"] }] };
+  assert.throws(() => simulationOwners(slides, shell, short), /3 content slides/);
+  assert.equal(simulationOwners(slides.slice(0, -1), shell, short)[0].id, "a");
+  const still = { reason: "Proof", loss: "Cannot test the queue" };
+  assert.deepEqual(simulationOwners(slides, shell, { ...pass, bands: [{ ...band, selected: undefined, still }] }), []);
+  assert.throws(() => simulationOwners(slides, shell, { ...pass, bands: [{ ...band, still: {} }] }), /loss/);
+});
 
 test("approved scenes seed distinct, ordered fragments without replacing prior work", t => {
   const root = mkdtempSync(join(tmpdir(), "seed-"));

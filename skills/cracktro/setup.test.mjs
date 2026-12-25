@@ -284,6 +284,15 @@ test("Rig coordination continues past synthesis through per-slide production and
   assert.match(install, /Keep scratch through final handoff/);
 });
 
+test("minimal generation preserves audio and routes directly from theme to shell", () => {
+  const read = file => readFileSync(join(SKILL, file), "utf8").replace(/\s+/g, " ");
+  for (const path of ["SKILL.md", "coordinator-card.md", "default-deck-synth.md", "soundtrack.md"]) {
+    assert.match(read(path), /--minimal`.{0,60}(?:audio|soundtrack).{0,35}unchanged/, path);
+  }
+  assert.match(read("default-deck.md"), /`--minimal`, skip this role/);
+  assert.match(read("child-sessions-roles.md"), /Theme designer\] --> H\[Shell builder\]/);
+});
+
 test("deck workflows dispatch four independent producers but integrate serially", () => {
   for (const path of ["SKILL.md", "coordinator-card.md", "default-deck.md", "story-rank.md", "update.md"]) {
     const guide = readFileSync(join(SKILL, path), "utf8").replace(/\s+/g, " ");

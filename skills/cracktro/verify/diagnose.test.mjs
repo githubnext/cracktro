@@ -263,6 +263,12 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
   assert.deepEqual(announced.log.slice(3).map(a => a[2]), steps("clean").map(a => a.text));
   assert.deepEqual(announced.live.slice(0, 2), ["status", "polite"]);
   assert.equal(announced.live[2], announced.log.at(-1)[2]);
+  assert.equal(await js(`(async () => {
+    const deck = CracktroDeck.deck();
+    deck.go(${list.find(s => s.id === "authored-steps").index}, { restart: true });
+    await deck.whenSettled({ timeout: 10000 });
+    return document.querySelector(".cr-live").textContent;
+  })()`), "", "a new slide must not expose the previous step's status");
 
   await open("band-pattern.html?diagnose");
   for (const theme of ["light", "dark"]) {

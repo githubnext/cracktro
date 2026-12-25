@@ -12,6 +12,11 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- **Rig Editor adapters:** `resolveReview(slides, report)` now takes
+  `{ verdict: "clear" | "concerns" | "uncertain", issues: [{ id, evidenceId, defect, fix }] }`
+  instead of pipe-delimited text. Refresh Rig scratch before a new run.
+  `review.ts` input, saved review results and decks need no conversion.
+
 - **Story Rank:** `rank --fresh` now ignores stored scores. Supply current scores
   for the full review (include `revision` per row with `--report`) or omit
   `--fresh` to keep merging matching stored ranks.

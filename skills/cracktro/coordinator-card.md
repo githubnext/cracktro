@@ -14,15 +14,14 @@ keywords: coordinator card, delegation, Rig, verification, playtest, handoff
    Non-paper: scan → three independent [pitches](story-pitches.md) → Story architect → slide briefs.
    `default-deck.md`, `addons.md`. [Journal](story-rank-procedure.md#generation-report): kickoff `discovery`; milestone `summary`.
 2. [Pre-dispatch: `draft.ts`, `design.ts`](child-sessions-coordinate.md#rig-production-handoff).
-   Delegate reads; pass summaries and paths.
-   `child-sessions-handoff.md`, `child-sessions-roles.md`,
+   Delegate reads. `child-sessions-handoff.md`, `child-sessions-roles.md`,
    [models](child-sessions-coordinate.md#model-and-reasoning).
-   New: `scaffold.mjs --minimal`. Share only [integrated preview](setup-discover.md#dedicated-user-preview).
+   `scaffold.mjs --minimal`: audio unchanged. Share only [integrated preview](setup-discover.md#dedicated-user-preview).
    One producer per slide, up to four in parallel: `rank.mjs locate`, `--port 0` each.
-   Preserve frozen/structural slides.
+   `card/handoff.mjs plan` first. Preserve frozen/structural slides.
 3. Visual batches: read-only `cracktro-review`.
 4. Verify SHA, ownership, checks, artifacts. Serial merges; sync reorders
-   (`scaffold.mjs --sync-scripts`), commit captions, archive. Refresh ranges and neighbours per batch.
+   (`scaffold.mjs --sync-scripts`), commit captions, archive. Refresh ranges/neighbours.
    Merge records once. `story-rank-remake.md` §Near misses.
    Theme: `branding.ts` favicon + share copy, even without thumbnails (`setup-layout.md`).
    Check `bibliography.mjs check`, `verify/social-card.mjs`.
@@ -40,7 +39,7 @@ keywords: coordinator card, delegation, Rig, verification, playtest, handoff
    Run [finale gate](story-rank-procedure.md#finale-gate).
    Check any explicitly requested minimum against the ranked rows. Only you store ranks.
    Missing extract or independent review: report blocked.
-   No invented scores. `score --store`, `--no-rank` never count. Report skips.
+   Never invent scores. `score --store`, `--no-rank` never count. Report skips.
 
 ```bash
 node "$SKILL_DIR/story/rank.mjs" rank --records "$RECORDS" \

@@ -1,10 +1,11 @@
 ---
-keywords: default deck, phase 5, synth designer, music, sound design
+keywords: default deck, phase 5, synth designer, music, sound design, minimal mode
 ---
 
 # Default deck phase 5: synth
 
-Synth designer after theme merge ([default-deck.md](default-deck.md) §Rules):
+Skip this role for `--minimal`: leave audio unchanged. For other decks with
+a custom sound brief, after theme merge ([default-deck.md](default-deck.md) §Rules):
 compose continuous [game music](soundtrack.md) from `context.md` sound mood and moodboard tone.
 Follow [mechanics-styling.md](mechanics-styling.md) §Themes, sound and audio isolation.
 Give authors the [brief](soundtrack-composition.md) and action names.

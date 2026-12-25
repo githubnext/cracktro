@@ -82,14 +82,17 @@ reopen dismissed ones only if you can explain why the prior reason no longer hol
 Respect evidenceLimit: don't demand dates or facts the source cannot supply.
 Distinguish a contradiction from information unavailable in a text-only review.
 Check whether the next slide answers a prediction before calling it unanswered.
-Return CLEAR alone for a clean packet, UNCERTAIN alone if you cannot assess it.
-Otherwise omit clean slides entirely. Never prefix CLEAR with a slide ID.
-Write exactly four fields separated by three pipes per finding:
-slide id | evidence id | defect | fix
-Copy both IDs verbatim from the same slide. Quote the conflicting text in the defect;
-replace any pipe in quoted text with a space.
-Merge duplicates. Use short sentences. No headings, bullets or scores.`,
-  output: s.object({ answer: s.string }),
+Return verdict clear with an empty issues array only for a clean packet.
+Use uncertain if you cannot assess the packet, retaining any known issues.
+Otherwise use concerns and one issue object per distinct finding. Omit clean slides.
+Copy id and evidenceId verbatim from the same slide. Quote the conflicting text
+in defect and give a concrete fix. Use short sentences.`,
+  output: s.object({
+    verdict: s.enum("clear", "uncertain", "concerns"),
+    issues: s.array(s.object({
+      id: s.nonEmptyString, evidenceId: s.nonEmptyString, defect: s.string, fix: s.string,
+    })),
+  }),
 });
 
 // Workflow role: return advisory editorial findings without certifying a revision.
@@ -105,6 +108,6 @@ export default workflow({
     if (!scope.slides.length) return { reused: true, reviewedIds: [], issues: [] };
     const report = await call(editor, scope, route("Editor"));
     if (!report) throw new Error("Missing review");
-    return resolveReview(scope.slides, report.answer);
+    return resolveReview(scope.slides, report);
   },
 });

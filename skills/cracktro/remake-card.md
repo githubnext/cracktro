@@ -96,16 +96,17 @@ Never copy sample facts, verdicts or scores.
 - Assigned acronym: [highlight first use only](acronym-definitions.md).
 - Prefer `...reveal(el, total, { onStep, describe })` or `...stepper(total, { onStep, describe, el })`
   to sync entry (0 forward, `total` back), Next, Back and still. `steps()` counts consumable
-  presses. For non-text changes supply `describe` or `#### Steps`; `stepNav: true` when controls keep arrows.
+  presses. Non-text: `describe` or `#### Steps`; `stepNav: true` when controls keep arrows.
+  Keep predictions neutral; test step text against both outcomes.
 - Story boxes/cases → [presenter steps](mechanics-steps.md#boxes-and-changing-readouts).
   Animate readouts, not controls. After setup clears, click another choice at its original
   center. Verify Next/Back alone through exit.
 - Share one [animation graph](animation-graph.md): `cycleMs`, draw from applied `frame`.
   Otherwise use `tick(t)` or `CracktroDeck.now()`, never wall time.
   Cap custom cycles with `CracktroDeck.animationLoops()`;
-  hold the last frame. Provide deterministic `still()` and suppress step transitions under `.still`
-  and `prefers-reduced-motion: reduce`. With `CracktroDeck.reducedMotion()`, `.motion-off` and
-  `prefers-reduced-motion`, drop animation, not steps.
+  hold the last frame. Use deterministic `still()`. Reset every transitioning selector under
+  `.still` and `prefers-reduced-motion: reduce`. With `CracktroDeck.reducedMotion()` or
+  `.motion-off`, drop animation, not steps.
 
 ## Render and verify
 

@@ -163,7 +163,7 @@ Announce the handoff once (status or report if unattended), then **start
 autonomous production immediately**. Example: "We're keeping the rigorous
 wheel mystery, quiet proof and live speed test. You've delegated staging;
 room audio is unknown, so the reveal works muted. The plan is set. I'm
-starting extended autonomous production now: theme, sound, shell, bands,
+starting extended autonomous production now: theme, shell, bands,
 then integrated review." No acknowledgement needed.
 
 Pass the current contract excerpt, panel cues, constraints and acceptance
