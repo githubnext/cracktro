@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { parseEnv } from "node:util";
 import { modelEnvironment } from "./models.mjs";
 import { batches, completePitches, completeProposal, draftWithRetry, reportDraftFailure, reportEditorFailure } from "./routes.mjs";
-import { approvedPackets, challengePacket, challengeWithFallback, checkDesigns, combineChallenges, designWithRetry, prepare, recheck, repairWithRetry, resolveChallenge, resolveReview, reviewScope, validCopy, validDesign } from "./packets.mjs";
+import { approvedPackets, challengePacket, challengeWithFallback, checkDesigns, combineChallenges, contractDefects, contractEdits, designWithRetry, prepare, recheck, repairWithRetry, resolveChallenge, resolveReview, reviewScope, validCopy, validDesign } from "./packets.mjs";
 
 test("model discovery uses catalog priority, policy, effort and role-specific overrides", () => {
   const models = [
@@ -313,6 +313,7 @@ test("design uses selected drafts only and requires distinct concepts and ground
   const designs = [{ id: "wait", reply: design, reviewGeometryWith: "old", reviewDenominators: true }];
   const challenge = challengePacket(plan, drafts, designs);
   assert.deepEqual(challenge.scenes, [{ slide, copy, concept: concepts[0], beats, finale: false }]);
+  assert.deepEqual(contractDefects(challenge), []);
   const mixed = structuredClone(plan);
   mixed.slides[0].evidenceIds.push("E2");
   mixed.evidence.E1.denominator = "All jobs";
@@ -525,4 +526,60 @@ test("bounded Rig batches keep successful siblings and identify a missing reply"
 test("duplicate ownership fails before dispatch and an empty repair list costs no calls", async () => {
   await assert.rejects(batches([{ id: "a" }, { id: "a" }], assert.fail, assert.fail), /distinct/);
   assert.deepEqual(await batches([], assert.fail, assert.fail), []);
+});
+
+function contractScene({ id = "gap", evidence, copy = {}, comparisons = [], beats, finale = false } = {}) {
+  const facts = evidence ?? [
+    { id: "E1", kind: "observation", claim: "Pass rate was 42% with the default harness", scope: "SWE tasks" },
+    { id: "E2", kind: "observation", claim: "Pass rate was 54% with the tuned harness", scope: "SWE tasks" },
+  ];
+  return {
+    slide: { id, job: "Compare", evidence: facts },
+    copy: { headline: "The harness moved the pass rate", subhead: "Same tasks, two harnesses",
+      captions: ["Host: what changed?", "Builder: only the harness."], ...copy },
+    concept: { name: "Gauge", metaphor: "Dial", mechanics: "Step", screens: 1, control: "step", comparisons },
+    beats: beats ?? [{ assertion: "Baseline", visual: "Dial", evidence: [facts[0].id] }],
+    finale,
+  };
+}
+
+test("contract checks reject unsupported figures but accept stated and derived ones", () => {
+  const wrong = contractScene({ copy: { headline: "An 88% gap from the harness" } });
+  const defects = contractDefects({ scenes: [wrong] });
+  assert.deepEqual(defects.map(item => [item.id, item.owner, item.field, item.defect]),
+    [["gap", "draft", "headline", "unsupported-number: 88%"]]);
+  assert.deepEqual(contractEdits({ scenes: [wrong] }, defects).map(edit => [edit.field, edit.text]),
+    [["headline", "An 88% gap from the harness"]]);
+  const valid = contractScene({ copy: { headline: "A 12-point gain on the same 2 suites",
+    subhead: "From 42% to 54%", captions: ["Host: how much relatively?", "Builder: about 28.6% higher."] } });
+  assert.deepEqual(contractDefects({ scenes: [valid] }), []);
+});
+
+test("contract checks keep proposals and illustrations out of measured comparisons", () => {
+  const evidence = [
+    { id: "E1", kind: "observation", claim: "117 turns per task", scope: "measured runs", denominator: "tasks", unit: "turns" },
+    { id: "E5", kind: "proposal", claim: "Test caching per group", scope: "next experiment", denominator: "groups", unit: "turns" },
+  ];
+  const comparison = evidenceId => ({ evidenceId, denominator: "tasks", requiresMatched: false, unit: "turns",
+    baseline: "zero", geometry: "proportional-length", scale: "linear" });
+  const proposed = contractScene({ evidence, copy: { headline: "117 turns per task" }, comparisons: [comparison("E1"), comparison("E5")] });
+  assert.deepEqual(contractDefects({ scenes: [proposed] }).map(item => [item.owner, item.defect]),
+    [["design", "proposal-as-measurement: E5"]]);
+  const observed = contractScene({ evidence, copy: { headline: "117 turns per task" }, comparisons: [comparison("E1")] });
+  assert.deepEqual(contractDefects({ scenes: [observed] }), []);
+});
+
+test("contract checks require reveals, finale decisions and an observed baseline", () => {
+  const prediction = contractScene({ copy: { headline: "Which harness wins?" } });
+  assert.deepEqual(contractDefects({ scenes: [prediction] }).map(item => item.defect), ["missing-reveal"]);
+  const revealed = contractScene({ copy: { headline: "Which harness wins?", revealHeadline: "The tuned harness passed more tasks" } });
+  assert.deepEqual(contractDefects({ scenes: [revealed] }), []);
+  const proposalOnly = contractScene({ finale: true, copy: { headline: "Should we test caching?" },
+    evidence: [{ id: "E5", kind: "proposal", claim: "Test caching per group", scope: "next experiment" }] });
+  assert.deepEqual(contractDefects({ scenes: [proposalOnly] }).map(item => [item.owner, item.defect]), [
+    ["draft", "finale-decision: question without a stated decision"],
+    ["plan", "finale-boundary: proposal without an observed baseline"],
+  ]);
+  const unknown = contractScene({ beats: [{ assertion: "A", visual: "B", evidence: ["E9"] }] });
+  assert.deepEqual(contractDefects({ scenes: [unknown] }).map(item => item.defect), ["unknown-evidence: E9"]);
 });

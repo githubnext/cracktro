@@ -341,6 +341,92 @@ export function reviewScope(packet) {
     boundaries, history: history.filter(item => ids.has(item.id)) };
 }
 
+function numbersIn(value) {
+  return value.replace(/(\d)\s+times\s+as\b/giu, "$1× as").match(/\d+(?:[.,]\d+)*(?:%|×)?/gu) ?? [];
+}
+
+function evidenceNumbers(evidence) {
+  return new Set(evidence.flatMap(({ claim, scope, denominator, unit, credit }) =>
+    numbersIn([claim, scope, denominator, unit, credit].join(" "))));
+}
+
+const numericValue = token => Number(token.replace(/[%×]$/u, "").replace(/,(?=\d{3}\b)/g, "").replace(",", "."));
+
+// Copy may restate evidence figures, small counts, or one difference or ratio of two figures.
+function derivable(token, evidence) {
+  if (evidence.has(token)) return true;
+  const value = numericValue(token);
+  if (!/[%×]$/u.test(token) && Number.isInteger(value) && value <= 10) return true;
+  const decimals = token.replace(/[%×]$/u, "").split(/[.,]/)[1]?.length ?? 0;
+  const tolerance = 0.5 * 10 ** -decimals + 1e-9;
+  const facts = [...evidence].map(numericValue).filter(Number.isFinite);
+  for (const a of facts) for (const b of facts) {
+    if (a === b || !b) continue;
+    if ([Math.abs(a - b), a / b, (100 * (a - b)) / b].some(candidate => Math.abs(candidate - value) <= tolerance)) return true;
+  }
+  return false;
+}
+
+/** Deterministic contract checks on an approved challenge packet. Semantic judgment stays with the Editor. */
+export function contractDefects(packet) {
+  const defects = [];
+  const add = (id, owner, field, defect, fix) => defects.push({ id, owner, field, defect, fix });
+  for (const scene of packet.scenes) {
+    const { slide, copy, concept, beats, finale } = scene;
+    const id = slide.id;
+    const byId = new Map(slide.evidence.map(fact => [fact.id, fact]));
+    const numbers = evidenceNumbers(slide.evidence);
+    const fields = [["headline", copy.headline], ["subhead", copy.subhead],
+      ...copy.captions.map((text, i) => [`captions[${i}]`, text]),
+      ...(copy.revealHeadline === undefined ? [] : [["revealHeadline", copy.revealHeadline]])];
+    for (const [field, text] of fields) {
+      const unsupported = numbersIn(text).filter(token => !derivable(token, numbers));
+      if (unsupported.length) {
+        add(id, "draft", field, `unsupported-number: ${unsupported.join(", ")}`,
+          "Use a figure from the assigned evidence, or one difference or ratio of two assigned figures");
+      }
+    }
+    for (const beat of beats) {
+      for (const ref of beat.evidence) if (!byId.has(ref)) add(id, "design", "beats", `unknown-evidence: ${ref}`, "Cite only evidence assigned to this slide");
+    }
+    for (const comparison of concept.comparisons) {
+      const fact = byId.get(comparison.evidenceId);
+      if (!fact) add(id, "design", "comparisons", `unknown-evidence: ${comparison.evidenceId}`, "Compare only assigned evidence");
+      else if (fact.kind !== "observation") {
+        add(id, "design", "comparisons", `${fact.kind}-as-measurement: ${fact.id}`,
+          fact.kind === "proposal" ? "Show the proposed test as a plan connected to the observed baseline, not a measured result"
+            : "Label the illustration as an example; don't draw it as measured data");
+      }
+    }
+    const question = /[?？]\s*$/u.test(copy.headline.trim());
+    if (question && copy.revealHeadline === undefined) {
+      add(id, "draft", "revealHeadline", finale ? "finale-decision: question without a stated decision" : "missing-reveal",
+        "Add a revealHeadline stating the scoped result or decision");
+    }
+    if (finale) {
+      const kinds = new Set(slide.evidence.map(fact => fact.kind));
+      if (kinds.has("proposal") && !kinds.has("observation")) {
+        add(id, "plan", "evidence", "finale-boundary: proposal without an observed baseline",
+          "Assign the observed baseline the proposed test follows from");
+      }
+    }
+  }
+  return defects;
+}
+
+// Copy defects become repair.ts edits; everything else returns to its owning stage.
+export function contractEdits(packet, defects) {
+  const scenes = new Map(packet.scenes.map(scene => [scene.slide.id, scene]));
+  return defects.flatMap(item => {
+    const caption = /^captions\[(\d+)\]$/.exec(item.field);
+    if (item.owner !== "draft" || !(caption || ["headline", "subhead"].includes(item.field))) return [];
+    const { copy } = scenes.get(item.id);
+    return [{ id: item.id, field: caption ? "caption" : item.field,
+      text: caption ? copy.captions[Number(caption[1])] : copy[item.field],
+      defect: item.defect, constraints: item.fix }];
+  });
+}
+
 function rejection(edit, reply) {
   const text = reply?.replacement?.trim();
   if (!usableCopy(text)) return "invalid-copy";
@@ -349,11 +435,8 @@ function rejection(edit, reply) {
   if (edit.avoid?.some(phrase => normalize(text).includes(normalize(phrase)))) return "forbidden-phrase";
   if (edit.questionOnly && !/^[^.!?。！？]+[?？]$/u.test(text.replace(/(\d)\.(?=\d)/g, "$1"))) return "question-only";
   if (edit.evidence?.length) {
-    const numbers = value => value.replace(/(\d)\s+times\s+as\b/giu, "$1× as")
-      .match(/\d+(?:[.,]\d+)*(?:%|×)?/gu) ?? [];
-    const supported = new Set(edit.evidence.flatMap(({ claim, scope, denominator, unit, credit }) =>
-      numbers([claim, scope, denominator, unit, credit].join(" "))));
-    if (numbers(text).some(number => !supported.has(number))) return "unsupported-number";
+    const supported = evidenceNumbers(edit.evidence);
+    if (numbersIn(text).some(number => !supported.has(number))) return "unsupported-number";
   }
   if (text === edit.text.trim()) return "unchanged";
   if (edit.maxWords !== undefined && text.split(/\s+/u).length > edit.maxWords) return "word-limit";
@@ -461,12 +544,20 @@ if (import.meta.main) {
   const [stage, source, ...args] = process.argv.slice(2);
   const read = file => JSON.parse(readFileSync(file, "utf8"));
   if (!source || !args.length || (stage === "repair" && args.length !== 1) || (stage === "challenge" && args.length !== 2) ||
+      (stage === "contract" && args.length !== 2) ||
       (stage === "review" && ![1, 3].includes(args.length))) {
-    throw new Error("Usage: packets.mjs draft PLAN ID... | design DRAFTS ID... | challenge PLAN DRAFTS DESIGNS | review PLAN RECORDS [PREVIOUS DECISIONS] | repair PLAN EDITS");
+    throw new Error("Usage: packets.mjs draft PLAN ID... | design DRAFTS ID... | challenge PLAN DRAFTS DESIGNS | contract PLAN DRAFTS DESIGNS | review PLAN RECORDS [PREVIOUS DECISIONS] | repair PLAN EDITS");
   }
-  const packet = stage === "design" ? approvedPackets(read(source), args)
-    : stage === "challenge" ? challengePacket(read(source), read(args[0]), read(args[1]))
-    : prepare(stage, read(source), stage === "draft" ? args : read(args[0]));
-  console.log(JSON.stringify(stage === "review" && args.length === 3
-    ? recheck(packet, read(args[1]), read(args[2])) : packet));
+  if (stage === "contract") {
+    const packet = challengePacket(read(source), read(args[0]), read(args[1]));
+    const defects = contractDefects(packet);
+    console.log(JSON.stringify({ ok: !defects.length, defects, edits: contractEdits(packet, defects) }));
+    if (defects.length) process.exitCode = 1;
+  } else {
+    const packet = stage === "design" ? approvedPackets(read(source), args)
+      : stage === "challenge" ? challengePacket(read(source), read(args[0]), read(args[1]))
+      : prepare(stage, read(source), stage === "draft" ? args : read(args[0]));
+    console.log(JSON.stringify(stage === "review" && args.length === 3
+      ? recheck(packet, read(args[1]), read(args[2])) : packet));
+  }
 }

@@ -36,7 +36,9 @@ a rise or fall even if a disclaimer says not to compare magnitudes.
 These flags prompt inspection, not automatic defects.
 Flag ambiguous neutral states and transitions that teach nothing new.
 Check scope, matched populations, units, credits, baseline, proportional geometry and scale.
-Challenge misleading encodings even if the labels are correct. Return only actionable
+Challenge misleading encodings even if the labels are correct, visuals implying a
+stronger claim or wider population than the evidence, and counters that look pooled
+when the decision is per group. Return only actionable
 defects for this scene. Other headlines are context only. Report at most the
 two most consequential defects supported by the packet. Don't speculate about
 unseen frames, demand unavailable statistics or repeat scope already in view.

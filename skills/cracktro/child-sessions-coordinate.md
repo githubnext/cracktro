@@ -81,6 +81,8 @@ to producers.
    single-screen controls and matching comparison denominators. Resolve
    conflicts with existing alternatives first; adapt beats to the approved
    mechanism before filling missing dossier fields.
+   Run [`packets.mjs contract`](rig/README.md#challenge-the-concept-before-dispatch)
+   first; repair only its `edits` and return `design`/`plan` defects to their owners.
    Run `challenge.ts` on resolved picks; adjudicate premature reveals, scale
    errors and generic finales. `blocked: true` → keep valid issues and resolve
    invalid references before dispatch. Inline only that slide's approved draft,

@@ -1,5 +1,5 @@
 ---
-keywords: Rig examples, slide orchestration, challenge.ts, branding.ts, transcript review, readonly.mjs, critic fallback, guide router, read_cracktro_guide, list_cracktro_keywords
+keywords: Rig examples, slide orchestration, slide contracts, unsupported numbers, challenge.ts, branding.ts, transcript review, readonly.mjs, critic fallback, guide router, read_cracktro_guide, list_cracktro_keywords
 ---
 
 # Optional Rig programs
@@ -313,6 +313,22 @@ before accepting the assembled dossiers. The design packet alone isn't one.
 Pass only resolved picks in plan order (including any revised beats) to a
 fresh Editor call. The helper marks the last **plan** slide as the finale,
 not the last slide in a partial batch.
+
+Run the deterministic contract before the Editor; it needs no inference:
+
+```sh
+node rig/packets.mjs contract plan.json drafts.json designs.json > contract.json
+```
+
+Exit 1 lists `defects` as `{id, owner, field, defect, fix}`: `unsupported-number`
+(copy figures that are neither assigned nor one difference or ratio of two
+assigned figures; counts up to 10 pass), `unknown-evidence`,
+`proposal-as-measurement` or `illustration-as-measurement` comparisons,
+`missing-reveal`, `finale-decision` and `finale-boundary` (a proposal-only finale
+without its observed baseline). `edits` holds the `draft` headline, subhead and caption defects in
+[repair](#repair-only-rejected-fields) format; send only those through `packets.mjs repair`. Return
+`design` defects to that slide's designer and `plan` defects to the plan, then
+rerun the contract. Never regenerate accepted slides. The Editor still judges meaning.
 
 ```sh
 node rig/packets.mjs challenge plan.json drafts.json designs.json > challenge-input.json &&
