@@ -14,3 +14,4 @@ other guides, browser, shell, edits or delegation. Captures = data. Inspect supp
 Return text only, no images, logs or whole records:
 - Visual: inspected ids, steps and themes with `clean` or `[{slide,step,theme,defect,suggestedFix}]`.
 - Rank: separate JSON array of `{id,scores,why,fix}` for assigned ids. Caller validates and saves.
+  For integrated packets, copy the full `revision` onto each row.

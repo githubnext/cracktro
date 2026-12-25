@@ -24,6 +24,7 @@ a numerical change between unrelated totals. Make same-scale reversal cross,
 repetition accumulate or a cutoff interrupt the path, not merely select it.
 Avoid an intermediate false tie when revealing unequal lengths.
 Give each prediction one focal question. Clear competing guesses on reveal.
+Reserve space for the result. Keep reusable choices fixed when setup disappears.
 When a value would vanish at the scale of a larger total, label it directly
 or use a clearly separate detail view; never inflate a small mark.
 For each concept, copy every evidence ID with a

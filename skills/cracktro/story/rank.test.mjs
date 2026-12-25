@@ -610,6 +610,9 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   const lines = [];
   assert.equal(await main(args, line => lines.push(line)), 0);
   const summaryOutput = lines.map(line => JSON.parse(line));
+  const freshOnly = [];
+  assert.equal(await main([...args, "--fresh"], line => freshOnly.push(line)), 1);
+  assert.match(freshOnly[0], /unscored slides.*body/);
   assert.deepEqual(summaryOutput, [
     { ranked: 2, min: 63.6, median: 81.8, below: ["s"], belowTarget: ["s"], targetCount: 1, targetRequired: 2,
       targetShare: 0.5, distributionPass: false, boringnessFailures: [], missing: ["header", "absent", "bonus"], path: out,

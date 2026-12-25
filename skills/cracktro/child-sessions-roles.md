@@ -84,8 +84,8 @@ For Rank reviewers, use only this template:
 Review <band, ids, revision>. Read only: <Rubric and Flags>, <audience, anchors>,
 <records, capture paths>. No shell, file writes, browser or delegation.
 Inspect frames. Score 0–3 each (evidence null if inapplicable).
-On recheck, explain any score change at an unchanged fingerprint in why.
-Text only: coverage and clean, defects or blockers; separately [{id,scores,why,fix}].
+Recheck: explain score drift at unchanged fingerprints in why.
+Text only: coverage and clean, defects or blockers; separately [{id,revision,scores,why,fix}].
 I will validate and save the scores.
 ```
 

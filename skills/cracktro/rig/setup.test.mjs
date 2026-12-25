@@ -56,6 +56,7 @@ test("bootstrap discovers models once, probes through the guard and stamps the s
   const report = bootstrap({ root, env: {} }, d);
   assert.equal(report.status, "ready", report.error);
   assert.deepEqual(report.probeRoute, { model: "probe-model", targetEffort: "low" });
+  assert.ok(Number.isInteger(report.probeElapsedMs) && report.probeElapsedMs >= 0);
   assert.deepEqual(d.calls, ["rig/models.mjs", "--import ./readonly.mjs node_modules/rig/run.ts rig/ready.ts --server"]);
   assert.deepEqual(report.blockedRoles, ["no compatible model for Theme designer"]);
   assert.equal(report.attempts, 1);
@@ -65,6 +66,7 @@ test("bootstrap discovers models once, probes through the guard and stamps the s
   assert.equal(again.status, "ready");
   assert.equal(again.reused, true);
   assert.equal(again.attempts, 0);
+  assert.equal(again.probeElapsedMs, 0);
   const changed = bootstrap({ root, work }, { ...d, fingerprint: () => "e".repeat(64) });
   assert.equal(changed.status, "stale-bootstrap");
 });
