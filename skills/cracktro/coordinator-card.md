@@ -38,7 +38,8 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    Report liveness and [mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
    Require `--require-ranks` and 85+ share; empty `below`, `boringnessFailures`, `missing`.
    Run [finale gate](story-rank-procedure.md#finale-gate).
-   [Refine](story-rank-procedure.md#bounded-refinement): mosaic only repair IDs.
+   [Refine](story-rank-procedure.md#bounded-refinement): mosaic only repair IDs;
+   follow the `story/refinement.mjs plan` decision and journal events.
    Check any explicitly requested minimum against the ranked rows.
    Missing extract or independent review: report blocked.
    No invented scores. `score --store` and `--no-rank` never count. Report skips.

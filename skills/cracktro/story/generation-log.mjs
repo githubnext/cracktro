@@ -35,7 +35,7 @@ const rank = value => shape(value, ["min", "median", "ranked", "targetCount", "t
 const reviewed = item => Number.isFinite(item?.score) && Array.isArray(item.criteria) &&
   !item.criteria.some(criterion => criterion === "missing" || criterion === "stale");
 
-function checkRankProgress(history, event) {
+export function rankSlotStates(history) {
   const states = new Map();
   let attempts = [];
   for (const row of history) {
@@ -61,6 +61,11 @@ function checkRankProgress(history, event) {
     }
     attempts = [];
   }
+  return { states, attempts };
+}
+
+function checkRankProgress(history, event) {
+  const { states, attempts } = rankSlotStates(history);
   const slides = event.rank?.slides ?? [];
   if (event.status === "started") {
     if (!slides.length || slides.some(item => !item.approach || item.score !== undefined || item.criteria !== undefined)) {
@@ -89,7 +94,19 @@ function checkRankProgress(history, event) {
   }
 }
 
-export function appendGenerationEvent(deckRoot, event) {
+export function readGenerationLog(file) {
+  let text = "";
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  if (text && !text.endsWith("\n")) throw new Error("Generation log has an unterminated tail; inspect it before appending");
+  return text.split("\n").filter(Boolean).map(line => JSON.parse(line));
+}
+
+// Throws when appending the event would be rejected; never writes.
+export function validateGenerationEvent(rows, event) {
   if (!shape(event, ["run", "phase", "status", "reason", "revision", "round", "rank"]) ||
       typeof event.run !== "string" || !uuid.test(event.run) ||
       !phases.includes(event.phase) || !statuses.includes(event.status) ||
@@ -99,17 +116,9 @@ export function appendGenerationEvent(deckRoot, event) {
         : event.round !== undefined || event.rank !== undefined)) {
     throw new Error("Invalid generation event; use only the documented fields and privacy-safe values");
   }
-  const file = join(deckRoot, generationLogPath);
   const run = event.run.toLowerCase();
   if (event.phase === "rank") {
-    let text = "";
-    try {
-      text = readFileSync(file, "utf8");
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
-    const history = text.trim().split("\n").filter(Boolean).map(line => JSON.parse(line))
-      .filter(row => row.run === run && row.phase === "rank");
+    const history = rows.filter(row => row.run === run && row.phase === "rank");
     const previous = history.at(-1);
     const expected = !previous ? event.round === 0 && event.status !== "started"
       : previous.status === "started" ? event.round === previous.round && event.status !== "started"
@@ -118,6 +127,12 @@ export function appendGenerationEvent(deckRoot, event) {
     if (!expected) throw new Error("Rank events require a baseline, then a start and verdict per round, without retrying a stopped run");
     checkRankProgress(history, event);
   }
+}
+
+export function appendGenerationEvent(deckRoot, event) {
+  const file = join(deckRoot, generationLogPath);
+  validateGenerationEvent(event?.phase === "rank" ? readGenerationLog(file) : [], event);
+  const run = event.run.toLowerCase();
   mkdirSync(dirname(file), { recursive: true });
   appendJsonLine(file, { version: 1, ...event, run });
 }

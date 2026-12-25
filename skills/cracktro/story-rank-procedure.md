@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, reviewer continuity, refinement mosaic, final handoff, JSONL
+keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, reviewer continuity, refinement mosaic, refinement planner, evidence invalidation, final handoff, JSONL
 ---
 
 # Story rank: procedure
@@ -15,6 +15,7 @@ Apply [Rank rubric, flags and shared rules](story-rank.md#rubric-03-each).
 | `rank.mjs` | `signals`, `locate`, `total`, `score`, `rank`, `store` CLI (tests `rank.test.mjs`) |
 | `rank.mjs image --review FILE` | [Grade a rendered image review](image-quality.md), independently of the slide total |
 | `rank.mjs adventure --review FILE`, `timeline.mjs FILE` | [Role fitness, band gaps, journey review and pacing](adventure-profile.md); private, not cached slide totals |
+| `refinement.mjs plan` | [Refinement planner](#bounded-refinement): decision, targets, pre-validated journal events, invalidation (tests `refinement.test.mjs`) |
 | `merge-slides.mjs` | Slide-by-slide `slides.md` merge for child branches ([story-rank-remake.md](story-rank-remake.md#parallel-sessions)) |
 | `build/rank.js` | Rubric criteria, `RUBRIC` version, `#### Rank` field parser |
 
@@ -106,6 +107,27 @@ Include titles and band headers. [Boringness](story-rank.md#rubric-03-each) abov
    budget spent → stop run. Keep latest build- and fact-checked version. Unmet → **incomplete**;
    missing evidence → **blocked**. Give next concept or decision. New run needs user authorization.
    Never lower thresholds or block otherwise valid Pages build over Rank.
+
+**Planner.** After each integrated verification and independent review, let the
+planner compare evidence instead of rebuilding it by hand:
+
+```bash
+node <skill-dir>/story/refinement.mjs plan --journal "$DECK_ROOT/.github/cracktro-generation.jsonl" \
+  --run "$RUN" --current "$BUNDLE" --previous "$PREVIOUS_BUNDLE" --reviews rank-report.json
+```
+
+It reads `rank-report.json` (rows from its `path` or `--rows`), the current and previous
+`verify/integrated.mjs` bundles and Git changes between their revisions. It never scores,
+edits or appends. `decision`: `refine` (targets with criteria, score, required total and
+approach; concept reset after a stall), `gates-met`, `review` (missing, stale or
+single-reviewer evidence), `verify` (no full-deck extract), `repair-verification` or `stop`
+(budget spent, stalled, or journal rejects the next start). `journal.verdict` and
+`journal.start` are pre-validated events: append them through `generation-log.mjs` before
+edits. `invalidation` lists slides to rejudge: local JS → interaction, local CSS → layout,
+copy → editorial, reorder → neighbours, shared theme/CSS or unknown files → whole deck,
+evidence or registries → editorial recheck. `refresh` always requires a full-deck extract and
+current-revision independent review; incremental scope never permits reusing old scores.
+Slots default to current positions; pass `--slots id:slot` after moves.
 
 ### Generation report
 
