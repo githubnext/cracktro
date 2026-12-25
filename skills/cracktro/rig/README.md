@@ -421,8 +421,9 @@ verification. Check source accuracy and proportional geometry in the browser.
 
 ### Review and adjudicate
 
-After integration, use fresh `rank.mjs signals` records for the same revision,
-**not** `drafts.json`. IDs must match the complete plan in order. The helper
+After integration, use the verifier bundle's `records.json` (or fresh `rank.mjs signals`
+records) for the same revision, **not** `drafts.json`. Authored IDs must match the complete
+plan in order; generated band headers and definitions are skipped. The helper
 includes entry, sampled step and final text, captions, motion counts, flags,
 evidence control presence and grouped chart labels with explicit ARIA selection.
 Use evidence to check what the slide claims, not to require every source

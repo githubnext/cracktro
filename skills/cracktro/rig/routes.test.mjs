@@ -178,6 +178,10 @@ test("review joins Rank states in plan order and rejects cross-slide citations",
   assert.match(partial.errors[0], /Line 2: unassigned evidence ID for wait/);
   assert.throws(() => prepare("review", plan, records.slice(1)), /complete plan/);
   assert.throws(() => prepare("review", plan, records.toReversed()), /presentation order/);
+  const header = { ...records[0], id: "band-1", kind: "header" };
+  assert.deepEqual(prepare("review", plan, [records[0], header, records[1]]).slides.map(slide => slide.id),
+    records.map(record => record.id), "verifier records.json may include generated band headers");
+  assert.throws(() => prepare("review", plan, [...records, { ...records[0], id: "extra", kind: "slide" }]), /complete plan/);
 });
 
 test("only explicit clear completes an empty review; uncertain scope blocks all requested IDs", () => {

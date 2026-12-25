@@ -518,6 +518,8 @@ export function prepare(stage, plan, items) {
     return { rejected: items.map(item => ({ ...item, evidence: assignment(item.id).evidence })) };
   }
   if (stage !== "review") throw new Error("Expected draft, repair or review");
+  // Generated band headers and definitions sit outside the plan; authored slides must all match it.
+  items = items.filter(record => assigned.has(record.id) || !["header", "definition"].includes(record.kind));
   if (items.length !== ids.length || items.some((record, i) => record.id !== ids[i])) {
     throw new Error("Rank records must match the complete plan in presentation order");
   }
