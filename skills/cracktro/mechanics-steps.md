@@ -253,4 +253,5 @@ Controller: `CracktroDeck.deck().step(direction = 1)` runs step-then-navigate
 and returns `true` only when a hook consumed the step. `next()`/`prev()` skip
 in-slide steps. `go(index, { restart: true })` replays forward `enter(1)`, even
 on the current slide or moving backwards; plain `go(index)` keeps
-direction-dependent entry.
+direction-dependent entry. Kiosk mode wrapping from the last slide to the first
+also enters forward, so the first slide's steps replay from `0`.

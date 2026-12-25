@@ -347,6 +347,13 @@ test("tile labels use a nonempty kicker only when the normalized heading exceeds
   assert.equal(label(slide(`  ${"x".repeat(31)}  y  `, "kicker")), "kicker");
 });
 
+test("kiosk mode enters the slide it wraps to forward, so its steps start unrevealed", () => {
+  assert.match(source, /function go\(n, \{ restart = false, forward = false \} = \{\}\)/);
+  assert.match(source, /go\(kioskNext\(\), \{ forward: true \}\)/);
+  const go = source.slice(source.indexOf("    function go(n,"), source.indexOf("    const liveSlide ="));
+  assert.equal(go.match(/show\(n, (?:true|false), restart \|\| forward \? 1 : undefined\)/g)?.length, 3);
+});
+
 test("search and slide map jumps push a history entry and list notes cut at a word with an ellipsis", () => {
   const pick = source.slice(source.indexOf("    function fzPick(i) {"), source.indexOf("    function openSearch() {"));
   assert.match(pick, /jumpTo\(hit\.r\.n\)/);
