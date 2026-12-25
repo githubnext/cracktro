@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, final handoff, heading mismatch, --verify-current
+keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, final handoff, heading mismatch, --verify-current, split slide files
 ---
 
 # Story rank: procedure
@@ -305,7 +305,9 @@ rank.mjs store --records records.json --scores scores.json
 ```
 
 - Coordinator only. Require post-merge extract and judgments; never pre-merge scores.
-- Writes final `#### Rank` per fresh slide, revalidates `slides.md`. Commit alongside ranking
+- Writes final `#### Rank` per fresh slide, revalidates `slides.md`. In indexed decks,
+  `store` and `score --store` end each updated `slides/<id>.md` with one newline,
+  not the blank separator used between inline slides. Commit alongside ranking
   or remake. Rank-only → no voice rebuild.
 - Before final handoff, rerun `rank --records records.json --summary --require-ranks`
   against the stored ranks **without `--scores`**. Compare unique ranked IDs with the

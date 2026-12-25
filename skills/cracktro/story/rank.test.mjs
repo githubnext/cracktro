@@ -823,6 +823,24 @@ function scoreFixture(t) {
   return { dir, slides, scratch, run };
 }
 
+test("store keeps blank separators in inline Markdown but not at the end of split slide files", t => {
+  const { dir, slides, run } = scoreFixture(t);
+  const second = MD.slice(MD.indexOf("### S")).replace("S {#s}", "Next {#next}").replace("One.", "Two.");
+  writeFileSync(slides, MD + second);
+  const ids = ["s", "next"];
+  writeFileSync(join(dir, "records.json"), JSON.stringify(ids.map(id => ({ id, fingerprint: "0123456789ab" }))));
+  const store = date => {
+    const result = run(["store", "--slides", slides, "--records", "records.json", "--scores", "-", "--date", date],
+      JSON.stringify(ids.map(id => ({ id, scores: full }))));
+    assert.equal(result.status, 0, result.stderr);
+  };
+  store("2026-12-21");
+  assert.match(readFileSync(slides, "utf8"), /ranked: 2026-12-21\n\n### Next/);
+  splitSlidesFile(slides);
+  store("2026-12-22");
+  for (const id of ids) assert.match(readFileSync(join(dir, "slides", `${id}.md`), "utf8"), /ranked: 2026-12-22\n$/);
+});
+
 test("score pipes one review into scratch and stores a current Rank in a split deck", t => {
   const { dir, slides, scratch, run } = scoreFixture(t);
   mkdirSync(join(dir, ".github"));

@@ -517,14 +517,15 @@ export function merge(records, scores, slides) {
 }
 
 // Writes (or replaces) the `#### Rank` field, always a section's last field, of each slide in `ranks` (id → Rank).
-export function writeRanks(text, ranks) {
+export function writeRanks(text, ranks, { split = false } = {}) {
   const lines = text.split("\n"),
     out = [];
   let id = null;
   const flush = () => {
     if (!id || !ranks.has(id)) return;
     while (out.length && !out[out.length - 1].trim()) out.pop();
-    out.push("", "#### Rank", "", ...formatRank(ranks.get(id)), "");
+    out.push("", "#### Rank", "", ...formatRank(ranks.get(id)));
+    if (!split) out.push("");
   };
   let skipping = false,
     fenced = false;
@@ -605,7 +606,7 @@ function prepareRanks(file, slides, records, fresh, date) {
     return [s.id, { scores: s.scores, fingerprint: record.fingerprint, ...(record.review ? { review: record.review } : {}), rubric: RUBRIC, ranked, why: s.why, fix: s.fix }];
   }));
   const original = readSlidesMarkdown(file);
-  const text = writeRanks(original, ranks);
+  const text = writeRanks(original, ranks, { split: !!slides[0]?.sourceFile });
   parseSlides(text, String(file));
   return { text, original, count: ranks.size };
 }
