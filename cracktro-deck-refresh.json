@@ -1,13 +1,24 @@
 {
-  "last_reviewed_commit": "b0bdbe9",
-  "notes": "Compact history. Environment-blocked tests (Chrome Crashpad SIGABRT, sandbox awf-lib CA read denials, node --allow-net on Node 24) are not starter failures. Bash allowlist refuses pipes, compound commands and heredocs; run one simple command at a time.",
+  "last_reviewed_commit": "138a0fc",
+  "notes": "Compact history. Environment-blocked tests (Chrome Crashpad SIGABRT, sandbox awf-lib CA read denials, node --allow-net on Node 24) are not starter failures. Bash allowlist refuses pipes, compound commands, heredocs and some multi-command lines (gh pr list worked alone); run one simple command at a time. The read tool works for files.",
   "open_items": [
     "auto-step (fe712fa #500, 10 s autoplay of untouched slides) is not described in steps-before-slides or kiosk notes; consider a wording pass",
     "side-by-side comparisons (45ec641 #497) and reference merge (4f47eb0 #498) not re-checked against the starter",
-    "ontology explorer (d1cc979 #502) is opt-in; verify starter slides mention it if they should",
+    "More tools dock menu (c41f1b5 #720) moved Speaker notes, Language, Break timer, Bibliography, Share and Kiosk into a menu; starter has no slide naming the menu. Candidate missing item for present.md or make-it-yours; starter keys (N, Ctrl+3, S, K, G) still work",
     "live-room dot voting (#322) and deck toolbar buttons (#325) have no starter slide"
   ],
   "entries": [
+    {
+      "date_utc": "2026-12-25",
+      "range": "b0bdbe9..138a0fc (about 30 commits under skills/cracktro)",
+      "classified": [
+        "none: #720 More tools menu moves secondary dock buttons, but starter cites only keys and the draw/dock controls that remain; no stale claim found",
+        "none: #723 empty speaker-notes message, #716 simulation announcements, #717 gallery GitHub link, #715 localization screenshots, #713/#712/#714 agent and CI guidance",
+        "missing candidate, not done: More tools menu, deferred to a later run"
+      ],
+      "slides_touched": [],
+      "outcome": "noop; last_reviewed_commit advanced to 138a0fc"
+    },
     {
       "date_utc": "2026-12-24",
       "range": "3ccb56d..b0bdbe9 (about 40 commits under skills/cracktro)",
