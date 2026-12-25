@@ -512,7 +512,8 @@ per rejected slide. Use the actual text. Optional `maxWords` (whitespace
 separated) and `maxChars` (Unicode code points) are inclusive: under 30 words
 means `maxWords: 29`. For a prediction or decision prompt with no setup or
 answer, set `questionOnly: true` (one question, no extra sentences).
-Use numeric literals from assigned evidence. The numeric check accepts spoken
+Use numeric literals from assigned evidence. Contract and repair checks match
+“43 percent” to `43%`, not a bare `43` or “43 percentage points”. They accept
 “5.2 times as many”, “5.2 times Pi’s tokens” and “the ratio is 5.2 times.”
 for `5.2×`, not “5.2 times more”, a repetition count, `5.2%` or a bare `5.2`.
 Skip repair when nothing was rejected.

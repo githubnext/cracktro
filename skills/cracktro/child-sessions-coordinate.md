@@ -90,6 +90,10 @@ to producers.
    For predictions include `copy.revealHeadline` when supplied: keep the initial
    heading in Markdown, and show the answer only after the audience guesses.
    Check both opening and settled frames. Keep URLs out of Summary.
+   Before dispatch, check [deck liveness](story-rank.md#deck-liveness) by band.
+   For each band with at least three non-frozen content slides, name a simulation
+   owner and specify the input and observable outcome unless the band has a
+   validated `still` exemption. Animated charts alone don't meet this requirement.
    For each expected chart, explicitly assign a `data-cr-chart` container and
    a visible `data-cr-chart-mark` descendant with a finite animation of at
    least 200 ms that explains the data. Graph updates alone don't count.

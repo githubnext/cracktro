@@ -462,6 +462,10 @@ test("repairs cannot add a verdict to a question or invent an unassigned percent
   assert.deepEqual(await repair("Decider not yet named. Should we run it?"), { blocked: true, reason: "question-only" });
   assert.deepEqual(await repair("Was it 35%?"), { blocked: true, reason: "unsupported-number" });
   assert.deepEqual(await repair("Was it 43%?"), { replacement: "Was it 43%?" });
+  assert.deepEqual(await repair("Was it 43 percent?"), { replacement: "Was it 43 percent?" });
+  for (const text of ["Was it 43?", "Was it 43 percentage points?", "Was it 35 percent?"]) {
+    assert.deepEqual(await repair(text), { blocked: true, reason: "unsupported-number" });
+  }
 });
 
 test("repairs retry only once with the reason and keep inclusive word and character limits", async () => {
@@ -569,6 +573,12 @@ test("contract checks reject unsupported figures but accept stated and derived o
   const valid = contractScene({ copy: { headline: "A 12-point gain on the same 2 suites",
     subhead: "From 42% to 54%", captions: ["Host: how much relatively?", "Builder: about 28.6% higher."] } });
   assert.deepEqual(contractDefects({ scenes: [valid] }), []);
+});
+
+test("contract matches spoken percentages to evidence without rewriting captions", () => {
+  const evidence = [{ id: "F7", kind: "observation", claim: "Reads lead tool calls (43%)" }];
+  const copy = { captions: ["Reads lead, at 43 percent of tool calls."] };
+  assert.deepEqual(contractDefects({ scenes: [contractScene({ evidence, copy })] }), []);
 });
 
 test("contract accepts a possessive multiplier and routes missing or unsupported reveals to repair", () => {

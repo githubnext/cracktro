@@ -344,7 +344,8 @@ export function reviewScope(packet) {
 
 function numbersIn(value) {
   // A sentence-ending count ("ran 5 times") isn't necessarily a ratio.
-  return value.replace(/(\d)\s+times(?=\s+(?:as\b|[\p{L}\d_-]+['’]s\b|the\s+\w+\s+of\b))/giu, "$1×")
+  return value.replace(/(\d)\s+percent\b/giu, "$1%")
+    .replace(/(\d)\s+times(?=\s+(?:as\b|[\p{L}\d_-]+['’]s\b|the\s+\w+\s+of\b))/giu, "$1×")
     .replace(/(\bratio\b[^.!?;\n]*?\b(?:is|was|of)\s+\d+(?:[.,]\d+)?)\s+times(?=\s*(?:[.!?;,]|$))/giu, "$1×")
     .match(/\d+(?:[.,]\d+)*(?:%|×)?/gu) ?? [];
 }
