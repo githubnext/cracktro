@@ -4,16 +4,16 @@ keywords: remake card, slide producer, dossier, finish.mjs, finish receipts, run
 
 # One slide: producer card
 
-Honor release, layout, audience, host rules and scope. Report blockers: missing inputs,
-ownership conflicts or wrong base. Stop.
+Honor release, layout, audience, host rules and scope. Stop and report missing inputs,
+ownership conflicts or wrong base.
 `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check.
 `Migration`: same, for its rows plus their verify steps.
 
 ## Read once, edit locally
 
-- Confirm id; read assigned `### ... {#id}` Summary, JS, local CSS and dossier.
-  Use brief's one-based inclusive `view_range`; refresh stale ranges with
-  `node "$SKILL_DIR/story/rank.mjs" locate "$SLIDE_ID"`. Never dump whole decks, runtime,
+- Check id; read `### ... {#id}` Summary, JS, local CSS and dossier.
+  Stale `view_range` (1-based inclusive)? Run
+  `node "$SKILL_DIR/story/rank.mjs" locate "$SLIDE_ID"`. Never dump decks, runtime,
   diffs, rank extracts or tool spill files.
 - The stub `deck/<id>.js` already exists; overwrite or edit it in place.
   Never delete a file `index.html` loads.
@@ -87,7 +87,8 @@ Never copy sample facts, verdicts or scores.
 
 ## Runtime contract
 
-- Use local DOM/SVG helpers, never markup strings or inline scripts.
+- Use DOM/SVG helpers, never markup strings or inline scripts.
+  Wrap flex labels in spans.
   `CracktroDeck.slide`: `scope: true` for CSS/`@keyframes`, `{ uid, url }` for unique
   SVG `<defs>` ids. See `arrows.md` §Prefer markers. Use theme tokens,
   one chrome accent, ≤3 vivid hues total. Dark-band colours auto-remap in light mode; explicit `.light`
