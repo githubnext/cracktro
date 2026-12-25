@@ -12,7 +12,8 @@ keywords: coordinator card, text only, delegation, Rig, verification, playtest, 
    New: [creative direction](creative-direction.md): research → nonblocking interview →
    arc → storyboard review → check nine layout fields + pin → production.
    Non-paper: scan → three independent [pitches](story-pitches.md) → Story architect → slide briefs.
-   `default-deck.md`, `addons.md`. Share [journal](story-rank-procedure.md#generation-report).
+   `default-deck.md`, `addons.md`. Share [journal](story-rank-procedure.md#generation-report);
+   milestone messages: `generation-log.mjs summary`, sent in turns you already take.
 2. [Pre-dispatch: `draft.ts`, `design.ts`](child-sessions-coordinate.md#rig-production-handoff).
    Delegate reads too. Summaries and paths only.
    `child-sessions-handoff.md`, `child-sessions-roles.md`,

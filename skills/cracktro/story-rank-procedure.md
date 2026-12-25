@@ -145,6 +145,19 @@ Append verdict per phase and Rank round, even early stops. Sole writer:
 node <skill-dir>/story/generation-log.mjs --deck "$DECK_ROOT" < event.json
 ```
 
+For milestone messages, print the privacy-safe summary instead of composing one:
+
+```bash
+node <skill-dir>/story/generation-log.mjs summary --deck "$DECK_ROOT" [--run "$RUN"] [--json]
+```
+
+It reports the latest status per phase, blockers, the current Rank round with min, median,
+85+ count, liveness and failing positions, warnings for missing scores or a Rank revision
+that differs from the latest verification, and `next`. Duplicate lines count once. Paste it
+into the next existing coordinator turn or host notification; don't add turns or polling just
+to report. The tracked log has no timestamps: keep elapsed time and other experiment telemetry
+in the private trial journal.
+
 One object per event: `run` (fixed UUID), `phase`
 (`discovery`, `synthesis`, `story`, `design`, `production`, `integration`, `verification`,
 `rank`, `pages-staging`, `publishing`, `completion`), and `status` (`started`, `passed`, `incomplete`,

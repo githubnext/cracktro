@@ -107,6 +107,8 @@ In the manual trials, each correction later became a source fix.
 | Review and repair | Rig review findings vs independent Rank findings, repair fidelity, repeat reviews |
 | Integrate and hand off | Manual preflight fixes, Rank min and median, liveness, smoke, total minutes |
 
+| Cost | Turns, AICs and duration per role (coordinator, producers, reviewers, verifier, research); separately identifiable Rig inference |
+
 Mark each stage `ran`, `n/a`, `fallback`, `steered`, `blocked` or `unknown`.
 Idle isn't completion: wait for final handoff or a terminal blocker. Ask for
 missing evidence once.
@@ -128,6 +130,32 @@ A finding is actionable when it has observed evidence, an owning file in
 `skills/cracktro/` and a checkable expected effect in the next trial. Drop
 findings already fixed at this SHA, and drop one-off noise. Rank by wall
 time saved, defects caught before independent review and manual steps removed.
+
+### Cost attribution
+
+Measure orchestration cost against the trial 21 reference (`5d0cfbef`, same
+article, four authored slides). These are engineering targets, not limits:
+
+| Metric | Trial 21 | Target |
+|---|---:|---:|
+| Total model turns | 277 | ≤180 |
+| Coordinator turns | 119 | ≤50 |
+| Producer turns | 98 | ≤80 |
+| Review and verification turns | 60 | ≤50 |
+| AI credits | 1,801 | ≤1,200 |
+| Wall time | 24 min | ≤16 min |
+| Refinement rounds | 3 | ≤2 |
+
+Take totals from `session_usage` for the child (`api_call_count`, `duration`)
+and AICs from the host's usage view. The store attributes every turn to the
+child session, so derive role splits from its transcript (task launches,
+reviewer and producer handles) and label them approximate. Count Rig
+inference separately from its stderr diagnostics; a reduction that moves
+inference into unmeasured Rig processes, skips a stage or lowers Rank,
+finale, liveness or citation results doesn't count. Record coordinator
+shell commands that `verify/integrated.mjs --summary`, `story/refinement.mjs`,
+`rig/setup.mjs --bootstrap` or `generation-log.mjs summary` should have
+replaced as manual-command friction.
 
 ## 5. Apply findings
 

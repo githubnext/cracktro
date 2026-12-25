@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { paperInputFingerprint } from "../paper/finish.mjs";
-import { appendGenerationEvent, generationLogPath } from "./generation-log.mjs";
+import { appendGenerationEvent, formatGenerationSummary, generationLogPath, summarizeGenerationLog } from "./generation-log.mjs";
 
 function fixture(t) {
   const deck = mkdtempSync(join(tmpdir(), "cracktro-generation-"));
@@ -97,4 +97,51 @@ test("a higher total does not hide an unchanged qualitative failure", t => {
   record(2, "started", { approach: "concept-reset" });
   record(2, "passed", { score: 91, criteria: [] });
   assert.throws(() => record(3, "started", { approach: "concept-reset" }), /without retrying a stopped run/);
+});
+
+test("journal summaries report milestones, remaining Rank work and the next action", t => {
+  const { deck, log, run } = fixture(t);
+  const revision = "c".repeat(40);
+  for (const event of [
+    { run, phase: "discovery", status: "passed" },
+    { run, phase: "production", status: "passed", revision },
+    { run, phase: "verification", status: "passed", revision },
+    { run, phase: "rank", status: "incomplete", reason: "gate-miss", revision, round: 0,
+      rank: { min: 74.2, median: 78.2, ranked: 4, targetCount: 1, targetRequired: 4, liveness: true,
+        slides: [{ position: 1, score: 92.4, criteria: [] }, { position: 4, score: 74.2, criteria: ["finale", "target"] }] } },
+  ]) appendGenerationEvent(deck, event);
+  const lines = readFileSync(log, "utf8");
+  writeFileSync(log, lines + lines.split("\n")[1] + "\n");
+  const summary = summarizeGenerationLog(readFileSync(log, "utf8").trim().split("\n").map(line => JSON.parse(line)));
+  assert.equal(summary.duplicates, 1);
+  assert.deepEqual(summary.rank.failing, [{ position: 4, score: 74.2, criteria: ["finale", "target"] }]);
+  assert.equal(summary.next, "refine round 1 of 3");
+  const text = formatGenerationSummary(summary);
+  assert.match(text, /^Run [0-9a-f]{8} · Baseline/);
+  assert.match(text, /Rank: round 0 incomplete \(gate-miss\) · min 74\.2 · median 78\.2 · 85\+ 1\/4 required · liveness pass/);
+  assert.match(text, /Remaining: #4 74\.2 \(finale, target\)/);
+  assert.doesNotMatch(text, new RegExp(revision));
+  const cli = fileURLToPath(new URL("./generation-log.mjs", import.meta.url));
+  const json = JSON.parse(execFileSync(process.execPath, [cli, "summary", "--deck", deck, "--json"], { encoding: "utf8" }));
+  assert.equal(json.run, run.slice(0, 8));
+  assert.equal(json.phases.find(item => item.phase === "production").revision, revision.slice(0, 12));
+});
+
+test("journal summaries surface blockers, resumed rounds, stale revisions and missing evidence", () => {
+  const run = randomUUID();
+  const rows = [
+    { run, phase: "verification", status: "blocked", reason: "missing-evidence" },
+    { run, phase: "verification", status: "passed", revision: "d".repeat(40) },
+    { run, phase: "rank", status: "incomplete", round: 0, revision: "e".repeat(40) },
+    { run, phase: "rank", status: "started", round: 1, rank: { slides: [{ position: 2, approach: "targeted" }] } },
+    { run: randomUUID(), phase: "rank", status: "blocked", round: 0, title: "private" },
+  ];
+  const summary = summarizeGenerationLog(rows, { run });
+  assert.deepEqual(summary.blocked, []);
+  assert.equal(summary.next, "review round 1, then record its verdict");
+  assert.deepEqual(summary.rank.attempts, [{ position: 2, approach: "targeted" }]);
+  assert.deepEqual(summary.warnings, ["rank verdict lacks scores", "rank verdict revision differs from the latest verification"]);
+  const blocked = summarizeGenerationLog([{ run, phase: "integration", status: "blocked", reason: "check-failed" }]);
+  assert.equal(blocked.next, "resolve blocker: Integration");
+  assert.doesNotMatch(JSON.stringify(summarizeGenerationLog(rows)), /private/);
 });
