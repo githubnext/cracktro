@@ -14853,14 +14853,18 @@
         hidden: document.hidden,
         paused: readingMode || lobby || parked() || evdOpen() || pdfBusy || capBusy || pdfRun || clockPin != null || soundtrack.technoActive,
       });
-      loadEngineScript("soundtrack.js", "CracktroSoundtrack", RUNTIME_SRC, "module").then(() => {
-        const player = Reflect.get(window, "CracktroSoundtrack")(soundtrack.spec, soundtrack.kit, read);
-        soundtrack.player = player;
-        if (cur >= 0) player.enter(slides[cur], now() / 1000);
-      }).catch(error => {
-        console.error("CracktroDeck: soundtrack", error);
-        window.dispatchEvent(new CustomEvent("cracktro:error", { detail: { error } }));
-      });
+      if (location.protocol === "file:" && !Reflect.get(window, "CracktroSoundtrack")) {
+        console.info("CracktroDeck: serve over HTTP(S) to play the soundtrack; local files keep synth effects only.");
+      } else {
+        loadEngineScript("soundtrack.js", "CracktroSoundtrack", RUNTIME_SRC, "module").then(() => {
+          const player = Reflect.get(window, "CracktroSoundtrack")(soundtrack.spec, soundtrack.kit, read);
+          soundtrack.player = player;
+          if (cur >= 0) player.enter(slides[cur], now() / 1000);
+        }).catch(error => {
+          console.error("CracktroDeck: soundtrack", error);
+          window.dispatchEvent(new CustomEvent("cracktro:error", { detail: { error } }));
+        });
+      }
     }
     if (EMBED) {
       if (sourceNumbers.size && (citations(cur).length || isBibliography(cur))) document.body.append(h("button", {
