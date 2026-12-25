@@ -41,24 +41,14 @@
       "followUp": "Verify PR in GitHub. Next: tritan and deutan tuning, non-colour cues in charts."
     },
     "4": {
-      "utcDate": "2026-12-16",
+      "utcDate": "2026-12-25",
       "commit": "f702a6d45ce297e4982227e9babbb96f4f0d339b",
       "persona": "Vestibular or motion-sensitive viewer",
-      "modesUsed": [],
-      "emulationsUsed": [],
-      "outcome": "Incomplete: Chromium blocked the axe baseline and journey before navigation. Scaffold and preview started; runtime tests passed 35/35. No patch or PR.",
-      "journey": [
-        {
-          "slideId": null,
-          "step": null,
-          "mode": "Not reached",
-          "expected": "Open the title slide, use the keyboard to find Disable animations in Accessibility settings, then emulate prefers-reduced-motion: reduce.",
-          "actual": "Chromium exited before navigation with chrome_crashpad_handler: --database is required.",
-          "severity": "blocker (test infrastructure, not a product finding)"
-        }
-      ],
-      "topRemainingFrictionPoints": [],
-      "followUp": "Rerun with working Chromium. Check static crew reveals and pipeline direction without moving packets; source-only leads, not findings."
+      "modesUsed": ["Disable animations via Tab, Enter, Tab, Enter"],
+      "emulationsUsed": ["prefers-reduced-motion: reduce"],
+      "outcome": "Browser worked. With Disable animations on, the Repotown city (feature-city, steps 0-4) kept moving: screenshots 0.7 s apart differed at every step, while OS reduced motion froze it. The adapter never passed motion:false. Fix: engine/repotown.js mounts the city still and remounts on a new cracktro:motion window event; unit and browser tests added. After: 0 changed frames at all 5 steps and across live toggles. Axe scan could not complete before or after (Share button wait timeout, environment). Fast suite 495/497 (2 Node permission failures). PR proposed, pending.",
+      "topRemainingFrictionPoints": ["feature-graph step 4 canvas still changes with deck motion off (graph.js not checked)", "feature-simulation ct-mark-enter path moved at steps 1-2 under motion off, unverified", "Static end states not reviewed for all 56 slides", "Could not fetch origin/main (command blocked)"],
+      "followUp": "Verify PR in GitHub. Next: graph.js canvas under deck motion off, then prefers-reduced-motion across all slides."
     },
     "5": {
       "utcDate": "2026-12-17",
@@ -104,6 +94,8 @@
   "findings": [
     {"key": "p3+color-vision-theme+protan-merges-violet-pink", "status": "pending PR proposed", "followUp": "Verify in GitHub"},
     {"key": "p3+color-vision-theme+deutan-tritan-pair-collapse", "status": "open", "followUp": "Tune deutan/tritan weights with status and series sets"},
+    {"key": "p4+disable-animations+repotown-city-keeps-moving", "status": "pending PR proposed", "followUp": "Verify in GitHub"},
+    {"key": "p4+disable-animations+graph-canvas-step-moves", "status": "open", "followUp": "Check engine/graph.js under deck motion off"},
     {"key": "p2+reading-view+no-text-size-control", "status": "pending PR proposed", "followUp": "Verify in GitHub; line spacing control is a possible follow-up"}
   ]
 }
