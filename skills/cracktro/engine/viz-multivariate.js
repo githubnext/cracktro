@@ -10,7 +10,16 @@
     return P.linear(axis.domain, range).position(value);
   }
   function invert(axis, position, range) {
-    return P.linear(axis.domain, range).invert(position);
+    const scale = P.linear(axis.domain, range);
+    const value = scale.invert(position);
+    if (axis.observations === undefined) return value;
+    if (!Array.isArray(axis.observations) || axis.observations.length > 10_000)
+      throw new RangeError("Expected at most 10,000 axis observations");
+    // A pixel round trip can fall just outside an inclusive brush.
+    let closest;
+    for (const v of axis.observations) if (scale.position(v) === position &&
+        (closest === undefined || Math.abs(v - value) < Math.abs(closest - value))) closest = v;
+    return closest ?? value;
   }
 
   function identity(item, kind) {
@@ -79,6 +88,7 @@
       normalized: row.values.map((value, i) => scales[i].position(value)),
     }));
     const limits = axes.filter(a => brushes.has(a.id)).map(a => `${a.label} ${brushes.get(a.id).join(" to ")}`);
+    axes.forEach((axis, i) => { axis.observations = [...new Set(rows.map(row => row.values[i]))]; });
     return { axes, rows, limits };
   }
 
@@ -89,7 +99,7 @@
 
   function profile(marks, kind, axes, row, points, r) {
     const values = axes.map((axis, i) => `${axis.label} ${row.values[i]}`);
-    marks.push({ ...P.line(V.id("profile", row.id), points), kind, group: row.id,
+    marks.push({ ...P.line(V.id("profile", row.id), points), kind, group: row.id, pointIds: axes.map(axis => axis.id),
       label: `${row.label}: ${values.join(", ")}`, stroke: row.color, strokeWidth: Math.min(2, r), fill: "none" });
     points.forEach((point, i) => marks.push({
       ...P.dot(V.id("value", row.id, axes[i].id), point, r), group: row.id,

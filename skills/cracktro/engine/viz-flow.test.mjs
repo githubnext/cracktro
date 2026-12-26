@@ -56,6 +56,24 @@ test("Sankey reserves bypass lanes, stacks splits and merges, and keeps a single
   checkScene(scene);
 });
 
+test("a long bypass and a short sibling stay disjoint between the column ports", () => {
+  const links = [...Array.from({ length: 10 }, (_, i) => link(`P${i}`, "M1", 1)), link("P9", "End", 1),
+    ...Array.from({ length: 8 }, (_, i) => link(`M${i + 1}`, i === 7 ? "End" : `M${i + 2}`, 10))];
+  const scene = layout({ links, conservation: "strict" });
+  checkScene(scene);
+  assert.equal(scene.crossings.after, 0);
+  const pair = scene.marks.filter(m => m.label.startsWith("P9 to "));
+  assert.equal(pair.filter(m => viz.hitTest({ marks: [m] }, 43.114, 358, 0)).length, 1);
+  const [branch, bypass] = pair.map(m => m.points);
+  const top = bypass.slice(0, bypass.length / 2);
+  for (const [x, y] of branch.slice(branch.length / 2)) {
+    const i = top.findIndex(([u]) => u >= x);
+    const [u, v] = top[i], [a, b] = top[i - 1] ?? [u, v];
+    const edge = x === u ? v : b + (v - b) * (x - a) / (u - a);
+    assert.ok(y <= edge + 1e-9);
+  }
+});
+
 test("crossing reduction improves crossed layers and interleaved chords; zero passes pins input order", () => {
   const nodes = ["A", "B", "C", "D"].map(id => ({ id }));
   for (const kind of ["sankey", "chord"]) {
@@ -137,7 +155,7 @@ test("chords give reciprocal links and loops two distinct, equally weighted angu
   }
 });
 
-test("redistribution keeps one morphable mark per route, independent of weight, input order, or diagram", () => {
+test("redistribution preserves each route and fades rather than twisting incompatible outlines", () => {
   const links = [
     link("A:B", "C", 10), link("A", "B:C", 4),
     { ...link("A", "C", 1), id: "first" }, { ...link("A", "C", 0), id: "second" },
@@ -153,8 +171,27 @@ test("redistribution keeps one morphable mark per route, independent of weight, 
       assert.equal(next.value, 10 - e.value);
       const a = polygon(before, e), b = polygon(after, next);
       assert.notDeepEqual(a, b);
-      assert.deepEqual(polygon(mid, e), a.map(([x, y], i) => [(x + b[i][0]) / 2, (y + b[i][1]) / 2]));
+      if (kind === "sankey")
+        assert.deepEqual(polygon(mid, e), a.map(([x, y], i) => [(x + b[i][0]) / 2, (y + b[i][1]) / 2]));
+      else assert.equal(mid.marks.find(m => m.id === e.id).opacity, 0);
     }
+  }
+  const beforeTurn = layout({ ...cohorts, kind: "alluvial" }), afterTurn = layout({ ...cohorts, kind: "parallel-sets" });
+  const e = beforeTurn.ribbons[0];
+  for (const t of [.25, .522476, .75])
+    assert.deepEqual(polygon(viz.interpolate(beforeTurn, afterTurn, t), e), polygon(t < .5 ? beforeTurn : afterTurn, e));
+});
+
+test("an unchanged rotating chord retains its area and ring radius through a half turn", () => {
+  const wheel = x => layout({ kind: "chord", iterations: 0, conservation: "strict",
+    links: [link("A", "B", x), link("C", "D", 20), link("E", "F", 80 - x)] });
+  const a = wheel(10), b = wheel(63);
+  const area = points => points.reduce((sum, [x, y], i) => sum + x * points.at(i - 1)[1] - y * points.at(i - 1)[0], 0) / 2;
+  for (const t of [.25, .5, .75]) {
+    const frame = viz.validate(viz.interpolate(a, b, t));
+    const [x, y] = viz.select(frame, viz.id("flow", "node", "C"))[0].points[0];
+    close(Math.hypot(x - 320, y - 200), 160);
+    close(area(polygon(frame, a.ribbons[1])), area(polygon(a, a.ribbons[1])));
   }
 });
 
@@ -184,6 +221,9 @@ test("missing data never becomes zero or a shortcut through an unobserved stage"
   assert.throws(() => layout(config), /Missing/);
   assert.deepEqual(layout({ ...config, missing: "omit" }).ribbons, []);
   assert.throws(() => layout({ ...config, missing: "omit", conservation: "strict" }), /conservation/);
+  const duplicate = values => values.map(row => ({ ...row, id: "same" }));
+  assert.throws(() => layout({ missing: "omit", links: duplicate(links) }), /Duplicate/);
+  assert.throws(() => layout({ ...config, missing: "omit", paths: duplicate([cohorts.paths[0], config.paths[0]]) }), /Duplicate/);
 });
 
 test("empty, tiny, all-zero and extreme-scale scenes remain bounded, labeled JSON", () => {

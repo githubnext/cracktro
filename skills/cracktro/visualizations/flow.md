@@ -60,6 +60,9 @@ For a slide, pass `engine: "flow", states: [before, after]` to the
 [shared visualization adapter](../visualization-engines.md). Each ribbon
 has 64 points and a stable ID, even at zero. Keep IDs, dimensions, totals
 and order fixed for redistribution. `iterations: 0` prevents reordering.
+Bypasses use the same sampled bends as adjacent ribbons. Chords move
+around the ring; switching diagram kinds fades incompatible ribbons
+instead of folding them through one another.
 Each layout fits its own scale; the middle frame is a visual transition,
 not a new measurement. Do not tween unknown observations.
 
@@ -117,7 +120,8 @@ Compare widths at ports, not area or apparent thickness on bends.
   **entire** affected row, increments `omitted` and qualifies `summary`.
   Remaining balances cover only observed data. Use an explicit `"Unknown"`
   category for a known amount with unknown classification. Malformed rows,
-  absent values, duplicate IDs, unknown endpoints and overflow throw.
+  absent values, duplicate IDs (even on omitted rows), unknown endpoints
+  and overflow throw.
 - `nodes` gives `incoming`, `outgoing`, `net` (incoming minus outgoing),
   `status` and zero-based `stage`. Sources, sinks and isolated nodes are
   structural boundaries. `conservation: "report"` (default) lists internal
@@ -128,7 +132,7 @@ Compare widths at ports, not area or apparent thickness on bends.
 - `ribbons` gives each polygon `id`, endpoints, `value`, `sourceStart`,
   `targetStart` and `span`. Like node `start` and `span`, these are vertical
   viewBox units for columns, horizontal units for parallel sets or clockwise
-  radians from positive x for chords. `CracktroViz.select(scene, group)`
+  radians from positive x for chords. `CracktroViz.select(scene, { group })`
   follows a source for links or one complete cohort for paths.
 
 ## Limits and access

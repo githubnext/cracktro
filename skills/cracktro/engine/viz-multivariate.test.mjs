@@ -90,6 +90,36 @@ test("constant columns center; projection and inversion support fractional, reve
   assert.throws(() => project(axis, NaN), /finite/);
 });
 
+test("reordered connector vertices travel with their own axis dots and compound row names are selectable", () => {
+  const scene = layout(data), after = layout({ ...data, order: ["wait", "load", "change"] });
+  for (const t of [.25, .5, .75]) {
+    const frame = viz.interpolate(scene, after, t);
+    const [line] = viz.select(frame, { id: viz.id("profile", "C") });
+    line.pointIds.forEach((key, i) => {
+      const [dot] = viz.select(frame, { id: viz.id("value", "C", key) });
+      assert.deepEqual(line.points[i], [dot.x, dot.y]);
+    });
+  }
+  const key = viz.id("profile", "A");
+  const input = { axes: ["x", "y"], rows: [{ id: "A", values: { x: 0, y: 1 } }, { id: key, values: { x: 1, y: 0 } }] };
+  assert.equal(viz.select(layout(input), { group: key }).length, 3);
+  const filtered = layout({ ...input, filters: { x: [0, 0] } });
+  assert.deepEqual(viz.select(filtered, { group: key }), []);
+  assert.equal(viz.select(filtered, { id: key })[0].group, "A");
+});
+
+test("brushing a rendered value includes the dot without widening literal filters", () => {
+  const input = { axes: [{ id: "ms", domain: [0, 100] }, { id: "cost", domain: [0, 10] }, "jobs"],
+    rows: [{ id: "B", values: { ms: 56, cost: 6, jobs: 40 } }, { id: "C", values: { ms: 70, cost: 3, jobs: 80 } }] };
+  const parallel = layout(input), pairs = layout({ ...input, view: "matrix" });
+  const lower = invert(parallel.axes[0], viz.select(parallel, viz.id("value", "B", "ms"))[0].y, parallel.yRange);
+  const upper = invert(pairs.axes[1], viz.select(pairs, viz.id("pair", "C", "ms", "cost"))[0].y, pairs.axes[1].yRange);
+  const ids = filters => layout({ ...input, filters }).rows.map(row => row.id);
+  assert.deepEqual(ids({ ms: [lower, 100] }), ["B", "C"]);
+  assert.deepEqual(ids({ cost: [0, upper] }), ["C"]);
+  assert.deepEqual(ids({ ms: [56.00000000000001, 56.00000000000001] }), []);
+});
+
 test("finite JSON marks have bounded geometry, labels and stable identities across reordering and projection", () => {
   for (const view of views) {
     const scene = viz.validate(layout({ ...data, view, width: 1, height: 2 }));

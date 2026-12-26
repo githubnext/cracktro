@@ -32,12 +32,25 @@ test("hit testing respects paint order, polygon interiors, strokes, empty center
   const line = { kind: "line", id: "line", x1: 4, y1: 7, x2: 30, y2: 7, strokeWidth: 4 };
   assert.equal(V.hitTest(scene(line), 11, 9, 0), line);
   assert.equal(V.hitTest(scene(line), 41, 7), undefined);
+  assert.equal(V.hitTest(scene({ ...line, stroke: "none" }), 8, 7), undefined);
+  assert.equal(V.hitTest(scene({ ...a, fill: "none" }), 15, 10, 0), undefined);
+  assert.equal(V.hitTest(scene({ ...a, stroke: "red", strokeWidth: 2 }), 16, 10, 0).id, "a");
 });
 
 test("malformed scenes fail before SVG creation and unknown engines cannot choose scripts", async () => {
   assert.throws(() => V.svg(scene(a,a)), /duplicate/);
   for (const bad of [{ ...a, kind: "script" }, { ...a, fill: "url(https://example.org)" }, { ...b, points: [[10,Infinity]] },
-    { ...a, x: NaN }, { ...a, r: -1 }, { ...a, opacity: 2 }]) assert.throws(() => V.validate(scene(bad)));
+    { ...a, x: NaN }, { ...a, r: -1 }, { ...a, opacity: 2 }, { ...a, angles: [Infinity] },
+    { ...b, angles: [1] }, { ...b, pointIds: ["a", "a", "c"] }]) assert.throws(() => V.validate(scene(bad)));
   for (const engine of ["../field", "constructor", "toString", "viz.js"]) await assert.rejects(V.compute(engine, {}), /Unknown/);
   await assert.rejects(V.compute("plot", {}, { signal: AbortSignal.abort() }), { name: "AbortError" });
+});
+
+test("hexadecimal paints accept RGB or RGBA in short or long form only", () => {
+  for (const key of ["fill", "stroke"]) {
+    for (const value of ["#aBc", "#ABC4", "#1a2b3c", "#1a2b3c80"])
+      V.validate(scene({ ...a, [key]: value }));
+    for (const value of ["#12345", "#1234567"])
+      assert.throws(() => V.validate(scene({ ...a, [key]: value })), /Invalid SVG paint/);
+  }
 });

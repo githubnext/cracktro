@@ -257,6 +257,10 @@
       "reveal",
       "contrast"
     ],
+    "engines": {
+      "considered": ["matrix"],
+      "reason": "A formation-by-attacker matrix could index the nine verbal results, but the crest and the closed square explain why the result changes."
+    },
     "inventory": "In slides.md, this is the only slide with a hidden-depth reveal. the-hill-is-a-trap shows the same hill with a cutaway."
   },
   "review": {

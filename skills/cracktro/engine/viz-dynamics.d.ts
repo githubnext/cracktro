@@ -25,7 +25,7 @@ declare namespace CracktroDynamicsLayout {
     seeds?: readonly Point[];
     dt?: number;
     steps?: number;
-    /** Add 3D line geometry, Z = (t - half the requested duration) times this factor. */
+    /** Add 3D line geometry for paths with at least two samples, Z = (t - half the requested duration) times this factor. */
     timeDepth?: number;
     /** Direction samples per side and nullcline intervals per side. Zero disables a layer. */
     field?: number;

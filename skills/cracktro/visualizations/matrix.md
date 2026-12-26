@@ -74,7 +74,8 @@ distance for distance matrices, and Euclidean distance between row profiles
 otherwise. Generic tables cluster columns independently; square kinds reuse
 the row tree on both axes. `rowTree` and `columnTree` list merges with
 `left` and `right` member IDs and `distance`. Branch lengths encode differences
-in merge distance, scaled separately per axis. Ties favor earlier inputs;
+in merge distance, scaled separately per axis. Ties, including differences
+within two machine epsilons relative to the current best, favor earlier inputs;
 equal-height branches can coincide.
 The displayed leaf order is not unique. Scale features deliberately: large
 units dominate Euclidean distance, and correlation is not causation.

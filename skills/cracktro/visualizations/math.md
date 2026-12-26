@@ -63,7 +63,8 @@ Simpson quadrature with 256 subintervals. Shading runs to the original
 x axis; below-axis areas subtract even though they are shaded too.
 `results[1].estimate` is `{ at, value }` when `at` is supplied. The dot
 is on the derivative graph, not the source graph. Centered differences
-sample both sides of each x, even at the displayed endpoints. Both
+sample both sides of each x, even at the displayed endpoints. The spacing
+uses the domain span (capped at one unit) and the precision available at x. Both
 estimates refer to the original function, not transformed pixels.
 
 Use smooth functions and check important values independently. A centered
@@ -116,7 +117,8 @@ const section = await CracktroViz.compute("math", {
 
 `implicit` contours a continuous finite field at `level` (default 0) over
 the two axis domains **before** transformation. Marching squares interpolates
-grid crossings; `results` reports sample and segment counts before clipping.
+grid crossings. Segment identities follow grid edges, not the order in
+which branches appear. `results` reports sample and segment counts before clipping.
 Nonfinite samples throw. A pole between nodes can look like a root; tiny
 loops, tangencies and constant-level regions may have no visible boundary.
 Try a finer grid or the parametric form before drawing conclusions.
@@ -131,12 +133,14 @@ intersection results expose the transformed `point`.
 
 - Supply 1-16 plots, at most 64 nodes and depth 16 **per expression**.
   Scenes stop at 4096 marks. Invalid inputs and budget overruns throw.
-- Curves start with 16 chords. At each quarter, midpoint and three-quarter
-  sample, projected deviation from the chord must be within `tolerance`
-  (default 0.5 viewBox units). Otherwise bisect, up to `maxDepth` (0-8,
-  default 8). Undefined or still unresolved leaves become breaks. Inspect
+- Curves start with 16 chords. Each chord is checked at the quarter,
+  midpoint and three-quarter positions, plus an off-grid position to
+  catch periodic aliases. If a probe misses the projected chord by more
+  than `tolerance` (default 0.5 viewBox units), bisect and check again
+  up to `maxDepth` (0-8, default 8). Undefined or unresolved leaves
+  become breaks. Inspect
   `results[i].gaps` and `samples`; a gap need not be a mathematical pole.
-  For depth `d`, at most `64 * 2**d + 1` curve samples are taken. Time and
+  For depth `d`, at most `96 * 2**d - 15` curve samples are taken. Time and
   storage grow linearly in samples for a fixed expression.
 - Implicit `resolution` is 2-128 cells per axis (default 64); grid work
   and storage are quadratic. Lower it for repeated layouts. No finite

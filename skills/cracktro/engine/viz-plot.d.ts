@@ -99,13 +99,15 @@ declare global {
   namespace CracktroViz {
     interface Engines { plot: typeof CracktroPlot }
     interface Transforms {
-      plot: Pick<typeof CracktroPlot, "domain" | "coordinates" | "bin" | "stack" | "quantile" | "ecdf" | "kde" |
+      plot: Pick<typeof CracktroPlot, "domain" | "coordinates" | "bin" | "quantile" | "ecdf" | "kde" |
         "dot" | "line" | "area" | "rectangle" | "interval" | "placeLabels">;
     }
     function transform<S extends CracktroPlot.ScaleSpec>(engine: "plot", method: "scale",
       args: readonly [S], options?: WorkerOptions): Promise<CracktroPlot.ScaleResult<S>>;
     function transform<T, K extends keyof T>(engine: "plot", method: "group",
       args: readonly [readonly T[], K], options?: WorkerOptions): Promise<CracktroPlot.Group<T, K>[]>;
+    function transform<K extends string, T extends Record<K, number>>(engine: "plot", method: "stack",
+      args: readonly [readonly T[], readonly K[]], options?: WorkerOptions): Promise<ReturnType<typeof CracktroPlot.stack<K>>>;
     function transform<T, K extends keyof T>(engine: "plot", method: "facet",
       args: Readonly<Parameters<typeof CracktroPlot.facet<T, K>>>, options?: WorkerOptions): Promise<(CracktroPlot.Group<T, K> & CracktroPlot.Box)[]>;
   }

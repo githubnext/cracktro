@@ -70,6 +70,7 @@
     "audience": "Readers who know air and water but not partial-pressure notation.",
     "data": "Qualitative order of air and water pCO₂, reference and stronger wind at fixed solubility.",
     "intent": ["flow", "comparison"], "patterns": ["reveal", "contrast"],
+    "engines": {"considered": ["flow", "field"], "reason": "The pressure ordering gives a direction but no transfer weights or sampled grid. Show arrows across a cutaway rather than implying measured fluxes."},
     "inventory": "This section shows direction; the next slide uses calibrated velocities and an aligned wind plot."
   },
   "review": {

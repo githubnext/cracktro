@@ -18,6 +18,8 @@ function checkScene(scene) {
     if (m.kind === "line") {
       inside(m.x1, m.y1);
       inside(m.x2, m.y2);
+    } else if (m.points) {
+      for (const [x, y] of m.points) inside(x, y);
     } else {
       inside(m.x, m.y);
       if (m.kind === "rect") inside(m.x + m.width, m.y + m.height);
@@ -81,6 +83,22 @@ test("the lattice merges identical inclusive intersections and contains only cov
   assert.equal(empty.nodes[0].count, 0);
 });
 
+test("lattice diamonds separate incomparable nodes and skipped covers bypass intervening boxes", () => {
+  const diamond = sets.layout({ view: "lattice", sets: rows([1], [1], [2]) });
+  const [, left, right] = diamond.nodes;
+  assert.equal(diamond.edges.length, 4);
+  assert.equal(left.y, right.y);
+  assert.notEqual(left.x, right.x);
+  const longer = sets.layout({ view: "lattice", sets: rows([1, 2], [2], [3]) });
+  checkScene(longer);
+  const box = longer.marks.find(m => m.id === viz.id("inclusive", "A", "B"));
+  const route = longer.marks.find(m => m.kind === "polyline");
+  const [, [x, top], [u, bottom]] = route.points;
+  assert.ok(top <= box.y && bottom >= box.y + box.height);
+  assert.equal(x, u);
+  assert.ok(x < box.x || x > box.x + box.width);
+});
+
 function memberships(circles, x, y) {
   return circles.filter(d => Math.hypot(x - d.x, y - d.y) < d.r).flatMap(d => d.sets).sort();
 }
@@ -97,6 +115,17 @@ test("Euler omits empty regions and shares identical boundaries; Venn shows ever
   const ring = sets.layout({ sets: trio([1, 2, 3, 4, 5, 6]), view: "euler" });
   assert.equal(ring.zones.length, 6);
   assert.equal(ring.zones.some(z => z.sets.length === 3), false);
+});
+
+test("nested Euler labels find open space even when the centroid and left arc are blocked", () => {
+  const values = Array.from({ length: 20 }, (_, i) => i + 1);
+  const draw = input => sets.layout({ sets: input, view: "euler", areaProportional: true });
+  const scene = draw(rows(values.slice(0, 4), values.slice(4, 10), values));
+  const zone = scene.zones.find(z => z.count === 10);
+  assert.ok(scene.circles.every(d => Math.abs(Math.hypot(d.x - zone.x, d.y - zone.y) - d.r) > 30));
+  assert.ok(scene.marks.find(m => m.label === "Only C: 10").fontSize >= 16);
+  const input = rows([0, 1], [1]);
+  for (const pair of [input, input.toReversed()]) assert.ok(draw(pair).marks.some(m => m.label === "Only A"));
 });
 
 test("all three-set Euler outputs place counts inside the right regions without inventing overlaps", () => {

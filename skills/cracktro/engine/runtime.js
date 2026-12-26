@@ -6591,14 +6591,22 @@
       scheduler?.destroy();
       scheduler = loading = failure = lastFrame = rendererUs = undefined;
     }
-    function mount() {
+    /** @param {number} [entry] Omitted when remounting the graph of a parked tour. */
+    function mount(entry) {
       if (loading) return loading;
+      const current = visit;
+      for (const view of views) {
+        // Native canvases resume via sampledRenderers; graph-only views can restore their own state.
+        const ready = entry === undefined ? view.resume?.() : view.enter(entry);
+        Promise.resolve(ready).catch(error => {
+          if (current === visit) report(error);
+        });
+      }
       if (location.protocol === "file:") {
         report(new Error(`CracktroDeck: serve #${slide.id} over HTTP(S) to use its animation graph`));
         loading = Promise.resolve();
         return loading;
       }
-      const current = visit;
       loading = loadEngineScript("animation.js", "CracktroAnimation", RUNTIME_SRC, "module").then(() => {
         if (current !== visit || failure) return;
         scheduler = Reflect.get(window, "CracktroAnimation")(slide.el, spec, {
@@ -6626,18 +6634,14 @@
         scheduler.control(action, now() - start, ms);
       },
     });
-    slide.enter = function (dir) {
+    slide.enter = function (dir = 1) {
       stop();
       starts.length = 0;
       clock = { offset: 0 };
       direction = dir;
       start = now();
       enter?.call(this, dir);
-      const current = visit;
-      for (const view of views) Promise.resolve(view.enter(dir)).catch(error => {
-        if (current === visit) report(error);
-      });
-      void mount();
+      void mount(dir);
     };
     slide.leave = function (dir) {
       stop();
@@ -13336,13 +13340,18 @@
         if (wait) throw new Error(wait.textContent || "Checkpoint did not render");
       }
       await pdfFrame();
-      let done = false,
-        taken = 0;
-      for (let k = 0; k < 120; k++) {
+      let done = false, taken = 0, completed = 0;
+      // Allow an advance, a clock seek and a worker frame per completed step.
+      // Keep the original stall budget for uncounted or non-advancing hooks.
+      while (taken < 120 + 3 * completed) {
         const r = s.remaining?.() || 0;
         if (Number.isFinite(r) && r > 0) clockOff -= r + 50;
-        else if (s.onNext?.()) clockOff -= 4000;
-        else {
+        else if (s.onNext?.()) {
+          clockOff -= 4000;
+          const steps = s.steps?.();
+          if (steps && steps[0] === completed + 1 && Number.isSafeInteger(steps[1]) && steps[0] <= steps[1] && steps[1] <= 4096)
+            completed++;
+        } else {
           done = true;
           break;
         }

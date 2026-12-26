@@ -2774,6 +2774,8 @@ declare namespace CracktroDeck.Sim {
     scores: RegressionScore[];
     observations: RegressionObservation[];
     prediction?: StatisticalResult;
+    /** Training means and scales in predictor order; beta starts with the standardized model's intercept. */
+    standardized?: { means: number[]; scales: number[]; beta: number[] };
   }
   type StatisticalExpression =
     | { value: number }

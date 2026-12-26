@@ -128,7 +128,9 @@ Overlap alone is not a significance test.
 `group(rows,key)` preserves first occurrence; `facet(rows,key,{width,height,columns,gap})`
 adds row-major panel bounds. `stack(rows,keys)` returns each layer's
 `key,value,start,end` in key order, accumulating positives and negatives
-separately from zero per row. Don't stack quantities with different units
+separately from zero per row. Only the selected keys must exist and be
+numeric; a row can still carry a string `id` or other metadata.
+Don't stack quantities with different units
 or turn missing values into zeros.
 
 ## Limits and access

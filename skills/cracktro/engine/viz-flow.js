@@ -25,7 +25,7 @@
   function read({ nodes, links, stages, paths, missing = "error", conservation = "report" }, cohorts) {
     if (missing !== "error" && missing !== "omit") throw new TypeError("Expected missing: error or omit");
     if (conservation !== "report" && conservation !== "strict") throw new TypeError("Expected conservation: report or strict");
-    const byId = new Map(), rows = new Map(), ribbons = [];
+    const byId = new Map(), ids = new Set(), rows = new Map(), ribbons = [];
     let omitted = 0;
     function add(id, label, stage) {
       if (byId.has(id)) throw new Error(`Duplicate node: ${id}`);
@@ -58,7 +58,11 @@
         if (nodes !== undefined && !byId.has(s)) throw new Error(`Unknown node: ${s}`);
       }
       if (value !== null && V.finite(value, "flow value") < 0) throw new RangeError("Flow values must be nonnegative");
-      if (id !== undefined) text(id, "row id");
+      if (id !== undefined) {
+        text(id, "row id");
+        if (ids.has(id)) throw new Error(`Duplicate flow id: ${id}`);
+        ids.add(id);
+      }
       if (value === null || categories.includes(null)) {
         if (missing === "error" || conservation === "strict") throw new Error("Missing flow data; cannot establish conservation");
         omitted++;
@@ -66,7 +70,6 @@
       }
       const key = V.id("flow", cohorts ? "path" : "link", ...(id === undefined ? categories : [id]));
       const previous = rows.get(key);
-      if (previous && id !== undefined) throw new Error(`Duplicate flow id: ${id}`);
       rows.set(key, { categories, value: V.finite((previous?.value ?? 0) + value, "aggregate flow"), id });
     }
     if (cohorts && rows.size * (stages.length - 1) > MAX_RIBBONS) throw new RangeError(`At most ${MAX_RIBBONS} ribbons`);
@@ -229,9 +232,10 @@
     return { columns: best, crossings: { before, after } };
   }
 
-  function caption(labels, id, text, x, y, anchor, room, fill = "currentColor") {
+  function caption(labels, id, text, x, y, anchor, room, fill = "currentColor", angle = undefined) {
     if (text.length * 9 <= room) labels.push({
       id: V.id("flow", "caption", id), label: text, kind: "text", text, x, y, anchor, fontSize: 12, fill,
+      ...(angle === undefined ? {} : { angles: [angle] }),
     });
   }
 
@@ -284,27 +288,38 @@
             last ? "end" : "start", (pitch - bar) / 2 - 8);
       }
     }
-    function points(e) {
+    // Adjacent bands must use the same piecewise-linear easing, including bypasses.
+    const knots = columns.map(column => Math.min(SIDE, ...column.flatMap(n =>
+      n.out.map(e => Math.floor(SIDE / (e.route.length - 1))))));
+    function outline(e) {
       const legs = e.route.length - 1;
-      // Budget at least two samples per leg, with both sides sharing each abscissa.
       /** @type {CracktroViz.Point[]} */
       const boundary = new Array(2 * SIDE);
       let k = 0;
+      function add(x, y) {
+        boundary[k] = vertical ? [y, x] : [x, y];
+        boundary[boundary.length - 1 - k] = vertical ? [y + e.span, x] : [x, y + e.span];
+        k++;
+      }
       for (let i = 0; i < legs; i++) {
         const a = e.route[i], b = e.route[i + 1];
         const from = i ? a.start : e.sourceStart, to = i + 1 === legs ? e.targetStart : b.start;
-        const samples = Math.floor(SIDE * (i + 1) / legs) - Math.floor(SIDE * i / legs);
-        for (let j = 0; j < samples; j++) {
-          const t = j / (samples - 1), x = a.axis + bar + (b.axis - a.axis - bar) * t;
-          const y = from + (to - from) * (vertical ? t : t * t * (3 - 2 * t));
-          boundary[k] = vertical ? [y, x] : [x, y];
-          boundary[boundary.length - 1 - k] = vertical ? [y + e.span, x] : [x, y + e.span];
-          k++;
+        const count = knots[a.stage], samples = Math.floor(SIDE * (i + 1) / legs) - k;
+        const at = t => vertical ? t : t * t * (3 - 2 * t);
+        const point = (t, u) => add(a.axis + bar + (b.axis - a.axis - bar) * t, from + (to - from) * u);
+        point(0, 0);
+        for (let j = 1; j < count; j++) {
+          const start = (j - 1) / (count - 1), end = j / (count - 1);
+          // Subdivide the shared chord, not the curve, to keep the fixed vertex budget.
+          const parts = Math.round(end * (samples - 1)) - Math.round(start * (samples - 1));
+          for (let s = 1; s < parts; s++)
+            point(start + (end - start) * (s / parts), at(start) + (at(end) - at(start)) * (s / parts));
+          point(end, at(end));
         }
       }
-      return boundary;
+      return { points: boundary };
     }
-    return { marks, labels, points };
+    return { marks, labels, outline };
   }
 
   function wheel({ width, height }, nodes) {
@@ -327,33 +342,48 @@
         e.span = span(e.value);
         cursor += e.span;
       }
-      const arc = r => Array.from({ length: SIDE + 1 }, (_, j) => polar(angle + n.span * (j / SIDE), r));
+      const arc = Array.from({ length: SIDE + 1 }, (_, j) => angle + n.span * (j / SIDE));
+      const angles = arc.concat(arc.slice().reverse());
       const id = V.id("flow", "node", n.id), mid = angle + n.span / 2;
-      marks.push({ id, label: n.description, kind: "polygon", points: arc(outer).concat(arc(inner).reverse()),
+      marks.push({ id, label: n.description, kind: "polygon", angles,
+        points: angles.map((a, i) => polar(a, i <= SIDE ? outer : inner)),
         fill: n.fill, opacity: n.span ? 1 : 0 });
       if (outer >= 80 && n.span * outer >= 20) {
         const [x, y] = polar(mid, outer + 8);
-        caption(labels, id, n.label, x, y, x < cx ? "end" : "start", Math.min(x, width - x) - 4);
+        caption(labels, id, n.label, x, y, x < cx ? "end" : "start", Math.min(x, width - x) - 4, "currentColor", mid);
       }
       angle += n.span + gap;
     }
-    function points(e) {
+    function outline(e) {
       /** @type {CracktroViz.Point[]} */
       const points = [];
+      const angles = [], turn = 2 * Math.PI;
       const head = Math.min(9, inner * 0.1, inner * e.span / 3);
-      function curve([x, y], [u, v]) {
+      function curve(start, r, end, s) {
+        const [x, y] = polar(start, r), [u, v] = polar(end, s);
         for (let i = 0; i < SIDE - ARC; i++) {
           const t = i / (SIDE - ARC), a = (1 - t) ** 2, b = t * t;
-          points.push([cx + (x - cx) * a + (u - cx) * b, cy + (y - cy) * a + (v - cy) * b]);
+          const dx = (x - cx) * a + (u - cx) * b, dy = (y - cy) * a + (v - cy) * b;
+          points.push([cx + dx, cy + dy]);
+          // Keep the winding of the ports, even across atan2's branch cut.
+          const theta = Math.atan2(dy, dx), reference = start + (end - start) * t;
+          angles.push(theta + turn * Math.round((reference - theta) / turn));
         }
       }
-      curve(polar(e.sourceStart + e.span, inner), polar(e.targetStart, inner - head));
-      for (let i = 0; i < ARC; i++) points.push(polar(e.targetStart + e.span * (i / ARC), i === ARC / 2 ? inner : inner - head));
-      curve(polar(e.targetStart + e.span, inner - head), polar(e.sourceStart, inner));
-      for (let i = 0; i < ARC; i++) points.push(polar(e.sourceStart + e.span * (i / ARC), inner));
-      return points;
+      function port(start, inset) {
+        for (let i = 0; i < ARC; i++) {
+          const angle = start + e.span * (i / ARC);
+          angles.push(angle);
+          points.push(polar(angle, i === ARC / 2 ? inner : inner - inset));
+        }
+      }
+      curve(e.sourceStart + e.span, inner, e.targetStart, inner - head);
+      port(e.targetStart, head);
+      curve(e.targetStart + e.span, inner - head, e.sourceStart, inner);
+      port(e.sourceStart, 0);
+      return { points, angles };
     }
-    return { marks, labels, points };
+    return { marks, labels, outline };
   }
 
   /** @param {CracktroFlow.Config} config @returns {CracktroFlow.Scene} */
@@ -370,7 +400,7 @@
     const geometry = circular ? wheel(size, columns[0]) : bands(size, columns, stages, kind === "parallel-sets");
     /** @type {CracktroViz.Mark[]} */
     const marks = ribbons.map(e => ({
-      id: e.id, label: e.label, group: e.group, kind: "polygon", points: geometry.points(e),
+      id: e.id, label: e.label, group: e.group, kind: "polygon", topology: kind, ...geometry.outline(e),
       fill: e.path[0].fill, opacity: e.span ? 0.48 : 0,
     }));
     marks.push(...geometry.marks, ...geometry.labels);

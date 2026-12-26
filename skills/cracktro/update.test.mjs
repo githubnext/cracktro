@@ -52,6 +52,29 @@ test("shared decks keep sharing core files unless they already have a local mirr
   assertCurrent(dir, "operators/Ambient.js");
 });
 
+test("runtime refresh preserves authored viz.js and only upgrades a managed host", t => {
+  const dir = fixture(t, '<script src="./runtime.js"></script><script src="./viz.js"></script><script src="./deck/viz.js"></script>');
+  const host = join(dir, "viz.js"), helper = "window.drawLocalChart = () => {};";
+  writeFileSync(host, helper);
+  mkdirSync(join(dir, "deck"));
+  writeFileSync(join(dir, "deck", "viz.js"), 'import "../viz.js?v=1";');
+  writeFileSync(join(dir, "deck.js"), 'import "./deck/../viz.js";');
+  updateRuntime(dir);
+  updateRuntime(dir, { sharedRuntime: true });
+  assert.equal(readFileSync(host, "utf8"), helper);
+  assert.ok(!existsSync(join(dir, "viz-worker.js")));
+  writeFileSync(join(dir, "runtime.js"), "unchanged on conflict");
+  assert.throws(() => updateRuntime(dir, { selected: ["viz-flow"] }), /refusing to overwrite authored .*viz\.js/);
+  writeFileSync(join(dir, "deck.js"), 'import "./viz.js"; CracktroViz.compute("sets", config);');
+  assert.throws(() => updateRuntime(dir), /refusing to overwrite authored .*viz\.js/);
+  assert.equal(readFileSync(join(dir, "runtime.js"), "utf8"), "unchanged on conflict");
+  assert.equal(readFileSync(host, "utf8"), helper);
+  writeFileSync(host, "// cracktro-runtime: viz.js\n// outdated host");
+  updateRuntime(dir);
+  assertCurrent(dir, "viz.js");
+  assertCurrent(dir, "viz-worker.js");
+});
+
 test("a symlinked runtime destination fails before any runtime files are written", t => {
   const dir = fixture(t, '<script src="./runtime.js"></script>');
   writeFileSync(join(dir, "runtime.js"), "stale");

@@ -35,20 +35,21 @@ function skipQuoted(source, start) {
 
 function skipTemplateLiteral(source, start) {
   let i = start + 1;
-  let dynamic = false;
+  const expressions = [];
   while (i < source.length && source[i] !== "`") {
     if (source[i] === "\\") {
       i += 2;
       continue;
     }
     if (source[i] === "$" && source[i + 1] === "{") {
-      dynamic = true;
-      i = skipBalancedExpr(source, i + 2);
+      const begin = i + 2;
+      i = skipBalancedExpr(source, begin);
+      expressions.push(source.slice(begin, i - 1));
       continue;
     }
     i++;
   }
-  return { end: i < source.length ? i + 1 : i, dynamic };
+  return { end: i < source.length ? i + 1 : i, expressions };
 }
 
 function skipBalancedExpr(source, start) {
@@ -135,7 +136,7 @@ export function tokenizeWithSpans(source) {
     if (c === "`") {
       const startLine = line;
       const start = i;
-      const { end, dynamic } = skipTemplateLiteral(source, i);
+      const { end, expressions } = skipTemplateLiteral(source, i);
       const raw = source.slice(start + 1, Math.max(start + 1, end - 1));
       line += countNewlines(source.slice(start, end));
       out.push({
@@ -144,7 +145,8 @@ export function tokenizeWithSpans(source) {
         start,
         end,
         string: true,
-        staticText: dynamic ? null : unescapeSimpleString(raw),
+        staticText: expressions.length ? null : unescapeSimpleString(raw),
+        expressions,
       });
       i = end;
       continue;
@@ -605,21 +607,8 @@ function extractFreeIdentifiers(tokens) {
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i];
     if (tok.string) {
-      // Scan dynamic template expressions `${...}` inside template tokens
-      if (tok.text.startsWith("`") && tok.staticText === null) {
-        let k = 1;
-        while (k < tok.text.length - 1) {
-          if (tok.text[k] === "\\") { k += 2; continue; }
-          if (tok.text[k] === "$" && tok.text[k + 1] === "{") {
-            const exprEnd = skipBalancedExpr(tok.text, k + 2);
-            const inner = tok.text.slice(k + 2, Math.max(k + 2, exprEnd - 1));
-            for (const id of extractFreeIdentifiers(tokenizeWithSpans(inner))) used.add(id);
-            k = exprEnd;
-            continue;
-          }
-          k++;
-        }
-      }
+      for (const inner of tok.expressions ?? [])
+        for (const id of extractFreeIdentifiers(tokenizeWithSpans(inner))) used.add(id);
       continue;
     }
     if (tok.text === "{") {

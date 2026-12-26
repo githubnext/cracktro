@@ -177,7 +177,7 @@ export default (() => {
       return [
         view("Paths", "Two launches", "Start at the same position with different velocities. Follow the numerical paths for 16 time units toward the stable wells.", { ...phase, field: 0, nullclines: 0 }),
         view("Basins", "361 trials", "Each cell estimates a destination by numerical integration. The curved boundary separates initial conditions, not physical walls.", { ...phase, view: "basins", grid: 19, field: 9 }),
-        view("Branches", `Wells at ±${Math.sqrt(parameter).toFixed(2)}`, "Sweep the parameter from -1 to the chosen value. For positive values two stable branches emerge. These positions are analytical, unlike the paths.", { model, view: "bifurcation", range: [-1, parameter] }),
+        view("Branches", `Sweep to ${parameter}`, "Sweep the parameter from -1 to the chosen value. For positive values two stable branches emerge. These positions are analytical, unlike the paths.", { model, view: "bifurcation", range: [-1, parameter] }),
       ];
     },
   };

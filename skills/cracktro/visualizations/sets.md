@@ -67,13 +67,16 @@ const scaled = await CracktroViz.compute("sets", {
   represents the union; the bottom requires every set. Equal intersections
   collapse to one node labeled with all sets containing it. Here Tests and
   the three-way intersection are the same node. `edges` link node IDs
-  from broader to narrower, omitting transitive shortcuts. Crossings are
-  not nodes; do not sum these counts.
+  from broader to narrower, omitting transitive shortcuts. Rows show
+  longest cover depth; links skipping rows use empty lanes. Crossings
+  are not nodes; do not sum these counts.
 - **`venn`** shows all combinations inside the circles, including zeros.
   **`euler`** shows only occupied regions; identical sets share a disk and
   empty sets have none. Read the letter key above the circles: `AB` means
   A and B only. `circles` gives centers and radii; `zones` gives an interior
   point and exact count per combination, combining any disconnected parts.
+  Captions use the clearest sampled location along the arcs or at the
+  average of the containing centers. Small regions can still need a table.
 
 ## When circles cannot tell the truth
 

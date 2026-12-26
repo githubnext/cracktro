@@ -122,11 +122,11 @@
       d[i][j] = d[j][i] = metric(i, j);
     const active = names.map((name, slot) => ({ slot, members: [name] })), tree = [];
     while (active.length > 1) {
-      // Reuse the earlier slot. Strict comparisons break ties by input order.
+      // Weighted updates can put equal linkage distances a few ulps apart.
       let a, b, distance = Infinity;
       for (let i = 0; i < active.length; i++) for (let j = i + 1; j < active.length; j++) {
         const candidate = d[active[i].slot][active[j].slot];
-        if (candidate < distance) { a = i; b = j; distance = candidate; }
+        if (candidate < distance * (1 - 2 * Number.EPSILON)) { a = i; b = j; distance = candidate; }
       }
       const { slot: i, members: left } = active[a], { slot: j, members: right } = active[b];
       tree.push({ left, right, distance });

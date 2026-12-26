@@ -42,6 +42,16 @@ test("composition evaluates inner first; a tighter chord tolerance refines curve
   assert.deepEqual(limited.marks, []);
 });
 
+test("periodic functions retain their cycles on both the initial and bisected quarter grids", () => {
+  for (const cycles of [32, 64]) {
+    const scene = draw({ kind: "function", f: ["sin", ["*", cycles, "x"]] }, { xDomain: [0, 2 * Math.PI] });
+    const ys = scene.marks[0].points.map(p => p[1]);
+    assert.equal(ys.filter((y, i) => y < ys[i - 1] && y < ys[i + 1]).length, cycles);
+    near(Math.min(...ys), 100);
+    near(Math.max(...ys), 300);
+  }
+});
+
 test("undefined samples and unresolved poles between samples never connect opposite branches", () => {
   for (const pole of [0, .13]) {
     const f = ["/", 1, ["-", "x", pole]];
@@ -73,6 +83,13 @@ test("implicit contours use the sampled field, then transform the level set with
   assert.deepEqual(draw({ kind: "implicit", f: 0 }).marks, []);
 });
 
+test("a new implicit branch does not move a stationary branch in other cells", () => {
+  const plot = { kind: "implicit", resolution: 4, f: ["*", ["-", "x", .5], ["-", ["+", "x", 1.5], "progress"]] };
+  const at = progress => draw(plot, { xDomain: [-1, 1], yDomain: [-1, 1], progress });
+  const mid = V.interpolate(at(0), at(1), .5);
+  assert.equal(mid.marks.filter(m => m.x1 === 300 && m.x2 === 300 && m.opacity === 1).length, 4);
+});
+
 test("derivative marker and signed Simpson integral use input coordinates, not screen pixels", () => {
   const cube = ["pow", "x", 3];
   const scene = layout({ ...box, plots: [
@@ -95,6 +112,14 @@ test("derivative marker and signed Simpson integral use input coordinates, not s
   checkScene(clipped);
   assert.ok(clipped.marks[0].points.some(([x, y]) => x === clipped.width && y === 0));
   assert.throws(() => draw({ kind: "derivative", f: ["/", 1, "x"], at: 0 }), /finite/);
+});
+
+test("numerical estimates respect narrow and translated domains and large finite integrands", () => {
+  const slope = (f, at, xDomain) => draw({ kind: "derivative", f, at }, { xDomain }).results[0].estimate.value;
+  near(slope(["sin", ["-", "x", 1e6]], 1e6, [999999, 1000001]), 1);
+  near(slope(["sqrt", "x"], 5e-7, [1e-7, 1e-6]), .5 / Math.sqrt(5e-7), 1e-6);
+  const large = draw({ kind: "integral", f: 1e306 }, { xDomain: [0, 1], yDomain: [0, 1e307] });
+  near(large.results[0].value / 1e306, 1);
 });
 
 test("progress interpolates the linear map and origin separately with stable keys and no state", () => {
@@ -133,6 +158,9 @@ test("construction points survive clipping; parallel, zero-length and disjoint i
   assert.deepEqual(scene.results[0].point, [1, 0]);
   assert.deepEqual(scene.results[1].point, [-1, 1]);
   assert.ok(!scene.marks.some(m => m.group === "outside"));
+  const shared = [.3, .1];
+  for (const second of [[[.1, 0], shared], [shared, [.1, 0]]])
+    assert.deepEqual(draw({ kind: "intersection", first: [[0, 0], shared], second }).results[0].point, shared);
   for (const second of [[[0, 1], [1, 1]], [[0, 0], [0, 0]], [[2, -1], [2, 1]]])
     assert.throws(() => draw({ kind: "intersection", first: [[0, 0], [1, 0]], second }), /segments/i);
   assert.throws(() => draw({ kind: "circle", center: [0, 0], radius: 0 }), /radius/);

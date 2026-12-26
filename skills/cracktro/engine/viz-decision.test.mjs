@@ -94,6 +94,23 @@ test("interpolated boundaries, filled cells and iterates share physical coordina
   assert.equal(saddle.boundary.length, 4);
 });
 
+test("edge equalities, narrow domains and close thresholds preserve the sampled decision", () => {
+  const corner = checked({ surface: [[1, 1], [1, 0]], threshold: 1 });
+  assert.equal(area(corner.feasible), 0);
+  assert.equal(corner.boundary.length, 2);
+  const ridge = checked({ surface: [[1, 0, 1], [1, 0, 1]], threshold: 0 });
+  assert.deepEqual(ridge.boundary, [[[1, 0], [1, 1]]]);
+  const narrow = checked({ surface: [[0, 1], [0, 1]], threshold: .5, xDomain: [1, 1 + Number.EPSILON] });
+  for (const tile of viz.select(narrow, "response")) near(tile.width, 259.2);
+  for (const [x] of viz.select(narrow, "boundary")[0].points) near(x, 348.8);
+  const response = checked({ surface: Array(2).fill([.9999998, .99999995]), threshold: .9999999 });
+  assert.match(viz.select(response, viz.id("text", "key"))[0].text, /0\.9999999 \| 0\.9999998 to 0\.99999995/);
+  const plane = checked({ points: [{ id: "a", x: 1e8, y: 0 }, { id: "b", x: 1.001e8, y: 1 }] });
+  const [lo, hi] = ["x0", "x1"].map(k => viz.select(plane, viz.id("text", k))[0]);
+  assert.notEqual(lo.text, hi.text);
+  assert.notEqual(lo.label, hi.label);
+});
+
 test("tornado ranks endpoint spans without reversing the input settings or hiding same-side changes", () => {
   const factors = [{ id: "same", low: 11, high: 14 }, { id: "reverse", low: 14, high: 8 }];
   const { factors: ranked, marks } = checked({ baseline: 10, factors });
@@ -150,6 +167,20 @@ for (const family of ["linear", "logistic"]) {
     assert.throws(() => layout({ state }), /xDomain/);
   });
 }
+
+test("decision surfaces retain the fitted response near a large predictor offset", async t => {
+  const base = 1e15, x = [0, 0, 16, 16, 32, 32].map(v => base + v), y = [0, 1, 0, 1, 0, 1];
+  const z = x.map((v, i) => v - base + y[i] + .01);
+  const state = await completed(t, CracktroSim.regression({
+    data: { columns: [{ name: "x", values: x }, { name: "y", values: y }, { name: "z", values: z }] },
+    predictors: ["x", "y"], response: "z", predict: [base, 0],
+  }));
+  const config = { state, xDomain: [base, base + 32], yDomain: [0, 1], threshold: .005 };
+  const scene = checked(config);
+  near(scene.surface[0][0], state.prediction.estimate);
+  assert.equal(scene.boundary.length, 0);
+  assert.match(layout({ ...config, state: { ...state, standardized: undefined } }).summary, /lose precision/);
+});
 
 test("rejects incomplete, conflicting, unbounded and non-finite inputs before returning a scene", () => {
   const p = { id: "p", x: 1, y: 2 }, points = [p], surface = [[0, 1], [1, 2]];

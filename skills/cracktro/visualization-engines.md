@@ -78,6 +78,7 @@ for the return value. Every [typed layout](engine/viz.d.ts) contains:
 - Each mark has a unique `id`, `kind`, geometry and optional `group`, `label`,
   `fill`, `stroke`, `strokeWidth` and `opacity`. Use `CracktroViz.id(...parts)`
   for compound keys. Do not key by the current rank or pixel position.
+  Hexadecimal fills and strokes take 3, 4, 6 or 8 digits (RGB or RGBA).
 - Marks use viewBox units from top left, x right, y down. Circles have
   `x,y,r`; rectangles `x,y,width,height`; lines `x1,y1,x2,y2`; polygons
   and polylines `points` as `[x,y]` pairs; text `x,y,text` with optional
@@ -96,6 +97,9 @@ mark at a viewBox point (default tolerance 2), or `undefined`. Convert a
 pointer with `new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse())`
 on a mounted image. Text metrics depend on the host and are excluded.
 `CracktroViz.select(scene, key)` finds a mark ID or group across views.
+Use `{ id: key }` or `{ group: key }` instead of a string when names may
+overlap. Picking respects paint order and adds stroke width only for a
+painted stroke.
 The SVG exposes `data-viz-id`, `data-viz-group` and `data-viz-label`; these
 are metadata, not keyboard controls. Provide named buttons or a reading table
 for the same selection without pointing or distinguishing colors.
@@ -127,7 +131,7 @@ hooks. It lays out 2-64 states once per visit, not per frame. The first is
 visible on entry, then each advance samples a `StepRise` track (`duration`
 in ms, default 480). Back steps restore earlier endpoints. Pass `onStep`
 to update a visible explanation. Reduced motion settles the selected step;
-export samples the final step. Write the conclusion and key values with
+export advances through all states and captures the final one. Write the conclusion and key values with
 units and uncertainty in visible text and the [reading view](data-stories.md).
 
 For a custom graph, use `viz: { host, engine: "matrix", states }` or
@@ -138,11 +142,18 @@ it the presenter step selects the state; `--reveal-1` and later numbered
 signals interpolate advances if provided. `CracktroViz.interpolate(a,b,t)`
 matches IDs, moves compatible shapes and equal-length point arrays, and fades
 unmatched or incompatible marks. In-between frames are not new observations.
+Set a different `topology` string on incompatible outlines. For polygons
+and polylines, optional `pointIds` track vertices by identity rather than
+slot. Alternatively, `angles` supplies one unwrapped clockwise angle in
+radians from positive x per vertex (one for a circle or text anchor).
+This interpolates radius and angle about the viewBox center.
 
 Use `await CracktroViz.update(host, nextStates)` on an active worker output
 for a filter or slider. Keep the state count and engine unchanged. A newer
 update cancels stale work. Leaving aborts the visit, terminates pending
-workers and removes the SVG. For standalone `compute` and `transform`, pass an
+workers and removes the SVG. Returning to a parked tour with B restores
+the presenter step and recomputes the latest inputs, not the initial ones.
+For standalone `compute` and `transform`, pass an
 `AbortController` signal and abort on disposal. Handle rejected jobs;
 there is no main-thread fallback. Graph jobs transfer only
 portable fields and reject over 50,000 marks across one output's states.
@@ -155,12 +166,15 @@ observations silently.
 [Scaffold](setup-build.md) detects literal `CracktroViz.story("flow", ...)`,
 `CracktroViz.compute("flow", ...)`, `CracktroViz.transform("plot", ...)`,
 `CracktroViz.mount(host, { engine: "flow", states })` and inline `graph.viz`
-configurations. It copies the worker, requested
+configurations, including calls inside template substitutions. It copies the worker, requested
 engines, declarations and helpers. Only `viz.js` is a page script; don't
 add tags for `viz-*.js`. For indirect choices force `--with viz-flow,viz-sets`
 and rerun scaffold with `--typecheck`. Serve over HTTP(S), not `file:`.
 Keep the worker and its modules beside `viz.js`. Use `--with viz` alone
-to render precomputed scenes.
+to render precomputed scenes. Tags and imports of an authored `./viz.js`
+stay local, as do slide files such as `deck/viz.js`. Rename an authored
+helper and update its references before installing the Viz host at the
+same path. Keep the runtime ownership header on managed copies.
 
 Matrix, Flow, Hierarchy and Sets need just Viz. Field adds shared marching
 squares; Multivariate adds Plot; Math and Decision use both helpers. Dynamics
@@ -191,7 +205,9 @@ node serve.mjs --dir visualizations/examples --serve . --port 0
 
 Open the printed [lab](visualizations/examples/index.html) URL. Use Right
 and Left or a view button, Alt+Right/Left to change study, and arrow keys
-on the slider. The [synthetic fixtures](visualizations/examples/studies.mjs)
+on the slider. While the first worker runs, the chart shows "Computing layout".
+Slider updates keep the last chart visible until its replacement is ready.
+The [synthetic fixtures](visualizations/examples/studies.mjs)
 compare the same 100 builds as transfers and partitions and the same runner
 pools as samples, profiles, memberships and trade-offs. Add return calls to
 test the dependency blocks. Compare numerical Duffing basins with analytical

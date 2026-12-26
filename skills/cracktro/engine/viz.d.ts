@@ -13,13 +13,15 @@ namespace CracktroViz {
     stroke?: string;
     strokeWidth?: number;
     opacity?: number;
+    /** Different topology keys fade through a change of representation. */
+    topology?: string;
   }
   type Mark = Style & (
-    | { kind: "circle"; x: number; y: number; r: number }
+    | { kind: "circle"; x: number; y: number; r: number; angles?: [number] }
     | { kind: "rect"; x: number; y: number; width: number; height: number }
     | { kind: "line"; x1: number; y1: number; x2: number; y2: number }
-    | { kind: "polyline" | "polygon"; points: Point[] }
-    | { kind: "text"; x: number; y: number; text: string; anchor?: "start" | "middle" | "end"; fontSize?: number }
+    | { kind: "polyline" | "polygon"; points: Point[]; pointIds?: string[]; angles?: number[] }
+    | { kind: "text"; x: number; y: number; text: string; anchor?: "start" | "middle" | "end"; fontSize?: number; angles?: [number] }
   );
   interface Scene {
     width: number;
@@ -41,6 +43,7 @@ namespace CracktroViz {
   type Output = Source & { host: HTMLElement; progress?: `--${string}` };
   interface View {
     enter(direction: number): void | Promise<void>;
+    resume(): void | Promise<void>;
     tick(time: number, frame: CracktroDeck.SlideFrame): void;
     remaining(): number;
     still(): Promise<void>;
@@ -53,7 +56,7 @@ namespace CracktroViz {
   function validate<T extends Scene>(scene: T): T;
   function interpolate(from: Scene, to: Scene, progress: number): Scene;
   function hitTest(scene: Scene, x: number, y: number, tolerance?: number): Mark | undefined;
-  function select(scene: Scene, key: string): Mark[];
+  function select(scene: Scene, key: string | { id: string; group?: never } | { group: string; id?: never }): Mark[];
   function svg(scene: Scene): SVGSVGElement;
   function compute<K extends Engine>(engine: K, config: Config<K>, options?: WorkerOptions): Promise<Result<K>>;
   function transform<K extends keyof Transforms, M extends keyof Transforms[K]>(engine: K, method: M,

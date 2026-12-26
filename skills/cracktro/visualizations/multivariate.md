@@ -73,10 +73,14 @@ if (focus.view === "parallel") {
   a drag in viewBox units, then put the smaller value first. `project` and
   `invert` default to `[0, 1]`, extrapolate outside the interval and only
   invert a nonzero range. They recover one axis value, not omitted dimensions.
+  Pass the returned axis with its `observations` to snap a coincident
+  brush endpoint to the plotted data value. Literal filters stay exact.
 - `total` counts input rows. `rows` contains only matches, in input order;
   `values` and `normalized` follow the returned `axes` order. Zero matches
   is valid. Use row IDs to link views. Data marks carry the row ID as
   `group`; their keys use IDs, not screen positions or array indices.
+  Use `CracktroViz.select(focus, { group: "B" })` to select just a row.
+  During reordering each profile vertex follows the dot for its axis ID.
   In the [laboratory](examples/deck.js), the **Trace pool C** checkbox
   outlines `[data-viz-group="C"]` through reordering and pair projections
   without recomputing the layout.

@@ -89,6 +89,7 @@
     const det = V.finite(cross(u, v), "intersection determinant");
     if (Math.abs(det) <= 1e-12 * Math.hypot(...u) * Math.hypot(...v))
       throw new RangeError("Intersection requires nonzero, nonparallel segments");
+    for (const p of [a, b]) if ([c, d].some(q => p[0] === q[0] && p[1] === q[1])) return p;
     const s = cross(w, v) / det, t = cross(w, u) / det;
     if (!(s >= 0 && s <= 1 && t >= 0 && t <= 1)) throw new RangeError("Segments do not intersect");
     return mix(a, b, s);
@@ -124,15 +125,17 @@
       samples++;
       return evaluate(t);
     }
-    // Test both quarters too: an inflection can sit exactly on the chord midpoint.
+    // Even after bisection every quarter sample can land on a zero of a periodic curve.
+    const offset = Math.SQRT2 - 1;
     function visit(a, A, m, M, b, B, depth) {
       const l = a + (m - a) / 2, r = m + (b - m) / 2;
       const L = at(l), R = at(r);
       function fits(p, t) {
+        if (!p) return false;
         const [x, y] = mix(A, B, t);
         return Math.hypot(p[0] - x, p[1] - y) <= tolerance;
       }
-      if (A && L && M && R && B && fits(L, .25) && fits(M, .5) && fits(R, .75)) {
+      if (A && B && fits(L, .25) && fits(M, .5) && fits(R, .75) && fits(at(a + (b - a) * offset), offset)) {
         if (!run) runs.push(run = [A]);
         run.push(B);
       } else if (depth < maxDepth && m > a && m < b && (A || L || M || R || B)) {
@@ -155,17 +158,18 @@
     return { runs, samples, gaps };
   }
 
-  function derivative(f, x) {
+  function derivative(f, x, span) {
     if (!Number.isFinite(f(x))) return NaN;
-    const h = Math.cbrt(Number.EPSILON) * Math.max(1, Math.abs(x));
-    return (f(x + h) - f(x - h)) / (2 * h);
+    const h = Math.max(Number.EPSILON * Math.abs(x), Math.cbrt(Number.EPSILON) * Math.min(span, 1));
+    const left = x - h, right = x + h;
+    return (f(right) - f(left)) / (right - left);
   }
   function integral(f, [a, b]) {
     // Composite Simpson estimate, independent of the viewBox and chord tolerance.
     const h = (b - a) / 256;
-    let sum = f(a) + f(b);
-    for (let i = 1; i < 256; i++) sum += (i % 2 ? 4 : 2) * f(a + i * h);
-    return V.finite(sum * h / 3, "integral");
+    let sum = f(a) / 768 + f(b) / 768;
+    for (let i = 1; i < 256; i++) sum += f(a + i * h) * ((i % 2 ? 4 : 2) / 768);
+    return V.finite(sum * (b - a), "integral");
   }
 
   /** @param {MathLayout.Config} config @returns {MathLayout.Scene} */
@@ -213,6 +217,7 @@
         if (x >= 0 && x <= width && y >= 0 && y <= height)
           mark("point", 0, { kind: "circle", x, y, r: 4, fill: color });
       }
+      /** @param {number | string} [n] */
       function line(a, b, n = 0) {
         const [u, v] = clip([a, b], size);
         if (u && v) mark("line", n, { kind: "line", x1: u[0], y1: u[1], x2: v[0], y2: v[1] });
@@ -260,7 +265,8 @@
           Array.from({ length: n + 1 }, (_, i) => f(x(i), y(j))));
         const lines = contours.segments(values, V.finite(level, "level"));
         const grid = ([i, j]) => project([x(i), y(j)]);
-        lines.forEach(([a, b], i) => line(grid(a), grid(b), i));
+        for (const [a, b] of lines)
+          line(grid(a), grid(b), V.id(n, ...contours.address(a), ...contours.address(b)));
         return { id, kind, samples: (n + 1) ** 2, segments: lines.length };
       }
 
@@ -279,7 +285,7 @@
       } else if (kind === "function" || kind === "derivative" || kind === "integral") {
         domain = interval(plot.domain === undefined ? xDomain : plot.domain, "domain");
         f = expression(plot.f, "x", progress);
-        curve = x => [x, kind === "derivative" ? derivative(f, x) : f(x)];
+        curve = x => [x, kind === "derivative" ? derivative(f, x, domain[1] - domain[0]) : f(x)];
       } else throw new TypeError("Unknown math plot kind");
 
       const { runs, samples, gaps } = sample(domain, t => {
@@ -306,7 +312,7 @@
       if (kind === "derivative" && plot.at !== undefined) {
         const at = V.finite(plot.at, "at");
         if (at < domain[0] || at > domain[1]) throw new RangeError("at must be in the derivative domain");
-        const value = V.finite(derivative(f, at), "derivative estimate");
+        const value = V.finite(derivative(f, at, domain[1] - domain[0]), "derivative estimate");
         dot(project([at, value]));
         return { id, kind, samples, gaps, estimate: { at, value } };
       }

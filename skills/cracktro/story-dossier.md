@@ -17,8 +17,12 @@ node <skill-dir>/story/check.mjs --print-schema                    # allowed val
 - Producers use `remake-card.md` and their assigned dossier first.
 - For visualization explorations, record [engine fit](visualization-engines.md)
   as `visualization.engines: { considered: ["plot"], reason: "..." }`.
-  Replace the planning placeholder before publication. Older persisted dossiers
-  missing this field warn until reworked.
+  Replace the planning placeholder before publication. Both JSON files and
+  Markdown `json story` blocks require the decision. To check an older deck
+  during migration, add `--legacy-stories <pre-upgrade-directory-or-file>`.
+  A missing decision only warns if the same slide ID, `visualization` and
+  `concepts` match that separate archive. New or revised explorations must
+  record a decision; existing decisions are always validated.
 - Always record the [spatial check](cracktro3d-storytelling.md#record-the-decision).
   Selected 3D: supply camera sheet, HTML equivalent and deterministic endpoint.
   Match `Visualization` to the recipe and [hybrid transition](cracktro3d-recipes.md#hybrid-transitions).

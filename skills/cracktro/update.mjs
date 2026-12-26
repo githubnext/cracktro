@@ -5,7 +5,7 @@ import { findWorkspace } from "./build/layout.js";
 import { checkOntologyAssets } from "./build/ontology.js";
 import createDebug from "./debug.mjs";
 import { isMain } from "./is-main.mjs";
-import { checkNoSymlinkAncestors, copyEngineFiles, CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles } from "./scaffold.mjs";
+import { checkNoSymlinkAncestors, copyEngineFiles, CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, localEngineScript } from "./scaffold.mjs";
 
 const log = createDebug("cracktro:update");
 
@@ -16,7 +16,7 @@ export function updateRuntime(dir, { sharedRuntime = false, selected = [] } = {}
   const index = join(dir, "index.html");
   checkNoSymlinkAncestors(dir, index);
   const html = readFileSync(index, "utf8");
-  const existing = ENGINE.filter(file => existsSync(join(dir, file)));
+  const existing = ENGINE.filter(file => existsSync(join(dir, file)) && localEngineScript(file, dir));
   log("refresh %s (shared runtime: %s; selected modules: %s; %d engine file(s) already present)", dir, sharedRuntime, selected.join(",") || "none", existing.length);
   const modules = html.includes('<template id="cracktro-ontology">') ? [...selected, "ontology"] : selected;
   const required = sharedRuntime

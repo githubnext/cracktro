@@ -46,9 +46,10 @@ import visualizationStudies from "./studies.mjs";
         const input = h("input", { id: `adjust-${engine}`, type: "range", min, max, step, value: initial });
         const value = h("output", { htmlFor: input.id }, String(initial));
         const host = h("div", { class: "lab-chart" });
+        const pending = h("span", { class: "lab-pending", role: "status" }, "Computing layout");
         const spatial = ["field", "math"].includes(engine) ? h("div", { class: "lab-spatial", "aria-hidden": "true" }) : null;
         const result = h("h2"), reading = h("p");
-        const name = `Cracktro${engine[0].toUpperCase()}${engine.slice(1)}`;
+        const name = engine === "dynamics" ? "CracktroViz dynamics" : `Cracktro${engine[0].toUpperCase()}${engine.slice(1)}`;
         let current = 0, views = study.views(initial);
         const caption = h("figcaption", {}, h("b", {}, "Synthetic"), source);
         if (engine === "multivariate") {
@@ -70,7 +71,7 @@ import visualizationStudies from "./studies.mjs";
             h("span", {}, topic), h("b", {}, `${String(i + 1).padStart(2, "0")} / ${visualizationStudies.length}`)),
           h("h1", {}, question),
           h("div", { class: "lab-body" },
-            h("figure", {}, h("div", { class: "lab-view" }, host, spatial), caption),
+            h("figure", {}, h("div", { class: "lab-view" }, host, pending, spatial), caption),
             h("aside", {},
               h("div", { class: "lab-engine" }, name),
               h("div", { class: "lab-buttons", role: "group", "aria-label": "Representation" }, buttons),
@@ -123,7 +124,8 @@ import visualizationStudies from "./studies.mjs";
     .lab-chart { position:absolute; inset:18px; font:500 14px var(--sans); }
     .lab-chart svg { display:block; }
     .lab[data-study="flow"] .lab-chart text { font-size:15px; font-weight:650; paint-order:stroke; stroke:white; stroke-width:2px; }
-    .lab-chart[aria-busy]:empty::after { content:"Computing layout"; }
+    .lab-pending { display:none; position:absolute; inset:0; place-items:center; }
+    .lab-chart[aria-busy="true"]:not(:has([data-viz-id])) + .lab-pending { display:grid; }
     .lab-spatial { position:absolute; inset:0 0 0 49%; opacity:var(--reveal-2,0); }
     .lab-view:has([data-rendered]) .lab-chart { transform:translateX(calc(-25% * var(--reveal-2,0))) scale(calc(1 - .52 * var(--reveal-2,0))); }
     .lab figcaption { gap:18px; align-self:end; color:#365267; }

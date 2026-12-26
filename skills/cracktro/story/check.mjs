@@ -15,6 +15,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
 import { RANK_FLOOR, RANK_TARGET, RUBRIC, boringness, summarizeRanks, total as rankTotal } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
@@ -93,7 +94,7 @@ const VISUAL = { takeaway: "the one sentence a viewer should remember", audience
 
 // Visualization exploration: `visualization` plus `concepts[].visual`. Opt-in: without a top-level
 // `visualization` only malformed `visual` blocks are reported.
-function checkVisualization(d, err, persisted, publish) {
+function checkVisualization(d, err, legacy, publish) {
   const cs = Array.isArray(d.concepts) ? d.concepts : [];
   const valid = [];
   for (const [i, c] of cs.entries()) {
@@ -120,7 +121,7 @@ function checkVisualization(d, err, persisted, publish) {
   if (vz === undefined) return;
   if (!vz || typeof vz !== "object" || Array.isArray(vz)) return err("visualization must be an object { takeaway, audience, data, intent[], patterns[], inventory, engines }");
   for (const [k, what] of Object.entries(VISUAL)) if (!str(vz[k])) err(`visualization.${k} is required (${what})`);
-  if (!persisted || vz.engines !== undefined) {
+  if (!legacy || vz.engines !== undefined) {
     const { considered, reason } = vz.engines ?? {};
     if (!arr(considered) || !considered.every(id => VISUAL_ENGINES.includes(id)) || new Set(considered).size !== considered.length)
       err(`visualization.engines.considered[] needs distinct candidates from: ${VISUAL_ENGINES.join(", ")}`);
@@ -215,7 +216,7 @@ export function checkSpatialSlides(dossiers, slides, deck) {
   return errors;
 }
 
-export function checkDossier(d, where = d?.id ?? "?", { persisted = false, publish = false } = {}) {
+export function checkDossier(d, where = d?.id ?? "?", { legacy = false, publish = false } = {}) {
   const errors = [];
   const err = msg => errors.push(`${where}: ${msg}`);
   if (!d || typeof d !== "object" || Array.isArray(d)) return [`${where}: dossier must be an object`];
@@ -312,24 +313,29 @@ export function checkDossier(d, where = d?.id ?? "?", { persisted = false, publi
   if (!REVIEW_STAGES.includes(r.stage)) err('review.stage must be "plan" (before production) or "slide" (reviewed on captures)');
   else if (publish && r.stage !== "slide") err('publication needs review.stage "slide" (reviewed on the shipped slide)');
   if (!REVIEWERS.includes(r.reviewer)) err('review.reviewer must be "editor" (fresh context) or "self"');
-  checkVisualization(d, err, persisted, publish);
+  checkVisualization(d, err, legacy, publish);
   checkSpatial(d, err);
   if (publish && /^\s*TODO\b/i.test(d.spatial?.reason)) err("replace the spatial decision placeholder before publication");
   return errors;
 }
 
-export function checkStories(dossiers, deck = null, { publish = false } = {}) {
+export function checkStories(dossiers, deck = null, { publish = false, legacyStories = [] } = {}) {
   const errors = [];
   const warnings = [];
   const seen = new Map();
+  const archive = new Map(legacyStories.map(entry => [entry.story?.id, entry]));
   if (!dossiers.length) errors.push("no story dossiers loaded");
   for (const { story, where, persisted } of dossiers) {
-    errors.push(...checkDossier(story, where, { persisted, publish }));
+    // A refresh fence says where a story lives, not when the concepts were written.
+    const old = archive.get(story?.id);
+    const legacy = old && old.where !== where && isDeepStrictEqual(old.story?.visualization, story?.visualization) &&
+      isDeepStrictEqual(old.story?.concepts, story?.concepts);
+    errors.push(...checkDossier(story, where, { legacy, publish }));
     if (persisted && story?.review?.reviewer === "self") warnings.push(`${where}: review was not done by a fresh editor context`);
     if (persisted && story?.review?.stage === "plan") warnings.push(`${where}: plan review is not publication-ready; rerun with --publish after slide review`);
     // Older persisted dossiers without `visualization` keep passing until reworked.
     if (story?.status === "measured" && story.visualization === undefined) warnings.push(`${where}: no visualization exploration recorded (see story-delight.md)`);
-    if (persisted && story?.visualization && story.visualization.engines === undefined)
+    if (legacy && story?.visualization && story.visualization.engines === undefined)
       warnings.push(`${where}: consider visualization engines when revising this exploration (see visualization-engines.md)`);
     if (story?.id) {
       if (seen.has(story.id)) errors.push(`${where}: duplicate slide id ${story.id} (also in ${seen.get(story.id)})`);
@@ -595,7 +601,7 @@ export function checkVisualConsistency(dossiers, slides) {
   return warnings;
 }
 
-const VALUE_FLAGS = ["--deck", "--slides", "--tours", "--mode"];
+const VALUE_FLAGS = ["--deck", "--slides", "--tours", "--mode", "--legacy-stories"];
 
 function parseArgs(argv) {
   const opts = { inventory: false, visuals: false, json: false, noRank: false, publish: false, deck: "", slides: "", tours: "", mode: "", paths: [] };
@@ -761,6 +767,7 @@ Without paths, discover host dossiers from the layout, deck/stories or scratch s
   --slides FILE    Visualization slides file (default: the layout's slides)
   --tours FILE     JSON object mapping tour names to arrays of slide ids
   --mode MODE      analytical, editorial or experimental (default: layout or editorial)
+  --legacy-stories PATH  Compare with pre-upgrade dossiers; unchanged explorations may omit engines
   --publish        Require every story to have slide-stage review before publication
   --no-rank        Skip the default Rank >= ${RANK_FLOOR} gate (prints an explicit notice)
   --json           Print visualization inventory as JSON; other output goes to stderr
@@ -784,16 +791,21 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
     }
     return 0;
   }
-  let paths, loaded;
+  let paths, loaded, legacyStories;
   try {
     paths = (opts.paths.length ? opts.paths : defaultPaths(findLayoutRoot(opts.deck || process.cwd()), opts.deck)).map(p => resolve(p));
     if (paths.length) (opts.json ? console.error : console.log)(`story sources: ${paths.join(", ")}`);
     loaded = load(paths);
+    if (opts["legacy-stories"]) {
+      const archive = load([resolve(opts["legacy-stories"])]);
+      loaded.errors.push(...archive.errors);
+      legacyStories = archive.dossiers;
+    }
   } catch (e) {
     console.error(`error: ${e.message}`);
     return 1;
   }
-  const res = paths.length ? checkStories(loaded.dossiers, loaded.deck, { publish: opts.publish }) : { errors: [], warnings: [], inventory: [] };
+  const res = paths.length ? checkStories(loaded.dossiers, loaded.deck, { publish: opts.publish, legacyStories }) : { errors: [], warnings: [], inventory: [] };
   res.warnings.push(...loaded.warnings);
   const errors = [...loaded.errors, ...res.errors];
   const checkBands = loaded.deck && (!opts.paths.length || opts.deck || opts.slides);

@@ -62,13 +62,15 @@
       points: [[left, top], [left, bottom], [right, bottom]], stroke: ink, strokeWidth: unit, fill: "none" });
     text(scene, "x", xLabel, .545 * w, .95 * h, "middle", 22);
     text(scene, "y", yLabel, left, .075 * h, "start", 21);
-    text(scene, "key", legend, right, .075 * h, "end");
+    text(scene, "key", legend, right, .075 * h, "end", legend.length, Math.min(15, 480 / legend.length) * unit);
     function scale([lo, hi], start, end, horizontal) {
       const project = lo === hi ? () => start + (end - start) / 2 : Plot.linear([lo, hi], [start, end]).position;
       const ticks = lo === hi ? [lo] : [lo, hi];
       ticks.forEach((value, i) => {
-        if (horizontal) text(scene, `x${i}`, compact(value), project(value), .914 * h, "middle", 12, 12 * unit);
-        else text(scene, `y${i}`, compact(value), .126 * w, project(value), "end", 12, 12 * unit);
+        const label = lo !== hi && compact(lo) === compact(hi) ? String(value) : compact(value);
+        const size = Math.min(12, 96 / label.length) * unit;
+        if (horizontal) text(scene, `x${i}`, label, project(value), .914 * h, "middle", label.length, size);
+        else text(scene, `y${i}`, label, .126 * w, project(value), "end", label.length, size);
       });
       return value => {
         if (value < lo || value > hi) throw new RangeError("Point outside the plot domain");
@@ -214,51 +216,46 @@
     const sy = Plot.linear([0, rows - 1], yDomain).position;
     const samples = surface.flat(), [min, max] = extent(samples);
     const intensity = min === max ? () => .25 : Plot.linear([min, max], [.06, .44]).position;
-    const range = `${compact(min)} to ${compact(max)}`;
+    const range = `${min} to ${max}`;
     let legend = `Response: ${range}`;
     let summary = `Response surface: ${xLabel} by ${yLabel}, ${min} to ${max}. More ink indicates higher values.`;
     if (threshold !== undefined) {
       V.finite(threshold, "threshold");
       const count = samples.filter(v => v >= threshold).length;
-      legend = `Feasible >= ${compact(threshold)} | ${range}`;
+      legend = `Feasible >= ${threshold} | ${range}`;
       summary += ` Feasible: ${count} of ${samples.length} samples at or above ${threshold}.`;
     }
     const { x, y } = axes(scene, xDomain, yDomain, xLabel, yLabel, legend);
+    // A fractional index may have no distinct floating-point value in the data domain.
+    const X = Plot.linear([0, cols - 1], xDomain.map(x)).position;
+    const Y = Plot.linear([0, rows - 1], yDomain.map(y)).position;
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const left = x(sx(Math.max(0, i - .5))), top = y(sy(Math.min(rows - 1, j + .5)));
+      const left = X(Math.max(0, i - .5)), top = Y(Math.min(rows - 1, j + .5));
       scene.marks.push({ kind: "rect", id: V.id("response", i, j), group: "response",
         label: `${xLabel} ${sx(i)}, ${yLabel} ${sy(j)}: response ${surface[j][i]}`,
-        x: left, y: top, width: x(sx(Math.min(cols - 1, i + .5))) - left,
-        height: y(sy(Math.max(0, j - .5))) - top, fill: ink, opacity: intensity(surface[j][i]) });
+        x: left, y: top, width: X(Math.min(cols - 1, i + .5)) - left,
+        height: Y(Math.max(0, j - .5)) - top, fill: ink, opacity: intensity(surface[j][i]) });
     }
     const feasible = [];
     /** @type {Decision.Surface["boundary"]} */
     const boundary = [];
     if (threshold !== undefined) {
-      // Local keys survive an unrelated cell gaining or losing a crossing.
-      const lines = [];
-      for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
-        const cell = [surface[j].slice(i, i + 2), surface[j + 1].slice(i, i + 2)];
-        /** @returns {CracktroViz.Point} */
-        const data = ([u, v]) => [sx(i + u), sy(j + v)];
-        const screen = ([u, v]) => [x(u), y(v)];
-        for (const [k, polygon] of Contours.fill(cell, threshold).entries()) {
-          const points = polygon.map(data);
-          feasible.push(points);
-          scene.marks.push({ kind: "polygon", id: V.id("feasible", i, j, k), group: "feasible",
-            label: `Cell ${i}, ${j}: response >= ${threshold}`, points: points.map(screen), fill: blue, opacity: .4 });
-        }
-        for (const [k, [a, b]] of Contours.segments(cell, threshold).entries()) {
-          /** @type {[CracktroViz.Point, CracktroViz.Point]} */
-          const points = [data(a), data(b)];
-          boundary.push(points);
-          lines.push({ kind: "polyline", id: V.id("boundary", i, j, k), group: "boundary",
-            label: `Decision boundary ${threshold}: ${coordinates(points[0])} to ${coordinates(points[1])}`,
-            points: points.map(screen),
-            stroke: ink, strokeWidth: 2.5 * scene.unit, fill: "none" });
-        }
+      /** @returns {CracktroViz.Point} */
+      const data = ([u, v]) => [sx(u), sy(v)];
+      const screen = ([u, v]) => [X(u), Y(v)];
+      for (const polygon of Contours.fill(surface, threshold)) {
+        const i = Math.floor(Math.min(...polygon.map(p => p[0]))), j = Math.floor(Math.min(...polygon.map(p => p[1])));
+        feasible.push(polygon.map(data));
+        scene.marks.push({ kind: "polygon", id: V.id("feasible", i, j, ...Contours.address(polygon[0])), group: "feasible",
+          label: `Cell ${i}, ${j}: response >= ${threshold}`, points: polygon.map(screen), fill: blue, opacity: .4 });
       }
-      for (const line of lines) scene.marks.push(line);
+      for (const [a, b] of Contours.segments(surface, threshold)) {
+        const start = data(a), end = data(b);
+        boundary.push([start, end]);
+        scene.marks.push({ kind: "polyline", id: V.id("boundary", ...Contours.address(a), ...Contours.address(b)), group: "boundary",
+          label: `Decision boundary ${threshold}: ${coordinates(start)} to ${coordinates(end)}`,
+          points: [screen(a), screen(b)], stroke: ink, strokeWidth: 2.5 * scene.unit, fill: "none" });
+      }
     }
     return { view: /** @type {const} */ ("surface"), xDomain, yDomain, surface, feasible, boundary, trajectory: path,
       summary: summary + drawPath(scene, path, { x, y }) };
@@ -282,13 +279,25 @@
     const [a, b, c] = list(coefficients, "intercept and two predictors", 3, 3);
     if (a.name !== "(intercept)") throw new TypeError("Expected regression intercept first");
     for (const term of coefficients) V.finite(term.estimate, "coefficient");
+    // Reuse the fit's design coordinates: a large uncentered intercept can lose the entire response.
+    const fit = state.standardized;
+    if (fit !== undefined) {
+      for (const n of list(fit?.means, "training means", 2, 2)) V.finite(n, "training mean");
+      for (const n of list(fit.scales, "training scales", 2, 2))
+        if (V.finite(n, "training scale") <= 0) throw new RangeError("Expected positive training scales");
+      for (const n of list(fit.beta, "standardized coefficients", 3, 3)) V.finite(n, "coefficient");
+    }
     const xs = Plot.linear([0, 32], xDomain).ticks(32), ys = Plot.linear([0, 32], yDomain).ticks(32);
     const surface = ys.map(y => xs.map(x => {
-      const z = V.finite(a.estimate + b.estimate * x.position + c.estimate * y.position, "prediction");
+      const z = V.finite(fit
+        ? fit.beta[0] + (x.position - fit.means[0]) / fit.scales[0] * fit.beta[1]
+          + (y.position - fit.means[1]) / fit.scales[1] * fit.beta[2]
+        : a.estimate + b.estimate * x.position + c.estimate * y.position, "prediction");
       if (family === "linear") return z;
       return z < 0 ? Math.exp(z) / (1 + Math.exp(z)) : 1 / (1 + Math.exp(-z));
     }));
-    return { surface, xLabel: name(b.name), yLabel: name(c.name), source: `Fitted ${family} model.` };
+    return { surface, xLabel: name(b.name), yLabel: name(c.name), source: `Fitted ${family} model.` +
+      (fit ? "" : " Uncentered coefficients; predictions at large offsets may lose precision.") };
   }
 
   /** @param {Decision.Config} config */

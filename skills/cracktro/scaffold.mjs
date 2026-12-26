@@ -229,7 +229,7 @@ export const OPTIONAL_ENGINE = {
     uses: ["CracktroVoxels", "voxels.js"], needs: ["3d"] },
   "art-direction": { files: ["art-direction.js", "art-direction.d.ts"], uses: ["CracktroArt", "art-direction.js"] },
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
-  viz: { files: ["viz.js", "viz-worker.js"], uses: ["CracktroViz", "viz.js"] },
+  viz: { files: ["viz.js", "viz-worker.js"], uses: ["viz.js"] },
   ...visualizationModules,
   phase: { files: [...phaseScripts.map(name => `${name}.js`), "phase-sim.js", "phase-worker.js",
     "phase.d.ts", "phase-observations.d.ts", "phase-render.d.ts"],
@@ -300,6 +300,8 @@ function detectVisualizations(sources, add) {
     if (props.has("states") || props.has("scenes")) worker(props.get("engine")?.tokens[0]?.staticText);
   };
   tokens.forEach((token, i) => {
+    for (const inner of token.expressions ?? []) detectVisualizations(inner, add);
+    if (token.text === "CracktroViz") add("viz");
     if (token.text === "CracktroViz" && [".", "?."].includes(tokens[i + 1]?.text) && tokens[i + 3]?.text === "(") {
       const method = tokens[i + 2].text;
       if (["compute", "story", "transform"].includes(method)) worker(tokens[i + 4]?.staticText);
@@ -346,20 +348,35 @@ export function copyOntologyAssets(dir) {
 const pageModules = ["sim", "plot", "phase", "viz", "measurements", "art-direction", "voxels", "diagram"];
 const scriptPrefix = html => /<script\b[^>]*?\ssrc=["'](\.\.?\/(?:[^"']+\/)?)runtime\.js["']/i.exec(html)?.[1];
 
-// scenes.js is also a documented page script, but Waterloo has its own file of that name.
-function localEngineScript(file, dir) {
-  if (file !== "scenes.js") return ENGINE.includes(file);
+// Both page script names predate their engines in authored decks.
+export function localEngineScript(file, dir) {
+  if (file !== "scenes.js" && file !== "viz.js") return ENGINE.includes(file);
   if (!dir) return false;
   const local = join(dir, file);
   checkNoSymlinkAncestors(dir, local);
-  return !existsSync(local) || readFileSync(local).equals(readFileSync(join(ENGINE_DIR, file)));
+  if (!existsSync(local)) return true;
+  if (file === "viz.js") {
+    const host = readFileSync(local, "utf8").replaceAll("\r\n", "\n");
+    // Only the exact unmarked preview predating the ownership header is safe to upgrade.
+    return host.startsWith("// cracktro-runtime: viz.js\n") ||
+      createHash("sha256").update(host).digest("hex") === "7f07b8c1292647a00afeba7eda88996aa55fd506be9390948948a2b734c9f9dd";
+  }
+  return readFileSync(local).equals(readFileSync(join(ENGINE_DIR, file)));
 }
 
-function moduleSources(html, dir) {
-  const current = scriptPrefix(html);
-  if (!current) return html;
-  return html.replace(/<script\b[^>]*\ssrc=["']\.\/([^"']+\.js)["'][^>]*>/gi, (tag, file) =>
-    (current !== "./" || file === "scenes.js") && ENGINE.includes(file) && !localEngineScript(file, dir) ? "" : tag);
+function requireVizHost(dir) {
+  if (!localEngineScript("viz.js", dir))
+    throw new Error(`cracktro: refusing to overwrite authored ${join(dir, "viz.js")}; rename the helper before installing CracktroViz`);
+}
+
+function moduleSources(file, dir) {
+  // Ignore references to authored helpers in script tags and literal imports alike.
+  const helpers = /(["'`])((?:[^"'`?#\r\n]*\/)?(?:scenes|viz)\.js)(?=["'`?#])/g;
+  return readFileSync(file, "utf8").replace(helpers, (ref, quote, path) => {
+    const name = relative(dir, resolve(dirname(file), path));
+    if (name.startsWith(`deck${sep}`)) return quote;
+    return ENGINE.includes(name) && !localEngineScript(name, dir) ? quote : ref;
+  });
 }
 
 // The deck's authored sources that decide its optional modules: index.html, deck.js and deck/<id>.js.
@@ -382,13 +399,7 @@ function typecheckDeck(dir, selected) {
   if (result.status !== 0) throw new Error(`JavaScript type check failed for ${dir}`);
 }
 
-export const deckSources = dir =>
-  deckSourceFiles(dir)
-    .map(file => {
-      const text = readFileSync(file, "utf8");
-      return basename(file) === "index.html" ? moduleSources(text, dir) : text;
-    })
-    .join("\n");
+export const deckSources = dir => deckSourceFiles(dir).map(file => moduleSources(file, dir)).join("\n");
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -885,7 +896,8 @@ export const syncOptionalScripts = (html, modules = [], prefix = "./") => {
   return afterCore.length ? html.replace(script("phase"), tag => tag + lineEnding + tagsFor(afterCore)) : html;
 };
 
-function syncEngineScripts(html, modules, prefix, dir) {
+function syncEngineScripts(html, modules, prefix, dir, runtime) {
+  if (modules.includes("viz")) requireVizHost(runtime);
   if (!prefix) return syncOptionalScripts(html, modules);
   return syncOptionalScripts(relocateRuntime(html, prefix, dir), modules, prefix);
 }
@@ -928,6 +940,7 @@ export function copyEngineFiles(dir, files, release = installedRelease(), source
   for (const file of files) {
     const target = join(dir, file);
     checkNoSymlinkAncestors(dir, target);
+    if (file === "viz.js") requireVizHost(dir);
     const source = readFileSync(engineSource(file));
     let content = source;
     if (file === "runtime.js") {
@@ -955,8 +968,7 @@ function pageFiles(dir) {
   function scan(base, source) {
     const add = path => {
       const file = relative(dir, resolve(base, path)).split(sep).join("/");
-      if (file === "scenes.js" && !localEngineScript(file, dir)) return;
-      if (ENGINE.includes(file)) files.add(file);
+      if (localEngineScript(file, dir)) files.add(file);
     };
     for (const match of source.matchAll(/\b(?:import\s*\(?|from)\s*["'`](\.\.?\/[^"'`?#]+\.js)(?:[?#][^"'`]*)?["'`]/g)) add(match[1]);
     for (const match of source.matchAll(/\bnew\s+URL\s*\(\s*["'`]([^"'`?#]+\.js)(?:[?#][^"'`]*)?["'`]\s*,\s*(?:document\.currentScript\.src|import\.meta\.url)\s*\)/g)) add(match[1]);
@@ -1107,7 +1119,7 @@ export async function stageDeck({
   let html = syncCheckpointsMeta(syncMeta(syncPeopleMeta(readFileSync(config.indexFile, "utf8"), people), "engines", engines), checkpoints);
   const sourcePrefix = scriptPrefix(html);
   const prefix = sharedRuntime ? runtimePrefix(stagedDeck, sharedRuntime) : "./";
-  html = syncEngineScripts(html, optionalModules(sources, selected), prefix, dir);
+  html = syncEngineScripts(html, optionalModules(sources, selected), prefix, dir, sharedRuntime ?? dir);
   html = syncCheckpointRoom(html, checkpoints, prefix);
   const ids = slideScriptIds(dir, readSlideOrder(slidesFile), { html: syncScripts ? undefined : html, warn });
   if (syncScripts) html = syncSlideScripts(html, ids);
@@ -1482,7 +1494,7 @@ async function scaffold(plan, o, selected, release) {
       const ids = slideScriptIds(dir, existsSync(slidesFile) ? readSlideOrder(slidesFile) : []);
       const html = readFileSync(index, "utf8");
       const modules = optionalModules(deckSources(dir), selected);
-      const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir);
+      const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir, runtime);
       if (runtime === dir) {
         const page = modules.filter(name => pageModules.includes(name) || Object.hasOwn(visualizationModules, name));
         const loaded = [...html.matchAll(/<script\b[^>]*?\ssrc=["']\.\/([^"']+\.js)["']/gi)]
@@ -1635,7 +1647,7 @@ async function scaffold(plan, o, selected, release) {
     if (slides.some(slide => slide.bibliography)) writeBibliography(dir, aggregateBibliography(slides, inspectBands(dir, slides).order));
   }
   const originalHtml = readFileSync(index, "utf8");
-  const html = syncSticker(dir, syncEngineScripts(originalHtml, indexModules, prefix, dir),
+  const html = syncSticker(dir, syncEngineScripts(originalHtml, indexModules, prefix, dir, runtime),
     o.stickerId ?? (layout.url || relative(root, dir).split(sep).join("/")));
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncOntology(syncNoScript(syncCheckpointRoom(syncCheckpointsMeta(syncMeta(syncPeopleMeta(html, people), "engines", engines), checkpoints), checkpoints, prefix), dir), graph);

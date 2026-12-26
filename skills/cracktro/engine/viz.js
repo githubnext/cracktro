@@ -1,3 +1,4 @@
+// cracktro-runtime: viz.js
 // Portable layouts have no DOM or clock. Only the SVG and slide adapters below need a document.
 (() => {
   "use strict";
@@ -49,13 +50,19 @@
           if (!Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]))
             throw new RangeError(`Invalid point for ${m.id}`);
       }
+      if (m.pointIds !== undefined && (!Array.isArray(m.pointIds) || m.pointIds.length !== m.points?.length ||
+          m.pointIds.some(key => typeof key !== "string" || !key) || new Set(m.pointIds).size !== m.pointIds.length))
+        throw new TypeError(`Expected unique vertex IDs for ${m.id}`);
+      if (m.angles !== undefined && (!Array.isArray(m.angles) || m.pointIds ||
+          m.angles.length !== (m.kind === "circle" || m.kind === "text" ? 1 : m.points?.length) ||
+          !m.angles.every(Number.isFinite))) throw new TypeError(`Expected one polar angle per position for ${m.id}`);
       if (m.kind === "text" && typeof m.text !== "string") throw new TypeError(`Missing text for ${m.id}`);
       if (m.kind === "text" && m.anchor !== undefined && !["start", "middle", "end"].includes(m.anchor))
         throw new TypeError(`Invalid text anchor for ${m.id}`);
-      for (const key of ["group", "label"]) if (m[key] !== undefined && typeof m[key] !== "string")
+      for (const key of ["group", "label", "topology"]) if (m[key] !== undefined && typeof m[key] !== "string")
         throw new TypeError(`Invalid ${m.id}.${key}`);
       for (const paint of [m.fill, m.stroke]) if (paint !== undefined &&
-          (typeof paint !== "string" || !/^(?:#[\da-f]{3,8}|[a-z]+|(?:rgb|hsl)a?\([0-9.,% /+-]+\)|var\(--[\w-]+\))$/i.test(paint)))
+          (typeof paint !== "string" || !/^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|[a-z]+|(?:rgb|hsl)a?\([0-9.,% /+-]+\)|var\(--[\w-]+\))$/i.test(paint)))
         throw new TypeError(`Invalid SVG paint for ${m.id}`);
     }
     return scene;
@@ -68,21 +75,52 @@
     if (t === 1) return to;
     const mix = (a, b) => a * (1 - t) + b * t;
     const fade = (m, alpha) => ({ ...m, opacity: (m.opacity ?? 1) * alpha });
-    const prior = new Map(from.marks.map(m => [m.id, m]));
-    const marks = to.marks.map(b => {
-      const a = prior.get(b.id);
+    const width = mix(from.width, to.width), height = mix(from.height, to.height);
+    function tween(a, b) {
       if (!a) return fade(b, t);
-      prior.delete(b.id);
       const m = t < .5 ? a : b;
-      if (a.kind !== b.kind || a.points?.length !== b.points?.length)
+      if (a.kind !== b.kind || a.topology !== b.topology || a.points?.length !== b.points?.length ||
+          !!a.angles !== !!b.angles || !!a.pointIds !== !!b.pointIds)
         return fade(m, Math.abs(2 * t - 1));
       const current = { ...m, opacity: mix(a.opacity ?? 1, b.opacity ?? 1) };
       for (const key of coords[b.kind]) current[key] = mix(a[key], b[key]);
-      if (b.points) current.points = b.points.map(([x,y], i) => [mix(a.points[i][0], x), mix(a.points[i][1], y)]);
+      if (a.angles) {
+        current.angles = a.angles.map((angle, i) => mix(angle, b.angles[i]));
+        const polar = ([x, y], [u, v], angle) => {
+          const r = mix(Math.hypot(x - from.width / 2, y - from.height / 2), Math.hypot(u - to.width / 2, v - to.height / 2));
+          return [width / 2 + r * Math.cos(angle), height / 2 + r * Math.sin(angle)];
+        };
+        if (a.points) current.points = a.points.map((p, i) => polar(p, b.points[i], current.angles[i]));
+        else [current.x, current.y] = polar([a.x, a.y], [b.x, b.y], current.angles[0]);
+      } else if (a.points) {
+        const other = m === a ? b : a;
+        const indices = other.pointIds && new Map(other.pointIds.map((key, i) => [key, i]));
+        if (indices && !m.pointIds.every(key => indices.has(key))) return fade(m, Math.abs(2 * t - 1));
+        current.points = m.points.map((p, i) => {
+          const q = other.points[indices ? indices.get(m.pointIds[i]) : i];
+          const [start, end] = m === a ? [p, q] : [q, p];
+          return [mix(start[0], end[0]), mix(start[1], end[1])];
+        });
+      }
       return current;
-    });
-    for (const m of prior.values()) marks.push(fade(m, 1 - t));
-    return { width: mix(from.width, to.width), height: mix(from.height, to.height), summary: to.summary, marks };
+    }
+    // Preserve target order, inserting exits before the next surviving source layer.
+    const prior = new Map(from.marks.map((m, i) => [m.id, i]));
+    const retained = new Set(to.marks.map(m => m.id)), marks = [];
+    let cursor = 0;
+    function exitsBefore(index) {
+      while (cursor < index) {
+        const m = from.marks[cursor++];
+        if (!retained.has(m.id)) marks.push(fade(m, 1 - t));
+      }
+    }
+    for (const b of to.marks) {
+      const index = prior.get(b.id);
+      if (index !== undefined) exitsBefore(index);
+      marks.push(tween(from.marks[index], b));
+    }
+    exitsBefore(from.marks.length);
+    return { width, height, summary: to.summary, marks };
   }
 
   function hitTest(scene, x, y, tolerance = 2) {
@@ -95,15 +133,19 @@
     }
     return scene.marks.findLast(m => {
       if (m.opacity === 0) return false;
-      const r = tolerance + (m.strokeWidth ?? 1) / 2;
+      const open = m.kind === "line" || m.kind === "polyline";
+      const stroke = (m.stroke ?? (open ? "currentColor" : "none")) === "none" ? 0 : m.strokeWidth ?? 1;
+      const filled = !open && m.fill !== "none";
+      if (!filled && !stroke) return false;
+      const r = tolerance + stroke / 2;
       if (m.kind === "circle") {
         const d = Math.hypot(x - m.x, y - m.y);
-        return m.fill === "none" ? Math.abs(d - m.r) <= r : d <= m.r + tolerance;
+        return filled ? d <= m.r + r : Math.abs(d - m.r) <= r;
       }
       if (m.kind === "line") return near([m.x1,m.y1], [m.x2,m.y2], r);
       if (m.kind === "rect") {
         const d = Math.min(x - m.x, y - m.y, m.x + m.width - x, m.y + m.height - y);
-        return m.fill === "none" ? Math.abs(d) <= r : d >= -tolerance;
+        return filled ? d >= -r : Math.abs(d) <= r;
       }
       if (!m.points) return false; // Text extents depend on the host's font.
       let inside = false;
@@ -112,11 +154,14 @@
         if (near(p, q, r)) return true;
         if ((p[1] > y) !== (q[1] > y) && x < p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1])) inside = !inside;
       }
-      return m.kind === "polygon" && m.fill !== "none" && inside;
+      return filled && inside;
     });
   }
   function select(scene, key) {
-    return scene.marks.filter(m => m.id === key || m.group === key);
+    if (typeof key === "string") return scene.marks.filter(m => m.id === key || m.group === key);
+    if (typeof key?.group === "string" && key.id === undefined) return scene.marks.filter(m => m.group === key.group);
+    if (typeof key?.id === "string" && key.group === undefined) return scene.marks.filter(m => m.id === key.id);
+    throw new TypeError("Expected a selection key, {id} or {group}");
   }
 
   const element = name => document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -270,16 +315,20 @@
       view?.root.remove();
       view = layouts = job = pending = frame = last = failure = undefined;
     }
+    function resume() {
+      leave();
+      active.set(host, load);
+      view = painter();
+      host.append(view.root);
+      if (scenes) layouts = scenes;
+      else return load(states);
+    }
     return {
       enter(direction) {
-        leave();
         backwards = direction < 0;
-        active.set(host, load);
-        view = painter();
-        host.append(view.root);
-        if (scenes) layouts = scenes;
-        else return load(states);
+        return resume();
       },
+      resume,
       tick(_, sample) {
         if (frame === sample) return;
         frame = sample;

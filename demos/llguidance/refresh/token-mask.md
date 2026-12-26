@@ -141,6 +141,7 @@ LEAN
     "audience":"Regex and automata experts who know quotients but may not know how LLGuidance handles EOS and forced encodings.",
     "data":"Three synthetic list prefixes, two slice settings and 261 IDs per mask. Show enabled positions, counts, differences, six named probes and EOS separately.",
     "intent":["comparison"],"patterns":["contrast"],
+    "engines":{"considered":["matrix","sets"],"reason":"Keep the full mask in token ID order. Aligned bit strips reveal the EOS position that overlap counts and reordered rows would hide."},
     "inventory":"First gallery build: all 40 slides classified. Of 39 content slides, 34 use transition diagrams, two use simulations and two use bars. Only measured-replay overlays masks."
   },
   "concepts":[

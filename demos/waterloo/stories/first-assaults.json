@@ -278,6 +278,10 @@
       "journey",
       "contrast"
     ],
+    "engines": {
+      "considered": ["flow", "plot"],
+      "reason": "The phases name places and approximate times, not transfer volumes or exact durations. A staged map preserves the order and terrain."
+    },
     "inventory": "In slides.md, cannon-versus-mud also uses a spatial process and flight-of-the-eagle also uses a map. This is the only slide that combines the two."
   },
   "review": {

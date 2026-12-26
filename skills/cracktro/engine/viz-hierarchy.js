@@ -175,8 +175,15 @@
     if (typeof view !== "string" || !Object.hasOwn(titles, view))
       throw new RangeError("Unknown hierarchy view");
     const { width, height } = V.size(config);
+    // Independent story states still need the overview's strip orientations on zoom.
+    if (view === "treemap" && config.focus !== undefined && config.previous === undefined) {
+      const overview = prepare({ root: config.root });
+      if (overview.target.value) tile(overview.target, 0, 0, width, height);
+      config = { ...config, previous: overview.result.nodes };
+    }
     const { target, items, levels, result } = prepare(config, view === "radial");
     const radius = Math.min(width, height) / 2;
+    const angle = turn => TAU * turn - Math.PI / 2;
     const polar = (turn, r) => [width / 2 + r * Math.sin(TAU * turn), height / 2 - r * Math.cos(TAU * turn)];
     const marks = [], links = [], frames = [], labels = [];
     function caption(node, x, y, w, h) {
@@ -184,7 +191,8 @@
       // Without a rectangle height, w is the diameter of an inscribed disk.
       if (h === undefined ? Math.hypot(textWidth, 22) > w : w < textWidth || h < 22) return;
       labels.push({ kind: "text", id: V.id("hierarchy-label", node.id), label: node.label,
-        text: node.label, x, y, anchor: "middle", fontSize: 14, fill: "#000" });
+        text: node.label, x, y, anchor: "middle", fontSize: 14, fill: "#000",
+        ...(view === "sunburst" ? { angles: [angle((node.data.start + node.data.end) / 2)] } : {}) });
     }
     if (view === "treemap" && target.value) tile(target, 0, 0, width, height);
     if (view === "pack" && target.value) {
@@ -202,15 +210,19 @@
         const { start, end, depth } = node.data, turn = (start + end) / 2;
         const [x, y] = polar(turn, depth * step);
         const r = depth ? Math.min(dot, depth * step * Math.sin(Math.PI * Math.min(0.5, end - start))) : dot;
-        node.shape = { kind: "circle", x, y, r };
+        node.shape = { kind: "circle", x, y, r, angles: [angle(turn)] };
         if (from) {
           const points = [[from.shape.x, from.shape.y]];
           const a = (from.data.start + from.data.end) / 2;
-          for (let i = 0; i <= 12; i++) points.push(depth === 1
-            ? polar(turn, step * ((i + 1) / 14))
-            : polar(a + (turn - a) * (i / 12), (depth - 0.5) * step));
+          const angles = [angle(a)];
+          for (let i = 0; i <= 12; i++) {
+            const t = depth === 1 ? turn : a + (turn - a) * (i / 12);
+            angles.push(angle(t));
+            points.push(polar(t, depth === 1 ? step * ((i + 1) / 14) : (depth - .5) * step));
+          }
+          angles.push(angle(turn));
           points.push([x, y]);
-          links.push({ kind: "polyline", id: V.id("hierarchy-link", from.id, node.id), points,
+          links.push({ kind: "polyline", id: V.id("hierarchy-link", from.id, node.id), points, angles,
             label: `${from.label} to ${node.label}`, stroke: node.color, fill: "none" });
         }
         for (const child of node.children) branch(child, node);
@@ -224,14 +236,14 @@
           y: height * (depth / levels), height: height / levels };
       }
       if (end > start && view === "sunburst") {
-        // Equal vertex counts let a sector morph into the focused disk.
-        const points = [], steps = 48;
+        const steps = 48;
         const chord = Math.cos(Math.PI * (end - start) / steps);
         const outer = radius * ((depth + 1) / levels);
         const inner = radius * (depth / levels) / chord;
-        for (let i = 0; i <= steps; i++) points.push(polar(start + (end - start) * (i / steps), outer));
-        for (let i = steps; i >= 0; i--) points.push(polar(start + (end - start) * (i / steps), inner));
-        node.shape = { kind: "polygon", points };
+        const arc = Array.from({ length: steps + 1 }, (_, i) => start + (end - start) * (i / steps));
+        const turns = arc.concat(arc.slice().reverse());
+        node.shape = { kind: "polygon", angles: turns.map(angle),
+          points: turns.map((turn, i) => polar(turn, i <= steps ? outer : inner)) };
         // Fit an upright label inside the sector, clear of its chord and both radial edges.
         const middle = depth ? (outer * chord + inner) / 2 : 0;
         const space = depth ? Math.min(middle - inner, middle * Math.sin(Math.PI * Math.min(.5, end - start))) : outer * chord;

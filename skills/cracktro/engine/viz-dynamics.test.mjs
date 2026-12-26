@@ -57,6 +57,9 @@ test("the oscillator projects velocities, zero contours and RK4 trajectories int
   assert.deepEqual(refined.marks.map(m => m.id), scene.marks.map(m => m.id));
   checkScene(viz.interpolate(scene, layout({ ...config, parameter: 0.35 }), 0.5));
   assert.match(scene.summary, /numerical RK4/);
+  const edge = layout({ ...config, seeds: [], xDomain: [-2, 0], yDomain: [0, 2], nullclines: 4 });
+  assert.equal(edge.nullclines.dx.length, 4);
+  assert.equal(edge.nullclines.dy.length, 4);
 });
 
 test("bounded paths and their 3D buffers match native phase laws and sample clocks without mutating the registry", () => {
@@ -82,6 +85,9 @@ test("bounded paths and their 3D buffers match native phase laws and sample cloc
   for (const model of ["duffing", "pitchfork"]) assert.throws(() => layout({ model }), /Unknown planar model/);
   assert.throws(() => layout({ model: "hopf", parameter: 11 }), /domain/);
   assert.throws(() => layout({ model: "oscillator", timeDepth: Infinity }), /timeDepth/);
+  const [early] = layout({ model: "oscillator", seeds: [[2, 1]], timeDepth: 1 }).trajectories;
+  assert.ok(early.escaped);
+  assert.equal(early.geometry, undefined, "one sample has no line segments to upload");
 });
 
 test("analytical pitchfork branches retain the origin and distinguish saddles from zero real parts", () => {
@@ -98,6 +104,12 @@ test("analytical pitchfork branches retain the origin and distinguish saddles fr
   assert.equal(layout({ ...quiet, model: "hopf", parameter: 0 }).equilibria[0].stability, "inconclusive");
   assert.equal(layout({ ...quiet, model: "oscillator", parameter: -0.1 }).equilibria[0].stability, "unstable");
   assert.deepEqual(layout({ ...quiet, xDomain: [0.25, 1] }).equilibria.map(e => e.id), ["right"]);
+  for (const model of ["planar-pitchfork", "unforced-duffing"]) {
+    const branch = range => layout({ model, view: "bifurcation", range, samples: 7 }).sweep[3];
+    assert.equal(branch([-.1, .1]).parameter, 0);
+    assert.equal(branch([-.1, .1]).equilibria.length, 1);
+    assert.equal(branch([-.1, .1 + Number.EPSILON]).equilibria.length, 3);
+  }
 });
 
 test("Newton refines off-grid polynomial roots, but does not report a singular continuum as isolated points", () => {
@@ -113,11 +125,23 @@ test("Newton refines off-grid polynomial roots, but does not report a singular c
   assert.deepEqual(bifurcation.sweep.map(row => row.equilibria[0].point[0]), [-0.5, 0, 0.5]);
   const slow = { dx: [[-1e-6, 1, 0]], dy: [[-1e-6, 0, 1]] };
   assert.equal(layout({ ...quiet, model: slow }).equilibria[0].stability, "stable", "time units do not change stability");
+  const line = layout({ ...quiet, view: "basins", grid: 5, xDomain: [-.001, .001],
+    model: { dx: [[1, 2, 0]], dy: [[1, 1, 1]] } });
+  assert.deepEqual(line.equilibria, []);
+  assert.ok(line.basins.every(b => b.target === null));
   for (const singular of [{ dx: [], dy: [] }, { dx: [[1, 1, 0]], dy: [[2, 1, 0]] }]) {
     const flat = layout({ model: singular, seeds: [] });
     assert.deepEqual(flat.equilibria, []);
     checkScene(flat);
   }
+});
+
+test("a stationary polynomial root keeps its identity when new roots appear", () => {
+  const model = { dx: [[0, 1, 0, 1], [-1, 3, 0]], dy: [[-1, 0, 1]] };
+  const before = layout({ ...quiet, model, parameter: -1 }), after = layout({ ...quiet, model, parameter: 1 });
+  assert.equal(after.equilibria.length, 3);
+  assert.equal(before.equilibria[0].id, after.equilibria[1].id);
+  assert.notEqual(before.equilibria[0].id, after.equilibria[0].id);
 });
 
 test("finite-time basins leave the separatrix and unconverged trials unassigned", () => {
@@ -152,6 +176,21 @@ test("sweeps restart each seed and omit exits instead of inventing boundary equi
   assert.match(scene.summary, /not equilibria/);
   const [escaped] = layout({ ...config, parameter: 2 }).trajectories;
   assert.deepEqual(escaped, { method: "rk4", points: [[0, 0], [1, 0], [2, 0]], times: [0, 0.5, 1], escaped: true });
+  const boundary = { ...config, seeds: [[0, 0]], xDomain: [0, .1], dt: .1, steps: 1 };
+  assert.deepEqual(layout(boundary).trajectories[0].points, [[0, 0], [.1, 0]]);
+  assert.deepEqual(layout({ ...boundary, view: "sweep", range: [0, 1], samples: 3 }).sweep.at(-1).endpoints, [[.1, 0]]);
+  assert.equal(layout({ ...boundary, parameter: 1 + 1e-12 }).trajectories[0].escaped, true);
+});
+
+test("close stock values and times remain distinct in the labels and history summary", () => {
+  const stocks = [{ name: "a" }, { name: "b" }];
+  const history = [{ time: 10000, stocks: [10001, 10000] }, { time: 10001, stocks: [10000, 10001] }];
+  const scene = layout({ snapshot: { state: { stocks, history } } });
+  assert.match(scene.summary, /t=10000 to 10001, \(10001, 10000\) to \(10000, 10001\)/);
+  for (const view of [scene, layout({ ...quiet, xDomain: [1, 1.0001] })]) {
+    const tick = i => viz.select(view, viz.id("axis", `x${i}`))[0].text;
+    assert.notEqual(tick(0), tick(1));
+  }
 });
 
 test("a real stock-and-flow snapshot preserves model time and stock order without inventing a field", async t => {

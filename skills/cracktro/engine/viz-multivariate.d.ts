@@ -7,6 +7,8 @@ declare namespace CracktroMultivariate {
     id: string;
     label: string;
     domain: Interval;
+    /** Distinct plotted values for exact brush endpoints. */
+    observations?: readonly number[];
   }
   interface Config extends CracktroViz.Size {
     view?: "parallel" | "matrix" | "glyphs";
@@ -33,7 +35,7 @@ declare namespace CracktroMultivariate {
   function layout(config: Config): Result;
   /** Defaults to the normalized range [0, 1]. */
   function project(axis: Pick<Axis, "domain">, value: number, range?: Interval): number;
-  function invert(axis: Pick<Axis, "domain">, position: number, range?: Interval): number;
+  function invert(axis: Pick<Axis, "domain" | "observations">, position: number, range?: Interval): number;
 }
 
 declare global {

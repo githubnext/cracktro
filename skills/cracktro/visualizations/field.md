@@ -49,7 +49,9 @@ interior cuts, fewer if indistinguishable, none for a constant field.
 - Marching squares interpolates edge crossings. The bilinear saddle decides
   ambiguous connections; an exact crossing ends four branches at a junction.
   Paths join through ordinary shared points; `closed` paths repeat their start.
-  Flat regions exactly at a level count as inside. Tiny islands can disappear
+  Flat regions exactly at a level count as inside. A coincident grid edge
+  bordering a nonconstant cell is traced once, with splits at crossings.
+  Tiny islands can disappear
   between samples, and straight chords approximate curved level sets.
 - `bands` holds **overlapping** polygons at or above each level. Paint them
   opaquely, low to high, over the below-first-level rectangle. Don't sum their
@@ -106,7 +108,8 @@ const scene3D = {
 
 Pass `scene3D` to [Cracktro3D](../cracktro3d.md). `heightScale` opts into
 indexed triangles at `[x, scaled value, y]`, Y up, with unit normals from
-neighboring slopes. `await CracktroViz.transform("field", "heightField", [grid, scale])` makes just the
+the neighboring Float32 vertex positions. Recenter large offsets before
+upload if small height differences matter. `await CracktroViz.transform("field", "heightField", [grid, scale])` makes just the
 geometry (default scale 1). Coordinates must remain distinct and positions
 finite in Float32. State vertical exaggeration; prefer the plan view for
 comparisons hidden by the surface.

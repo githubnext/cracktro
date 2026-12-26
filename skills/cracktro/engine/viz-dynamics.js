@@ -18,7 +18,7 @@
    * rk4(rate: (t: number, x: number[]) => number[], t: number, x: number[], step: number): number[];
    * } }} */ (CracktroDynamics);
   const fmt = x => String(Number(x.toPrecision(4)));
-  const pair = p => `(${fmt(p[0])}, ${fmt(p[1])})`;
+  const pair = p => `(${p[0]}, ${p[1]})`;
   const span = axis => axis[1] - axis[0];
   const inside = (p, box) => box.every(([lo, hi], i) => lo <= p[i] && p[i] <= hi);
 
@@ -121,6 +121,11 @@
         y -= dy;
         if (!inside([x, y], box)) break;
         if (Math.hypot(dx, dy) > 1e-10) continue;
+        // A tiny step towards a multiple zero can still change the Jacobian by
+        // its entire smallest singular value. Require a locally reliable inverse.
+        const next = jacobian(x, y);
+        const change = Math.max(Math.abs(next.a - a), Math.abs(next.b - b), Math.abs(next.c - c), Math.abs(next.d - d));
+        if (Math.abs(next.det) <= Math.max(1e-8 * next.norm, 4 * change) * next.norm) break;
         if (Math.hypot(f.at(x, y), g.at(x, y)) <= 1e-8 &&
             !roots.some(([r, s]) => Math.hypot(x - r, y - s) <= 1e-7)) roots.push([x, y]);
         break;
@@ -141,12 +146,12 @@
         });
     }
     // Polynomial derivatives are exact; use a relative threshold for slow systems.
-    return newton(sys, box).map((point, i) => {
+    return newton(sys, box).map(point => {
       const { a, b, c, d, det, norm } = jacobian(...point);
       const rates = D.eigen([[a, b], [c, d]]).map(v => v.re);
       const stability = rates.some(v => Math.abs(v) <= 1e-10 * norm) ? "inconclusive" :
         rates.every(v => v < 0) ? "stable" : rates.every(v => v > 0) ? "unstable" : "saddle";
-      return { id: `root-${i}`, point, stability, method: "newton", trace: a + d + 0, determinant: det + 0,
+      return { id: V.id("root", ...point), point, stability, method: "newton", trace: a + d + 0, determinant: det + 0,
         residual: Math.hypot(...sys.rate(0, point)) };
     });
   }
@@ -156,9 +161,14 @@
     let point = seed;
     for (let i = 1; i <= steps; i++) {
       const t = (i - 1) * dt;
-      point = D.numeric.rk4(rate, t, point, i * dt - t);
+      const previous = point;
+      point = D.numeric.rk4(rate, t, previous, i * dt - t);
       if (!point.every(Number.isFinite)) throw new RangeError("RK4 overflow; reduce dt or rescale the model");
-      if (!inside(point, box)) return null;
+      if (!inside(point, box)) for (let j = 0; j < 2; j++) {
+        const edge = Math.max(box[j][0], Math.min(box[j][1], point[j]));
+        if (Math.abs(point[j] - edge) > 2 * Number.EPSILON * Math.max(Math.abs(previous[j]), Math.abs(edge))) return null;
+        point[j] = edge;
+      }
       points?.push(point);
     }
     return point;
@@ -189,7 +199,7 @@
       const end = integrate(sys, seed, options, points);
       const times = points.map((_, i) => i * dt);
       const path = { method: "rk4", points, times, escaped: !end };
-      if (timeDepth !== undefined) {
+      if (timeDepth !== undefined && points.length > 1) {
         const positions = points.flatMap(([x, y], i) => [x, y, V.finite((times[i] - steps * dt / 2) * timeDepth, "depth")]);
         path.geometry = { mode: "lines", positions, indices: points.slice(1).flatMap((_, i) => [i, i + 1]) };
       }
@@ -245,7 +255,7 @@
     }
     scene.trajectories.push({ method: "snapshot", points, times, escaped: false });
     scene.summary = `Recorded CracktroSim Euler history, ${axes.join(" vs ")}: ${points.length} samples, ` +
-      `t=${fmt(times[0])} to ${fmt(times.at(-1))}, ${pair(points[0])} to ${pair(points.at(-1))}. No inferred field or stability.`;
+      `t=${times[0]} to ${times.at(-1)}, ${pair(points[0])} to ${pair(points.at(-1))}. No inferred field or stability.`;
     const box = [xDomain, yDomain].map((axis, i) => axis === undefined
       ? Plot.domain(points.map(p => p[i])) : domain(axis, axes[i]));
     if (points.some(p => !inside(p, box))) throw new RangeError("Stock history outside the plot domain");
@@ -287,9 +297,13 @@
     }
     text("x", names[0], left + (right - left) / 2, height - 15 * unit, "middle");
     text("y", names[1], left, 16 * unit, "start");
-    for (const i of [0, 1]) {
-      text(`x${i}`, fmt(xAxis[i]), X(xAxis[i]), bottom + 19 * unit, "middle");
-      text(`y${i}`, fmt(yAxis[i]), left - 7 * unit, Y(yAxis[i]), "end");
+    for (const [name, axis] of [["x", xAxis], ["y", yAxis]]) {
+      const format = fmt(axis[0]) === fmt(axis[1]) ? String : fmt;
+      for (const i of [0, 1]) {
+        const value = axis[i];
+        if (name === "x") text(`x${i}`, format(value), X(value), bottom + 19 * unit, "middle");
+        else text(`y${i}`, format(value), left - 7 * unit, Y(value), "end");
+      }
     }
     const scale = Math.max(width, height);
     const ux = ((right - left) / scale) / span(xAxis), uy = ((top - bottom) / scale) / span(yAxis);
@@ -347,7 +361,7 @@
     for (const root of scene.equilibria)
       equilibrium(V.id("equilibrium", root.id), root, project(root.point), 6);
     scene.sweep.forEach(({ parameter, equilibria, endpoints }, i) => {
-      const prefix = `p=${fmt(parameter)}: `;
+      const prefix = `p=${parameter}: `;
       for (const root of equilibria)
         equilibrium(V.id("branch", i, root.id), root, project([parameter, root.point[0]]), 3, prefix);
       endpoints.forEach((point, j) => {
@@ -403,7 +417,9 @@
     const integration = `numerical RK4 (dt=${fmt(dt)}, T=${fmt(dt * steps)})`;
     if (view === "bifurcation" || view === "sweep") {
       const branches = view === "bifurcation";
-      for (const p of D.axis(interval, samples)) {
+      const parameters = D.axis(interval, samples);
+      if (samples % 2) parameters[(samples - 1) / 2] = (interval[0] + interval[1]) / 2;
+      for (const p of parameters) {
         const sys = system(model, p);
         scene.sweep.push({ parameter: p, equilibria: branches ? equilibria(sys, box) : [],
           endpoints: branches ? [] : seeds.map(seed => integrate(sys, seed, options)) });
@@ -411,7 +427,7 @@
       const escaped = scene.sweep.reduce((n, row) => n + row.endpoints.filter(p => !p).length, 0);
       const description = branches ? `x of ${method}, numerical local linear stability` :
         `final x by ${integration}, ${escaped} exits omitted; not equilibria`;
-      scene.summary = `${name} ${view}: ${description}. ${samples} samples of p from ${fmt(range[0])} to ${fmt(range[1])}.`;
+      scene.summary = `${name} ${view}: ${description}. ${samples} samples of p from ${range[0]} to ${range[1]}.`;
       return draw(scene, [interval, box[0]], ["p", branches ? "x*" : "x(T)"]);
     }
     portrait(scene, system(model, parameter), options);

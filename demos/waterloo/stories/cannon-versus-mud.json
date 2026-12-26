@@ -89,6 +89,7 @@
     "data": "Two sketched paths over two kinds of ground, with no measured distances. Gun weight, crew and horses appear as text.",
     "intent": ["comparison", "spatial"],
     "patterns": ["contrast", "reveal"],
+    "engines": {"considered": ["math", "dynamics"], "reason": "No launch speeds or ground coefficients are known. Two schematic paths compare the outcomes without implying calculated ranges."},
     "inventory": "In the plan, first-assaults also uses a spatial process, and sixty-paces and mud-and-march are also juxtaposed. This is the only planned slide that combines the two."
   },
   "review": {

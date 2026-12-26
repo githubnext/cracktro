@@ -131,7 +131,7 @@
     const { sets, width: w, height: h, marks } = scene;
     V.integer(sets.length, "lattice sets", 1, 8);
     const all = (1 << sets.length) - 1;
-    const closure = [], nodes = new Map(), levels = new Map(), edges = [];
+    const closure = [], nodes = new Map(), levels = [], edges = [];
     for (let mask = 0; mask <= all; mask++) {
       let common = all, count = 0;
       for (const [pattern, items] of groups) {
@@ -145,17 +145,38 @@
       const keys = ids(sets, mask);
       const node = { id: V.id("inclusive", ...keys), sets: keys, count };
       nodes.set(mask, node);
-      if (!levels.has(keys.length)) levels.set(keys.length, []);
-      levels.get(keys.length).push(node);
     }
-    const dy = h * .94 / levels.size, height = Math.min(h * .13, dy * .57);
-    const links = [];
-    Array.from(levels.keys()).sort((a, b) => a - b).forEach((degree, i) => {
-      const row = levels.get(degree).sort((a, b) => compare(a.id, b.id));
+    // A proper superset always has a larger mask. Rank by longest cover path,
+    // not the number of sets in a closure (one requirement can imply several).
+    const depth = new Map(), routes = [];
+    for (const [mask, from] of nodes) {
+      const level = depth.get(from) ?? 0;
+      (levels[level] ??= []).push(from);
+      const next = [...new Set(sets.map((_, i) => closure[mask | (1 << i)]))].filter(m => m !== mask);
+      for (const candidate of next) {
+        if (next.some(m => m !== candidate && (m & candidate) === m)) continue;
+        const to = nodes.get(candidate);
+        depth.set(to, Math.max(depth.get(to) ?? 0, level + 1));
+        edges.push({ source: from.id, target: to.id });
+        routes.push({ from, to, level, via: [] });
+      }
+    }
+    // Reserve an empty slot on every skipped row so a link never runs through a node.
+    for (const { from, to, level, via } of routes) {
+      for (let i = level + 1; i < depth.get(to); i++) {
+        const lane = { id: V.id("via", from.id, to.id) };
+        levels[i].push(lane);
+        via.push(lane);
+      }
+    }
+    const dy = h * .94 / levels.length, height = Math.min(h * .13, dy * .57);
+    levels.forEach((row, i) => {
+      row.sort((a, b) => compare(a.id, b.id));
       const width = Math.min(w * .4, w * .9 / row.length);
       row.forEach((node, j) => {
         node.x = w * ((j + .5) / row.length);
         node.y = h * .03 + dy * (i + .5);
+        if (node.count === undefined) return;
         const value = `${names(sets, node.sets) || "Union"}: ${node.count}`;
         marks.push({ kind: "rect", id: node.id, label: `Inclusive ${value}`, width, height,
           x: node.x - width / 2, y: node.y - height / 2, fill: "#1597c51a", stroke: "currentColor",
@@ -163,19 +184,15 @@
         text(scene, V.id("label", node.id), node.x, node.y, value, width * .92, height * .45, value, node.id);
       });
     });
-    for (const [mask, from] of nodes) {
-      // Every cover adds one set and closes; discard nonminimal results.
-      const next = [...new Set(sets.map((_, i) => closure[mask | (1 << i)]))].filter(m => m !== mask);
-      for (const candidate of next) {
-        if (next.some(m => m !== candidate && (m & candidate) === m)) continue;
-        const to = nodes.get(candidate);
-        edges.push({ source: from.id, target: to.id });
-        links.push({ kind: "line", id: V.id("cover", from.id, to.id),
-          label: `${names(sets, from.sets) || "Union"} restricted to ${names(sets, to.sets)}`,
-          x1: from.x, y1: from.y + height / 2, x2: to.x, y2: to.y - height / 2,
-          stroke: "currentColor", strokeWidth: Math.min(w, h) * .004, opacity: .5 });
-      }
-    }
+    const links = routes.map(({ from, to, via }) => {
+      const y1 = from.y + height / 2, y2 = to.y - height / 2;
+      const path = via.flatMap(({ x, y }) => [[x, y - height / 2], [x, y + height / 2]]);
+      return { id: V.id("cover", from.id, to.id),
+        label: `${names(sets, from.sets) || "Union"} restricted to ${names(sets, to.sets)}`,
+        ...(via.length ? { kind: "polyline", points: [[from.x, y1], ...path, [to.x, y2]], fill: "none" }
+          : { kind: "line", x1: from.x, y1, x2: to.x, y2 }),
+        stroke: "currentColor", strokeWidth: Math.min(w, h) * .004, opacity: .5 };
+    });
     marks.unshift(...links);
     return { nodes: Array.from(nodes.values()), edges };
   }
@@ -292,23 +309,30 @@
         const a = cuts[i], b = cuts[i + 1] ?? cuts[0] + tau;
         if (b - a < 1e-10) continue;
         const u = Math.cos((a + b) / 2), v = Math.sin((a + b) / 2);
-        let outside = 0, gap = Infinity;
+        let outside = 0;
         for (const other of others) {
           const delta = Math.hypot(x + r * u - other.x, y + r * v - other.y) - other.r;
           if (delta < 0) outside |= other.mask;
-          gap = Math.min(gap, Math.abs(delta) / 2);
         }
         const area = r / 2 * (r * (b - a) + x * (Math.sin(b) - Math.sin(a)) + y * (Math.cos(a) - Math.cos(b)));
         for (const [mask, sign] of [[outside | disk.mask, 1], [outside, -1]]) {
           if (!mask) continue;
           const zone = zones.get(mask) || { area: 0, gap: 0 };
           zone.area += sign * area;
-          // Half the distance to any other boundary is safe in either direction.
-          const space = sign === 1 ? Math.min(r, gap) : gap;
-          if (space > zone.gap) {
-            zone.gap = space;
-            zone.x = x + (r - sign * space) * u;
-            zone.y = y + (r - sign * space) * v;
+          // Sample along long arcs too: a nested disk can block the midpoint.
+          const steps = 2 * Math.ceil((b - a) / tau * 8) + 1;
+          for (let j = 0; j < steps; j++) {
+            const t = a + (b - a) * ((j + .5) / steps), dx = Math.cos(t), dy = Math.sin(t);
+            let space = sign === 1 ? r : Infinity;
+            for (const d of others) {
+              const delta = Math.hypot(x + r * dx - d.x, y + r * dy - d.y) - d.r;
+              space = Math.min(space, Math.abs(delta) / 2);
+            }
+            if (space > zone.gap) {
+              zone.gap = space;
+              zone.x = x + (r - sign * space) * dx;
+              zone.y = y + (r - sign * space) * dy;
+            }
           }
           zones.set(mask, zone);
         }

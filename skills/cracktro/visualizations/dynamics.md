@@ -1,8 +1,8 @@
 ---
-keywords: CracktroDynamics, phase portraits, direction fields, nullclines, state trajectories, equilibrium detection, linear stability, attraction basins, bifurcation diagrams, parameter sweeps
+keywords: viz-dynamics, CracktroViz dynamics, phase portraits, direction fields, nullclines, equilibrium detection, linear stability, attraction basins, bifurcation diagrams, parameter sweeps
 ---
 
-# Phase portraits and stability with CracktroDynamics
+# Phase portraits and stability with the CracktroViz dynamics worker
 
 Use a phase portrait to ask where a two-state system moves next. Use a
 bifurcation diagram for **equilibria**, not to show where a simulation
@@ -73,7 +73,8 @@ Both seeds start left of zero. At time 16 the first is near the right
 well and the second near the left. `trajectories` contains the numerical
 RK4 `points` and `times`, including the initial sample. At the first step
 outside the box the path ends at its last in-box point and sets `escaped`.
-Set `timeDepth` to request indexed 3D line `geometry` per path with elapsed
+Roundoff-sized overshoots snap to the inclusive boundary. A path with only
+its seed has no line geometry. Set `timeDepth` to request indexed 3D line `geometry` with elapsed
 time, centered at half the requested duration and scaled by this factor, on Z.
 This is the time-depth view in the [laboratory](examples/deck.js).
 
@@ -122,7 +123,10 @@ and no functions or source strings. Here `x' = p - x + x*y^2`, `y' = 0.5 - y`.
 The candidate near `(0.4, 0.5)` is **numerical** (`method: "newton"`).
 A 9 by 9 grid starts at most 24 Newton steps per start using polynomial
 derivatives. A small step (at most `1e-10`) and residual (at most `1e-8`)
-are both required. Roots within `1e-7` are merged. Ill-conditioned steps
+are both required. The Jacobian must remain invertible relative to its
+change on the final step. Roots within `1e-7` are merged. Numerical IDs
+use the estimated position, not a branch rank: changed estimates fade
+rather than imply a continuation. Ill-conditioned steps
 and steps leaving the box stop that search. Singular, closely spaced or
 poorly scaled roots can be missed; an empty list does not prove absence.
 

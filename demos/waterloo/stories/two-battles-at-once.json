@@ -278,6 +278,10 @@
       "transformation",
       "contrast"
     ],
+    "engines": {
+      "considered": ["flow"],
+      "reason": "Only two battalion counts are known. Show the sequence of departures in the diorama without using ribbon widths for unknown totals."
+    },
     "inventory": "In slides.md, this is the only slide with a data diorama and the only one with a flow diagram."
   },
   "review": {

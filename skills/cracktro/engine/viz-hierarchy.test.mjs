@@ -164,7 +164,10 @@ test("reorder, drill and roll-up preserve keyed JSON geometry without modifying 
       const old = all.marks.find(p => p.id === m.id);
       assert.equal(old.kind, m.kind);
       assert.equal(old.points?.length, m.points?.length);
-      const coordinate = mark => mark.points ? mark.points[0][0] : mark.x;
+      const coordinate = mark => {
+        const [x, y] = mark.points?.[0] ?? [mark.x, mark.y];
+        return view === "sunburst" || view === "radial" ? Math.hypot(x - all.width / 2, y - all.height / 2) : x;
+      };
       for (const frame of [down, up]) {
         const moving = frame.marks.find(p => p.id === m.id);
         assert.ok(moving.opacity > 0);
@@ -174,6 +177,41 @@ test("reorder, drill and roll-up preserve keyed JSON geometry without modifying 
     assert.deepEqual(H.layout({ root, view, focus: detail.path.at(-2), previous: detail.nodes }), all);
   }
   assert.deepEqual(root, before);
+});
+
+test("drilling down without a previous layout keeps expanding treemap siblings tiled", () => {
+  const root = { id: "r", children: [{ id: "c", value: 2 }, { id: "b", children: [{ id: "x" }, { id: "y" }] }] };
+  const a = H.layout({ root }), b = H.layout({ root, focus: "b" });
+  for (const t of [.25, .5, .75]) {
+    const { marks } = V.interpolate(a, b, t);
+    checkTiles({ ...b, marks });
+  }
+});
+
+test("sunburst sectors expand without folding and radial links keep parent and child apart", () => {
+  const branch = { id: "b", children: [{ id: "x" }, { id: "y" }] };
+  const root = { id: "r", children: [{ id: "a", value: 4 }, branch] };
+  const a = H.layout({ root, view: "sunburst" });
+  const b = H.layout({ root, view: "sunburst", focus: "b", previous: a.nodes });
+  for (const [start, end] of [[a, b], [b, a]]) {
+    const { points } = V.select(V.interpolate(start, end, .5), shape(a, "b").id)[0];
+    for (let i = 0; i < points.length / 2; i++) {
+      const [x, y] = points[i], [u, v] = points.at(-1 - i);
+      near((x - 320) * (v - 200), (u - 320) * (y - 200));
+      assert.ok(Math.hypot(x - 320, y - 200) > Math.hypot(u - 320, v - 200));
+      if (i) assert.ok((points[i-1][0] - 320) * (y - 200) > (points[i-1][1] - 200) * (x - 320));
+    }
+  }
+  const tree = { id: "r", children: [...Array.from({ length: 9 }, (_, i) => ({ id: `a${i}`, value: 3 })),
+    { ...branch, children: [...branch.children, { id: "z" }] }, { id: "c", value: 3 }] };
+  const all = H.layout({ root: tree, view: "radial" });
+  const zoom = H.layout({ root: tree, view: "radial", focus: "b", previous: all.nodes });
+  const mid = { ...zoom, ...V.interpolate(all, zoom, .376) };
+  const parent = shape(mid, "b"), child = shape(mid, "x");
+  assert.ok(distance(parent, child) > parent.r + child.r);
+  const [edge] = V.select(mid, V.id("hierarchy-link", "b", "x"));
+  assert.deepEqual(edge.points[0], [parent.x, parent.y]);
+  assert.deepEqual(edge.points.at(-1), [child.x, child.y]);
 });
 
 test("crowded names remain accessible without painting text outside small shapes", () => {

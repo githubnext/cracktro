@@ -65,6 +65,8 @@ the sampled margin can miss narrow regions. The `surface` result includes
 `feasible` polygons and `boundary` segment pairs per cell in data units.
 Both arrays are empty without a threshold. Marching squares interpolates
 edges linearly and resolves saddles with the bilinear asymptotic decider.
+Coincident grid edges are traced once. Marks use fractional grid positions
+even if a physical coordinate rounds to a domain endpoint.
 A constant grid equal to the threshold is entirely feasible with no
 crossing. Isolated equalities need not enclose area. The sample count in
 `summary` is not a measure of area or probability.
@@ -117,7 +119,9 @@ const success = await CracktroViz.compute("decision", {
   worker's `deltaMean` and `deltaStderr`; the frontier ignores uncertainty.
 - [Regression](../sim/regression.md): supply both domains for a completed
   two-predictor fit. `report.model` gives the intercept and slopes in
-  original units. The engine samples 33 by 33 fitted means (linear) or
+  original units. The engine uses the worker's `standardized` fit to
+  preserve small responses at large offsets. Older snapshots use the
+  original-unit coefficients with a precision warning. It samples 33 by 33 fitted means (linear) or
   probabilities (logistic), not prediction bounds. Stay within the data
   support and check held-out error. A fitted boundary is not causal.
 - For [story experiments](../story/experiment.mjs), map verified

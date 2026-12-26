@@ -43,19 +43,20 @@
     const kernels = peaks.map(({ at, amplitude, sigma }) => {
       pair(at, "peak");
       positive(sigma, "sigma");
-      return { at, amplitude: V.finite(amplitude, "amplitude"), variance: positive(sigma * sigma, "variance") };
+      return { at, amplitude: V.finite(amplitude, "amplitude"), sigma };
     });
     const scalar = [], flux = [];
     for (const v of ys) {
       const row = [], arrows = [];
       for (const u of xs) {
         let value = 0, dx = 0, dy = 0;
-        for (const { at, amplitude, variance } of kernels) {
-          const a = u - at[0], b = v - at[1];
-          const weight = amplitude * Math.exp(-.5 * (a * a + b * b) / variance);
+        for (const { at, amplitude, sigma } of kernels) {
+          const a = (u - at[0]) / sigma, b = (v - at[1]) / sigma;
+          const weight = amplitude * Math.exp(-.5 * (a * a + b * b));
+          if (weight === 0) continue;
           value += weight;
-          dx += a * weight / variance;
-          dy += b * weight / variance;
+          dx += a * weight / sigma;
+          dy += b * weight / sigma;
         }
         row.push(value);
         arrows.push(point(dx, dy));
@@ -130,7 +131,7 @@
     return result;
   }
 
-  // Edges shared by adjacent cells have exactly equal cuts. A level ridge can appear twice.
+  // Edges shared by adjacent cells have exactly equal cuts.
   function join(segments) {
     const nodes = new Map(), paths = [];
     function node(p) {
@@ -183,6 +184,9 @@
       return mix(a[Math.floor(k)], a[Math.ceil(k)], k % 1);
     }
     const unproject = ([i, j]) => point(coordinate(g.x, i), coordinate(g.y, j));
+    // Interpolate in screen space too: the physical cut may round to an endpoint.
+    const xs = g.x.map(x => project([x, g.y[0]])[0]), ys = g.y.map(y => project([g.x[0], y])[1]);
+    const screen = ([i, j]) => point(coordinate(xs, i), coordinate(ys, j));
     const shade = t => `rgb(20,${Math.round(42 + 76 * t)},${Math.round(68 + 72 * t)})`;
     if (filled) {
       marks.push({ id: V.id("base"), kind: "rect", group: "bands", x: pad, y: pad,
@@ -197,23 +201,20 @@
           const cell = y * g.x.length + x;
           part = previous === cell ? part + 1 : 0;
           previous = cell;
-          const points = ring.map(unproject);
-          polygons.push(points);
+          polygons.push(ring.map(unproject));
           marks.push({ id: V.id("band", key(i), x, y, part), kind: "polygon", group: "bands",
-            points: points.map(project), fill, label });
+            points: ring.map(screen), fill, label });
         }
         scene.bands.push({ level, polygons });
       }
     }
     if (!isolines) return;
-    // The lattice edge, not its moving intersection coordinate, identifies a cut.
-    const address = p => p.map(v => Math.floor(v) + Math.ceil(v));
     for (const [i, level] of levels.entries()) {
       for (const path of join(C.segments(g.values, level))) {
         const points = path.map(unproject), closed = path[0] === path.at(-1);
         scene.isolines.push({ level, closed, points });
-        marks.push({ id: V.id("isoline", key(i), ...address(path[0]), ...address(path[1])),
-          kind: "polyline", group: "isolines", points: points.map(project), fill: "none",
+        marks.push({ id: V.id("isoline", key(i), ...C.address(path[0]), ...C.address(path[1])),
+          kind: "polyline", group: "isolines", points: path.map(screen), fill: "none",
           stroke: filled ? "#b6ecff" : "currentColor", strokeWidth: 1.5 * pad / 20,
           label: `${closed ? "Closed" : "Open"} isoline at ${level}` });
       }
@@ -323,15 +324,17 @@
   function mesh({ values, x, y }, scale) {
     if (!values) throw new TypeError("Height field requires values");
     V.finite(scale, "heightScale");
+    x = x.map(Math.fround);
+    y = y.map(Math.fround);
     for (const a of [x, y]) for (let i = 0; i < a.length; i++) {
-      if (!Number.isFinite(Math.fround(a[i])) || (i && Math.fround(a[i]) === Math.fround(a[i - 1])))
+      if (!Number.isFinite(a[i]) || (i && a[i] === a[i - 1]))
         throw new RangeError("Height field axes must remain distinct and finite in Float32");
     }
     const positions = [], normals = [], indices = [], n = x.length;
-    const height = (i, j) => values[j][i] * scale + 0;
+    const height = (i, j) => Math.fround(values[j][i] * scale) + 0;
     for (let j = 0; j < y.length; j++) for (let i = 0; i < n; i++) {
       const h = height(i, j);
-      V.finite(Math.fround(h), "Float32 height");
+      V.finite(h, "Float32 height");
       positions.push(x[i], h, y[j]);
       const l = Math.max(0, i - 1), r = Math.min(n - 1, i + 1);
       const t = Math.max(0, j - 1), b = Math.min(y.length - 1, j + 1);

@@ -85,7 +85,10 @@ For a stepped slide, pass `states: [all, detail, all]` to
 [shared controls](../visualization-engines.md). For manual navigation, use
 `branch.path.at(-2)` as the parent focus. Keep the original `root`; change
 only `focus`. Reuse the saved overview for an exact return. The shared
-interpolator matches IDs and fades entering or leaving marks. Sample the two
+interpolator matches IDs and fades entering or leaving marks. Sunbursts
+and radial trees interpolate unwrapped angles and radii. A treemap focus
+without `previous` reuses the full tree's strips so siblings stay tiled.
+Sample the two
 settled scenes, not a new layout per frame. In-between shapes show motion,
 not new observations; use the destination immediately for reduced motion.
 

@@ -42,6 +42,10 @@ test("Gaussian peaks sample a scalar and its negative gradient on the same mesh"
   const weight = 2 * Math.exp(-.5);
   assert.deepEqual(field.sample(grid, [1,0]), { value: weight, vector: [weight,0] });
   assert.deepEqual(field.heightField(grid, 3).positions.slice(12,15), [0,6,0]);
+  const large = { x: [0, 1e154], y: [0, 1e154], peaks: [{ at: [0,0], sigma: 1e154, amplitude: 1 }] };
+  const probe = field.sample(large, [1e154, 1e154]);
+  near(probe.value, Math.exp(-1));
+  for (const speed of probe.vector) near(speed * 1e154, probe.value);
   assert.throws(() => field.layout({ ...grid, values: plane.values }), /instead/);
   assert.throws(() => field.layout({ ...grid, peaks: [{ ...grid.peaks[0], sigma: 0 }] }), /sigma/);
 });
@@ -67,6 +71,9 @@ test("marching cuts join across cells; painted superlevels have the analytic are
   assert.deepEqual(scaled.marks.map(m => m.id), field.layout(plane).marks.map(m => m.id));
   assert.deepEqual(field.layout({ ...plane, filled: false }).bands, []);
   assert.deepEqual(field.layout({ ...plane, isolines: false }).isolines, []);
+  const far = field.layout({ width: 400, height: 400, x: [1e16, 1e16 + 2], values: [[0,2],[0,2]], levels: [1] });
+  assert.deepEqual(far.marks.at(-1).points, [[200,20],[200,380]]);
+  assert.equal(Math.min(...far.marks[1].points.map(p => p[0])), 200);
 });
 
 test("rings close once, duplicate level ridges merge, exact saddles retain four branches", () => {
@@ -128,6 +135,8 @@ test("midpoint transport resolves rotation; glyph lengths share a scale in the p
 });
 
 test("height fields make upward-wound Cracktro3D triangles and unit normals on physical axes", () => {
+  const flat = field.heightField({ values: [[16777216, 16777217], [16777216, 16777217]] });
+  assert.deepEqual(flat.normals.slice(0, 3), [0, 1, 0]);
   const grid = { ...plane, values: plane.y.map(y => plane.x.map(x => 2 * x - y)) };
   const mesh = field.heightField(grid, .5);
   assert.deepEqual(field.layout({ ...grid, heightScale: .5 }).geometry, mesh);

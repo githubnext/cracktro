@@ -109,6 +109,20 @@ test("rectangular axes cluster independently; ties and zero distances have finit
   assert.deepEqual(tied.rowTree[0], { left: ["1"], right: ["2"], distance: 0 });
   assert.deepEqual(tied.columnTree, []);
   assert.equal(tied.maxAbs, 0);
+  const rounded = layout({ kind: "distance", rows: [..."abcdefg"], order: "cluster",
+    vectors: [[9], [9], [8], [0], [4], [4], [5]] });
+  assert.deepEqual(rounded.rowOrder, [..."abcefgd"]);
+});
+
+test("moving links remain above an exiting grid and tiny adjacent cells have no phantom stroke", () => {
+  const config = { kind: "dependency", rows: ["A", "B"], entries: [["A", "B"]] };
+  const grid = layout(config), network = layout({ ...config, view: "network" });
+  for (const s of [viz.interpolate(grid, network, .01), viz.interpolate(network, grid, .99)])
+    assert.equal(viz.hitTest(s, 451.8, 131, 0).id, cell(grid, "A", "B").id);
+  const dense = layout({ kind: "adjacency", rows: Array.from({ length: 512 }, (_, i) => String(i)),
+    entries: [["0", "1"], ["0", "2"]] });
+  const first = group(dense, "cell")[0];
+  assert.equal(viz.hitTest(dense, first.points[1][0], first.points[3][1], 0), first);
 });
 
 test("dependency blocks are sink-first SCCs; directed links, reciprocal arrows and loops map to their cells", () => {

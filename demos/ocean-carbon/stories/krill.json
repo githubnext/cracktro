@@ -56,7 +56,9 @@
   "layout":"Measured chart that animates into evidence: dated pairs on a shared axis",
   "interaction":"Advance to show all complete pairs, or rewind to revisit the first sample.",
   "band":{"id":"What the sampler misses","role":"Test whether widening the set of locally counted sources matters."},
-  "visualization":{"takeaway":"The ordering changes across local dates.","audience":"Novices who can compare aligned lengths.","data":"Four complete date-by-source pairs, local rates on a linear 0–400 scale.","intent":["comparison"],"patterns":["contrast"],"inventory":"The other data slide is a stacked synthetic partition; these paired observed estimates use separate aligned bars."},
+  "visualization":{"takeaway":"The ordering changes across local dates.","audience":"Novices who can compare aligned lengths.","data":"Four complete date-by-source pairs, local rates on a linear 0–400 scale.","intent":["comparison"],"patterns":["contrast"],
+    "engines":{"considered":["plot"],"reason":"Use paired bars on one linear scale. Binning or pooling the four dates would hide the change in order."},
+    "inventory":"The other data slide is a stacked synthetic partition; these paired observed estimates use separate aligned bars."},
   "review":{
     "stage":"slide",
     "reviewer":"self",
