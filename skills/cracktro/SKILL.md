@@ -39,6 +39,8 @@ Regenerate exports from the reviewed revision after fixes.
 
 - Plan/review: [Adventure Design](adventure.md). Fill stage with mechanism.
   Bottleneck: parcels piling against tiny gate, not KPI cards.
+- Data concepts: screen [visualization engines](visualization-engines.md) before
+  hand-coding geometry. Record candidates and trade-offs in `visualization.engines`.
 - Before bands: compose original [game soundtrack](soundtrack.md)
   ([hook, groove, action sounds](soundtrack-composition.md)). One tune across holds/navigation.
   Layer parts and one-shots; never restart. Keep actions clear on mute.
@@ -222,6 +224,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `mechanics.md` | `mechanics-*`: **slides** files · **steps** · **lifecycle** transitions · **diagrams** · **styling** CSS · **ui** · **automation** `whenSettled`, verify CLIs. |
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
+| `visualization-engines.md` | `CracktroViz` catalog, layouts, Plot statistics, worker and graph bindings, interactive lab. |
 | [animation-graph.md](animation-graph.md) | Coordinate motion, simulations, shaders, 3D and sound via `graph`: signals, tracks, beats, CSS/MSAGL sync, stills. |
 | [animation-graph-v2.md](animation-graph-v2.md) | Animation Graph v2 migration playbook: dry run, convert slides and integrations, verify parity, roll back. |
 | `ambient.md` | Hold motion [recipes](ambient/catalog.md): HTML/SVG, Canvas, 3D, simulations, shaders. |

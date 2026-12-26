@@ -20,6 +20,7 @@ import { RANK_FLOOR, RANK_TARGET, RUBRIC, boringness, summarizeRanks, total as r
 import { loadSlides } from "../build/slides.js";
 import { inspectBands } from "../build/deck.js";
 import { tokenizeJS } from "../build/lint.js";
+import CracktroViz from "../engine/viz.js";
 import { isMain } from "../is-main.mjs";
 import { inventory as staleInventory, loadConfig as loadStalenessConfig, table as stalenessTable } from "../staleness/staleness.mjs";
 import {
@@ -39,6 +40,7 @@ import {
 
 export { ANALYTICAL_INTENTS, NARRATIVE_PATTERNS, SPATIAL_RECIPES, VISUAL_TECHNIQUES, VISUAL_SCORES, VISUALIZATION_MODES };
 export { ANIMATIONS, COMPOSITIONS, DEVICES, SLIDE_TYPES } from "../build/visualization.js";
+export const VISUAL_ENGINES = CracktroViz.engines;
 
 export const PATTERNS = ["transformation", "accumulation", "discovery", "struggle", "breakthrough", "prevention", "evolution", "irony", "trade-off", "unfinished"];
 export const STRUCTURES = ["aristotelian", "reversal", "recognition", "tension", "labov", "in-medias-res", "nonlinear", "parallel"];
@@ -91,7 +93,7 @@ const VISUAL = { takeaway: "the one sentence a viewer should remember", audience
 
 // Visualization exploration: `visualization` plus `concepts[].visual`. Opt-in: without a top-level
 // `visualization` only malformed `visual` blocks are reported.
-function checkVisualization(d, err) {
+function checkVisualization(d, err, persisted, publish) {
   const cs = Array.isArray(d.concepts) ? d.concepts : [];
   const valid = [];
   for (const [i, c] of cs.entries()) {
@@ -116,8 +118,15 @@ function checkVisualization(d, err) {
   }
   const vz = d.visualization;
   if (vz === undefined) return;
-  if (!vz || typeof vz !== "object" || Array.isArray(vz)) return err("visualization must be an object { takeaway, audience, data, intent[], patterns[], inventory }");
+  if (!vz || typeof vz !== "object" || Array.isArray(vz)) return err("visualization must be an object { takeaway, audience, data, intent[], patterns[], inventory, engines }");
   for (const [k, what] of Object.entries(VISUAL)) if (!str(vz[k])) err(`visualization.${k} is required (${what})`);
+  if (!persisted || vz.engines !== undefined) {
+    const { considered, reason } = vz.engines ?? {};
+    if (!arr(considered) || !considered.every(id => VISUAL_ENGINES.includes(id)) || new Set(considered).size !== considered.length)
+      err(`visualization.engines.considered[] needs distinct candidates from: ${VISUAL_ENGINES.join(", ")}`);
+    if (!str(reason) || (publish && /^\s*TODO\b/i.test(reason)))
+      err("visualization.engines.reason must explain the choice or rejection of the candidates");
+  }
   if (!arr(vz.intent) || !vz.intent.every(x => ANALYTICAL_INTENTS.includes(x))) err(`visualization.intent[] must be from: ${ANALYTICAL_INTENTS.join(", ")}`);
   if (!arr(vz.patterns) || !vz.patterns.every(x => NARRATIVE_PATTERNS.includes(x))) err(`visualization.patterns[] must be from: ${NARRATIVE_PATTERNS.join(", ")}`);
   if (cs.filter(c => c?.visual !== undefined).length < 3) err("concepts[] need a visual block on at least three concepts (techniques, composition, animation, scores)");
@@ -303,7 +312,7 @@ export function checkDossier(d, where = d?.id ?? "?", { persisted = false, publi
   if (!REVIEW_STAGES.includes(r.stage)) err('review.stage must be "plan" (before production) or "slide" (reviewed on captures)');
   else if (publish && r.stage !== "slide") err('publication needs review.stage "slide" (reviewed on the shipped slide)');
   if (!REVIEWERS.includes(r.reviewer)) err('review.reviewer must be "editor" (fresh context) or "self"');
-  checkVisualization(d, err);
+  checkVisualization(d, err, persisted, publish);
   checkSpatial(d, err);
   if (publish && /^\s*TODO\b/i.test(d.spatial?.reason)) err("replace the spatial decision placeholder before publication");
   return errors;
@@ -320,6 +329,8 @@ export function checkStories(dossiers, deck = null, { publish = false } = {}) {
     if (persisted && story?.review?.stage === "plan") warnings.push(`${where}: plan review is not publication-ready; rerun with --publish after slide review`);
     // Older persisted dossiers without `visualization` keep passing until reworked.
     if (story?.status === "measured" && story.visualization === undefined) warnings.push(`${where}: no visualization exploration recorded (see story-delight.md)`);
+    if (persisted && story?.visualization && story.visualization.engines === undefined)
+      warnings.push(`${where}: consider visualization engines when revising this exploration (see visualization-engines.md)`);
     if (story?.id) {
       if (seen.has(story.id)) errors.push(`${where}: duplicate slide id ${story.id} (also in ${seen.get(story.id)})`);
       else seen.set(story.id, where);
@@ -720,6 +731,7 @@ function main(argv) {
         dossier: {
           status: STATUSES, "intent.source": INTENT_SOURCES, "evidence[].level": LEVELS,
           "spatial.recipe": SPATIAL_RECIPES,
+          "visualization.engines.considered": VISUAL_ENGINES,
           "narrative.patterns": PATTERNS, "narrative.structure": STRUCTURES, "narrative.techniques": TECHNIQUES,
           "concepts[].stars": STARS, "concepts[].scores": CONCEPT_SCORES, "concepts[].visual.scores": VISUAL_SCORES,
           "metaphor.mechanics": MECHANICS, layout: ARCHETYPES,

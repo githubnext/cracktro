@@ -320,6 +320,12 @@ The camera holds during extrusion even when the ramps overlap.
 
 ## Coordinate a diagram and generated layers
 
+For analytical geometry, [CracktroViz](visualization-engines.md) binds
+`viz: { host, engine: "flow", states, progress: "--split" }` or
+`viz: { host, scenes, progress: "--split" }` on this graph. Use distinct
+hosts for simultaneous outputs. `CracktroViz.story` supplies presenter
+steps, a reveal track and the same export clock without another timer.
+
 For [technical diagrams](technical-diagrams.md#drive-appearance-and-layout-from-the-animation-graph),
 use `diagram: {host, scene}` or an array of outputs on this same `graph`.
 Bind marks to opacity, emphasis and trace channels; bind the scene to story

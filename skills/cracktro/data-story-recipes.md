@@ -8,6 +8,9 @@ One state per presenter step. Follow [data-stories.md](data-stories.md).
 
 - † = no gh-aw example yet.
 - Record technique, narrative pattern and animation in `#### Visualization` (`visual-language.md`).
+- [Plot recipes](visualizations/plot.md): histograms, violins, beeswarms, ridgelines,
+  uncertainty bands and small multiples. For related views, start with the
+  [engine catalog and lab](visualization-engines.md).
 - Code evolution → [Git history build recipe](git-history-visualization.md): module activity across milestones → verified diff.
 
 | Recipe | States (→ = next step) | gh-aw reference |

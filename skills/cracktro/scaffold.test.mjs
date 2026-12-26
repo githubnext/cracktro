@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import CracktroPlot from "./engine/plot.js";
+import CracktroViz from "./engine/viz.js";
 import CracktroMeasurements from "./engine/measurements.js";
 import { graphDocuments } from "./engine/animation.js";
 import { evaluateAt } from "./engine/worker/runtime.js";
@@ -62,11 +63,24 @@ test("--typecheck checks a shared deck with installed declarations and reports s
   const root = fixture(t);
   mkdirSync(join(root, ".github"));
   writeFileSync(join(root, LAYOUT), "---\ndeck: talk\nserve: .\nruntime: shared\n---\n");
-  const run = () => spawnSync(process.execPath, [SCAFFOLD, "--minimal", "--typecheck"], { cwd: root, encoding: "utf8" });
+  const run = (...args) => spawnSync(process.execPath, [SCAFFOLD, "--minimal", "--typecheck", ...args], { cwd: root, encoding: "utf8" });
   const valid = run();
   assert.equal(valid.status, 0, valid.stdout + valid.stderr);
   assert.ok(!existsSync(join(root, "talk/runtime.d.ts")));
-  writeFileSync(join(root, "talk/deck/title.js"), '/** @type {number} */ const count = "wrong";\n');
+  writeFileSync(join(root, "talk/deck/title.js"), `
+    const samples = CracktroViz.compute("field", { values: [[1, 2], [2, 1]], heightScale: 1 });
+    samples.then(scene => scene.geometry.positions);
+    CracktroViz.story("matrix", { host: document.body, states: [{ values: [[1]] }, { values: [[0]] }] });
+  `);
+  const layouts = run();
+  assert.equal(layouts.status, 0, layouts.stdout + layouts.stderr);
+  assert.match(readFileSync(join(root, "talk/index.html"), "utf8"), /src="\.\.\/shared\/viz\.js"/);
+  writeFileSync(join(root, "talk/deck/title.js"), `const layout = "hierarchy";
+    CracktroViz.compute(layout, { root: { id: "queue" } }).then(scene => scene.nodes);
+  `);
+  const forced = run("--validate-sources", "--with", "viz-hierarchy");
+  assert.equal(forced.status, 0, forced.stdout + forced.stderr);
+  writeFileSync(join(root, "talk/deck/title.js"), 'CracktroViz.compute("matrix", { values: [["wrong"]] });\n');
   const invalid = run();
   assert.equal(invalid.status, 1);
   assert.match(invalid.stdout + invalid.stderr, /title\.js\(1,\d+\): error TS2322/);
@@ -1670,6 +1684,42 @@ test("--with statistics installs every catalog worker but loads only the host on
   assert.deepEqual(optionalModules("CracktroSim.statistics.dataFrom(state, 'bayes')"), ["sim"]);
 });
 
+test("visualization bindings copy requested layouts but keep worker-only scripts off the page", t => {
+  const dir = fixture(t), deck = join(dir, "talk");
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--minimal", ...args], { cwd: dir });
+  const page = () => readFileSync(join(deck, "index.html"), "utf8");
+  run();
+  assert.ok(!existsSync(join(deck, "viz.js")));
+  writeFileSync(join(deck, "deck.js"), `CracktroViz.story("dynamics", { host, states });`);
+  run("--sync-scripts");
+  for (const file of ["viz.js", "viz-worker.js", "plot.js", "viz-contours.js", "viz-dynamics.js", "viz-dynamics.d.ts"])
+    assert.deepEqual(readFileSync(join(deck, file)), readFileSync(join(ENGINE_DIR, file)));
+  for (const file of ["viz-field.js", "viz-matrix.js", "sim.js", "dynamics.js"]) assert.ok(!existsSync(join(deck, file)));
+  assert.match(page(), /runtime\.js[\s\S]*src="\.\/viz\.js"[\s\S]*deck\/title\.js/);
+  assert.doesNotMatch(page(), /(?:plot|viz-[\w-]+)\.js/);
+  writeFileSync(join(deck, "deck.js"), "CracktroDynamics.layout({});");
+  run(); run();
+  assert.match(page(), /viz\.js[\s\S]*viz-dynamics\.js[\s\S]*deck\/title\.js/);
+  assert.match(page(), /plot\.js[\s\S]*viz-contours\.js[\s\S]*viz-dynamics\.js/);
+  assert.equal(page().match(/viz-dynamics\.js/g).length, 1);
+});
+
+test("every visualization has independent global, graph, worker and --with detection", () => {
+  for (const name of CracktroViz.engines) {
+    const module = name === "plot" ? name : `viz-${name}`;
+    const expected = optionalModules("", ["viz", module]);
+    const global = `Cracktro${name[0].toUpperCase()}${name.slice(1)}`;
+    assert.deepEqual(optionalModules(`${global}.layout({}); CracktroViz.svg(scene)`), expected);
+    assert.deepEqual(optionalModules(`CracktroViz.compute('${name}', state)`), expected);
+    assert.deepEqual(optionalModules(`graph: {viz: {host, engine: "${name}", states: [a,b]}}`), expected);
+    assert.deepEqual(optionalModules(`CracktroViz.story("${name}", opts)`, [], { pageOnly: true }), ["viz"]);
+  }
+  assert.deepEqual(optionalModules("graph: {viz: [{host, engine:'field', states}, {engine:'sets', host, states}]}"),
+    ["viz", "viz-contours", "viz-field", "viz-sets"]);
+  assert.deepEqual(optionalModules("graph: {viz: {host, scenes}}"), ["viz"]);
+  assert.deepEqual(optionalModules(`model: "./dynamics.js"; const engine = "matrix"`), ["sim", "dynamics"]);
+});
+
 test("voxel decks load the compiler before slide scripts and copy its worker and reviewed shader assets", t => {
   const dir = fixture(t);
   const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--minimal", ...args], { cwd: dir });
@@ -1799,7 +1849,8 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "scenes", "shaders", "treemap", "diagram", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
+  const layouts = CracktroViz.engines.filter(name => name !== "plot").map(name => `viz-${name}`);
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", ...layouts, "scenes", "shaders", "treemap", "diagram", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {

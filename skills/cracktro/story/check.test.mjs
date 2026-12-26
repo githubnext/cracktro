@@ -927,6 +927,7 @@ const visual = () => {
     data: "Per run: opened and merged PR counts over one month.",
     intent: ["part-to-whole"],
     patterns: ["accumulation"],
+    engines: { considered: ["plot"], reason: "Use identical facets per run to compare unit counts." },
     inventory: "No unit chart among slides with metadata.",
   };
   d.concepts[0].visual = { techniques: ["bar-chart"], composition: "single", animation: "none", scores: scores() };
@@ -1006,6 +1007,20 @@ test("a dossier with a visualization exploration passes; without one nothing cha
   assert.match(visualErrors(d => (d.concepts[0].visual.composition = ["single"])), /concepts\[0\]\.visual\.composition must be one id/);
   assert.match(visualErrors(d => (d.concepts[0].visual.scores.performance = 4)), /concepts\[0\]\.visual: scores\.performance must be 0-3/);
   assert.match(visualErrors(d => delete d.concepts[2].visual), /visual block on at least three concepts/);
+});
+
+test("new visual explorations weigh named engines; archived explorations without this decision warn", () => {
+  assert.match(visualErrors(d => delete d.visualization.engines), /engines\.considered/);
+  assert.match(visualErrors(d => d.visualization.engines.considered = ["flow", "unknown"]), /engines\.considered/);
+  assert.match(visualErrors(d => d.visualization.engines.reason = " "), /engines\.reason/);
+  const story = visual();
+  story.review.stage = "slide";
+  story.visualization.engines.reason = "TODO: compare to a bar chart";
+  assert.match(checkDossier(story, "a", { publish: true }).join(), /engines\.reason/);
+  delete story.visualization.engines;
+  const legacy = checkStories([{ story, where: "a", persisted: true }]);
+  assert.deepEqual(legacy.errors, []);
+  assert.match(legacy.warnings.join(), /consider visualization engines/);
 });
 
 test("visualization concepts must differ in technique set or composition, not styling", () => {

@@ -194,6 +194,7 @@ No top-level folder; unpack directly into layout `deck` (paths match a scaffolde
 | `knobs.js` | Hardware-style simulator controls (`window.CracktroKnobs`), loaded by `CracktroSim.knobs()` from beside `sim.js`; see `simulator.md` |
 | `kinetic.js` | Kinetic code-storytelling scenes (`window.CracktroKinetic`); loaded by a `<script defer src="./kinetic.js">` tag after `runtime.js` in decks that use it; see `kinetic.md` |
 | `plot.js` | Optional [CSS and SVG plot coordinates](data-story-apis.md#shared-coordinates-for-css-and-svg) (`window.CracktroPlot`, `--with plot`); load before slide scripts |
+| `viz.js`, `viz-worker.js`, `viz-*.js` | [Visualization engines](visualization-engines.md). Literal `CracktroViz.story`/`compute` and `graph.viz` select worker layouts. Direct globals add page scripts. Force a dynamic choice with `--with viz-matrix` etc.; `--with dynamics` remains the simulator. |
 | `scenes.js` | Timed stepper cues (`window.CracktroScenes`); load after `runtime.js` for [timed steps](mechanics-steps.md#opt-in-per-step-emphasis) |
 | `shaders.js` | [Shader layers](shaders.md): `CracktroDeck.shader`, direct import or `--with shaders`. Both shader and 3D modules use `shader-program.js`; graph and preset modules load on demand. |
 | `cracktro3d.js` | [WebGL2 scenes](cracktro3d.md). Loads on entry. Detected: `scene3D`, `Cracktro3D`. Force: `--with 3d`. |

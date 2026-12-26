@@ -82,7 +82,7 @@ JSON. Storage, `story/check.mjs` CLI, `--print-schema` and inventory checks: [st
 | `narrative` | `patterns[]`, `thesis`, `structure`, `techniques[]`, `beats[]`, `limits[]` | `story-craft.md` |
 | `concepts[]` | `{ stars, name, metaphor, mechanics, scores, visual?, selected?, rationale? }` | `story-delight.md` |
 | `spatial` | every slide: `candidate`, `reason`; if applicable `recipe`, `camera-purpose`, `beats[]`, `description`, `still` | [spatial check](cracktro3d-storytelling.md) |
-| `visualization` | data slides: `{ takeaway, audience, data, intent[], patterns[], inventory }`; alternatives live in `concepts[].visual` | `visual-language.md` §7 |
+| `visualization` | data slides: `{ takeaway, audience, data, intent[], patterns[], inventory, engines: { considered[], reason } }`; alternatives live in `concepts[].visual` | `visual-language.md` §7, [engine catalog](visualization-engines.md) |
 | `metaphor` | `{ world, mapping[], mechanics[] }`; `world` repeats the selected concept's `metaphor` verbatim (`"none"` for a plain assertion-evidence slide) | `story-delight.md` |
 | `layout`, `interaction` | `"<archetype>: detail"` (`slide-patterns.md` Archetypes, `Concept manifesto`, `Guide board` or `custom`); the optional exploration | `story-craft.md` §4 |
 | `band` | `{ id, role }` | `story-craft.md` §6 |

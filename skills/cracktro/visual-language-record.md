@@ -49,6 +49,7 @@ dossier without `visualization`, so older dossiers pass until reworked.
   "data": "merge times for 180 PRs over 90 days; one measure, heavy tail",
   "intent": ["distribution", "comparison"],
   "patterns": ["anomaly", "contextualization"],
+  "engines": { "considered": ["plot"], "reason": "Plot beeswarm retains each PR; use ECDF instead if coincident times crowd the swarm." },
   "inventory": "beeswarm unused in the deck; neighbours use bar-chart and timeline"
 },
 "concepts": [
@@ -58,6 +59,9 @@ dossier without `visualization`, so older dossiers pass until reworked.
 ```
 
 - `intent` uses §1 ids, `patterns` §2, `visual.techniques` §3 or `custom:<name>`, `composition` and `animation` §4.
+- `engines.considered` lists distinct [catalog IDs](visualization-engines.md), not script names.
+  `reason` explains the analytical fit or rejection. Considering an engine does not
+  install it or count as a different concept. Keep this decision out of the slide field.
 - At least three concepts carry `visual`, with at least three distinct signatures (sorted techniques plus
   composition). Animation, colour or skin alone do not make a concept different.
 - Scores 0–3: `perception` (§1 channel fit), `accuracy` (no distortion, context present), `memorability`,

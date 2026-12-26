@@ -6920,7 +6920,7 @@
     const { signals = {}, ambient, sim, scene3D: scene, soundtrack } = spec;
     for (const key of Object.keys(spec)) if (!["signals", "inputs", "render", "cycleMs", "stillMs", "stepMs",
       "subgraphs", "operators", "version", "root", "slides", "transitions", "tracks", "content", "context",
-      "ambient", "sim", "shader", "scene3D", "diagram", "soundtrack"].includes(key)) fail(`unknown field ${key}`);
+      "ambient", "sim", "shader", "scene3D", "diagram", "viz", "soundtrack"].includes(key)) fail(`unknown field ${key}`);
     if (spec.version !== undefined && spec.version !== 2) fail(`expected version 2, got ${spec.version}`);
     if (spec.inputs !== undefined && typeof spec.inputs !== "function") fail("expected inputs()");
     if (spec.render !== undefined && typeof spec.render !== "function") fail("expected render(frame)");
@@ -6963,6 +6963,14 @@
   const graphOutputs = Object.freeze({
     shader: surface(shader, field => !!field?.shader, "shader preset or effect"),
     scene3D: surface(scene3D, scene => Array.isArray(scene?.objects), "scene3D.objects"),
+    viz: Object.freeze({
+      accepts: value => !!value?.host, expected: "visualization host", input: "SlideFrame", output: "svg",
+      lifecycle: "visit", evaluation: "on sample", determinism: "keyed layouts and applied signals",
+      mount(el, description, options) {
+        if (!window.CracktroViz) throw new Error("CracktroDeck: missing viz.js; rerun scaffold --with viz");
+        return window.CracktroViz.mount(options.host, description);
+      },
+    }),
     diagram: Object.freeze({
       accepts: value => !!value?.host, expected: "diagram host", input: "SlideFrame", output: "svg",
       lifecycle: "visit", evaluation: "on sample", determinism: "precomputed geometry and applied signals",
@@ -6980,8 +6988,8 @@
     for (const [name, adapter] of Object.entries(graphOutputs)) {
       const output = spec[name];
       if (output === undefined) continue;
-      const entries = name === "diagram" && Array.isArray(output) ? output : [output];
-      if (!entries.length) fail("expected at least one diagram");
+      const entries = (name === "diagram" || name === "viz") && Array.isArray(output) ? output : [output];
+      if (!entries.length) fail(`expected at least one ${name}`);
       for (const entry of entries) {
         const value = name === "shader" && typeof entry === "string" ? { shader: entry } : entry;
         if (!adapter.accepts(value)) fail(`expected ${adapter.expected}`);

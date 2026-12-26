@@ -52,6 +52,10 @@ Data slides (dossier has `visualization`) add, per `visual-language.md` §9:
   radius-scaled areas, dual axes, 3D, means without spread, unlabelled synthetic numbers,
   missing baseline/target/n/period/source. Require purposeful motion (context, attention, data)
   and readable end state.
+- **Engine fit**: check `visualization.engines` against the [catalog](visualization-engines.md).
+  In `encoding`, verify a sample result against the inputs, units, missing values,
+  numerical limits, identities after a reverse step, keyboard control and the static reading.
+  Check that expensive layouts run off the presentation thread.
 - **Diversity**: flag same-band adjacent repeats or deck/tour dominance without `continuity:`. Consider equally accurate alternatives from `concepts[]`. Match Visualization to captures and selected `visual`.
 - **Data delivery** (new/reworked measured slides): verify [snapshot or live](data-refresh.md#choose-snapshot-or-live-at-design-time).
   Live → require same-step evidence with and without live region. Separate provenance.
