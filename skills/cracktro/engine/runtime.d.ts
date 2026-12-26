@@ -1,5 +1,6 @@
 /** Public API of the classic-script cracktro runtime. */
 interface Window {
+  CracktroDiagram: typeof CracktroDiagram;
   CracktroLocalization?: {
     mountLocalization(options: { source: unknown; root: HTMLElement; storageKey: string; picker: boolean;
       renderLetters?(text: string): HTMLElement; onLanguage?(locale: string, translate: (text: string) => string): void }): Promise<CracktroDeck.LocalizationController>;
@@ -38,6 +39,61 @@ interface Window {
   };
   CracktroRoom?: { status(): "off" | "locked" | "connecting" | "live" | "offline" | "denied" };
   cracktroDispose?: (reason: "leave") => void;
+}
+
+/** Optional diagram.js player; create scenes at authoring time with diagram/index.mjs. */
+declare namespace CracktroDiagram {
+  interface Pose {
+    page: number;
+    label?: string;
+    cursor?: number;
+    limit: number;
+    hidden: string[];
+    focus: string[];
+    hot: string[];
+    dim: string[];
+    trace: string[];
+  }
+  interface Mark {
+    id?: string;
+    kind: string;
+    role?: string;
+    label?: string;
+    evidence?: string;
+    bind?: Partial<Record<"opacity" | "emphasis" | "trace", `--${string}`>>;
+    source?: unknown;
+    box?: { x: number; y: number; w: number; h: number };
+  }
+  interface Scene {
+    format: "cracktro-technical";
+    version: 1;
+    family: "architecture" | "workflow" | "dataFlow" | "lifecycle" | "tree" | "sequence" | "timeline" | "waterfall";
+    title: string;
+    description?: string;
+    bind?: Partial<Record<"layout" | "progress" | "cursor", `--${string}`>>;
+    pages: { frame: { w: number; h: number }; marks: Mark[] }[];
+    order: string[];
+    poses: Pose[];
+  }
+  interface Player {
+    el: SVGSVGElement;
+    hooks: Pick<CracktroDeck.Slide, "enter" | "leave" | "onNext" | "onPrev" | "steps" | "still" | "describe"> & { graph?: CracktroDeck.SlideGraph };
+    seek(index: number, progress?: number): void;
+    sample(frame: CracktroDeck.SlideFrame): void;
+    cancel(): void;
+    cursorAt(time: number): void;
+    exportSvg(): string;
+    follow(explorer: { state: { t: number }; on(event: "frame", sync: (frame: { t: number }) => void): () => void }): () => void;
+  }
+  function create(scene: Scene | Scene[], options?: {
+    skin?: "light" | "dark";
+    decorate?(group: SVGGElement, mark: Mark): void;
+    onStep?(scene: Scene, pose: Pose, index: number): void;
+  }): Player;
+  function explorerView(id: string, scene: Scene): { id: string; kind: "view"; label: string };
+  type Output = { host: HTMLElement; scene: Scene | Scene[]; skin?: "light" | "dark" } | { host: SVGSVGElement };
+  function mount(host: Element, description: { scene?: Scene | Scene[]; skin?: "light" | "dark" }):
+    Required<Pick<CracktroDeck.Slide, "enter" | "leave" | "tick" | "remaining" | "still">>;
 }
 
 interface WindowEventMap {
@@ -284,6 +340,7 @@ declare namespace CracktroDeck {
     ambient?: AmbientLayer | AmbientRecipe["type"];
     sim?: Sim.AttachSpec;
     shader?: string | (Parameters<API["shader"]>[1] & { host?: HTMLElement; options?: Parameters<API["shader"]>[2] });
+    diagram?: CracktroDiagram.Output | CracktroDiagram.Output[];
     scene3D?: { host?: HTMLElement; objects: object[]; ambient?: AmbientLayer; options?: Parameters<API["scene3D"]>[2]; [key: string]: unknown };
     /** Add to the continuous deck music, or explicitly rest the score for this visit. */
     soundtrack?: SoundtrackLayers | false;
@@ -1857,6 +1914,8 @@ declare namespace CracktroDeck {
     grid(name: AwIconName): number;
     /** An icon centred at `x`,`y`, `size` units square (default fill `#f0f6fc`; `null` or `""` inherits). Throws on an unknown icon. */
     icon(name: AwIconName, x: number, y: number, size: number, fill?: string | null): SVGGElement;
+    /** Register a custom SVG group's tooltip or evidence with the slide dialog. */
+    tooltipAttrs(tooltip?: AwTooltip, evidence?: Evidence): Record<string, string | number> | null;
     /** A standalone `<svg>` of an icon, for HTML. */
     iconSvg(name: AwIconName, fill?: string): SVGSVGElement;
     /** An agent node: engine disc and mark, with an optional label pill. */

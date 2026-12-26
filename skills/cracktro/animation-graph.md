@@ -320,6 +320,12 @@ The camera holds during extrusion even when the ramps overlap.
 
 ## Coordinate a diagram and generated layers
 
+For [technical diagrams](technical-diagrams.md#drive-appearance-and-layout-from-the-animation-graph),
+use `diagram: {host, scene}` or an array of outputs on this same `graph`.
+Bind marks to opacity, emphasis and trace channels; bind the scene to story
+progress, a time cursor or interpolation between precomputed layouts.
+The worker supplies the sample; the SVG and compiled geometry stay on the host.
+
 Separate **where** from **when**. Use [Microsoft MSAGLJS][msagl] through
 [diagram layout](diagram-layout.md) at authoring time. Preview bundled routes,
 then bake `--emit js --prefix ct-flow` into `el`. For an edge from `a` to `b`,

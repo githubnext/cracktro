@@ -215,6 +215,7 @@ export const OPTIONAL_ENGINE = {
   shaders: { files: ["shaders.js", ...shaderFiles], uses: ["shaders.js", "CracktroDeck.shader"] },
   // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
   treemap: { files: ["treemap.js"], uses: ["CracktroTreemap", "treemap.js"] },
+  diagram: { files: ["diagram.js"], uses: ["CracktroDiagram", "diagram.js"] },
   measurements: { files: ["measurements.js"], uses: ["CracktroMeasurements", "measurements.js"] },
   // Deck lifecycle adapter and immutable upstream release, never rebuilt from local game sources.
   repotown: { files: ["repotown.js", "repotown/release.json", ...repotownFiles],
@@ -267,6 +268,7 @@ export function optionalModules(sources = "", selected = []) {
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
   if (/\bvisual["']?\s*:\s*["']voxels["']/.test(sources)) add("voxels");
   if (/\bgraph\b/.test(sources)) {
+    if (/(?<![\w-])diagram["']?\s*:|\bgraph["']?\s*:\s*\{\s*diagram\s*[,}]|,\s*diagram\s*\}/.test(sources)) add("diagram");
     if (/\bshader["']?\s*:|[{,]\s*shader\s*[,}]/.test(sources)) add("shaders");
     if (/\bsim["']?\s*:|[{,]\s*sim\s*[,}]/.test(sources)) add("sim");
   }
@@ -284,7 +286,7 @@ export function copyOntologyAssets(dir) {
   copyRuntime(dir, ["ontology"], { optionalOnly: true });
 }
 
-const pageModules = ["sim", "plot", "measurements", "art-direction", "voxels"];
+const pageModules = ["sim", "plot", "measurements", "art-direction", "voxels", "diagram"];
 const scriptPrefix = html => /<script\b[^>]*?\ssrc=["'](\.\.?\/(?:[^"']+\/)?)runtime\.js["']/i.exec(html)?.[1];
 
 // scenes.js is also a documented page script, but Waterloo has its own file of that name.

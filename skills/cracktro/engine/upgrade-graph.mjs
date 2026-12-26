@@ -8,7 +8,7 @@ import { isMain } from "../is-main.mjs";
 const usage = "Usage: node engine/upgrade-graph.mjs [--dry-run | --write] [--json] DECK_DIR|SLIDE.js ...";
 const owners = ["experience", "loop", "graph", "ambient", "ambientInputs"];
 const hooks = ["enter", "tick", "remaining", "still", "leave"];
-const graphKeys = new Set(["version", "signals", "subgraphs", "sim", "shader", "scene3D", "ambient", "soundtrack", "render",
+const graphKeys = new Set(["version", "signals", "subgraphs", "sim", "shader", "scene3D", "diagram", "ambient", "soundtrack", "render",
   "inputs", "operators", "root", "slides", "transitions", "tracks", "cycleMs", "stillMs", "stepMs", "context", "content"]);
 
 // Keep source offsets (including gaps for comments). A delimiter group counts as

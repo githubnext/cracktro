@@ -266,8 +266,8 @@
   }
 
   // ------------------------------------------------------------------------------------------------------- layout
-  function shapeCurve(M, n, shape) {
-    const c = new M.Point(0, 0), w = n.w, h = n.h;
+  function shapeCurve(M, n, shape, c = new M.Point(0, 0)) {
+    const w = n.w, h = n.h;
     switch (shape) {
       case "ellipse": return M.CurveFactory.mkEllipse(w / 2, h / 2, c);
       case "circle": case "point": return M.CurveFactory.mkCircle(Math.max(w, h) / 2, c);
@@ -391,9 +391,10 @@
       (n.parent ? clusterGraphs.get(n.parent) : graph).addNode(node);
       const gn = new M.GeomNode(node);
       const box = boxes?.get(n.id);
-      gn.boundaryCurve = box
-        ? M.CurveFactory.createRectangle(n.w, n.h, new M.Point(box.x + n.w / 2, -(box.y + n.h / 2)))
-        : shapeCurve(M, n, shapeOf(n, opts));
+      const center = box && new M.Point(box.x + n.w / 2, -(box.y + n.h / 2));
+      gn.boundaryCurve = box && !opts.fixedShapes
+        ? M.CurveFactory.createRectangle(n.w, n.h, center)
+        : shapeCurve(M, n, shapeOf(n, opts), center || undefined);
       gnodes.set(n.id, gn);
     }
     const gedges = [];
@@ -472,7 +473,7 @@
       const c = gnodes.get(n.id).center;
       const box = boxes?.get(n.id);
       const o = { id: n.id, x: box ? box.x + n.w / 2 : r2(c.x), y: box ? box.y + n.h / 2 : r2(-c.y),
-        w: n.w, h: n.h, shape: box ? "box" : shapeOf(n, opts), label: n.label };
+        w: n.w, h: n.h, shape: box && !opts.fixedShapes ? "box" : shapeOf(n, opts), label: n.label };
       if (n.group != null) o.group = n.group;
       if (n.parent != null) o.parent = n.parent;
       if (n.color) o.color = n.color;

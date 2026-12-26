@@ -365,7 +365,7 @@
     }
     // Firewall token records carry the recorded per-call AIC; match them to context.inference by usage and time.
     const byKey = new Map();
-    for (const c of T.calls) if (c.rec === k && c.source === "context.inference") {
+    for (const c of T.calls) if (c.rec === k && c.source === "context.inference" && c.tokens) {
       const key = `${c.model}|${c.tokens.input}|${c.tokens.output}`;
       (byKey.get(key) || byKey.set(key, []).get(key)).push(c);
     }

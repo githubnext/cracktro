@@ -1,0 +1,309 @@
+// Player for authoring-time diagram/index.mjs scenes. The slide graph owns all time.
+(function (root) {
+  "use strict";
+  const css = `
+  .cr-diagram {
+    --paper:var(--diagram-paper,#101923); --ink:var(--diagram-ink,#edf4fb); --muted:#b5c4d5;
+    --blue:var(--diagram-accent,var(--ac,#78c8ff)); --green:#62e0ba; --gold:#ffcc76; --purple:#c6a6ff; --red:#ff9699;
+    background:var(--paper); color:var(--ink); font-family:var(--sans,system-ui,sans-serif); width:100%; height:100%; display:block;
+  }
+  body.light .cr-diagram:not(.dark),.cr-diagram.light {
+    --paper:var(--diagram-paper,#f7f9fc); --ink:var(--diagram-ink,#142436); --muted:#465972;
+    --blue:var(--diagram-accent,#0759ae); --green:#006f55; --gold:#914900; --purple:#6940ad; --red:#af283a;
+  }
+  .cr-diagram [data-kind] { --tone:var(--blue) }
+  .cr-diagram :is([data-role=agent],[data-role=transformation],[data-role=terminal],[data-role=consumer],[data-role=milestone],[data-primary=true]) { --tone:var(--green) }
+  .cr-diagram :is([data-role=database],[data-role=cache],[data-role=store],[data-role=queue],[data-role=tool],[data-type=async]) { --tone:var(--purple) }
+  .cr-diagram :is([data-role=decision],[data-role=gateway],[data-role=approval],[data-role=securityBoundary],[data-type=retry]) { --tone:var(--gold) }
+  .cr-diagram :is([data-type=failure],[data-type=cancellation],[data-critical=true]) { --tone:var(--red) }
+  .cr-diagram text { dominant-baseline:central; fill:var(--ink); font-weight:640 }
+  .cr-diagram :is(.caption,.sub,.ordinal) { fill:var(--muted); font-family:var(--mono,ui-monospace,monospace); font-weight:500 }
+  .cr-diagram :is(.caption,.edge-label,.ordinal,[data-kind=event] text) { paint-order:stroke; stroke:var(--paper); stroke-width:10; stroke-linejoin:round }
+  .cr-diagram .plate { stroke:var(--tone); stroke-width:2.5; fill:color-mix(in srgb,var(--tone) 10%,var(--paper)) }
+  .cr-diagram .frame,.cr-diagram .band { fill:var(--tone); fill-opacity:.038; stroke:var(--tone); stroke-opacity:.58; stroke-width:1.8 }
+  .cr-diagram [data-role=securityBoundary] .frame,.cr-diagram .life { stroke-dasharray:8 8 }
+  .cr-diagram :is(.wire,.head,.nest,.life,.rule,.critical,.cursor) { fill:none; stroke:var(--tone); stroke-width:3; stroke-linejoin:round; stroke-linecap:round }
+  .cr-diagram .wire { stroke:var(--muted) }
+  .cr-diagram :is([data-type=failure],[data-primary=true],[data-type=retry]) .wire { stroke:var(--tone); stroke-width:4 }
+  .cr-diagram :is([data-type=response],[data-type=return],[data-type=retry]) .wire { stroke-dasharray:10 8 }
+  .cr-diagram :is([data-type=async],[data-type=dependency]) .wire { stroke-dasharray:2 8 }
+  .cr-diagram :is(.life,.rule,.nest) { stroke:var(--muted); stroke-width:2; opacity:.46 }
+  .cr-diagram .rule { opacity:.22; stroke-width:1.5 }
+  .cr-diagram :is(.bar,.point,.active-bar) { fill:var(--tone); stroke:var(--tone) }
+  .cr-diagram [data-timing=inferred] .bar { stroke-dasharray:6 5; fill-opacity:.4; stroke-width:2 }
+  .cr-diagram .cursor { stroke:var(--gold) }
+  .cr-diagram .hot :is(.wire,.head,.plate) { stroke:var(--tone); stroke-width:5 }
+  .cr-diagram .hot text { fill:var(--tone) }
+  .cr-diagram .hot :is(.label,.edge-label) { text-decoration:underline; text-underline-offset:5px }
+  .cr-diagram [role=button] { cursor:pointer; pointer-events:auto }
+  .cr-diagram [role=button]:focus-visible,.cr-diagram [data-ref].sel { outline:4px solid var(--gold); outline-offset:5px }
+  `;
+  const allowed = new Set(["class", "x", "y", "width", "height", "rx", "cx", "cy", "r", "points", "d", "font-size", "text-anchor"]);
+  const players = new WeakMap();
+  const clamp = n => Math.min(1, Math.max(0, n));
+  function read(values, key) {
+    const value = values[key];
+    if (!Number.isFinite(value)) throw new Error(`Missing diagram signal: ${key}`);
+    return value;
+  }
+  function layoutAt(mark, elements, t) {
+    const mix = (a, b) => a + (b - a) * t;
+    mark.parts.forEach(([tag, a], i) => {
+      const el = elements[i], b = mark.alternate[i];
+      if (tag === "icon") {
+        const k = mix(a.size, b.size) / a.size;
+        el.setAttribute("transform", `translate(${mix(a.x, b.x)} ${mix(a.y, b.y)}) scale(${k}) translate(${-a.x} ${-a.y}) ${elements[i].dataset.origin}`);
+      } else if (tag === "path" || tag === "polygon") {
+        const path = tag === "path", field = path ? "d" : "points";
+        if (t === 0 || t === 1) el.setAttribute(field, t ? b[field] : a[field]);
+        else {
+          const [start, end] = b.samples;
+          const pairs = start.map(([x, y], j) => `${mix(x, end[j][0])},${mix(y, end[j][1])}`);
+          el.setAttribute(field, path ? `M${pairs.join("L")}` : pairs.join(" "));
+        }
+      } else for (const key of Object.keys(a)) {
+        if (typeof a[key] === "number") el.setAttribute(key, String(mix(a[key], b[key])));
+      }
+    });
+  }
+  function part([tag, attrs, value]) {
+    if (tag === "icon") return root.CracktroDeck.aw.icon(attrs.name, attrs.x, attrs.y, attrs.size, "var(--tone)");
+    if (!["text", "path", "rect", "circle", "polygon"].includes(tag) || Object.keys(attrs).some(k => !allowed.has(k)))
+      throw new Error("CracktroDiagram: invalid drawing primitive");
+    return root.CracktroDeck.s(tag, attrs, value);
+  }
+
+  /** @param {Parameters<typeof CracktroDiagram.create>[1]} [options] */
+  function create(input, options = {}) {
+    const { skin, decorate, onStep } = options;
+    const { s, aw } = root.CracktroDeck;
+    const scenes = Array.isArray(input) ? input : [input];
+    if (!scenes.length || scenes.some(x => x?.format !== "cracktro-technical" || x.version !== 1))
+      throw new Error("CracktroDiagram: compile a version 1 scene first");
+    const tour = scenes.flatMap(scene => scene.poses.map(pose => ({ scene, pose, page: scene.pages[pose.page] })));
+    if (tour.length > 4097) throw new Error("CracktroDiagram: split tours above 4096 steps");
+    const el = s("svg", { class: `cr-diagram ${skin ?? ""}`, role: "group" }, s("style", {}, css));
+    const count = tour.length - 1;
+    const progress = scenes[0].bind?.progress;
+    if (scenes.some(scene => scene.bind?.progress !== progress)) throw new Error("Use one progress binding across a diagram tour");
+    const orders = new Map(scenes.map(scene => [scene, new Map(scene.order.map((id, i) => [id, i]))]));
+    const cache = new Map();
+    function build({ scene, page }) {
+      const group = s("g");
+      const marks = page.marks.map(m => {
+        const title = [m.label ?? m.id, m.sublabel, m.role, m.from && `${m.type ?? m.kind} from ${m.from} to ${m.to}`,
+          m.time, m.note, m.critical && "critical path", m.description].filter(Boolean).join(". ");
+        const ev = m.evidence && scene.evidence[m.evidence];
+        const tip = !ev && m.description && !m.timing ? { title: m.label ?? m.id, text: m.description } : undefined;
+        const elements = m.parts.map(part);
+        if (m.alternate) m.parts.forEach(([tag], i) => {
+          if (tag === "icon") elements[i].dataset.origin = elements[i].getAttribute("transform");
+        });
+        const g = s("g", { "data-kind": m.kind, ...(m.id ? { "data-id": m.id } : {}),
+          ...(title && m.kind !== "lifeline" ? { role: "img", "aria-label": title } : { "aria-hidden": true }),
+          "data-role": m.role ?? "", "data-type": m.type ?? "", "data-primary": !!m.primary, "data-critical": !!m.critical,
+          "data-timing": m.timing ?? "", ...aw.tooltipAttrs(tip, ev) },
+          title ? s("title", {}, title) : null, ...elements);
+        decorate?.(g, m);
+        group.append(g);
+        return { m, g, elements, wire: g.querySelector(".wire"), head: g.querySelector(".head"), bar: g.querySelector(".bar") };
+      });
+      const cursor = page.axis && s("path", { class: "cursor", "aria-hidden": true, d: `M0,${page.axis.top}V${page.axis.bottom}` });
+      if (cursor) group.prepend(cursor);
+      return { group, marks, cursor };
+    }
+    const view = item => {
+      if (!cache.has(item.page)) cache.set(item.page, build(item));
+      return cache.get(item.page);
+    };
+    let done = 0, current, cancelled = false, fraction = 1, applied;
+    function cursorAt(value) {
+      const { page } = tour[done], axis = page.axis;
+      if (!axis) return;
+      const cursor = view(tour[done]).cursor;
+      const show = Number.isFinite(value) && value >= axis.start && value <= axis.end;
+      cursor.style.display = show ? "" : "none";
+      if (show) cursor.setAttribute("transform", `translate(${axis.left + (value - axis.start) / (axis.end - axis.start) * (axis.right - axis.left)} 0)`);
+    }
+    function seek(index, progress = 1, values) {
+      if (!Number.isInteger(index) || !tour[index] || !Number.isFinite(progress)) throw new RangeError("Invalid diagram seek");
+      done = index;
+      const item = tour[index], { page, scene, pose } = item;
+      const prev = tour[index - 1] ?? item, p = root.CracktroDeck.reducedMotion() ? 1 : clamp(progress);
+      fraction = p;
+      applied = values;
+      const { group, marks } = view(item);
+      const order = orders.get(scene), priorOrder = orders.get(prev.scene);
+      const amount = (key, fallback) => key && values ? clamp(read(values, key)) : fallback;
+      const layout = amount(scene.bind?.layout, 0);
+      const transition = prev.page !== page;
+      if (current !== item) {
+        if (current?.page !== page) {
+          if (current) view(current).group.remove();
+          el.append(group);
+        }
+        el.setAttribute("viewBox", `0 0 ${page.frame.w} ${page.frame.h}`);
+        el.setAttribute("aria-label", [scene.title, scene.description, pose.label].filter(Boolean).join(". "));
+        current = item;
+        onStep?.(scene, pose, index);
+      }
+      const hidden = id => pose.hidden.includes(id) || order.get(id) > pose.limit;
+      const opacity = new Map();
+      for (const { m } of marks) if (m.bind?.opacity) opacity.set(m.id, amount(m.bind.opacity, 1));
+      for (const { m, g, elements, wire, head, bar } of marks) {
+        if (m.alternate) layoutAt(m, elements, layout);
+        const hide = hidden(m.id) || hidden(m.target) || hidden(m.from) || hidden(m.participant) ||
+          (m.kind !== "activation" && m.kind !== "region" && hidden(m.to));
+        const dim = pose.dim.includes(m.id) || (pose.focus.length && m.id && !pose.focus.includes(m.id));
+        const trace = amount(m.bind?.trace, pose.trace.includes(m.id) ? p : 1);
+        const alpha = Math.min(opacity.get(m.id) ?? 1, opacity.get(m.target) ?? 1,
+          opacity.get(m.from) ?? 1, opacity.get(m.to) ?? 1, opacity.get(m.participant) ?? 1);
+        const emphasis = amount(m.bind?.emphasis, pose.hot.includes(m.id) || pose.focus.includes(m.id) ? 1 : 0);
+        g.classList.toggle("hot", emphasis >= .5);
+        if (m.bind?.emphasis) for (const el of elements) {
+          if (el.matches(".plate,.wire,.head,.bar,.point,.frame")) el.style.strokeWidth = String(2 + 4 * emphasis);
+        }
+        const entering = prev.pose.hidden.includes(m.id) || priorOrder.get(m.id) > prev.pose.limit;
+        const before = transition && !entering && m.box && prev.page.marks.find(x => x.id === m.id && x.box)?.box;
+        const visibility = alpha * (dim ? .23 : 1) * (entering || transition && !before ? p : 1);
+        g.style.display = hide || visibility === 0 ? "none" : "";
+        g.style.opacity = String(visibility);
+        g.removeAttribute("transform");
+        if (before && p < 1) {
+          const dx = (before.x + before.w / 2) * page.frame.w / prev.page.frame.w - m.box.x - m.box.w / 2;
+          const dy = (before.y + before.h / 2) * page.frame.h / prev.page.frame.h - m.box.y - m.box.h / 2;
+          g.setAttribute("transform", `translate(${dx * (1 - p)} ${dy * (1 - p)})`);
+        }
+        if (wire) {
+          if (trace < 1) wire.setAttribute("pathLength", "100");
+          else wire.removeAttribute("pathLength");
+          wire.style.strokeDasharray = trace < 1 ? `${100 * trace} 101` : "";
+          wire.style.visibility = trace === 0 ? "hidden" : "";
+          if (head) head.style.opacity = String(clamp((trace - .9) * 10));
+        }
+        if (bar) bar.setAttribute("width", String(m.parts.find(([, a]) => a.class === "bar")[1].width * trace));
+      }
+      const start = prev.pose.cursor ?? page.axis?.start;
+      cursorAt(scene.bind?.cursor && values ? read(values, scene.bind.cursor) : pose.cursor == null ? null : start + (pose.cursor - start) * p);
+    }
+    function sample(frame, followSteps = false) {
+      if (cancelled) return;
+      if (progress) {
+        const position = clamp(read(frame.values, progress)) * count;
+        seek(Math.ceil(position), position % 1 || 1, frame.values);
+      } else {
+        // A presenter-owned player may already have advanced past an in-flight worker frame.
+        const step = Math.min(count, frame.domains.step);
+        if (followSteps || step === done)
+          seek(step, frame.domains.direction < 0 ? 1 : frame.values[`--reveal-${step}`] ?? 1, frame.values);
+      }
+    }
+    /** @type {CracktroDeck.SlideGraph | undefined} */
+    const graph = count ? {
+      operators: { diagram: { op: "StepRise", params: { count } } },
+      tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
+        reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 420, value: 1 }],
+      } }, stepMs: 420, stillMs: 0, diagram: { host: el },
+    } : undefined;
+    const cancel = () => { cancelled = true; seek(done, 1, applied); };
+    /** @type {CracktroDiagram.Player["hooks"]} */
+    const hooks = {
+      graph, steps: () => [done, count],
+      describe() {
+        const { pose, page, scene } = tour[done];
+        const message = page.marks.find(m => m.kind === "message" && pose.trace.includes(m.id));
+        return pose.label ?? (message ? `${message.from} to ${message.to}: ${message.label}` : scene.description ?? scene.title);
+      },
+      enter(direction) { cancelled = false; seek(direction < 0 ? count : 0); },
+      onNext() { if (done >= count) return false; seek(done + 1, 0); return true; },
+      onPrev() { if (!done) return false; seek(done - 1); return true; },
+      leave: cancel, still() { seek(progress ? done : count, 1, applied); },
+    };
+    function exportSvg() {
+      const at = fraction;
+      if (at !== 1) seek(done, 1, applied);
+      const copy = /** @type {SVGSVGElement} */ (el.cloneNode(true));
+      if (at !== 1) seek(done, at, applied);
+      const { w, h } = tour[done].page.frame;
+      copy.setAttribute("width", w);
+      copy.setAttribute("height", h);
+      const style = getComputedStyle(el);
+      for (const name of ["paper", "ink", "muted", "blue", "green", "gold", "purple", "red", "sans", "mono"])
+        copy.style.setProperty(`--${name}`, style.getPropertyValue(`--${name}`));
+      for (const g of copy.querySelectorAll("[data-aw-tooltip],[data-ref]")) {
+        for (const attr of ["data-aw-tooltip", "data-ref", "aria-haspopup", "tabindex"]) g.removeAttribute(attr);
+        g.setAttribute("role", "img");
+      }
+      return new XMLSerializer().serializeToString(copy);
+    }
+    seek(0);
+    function follow(explorer) {
+      const sync = ({ t }) => { if (!cancelled) cursorAt(t); };
+      sync(explorer.state);
+      return explorer.on("frame", sync);
+    }
+    const player = { el, hooks, seek, sample, cancel, cursorAt, exportSvg, follow };
+    players.set(el, player);
+    return player;
+  }
+
+  // The graph owns scheduling, capture, cancellation and worker transport. DOM never enters the worker.
+  function mount(host, { scene, skin }) {
+    const player = scene ? create(scene, { skin }) : players.get(host);
+    if (!player) throw new Error("CracktroDiagram: supply a compiled scene or the SVG of an existing player");
+    if (scene) host.append(player.el);
+    let last;
+    return {
+      enter() {
+        last = undefined;
+        if (scene) {
+          player.el.style.visibility = "hidden";
+          player.hooks.enter(1);
+        }
+      },
+      leave() { if (scene) player.cancel(); },
+      tick(t, frame) {
+        if (last === frame) return;
+        last = frame;
+        player.sample(frame, !!scene);
+        if (scene) player.el.style.visibility = "";
+      },
+      remaining: () => 0,
+      still() { /* capture already applied the worker's final frame */ },
+    };
+  }
+
+  // Register only in the Explorer for the recording that produced this scene.
+  function explorerView(id, scene) {
+    const mounted = new WeakMap();
+    const dispose = pane => { mounted.get(pane)?.(); mounted.delete(pane); };
+    return {
+      id, label: scene.title, kind: /** @type {const} */ ("view"), categories: ["events"], fields: ["events.i", "events.t"],
+      representations: [scene.family], interactions: ["select", "replay"], zoom: { run: "Authored time domain" },
+      missing: "Only recorded events in the compiled selection", lifecycle: "Unsubscribe on pane change",
+      describe: () => scene.description ?? scene.title, dispose,
+      render(body, data, ctx) {
+        const pane = body.parentElement;
+        dispose(pane);
+        const player = create(scene, { decorate(g, mark) {
+          const src = Array.isArray(mark.source) ? mark.source[0] : mark.source;
+          if (!Number.isInteger(src?.event) || mark.evidence) return;
+          g.setAttribute("data-ref", ctx.ref("event", src.event));
+          g.setAttribute("role", "button");
+          g.setAttribute("tabindex", "0");
+        } });
+        body.replaceChildren(player.el);
+        if (scene.family === "sequence") {
+          const messages = scene.pages.flatMap(p => p.marks.filter(m => m.kind === "message"));
+          const sync = ({ t }) => player.seek(messages.filter(m => m.source.replayMs <= t).length);
+          sync(ctx.state);
+          mounted.set(pane, ctx.explorer.on("frame", sync));
+        } else {
+          player.hooks.still();
+          mounted.set(pane, player.follow(ctx.explorer));
+        }
+      },
+    };
+  }
+  root.CracktroDiagram = { create, explorerView, mount };
+})(window);
