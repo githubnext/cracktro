@@ -21,7 +21,7 @@ import { bindPageUrl } from "../build/slides.js";
 import createDebug from "../debug.mjs";
 import { validateDeckSources } from "../scaffold.mjs";
 import { startPreview } from "../serve.mjs";
-import { verifyOverflow } from "./overflow.mjs";
+import { formatOverflowDetail, verifyOverflow } from "./overflow.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
 import { smoke } from "./smoke.mjs";
 
@@ -99,6 +99,28 @@ export function parseCLI(args) {
     json: !!values.json,
     timeout,
   };
+}
+
+export function formatOverflowDetails(report, tolerance) {
+  const lines = [];
+  for (const [kind, rows] of [["OVERFLOW", report.findings], ["OVERLAP", report.overlaps], ["BLEED", report.bleeds], ["IMAGE", report.images]]) {
+    const bySlide = new Map();
+    for (const row of rows) {
+      if (!bySlide.has(row.slide)) bySlide.set(row.slide, new Map());
+      const details = bySlide.get(row.slide);
+      const detail = formatOverflowDetail(kind, row, tolerance);
+      if (!details.has(detail)) details.set(detail, new Set());
+      details.get(detail).add(row.step);
+    }
+    for (const [slide, details] of bySlide) {
+      for (const [detail, steps] of [...details].slice(0, 5)) {
+        const list = [...steps].slice(0, 10).join(",");
+        lines.push(`${kind} ${slide} step${steps.size > 1 ? "s" : ""} ${list}${steps.size > 10 ? ",…" : ""}: ${detail}`);
+      }
+      if (details.size > 5) lines.push(`${slide}: ${details.size - 5} more ${kind} details (use --json for all findings)`);
+    }
+  }
+  return lines;
 }
 
 export async function runCiGate(options, { chromium, browser: externalBrowser, log = console.log } = {}) {
@@ -261,6 +283,7 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
     if (report.overflow) {
       const totalIssues = report.overflow.findings.length + report.overflow.overlaps.length + report.overflow.bleeds.length + report.overflow.images.length;
       log(`overflow: ${totalIssues === 0 ? "PASS" : `FAIL (${totalIssues} finding(s))`} across ${report.overflow.frames} frame(s)`);
+      for (const line of formatOverflowDetails(report.overflow, tolerance)) log(`  ${line}`);
     }
     log(`${report.ok ? "PASS" : "FAIL"}: cracktro CI gate`);
     log("Coverage: lint, build, source/voice checks, and smoke/overflow when requested.");

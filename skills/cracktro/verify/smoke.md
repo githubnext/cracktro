@@ -1,5 +1,5 @@
 ---
-keywords: smoke test, static host, standalone archive, offline staging, ZIP, deployment, handoff, verify/ci.mjs, host tests
+keywords: smoke test, static host, standalone archive, offline staging, ZIP, deployment, handoff, verify/ci.mjs, host tests, overflow
 ---
 
 # Static-host smoke check
@@ -80,6 +80,10 @@ node <skill-dir>/verify/ci.mjs --serve
 - CI: append `--tests <path>` for each applicable host spec or directory. Each must
   match files. This lints tests only; run the host suite separately. Report missing
   required tests as blocked. Never hand-roll engine unit tests in the host.
+  On layout failure, read the slide, steps, selectors and stage pixels in the CI output
+  before launching another browser. CI groups identical details across steps and shows
+  up to five per slide per kind (first ten steps each). For every finding, save
+  `verify/ci.mjs --serve --json` stdout and inspect `overflow` in that report.
 - `--watch`: one id, no URL, implies `--brief`. Persistent preview and Chromium,
   fresh page per check. Triggers: `deck/<id>.js`, `deck/<id>.css`, shared `deck.js`,
   root CSS, slide Markdown (including `slides/<id>.md`). Saves coalesce; checks serialize.

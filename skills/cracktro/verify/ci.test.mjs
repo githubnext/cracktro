@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { findChrome } from "../perf/perf.mjs";
-import { parseCLI, runCiGate } from "./ci.mjs";
+import { formatOverflowDetails, parseCLI, runCiGate } from "./ci.mjs";
 import { loadPlaywright } from "./shoot.mjs";
 
 const CLI = fileURLToPath(new URL("./ci.mjs", import.meta.url));
@@ -81,6 +81,28 @@ test("CI reports each requested test path that matched nothing even when another
     [join(root, "missing.spec.ts"), join(root, "empty")]);
 });
 
+test("CI groups identical layout failures by slide and step without hiding changed geometry or bleed edges", () => {
+  const overlap = { slide: "count", selector: ".label", otherSelector: ".num", kind: "text", text: "Flash", otherText: "111", width: 81, height: 9 };
+  const report = {
+    findings: [{ slide: "count", step: 0, selector: ".total", overflow: { left: 0, right: 8.5 } }],
+    overlaps: [0, 1].map(step => ({ ...overlap, step })).concat(
+      { ...overlap, step: 2, height: 10 },
+      ...Array.from({ length: 6 }, (_, i) => ({ ...overlap, step: 2, selector: `.row-${i}` })),
+      { ...overlap, slide: "verdict", step: 0 }),
+    bleeds: [{ slide: "count", step: 1, selector: ".math", text: "Math", boxSelector: ".card", overflow: { bottom: 30 } }],
+    images: [{ slide: "count", step: 1, id: "plot", message: "missing" }],
+  };
+  const lines = formatOverflowDetails(report, 1);
+  assert.match(lines.join("\n"), /OVERFLOW count step 0: \.total \(right 8\.5px\)/);
+  assert.equal(lines.filter(line => line.startsWith("OVERLAP count ")).length, 5);
+  assert.ok(lines.includes('OVERLAP count steps 0,1: .label "Flash" overlaps .num "111" (81x9 stage px)'));
+  assert.ok(lines.some(line => /count step 2: .*81x10 stage px/.test(line)));
+  assert.ok(lines.some(line => /3 more.*--json/.test(line)));
+  assert.ok(lines.some(line => /OVERLAP verdict step 0/.test(line)));
+  assert.ok(lines.some(line => /BLEED count step 1: \.math .*\.card \(bottom 30px\)/.test(line)));
+  assert.ok(lines.includes("IMAGE count step 1: plot — missing"));
+});
+
 test("@browser runCiGate --serve runs smoke and overflow in a single shared browser launch", async t => {
   let baseChromium;
   try {
@@ -107,4 +129,12 @@ test("@browser runCiGate --serve runs smoke and overflow in a single shared brow
   assert.equal(launches, 1, "smoke and overflow must share a single Chromium launch");
   assert.ok(report.smoke.slides >= 2);
   assert.deepEqual(report.overflow.findings, []);
+
+  const index = join(root, "public/cracktro/index.html");
+  writeFileSync(index, readFileSync(index, "utf8").replace("</head>", `<style>.slide h1 {position:absolute!important;left:-110px!important;top:40px!important;width:600px!important}</style></head>`));
+  const lines = [];
+  const failed = await runCiGate({ root, serve: true }, { chromium, log: line => lines.push(line) });
+  assert.equal(failed.ok, false);
+  assert.equal(launches, 2, "reporting a layout failure needs no second browser");
+  assert.match(lines.join("\n"), /OVERFLOW .* step.*h1.*left [\d.]+px/);
 });
