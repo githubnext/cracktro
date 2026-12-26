@@ -1,5 +1,5 @@
 ---
-keywords: visualization preference, creative direction, slide field, record, review
+keywords: visualization preference, creative direction, slide field order, Reading, Visualization, review
 ---
 
 # Visualization preference, record, field and review
@@ -71,7 +71,9 @@ dossier without `visualization`, so older dossiers pass until reworked.
 
 ## 8. Slide field and inventory
 
-The optional `#### Visualization` field after Captions records what the slide draws:
+The optional `#### Visualization` field records what the slide draws. When
+present, fields follow this order: Captions → Steps → Reading → Learning →
+Visualization → Bibliography → Evidence → Rank.
 
 ```markdown
 #### Visualization

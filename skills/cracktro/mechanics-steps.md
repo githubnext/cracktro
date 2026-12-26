@@ -25,13 +25,16 @@ dialogs and form fields keep native gestures.
 
 **Step contract.**
 
-- Every slide with `onNext` must supply `steps(): [done, total]`.
+- A slide with `onNext` or `onPrev` must supply all four hooks:
+  `enter(dir)`, `onNext()`, `onPrev()` and `steps(): [done, total]`.
+  Set the first state on forward entry and the final state when `dir < 0`.
+  Spread the [stepper example](#stepper) to get all four hooks.
 - `total` counts **consumable presses**, not nodes, cards, edges or events.
 - Keep `done < total` exactly while `onNext()` would return `true`; the next
   press after completion navigates.
 - Toolbar pips (or `done/total` above 12) and the presenter readout use it.
-- When spreading or wrapping a stepped slide, keep its `steps` with
-  `onNext`/`onPrev`; overriding navigation means updating the count. Helpers
+- When spreading or wrapping a stepped slide, keep all four hooks together;
+  overriding navigation means updating the count. Helpers
   with differently named methods need explicit wiring (see `aw.history` below).
 - A stepped slide whose focused content keeps ←/→ (a graph viewer panning) sets
   `stepNav: true`: the dock adds previous/next step buttons running the same
@@ -169,6 +172,8 @@ const el = h("section", { class: "slide fig" },
 const aria = ["Empty board", "Id set", "Group set", "Both set"];
 return { group: "story", el, ...reveal(el, 3, { figure: { el: figure, labels: aria } }) };
 ```
+
+### Stepper
 
 State machine without `data-step` classes →
 `CracktroDeck.stepper(total, { onStep, describe, el })` (`stepper` in

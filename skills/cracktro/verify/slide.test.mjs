@@ -62,15 +62,15 @@ test("brief output isolates slides and themes and reports only a failing first c
     signals: { records: [{ id: "a", flags: ["topic-title"], captionOverlap: 0, final: "still" }] },
   };
   assert.deepEqual(briefLines(summary, ["a", "b"], false), [
-    "a light FAIL lint=notes overflow=1 diagnose=skip flags=topic-title captionOverlap=0 final=still first=overlap step 1: .label",
-    "a dark ok lint=notes overflow=0 diagnose=0/0 flags=topic-title captionOverlap=0 final=still first=-",
-    "b light ok lint=- overflow=0 diagnose=skip flags=skip first=-",
-    "b dark FAIL lint=- overflow=0 diagnose=1/1 flags=skip first=clipped at b@1+52: h1",
+    "a pref=light FAIL lint=notes overflow=1 diagnose=skip flags=topic-title captionOverlap=0 final=still first=overlap step 1: .label",
+    "a pref=dark ok lint=notes overflow=0 diagnose=0/0 flags=topic-title captionOverlap=0 final=still first=-",
+    "b pref=light ok lint=- overflow=0 diagnose=skip flags=skip first=-",
+    "b pref=dark FAIL lint=- overflow=0 diagnose=1/1 flags=skip first=clipped at b@1+52: h1",
   ]);
   assert.match(briefLines(summary, ["a"], true)[1], /dark FAIL .*first=a.js:3: warning: \[notes #a\] missing cue$/);
 });
 
-async function fixture(t) {
+async function fixture(t, flags = []) {
   let baseChromium;
   try {
     baseChromium = await loadPlaywright();
@@ -87,10 +87,24 @@ async function fixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, ".github"), { recursive: true });
   writeFileSync(join(root, ".github/cracktro.md"), "---\ndeck: public/cracktro\nslides: slides.md\n---\n");
-  const res = spawnSync(process.execPath, [SCAFFOLD, "--minimal", "--modular"], { cwd: root, encoding: "utf8" });
+  const res = spawnSync(process.execPath, [SCAFFOLD, "--minimal", ...flags], { cwd: root, encoding: "utf8" });
   assert.equal(res.status, 0, res.stderr || res.stdout);
   return { baseChromium, chrome, root };
 }
+
+test("@browser a fixed-light deck labels dark as a browser preference, not rendered coverage", async t => {
+  const setup = await fixture(t, ["--scheme", "light"]);
+  if (!setup) return;
+  const { root, chrome } = setup;
+  const res = spawnSync(process.execPath, [
+    CLI, "title", "--no-lint", "--diagnose", "--themes", "light,dark", "--strict", "--brief", "--json=report.json",
+  ], { cwd: root, encoding: "utf8", env: { ...process.env, CHROME_PATH: chrome } });
+  assert.equal(res.status, 0, res.stderr || res.stdout);
+  assert.match(res.stdout, /^title pref=light ok .*diagnose=0\/0/m);
+  assert.match(res.stdout, /^title pref=dark ok .*diagnose=0\/0/m);
+  const { diagnose } = JSON.parse(readFileSync(join(root, "report.json"), "utf8"));
+  assert.deepEqual(Object.keys(diagnose.themes), ["light", "dark"]);
+});
 
 test("@browser watch reloads one local slide once per save, including atomic replacements, CSS and both Markdown formats", async t => {
   const setup = await fixture(t);
@@ -117,11 +131,11 @@ test("@browser watch reloads one local slide once per save, including atomic rep
     assert.match(value ?? "", expected, `${stderr}\n${lines.join("\n")}`);
     return JSON.parse(readFileSync(join(root, "report.json"), "utf8"));
   };
-  const clean = /^title light ok /;
+  const clean = /^title pref=light ok /;
   const first = await next(clean);
   writeFileSync(`${js}.tmp`, original.replace("scope: true,", 'scope: true, css: `.minimal h1 { position: absolute; left: 2000px; }`,'));
   renameSync(`${js}.tmp`, js);
-  const edited = await next(/^title light FAIL .*overflow=[1-9]/);
+  const edited = await next(/^title pref=light FAIL .*overflow=[1-9]/);
   assert.equal(edited.url, first.url);
   assert.equal(edited.overflow.light.findings[0].slide, "title");
   writeFileSync(js, original);
@@ -213,8 +227,8 @@ test("@browser brief CLI saves full JSON and a labelled 3x2 sheet marking overfl
   assert.equal(res.status, 1, res.stderr || res.stdout);
   const lines = res.stdout.trim().split("\n");
   assert.equal(lines.length, 2, res.stdout);
-  assert.match(lines[0], /^title light FAIL lint=skip overflow=[1-9]\d* .*first=overflow step 1: /);
-  assert.match(lines[1], /^title dark ok lint=skip overflow=0 diagnose=0\/1 .*first=-$/);
+  assert.match(lines[0], /^title pref=light FAIL lint=skip overflow=[1-9]\d* .*first=overflow step 1: /);
+  assert.match(lines[1], /^title pref=dark ok lint=skip overflow=0 diagnose=0\/1 .*first=-$/);
   const summary = JSON.parse(readFileSync(join(root, "reports/out.json"), "utf8"));
   assert.equal(summary.ok, false);
   assert.equal(summary.diagnose.themes.light.errors, 0);
@@ -252,5 +266,5 @@ test("@browser brief CLI saves full JSON and a labelled 3x2 sheet marking overfl
     { browser, log: line => output.push(line) }
   );
   assert.equal(warningsOnly.ok, true, output.join("\n"));
-  assert.match(output.join("\n"), /CONTRAST warning \(dark\): .* at title@2.*:1, need 3:1/);
+  assert.match(output.join("\n"), /CONTRAST warning \(pref=dark\): .* at title@2.*:1, need 3:1/);
 });

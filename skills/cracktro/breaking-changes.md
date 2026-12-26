@@ -12,6 +12,22 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- `verify/slide.mjs` text output labels browser color preferences as
+  `pref=light` and `pref=dark`. Update `--brief` parsers to read `pref=<value>`
+  in the second column and verbose parsers to match `(pref=<value>)`. Prefer
+  `--json` for automation; JSON keys and screenshot paths are unchanged.
+
+- `verify/walk.mjs` and `story/rank.mjs liveness --url` now fail on incomplete
+  stepped slides instead of traversing them. Migrate legacy slides by spreading
+  [stepper](mechanics-steps.md#stepper) or supplying `enter(dir)`, `onNext()`,
+  `onPrev()` and `steps()`. Treat a nonzero live liveness exit without verdict
+  JSON as a failed audit; `--extract` input is unchanged.
+
+- Story Rank commands that read deck source no longer pair an explicit
+  `--slides` with the working directory's deck by default. They use the
+  slide list's layout or sibling `deck.js`; integrations that intentionally use
+  a separate deck must pass `--deck DIR|FILE`.
+
 - `verify/diagnose.mjs --timeout` now also bounds each diagnostic browser call
   (default 15000 ms), including scans run via `verify/slide.mjs --diagnose`.
   If an integration audits dense timelines, raise `--timeout` to keep the

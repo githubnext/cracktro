@@ -27,7 +27,7 @@
     height: 1080,
     scheme: "light",
     css,
-    themes: { intro: theme, story: theme, finale: theme },
+    themes: { title: theme, story: theme, finale: theme },
     // The runtime inserts this header before the first slide in the story band.
     bands: { story: ["Your story", "Replace this band with your first chapter", "your-story"] },
     last: "finale",

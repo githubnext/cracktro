@@ -1,5 +1,5 @@
 ---
-keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment, validate-sources, source checkout
+keywords: setup layout, cracktro.md, preview paths, validate-sources, source checkout, minimal scaffold, sync-scripts, reading, band arc, deck/band-size
 ---
 
 # Setup: mine the audience and write the layout
@@ -197,7 +197,7 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
 | `--scheme light\|dark\|auto` | `auto` follows viewer preference. The tutorial starts in `github` (`night` for `dark`). New minimal and light skeletons use a [project-name fallback](theme-skins.md#choosing-a-skin). |
 | `--skin NAME` | Built-in skin for a new `--minimal` or `--scheme light` deck instead of the fallback (e.g. `academic` for a research talk). Rejects unknown names before writing. |
 | `--title TEXT` | New deck title. Default: the layout's `social-title`, else the repository name. |
-| `--reading [--only <id>]` | Refresh source captions/metadata for static preview for all slides or just one ([slide metadata](slides.md#format)) |
+| `--reading [--only <id>]` | Refresh source captions/metadata for static preview; use the full run after citation edits to refresh bibliography exports ([slide metadata](slides.md#format)) |
 | `--sync-scripts` | Sync slide script tags in `index.html` to `<slides>` order and add tags for detected or `--with` page modules |
 | `--stage <out-dir>` | Validate and build existing sources without starter content into a new path; source files untouched. No separate `--validate-sources` needed. For a handwritten index, include the [required metadata hooks](setup-build.md#required-metadata-hooks). |
 
@@ -209,6 +209,17 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
   `node <skill-dir>/split-deck.mjs` splits a legacy monolithic `deck.js`.
 - Fresh decks use [one Markdown file per slide](slides.md#one-file-per-slide),
   including band headers. For existing inline lists, run `node <skill-dir>/split-slides.mjs`.
+- `--minimal` is a starter, not an empty deck. Replace or remove `first-idea`,
+  `next-step` and `your-story` as needed from the slide list, linked Markdown
+  and JS modules, then run `--sync-scripts`. Keep `last` in `deck.js` set to
+  the finale **group**, not a slide ID. Fresh minimal and light decks get a
+  README with preview and update instructions but no tutorial-only examples.
+- A short story band is fine if it has a question, progression and payoff.
+  If lint reports `deck/band-size`, add the authored arc to `bands` in
+  `<deck>/stories/deck.json` (merge into the existing inventory, if any):
+  `{"bands":[{"id":"story","arc":"Ask which cutoff catches more cases; compare two cutoffs; explain the precision tradeoff."}]}`
+  Use your actual band ID and arc. This records intent for lint; it does not
+  change the [liveness checks](story-rank.md#deck-liveness).
 - Captions are seeded once; host builds refresh served/emitted metadata, never that source file.
 
 ### Favicon and social card

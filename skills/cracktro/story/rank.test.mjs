@@ -546,6 +546,22 @@ test("liveness counts overlapping story devices once and detects quiet stretches
   assert.equal(liveness([title]).pass, false);
 });
 
+test("short bands need no simulation but their slides and the finale count toward deck liveness", () => {
+  const extract = [
+    rec({ id: "title", group: "title" }),
+    rec({ id: "chart", group: "story", animated: true }),
+    rec({ id: "context", group: "story" }),
+    rec({ id: "action", group: "finale" }),
+  ];
+  const slides = extract.map(({ id }) => ({ id, captions: [] }));
+  const { records } = signals(extract, slides);
+  const verdict = liveness(records, slides);
+  assert.deepEqual(verdict.inertBands, []);
+  assert.deepEqual([verdict.live, verdict.content, verdict.pass], [1, 3, false]);
+  const revised = signals(extract.map(r => r.id === "context" ? { ...r, animated: true } : r), slides);
+  assert.equal(liveness(revised.records, slides).pass, true);
+});
+
 test("liveness requires a simulation in every substantive band unless the metaphor pass justifies a still", async t => {
   const make = (id, group, over = {}) => ({ ...rec({ id, group, animated: true }), ...over });
   const extract = [make("t", "intro"), make("a", "queue"), make("b", "queue"), make("c", "queue"), make("d", "aside"), make("e", "aside")];
@@ -718,6 +734,37 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   assert.deepEqual(accepted.map(({ min, below, belowTarget, targetCount, targetRequired, targetShare, distributionPass, missing }) =>
     ({ min, below, belowTarget, targetCount, targetRequired, targetShare, distributionPass, missing })),
   [{ min: 84.8, below: [], belowTarget: ["s"], targetCount: 4, targetRequired: 4, targetShare: 0.8, distributionPass: true, missing: [] }]);
+});
+
+test("signals uses the selected consumer's layout rather than the producer's deck", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-consumer-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, ".github"));
+  mkdirSync(join(dir, "talk"));
+  const slides = join(dir, "script.md"), extract = join(dir, "extract.json");
+  writeFileSync(join(dir, ".github", "cracktro.md"), "---\ndeck: talk\nslides: script.md\n---\n");
+  writeFileSync(slides, MD);
+  writeFileSync(extract, JSON.stringify([rec()]));
+  const consumer = 'CracktroDeck.slide({ id: "s", enter() { consumer(); } });\n';
+  const alternate = consumer.replace("consumer()", "alternate()");
+  writeFileSync(join(dir, "talk", "deck.js"), consumer);
+  writeFileSync(join(dir, "alternate.js"), alternate);
+  const run = async (file, ...extra) => {
+    const output = [];
+    assert.equal(await main(["signals", "--extract", extract, "--slides", file, ...extra], line => output.push(line)), 0);
+    return JSON.parse(output[0])[0].fingerprint;
+  };
+  const fingerprint = source => signals([rec()], parseSlides(MD), source).records[0].fingerprint;
+  assert.equal(await run(slides), fingerprint(consumer));
+  assert.equal(await run(slides, "--deck", join(dir, "alternate.js")), fingerprint(alternate));
+  const standalone = join(dir, "talk", "slides.md");
+  writeFileSync(standalone, MD);
+  assert.equal(await run(standalone), fingerprint(consumer));
+  const detached = join(dir, "detached.md");
+  writeFileSync(detached, MD);
+  await assert.rejects(run(detached), /cannot infer deck.*pass --deck/);
+  await assert.rejects(main(["signals", "--url", "http://localhost:1/", "--slides", dir]),
+    /--slides expects a slide-list Markdown file, not a directory/);
 });
 
 test("locate emits only current slide coordinates for single-file and split layouts", t => {
