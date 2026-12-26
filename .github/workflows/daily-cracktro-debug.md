@@ -15,6 +15,9 @@ permissions:
   contents: read
   pull-requests: read
   copilot-requests: write
+runtimes:
+  node:
+    version: "26.15.1"
 engine: pi
 model: router
 timeout-minutes: 30

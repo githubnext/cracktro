@@ -11,6 +11,8 @@ import { lintDeck, lintDeckTests, parseSlides, runLint } from "./index.js";
 import { renderCaptions, renderReading, splitSlidesFile } from "./slides.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+// --permission children must not inherit host preloads (for example a sandbox TLS trust hook) they cannot read
+const { NODE_OPTIONS: _hostNodeOptions, ...PERMISSION_ENV } = process.env;
 const SKILL_DIR = join(HERE, "..");
 
 function makeWorkspace(t) {
@@ -631,6 +633,7 @@ test("waits", async () => { await page.waitForTimeout(100); });
   const lintArgs = [cli, "--lint", "--deck", "public/cracktro", "--tests", "tests"];
   const runRestricted = (...flags) => spawnSync(process.execPath, [...permissionArgs, ...flags, ...lintArgs], {
     cwd: ws.root,
+    env: PERMISSION_ENV,
     encoding: "utf8",
   });
   const denied = runRestricted();
@@ -668,7 +671,7 @@ test("the offline Node permission profile denies loopback HTTP", async t => {
   t.after(() => new Promise(resolve => server.close(resolve)));
   const client = join(HERE, "fixtures", "loopback-http.mjs");
   const url = `http://127.0.0.1:${server.address().port}/`;
-  const run = (...flags) => promisify(execFile)(process.execPath, [...flags, client, url], { timeout: 5000 });
+  const run = (...flags) => promisify(execFile)(process.execPath, [...flags, client, url], { env: PERMISSION_ENV, timeout: 5000 });
 
   const allowed = await run("--permission", "--allow-net");
   assert.equal(allowed.stdout.trim(), "local fixture");

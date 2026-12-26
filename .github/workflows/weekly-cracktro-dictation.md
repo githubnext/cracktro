@@ -38,6 +38,8 @@ safe-outputs:
     title-prefix: "[dictation] "
     labels: [documentation]
     fallback-as-issue: false
+    # apply only the agent's commit; a bundle diff against a moved main flags upstream files
+    patch-format: am
     protected-files: blocked
     allowed-files:
       - "DICTATION.md"
