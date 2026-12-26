@@ -445,6 +445,23 @@ isolated deck trial at a time against a known source revision, verifies
 source fixes in fresh trials, and stops when no actionable finding remains
 or a blocker or trial limit is reached.
 
+## Gallery audits
+
+Both audits run on the default branch and support manual dispatch. Each can
+file one deduplicated issue, never a PR. Neither edits a demo or its ranks.
+
+- [Weekly gallery quality](.github/workflows/weekly-cracktro-gallery.md)
+  compares stored Story Rank against the first-parent snapshot seven days
+  earlier. It recomputes totals under the current rubric and looks for the
+  largest drop on a matching demo and slide. Missing and old-rubric scores
+  are coverage gaps. This is not a rendered freshness or liveness check.
+- [Daily migration trial](.github/workflows/daily-cracktro-migration.md)
+  rotates through the gallery by UTC day. It expands a demo into a temporary
+  single-file slide list, splits it twice and checks exact Markdown preservation.
+  After reflection it repeats the trial on the next demo. Only reusable defects
+  confirmed on both inputs qualify for an anonymized issue. No session logs
+  are needed.
+
 ## Cracktro repository factory
 
 The factory uses Pi with Copilot inference through `copilot-requests: write`.
