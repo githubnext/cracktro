@@ -270,8 +270,11 @@ test("monolithic bibliography migration preserves claim links; malformed annotat
   splitSlidesFile(f.slides);
   assert.equal(readSlidesMarkdown(f.slides), source);
   assert.deepEqual(loadSlides(f.slides)[1].bibliography, before[1].bibliography);
-  for (const change of ["page -1", "page 10-2", "figure 0", "table", "unknown 1"])
+  for (const change of ["page -1", "page 10-2", "figure 0", "table", "unknown 1", "eqs. 9-7", "page 5, bogus", "page 5, "])
     assert.throws(() => parseSlides(source.replace("page 6465", change)), /locator/);
+  // papers cite exact equations, and compound locators narrow a page to a passage
+  for (const change of ["equation 12", "eq. (3)", "§3, p. 5, Eqs. 7–9", "section 4.2, page 6, equations 12-13"])
+    assert.equal(parseSlides(source.replace("page 6465", change))[1].bibliography[0].locator, change);
   assert.throws(() => parseSlides(source.replace("supporting", "made-up")), /role/);
   assert.throws(() => parseSlides(source.replace("step: 2", "step: 0")), /step/);
   assert.throws(() => parseSlides(source + "  note: private: draft\n"), /sensitive/);

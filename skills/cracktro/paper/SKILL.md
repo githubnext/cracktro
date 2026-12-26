@@ -23,6 +23,8 @@ draft-first path:
    visibly and record important exclusions. Don't turn uncertain claims into
    facts or omit evidence that reverses the takeaway.
 2. Write one compact arc and storyboard the interactions before scaffolding.
+   Scaffold with `--minimal --scheme light --skin academic` (or `science`, see
+   below) and `--title "<paper title>"` unless the layout sets `social-title`.
    Defer the five research handoffs, pitch competition and sealed assessment;
    don't create self-authored stand-ins for independent work. Don't use
    `paper/check.mjs` or `paper/finish.mjs` as draft gates.
@@ -218,13 +220,15 @@ caveats; never invent values. Describe the same relationship in Reading.
 
 For every slide illustrating a paper's mathematical relationship, including
 static diagrams and synthetic examples, put a **Show the math** button beside
-the visual. Keep the main point clear without opening it. Use
+the visual, with a visible label ([styling](../simulator-slides.md#showing-the-math-behind-a-live-number)).
+Keep the main point clear without opening it. Use
 [`CracktroDeck.explain({ title, steps })`](../simulator-slides.md#showing-the-math-behind-a-live-number)
 for reader-facing evidence; the private `#### Evidence` manifest isn't visible
 to readers.
 
 1. Start with what the visual shows. Cite the pinned paper and exact equation,
-   figure or methods passage in the panel and in `#### Bibliography`.
+   figure or methods passage in the panel and in `#### Bibliography`
+   (`locator: §3, p. 5, Eqs. 7–9`).
 2. Interleave plain-language `text` and `math`. Give the paper's formula,
    define symbols, units and assumptions, and map terms to marks or controls.
    Walk through the derivation or substitute the displayed inputs so a reader

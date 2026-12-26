@@ -1022,6 +1022,10 @@ test("a slide whose steps only switch still states is flagged, earns no motion c
   assert.ok(record.flags.includes("still-switch"));
   assert.equal(liveness([record]).live, 0);
   assert.equal(liveness([{ ...record, stepMotion: { changed: 3, moving: 1 } }]).live, 1);
+  // CSS transitions are excluded from general motion sampling; a step that moves geometry still counts
+  const transition = { ...record, animated: false, stepMotion: { changed: 2, moving: 2 } };
+  assert.deepEqual([liveness([transition]).animations, liveness([transition]).live], [1, 1]);
+  assert.equal(liveness([{ ...transition, stepMotion: { changed: 2, moving: 0 } }]).animations, 0);
   for (const over of [{ stepMotion: { changed: 3, moving: 1 } }, { stepMotion: { changed: 0, moving: 0 }, steps: 0 }, { stepMotion: null }, { simulation: true }])
     assert.ok(!flags(rec({ ...swap, ...over })).includes("still-switch"), JSON.stringify(over));
   const entry = { id: "s", scores: { ...full, encoding: 2 } };

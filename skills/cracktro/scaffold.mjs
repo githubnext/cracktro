@@ -2,7 +2,7 @@
 import { isMain } from "./is-main.mjs";
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--root DIR] [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading [--only ID] | --validate-sources | --version]
+//   node <skill-dir>/scaffold.mjs [--root DIR] [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light [--skin NAME] | --reading [--only ID] | --validate-sources | --version]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Optional modules
 // (OPTIONAL_ENGINE: simulator models, kinetic, treemap, repotown, graph, uas, room, Cracktro3D, voxels and the #feature-* demo assets) are copied only when the deck's
@@ -680,21 +680,27 @@ export function fallbackSkin(project, scheme = "auto") {
   return choices[hash % choices.length];
 }
 
-const fillDeck = (title, minimal, scheme, project) => {
+// Built-in skins the light starter registers by name (the minimal starter registers every built-in).
+export const starterSkins = () => [...readFileSync(join(STARTER, "light", "deck.js"), "utf8")
+  .matchAll(/^\s+([a-z][\w-]*): window\.CracktroDeck\.skins\.\1,$/gm)].map(m => m[1]);
+
+const fillDeck = (title, minimal, scheme, project, skin) => {
   const template = readFileSync(join(STARTER, variant(minimal, scheme), "deck.js"), "utf8");
   const content = variant(minimal, scheme) ? undefined : introDocument("graph").content;
+  if (skin && !template.includes('"%SKIN%"')) throw new Error("cracktro: --skin applies to --minimal or --scheme light starters");
+  if (skin && !starterSkins().includes(skin)) throw new Error(`cracktro: unknown skin ${JSON.stringify(skin)} (expected ${starterSkins().join(", ")})`);
   const text = template.replace(/"%(TITLE|INTRO_THEME|SKIN)%"/g, (_, key) => {
-    if (key === "SKIN") return JSON.stringify(fallbackSkin(project, scheme));
+    if (key === "SKIN") return JSON.stringify(skin || fallbackSkin(project, scheme));
     return JSON.stringify(key === "TITLE" ? String(title) : content.theme);
   });
   if (scheme === "light") return text;
   if (text.split(CREATE).length !== 2) throw new Error(`cracktro: starter deck.js must call ${CREATE}`);
-  const skin = !minimal && scheme === "auto" ? '\n    skin: "github",' : "";
-  return text.replace(CREATE, `${CREATE}\n    scheme: "${scheme}",${skin}`);
+  const tutorialSkin = !minimal && scheme === "auto" ? '\n    skin: "github",' : "";
+  return text.replace(CREATE, `${CREATE}\n    scheme: "${scheme}",${tutorialSkin}`);
 };
 
-export const starterDeck = (title, minimal = false, scheme = "auto", project = title) => {
-  const deck = fillDeck(title, minimal, scheme, project);
+export const starterDeck = (title, minimal = false, scheme = "auto", project = title, skin = "") => {
+  const deck = fillDeck(title, minimal, scheme, project, skin);
   if (variant(minimal, scheme)) return deck;
   // Keep the tutorial self-contained while sharing layouts with the standalone examples.
   const helpers = ["sim-lab.js", "shader-plates.js"].map(file => readFileSync(join(STARTER, file), "utf8"));
@@ -1103,6 +1109,7 @@ if (isMain(import.meta.url)) {
       minimal: { type: "boolean", default: false },
       modular: { type: "boolean", default: false },
       scheme: { type: "string", default: "auto" },
+      skin: { type: "string", default: "" },
       reading: { type: "boolean", default: false },
       only: { type: "string" },
       "sync-scripts": { type: "boolean", default: false },
@@ -1133,6 +1140,7 @@ For cracktro.workspace.json repositories use workspace.mjs (see workspaces.md).
   --minimal           Start with title, band header, one content slide and finale
   --modular           Compatibility alias (all starters now scaffold deck/<id>.js modules)
   --scheme MODE       auto (default), dark or light
+  --skin NAME         Built-in skin for a new --minimal or --scheme light deck (default: chosen from the project name)
   --with LIST         Copy optional modules and load page modules (comma-separated: ${Object.keys(OPTIONAL_ENGINE).join(", ")});
                       otherwise only those the deck's sources reference are copied.
                       --with statistics includes sim and all six statistical workers
@@ -1161,6 +1169,14 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   }
   if (!SCHEMES.includes(o.scheme)) {
     console.error(`scaffold: --scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(o.scheme)}`);
+    process.exit(1);
+  }
+  if (o.skin && !(o.minimal || o.scheme === "light")) {
+    console.error("scaffold: --skin applies to --minimal or --scheme light");
+    process.exit(1);
+  }
+  if (o.skin && !starterSkins().includes(o.skin)) {
+    console.error(`scaffold: --skin must be one of ${starterSkins().join(", ")}, not ${JSON.stringify(o.skin)}`);
     process.exit(1);
   }
   const selected = o.with.split(",").map(name => name.trim()).filter(Boolean);
@@ -1378,7 +1394,8 @@ async function scaffold(plan, o, selected, release) {
     }
     process.exit(0);
   }
-  let title = o.title;
+  // A new deck takes the layout's public title before falling back to the repository name.
+  let title = o.title || layout["social-title"];
   if (!title) {
     try {
       title = repositorySlug().split("/").at(-1);
@@ -1440,7 +1457,7 @@ async function scaffold(plan, o, selected, release) {
     const origin = spawnSync("git", ["remote", "get-url", "origin"], { cwd: root, encoding: "utf8" });
     project = parseRemote(origin.stdout).split("/").at(-1) || o.title || basename(root);
   }
-  const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme, project));
+  const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme, project, o.skin));
   const slidesWritten = !existsSync(slidesFile);
   if (slidesWritten) {
     for (const source of registryFiles(join(STARTER, variant(o.minimal, o.scheme), "slides.md"))) {

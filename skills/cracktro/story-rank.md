@@ -126,7 +126,8 @@ motion and complete reduced-motion plots.
 Count per category per slide; `live` = simulation or animation, counted once:
 
 - `simulations`: runtime `slide.sims` or `custom:live-simulation` in Visualization techniques or animation.
-- `animations`: a `tick` hook, sampled running descendant animation or verified chart-mark transition.
+- `animations`: a `tick` hook, sampled running descendant animation, verified chart-mark transition, or a step
+  that moves geometry for at least 200 ms (`stepMotion.moving`, CSS transition or Web Animation alike).
   Slide-root entrances, kicker and letter effects, slides marked only `none` or `ambient` and `still-switch`
   slides do not count.
 - `data`: Visualization `slide-type: data`. A static chart is data, not motion. Steps alone don't count.

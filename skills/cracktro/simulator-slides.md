@@ -1,5 +1,5 @@
 ---
-keywords: simulator slides, graph.sim, CracktroSim.attach, lifecycle, snapshots, onFrame
+keywords: simulator slides, graph.sim, CracktroSim.attach, lifecycle, snapshots, onFrame, Show the math, CracktroDeck.explain
 ---
 
 # Using a simulator from a slide
@@ -163,6 +163,13 @@ with native MathML, no library).
 - Prefer descriptive variable names over Greek; explain each variable, its units and the practical
   meaning. Wrap variable names in single backticks (rendered as inline code; no other Markdown).
 - Legacy `math` + `text` renders all formulas above one paragraph; use `steps` to interleave.
+- The returned button is a dim icon (accessible name and tooltip "Show the math: <title>"); the engine
+  rewrites its classes to `cr-evb cr-evb-math`. For a visible label, add a slide-prefixed class and
+  text, then style that class as an opaque chip:
+  `b.classList.add("s-<id>-math"); b.append(h("span", {}, "Show the math"));` with
+  `.slide .s-<id>-math { display: inline-flex; gap: 8px; width: auto; height: auto; padding: 6px 14px;
+  opacity: 1; color: var(--ui-accent); background: var(--surface); border: 1px solid currentColor;
+  border-radius: 8px; }`. The panel itself is dark, skin-independent chrome.
 - Localized decks: give each title and step text a resource value; the panel translates them
   and leaves formulas as authored ([localization.md](localization.md#evidence-and-math-panels)).
 

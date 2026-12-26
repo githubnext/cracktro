@@ -541,6 +541,24 @@ test("new decks get editable publishing assets without inventing image metadata"
   for (const file of ["favicon.svg", "og.html", "og.png"]) assert.equal(readFileSync(join(dir, "deck", file), "utf8"), `custom ${file}`);
 });
 
+test("a new light deck takes the layout's social title and an explicit built-in skin", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nsocial-title: 'Edits that outlast actions'\n---\n`);
+  const run = (...args) => spawnSync(process.execPath, [SCAFFOLD, ...args], { cwd: dir, encoding: "utf8" });
+  for (const [args, error] of [[["--skin", "academic"], /--minimal or --scheme light/], [["--minimal", "--scheme", "light", "--skin", "nope"], /--skin must be one of .*academic/]]) {
+    const result = run(...args);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, error);
+    assert.equal(existsSync(join(dir, "deck")), false, "a rejected skin writes nothing");
+  }
+  assert.equal(run("--minimal", "--scheme", "light", "--skin", "academic").status, 0);
+  const deck = readFileSync(join(dir, "deck/deck.js"), "utf8");
+  assert.match(deck, /skin: "academic"/);
+  assert.match(deck, /"Edits that outlast actions"/);
+  assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>Edits that outlast actions<\/title>/);
+});
+
 test("sticker art distinguishes equally titled decks, refreshes the mark and preserves edits", t => {
   const root = fixture(t);
   const run = name => execFileSync("node", [SCAFFOLD, "--dir", name, "--minimal", "--title", "Ocean Carbon"], { cwd: root });

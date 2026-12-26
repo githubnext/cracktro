@@ -112,8 +112,9 @@ export function stillSwitch(r) {
 function activity(r, visual = r.visualization) {
   const simulation = !!r.simulation || (!r.images?.length && (!!visual?.techniques?.includes("custom:live-simulation") ||
     !!visual?.animation?.includes("custom:live-simulation")));
-  // a still switch earns no motion credit, whatever its entrance or hooks did
-  const animation = (!!r.animated || r.chartMotion?.animated > 0) && !stillSwitch(r) &&
+  // a still switch earns no motion credit, whatever its entrance or hooks did; a step that moves geometry for at least
+  // 200 ms is motion whether a CSS transition or a Web Animation drives it
+  const animation = (!!r.animated || r.chartMotion?.animated > 0 || r.stepMotion?.moving > 0) && !stillSwitch(r) &&
     (!visual?.animation?.length || visual.animation.some(a => a !== "none" && a !== "ambient"));
   return { simulation, animation, data: visual?.["slide-type"] === "data" };
 }
