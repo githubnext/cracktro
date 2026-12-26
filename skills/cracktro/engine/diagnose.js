@@ -485,14 +485,50 @@
       for (const a of alphas) if (a > 0) colors.push(over([r, g, b, a], base));
       return colors;
     };
+    const svgSurface = (/** @type {SVGTextContentElement} */ el) => {
+      const text = el.closest("text"), svg = el.ownerSVGElement, box = textRect(el);
+      if (!text || !svg || !box) return;
+      for (let node = text; node !== svg && node.parentElement; node = node.parentElement) {
+        for (let behind = node.previousElementSibling; behind; behind = behind.previousElementSibling) {
+          if (behind.matches("defs, title, desc, metadata, style, script, clipPath, mask, marker, pattern, symbol")) continue;
+          const s = style(behind);
+          if (s.display === "none" || Number(s.opacity) === 0) continue;
+          const r = behind.getBoundingClientRect();
+          const stroke = s.stroke === "none" ? 0 : parseFloat(s.strokeWidth) || 0;
+          const matrix = behind instanceof SVGGraphicsElement ? behind.getScreenCTM() : null;
+          const pad = stroke * (s.vectorEffect === "non-scaling-stroke" ? 1 :
+            matrix ? Math.max(Math.abs(matrix.a) + Math.abs(matrix.c), Math.abs(matrix.b) + Math.abs(matrix.d)) : 1);
+          if (s.filter !== "none") return null;
+          if (r.right + pad <= box.left || r.left - pad >= box.right || r.bottom + pad <= box.top || r.top - pad >= box.bottom) continue;
+          if (behind instanceof SVGRectElement) {
+            const fill = rgba(s.fill);
+            if (s.visibility !== "visible" || (!stroke && (s.fill === "none" || fill?.[3] === 0 || Number(s.fillOpacity) === 0))) continue;
+            if (fill?.[3] === 1 && s.fillOpacity === "1" && s.opacity === "1" && s.clipPath === "none" &&
+                s.maskImage === "none" && s.mixBlendMode === "normal" && !stroke && matrix) {
+              // A rect (including rounded corners) is convex; all four text corners must be in its fill.
+              const inverse = matrix.inverse();
+              const inside = [box.left, box.right].every(x => [box.top, box.bottom].every(y =>
+                behind.isPointInFill(new DOMPoint(x, y).matrixTransform(inverse))));
+              if (inside) return { paint: fill, parent: node.parentElement };
+            }
+          }
+          return null; // Overlapping paint that cannot establish a uniform surface.
+        }
+      }
+    };
     const textSurface = (/** @type {Element} */ el, /** @type {Element} */ sl, /** @type {number[][]} */ colors) => {
       const cs = style(el), svg = el instanceof SVGTextContentElement;
+      const plate = svg ? svgSurface(el) : undefined;
       let ink = rgba(svg ? cs.fill : cs.color);
       if (ink && svg) ink[3] *= Number(cs.fillOpacity);
       if (ink && ink[3] < 0.05) ink = null;
       let surface = [0, 0, 0, 0], decorated = false;
       for (let n = el; n && n !== stage; n = n.parentElement) {
         const s = style(n);
+        if (plate && n === plate.parent) {
+          surface = over(surface, plate.paint);
+          if (ink) ink = over(ink, plate.paint);
+        }
         // background-clip: text paints the glyphs themselves (gradient text), not a surface behind them
         const glyphFill = /text/.test(/** @type {any} */ (s).backgroundClip || "") || /text/.test(/** @type {any} */ (s).webkitBackgroundClip || "");
         const bg = glyphFill ? [0, 0, 0, 0] : rgba(s.backgroundColor) ?? [0, 0, 0, 0];
@@ -512,7 +548,7 @@
           ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].some(corner => parseFloat(/** @type {any} */ (s)[`border${corner}Radius`]) > 0);
         if (n === sl) break;
       }
-      const contrast = ink && Math.min(...colors.map(c => ratio(over(ink, c), over(surface, c))));
+      const contrast = plate !== null && ink ? Math.min(...colors.map(c => ratio(over(ink, c), over(surface, c)))) : null;
       return { alpha: surface[3], decorated, contrast };
     };
     const opacityToSlide = (/** @type {Element} */ el, /** @type {Element} */ sl) => {

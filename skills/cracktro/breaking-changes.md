@@ -12,6 +12,12 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- `verify/walk.mjs` and `story/rank.mjs liveness --url` now fail on incomplete
+  stepped slides instead of traversing them. Migrate legacy slides by spreading
+  [stepper](mechanics-steps.md#stepper) or supplying `enter(dir)`, `onNext()`,
+  `onPrev()` and `steps()`. Treat a nonzero live liveness exit without verdict
+  JSON as a failed audit; `--extract` input is unchanged.
+
 - Story Rank commands that read deck source no longer pair an explicit
   `--slides` with the working directory's deck by default. They use the
   slide list's layout or sibling `deck.js`; integrations that intentionally use

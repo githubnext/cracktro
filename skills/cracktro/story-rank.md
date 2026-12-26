@@ -114,6 +114,9 @@ definitions neither count nor break runs.
 
 Before scores: `rank.mjs liveness --url "$preview" --slides "$slides"` or current full-motion
 `--extract FILE`. Same object; failure → nonzero. Still rank.
+Pass a slide-list Markdown file to `--slides`, not the consumer directory.
+Live liveness checks for all four [step hooks](mechanics-steps.md#stepper)
+before extracting frames. Offline extracts cannot validate runtime hooks.
 
 Band ≥3 non-frozen content slides → require simulation. Check [`inertBands`](metaphors.md#band-liveness).
 Validated justified `still` exemptions → add `--metaphors .cracktro-work/metaphors.json` to `liveness` or `rank`.

@@ -1,5 +1,5 @@
 ---
-keywords: diagnostics, diagnose.mjs, scan timeout, explain, rendering defects, animation, see-through text, SVG clipping, viewBox, accessibility
+keywords: diagnostics, diagnose.mjs, scan timeout, explain, animation, see-through text, SVG contrast, SVG clipping, viewBox, accessibility
 ---
 
 # Structured diagnostics
@@ -146,6 +146,9 @@ and `hint`.
   panel colours and ancestor opacity, then reports the lowest ratio across
   the band canvas and its dots, crosses, lines or grid. Large text meeting
   3:1 is exempt from the **pattern-only** `see-through-text` check.
+  For SVG text, an earlier opaque solid rectangle that fully covers the text
+  box can supply its background. Overlapping paint of unknown or mixed colour
+  is left unmeasured; inspect it visually.
   Use `scan` without `--errors` to see warnings.
 - Collision checks use a font-ink estimate for single-line, axis-aligned HTML
   text; wrapped, rotated and SVG text, clipping, overflow and snapshot boxes

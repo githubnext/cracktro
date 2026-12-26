@@ -28,6 +28,7 @@ import { profile } from "./profile.mjs";
 import { gradeImage, imageErrors } from "./image-quality.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
 import { isDefinition } from "../build/visualization.js";
+import { checkStepHooks } from "../verify/step-hooks.mjs";
 
 export { CRITERIA, RUBRIC, total };
 
@@ -44,7 +45,7 @@ export function rankingURL(value) {
   return url.href;
 }
 
-export async function extractURL({ url, ids = [], timeout = 10000, chromium, browser }) {
+export async function extractURL({ url, ids = [], timeout = 10000, chromium, browser, checkHooks = false }) {
   const target = rankingURL(url);
   if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
   const { loadPlaywright, launchBrowser } = await import("../verify/shoot.mjs");
@@ -68,6 +69,7 @@ export async function extractURL({ url, ids = [], timeout = 10000, chromium, bro
       if (errors.length) throw new Error(`Deck did not initialize. Browser errors:\n${errors.join("\n")}`, { cause: error });
       throw error;
     }
+    if (checkHooks) await checkStepHooks(page, ids);
     await page.addScriptTag({ path: fileURLToPath(new URL("./rank-extract.js", import.meta.url)) });
     const only = ids.length ? [...new Set(ids)] : null;
     const records = only
@@ -690,6 +692,9 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
     allowPositionals: true,
     options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, report: { type: "boolean" }, revision: { type: "string" }, author: { type: "string" }, reviewers: { type: "string" }, liveness: { type: "string" }, "require-ranks": { type: "boolean" }, "verify-current": { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" }, metaphors: { type: "string" } },
   });
+  if (o.slides !== undefined && !statSync(o.slides).isFile()) {
+    throw new Error(`--slides expects a slide-list Markdown file, not a directory or other non-file path: ${o.slides}`);
+  }
   if (o.metaphors && cmd !== "liveness" && cmd !== "rank") throw new Error("--metaphors is only available for liveness and rank");
   let metaphors = null;
   if (o.metaphors) {
@@ -787,7 +792,7 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
     const timeout = Number(o.timeout);
     if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer");
     const ids = o.ids ? o.ids.split(",").map(s => s.trim()).filter(Boolean) : [];
-    const extract = o.extract ? read(o.extract) : await extractURL({ url: o.url, ids, timeout }),
+    const extract = o.extract ? read(o.extract) : await extractURL({ url: o.url, ids, timeout, browser, checkHooks: cmd === "liveness" }),
       invalid = extractErrors(ids.length ? extract.filter(r => ids.includes(r.id)) : extract);
     if (invalid.length) {
       for (const e of invalid) log(`invalid extract: ${e}`);

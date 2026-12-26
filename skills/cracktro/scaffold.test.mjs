@@ -299,6 +299,8 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
   assert.match(text, /githubnext\/cracktro\/blob\/main\/skills\/cracktro\/setup\.md#when-saml-blocks-github-cli/);
   assert.match(text, /\.agents\/skills\/cracktro\/update\.md/);
   assert.doesNotMatch(text, /gh skill install[^\n]*--pin/);
+  assert.match(text, /--sync-scripts/);
+  assert.doesNotMatch(text, /feature-animation-graph|citation-research|tutorial-only/);
 
   writeFileSync(readme, "custom\n");
   assert.match(run(), /new: none/);
@@ -309,6 +311,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
   assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(56 slides\), deck\/slides\.md/);
+  assert.match(readFileSync(join(dir, "deck/README.md"), "utf8"), /deck\/feature-animation-graph\.js/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
   assert.deepEqual(missingReading(slides), []);
   assert.deepEqual(slides.filter(s => s.visualization?.status !== "classified").map(s => s.id), []);
@@ -524,6 +527,7 @@ test("new decks get editable publishing assets without inventing image metadata"
   writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nurl: https://example.test/talk/\nsocial-title: 'Share <this> & "that"'\nsocial-description: 'A </script> preview'\n---\n`);
   const run = () => execFileSync("node", [SCAFFOLD, "--minimal", "--scheme", "light", "--title", "Talk"], { cwd: dir, encoding: "utf8" });
   run();
+  assert.doesNotMatch(readFileSync(join(dir, "deck/README.md"), "utf8"), /feature-animation-graph|citation-research/);
   const html = readFileSync(join(dir, "deck/index.html"), "utf8");
   assert.match(html, /<link rel="icon" href="\.\/favicon\.svg" type="image\/svg\+xml">/);
   assert.match(html, /twitter:card" content="summary"/);

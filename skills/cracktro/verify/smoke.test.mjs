@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { checkSlides, parseCLI, smoke } from "./smoke.mjs";
 import { loadPlaywright } from "./shoot.mjs";
 import { findChrome } from "../perf/perf.mjs";
+import { walk } from "./walk.mjs";
+import { main as rank } from "../story/rank.mjs";
 
 test("smoke CLI parses deck URL, optional slide ids, and timeout without a browser", () => {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL("./smoke.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
@@ -43,11 +45,12 @@ test("@browser smoke exercises real static runtime hash links and detects browse
   }
   const driver = chromium;
   chromium = { launch: options => driver.launch({ ...options, executablePath: chrome }) };
-  const runtime = readFileSync(new URL("../engine/runtime.js", import.meta.url));
+  const engineFiles = new Map(["runtime.js", "soundtrack.js", "operators/Ambient.js", "worker/expression.js"].map(file =>
+    [`/${file}`, readFileSync(new URL(`../engine/${file}`, import.meta.url))]));
   const server = createServer((req, res) => {
-    if (req.url === "/runtime.js") {
+    if (engineFiles.has(req.url)) {
       res.setHeader("Content-Type", "text/javascript");
-      return res.end(runtime);
+      return res.end(engineFiles.get(req.url));
     }
     if (req.url === "/talk/deck/title.js") {
       res.setHeader("Content-Type", "text/javascript");
@@ -82,6 +85,7 @@ CracktroDeck.create({
       ${mode === "dom-string" ? 'this.el.append(String(h("div", {})));' : ""}
     },
     ${mode === "steps-missing" ? '...(id === "last slide" ? { onNext: () => false } : {}),' : ""}
+    ${mode === "no-enter" ? '...(id === "last slide" ? { enter: undefined, onNext: () => false, onPrev: () => false, steps: () => [0, 0] } : {}),' : ""}
     ${mode === "steps-tuple" ? '...(id === "last slide" ? { onNext: () => false, onPrev: () => false, steps: () => [2, 1] } : {}),' : ""}
   })),
   themes: { main: { light: false } }
@@ -112,4 +116,14 @@ ${mode === "broken" ? 'addEventListener("hashchange", () => { if (location.hash.
     await assert.rejects(run(`?mode=${mode}`), message);
   }
   await assert.rejects(smoke({ url: new URL("/not-found/", url).href, chromium, log() {} }), /HTTP 404/);
+  const noEnter = `${url}?mode=no-enter`;
+  const missingEnter = /Slide id "last slide" has an invalid stepped-slide contract: missing enter\(\)/;
+  assert.deepEqual(await walk({ url: noEnter, ids: ["intro"], chromium, log() {} }), { slides: 1, frames: 1 });
+  await assert.rejects(walk({ url: noEnter, chromium, log() {} }), missingEnter);
+  const browser = await chromium.launch({ headless: true });
+  try {
+    await assert.rejects(rank(["liveness", "--url", noEnter], () => {}, { browser }), missingEnter);
+  } finally {
+    await browser.close();
+  }
 });

@@ -33,6 +33,9 @@ unzip -q /path/to/deck.zip -d "$CHECK_DIR"
   node <skill-dir>/verify/walk.mjs file:///absolute/path/to/extracted/index.html
   ```
 
+  Walk also rejects selected stepped slides missing any of the
+  [four required hooks](../mechanics-steps.md#stepper).
+
 - HTTP: serve extracted deck. Smoke-test exact printed URL:
 
   ```bash

@@ -12,6 +12,11 @@ are replaced on every scaffold run; edit `deck.js`, `deck/<id>.js` and the slide
 list instead. In a fresh deck, `slides.md` orders the links and each
 `slides/<id>.md` holds the matching description and captions, including band headers.
 
+Open `index.html` through the configured preview. Use Right/Left to step or
+change slides, or the dock arrows to change slides directly. After adding or
+removing slides, rerun `scaffold.mjs --sync-scripts` from the repository root.
+
+<!-- tutorial-only -->
 ## Try the interactive examples
 
 On **Features · demo directory**, browse the gallery and scroll
@@ -88,6 +93,8 @@ assumptions and warnings. To analyze the same sample, pass
 `CracktroSim.statistics.dataFrom(state, "inference")` as the next worker's
 `data` after a completed draw. See `.agents/skills/cracktro/simulator.md`
 for the slide lifecycle and examples.
+
+<!-- /tutorial-only -->
 
 ## Update Cracktro
 

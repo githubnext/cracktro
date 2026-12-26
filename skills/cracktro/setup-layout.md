@@ -212,7 +212,8 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
 - `--minimal` is a starter, not an empty deck. Replace or remove `first-idea`,
   `next-step` and `your-story` as needed from the slide list, linked Markdown
   and JS modules, then run `--sync-scripts`. Keep `last` in `deck.js` set to
-  the finale **group**, not a slide ID.
+  the finale **group**, not a slide ID. Fresh minimal and light decks get a
+  README with preview and update instructions but no tutorial-only examples.
 - Captions are seeded once; host builds refresh served/emitted metadata, never that source file.
 
 ### Favicon and social card

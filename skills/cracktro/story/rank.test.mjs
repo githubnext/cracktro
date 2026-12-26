@@ -747,6 +747,8 @@ test("signals uses the selected consumer's layout rather than the producer's dec
   const detached = join(dir, "detached.md");
   writeFileSync(detached, MD);
   await assert.rejects(run(detached), /cannot infer deck.*pass --deck/);
+  await assert.rejects(main(["signals", "--url", "http://localhost:1/", "--slides", dir]),
+    /--slides expects a slide-list Markdown file, not a directory/);
 });
 
 test("locate emits only current slide coordinates for single-file and split layouts", t => {

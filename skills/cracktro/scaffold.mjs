@@ -17,7 +17,7 @@ import { isMain } from "./is-main.mjs";
 // A new index.html loads sim.js, plot.js and measurements.js when used after runtime.js and every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
-// A deck README.md (from starter/README.md) explaining how to bootstrap a Cracktro update is written only when missing.
+// A deck README.md with update instructions is written only when missing; fresh tutorials also document their examples.
 // --voice DIR (default: the layout's `voice` key) names a recorded voice track (index.js plus <id>.webm, built by
 // tts/voice.mjs) kept outside the deck; every run copies its new or changed files into <deck>/voice/. A new
 // index.html loads voice/index.js before the slide files whenever the deck has one.
@@ -651,7 +651,10 @@ ${ticks.join("\n")}
 }
 const introDocument = name => JSON.parse(readFileSync(join(STARTER, "content", `${name}.json`), "utf8"));
 // Committed beside the deck so anyone (or any agent) can bootstrap an update without the gitignored skill.
-export const deckReadme = () => readFileSync(join(STARTER, "README.md"), "utf8");
+export const deckReadme = (tutorial = true) => {
+  const text = readFileSync(join(STARTER, "README.md"), "utf8");
+  return text.replace(/<!-- tutorial-only -->\n([\s\S]*?)<!-- \/tutorial-only -->\n\n/, tutorial ? "$1" : "");
+};
 export const starterSocial = (title, social = {}, scheme = "auto") => {
   const light = scheme === "light";
   const values = {
@@ -1045,7 +1048,7 @@ export async function stageDeck({
   const release = installedRelease();
   if (!sharedRuntime) copyRuntime(stagedDeck, modules, { release });
   if (!sharedRuntime && !existsSync(join(stagedDeck, "README.md"))) {
-    writeFileSync(join(stagedDeck, "README.md"), deckReadme());
+    writeFileSync(join(stagedDeck, "README.md"), deckReadme(false));
   }
 
   writeFileSync(indexFile, result.html);
@@ -1486,7 +1489,8 @@ async function scaffold(plan, o, selected, release) {
   const graph = loadOntology(snapshot, slides);
   const sources = deckSources(dir);
   const modules = optionalModules(sources, [...selected, ...(graph ? ["ontology"] : []), ...(checkpoints === "on" ? ["checkpoint"] : [])]);
-  if (!o.workspace && write(join(dir, "README.md"), deckReadme())) wrote.push(relative(root, join(dir, "README.md")));
+  if (!o.workspace && write(join(dir, "README.md"), deckReadme(deckWritten && !variant(o.minimal, o.scheme))))
+    wrote.push(relative(root, join(dir, "README.md")));
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   if (!existsSync(captionsFile)) {
     writeFileSync(captionsFile, renderCaptions(slides));

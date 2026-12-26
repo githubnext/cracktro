@@ -317,6 +317,32 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
       ["Dimmed child", "warning", 4.5, dimmed],
       ["Dimmed ancestor", "warning", 4.5, dimmed],
     ], theme);
+    await js(`(() => {
+      const deck = CracktroDeck.deck();
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.style.cssText = "position:absolute;top:140px;left:120px;width:700px;height:120px;background:white";
+      svg.setAttribute("viewBox", "0 0 700 120");
+      const add = (name, attrs, content) => {
+        const node = document.createElementNS(svg.namespaceURI, name);
+        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+        if (content) node.textContent = content;
+        svg.append(node);
+      };
+      add("rect", { width: 700, height: 120, fill: "#172743" });
+      add("rect", { x: 220, width: 220, height: 120, fill: "white" });
+      add("circle", { cx: 500, cy: 65, r: 30, fill: "white" });
+      add("text", { id: "navy-on-navy", x: 20, y: 32, fill: "#172743" }, "Navy on navy");
+      add("text", { id: "white-on-navy", x: 20, y: 65, fill: "white" }, "White on navy");
+      add("text", { id: "white-on-white", x: 240, y: 65, fill: "white" }, "White on white");
+      add("text", { id: "mixed-surface", x: 480, y: 65, fill: "white" }, "Mixed surface");
+      deck.slides.find(s => s.id === "band-plain").el.append(svg);
+    })()`);
+    const probe = await d("scan", "band-plain");
+    assert.deepEqual(probe.findings.filter(f => f.rule === "contrast").map(f => [f.element, f.contrast]), [
+      ["#navy-on-navy", 1],
+      ["#white-on-white", 1],
+    ], theme);
+    await js(`document.querySelector("#white-on-navy").ownerSVGElement.remove()`);
   }
 
   // Use the shipped starter and its fonts: Mona Sans's content area extends well above its visible capitals.

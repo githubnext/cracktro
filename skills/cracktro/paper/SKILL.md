@@ -30,6 +30,8 @@ draft-first path:
    with a finite transition of at least 200 ms, such as `transform: scaleX(...)`
    for a bar or `stroke-dashoffset` for a line. Animating `width` or setting
    SVG `x2`/`y2` alone does not satisfy the [chart gate](../story-rank.md#deck-liveness).
+   For a key-driven chart, spread [the stepper](../mechanics-steps.md#stepper)
+   or implement all four hooks: `enter(dir)`, `onNext()`, `onPrev()` and `steps()`.
    Defer the five research handoffs, pitch competition and sealed assessment;
    don't create self-authored stand-ins for independent work. Don't use
    `paper/check.mjs` or `paper/finish.mjs` as draft gates.
