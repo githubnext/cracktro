@@ -727,4 +727,6 @@ else for (const r of report) {
   for (const detail of r.drift || (r.note ? [r.note] : [])) console.log(`  ${detail}`);
 }
 (json ? console.error : console.log)(`evidence ${mode}: ${passed} passed, ${failed} failed, ${report.length} checked${skipped ? ` (${skipped} skipped)` : ""}`);
+if (mode === "check" && !report.length)
+  console.error("No Show evidence excerpts found. To check pinned table snapshots, pass --measurement FILE for each snapshot.");
 process.exitCode = failed ? 1 : 0;

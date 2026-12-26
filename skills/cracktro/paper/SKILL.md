@@ -246,6 +246,9 @@ final frame.
   locators, limitations, interaction spec, assigned ranges. Never share bank.
   Require original visual argument, notes, Reading, caption turns, Visualization,
   slide-level Bibliography and Evidence. Link measurements to existing ledger.
+  For pinned table snapshots run `node <skill-dir>/refresh/evidence.mjs check --measurement research/results.json`
+  from the consumer root, repeating `--measurement` for each actual snapshot path.
+  A [bare check](../refresh/evidence.md#3-check-read-only) scans excerpts only.
 - Integrate serially in plan order. Regenerate shared metadata; repeat
   [integrated verification](../child-sessions-review.md).
 

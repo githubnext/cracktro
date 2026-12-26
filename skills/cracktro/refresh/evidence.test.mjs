@@ -197,6 +197,7 @@ test("evidence checks both table pins, not unrelated commits, alongside deck exc
   const ok = check();
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
   assert.deepEqual(JSON.parse(ok.stdout).map(r => r.status), ["ok", "ok"]);
+  assert.doesNotMatch(ok.stderr, /--measurement/);
 
   writeFileSync(join(f.root, "latest.tsv"), "id\tvalue\na\t3\n");
   const dirty = check();
@@ -276,6 +277,11 @@ test("an empty host deck succeeds without bundled examples", t => {
   const result = f.run();
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /0 passed, 0 failed, 0 checked/);
+  assert.match(result.stderr, /--measurement FILE/);
+  const json = f.run("check", "--json");
+  assert.equal(json.status, 0, json.stderr);
+  assert.deepEqual(JSON.parse(json.stdout), []);
+  assert.match(json.stderr, /--measurement FILE/);
 });
 
 test("evidence fails with a file and line when a non-literal config is present", t => {
