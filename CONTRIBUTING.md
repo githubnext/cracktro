@@ -128,11 +128,14 @@ node --check skills/cracktro/engine/runtime.js
 ```
 
 CI also checks the runtime implementation against `runtime.d.ts` with pinned
-TypeScript 5.9.3. Reproduce that check from the repository root (requires npm
-package access or a cached compiler; no repository install step):
+TypeScript 7.1.2. The check opts out of TypeScript 7's stricter defaults to
+preserve the existing JavaScript checking policy. The Windows job separately
+exercises the optional scaffold typecheck and native language server.
+Reproduce the runtime check from the repository root (requires npm package
+access or a cached compiler; no repository install step):
 
 ```bash
-npx --yes --package=typescript@5.9.3 tsc --noEmit --allowJs --checkJs --target ES2022 --lib ES2022,DOM,DOM.Iterable skills/cracktro/engine/runtime.js
+npx --yes --package=typescript@7.1.2 tsc --ignoreConfig --strict false --noEmit --allowJs --checkJs --target ES2022 --lib ES2022,DOM,DOM.Iterable skills/cracktro/engine/runtime.js
 ```
 
 Use the test file closest to the change as the first check, for example

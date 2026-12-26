@@ -12,6 +12,11 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- `scaffold.mjs --typecheck` and `lsp/lsp.mjs` now use TypeScript 7. Replace
+  older `typescript` pins and the separate language-server package with the
+  [pinned TypeScript install](lsp.md#install-a-server-pinned-once). Put its `tsc`
+  on `PATH` or update `CRACKTRO_LSP_TOOLS`. Deck source and runtime APIs are unchanged.
+
 ## v0.12.2
 
 - `rank.mjs signals` and `verify/integrated.mjs` compare each captured heading

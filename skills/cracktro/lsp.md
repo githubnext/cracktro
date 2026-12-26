@@ -1,5 +1,5 @@
 ---
-keywords: LSP, language servers, code analysis, symbols, references, queries
+keywords: LSP, language servers, TypeScript, tsc, code analysis, symbols, references, call hierarchy
 ---
 
 # Language servers for code analysis
@@ -12,16 +12,16 @@ Verify calls, definitions, uses, implementations and `graph.md` edges here.
 
 ## Install a server (pinned, once)
 
-Install outside target repo; never use its `node_modules` or scripts. Check gh-aw pins: `node lsp/lsp.mjs servers`.
+Install outside the target repo; never use its `node_modules` or scripts. Run `node lsp/lsp.mjs servers` for the pinned install commands and resolved binaries.
 
 ```sh
 export CRACKTRO_LSP_TOOLS="$HOME/.cache/cracktro-lsp"
-npm install --prefix "$CRACKTRO_LSP_TOOLS" --ignore-scripts typescript@6.0.3 typescript-language-server@6.1.0  # TS/JS
+npm install --prefix "$CRACKTRO_LSP_TOOLS" --ignore-scripts typescript@7.1.2                                  # TS/JS
 npm install --prefix "$CRACKTRO_LSP_TOOLS" --ignore-scripts pyright@1.1.399                                   # Python
 GOBIN="$CRACKTRO_LSP_TOOLS/bin" go install golang.org/x/tools/gopls@v0.24.0                                   # Go
 ```
 
-- Lookup order: `--tools <dir>`, `$CRACKTRO_LSP_TOOLS` (`node_modules/.bin`, `bin`), then `PATH`.
+- Lookup order: `--tools <dir>` or `$CRACKTRO_LSP_TOOLS` (`bin`, `node_modules/.bin`), then `PATH`. For JavaScript and TypeScript, use `tsc` from TypeScript 7.
 - Go: require `go` and warm module cache (`go mod download` once online).
 
 ## Start and query
@@ -46,10 +46,10 @@ $L graph --root repo --lang go --no-tests --level file --max-files 100000 > grap
 
 ## What happens inside (for other clients)
 
-1. **Spawn** over stdio (`typescript-language-server --stdio`, `pyright-langserver --stdio`, `gopls serve`) with scratch `HOME`/`TMPDIR`, minimal `PATH`, no inherited secrets. gopls: `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOWORK=off`, `GOPACKAGESDRIVER=off`, `CGO_ENABLED=0` (offline, no repo driver). Pyright: empty `PATH` (can't pick an interpreter).
+1. **Spawn** over stdio (`tsc --lsp --stdio`, `pyright-langserver --stdio`, `gopls serve`) with scratch `HOME`/`TMPDIR`, minimal `PATH`, no inherited secrets. gopls: `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOWORK=off`, `GOPACKAGESDRIVER=off`, `CGO_ENABLED=0` (offline, no repo driver). TypeScript and Pyright use an empty search path so they cannot find npm or a repository-selected interpreter.
 2. **`initialize`** with `rootUri`, `positionEncoding` UTF-16 and only used capabilities (`documentSymbol`, `definition`, `references`, `implementation`, `hover`, `callHierarchy`, `workspace.symbol`); answer `workspace/configuration` with empty settings; send `initialized`.
 3. `didOpen` one anchor per project (nearest `tsconfig.json`, `pyproject.toml` or `go.mod`, up to 8).
-4. Wait for first anchor `publishDiagnostics` or 20 s; early queries risk empty results.
+4. Pull `textDocument/diagnostic` for TypeScript anchors; wait for `publishDiagnostics` from other servers. The default readiness timeout is 20 s; early queries risk empty results.
 5. `didOpen` before `textDocument/*`. Graphs: `prepareCallHierarchy` → `callHierarchy/outgoingCalls` (or `incomingCalls`) per item.
 6. Drop outside-root URIs (stdlib, module cache).
 7. `shutdown` → `exit`; hung → kill.
@@ -71,13 +71,13 @@ $L graph --root repo --lang go --no-tests --level file --max-files 100000 > grap
 - Label "static call graph". Interfaces, function values, reflection, `eval`, dynamic imports, generated code → missing edges or interface targets.
 - TypeScript: passing a function (`xs.map(f)`) is a reference, not a call; use `refs`.
 - Method names: Go `(T).M`/`(*T).M`; Python and TS `Class.method`.
-- tsserver may return duplicate call ranges; the CLI de-duplicates.
+- The CLI de-duplicates call ranges returned by the server.
 - Build-tagged Go files (e.g. integration tests) fail to load unless excluded: `--no-tests` or `--include`.
 - Pyright hangs if a client advertises `workspace.workspaceFolders`; `lsp.mjs` doesn't.
 
 ## Safety
 
-- Untrusted repo → pinned servers only. Never run repo `node_modules/.bin` servers, package scripts or Go toolchain downloads. Use trusted adjacent `tsserver`.
+- Untrusted repo → pinned servers only. Never run repo `node_modules/.bin` servers, package scripts or Go toolchain downloads. TypeScript content mappers are disabled.
 - Report structure, not runtime behaviour.
 
 ## Verify

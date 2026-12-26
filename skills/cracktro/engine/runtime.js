@@ -269,9 +269,9 @@
   const chromeClasses = names => String(names).replace(/\S+/g, chromeClass);
   const chromeSelector = selector => selector.replace(/\.([a-zA-Z_][\w-]*)/g, (_, name) => `.${chromeClass(name)}`);
   const chromeElement = (tag, attrs = {}, ...kids) => h(tag, attrs.class == null ? attrs : { ...attrs, class: chromeClasses(attrs.class) }, ...kids);
-  /** @overload @param {"svg"} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids @returns {SVGSVGElement} */
-  /** @template {keyof HTMLElementTagNameMap} K @overload @param {K} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids @returns {HTMLElementTagNameMap[K]} */
-  /** @overload @param {string} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids @returns {HTMLElement | SVGSVGElement} */
+  /** @overload @param {"svg"} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child[]} kids @returns {SVGSVGElement} */
+  /** @template {keyof HTMLElementTagNameMap} K @overload @param {K} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child[]} kids @returns {HTMLElementTagNameMap[K]} */
+  /** @overload @param {string} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child[]} kids @returns {HTMLElement | SVGSVGElement} */
   /** @param {string} tag @param {Record<string, any>} [attrs] @param {...CracktroDeck.Child} kids */
   function deckElement(tag, attrs = {}, ...kids) {
     return tag === "svg" ? svgElement(tag, attrs, ...kids) : h(tag, attrs, ...kids);

@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { pathToFileURL } from "node:url";
-import { callGraph, callSites, confineLocations, findAnchors, flattenSymbols, isTestFile, launchServer, openWorkspace, parsePosition, SERVERS, target } from "./lsp.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { callGraph, callSites, confineLocations, findAnchors, flattenSymbols, isTestFile, launchServer, openWorkspace, parsePosition, resolveServer, SERVERS, target } from "./lsp.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "cracktro-lsp-test-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -153,6 +153,22 @@ test("callGraph emits graph.md input with in-workspace edges only", async () => 
     assert.deepEqual(graph.nodes.map(node => [node.id, node.label, node.group, node.data.kind]), [["src/a.ts#Box.open", "Box.open", "src", "method"], ["src/a.ts#main", "main", "src", "function"]]);
     const files = await callGraph(ws, { level: "file" });
     assert.deepEqual(files.edges, []);
+  } finally {
+    await ws.close();
+  }
+});
+
+test("native TypeScript loads the project via pull diagnostics and finds unopened symbols", async t => {
+  if (!process.env.CRACKTRO_REQUIRE_TYPESCRIPT && !resolveServer(SERVERS.typescript)) return t.skip("requires TypeScript 7 (tsc on PATH or CRACKTRO_LSP_TOOLS)");
+  const root = new URL("./fixtures/ts/", import.meta.url);
+  const ws = await openWorkspace({ root: fileURLToPath(root), language: "typescript", readyMs: 5000 });
+  try {
+    assert.equal(ws.loaded, true);
+    assert.deepEqual(ws.anchors, ["src/math.ts"]);
+    const symbols = await ws.request("workspace/symbol", { query: "report" });
+    assert.ok(symbols.some(symbol => symbol.name === "report" && ws.relOf(symbol.location.uri) === "src/stats.ts"));
+    const graph = await callGraph(ws);
+    assert.ok(graph.edges.some(([from, to]) => from === "src/stats.ts#Stats.sum" && to === "src/math.ts#add"));
   } finally {
     await ws.close();
   }
