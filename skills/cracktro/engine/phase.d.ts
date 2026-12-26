@@ -17,6 +17,7 @@ declare namespace CracktroPhase {
   }
   interface Run extends Trace {
     kind: "continuous" | "discrete"; method: Method; dt: number; axes: string[]; seed: number;
+    controls?: Pick<Options, "limit" | "atol" | "rtol" | "budget" | "verifyStep">;
     attempts: number; samples: (Sample & { parameters: Parameters })[];
   }
   type Read = (time: number, x: number[], p: Parameters) => number;
@@ -71,6 +72,7 @@ declare namespace CracktroPhase {
   }
   interface Jobs {
     run: [Options, Run]; portrait: [PortraitOptions, Portrait]; basins: [BasinOptions, Basins];
+    branch: [{ trace: Run; step: number; changes?: Options }, Run & { parent: string; branchStep: number }];
     sweep: [SweepOptions, Sweep]; ensemble: [EnsembleOptions, Run[]];
     separatrix: [Analysis & { point: number[]; offset?: number }, Run[]];
   }
@@ -106,7 +108,7 @@ declare namespace CracktroPhase {
     ensemble(source: Source, options: EnsembleOptions): Run[];
     placement(el: Element, event: Pick<MouseEvent, "clientX" | "clientY">, bounds: [Range, Range]): Range;
     interpolate(from: Parameters, to: Parameters, progress: number): Parameters;
-    playback(traces: Trace[], options?: { duration?: number; controller?(): Pick<CracktroDeck.Controller, "controlGraph">;
+    playback(traces: Trace[] | string, options?: { duration?: number; controller?(): Pick<CracktroDeck.Controller, "controlGraph">;
       render?(sample: { frame: CracktroDeck.SlideFrame; traces: Trace[]; trace: Trace; index: number; sample: Sample }): void }): Playback;
   }
   type ArgumentsOf<F> = F extends (...args: infer A) => unknown ? A : never;

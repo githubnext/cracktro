@@ -11,9 +11,10 @@ importScripts("sim.js", "phase.js", "phase-models.js", "phase-analysis.js", "pha
         if (!Object.hasOwn(D.observations, model) || !Array.isArray(args)) throw new Error("Unknown analysis");
         result = D.observations[model](...args);
       } else {
-        if (!["run", "portrait", "basins", "ensemble", "sweep", "separatrix"].includes(op) ||
+        if (!["run", "branch", "portrait", "basins", "ensemble", "sweep", "separatrix"].includes(op) ||
             typeof model !== "string" || !Object.hasOwn(D.models, model)) throw new Error("Unknown dynamics operation or model");
-        if (op === "separatrix") result = D.separatrix(model, options.point, options);
+        if (op === "branch") result = D.branch(model, options.trace, options.step, options.changes);
+        else if (op === "separatrix") result = D.separatrix(model, options.point, options);
         else if ((op === "portrait" || op === "basins") && options.size > 12) {
           const preview = D[op](model, { ...options, size: 8, streamlines: [] });
           report(.05, preview);

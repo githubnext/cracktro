@@ -19,5 +19,6 @@ test("phase contours, sweep accumulation and particle motion agree with CPU; SVG
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/phase-render.browser.fixture.html`);
+  await page.locator("output").filter({ hasText: /./ }).waitFor({ state: "attached" });
   assert.equal(await page.locator("output").textContent(), "ok");
 });

@@ -144,11 +144,14 @@
     let placed, runs, field, before, grid, sweep, ranges, pending, request, paused, applied = value, loading = false;
     let paths, diagram, failure;
     const options = { dt: c.dt, steps: c.steps, id: "main", initial: c.initial, interventions: c.interventions };
-    const first = D.run(c.model, { ...options, parameters: c.parameters });
-    const spatial = key === "camera" ? [first, D.run(c.model, { ...options, initial: c.compare, id: "near" })] : null;
-    const player = D.playback(spatial ?? [first], { duration: 12000, render: draw });
+    const model = D.models[c.model], spatial = key === "camera";
+    const player = D.playback(c.model, { duration: 12000, render: draw });
     if (spatial) {
-      const { scene, options: adapter } = D.render.scene(spatial, { bounds: c.bounds, width, height, ink: mint });
+      const { scene, options: adapter } = D.render.scene(async () => {
+        await pending;
+        if (failure) throw failure;
+        return runs;
+      }, { bounds: c.bounds, width, height, ink: mint });
       player.graph.scene3D = { ...scene, host: space, options: adapter };
     }
 
@@ -224,8 +227,7 @@
       }
     }
 
-    function directions(parameters) {
-      const { glyphs } = D.portrait(c.model, { parameters, bounds: c.bounds, size: 15 });
+    function directions({ glyphs }) {
       return glyphs.map(({ at, delta }) => {
         const length = Math.hypot(tx(at[0] + delta[0]) - tx(at[0]), ty(at[1] + delta[1]) - ty(at[1]));
         return { at, delta: delta.map(v => length ? v * 23 / length : 0) };
@@ -248,18 +250,19 @@
         config.interventions = [{ step: 100, parameters: { capacity: chosen } }];
       } else if (key !== "camera" && key !== "spread") parameters[key] = chosen;
       if (placed) config.initial = placed;
-      const compute = (op, options) => D.compute({ op, model: c.model, options }, {
-        signal, progress: analysis => { if (!signal.aborted) player.set({ analysis }); },
+      const compute = (op, options) => D.compute({ op, model: c.model, options }, { signal,
+        progress: analysis => { if (!signal.aborted && analysis < 1) player.set({ analysis }); },
       });
+      const portrait = parameters => compute("portrait", { parameters, bounds: c.bounds, size: 15 });
       try {
         player.set({ analysis: 0, camera: spatial ? chosen : 0 });
-        const next = spatial ?? (key === "spread" ? await compute("ensemble", {
+        const next = key === "spread" ? await compute("ensemble", {
           ...config, runs: 24, seed: 17, axes: ["backlog"], draws: { capacity: { kind: "uniform", min: 10 - chosen, max: 10 + chosen } },
-        }) : [D.run(c.model, config)]);
-        if (c.compare && !spatial) next.push(D.run(c.model, { ...config, id: "other", initial: c.compare }));
+        }) : [await compute("run", config)];
+        if (c.compare) next.push(await compute("run", { ...config, id: "other", initial: c.compare }));
         if (c.id === "intervention") {
-          before ??= directions(parameters);
-          next.push(D.run("review", { ...options, parameters, id: "other" }));
+          before ??= directions(await portrait(parameters));
+          next.push(await compute("run", { ...options, parameters, id: "other" }));
           sweep ??= await compute("sweep", { parameter: "capacity", values: D.axis([6, 18], 25),
             initial: next[0].samples[100].x, steps: 200, dt: .2 });
         }
@@ -270,25 +273,38 @@
         if (c.sweep && !sweep) sweep = await compute("sweep", key === "r" ?
           { parameter: key, values: D.axis(horizontal, 340), steps: 320, keep: 32 } :
           { parameter: key, values: D.axis(horizontal, 121), steps: 350, dt: .05, carry: true, reverse: true });
+        const vectors = c.phase ? await portrait(policy ? { capacity: chosen } : parameters) : undefined;
+        const summary = key === "spread" ? await D.compute({ op: "observations", model: "ensemble",
+          args: [next, { quantiles: [.05, .95] }] }, { signal }) : undefined;
         if (signal.aborted) return;
-        if (c.phase) field = directions(c.id === "intervention" ? { capacity: chosen } : parameters);
-        ranges = key === "spread" ? D.observations.ensemble(next, { quantiles: [.05, .95] }).points : undefined;
+        field = vectors && directions(vectors);
+        ranges = summary?.points;
         runs = next;
         applied = chosen;
         preparePlots();
         player.replace(runs);
         player.set({ analysis: 1 });
-        figure.setAttribute("aria-busy", "false");
       } catch (error) {
         if (signal.aborted) return;
         failure = error;
         notice.textContent = error.message;
         console.error(error);
       } finally {
-        if (!signal.aborted) loading = false;
+        if (!signal.aborted) {
+          loading = false;
+          figure.setAttribute("aria-busy", "false");
+        }
       }
     }
-    const refresh = () => { pending = update(); };
+    function refresh() {
+      if (spatial) {
+        const camera = Number(dial.value);
+        number.textContent = format(camera);
+        player.set({ camera });
+        if (runs || (loading && !request.signal.aborted)) return;
+      }
+      pending = update();
+    }
     function pause(stop) {
       paused = stop;
       toggle.textContent = stop ? "Play" : "Pause";
@@ -327,7 +343,7 @@
         if (!delta) return;
         event.preventDefault();
         event.stopPropagation();
-        place((placed ?? first.samples[0].x).map((x, i) => Math.min(c.bounds[i][1], Math.max(c.bounds[i][0], x + delta[i]))));
+        place((placed ?? model.initial).map((x, i) => Math.min(c.bounds[i][1], Math.max(c.bounds[i][0], x + delta[i]))));
       };
     }
     for (const input of [scrub, dial]) input.onkeydown = event => {
@@ -339,7 +355,7 @@
       leave() { request?.abort(); },
       async still() { await pending; if (failure) throw failure; },
       remaining() { return loading ? 1 : 0; },
-      reading: { blocks: [{ type: "text", text: `${c.text} ${c.prompt} Illustrative model. ${first.assumptions.join(" ")}` +
+      reading: { blocks: [{ type: "text", text: `${c.text} ${c.prompt} Illustrative model. ${model.assumptions.join(" ")}` +
         (policy ? " At day 60, backlog is about 89 with capacity six versus 12 after raising capacity to twelve on day 20." : "") }] },
     };
   }

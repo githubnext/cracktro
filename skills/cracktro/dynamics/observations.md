@@ -74,7 +74,7 @@ const drift = O.drift(paths, { ...grid, lag: 1, minRuns: 5, independent: true })
 ```
 
 - `O.ensemble(traces, options)` **summarizes** existing paths;
-  `D.ensemble(model, options)` **generates** runs. Each `points` entry
+  `await D.compute({ op: "ensemble", model, options })` **generates** runs. Each `points` entry
   has `t`, support `n`, `mean`, sample `variance`, nearest-rank `quantiles`
   (default `[.05, .5, .95]`), `stderr`, and `ci95`. Match times exactly:
   no interpolation, padding, or silent deletion of sparse times. Report
@@ -176,7 +176,7 @@ dynamics. Use the worker's paired differences for matched experiments.
 ## Diagnose returns and sensitivity
 
 ```js
-const orbit = D.run("harmonic", { dt: .05, steps: 800 });
+const orbit = await D.compute({ op: "run", model: "harmonic", options: { dt: .05, steps: 800 } });
 const plane = { axis: 0, level: 0, direction: 1 };
 const { crossings, periods } = O.section(orbit, plane);
 const returns = O.returnMap(orbit, { section: plane, axis: 1 });

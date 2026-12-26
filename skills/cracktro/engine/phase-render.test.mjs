@@ -58,6 +58,22 @@ test("midpoint advection uses raw rates, rejects unsupported portraits and remov
   assert.throws(() => R.advection({ flow }, [[0,0]], { dt: .1, steps: 200 }), /128/);
 });
 
+test("Cracktro3D discards an aborted load, then reuses the prepared trajectories on re-entry", async () => {
+  let calls = 0;
+  const { scene, options } = R.scene(async () => { calls++; return [trace]; }, { bounds });
+  const first = new AbortController();
+  const pending = options.prepare(first);
+  first.abort();
+  await pending;
+  assert.equal(scene.objects.length, 0);
+  await options.prepare(new AbortController());
+  await options.prepare(new AbortController());
+  assert.equal(calls, 2);
+  const live = new Scene(scene);
+  live.sample(1, { values: { "--sampleIndex": 2 } }, null, options.update);
+  assert.equal(live.nodes.get("phase-trails").geometry.count, 4);
+});
+
 test("Cracktro3D samples a bounded prefix on every seek and instances a static vector field once", () => {
   const { scene, options } = R.scene([trace, observed], { bounds, glyphs, channel: "--orbit", history: 3 });
   const live = new Scene(scene);

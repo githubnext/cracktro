@@ -91,6 +91,7 @@ declare namespace CracktroPhase {
     };
     options: {
       maxRenderSize: number;
+      prepare?(context: { signal: AbortSignal }): Promise<void>;
       update(scene: { nodes: Map<string, unknown>; camera: { position: Float32Array; height: number } },
         frame?: RenderFrame): void;
       passes?: object[];
@@ -103,7 +104,8 @@ declare namespace CracktroPhase {
     canvas(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
       traces: readonly RenderTrace[], options?: RenderOptions): RenderGeometry;
     raster(grid: RenderGrid, quality?: RenderQuality): Uint8ClampedArray;
-    scene(traces: readonly RenderTrace[], options?: RenderOptions): RenderScene;
+    scene(traces: readonly RenderTrace[] | ((context: { signal: AbortSignal }) => Promise<readonly RenderTrace[]>),
+      options?: RenderOptions): RenderScene;
     accumulation(sweep: Sweep, options: { range: Range; bins?: number; gain?: number; quality?: RenderQuality;
       width?: number; height?: number }): RenderScene & { outside: number };
     advection(portrait: Portrait, seeds: readonly (readonly number[])[], options: {
