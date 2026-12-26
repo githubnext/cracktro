@@ -18,12 +18,13 @@ A state domain is a constraint, **not** a plotting window. Choose bounds and a
 horizon that show the behavior of interest. Defaults illustrate the equations;
 they are not measurements or recommended operating ranges.
 
-With the phase scripts loaded, run a model by ID in a reviewed deck file:
+With the phase scripts loaded, send model IDs and data to the worker:
 
 ```js
 const D = CracktroDynamics;
-const baseline = D.run("review", { steps: 800 });
-const busy = D.branch("review", baseline, 200, { parameters: { arrivals: 6 } });
+const baseline = await D.compute({ op: "run", model: "review", options: { steps: 800 } });
+const busy = await D.compute({ op: "branch", model: "review",
+  options: { trace: baseline, step: 200, changes: { parameters: { arrivals: 6 } } } });
 // Compare at day 40, starting from the same state at day 10.
 const comparison = [baseline, busy].map(run => run.samples.at(-1).x);
 ```

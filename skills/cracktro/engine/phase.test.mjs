@@ -184,6 +184,22 @@ test("CracktroSim reproduces a journaled review intervention and seeks backward"
   assert.deepEqual(await stateAt(sim, 100), snapshot);
 });
 
+test("model metadata reserves signals but only worker results reach the renderer", () => {
+  const drawn = [];
+  const player = D.playback("damped", { render: ({ sample }) => drawn.push(sample) });
+  const pending = player.graph.inputs({ t: 1 });
+  assert.equal(pending["--analysisProgress"], 0);
+  player.graph.render({ values: pending });
+  const trace = D.run("damped", { initial: [2, 0] });
+  player.replace([trace]);
+  player.graph.render({ values: pending });
+  const final = player.graph.inputs({ t: 8 });
+  assert.deepEqual(Object.keys(final), Object.keys(pending));
+  assert.equal(final["--analysisProgress"], 1);
+  player.graph.render({ values: final });
+  assert.deepEqual(drawn, [trace.samples.at(-1)]);
+});
+
 test("playback samples the selected state on the graph revision, including seek and still", () => {
   const calls = [], controller = () => ({ controlGraph: (...args) => calls.push(args) });
   const traces = [1, 2].map(x => D.run("harmonic", { initial: [x, 0], steps: 100, id: `start-${x}` }));

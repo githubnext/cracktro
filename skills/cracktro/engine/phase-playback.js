@@ -30,9 +30,15 @@
       }
       traces = next;
       selected = Math.min(selected, next.length - 1);
+      if (!revision) analysis = 1;
       revision++;
     }
-    replace(traces);
+    if (typeof traces === "string") {
+      // Declare graph inputs from model metadata before the first worker result.
+      const model = D.numeric.model(traces);
+      traces = [{ variables: model.variables, samples: [{ t: 0, x: model.initial, parameters: D.numeric.parameters(model) }] }];
+      analysis = 0;
+    } else replace(traces);
     function inputs({ t, capture, reduced } = { t: 0 }) {
       const progress = !capture && reduced && inspect !== undefined ? inspect : Math.min(1, t * 1000 / duration);
       const { variables, samples } = traces[selected], first = samples[0];
@@ -61,7 +67,7 @@
       signals, inputs, stillMs: duration,
       render(frame) {
         const v = frame.values;
-        if (v["--traceRevision"] !== revision) return;
+        if (!revision || v["--traceRevision"] !== revision) return;
         const index = v["--sampleIndex"], trace = traces[v["--selectedTrajectory"]];
         render?.({ frame, traces, trace, index, sample: trace.samples[index] });
       },
