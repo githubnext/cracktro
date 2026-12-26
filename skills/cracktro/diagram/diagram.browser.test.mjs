@@ -104,7 +104,7 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
               issues.push([label,other]);
         }
         const svg = new DOMParser().parseFromString(player().exportSvg(), "image/svg+xml");
-        return { issues, count: labels.length, name: el.getAttribute("aria-label"), valid: !svg.querySelector("parsererror,script,[tabindex]"),
+        return { issues, count: labels.length, name: el.getAttribute("aria-label"), valid: !svg.querySelector("parsererror,script,[tabindex],a[href]"),
           invisible: [...el.querySelectorAll("[data-id]")].filter(n => getComputedStyle(n).opacity === "0" || n.style.display === "none").length };
       })()`);
       assert.deepEqual(metrics.issues, [], scene.family);
@@ -121,12 +121,112 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
       assert.ok(await run("raster().then(png => png === before)"), `${scene.family}: exported pixels after reverse and replay`);
       assert.deepEqual(errors, []);
     }
-    await run(`(async () => { d.go(0); await wait(); player().el.querySelector('[data-id="writer"]').focus(); })()`);
-    for (const key of ["Enter", "Escape"]) {
+    const press = async key => {
       await send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key });
       await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key });
-      if (key === "Enter") assert.match(await run("document.body.innerText"), /One draft, after the recheck/);
+    };
+    await run(`(async () => {
+      d.go(0, { restart:true }); await wait();
+      window.mark = id => player().el.querySelector('[data-id="' + id + '"]');
+      window.clicked = [];
+      player().el.addEventListener("click", e => {
+        const a = e.target.closest("a[href]");
+        if (a) { e.preventDefault(); clicked.push(a.getAttribute("href")); }
+      });
+    })()`);
+    for (const id of ["repo", "repo-agent"]) {
+      const link = await run(`(() => {
+        const a = mark("${id}").querySelector("a");
+        a.focus();
+        return [a === document.activeElement, a.getAttribute("target"), a.getAttribute("rel"), a.getAttribute("href")];
+      })()`);
+      assert.deepEqual(link.slice(0, 3), [true, "_blank", "noopener noreferrer"]);
+      await press("Enter");
+      assert.equal(await run("clicked.at(-1)"), link[3]);
     }
+    for (const id of ["writer", "gate-writer"]) {
+      await run(`mark("${id}").focus()`);
+      await press("Enter");
+      assert.match(await run("document.body.innerText"), /One draft, after the recheck/);
+      await press("Escape");
+    }
+    assert.deepEqual(await run("player().hooks.steps()"), [0, 3]);
+    assert.equal(await run('document.body.classList.contains("step-nav")'), true);
+    const camera = () => run('player().el.getAttribute("viewBox")');
+    const overview = await camera();
+    await press("ArrowRight");
+    await run("wait()");
+    const framed = await camera();
+    assert.notEqual(framed, overview);
+    assert.match(await run("player().hooks.describe()"), /cannot push/);
+    assert.equal(await run('mark("writer").getClientRects().length'), 0);
+    const clipped = () => run(`(() => {
+      const frame = player().el.getBoundingClientRect();
+      return [...player().el.querySelectorAll("text")].filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.width && (r.left < frame.left || r.right > frame.right || r.top < frame.top || r.bottom > frame.bottom);
+      }).map(el => el.textContent);
+    })()`);
+    assert.deepEqual(await clipped(), []);
+    if (process.env.DIAGRAM_SHOTS) await capture(`boundary-${reduced ? "light" : "dark"}`);
+    await press("ArrowRight");
+    await run("wait()");
+    assert.match(await run("player().hooks.describe()"), /proposal through the recheck/);
+    assert.equal(await run('mark("gate-writer").tabIndex'), 0);
+    assert.deepEqual(await clipped(), []);
+    assert.equal(await run(`(() => {
+      const wire = mark("gate-writer").querySelector(".wire");
+      const p = wire.getPointAtLength(wire.getTotalLength() / 2).matrixTransform(wire.getScreenCTM());
+      return document.elementFromPoint(p.x, p.y + 8).closest("[data-aw-tooltip]") === mark("gate-writer");
+    })()`), true);
+    if (process.env.DIAGRAM_SHOTS) await capture(`route-${reduced ? "light" : "dark"}`);
+    if (!reduced) {
+      const pulse = await run(`(async () => {
+        const end = d.inspectGraph().time * 1000;
+        d.controlGraph("pause");
+        d.controlGraph("seek", end - player().hooks.graph.stepMs * .38);
+        await wait();
+        const beam = mark("agent-gate").querySelector(".beam");
+        return { visible: beam.getBoundingClientRect().width > 0, offset: +beam.lastChild.getAttribute("stroke-dashoffset"),
+          progress: d.inspectGraph().signals["--reveal-2"] };
+      })()`);
+      assert.ok(pulse.visible && pulse.progress > 0 && pulse.progress < 1, JSON.stringify(pulse));
+      assert.ok(Math.abs(pulse.offset + 100 * pulse.progress / scenes[0].poses[2].fractions[1]) < .01);
+      if (process.env.DIAGRAM_SHOTS) await capture("beam-dark");
+      await run(`d.controlGraph("resume")`);
+    }
+    await press("ArrowLeft");
+    await run("wait()");
+    assert.equal(await camera(), framed);
+    await press("ArrowLeft");
+    await run("wait()");
+    assert.equal(await camera(), overview);
+    const partial = await run(`(async () => {
+      const { scenes } = await (await fetch("gallery.json")).json();
+      const tour = CracktroDiagram.create({ ...scenes[0], bind: { progress: "--story" } });
+      const sample = p => {
+        tour.sample({ values: { "--story": (1 + p) / 3 } });
+        const active = [...tour.el.querySelectorAll(".beam")].filter(b => b.style.display !== "none");
+        return { camera: tour.el.getAttribute("viewBox"), edges: active.map(b => b.closest("[data-id]").dataset.id),
+          offset: Number(active[0]?.lastChild.getAttribute("stroke-dashoffset") ?? 0),
+          lit: [...tour.el.querySelectorAll(".relaying")].map(g => g.dataset.id) };
+      };
+      const split = scenes[0].poses[2].fractions[1];
+      const mid = sample(split * .5), relay = sample(split), next = sample(split + (1 - split) * .5);
+      const end = sample(1), replay = sample(split * .5);
+      const still = new DOMParser().parseFromString(tour.exportSvg(), "image/svg+xml");
+      tour.cancel();
+      return { mid, relay, next, end, replay, clean: !still.querySelector(".beam,.relaying") &&
+        [...tour.el.querySelectorAll(".beam")].every(b => b.style.display === "none") };
+    })()`);
+    assert.deepEqual(partial.mid, partial.replay);
+    assert.ok(partial.clean);
+    assert.equal(partial.mid.camera === partial.end.camera, reduced);
+    assert.deepEqual(partial.mid.edges, reduced ? [] : ["agent-gate"]);
+    assert.deepEqual(partial.relay.lit, reduced ? [] : ["gate"]);
+    assert.deepEqual(partial.next.edges, reduced ? [] : ["gate-writer"]);
+    assert.deepEqual(partial.end.edges, []);
+    if (!reduced) assert.ok(Math.abs(partial.mid.offset + 50) < .01 && Math.abs(partial.next.offset + 50) < .01);
     const result = await run(`(async () => {
       const { scenes } = await (await fetch("gallery.json")).json();
       const timeline = CracktroDiagram.create({ ...scenes[6], bind: { progress: "--story" } });
@@ -138,9 +238,9 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
       timeline.sample({ values: { "--story": 1 } });
       const stopped = at() === settled;
       const tour = CracktroDiagram.create(scenes.slice(0,2));
-      tour.seek(3, 0);
+      tour.seek(scenes[0].poses.length, 0);
       const shared = tour.el.querySelector('[data-id="agent"]').style.opacity === "1";
-      tour.seek(3, .25);
+      tour.seek(scenes[0].poses.length, .25);
       const moves = !!tour.el.querySelector('[data-id="agent"][transform]');
       tour.hooks.still();
       const X = CracktroUASExplorer;
@@ -181,7 +281,10 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
         const [flow, time] = d.slides[d.current()].el.querySelectorAll(".cr-diagram");
         const draft = flow.querySelector('[data-id="draft"]');
         const wire = flow.querySelector('[data-id="gate-draft"] .wire');
+        const beam = flow.querySelector('[data-id="gate-draft"] .beam');
         return { outputs: graph.outputs, time: graph.time, opacity: +draft.style.opacity,
+          beam: beam.style.display === "none" ? null : +beam.lastChild.getAttribute("stroke-dashoffset"),
+          follows: [...beam.children].every(n => n.getAttribute("d") === wire.getAttribute("d")),
           emphasis: draft.querySelector(".plate").style.strokeWidth,
           x: +draft.querySelector(".plate").getAttribute("x"),
           gate: flow.querySelector("polygon").getAttribute("points"),
@@ -196,6 +299,8 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
     assert.deepEqual(end.outputs, ["diagram"]);
     assert.equal(end.opacity, 1);
     assert.equal(end.trace, "");
+    assert.equal(end.beam, null);
+    assert.ok([start, middle, publishing, end].every(sample => sample.follows));
     assert.equal(end.emphasis, "6");
     assert.equal(end.other, .75);
     if (process.env.DIAGRAM_SHOTS) await capture(`synchronized-${reduced ? "light" : "dark"}`);
@@ -207,6 +312,8 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
       assert.equal(publishing.opacity, .5);
       assert.equal(publishing.emphasis, "4");
       assert.match(publishing.trace, /^50/);
+      assert.equal(publishing.beam, -50);
+      assert.deepEqual(await run("poseAt(1750)"), publishing);
       assert.equal(publishing.other, .875);
       assert.ok(Math.abs(middle.x - (start.x + end.x) / 2) < .01);
       for (const key of ["gate", "icon", "route", "cursor"]) {

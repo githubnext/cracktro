@@ -20,10 +20,16 @@ export const examples = [
     family: "architecture", title: "The agent proposes. A separate job writes.",
     description: "The daily accessibility review gives the agent read access. Only safe outputs can publish a draft.",
     evidence, boundaries: [{ id: "sandbox", label: "Read-only repository access" }],
-    nodes: [node("repo", "Repository", "repository", { sublabel: "base SHA" }), { ...agent, group: "sandbox" }, { ...scan, group: "sandbox" }, gate, writer],
-    edges: [edge("repo", "agent"), edge("agent", "scan"), { ...edge("agent", "gate"), primary: true }, { ...edge("gate", "writer"), primary: true }],
-    steps: [{ isolate: "sandbox", label: "The scan runs before publication. The agent cannot push its own change." },
-      { trace: ["agent-gate", "gate-writer"], highlight: "writer", label: "Open Safe outputs to inspect the pinned workflow lines." }],
+    nodes: [node("repo", "Repository", "repository", { sublabel: "base SHA", url: "https://github.com/githubnext/cracktro" }),
+      { ...agent, group: "sandbox" }, { ...scan, group: "sandbox" }, gate, writer],
+    edges: [{ ...edge("repo", "agent"), url: `https://github.com/githubnext/cracktro/blob/main/${file}` },
+      edge("agent", "scan"), { ...edge("agent", "gate"), primary: true },
+      { ...edge("gate", "writer"), primary: true, evidence: evidence.limit }],
+    tour: [
+      { group: "sandbox", caption: "The agent can scan the repository, but it cannot push a change." },
+      { path: ["agent", "writer"], beam: true, caption: "Follow the proposal through the recheck. Open the last arrow to inspect the rule." },
+      { overview: true, caption: "Open Repository for the project, or Safe outputs for the pinned workflow lines." },
+    ],
   },
   {
     family: "workflow", title: "A failed recheck stops publication.",
@@ -110,7 +116,7 @@ export function synchronized() {
     nodes: [node("gate", "Ready?", "decision", { bind: { emphasis: "--move" } }),
       { ...draft, bind: { opacity: "--publish", emphasis: "--publish" } },
       node("stop", "Stop", "terminal", { icon: "xCircle" })],
-    edges: [{ ...edge("gate", "draft", "yes"), primary: true, bind: { trace: "--publish", emphasis: "--publish" } },
+    edges: [{ ...edge("gate", "draft", "yes"), primary: true, bind: { trace: "--publish", beam: "--publish", emphasis: "--publish" } },
       { ...edge("gate", "stop", "no", "failure"), bind: { opacity: "--reject" } }],
   });
   const time = checked({

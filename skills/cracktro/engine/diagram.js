@@ -35,8 +35,16 @@
   .cr-diagram .hot :is(.wire,.head,.plate) { stroke:var(--tone); stroke-width:5 }
   .cr-diagram .hot text { fill:var(--tone) }
   .cr-diagram .hot :is(.label,.edge-label) { text-decoration:underline; text-underline-offset:5px }
-  .cr-diagram [role=button] { cursor:pointer; pointer-events:auto }
-  .cr-diagram [role=button]:focus-visible,.cr-diagram [data-ref].sel { outline:4px solid var(--gold); outline-offset:5px }
+  .cr-diagram .beam { pointer-events:none; fill:none; stroke:var(--gold); stroke-linecap:round }
+  .cr-diagram .relaying .plate {
+    filter:drop-shadow(0 0 10px color-mix(in srgb,var(--gold) var(--pulse),transparent));
+    stroke:color-mix(in srgb,var(--gold) var(--pulse),var(--tone));
+    fill:color-mix(in srgb,var(--gold) calc(var(--pulse) * .26),var(--paper));
+  }
+  .cr-diagram :is([role=button],a) { cursor:pointer; pointer-events:auto }
+  .cr-diagram :is([role=button],a) :is(.label,.edge-label) { text-decoration:underline dotted; text-underline-offset:6px }
+  .cr-diagram :is([role=button],a):is(:hover,:focus-visible) :is(.wire,.head,.plate) { stroke:var(--gold); stroke-width:5 }
+  .cr-diagram :is([role=button],a):focus-visible,.cr-diagram [data-ref].sel { outline:4px solid var(--gold); outline-offset:5px }
   `;
   const allowed = new Set(["class", "x", "y", "width", "height", "rx", "cx", "cy", "r", "points", "d", "font-size", "text-anchor"]);
   const players = new WeakMap();
@@ -73,6 +81,28 @@
     return root.CracktroDeck.s(tag, attrs, value);
   }
 
+  // A normalized dash follows the live route, even while the graph changes its geometry.
+  function beamFor(wire) {
+    const { s } = root.CracktroDeck;
+    const beam = s("g", { class: "beam", "aria-hidden": true });
+    for (const [length, width, opacity, stroke = "var(--gold)"] of [[21, 20, .2], [14, 9, .85], [0, 15, 1], [0, 8, 1, "var(--paper)"]]) {
+      beam.append(s("path", { d: wire.getAttribute("d"), pathLength: 100, "stroke-width": width, opacity,
+        "stroke-dasharray": `${length} 200`, stroke }));
+    }
+    wire.after(beam);
+    return beam;
+  }
+
+  function legAt(pose, ids, id, p) {
+    let i = ids?.indexOf(id) ?? -1;
+    if (i < 0) return;
+    if (!pose.fractions) return p;
+    // A retry path can traverse the same edge again after a cycle.
+    for (let next = ids.indexOf(id, i + 1); next >= 0 && pose.fractions[next] <= p; next = ids.indexOf(id, i + 1)) i = next;
+    const a = pose.fractions[i], b = pose.fractions[i + 1];
+    return b > a ? (p - a) / (b - a) : p < a ? -1 : 1;
+  }
+
   /** @param {Parameters<typeof CracktroDiagram.create>[1]} [options] */
   function create(input, options = {}) {
     const { skin, decorate, onStep } = options;
@@ -82,6 +112,7 @@
       throw new Error("CracktroDiagram: compile a version 1 scene first");
     const tour = scenes.flatMap(scene => scene.poses.map(pose => ({ scene, pose, page: scene.pages[pose.page] })));
     if (tour.length > 4097) throw new Error("CracktroDiagram: split tours above 4096 steps");
+    const beamIds = new Set(tour.flatMap(({ pose }) => pose.beam ?? []));
     const el = s("svg", { class: `cr-diagram ${skin ?? ""}`, role: "group" }, s("style", {}, css));
     const count = tour.length - 1;
     const progress = scenes[0].bind?.progress;
@@ -93,24 +124,43 @@
       const marks = page.marks.map(m => {
         const title = [m.label ?? m.id, m.sublabel, m.role, m.from && `${m.type ?? m.kind} from ${m.from} to ${m.to}`,
           m.time, m.note, m.critical && "critical path", m.description].filter(Boolean).join(". ");
-        const ev = m.evidence && scene.evidence[m.evidence];
-        const tip = !ev && m.description && !m.timing ? { title: m.label ?? m.id, text: m.description } : undefined;
+        const ev = typeof m.evidence === "string" ? scene.evidence[m.evidence] : m.evidence;
+        const tip = !ev && !m.url && m.description && !m.timing ? { title: m.label ?? m.id, text: m.description } : undefined;
+        const trigger = aw.tooltipAttrs(tip, ev);
+        if (ev) trigger["aria-label"] = `${title}. ${trigger["aria-label"]}`;
         const elements = m.parts.map(part);
         if (m.alternate) m.parts.forEach(([tag], i) => {
           if (tag === "icon") elements[i].dataset.origin = elements[i].getAttribute("transform");
         });
         const g = s("g", { "data-kind": m.kind, ...(m.id ? { "data-id": m.id } : {}),
-          ...(title && m.kind !== "lifeline" ? { role: "img", "aria-label": title } : { "aria-hidden": true }),
+          ...(m.url ? {} : title && m.kind !== "lifeline" ? { role: "img", "aria-label": title } : { "aria-hidden": true }),
           "data-role": m.role ?? "", "data-type": m.type ?? "", "data-primary": !!m.primary, "data-critical": !!m.critical,
-          "data-timing": m.timing ?? "", ...aw.tooltipAttrs(tip, ev) },
-          title ? s("title", {}, title) : null, ...elements);
+          "data-timing": m.timing ?? "", ...trigger });
+        let link;
+        if (m.url != null) {
+          const url = new URL(m.url);
+          if (url.protocol !== "https:" || url.username || url.password || ev)
+            throw new Error(`CracktroDiagram: invalid link on ${m.id}`);
+          link = s("a", { href: url.href, target: "_blank", rel: "noopener noreferrer",
+            "aria-label": `${title}. ${url.host} (opens in a new tab)` });
+          g.append(link);
+        }
+        const wire = elements.find(el => el.matches(".wire"));
+        const hit = wire && (link || trigger) && s("path", { d: wire.getAttribute("d"), fill: "none",
+          stroke: "transparent", "stroke-width": 24, "pointer-events": "stroke", "aria-hidden": true });
+        const content = link ?? g;
+        if (title) content.append(s("title", {}, link ? `${title} — ${m.url}` : title));
+        if (hit) content.append(hit);
+        content.append(...elements);
+        const beam = wire && (m.bind?.beam || beamIds.has(m.id)) && beamFor(wire);
         decorate?.(g, m);
         group.append(g);
-        return { m, g, elements, wire: g.querySelector(".wire"), head: g.querySelector(".head"), bar: g.querySelector(".bar") };
+        return { m, g, elements, wire, hit, beam, action: link ?? (trigger && g),
+          head: g.querySelector(".head"), bar: g.querySelector(".bar") };
       });
       const cursor = page.axis && s("path", { class: "cursor", "aria-hidden": true, d: `M0,${page.axis.top}V${page.axis.bottom}` });
       if (cursor) group.prepend(cursor);
-      return { group, marks, cursor };
+      return { group, marks, cursor, beams: marks.filter(x => x.beam) };
     }
     const view = item => {
       if (!cache.has(item.page)) cache.set(item.page, build(item));
@@ -129,20 +179,25 @@
       if (!Number.isInteger(index) || !tour[index] || !Number.isFinite(progress)) throw new RangeError("Invalid diagram seek");
       done = index;
       const item = tour[index], { page, scene, pose } = item;
-      const prev = tour[index - 1] ?? item, p = root.CracktroDeck.reducedMotion() ? 1 : clamp(progress);
+      const reduced = root.CracktroDeck.reducedMotion();
+      const prev = tour[index - 1] ?? item, p = reduced ? 1 : clamp(progress);
       fraction = p;
       applied = values;
-      const { group, marks } = view(item);
+      const { group, marks, beams } = view(item);
       const order = orders.get(scene), priorOrder = orders.get(prev.scene);
       const amount = (key, fallback) => key && values ? clamp(read(values, key)) : fallback;
       const layout = amount(scene.bind?.layout, 0);
       const transition = prev.page !== page;
+      const full = [0, 0, page.frame.w, page.frame.h];
+      const from = !transition && prev.pose.camera || full, to = pose.camera ?? full;
+      const framing = pose.beam ? clamp(p * 1.8) : p;
+      if (current !== item || from !== full || to !== full)
+        el.setAttribute("viewBox", to.map((v, i) => framing === 1 ? v : from[i] + (v - from[i]) * framing).join(" "));
       if (current !== item) {
         if (current?.page !== page) {
           if (current) view(current).group.remove();
           el.append(group);
         }
-        el.setAttribute("viewBox", `0 0 ${page.frame.w} ${page.frame.h}`);
         el.setAttribute("aria-label", [scene.title, scene.description, pose.label].filter(Boolean).join(". "));
         current = item;
         onStep?.(scene, pose, index);
@@ -150,12 +205,38 @@
       const hidden = id => pose.hidden.includes(id) || order.get(id) > pose.limit;
       const opacity = new Map();
       for (const { m } of marks) if (m.bind?.opacity) opacity.set(m.id, amount(m.bind.opacity, 1));
-      for (const { m, g, elements, wire, head, bar } of marks) {
-        if (m.alternate) layoutAt(m, elements, layout);
+      const pulses = new Map();
+      const pulse = (id, strength) => pulses.set(id, Math.max(pulses.get(id) ?? 0, strength));
+      for (const { m, beam } of beams) {
+        const t = amount(m.bind?.beam, legAt(pose, pose.beam, m.id, p) ?? -1);
+        const progress = pose.fractions && !(m.bind?.beam && values) ? p : t;
+        const active = !reduced && !cancelled && progress > 0 && t >= 0 && t < 1 && !hidden(m.id) && !hidden(m.from) && !hidden(m.to) &&
+          (opacity.get(m.id) ?? 1) > 0 && (opacity.get(m.from) ?? 1) > 0 && (opacity.get(m.to) ?? 1) > 0;
+        beam.style.display = active ? "" : "none";
+        if (!active) continue;
+        const fade = Math.min(1, progress * 10, (1 - progress) * 10);
+        pulse(m.from, fade * clamp(1.5 - t * 4));
+        pulse(m.to, fade * clamp(1.5 - (1 - t) * 4));
+        beam.style.opacity = String(fade);
+        for (const part of beam.children)
+          part.setAttribute("stroke-dashoffset", String(parseFloat(part.getAttribute("stroke-dasharray")) - 100 * t));
+      }
+      for (const { m, g, elements, wire, hit, beam, action, head, bar } of marks) {
+        if (m.alternate) {
+          layoutAt(m, elements, layout);
+          if (hit) hit.setAttribute("d", wire.getAttribute("d"));
+          if (beam) for (const part of beam.children) part.setAttribute("d", wire.getAttribute("d"));
+        }
+        if (beams.length && m.kind === "card") {
+          const strength = pulses.get(m.id) ?? 0;
+          g.classList.toggle("relaying", strength > 0);
+          if (strength) g.style.setProperty("--pulse", `${strength * 100}%`);
+          else g.style.removeProperty("--pulse");
+        }
         const hide = hidden(m.id) || hidden(m.target) || hidden(m.from) || hidden(m.participant) ||
           (m.kind !== "activation" && m.kind !== "region" && hidden(m.to));
         const dim = pose.dim.includes(m.id) || (pose.focus.length && m.id && !pose.focus.includes(m.id));
-        const trace = amount(m.bind?.trace, pose.trace.includes(m.id) ? p : 1);
+        const trace = amount(m.bind?.trace, clamp(legAt(pose, pose.trace, m.id, p) ?? 1));
         const alpha = Math.min(opacity.get(m.id) ?? 1, opacity.get(m.target) ?? 1,
           opacity.get(m.from) ?? 1, opacity.get(m.to) ?? 1, opacity.get(m.participant) ?? 1);
         const emphasis = amount(m.bind?.emphasis, pose.hot.includes(m.id) || pose.focus.includes(m.id) ? 1 : 0);
@@ -165,7 +246,8 @@
         }
         const entering = prev.pose.hidden.includes(m.id) || priorOrder.get(m.id) > prev.pose.limit;
         const before = transition && !entering && m.box && prev.page.marks.find(x => x.id === m.id && x.box)?.box;
-        const visibility = alpha * (dim ? .23 : 1) * (entering || transition && !before ? p : 1);
+        const visibility = alpha * (dim ? .23 : 1) * (entering || transition && !before ? framing : 1);
+        if (action && hide && action === document.activeElement) action.blur();
         g.style.display = hide || visibility === 0 ? "none" : "";
         g.style.opacity = String(visibility);
         g.removeAttribute("transform");
@@ -179,6 +261,7 @@
           else wire.removeAttribute("pathLength");
           wire.style.strokeDasharray = trace < 1 ? `${100 * trace} 101` : "";
           wire.style.visibility = trace === 0 ? "hidden" : "";
+          if (hit) hit.style.display = trace === 0 ? "none" : "";
           if (head) head.style.opacity = String(clamp((trace - .9) * 10));
         }
         if (bar) bar.setAttribute("width", String(m.parts.find(([, a]) => a.class === "bar")[1].width * trace));
@@ -198,20 +281,21 @@
           seek(step, frame.domains.direction < 0 ? 1 : frame.values[`--reveal-${step}`] ?? 1, frame.values);
       }
     }
+    const stepMs = beamIds.size ? 1400 : 420;
     /** @type {CracktroDeck.SlideGraph | undefined} */
     const graph = count ? {
       operators: { diagram: { op: "StepRise", params: { count } } },
       tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
-        reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 420, value: 1 }],
-      } }, stepMs: 420, stillMs: 0, diagram: { host: el },
+        reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: stepMs, value: 1 }],
+      } }, stepMs, stillMs: 0, diagram: { host: el },
     } : undefined;
     const cancel = () => { cancelled = true; seek(done, 1, applied); };
     /** @type {CracktroDiagram.Player["hooks"]} */
     const hooks = {
-      graph, steps: () => [done, count],
+      graph, steps: () => [done, count], stepNav: tour.some(item => item.pose.stop != null),
       describe() {
         const { pose, page, scene } = tour[done];
-        const message = page.marks.find(m => m.kind === "message" && pose.trace.includes(m.id));
+        const message = page.marks.find(m => m.kind === "message" && (pose.trace.includes(m.id) || pose.beam?.includes(m.id)));
         return pose.label ?? (message ? `${message.from} to ${message.to}: ${message.label}` : scene.description ?? scene.title);
       },
       enter(direction) { cancelled = false; seek(direction < 0 ? count : 0); },
@@ -224,6 +308,11 @@
       if (at !== 1) seek(done, 1, applied);
       const copy = /** @type {SVGSVGElement} */ (el.cloneNode(true));
       if (at !== 1) seek(done, at, applied);
+      for (const beam of copy.querySelectorAll(".beam")) beam.remove();
+      for (const node of copy.querySelectorAll("g.relaying")) {
+        node.classList.remove("relaying");
+        if (node instanceof SVGElement) node.style.removeProperty("--pulse");
+      }
       const { w, h } = tour[done].page.frame;
       copy.setAttribute("width", w);
       copy.setAttribute("height", h);
@@ -233,6 +322,12 @@
       for (const g of copy.querySelectorAll("[data-aw-tooltip],[data-ref]")) {
         for (const attr of ["data-aw-tooltip", "data-ref", "aria-haspopup", "tabindex"]) g.removeAttribute(attr);
         g.setAttribute("role", "img");
+      }
+      for (const link of copy.querySelectorAll("a[href]")) {
+        const g = link.parentElement;
+        g.setAttribute("role", "img");
+        g.setAttribute("aria-label", link.getAttribute("aria-label"));
+        link.replaceWith(...link.childNodes);
       }
       return new XMLSerializer().serializeToString(copy);
     }
@@ -287,7 +382,7 @@
         dispose(pane);
         const player = create(scene, { decorate(g, mark) {
           const src = Array.isArray(mark.source) ? mark.source[0] : mark.source;
-          if (!Number.isInteger(src?.event) || mark.evidence) return;
+          if (!Number.isInteger(src?.event) || mark.evidence || mark.url) return;
           g.setAttribute("data-ref", ctx.ref("event", src.event));
           g.setAttribute("role", "button");
           g.setAttribute("tabindex", "0");

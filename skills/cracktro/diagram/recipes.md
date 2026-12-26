@@ -1,5 +1,5 @@
 ---
-keywords: diagram.sequence, diagram.architecture, diagram.dataFlow, diagram.workflow, diagram.tree, diagram.lifecycle, diagram.timeline, diagram.waterfall, diagram schema, lifelines
+keywords: diagram.sequence, diagram.architecture, diagram.dataFlow, diagram.workflow, diagram.tree, diagram.lifecycle, diagram.timeline, diagram.waterfall, diagram schema, edge links
 ---
 
 # Diagram recipes: v1
@@ -11,16 +11,19 @@ For JSON add `version:1` and `family` equal to the method name to its argument.
 
 | Record | Fields and defaults |
 |---|---|
-| Root | `title`, optional `description`, `frame:{w,h}` (1680 x 720), `annotations`, `steps`, `bind`, `evidence` and family fields below |
-| Entity | `id` unique in this spec, `label` defaults to ID, optional `role`, `description`, `source`, `evidence`. IDs start with a word character; remaining characters can also include `.`, `:`, `-`. Cards take `sublabel`, `icon` (AW name). |
+| Root | `title`, optional `description`, `frame:{w,h}` (1680 x 720), `annotations`, `steps` or `tour`, `bind`, `evidence` and family fields below |
+| Entity | `id` unique in this spec, `label` defaults to ID, optional `role`, `description`, `source`. IDs start with a word character; remaining characters can also include `.`, `:`, `-`. Cards take `sublabel`, `icon` (AW name). |
+| Action | On a node, edge or other mark: `url:"https://…"` or `evidence` (inline excerpt or key in the root evidence map). See [working example](../technical-diagrams.md#diagram-tours-evidence-and-beams). |
 | Graph | `nodes`, `edges`, optional `groups`, `boundaries`, `lanes` (nest containers with `parent`). Name the innermost container via `group` or `lane`. Optional `options:{direction,algorithm,routing,fontSize,layerSep,nodeSep,edgePadding,edgeSeparation,arrowLength}`. Default spline routes, LR except TB trees. |
 | Edge | `from`, `to`, optional `type`, `label` or `guard`, `primary`. Supply explicit IDs for referenced edges, messages, annotations, activations and regions: otherwise IDs depend on array order. |
 | Annotation | `{id,target,label}` names a node, message, event or span; reserve one short line. |
 | Step | `label` plus operations below. Targets are an ID or array unless noted. |
+| Tour | Array or `{stops:[…]}`. One selector per stop: `target`, `overview:true`, or on graphs `node`, `edge`, `group`, `path`. Optional `caption`, graph `zoom`, `beam:true` for routes. |
 
 `reveal` targets start hidden; `hide` and `reveal` persist. `highlight`, `dim`,
 `focus` (dim everything else), `isolate` (container), `upstream`, `downstream`
-and `trace` (edge, message, span) apply to one pose. `advance` takes **one**
+`trace` (edge, message, span) and `beam` (edge or message; arrays travel
+simultaneously) apply to one pose. `advance` takes **one**
 node, message, event or span ID and reveals through it in source order. Keep
 temporal inputs chronological. `cursor` takes one time; `interval:[start,end]`
 zooms to a new domain until changed. Step 0 is the initial pose.
@@ -36,7 +39,8 @@ const architecture = diagram.architecture({
   nodes: [{id:"web", role:"frontend"}, {id:"api", role:"service"},
     {id:"db", role:"database", group:"private"}],
   edges: [{from:"web", to:"api"}, {from:"api", to:"db", primary:true}],
-  steps: [{downstream:"web"}, {isolate:"private"}]
+  tour: [{path:["web","db"], beam:true, caption:"The API mediates every read."},
+    {group:"private"}, {overview:true}]
 });
 
 const workflow = diagram.workflow({
@@ -94,7 +98,7 @@ const scene = diagram.architecture({
   nodes: [{id:"api", role:"service", bind:{emphasis:"--move"}},
     {id:"db", role:"database", bind:{opacity:"--read"}}],
   edges: [{id:"query", from:"api", to:"db", label:"read",
-    bind:{trace:"--read", emphasis:"--read"}}],
+    bind:{trace:"--read", beam:"--read", emphasis:"--read"}}],
   alternate: {direction:"TB"}, bind: {layout:"--move"}
 });
 ```

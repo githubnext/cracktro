@@ -1,5 +1,6 @@
 import { arrowHead, crossesBox, flatten, layoutDiagram, measureText, overlaps, pathSegments, pointAlong, shapeOf } from "../graph/diagram.mjs";
 import { diagnostic } from "./spec.mjs";
+import { Graph } from "../graph/layout.mjs";
 
 // A small, closed drawing vocabulary. Never serialize executable renderers or DOM attributes from input.
 export const width = (value, size) => measureText(String(value).replace(/[^\u0000-\u00ff]/gu, "MM"), size, { charWidth: .64 }).w;
@@ -149,6 +150,48 @@ export function pairLayouts(page, alternate) {
       return target;
     });
   }
+}
+
+// A single tour frame must fit both ends of any graph-driven layout change.
+function markBounds(m) {
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  const include = (x, y, w = 0, h = 0) => {
+    left = Math.min(left, x); top = Math.min(top, y);
+    right = Math.max(right, x + w); bottom = Math.max(bottom, y + h);
+  };
+  for (const [i, [tag, attrs, value]] of m.parts.entries()) {
+    for (const a of m.alternate ? [attrs, m.alternate[i]] : [attrs]) {
+      if (tag === "path") for (const [x, y] of flatten(pathSegments(a.d))) include(x, y);
+      if (tag === "polygon") for (const pair of a.points.split(" ")) include(...pair.split(",").map(Number));
+      if (tag === "circle") include(a.cx - a.r, a.cy - a.r, 2 * a.r, 2 * a.r);
+      if (tag === "rect") include(a.x, a.y, a.width, a.height);
+      if (tag === "text") {
+        const h = a["font-size"], w = width(value, h);
+        include(a.x - (a["text-anchor"] === "middle" ? w / 2 : 0), a.y - h / 2, w, h);
+      }
+    }
+  }
+  return { left, top, right, bottom };
+}
+
+export function tourCamera(page) {
+  const { w, h } = page.frame;
+  const bounds = new Map(page.marks.map(m => [m.id, markBounds(m)]));
+  return (focus, hidden, zoom = 1.8) => {
+    if (!focus.size) return;
+    const boxes = [...focus].map(id => bounds.get(id));
+    const x = Math.min(...boxes.map(b => b.left)), y = Math.min(...boxes.map(b => b.top));
+    const box = { x, y, w: Math.max(...boxes.map(b => b.right)) - x, h: Math.max(...boxes.map(b => b.bottom)) - y };
+    const c = Graph.fitCamera(box, w, h, 64, zoom);
+    if (c.k <= 1) return;
+    const cw = w / c.k, ch = h / c.k;
+    const left = Math.max(0, Math.min(w - cw, c.x - cw / 2)), top = Math.max(0, Math.min(h - ch, c.y - ch / 2));
+    for (const [id, b] of bounds) {
+      if (!focus.has(id) && (b.left < left || b.top < top || b.right > left + cw || b.bottom > top + ch))
+        hidden.add(id);
+    }
+    return [left, top, cw, ch];
+  };
 }
 
 function intersects(a, b, c, d) {

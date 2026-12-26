@@ -14,7 +14,8 @@
         const player = window.CracktroDiagram.create(view, { skin, onStep(scene, pose) {
           title.textContent = scene.title;
           caption.textContent = pose.label ?? scene.description;
-          index.textContent = `${String(i + 1).padStart(2, "0")}  /  ${view.family ?? `tour  ·  ${scene.family}`}`;
+          const stop = pose.stop ? `  ·  stop ${pose.stop}/${scene.poses.length - 1}` : "";
+          index.textContent = `${String(i + 1).padStart(2, "0")}  /  ${view.family ?? `tour  ·  ${scene.family}`}${stop}`;
         } });
         const el = h("section", { class: `slide dg-board dg-${skin}` },
           h("header", {}, "GITHUB AGENTIC WORKFLOWS   /   DAILY ACCESSIBILITY", index),

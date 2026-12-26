@@ -1,5 +1,5 @@
 ---
-keywords: CracktroDiagram, technical diagrams, architecture diagram, workflow diagram, data flow, state machine, sequence diagram, timeline, execution waterfall, swimlanes
+keywords: CracktroDiagram, technical diagrams, architecture diagram, workflow diagram, data flow, sequence diagram, timeline, execution waterfall, diagram tours, traveling beams
 ---
 
 # Technical diagrams
@@ -55,8 +55,8 @@ version, family and a fallback title; always write the audience-facing claim.
 
 Scaffold with `--with diagram` or let the scaffold detect `CracktroDiagram`
 in deck code. Load `diagram.js` after `runtime.js`. Pass reviewed JSON data
-as `scene`. Serve over HTTP(S) for the animation worker. Do not load code
-or URLs from diagram data.
+as `scene`. Serve over HTTP(S) for the animation worker. Never import code or
+fetch resources from diagram data. A `url` is for user-initiated navigation only.
 
 ```js
 function diagramSlide(scene) {
@@ -75,12 +75,68 @@ Return that object from `build`. The player uses the deck's animation graph,
 samples an absolute step starting at 0. `cancel()` settles and ignores frames
 until `hooks.enter(direction)`. Reduced motion skips interpolation. `hooks.still()`
 settles the last pose. `exportSvg()` serializes the current settled page without
-active evidence controls; seek each page you need. Supply a reading equivalent
+live controls or traveling beams; seek each page you need. Supply a reading equivalent
 from the same records for nonvisual readers.
 
-For a tour pass `[architectureScene, workflowScene]` and update the heading
-and caption via `onStep(scene, pose, index)`. Matching card IDs move between
-layouts.
+## Diagram tours, evidence and beams
+
+Use `tour` instead of `steps` when the audience should follow a guided route.
+For example, this scene takes the audience from a repository to a publication
+rule, then returns to the overview:
+
+```js
+import { diagram } from "./diagram/index.mjs";
+
+const scene = diagram.architecture({
+  title: "The writer checks the draft limit",
+  nodes: [
+    {id:"repo", label:"Repository", url:"https://github.com/githubnext/cracktro"},
+    {id:"gate", label:"Recheck", role:"gateway"},
+    {id:"writer", label:"Safe outputs", evidence:"limit"}
+  ],
+  edges: [
+    {id:"check", from:"repo", to:"gate"},
+    {id:"publish", from:"gate", to:"writer", label:"allow", evidence:"limit"}
+  ],
+  evidence: {limit:{
+    kind:"yaml", title:"One draft at most", first:99,
+    lines:["    max: 1", "    draft: true"],
+    href:"https://github.com/githubnext/cracktro/blob/c0126f15aae4bd769c3242b60cc804169631dee5/.github/workflows/daily-cracktro-accessibility.md?plain=1#L99-L100"
+  }},
+  tour: [
+    {node:"repo", caption:"Open the repository to see the workflow."},
+    {path:["repo","writer"], beam:true, caption:"The request goes through the recheck."},
+    {edge:"publish", caption:"Open the arrow for the exact YAML."},
+    {overview:true, caption:"Only the writer can publish."}
+  ]
+});
+```
+
+Give a node, edge or message **one** action: a shared `evidence` ID, an inline
+`CracktroDeck.Evidence` object, or an absolute `url` (HTTPS without credentials).
+Evidence opens the deck's bundled excerpt with its source link. A URL opens
+a new tab. Tab to a mark and press Enter, or click its label, card or connector.
+Escape closes evidence. `source` remains provenance, not a link.
+
+The initial view is the whole diagram. Each arrow-key or dock step visits one
+stop. On graph diagrams, choose `node`, `group` (including boundaries and
+lanes), `edge`, or `path` (two or more node IDs). The compiler finds the shortest
+drawn **directed** route between waypoints; name an edge for a specific parallel
+link or self-loop. `zoom` caps magnification (default 1.8; use 1 for no crop).
+All families accept `{target:"id"}` or `{overview:true}`. A message selects its
+page and endpoints; an event or span moves the cursor to its visible start.
+Use a short `caption` for the live announcement. Display it from `pose.label`
+in `onStep(scene, pose, index)`; `pose.stop` is one-based. For a tour across
+representations pass `[architectureScene, workflowScene]` to `create`. Matching
+card IDs move between layouts.
+
+An edge, message or path stop normally draws the route. Set `beam:true` to
+send a moving pulse over the intact connector instead. A path hands the beam
+from leg to leg by drawn length, lighting the sending and receiving nodes.
+For parallel beams in an ordinary step use `{beam:["edgeA","edgeB"]}`. For
+precise timing bind `beam` on an edge or message to a graph signal. The same
+frame drives movement, rerouting and camera position. No extra timer runs;
+reduced motion and settled tours retain emphasis without a moving light.
 
 ## Drive appearance and layout from the animation graph
 
@@ -99,6 +155,7 @@ See the [paired layout recipe](diagram/recipes.md#signal-driven-layout).
 | `bind: {cursor:"--elapsed"}` | Time in the timeline or waterfall's own units, hidden outside its crop. |
 | `bind: {opacity:"--show", emphasis:"--focus"}` on a mark | 0–1 visibility and emphasis. Hidden endpoints also hide their links. |
 | `bind: {trace:"--draw"}` on an edge, message or span | 0–1 of the routed path or bar. |
+| `bind: {beam:"--travel"}` on an edge or message | 0–1 from sender to receiver. The beam is off at both ends. An explicit signal overrides step travel. |
 
 Signal names in `graph.signals` omit `--`; bindings include it. Missing or
 nonfinite channels are errors. Use `inspectGraph()` and `controlGraph("seek",
@@ -126,10 +183,8 @@ no containers. Standard layouts need none.
    operations; cite the figure or section and separate the author's claim from
    your interpretation. **Trace:** retain the recording and line; see below.
 2. Name each entity once. Reuse IDs across views, not display names or rank
-   numbers. Back claims with `evidence: {key: excerpt}` at the root and
-   `evidence:"key"` on a mark. Use the existing `CracktroDeck.Evidence`
-   format (see [gallery](diagram/gallery.mjs) for a pinned workflow excerpt).
-   A plain `source` is provenance, not an evidence button.
+   numbers. Back claims with [evidence](#diagram-tours-evidence-and-beams)
+   on the exact node or relationship, not just the slide.
 3. Fit one question into a 1680 x 720 plot on a 1920 x 1080 stage. Aim for
    3–8 cards, 2–4 lanes, 3–5 participants, 4–7 messages per beat or 4–8 spans.
    Start with the whole system, isolate the trust boundary, trace the exception,

@@ -46,6 +46,10 @@ declare namespace CracktroDiagram {
   interface Pose {
     page: number;
     label?: string;
+    stop?: number;
+    camera?: [number, number, number, number];
+    fractions?: number[];
+    beam?: string[];
     cursor?: number;
     limit: number;
     hidden: string[];
@@ -59,8 +63,9 @@ declare namespace CracktroDiagram {
     kind: string;
     role?: string;
     label?: string;
-    evidence?: string;
-    bind?: Partial<Record<"opacity" | "emphasis" | "trace", `--${string}`>>;
+    evidence?: string | CracktroDeck.Evidence;
+    url?: string;
+    bind?: Partial<Record<"opacity" | "emphasis" | "trace" | "beam", `--${string}`>>;
     source?: unknown;
     box?: { x: number; y: number; w: number; h: number };
   }
@@ -69,6 +74,7 @@ declare namespace CracktroDiagram {
     version: 1;
     family: "architecture" | "workflow" | "dataFlow" | "lifecycle" | "tree" | "sequence" | "timeline" | "waterfall";
     title: string;
+    evidence?: Record<string, CracktroDeck.Evidence>;
     description?: string;
     bind?: Partial<Record<"layout" | "progress" | "cursor", `--${string}`>>;
     pages: { frame: { w: number; h: number }; marks: Mark[] }[];
@@ -77,7 +83,7 @@ declare namespace CracktroDiagram {
   }
   interface Player {
     el: SVGSVGElement;
-    hooks: Pick<CracktroDeck.Slide, "enter" | "leave" | "onNext" | "onPrev" | "steps" | "still" | "describe"> & { graph?: CracktroDeck.SlideGraph };
+    hooks: Pick<CracktroDeck.Slide, "enter" | "leave" | "onNext" | "onPrev" | "steps" | "stepNav" | "still" | "describe"> & { graph?: CracktroDeck.SlideGraph };
     seek(index: number, progress?: number): void;
     sample(frame: CracktroDeck.SlideFrame): void;
     cancel(): void;

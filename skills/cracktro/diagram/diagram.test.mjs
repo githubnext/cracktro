@@ -65,6 +65,90 @@ test("schema and family errors stop compilation and include a located repair", (
   }
 });
 
+test("nodes and edges retain inline or shared evidence and HTTPS links across layouts", () => {
+  const ev = examples[0].evidence.limit, url = "https://example.org/docs?q=a&b=2#section";
+  const spec = { ...base, alternate: { direction: "TB" }, bind: { layout: "--move" }, evidence: { rule: ev },
+    nodes: [{ id: "a", evidence: ev }, { id: "b", url }],
+    edges: [{ id: "ab", from: "a", to: "b", evidence: "rule" }, { id: "ba", from: "b", to: "a", url }] };
+  const scene = compile(spec);
+  const marks = Object.fromEntries(scene.pages[0].marks.map(m => [m.id, m]));
+  assert.deepEqual(marks.a.evidence, scene.evidence[marks.ab.evidence]);
+  assert.equal(marks.b.url, url);
+  assert.equal(marks.ba.url, url);
+  assert.ok(marks.ba.alternate);
+  for (const url of ["http://example.org", "/doc", "javascript:void(0)", "https://user:pass@example.org", "https://", 1]) {
+    assert.ok(issues({ ...base, nodes: [{ id: "a", url }] }).includes("url"));
+    assert.ok(issues({ ...base, edges: [{ from: "a", to: "b", url }] }).includes("url"));
+  }
+  for (const [evidence, code] of [["unknown", "reference"], [{ ...ev, first: 1 }, "evidence"]])
+    assert.ok(issues({ ...base, edges: [{ from: "a", to: "b", evidence }] }).includes(code));
+  assert.ok(issues({ ...base, nodes: [{ id: "a", url, evidence: ev }] }).includes("url"));
+});
+
+test("diagram tours frame semantic stops and compile directed routes into reversible poses", () => {
+  const spec = { ...base, groups: [{ id: "group" }], nodes: [{ id: "a", group: "group" }, { id: "b" }, { id: "c" }],
+    edges: [{ id: "ab", from: "a", to: "b" }, { id: "bc", from: "b", to: "c" }] };
+  const tour = { stops: [{ node: "a", caption: "Begin here", zoom: 1.4 }, { group: "group" },
+    { edge: "bc" }, { path: ["a", "c"] }, { overview: true }] };
+  const { poses, pages } = compile({ ...spec, tour });
+  assert.deepEqual(poses, compile({ ...spec, tour: tour.stops }).poses);
+  assert.equal(poses[1].label, "Begin here");
+  assert.ok(poses[1].camera[2] >= pages[0].frame.w / 1.4 && poses[1].camera[2] < pages[0].frame.w);
+  assert.deepEqual(poses[2].focus, ["group", "a"]);
+  assert.deepEqual(poses[3].focus, ["bc", "b", "c"]);
+  assert.deepEqual(poses[4].trace, ["ab", "bc"]);
+  assert.equal(poses[4].label, "a → b → c");
+  const [start, mid, end] = poses[4].fractions;
+  assert.ok(start === 0 && mid > start && mid < end && end === 1);
+  assert.equal(poses[5].camera, undefined);
+  assert.deepEqual(poses[5].focus, []);
+  for (const stop of [{ node: "bc" }, { edge: "c" }, { path: ["c", "a"] }, { path: ["b", "b"] },
+    { node: "a", edge: "bc" }, { group: "a" }, { target: "z" }, { overview: false }, { node: "a", zoom: 0 }]) {
+    const { diagnostics, scene } = inspect({ ...spec, tour: [stop] });
+    assert.ok(!scene && diagnostics.some(d => d.path === "tour[0]" && d.repair), JSON.stringify(stop));
+  }
+  assert.ok(issues({ ...spec, tour, steps: [{ focus: "a" }] }).includes("tour"));
+  assert.ok(issues({ ...spec, tour: [] }).includes("tour"));
+});
+
+test("beams follow directed tour legs, simultaneous step edges and paginated messages", () => {
+  const spec = { ...base, nodes: [...base.nodes, { id: "c" }], edges: [
+    { id: "ab", from: "a", to: "b" }, { id: "bc", from: "b", to: "c" }] };
+  const { poses } = compile({ ...spec, tour: [{ path: ["a", "c"], beam: true }, { edge: "bc", beam: true }] });
+  assert.deepEqual(poses[1].beam, ["ab", "bc"]);
+  assert.deepEqual(poses[1].trace, []);
+  assert.ok(poses[1].fractions[1] > 0 && poses[1].fractions[1] < 1);
+  assert.deepEqual(poses[2].beam, ["bc"]);
+  const parallel = compile({ ...spec, steps: [{ beam: ["ab", "bc"] }] });
+  assert.equal(parallel.poses[1].fractions, undefined);
+  assert.deepEqual(parallel.poses[1].hot, ["ab", "bc"]);
+  const messages = { ...examples[5], pageSize: 1 };
+  for (const story of [{ tour: [{ target: "gate-writer", beam: true }] }, { steps: [{ beam: "gate-writer" }] }]) {
+    const pose = compile({ ...messages, ...story }).poses[1];
+    assert.equal(pose.page, 4);
+    assert.deepEqual(pose.beam, ["gate-writer"]);
+  }
+  assert.ok(issues({ ...spec, tour: [{ node: "a", beam: true }] }).includes("tour"));
+  assert.ok(issues({ ...spec, steps: [{ beam: "a" }] }).includes("reference"));
+  assert.ok(issues({ ...messages, steps: [{ beam: ["agent-scan", "gate-writer"] }] }).includes("step"));
+  assert.ok(issues({ ...spec, nodes: [{ id: "a", bind: { beam: "--travel" } }] }).includes("field"));
+  assert.ok(issues({ ...examples[7], steps: [{ beam: "agent" }] }).includes("reference"));
+});
+
+test("tour targets select sequence pages and original event times without guessing cropped marks", () => {
+  const s = diagram.sequence({ ...examples[5], pageSize: 1, tour: [{ target: "gate-writer" }, { target: "agent" }] });
+  assert.equal(s.poses[1].page, 4);
+  assert.deepEqual(s.poses[1].focus, ["gate-writer", "gate", "writer"]);
+  assert.equal(s.poses[2].page, 0);
+  for (const { steps, ...spec } of examples.slice(6)) {
+    const tour = [{ target: "gate" }, { overview: true }];
+    const scene = compile({ ...spec, tour });
+    assert.equal(scene.poses[1].cursor, 80);
+    assert.equal(scene.poses[2].cursor, undefined);
+    assert.ok(issues({ ...spec, domain: [0, 24], tour }).includes("tour"));
+  }
+});
+
 test("graph channels pair semantic geometry, not array indices or route commands", () => {
   const { flow, time } = synchronized();
   assert.equal(JSON.stringify(synchronized()), JSON.stringify({ flow, time }));

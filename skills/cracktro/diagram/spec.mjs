@@ -23,7 +23,7 @@ const fields = {
   events: "start end timing lane track", spans: "start end timing parent dependsOn critical",
   annotations: "target",
 };
-const operations = ["focus", "highlight", "dim", "reveal", "hide", "trace", "upstream", "downstream", "isolate", "advance", "cursor", "interval"];
+const operations = ["focus", "highlight", "dim", "reveal", "hide", "trace", "beam", "upstream", "downstream", "isolate", "advance", "cursor", "interval"];
 const timings = ["measured", "inferred", "illustrative"];
 const regions = ["alt", "else", "loop", "parallel", "phase"];
 const sizes = ["fontSize", "layerSep", "nodeSep", "edgePadding", "edgeSeparation", "arrowLength"];
@@ -64,14 +64,15 @@ function vocabulary(family) {
   const options = graph ? ["options", "alternate", "placement"] : sequence ? ["pageSize"] : ["domain", "unit", "timing"];
   return { graph, sequence, temporal, main, collections, options };
 }
-const keysFor = key => ["id", "label", "description", "role", "evidence", "source", "bind", ...fields[key].split(" ")];
+const keysFor = key => ["id", "label", "description", "role", "evidence", "url", "source", "bind", ...fields[key].split(" ")];
+const stopsFor = graph => graph ? ["node", "edge", "group", "path", "target", "overview"] : ["target", "overview"];
 const channels = family => ["progress", ...Object.hasOwn(defaults, family) ? ["layout"] : ["timeline", "waterfall"].includes(family) ? ["cursor"] : []];
-const markChannels = key => ["opacity", "emphasis", ...["edges", "messages", "spans"].includes(key) ? ["trace"] : []];
+const markChannels = key => ["opacity", "emphasis", ...["edges", "messages"].includes(key) ? ["trace", "beam"] : key === "spans" ? ["trace"] : []];
 
 // Editor completion and generation schema. References, containment, playback and geometry need inspect().
 export function schema(family) {
   if (!Object.hasOwn(families, family)) throw new Error(`Expected one of ${Object.keys(families).join(", ")}`);
-  const { collections, main, options, sequence } = vocabulary(family);
+  const { collections, main, options, sequence, graph } = vocabulary(family);
   const string = { type: "string", pattern: "\\S" }, number = { type: "number" }, positive = { ...number, exclusiveMinimum: 0 };
   const id = { type: "string", pattern: idPattern };
   const array = (items, minItems = 0) => ({ type: "array", items, minItems });
@@ -79,8 +80,14 @@ export function schema(family) {
   const record = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
   const props = (names, value) => Object.fromEntries(names.map(name => [name, value]));
   const bindings = names => ({ ...record(props(names, { type: "string", pattern: channel.source })), minProperties: 1 });
+  const evidence = { type: "object", required: ["title", "kind", "lines", "first", "href"] };
+  const choices = stopsFor(graph);
+  const stop = record({ caption: string, target: id, overview: { const: true }, ...graph || sequence ? { beam: { type: "boolean" } } : {},
+    ...graph ? { node: id, edge: id, group: id, path: array(id, 2), zoom: { ...number, minimum: 1 } } : {} });
+  const stops = { ...array({ ...stop, oneOf: choices.map(key => ({ required: [key] })) }, 1), maxItems: 4096 };
   const types = {
-    ...props(["id", "evidence", "group", "lane", "parent", "from", "to", "participant", "target"], id),
+    ...props(["id", "group", "lane", "parent", "from", "to", "participant", "target"], id),
+    evidence: { oneOf: [id, evidence] }, url: { type: "string", pattern: "^https://[^\\s]+$" },
     ...props(["x", "y", "start", "end"], number), w: positive, h: positive,
     source: { type: ["object", "string", "array"] }, dependsOn: targets, role: { enum: roles },
     icon: { enum: icons }, shape: { enum: shapes }, timing: { enum: timings }, time: { oneOf: [number, string] },
@@ -96,8 +103,9 @@ export function schema(family) {
     version: { const: 1 }, family: { const: family }, title: string, description: string,
     frame: record({ w: positive, h: positive, maxScale: positive, pad: { ...number, minimum: 0 }, align: { enum: ["start", "center"] } }),
     bind: bindings(channels(family)),
-    evidence: { type: "object", additionalProperties: { type: "object", required: ["title", "kind", "lines", "first", "href"] } },
-    steps: array(record({ ...props(operations, targets), label: string, advance: id, cursor: number, interval: pair })),
+    evidence: { type: "object", additionalProperties: evidence },
+    tour: { oneOf: [stops, record({ stops }, ["stops"])] },
+    steps: array(record({ ...props(operations.filter(k => k !== "beam" || graph || sequence), targets), label: string, advance: id, cursor: number, interval: pair })),
   };
   for (const key of options) root[key] = config[key];
   const required = { edges: ["from", "to"], messages: ["from", "to", "label"], regions: ["from", "to", "type"],
@@ -107,9 +115,11 @@ export function schema(family) {
     const fields = Object.fromEntries(keysFor(key).map(k => [k, types[k] ?? string]));
     fields.bind = bindings(markChannels(key));
     if (fields.type) fields.type = { enum: key === "regions" ? regions : families[family].split(" ") };
-    root[key] = array(record(fields, required[key] ?? ["id"]), key === main || key === "participants" ? 1 : 0);
+    root[key] = array({ ...record(fields, required[key] ?? ["id"]), not: { required: ["url", "evidence"] } },
+      key === main || key === "participants" ? 1 : 0);
   }
   const result = record(root, ["version", "family", "title", main, ...sequence ? ["participants"] : []]);
+  result.not = { required: ["tour", "steps"] };
   if (root.alternate) {
     result.if = { required: ["alternate"] };
     result.then = { required: ["bind"], properties: { bind: { required: ["layout"] } } };
@@ -127,7 +137,7 @@ export function normalize(input) {
     return { diagnostics };
   }
   const { graph, sequence, temporal, main, collections, options } = vocabulary(family);
-  const allowed = new Set(["version", "family", "title", "description", "frame", "evidence", "bind", ...collections, ...options]);
+  const allowed = new Set(["version", "family", "title", "description", "frame", "evidence", "bind", "tour", ...collections, ...options]);
   const unknown = (o, keys, path) => {
     for (const k of Object.keys(o)) if (!keys.has(k)) fail("field", `${path}.${k}`, `Unknown ${family} field`, `Use ${[...keys].join(", ")}`);
   };
@@ -151,17 +161,21 @@ export function normalize(input) {
   if (s.bind?.layout && !s.alternate || s.alternate && !s.bind?.layout)
     fail("binding", "bind.layout", "Layout needs both poses and a driver", "Supply alternate layout options and bind.layout");
   if (s.evidence != null && !object(s.evidence)) fail("evidence", "evidence", "Invalid evidence map", "Key bundled Cracktro evidence by ID");
-  for (const [key, ev] of Object.entries(s.evidence ?? {})) {
-    if (!idOk(key) || !excerpt(ev) || !text(ev.title) || !evidenceKinds.includes(ev.kind)) {
-      fail("evidence", `evidence.${key}`, "Invalid source excerpt", "Provide kind, title, https href, first and lines (CracktroDeck.Evidence)");
-      continue;
+  const validateEvidence = (ev, path) => {
+    if (!excerpt(ev) || !text(ev.title) || !evidenceKinds.includes(ev.kind)) {
+      fail("evidence", path, "Invalid source excerpt", "Provide kind, title, https href, first and lines (CracktroDeck.Evidence)");
+      return;
     }
     const item = itemPaths[ev.kind];
     if (["yaml", "markdown"].includes(ev.kind) && !pinned(ev) || ev.source != null && (!item || !pinned(ev.source)))
-      fail("evidence", `evidence.${key}`, "Source does not match pinned lines", "Use a full commit permalink with ?plain=1#Lfirst-Llast");
+      fail("evidence", path, "Source does not match pinned lines", "Use a full commit permalink with ?plain=1#Lfirst-Llast");
     if (item && !item.test(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(.+)$/.exec(ev.href)?.[1]) ||
         ev.outcome != null && (!item || !text(ev.outcome)))
-      fail("evidence", `evidence.${key}`, "Invalid generated item", "Link the exact GitHub item; only generated items accept an outcome");
+      fail("evidence", path, "Invalid generated item", "Link the exact GitHub item; only generated items accept an outcome");
+  };
+  for (const [key, ev] of Object.entries(s.evidence ?? {})) {
+    if (!idOk(key)) fail("evidence", `evidence.${key}`, "Invalid evidence key", "Use a stable ID");
+    validateEvidence(ev, `evidence.${key}`);
   }
   const ids = new Map();
   for (const key of collections) {
@@ -185,7 +199,14 @@ export function normalize(input) {
       const role = x.role ?? ({ nodes: defaults[family], groups: "group", boundaries: "securityBoundary", lanes: "lane",
         participants: "service", events: "event", spans: "span" })[key];
       if (role != null && !roles.includes(role)) fail("role", path, `Unknown role ${role}`, `Choose ${roles.join(", ")}`);
-      if (x.evidence != null && (!idOk(x.evidence) || !Object.hasOwn(s.evidence ?? {}, x.evidence))) fail("reference", path, "Missing evidence", "Define the excerpt in evidence");
+      if (object(x.evidence)) validateEvidence(x.evidence, `${path}.evidence`);
+      else if (x.evidence != null && (!idOk(x.evidence) || !Object.hasOwn(s.evidence ?? {}, x.evidence)))
+        fail("reference", path, "Missing evidence", "Define the excerpt in evidence");
+      if (x.url != null) {
+        const url = text(x.url) && /^https:\/\/[^\s]+$/.test(x.url) && URL.canParse(x.url) && new URL(x.url);
+        if (!url || url.username || url.password) fail("url", `${path}.url`, "Invalid link", "Use an absolute HTTPS URL without credentials");
+        if (x.evidence != null) fail("url", path, "Conflicting actions", "Choose url or evidence; evidence already links its source");
+      }
       for (const prop of ["label", "sublabel", "description", "icon", "guard", "note"])
         if (x[prop] != null && !text(x[prop])) fail("label", `${path}.${prop}`, "Empty or invalid text", "Supply a short, nonempty string");
       if (x.color != null || x.colour != null) fail("encoding", path, "Color-only override", "Use a role and a visible label, not color alone");
@@ -314,6 +335,37 @@ export function normalize(input) {
     }
   }
   for (const a of s.annotations) check(a.target, s[main], a.id);
+  if (s.tour !== undefined) {
+    if (input.steps !== undefined) fail("tour", "tour", "Two presentation orders", "Choose tour or steps");
+    if (object(s.tour)) {
+      unknown(s.tour, new Set(["stops"]), "tour");
+      s.tour = s.tour.stops;
+    }
+    const keys = stopsFor(graph);
+    if (!Array.isArray(s.tour) || !s.tour.length || s.tour.length > 4096)
+      fail("tour", "tour", "Expected 1-4096 stops", "Use a nonempty array of stops");
+    else for (const [i, stop] of s.tour.entries()) {
+      const path = `tour[${i}]`;
+      if (!object(stop) || keys.filter(k => Object.hasOwn(stop, k)).length !== 1) {
+        fail("tour", path, "Ambiguous stop", `Choose exactly one of ${keys.join(", ")}`);
+        continue;
+      }
+      unknown(stop, new Set([...keys, "caption", ...graph ? ["zoom"] : [], ...graph || sequence ? ["beam"] : []]), path);
+      if (stop.caption !== undefined && !text(stop.caption)) fail("tour", path, "Invalid caption", "Write a short spoken caption");
+      if (stop.zoom !== undefined && !(Number.isFinite(stop.zoom) && stop.zoom >= 1)) fail("tour", path, "Invalid zoom", "Use a maximum zoom of 1 or more");
+      const key = keys.find(k => Object.hasOwn(stop, k));
+      if (stop.beam !== undefined && (typeof stop.beam !== "boolean" ||
+          stop.beam && key !== "path" && !links.some(e => e.id === stop[key])))
+        fail("tour", path, "Beam needs a route", "Use beam: true with a directed path, edge or message");
+      if (key === "overview") {
+        if (stop.overview !== true) fail("tour", path, "Invalid overview", "Use overview: true to reset framing");
+      } else if (key === "path") {
+        if (!Array.isArray(stop.path) || stop.path.length < 2 || stop.path.some((id, i) => i && id === stop.path[i - 1]))
+          fail("tour", path, "Invalid path", "Name two or more distinct consecutive nodes; use edge for a self-loop");
+        else for (const id of stop.path) check(id, s.nodes, path);
+      } else check(stop[key], { node: s.nodes, edge: s.edges, group: s.containers, target: ids }[key], path);
+    }
+  }
   for (const [i, step] of s.steps.entries()) {
     const path = `steps[${i}]`;
     if (step.label != null && !text(step.label)) fail("step", path, "Invalid step label", "Use a plain text caption");
@@ -326,7 +378,7 @@ export function normalize(input) {
           fail("step", path, "Invalid time target", "Use a numeric cursor or increasing interval on a temporal view");
       } else {
         if (!list(step[k]).length) fail("step", path, "Empty targets", "Supply one or more IDs");
-        const targets = k === "trace" ? (s.spans ?? s.edges ?? s.messages ?? []) :
+        const targets = k === "beam" ? links : k === "trace" ? (s.spans ?? s.edges ?? s.messages ?? []) :
           k === "advance" ? s[main] : k === "isolate" ? (s.containers ?? s.lanes ?? []) :
           ["upstream", "downstream"].includes(k) ? (endpoints ?? []) : ids;
         for (const id of list(step[k])) check(id, targets, path);
