@@ -40,14 +40,16 @@ let step=0,until=0;
 const first={
   id:"first",group:"dark",el:h("section",{class:"slide fixture"},
     h("h1",{},location.search.includes("band=")?"A long slide heading tells you what the slide demonstrates":"Fixture"),
-    h("div",{class:"kicker"},"Generic topic"),h("div",{class:"dots"},"Deck dots"),
+    h("div",{class:"kicker",style:{color:"var(--ink)"}},"Generic topic"),h("div",{class:"dots"},"Deck dots"),
     h("div",{class:"notes"},"Deck notes"),h("div",{class:"progress"},"Deck progress"),
     h("div",{class:"snapshot-patch",style:{position:"absolute",left:"1200px",top:"650px",width:"150px",height:"150px",background:"rgb(0, 0, 255)"}}),
     h("div",{class:"viewport-probe"},"Viewport"),
     h("b",{class:"keep"},"Kept"),h("b",{class:"inl",style:{color:"#79c0ff",border:"1px solid rgba(240, 246, 252, 0.5)"}},"Inline"),
     h("div",{class:"mix-bg",style:{background:"color-mix(in srgb, var(--tan), #0d1117)"}}),
     h("div",{class:"gradient-bg"}),
-    aw.svg({viewBox:"0 0 4 4"},s("rect",{class:"svgfill",width:4,height:4,fill:"#f0f6fc"})),
+    s("svg",{class:"fm-svg",viewBox:"0 0 4 4",stroke:"var(--plot)"},
+      s("rect",{class:"svgfill",width:4,height:4,fill:"#f0f6fc"}),
+      s("circle",{class:"svgpoint",cx:2,cy:2,r:1,fill:"var(--missing, var(--plot))",stroke:"light-dark(#123456, #abcdef)"})),
     aw.svg({viewBox:"0 0 520 150"},aw.pill({x:100,y:75,w:160,label:"Helper"}),aw.box({id:"tipBox",x:320,y:75,icon:"pr",tooltip:{title:"Pull request <draft>",text:"Line one\\nLine two"}}),aw.box({id:"evBox",x:450,y:75,icon:"issue",evidence:{kind:"issue",title:"Node evidence",href:"https://github.com/acme/demo/issues/2",first:1,lines:["Node excerpt"]}})),
     evidence({kind:"issue",title:"Fixture evidence",href:"https://github.com/acme/demo/issues/1",first:1,lines:["A bundled excerpt"]})),
   enter(dir){step=dir<0?2:0;until=0;this.el.querySelector(".snapshot-patch").style.background="blue"},onNext(){if(this!==first)throw Error("Lost slide receiver");if(step>=2)return false;step++;this.el.querySelector(".snapshot-patch").style.background=step===1?"red":"lime";until=performance.now()+80;return true},
@@ -117,6 +119,7 @@ if(withTools) {
   CracktroDeck.registerToolbarButton({id:"help",label:"Help",icon:"comment",visibility:"both",onClick(){}});
 }
 CracktroDeck.create({
+  tokens:{"--ink":"#eef1f4","--plot":"#88bbff"},lightTokens:{"--ink":"#182532","--plot":"#154899"},
   wizard:withTools?{title:"Wizard",isOpen:()=>false,open(){}}:undefined,
   kit(services){window.connectorKit=services;window.drawn=aw.pickEngine()("codex");return {}},
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
@@ -1580,6 +1583,28 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(result.ctrl4, false);
       assert.equal(result.spot, false);
     });
+    await t.test("drawing controls change ink without recoloring deck text", async () => {
+      for (const presenter of [false, true]) {
+        const p = await page(`?motion=0&scheme=auto${presenter ? "&presenter=peer" : ""}`, 1280, 720,
+          [{ name: "prefers-color-scheme", value: presenter ? "dark" : "light" }]);
+        const paint = await p.evaluate(async presenter => {
+          const text = () => getComputedStyle(document.querySelector(".fixture .kicker")).color;
+          const tool = document.querySelector(presenter ? '.cr-prv-ctl [data-ink="box"]' : ".cr-drb.ar");
+          const color = async () => {
+            await Promise.all(tool.getAnimations().map(a => a.finished));
+            return getComputedStyle(tool).color;
+          };
+          const initial = text();
+          tool.click();
+          const yellow = await color();
+          document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "b", bubbles: true }));
+          return { initial, yellow, blue: await color(), text: text(), pressed: tool.ariaPressed };
+        }, presenter);
+        const ink = presenter ? "rgb(238, 241, 244)" : "rgb(24, 37, 50)";
+        assert.deepEqual(paint, { initial: ink, yellow: "rgb(255, 225, 53)", blue: "rgb(68, 147, 248)", text: ink, pressed: "true" });
+        await p.send("Page.close");
+      }
+    });
     await t.test("classic starter skins render solid canvases and temporarily override auto mode", async () => {
       const p = await page("tutorial?motion=off&skin=all-white", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
       const probe = () => p.evaluate(async () => {
@@ -2099,6 +2124,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
           h1: q(".fixture h1").color, shadow: q(".fixture h1").textShadow, keep: q(".fixture .keep").color,
           inline: q(".fixture .inl").color, inlineStyle: document.querySelector(".fixture .inl").style.color,
           border: q(".fixture .inl").borderTopColor, svg: q(".fixture .svgfill").fill,
+          plot: [q(".svgfill").stroke, q(".svgpoint").fill, q(".svgpoint").stroke],
           mix: [...ctx.getImageData(0, 0, 1, 1).data], gradient: q(".gradient-bg").backgroundImage,
           repeat: q(".gradient-bg").backgroundRepeat,
           events: window.schemeEvents, errors: window.errors,
@@ -2120,6 +2146,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.ok(luminance(light.inline) < 0.2, `inline colour mirrored: ${light.inline}`);
       assert.ok(luminance(light.border) < 0.2, `inline border keeps its alpha and mirrors: ${light.border}`);
       assert.ok(luminance(light.svg) < 0.05, `SVG fill attribute mirrored: ${light.svg}`);
+      assert.deepEqual(light.plot, ["rgb(21, 72, 153)", "rgb(21, 72, 153)", "rgb(18, 52, 86)"]);
       assert.ok(light.mix.slice(0, 3).every(v => v > 200) && light.mix[3] === 255, `inline variable mix: ${light.mix}`);
       const stops = light.gradient.match(/rgb\([^)]*\)/g);
       assert.equal(stops?.length, 2, `variable gradient: ${light.gradient}`);
@@ -2140,6 +2167,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(dark.keep, "rgb(255, 255, 255)");
       assert.equal(dark.inline, "rgb(121, 192, 255)");
       assert.equal(dark.svg, "rgb(240, 246, 252)");
+      assert.deepEqual(dark.plot, ["rgb(136, 187, 255)", "rgb(136, 187, 255)", "rgb(171, 205, 239)"]);
       assert.deepEqual(dark.mix, [17, 22, 29, 255]);
       assert.equal(dark.gradient, "linear-gradient(rgb(21, 27, 35), rgb(13, 17, 23))");
       assert.deepEqual(dark.events, ["dark"]);
@@ -2163,6 +2191,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.deepEqual(await sw(), { label: "Light mode", disabled: false, title: "Switch to light mode", scheme: "dark", saved: null, timer: false });
       await p.evaluate(() => document.querySelector(".cr-smp-scheme").click());
       assert.deepEqual(await sw(), { label: "Dark mode", disabled: false, title: "Switch to dark mode", scheme: "light", saved: "light", timer: false });
+      assert.deepEqual((await p.evaluate(probe)).plot, light.plot, "SVG paint follows the switch back to light");
       await p.evaluate(() => CracktroDeck.deck().skin("paper"));
       assert.deepEqual(await sw(), { label: "Dark mode", disabled: true, title: "This skin is always light", scheme: "light", saved: "light", timer: false });
       await p.evaluate(() => CracktroDeck.deck().skin("plain"));

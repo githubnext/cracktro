@@ -5254,10 +5254,10 @@
   @media (width > 900px) {
     body:has(.drb.cl.on) .vnb { right: calc(344px + var(--dock-extra, 0px) + var(--sr)); }
   }
-  .drb[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
+  .drb[aria-pressed="true"] { color: var(--cr-ink); border-color: var(--cr-ink); box-shadow: inset 0 -3px var(--cr-ink); }
   body.light .drb { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
   body.light .drb:hover { color: #1f2328; border-color: #818b98; }
-  body.light .drb[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+  body.light .drb[aria-pressed="true"] { color: var(--cr-ink); border-color: var(--cr-ink); }
   .ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; overflow: visible; }
   .ink * { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .ink-pad { position: fixed; inset: 0; z-index: 4; display: none; cursor: crosshair; touch-action: none; }
@@ -5356,7 +5356,7 @@
     background: #151b23; color: #c9d1d9; font: 600 13px/1 var(--mono); cursor: pointer; }
   .prv-ctl button:hover { color: #f0f6fc; border-color: #9198a1; }
   .prv-ctl button:disabled { opacity: .35; cursor: default; }
-  .prv-ctl button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
+  .prv-ctl button[aria-pressed="true"] { color: var(--cr-ink); border-color: var(--cr-ink); box-shadow: inset 0 -3px var(--cr-ink); }
   .prv-ctl svg { width: 20px; height: 20px; display: block; flex: none; }
   .prv-ctl .gap { flex: 1; min-width: 4px; }
   .cc { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; display: none; }
@@ -7323,9 +7323,12 @@
         }
         for (const name of SVG_COLORS) {
           const v = el.getAttribute(name);
-          if (v == null || !mirrorColor(v.trim())) continue;
+          // CSS.supports accepts these, but a detached canvas cannot resolve the element's tokens or scheme.
+          if (v == null || /\b(?:var|light-dark)\(/i.test(v)) continue;
+          const color = mirrorColor(v.trim());
+          if (!color) continue;
           el.setAttribute("data-cr-light", "");
-          attrs.add(`:where(body.cr-auto-light [data-cr-light][${name}="${CSS.escape(v)}"]) { ${name}: ${mirrorColor(v.trim())} }`);
+          attrs.add(`:where(body.cr-auto-light [data-cr-light][${name}="${CSS.escape(v)}"]) { ${name}: ${color} }`);
         }
       }
     return css + [...attrs].join("\n");
@@ -8718,14 +8721,17 @@
     // draw mode catches the pointer over the whole window (below the dock), so slides never see the drag
     const inkPad = h("div", { class: "ink-pad", "aria-hidden": "true" });
     for (const t of ["touchstart", "touchmove", "touchend"]) inkPad.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    function paintInkButton(button, pressed) {
+      button.style.setProperty("--cr-ink", inkColor);
+      button.setAttribute("aria-pressed", String(pressed));
+    }
     function paintInk() {
       document.body.classList.toggle("inking", !!inkTool);
-      document.documentElement.style.setProperty("--ink", inkColor);
-      arBtn.setAttribute("aria-pressed", String(inkTool === "arrow"));
-      bxBtn.setAttribute("aria-pressed", String(inkTool === "box"));
-      zmBtn.setAttribute("aria-pressed", String(zoomOn));
+      paintInkButton(arBtn, inkTool === "arrow");
+      paintInkButton(bxBtn, inkTool === "box");
+      paintInkButton(zmBtn, zoomOn);
       clBtn.classList.toggle("on", !!slides[cur]?.ink?.length);
-      if (PRESENTER) for (const b of document.querySelectorAll(".cr-prv-ctl [data-ink]")) b.setAttribute("aria-pressed", String(inkTool === /** @type {HTMLElement} */ (b).dataset.ink));
+      if (PRESENTER) for (const b of document.querySelectorAll(".cr-prv-ctl [data-ink]")) paintInkButton(b, inkTool === b.getAttribute("data-ink"));
     }
     function setInk(tool) {
       inkTool = tool;
@@ -8783,7 +8789,7 @@
       zoomInk = false;
       document.body.classList.toggle("zooming", on);
       if (on && ptr) zoomAt = zoomFrom(ptr);
-      zmBtn.setAttribute("aria-pressed", String(zoomOn));
+      paintInkButton(zmBtn, zoomOn);
       paintStage(true);
     }
     function zoomBy(f, ease) {
