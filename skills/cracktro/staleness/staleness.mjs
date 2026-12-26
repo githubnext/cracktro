@@ -189,8 +189,9 @@ export function scoreAll({ slides, root, head, now, config, deck, positions }) {
  * `#### Rank`, else at the end of the slide section. Other text is unchanged.
  * @param {string} text
  * @param {Map<string, Evidence>} manifests
+ * @param {{split?: boolean}} [options]
  */
-export function writeEvidence(text, manifests) {
+export function writeEvidence(text, manifests, { split = false } = {}) {
   /** @type {string[]} */
   const out = [];
   /** @type {string | null} */
@@ -198,9 +199,10 @@ export function writeEvidence(text, manifests) {
   let skipping = false,
     fenced = false,
     written = false;
-  const insert = () => {
+  const insert = (beforeRank = false) => {
     while (out.length && !out[out.length - 1].trim()) out.pop();
-    out.push("", "#### Evidence", "", ...formatEvidence(/** @type {Evidence} */ (manifests.get(/** @type {string} */ (id)))).split("\n"), "");
+    out.push("", "#### Evidence", "", ...formatEvidence(/** @type {Evidence} */ (manifests.get(/** @type {string} */ (id)))).split("\n"));
+    if (beforeRank || !split) out.push("");
     written = true;
   };
   for (const line of text.split("\n")) {
@@ -217,7 +219,7 @@ export function writeEvidence(text, manifests) {
     if (field) {
       skipping = field[1] === "Evidence";
       if (skipping) continue;
-      if (field[1] === "Rank" && !written) insert();
+      if (field[1] === "Rank" && !written) insert(true);
     }
     if (!skipping) out.push(line);
   }
@@ -438,6 +440,11 @@ export function main(argv = process.argv.slice(2), log = console.log) {
     return 0;
   }
 
+  const store = (/** @type {Map<string, Evidence>} */ manifests) => {
+    const next = writeEvidence(text, manifests, { split: !!slides[0]?.sourceFile });
+    parseSlides(next, file);
+    writeSlidesMarkdown(file, next, text);
+  };
   if (cmd === "manifest") {
     const tracked = nul(git(root, ["ls-files", "-z"])).filter(Boolean);
     const exclude = new Set(slideSourceFiles(file).map(path => toRepoPath(root, path)));
@@ -455,9 +462,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
       for (const dep of added) log(`  + ${dep.kind}: ${dep.path}`);
     }
     if (o.write && manifests.size) {
-      const next = writeEvidence(text, manifests);
-      parseSlides(next, file);
-      writeSlidesMarkdown(file, next, text);
+      store(manifests);
       log(`wrote ${manifests.size} Evidence fields in ${file}`);
     } else if (manifests.size) log("dry run: pass --write to store them");
     return 0;
@@ -491,9 +496,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
     manifests.set(id, next.evidence);
     notes.push(`#${id}: verified at ${rev.slice(0, 12)} on ${date}${next.notes.length ? ` (${next.notes.join("; ")})` : ""}`);
   }
-  const next = writeEvidence(text, manifests);
-  parseSlides(next, file);
-  writeSlidesMarkdown(file, next, text);
+  store(manifests);
   notes.forEach(note => log(note));
   log(`stored ${manifests.size} verification baselines in ${file}`);
   return 0;
