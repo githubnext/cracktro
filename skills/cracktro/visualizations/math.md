@@ -48,7 +48,7 @@ uses `f` in `x` and `y`. All expressions can use `"progress"`.
 ## Compare change and accumulation
 
 ```js
-const sine = ["sin", "x"];
+const sine = /** @type {const} */ (["sin", "x"]);
 const calculus = await CracktroViz.compute("math", {
   summary: "From zero to pi, sine encloses two square units. Its derivative is zero at the peak.",
   plots: [
@@ -75,7 +75,7 @@ presenting a partial sum as the answer.
 ## Transform a curve and its vectors
 
 ```js
-const shear = [[1, .5], [0, 1]];
+const shear = /** @type {const} */ ([[1, .5], [0, 1]]);
 const frame = await CracktroViz.compute("math", {
   xDomain: [-2, 2], progress: 1,
   summary: "The shear moves the top of the unit circle half a unit right and keeps its height.",

@@ -70,6 +70,7 @@ or show a table. Use bars rather than areas for fine comparisons.
 ## Update, drill down and roll up
 
 ```js
+/** @type {CracktroViz.Config<"hierarchy">} */
 const all = { root, view: "sunburst", summary: "Tests use 60 of 100 build seconds." };
 const whole = await CracktroViz.compute("hierarchy", all);
 const detail = { ...all, focus: "tests", previous: whole.nodes,

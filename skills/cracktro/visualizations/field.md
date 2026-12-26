@@ -63,7 +63,9 @@ two particles reach approximately `[0, -.5]` and `[0, 0]`.
 ```js
 const x = [-2, -1, 0, 1, 2], y = [-1, -.5, 0, .5, 1];
 const values = y.map(b => x.map(a => b - a * a / 4));
+/** @type {CracktroViz.Point[][]} */
 const vectors = y.map(() => x.map(a => [1, a / 2]));
+/** @type {CracktroViz.Config<"field">} */
 const flow = {
   x, y, values, vectors, height: 340, levels: [-.75, -.25, .25],
   streamlines: { seeds: [[0, -.5], [0, 0]], step: .08, steps: 40 },

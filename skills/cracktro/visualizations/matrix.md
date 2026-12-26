@@ -47,6 +47,7 @@ keys its mark by row and column, not position. Keep IDs stable between states.
 ## Cluster comparable profiles
 
 ```js
+/** @type {CracktroViz.Config<"matrix">} */
 const profiles = {
   rows: ["CPU", "Idle", "Queue", "Free"],
   vectors: [[1, 3, 5, 7], [8, 6, 4, 2], [1, 3, 4, 8], [8, 6, 4, 3]],
@@ -81,10 +82,12 @@ units dominate Euclidean distance, and correlation is not causation.
 ## Turn links into a dependency structure matrix
 
 ```js
+/** @type {CracktroViz.Config<"matrix">} */
 const links = {
   kind: "dependency", rows: ["UI", "DB", "API", "Cache"],
   entries: [["UI", "API"], ["API", "DB"], ["DB", "Cache"], ["Cache", "DB"]]
 };
+/** @type {CracktroViz.Config<"matrix">[]} */
 const states = [{ ...links, view: "network" }, links, { ...links, order: "blocks" }];
 const [arrows, table, grouped] = await Promise.all(states.map(state => CracktroViz.compute("matrix", state)));
 ```

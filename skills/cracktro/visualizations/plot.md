@@ -81,6 +81,7 @@ Keep the same domain when changing encodings.
 ```js
 const data = [32, 36, 36, 40, 35, 41, 52, 58].map((value, i) =>
   ({ id: `run-${i}`, group: i < 4 ? "Warm" : "Cold", value }));
+/** @satisfies {CracktroViz.Config<"plot">} */
 const sample = { data, domain: [20, 70] };
 const histogram = await CracktroViz.compute("plot", { ...sample, bins: 10 });
 const violin = await CracktroViz.compute("plot", { ...sample, view: "violin", bandwidth: 4 });

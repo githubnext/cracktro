@@ -50,6 +50,13 @@ import visualizationStudies from "./studies.mjs";
         const result = h("h2"), reading = h("p");
         const name = `Cracktro${engine[0].toUpperCase()}${engine.slice(1)}`;
         let current = 0, views = study.views(initial);
+        const caption = h("figcaption", {}, h("b", {}, "Synthetic"), source);
+        if (engine === "multivariate") {
+          const trace = h("input", { type: "checkbox" });
+          trace.checked = true;
+          trace.addEventListener("keydown", event => event.stopPropagation());
+          caption.append(h("label", { class: "lab-trace" }, trace, "Trace pool C"));
+        }
         const buttons = views.map(({ title }, index) => {
           const button = h("button", { type: "button" }, title);
           button.addEventListener("click", () => {
@@ -63,8 +70,7 @@ import visualizationStudies from "./studies.mjs";
             h("span", {}, topic), h("b", {}, `${String(i + 1).padStart(2, "0")} / ${visualizationStudies.length}`)),
           h("h1", {}, question),
           h("div", { class: "lab-body" },
-            h("figure", {}, h("div", { class: "lab-view" }, host, spatial),
-              h("figcaption", {}, h("b", {}, "Synthetic"), source)),
+            h("figure", {}, h("div", { class: "lab-view" }, host, spatial), caption),
             h("aside", {},
               h("div", { class: "lab-engine" }, name),
               h("div", { class: "lab-buttons", role: "group", "aria-label": "Representation" }, buttons),
@@ -122,6 +128,9 @@ import visualizationStudies from "./studies.mjs";
     .lab-view:has([data-rendered]) .lab-chart { transform:translateX(calc(-25% * var(--reveal-2,0))) scale(calc(1 - .52 * var(--reveal-2,0))); }
     .lab figcaption { gap:18px; align-self:end; color:#365267; }
     .lab figcaption b { text-transform:uppercase; color:var(--sea); font-size:19px; letter-spacing:.08em; padding-right:18px; border-right:2px solid var(--rule); }
+    .lab-trace { display:flex; align-items:center; gap:10px; margin-left:auto; cursor:pointer; }
+    .lab-trace input { width:25px; height:25px; accent-color:var(--sea); }
+    .lab figure:has(.lab-trace input:checked) [data-viz-group="C"] { stroke:var(--navy); stroke-width:3px; }
     .lab aside { display:flex; flex-direction:column; padding:0 0 56px; }
     .lab-engine { font-size:26px; color:var(--sea); margin:4px 0 26px; }
     .lab-buttons { display:flex; gap:10px; }

@@ -324,8 +324,10 @@ The camera holds during extrusion even when the ramps overlap.
 For analytical geometry, [CracktroViz](visualization-engines.md) binds
 `viz: { host, engine: "flow", states, progress: "--split" }` or
 `viz: { host, scenes, progress: "--split" }` on this graph. Use distinct
-hosts for simultaneous outputs. `CracktroViz.story` supplies presenter
-steps, a reveal track and the same export clock without another timer.
+hosts for simultaneous outputs. A Web Worker computes the states once per
+visit or update; frames only interpolate and paint the returned geometry.
+`CracktroViz.story` supplies presenter steps, a reveal track and the same
+export clock without another timer.
 
 For [technical diagrams](technical-diagrams.md#drive-appearance-and-layout-from-the-animation-graph),
 use `diagram: {host, scene}` or an array of outputs on this same `graph`.

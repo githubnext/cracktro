@@ -11,7 +11,7 @@ const catalog = new URL("../visualization-engines.md", import.meta.url);
 
 test("the catalog's JSON inputs compute portable scenes; all guides and references resolve locally or cite publications", () => {
   const source = readFileSync(catalog, "utf8");
-  const examples = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(source)[1]);
+  const examples = JSON.parse(/```json\r?\n([\s\S]*?)\r?\n```/.exec(source)[1]);
   assert.deepEqual(Object.keys(examples).sort(), [...engines.keys()].sort());
   for (const [id, engine] of engines) {
     const input = examples[id], result = Viz.validate(engine.layout(input));

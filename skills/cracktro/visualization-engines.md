@@ -153,8 +153,9 @@ observations silently.
 ## Load only what the deck uses
 
 [Scaffold](setup-build.md) detects literal `CracktroViz.story("flow", ...)`,
-`CracktroViz.compute("flow", ...)`, `CracktroViz.transform("plot", ...)`
-and inline `graph.viz` configurations. It copies the worker, requested
+`CracktroViz.compute("flow", ...)`, `CracktroViz.transform("plot", ...)`,
+`CracktroViz.mount(host, { engine: "flow", states })` and inline `graph.viz`
+configurations. It copies the worker, requested
 engines, declarations and helpers. Only `viz.js` is a page script; don't
 add tags for `viz-*.js`. For indirect choices force `--with viz-flow,viz-sets`
 and rerun scaffold with `--typecheck`. Serve over HTTP(S), not `file:`.

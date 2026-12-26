@@ -296,8 +296,9 @@ export function parseObjectLiteral(list, braceIdx) {
   return { start: braceIdx, end, props, entries, hasSpread };
 }
 
-function parseArrayElements(list, bracketIdx) {
-  if (list[bracketIdx]?.text !== "[") return null;
+// Array literals and call arguments share comma and nesting rules.
+export function parseListElements(list, bracketIdx) {
+  if (!["[", "("].includes(list[bracketIdx]?.text)) return null;
   const end = matchingClose(list, bracketIdx);
   if (end < 0) return null;
   const elements = [];
@@ -411,7 +412,7 @@ function readPatternBindings(list, idx) {
     return { names, endIdx: obj.end };
   }
   if (tok.text === "[") {
-    const arr = parseArrayElements(list, idx);
+    const arr = parseListElements(list, idx);
     if (!arr) return { names, endIdx: idx };
     for (const el of arr.elements) {
       const first = el.isSpread ? el.startTok + 1 : el.startTok;
@@ -778,7 +779,7 @@ function parseSlidesDefinition(source, list, slidesEntry, scopeInfo) {
 
   if (targetTokens[0].text === "[") {
     const startIdx = list.indexOf(targetTokens[0]);
-    const arr = parseArrayElements(list, startIdx);
+    const arr = parseListElements(list, startIdx);
     if (!arr) throw new Error("cannot auto-split deck.js: malformed slides array");
     return {
       paramNames: [],
@@ -831,7 +832,7 @@ function parseSlidesDefinition(source, list, slidesEntry, scopeInfo) {
   }
 
   if (list[bodyTok]?.text === "[") {
-    const arr = parseArrayElements(list, bodyTok);
+    const arr = parseListElements(list, bodyTok);
     if (!arr) throw new Error("cannot auto-split deck.js: malformed slides array");
     return {
       paramNames,
@@ -888,7 +889,7 @@ function extractReturnArrayFromBlock(source, list, bodyOpenTok, bodyCloseTok, pa
   if (returnTok < 0 || list[returnTok + 1]?.text !== "[") {
     throw new Error(`cannot auto-split slides() block at line ${list[bodyOpenTok].line}; expected a top-level "return [ ... ]"`);
   }
-  const arr = parseArrayElements(list, returnTok + 1);
+  const arr = parseListElements(list, returnTok + 1);
   if (!arr) throw new Error("cannot auto-split slides() block: malformed returned array");
   const preambleScope = collectScopeInfo(list, bodyOpenTok + 1, returnTok);
   const preambleSource = returnTok > bodyOpenTok + 1

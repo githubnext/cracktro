@@ -4,6 +4,8 @@ export default (() => {
    * @typedef {{ engine: K, topic: string, question: string, source: string,
    * control: [string, number, number, number, number],
    * views(value: number): { title: string, result: string, reading: string, config: CracktroViz.Config<K> }[] }} Study */
+  /** @template {CracktroViz.Config<CracktroViz.Engine>} T
+   * @param {string} title @param {string} result @param {string} reading @param {T} config */
   const view = (title, result, reading, config) => ({ title, result, reading, config });
   /** @type {[string, number, number, number][]} */
   const profiles = [
@@ -12,7 +14,9 @@ export default (() => {
   ];
   const pools = profiles.map(([id, ms, cost, jobs]) => ({ id, values: { ms, cost, jobs } }));
   const names = rows => rows.map(row => row.id).join(", ");
+  /** @param {string} source @param {string} target @param {number} value */
   const link = (source, target, value) => ({ source, target, value });
+  /** @param {number} pass */
   function deliveries(pass) {
     return [link("Fast", "Ship", pass - 20), link("Fast", "Hold", 85 - pass),
       link("Full", "Ship", 20), link("Full", "Hold", 15)];
@@ -24,6 +28,7 @@ export default (() => {
     source: "100 builds  /  ribbon width = builds", control: ["Builds shipped", 50, 80, 5, 70],
     views(pass) {
       const basic = { links: deliveries(pass), iterations: 0 };
+      /** @type {CracktroViz.Config<"flow">} */
       const routed = { ...basic, conservation: "strict",
         links: [link("Queue", "Fast", 65), link("Queue", "Full", 35), ...deliveries(pass)] };
       return [
@@ -55,11 +60,14 @@ export default (() => {
     source: "6 services  /  row calls column", control: ["Return links", 0, 3, 1, 2],
     views(n) {
       const rows = ["Web", "SQL", "Log", "API", "Job", "Auth"];
+      /** @type {[string, string][]} */
       const back = [["SQL", "Job"], ["Auth", "API"], ["Log", "SQL"]];
-      const entries = [["Web", "API"], ["API", "SQL"], ["Job", "SQL"], ["API", "Auth"], ["Job", "Log"], ["SQL", "Log"], ...back.slice(0, n)];
-      const graph = { kind: "dependency", rows, entries };
+      /** @satisfies {CracktroViz.Config<"matrix">} */
+      const graph = { kind: "dependency", rows, entries: [
+        ["Web", "API"], ["API", "SQL"], ["Job", "SQL"], ["API", "Auth"], ["Job", "Log"], ["SQL", "Log"], ...back.slice(0, n),
+      ] };
       return [
-        view("Links", `${entries.length} calls`, "Follow arrowheads. Add return links to turn a one-way call chain into a cycle.", { ...graph, view: "network" }),
+        view("Links", `${graph.entries.length} calls`, "Follow arrowheads. Add return links to turn a one-way call chain into a cycle.", { ...graph, view: "network" }),
         view("Cells", `${n} returns`, "Each arrow becomes one cell. A mirrored pair on opposite sides of the diagonal means two services call each other.", graph),
         view("Blocks", ["No cycles", "SQL + Job", "Two cycles", "Two blocks"][n],
           ["Every service stands alone.", "SQL and Job reach each other.", "SQL and Job form one block; API and Auth form another.", "Log joins the SQL and Job block. API and Auth still form a separate pair."][n] +
@@ -75,6 +83,7 @@ export default (() => {
     views(delay) {
       const data = pools.flatMap(({ id, values }) => [-12,-9,-7,-5,-2,0,0,1,3,5,8,14].map((offset, i) =>
         ({ id: `${id}:${i}`, value: values.ms + offset + (id === "C" ? delay : 0), group: `Pool ${id}` })));
+      /** @satisfies {CracktroViz.Config<"plot">} */
       const sample = { data, domain: [0, 144] };
       return [
         view("Bins", `${data.filter(d => d.value >= 96).length} at 96 ms or more`, "Each bar counts a 12 ms interval across all six pools. A long tail alone cannot identify its source.", { ...sample, bins: 12 }),
@@ -88,14 +97,15 @@ export default (() => {
     engine: "multivariate", topic: "Runner experiments", question: "Which profiles fit the hourly budget?",
     source: "6 pools  /  ms, USD per hour, jobs per second", control: ["Budget (USD/h)", 4, 8, 1, 6],
     views(limit) {
-      const axes = [{ id: "ms", label: "Latency (ms)", domain: [0, 100] }, { id: "cost", label: "USD/h", domain: [0, 10] },
-        { id: "jobs", label: "Jobs/s", domain: [0, 120] }];
-      const base = { axes, rows: pools, filters: { cost: [0, limit] } };
+      /** @type {CracktroViz.Config<"multivariate">} */
+      const base = { axes: [{ id: "ms", label: "Latency (ms)", domain: [0, 100] }, { id: "cost", label: "USD/h", domain: [0, 10] },
+        { id: "jobs", label: "Jobs/s", domain: [0, 120] }], rows: pools, filters: { cost: [0, limit] } };
       const ok = pools.filter(p => p.values.cost <= limit);
+      const c = pools.find(p => p.id === "C").values;
       return [
         view("Profiles", `${ok.length} qualify`, `Pools ${names(ok)} meet the budget. Each line connects latency, price and throughput. Lower is better on the first two axes only.`, base),
-        view("Reorder", names(ok), "Move throughput beside latency. Compare where the same lines cross the axes, not their slopes.", { ...base, order: ["ms", "jobs", "cost"] }),
-        view("Pairs", `Cheapest: C`, "Each panel projects the same filtered pools onto two axes. C has the lowest price and the highest latency.", { ...base, view: "matrix" }),
+        view("Reorder", names(ok), "Move throughput beside latency. Trace pool C across the same axes in a different order. Its values stay fixed; the slopes change.", { ...base, order: ["ms", "jobs", "cost"] }),
+        view("Pairs", "Cheapest: C", `Read x by column and y by row. C has the lowest price ($${c.cost}/h) and highest latency (${c.ms} ms). It handles ${c.jobs} jobs/s.`, { ...base, view: "matrix" }),
       ];
     },
   };
@@ -104,6 +114,7 @@ export default (() => {
     engine: "sets", topic: "Runner experiments", question: "Can one pool meet every requirement?",
     source: "6 pools  /  latency, cost and throughput gates", control: ["Minimum jobs/s", 60, 100, 5, 85],
     views(rate) {
+      /** @param {(values: typeof pools[number]["values"]) => boolean} test */
       const members = test => pools.filter(p => test(p.values)).map(p => p.id);
       const sets = [{ id: "Fast", members: members(v => v.ms <= 60) }, { id: "Cheap", members: members(v => v.cost <= 6) },
         { id: "Busy", members: members(v => v.jobs >= rate) }];
@@ -121,6 +132,7 @@ export default (() => {
     source: "6 pools  /  minimize x, maximize jobs per second", control: ["Latency ceiling (ms)", 50, 90, 5, 70],
     views(limit) {
       const options = pools.filter(p => p.values.ms <= limit);
+      /** @param {typeof pools} rows @param {"cost" | "ms"} axis @returns {CracktroViz.Config<"decision">} */
       const project = (rows, axis) => ({ xLabel: axis === "cost" ? "USD/h" : "ms", yLabel: "Jobs/s",
         xDomain: [0, axis === "cost" ? 10 : 100], yDomain: [0, 120],
         points: rows.map(({ id, values }) => ({ id, x: values[axis], y: values.jobs })) });
@@ -140,9 +152,11 @@ export default (() => {
     source: "21 by 13 samples  /  temperature above ambient", control: ["Power (%)", 60, 140, 10, 100],
     views(power) {
       const g = power / 100;
-      const peaks = [{ at: [-1,.25], amplitude: g, sigma: .5 }, { at: [1,-.25], amplitude: .68*g, sigma: .5 }];
+      /** @type {CracktroViz.Point[]} */
       const seeds = [[-1,.49], [-1,.01], [-.76,.25], [-1.24,.25], [1,-.01], [1,-.49], [1.24,-.25]];
-      const base = { x, y, peaks, glyphs: false, levels: [.1,.25,.4,.55,.7,.85,1,1.15,1.3],
+      /** @type {CracktroViz.Config<"field">} */
+      const base = { x, y, peaks: [{ at: [-1,.25], amplitude: g, sigma: .5 }, { at: [1,-.25], amplitude: .68*g, sigma: .5 }],
+        glyphs: false, levels: [.1,.25,.4,.55,.7,.85,1,1.15,1.3],
         summary: `At ${power}% power, the left peak reaches about ${g.toFixed(2)} above ambient; the right peak reaches ${(g * .68).toFixed(2)}.` };
       return [
         view("Contours", "Two hot spots", "Each loop joins equal temperatures. The left source runs hotter. Increase power to expand the area above each fixed threshold.", { ...base, filled: false }),
@@ -157,8 +171,9 @@ export default (() => {
     engine: "dynamics", topic: "Nonlinear mechanics", question: "Which well captures the oscillator?",
     source: "Unforced Duffing  /  position and velocity", control: ["Well parameter", .5, 1.5, .1, 1],
     views(parameter) {
-      const model = "unforced-duffing", seeds = [[-.35, 1.1], [-.35, -.4]];
-      const phase = { model, parameter, seeds, steps: 320, dt: .05 };
+      const model = "unforced-duffing";
+      /** @type {CracktroViz.Config<"dynamics">} */
+      const phase = { model, parameter, seeds: [[-.35, 1.1], [-.35, -.4]], steps: 320, dt: .05 };
       return [
         view("Paths", "Two launches", "Start at the same position with different velocities. Follow the numerical paths for 16 time units toward the stable wells.", { ...phase, field: 0, nullclines: 0 }),
         view("Basins", "361 trials", "Each cell estimates a destination by numerical integration. The curved boundary separates initial conditions, not physical walls.", { ...phase, view: "basins", grid: 19, field: 9 }),
@@ -171,9 +186,9 @@ export default (() => {
     engine: "math", topic: "Harmonic motion", question: "Can a closed orbit tell time?",
     source: "Ideal oscillator  /  two periods, time in radians", control: ["Amplitude", .6, 1.4, .1, 1],
     views(amplitude) {
-      const f = ["*", amplitude, ["sin", "x"]];
-      const wave = { id: "position", kind: "function", f };
-      const plane = { xDomain: [0, 4 * Math.PI], yDomain: [-1.6, 1.6] };
+      const f = /** @type {const} */ (["*", amplitude, ["sin", "x"]]);
+      const wave = /** @type {const} */ ({ id: "position", kind: "function", f });
+      const plane = /** @type {const} */ ({ xDomain: [0, 4 * Math.PI], yDomain: [-1.6, 1.6] });
       return [
         view("Signal", "Two cycles", "Position is amplitude times the sine of time. Increasing amplitude changes the height, not the period.", { ...plane, plots: [wave] }),
         view("Slope", `Initial speed ${amplitude}`, "The second curve estimates velocity by differentiating position. Speed peaks at the center, and vanishes at the turning points.", {

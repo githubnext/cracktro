@@ -37,6 +37,7 @@ Here 30 items bypass review. Of the other 70, the number fixed goes from
 35 to 55. Both states account for all 100 items.
 
 ```js
+/** @satisfies {CracktroViz.Config<"flow">} */
 const before = {
   conservation: "strict", iterations: 0,
   links: [
@@ -65,6 +66,7 @@ not a new measurement. Do not tween unknown observations.
 ## Preserve cohorts across stages
 
 ```js
+/** @type {CracktroViz.Config<"flow">} */
 const work = {
   kind: "alluvial",
   stages: ["Queue", "Team", "Result"],

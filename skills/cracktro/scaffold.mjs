@@ -40,7 +40,7 @@ import { createBuild } from "./build/index.js";
 import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands } from "./build/deck.js";
-import { parseObjectLiteral, tokenizeWithSpans } from "./build/split.js";
+import { parseListElements, parseObjectLiteral, tokenizeWithSpans } from "./build/split.js";
 import { checkImages, renderImages } from "./build/images.js";
 import { checkpointsMode, enginesMode, findLayoutRoot, findWorkspace, LAYOUT, layoutSource, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
@@ -294,21 +294,20 @@ function detectVisualizations(sources, add) {
     if (Object.hasOwn(visualizationHelpers, engine)) add(`viz-${engine}`);
   };
   const tokens = tokenizeWithSpans(sources.replace(/^\s*<[\s\S]*?<\/html\s*>/i, ""));
+  const binding = (start, needsHost) => {
+    const props = parseObjectLiteral(tokens, start)?.props;
+    if (!props || (needsHost && !props.has("host"))) return;
+    if (props.has("states") || props.has("scenes")) worker(props.get("engine")?.tokens[0]?.staticText);
+  };
   tokens.forEach((token, i) => {
-    if (token.text === "CracktroViz" && tokens[i + 1]?.text === "." &&
-        ["compute", "story", "transform"].includes(tokens[i + 2]?.text) && tokens[i + 3]?.text === "(")
-      worker(tokens[i + 4]?.staticText);
-    if ((token.staticText ?? token.text) !== "viz" || ![":", "="].includes(tokens[i + 1]?.text)) return;
-    const array = tokens[i + 2]?.text === "[";
-    let start = i + (array ? 3 : 2);
-    while (tokens[start]?.text === "{") {
-      const config = parseObjectLiteral(tokens, start);
-      if (!config) break;
-      if (config.props.has("host") && (config.props.has("states") || config.props.has("scenes")))
-        worker(config.props.get("engine")?.tokens[0]?.staticText);
-      if (!array || tokens[config.end + 1]?.text !== ",") break;
-      start = config.end + 2;
+    if (token.text === "CracktroViz" && [".", "?."].includes(tokens[i + 1]?.text) && tokens[i + 3]?.text === "(") {
+      const method = tokens[i + 2].text;
+      if (["compute", "story", "transform"].includes(method)) worker(tokens[i + 4]?.staticText);
+      if (method === "mount") binding(parseListElements(tokens, i + 3)?.elements[1]?.startTok, false);
     }
+    if ((token.staticText ?? token.text) !== "viz" || ![":", "="].includes(tokens[i + 1]?.text)) return;
+    if (tokens[i + 2]?.text !== "[") return binding(i + 2, true);
+    for (const { startTok } of parseListElements(tokens, i + 2)?.elements ?? []) binding(startTok, true);
   });
 }
 
@@ -1482,8 +1481,7 @@ async function scaffold(plan, o, selected, release) {
       }
       const ids = slideScriptIds(dir, existsSync(slidesFile) ? readSlideOrder(slidesFile) : []);
       const html = readFileSync(index, "utf8");
-      const sources = deckSources(dir);
-      const modules = optionalModules(sources, selected);
+      const modules = optionalModules(deckSources(dir), selected);
       const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir);
       if (runtime === dir) {
         const page = modules.filter(name => pageModules.includes(name) || Object.hasOwn(visualizationModules, name));

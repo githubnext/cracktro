@@ -77,6 +77,9 @@ if (focus.view === "parallel") {
   `values` and `normalized` follow the returned `axes` order. Zero matches
   is valid. Use row IDs to link views. Data marks carry the row ID as
   `group`; their keys use IDs, not screen positions or array indices.
+  In the [laboratory](examples/deck.js), the **Trace pool C** checkbox
+  outlines `[data-viz-group="C"]` through reordering and pair projections
+  without recomputing the layout.
 
 | `view` | Reading and inversion |
 |---|---|

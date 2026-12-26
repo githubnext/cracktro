@@ -90,6 +90,7 @@ boundary can defeat the estimate. An exit need not mean divergence.
 ## Change the parameter, not the initial conditions
 
 ```js
+/** @type {CracktroViz.Config<"dynamics">} */
 const family = { model: "planar-pitchfork", range: [-1, 2], samples: 61 };
 const branches = await CracktroViz.compute("dynamics", { ...family, view: "bifurcation" });
 const afterTwo = await CracktroViz.compute("dynamics", {

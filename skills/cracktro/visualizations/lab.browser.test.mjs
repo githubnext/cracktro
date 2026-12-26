@@ -71,6 +71,19 @@ test("laboratory: real layout workers, sampled motion, accessible stills and pix
       assert.equal(await slide.locator("h2").innerText(), view.result);
       assert.equal(await slide.locator("[aria-pressed=true]").innerText(), view.title);
       assert.ok((await chart.getAttribute("aria-label"))?.trim(), engine);
+      if (engine === "multivariate") {
+        const trace = slide.getByRole("checkbox", { name: "Trace pool C" });
+        const points = chart.locator('circle[data-viz-group="C"]');
+        assert.equal(await points.count(), i === 2 ? 6 : 3);
+        const outlined = () => points.evaluateAll(nodes => nodes.every(n => getComputedStyle(n).stroke !== "none"));
+        assert.ok(await outlined(), "the same pool is outlined after reordering or changing projection");
+        if (i === 0) {
+          await trace.press("Space");
+          assert.ok(!await outlined());
+          await trace.press("Space");
+          assert.ok(await outlined());
+        }
+      }
       const issues = await viewport.evaluate(el => {
         const rect = el.getBoundingClientRect(), problems = [];
         const labels = [...el.querySelectorAll("svg text")].map(n => [n.textContent, n.getBoundingClientRect()]);
