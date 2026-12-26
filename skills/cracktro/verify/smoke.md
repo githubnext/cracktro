@@ -51,7 +51,8 @@ node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --sheet --diagnose --si
 # edit loop: one local slide, immediate check then brief results on save
 node <skill-dir>/verify/slide.mjs --watch <slide-id>
 # whole-deck CI gate (never hand-roll engine unit tests in the host)
-node <skill-dir>/verify/ci.mjs --serve --tests
+node <skill-dir>/verify/ci.mjs --serve
+# optional consumer test lint: append --tests <path> per file or directory
 ```
 
 For an unpublished layout with no `url`, `verify/ci.mjs` accepts the scaffold's

@@ -1,5 +1,5 @@
 ---
-keywords: diagnostics, diagnose.mjs, scan, explain, rendering defects, animation, accessibility
+keywords: diagnostics, diagnose.mjs, scan, scan timeout, explain, rendering defects, animation, accessibility
 ---
 
 # Structured diagnostics
@@ -14,6 +14,11 @@ Repro fixture: `verify/fixtures/diagnose/`.
 2. `explain` or `inspect` at `firstSeen`. Fix reported `source`.
 3. Repeat `scan`. Confirm via `snapshot` or `diff`.
 4. Steps, text or timing changed? Run `describe`. Require text equivalents (`a11y.md`).
+
+The CLI bounds each diagnostic call with `--timeout <ms>` (default 15000).
+A timeout identifies the call and slide and is not a clean scan. For a dense
+timeline, retry that slide with `--samples 0` to inspect boundaries only, or
+increase `--timeout` to keep the intermediate samples.
 5. `shoot <address>` only to judge colour, balance, typography, art, or
    defects invisible to structured data.
 

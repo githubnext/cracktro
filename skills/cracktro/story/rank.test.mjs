@@ -114,6 +114,34 @@ test("headless URL extraction loads the rank script with full-motion browser set
   assert.equal(calls.at(-1), "closed");
 });
 
+test("extract command writes reusable raw records and exposes failing deck initialization", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-capture-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const out = join(dir, "extract.json");
+  const records = [rec()];
+  let pageError;
+  let fail = false;
+  const page = {
+    on(name, callback) { if (name === "pageerror") pageError = callback; },
+    setDefaultTimeout() {},
+    async goto() {},
+    async waitForFunction() {
+      if (!fail) return;
+      pageError(new Error("steps must include at least one formula"));
+      throw new Error("deck readiness timed out");
+    },
+    async addScriptTag() {},
+    async evaluate() { return records; },
+    async close() {},
+  };
+  const host = { browser: { async newPage() { return page; } } };
+  const args = ["extract", "--url", "http://localhost:8000/deck/", "--out", out];
+  assert.equal(await main(args, () => assert.fail("unexpected stdout"), host), 0);
+  assert.deepEqual(JSON.parse(readFileSync(out, "utf8")), JSON.parse(JSON.stringify(records)));
+  fail = true;
+  await assert.rejects(main(args, () => {}, host), /Deck did not initialize[\s\S]*at least one formula/);
+});
+
 test("flags name static, unlabelled-number and caption-reading slides", () => {
   const f = flags(rec({ heading: "Safe outputs", steps: 0, numbers: ["12", "40%", "3×"], text: { last: "alpha bravo charlie delta" } }), { captions: ["alpha bravo charlie delta"] });
   assert.deepEqual(f, ["topic-title", "static", "unlabelled-numbers", "captions-read-slide", "unclassified-visual"]);
@@ -837,6 +865,7 @@ test("an explicit deck directory resolves modular slide sources outside a config
   const args = ["--slides", "slides.md", "--deck", "talk"];
   const result = run(["signals", "--extract", "extract.json", "--out", "records.json", ...args]);
   assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^judge: s$/m, "include the image-free title in the review brief");
   const [record] = JSON.parse(readFileSync(join(dir, "records.json"), "utf8"));
   assert.equal(record.id, "s");
   assert.ok(record.fingerprint);

@@ -1,5 +1,5 @@
 ---
-keywords: story rank, scoring rubric, signals, flags, step motion
+keywords: story rank, scoring rubric, signals, flags, step motion, chart motion, liveness
 ---
 
 # Story rank
@@ -115,6 +115,8 @@ Validated justified `still` exemptions → add `--metaphors .cracktro-work/metap
 
 Every chart must pass inner motion. Declare the technique in `#### Visualization`. Use one
 `data-cr-chart` container per outcome and `data-cr-chart-mark` on animated DOM/SVG marks.
+`timeline` and `small-multiples` declare charts here. For a non-chart process
+sequence or card grid, describe its mechanism and animation without those chart tags.
 For canvas include visible DOM/SVG marks or annotations. During entrance or rehearsed steps,
 each chart needs a running, finite ≥200 ms animation of a marked descendant's transform,
 clip, opacity or stroke offset. Containers, slide entrances, unanimated steps and `tick()` alone

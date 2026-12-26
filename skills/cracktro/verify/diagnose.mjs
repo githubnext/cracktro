@@ -46,7 +46,7 @@ Options:
   --wall <seconds>   city: freeze at mount, then advance wall time before the query (0-3600)
   --game <seconds>   city: advance simulation even if paused, instead of --wall (0-3600)
   --pretty           indent JSON
-  --timeout <ms>     page load and settle timeout (default 15000)
+  --timeout <ms>     timeout for load, setup and each diagnostic call (default 15000)
   --help             show help
 
 Exit: 0 clean, 1 errors found (or warnings with --strict), 2 usage or browser failure.
@@ -136,6 +136,19 @@ export async function withDiagnostics({ url, timeout = 15000, axe, theme = "ligh
     if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
     if (axe) await page.addScriptTag({ content: await readFile(axe, "utf8") });
     await page.waitForFunction(() => window.CracktroDeck?.deck?.(), null, { timeout });
+    const bounded = async (label, run) => {
+      let timer;
+      try {
+        return await Promise.race([
+          run(),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`Diagnostic ${label} timed out after ${timeout} ms.`)), timeout);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    };
     await page.evaluate(async timeout => {
       const deck = window.CracktroDeck.deck();
       if (!deck.diagnose) throw new Error("Update the deck's Cracktro runtime: deck().diagnose() is required (copy engine/runtime.js and engine/diagnose.js).");
@@ -143,9 +156,12 @@ export async function withDiagnostics({ url, timeout = 15000, axe, theme = "ligh
       deck.tour?.(null);
       deck.setView?.("stage");
       await deck.whenSettled({ timeout }).catch(() => {});
-      await deck.diagnose();
     }, timeout);
-    const call = (method, ...args) => page.evaluate(async ([method, args]) => (await window.CracktroDeck.deck().diagnose())[method](...args), [method, args]);
+    await bounded("setup", () => page.evaluate(() => window.CracktroDeck.deck().diagnose().then(() => {})));
+    const call = (method, ...args) => bounded(
+      [method, ...args.filter(arg => typeof arg === "string")].join(" "),
+      () => page.evaluate(async ([method, args]) => (await window.CracktroDeck.deck().diagnose())[method](...args), [method, args]),
+    );
     return await visit({ page, call });
   } finally {
     if (ownBrowser) await browser.close();

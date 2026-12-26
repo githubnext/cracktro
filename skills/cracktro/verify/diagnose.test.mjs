@@ -4,9 +4,30 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
-import { cityQuery, compact, HELP, parseCLI } from "./diagnose.mjs";
+import { cityQuery, compact, HELP, parseCLI, run } from "./diagnose.mjs";
 
 const SKILL = fileURLToPath(new URL("..", import.meta.url));
+
+test("a stalled diagnostic scan reports the slide and closes its page", async () => {
+  let closed = false;
+  const page = {
+    async emulateMedia() {},
+    setDefaultTimeout() {},
+    async goto() {},
+    async waitForFunction() {},
+    async evaluate(_fn, arg) {
+      if (Array.isArray(arg)) return new Promise(() => {});
+    },
+    async close() { closed = true; },
+  };
+  const options = parseCLI(["http://localhost:8000/deck/", "scan", "live", "--timeout", "25"]);
+  const t = AbortSignal.timeout(1000);
+  await assert.rejects(Promise.race([
+    run(options, { browser: { async newPage() { return page; } } }),
+    new Promise((_, reject) => t.addEventListener("abort", () => reject(t.reason), { once: true })),
+  ]), /Diagnostic scan live timed out after 25 ms/);
+  assert.ok(closed);
+});
 
 test("diagnose CLI parses commands, arity and options without a browser", () => {
   assert.deepEqual(parseCLI(["--help"]), { help: true });
