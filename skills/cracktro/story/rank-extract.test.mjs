@@ -103,7 +103,16 @@ test("extract distinguishes attached simulations and brief step animations from 
 });
 
 test("extract recognizes runtime and legacy evidence buttons when flagging numbers", async () => {
-  const element = () => ({ setAttribute(name, value) { if (name === "class") this.className = value; }, append() {}, addEventListener() {} });
+  const element = () => ({
+    attributes: new Set(),
+    setAttribute(name, value) {
+      this.attributes.add(name);
+      if (name === "class") this.className = value;
+    },
+    hasAttribute(name) { return this.attributes.has(name); },
+    append() {},
+    addEventListener() {},
+  });
   globalThis.window = {};
   globalThis.document = { createElement: element, createElementNS: element };
   globalThis.location = { search: "", hash: "" };
