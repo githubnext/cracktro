@@ -69,7 +69,7 @@ jobs:
         with:
           node-version-file: .node-version
       - name: Check runtime implementation against declarations
-        run: npx --yes --package=typescript@5.9.3 tsc --noEmit --allowJs --checkJs --target ES2022 --lib ES2022,DOM,DOM.Iterable skills/cracktro/engine/runtime.js
+        run: npx --yes --package=typescript@7.1.2 tsc --ignoreConfig --strict false --noEmit --allowJs --checkJs --target ES2022 --lib ES2022,DOM,DOM.Iterable skills/cracktro/engine/runtime.js
       - name: Lint DOM operations and code evaluation
         run: sh .github/scripts/dom-lint/check.sh
       # Ubuntu 24.04 AppArmor blocks the user namespaces Chromium's sandbox needs.
@@ -112,3 +112,7 @@ jobs:
           node-version-file: .node-version
       - name: Run Windows portability tests
         run: node --test skills/cracktro/portability.test.mjs skills/cracktro/build/build.test.mjs
+      - name: Check TypeScript compiler and language-server integration
+        env:
+          CRACKTRO_REQUIRE_TYPESCRIPT: "1"
+        run: npx --yes --package=typescript@7.1.2 node --test --test-name-pattern=TypeScript --test-name-pattern=typecheck skills/cracktro/lsp/lsp.test.mjs skills/cracktro/scaffold.test.mjs
