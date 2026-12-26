@@ -349,5 +349,5 @@
   }
 
   if (typeof module === "object" && module.exports) module.exports = { layout };
-  else globalThis.CracktroMatrix = { layout };
+  else vizModules.matrix = { layout };
 })();

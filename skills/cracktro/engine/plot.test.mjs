@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import plot from "./plot.js";
+import page from "./plot.js";
+import plot from "./viz-plot.js";
 import sim from "./sim.js";
 
 test("CSS heights and SVG coordinates share tick values and reference geometry", () => {
-  const css = plot.linear([0, 16], [0, 100]);
+  const css = page.linear([0, 16], [0, 100]);
   const svg = plot.linear([0, 16], [360, 40]);
   assert.deepEqual(css.reference(5.5), { value: 5.5, position: 34.375 });
   assert.equal(svg.position(5.5), 250);
@@ -13,7 +14,7 @@ test("CSS heights and SVG coordinates share tick values and reference geometry",
 });
 
 test("ticks follow domain order, include both endpoints and do not clamp references", () => {
-  const scale = plot.linear([3, -1]);
+  const scale = page.linear([3, -1]);
   assert.deepEqual(scale.ticks(2), [
     { value: 3, position: 0 }, { value: 1, position: 0.5 }, { value: -1, position: 1 },
   ]);
@@ -22,15 +23,35 @@ test("ticks follow domain order, include both endpoints and do not clamp referen
 
 test("invalid scales, positions and tick counts fail before rendering", () => {
   for (const domain of [[1, 1], [0], [0, Infinity], [0, "2"]]) {
-    assert.throws(() => plot.linear(domain), /domain/);
+    assert.throws(() => page.linear(domain), /domain/);
   }
-  assert.throws(() => plot.linear([1, 2], [NaN, 0]), /range/);
-  const scale = plot.linear([0, 1]);
+  assert.throws(() => page.linear([1, 2], [NaN, 0]), /range/);
+  const scale = page.linear([0, 1]);
   assert.throws(() => scale.reference(null), /finite/);
   for (const count of [0, 1.5, 1001]) assert.throws(() => scale.ticks(count), /intervals/);
 });
 
 const close = (a, b, tolerance = 1e-10) => assert.ok(Math.abs(a - b) < tolerance, `${a} differs from ${b}`);
+
+test("declarative scales return cloneable positions, inverses and keyed axes, not closures", () => {
+  const x = { kind: "log", domain: [1, 100], range: [0, 200] };
+  const y = { kind: "symlog", domain: [-10, 10], range: [100, 0] };
+  const result = plot.scale({ ...x, values: [10], invert: [100], axis: { at: 50 } });
+  assert.deepEqual(structuredClone(result), result);
+  assert.deepEqual(result.positions, [100]);
+  assert.deepEqual(result.inverted, [10]);
+  assert.deepEqual(result.marks.filter(m => m.kind === "text").map(m => m.text), ["1", "10", "100"]);
+  assert.deepEqual(plot.coordinates({ kind: "cartesian", x, y }, [[10, 0]]), [[100, 50]]);
+  assert.deepEqual(plot.coordinates({ kind: "cartesian", x, y }, [[100, 50]], true), [[10, 0]]);
+  assert.deepEqual(plot.coordinates({ kind: "polar", origin: [1,2] }, [[2,0]]), [[3,2]]);
+  const bands = plot.scale({ kind: "band", domain: ["b", "a"], range: [0, 90], values: ["a"] });
+  assert.equal(bands.positions[0], 45);
+  assert.equal(bands.ticks[1].position, 45 + bands.bandwidth / 2);
+  assert.deepEqual(plot.scale({ kind: "diverging", domain: [-1,0,1], values: [0] }).positions, ["#f7f7f7"]);
+  assert.throws(() => plot.scale({ kind: "sequential", domain: [0,1], axis: {} }), /axis/);
+  assert.throws(() => plot.scale({ kind: "ordinal", domain: ["a"], range: [2], invert: [2] }), /inverted/);
+  assert.throws(() => plot.scale({ kind: "constructor" }), /continuous/);
+});
 
 test("continuous projections round-trip seeded points, reverse ranges and automatic ticks", () => {
   const random = sim.statistics.stream(91, "scale");

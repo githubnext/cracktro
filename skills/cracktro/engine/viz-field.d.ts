@@ -1,14 +1,15 @@
 /// <reference path="./viz.d.ts" />
 export = CracktroField;
 
-declare global {
-namespace CracktroField {
+declare namespace CracktroField {
   type Point = Readonly<CracktroViz.Point>;
   interface Axes { x: readonly number[]; y: readonly number[] }
   /** Row-major nodes, increasing right and down. Supply values, vectors or both. */
   interface Grid extends Partial<Axes> {
     values?: readonly (readonly number[])[];
     vectors?: readonly (readonly Point[])[];
+    /** Instead of sampled rows, evaluate a sum of Gaussian peaks and its negative gradient on x and y. */
+    peaks?: readonly { at: Point; amplitude: number; sigma: number }[];
   }
   interface Streamlines {
     seeds: readonly Point[];
@@ -69,6 +70,9 @@ namespace CracktroField {
   function fromPhysics2d(state: PhysicsState, axes: Axes): Axes & { values: number[][]; vectors: CracktroViz.Point[][] };
 }
 
-namespace CracktroViz { interface Engines { field: typeof CracktroField } }
-interface Window { CracktroField?: typeof CracktroField }
+declare global {
+  namespace CracktroViz {
+    interface Engines { field: typeof CracktroField }
+    interface Transforms { field: Omit<typeof CracktroField, "layout"> }
+  }
 }

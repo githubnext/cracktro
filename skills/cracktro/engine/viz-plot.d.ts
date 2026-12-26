@@ -1,7 +1,6 @@
 /// <reference path="./viz.d.ts" />
 export = CracktroPlot;
-declare global {
-namespace CracktroPlot {
+declare namespace CracktroPlot {
   type Pair = readonly [number, number];
   type Key = string | number;
   interface Tick<T> { value: T; position: number }
@@ -36,9 +35,35 @@ namespace CracktroPlot {
   }
   function cartesian(x: Continuous, y: Continuous): Coordinates;
   function polar(origin?: Pair): Coordinates;
-  function axis<T>(scale: AxisScale<T>, options?: {
+  interface AxisOptions {
     orientation?: "left" | "right" | "top" | "bottom"; id?: string; at?: number; intervals?: number;
-  }): CracktroViz.Mark[];
+  }
+  function axis<T>(scale: AxisScale<T>, options?: AxisOptions): CracktroViz.Mark[];
+  type ContinuousSpec = { domain: Pair; range?: Pair } & (
+    | { kind: "linear" | "temporal" }
+    | { kind: "log"; base?: number }
+    | { kind: "symlog"; constant?: number }
+    | { kind: "power"; exponent?: number }
+  );
+  type ScaleSpec = { axis?: AxisOptions; invert?: readonly number[] } & (
+    | (ContinuousSpec & { values?: readonly number[] })
+    | { kind: "band" | "point"; domain: readonly Key[]; range?: Pair; padding?: number; values?: readonly Key[] }
+    | { kind: "ordinal"; domain: readonly Key[]; range: readonly Key[]; values?: readonly Key[] }
+    | { kind: "categorical"; domain: readonly Key[]; colors?: readonly string[]; values?: readonly Key[] }
+    | { kind: "sequential"; domain: Pair; colors?: readonly string[]; values?: readonly number[] }
+    | { kind: "diverging"; domain: readonly [number, number, number]; colors?: readonly [string, string, string]; values?: readonly number[] }
+  );
+  interface ScaleResult {
+    positions: Key[];
+    inverted?: number[];
+    ticks?: Tick<Key>[];
+    marks?: CracktroViz.Mark[];
+    bandwidth?: number;
+    step?: number;
+  }
+  function scale(spec: ScaleSpec): ScaleResult;
+  function coordinates(spec: { kind: "cartesian"; x: ContinuousSpec; y: ContinuousSpec } | { kind: "polar"; origin?: Pair },
+    points: readonly Pair[], inverse?: boolean): CracktroViz.Point[];
   function bin(values: readonly number[], bins: number, bounds?: Pair): { x0: number; x1: number; count: number }[];
   interface Group<T, K extends keyof T> { key: T[K]; data: T[] }
   interface Box { x: number; y: number; width: number; height: number }
@@ -66,5 +91,16 @@ namespace CracktroPlot {
   );
   function layout(config: Config): CracktroViz.Scene;
 }
-namespace CracktroViz { interface Engines { plot: typeof CracktroPlot } }
+declare global {
+  namespace CracktroViz {
+    interface Engines { plot: typeof CracktroPlot }
+    interface Transforms {
+      plot: Pick<typeof CracktroPlot, "domain" | "scale" | "coordinates" | "bin" | "stack" | "quantile" | "ecdf" | "kde" |
+        "dot" | "line" | "area" | "rectangle" | "interval" | "placeLabels">;
+    }
+    function transform<T, K extends keyof T>(engine: "plot", method: "group",
+      args: readonly [readonly T[], K], options?: WorkerOptions): Promise<CracktroPlot.Group<T, K>[]>;
+    function transform<T, K extends keyof T>(engine: "plot", method: "facet",
+      args: Readonly<Parameters<typeof CracktroPlot.facet<T, K>>>, options?: WorkerOptions): Promise<(CracktroPlot.Group<T, K> & CracktroPlot.Box)[]>;
+  }
 }

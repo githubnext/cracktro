@@ -1,4 +1,5 @@
 // Weighted, directed ribbons. Geometry only; see visualizations/flow.md.
+/** @import * as CracktroFlow from "./viz-flow.js" */
 (() => {
   "use strict";
 
@@ -389,5 +390,5 @@
 
   const api = { layout };
   if (typeof module === "object" && module.exports) module.exports = api;
-  else globalThis.CracktroFlow = api;
+  else vizModules.flow = api;
 })();

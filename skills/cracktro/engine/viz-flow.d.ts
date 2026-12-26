@@ -1,8 +1,7 @@
 /// <reference path="./viz.d.ts" />
 
 export = CracktroFlow;
-declare global {
-namespace CracktroFlow {
+declare namespace CracktroFlow {
   type Kind = "sankey" | "alluvial" | "parallel-sets" | "chord";
   interface Link {
     id?: string;
@@ -62,6 +61,6 @@ namespace CracktroFlow {
   function layout(config: Config): Scene;
 }
 
-namespace CracktroViz { interface Engines { flow: typeof CracktroFlow } }
-interface Window { CracktroFlow?: typeof CracktroFlow }
+declare global {
+  namespace CracktroViz { interface Engines { flow: typeof CracktroFlow } }
 }

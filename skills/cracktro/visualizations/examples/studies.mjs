@@ -134,24 +134,20 @@ export default (() => {
 
   const axis = radius => Array.from({ length: radius * 2 + 1 }, (_, i) => (i - radius) / 4);
   const x = axis(10), y = axis(6);
-  const grid = fn => y.map(v => x.map(u => fn(u, v)));
-  const a = (u, v) => Math.exp(-2 * ((u + 1) ** 2 + (v - .25) ** 2));
-  const b = (u, v) => .68 * Math.exp(-2 * ((u - 1) ** 2 + (v + .25) ** 2));
   /** @type {Study<"field">} */
   const field = {
     engine: "field", topic: "Thermal design", question: "Where does heat leave the chip?",
     source: "21 by 13 samples  /  temperature above ambient", control: ["Power (%)", 60, 140, 10, 100],
     views(power) {
       const g = power / 100;
-      const values = grid((u, v) => g * (a(u,v) + b(u,v)));
-      const vectors = grid((u, v) => [4*g*((u+1)*a(u,v) + (u-1)*b(u,v)), 4*g*((v-.25)*a(u,v) + (v+.25)*b(u,v))]);
+      const peaks = [{ at: [-1,.25], amplitude: g, sigma: .5 }, { at: [1,-.25], amplitude: .68*g, sigma: .5 }];
       const seeds = [[-1,.49], [-1,.01], [-.76,.25], [-1.24,.25], [1,-.01], [1,-.49], [1.24,-.25]];
-      const base = { x, y, values, levels: [.1,.25,.4,.55,.7,.85,1,1.15,1.3],
+      const base = { x, y, peaks, glyphs: false, levels: [.1,.25,.4,.55,.7,.85,1,1.15,1.3],
         summary: `At ${power}% power, the left peak reaches about ${g.toFixed(2)} above ambient; the right peak reaches ${(g * .68).toFixed(2)}.` };
       return [
         view("Contours", "Two hot spots", "Each loop joins equal temperatures. The left source runs hotter. Increase power to expand the area above each fixed threshold.", { ...base, filled: false }),
         view("Flux", "Outward flow", "Arrows follow the negative temperature gradient. White streamlines trace the steady field; dots show particles after 0.5 time units.", {
-          ...base, vectors, stride: 2, streamlines: { seeds }, particles: { seeds, dt: .05, steps: 10 } }),
+          ...base, glyphs: true, stride: 2, streamlines: { seeds }, particles: { seeds, dt: .05, steps: 10 } }),
         view("Relief", `Peak near ${g.toFixed(1)}`, "Lift the same samples into a surface. Height represents temperature, not chip thickness. Use the contours for positions.", base),
       ];
     },
@@ -159,9 +155,9 @@ export default (() => {
   /** @type {Study<"dynamics">} */
   const dynamics = {
     engine: "dynamics", topic: "Nonlinear mechanics", question: "Which well captures the oscillator?",
-    source: "Duffing oscillator  /  position and velocity", control: ["Well parameter", .5, 1.5, .1, 1],
+    source: "Unforced Duffing  /  position and velocity", control: ["Well parameter", .5, 1.5, .1, 1],
     views(parameter) {
-      const model = "duffing", seeds = [[-.35, 1.1], [-.35, -.4]];
+      const model = "unforced-duffing", seeds = [[-.35, 1.1], [-.35, -.4]];
       const phase = { model, parameter, seeds, steps: 320, dt: .05 };
       return [
         view("Paths", "Two launches", "Start at the same position with different velocities. Follow the numerical paths for 16 time units toward the stable wells.", { ...phase, field: 0, nullclines: 0 }),

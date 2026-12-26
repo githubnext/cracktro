@@ -19,6 +19,8 @@ test("laboratory: real layout workers, sampled motion, accessible stills and pix
   const page = await browser.newPage({ viewport: { width: 1440, height: 810 }, reducedMotion: "no-preference" });
   page.setDefaultTimeout(10000);
   const errors = [];
+  let jobs = 0;
+  page.on("worker", worker => { if (worker.url().endsWith("/viz-worker.js")) jobs++; });
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
   t.after(() => { if (errors.length) t.diagnostic(errors.join("\n")); });
@@ -105,12 +107,14 @@ test("laboratory: real layout workers, sampled motion, accessible stills and pix
     assert.ok((await viewport.screenshot()).equals(before), `${engine}: same pixels after reverse and replay`);
     await step(-1);
     const slider = slide.getByRole("slider");
+    const prior = jobs;
     await slider.press("End");
     await slider.press("Home");
     await settle();
+    assert.ok(jobs > prior, `${engine}: slider change ran in a Web Worker`);
     assert.equal(await slider.inputValue(), String(min));
     assert.equal(await slide.locator("h2").innerText(), study.views(min)[1].result);
-    const api = (await import(`../engine/${engine === "plot" ? "plot" : `viz-${engine}`}.js`)).default;
+    const api = (await import(`../engine/viz-${engine}.js`)).default;
     const expected = api.layout(study.views(min)[1].config);
     assert.equal(await chart.getAttribute("aria-label"), expected.summary, `${engine}: newest worker result`);
     assert.deepEqual(await chart.locator("[data-viz-id]").evaluateAll(nodes => nodes.map(n => n.dataset.vizId)), expected.marks.map(m => m.id));
@@ -169,6 +173,45 @@ test("laboratory: real layout workers, sampled motion, accessible stills and pix
   }), [[10, 40, 60, 50, 25], 0]);
   assert.equal(await slide.locator("h2").innerText(), "50 shipped", "backward entry restores the final state and latest input");
   assert.match(await chart.getAttribute("aria-label"), /Chord/);
+  await page.waitForFunction(() => !document.querySelector(".lab [aria-busy]"));
+  assert.deepEqual(await page.evaluate(() => {
+    const leaked = CracktroViz.engines.map(id => `Cracktro${id[0].toUpperCase()}${id.slice(1)}`).filter(name => name in window);
+    const scripts = performance.getEntriesByType("resource").map(e => new URL(e.name).pathname)
+      .filter(p => /\/engine\/(?:phase[^/]*|plot|viz-(?!worker)[^/]+)\.js$/.test(p));
+    return { leaked, scripts };
+  }), { leaked: [], scripts: [] });
+  assert.deepEqual(await page.evaluate(async () => {
+    const { transform } = CracktroViz;
+    const [log, probe, root, value, shared] = await Promise.all([
+      transform("plot", "scale", [{ kind: "log", domain: [1, 100], range: [0, 80], values: [10] }]),
+      transform("field", "sample", [{ values: [[1, 2], [3, 4]] }, [.5, .5]]),
+      transform("hierarchy", "partition", [{ root: { id: "repo" } }]),
+      transform("multivariate", "invert", [{ domain: [0, 10] }, .5]),
+      transform("sets", "intersection", [[{ id: "a", members: [1, 2] }, { id: "b", members: [2, 3] }]]),
+    ]);
+    return [log.positions, probe.value, root.focus, value, shared];
+  }), [[40], 2.5, "repo", 5, [2]]);
+  for (const method of ["constructor", "layout", "linear"])
+    await assert.rejects(page.evaluate(m => CracktroViz.transform("plot", m, []), method), /Unknown visualization transform/);
+  for (const name of ["plot", "sim", "phase", "phase-models", "phase-analysis", "phase-render", "phase-playback"])
+    await page.addScriptTag({ url: `/engine/${name}.js` });
+  assert.deepEqual(await page.evaluate(async () => {
+    const D = CracktroDynamics;
+    D.models.damped.rate = () => { throw new Error("Main-thread model evaluation"); };
+    const [trace, scene] = await Promise.all([
+      D.compute({ op: "run", model: "damped", options: { steps: 3, dt: .1 } }),
+      CracktroViz.compute("dynamics", { model: "oscillator", parameter: .2, steps: 3, dt: .1, seeds: [[1,0]] }),
+    ]);
+    return [D === CracktroDynamics, typeof D.playback, typeof D.layout, Object.keys(CracktroPlot),
+      JSON.stringify(trace.samples.map(s => s.y)) === JSON.stringify(scene.trajectories[0].points)];
+  }), [true, "function", "undefined", ["linear"], true]);
+  await assert.rejects(page.evaluate(async () => {
+    const worker = window.Worker;
+    try {
+      window.Worker = class { constructor() { throw new Error("Workers disabled"); } };
+      await CracktroViz.compute("matrix", { values: [[1]] });
+    } finally { window.Worker = worker; }
+  }), /Workers disabled/);
   await page.waitForFunction(() => !document.querySelector(".lab [aria-busy]"));
   assert.equal(page.workers().filter(w => w.url().endsWith("/viz-worker.js")).length, 0);
   assert.deepEqual(errors, []);

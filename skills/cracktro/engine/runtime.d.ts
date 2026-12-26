@@ -1,4 +1,4 @@
-/// <reference path="./plot.d.ts" />
+/// <reference path="./viz.d.ts" />
 /** Public API of the classic-script cracktro runtime. */
 interface Window {
   CracktroIconRegistry?: (paths: Record<string, string[]>, grids: Record<string, number>) => CracktroDeck.IconRegistry;
@@ -3228,6 +3228,13 @@ declare namespace CracktroDeck.UASExplorer {
 }
 
 declare const CracktroDeck: CracktroDeck.API;
+declare namespace CracktroPlot {
+  function linear(domain: readonly [number, number], range?: readonly [number, number]): {
+    position(value: number): number;
+    reference(value: number): { value: number; position: number };
+    ticks(intervals: number): { value: number; position: number }[];
+  };
+}
 /** Only available in a slide worker source file, not on the window. */
 declare const CracktroWorker: {
   register<Args extends unknown[], Result>(handler: (...args: Args) => Result): void;

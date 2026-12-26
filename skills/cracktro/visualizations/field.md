@@ -8,11 +8,10 @@ Use a field when measurements or simulation snapshots already lie on a grid.
 For a curve defined by a formula use [Math](math.md); for equilibria and
 phase portraits use [Dynamics](dynamics.md).
 
-`CracktroField.layout(config)` returns a [typed](../engine/viz-field.d.ts),
-JSON-portable scene. Load `engine/viz.js` and `engine/viz-contours.js` before
-`engine/viz-field.js`, or `require("./engine/viz-field.js")` in Node. With the
-[shared viewer](../visualization-engines.md), `CracktroViz.compute("field", config)`
-loads the engine in a worker. No clock, DOM or model code is needed for layout.
+`await CracktroViz.compute("field", config)` returns a [typed](../engine/viz-field.d.ts),
+JSON-portable scene. The [shared worker](../visualization-engines.md) also
+accepts `transform` jobs for individual calculations. No clock, DOM or
+model code is needed for layout.
 
 ## Find a peak
 
@@ -23,8 +22,8 @@ const peak = {
   levels: [.5, 1.5],
   summary: "Two closed contours surround the center sample, the only peak at 2."
 };
-const map = CracktroField.layout(peak);
-const probe = CracktroField.sample(peak, [.5, 1]); // { value: 1 }
+const map = await CracktroViz.compute("field", peak);
+const probe = await CracktroViz.transform("field", "sample", [peak, [.5, 1]]); // { value: 1 }
 ```
 
 Supply `values`, `vectors` (each entry `[vx, vy]`), or both on the same
@@ -35,6 +34,13 @@ must be finite. No gaps, ghost nodes, staggered velocities or extrapolation.
 `sample(grid, [x, y])` returns the bilinear `value` and/or `vector`, or `null`
 outside the closed domain. Pass `"nearest"` as the third argument to pick
 the closest node (ties go to the higher index).
+
+For synthetic fields only, instead of `values` and `vectors` pass explicit
+axes and `peaks: [{ at: [0,0], amplitude: 2, sigma: 1 }]`. The worker samples
+the sum of isotropic Gaussian peaks (positive standard deviation in axis
+units) and its negative gradient. This is an illustrative profile, not a
+heat-equation solve. Work is proportional to nodes times peaks, capped at
+one million evaluations. See the [thermal study](examples/studies.mjs).
 
 Scalar layouts return `range`, `levels`, `bands` and `isolines`. Use fixed,
 increasing levels for comparisons. By default there are five equally spaced
@@ -63,8 +69,8 @@ const flow = {
   streamlines: { seeds: [[0, -.5], [0, 0]], step: .08, steps: 40 },
   particles: { seeds: [[-1, -.25], [-1, .25]], dt: .1, steps: 10 }
 };
-const paths = CracktroField.layout(flow);
-const next = CracktroField.advect(flow, { seeds: paths.particles, dt: .1 });
+const paths = await CracktroViz.compute("field", flow);
+const next = await CracktroViz.transform("field", "advect", [flow, { seeds: paths.particles, dt: .1 }]);
 ```
 
 Only `marks` use viewBox units (default 640 by 400). The other results
@@ -86,7 +92,7 @@ trace. For seek or replay restore the same seeds and logical steps.
 ## Alternative: isolines and relief
 
 ```js
-const lines = CracktroField.layout({
+const lines = await CracktroViz.compute("field", {
   x, y, values, height: 340, levels: [-1.5, -1, -.5, 0, .5],
   filled: false, heightScale: .5
 });
@@ -98,25 +104,25 @@ const scene3D = {
 
 Pass `scene3D` to [Cracktro3D](../cracktro3d.md). `heightScale` opts into
 indexed triangles at `[x, scaled value, y]`, Y up, with unit normals from
-neighboring slopes. `CracktroField.heightField(grid, scale)` makes just the
+neighboring slopes. `await CracktroViz.transform("field", "heightField", [grid, scale])` makes just the
 geometry (default scale 1). Coordinates must remain distinct and positions
 finite in Float32. State vertical exaggeration; prefer the plan view for
 comparisons hidden by the surface.
 
 ## Read simulation output
 
-- [PDE](../simulator-pde.md): `CracktroField.fromPde1d(snapshots, "heat")`
+- [PDE](../simulator-pde.md): `await CracktroViz.transform("field", "fromPde1d", [snapshots, "heat"])`
   stacks a named field from two or more published snapshots, with cell
   centers on x and `position.time` on y. Keep increasing times and fixed
   `state.dx` and cell count. Start a new history on reset or backward seek.
   This is **space versus time**, not a second spatial dimension. Interpolating
   cell averages does not preserve the solver's integral.
 - [Physics](../simulator-physics.md): for a 640 by 360 world use
-  `CracktroField.fromPhysics2d(state, { x: [0, 320, 640], y: [0, 180, 360] })`.
+  `await CracktroViz.transform("field", "fromPhysics2d", [state, { x: [0, 320, 640], y: [0, 180, 360] }])`.
   Each in-domain body center distributes one count to four nodes by bilinear
   weights. `values` are counts, not density; `vectors` are weighted mean
   velocities (zero at empty nodes), not collision predictions. Out-of-bounds
-  centers throw. Pass either adapter's returned grid to `layout` or `sample`.
+  centers throw. Pass either adapter's returned grid to `compute` or `sample`.
 
 ## Limits and access
 

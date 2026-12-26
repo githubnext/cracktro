@@ -4,14 +4,13 @@ keywords: CracktroMath, function plotting, parametric curves, implicit contours,
 
 # Math curves and constructions
 
-Use `CracktroMath.layout(config)` to compare a function, its rate of change,
+Use `await CracktroViz.compute("math", config)` to compare a function, its rate of change,
 or the image of a shape under a transformation. For measured samples rather
 than formulas use [CracktroPlot](plot.md); for an existing scalar grid use
 [CracktroField](field.md).
 
-Load `engine/viz.js`, `engine/plot.js` and `engine/viz-contours.js` before
-`engine/viz-math.js`. In Node, `require("./engine/viz-math.js")` loads those
-helpers. No DOM, clock, code strings, callbacks or third-party math library.
+The [worker](../visualization-engines.md) needs no DOM, clock, code strings,
+callbacks or third-party math library.
 The [typed API](../engine/viz-math.d.ts) returns a serializable scene with
 `marks`, `summary`, `xDomain`, `yDomain` and one `results` entry per plot in
 input order. Only marks use screen coordinates.
@@ -19,7 +18,7 @@ input order. Only marks use screen coordinates.
 ## Start with a function
 
 ```js
-const wave = CracktroMath.layout({
+const wave = await CracktroViz.compute("math", {
   summary: "Sine crosses the origin rising; x is in radians.",
   plots: [{ id: "wave", kind: "function", f: ["sin", "x"] }]
 });
@@ -50,7 +49,7 @@ uses `f` in `x` and `y`. All expressions can use `"progress"`.
 
 ```js
 const sine = ["sin", "x"];
-const calculus = CracktroMath.layout({
+const calculus = await CracktroViz.compute("math", {
   summary: "From zero to pi, sine encloses two square units. Its derivative is zero at the peak.",
   plots: [
     { id: "area", kind: "integral", f: sine, domain: [0, Math.PI], label: "Area under sine" },
@@ -77,7 +76,7 @@ presenting a partial sum as the answer.
 
 ```js
 const shear = [[1, .5], [0, 1]];
-const frame = CracktroMath.layout({
+const frame = await CracktroViz.compute("math", {
   xDomain: [-2, 2], progress: 1,
   summary: "The shear moves the top of the unit circle half a unit right and keeps its height.",
   plots: [
@@ -105,7 +104,7 @@ points, show the sampled states rather than assuming point correspondence.
 ## Alternative: a level set and construction
 
 ```js
-const section = CracktroMath.layout({
+const section = await CracktroViz.compute("math", {
   xDomain: [-2, 2],
   summary: "Two diameters meet at the center of the unit circle.",
   plots: [

@@ -1,8 +1,7 @@
 /// <reference path="./viz.d.ts" />
 export = CracktroHierarchy;
 
-declare global {
-namespace CracktroHierarchy {
+declare namespace CracktroHierarchy {
   type View = "treemap" | "icicle" | "sunburst" | "pack" | "radial";
   interface Node {
     id: string;
@@ -45,6 +44,9 @@ namespace CracktroHierarchy {
   function partition(config: PartitionConfig): Partition;
   function layout(config: Config): Result;
 }
-namespace CracktroViz { interface Engines { hierarchy: typeof CracktroHierarchy } }
-interface Window { CracktroHierarchy?: typeof CracktroHierarchy }
+declare global {
+  namespace CracktroViz {
+    interface Engines { hierarchy: typeof CracktroHierarchy }
+    interface Transforms { hierarchy: Omit<typeof CracktroHierarchy, "layout"> }
+  }
 }

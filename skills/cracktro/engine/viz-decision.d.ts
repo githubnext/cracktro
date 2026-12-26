@@ -1,8 +1,6 @@
 /// <reference path="./viz.d.ts" />
 export = CracktroDecision;
-declare global {
-
-namespace CracktroDecision {
+declare namespace CracktroDecision {
   type Pair = Readonly<CracktroViz.Point>;
   type Goal = "min" | "max";
   interface Option { id: string; x: number; y: number }
@@ -59,6 +57,6 @@ namespace CracktroDecision {
   function layout(config: Config): Result;
 }
 
-namespace CracktroViz { interface Engines { decision: typeof CracktroDecision } }
-interface Window { CracktroDecision?: typeof CracktroDecision }
+declare global {
+  namespace CracktroViz { interface Engines { decision: typeof CracktroDecision } }
 }

@@ -8,12 +8,10 @@ Use **parallel coordinates** to follow one row across measures, a **scatterplot
 matrix** to check pairs, or **star glyphs** to compare a few profiles side by
 side. All three use the same rows, domains and filters.
 
-Load `engine/viz.js` and `engine/plot.js` before `engine/viz-multivariate.js`.
-In Node, `require("./engine/viz-multivariate.js")` loads both. `layout(config)`
-returns a [typed](../engine/viz-multivariate.d.ts) `CracktroViz.Scene` with
-plain JSON data, not a viewer. It does not mutate the input or need a DOM.
-For a browser worker, use `await CracktroViz.compute("multivariate", config)`
-instead of calling `layout` on the main thread.
+Use `await CracktroViz.compute("multivariate", config)` in an async hook.
+The [worker](../visualization-engines.md) returns a [typed](../engine/viz-multivariate.d.ts)
+`CracktroViz.Scene` with plain JSON data, not a viewer. It does not mutate
+the input or need a DOM.
 
 ## One table, three views
 
@@ -21,7 +19,6 @@ These runs are **synthetic**. Each row gives latency in ms, cost in USD/hour
 and throughput in jobs/second.
 
 ```js
-const M = CracktroMultivariate;
 const runs = {
   axes: ["ms", "cost", "jobs"],
   rows: [
@@ -31,9 +28,9 @@ const runs = {
     { id: "D", values: { ms: 40, cost: 6, jobs: 55 } },
   ],
 };
-const lines = M.layout(runs);
-const pairs = M.layout({ ...runs, view: "matrix" });
-const stars = M.layout({ ...runs, view: "glyphs" });
+const lines = await CracktroViz.compute("multivariate", runs);
+const pairs = await CracktroViz.compute("multivariate", { ...runs, view: "matrix" });
+const stars = await CracktroViz.compute("multivariate", { ...runs, view: "glyphs" });
 ```
 
 To compare runs within two budgets, reverse the latency axis, put it beside
@@ -41,7 +38,7 @@ throughput and brush **in data units**. Both B and D qualify, including the
 endpoints. Reading a position back uses the same axis and range as drawing it.
 
 ```js
-/** @type {CracktroMultivariate.Config} */
+/** @type {CracktroViz.Config<"multivariate">} */
 const budget = {
   ...runs,
   axes: [
@@ -52,11 +49,11 @@ const budget = {
   order: ["cost", "jobs", "ms"],
   filters: { ms: [0, 60], cost: [0, 6] },
 };
-const focus = M.layout(budget);
+const focus = await CracktroViz.compute("multivariate", budget);
 if (focus.view === "parallel") {
   const latency = focus.axes[2];
-  const y = M.project(latency, 40, focus.yRange);
-  const ms = M.invert(latency, y, focus.yRange); // approximately 40
+  const y = await CracktroViz.transform("multivariate", "project", [latency, 40, focus.yRange]);
+  const ms = await CracktroViz.transform("multivariate", "invert", [latency, y, focus.yRange]); // approximately 40
 }
 ```
 
@@ -67,7 +64,7 @@ if (focus.view === "parallel") {
   finite number in `row.values`; no imputation or string conversion. Extra
   fields are ignored. `order` must list every axis ID exactly once.
 - Each axis maps its first domain endpoint to 0 and its second to 1.
-  `CracktroPlot.domain` infers the full column's min and max before filtering;
+  [Plot](plot.md) infers the full column's min and max before filtering;
   a constant column gets padding so it plots at the midpoint. Explicit endpoints
   must differ, have a finite span and include **all** rows. Pin them across
   snapshots; reversing them changes direction, not the meaning of a filter.

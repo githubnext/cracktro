@@ -9,11 +9,10 @@ lattice for **which requirements imply others**. For a few groups, circles
 can show containment and overlap. For a table of numeric values rather than
 membership, use [CracktroMatrix](matrix.md).
 
-Load `engine/viz.js` before `engine/viz-sets.js`. In Node,
-`require("./engine/viz-sets.js")` loads the helper. The pure
+Use `await CracktroViz.compute("sets", config)` in an async hook. The
 [typed API](../engine/viz-sets.d.ts) returns a JSON `CracktroViz.Scene` and
 data, not DOM nodes. Use `"sets"` with the [shared worker and slide
-controls](../visualization-engines.md), e.g. `CracktroViz.compute("sets", config)`.
+controls](../visualization-engines.md).
 
 ## Count each member once
 
@@ -26,9 +25,9 @@ const sets = [
   { id: "C", label: "Tests", members: ["d"] }
 ];
 const config = { sets };
-const bars = CracktroSets.layout(config);
-const shared = CracktroSets.intersection(sets.slice(0, 2)); // ["c", "d"]
-const groups = CracktroSets.intersections(sets);
+const bars = await CracktroViz.compute("sets", config);
+const shared = await CracktroViz.transform("sets", "intersection", [sets.slice(0, 2)]); // ["c", "d"]
+const groups = await CracktroViz.transform("sets", "intersections", [sets]);
 ```
 
 `intersection(sets)` returns members common to **every supplied set**.
@@ -46,10 +45,10 @@ are different. Repeating a member in one set has no effect. Absence means
 ## Change the question
 
 ```js
-const files = CracktroSets.layout({ sets, view: "matrix" });
-const implications = CracktroSets.layout({ sets, view: "lattice" });
-const allRegions = CracktroSets.layout({ sets, view: "venn" });
-const scaled = CracktroSets.layout({
+const files = await CracktroViz.compute("sets", { sets, view: "matrix" });
+const implications = await CracktroViz.compute("sets", { sets, view: "lattice" });
+const allRegions = await CracktroViz.compute("sets", { sets, view: "venn" });
+const scaled = await CracktroViz.compute("sets", {
   sets, view: "euler", areaProportional: true,
   summary: "Of five files, Code and Docs share two. Only one of those also has Tests."
 });

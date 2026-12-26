@@ -4,56 +4,68 @@ keywords: CracktroPlot, scales and axes, histogram, violin plot, beeswarm, ridge
 
 # Plot samples, intervals and distributions with CracktroPlot
 
-Use `plot.js` alone for [shared coordinates](../data-story-apis.md) or a
-small layout. In Node, `require("./engine/plot.js")` has the same
-[typed API](../engine/plot.d.ts). For a deck use the
+The page's `plot.js` still supplies only [linear rendering coordinates](../data-story-apis.md).
+For offline analysis in Node, `require("./engine/viz-plot.js")` exposes
+the [worker algorithms](../engine/viz-plot.d.ts). For a deck use the
 [shared adapter](../visualization-engines.md): `CracktroViz.compute("plot", config)`
 calculates in a worker and `CracktroViz.story("plot", { el, host, states })`
 adds presenter steps. A layout is data, not a DOM tree.
 
 ## Choose a scale
 
+Use `CracktroViz.transform("plot", operation, args)` in an async hook.
+Request all positions for an axis together. The worker returns data rather
+than scale functions.
+
 ```js
-const P = CracktroPlot;
-const x = P.linear(P.domain([3, 9, 14], { zero: true, nice: true }), [52, 600]);
-const y = P.log([1, 1000], [350, 20]);
-const frame = P.cartesian(x, y);
-const p = frame.project([9, 100]);
-const [time, size] = frame.invert(p);
+const extent = await CracktroViz.transform("plot", "domain", [[3, 9, 14], { zero: true, nice: true }]);
+const x = await CracktroViz.transform("plot", "scale", [
+  { kind: "linear", domain: extent, range: [52, 600], values: [9], axis: { at: 350 } }
+]);
+const y = await CracktroViz.transform("plot", "scale", [
+  { kind: "log", domain: [1, 1000], range: [350, 20], values: [100], axis: { orientation: "left", at: 52 } }
+]);
+const dot = await CracktroViz.transform("plot", "dot", ["job-23", [x.positions[0], y.positions[0]], 6]);
 const scene = { width: 640, height: 400,
   summary: "The job handled 100 files in 9 seconds. The file count axis is logarithmic.",
-  marks: [...P.axis(x, { at: 350 }), ...P.axis(y, { orientation: "left", at: 52 }),
-    P.dot("job-23", p, 6)] };
+  marks: [...x.marks, ...y.marks, dot] };
 ```
 
 `domain(values)` takes the finite extent; a constant gets 5% padding
 (one unit at zero). `zero` includes zero, `nice` rounds outward. Use zero
 for bar lengths; log scales cannot include it. A continuous scale takes
 two distinct domain endpoints and a range (default `[0,1]`). Reverse the
-range for y up. `position` extrapolates, `invert` reverses a nonzero range,
-`reference(v)` gives `{value, position}`. Pin domains when comparing states.
+range for y up. `values` project to `positions`, extrapolating outside the
+domain. Supply `invert: [pixel, ...]` to recover `inverted` data values from
+a nonzero continuous range. Pin domains when comparing states.
 
 | Scale | Interpretation |
 |---|---|
-| `linear(domain, range)` | Equal differences take equal space. |
-| `log(domain, range, base=10)` | Positive data, base above one. Equal ratios take equal space. |
-| `symlog(domain, range, constant=1)` | Signed `log1p(abs(x)/constant)`, linear near zero. State the positive constant. |
-| `power(domain, range, exponent=2)` | Raise the magnitude to a positive power and restore the sign. Use exponent `0.5` for a square root. |
-| `temporal(domain, range)` | Dates or epoch milliseconds. Ticks and inverses return milliseconds. Fixed UTC durations, **not** calendar months or local time. |
-| `ordinal(keys, values)` | Unique string or numeric keys; cycles through values. Unknown keys throw. `categorical(keys, colors)` requires distinct colors, six by default. |
-| `band(keys, range, padding=0)` | `position` gives the lesser edge; add `bandwidth` for the other. Inner gap is `padding` times `step`. `point` is a zero-width band. |
-| `sequential([low,high], colors)` and `diverging([low,center,high], colors)` | Clamped `#rrggbb` ramps, interpolated in sRGB, not perceptually uniform. Use a meaningful center and three colors for divergence. |
+| `linear` | Equal differences take equal space. |
+| `log` | Positive data, `base` above one (default 10). Equal ratios take equal space. |
+| `symlog` | Signed `log1p(abs(x)/constant)`, linear near zero. State the positive `constant` (default 1). |
+| `power` | Raise the magnitude to a positive `exponent` (default 2) and restore the sign. Use `0.5` for a square root. |
+| `temporal` | Epoch milliseconds. Fixed UTC durations, **not** calendar months or local time. |
+| `ordinal`, `categorical` | Unique string or numeric keys in `domain`; ordinal cycles through `range`. Unknown keys throw. Categorical requires distinct `colors`, six by default. |
+| `band`, `point` | Position is the lesser edge; add `bandwidth` for the other. Inner gap is `padding` (default 0) times `step`. A point is a zero-width band. |
+| `sequential`, `diverging` | Two or three domain values respectively. Clamped `#rrggbb` `colors` interpolate in sRGB, not perceptually uniform. Use a meaningful center and three colors for divergence. |
 
-`ticks()` chooses convenient positions in transformed space. `ticks(n)`
-requests `n` equal intervals including both endpoints (1-1,000). Band ticks
-sit at centers. `axis` returns line and text marks; `orientation` is
+Positional scales return `ticks` in transformed space. `axis: { intervals: n }`
+requests `n` equal intervals including both endpoints (1-1,000) for continuous
+scales. Band ticks sit at centers. Supply `axis: {}` for automatic line and
+text `marks`; `orientation` is
 `bottom`, `top`, `left` or `right`; `at` is the perpendicular position.
 Give repeated axes distinct `id`s. Budget margins for labels, especially
 UTC strings. Reduce ticks or supply your own labels rather than overlap.
 
-`polar([cx,cy])` projects nonnegative radius and radians clockwise from
-positive x on screen. The inverse gives radius and the principal angle;
-angle at the center is not meaningful. `dot(id, point, r)`,
+`await CracktroViz.transform("plot", "coordinates", [{ kind: "polar", origin: [cx,cy] }, points])`
+projects nonnegative radius and radians clockwise from positive x on screen.
+For Cartesian points use `{ kind: "cartesian", x, y }` with two continuous
+scale specifications. Pass `true` after `points` for the inverse. Polar angle
+at the center is not meaningful.
+
+The remaining operations below use `transform("plot", name, [arg1, ...])`.
+`dot(id, point, r)`,
 `line(id, points)`, `area(id, top, bottom)`, `rectangle(id, corner, opposite)`
 and `interval(id, start, end)` use **projected** points. Supply both area
 boundaries in the same order. `placeLabels(labels, { width,height,gap })`
@@ -70,12 +82,12 @@ Keep the same domain when changing encodings.
 const data = [32, 36, 36, 40, 35, 41, 52, 58].map((value, i) =>
   ({ id: `run-${i}`, group: i < 4 ? "Warm" : "Cold", value }));
 const sample = { data, domain: [20, 70] };
-const histogram = P.layout({ ...sample, bins: 10 });
-const violin = P.layout({ ...sample, view: "violin", bandwidth: 4 });
-const swarm = P.layout({ ...sample, view: "beeswarm", radius: 5 });
-const ridges = P.layout({ ...sample, view: "ridgeline", bandwidth: 4 });
-const panels = P.layout({ ...sample, view: "small-multiples", columns: 2, bins: 10 });
-const cumulative = P.layout({ ...sample, view: "ecdf" });
+const histogram = await CracktroViz.compute("plot", { ...sample, bins: 10 });
+const violin = await CracktroViz.compute("plot", { ...sample, view: "violin", bandwidth: 4 });
+const swarm = await CracktroViz.compute("plot", { ...sample, view: "beeswarm", radius: 5 });
+const ridges = await CracktroViz.compute("plot", { ...sample, view: "ridgeline", bandwidth: 4 });
+const panels = await CracktroViz.compute("plot", { ...sample, view: "small-multiples", columns: 2, bins: 10 });
+const cumulative = await CracktroViz.compute("plot", { ...sample, view: "ecdf" });
 ```
 
 - Start with **histogram** counts. `bin(values, n, bounds)` uses equal
@@ -99,7 +111,7 @@ const cumulative = P.layout({ ...sample, view: "ecdf" });
 ## Uncertainty and grouping
 
 ```js
-const band = P.layout({ view: "uncertainty", domain: [0, 80], data: [
+const band = await CracktroViz.compute("plot", { view: "uncertainty", domain: [0, 80], data: [
   { id: "v1", x: 1, value: 40, low: 32, high: 48 },
   { id: "v2", x: 2, value: 35, low: 29, high: 41 },
   { id: "v3", x: 3, value: 31, low: 27, high: 39 }

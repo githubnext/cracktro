@@ -59,6 +59,31 @@ test("the oscillator projects velocities, zero contours and RK4 trajectories int
   assert.match(scene.summary, /numerical RK4/);
 });
 
+test("bounded paths and their 3D buffers match native phase laws and sample clocks without mutating the registry", () => {
+  const D = globalThis.CracktroDynamics;
+  const options = { initial: [-.35, 1.1], steps: 32, dt: .1 };
+  for (const [model, native, parameters] of [
+    ["oscillator", "damped", { gamma: .35 }], ["hopf", "hopf", { mu: .35 }],
+    ["unforced-duffing", "duffing", { delta: .8, alpha: -.35, beta: 1, gamma: 0 }],
+  ]) {
+    const { samples } = D.run(native, { ...options, parameters });
+    const { trajectories: [path] } = layout({ ...quiet, model, parameter: .35, steps: options.steps, dt: options.dt,
+      seeds: [options.initial], timeDepth: 2 });
+    assert.deepEqual(path.points, samples.map(s => s.x));
+    assert.deepEqual(path.times, samples.map(s => s.t));
+    assert.deepEqual(path.geometry.positions, samples.flatMap(s => [...s.y, (s.t - 1.6) * 2]));
+    assert.deepEqual(path.geometry.indices.slice(-4), [30, 31, 31, 32]);
+  }
+  assert.equal(D.models.duffing.autonomous, false);
+  assert.equal(D.models.pitchfork.variables.length, 1);
+  assert.equal(D.stability("pitchfork", [0]).type, "unstable");
+  assert.equal(layout({ ...quiet, model: "planar-pitchfork" }).equilibria[0].stability, "saddle");
+  assert.equal(layout({ ...quiet, parameter: 0, xDomain: [-1.9, 2.1] }).equilibria.length, 1);
+  for (const model of ["duffing", "pitchfork"]) assert.throws(() => layout({ model }), /Unknown planar model/);
+  assert.throws(() => layout({ model: "hopf", parameter: 11 }), /domain/);
+  assert.throws(() => layout({ model: "oscillator", timeDepth: Infinity }), /timeDepth/);
+});
+
 test("analytical pitchfork branches retain the origin and distinguish saddles from zero real parts", () => {
   const scene = layout({ view: "bifurcation", range: [-1, 1], samples: 3 });
   checkScene(scene);
@@ -106,8 +131,13 @@ test("finite-time basins leave the separatrix and unconverged trials unassigned"
   }
   assert.ok(layout({ ...config, steps: 1 }).basins.every(b => b.target === null));
   assert.ok(layout({ ...config, model: "hopf" }).basins.every(b => b.target === null));
-  const duffing = layout({ ...config, model: "duffing", grid: 13 });
-  assert.ok(duffing.basins.some(b => b.escaped));
+  const duffing = layout({ ...config, model: "unforced-duffing", grid: 19, steps: 320 });
+  const exits = duffing.basins.filter(b => b.escaped);
+  assert.ok(exits.length && exits.every(b => b.target === null));
+  const { samples } = globalThis.CracktroDynamics.run("duffing", { steps: 320, dt: .05, initial: exits[0].point,
+    parameters: { delta: .8, gamma: 0 } });
+  assert.ok(samples.some(s => s.x.some(v => Math.abs(v) > 2)));
+  assert.ok(Math.abs(Math.abs(samples.at(-1).x[0]) - 1) < .05, "an exit can later return to a well");
   assert.ok(duffing.basins.some(b => b.point[0] < 0 && b.target === "right"), "initial velocity can cross the barrier");
 });
 
@@ -141,7 +171,7 @@ test("a real stock-and-flow snapshot preserves model time and stock order withou
   assert.deepEqual(scene.trajectories, [{ method: "snapshot", points: [[1, 4], [2, 3], [3, 2]], times: [0.5, 1, 1.5], escaped: false }]);
   assert.equal(scene.field.length + scene.equilibria.length + scene.basins.length, 0);
   assert.match(scene.summary, /Euler/);
-  assert.throws(() => layout({ snapshot, model: "pitchfork" }), /history/);
+  assert.throws(() => layout({ snapshot, model: "planar-pitchfork" }), /history/);
   assert.throws(() => layout({ snapshot, xDomain: [0, 2] }), /outside/);
   assert.throws(() => layout({ snapshot, stocks: ["stock", "missing"] }), /stocks/);
   assert.throws(() => layout({ snapshot: { ...snapshot, error: "failed" } }), /snapshot/);

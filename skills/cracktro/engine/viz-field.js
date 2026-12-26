@@ -1,9 +1,10 @@
 // Rectilinear fields in data coordinates. See visualizations/field.md.
+/** @import * as CracktroField from "./viz-field.js" */
 (() => {
   "use strict";
 
   const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
-  const C = typeof module === "object" && module.exports ? require("./viz-contours.js") : globalThis.CracktroContours;
+  const C = typeof module === "object" && module.exports ? require("./viz-contours.js") : vizModules.contours;
   const LIMIT = 65536;
 
   /** @returns {CracktroViz.Point} */
@@ -33,8 +34,41 @@
     return a.map(v => v + 0);
   }
   /** @param {CracktroField.Grid} grid */
+  function gaussianGrid({ peaks, x, y, values, vectors }) {
+    if (values !== undefined || vectors !== undefined || !Array.isArray(peaks) || !peaks.length)
+      throw new TypeError("Expected peaks instead of sampled values and vectors");
+    dimensions(x?.length, y?.length);
+    if (x.length * y.length * peaks.length > 1_000_000) throw new RangeError("At most one million peak samples");
+    const xs = axis(x, x.length, "x"), ys = axis(y, y.length, "y");
+    const kernels = peaks.map(({ at, amplitude, sigma }) => {
+      pair(at, "peak");
+      positive(sigma, "sigma");
+      return { at, amplitude: V.finite(amplitude, "amplitude"), variance: positive(sigma * sigma, "variance") };
+    });
+    const scalar = [], flux = [];
+    for (const v of ys) {
+      const row = [], arrows = [];
+      for (const u of xs) {
+        let value = 0, dx = 0, dy = 0;
+        for (const { at, amplitude, variance } of kernels) {
+          const a = u - at[0], b = v - at[1];
+          const weight = amplitude * Math.exp(-.5 * (a * a + b * b) / variance);
+          value += weight;
+          dx += a * weight / variance;
+          dy += b * weight / variance;
+        }
+        row.push(value);
+        arrows.push(point(dx, dy));
+      }
+      scalar.push(row);
+      flux.push(arrows);
+    }
+    return { x: xs, y: ys, values: scalar, vectors: flux };
+  }
+
+  /** @param {CracktroField.Grid} grid */
   function prepare(grid) {
-    const { values, vectors, x, y } = grid;
+    const { values, vectors, x, y } = grid.peaks === undefined ? grid : gaussianGrid(grid);
     const data = values === undefined ? vectors : values;
     const nx = data?.[0]?.length, ny = data?.length;
     dimensions(nx, ny);
@@ -401,5 +435,5 @@
 
   const api = { layout, sample, advect, heightField, fromPde1d, fromPhysics2d };
   if (typeof module === "object" && module.exports) module.exports = api;
-  else globalThis.CracktroField = api;
+  else vizModules.field = api;
 })();

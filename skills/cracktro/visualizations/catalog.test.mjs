@@ -6,7 +6,7 @@ import Viz from "../engine/viz.js";
 import studies from "./examples/studies.mjs";
 
 const require = createRequire(import.meta.url);
-const engines = new Map(Viz.engines.map(id => [id, require(`../engine/${id === "plot" ? "plot" : `viz-${id}`}.js`)]));
+const engines = new Map(Viz.engines.map(id => [id, require(`../engine/viz-${id}.js`)]));
 const catalog = new URL("../visualization-engines.md", import.meta.url);
 
 test("the catalog's JSON inputs compute portable scenes; all guides and references resolve locally or cite publications", () => {

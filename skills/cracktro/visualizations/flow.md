@@ -10,10 +10,9 @@ exchanges around a ring. For numeric profiles rather than counts, use
 [parallel coordinates](multivariate.md). For a single sequence of totals,
 aligned bars make small differences easier to compare.
 
-Load `engine/viz.js` before `engine/viz-flow.js`. In Node,
-`require("./engine/viz-flow.js")` loads the helper. The [typed](../engine/viz-flow.d.ts)
-`CracktroFlow.layout(config)` returns a JSON `CracktroViz.Scene` without a
-DOM, clock or input mutation. Examples below are **synthetic**.
+Use `await CracktroViz.compute("flow", config)` in an async hook. The
+[worker](../engine/viz-flow.d.ts) returns a JSON `CracktroViz.Scene`
+without a DOM, clock or input mutation. Examples below are **synthetic**.
 
 ## Split a total and redistribute it
 
@@ -24,7 +23,7 @@ const intake = {
     { source: "Inbox", target: "Open", value: 35 },
   ],
 };
-const split = CracktroFlow.layout(intake);
+const split = await CracktroViz.compute("flow", intake);
 ```
 
 `kind: "sankey"` is the default. Links go left to right. Nodes are inferred
@@ -51,7 +50,8 @@ const after = {
   ...before,
   links: before.links.map((link, i) => ({ ...link, value: [70, 30, 55, 15][i] })),
 };
-const a = CracktroFlow.layout(before), b = CracktroFlow.layout(after);
+const a = await CracktroViz.compute("flow", before);
+const b = await CracktroViz.compute("flow", after);
 const midway = CracktroViz.interpolate(a, b, 0.5);
 ```
 
@@ -75,8 +75,8 @@ const work = {
     { categories: ["Old", "Docs", "Fixed"], value: 30 },
   ],
 };
-const history = CracktroFlow.layout(work);
-const joint = CracktroFlow.layout({ ...work, kind: "parallel-sets" });
+const history = await CracktroViz.compute("flow", work);
+const joint = await CracktroViz.compute("flow", { ...work, kind: "parallel-sets" });
 ```
 
 Supply distinct stage names and one category per stage per path. A category
@@ -90,7 +90,7 @@ Never sum the same cohort again at every stage.
 ## Show reciprocal transfers
 
 ```js
-const exchanges = CracktroFlow.layout({
+const exchanges = await CracktroViz.compute("flow", {
   kind: "chord",
   links: [
     { source: "Code", target: "Docs", value: 8 },

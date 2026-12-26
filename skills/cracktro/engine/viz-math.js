@@ -1,11 +1,11 @@
-/// <reference path="./viz-math.d.ts" />
 // Data-only plane curves and Euclidean constructions. See visualizations/math.md.
+/** @import * as MathLayout from "./viz-math.js" */
 (() => {
   "use strict";
 
   const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
-  const contours = typeof module === "object" && module.exports ? require("./viz-contours.js") : globalThis.CracktroContours;
-  const { linear } = typeof module === "object" && module.exports ? require("./plot.js") : globalThis.CracktroPlot;
+  const contours = typeof module === "object" && module.exports ? require("./viz-contours.js") : vizModules.contours;
+  const { linear } = typeof module === "object" && module.exports ? require("./viz-plot.js") : vizModules.plot;
   const unary = { neg: x => -x, abs: Math.abs, sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos,
     tan: Math.tan, exp: Math.exp, log: Math.log };
   const binary = { "+": (x, y) => x + y, "-": (x, y) => x - y, "*": (x, y) => x * y,
@@ -72,7 +72,7 @@
   function mix(a, b, t) {
     return [(1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1]];
   }
-  /** @param {CracktroMath.Plot} plot */
+  /** @param {MathLayout.Plot} plot */
   function affine({ matrix = [[1, 0], [0, 1]], translate = [0, 0] }, progress) {
     const [u, v] = pair(matrix, "matrix");
     const [a, b] = mix([1, 0], u, progress), [c, d] = mix([0, 1], v, progress);
@@ -168,7 +168,7 @@
     return V.finite(sum * h / 3, "integral");
   }
 
-  /** @param {CracktroMath.Config} config @returns {CracktroMath.Scene} */
+  /** @param {MathLayout.Config} config @returns {MathLayout.Scene} */
   function layout(config) {
     const { width, height } = V.size(config), size = [width, height];
     const { plots, axes = true, progress = 1, tolerance = .5, maxDepth = 8 } = config;
@@ -192,7 +192,7 @@
     if (axes && xDomain[0] <= 0 && xDomain[1] >= 0)
       marks.push({ ...axis, kind: "line", id: V.id("axis", "y"), label: "y axis", x1: X(0), y1: 0, x2: X(0), y2: height });
 
-    /** @param {CracktroMath.Plot} plot @returns {CracktroMath.Result} */
+    /** @param {MathLayout.Plot} plot @returns {MathLayout.Result} */
     function draw(plot, index) {
       const { kind } = plot;
       const id = text(plot.id, "plot id");
@@ -318,5 +318,5 @@
   }
 
   if (typeof module === "object" && module.exports) module.exports = { layout };
-  else globalThis.CracktroMath = { layout };
+  else vizModules.math = { layout };
 })();

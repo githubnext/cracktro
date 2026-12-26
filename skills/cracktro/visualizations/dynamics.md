@@ -11,15 +11,18 @@ happened to stop. All examples here are illustrative, in model units.
 Use `CracktroViz.compute("dynamics", config)` for a worker layout with the
 [shared visualization controls](../visualization-engines.md). Scaffold with
 `--with viz-dynamics` to force inclusion; `--with dynamics` selects the stock simulator.
-For direct calls, load `engine/viz.js`, `engine/plot.js` and `engine/viz-contours.js`
-before `engine/viz-dynamics.js`. In Node, `require("./engine/viz-dynamics.js")`
-loads the helpers. The [typed layout](../engine/viz-dynamics.d.ts) returns a
+Inside the worker the adapter shares [CracktroDynamics](../dynamics.md)
+model laws, the RK4 step and output clock, linear stability, sampling and
+convergence routines. It doesn't install another player or change the native
+model registry. Use `--with phase` and `CracktroDynamics.compute` for native
+traces, interventions, adaptive integration, ensembles or branches.
+The [typed layout](../engine/viz-dynamics.d.ts) returns a
 JSON scene without a DOM or clock. Only `marks` use screen coordinates.
 
 ## Start with a damped oscillator
 
 ```js
-const phase = CracktroDynamics.layout({ model: "oscillator", parameter: 0.35 });
+const phase = await CracktroViz.compute("dynamics", { model: "oscillator", parameter: 0.35 });
 ```
 
 Dots start the trajectories. Read `field` for positions and velocities;
@@ -34,10 +37,18 @@ floating point. Only equilibria within the state domains appear.
 
 | Model | `x'` | `y'` | Equilibria |
 |---|---|---|---|
-| `pitchfork` (default) | `p*x - x^3` | `-y` | Origin, plus `(±sqrt(p), 0)` for `p > 0` |
-| `duffing` | `y` | `p*x - x^3 - 0.8*y` | Same locations, different motion |
+| `planar-pitchfork` (default) | `p*x - x^3` | `-y` | Origin, plus `(±sqrt(p), 0)` for `p > 0` |
+| `unforced-duffing` | `y` | `p*x - x^3 - 0.8*y` | Same locations, different motion |
 | `oscillator` | `y` | `-x - p*y` | Origin |
 | `hopf` | `(p - x^2 - y^2)*x - y` | `x + (p - x^2 - y^2)*y` | Origin |
+
+`planar-pitchfork` adds independent transverse decay to the native **scalar**
+pitchfork, turning the positive-p origin into a saddle. `unforced-duffing`
+fixes the native periodic drive to zero (`gamma: 0`, `delta: 0.8`,
+`alpha: -p`, `beta: 1`); a driven system needs the drive phase too.
+`hopf` sets `mu: p`, `omega: 1`. In all three, p is in `[-10,10]`.
+`oscillator` uses `damped` with `omega: 1`, `gamma: p` for `[0,40]`;
+negative p down to -40 models active gain, not passive damping.
 
 `equilibria` gives `point`, `method`, residual speed, Jacobian `trace` and
 `determinant`. The **local linearization** has a saddle (diamond) for a
@@ -45,13 +56,14 @@ negative determinant. With positive determinant, negative trace means
 stable (filled circle), positive trace unstable (open circle). A singular
 or nearly singular matrix, or nearly zero real parts, can be inconclusive
 (open square). In particular, don't infer nonlinear stability from the
-imaginary eigenvalues at `hopf`, `p = 0`.
+imaginary eigenvalues at `hopf`, `p = 0`. Built-in classifications use a
+numerical Jacobian and real-part tolerance `1e-8`, not an analytical proof.
 
 ## Compare initial states and basins
 
 ```js
-const wells = CracktroDynamics.layout({
-  view: "basins", model: "duffing", parameter: 1,
+const wells = await CracktroViz.compute("dynamics", {
+  view: "basins", model: "unforced-duffing", parameter: 1,
   seeds: [[-0.35, 1.1], [-0.35, -0.4]],
   grid: 31, field: 11, nullclines: 48, dt: 0.05, steps: 320
 });
@@ -61,12 +73,16 @@ Both seeds start left of zero. At time 16 the first is near the right
 well and the second near the left. `trajectories` contains the numerical
 RK4 `points` and `times`, including the initial sample. At the first step
 outside the box the path ends at its last in-box point and sets `escaped`.
+Set `timeDepth` to request indexed 3D line `geometry` per path with elapsed
+time, centered at half the requested duration and scaled by this factor, on Z.
+This is the time-depth view in the [laboratory](examples/deck.js).
 
 `basins` samples cell centers, left to right from the bottom row up. A
 cell's `target` names a stable equilibrium only if its trial is nearby
-at both 90% of the steps (rounded down) and the end. Distance uses axis
-spans as units; the radius is 0.02 or one third of the distance to the
-nearest other equilibrium, whichever is smaller. `target: null` means
+at **every sample** from 90% of the steps (rounded down) through the end.
+Distance uses axis spans as units. The common radius is 0.02 or one third
+of the closest sink-to-other-equilibrium distance, whichever is smaller.
+`target: null` means
 unresolved (faint) or `escaped: true` (darker). These are **finite-time
 estimates**, not certified basins. Slow convergence, a cycle or a narrow
 boundary can defeat the estimate. An exit need not mean divergence.
@@ -74,9 +90,9 @@ boundary can defeat the estimate. An exit need not mean divergence.
 ## Change the parameter, not the initial conditions
 
 ```js
-const family = { model: "pitchfork", range: [-1, 2], samples: 61 };
-const branches = CracktroDynamics.layout({ ...family, view: "bifurcation" });
-const afterTwo = CracktroDynamics.layout({
+const family = { model: "planar-pitchfork", range: [-1, 2], samples: 61 };
+const branches = await CracktroViz.compute("dynamics", { ...family, view: "bifurcation" });
+const afterTwo = await CracktroViz.compute("dynamics", {
   ...family, view: "sweep", seeds: [[-0.1, 0], [0.1, 0]], dt: 0.05, steps: 40
 });
 ```
@@ -92,7 +108,7 @@ states with the same x can overlap. Neither plot tracks periodic orbits.
 ## Custom polynomial or recorded simulation
 
 ```js
-const custom = CracktroDynamics.layout({
+const custom = await CracktroViz.compute("dynamics", {
   model: { dx: [[0, 0, 0, 1], [-1, 1, 0], [1, 1, 2]], dy: [[0.5, 0, 0], [-1, 0, 1]] },
   parameter: 0.3, xDomain: [-1, 1], yDomain: [-1, 1], seeds: [[0, 0]]
 });
@@ -113,7 +129,7 @@ Already running [CracktroSim.dynamics](../simulator-engineering.md#stock-and-flo
 Pass a successful snapshot, **not** its worker or equations:
 
 ```js
-const recorded = CracktroDynamics.layout({
+const recorded = await CracktroViz.compute("dynamics", {
   snapshot: sim.latest(), stocks: ["used", "stock"]
 });
 ```

@@ -1,8 +1,7 @@
 /// <reference path="./viz.d.ts" />
 export = CracktroMatrix;
 
-declare global {
-namespace CracktroMatrix {
+declare namespace CracktroMatrix {
   type Kind = "matrix" | "adjacency" | "dependency" | "correlation" | "distance";
   type Order = "input" | "cluster" | "blocks" | { rows?: readonly string[]; columns?: readonly string[] };
   interface Config extends CracktroViz.Size {
@@ -34,6 +33,6 @@ namespace CracktroMatrix {
   function layout(config: Config): Result;
 }
 
-namespace CracktroViz { interface Engines { matrix: typeof CracktroMatrix } }
-interface Window { CracktroMatrix?: typeof CracktroMatrix }
+declare global {
+  namespace CracktroViz { interface Engines { matrix: typeof CracktroMatrix } }
 }

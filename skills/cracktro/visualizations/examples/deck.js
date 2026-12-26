@@ -22,18 +22,15 @@ import visualizationStudies from "./studies.mjs";
         async prepare({ signal }) {
           if (field) {
             const { config } = study.views(100)[0];
-            const result = await CracktroViz.compute("field", { ...config, isolines: false, heightScale: 1.7 }, { signal });
-            geometries.relief = result.geometry;
+            geometries.relief = await CracktroViz.transform("field", "heightField", [config, 1.7], { signal });
           } else {
             // The linear oscillator scales with its initial velocity. Time runs along Z.
             const { trajectories: [path] } = await CracktroViz.compute("dynamics", {
               model: "oscillator", parameter: 0, seeds: [[0,1]], steps: 256,
-              dt: 4 * Math.PI / 256, field: 0, nullclines: 0,
+              dt: 4 * Math.PI / 256, field: 0, nullclines: 0, timeDepth: 1 / 3,
             }, { signal });
-            const positions = path.points.flatMap(([x,y], i) => [x, y, (path.times[i] - 2 * Math.PI) / 3]);
-            const indices = path.points.slice(1).flatMap((_, i) => [i, i + 1]);
-            geometries.orbit = { mode: "lines", positions, indices };
-            geometries.samples = { mode: "points", positions };
+            geometries.orbit = path.geometry;
+            geometries.samples = { mode: "points", positions: path.geometry.positions };
           }
         },
       },

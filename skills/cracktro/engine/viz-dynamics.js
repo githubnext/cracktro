@@ -1,21 +1,22 @@
-/// <reference path="./viz-dynamics.d.ts" />
+/// <reference path="./phase.d.ts" />
 // Autonomous planar systems and recorded stock histories. See visualizations/dynamics.md.
+/** @import * as DynamicsLayout from "./viz-dynamics.js" */
 (() => {
   "use strict";
   const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
-  const Plot = typeof module === "object" && module.exports ? require("./plot.js") : globalThis.CracktroPlot;
-  const Contours = typeof module === "object" && module.exports ? require("./viz-contours.js") : globalThis.CracktroContours;
+  const Plot = typeof module === "object" && module.exports ? require("./viz-plot.js") : vizModules.plot;
+  const Contours = typeof module === "object" && module.exports ? require("./viz-contours.js") : vizModules.contours;
 
-  // Each monomial is (constant + slope * parameter) * x^i * y^j.
-  const models = {
-    oscillator: { dx: [[1, 0, 1]], dy: [[-1, 1, 0], [0, 0, 1, -1]] },
-    pitchfork: { dx: [[0, 1, 0, 1], [-1, 3, 0]], dy: [[-1, 0, 1]] },
-    duffing: { dx: [[1, 0, 1]], dy: [[0, 1, 0, 1], [-1, 3, 0], [-0.8, 0, 1]] },
-    hopf: {
-      dx: [[0, 1, 0, 1], [-1, 0, 1], [-1, 3, 0], [-1, 1, 2]],
-      dy: [[1, 1, 0], [0, 0, 1, 1], [-1, 2, 1], [-1, 0, 3]],
-    },
-  };
+  if (typeof module === "object" && "require" in module && typeof module.require === "function") {
+    module.require("./phase.js");
+    module.require("./phase-models.js");
+    module.require("./phase-analysis.js");
+  }
+  // Private worker primitives are not part of the page's phase API.
+  const D = /** @type {CracktroPhase.API & { numeric: {
+   * parameters(model: CracktroPhase.Model, overrides: CracktroPhase.Parameters): CracktroPhase.Parameters;
+   * rk4(rate: (t: number, x: number[]) => number[], t: number, x: number[], step: number): number[];
+   * } }} */ (CracktroDynamics);
   const fmt = x => String(Number(x.toPrecision(4)));
   const pair = p => `(${fmt(p[0])}, ${fmt(p[1])})`;
   const span = axis => axis[1] - axis[0];
@@ -33,6 +34,44 @@
     return [axis[0], axis[1]];
   }
 
+  // The registered Duffing model is forced and pitchfork is scalar, so name the planar variants explicitly.
+  function builtIn(id, parameter) {
+    const { damped, pitchfork, duffing, hopf } = D.models;
+    if (pitchfork.kind !== "continuous") throw new TypeError("Expected a continuous pitchfork model");
+    const roots = mu => pitchfork.equilibria({ mu }).map(([x]) => [x, 0]);
+    /** @type {CracktroPhase.Model} */
+    let source;
+    let overrides;
+    switch (id) {
+      case "oscillator":
+        source = parameter < 0 ? { ...damped, parameters: { ...damped.parameters,
+          gamma: { ...damped.parameters.gamma, domain: [-40, 0] } },
+          assumptions: ["Active gain, not passive damping."] } : damped;
+        overrides = { omega: 1, gamma: parameter };
+        break;
+      case "hopf":
+        source = hopf;
+        overrides = { mu: parameter, omega: 1 };
+        break;
+      case "planar-pitchfork":
+        source = { ...pitchfork, variables: [...pitchfork.variables, { name: "y", unit: "1" }],
+          initial: [...pitchfork.initial, 0], assumptions: [...pitchfork.assumptions, "Independent transverse decay."],
+          rate: (t, x, p) => [pitchfork.rate(t, x, p)[0], -x[1]], equilibria: p => roots(p.mu) };
+        overrides = { mu: parameter };
+        break;
+      case "unforced-duffing":
+        source = { ...duffing, autonomous: true, assumptions: ["Zero drive, unit cubic stiffness."],
+          equilibria: p => roots(-p.alpha) };
+        overrides = { delta: .8, alpha: -parameter, beta: 1, gamma: 0 };
+        break;
+      default: throw new TypeError(`Unknown planar model: ${id}`);
+    }
+    if (source.kind !== "continuous") throw new TypeError(`Expected a continuous model for ${id}`);
+    const parameters = D.numeric.parameters(source, overrides);
+    return { rate: (t, x) => source.rate(t, x, parameters), source, parameters };
+  }
+
+  // Each monomial is (constant + slope * parameter) * x^i * y^j.
   function polynomial(terms, parameter) {
     if (!Array.isArray(terms) || terms.length > 10) throw new TypeError("Expected up to 10 polynomial terms per component");
     const coefficients = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
@@ -54,23 +93,23 @@
   }
 
   function system(model, parameter) {
-    const spec = typeof model === "string" && Object.hasOwn(models, model) ? models[model] : model;
-    if (!spec || typeof spec !== "object" || Array.isArray(spec))
+    if (typeof model === "string") return builtIn(model, parameter);
+    if (!model || typeof model !== "object" || Array.isArray(model))
       throw new TypeError("Expected a built-in model ID or polynomial {dx, dy}");
-    const f = polynomial(spec.dx, parameter), g = polynomial(spec.dy, parameter);
+    const f = polynomial(model.dx, parameter), g = polynomial(model.dy, parameter);
     function jacobian(x, y) {
       const a = f.dx(x, y), b = f.dy(x, y), c = g.dx(x, y), d = g.dy(x, y);
       const norm = Math.max(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d));
-      return { a, b, c, d, trace: a + d, det: a * d - b * c, norm };
+      return { a, b, c, d, det: a * d - b * c, norm };
     }
-    return { f, g, jacobian, model, parameter };
+    return { f, g, jacobian, rate: (_, [x, y]) => [f.at(x, y), g.at(x, y)] };
   }
 
   // Multi-start Newton finds isolated candidates only. Do not turn a singular
   // line of zeros (or a small residual alone) into a cloud of equilibria.
   function newton({ f, g, jacobian }, box) {
     const roots = [];
-    const [xs, ys] = box.map(axis => Plot.linear(axis).ticks(8).map(t => t.value));
+    const [xs, ys] = box.map(axis => D.axis(axis, 9));
     for (const x0 of xs) for (const y0 of ys) {
       let x = x0, y = y0;
       for (let step = 0; step < 24; step++) {
@@ -91,42 +130,38 @@
   }
 
   function equilibria(sys, box) {
-    const { model, parameter, f, g, jacobian } = sys;
-    const analytical = typeof model === "string";
-    const roots = analytical ? [[0, 0]] : newton(sys, box);
-    if ((model === "pitchfork" || model === "duffing") && parameter > 0)
-      roots.push([-Math.sqrt(parameter), 0], [Math.sqrt(parameter), 0]);
-    const result = [];
-    roots.forEach((point, i) => {
-      if (!inside(point, box)) return;
-      const { trace, det, norm } = jacobian(...point);
-      const tol = 1e-10 * norm;
-      const stability = det < -tol * norm ? "saddle" : det <= tol * norm || Math.abs(trace) <= tol ? "inconclusive"
-        : trace < 0 ? "stable" : "unstable";
-      result.push({
-        id: analytical ? ["origin", "left", "right"][i] : `root-${i}`, point, stability,
-        method: analytical ? "analytical" : "newton", trace, determinant: det === 0 ? 0 : det,
-        residual: Math.hypot(f.at(...point), g.at(...point)),
-      });
+    const { source, parameters, jacobian } = sys;
+    if (source) {
+      return source.equilibria(parameters).filter(point => inside(point, box))
+        .sort(([x], [y]) => Math.abs(x) - Math.abs(y)).map(point => {
+          const { type, matrix: [[a, b], [c, d]], residual } = D.stability(source, point, { parameters, tolerance: 1e-8 });
+          return { id: point[0] < 0 ? "left" : point[0] > 0 ? "right" : "origin", point,
+            method: "analytical", stability: type === "unresolved" ? "inconclusive" : type.split(" ")[0],
+            trace: a + d + 0, determinant: a * d - b * c + 0, residual };
+        });
+    }
+    // Polynomial derivatives are exact; use a relative threshold for slow systems.
+    return newton(sys, box).map((point, i) => {
+      const { a, b, c, d, det, norm } = jacobian(...point);
+      const rates = D.eigen([[a, b], [c, d]]).map(v => v.re);
+      const stability = rates.some(v => Math.abs(v) <= 1e-10 * norm) ? "inconclusive" :
+        rates.every(v => v < 0) ? "stable" : rates.every(v => v > 0) ? "unstable" : "saddle";
+      return { id: `root-${i}`, point, stability, method: "newton", trace: a + d + 0, determinant: det + 0,
+        residual: Math.hypot(...sys.rate(0, point)) };
     });
-    return result;
   }
 
-  function integrate({ f, g }, seed, { dt, steps, box }, points) {
-    let [x, y] = seed, tail = seed;
+  // Use the phase solver's clock, but stop on first exit even if a longer run would return.
+  function integrate({ rate }, seed, { dt, steps, box }, points) {
+    let point = seed;
     for (let i = 1; i <= steps; i++) {
-      const u1 = dt * f.at(x, y), v1 = dt * g.at(x, y);
-      const u2 = dt * f.at(x + u1 / 2, y + v1 / 2), v2 = dt * g.at(x + u1 / 2, y + v1 / 2);
-      const u3 = dt * f.at(x + u2 / 2, y + v2 / 2), v3 = dt * g.at(x + u2 / 2, y + v2 / 2);
-      const u4 = dt * f.at(x + u3, y + v3), v4 = dt * g.at(x + u3, y + v3);
-      x += (u1 + 2 * u2 + 2 * u3 + u4) / 6;
-      y += (v1 + 2 * v2 + 2 * v3 + v4) / 6;
-      if (!Number.isFinite(x) || !Number.isFinite(y)) throw new RangeError("RK4 overflow; reduce dt or rescale the model");
-      if (!inside([x, y], box)) return null;
-      if (i === Math.floor(steps * 0.9)) tail = [x, y];
-      if (points) points.push([x, y]);
+      const t = (i - 1) * dt;
+      point = D.numeric.rk4(rate, t, point, i * dt - t);
+      if (!point.every(Number.isFinite)) throw new RangeError("RK4 overflow; reduce dt or rescale the model");
+      if (!inside(point, box)) return null;
+      points?.push(point);
     }
-    return { point: [x, y], tail };
+    return point;
   }
 
   function grid(box, count, visit) {
@@ -135,36 +170,53 @@
   }
 
   function portrait(scene, sys, options) {
-    const { box, field, nullclines, cells, seeds, dt } = options;
+    const { box, field, nullclines, cells, seeds, dt, steps, timeDepth } = options;
     scene.equilibria = equilibria(sys, box);
     if (field) grid(box, field, point => {
-      scene.field.push({ point, velocity: [sys.f.at(...point), sys.g.at(...point)] });
+      scene.field.push({ point, velocity: sys.rate(0, point).map(v => v + 0) });
     });
     if (nullclines) {
       const [x, y] = box.map(axis => Plot.linear([0, nullclines], axis).position);
-      for (const [component, polynomial] of [["dx", sys.f], ["dy", sys.g]]) {
+      const vectors = D.grid(box, nullclines + 1).map(point => sys.rate(0, point));
+      for (const [k, component] of ["dx", "dy"].entries()) {
         const values = Array.from({ length: nullclines + 1 }, (_, j) =>
-          Array.from({ length: nullclines + 1 }, (_, i) => polynomial.at(x(i), y(j))));
+          Array.from({ length: nullclines + 1 }, (_, i) => vectors[j * (nullclines + 1) + i][k]));
         scene.nullclines[component] = Contours.segments(values, 0).map(line => line.map(([i, j]) => [x(i), y(j)]));
       }
     }
     for (const seed of seeds) {
       const points = [[...seed]];
       const end = integrate(sys, seed, options, points);
-      scene.trajectories.push({ method: "rk4", points, times: points.map((_, i) => i * dt), escaped: !end });
+      const times = points.map((_, i) => i * dt);
+      const path = { method: "rk4", points, times, escaped: !end };
+      if (timeDepth !== undefined) {
+        const positions = points.flatMap(([x, y], i) => [x, y, V.finite((times[i] - steps * dt / 2) * timeDepth, "depth")]);
+        path.geometry = { mode: "lines", positions, indices: points.slice(1).flatMap((_, i) => [i, i + 1]) };
+      }
+      scene.trajectories.push(path);
     }
     if (!cells) return;
-    const distance = (p, q) => Math.hypot((p[0] - q[0]) / span(box[0]), (p[1] - q[1]) / span(box[1]));
-    const sinks = scene.equilibria.filter(root => root.stability === "stable").map(root => {
-      const others = scene.equilibria.filter(other => root !== other);
-      const radius = Math.min(0.02, ...others.map(other => distance(root.point, other.point) / 3));
-      return { ...root, radius };
+    const normalize = p => p.map((x, i) => (x - box[i][0]) / span(box[i]));
+    const sinks = scene.equilibria.filter(root => root.stability === "stable");
+    const targets = sinks.map(root => normalize(root.point));
+    const dwell = steps - Math.floor(steps * .9) + 1;
+    let tolerance = .02;
+    sinks.forEach((sink, i) => {
+      for (const root of scene.equilibria) if (root !== sink) {
+        const [x, y] = normalize(root.point);
+        tolerance = Math.min(tolerance, Math.hypot(x - targets[i][0], y - targets[i][1]) / 3);
+      }
     });
     grid(box, cells, point => {
-      const end = integrate(sys, point, options);
-      const target = end && sinks.find(sink =>
-        distance(sink.point, end.point) <= sink.radius && distance(sink.point, end.tail) <= sink.radius);
-      scene.basins.push({ point, target: target?.id ?? null, escaped: !end });
+      const points = [point];
+      const end = integrate(sys, point, options, points);
+      let target = null;
+      if (end && sinks.length) {
+        const samples = points.slice(-dwell).map((p, i) => ({ x: normalize(p), t: i * dt }));
+        const match = D.convergence({ samples }, targets, { dwell, tolerance });
+        if (match.index >= 0) target = sinks[match.index].id;
+      }
+      scene.basins.push({ point, target, escaped: !end });
     });
   }
 
@@ -314,7 +366,7 @@
     return { ...scene, xDomain: xAxis, yDomain: yAxis };
   }
 
-  /** @param {CracktroDynamicsLayout.Config} config */
+  /** @param {DynamicsLayout.Config} config */
   function layout(config = {}) {
     if (!config || typeof config !== "object" || Array.isArray(config)) throw new TypeError("Expected a dynamics config");
     const { snapshot, view = snapshot === undefined ? "phase" : "history" } = config;
@@ -323,7 +375,7 @@
     if (view === "history") return history(scene, config);
     if (snapshot !== undefined || !["phase", "basins", "bifurcation", "sweep"].includes(view))
       throw new RangeError("Expected phase, basins, bifurcation, sweep or a history snapshot");
-    const { model = "pitchfork", parameter = 1, xDomain = [-2, 2], yDomain = [-2, 2], range = [-1, 1],
+    const { model = "planar-pitchfork", parameter = 1, xDomain = [-2, 2], yDomain = [-2, 2], range = [-1, 1], timeDepth,
       field = 13, nullclines = 40, grid = 23, steps = 240, dt = 0.05, samples = 61 } = config;
     const box = [domain(xDomain, "xDomain"), domain(yDomain, "yDomain")];
     const interval = domain(range, "range");
@@ -344,26 +396,27 @@
     }
     if (steps * (cells * cells + seeds.length * (view === "sweep" ? samples : 1)) > 500000)
       throw new RangeError("Reduce grid, samples, seeds or steps: at most 500000 integration steps per layout");
-    const options = { box, steps, dt, cells, seeds, field, nullclines };
+    if (timeDepth !== undefined) scalar(timeDepth, "timeDepth");
+    const options = { box, steps, dt, cells, seeds, field, nullclines, timeDepth };
     const name = typeof model === "string" ? model : "polynomial";
     const method = typeof model === "string" ? "analytical equilibria" : "numerical Newton candidates";
     const integration = `numerical RK4 (dt=${fmt(dt)}, T=${fmt(dt * steps)})`;
     if (view === "bifurcation" || view === "sweep") {
       const branches = view === "bifurcation";
-      for (const { value: p } of Plot.linear(interval).ticks(samples - 1)) {
+      for (const p of D.axis(interval, samples)) {
         const sys = system(model, p);
         scene.sweep.push({ parameter: p, equilibria: branches ? equilibria(sys, box) : [],
-          endpoints: branches ? [] : seeds.map(seed => integrate(sys, seed, options)?.point ?? null) });
+          endpoints: branches ? [] : seeds.map(seed => integrate(sys, seed, options)) });
       }
       const escaped = scene.sweep.reduce((n, row) => n + row.endpoints.filter(p => !p).length, 0);
-      const description = branches ? `x of ${method}, local linear stability` :
+      const description = branches ? `x of ${method}, numerical local linear stability` :
         `final x by ${integration}, ${escaped} exits omitted; not equilibria`;
       scene.summary = `${name} ${view}: ${description}. ${samples} samples of p from ${fmt(range[0])} to ${fmt(range[1])}.`;
       return draw(scene, [interval, box[0]], ["p", branches ? "x*" : "x(T)"]);
     }
     portrait(scene, system(model, parameter), options);
     const roots = scene.equilibria.map(root => `${root.stability} ${pair(root.point)}`).join(", ");
-    scene.summary = `${name} ${view}, p=${fmt(parameter)}: ${method} with local linear stability: ${roots || "none found in domain"}.`;
+    scene.summary = `${name} ${view}, p=${fmt(parameter)}: ${method} with numerical local linear stability: ${roots || "none found in domain"}.`;
     if (field) scene.summary += " Arrows show direction, not speed.";
     if (nullclines) scene.summary += " Nullclines are sampled.";
     if (seeds.length) {
@@ -383,5 +436,5 @@
 
   const api = { layout };
   if (typeof module === "object" && module.exports) module.exports = api;
-  else globalThis.CracktroDynamicsLayout = api;
+  else vizModules.dynamics = api;
 })();

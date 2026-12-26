@@ -1,13 +1,12 @@
 /// <reference path="./viz.d.ts" />
 export = CracktroDynamicsLayout;
 
-declare global {
-namespace CracktroDynamicsLayout {
+declare namespace CracktroDynamicsLayout {
   type Point = Readonly<CracktroViz.Point>;
   type View = "phase" | "basins" | "bifurcation" | "sweep" | "history";
   /** (constant + slope * parameter) * x^xPower * y^yPower, total degree at most three. */
   type Term = readonly [constant: number, xPower: number, yPower: number, slope?: number];
-  type Model = "oscillator" | "pitchfork" | "duffing" | "hopf" |
+  type Model = "oscillator" | "planar-pitchfork" | "unforced-duffing" | "hopf" |
     { dx: readonly Term[]; dy: readonly Term[] };
   /** Structural subset of a successful CracktroSim.dynamics snapshot. */
   interface Snapshot {
@@ -26,6 +25,8 @@ namespace CracktroDynamicsLayout {
     seeds?: readonly Point[];
     dt?: number;
     steps?: number;
+    /** Add 3D line geometry, Z = (t - half the requested duration) times this factor. */
+    timeDepth?: number;
     /** Direction samples per side and nullcline intervals per side. Zero disables a layer. */
     field?: number;
     nullclines?: number;
@@ -52,6 +53,7 @@ namespace CracktroDynamicsLayout {
     points: Point[];
     times: number[];
     escaped: boolean;
+    geometry?: { mode: "lines"; positions: number[]; indices: number[] };
   }
   interface Basin {
     point: Point;
@@ -80,5 +82,6 @@ namespace CracktroDynamicsLayout {
   function layout(config: Config): Scene;
 }
 
-namespace CracktroViz { interface Engines { dynamics: typeof CracktroDynamicsLayout } }
+declare global {
+  namespace CracktroViz { interface Engines { dynamics: typeof CracktroDynamicsLayout } }
 }

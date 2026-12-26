@@ -1,8 +1,7 @@
 /// <reference path="./viz.d.ts" />
 export = CracktroSets;
 
-declare global {
-namespace CracktroSets {
+declare namespace CracktroSets {
   type Member = string | number;
   interface InputSet { id: string; label?: string; members: readonly Member[] }
   type View = "upset" | "matrix" | "lattice" | "euler" | "venn";
@@ -40,6 +39,9 @@ namespace CracktroSets {
   function layout(config: Config): Scene;
 }
 
-namespace CracktroViz { interface Engines { sets: typeof CracktroSets } }
-interface Window { CracktroSets?: typeof CracktroSets }
+declare global {
+  namespace CracktroViz {
+    interface Engines { sets: typeof CracktroSets }
+    interface Transforms { sets: Omit<typeof CracktroSets, "layout"> }
+  }
 }

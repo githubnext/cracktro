@@ -29,6 +29,10 @@ namespace CracktroViz {
   }
   /** Optional engine declarations augment this registry with their own typed layout. */
   interface Engines {}
+  interface Transforms {}
+  interface WorkerOptions { signal?: AbortSignal }
+  type Operation<K extends keyof Transforms, M extends keyof Transforms[K]> =
+    Extract<Transforms[K][M], (...args: never[]) => unknown>;
   type Engine = keyof Engines;
   type Config<K extends Engine> = Parameters<Engines[K]["layout"]>[0];
   type Result<K extends Engine> = ReturnType<Engines[K]["layout"]>;
@@ -51,7 +55,9 @@ namespace CracktroViz {
   function hitTest(scene: Scene, x: number, y: number, tolerance?: number): Mark | undefined;
   function select(scene: Scene, key: string): Mark[];
   function svg(scene: Scene): SVGSVGElement;
-  function compute<K extends Engine>(engine: K, config: Config<K>, options?: { signal?: AbortSignal }): Promise<Result<K>>;
+  function compute<K extends Engine>(engine: K, config: Config<K>, options?: WorkerOptions): Promise<Result<K>>;
+  function transform<K extends keyof Transforms, M extends keyof Transforms[K]>(engine: K, method: M,
+    args: Readonly<Parameters<Operation<K, M>>>, options?: WorkerOptions): Promise<ReturnType<Operation<K, M>>>;
   function mount(host: HTMLElement, source: Source & { progress?: `--${string}` }): View;
   function update(host: HTMLElement, states: readonly Config<Engine>[]): Promise<void>;
   function story<K extends Engine>(engine: K, options: CracktroDeck.StepperOptions & {

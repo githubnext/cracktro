@@ -1,8 +1,7 @@
 /// <reference path="./viz.d.ts" />
 export = CracktroMath;
 
-declare global {
-namespace CracktroMath {
+declare namespace CracktroMath {
   type Point = Readonly<CracktroViz.Point>;
   type Pair = readonly [Point, Point];
   type Expression<V extends "x" | "y" | "t" = "x"> =
@@ -59,6 +58,6 @@ namespace CracktroMath {
   function layout(config: Config): Scene;
 }
 
-namespace CracktroViz { interface Engines { math: typeof CracktroMath } }
-interface Window { CracktroMath?: typeof CracktroMath }
+declare global {
+  namespace CracktroViz { interface Engines { math: typeof CracktroMath } }
 }

@@ -49,15 +49,28 @@ the dictionary is not a deck manifest.
 
 ## One contract, no new renderer
 
-`CracktroMatrix.layout(config)` and its peers are synchronous, deterministic
-functions for small inputs, tests and offline preparation. A browser can
-instead `await CracktroViz.compute("matrix", config, { signal })` to get the
-same result in a dedicated worker. Keep configurations plain data: finite
+All ten engines compute in Web Workers. Use `CracktroViz.story` for presenter
+steps or `await CracktroViz.compute("matrix", config, { signal })` for a
+single result. Use `transform` for a standalone calculation, e.g.:
+
+```js
+const bounds = await CracktroViz.transform("plot", "domain", [[3, 7, 14], { zero: true }], { signal });
+const shared = await CracktroViz.transform("sets", "intersection", [sets], { signal });
+```
+
+Pass a literal engine ID, an allowed operation and its arguments as an
+array. Each request owns a worker, so batch rows or points rather than
+starting one job per mark. Use the guides' `await` examples in an async
+hook, not `build()` or a frame callback. On the page, only bind controls,
+sample transitions, select and paint returned geometry. In Node, tests and
+offline preparation can call `require("./engine/viz-matrix.js").layout(config)`
+or the corresponding engine directly. Keep configurations plain data: finite
 numbers, strings, booleans, arrays, records and explicitly supported nulls.
 No scripts, function values, URLs for models or imports, clock or live DOM.
 Use stable entity IDs, fixed sample order and the same units across states.
 
-Every [typed result](engine/viz.d.ts) contains:
+Use `CracktroViz.Config<"matrix">` for the input and `CracktroViz.Result<"matrix">`
+for the return value. Every [typed layout](engine/viz.d.ts) contains:
 
 - `width`, `height` (default 640 by 400), `summary` (accessible text) and
   `marks` in paint order. Additional analytical fields are documented by
@@ -98,7 +111,7 @@ CracktroDeck.slide({
     const host = CracktroDeck.h("div", { style: "height:600px" });
     const title = CracktroDeck.h("h1", {}, "API and DB call each other");
     const el = CracktroDeck.h("section", { class: "slide" }, title, host);
-    /** @type {CracktroMatrix.Config} */
+    /** @type {CracktroViz.Config<"matrix">} */
     const calls = { kind: "dependency", rows: ["API", "DB", "UI"],
       entries: [["UI", "API"], ["API", "DB"], ["DB", "API"]] };
     const hooks = CracktroViz.story("matrix", { el, host,
@@ -129,9 +142,9 @@ unmatched or incompatible marks. In-between frames are not new observations.
 Use `await CracktroViz.update(host, nextStates)` on an active worker output
 for a filter or slider. Keep the state count and engine unchanged. A newer
 update cancels stale work. Leaving aborts the visit, terminates pending
-workers and removes the SVG. For standalone `compute`, pass an
+workers and removes the SVG. For standalone `compute` and `transform`, pass an
 `AbortController` signal and abort on disposal. Handle rejected jobs;
-there is no expensive synchronous fallback. Graph jobs transfer only
+there is no main-thread fallback. Graph jobs transfer only
 portable fields and reject over 50,000 marks across one output's states.
 Use far fewer on stage: interpolation and DOM updates still cost work
 per mark and vertex. Aggregate, filter or precompute instead of dropping
@@ -140,18 +153,21 @@ observations silently.
 ## Load only what the deck uses
 
 [Scaffold](setup-build.md) detects literal `CracktroViz.story("flow", ...)`,
-`CracktroViz.compute("flow", ...)` and inline `graph.viz` configurations.
-It copies the worker, requested engines and their helpers but loads only
-`viz.js` on the page for worker-only calls. Direct globals like `CracktroFlow`
-also load page scripts. For indirect choices force `--with viz-flow,viz-sets`
-and rerun scaffold with `--typecheck`. Use `plot` for Plot, `viz` for the
-adapter and `viz-dynamics` for phase portraits (`dynamics` is the simulator).
-Serve over HTTP(S), not `file:`. Keep workers beside `viz.js`.
+`CracktroViz.compute("flow", ...)`, `CracktroViz.transform("plot", ...)`
+and inline `graph.viz` configurations. It copies the worker, requested
+engines, declarations and helpers. Only `viz.js` is a page script; don't
+add tags for `viz-*.js`. For indirect choices force `--with viz-flow,viz-sets`
+and rerun scaffold with `--typecheck`. Serve over HTTP(S), not `file:`.
+Keep the worker and its modules beside `viz.js`. Use `--with viz` alone
+to render precomputed scenes.
 
-Only Plot can run standalone without Viz. Matrix, Flow, Hierarchy and Sets
-need just Viz. Field adds shared marching squares (`viz-contours.js`);
-Multivariate adds Plot; Dynamics, Math and Decision use both helpers.
-No new packages or network resources are needed at runtime.
+Matrix, Flow, Hierarchy and Sets need just Viz. Field adds shared marching
+squares; Multivariate adds Plot; Math and Decision use both helpers. Dynamics
+also uses the [native phase](dynamics.md) core, model definitions and analysis
+inside its worker. `viz-dynamics` does not install the native `phase` player
+or select the `dynamics` stock simulator. `viz-plot` selects the analytical
+worker, whereas `plot` still exposes only `CracktroPlot.linear` for existing
+CSS and SVG rendering. No new runtime packages or external services.
 
 ## What to reuse
 

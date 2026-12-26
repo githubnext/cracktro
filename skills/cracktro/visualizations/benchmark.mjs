@@ -14,12 +14,12 @@ cases.push(
     data: Array.from({ length: 5000 }, (_, i) => ({ id: String(i), value: random() })) }]],
   ["matrix", "72 x 32 profiles", [{ kind: "correlation", order: "cluster",
     vectors: Array.from({ length: 72 }, () => Array.from({ length: 32 }, random)) }]],
-  ["dynamics", "35 x 35 basin", [{ view: "basins", model: "duffing", grid: 35, steps: 320 }]],
+  ["dynamics", "35 x 35 basin", [{ view: "basins", model: "unforced-duffing", grid: 35, steps: 320 }]],
 );
 
 function measure(engine, workload, configs) {
   if (!Viz.engines.includes(engine)) throw new Error(`Unknown engine: ${engine}`);
-  const { layout } = require(`../engine/${engine === "plot" ? "plot" : `viz-${engine}`}.js`);
+  const { layout } = require(`../engine/viz-${engine}.js`);
   const run = () => configs.map(config => layout(config));
   const scenes = run().map(Viz.validate);
   const marks = scenes.reduce((total, scene) => total + scene.marks.length, 0);

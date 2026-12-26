@@ -179,7 +179,7 @@
   }
 
   // A job owns its worker: cancellation can interrupt even a synchronous clustering pass.
-  async function run(engine, states, signal, geometryOnly) {
+  async function run(engine, job, signal) {
     if (!engines.includes(engine)) throw new TypeError(`Unknown visualization engine ${engine}`);
     signal?.throwIfAborted();
     if (!source) throw new Error("CracktroViz: use layout() outside a browser; serve viz.js over HTTP(S) for workers");
@@ -189,10 +189,10 @@
       return await new Promise((resolve, reject) => {
         stop = () => reject(signal.reason);
         signal?.addEventListener("abort", stop, { once: true });
-        worker.onmessage = ({ data }) => data.error ? reject(new Error(data.error)) : resolve(data.scenes);
+        worker.onmessage = ({ data }) => data.error ? reject(new Error(data.error)) : resolve(data.result);
         worker.onmessageerror = () => reject(new Error("CracktroViz: invalid worker reply"));
         worker.onerror = e => reject(new Error(e.message || "CracktroViz: worker failed to load"));
-        worker.postMessage({ engine, states, geometryOnly });
+        worker.postMessage({ engine, ...job });
       });
     } finally {
       signal?.removeEventListener("abort", stop);
@@ -201,7 +201,12 @@
   }
   /** @param {{signal?: AbortSignal}} [options] */
   async function compute(engine, config, options = {}) {
-    return (await run(engine, [config], options.signal, false))[0];
+    return run(engine, { config }, options.signal);
+  }
+  /** @param {{signal?: AbortSignal}} [options] */
+  async function transform(engine, method, args, options = {}) {
+    if (typeof method !== "string" || !Array.isArray(args)) throw new TypeError("Expected a transform name and argument list");
+    return run(engine, { method, args }, options.signal);
   }
 
   // The runtime owns visit, step and export clocks. No layout work in tick().
@@ -241,7 +246,7 @@
       failure = undefined;
       const current = job = new AbortController();
       host.setAttribute("aria-busy", "true");
-      pending = run(engine, configs, current.signal, true).then(result => {
+      pending = run(engine, { states: configs }, current.signal).then(result => {
         if (current.signal.aborted) return;
         layouts = result;
         last = undefined;
@@ -308,7 +313,7 @@
     } };
   }
 
-  const api = { engines, size, id, finite, integer, validate, interpolate, select, hitTest, svg, compute, mount, update, story };
+  const api = { engines, size, id, finite, integer, validate, interpolate, select, hitTest, svg, compute, transform, mount, update, story };
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.CracktroViz = api;
 })();

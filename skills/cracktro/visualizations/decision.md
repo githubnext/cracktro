@@ -4,23 +4,19 @@ keywords: CracktroDecision, Pareto frontier, dominance, trade-offs, decision bou
 
 # Compare alternatives with CracktroDecision
 
-Use `CracktroDecision.layout(config)` to see which options survive a trade-off,
+Use `await CracktroViz.compute("decision", config)` to see which options survive a trade-off,
 where a response meets a target, or which input changes the outcome most.
 It plots supplied data, not a solver or a recommendation. The examples are synthetic.
 
-For a worker use `await CracktroViz.compute("decision", config)`; force
-`--with viz-decision` when the [scaffolder](../setup-build.md) cannot see a
-literal engine name. For direct use load `engine/viz.js`, `engine/plot.js`,
-`engine/viz-contours.js`, then `engine/viz-decision.js`. In Node,
-`require("./engine/viz-decision.js")` loads the helpers. The layout needs
-no DOM, callbacks or external libraries.
+Force `--with viz-decision` when the [scaffolder](../setup-build.md) cannot
+see a literal engine name. The worker needs no DOM, callbacks or external libraries.
 The [typed result](../engine/viz-decision.d.ts) is a `CracktroViz.Scene`:
 only `marks` use screen coordinates. Check `view` for the results below.
 
 ## Pareto frontier and dominance
 
 ```js
-const choices = CracktroDecision.layout({
+const choices = await CracktroViz.compute("decision", {
   xLabel: "Cost ($/h)", yLabel: "Jobs/h",
   points: [
     { id: "Lean", x: 2, y: 40 },
@@ -47,7 +43,7 @@ profiles with [CracktroMultivariate](multivariate.md) before projecting.
 ## Response surface, feasible region and optimization trajectory
 
 ```js
-const search = CracktroDecision.layout({
+const search = await CracktroViz.compute("decision", {
   xLabel: "Cache (GiB)", yLabel: "Timeout (s)",
   xDomain: [1, 4], yDomain: [10, 40],
   surface: [[0, 1, 2, 1], [1, 3, 5, 3], [2, 5, 8, 5], [1, 3, 5, 3]],
@@ -81,7 +77,7 @@ segments nor the last point prove feasibility, convergence or optimality.
 ## Alternative: one-way sensitivity
 
 ```js
-const drivers = CracktroDecision.layout({
+const drivers = await CracktroViz.compute("decision", {
   baseline: 10, xLabel: "Days",
   factors: [
     { id: "Reviewers", low: 14, high: 8 },
@@ -107,10 +103,10 @@ assumptions and warnings alongside the chart.
 
 ```js
 // Monte Carlo duration experiments: smaller spread and shorter time are better.
-const times = CracktroDecision.layout({ state: pilotState, goals: ["min", "min"] });
+const times = await CracktroViz.compute("decision", { state: pilotState, goals: ["min", "min"] });
 
 // A logistic fit with cache and timeout as predictors, in that order.
-const success = CracktroDecision.layout({
+const success = await CracktroViz.compute("decision", {
   state: fitState, xDomain: [1, 4], yDomain: [10, 40], threshold: 0.9,
 });
 ```

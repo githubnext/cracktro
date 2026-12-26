@@ -1,8 +1,7 @@
 /// <reference path="./viz.d.ts" />
 
 export = CracktroMultivariate;
-declare global {
-namespace CracktroMultivariate {
+declare namespace CracktroMultivariate {
   type Interval = readonly [number, number];
   interface Axis {
     id: string;
@@ -37,8 +36,9 @@ namespace CracktroMultivariate {
   function invert(axis: Pick<Axis, "domain">, position: number, range?: Interval): number;
 }
 
-namespace CracktroViz {
-  interface Engines { multivariate: typeof CracktroMultivariate }
-}
-interface Window { CracktroMultivariate?: typeof CracktroMultivariate }
+declare global {
+  namespace CracktroViz {
+    interface Engines { multivariate: typeof CracktroMultivariate }
+    interface Transforms { multivariate: Omit<typeof CracktroMultivariate, "layout"> }
+  }
 }

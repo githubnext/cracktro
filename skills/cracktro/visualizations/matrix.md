@@ -8,8 +8,7 @@ Use a heatmap to compare values at named row/column intersections, or switch
 from arrows to cells to see cycles in a directed network. For a grid of
 scatterplots instead, use [CracktroMultivariate](multivariate.md).
 
-Load `engine/viz.js` before `engine/viz-matrix.js`. In Node,
-`require("./engine/viz-matrix.js")` loads the helper. The pure
+Use `await CracktroViz.compute("matrix", config)` in an async hook. The
 [typed API](../engine/viz-matrix.d.ts) returns a JSON `CracktroViz.Scene`
 plus the data and orders, not a viewer. For slides, pass configs as states of
 the [shared visualization engine](../visualization-engines.md) `"matrix"`.
@@ -21,8 +20,8 @@ const runs = {
   rows: ["A", "B"], columns: ["Mon", "Tue", "Wed"],
   values: [[3, 0, 2], [-1, null, 4]]
 };
-const first = CracktroMatrix.layout(runs);
-const next = CracktroMatrix.layout({
+const first = await CracktroViz.compute("matrix", runs);
+const next = await CracktroViz.compute("matrix", {
   ...runs, order: { rows: ["B", "A"], columns: ["Wed", "Mon", "Tue"] }
 });
 const halfway = CracktroViz.interpolate(first, next, .5);
@@ -53,11 +52,11 @@ const profiles = {
   vectors: [[1, 3, 5, 7], [8, 6, 4, 2], [1, 3, 4, 8], [8, 6, 4, 3]],
   order: "cluster"
 };
-const related = CracktroMatrix.layout({
+const related = await CracktroViz.compute("matrix", {
   ...profiles, kind: "correlation",
   summary: "Four synthetic samples: CPU tracks Queue, while Idle tracks Free."
 });
-const apart = CracktroMatrix.layout({ ...profiles, kind: "distance" });
+const apart = await CracktroViz.compute("matrix", { ...profiles, kind: "distance" });
 ```
 
 `correlation` computes Pearson coefficients across matched components;
@@ -87,7 +86,7 @@ const links = {
   entries: [["UI", "API"], ["API", "DB"], ["DB", "Cache"], ["Cache", "DB"]]
 };
 const states = [{ ...links, view: "network" }, links, { ...links, order: "blocks" }];
-const [arrows, table, grouped] = states.map(state => CracktroMatrix.layout(state));
+const [arrows, table, grouped] = await Promise.all(states.map(state => CracktroViz.compute("matrix", state)));
 ```
 
 For `adjacency`, row points to column. For `dependency`, row **depends on**

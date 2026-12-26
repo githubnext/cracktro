@@ -138,7 +138,6 @@ export function validateDeckSources(root, deckDir, slidesFile, { localization = 
 export const CORE_ENGINE = [
   "runtime.js",
   "runtime.d.ts",
-  "plot.d.ts",
   "viz.d.ts",
   "localization.js",
   "slide-worker.js",
@@ -189,15 +188,14 @@ const phaseScripts = [...phaseCore, "phase-observations", "phase-render", "phase
 // Worker imports are files, not page dependencies. Even --with viz-plot only installs the Viz host.
 const contours = ["viz-contours.js", "viz-contours.d.ts"];
 const visualizationHelpers = {
-  plot: ["plot.js"], matrix: [], field: contours,
-  dynamics: ["plot.js", ...contours, "sim.js", ...phaseCore.map(name => `${name}.js`)],
-  flow: [], hierarchy: [], multivariate: ["plot.js"], sets: [],
-  math: ["plot.js", ...contours], decision: ["plot.js", ...contours],
+  plot: [], matrix: [], field: contours,
+  dynamics: ["viz-plot.js", ...contours, ...phaseCore.map(name => `${name}.js`)],
+  flow: [], hierarchy: [], multivariate: ["viz-plot.js"], sets: [],
+  math: ["viz-plot.js", ...contours], decision: ["viz-plot.js", ...contours],
 };
 const visualizationModules = Object.fromEntries(Object.entries(visualizationHelpers).map(([engine, helpers]) => {
   const name = `viz-${engine}`;
-  const files = engine === "plot" ? helpers : [`${name}.js`, `${name}.d.ts`, ...helpers];
-  return [name, { files, uses: [], needs: ["viz"] }];
+  return [name, { files: [`${name}.js`, `${name}.d.ts`, ...helpers], uses: [], needs: ["viz"] }];
 }));
 export const OPTIONAL_ENGINE = {
   // Mascot avatars (mona, ducky and the RepoTown residents) drawn for people: aw person nodes, aw.who, aw.crew and aw.history faces, graph `mascot`

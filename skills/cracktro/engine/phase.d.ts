@@ -100,7 +100,7 @@ declare namespace CracktroPhase {
     crossings(trace: Trace, index: number, level: number, direction?: -1 | 0 | 1): { i: number; t: number; y: number[]; direction: number }[];
     resample(trace: Trace, n: number): { t: number; y: number[] }[];
     simplify(trace: Trace, tolerance: number): Sample[];
-    convergence(trace: Trace, targets: number[][], options?: Pick<Analysis, "dwell" | "tolerance">): Convergence;
+    convergence(trace: { samples: Pick<Sample, "x" | "t">[] }, targets: number[][], options?: Pick<Analysis, "dwell" | "tolerance">): Convergence;
     basins(source: Source, options: BasinOptions): Basins;
     sweep(source: Source, options: SweepOptions): Sweep;
     sweepGrid(sweep: Sweep, options: { mode?: "density"; range: Range; bins?: number } |

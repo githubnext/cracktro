@@ -3,7 +3,7 @@
   "use strict";
 
   const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
-  const P = typeof module === "object" && module.exports ? require("./plot.js") : globalThis.CracktroPlot;
+  const P = typeof module === "object" && module.exports ? require("./viz-plot.js") : vizModules.plot;
   const MAX_MARKS = 50_000;
 
   function project(axis, value, range) {
@@ -195,5 +195,5 @@
 
   const api = { layout, project, invert };
   if (typeof module === "object" && module.exports) module.exports = api;
-  else globalThis.CracktroMultivariate = api;
+  else vizModules.multivariate = api;
 })();

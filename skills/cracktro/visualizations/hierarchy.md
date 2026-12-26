@@ -4,14 +4,12 @@ keywords: CracktroHierarchy, squarified treemap, icicle, sunburst, circle packin
 
 # Show parts of a tree with CracktroHierarchy
 
-Use `CracktroHierarchy.layout(config)` for a weighted breakdown or a tree of
+Use `await CracktroViz.compute("hierarchy", config)` for a weighted breakdown or a tree of
 relationships. It returns [typed](../engine/viz-hierarchy.d.ts), portable
 `CracktroViz.Scene` data without mutating the tree. For the independent
 canvas viewer with search, pan and zoom, use [CracktroTreemap](../treemap.md).
 
-Load `engine/viz.js` before `engine/viz-hierarchy.js` for direct browser
-calls. In Node, `require("./engine/viz-hierarchy.js")` loads the helper.
-No DOM, clock, third-party library or install is needed for layout.
+The [worker](../visualization-engines.md) needs no DOM, clock or third-party library.
 
 ## Start with a treemap
 
@@ -27,7 +25,7 @@ const root = { id: "build", label: "Build", children: [
   { id: "compile", label: "Compile", value: 28 },
   { id: "package", label: "Package", value: 12 },
 ] };
-const overview = CracktroHierarchy.layout({ root });
+const overview = await CracktroViz.compute("hierarchy", { root });
 ```
 
 Give each node a stable, globally unique nonempty string `id`. `label`
@@ -48,10 +46,10 @@ percentages with different bases or shared children.
 | `radial` | Parent-child links and depth from the center. Each leaf gets equal angular space, including zero weights. Dot sizes, edge lengths and angular gaps are not measurements. |
 
 ```js
-const bars = CracktroHierarchy.layout({ root, view: "icicle" });
-const circles = CracktroHierarchy.layout({ root, view: "pack" });
-const links = CracktroHierarchy.layout({ root, view: "radial" });
-const { nodes } = CracktroHierarchy.partition({ root });
+const bars = await CracktroViz.compute("hierarchy", { root, view: "icicle" });
+const circles = await CracktroViz.compute("hierarchy", { root, view: "pack" });
+const links = await CracktroViz.compute("hierarchy", { root, view: "radial" });
+const { nodes } = await CracktroViz.transform("hierarchy", "partition", [{ root }]);
 const tests = nodes.find(n => n.id === "tests"); // start: 0, end: 0.6, value: 60
 ```
 
@@ -73,10 +71,10 @@ or show a table. Use bars rather than areas for fine comparisons.
 
 ```js
 const all = { root, view: "sunburst", summary: "Tests use 60 of 100 build seconds." };
-const whole = CracktroHierarchy.layout(all);
+const whole = await CracktroViz.compute("hierarchy", all);
 const detail = { ...all, focus: "tests", previous: whole.nodes,
   summary: "Unit tests use 36 of the 60 test seconds." };
-const branch = CracktroHierarchy.layout(detail);
+const branch = await CracktroViz.compute("hierarchy", detail);
 const descending = CracktroViz.interpolate(whole, branch, 0.4);
 const ascending = CracktroViz.interpolate(branch, whole, 0.4);
 ```

@@ -72,5 +72,5 @@
     fill: (values, level) => march(values, level, true),
   };
   if (typeof module === "object" && module.exports) module.exports = api;
-  else globalThis.CracktroContours = api;
+  else vizModules.contours = api;
 })();

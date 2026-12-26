@@ -1,12 +1,12 @@
-/// <reference path="./viz-decision.d.ts" />
 // Two-objective decisions, sampled responses and one-way sensitivity. See visualizations/decision.md.
+/** @import * as Decision from "./viz-decision.js" */
 (() => {
   "use strict";
   const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
-  const Plot = typeof module === "object" && module.exports ? require("./plot.js") : globalThis.CracktroPlot;
-  const Contours = typeof module === "object" && module.exports ? require("./viz-contours.js") : globalThis.CracktroContours;
+  const Plot = typeof module === "object" && module.exports ? require("./viz-plot.js") : vizModules.plot;
+  const Contours = typeof module === "object" && module.exports ? require("./viz-contours.js") : vizModules.contours;
   const ink = "currentColor", blue = "#0072b2", orange = "#e69f00";
-  /** @type {CracktroDecision.Config["goals"]} */
+  /** @type {Decision.Config["goals"]} */
   const defaultGoals = ["min", "max"];
   const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const compact = n => String(n).length > 8 ? n.toExponential(2) : String(n);
@@ -232,7 +232,7 @@
         height: y(sy(Math.max(0, j - .5))) - top, fill: ink, opacity: intensity(surface[j][i]) });
     }
     const feasible = [];
-    /** @type {CracktroDecision.Surface["boundary"]} */
+    /** @type {Decision.Surface["boundary"]} */
     const boundary = [];
     if (threshold !== undefined) {
       // Local keys survive an unrelated cell gaining or losing a crossing.
@@ -291,7 +291,7 @@
     return { surface, xLabel: name(b.name), yLabel: name(c.name), source: `Fitted ${family} model.` };
   }
 
-  /** @param {CracktroDecision.Config} config */
+  /** @param {Decision.Config} config */
   function layout(config) {
     const { width, height } = V.size(config);
     const scene = { width, height, marks: [], unit: Math.min(width / 640, height / 400) };
@@ -323,5 +323,5 @@
 
   const api = { layout };
   if (typeof module === "object" && module.exports) module.exports = api;
-  else globalThis.CracktroDecision = api;
+  else vizModules.decision = api;
 })();

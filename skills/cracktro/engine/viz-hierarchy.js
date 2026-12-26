@@ -1,4 +1,5 @@
 // Portable tree partitions, tilings and packings. See visualizations/hierarchy.md.
+/** @import * as CracktroHierarchy from "./viz-hierarchy.js" */
 (() => {
   "use strict";
   const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
@@ -258,5 +259,5 @@
 
   const api = { partition: config => prepare(config).result, layout };
   if (typeof module === "object" && module.exports) module.exports = api;
-  else globalThis.CracktroHierarchy = api;
+  else vizModules.hierarchy = api;
 })();

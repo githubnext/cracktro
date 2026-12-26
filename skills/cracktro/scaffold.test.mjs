@@ -70,6 +70,9 @@ test("--typecheck checks a shared deck with installed declarations and reports s
   writeFileSync(join(root, "talk/deck/title.js"), `
     const samples = CracktroViz.compute("field", { values: [[1, 2], [2, 1]], heightScale: 1 });
     samples.then(scene => scene.geometry.positions);
+    CracktroViz.transform("field", "sample", [{ values: [[1, 2], [2, 1]] }, [0, 0]]).then(s => s.value);
+    CracktroViz.transform("plot", "scale", [{ kind: "log", domain: [1,10], values: [1] }]).then(s => s.positions);
+    CracktroViz.transform("plot", "facet", [[{ id: "a" }], "id", { width: 20, height: 20 }]).then(f => f[0].key.toLowerCase());
     CracktroViz.story("matrix", { host: document.body, states: [{ values: [[1]] }, { values: [[0]] }] });
   `);
   const layouts = run();
@@ -80,10 +83,16 @@ test("--typecheck checks a shared deck with installed declarations and reports s
   `);
   const forced = run("--validate-sources", "--with", "viz-hierarchy");
   assert.equal(forced.status, 0, forced.stdout + forced.stderr);
-  writeFileSync(join(root, "talk/deck/title.js"), 'CracktroViz.compute("matrix", { values: [["wrong"]] });\n');
+  writeFileSync(join(root, "talk/deck/title.js"), `CracktroViz.compute("matrix", { values: [["wrong"]] });
+    CracktroMatrix.layout({ values: [[1]] });
+    CracktroPlot.layout({ data: [] });
+    CracktroViz.transform("field", "sample", [{ values: [[1, 2], [2, 1]] }, ["bad", 0]]);
+    CracktroViz.transform("plot", "constructor", []);
+  `);
   const invalid = run();
   assert.equal(invalid.status, 1);
   assert.match(invalid.stdout + invalid.stderr, /title\.js\(1,\d+\): error TS2322/);
+  for (const n of [2, 3, 4, 5]) assert.match(invalid.stdout + invalid.stderr, new RegExp(`title\\.js\\(${n},\\d+\\): error TS`));
 });
 
 test("--typecheck accepts the full generated tutorial", t => {
@@ -1692,10 +1701,10 @@ test("visualization bindings copy requested layouts but keep worker-only scripts
   assert.ok(!existsSync(join(deck, "viz.js")));
   writeFileSync(join(deck, "deck.js"), `CracktroViz.story("dynamics", { host, states });`);
   run("--sync-scripts");
-  for (const file of ["viz.js", "viz-worker.js", "plot.js", "viz-dynamics.js", "viz-dynamics.d.ts",
-    "sim.js", "phase.js", "phase-models.js", "phase-analysis.js"])
+  for (const file of ["viz.js", "viz-worker.js", "viz-plot.js", "viz-dynamics.js", "viz-dynamics.d.ts",
+    "phase.js", "phase-models.js", "phase-analysis.js"])
     assert.deepEqual(readFileSync(join(deck, file)), readFileSync(join(ENGINE_DIR, file)));
-  for (const file of ["viz-field.js", "viz-matrix.js", "dynamics.js", "phase-worker.js", "phase-render.js"])
+  for (const file of ["viz-field.js", "viz-matrix.js", "sim.js", "dynamics.js", "phase-worker.js", "phase-render.js"])
     assert.ok(!existsSync(join(deck, file)));
   assert.match(page(), /runtime\.js[\s\S]*src="\.\/viz\.js"[\s\S]*deck\/title\.js/);
   run("--with", CracktroViz.engines.map(id => `viz-${id}`).join(","));

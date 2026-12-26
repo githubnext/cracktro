@@ -36,6 +36,16 @@ test("sampling respects nonuniform node spacing, inclusive endpoints and nearest
   assert.equal(field.sample({ values: [[-n, n], [-n, n]] }, [.5, .5]).value, 0);
 });
 
+test("Gaussian peaks sample a scalar and its negative gradient on the same mesh", () => {
+  const grid = { x: [-1, 0, 1], y: [-1, 0, 1], peaks: [{ at: [0,0], sigma: 1, amplitude: 2 }] };
+  assert.deepEqual(field.sample(grid, [0,0]), { value: 2, vector: [0,0] });
+  const weight = 2 * Math.exp(-.5);
+  assert.deepEqual(field.sample(grid, [1,0]), { value: weight, vector: [weight,0] });
+  assert.deepEqual(field.heightField(grid, 3).positions.slice(12,15), [0,6,0]);
+  assert.throws(() => field.layout({ ...grid, values: plane.values }), /instead/);
+  assert.throws(() => field.layout({ ...grid, peaks: [{ ...grid.peaks[0], sigma: 0 }] }), /sigma/);
+});
+
 test("marching cuts join across cells; painted superlevels have the analytic areas", () => {
   const scene = field.layout({ ...plane, levels: [1, 5] });
   checkScene(scene);
