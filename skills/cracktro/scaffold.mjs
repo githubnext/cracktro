@@ -39,6 +39,7 @@ import { createBuild } from "./build/index.js";
 import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands } from "./build/deck.js";
+import { parseObjectLiteral, tokenizeWithSpans } from "./build/split.js";
 import { checkImages, renderImages } from "./build/images.js";
 import { checkpointsMode, enginesMode, findLayoutRoot, findWorkspace, LAYOUT, layoutSource, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
@@ -215,6 +216,7 @@ export const OPTIONAL_ENGINE = {
   shaders: { files: ["shaders.js", ...shaderFiles], uses: ["shaders.js", "CracktroDeck.shader"] },
   // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
   treemap: { files: ["treemap.js"], uses: ["CracktroTreemap", "treemap.js"] },
+  diagram: { files: ["diagram.js"], uses: ["CracktroDiagram", "diagram.js"] },
   measurements: { files: ["measurements.js"], uses: ["CracktroMeasurements", "measurements.js"] },
   // Deck lifecycle adapter and immutable upstream release, never rebuilt from local game sources.
   repotown: { files: ["repotown.js", "repotown/release.json", ...repotownFiles],
@@ -254,6 +256,14 @@ const mentions = (text, use) => {
   return new RegExp(`(?<![\\w-])${escaped}${/\w$/.test(use) ? "(?!\\w)" : ""}`).test(text);
 };
 
+function hasDiagramGraph(sources) {
+  if (!/\bdiagram\b/.test(sources)) return false;
+  // deckSources prepends index.html; quotes in HTML prose aren't JS string delimiters.
+  const tokens = tokenizeWithSpans(sources.replace(/^\s*<[\s\S]*?<\/html\s*>/i, ""));
+  return tokens.some((key, i) => (key.staticText ?? key.text) === "graph" && [":", "="].includes(tokens[i + 1]?.text)
+    && parseObjectLiteral(tokens, i + 2)?.props.has("diagram"));
+}
+
 // Optional module names a deck uses: those its sources mention plus `selected`, with their dependencies.
 export function optionalModules(sources = "", selected = []) {
   const unknown = selected.filter(name => !Object.hasOwn(OPTIONAL_ENGINE, name));
@@ -267,6 +277,7 @@ export function optionalModules(sources = "", selected = []) {
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
   if (/\bvisual["']?\s*:\s*["']voxels["']/.test(sources)) add("voxels");
   if (/\bgraph\b/.test(sources)) {
+    if (hasDiagramGraph(sources)) add("diagram");
     if (/\bshader["']?\s*:|[{,]\s*shader\s*[,}]/.test(sources)) add("shaders");
     if (/\bsim["']?\s*:|[{,]\s*sim\s*[,}]/.test(sources)) add("sim");
   }
@@ -284,7 +295,7 @@ export function copyOntologyAssets(dir) {
   copyRuntime(dir, ["ontology"], { optionalOnly: true });
 }
 
-const pageModules = ["sim", "plot", "measurements", "art-direction", "voxels"];
+const pageModules = ["sim", "plot", "measurements", "art-direction", "voxels", "diagram"];
 const scriptPrefix = html => /<script\b[^>]*?\ssrc=["'](\.\.?\/(?:[^"']+\/)?)runtime\.js["']/i.exec(html)?.[1];
 
 // scenes.js is also a documented page script, but Waterloo has its own file of that name.

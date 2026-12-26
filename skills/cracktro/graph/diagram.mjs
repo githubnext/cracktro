@@ -73,7 +73,7 @@ export function pathSegments(d) {
 }
 
 /** Polyline of SVG command arrays, with cubics flattened into `steps` chords. */
-function flatten(segs, steps = 32) {
+export function flatten(segs, steps = 32) {
   const out = [];
   let cur = null, first = null;
   for (const [c, ...v] of segs) {
@@ -134,11 +134,11 @@ export function edgeRoute(d) {
 
 // A lit field (a step or a list of steps) as the space-separated list reveal() reads from data-lit.
 const litSteps = v => (Array.isArray(v) ? v : [v]).join(" ");
-const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+export const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-// Intersect the segment's parameter interval with the open x and y ranges of the inset obstacle.
-function crossesBox(a, b, { x, y, w, h }) {
-  const inset = Math.min(1, w / 4, h / 4);
+// Allow boundary rounding for intersections, or expand the obstacle for a clearance check.
+export function crossesBox(a, b, { x, y, w, h }, clearance = 0) {
+  const inset = clearance > 0 ? -clearance : Math.min(1, w / 4, h / 4);
   let lo = 0, hi = 1;
   for (const [i, min, max] of [[0, x + inset, x + w - inset], [1, y + inset, y + h - inset]]) {
     const d = b[i] - a[i];
@@ -172,6 +172,7 @@ export function layoutDiagram(spec, { measure } = {}) {
   if (fixed && ![frame.w, frame.h].every(Number.isFinite)) throw new Error("fixed routing: frame.w and frame.h must be finite numbers");
   const fontSize = options.fontSize;
   const opts = {};
+  if (fixed && options.fixedShapes === true) opts.fixedShapes = true;
   for (const k of LAYOUT_KEYS) if (options[k] != null) opts[k] = options[k];
   if (opts.arrowLength == null) opts.arrowLength = r1(fontSize * 0.6);
   if (fixed && opts.edgeSeparation == null) opts.edgeSeparation = 2;
@@ -282,7 +283,7 @@ const slug = v => String(v).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^
 const cls = (...c) => c.filter(Boolean).join(" ");
 
 /** One node's shape as [tag, attrs]. */
-function shapeOf(n) {
+export function shapeOf(n) {
   if (n.shape === "circle" || n.shape === "point") return ["circle", { cx: n.cx, cy: n.cy, r: r1(Math.max(n.w, n.h) / 2) }];
   if (n.shape === "diamond") return ["polygon", { points: `${n.cx},${n.y} ${r1(n.x + n.w)},${n.cy} ${n.cx},${r1(n.y + n.h)} ${n.x},${n.cy}` }];
   return ["rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: n.rx || 0 }];

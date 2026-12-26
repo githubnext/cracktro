@@ -4056,6 +4056,7 @@
     tourEngine: () => awTourEngine || null,
     grid: awGrid,
     icon: awIcon,
+    tooltipAttrs: awTooltipAttrs,
     iconSvg: awIconSvg,
     agent: awAgent,
     badge: awBadge,
@@ -6911,7 +6912,7 @@
     const { signals = {}, ambient, sim, scene3D: scene, soundtrack } = spec;
     for (const key of Object.keys(spec)) if (!["signals", "inputs", "render", "cycleMs", "stillMs", "stepMs",
       "subgraphs", "operators", "version", "root", "slides", "transitions", "tracks", "content", "context",
-      "ambient", "sim", "shader", "scene3D", "soundtrack"].includes(key)) fail(`unknown field ${key}`);
+      "ambient", "sim", "shader", "scene3D", "diagram", "soundtrack"].includes(key)) fail(`unknown field ${key}`);
     if (spec.version !== undefined && spec.version !== 2) fail(`expected version 2, got ${spec.version}`);
     if (spec.inputs !== undefined && typeof spec.inputs !== "function") fail("expected inputs()");
     if (spec.render !== undefined && typeof spec.render !== "function") fail("expected render(frame)");
@@ -6954,6 +6955,14 @@
   const graphOutputs = Object.freeze({
     shader: surface(shader, field => !!field?.shader, "shader preset or effect"),
     scene3D: surface(scene3D, scene => Array.isArray(scene?.objects), "scene3D.objects"),
+    diagram: Object.freeze({
+      accepts: value => !!value?.host, expected: "diagram host", input: "SlideFrame", output: "svg",
+      lifecycle: "visit", evaluation: "on sample", determinism: "precomputed geometry and applied signals",
+      mount(el, description, options) {
+        if (!window.CracktroDiagram) throw new Error("CracktroDeck: missing diagram.js; rerun scaffold --with diagram");
+        return window.CracktroDiagram.mount(options.host, description);
+      },
+    }),
   });
   /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideGraph} spec */
   function graphViews(slide, spec) {
@@ -6963,14 +6972,18 @@
     for (const [name, adapter] of Object.entries(graphOutputs)) {
       const output = spec[name];
       if (output === undefined) continue;
-      const value = name === "shader" && typeof output === "string" ? { shader: output } : output;
-      if (!adapter.accepts(value)) fail(`expected ${adapter.expected}`);
-      const { options = {}, host = options.host ?? slide.el, ...description } = value;
-      if (options.host && options.host !== host) fail(`${name} has conflicting hosts`);
-      if (!slide.el.contains(host)) fail(`${name} host must be inside the slide`);
-      if (hosts.has(host)) fail("each visual needs a distinct host");
-      hosts.add(host);
-      views.push(adapter.mount(slide.el, description, { ...options, host }));
+      const entries = name === "diagram" && Array.isArray(output) ? output : [output];
+      if (!entries.length) fail("expected at least one diagram");
+      for (const entry of entries) {
+        const value = name === "shader" && typeof entry === "string" ? { shader: entry } : entry;
+        if (!adapter.accepts(value)) fail(`expected ${adapter.expected}`);
+        const { options = {}, host = options.host ?? slide.el, ...description } = value;
+        if (options.host && options.host !== host) fail(`${name} has conflicting hosts`);
+        if (!slide.el.contains(host)) fail(`${name} host must be inside the slide`);
+        if (hosts.has(host)) fail("each visual needs a distinct host");
+        hosts.add(host);
+        views.push(adapter.mount(slide.el, description, { ...options, host }));
+      }
     }
     return views;
   }

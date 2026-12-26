@@ -10,7 +10,8 @@ Run `graph/diagram.mjs` offline. Bake slide-pixel geometry into `CracktroDeck.s(
 
 | Slide | Use |
 |---|---|
-| 2–5 boxes in a row or a simple fork | Hand-placed markup ([arrows.md](arrows.md)). |
+| Technical relationships, event order or elapsed time | [Semantic diagram builders](technical-diagrams.md) first, including small diagrams. |
+| Decorative boxes or a simple fork outside these families | Hand-placed markup ([arrows.md](arrows.md)). |
 | Existing SVG cards, illustrations or panels that must not move | Fixed placement: [diagram-fixed.md](diagram-fixed.md). |
 | ~5–40 static connected boxes, no exploration | Automatic placement. |
 | > ~40 nodes, or panned/zoomed/searched/toured | Live viewer ([graph.md](graph.md)). |

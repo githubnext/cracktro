@@ -5,6 +5,8 @@ keywords: connectors, SVG icons, diagram builders, HTML cards, aw.lanes, workflo
 # Cracktro mechanics: connectors, icons and diagram builders
 
 Part of [Cracktro deck mechanics](mechanics.md).
+Prefer [CracktroDiagram](technical-diagrams.md) for technical stories. Use these
+lower-level connectors for custom compositions outside the supported families.
 
 ## HTML card connectors (opt-in)
 

@@ -231,6 +231,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `metaphors.md` | Metaphor pass, band liveness, [catalog](metaphors/catalog.md), `metaphors/run.mjs`. |
 | `simulator.md` | Every simulation. `simulator-*`: **catalog** · **engineering** · **statistics** (`sim/catalog.md`) · **pde** · **physics** · **authoring** · **slides** · **knobs** · **protocol**; concepts `simulation/SKILL.md`. |
 | `graph.md` | Graphs beyond ~40 nodes. `graph-*`: **slide** options, lazy · **input** nodes, `.cgl` · **layout** routing, precompute · **tours** · **viewer** API, skins · **demos**; engine `msagl/SKILL.md`. |
+| [technical diagrams](technical-diagrams.md) | Prefer `CracktroDiagram` over handwritten SVG for architecture, workflow, data flow, lifecycle, tree, sequence, timeline and execution waterfall. |
 | `diagram-layout.md` | Static routed SVG. `diagram-*`: **spec** · **fixed** placement · **output** formats, `--emit js`. |
 | `room.md` | Live audience. `room-*`: **setup** tunnel, QR · **api** · **activities** quizzes, votes · **pipe** · **security**. |
 | `uas-explorer.md` | Recorded agent sessions. `uas-explorer-*`: **slide** · **data** · **modules**; acquire: `refresh/uas-recordings.md`. |

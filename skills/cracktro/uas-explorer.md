@@ -11,6 +11,7 @@ For trace navigation and run comparison, see [execution traces](trace-exploratio
 |---|---|
 | [uas-explorer-slide.md](uas-explorer-slide.md) | Put the explorer on a slide: `X.slide()` options, story steps, hiding built-in controls, views and tracks |
 | [uas-explorer-data.md](uas-explorer-data.md) | Recordings: acquisition, sanitization, manifest, synthetic fixtures; semantic zoom; reading context/cost provenance |
+| [Technical diagrams](technical-diagrams.md#recordings) | Compile a sequence, timeline or execution waterfall; follow the Explorer clock and inspect recorded events |
 | [uas-explorer-modules.md](uas-explorer-modules.md) | Architecture, writing a module, navigation/deep links/accessibility, testing and debugging, kept/dropped views |
 
 ## Shared rules
