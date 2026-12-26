@@ -9435,7 +9435,7 @@
             if (performance.now() - kiosk.hold < VOICE_HOLD_MS) return kioskArm(500);
             dbgSpeech("voice hold timed out on slide %s; advancing", slides[cur].id);
           }
-          go(kioskNext());
+          go(kioskNext(), { forward: true });
           kioskArm();
         },
         ms ?? (kioskStepsLeft() ? KIOSK_STEP_MS : kioskDwell())
@@ -9732,7 +9732,8 @@
       state => dispatchEvent(new CustomEvent("cracktro:settled", { detail: state }))
     );
     // entering a "red" slide forward: the current slide first fades to red, then the red slide enters under the wash
-    function go(n, { restart = false } = {}) {
+    // forward: enter n as a forward move even when it is earlier in the deck (kiosk mode wrapping to the first slide)
+    function go(n, { restart = false, forward = false } = {}) {
       n = Math.max(0, Math.min(slides.length - 1, n));
       if (redT || rebuilding) return;
       if (restart && ret?.n === n) { ret = null; resumed = null; paintTourP(); }
@@ -9753,7 +9754,7 @@
         wash.classList.add("on", "cover");
         redT = setTimeout(() => {
           redT = null;
-          show(n, true, restart ? 1 : undefined);
+          show(n, true, restart || forward ? 1 : undefined);
         }, 900);
         return;
       }
@@ -9768,12 +9769,12 @@
           paintLight(THEME[slides[n].group]);
           redT = setTimeout(() => {
             redT = null;
-            show(n, true, restart ? 1 : undefined);
+            show(n, true, restart || forward ? 1 : undefined);
           }, 900);
         }, 600);
         return;
       }
-      show(n, false, restart ? 1 : undefined);
+      show(n, false, restart || forward ? 1 : undefined);
     }
     const liveSlide = createLiveSlide(LIVE_TOKEN);
     /** @param {number} n @param {boolean} exporting */
