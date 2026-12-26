@@ -1,5 +1,5 @@
 ---
-keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment, scaffold.mjs, validate-sources, source checkout, minimal scaffold, sync-scripts, reading, band arc, deck/band-size
+keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment, scaffold.mjs, validate-sources, source checkout, sync-scripts
 ---
 
 # Setup: mine the audience and write the layout

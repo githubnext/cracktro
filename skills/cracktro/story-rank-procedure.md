@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, raw extract, independent reviewers, modular deck, stored ranks, generation report, journal, slide improvements, final handoff, heading mismatch, --verify-current, split slide files
+keywords: story rank procedure, rank.mjs, raw extract, independent reviewers, stored ranks, generation report, final handoff, heading mismatch, --verify-current, split slide files
 ---
 
 # Story rank: procedure

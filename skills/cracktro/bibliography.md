@@ -1,5 +1,5 @@
 ---
-keywords: bibliography, citations, references, sources, attribution, source locator, equation locator, historical images, image credits, duplicate links, overlap
+keywords: bibliography, citations, references, attribution, source locator, equation locator, historical images, image credits, duplicate links, overlap
 ---
 
 # Authoring a bibliography

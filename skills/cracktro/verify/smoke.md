@@ -1,5 +1,5 @@
 ---
-keywords: smoke test, static host, standalone archive, offline staging, ZIP, deployment, handoff, verify/ci.mjs, host tests, overflow, unpublished preview, verify/slide.mjs, brief, browser color preference
+keywords: smoke test, static host, standalone archive, offline staging, ZIP, verify/ci.mjs, host tests, overflow, unpublished preview, verify/slide.mjs
 ---
 
 # Static-host smoke check
