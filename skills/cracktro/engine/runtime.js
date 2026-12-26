@@ -5442,7 +5442,7 @@
   body.light .fz-in, body.light .fz-x { background: #ffffff; border-color: #9ea7b3; color: #1f2328; }
   body.light .fz-list li:hover { background: #eaeef2; }
   body.light .fz-list li[aria-selected="true"] { background: #ffffff; border-color: #8250df; }
-  body.light .fz-n { color: #8250df; }
+  body.light .fz-n { color: #6639ba; }
   body.light .fz-s { color: #424a53; }
   body.light .fz-st, body.light .fz-b, body.light .fz-k { color: #59636e; }
   body.light .fz-k { border-color: #d1d9e0; }

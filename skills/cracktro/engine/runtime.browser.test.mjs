@@ -428,6 +428,10 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     }
     assert.equal(heading, expected);
   }
+  const luminance = color => color.match(/[\d.]+/g).slice(0, 3).reduce((y, v, i) => {
+    const c = v / 255;
+    return y + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  }, 0);
   try {
     await t.test("mobile taps reveal one step at a time without leaving the slide or hijacking controls", async () => {
       const p = await page("#first", 844, 390);
@@ -2053,6 +2057,35 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.deepEqual(invalid, { message: 'CracktroDeck.create: scheme must be "dark", "light" or "auto", not "sepia"', scheme: "light" });
       assert.equal(await p.evaluate(() => document.getElementById("cracktro-auto-light")), null, "authored-light bands derive nothing");
     });
+    await t.test("Search result numbers retain AA contrast when keyboard selection leaves the hovered row", async () => {
+      for (const scheme of ["light", "dark"]) {
+        const p = await page(`?scheme=${scheme}`, 1440, 900);
+        const press = async key => {
+          for (const type of ["keyDown", "keyUp"]) await p.send("Input.dispatchKeyEvent", { type, key });
+        };
+        await press("/");
+        const point = await p.evaluate(() => {
+          const { x, y, width, height } = document.querySelector("#fz-o-1 .cr-fz-n").getBoundingClientRect();
+          return { x: x + width / 2, y: y + height / 2 };
+        });
+        await p.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
+        await press("ArrowDown");
+        const paint = await p.evaluate(async () => {
+          const row = document.querySelector("#fz-o-1");
+          await Promise.all(row.getAnimations({ subtree: true }).map(a => a.finished));
+          return {
+            hovered: row.matches(":hover"), selected: row.ariaSelected, active: document.activeElement.getAttribute("aria-activedescendant"),
+            fg: getComputedStyle(row.querySelector(".cr-fz-n")).color, bg: getComputedStyle(row).backgroundColor,
+          };
+        });
+        assert.deepEqual([paint.hovered, paint.selected, paint.active], [true, "false", "fz-o-2"]);
+        assert.match(paint.bg, /^rgb\(/, "the hover background is opaque");
+        const a = luminance(paint.fg), b = luminance(paint.bg);
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        assert.ok(ratio >= 4.5, `${scheme}: ${paint.fg} on ${paint.bg} has contrast ${ratio}:1`);
+        await p.send("Page.close");
+      }
+    });
     await t.test("scheme auto follows the viewer's preference live, deriving light colours; a light skin forces light", async () => {
       const probe = () => {
         const q = sel => getComputedStyle(document.querySelector(sel));
@@ -2071,10 +2104,6 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
           events: window.schemeEvents, errors: window.errors,
         };
       };
-      const luminance = color => color.match(/[\d.]+/g).slice(0, 3).reduce((y, v, i) => {
-        const c = v / 255;
-        return y + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-      }, 0);
       const p = await page("?motion=0&scheme=auto", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
       await p.evaluate(() => { window.schemeEvents = []; addEventListener("cracktro:scheme", e => schemeEvents.push(e.detail.scheme)); });
       const light = await p.evaluate(probe);
