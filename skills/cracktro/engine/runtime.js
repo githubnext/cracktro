@@ -5254,10 +5254,10 @@
   @media (width > 900px) {
     body:has(.drb.cl.on) .vnb { right: calc(344px + var(--dock-extra, 0px) + var(--sr)); }
   }
-  .drb[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
+  .drb[aria-pressed="true"] { color: var(--cr-ink); border-color: var(--cr-ink); box-shadow: inset 0 -3px var(--cr-ink); }
   body.light .drb { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
   body.light .drb:hover { color: #1f2328; border-color: #818b98; }
-  body.light .drb[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+  body.light .drb[aria-pressed="true"] { color: var(--cr-ink); border-color: var(--cr-ink); }
   .ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; overflow: visible; }
   .ink * { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .ink-pad { position: fixed; inset: 0; z-index: 4; display: none; cursor: crosshair; touch-action: none; }
@@ -5356,7 +5356,7 @@
     background: #151b23; color: #c9d1d9; font: 600 13px/1 var(--mono); cursor: pointer; }
   .prv-ctl button:hover { color: #f0f6fc; border-color: #9198a1; }
   .prv-ctl button:disabled { opacity: .35; cursor: default; }
-  .prv-ctl button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
+  .prv-ctl button[aria-pressed="true"] { color: var(--cr-ink); border-color: var(--cr-ink); box-shadow: inset 0 -3px var(--cr-ink); }
   .prv-ctl svg { width: 20px; height: 20px; display: block; flex: none; }
   .prv-ctl .gap { flex: 1; min-width: 4px; }
   .cc { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; display: none; }
@@ -5442,7 +5442,7 @@
   body.light .fz-in, body.light .fz-x { background: #ffffff; border-color: #9ea7b3; color: #1f2328; }
   body.light .fz-list li:hover { background: #eaeef2; }
   body.light .fz-list li[aria-selected="true"] { background: #ffffff; border-color: #8250df; }
-  body.light .fz-n { color: #8250df; }
+  body.light .fz-n { color: #6639ba; }
   body.light .fz-s { color: #424a53; }
   body.light .fz-st, body.light .fz-b, body.light .fz-k { color: #59636e; }
   body.light .fz-k { border-color: #d1d9e0; }
@@ -7323,9 +7323,12 @@
         }
         for (const name of SVG_COLORS) {
           const v = el.getAttribute(name);
-          if (v == null || !mirrorColor(v.trim())) continue;
+          // CSS.supports accepts these, but a detached canvas cannot resolve the element's tokens or scheme.
+          if (v == null || /\b(?:var|light-dark)\(/i.test(v)) continue;
+          const color = mirrorColor(v.trim());
+          if (!color) continue;
           el.setAttribute("data-cr-light", "");
-          attrs.add(`:where(body.cr-auto-light [data-cr-light][${name}="${CSS.escape(v)}"]) { ${name}: ${mirrorColor(v.trim())} }`);
+          attrs.add(`:where(body.cr-auto-light [data-cr-light][${name}="${CSS.escape(v)}"]) { ${name}: ${color} }`);
         }
       }
     return css + [...attrs].join("\n");
@@ -8718,14 +8721,17 @@
     // draw mode catches the pointer over the whole window (below the dock), so slides never see the drag
     const inkPad = h("div", { class: "ink-pad", "aria-hidden": "true" });
     for (const t of ["touchstart", "touchmove", "touchend"]) inkPad.addEventListener(t, e => e.stopPropagation(), { passive: true });
+    function paintInkButton(button, pressed) {
+      button.style.setProperty("--cr-ink", inkColor);
+      button.setAttribute("aria-pressed", String(pressed));
+    }
     function paintInk() {
       document.body.classList.toggle("inking", !!inkTool);
-      document.documentElement.style.setProperty("--ink", inkColor);
-      arBtn.setAttribute("aria-pressed", String(inkTool === "arrow"));
-      bxBtn.setAttribute("aria-pressed", String(inkTool === "box"));
-      zmBtn.setAttribute("aria-pressed", String(zoomOn));
+      paintInkButton(arBtn, inkTool === "arrow");
+      paintInkButton(bxBtn, inkTool === "box");
+      paintInkButton(zmBtn, zoomOn);
       clBtn.classList.toggle("on", !!slides[cur]?.ink?.length);
-      if (PRESENTER) for (const b of document.querySelectorAll(".cr-prv-ctl [data-ink]")) b.setAttribute("aria-pressed", String(inkTool === /** @type {HTMLElement} */ (b).dataset.ink));
+      if (PRESENTER) for (const b of document.querySelectorAll(".cr-prv-ctl [data-ink]")) paintInkButton(b, inkTool === b.getAttribute("data-ink"));
     }
     function setInk(tool) {
       inkTool = tool;
@@ -8783,7 +8789,7 @@
       zoomInk = false;
       document.body.classList.toggle("zooming", on);
       if (on && ptr) zoomAt = zoomFrom(ptr);
-      zmBtn.setAttribute("aria-pressed", String(zoomOn));
+      paintInkButton(zmBtn, zoomOn);
       paintStage(true);
     }
     function zoomBy(f, ease) {
@@ -9790,6 +9796,7 @@
       const previousOffset = clockOff;
       const dir = direction ?? (cur >= 0 && n < cur ? -1 : 1);
       const prev = cur;
+      clearStepAnnouncement();
       liveSlide.stop();
       // the slide being left stops its own work (timers, simulators) before the next one enters
       if (prev >= 0) {
@@ -14277,6 +14284,11 @@
     let stepSeq = 0;
     /** @type {CracktroDeck.StepCapture} */
     let stepPending = null;
+    function clearStepAnnouncement() {
+      stepSeq++;
+      stepPending = null;
+      stepLive.textContent = "";
+    }
     function stepAnnounce(/** @type {number} */ direction, /** @type {CracktroDeck.StepCapture} */ before) {
       if (!before) return;
       // a burst of steps announces once, from the state before the first of them
@@ -14293,7 +14305,9 @@
           if (stepLog.length > 50) stepLog.shift();
           // clear first so a repeated sentence is spoken again
           stepLive.textContent = "";
-          requestAnimationFrame(() => (stepLive.textContent = d.announcement));
+          requestAnimationFrame(() => {
+            if (seq === stepSeq) stepLive.textContent = d.announcement;
+          });
           dispatchEvent(new CustomEvent("cracktro:announce", { detail: d }));
         });
     }
@@ -14820,6 +14834,7 @@
       if (on === readingMode) return mode;
       readingMode = on;
       if (on) {
+        clearStepAnnouncement();
         liveSlide.stop();
         if (lobby) closeLobby(false);
         if (linked) {
@@ -14894,14 +14909,18 @@
         hidden: document.hidden,
         paused: readingMode || lobby || parked() || evdOpen() || pdfBusy || capBusy || pdfRun || clockPin != null || soundtrack.technoActive,
       });
-      loadEngineScript("soundtrack.js", "CracktroSoundtrack", RUNTIME_SRC, "module").then(() => {
-        const player = Reflect.get(window, "CracktroSoundtrack")(soundtrack.spec, soundtrack.kit, read);
-        soundtrack.player = player;
-        if (cur >= 0) player.enter(slides[cur], now() / 1000);
-      }).catch(error => {
-        console.error("CracktroDeck: soundtrack", error);
-        window.dispatchEvent(new CustomEvent("cracktro:error", { detail: { error } }));
-      });
+      if (location.protocol === "file:" && !Reflect.get(window, "CracktroSoundtrack")) {
+        console.info("CracktroDeck: serve over HTTP(S) to play the soundtrack; local files keep synth effects only.");
+      } else {
+        loadEngineScript("soundtrack.js", "CracktroSoundtrack", RUNTIME_SRC, "module").then(() => {
+          const player = Reflect.get(window, "CracktroSoundtrack")(soundtrack.spec, soundtrack.kit, read);
+          soundtrack.player = player;
+          if (cur >= 0) player.enter(slides[cur], now() / 1000);
+        }).catch(error => {
+          console.error("CracktroDeck: soundtrack", error);
+          window.dispatchEvent(new CustomEvent("cracktro:error", { detail: { error } }));
+        });
+      }
     }
     if (EMBED) {
       if (sourceNumbers.size && (citations(cur).length || isBibliography(cur))) document.body.append(h("button", {

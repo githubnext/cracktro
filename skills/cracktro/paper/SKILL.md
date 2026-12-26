@@ -2,7 +2,7 @@
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
 metadata:
-    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity, scientific article, Show the math, CracktroDeck.explain
+    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity, scientific article, Show the math, CracktroDeck.explain, citation locators
 ---
 
 # Paper2Cracktro
@@ -233,7 +233,11 @@ final frame.
 - Mandatory [bibliography](../bibliography.md): merge verified CSL once.
   Register exact paper edition and works used. Every attribution/evidence
   claim → slide citation + locator. Visible source names → `hbib(ref, label)`
-  with slide citation ID. Separate locators, limitations, license links.
+  with slide citation ID. Do not paste a compound dossier locator into
+  [slide Markdown](../bibliography.md#cite-on-a-slide). Give producers one
+  structured `locator: section 3.2.1` and a `note: Equation 1, PDF p. 4.`
+  (example only). Preserve exact panels, rows, additional passages and limits
+  in the note; keep license links separate.
   Runtime appends Bibliography after final authored slide. No manual index
   or README-only links. Regenerate browser metadata, standalone CSL-JSON and
   BibTeX from same registry.
@@ -242,6 +246,9 @@ final frame.
   locators, limitations, interaction spec, assigned ranges. Never share bank.
   Require original visual argument, notes, Reading, caption turns, Visualization,
   slide-level Bibliography and Evidence. Link measurements to existing ledger.
+  For pinned table snapshots run `node <skill-dir>/refresh/evidence.mjs check --measurement research/results.json`
+  from the consumer root, repeating `--measurement` for each actual snapshot path.
+  A [bare check](../refresh/evidence.md#3-check-read-only) scans excerpts only.
 - Integrate serially in plan order. Regenerate shared metadata; repeat
   [integrated verification](../child-sessions-review.md).
 
@@ -266,8 +273,9 @@ Unless `thumbnailGeneration: off`, [prepare and verify social card](../setup-lay
 before staging. Talk title + recognizable rights-cleared central visual.
 No PDF thumbnail or text-only Teams preview.
 
-Completion (including unpublished demos, drafts, previews) → commit audited
-revision, run standalone finish gate:
+Store any Rank changes and commit **before** the final clean audit: Rank
+edits change the input fingerprint. Keep audit artifacts outside `$PAPER_ROOT`.
+Run the finish gate on that revision, even for unpublished demos, drafts and previews:
 
 ```bash
 REVISION=$(git rev-parse HEAD)
@@ -284,7 +292,7 @@ node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
 - Supply stable GitHub author handle + ≥2 distinct independent reviewer handles,
   excluding author. `$PAPER_ROOT` = exact deck input directory (e.g. `demos/tokengeist`).
   Omit `--inputs` only when running there.
-- Finish runs [`rank --summary --require-ranks --report`](../story-rank-procedure.md#4-rank).
+- Finish runs [`rank --summary --require-ranks --verify-current --report`](../story-rank-procedure.md#4-rank).
   Require current record and score fingerprints against clean `HEAD` metadata
   and source, separate full-deck liveness matching rank summary and revision,
   empty `below`, `boringnessFailures` and `missing`, passing 85+ distribution,
@@ -294,6 +302,10 @@ node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
   reason, intervention, `below`, `belowTarget`, `boringnessFailures`, `missing`,
   target distribution and liveness blocker in the generation report. Never
   claim completion from preview, staging or `story/check.mjs --no-rank`.
+
+For [offline handoff](../verify/smoke.md#standalone-archive-handoff), move
+the entire fresh staging tree outside `$PAPER_ROOT` before zipping or keeping
+it. A staged copy or ZIP inside `--inputs` invalidates the finish receipt.
 
 Classify gallery entries as paper/non-paper even with automatic bibliography
 detection. Pages checks the successful `--report-out` JSON input fingerprint

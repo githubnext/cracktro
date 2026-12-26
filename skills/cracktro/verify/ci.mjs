@@ -17,10 +17,11 @@ import {
   renderCaptions,
   runLint,
 } from "../build/index.js";
+import { bindPageUrl } from "../build/slides.js";
 import createDebug from "../debug.mjs";
 import { validateDeckSources } from "../scaffold.mjs";
 import { startPreview } from "../serve.mjs";
-import { verifyOverflow } from "./overflow.mjs";
+import { formatOverflowDetail, verifyOverflow } from "./overflow.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
 import { smoke } from "./smoke.mjs";
 
@@ -38,7 +39,7 @@ Run Cracktro's deterministic consumer-deck CI gate from .github/cracktro.md:
 Replaces hand-rolled engine re-tests in consumer Playwright suites.
 
   --root <dir>         Repository root (default: nearest .github/cracktro.md above cwd)
-  --tests <path>       Consumer test file or directory to lint (repeatable)
+  --tests <path>       Lint, not run, consumer tests (repeatable; each path must match files)
   --serve              Start an ephemeral loopback preview and run browser smoke + overflow
   --url <url>          Run browser smoke + overflow against an already-running deck URL
   --no-overflow        Skip stage overflow check when --serve or --url is used
@@ -73,6 +74,7 @@ export function parseCLI(args) {
   });
   if (values.help) return { help: true };
   if (positionals.length) throw new Error("Unexpected positional argument. Use --help for usage.");
+  if (values.tests?.some(path => !path.trim())) throw new Error("--tests needs a nonempty test file or directory path.");
   if (values.serve && values.url) throw new Error("Pass either --serve or --url, not both.");
   let url = null;
   if (values.url) {
@@ -97,6 +99,28 @@ export function parseCLI(args) {
     json: !!values.json,
     timeout,
   };
+}
+
+export function formatOverflowDetails(report, tolerance) {
+  const lines = [];
+  for (const [kind, rows] of [["OVERFLOW", report.findings], ["OVERLAP", report.overlaps], ["BLEED", report.bleeds], ["IMAGE", report.images]]) {
+    const bySlide = new Map();
+    for (const row of rows) {
+      if (!bySlide.has(row.slide)) bySlide.set(row.slide, new Map());
+      const details = bySlide.get(row.slide);
+      const detail = formatOverflowDetail(kind, row, tolerance);
+      if (!details.has(detail)) details.set(detail, new Set());
+      details.get(detail).add(row.step);
+    }
+    for (const [slide, details] of bySlide) {
+      for (const [detail, steps] of [...details].slice(0, 5)) {
+        const list = [...steps].slice(0, 10).join(",");
+        lines.push(`${kind} ${slide} step${steps.size > 1 ? "s" : ""} ${list}${steps.size > 10 ? ",…" : ""}: ${detail}`);
+      }
+      if (details.size > 5) lines.push(`${slide}: ${details.size - 5} more ${kind} details (use --json for all findings)`);
+    }
+  }
+  return lines;
 }
 
 export async function runCiGate(options, { chromium, browser: externalBrowser, log = console.log } = {}) {
@@ -138,7 +162,8 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
   const slides = loadSlides(layout.slides);
   const indexHtml = await readFile(join(layout.deck, "index.html"), "utf8");
   const pageUrl = layout.url || "https://cracktro.local/deck/";
-  injectSlideMetadata(indexHtml, slides, pageUrl, layout.shortUrl);
+  const html = layout.url ? indexHtml : bindPageUrl(indexHtml, pageUrl);
+  injectSlideMetadata(html, slides, pageUrl, layout.shortUrl);
   renderCaptions(slides);
   if (slides.some(slide => slide.bibliography || slide.bibliographyIndex)) {
     const metadata = indexHtml.includes('src="./reading.js"') ? "reading.js" : "captions.js";
@@ -258,6 +283,7 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
     if (report.overflow) {
       const totalIssues = report.overflow.findings.length + report.overflow.overlaps.length + report.overflow.bleeds.length + report.overflow.images.length;
       log(`overflow: ${totalIssues === 0 ? "PASS" : `FAIL (${totalIssues} finding(s))`} across ${report.overflow.frames} frame(s)`);
+      for (const line of formatOverflowDetails(report.overflow, tolerance)) log(`  ${line}`);
     }
     log(`${report.ok ? "PASS" : "FAIL"}: cracktro CI gate`);
     log("Coverage: lint, build, source/voice checks, and smoke/overflow when requested.");

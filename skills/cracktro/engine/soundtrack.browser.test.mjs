@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { serve } from "../perf/perf.mjs";
 import { declaredSoundtrack, launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
 
@@ -272,6 +275,32 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
     await page.keyboard.press("Alt+ArrowRight");
     await page.keyboard.press("Alt+ArrowLeft");
     assert.deepEqual(await page.evaluate(() => actions), ["send", "goal", ["step", 1], ["step", -1], ["slide", 1], ["slide", -1]]);
+  });
+  await t.test("file launches skip the score module but keep mute and navigation feedback", async t => {
+    const dir = mkdtempSync(join(tmpdir(), "cracktro-file-score-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const file = join(dir, "index.html");
+    writeFileSync(file, `<!doctype html><body><script src="${new URL("./runtime.js", import.meta.url)}"></script>`);
+    for (const muted of [true, false]) {
+      await page.goto(pathToFileURL(file).href);
+      await page.evaluate(muted => {
+        const { create, h, synth } = CracktroDeck;
+        window.actions = [];
+        const sound = synth({
+          ...(muted && { muted, soundtrack: { layers: { beat: { instrument: "kick" } } } }),
+          ui: { slide: (_, kind, opts) => actions.push(opts.dir) },
+        });
+        window.controller = create({ sound, slides: ["one", "two"].map(id => ({
+          id, group: "dark", el: h("section", { class: "slide" }, id),
+        })) });
+      }, muted);
+      assert.equal(await button.getAttribute("aria-pressed"), String(!muted));
+      assert.ok(await page.evaluate(() => controller.soundState().score));
+      if (muted) await page.keyboard.press("m");
+      await page.keyboard.press("ArrowRight");
+      assert.deepEqual(await page.evaluate(() => actions), [1]);
+      assert.equal(await page.locator('script[src$="/soundtrack.js"]').count(), 0);
+    }
   });
   assert.deepEqual(errors, []);
 });

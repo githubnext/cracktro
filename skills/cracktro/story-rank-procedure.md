@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, final handoff
+keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, final handoff, heading mismatch, --verify-current, split slide files
 ---
 
 # Story rank: procedure
@@ -205,6 +205,9 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 
 - Join `slides.md` Summary, Captions, Visualization, Rank → `kind` (headers/title/exempt definitions),
   fingerprints, `cached` (unless `--fresh`), flags, `judge: <ids>`.
+- `signals` and integrated verification compare each in-scope slide's first rendered heading
+  with its [Markdown heading](slides.md), including punctuation. On mismatch, align the two
+  without changing the ID and re-extract before sending records to reviewers.
 - Missing motion/final state, reduced motion or accessibility review → exit 1; re-extract.
 - Ranks predating motion checks → one `--fresh` pass and `store` for verified baseline.
 
@@ -246,7 +249,9 @@ rank.mjs rank --records records.json --scores scores.json --summary --require-ra
   `targetCount` = 85+ count; `targetRequired` = 80% rounded up; `targetShare` = fraction 0–1;
   `distributionPass` = share met. `boringnessFailures` >1. `missing` = unscored ids including
   missing extracts. `--require-ranks` keeps report; nonzero on floor, distribution, boringness
-  or missing-rank failure. `--summary` alone diagnostic.
+  or missing-rank failure. `--summary` alone is diagnostic. Add `--verify-current` to recheck
+  records against current source and slide metadata; each supplied score must include its
+  record's `fingerprint`.
 - Always report [liveness](story-rank.md#deck-liveness) from current full extract, even cached.
   `liveness.pass` false → revise quiet stretches, re-extract. Score-free blocking check:
   `rank.mjs liveness --extract extract.json --slides slides.md` (nonzero on failure).
@@ -300,7 +305,9 @@ rank.mjs store --records records.json --scores scores.json
 ```
 
 - Coordinator only. Require post-merge extract and judgments; never pre-merge scores.
-- Writes final `#### Rank` per fresh slide, revalidates `slides.md`. Commit alongside ranking
+- Writes final `#### Rank` per fresh slide, revalidates `slides.md`. In indexed decks,
+  `store` and `score --store` end each updated `slides/<id>.md` with one newline,
+  not the blank separator used between inline slides. Commit alongside ranking
   or remake. Rank-only → no voice rebuild.
 - Before final handoff, rerun `rank --records records.json --summary --require-ranks`
   against the stored ranks **without `--scores`**. Compare unique ranked IDs with the

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, describe, it } from "node:test";
-import { parseSlides } from "../build/slides.js";
+import { parseSlides, splitSlidesFile } from "../build/slides.js";
 import { DEFAULTS, ageDays, dependencyDrift, formatEvidence, resolveConfig, scoreSlide, temporalDecay } from "../build/staleness.js";
 import { evidenceChanges, inferKind, inferManifest, main, rebaseline, select, writeEvidence } from "./staleness.mjs";
 
@@ -50,6 +50,7 @@ ${id}
 - Second turn.
 ${evidence ? `\n#### Evidence\n\n${evidence}\n` : ""}`;
 
+const rank = "#### Rank\n\nscores: thesis 1, arc 1, focus 1, encoding 1, evidence -, voice 1, memorability 1\nfingerprint: 0123456789ab\nrubric: 1\nranked: 2026-01-01\n";
 const field = (text, at = 0) => text.split("\n").map((line, index) => ({ index: at + index, text: line }));
 const fail = (index, message) => {
   throw new Error(`${index + 1}: ${message}`);
@@ -100,8 +101,7 @@ describe("Evidence field", () => {
   });
 
   it("must come before Rank", () => {
-    const rank = "#### Rank\n\nscores: thesis 1, arc 1, focus 1, encoding 1, evidence -, voice 1, memorability 1\nfingerprint: 0123456789ab\nrubric: 1\nranked: 2026-01-01\n\n";
-    assert.throws(() => parseSlides(slide("a", "code: a.js").replace("#### Evidence", `${rank}#### Evidence`)), /must come before "Rank"/);
+    assert.throws(() => parseSlides(slide("a", "code: a.js").replace("#### Evidence", `${rank}\n#### Evidence`)), /must come before "Rank"/);
   });
 });
 
@@ -237,7 +237,6 @@ describe("selection and baselines", () => {
   });
 
   it("writes Evidence in place, before Rank, or at the section end", () => {
-    const rank = "#### Rank\n\nscores: thesis 1, arc 1, focus 1, encoding 1, evidence -, voice 1, memorability 1\nfingerprint: 0123456789ab\nrubric: 1\nranked: 2026-01-01\n";
     const text = `# Slides\n\n${slide("a", "code: x.js")}\n${slide("b")}\n${rank}\n${slide("c")}`;
     const evidence = { verified: { rev: "c".repeat(40), date: "2026-03-01" }, dependencies: [{ kind: "docs", path: "y.md" }] };
     const next = writeEvidence(text, new Map(["a", "b", "c"].map(id => [id, evidence])));
@@ -263,6 +262,29 @@ describe("selection and baselines", () => {
 });
 
 describe("CLI", () => {
+  it("keeps Evidence separators between inline slides and before Rank, not at split file ends", () => {
+    const { root, write, commit } = repo();
+    const file = join(root, "slides.md");
+    const text = slide("a").replace("Summary of a.", "See docs/guide.md for details.") + "\n" + slide("b") + "\n" + rank + "\n" + slide("c");
+    write("docs/guide.md", "Source\n");
+    write("slides.md", text);
+    const rev = commit("sources");
+    const run = (...args) => assert.equal(main([...args, "--slides", file, "--root", root, "--deck", root], () => {}), 0);
+    const verify = () => run("verify", "--ids", "a,b", "--date", "2026-01-01");
+    verify();
+    assert.match(readFileSync(file, "utf8"), /2026-01-01\n\n### b heading/);
+
+    write("slides.md", text);
+    splitSlidesFile(file);
+    const read = id => readFileSync(join(root, "slides", `${id}.md`), "utf8");
+    run("manifest", "--write", "--ids", "a");
+    assert.ok(read("a").endsWith("docs: docs/guide.md\n"));
+    verify();
+    assert.ok(read("a").endsWith(`verified: ${rev} 2026-01-01\ndocs: docs/guide.md\n`));
+    assert.ok(read("b").includes(`verified: ${rev} 2026-01-01\n\n${rank}`));
+    assert.equal(read("c"), slide("c"));
+  });
+
   it("scores, selects, verifies and resets the baseline end to end", () => {
     const { root, write, commit } = repo();
     write("src/a.js", lines(40));

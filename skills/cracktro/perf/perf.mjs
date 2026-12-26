@@ -233,6 +233,15 @@ export const PROBE = `(() => {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 
+export function checkRates(row, foreign, ids, budget, flag) {
+  const { id, busy, fps } = row;
+  if (busy > budget["max-busy"]) flag(id, "max-busy", busy, budget["max-busy"], `script ${row.scriptMsPerS} style ${row.styleMsPerS} layout ${row.layoutMsPerS} ms/s`);
+  if (fps < budget["min-fps"]) flag(id, "min-fps", fps, budget["min-fps"], `max frame gap ${row.maxGapMs} ms`);
+  for (const [k, v] of Object.entries(foreign)) {
+    if (v > budget["max-foreign-callbacks"]) flag(id, "max-foreign-callbacks", v, budget["max-foreign-callbacks"], `from #${ids[k]}`);
+  }
+}
+
 // Logs elapsed time and the current phase every `every` ms (0 disables) so long sweeps are never silent.
 export function heartbeat(log, every = 5000, now = Date.now) {
   const t0 = now();
@@ -370,15 +379,15 @@ export async function run(argv = process.argv.slice(2), log = console.log) {
       const grew = b.p.els > a.p.els && c.p.els > b.p.els ? c.p.els - a.p.els : 0;
       const row = {
         id,
-        busy: +busy.toFixed(3),
-        fps: +fps.toFixed(1),
+        busy,
+        fps,
         maxGapMs: Math.round(Math.max(b.p.maxGap, c.p.maxGap)),
         scriptMsPerS: +(((c.m.ScriptDuration - a.m.ScriptDuration) * 1000) / wall).toFixed(1),
         styleMsPerS: +(((c.m.RecalcStyleDuration - a.m.RecalcStyleDuration) * 1000) / wall).toFixed(1),
         layoutMsPerS: +(((c.m.LayoutDuration - a.m.LayoutDuration) * 1000) / wall).toFixed(1),
         running: c.p.running,
         offscreen,
-        foreignPerS: +sum(foreign).toFixed(1),
+        foreignPerS: sum(foreign),
         els: c.p.els,
         dwellGrowth: grew,
         listeners: c.m.JSEventListeners,
@@ -386,8 +395,7 @@ export async function run(argv = process.argv.slice(2), log = console.log) {
         errors: [...a.p.errors, ...b.p.errors, ...c.p.errors],
       };
       rows.push(row);
-      if (busy > budget["max-busy"]) flag(id, "max-busy", row.busy, budget["max-busy"], `script ${row.scriptMsPerS} style ${row.styleMsPerS} layout ${row.layoutMsPerS} ms/s`);
-      if (fps < budget["min-fps"]) flag(id, "min-fps", row.fps, budget["min-fps"], `max frame gap ${row.maxGapMs} ms`);
+      checkRates(row, foreign, ids, budget, flag);
       if (offscreen > budget["max-offscreen-animations"])
         flag(
           id,
@@ -400,11 +408,11 @@ export async function run(argv = process.argv.slice(2), log = console.log) {
             .map(([k, v]) => `#${ids[k]}×${v}`)
             .join(" ")
         );
-      for (const [k, v] of Object.entries(foreign)) if (v > budget["max-foreign-callbacks"]) flag(id, "max-foreign-callbacks", +v.toFixed(1), budget["max-foreign-callbacks"], `from #${ids[k]}`);
       if (grew > budget["max-dwell-growth"]) flag(id, "max-dwell-growth", grew, budget["max-dwell-growth"], `${a.p.els} → ${c.p.els} elements`);
       if (row.errors.length) flag(id, "page-errors", row.errors.length, 0, row.errors[0]);
+      const fpsLabel = fps < budget["min-fps"] ? String(fps) : fps.toFixed(0);
       log(
-        `${violations.some(v => v.slide === id) ? "FAIL" : "ok  "} ${`${i + 1}/${total}`.padStart(7)} #${id.padEnd(34)} busy ${(busy * 100).toFixed(0).padStart(3)}%  fps ${fps.toFixed(0).padStart(3)}  style ${row.styleMsPerS.toFixed(0).padStart(4)}ms/s  anim ${String(row.running).padStart(4)} off ${String(offscreen).padStart(4)}  foreign ${row.foreignPerS.toFixed(0).padStart(3)}/s  els ${row.els}${grew ? ` +${grew}` : ""}`
+        `${violations.some(v => v.slide === id) ? "FAIL" : "ok  "} ${`${i + 1}/${total}`.padStart(7)} #${id.padEnd(34)} busy ${(busy * 100).toFixed(0).padStart(3)}%  fps ${fpsLabel.padStart(3)}  style ${row.styleMsPerS.toFixed(0).padStart(4)}ms/s  anim ${String(row.running).padStart(4)} off ${String(offscreen).padStart(4)}  foreign ${row.foreignPerS.toFixed(0).padStart(3)}/s  els ${row.els}${grew ? ` +${grew}` : ""}`
       );
     }
 

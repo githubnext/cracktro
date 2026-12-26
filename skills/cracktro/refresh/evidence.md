@@ -1,7 +1,7 @@
 ---
 name: cracktro-refresh-evidence
 description: Add, check, re-pin or mine the cracktro Show evidence excerpts (bundled workflow source, or the generated issue, PR, comment, review comment or discussion a workflow posted that led to an outcome) and keep their links reproducible.
-keywords: Show evidence, excerpts, source panel, re-pin, workflow links, mining
+keywords: Show evidence, excerpts, source panel, re-pin, workflow links, mining, --measurement, table snapshots
 ---
 
 # Show evidence excerpts
@@ -75,6 +75,8 @@ node "$SKILL_DIR/refresh/evidence.mjs" --json   # raw JSON on stdout; summary on
 node "$SKILL_DIR/refresh/evidence.mjs" check --measurement research/results.json
 ```
 
+- A bare check scans excerpts only. `0 checked` is not a table verification; the CLI prints a
+  reminder on stderr and leaves JSON output as `[]`.
 - Repeat `--measurement FILE` per [table snapshot](../data-refresh-live.md#measure-a-results-table)
   (explicit host-relative paths). Changed source commit or row count → `drift`; missing/invalid pins fail.
   Review changes and regenerate via refresh script; `repin` rewrites only excerpts.

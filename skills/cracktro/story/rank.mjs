@@ -198,16 +198,23 @@ export function flags(r, slide, kind = r.header ? "header" : "slide") {
   return f;
 }
 
-// Why an extract cannot be ranked: records from an extractor before motion checks and runtime capture, or taken under
-// reduced motion or for an accessibility review (it shows the reduced variants, not what a full-motion audience sees,
-// and leaves step motion unjudged).
-export function extractErrors(extract) {
+// Motion checks also apply to liveness. Review inputs additionally need the same
+// heading that --verify-current will use to recompute the fingerprint.
+export function extractErrors(extract, slides) {
   const ids = list => (list.length > 8 ? `${list.slice(0, 8).join(", ")} and ${list.length - 8} more` : list.join(", "));
   const old = extract.filter(r => !r.motion || !r.final || (!r.motion.reduced && r.stepMotion === undefined)).map(r => r.id);
   const reduced = extract.filter(r => r.motion?.reduced || r.motion?.accessibility).map(r => r.id);
   const errors = [];
   if (old.length) errors.push(`records without motion, step-motion or final-frame state (${ids(old)}): re-extract with the current story/rank-extract.js on an updated runtime`);
   if (reduced.length) errors.push(`records taken under reduced motion or for an accessibility review (${ids(reduced)}): an accessibility review is not a ranking input; re-extract with ?motion=1 and the system reduced-motion setting off`);
+  if (slides) {
+    const headings = new Map(slides.map(slide => [slide.id, slide.heading]));
+    for (const { id, heading } of extract) {
+      const expected = headings.get(id);
+      if (expected !== undefined && heading !== expected)
+        errors.push(`${id}: rendered heading ${JSON.stringify(heading)} does not match Markdown heading ${JSON.stringify(expected)}; align them and re-extract`);
+    }
+  }
   return errors;
 }
 
@@ -510,14 +517,15 @@ export function merge(records, scores, slides) {
 }
 
 // Writes (or replaces) the `#### Rank` field, always a section's last field, of each slide in `ranks` (id → Rank).
-export function writeRanks(text, ranks) {
+export function writeRanks(text, ranks, { split = false } = {}) {
   const lines = text.split("\n"),
     out = [];
   let id = null;
   const flush = () => {
     if (!id || !ranks.has(id)) return;
     while (out.length && !out[out.length - 1].trim()) out.pop();
-    out.push("", "#### Rank", "", ...formatRank(ranks.get(id)), "");
+    out.push("", "#### Rank", "", ...formatRank(ranks.get(id)));
+    if (!split) out.push("");
   };
   let skipping = false,
     fenced = false;
@@ -598,7 +606,7 @@ function prepareRanks(file, slides, records, fresh, date) {
     return [s.id, { scores: s.scores, fingerprint: record.fingerprint, ...(record.review ? { review: record.review } : {}), rubric: RUBRIC, ranked, why: s.why, fix: s.fix }];
   }));
   const original = readSlidesMarkdown(file);
-  const text = writeRanks(original, ranks);
+  const text = writeRanks(original, ranks, { split: !!slides[0]?.sourceFile });
   parseSlides(text, String(file));
   return { text, original, count: ranks.size };
 }
@@ -753,13 +761,13 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const timeout = Number(o.timeout);
     if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer");
     const ids = o.ids ? o.ids.split(",").map(s => s.trim()).filter(Boolean) : [];
-    const extract = o.extract ? read(o.extract) : await extractURL({ url: o.url, ids, timeout }),
-      invalid = extractErrors(ids.length ? extract.filter(r => ids.includes(r.id)) : extract);
+    const extract = o.extract ? read(o.extract) : await extractURL({ url: o.url, ids, timeout });
+    const slides = load();
+    const invalid = extractErrors(ids.length ? extract.filter(r => ids.includes(r.id)) : extract, cmd === "signals" ? slides : undefined);
     if (invalid.length) {
       for (const e of invalid) log(`invalid extract: ${e}`);
       return 1;
     }
-    const slides = load();
     if (cmd === "liveness") {
       const { records } = signals(extract, slides);
       const pulse = liveness(records, slides, metaphors);
@@ -862,7 +870,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   }
   log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE|-] [--slides FILE] | rank --records FILE [--scores FILE|-] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]");
   log("       rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]");
-  log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--require-ranks] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json FILE] [--slides FILE]");
+  log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--require-ranks] [--verify-current] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json FILE] [--slides FILE]");
   log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS] [--metaphors FILE] [--revision SHA]");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
   log("       rank.mjs adventure --review FILE|-");

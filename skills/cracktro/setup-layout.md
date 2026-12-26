@@ -1,5 +1,5 @@
 ---
-keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment
+keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment, scaffold.mjs, sync-scripts
 ---
 
 # Setup: mine the audience and write the layout
@@ -191,7 +191,7 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
 | `--minimal` | Title, generated band header, one content slide and finale |
 | `--scheme light\|dark\|auto` | `auto` follows viewer preference. The tutorial starts in `github` (`night` for `dark`). New minimal and light skeletons use a [project-name fallback](theme-skins.md#choosing-a-skin). |
 | `--reading [--only <id>]` | Refresh source captions/metadata for static preview for all slides or just one ([slide metadata](slides.md#format)) |
-| `--sync-scripts` | Sync slide script tags in `index.html` to `<slides>` order and add tags for detected or `--with` page modules |
+| `--sync-scripts` | Sync slide tags in `<slides>` order, skip [unused starter copies](mechanics-slides.md#slide-files), and add tags for detected or `--with` page modules. A local runtime gets missing page module files and their dependencies, not an engine refresh. |
 | `--stage <out-dir>` | Validate and build existing sources without starter content into a new path; source files untouched. No separate `--validate-sources` needed. For a handwritten index, include the [required metadata hooks](setup-build.md#required-metadata-hooks). |
 
 - Normal scaffolds check JavaScript automatically when TypeScript is installed in [CRACKTRO_LSP_TOOLS](lsp.md).
@@ -200,6 +200,9 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
   Scaffold itself never downloads a compiler.
 - Fresh scaffolds write starter slides as `<deck>/deck/<id>.js` with `scope: true` (`--modular` still accepted).
   `node <skill-dir>/split-deck.mjs` splits a legacy monolithic `deck.js`.
+- `--sync-scripts` leaves existing engine files and external runtimes untouched. For runtime
+  updates or additional worker and lazy modules, run `--runtime-only` separately (include
+  the owner and consumers for a shared runtime). In a [workspace](workspaces.md), rebuild the preview instead.
 - Fresh decks use [one Markdown file per slide](slides.md#one-file-per-slide),
   including band headers. For existing inline lists, run `node <skill-dir>/split-slides.mjs`.
 - Captions are seeded once; host builds refresh served/emitted metadata, never that source file.

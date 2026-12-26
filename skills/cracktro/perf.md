@@ -1,5 +1,5 @@
 ---
-keywords: performance, budgets, benchmarks, browser startup, graph frames, voxels
+keywords: performance, budgets, benchmarks, browser startup, graph frames, voxels, min-fps, frame rate
 ---
 
 # Cracktro slide performance guard
@@ -23,6 +23,8 @@ node --test .github/skills/cracktro/perf/perf.test.mjs  # slow browser regressio
 - Progress: one line per slide (`ok|FAIL i/N #id ...`), per phase and per revisit, plus a `… <elapsed>s <phase>` heartbeat every `--heartbeat` ms (5000; 0 disables). Silence well over 5 s means a hang. Each Chrome command fails after `--cdp-timeout` ms (60000).
 - Numeric flags must be finite and >= 0; `--window` and `--cdp-timeout` > 0; `--revisits` an integer. Invalid values exit 2 before anything starts.
 - `--json FILE` writes per-slide rows, tour snapshots and violations; keep it under `$TMPDIR` or the session folder, never commit it.
+- The guard compares unrounded rates. For a near miss, read the violation line or JSON `violations[].value`:
+  29.999 FPS fails `--min-fps 30`; exactly 30 passes. The progress line summarizes other metrics.
 - Run before and after a fix; quote both results in the PR.
 
 ## Voxel comparison

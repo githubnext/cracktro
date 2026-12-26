@@ -174,7 +174,8 @@ export function parseBibliography(field, slide, fail) {
     const key = pair[1], value = rest.trim();
     if (key === "locator") {
       const range = LOCATOR.exec(value.replace(/^[\w.-]+, (?=lines? )/i, ""));
-      if (value !== "abstract" && (!range || Number(range[1]) > Number(range[2]))) fail(index, "invalid source locator");
+      if (value !== "abstract" && (!range || Number(range[1]) > Number(range[2])))
+        fail(index, `invalid source locator for #${slide.id}, ref ${entry.ref}: use one position or ascending range (e.g. page 2, pages 3-5, section 3.1, Figure 2a, Table IV); keep additional locations and prose in note:`);
     }
     if (key === "display" && !["inline", "footer", "historical"].includes(value)) fail(index, "expected inline, footer or historical");
     if (key === "step" && (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(+value) || +value > slide.steps?.length)) fail(index, "invalid citation step");

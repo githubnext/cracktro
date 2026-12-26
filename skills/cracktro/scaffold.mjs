@@ -44,7 +44,7 @@ import { checkpointsMode, enginesMode, findLayoutRoot, findWorkspace, LAYOUT, la
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
 import { acceptLocalizations, checkLocalizations } from "./build/localization-files.js";
 import { describeRelease, installedRelease, RELEASE_TAG, stampRuntime } from "./release.mjs";
-import { bindPageUrl, createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles, syncPageUrl } from "./build/slides.js";
+import { bindPageUrl, createSlidesFile, loadSlides, missingReading, parseSlides, readSlideOrder, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles, syncPageUrl } from "./build/slides.js";
 import { parseRemote, repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 import createDebug from "./debug.mjs";
 
@@ -708,21 +708,40 @@ export const starterSlides = (title, minimal = false, scheme = "auto") =>
     .split("%TITLE%").join(String(title).replace(/\s+/g, " ").trim());
 
 // Slide file ids (deck/<id>.js) in slide-list order; files the list does not name follow alphabetically.
-export const orderSlideFiles = (ids, markdown = "") => {
-  const order = markdown.trim() ? parseSlides(markdown).map(slide => slide.id) : [];
+function sortedSlideFiles(ids, order, keepUnlisted) {
   const rank = id => (order.includes(id) ? order.indexOf(id) : order.length);
-  return [...ids].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
-};
-export const slideFiles = (dir, markdown) =>
-  existsSync(join(dir, "deck")) ? orderSlideFiles(readdirSync(join(dir, "deck")).filter(file => file.endsWith(".js")).map(file => file.slice(0, -3)), markdown) : [];
+  const files = [...ids].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  return order.length && keepUnlisted ? files.filter(id => order.includes(id) || keepUnlisted(id)) : files;
+}
+export const orderSlideFiles = (ids, markdown = "") => sortedSlideFiles(ids, markdown.trim() ? parseSlides(markdown).map(slide => slide.id) : []);
+const slideFileIds = dir => existsSync(join(dir, "deck"))
+  ? readdirSync(join(dir, "deck")).filter(file => file.endsWith(".js")).map(file => file.slice(0, -3)) : [];
+export const slideFiles = (dir, markdown) => orderSlideFiles(slideFileIds(dir), markdown);
+
+const starterSlideSource = file => readFileSync(file, "utf8")
+  .replace('"%INTRO%"', () => JSON.stringify({ graph: introDocument("graph"), tracks: introDocument("tracks") }));
+
+// Unlisted scripts can be authored helpers. Only omit an exact, unused starter copy.
+function slideScriptIds(dir, order, { html, warn = console.warn } = {}) {
+  const loaded = html ? loadedSlideIds(html) : [];
+  return sortedSlideFiles(slideFileIds(dir), order, id => {
+    if (loaded.includes(id)) return true;
+    const file = `deck/${id}.js`;
+    const source = readFileSync(join(dir, file), "utf8");
+    for (const folder of ["minimal", "light", ""]) {
+      const template = join(STARTER, folder, file);
+      if (!existsSync(template) || source !== starterSlideSource(template)) continue;
+      warn(`cracktro: skipping ${file}: unchanged starter not in the slide list; review and remove unused source files`);
+      return false;
+    }
+    return true;
+  });
+}
 
 // Starter slide modules, [id, source] in slide order, for the tutorial, --minimal, or --scheme light.
 export const starterSlideFiles = (minimal = false, scheme = "auto") => {
   const sub = join(STARTER, variant(minimal, scheme));
-  return slideFiles(sub, readSlidesMarkdown(join(sub, "slides.md"))).map(id => {
-    const source = readFileSync(join(sub, "deck", `${id}.js`), "utf8");
-    return [id, source.replace('"%INTRO%"', () => JSON.stringify({ graph: introDocument("graph"), tracks: introDocument("tracks") }))];
-  });
+  return slideFiles(sub, readSlidesMarkdown(join(sub, "slides.md"))).map(id => [id, starterSlideSource(join(sub, "deck", `${id}.js`))]);
 };
 export const modularStarterSlideFiles = (scheme = "auto") => starterSlideFiles(true, scheme);
 
@@ -956,6 +975,7 @@ export async function stageDeck({
   selected = [],
   voice,
   syncScripts = false,
+  offline = false,
   base,
   page,
   pageUrl,
@@ -967,8 +987,13 @@ export async function stageDeck({
   warn = console.warn,
 }) {
   const repo = resolve(root);
-  const outDir = deckDirIn(stageRoot, stageDir);
-  checkNoSymlinkAncestors(stageRoot, outDir);
+  const outDir = offline ? resolve(stageRoot, stageDir) : deckDirIn(stageRoot, stageDir);
+  if (offline && (!within(repo, outDir) || within(dir, outDir)))
+    throw new Error("Offline staging needs a new directory inside the repository and outside the source deck");
+  if (offline && sharedRuntime) throw new Error("Offline staging requires a standalone runtime");
+  if (offline && (layout.url || layout["short-url"] || layout.shortUrl))
+    throw new Error("Cannot stage --offline with a layout URL or short link");
+  checkNoSymlinkAncestors(offline ? repo : stageRoot, outDir);
   if (pathExistsOrLink(outDir)) {
     throw new Error("Cracktro staging path already exists; choose an empty path.");
   }
@@ -981,6 +1006,7 @@ export async function stageDeck({
     slides: slidesFile,
     publicDir,
     outDir,
+    offline,
     ...(page ? { page } : explicitDir ? { page: basename(dir) } : {}),
     ...(base ? { base } : {}),
     ...(pageUrl ? { pageUrl } : {}),
@@ -1001,7 +1027,7 @@ export async function stageDeck({
   const prefix = sharedRuntime ? runtimePrefix(stagedDeck, sharedRuntime) : "./";
   html = syncEngineScripts(html, optionalModules(sources, selected), prefix, dir);
   html = syncCheckpointRoom(html, checkpoints, prefix);
-  const ids = slideFiles(dir, readSlidesMarkdown(slidesFile));
+  const ids = slideScriptIds(dir, readSlideOrder(slidesFile), { html: syncScripts ? undefined : html, warn });
   if (syncScripts) html = syncSlideScripts(html, ids);
   if (!sharedRuntime) for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, indexFile)}: ${warning}`);
   // Render before creating the destination so invalid source hooks don't block a retry.
@@ -1018,7 +1044,11 @@ export async function stageDeck({
   mkdirSync(dirname(stagedDeck), { recursive: true });
   const registry = registryDirectory(slidesFile);
   const authoring = new Set([registry, `${registry}-provenance`, join(repo, ONTOLOGY)]);
-  if (existsSync(registry) || result.slides.some(slide => slide.bibliographyIndex)) {
+  if (offline) {
+    authoring.add(join(dir, "stories"));
+    if (layout.stories) authoring.add(resolve(repo, layout.stories));
+  }
+  if (offline || existsSync(registry) || result.slides.some(slide => slide.bibliographyIndex)) {
     for (const file of slideSourceFiles(slidesFile)) authoring.add(resolve(file));
   }
   cpSync(dir, stagedDeck, { recursive: true, filter: path => !authoring.has(resolve(path)) && include(path) });
@@ -1109,6 +1139,7 @@ if (isMain(import.meta.url)) {
       "validate-sources": { type: "boolean", default: false },
       "accept-localization": { type: "string", multiple: true },
       stage: { type: "string" },
+      offline: { type: "boolean" },
       base: { type: "string" },
       page: { type: "string" },
       "page-url": { type: "string" },
@@ -1138,13 +1169,16 @@ For cracktro.workspace.json repositories use workspace.mjs (see workspaces.md).
                       --with statistics includes sim and all six statistical workers
   --reading           Refresh captions.js (or legacy reading.js) from slides.md
   --only ID           With --reading, refresh just this slide (even in a new file)
-  --sync-scripts      Sync slide tags to slides.md order and add tags for detected page modules
+  --sync-scripts      Sync slide tags to slides.md order, skipping unlisted unchanged starters;
+                      add page module tags and fill missing local page module files
   --validate-sources  Validate existing talk files without scaffolding
   --accept-localization LOCALE
                       Record locale review after a second-session quality pass (repeatable; no translation)
   --stage OUT_DIR     Validate, refresh engine/meta, and build into a new directory (no starter)
                       Handwritten index.html: see setup-build.md, Required metadata hooks
                       (optional: --base PATH, --page PATH, --page-url URL, --site ORIGIN)
+  --offline           With --stage only: unpublished standalone deck with blank JSON-LD URL
+                      Use a new directory inside the repository, outside the source deck
   --version           Print the installed release identity
   -h, --help          Show this help without reading a deck layout
 
@@ -1154,6 +1188,10 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (o.version) {
     console.log(describeRelease(installedRelease()));
     process.exit(0);
+  }
+  if (o.offline && o.stage === undefined) {
+    console.error("scaffold: --offline requires --stage OUT_DIR");
+    process.exit(1);
   }
   if (o.only !== undefined && (!o.reading || o.stage !== undefined || o["validate-sources"])) {
     console.error("scaffold: --only requires --reading without --stage or --validate-sources");
@@ -1289,6 +1327,7 @@ async function scaffold(plan, o, selected, release) {
         selected,
         voice: o.voice,
         syncScripts: o["sync-scripts"],
+        offline: o.offline,
         base: o.base,
         page: o.page,
         pageUrl: o["page-url"],
@@ -1332,10 +1371,15 @@ async function scaffold(plan, o, selected, release) {
         console.error(`scaffold: missing ${relative(root, index)}; run scaffold.mjs first`);
         process.exit(1);
       }
-      const ids = slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : "");
+      const ids = slideScriptIds(dir, existsSync(slidesFile) ? readSlideOrder(slidesFile) : []);
       const html = readFileSync(index, "utf8");
       const modules = optionalModules(deckSources(dir), selected);
       const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir);
+      if (runtime === dir) {
+        const page = modules.filter(name => pageModules.includes(name));
+        const missing = engineFiles("", page).filter(file => !CORE_ENGINE.includes(file) && !existsSync(join(dir, file)));
+        if (missing.length) copyEngineFiles(dir, missing, release);
+      }
       if (synced !== html) writeFileSync(index, synced);
       console.log(`cracktro: synced ${ids.length} slide script(s) and optional module tags in ${relative(root, index)}`);
     }
@@ -1447,9 +1491,11 @@ async function scaffold(plan, o, selected, release) {
     }
     createSlidesFile(slidesFile, starterSlides(title, o.minimal, o.scheme));
   }
+  const slides = loadReadingSlides();
+  const order = slides.map(slide => slide.id);
   const indexModules = optionalModules(deckSources(dir), selected);
   const indexWritten = write(index, starterIndex(title, people, engines, layout.url,
-    slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : ""), o.scheme,
+    sortedSlideFiles(slideFileIds(dir), order), o.scheme,
     existsSync(join(dir, "voice", "index.js")), layout, indexModules.includes("sim"), indexModules.includes("plot"), indexModules.includes("measurements"),
     existsSync(join(dir, "images.js")) && existsSync(join(dir, "images.json"))));
   if (indexWritten) wrote.push(relative(root, index));
@@ -1464,7 +1510,6 @@ async function scaffold(plan, o, selected, release) {
       if (write(join(dir, file), text)) wrote.push(relative(root, join(dir, file)));
     }
   }
-  const slides = loadReadingSlides();
   const graph = loadOntology(snapshot, slides);
   const sources = deckSources(dir);
   const modules = optionalModules(sources, [...selected, ...(graph ? ["ontology"] : []), ...(checkpoints === "on" ? ["checkpoint"] : [])]);
@@ -1482,7 +1527,7 @@ async function scaffold(plan, o, selected, release) {
   const withPageUrl = layout.url ? syncPageUrl(synced, layout.url) : synced;
   if (withPageUrl !== originalHtml) writeFileSync(index, withPageUrl);
   if (o.workspace) return { dir, runtime, modules };
-  for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
+  for (const warning of unloadedSlides(html, slideScriptIds(dir, order, { html }))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, runtime)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
   if (indexWritten && !o.dir) console.log(`publishing: customize favicon.svg${thumbnails ? " and og.html" : ""}${layout.url && (thumbnails || layout["social-image"]) ? ", check layout social-image-alt" : ""}, then run node ${shellQuote(join(HERE, "verify/social-card.mjs"))} --root ${shellQuote(root)} --write`);
   console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);

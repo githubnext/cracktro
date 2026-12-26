@@ -42,15 +42,19 @@ async (page) => {
       index,
       { timeout: 5000 },
     );
+    await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
     await scan(`slide:${id}`);
   }
 
   for (const [state, buttonName, dialogName] of [
     ["search", "Search slides (/)", "Search slides"],
     ["slide-map", "Slide map", "Slide map"],
-    ["share", "Share a link (S)", "Share a link"],
+    ["share", "More tools", "Share a link"],
   ]) {
     await page.getByRole("button", { name: buttonName, exact: true }).click({ timeout: 5000 });
+    if (state === "share") {
+      await page.getByRole("menuitem", { name: dialogName, exact: true }).click({ timeout: 5000 });
+    }
     const panel = page.getByRole("dialog", { name: dialogName, exact: true });
     await panel.waitFor({ timeout: 5000 });
     await scan(state);

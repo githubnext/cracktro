@@ -1,5 +1,5 @@
 ---
-keywords: smoke test, static host, standalone archive, deployment, handoff
+keywords: smoke test, static host, standalone archive, offline staging, ZIP, deployment, handoff, verify/ci.mjs, host tests, overflow
 ---
 
 # Static-host smoke check
@@ -18,6 +18,29 @@ Page errors include the first `deck/<id>.js` or `deck.js` location in the browse
 even if startup times out. Check that line first when a runtime helper throws.
 
 ## Standalone archive handoff
+
+For an **unpublished standalone deck** with no layout URL or short link and
+JSON-LD `"url": ""`, stage from the consumer root (add `--dir DIR` if no layout):
+
+```bash
+node <skill-dir>/scaffold.mjs --stage out --offline
+```
+
+Use a new path inside the repository, outside the source deck. Don't set
+`--page-url`, `--site` or `--base`, or invent a localhost URL. The staged
+copy keeps the blank URL and uses `#slide-id` links. It refreshes runtime
+files, fonts, workers, captions and citation exports without editing the source.
+For hosted decks use normal [staging with the canonical URL](../setup-build.md#required-metadata-hooks).
+
+For [paper decks](../paper/SKILL.md#68-audit-playtest-improve), store and
+commit Rank changes before the final clean audit. After staging, move **all
+of `out/`** outside the fingerprinted `--inputs` directory before zipping or
+retaining it. Keep the ZIP and audit artifacts outside that directory too.
+
+Use the **printed staged deck directory** containing `index.html` (possibly
+`out/talk/`, not `out/`) at its new location. Review it before zipping:
+exclude private material, including any leftover `stories/`, research, logs
+and captures. Staging copies other deck assets; it neither zips nor publishes.
 
 Test exact ZIP. Browser-check fresh extraction in recipient launch mode. macOS/Linux:
 
@@ -50,10 +73,17 @@ Related one-launch commands:
 node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --sheet --diagnose --signals --brief --json report.json
 # edit loop: one local slide, immediate check then brief results on save
 node <skill-dir>/verify/slide.mjs --watch <slide-id>
-# whole-deck CI gate (never hand-roll engine unit tests in the host)
-node <skill-dir>/verify/ci.mjs --serve --tests
+# whole-deck CI gate from the layout root
+node <skill-dir>/verify/ci.mjs --serve
 ```
 
+- CI: append `--tests <path>` for each applicable host spec or directory. Each must
+  match files. This lints tests only; run the host suite separately. Report missing
+  required tests as blocked. Never hand-roll engine unit tests in the host.
+  On layout failure, read the slide, steps, selectors and stage pixels in the CI output
+  before launching another browser. CI groups identical details across steps and shows
+  up to five per slide per kind (first ten steps each). For every finding, save
+  `verify/ci.mjs --serve --json` stdout and inspect `overflow` in that report.
 - `--watch`: one id, no URL, implies `--brief`. Persistent preview and Chromium,
   fresh page per check. Triggers: `deck/<id>.js`, `deck/<id>.css`, shared `deck.js`,
   root CSS, slide Markdown (including `slides/<id>.md`). Saves coalesce; checks serialize.

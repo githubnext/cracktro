@@ -170,14 +170,29 @@ function matchFrame(cap, frames, table) {
     || a.gap - b.gap || b.overlap - a.overlap)[0]?.frame;
 }
 
-function context(cap, blocks, view, table) {
+function context(cap, blocks, view, tableSpans) {
   let top = 0, bottom = view.height;
   for (const { text, bbox } of blocks) {
     if (shared(cap, bbox) <= 0 || text.length < 80 || width(bbox) < 0.75 * width(cap)) continue;
     if (bbox[3] <= cap[1]) top = Math.max(top, bbox[3]);
     if (bbox[1] >= cap[3]) bottom = Math.min(bottom, bbox[1]);
   }
-  return [0, table ? cap[1] : top, view.width, table ? bottom : cap[3]];
+  if (!tableSpans) return [0, top, view.width, cap[3]];
+  // Repeated horizontal rules can bound a column even without a cell grid.
+  // Don't borrow a span from another column or across the next paragraph.
+  const span = matchFrame(cap, tableSpans.filter(({ bbox: b }) => b[0] <= cap[0] + 1 && b[2] >= cap[2] - 1
+    && b[1] >= cap[3] - 2 && b[3] <= bottom), true);
+  const fallback = [0, cap[1], view.width, bottom];
+  if (!span) return fallback;
+  let box = union(cap, span.bbox);
+  if (blocks.some(({ bbox }) => overlaps(box, bbox) && (bbox[0] < box[0] - 1 || bbox[2] > box[2] + 1))) return fallback;
+  // A long note directly under the last rule can itself look like prose.
+  for (const { bbox, text } of blocks.filter(b => b.bbox[1] >= span.bbox[3] && shared(span.bbox, b.bbox) > 0)
+    .sort((a, b) => a.bbox[1] - b.bbox[1])) {
+    if (bbox[1] - box[3] > 8 || caption.test(text)) break;
+    box = union(box, bbox);
+  }
+  return box;
 }
 
 function tableLayout(runs, box) {
@@ -201,10 +216,9 @@ function tableLayout(runs, box) {
 
 // Only infer cells for closed, fully ruled grids. Partial rules and spanning
 // cells retain positioned text and a composite crop instead of invented cells.
-function grids(rules, runs) {
+function tableFrames(rules, runs) {
   const horizontal = rules.filter(e => height(e) < 1);
   const vertical = rules.filter(e => width(e) < 1);
-  if (vertical.length < 3) return [];
   const groups = new Map();
   for (const [x, y, end] of horizontal) {
     const key = `${Math.round(x)}:${Math.round(end)}`;
@@ -212,11 +226,14 @@ function grids(rules, runs) {
     groups.get(key).push(y);
   }
   const unique = values => values.sort((a, b) => a - b).filter((v, i, all) => !i || v - all[i - 1] > 1);
-  const tables = [];
+  const grids = [], spans = [];
   for (const [key, lines] of groups) {
     const ys = unique(lines);
     if (ys.length < 3) continue;
     const [left, right] = key.split(":").map(Number);
+    const bbox = [left, ys[0], right, ys.at(-1)];
+    spans.push({ bbox });
+    if (vertical.length < 3) continue;
     const xs = unique(vertical.filter(([x, y, , end]) => x >= left - 1 && x <= right + 1
       && y <= ys[0] + 1 && end >= ys.at(-1) - 1).map(e => e[0]));
     if (xs.length < 3 || xs[0] > left + 1 || xs.at(-1) < right - 1 || xs.length * ys.length > 10000) continue;
@@ -226,9 +243,9 @@ function grids(rules, runs) {
       const row = ys.findIndex(v => v > (y + foot) / 2) - 1;
       if (row >= 0 && col >= 0) rows[row][col] += (rows[row][col] ? " " : "") + text;
     }
-    tables.push({ method: "grid", bbox: [left, ys[0], right, ys.at(-1)], rows });
+    grids.push({ method: "grid", bbox, rows });
   }
-  return tables;
+  return { grids, spans };
 }
 
 export async function layout(page, view, warnings) {
@@ -241,9 +258,10 @@ export async function layout(page, view, warnings) {
     const match = caption.exec(block.text);
     if (!match) continue;
     const cap = block.bbox, label = match[0], table = match[1].toLowerCase() === "table";
-    const frame = (table && matchFrame(cap, tables ??= grids(rules, runs), true)) || matchFrame(cap, frames, table);
+    if (table) tables ??= tableFrames(rules, runs);
+    const frame = (table && matchFrame(cap, tables.grids, true)) || matchFrame(cap, frames, table);
     if (!frame) warnings.push(`${label}: no nearby frame; check context against full page.`);
-    let region = union(cap, frame?.bbox ?? context(cap, blocks, view, table));
+    let region = union(cap, frame?.bbox ?? context(cap, blocks, view, table && tables.spans));
     // Panel titles can be separate native text just above a bitmap.
     if (frame?.method === "image" && !table) {
       for (const { bbox } of blocks) {
