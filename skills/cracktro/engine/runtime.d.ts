@@ -338,7 +338,7 @@ declare namespace CracktroDeck {
   interface SlideGraph extends Partial<Omit<import("./protocol.js").GraphDoc, "signals">> {
     version?: 2;
     signals?: Record<string, GraphSignal>;
-    inputs?(): Record<`--${string}`, number>;
+    inputs?(sample?: { t: number; capture: boolean; reduced: boolean }): Record<`--${string}`, number>;
     render?(frame: SlideFrame): void;
     root?: string;
     tracks?: import("./protocol.js").TrackDoc;

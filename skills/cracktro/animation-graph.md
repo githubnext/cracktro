@@ -88,6 +88,7 @@ Don't poll CSS or feed presentation values back to a model.
 | `signals: { wave: ".5 + .4 * sin(t)" }, cycleMs: 6283, stillMs: 1571` | Safe expression, `t` in seconds. |
 | `sim: { sims: { q: CracktroSim.pipeline(config) } }, signals: { load: { from: "q.stages.0.queued", input: [0, 5] } }` | A finite field of `q`'s accepted `snapshot.state`, clamped and normalized to 0–1. Omit `input` for the raw scalar. Keep exact data in the model. |
 | `inputs: () => ({ "--dial": value }), signals: { knob: { source: "input", key: "--dial" } }` | Read the same value that paints a slider. Keep the reader pure; handle events on the slide. |
+| `inputs: ({ t, reduced, capture }) => ...` | Read a precomputed trace at the **current** graph sample, not the last rendered frame. `t` is slide-local seconds after seek, hold and still selection; capture also sets `reduced`. See [dynamics playback](dynamics.md#one-clock). |
 | `signals: { load: { from: "q.stages.0.queued", input: [0, 5] }, speed: { op: "mul", args: ["load", 2] } }` | Derive `--speed` from `--load` in the same sample, with `q` configured in `sim`. |
 
 ### Choose the outputs

@@ -79,6 +79,10 @@ Regenerate exports from the reviewed revision after fixes.
 - **Work IQ**: [check repo](workiq.md) **before any Work IQ call**. Refuse unless private/internal.
   HBI: never save PII, private data or raw results, even temporarily. Decks: cleared aggregates only.
 - **Simulation changes**: read [simulator.md](simulator.md) before model selection or coding.
+- **Evolving state, feedback, accumulation, delayed effects, nonlinear
+  responses or competing equilibria?** Consider a [dynamical systems
+  visualization](dynamics.md). Compare a [phase recipe](dynamics/recipes.md)
+  with a time plot. Observations show visited states, not a governing field.
 - **Scripts**: narrowest [permission profile](script-isolation.md). Trusted code only.
   Node permissions aren't a sandbox.
 - Reserve Opus or Astra with high reasoning for story planning. Use cheaper models for other work.
@@ -230,6 +234,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `theme.md` | `theme-*`: **skins** built-in, GitHub templates · **design** new skin · **schemes** light, color-vision. |
 | `metaphors.md` | Metaphor pass, band liveness, [catalog](metaphors/catalog.md), `metaphors/run.mjs`. |
 | `simulator.md` | Every simulation. `simulator-*`: **catalog** · **engineering** · **statistics** (`sim/catalog.md`) · **pde** · **physics** · **authoring** · **slides** · **knobs** · **protocol**; concepts `simulation/SKILL.md`. |
+| [dynamics.md](dynamics.md) | `CracktroDynamics` (`--with phase`): state-space analysis, [models](dynamics/models.md), [story recipes](dynamics/recipes.md) and [rendering](dynamics/rendering.md). For stock–flow workers keep `CracktroSim.dynamics`. |
 | `graph.md` | Graphs beyond ~40 nodes. `graph-*`: **slide** options, lazy · **input** nodes, `.cgl` · **layout** routing, precompute · **tours** · **viewer** API, skins · **demos**; engine `msagl/SKILL.md`. |
 | [technical diagrams](technical-diagrams.md) | Prefer `CracktroDiagram` over handwritten SVG for architecture, workflow, data flow, lifecycle, tree, sequence, timeline and execution waterfall. |
 | [Semantic icons](icons.md) | Prefer `icon: "ci.runner"` to custom SVG. Find technology marks, infrastructure symbols and independent execution badges; reuse IDs across graphs, cards and 3D. |

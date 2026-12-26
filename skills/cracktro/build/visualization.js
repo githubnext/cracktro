@@ -5,7 +5,10 @@
 const freeze = (/** @type {string[]} */ ids) => Object.freeze(ids);
 
 export const SLIDE_TYPES = freeze(["data", "diagram", "concept", "guide", "code", "header", "title", "definition"]);
-export const ANALYTICAL_INTENTS = freeze(["comparison", "ranking", "distribution", "correlation", "part-to-whole", "temporal", "flow", "hierarchy", "uncertainty", "spatial"]);
+export const ANALYTICAL_INTENTS = freeze([
+  "comparison", "ranking", "distribution", "correlation", "part-to-whole", "temporal", "flow", "hierarchy", "uncertainty", "spatial",
+  "dynamics", "stability", "feedback", "emergence", "sensitivity", "intervention", "resilience",
+]);
 export const NARRATIVE_PATTERNS = freeze(["contrast", "reveal", "accumulation", "transformation", "journey", "anomaly", "contextualization", "rhythm", "overview-to-detail"]);
 export const SPATIAL_RECIPES = freeze([
   "hidden-depth-reveal", "exploded-assembly", "cutaway-peel", "guided-spatial-tour",
@@ -15,6 +18,11 @@ export const SPATIAL_RECIPES = freeze([
 export const HYBRID_RECIPES = freeze([
   "pop-up-mechanism", "slice-volume-slice", "explode-to-small-multiples", "portal-lens",
   "projection-ambiguity", "counterfactual-twins", "crowd-to-distribution", "space-time-accordion",
+]);
+export const DYNAMICS_TECHNIQUES = freeze([
+  "phase-line", "phase-portrait", "vector-field", "nullclines", "basin-map", "potential-landscape",
+  "bifurcation-diagram", "hysteresis-loop", "cobweb-plot", "poincare-section", "return-map",
+  "recurrence-plot", "delay-embedding", "power-spectrum", "autocorrelation",
 ]);
 export const TECHNIQUES = freeze([
   "bar-chart",
@@ -55,6 +63,7 @@ export const TECHNIQUES = freeze([
   "data-comic",
   "code-listing",
   "illustration",
+  ...DYNAMICS_TECHNIQUES,
   ...SPATIAL_RECIPES.map(id => `3d:${id}`),
   ...HYBRID_RECIPES.map(id => `hybrid:${id}`),
 ]);

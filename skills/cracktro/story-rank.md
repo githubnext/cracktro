@@ -41,6 +41,11 @@ Return `imageReviews` alongside `scores`. Any failure blocks acceptance regardle
 | `voice` | 1 | Captions and Summary agree with the scene and add perspective instead of reading it | Captions contradict, ignore or recite the slide |
 | `memorability` | 1 | An unforgettable visual makes the idea instantly recognizable | Interchangeable template |
 
+For [dynamical systems](dynamics/recipes.md), judge `encoding` by whether the
+audience can follow one state and explain the change, not by orbit complexity.
+Check `evidence`: distinguish recorded samples from predictions, sampled
+regimes from proofs and finite-time separation from a claim of chaos.
+
 **Rate visual boringness on every slide, including titles and headers.** Thumbnail before notes:
 what could you sketch from memory? Inspect reveal and hold full-size. No visual credit for facts,
 captions, glow or motion alone. Score `memorability`; `boringness = 3 − memorability`.
@@ -126,7 +131,8 @@ Short bands and justified `still` exemptions do not waive the deck-wide threshol
 
 Every chart must pass inner motion. Declare the technique in `#### Visualization`. Use one
 `data-cr-chart` container per outcome and `data-cr-chart-mark` on animated DOM/SVG marks.
-`timeline` and `small-multiples` declare charts here. For a non-chart process
+`timeline`, `small-multiples` and [dynamical systems techniques](visual-language-techniques.md#dynamical-systems)
+declare charts here. A moving trace alone does not establish a simulation. For a non-chart process
 sequence or card grid, describe its mechanism and animation without those chart tags.
 For canvas include visible DOM/SVG marks or annotations. During entrance or rehearsed steps,
 each chart needs a running, finite ≥200 ms animation of a marked descendant's transform,

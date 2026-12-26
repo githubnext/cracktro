@@ -1,5 +1,5 @@
 ---
-keywords: visualization techniques, encoding, chart types, spatial techniques, custom marks
+keywords: visualization techniques, encoding, chart types, spatial techniques, custom marks, phase portrait, bifurcation diagram, recurrence plot
 ---
 
 # Visualization techniques
@@ -11,6 +11,29 @@ See [visualization pattern language](visual-language.md) for layers and evidence
 List encoding families in `techniques`, primary first. Ignore colour, skin
 and ornament changes. For bespoke marks use `custom:<kebab-name>`
 (e.g. `custom:sequencer-grid`) and name a §1 intent.
+
+### Dynamical systems
+
+Choose the question before the marks [A]. Compare the simplest time plot
+with a [phase recipe](dynamics/recipes.md). Use `line-chart` for change
+over time; use `connected-scatter` for two ordered observations. A state
+projection may hide variables: crossing paths need not share a state.
+
+| Technique | Show | Limit |
+|---|---|---|
+| `phase-line`, `phase-portrait` | Direction on a state axis or trajectories in state space | Label axes, units, start and direction. A trace shows only visited states. |
+| `vector-field`, `nullclines` | Model rates across states; where each component vanishes | Name the time slice or fixed parameters. One zero component is not an equilibrium. |
+| `basin-map` | Outcome by initial condition | Show grid, stopping rule, horizon and unresolved cells. |
+| `potential-landscape` | A supplied scalar potential and its wells | Establish the relation to the law; don't turn an arbitrary orbit into downhill motion. |
+| `bifurcation-diagram`, `hysteresis-loop` | Parameter scan; matched forward and reverse sweeps | Show sampling, transient and sweep rate. A sampled change isn't a certified bifurcation. |
+| `cobweb-plot`, `return-map` | Steps of a scalar map; successive returns | Distinguish a known update rule from sampled pairs. |
+| `poincare-section` | Crossings of a chosen section | State orientation and how crossings were located. |
+| `recurrence-plot`, `delay-embedding` | Nearby sampled states; a signal against delayed copies | Report metric, threshold or lag and missing samples. Neither proves chaos. |
+| `power-spectrum`, `autocorrelation` | Power by frequency or similarity by lag | State sampling interval, window and normalization; check aliasing. |
+
+These are [charts](story-rank.md#deck-liveness), not automatic simulation
+credit. Pair a spatial reading with the appropriate `3d:` scene below only
+if depth explains something that the flat comparison loses.
 
 ### Spatial techniques
 

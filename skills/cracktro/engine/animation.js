@@ -181,17 +181,6 @@ export function scheduleGraph(root, spec, { onError, reducedMotion, animationLoo
       if (capture) throw new Error("No accepted simulation sample for still");
       return;
     }
-    const input = spec.inputs?.();
-    if (spec.inputs && (!input || typeof input !== "object" || Array.isArray(input))) throw new Error("Expected graph input map");
-    if (input && (Object.keys(input).length !== Object.keys(controls ?? {}).length ||
-        Object.keys(input).some(key => !Object.hasOwn(controls ?? {}, key) || input[key] !== controls[key]))) {
-      for (const [key, value] of Object.entries(input))
-        if (!/^--[\w-]+$/.test(key) || !Number.isFinite(value) || Object.hasOwn(snapshot ?? {}, key))
-          throw new Error(`Invalid or conflicting graph input ${key}`);
-      controls = Object.freeze({ ...input });
-    }
-    if (snapshot !== accepted || previous?.controls !== controls) observationRevision++;
-    accepted = snapshot;
     const reduced = capture || reducedMotion(), ms = narrative(elapsed);
     const { done, total } = steps ? readSteps() : { done: 0, total: 0 };
     if (lastStep !== done) {
@@ -204,6 +193,17 @@ export function scheduleGraph(root, spec, { onError, reducedMotion, animationLoo
     const end = stepMs ? endMs : cueEnd ?? limit;
     const final = stepMs ? capture ? Math.max(stillMs, stepMs) : endMs : stillMs;
     const t = (reduced ? final : Math.min(end, ms)) / 1000;
+    const input = spec.inputs?.({ t, capture, reduced });
+    if (spec.inputs && (!input || typeof input !== "object" || Array.isArray(input))) throw new Error("Expected graph input map");
+    if (input && (Object.keys(input).length !== Object.keys(controls ?? {}).length ||
+        Object.keys(input).some(key => !Object.hasOwn(controls ?? {}, key) || input[key] !== controls[key]))) {
+      for (const [key, value] of Object.entries(input))
+        if (!/^--[\w-]+$/.test(key) || !Number.isFinite(value) || Object.hasOwn(snapshot ?? {}, key))
+          throw new Error(`Invalid or conflicting graph input ${key}`);
+      controls = Object.freeze({ ...input });
+    }
+    if (snapshot !== accepted || previous?.controls !== controls) observationRevision++;
+    accepted = snapshot;
     const ambientTime = reduced ? null : (continuous || uses("ambient")) ? Math.max(0, elapsed) / 1000 : undefined;
     const step = capture ? total : done;
     const stepTime = capture ? t : Math.max(0, (reduced ? t : ms / 1000) - (starts.at(-1) ?? 0));

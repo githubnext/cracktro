@@ -27,6 +27,15 @@ node --test .github/skills/cracktro/perf/perf.test.mjs  # slow browser regressio
   29.999 FPS fails `--min-fps 30`; exactly 30 passes. The progress line summarizes other metrics.
 - Run before and after a fix; quote both results in the PR.
 
+## Dynamics comparison
+
+Run `node --test skills/cracktro/engine/phase.perf.test.mjs` for a CPU
+baseline: 100,000 map iterations, 256 trajectories and 32,768 projected
+samples. It reports computation and geometry separately, not frame rate.
+Use `phase-render.browser.test.mjs` for WebGL2 agreement and
+`phase.browser.test.mjs` for the [interactive lab](dynamics.md). Measure
+on the presentation device before increasing [quality](dynamics/rendering.md#graph-owned-webgl2).
+
 ## Voxel comparison
 
 From the repository root, compare the *same cells*, view and native 1920×1080

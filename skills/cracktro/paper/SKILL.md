@@ -194,6 +194,14 @@ reset, keyboard path, reading equivalent, falsifier. Fidelity infeasible →
 disclosed simplification, pinned recording or evidence-backed visual.
 Never replace measurements with toy results. No runtime dependencies.
 
+For a [dynamical system](../dynamics.md), pin equations, units, parameter
+regime, initial state, solver, step, horizon and transient cut to the
+figure or supplement. Check a known case and rerun at finer resolution.
+Label new sweeps as numerical experiments, not formal continuation or
+proof. With only recorded data, show the sampled path and gaps; don't add
+model arrows, basins or causal interventions. Keep the authors' result
+distinct from any [illustrative model](../dynamics/models.md).
+
 Use [presenter steps](../mechanics-steps.md#boxes-and-changing-readouts) for
 story-bearing boxes, comparisons and quiz results; keep exploration optional.
 Animate replacement readouts in place; briefly type traces, status and answers.
