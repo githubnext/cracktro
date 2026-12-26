@@ -118,9 +118,27 @@ async function dump(root) {
   writeFileSync(join(root, "index.json"), JSON.stringify(index, null, 2));
 }
 
+// PDF.js can warn once per glyph. Group only its warnings in this isolated
+// worker, flushing bounded batches so distinct messages are never discarded.
+const warn = console.warn;
+const counts = new Map();
+function flushWarnings() {
+  for (const [message, count] of counts) warn(count === 1 ? message : `${message} (${count} occurrences)`);
+  counts.clear();
+}
+
+console.warn = (...args) => {
+  const [message] = args;
+  if (args.length !== 1 || typeof message !== "string" || !message.startsWith("Warning: ")) return warn(...args);
+  if (counts.size === 32 && !counts.has(message)) flushWarnings();
+  counts.set(message, (counts.get(message) ?? 0) + 1);
+};
 try {
   await dump(process.argv[2]);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
+} finally {
+  console.warn = warn;
+  flushWarnings();
 }

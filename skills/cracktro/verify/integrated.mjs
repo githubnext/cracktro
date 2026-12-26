@@ -741,7 +741,7 @@ export async function runIntegratedVerification(options, deps = {}) {
         throw new Error("Existing extract artifact is unreadable or has changed.");
       }
       const existing = JSON.parse(extractBytes.toString("utf8"));
-      const oldExtractErrors = extractErrors(existing);
+      const oldExtractErrors = extractErrors(existing, slides);
       if (oldExtractErrors.length) throw new Error(`Existing extract is incomplete: ${oldExtractErrors.join("; ")}.`);
       for (const id of priorManifest.coverage.extracted) {
         if (!existing.some(record => record.id === id)) throw new Error(`Existing extract is incomplete for "${id}".`);
@@ -809,7 +809,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     if (extend && priorManifest.rendering?.browserVersion !== evidence.browserVersion) {
       throw new Error("Browser version differs from the existing bundle; refusing to extend it.");
     }
-    const recordErrors = extractErrors(records);
+    const recordErrors = extractErrors(records, slides);
     if (recordErrors.length) throw new Error(recordErrors.join("; "));
     const indeterminateRecords = records.filter(record => record.final === "indeterminate").map(record => record.id);
     if (indeterminateRecords.length) {

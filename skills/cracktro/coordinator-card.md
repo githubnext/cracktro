@@ -34,7 +34,8 @@ keywords: coordinator card, text only, delegation, model routing, creative hando
    checks. Require evidence and fresh independent reviewer for that SHA. Only you store ranks.
    Verified → `playtest/SKILL.md` → `optimize/SKILL.md`.
 5. **Before final export or handoff:** match current-SHA ranks to all non-frozen IDs.
-   Verifier runs `verify/ci.mjs --serve --tests`.
+   Verifier runs `verify/ci.mjs --serve`. For host tests, append `--tests <path>` for lint
+   and run the suite separately. Report missing required tests as blocked.
    Report [liveness](story-rank.md#deck-liveness) and [mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
    Require `--require-ranks` and 85+ share; empty `below`, `boringnessFailures`, `missing`.
    Run [finale gate](story-rank-procedure.md#finale-gate).

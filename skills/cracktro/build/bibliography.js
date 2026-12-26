@@ -183,7 +183,8 @@ export function parseBibliography(field, slide, fail) {
     if (!entry || !pair || !/^\s/.test(rest) || !rest.trim() || Object.hasOwn(entry, pair[1])) fail(index, "expected - ref: id or a unique indented Bibliography field");
     const key = pair[1], value = rest.trim();
     if (key === "locator") {
-      if (!validLocator(value)) fail(index, "invalid source locator: use page, section, §, figure, table, chapter, appendix, lines or equation with a number or range, comma-separated to narrow");
+      if (!validLocator(value))
+        fail(index, `invalid source locator for #${slide.id}, ref ${entry.ref}: use a structured position or ascending range (e.g. page 2, pages 3-5, section 3.1, Figure 2a, Table IV); comma-separated parts may narrow it, and keep additional locations or prose in note:`);
     }
     if (key === "display" && !["inline", "footer", "historical"].includes(value)) fail(index, "expected inline, footer or historical");
     if (key === "step" && (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(+value) || +value > slide.steps?.length)) fail(index, "invalid citation step");

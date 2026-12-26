@@ -342,6 +342,12 @@ export function readSlidesMarkdown(file) {
   return readDocument(file).markdown;
 }
 
+/** Validate script order at the original source locations, before registry integration. */
+export function readSlideOrder(file) {
+  const { markdown, parts } = readDocument(file);
+  return markdown.trim() ? parseDocument(markdown, file, parts).map(slide => slide.id) : [];
+}
+
 function readDocument(file) {
   const path = file instanceof URL ? fileURLToPath(file) : file;
   const text = readFileSync(path, "utf8");

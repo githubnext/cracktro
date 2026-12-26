@@ -87,7 +87,8 @@ Default private bundle (OS temp `cracktro-integrated/<full-sha>`): `manifest.jso
 `extract.json`, `reviewer-input.json` (Rank fingerprints and revision), final frames and logs.
 Use fresh private capture directories per attempt. Nonzero exit blocks or fails verification.
 Reject dirty or unrevisioned inputs (including ignored assets), changed or mismatched HEAD,
-reduced motion, missing browser/checks, incomplete extracts, indeterminate frames or unreadable captures.
+reduced motion, missing browser/checks, incomplete extracts, [heading mismatches](slides.md),
+indeterminate frames or unreadable captures.
 
 Extend passing bundles with `--extend --all --out <bundle-directory>` only with identical
 revision, layout, context, metaphor pass, preview/render settings, browser build, verifier-source

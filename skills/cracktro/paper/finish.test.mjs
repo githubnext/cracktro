@@ -199,9 +199,8 @@ test("standalone paper finish rejects evidence from before a committed slide cha
   assert.equal(result.status, 1);
   const report = JSON.parse(result.stdout.split("\n").findLast(Boolean));
   assert.equal(report.pass, false);
-  assert.match(report.errors.join("\n"), /stale records: finding/);
+  assert.deepEqual(report.errors, ["stale records: finding"]);
   assert.deepEqual(report.finale, { id: "finding", score: null });
-  assert.match(report.errors.join("\n"), /finale finding has no current Rank/);
   assert.equal(JSON.parse(readFileSync(scores, "utf8"))[0].fingerprint, JSON.parse(readFileSync(records, "utf8"))[0].fingerprint);
 });
 

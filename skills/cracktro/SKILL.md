@@ -317,7 +317,8 @@ Check text contrast in both themes: `node <skill-dir>/a11y/lint-contrast.mjs <ur
 ## Tests and pull requests
 
 - Run layout integrations, host tests, and `node <skill-dir>/verify/ci.mjs --serve`.
-  To lint consumer tests, add `--tests <path>` for each file or directory.
+  For configured host tests, append `--tests <path>` for each file or directory;
+  this lints them but does not run the host suite. Missing required tests: report blocked.
   No duplicate engine tests in host. Missing dependencies/layout/browser/voice: blocked, not passed.
 - Slide PRs: if GitHub user attachments unavailable, skip screenshots. Otherwise embed
   [screenshots](readme-gallery.md#pr-screenshots) in **PR description**.

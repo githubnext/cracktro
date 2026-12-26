@@ -410,6 +410,17 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
   return { stage: { width, height }, findings: [...findings.values()], overlaps: [...overlaps.values()], bleeds: [...bleeds.values()] };
 }
 
+export function formatOverflowDetail(kind, f, tolerance) {
+  if (kind === "IMAGE") return `${f.id} — ${f.message}`;
+  if (kind === "OVERLAP") {
+    const relation = { cover: "covered by", graphic: "crossed by graphic" }[f.kind] || "overlaps";
+    return `${f.selector} ${JSON.stringify(f.text)} ${relation} ${f.otherSelector}${f.otherText ? ` ${JSON.stringify(f.otherText)}` : ""} (${f.width}x${f.height} stage px)`;
+  }
+  const edges = Object.entries(f.overflow).filter(([, n]) => n > 0 && (kind === "BLEED" || n >= tolerance)).map(([edge, n]) => `${edge} ${n}px`).join(", ");
+  if (kind === "BLEED") return `${f.selector} ${JSON.stringify(f.text)} escapes its box ${f.boxSelector} (${edges})`;
+  return `${f.selector} (${edges})${f.text ? ` — ${JSON.stringify(f.text)}` : ""}`;
+}
+
 export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 1000, tolerance = 1, log = console.log } = {}) {
   if (!Number.isFinite(tolerance) || tolerance < 0) throw new Error("tolerance must be a finite nonnegative number.");
   const report = { slides: slides.length, frames: 0, tolerance, findings: [], overlaps: [], bleeds: [], images: [] };
@@ -430,21 +441,19 @@ export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 
     const images = await page.evaluate(inspectImages);
     for (const image of images) {
       report.images.push({ slide: slide.id, index: slide.index, step, ...image });
-      log(`IMAGE ${slide.id} step ${step}: ${image.id} — ${image.message}`);
+      log(`IMAGE ${slide.id} step ${step}: ${formatOverflowDetail("IMAGE", image, tolerance)}`);
     }
     for (const finding of result.findings) {
       report.findings.push({ slide: slide.id, index: slide.index, step, stage: result.stage, ...finding });
-      const edges = Object.entries(finding.overflow).filter(([, n]) => n > 0 && n >= tolerance).map(([edge, n]) => `${edge} ${n}px`).join(", ");
-      log(`OVERFLOW ${slide.id} step ${step}: ${finding.selector} (${edges})${finding.text ? ` — ${JSON.stringify(finding.text)}` : ""}`);
+      log(`OVERFLOW ${slide.id} step ${step}: ${formatOverflowDetail("OVERFLOW", finding, tolerance)}`);
     }
     for (const overlap of result.overlaps) {
       report.overlaps.push({ slide: slide.id, index: slide.index, step, stage: result.stage, ...overlap });
-      log(`OVERLAP ${slide.id} step ${step}: ${overlap.selector} ${JSON.stringify(overlap.text)} ${{ cover: "covered by", graphic: "crossed by graphic" }[overlap.kind] || "overlaps"} ${overlap.otherSelector}${overlap.otherText ? ` ${JSON.stringify(overlap.otherText)}` : ""} (${overlap.width}x${overlap.height} stage px)`);
+      log(`OVERLAP ${slide.id} step ${step}: ${formatOverflowDetail("OVERLAP", overlap, tolerance)}`);
     }
     for (const bleed of result.bleeds || []) {
       report.bleeds.push({ slide: slide.id, index: slide.index, step, stage: result.stage, ...bleed });
-      const edges = Object.entries(bleed.overflow).filter(([, n]) => n > 0).map(([edge, n]) => `${edge} ${n}px`).join(", ");
-      log(`BLEED ${slide.id} step ${step}: ${bleed.selector} ${JSON.stringify(bleed.text)} escapes its box ${bleed.boxSelector} (${edges})`);
+      log(`BLEED ${slide.id} step ${step}: ${formatOverflowDetail("BLEED", bleed, tolerance)}`);
     }
     if (!result.findings.length && !result.overlaps.length && !result.bleeds?.length && !images.length) log(`OK ${slide.id} step ${step}`);
   } });

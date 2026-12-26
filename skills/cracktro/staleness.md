@@ -1,5 +1,5 @@
 ---
-keywords: staleness, slide freshness, evidence manifest, drift, scoring, verification
+keywords: staleness, slide freshness, evidence manifest, drift, scoring, verification, split slides
 ---
 
 # Slide staleness
@@ -17,6 +17,8 @@ staleness never reads or writes `#### Rank`; the Rank fingerprint ignores `#### 
 ## Evidence manifest
 
 `#### Evidence` goes after the other optional fields and **before** `#### Rank`; never published.
+`manifest --write` and `verify` leave a blank line before Rank or the next inline slide,
+but end a split slide's final Evidence field with just one newline.
 
 ```md
 #### Evidence

@@ -119,6 +119,11 @@
 
   async function extract({ settle = 450, step = 180, maxSteps = 40, cap = 1600, only = null, accessibility = false } = {}) {
     const deck = deckOf();
+    const localization = await deck.localization;
+    if (localization?.sourceLocale) {
+      localization.language(localization.sourceLocale);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
     const motion = { ...motionOf(deck, accessibility), ...(accessibility ? { accessibility: true } : {}) };
     const list = deck.list();
     const records = [];

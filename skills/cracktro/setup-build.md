@@ -1,5 +1,5 @@
 ---
-keywords: build integration, runtime bundle, release archive, CI, installation
+keywords: build integration, runtime bundle, release archive, CI, installation, offline staging
 ---
 
 # Setup: build integration and runtime bundle
@@ -137,9 +137,13 @@ const generated = await buildDeck(options);
 | `outDir` | `<root>/dist` |
 | `pageUrl` | Layout `url`, otherwise `site` + `base` + `page` |
 | `site` | No default; an HTTP(S) origin for URL derivation |
+| `offline` | `false`; for an unpublished standalone copy only, [stage with `--offline`](verify/smoke.md#standalone-archive-handoff) |
 
 Filesystem options accept absolute or `root`-relative paths. Explicit `page` selects the served/emitted path
 and, without explicit `deck`, the source under `<publicDir>/<page>`. An HTTP(S) `base` routes by its pathname.
+Offline staging rejects any source `<link>` whose whitespace-separated `rel` tokens include `canonical` or
+`shortlink`, including when either token follows another relation. It accepts normal spaces and line breaks
+between attributes.
 
 ### Required metadata hooks
 

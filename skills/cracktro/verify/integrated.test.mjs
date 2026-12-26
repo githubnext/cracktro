@@ -277,6 +277,22 @@ test("missing browser evidence, reduced motion, and indeterminate frames fail cl
   assert.match(incompleteReport.firstFailure.message, /indeterminate/);
 });
 
+test("integrated verification blocks heading drift before handing off reviewer inputs", async t => {
+  const f = await fixture(t);
+  f.slides[0].heading = "A";
+  const capture = f.deps.captureEvidence;
+  f.deps.captureEvidence = async input => {
+    const result = await capture(input);
+    result.records[0].heading = "A.";
+    return result;
+  };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "blocked");
+  assert.match(report.firstFailure.message, /slide-a: rendered heading "A\.".*Markdown.*"A"/);
+  assert.equal(report.artifacts.reviewerInputs, undefined);
+  assert.equal(JSON.parse(await readFile(report.artifacts.extractAttempt, "utf8"))[0].heading, "A.");
+});
+
 test("required check failures are retained with exit codes while the runner gathers evidence", async t => {
   const f = await fixture(t);
   let captures = 0;

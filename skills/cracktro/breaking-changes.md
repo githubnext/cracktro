@@ -12,6 +12,20 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- `rank.mjs signals` and `verify/integrated.mjs` compare each captured heading
+  with its source `slides.md` heading; URL extracts now select the deck's source
+  locale and normalize rendered `<br>` boundaries as spaces. Consumers supplying
+  extracts directly must provide source-locale headings matching Markdown
+  exactly, including punctuation; keep slide IDs and re-extract before review.
+
+- `scaffold.mjs --sync-scripts` no longer loads unchanged starter slide files
+  absent from a nonempty slide list. Add the slide back to the list to keep it
+  or remove the unused source files after review. Sync never deletes them.
+
+- `verify/ci.mjs` and build lint now fail on each requested test path that matches
+  no files. Pass `--tests <path>` for each existing spec or populated test directory
+  (API: `tests` or `lintDeckTests` targets). Omit only if no host tests apply.
+
 - `verify/slide.mjs` text output labels browser color preferences as
   `pref=light` and `pref=dark`. Update `--brief` parsers to read `pref=<value>`
   in the second column and verbose parsers to match `(pref=<value>)`. Prefer

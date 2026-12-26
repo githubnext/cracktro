@@ -532,6 +532,33 @@ test("validates deployment paths and requires a canonical URL", t => {
   assert.equal(resolveBuildOptions({ ...options, base: "https://assets.test/project/" }).base, "/project/");
 });
 
+test("offline staging checks every canonical and shortlink rel token", async t => {
+  const f = fixture(t, { layout: false });
+  const options = {
+    root: f.root,
+    publicDir: "web/static",
+    deck: `web/static/${PAGE}`,
+    slides: "content/talk.md",
+    outDir: "web/output",
+    offline: true,
+  };
+  const source = HTML.replace(/<link rel="canonical"[^>]*>\r?\n/, "").replaceAll(PAGE_URL, "");
+  for (const rel of ['rel=" canonical"', 'rel="alternate canonical"', 'rel="alternate shortlink"', "rel=' alternate SHORTLINK '"]) {
+    writeFileSync(f.deck, source.replace("</head>", `<link ${rel} href="https://example.test/">\n</head>`));
+    await assert.rejects(createBuild(options).validate(), /without a canonical URL or short link/, rel);
+  }
+  for (const link of [
+    '<link  rel="canonical" href="https://example.test/">',
+    '<link\n    href="https://example.test/"\n    rel="shortlink">',
+  ]) {
+    writeFileSync(f.deck, source.replace("</head>", `${link}\n</head>`));
+    await assert.rejects(createBuild(options).validate(), /without a canonical URL or short link/, link);
+  }
+
+  writeFileSync(f.deck, source.replace("</head>", '<link href="https://example.test/?q=rel=canonical" rel="alternate">\n</head>'));
+  await assert.doesNotReject(createBuild(options).validate());
+});
+
 test("publishes a deck at the site root through the API, CLI and dev middleware", async t => {
   const f = fixture(t, { layout: false });
   const url = "https://owner.github.io/repo/";

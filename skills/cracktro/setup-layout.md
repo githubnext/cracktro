@@ -1,5 +1,5 @@
 ---
-keywords: setup layout, cracktro.md, preview paths, validate-sources, source checkout, minimal scaffold, sync-scripts, reading, band arc, deck/band-size
+keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment, scaffold.mjs, validate-sources, source checkout, sync-scripts
 ---
 
 # Setup: mine the audience and write the layout
@@ -198,7 +198,7 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
 | `--skin NAME` | Built-in skin for a new `--minimal` or `--scheme light` deck instead of the fallback (e.g. `academic` for a research talk). Rejects unknown names before writing. |
 | `--title TEXT` | New deck title. Default: the layout's `social-title`, else the repository name. |
 | `--reading [--only <id>]` | Refresh source captions/metadata for static preview; use the full run after citation edits to refresh bibliography exports ([slide metadata](slides.md#format)) |
-| `--sync-scripts` | Sync slide script tags in `index.html` to `<slides>` order and add tags for detected or `--with` page modules |
+| `--sync-scripts` | Sync slide script tags in `<slides>` order, skip [unused starter copies](mechanics-slides.md#slide-files), and add tags for detected or `--with` page modules. A local runtime gets missing page modules and dependencies, plus any explicitly loaded engine scripts and their dependencies (including optional modules such as graph); existing files are never overwritten, and an authored `scenes.js` remains authored. This is not an engine refresh. |
 | `--stage <out-dir>` | Validate and build existing sources without starter content into a new path; source files untouched. No separate `--validate-sources` needed. For a handwritten index, include the [required metadata hooks](setup-build.md#required-metadata-hooks). |
 
 - Normal scaffolds check JavaScript automatically when TypeScript is installed in [CRACKTRO_LSP_TOOLS](lsp.md).
@@ -207,6 +207,9 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
   Scaffold itself never downloads a compiler.
 - Fresh scaffolds write starter slides as `<deck>/deck/<id>.js` with `scope: true` (`--modular` still accepted).
   `node <skill-dir>/split-deck.mjs` splits a legacy monolithic `deck.js`.
+- `--sync-scripts` leaves existing engine files and external runtimes untouched. For runtime
+  updates or additional worker and lazy modules, run `--runtime-only` separately (include
+  the owner and consumers for a shared runtime). In a [workspace](workspaces.md), rebuild the preview instead.
 - Fresh decks use [one Markdown file per slide](slides.md#one-file-per-slide),
   including band headers. For existing inline lists, run `node <skill-dir>/split-slides.mjs`.
 - `--minimal` is a starter, not an empty deck. Replace or remove `first-idea`,

@@ -42,6 +42,7 @@ async (page) => {
       index,
       { timeout: 5000 },
     );
+    await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
     await scan(`slide:${id}`);
   }
 

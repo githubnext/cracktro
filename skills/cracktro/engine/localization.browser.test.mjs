@@ -69,6 +69,7 @@ test("toolbar language control and compiled playback correct measured text, refl
       assert.equal(requests.includes("/build/localization.js"), false, "distributed module is self-contained");
     }
     assert.deepEqual(await page.evaluate(async () => (await window.localizedDeck.localization).languages()), ["en", "de", "ar"]);
+    assert.equal(await page.evaluate(async () => (await window.localizedDeck.localization).sourceLocale), "en");
     assert.equal(await page.evaluate(async () => {
       try { (await window.localizedDeck.localization).language("unknown"); return false; }
       catch (error) { return error.message.includes("unknown language"); }

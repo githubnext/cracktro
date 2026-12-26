@@ -11,10 +11,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gradeImage, IMAGE_BLOCKERS } from "./image-quality.mjs";
 
-const rec = over => ({
+const rec = (over = {}) => ({
   index: 1,
   id: "s",
-  heading: "Budgets stop runaway runs",
   group: "cost",
   header: false,
   steps: 3,
@@ -30,6 +29,7 @@ const rec = over => ({
   stepMotion: null,
   motion: { reduced: false, animationsOff: false, prefersReduced: false, source: "none" },
   ...over,
+  heading: over.heading ?? String(over.id ?? "s").slice(0, 1).toUpperCase(),
 });
 const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
 
@@ -188,7 +188,7 @@ test("definition slides are exempt from Story Rank: no flags, judging, liveness,
   assert.equal(liveness(records).content, 1, "a definition neither counts as content nor breaks a quiet run");
   assert.match(validate(records, [{ id: "term", scores: full }]).join(), /term: definition slides are exempt from Story Rank/);
   assert.deepEqual(worst(rank(records, ["term", "s"].map(id => ({ id, scores: full }))), 5).map(r => r.id), ["s"]);
-  assert.throws(() => signals([rec({ id: "term", definition: true })], [{ ...slides[1], visualization: undefined }]), /needs "slide-type: definition"/);
+  assert.throws(() => signals([rec({ id: "term", definition: true, heading: "cracktro" })], [{ ...slides[1], visualization: undefined }]), /needs "slide-type: definition"/);
 
   const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-definition-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -314,6 +314,28 @@ test("rank sorts worst first, breaks ties on thesis + arc, and worst skips heade
 const DECK = ["const x = 1;", "  // A", "  {", "    slides.push({ enter() { a(); } });", "  }", "  // B", "  {", "    slides.push({ enter() { b(); } });", "  }", ""].join("\n");
 const MD = ["# Slides", "", "## Slides", "", "### S {#s}", "", "#### Summary", "", "One.", "", "#### Keywords", "", "k", "", "#### Captions", "", "- c", "- d", ""].join("\n");
 
+test("signals rejects all in-scope heading mismatches before writing review records", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-headings-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const slides = join(dir, "slides.md"), deck = join(dir, "deck.js");
+  const extract = join(dir, "extract.json"), out = join(dir, "records.json");
+  writeFileSync(slides, MD + MD.slice(MD.indexOf("### S")).replace("S {#s}", "Next {#next}").replace("One.", "Two."));
+  writeFileSync(deck, 'CracktroDeck.slide({ id: "s" });\nCracktroDeck.slide({ id: "next" });\n');
+  writeFileSync(extract, JSON.stringify([rec({ heading: "S." }), rec({ id: "next", heading: "Another" })]));
+  const args = ["signals", "--slides", slides, "--deck", deck, "--extract", extract, "--out", out];
+  const errors = [];
+  assert.equal(await main([...args, "--fresh"], line => errors.push(line)), 1);
+  assert.match(errors.join("\n"), /s: rendered heading "S\.".*Markdown.*"S"/);
+  assert.match(errors.join("\n"), /next: rendered heading "Another".*Markdown.*"Next"/);
+  assert.throws(() => signals([rec({ heading: "S." })], [{ id: "s", heading: "S", captions: [] }]), /rendered heading "S\.".*Markdown.*"S"/);
+  assert.doesNotThrow(() => signals([rec({ heading: "S." })], [{ id: "s", heading: "S", captions: [] }], "", { livenessOnly: true }));
+  assert.equal(existsSync(out), false);
+
+  writeFileSync(extract, JSON.stringify([rec({ heading: "S" }), rec({ id: "next", heading: "Another" })]));
+  assert.equal(await main([...args, "--ids", "s"], () => {}), 0);
+  assert.deepEqual(JSON.parse(readFileSync(out, "utf8")).map(record => record.id), ["s"]);
+});
+
 test("fingerprints hash the slide's deck block and slides-file fields, not its animated text", () => {
   assert.equal(deckBlocks(DECK).length, 2);
   assert.match(sourceOf(deckBlocks(DECK), "enter() { b(); }"), /\/\/ B|b\(\)/);
@@ -378,7 +400,7 @@ test("compact slide edits invalidate only their fingerprint and duplicate IDs ne
     `CracktroDeck.slide({ id: "s", build({ h }) { return h("div"); } });`,
     `CracktroDeck.slide({ id: "other", build({ h }) { return h("aside"); } });`,
   ].join("\n");
-  const slides = ["t", "s", "other"].map(id => ({ id, heading: id, captions: [], summary: "" }));
+  const slides = ["t", "s", "other"].map(id => ({ id, heading: id[0].toUpperCase(), captions: [], summary: "" }));
   const extracts = slides.map((slide, index) => rec({ id: slide.id, index, source: null }));
   const before = signals(extracts, slides, deck).records;
   const stored = slides.map(slide => ({
@@ -392,7 +414,7 @@ test("compact slide edits invalidate only their fingerprint and duplicate IDs ne
   const duplicate = `${deck}\nCracktroDeck.slide({ id: "s", build({ h }) { return h("article"); } });`;
   assert.equal(sourceOf(deckBlocks(duplicate), null, "s"), null);
   const [ambiguous] = signals([rec({ source: null })], [
-    { id: "s", heading: "s", captions: [], rank: { fingerprint: "000000000000", rubric: RUBRIC } },
+    { id: "s", heading: "S", captions: [], rank: { fingerprint: "000000000000", rubric: RUBRIC } },
   ], duplicate).records;
   assert.equal(ambiguous.unresolved, true);
   assert.equal(ambiguous.cached, false);
@@ -744,7 +766,7 @@ test("signals uses the selected consumer's layout rather than the producer's dec
   const slides = join(dir, "script.md"), extract = join(dir, "extract.json");
   writeFileSync(join(dir, ".github", "cracktro.md"), "---\ndeck: talk\nslides: script.md\n---\n");
   writeFileSync(slides, MD);
-  writeFileSync(extract, JSON.stringify([rec()]));
+  writeFileSync(extract, JSON.stringify([rec({ heading: "S" })]));
   const consumer = 'CracktroDeck.slide({ id: "s", enter() { consumer(); } });\n';
   const alternate = consumer.replace("consumer()", "alternate()");
   writeFileSync(join(dir, "talk", "deck.js"), consumer);
@@ -754,7 +776,7 @@ test("signals uses the selected consumer's layout rather than the producer's dec
     assert.equal(await main(["signals", "--extract", extract, "--slides", file, ...extra], line => output.push(line)), 0);
     return JSON.parse(output[0])[0].fingerprint;
   };
-  const fingerprint = source => signals([rec()], parseSlides(MD), source).records[0].fingerprint;
+  const fingerprint = source => signals([rec({ heading: "S" })], parseSlides(MD), source).records[0].fingerprint;
   assert.equal(await run(slides), fingerprint(consumer));
   assert.equal(await run(slides, "--deck", join(dir, "alternate.js")), fingerprint(alternate));
   const standalone = join(dir, "talk", "slides.md");
@@ -890,6 +912,24 @@ function scoreFixture(t) {
   return { dir, slides, scratch, run };
 }
 
+test("store keeps blank separators in inline Markdown but not at the end of split slide files", t => {
+  const { dir, slides, run } = scoreFixture(t);
+  const second = MD.slice(MD.indexOf("### S")).replace("S {#s}", "Next {#next}").replace("One.", "Two.");
+  writeFileSync(slides, MD + second);
+  const ids = ["s", "next"];
+  writeFileSync(join(dir, "records.json"), JSON.stringify(ids.map(id => ({ id, fingerprint: "0123456789ab" }))));
+  const store = date => {
+    const result = run(["store", "--slides", slides, "--records", "records.json", "--scores", "-", "--date", date],
+      JSON.stringify(ids.map(id => ({ id, scores: full }))));
+    assert.equal(result.status, 0, result.stderr);
+  };
+  store("2026-12-21");
+  assert.match(readFileSync(slides, "utf8"), /ranked: 2026-12-21\n\n### Next/);
+  splitSlidesFile(slides);
+  store("2026-12-22");
+  for (const id of ids) assert.match(readFileSync(join(dir, "slides", `${id}.md`), "utf8"), /ranked: 2026-12-22\n$/);
+});
+
 test("score pipes one review into scratch and stores a current Rank in a split deck", t => {
   const { dir, slides, scratch, run } = scoreFixture(t);
   mkdirSync(join(dir, ".github"));
@@ -920,7 +960,7 @@ test("an explicit deck directory resolves modular slide sources outside a config
   writeFileSync(slides, MD);
   writeFileSync(join(deck, "deck.js"), "");
   writeFileSync(module, 'CracktroDeck.slide({ id: "s", build({ h }) { return h("div"); } });\n');
-  writeFileSync(join(dir, "extract.json"), JSON.stringify([rec()]));
+  writeFileSync(join(dir, "extract.json"), JSON.stringify([rec({ heading: "S" })]));
   const args = ["--slides", "slides.md", "--deck", "talk"];
   const result = run(["signals", "--extract", "extract.json", "--out", "records.json", ...args]);
   assert.equal(result.status, 0, result.stderr);

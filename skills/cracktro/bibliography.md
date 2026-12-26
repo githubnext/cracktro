@@ -1,5 +1,5 @@
 ---
-keywords: bibliography, citations, references, attribution, locator, equation locator, historical images, image credits, duplicate links, overlap
+keywords: bibliography, citations, references, attribution, source locator, equation locator, historical images, image credits, duplicate links, overlap
 ---
 
 # Authoring a bibliography
@@ -98,11 +98,13 @@ fields. `ref` and `role` are required per use; keep each value on one line.
 | `further-reading` | Optional context, not proof. |
 | `attribution` | Credit for reused or adapted material. Retain required license notices. |
 
-- `claim`: supported proposition, not topic. `locator`: source position (`page 2`,
-  `section 3`, `§3`, `figure 4`, `table 2`, `equation 7`, `Eqs. 7–9`, `lines 12-18`).
-  Comma-separate parts to narrow it: `§3, p. 5, Eqs. 7–9`.
-  For nonconsecutive pages use `p. 5, p. 7`, not `pp. 5 and 7`; for a
-  continuous range use `pp. 5–7`.
+- `claim`: supported proposition, not topic. `locator`: structured source
+  position (`page 2`, `section 3`, `§3`, `figure 4`, `table 2`, `equation 7`,
+  `Eqs. 7–9`, `lines 12-18`). Use comma-separated parts only to narrow it:
+  `§3, p. 5, Eqs. 7–9`. For nonconsecutive pages use `p. 5, p. 7`, not
+  `pp. 5 and 7`; for a continuous range use `pp. 5–7`. Keep additional
+  passages, panels, rows and caveats in a public `note:`. For distinct claims
+  or roles, repeat `- ref:` with the same ID and its own fields.
 - Target as needed: `element` = DOM id without `#`; `step` starts at 1.
   `evidence` and `measurement` = [story ledger ids](story-dossier.md#inventory-checks)
   for excerpt and measurement provenance, not values.

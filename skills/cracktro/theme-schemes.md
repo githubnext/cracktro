@@ -1,5 +1,5 @@
 ---
-keywords: light mode, color vision, colour blindness, theme schemes, compensation
+keywords: light mode, color vision, colour blindness, theme schemes, compensation, lightTokens, SVG paint, annotation ink
 ---
 
 # Cracktro light decks and color-vision themes
@@ -29,11 +29,15 @@ keep their theme plus the skin's `light` layer. Dark bands derive light colours:
   multiplying pastel glows, faint dark pattern ink, `accent[0..2]` dark enough for 4.5:1 on white. Then
   `config.lightThemes[group]` and the skin's `light` layer override it, so a dual skin sets both `dark` and `light`.
 - Tokens: `config.tokens` and skin `tokens` are mirrored the same way (unless the deck scheme is light or the skin
-  forces light), then `config.lightTokens` and skin `lightTokens` override them.
-- CSS: deck CSS (`config.css`, slide modules' `css`), inline style colours and SVG colour attributes are mirrored
+  forces light), then `config.lightTokens` and skin `lightTokens` override them. A deck can use `--ink` for text;
+  changing the annotation pen affects only the drawing controls and new strokes.
+- CSS: colour literals in deck CSS (`config.css`, slide modules' `css`), inline styles and SVG attributes are mirrored
   while the band shows (`body.cr-auto-light`). Rules scoped to `.light` (e.g. `body.light .card { ... }`),
   `light-dark(light, dark)` values and `prefers-color-scheme` blocks are left alone and win; the stage's
   `color-scheme` follows the band, so `light-dark()` resolves per band.
+- SVG: use `stroke="var(--route)"` or `fill="var(--ink)"` with matching `tokens` and `lightTokens`.
+  The browser resolves attributes containing `var()` or `light-dark()` directly. Check paths, markers and
+  labels against the actual background in both schemes; text contrast checks alone miss faint lines.
 - Not adjusted: canvas drawing, images, keyframes, nested CSS rules, styles slide code sets after start. In slide
   code read `document.body.classList.contains("light")` or use `light-dark()`.
 

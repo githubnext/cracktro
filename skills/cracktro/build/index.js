@@ -32,6 +32,7 @@ export { splitDeck } from "./split.js";
  * @property {string} [outDir] Static build output, relative to root; defaults to "dist".
  * @property {string} [site] HTTP(S) site origin used with base and page when pageUrl/layout.url is absent.
  * @property {string} [pageUrl] Exact canonical deck URL; defaults to layout.url.
+ * @property {boolean} [offline] Require a blank deck URL and emit fragment-only slide links for a standalone copy.
  * @property {string} [shortUrl] External short link redirecting to the deck; defaults to layout short-url.
  * @property {(message: string) => void} [warn] Diagnostic sink; defaults to console.warn.
  */
@@ -76,6 +77,23 @@ function canonicalUrl(value) {
   return url.href;
 }
 
+function hasCanonicalOrShortLink(html) {
+  const links = /<link\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+  const attribute = /(?:^|\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/gy;
+  for (const [tag] of html.matchAll(links)) {
+    for (let cursor = 5; cursor < tag.length - 1;) {
+      attribute.lastIndex = cursor;
+      const match = attribute.exec(tag);
+      if (!match) break;
+      cursor = attribute.lastIndex;
+      if (match[1].toLowerCase() !== "rel") continue;
+      const value = match[2] ?? match[3] ?? match[4] ?? "";
+      if (value.split(/\s+/).some(token => /^(?:canonical|shortlink)$/i.test(token))) return true;
+    }
+  }
+  return false;
+}
+
 /** Resolve filesystem paths against the host repository, never the skill's install location.
  * @param {BuildOptions} [options]
  */
@@ -90,8 +108,11 @@ export function resolveBuildOptions(options = {}) {
   const page = pagePath(options.page ?? relativeDeck.split(sep).join("/"));
   const base = basePath(options.base ?? "/");
   let url = options.pageUrl || layout?.url;
+  const offline = options.offline === true;
+  if (offline && (url || options.site || options.base || options.shortUrl || layout?.shortUrl))
+    throw new Error("cracktro: offline staging cannot use a deployment URL, short link, site or base");
   if (!url && options.site) url = new URL(`${base}${page}`, canonicalUrl(options.site)).href;
-  const pageUrl = canonicalUrl(url);
+  const pageUrl = offline ? "" : canonicalUrl(url);
   return {
     root,
     deck,
@@ -117,6 +138,8 @@ export function createBuild(options = {}) {
   const config = resolveBuildOptions(options);
   let reported = new Set();
   const render = (html, dir = config.deck) => {
+    if (!config.pageUrl && hasCanonicalOrShortLink(html))
+      throw new Error("cracktro: offline staging requires an unpublished page without a canonical URL or short link");
     const slides = loadSlides(config.slidesFile);
     const diagnostics = inspectDeck(config.deck, slides, config.slidesFile);
     const localization = loadLocalization(config.deck);

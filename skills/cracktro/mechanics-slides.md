@@ -1,5 +1,5 @@
 ---
-keywords: slide files, bands, columns, stable ids, sync-scripts, content loaders, deck.js
+keywords: slide files, bands, columns, stable ids, sync-scripts, starter slides, content loaders, deck.js
 ---
 
 # Cracktro mechanics: slides, bands and ids
@@ -29,9 +29,12 @@ window.CracktroDeck.slide({
   per slide in slide-list order, then `deck.js`. A file the page does not load
   is not in the deck; the scaffold warns about unloaded files and tags naming
   missing files.
-- After adding or reordering slides in `<slides>`, run
+- After adding, removing or reordering slides in `<slides>`, run
   `node <skill-dir>/scaffold.mjs --sync-scripts` to rewrite the tags in
-  canonical order.
+  canonical order. Sync skips unlisted files that exactly match a shipped starter
+  slide, but never deletes them. Review and remove retired `.js` and `.md` sources
+  yourself: lint still checks slide files. Other unlisted scripts (including edited
+  starters and helpers) still load after the listed slides.
 - One slide per file: `scaffold.mjs` (including `--minimal` and
   `--scheme light`) generates this layout and `build/cli.mjs --lint` enforces it
   (`deck/one-file-per-slide`).

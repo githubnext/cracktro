@@ -139,6 +139,26 @@ function fixturePdf(streams) {
   return Buffer.from(`${pdf}xref\n0 ${objects.length + 1}\n${offsets}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`);
 }
 
+test("dump counts repeated PDF warnings on stderr without hiding distinct diagnostics or corrupting JSON", t => {
+  const dir = mkdtempSync(join(tmpdir(), "paper warnings "));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const input = join(dir, "input.pdf");
+  writeFileSync(input, fixturePdf(["ZZ XX ".repeat(100) + "BT /F 10 Tf (Still readable) Tj ET"]));
+  const result = spawnSync(process.execPath, [
+    fileURLToPath(new URL("discover.mjs", import.meta.url)), input, "--dump", join(dir, "dump"),
+  ], { encoding: "utf8", env: { ...process.env, PATH: dir } });
+  if (result.stderr.includes("--dump requires the optional paper reader")) return t.skip(result.stderr.trim());
+  assert.equal(result.status, 0, result.stderr);
+  for (const command of ["ZZ", "XX"]) {
+    const lines = result.stderr.split("\n").filter(line => line.includes(`Unknown command "${command}"`));
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /\(\d{3,} occurrences\)/);
+  }
+  const index = JSON.parse(readFileSync(JSON.parse(result.stdout).dump, "utf8"));
+  assert.match(readFileSync(join(dir, "dump", index.pages[0].text), "utf8"), /Still readable/);
+  assert.match(index.pages[0].warnings.join(" "), /verify visually/);
+});
+
 test("dump pairs adjacent vector plots, preserves table cells and flags textless pages without external tools", t => {
   const dir = mkdtempSync(join(tmpdir(), "paper dump "));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -158,6 +178,31 @@ test("dump pairs adjacent vector plots, preserves table cells and flags textless
     `BT /F 10 Tf 60 205 Td (Panel title) Tj ET
      q 140 0 0 100 30 100 cm BI /W 1 /H 1 /BPC 8 /CS /RGB /F /AHx ID 0080FF> EI Q
      BT /F 10 Tf 30 80 Td (Fig. 3. Bitmap) Tj ET`,
+    `BT /F 10 Tf 210 260 Td (Table V: Results by group) Tj ET
+     210 245 m 380 245 l S 210 225 m 380 225 l S 210 205 m 380 205 l S
+     BT /F 10 Tf 210 230 Td (Group) Tj 125 0 Td (Rate) Tj -125 -20 Td (Control) Tj 125 0 Td (80%) Tj ET
+     BT /F 7 Tf 210 197 Td (Rates exclude missing outcomes. A dash means) Tj
+       0 -8 Td (there were no observations for that group.) Tj ET
+     BT /F 10 Tf 20 210 Td (Other column: 40%) Tj ET
+     BT /F 10 Tf 210 145 Td (Following section) Tj ET`,
+    `BT /F 10 Tf 30 250 Td (Table VI: Totals) Tj ET
+     30 230 m 125 230 l S 30 200 m 125 200 l S 30 170 m 125 170 l S
+     BT /F 10 Tf 30 210 Td (Group and extended description) Tj 240 0 Td (Rate) Tj
+       -240 -30 Td (Control) Tj 240 0 Td (72%) Tj ET`,
+    `BT /F 10 Tf 30 250 Td (Table VII: Results) Tj ET
+     30 230 m 125 230 l S 30 200 m 125 200 l S 30 170 m 125 170 l S
+     BT /F 10 Tf 30 210 Td (Group) Tj ET BT /F 10 Tf 270 210 Td (Rate) Tj ET
+     BT /F 10 Tf 30 180 Td (Control) Tj ET BT /F 10 Tf 270 180 Td (72%) Tj ET`,
+    `BT /F 10 Tf 30 250 Td (Table VIII: Results) Tj ET
+     30 230 m 230 230 l S 30 200 m 230 200 l S 30 170 m 230 170 l S
+     BT /F 10 Tf 40 210 Td (Group) Tj 100 0 Td (Rate) Tj -100 -30 Td (Control) Tj 100 0 Td (96.8%) Tj ET
+     BT /F 10 Tf 40 130 Td (Last row: 72%) Tj ET`,
+    `BT /F 10 Tf 30 250 Td (Table IX: First results) Tj ET
+     30 210 m 230 210 l S 30 190 m 230 190 l S 30 170 m 230 170 l S
+     BT /F 10 Tf 40 200 Td (Group) Tj 100 0 Td (Rate) Tj -100 -20 Td (Control) Tj 100 0 Td (72%) Tj ET
+     BT /F 10 Tf 30 145 Td (Table X: Unrelated results) Tj ET
+     30 90 m 230 90 l S 30 70 m 230 70 l S 30 50 m 230 50 l S
+     BT /F 10 Tf 40 80 Td (Group) Tj 100 0 Td (Rate) Tj -100 -20 Td (Treatment) Tj 100 0 Td (99%) Tj ET`,
   ]);
   writeFileSync(input, pdf);
   const args = [fileURLToPath(new URL("discover.mjs", import.meta.url)), input, "--dump", out];
@@ -168,8 +213,8 @@ test("dump pairs adjacent vector plots, preserves table cells and flags textless
   const index = JSON.parse(readFileSync(JSON.parse(result.stdout).dump, "utf8"));
   assert.deepEqual(readFileSync(join(out, "source.pdf")), pdf);
   assert.equal(index.document.sha256, createHash("sha256").update(pdf).digest("hex"));
-  assert.equal(index.pages.length, 5);
-  const [plots, table, scan, partial, bitmap] = index.pages;
+  assert.equal(index.pages.length, 10);
+  const [plots, table, scan, partial, bitmap, columns, ambiguous, outsideColumn, trailingRow, separateTables] = index.pages;
   assert.match(read(plots.text), /96\.8%/);
   assert.deepEqual(plots.visuals.map(v => v.label), ["Fig. 1", "Fig. 2"]);
   const [left, right] = plots.visuals;
@@ -189,6 +234,25 @@ test("dump pairs adjacent vector plots, preserves table cells and flags textless
   assert.equal(bitmap.visuals[0].method, "image");
   const title = JSON.parse(read(bitmap.blocks)).find(block => block.text === "Panel title");
   assert.ok(bitmap.visuals[0].bbox[1] < title.bbox[1], "keep the native panel title above the bitmap");
+  const [column] = columns.visuals;
+  assert.equal(column.method, "context");
+  assert.equal(column.rows, undefined);
+  assert.match(columns.warnings.join(" "), /check context/);
+  assert.match(read(column.layout), /Control\s+80%[\s\S]*no observations for that group/);
+  assert.doesNotMatch(read(column.layout), /Other column|Following section/);
+  assert.ok(column.bbox[0] > 190 && column.bbox[3] < 145, "crop only the table column and its notes");
+  assert.match(read(columns.text), /Other column: 40%/);
+  assert.match(read(ambiguous.visuals[0].layout), /Control\s+72%/, "do not crop to rules crossed by table text");
+  assert.equal(outsideColumn.visuals[0].method, "context");
+  assert.match(read(outsideColumn.visuals[0].layout), /Group[\s\S]*Rate[\s\S]*Control[\s\S]*72%/,
+    "retain the wider context when a same-row column lies beyond the partial rules");
+  assert.ok(outsideColumn.visuals[0].bbox[2] > 300);
+  assert.equal(trailingRow.visuals[0].method, "context");
+  assert.match(read(trailingRow.visuals[0].layout), /Last row: 72%/,
+    "retain trailing table text beyond the last apparent boundary");
+  assert.match(read(separateTables.visuals[0].layout), /Control\s+72%/);
+  assert.doesNotMatch(read(separateTables.visuals[0].layout), /Table X|Treatment|99%/,
+    "keep a later table and its caption out of the earlier table's crop");
   for (const path of [...index.sheets, ...index.pages.flatMap(p => [p.image, ...p.visuals.map(v => v.image)])]) {
     assert.equal(readFileSync(join(out, path)).toString("ascii", 1, 4), "PNG");
   }

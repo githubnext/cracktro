@@ -1,5 +1,5 @@
 ---
-keywords: soundtrack, graph.soundtrack, game music, action sounds, drum call, playback, audio preview
+keywords: soundtrack, graph.soundtrack, game music, action sounds, drum call, playback, audio preview, offline audio
 ---
 
 # Game music and action sounds
@@ -241,6 +241,11 @@ source under the 32-source cap. The example is an invented pattern, not a
 historical call: transcribe those from a period score.
 
 ## Playback
+
+Opening an extracted `index.html` directly (`file:`) skips loading the
+soundtrack module, even on mute. Synth actions and navigation sounds still
+follow the deck's sound settings. Serve the same files over HTTP(S) to hear
+the score, including its step cues. No deck-side protocol switch is needed.
 
 For a custom tune, use `synth({ muted: false, soundtrack })` on the
 ordinary URL. It starts after the first click or keypress, not on page load,

@@ -14,8 +14,10 @@ class FakeMutationObserver {
   takeRecords() { return [...this.el.mutations.splice(0), ...(this.el.pending?.() ?? [])]; }
   disconnect() {}
 }
-function page({ reduced = false, source: why = reduced ? "system" : "none", capture = true, finals = {}, flip = false, evidenceButton = null } = {}) {
+function page({ reduced = false, source: why = reduced ? "system" : "none", capture = true, finals = {}, flip = false, evidenceButton = null, sourceLocale } = {}) {
   let cur = -1, motion = { reduced, animationsOff: why === "deck", prefersReduced: why === "system", source: why };
+  let locale = "fr";
+  let settledFrames = 0;
   const slide = id => {
     const s = { id, step: 0, el: { innerText: "", mutations: [], querySelectorAll: sel => ({ length: sel === "li" ? 2 : 0 }), querySelector: sel => id === "a" && evidenceButton && sel.split(",").some(part => part.trim() === `.${evidenceButton.className}`) ? evidenceButton : null } };
     s.paint = () => (s.el.mutations.push(swap()), (s.el.innerText = motion.reduced ? `${id} reduced` : `${id} step ${s.step}`));
@@ -27,7 +29,15 @@ function page({ reduced = false, source: why = reduced ? "system" : "none", capt
   const posts = [];
   const deck = {
     slides,
-    list: () => slides.map((s, index) => ({ index, id: s.id, heading: s.id.toUpperCase(), group: "dark" })),
+    list: () => slides.map((s, index) => ({
+      index, id: s.id, heading: sourceLocale
+        ? locale === sourceLocale && settledFrames >= 2 ? "How many cubes?" : "Combien de cubes?"
+        : s.id.toUpperCase(), group: "dark",
+    })),
+    localization: Promise.resolve(sourceLocale ? {
+      sourceLocale,
+      language(value) { if (value !== undefined) locale = value; return locale; },
+    } : null),
     current: () => cur,
     go: i => { if (i !== cur) (cur = i), slides[i].enter(); },
     motionState: () => {
@@ -49,6 +59,7 @@ function page({ reduced = false, source: why = reduced ? "system" : "none", capt
   const window = { CracktroDeck: { deck: () => deck } };
   const context = vm.createContext({
     window, setTimeout, Promise, Error, Set, Map, Array, String, RegExp, Math, MutationObserver: FakeMutationObserver,
+    requestAnimationFrame: callback => (settledFrames++, callback(), settledFrames),
     fetch: async (url, init) => (posts.push([url, init.body]), { ok: true }),
   });
   vm.runInContext(source, context);
@@ -87,6 +98,12 @@ test("extract records the runtime's final frame, step count and motion state", a
   assert.deepEqual(records[0].numbers, ["4", "12%", "3"]);
 });
 
+test("extract selects the source locale and waits for it before reading headings", async () => {
+  const { rank } = page({ sourceLocale: "en" });
+  const [record] = await plain(rank.extract(fast));
+  assert.equal(record.heading, "How many cubes?");
+});
+
 test("extract distinguishes attached simulations and brief step animations from slide transitions", async () => {
   const { rank, slides: [a, b] } = page();
   a.sims = {};
@@ -103,7 +120,16 @@ test("extract distinguishes attached simulations and brief step animations from 
 });
 
 test("extract recognizes runtime and legacy evidence buttons when flagging numbers", async () => {
-  const element = () => ({ setAttribute(name, value) { if (name === "class") this.className = value; }, append() {}, addEventListener() {} });
+  const element = () => ({
+    attributes: new Set(),
+    setAttribute(name, value) {
+      this.attributes.add(name);
+      if (name === "class") this.className = value;
+    },
+    hasAttribute(name) { return this.attributes.has(name); },
+    append() {},
+    addEventListener() {},
+  });
   globalThis.window = {};
   globalThis.document = { createElement: element, createElementNS: element };
   globalThis.location = { search: "", hash: "" };

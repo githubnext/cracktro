@@ -1676,8 +1676,15 @@ function collectTestFiles(target) {
  * @param {string | string[]} targets File or directory path(s)
  */
 export function lintDeckTests(targets) {
-  const list = (Array.isArray(targets) ? targets : [targets]).flatMap(collectTestFiles);
   const findings = [];
+  const list = (Array.isArray(targets) ? targets : [targets]).flatMap(target => {
+    const files = collectTestFiles(target);
+    if (!files.length) addFinding(findings, {
+      rule: "test/no-matching-files", file: resolve(target),
+      message: "no test files found; supply an existing file or a directory containing *.test or *.spec files (.js, .mjs, .ts)",
+    });
+    return files;
+  });
   for (const file of list) {
     const source = readFileSync(file, "utf8");
     scanJsSafety(source, file, findings, { isTest: true });
