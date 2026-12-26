@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -12,13 +12,13 @@ import { loadPlaywright } from "./shoot.mjs";
 const CLI = fileURLToPath(new URL("./ci.mjs", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
 
-function makeRepo(t) {
+function makeRepo(t, url = "https://example.test/cracktro/") {
   const root = mkdtempSync(join(tmpdir(), "cracktro-ci-gate-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, ".github"), { recursive: true });
   writeFileSync(
     join(root, ".github/cracktro.md"),
-    "---\ndeck: public/cracktro\nslides: slides.md\nurl: https://example.test/cracktro/\n---\n"
+    `---\ndeck: public/cracktro\nslides: slides.md\n${url ? `url: ${url}\n` : ""}---\n`
   );
   const res = spawnSync(process.execPath, [SCAFFOLD, "--minimal", "--modular"], { cwd: root, encoding: "utf8" });
   assert.equal(res.status, 0, res.stderr || res.stdout);
@@ -38,6 +38,20 @@ test("ci CLI parses flags and rejects conflicting options without a browser", ()
 
   assert.throws(() => parseCLI(["--serve", "--url", "http://127.0.0.1:4329/"]), /either --serve or --url/);
   assert.throws(() => parseCLI(["extra-positional"]), /Unexpected positional/);
+});
+
+test("runCiGate verifies unpublished scaffolds without writing a synthetic URL to their source", async t => {
+  const root = makeRepo(t, "");
+  const index = join(root, "public/cracktro/index.html");
+  const source = readFileSync(index, "utf8");
+  assert.match(source, /"url":""/);
+  const report = await runCiGate({ root }, { log: () => {} });
+  assert.equal(report.ok, true);
+  assert.equal(readFileSync(index, "utf8"), source);
+
+  const layout = join(root, ".github/cracktro.md");
+  writeFileSync(layout, readFileSync(layout, "utf8").replace("\n---", "\nurl: https://example.test/cracktro/\n---"));
+  await assert.rejects(runCiGate({ root }, { log: () => {} }), /JSON-LD url "" does not match "https:\/\/example\.test\/cracktro\/"/);
 });
 
 test("runCiGate validates sources, build metadata, and static deck + test lint without a browser", async t => {

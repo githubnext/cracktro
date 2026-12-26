@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, final handoff
+keywords: story rank procedure, rank.mjs, modular deck, stored ranks, generation report, journal, slide improvements, final handoff
 ---
 
 # Story rank: procedure
@@ -17,6 +17,11 @@ Apply [Rank rubric, flags and shared rules](story-rank.md#rubric-03-each).
 | `rank.mjs adventure --review FILE`, `timeline.mjs FILE` | [Role fitness, band gaps, journey review and pacing](adventure-profile.md); private, not cached slide totals |
 | `merge-slides.mjs` | Slide-by-slide `slides.md` merge for child branches ([story-rank-remake.md](story-rank-remake.md#parallel-sessions)) |
 | `build/rank.js` | Rubric criteria, `RUBRIC` version, `#### Rank` field parser |
+
+From outside the layout root, pass `--slides <slide-list>` and
+`--deck <deck-directory>` to `signals` or `locate`. The directory includes
+`deck.js` and `deck/<id>.js`; passing a `.js` file selects only that file.
+Inside a configured layout, omit both flags to use the layout defaults.
 
 ## Stored ranks (mandatory)
 

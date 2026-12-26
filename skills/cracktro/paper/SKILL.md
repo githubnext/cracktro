@@ -2,7 +2,7 @@
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
 metadata:
-    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity, scientific article, Show the math, CracktroDeck.explain
+    keywords: Paper2Cracktro, research talk, arXiv, academic paper, minimal preview, assessment readiness, synthesis, fidelity, Show the math, CracktroDeck.explain
 ---
 
 # Paper2Cracktro
@@ -13,6 +13,11 @@ and default story clustering. Research only: stop after synthesis, no scaffold.
 Deck → pin audience prerequisites, one observable transfer goal, publication
 rights, scope, [budget](../optimize/SKILL.md) before dispatch.
 Private artifacts outside served tree. Return handles/blockers.
+
+For a short, minimal preview, bound the slide count and transfer goal rather
+than assuming engineering verification covers scientific review. If work stops
+before the finish gate, report it as a playable draft with the missing review
+evidence and failing or unrun gates listed separately, not as assessment-ready.
 
 ## 1. Discover before outlining
 

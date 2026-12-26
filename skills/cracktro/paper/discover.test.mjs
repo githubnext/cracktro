@@ -18,7 +18,7 @@ test("pins the latest submission before scanning both the abstract and PDF", asy
     deflateSync(Buffer.from(`/URI(https://github.com/test/paper/tree/${sha})`)),
     Buffer.from("\nendstream\n%%EOF"),
   ]);
-  const result = await discover("1706.03762", {
+  const result = await discover("https://arxiv.org/pdf/1706.03762?utm_source=chatgpt.com&utm_medium=referral", {
     async fetchPaper(url) {
       requests.push(url);
       if (url.endsWith("/1706.03762")) return Buffer.from("<h2>Submission history</h2>[v1] [v7]");
@@ -43,6 +43,17 @@ test("pins the latest submission before scanning both the abstract and PDF", asy
   assert.equal(result.candidates.length, 1);
   assert.deepEqual(result.candidates[0].foundIn, requests.slice(1, 3));
   assert.equal(result.candidates[0].source, `github:Test/paper@${sha}`);
+});
+
+test("only arXiv tracking queries are stripped before enforcing public URL restrictions", async () => {
+  for (const url of [
+    "https://arxiv.org/pdf/1706.03762?utm_source=test&token=private",
+    "https://arxiv.org/pdf/1706.03762?utm_source=test#page=3",
+    "https://user:secret@arxiv.org/pdf/1706.03762?utm_source=test",
+    "https://example.org/paper.pdf?utm_source=test",
+  ]) {
+    await assert.rejects(discover(url, { fetchPaper: () => assert.fail("must reject before fetching") }), /without credentials, ports, query or fragment/);
+  }
 });
 
 test("versioned PDF URL: report partial evidence and unresolvable candidates honestly", async () => {

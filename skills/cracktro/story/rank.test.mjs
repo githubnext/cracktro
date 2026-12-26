@@ -825,6 +825,27 @@ test("score pipes one review into scratch and stores a current Rank in a split d
   assert.equal(run(["total", "s"]).stdout.trim(), "81.8");
 });
 
+test("an explicit deck directory resolves modular slide sources outside a configured layout", t => {
+  const { dir, slides, run } = scoreFixture(t);
+  const deck = join(dir, "talk");
+  const module = join(deck, "deck", "s.js");
+  mkdirSync(join(deck, "deck"), { recursive: true });
+  writeFileSync(slides, MD);
+  writeFileSync(join(deck, "deck.js"), "");
+  writeFileSync(module, 'CracktroDeck.slide({ id: "s", build({ h }) { return h("div"); } });\n');
+  writeFileSync(join(dir, "extract.json"), JSON.stringify([rec()]));
+  const args = ["--slides", "slides.md", "--deck", "talk"];
+  const result = run(["signals", "--extract", "extract.json", "--out", "records.json", ...args]);
+  assert.equal(result.status, 0, result.stderr);
+  const [record] = JSON.parse(readFileSync(join(dir, "records.json"), "utf8"));
+  assert.equal(record.id, "s");
+  assert.ok(record.fingerprint);
+  assert.ok(!record.unresolved);
+  const locate = run(["locate", "s", ...args]);
+  assert.equal(locate.status, 0, locate.stderr);
+  assert.equal(JSON.parse(locate.stdout).js.file, join("talk", "deck", "s.js"));
+});
+
 test("score accepts file or default stdin and only stores the named review with --store", t => {
   const { dir, slides, scratch, run } = scoreFixture(t);
   mkdirSync(join(dir, ".github"));

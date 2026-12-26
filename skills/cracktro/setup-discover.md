@@ -1,5 +1,5 @@
 ---
-keywords: setup discovery, docs system, deployment, paths, integrations
+keywords: setup discovery, docs system, deployment, preview paths, integrations, speaker-note lint
 ---
 
 # Setup: discover docs system, deployment, paths and integrations
@@ -121,7 +121,9 @@ Optional; mark available only with evidence.
     (`build/cli.mjs --lint --tests` flags positional `#3` navigation and `new Function` deck evals).
   - `node <skill-dir>/verify/ci.mjs --serve --tests` gates source hygiene, metadata/deck parity, static
     deck/CSS/test lint, recorded voice sync and single-browser smoke + overflow. Omit `--serve` without a
-    browser harness, or pass `--url <deck-url>` for an integrated build. Standalone: [verify/smoke.md](verify/smoke.md).
+    browser harness, or pass `--url <deck-url>` for an integrated build. Run the static gate early for
+    speaker-note lint (`What:`, `Why:`, `When:`); `scaffold --validate-sources` checks source hygiene
+    and slide fields, not deck JS lint. Standalone: [verify/smoke.md](verify/smoke.md).
   - Browser checks need an existing harness and never install dependencies.
 - **Story dossiers**: optional `stories` points to the host file or directory. A file such as
   `research/sample.json` can use a sibling `deck.json`; without it, dossier-only validation reports skipped

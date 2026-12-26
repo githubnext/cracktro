@@ -21,7 +21,7 @@ import { isMain } from "./is-main.mjs";
 // --voice DIR (default: the layout's `voice` key) names a recorded voice track (index.js plus <id>.webm, built by
 // tts/voice.mjs) kept outside the deck; every run copies its new or changed files into <deck>/voice/. A new
 // index.html loads voice/index.js before the slide files whenever the deck has one.
-// --validate-sources checks required existing talk files and rejects symlinks before a CI scaffold can fill gaps.
+// --validate-sources checks required existing talk files, symlinks and slide fields without scaffolding.
 // The layout's `people` (mascots|github) and `engines` (workflow|random) modes are mirrored into index.html's
 // cracktro-people and cracktro-engines metas on every run.
 // Paths come from the repository's deck layout, LAYOUT front matter (`deck`, `slides`, `serve`), written on first
@@ -1305,6 +1305,7 @@ async function scaffold(plan, o, selected, release) {
   if (o["validate-sources"]) {
     try {
       validateDeckSources(root, dir, slidesFile);
+      loadSlides(slidesFile);
       if (o.typecheck) typecheckDeck(dir);
     } catch (error) {
       console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);

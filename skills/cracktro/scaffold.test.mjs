@@ -192,6 +192,21 @@ test("--validate-sources fails before scaffold can create missing talk files", t
   assert.equal(existsSync(join(dir, "deck/runtime.js")), false);
 });
 
+test("--validate-sources reports malformed Reading before scaffold sync", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\n---\n");
+  execFileSync(process.execPath, [SCAFFOLD, "--minimal"], { cwd: dir });
+  const slides = join(dir, "talk/slides/first-idea.md");
+  const validation = () => spawnSync(process.execPath, [SCAFFOLD, "--validate-sources"], { cwd: dir, encoding: "utf8" });
+  const broken = `${readFileSync(slides, "utf8")}\n#### Reading\n\nRegular Markdown instead of a Reading block.\n`;
+  writeFileSync(slides, broken);
+  const result = validation();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Reading .* must be "deck" or a JSON array of reading blocks/);
+  assert.equal(readFileSync(slides, "utf8"), broken);
+});
+
 test("setup skill installs the release for the universal agent", () => {
   const setup = readFileSync(join(ROOT, "skills/cracktro-setup/SKILL.md"), "utf8");
   assert.match(setup, /`metadata\.github-ref: refs\/tags\/\$release`/);
