@@ -189,6 +189,7 @@
   const dbgPdf = debugLog("cracktro:pdf");
   const dbgSpeech = debugLog("cracktro:speech");
   const dbgPresenter = debugLog("cracktro:presenter");
+  const dbgExport = debugLog("cracktro:export");
   // ---------- helpers ----------
   const SVG_NS = "http://www.w3.org/2000/svg";
   const ambientObjects = new WeakMap(), ambientScenes = new WeakMap();
@@ -9434,7 +9435,7 @@
             if (performance.now() - kiosk.hold < VOICE_HOLD_MS) return kioskArm(500);
             dbgSpeech("voice hold timed out on slide %s; advancing", slides[cur].id);
           }
-          go(kioskNext());
+          go(kioskNext(), { forward: true });
           kioskArm();
         },
         ms ?? (kioskStepsLeft() ? KIOSK_STEP_MS : kioskDwell())
@@ -9731,7 +9732,8 @@
       state => dispatchEvent(new CustomEvent("cracktro:settled", { detail: state }))
     );
     // entering a "red" slide forward: the current slide first fades to red, then the red slide enters under the wash
-    function go(n, { restart = false } = {}) {
+    // forward: enter n as a forward move even when it is earlier in the deck (kiosk mode wrapping to the first slide)
+    function go(n, { restart = false, forward = false } = {}) {
       n = Math.max(0, Math.min(slides.length - 1, n));
       if (redT || rebuilding) return;
       if (restart && ret?.n === n) { ret = null; resumed = null; paintTourP(); }
@@ -9752,7 +9754,7 @@
         wash.classList.add("on", "cover");
         redT = setTimeout(() => {
           redT = null;
-          show(n, true, restart ? 1 : undefined);
+          show(n, true, restart || forward ? 1 : undefined);
         }, 900);
         return;
       }
@@ -9767,12 +9769,12 @@
           paintLight(THEME[slides[n].group]);
           redT = setTimeout(() => {
             redT = null;
-            show(n, true, restart ? 1 : undefined);
+            show(n, true, restart || forward ? 1 : undefined);
           }, 900);
         }, 600);
         return;
       }
-      show(n, false, restart ? 1 : undefined);
+      show(n, false, restart || forward ? 1 : undefined);
     }
     const liveSlide = createLiveSlide(LIVE_TOKEN);
     /** @param {number} n @param {boolean} exporting */
@@ -13293,7 +13295,8 @@
         if (wait) throw new Error(wait.textContent || "Checkpoint did not render");
       }
       await pdfFrame();
-      let done = false;
+      let done = false,
+        taken = 0;
       for (let k = 0; k < 120; k++) {
         const r = s.remaining?.() || 0;
         if (Number.isFinite(r) && r > 0) clockOff -= r + 50;
@@ -13302,8 +13305,10 @@
           done = true;
           break;
         }
+        taken++;
         await pdfFrame();
       }
+      if (!done) dbgExport("slide %s: steps or autoplay still running after %d advances", s.id, taken);
       /** @type {"still" | "steps" | "indeterminate"} */
       let final = done && !s.tick ? "steps" : "indeterminate";
       // a looping slide would wrap past its end: it shows its finished frame itself
@@ -13316,11 +13321,13 @@
       await pdfSettle(s.el);
       await pdfSettle(wash);
       await pdfFrame(); // the background repaints with the slide's theme
+      dbgExport("slide %s: final frame %s after %d advances (still %s)", s.id, final, taken, !!s.still);
       return final;
     }
     async function preparePdfSlide(n) {
       const s = slides[n];
       if ((await finishSlide(n)) === "indeterminate" && !s.still) {
+        dbgExport("slide %s: no still(), running its clock a minute ahead", s.id);
         clockOff -= 60000; // best effort: tick-driven builds run a minute ahead
         await pdfFrame();
         await pdfSettle(s.el);
@@ -13386,7 +13393,11 @@
       const n = typeof id === "number" ? id : slides.findIndex(s => s.id === id);
       if (!slides[n]) throw new Error(`CracktroDeck: no slide ${typeof id === "number" ? id : `#${id}`}`);
       if (readingMode) throw new Error("CracktroDeck: switch to stage mode to capture a slide");
-      if (capBusy || pdfBusy || vidRun) throw new Error("CracktroDeck: finish the current export or capture first");
+      if (capBusy || pdfBusy || vidRun) {
+        dbgExport("capture of slide %s refused: capture %s, export %s, video %s", id, capBusy, pdfBusy, !!vidRun);
+        throw new Error("CracktroDeck: finish the current export or capture first");
+      }
+      dbgExport("capture slide %s (index %d) as %s %dx%d", id, n, image || "text only", width, height);
       capBusy = true;
       const back = cur,
         loud = config.sound && !sfx.muted;
@@ -13407,7 +13418,7 @@
           out = /** @type {HTMLCanvasElement} */ (h("canvas", { width, height }));
           await paintSlideFrame(lib, s, out);
           res.image = out.toDataURL(String(image), quality);
-        }
+        } else if (lib) dbgExport("capture of slide %s: image skipped, final frame is indeterminate", s.id);
         return res;
       } finally {
         if (out) out.width = out.height = 0;
@@ -13477,7 +13488,11 @@
     };
     async function pdfExport() {
       const pick = pdfPick();
-      if (pdfRun || !pick.order) return;
+      if (pdfRun || !pick.order) {
+        dbgExport("pdf export ignored: %s", pdfRun ? "one is already running" : pick.err);
+        return;
+      }
+      const t0 = performance.now();
       const run = (pdfRun = { cancelled: false }),
         order = pick.order,
         name = `${pdfStem()}.pdf`,
@@ -13494,11 +13509,16 @@
       shrPdfProg.hidden = false;
       bar(0);
       say("Loading the PDF generator…");
+      dbgExport("pdf export: %d slides, from slide %d", order.length, back);
       try {
         const lib = await loadSlideRenderer();
         say("Loading PDF fonts…");
         const fonts = await lib.pdfFonts();
-        if (run.cancelled) return;
+        dbgExport("pdf export: renderer and fonts ready after %d ms", Math.round(performance.now() - t0));
+        if (run.cancelled) {
+          dbgExport("pdf export cancelled before rendering");
+          return;
+        }
         if (kiosk) setKiosk(false);
         setInk(null);
         setZoom(false);
@@ -13508,11 +13528,15 @@
         const selection = order.some(n => citations(n).length) ? new Set(order) : null;
         let renderedIndex = false;
         for (const [i, n] of order.entries()) {
-          if (run.cancelled) return;
+          if (run.cancelled) {
+            dbgExport("pdf export cancelled before slide %d of %d", i + 1, order.length);
+            return;
+          }
           say(`Rendering slide ${i + 1} of ${order.length}: ${label(slides[n])}`);
           try {
             if (n !== autoBibliography) await preparePdfSlide(n);
             if (isBibliography(n) && slides[n].el.querySelector("[data-bibliography-index]")) {
+              dbgExport("slide %s: bibliography index paged", slides[n].id);
               pages.push(...await pdfReferences(lib, selection, out, run, n === autoBibliography ? undefined : slides[n]));
               renderedIndex = true;
             } else pages.push(...await renderPdfPages(lib, slides[n], out, run));
@@ -13523,10 +13547,14 @@
           bar((i + 1) / order.length);
         }
         if (!run.cancelled && selection && !renderedIndex) {
+          dbgExport("pdf export: appending references for %d cited slides", selection.size);
           say("Rendering references…");
           pages.push(...await pdfReferences(lib, selection, out, run));
         }
-        if (run.cancelled) return;
+        if (run.cancelled) {
+          dbgExport("pdf export cancelled after rendering");
+          return;
+        }
         say("Writing the PDF…");
         const blob = lib.build(pages, { title: document.title || "", fonts }),
           url = URL.createObjectURL(blob),
@@ -13536,6 +13564,7 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
         const big = pages.length > LINKEDIN.pages || blob.size > LINKEDIN.bytes;
+        dbgExport("pdf export: %d pages, %d bytes in %d ms (over LinkedIn limits: %s)", pages.length, blob.size, Math.round(performance.now() - t0), big);
         say(
           `Downloaded ${name} (${pages.length} page${pages.length === 1 ? "" : "s"}, ${(blob.size / 1048576).toFixed(1)} MB).` +
             (big ? ` Too large for a LinkedIn document post (at most ${LINKEDIN.pages} pages and 100 MB): choose fewer pages.` : ""),
@@ -13543,6 +13572,7 @@
         );
       } catch (e) {
         console.warn("CracktroDeck: PDF export failed", e);
+        dbgExport("pdf export failed after %d ms: %s", Math.round(performance.now() - t0), e?.name || typeof e);
         say(e?.name === "SecurityError" ? "This browser will not read back rendered slides; try Chrome, Edge or Firefox." : `PDF export failed: ${e?.message || e}`, true);
       } finally {
         out.width = out.height = 0;
@@ -13632,7 +13662,10 @@
       ).find(t => MediaRecorder.isTypeSupported(t)) || "";
     async function vidExport() {
       const pick = pdfPick();
-      if (vidRun || pdfRun || !pick.order || !VIDEO_OK) return;
+      if (vidRun || pdfRun || !pick.order || !VIDEO_OK) {
+        dbgExport("video recording ignored: %s", vidRun || pdfRun ? "an export is running" : !pick.order ? pick.err : "no tab capture or MediaRecorder");
+        return;
+      }
       shrVidPlay.pause();
       vidStepS = +shrStep.value || 2.5;
       const run = (vidRun = /** @type {{ stop: boolean, wake?: () => void }} */ ({ stop: false })),
@@ -13653,6 +13686,7 @@
         micId = shrMic.value,
         STEP = vidStepS * 1000;
       shrVidBtn.disabled = true;
+      dbgExport("video recording: %d slides, step %s s, sound %s, captions %s, voice %s, mic %s", order.length, vidStepS, wantSound, wantCc, wantVoice, wantMic);
       pdfSay("Choose this tab in the browser's share prompt…");
       if (wantSound) sfx.unlock?.();
       /** @type {MediaStream | null} */
@@ -13710,7 +13744,10 @@
           } catch {
             throw Object.assign(new Error("Share this tab to record its slides: another tab or window cannot be cropped to the stage."), { name: "VidTab" });
           }
-        } else note = " The whole shared surface was filmed: this browser cannot crop it to the stage.";
+        } else {
+          dbgExport("video recording: no Region Capture, filming the whole shared surface");
+          note = " The whole shared surface was filmed: this browser cannot crop it to the stage.";
+        }
         // the narrator's microphone joins the tab's audio: a recorder keeps one audio track, so both are mixed into one
         let film = stream;
         if (wantMic) {
@@ -13734,6 +13771,7 @@
         if (!type || (film.getAudioTracks().length && !/,/.test(type))) {
           if (wantScore) throw Object.assign(new Error("Recording cancelled: this browser cannot record the score with the video. Try Chromium with WebM and Opus support."), { name: "VidAudio" });
           if (wantMic) throw Object.assign(new Error("Recording cancelled: this browser cannot record sound with the video, so the microphone would be lost."), { name: "VidAudio" });
+          dbgExport("video recording: no container for %d audio tracks, dropping the sound", film.getAudioTracks().length);
           if (film.getAudioTracks().length) note += " The sound was left out: this browser cannot record it with the video.";
           for (const a of film.getAudioTracks()) film.removeTrack(a);
           type = vidType(false);
@@ -13757,6 +13795,7 @@
         rec.ondataavailable = e => e.data.size && chunks.push(e.data);
         const done = new Promise(ok => rec.addEventListener("stop", ok, { once: true }));
         const t0 = performance.now();
+        dbgExport("video recording: started as %s", type || "the browser default");
         rec.start(1000);
         // captions and voice run as in kiosk mode, without its rotation: show() restarts them on every slide
         capOn = wantCc;
@@ -13797,6 +13836,7 @@
           name = `${stem}.${ext}`,
           { width, height } = track.getSettings();
         vidKeep(blob, name);
+        dbgExport("video recording: %s, %d bytes, %d s, stopped early %s", mime, blob.size, Math.round(secs), run.stop);
         const ss = Math.round(secs);
         note =
           `Recorded ${name} (${order.length} slide${order.length === 1 ? "" : "s"}, ${ss < 90 ? `${ss} s` : `${Math.floor(ss / 60)} min ${ss % 60} s`}, ${vidSize(blob.size)}` +
@@ -13806,6 +13846,7 @@
       } catch (e) {
         const name = e?.name;
         if (name !== "VidStop") console.warn("CracktroDeck: video recording failed", e);
+        dbgExport("video recording failed: %s", name || typeof e);
         note =
           name === "NotAllowedError" || name === "AbortError"
             ? "Recording cancelled: the browser was not allowed to share this tab."

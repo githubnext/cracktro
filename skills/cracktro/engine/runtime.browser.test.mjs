@@ -1318,6 +1318,18 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.deepEqual(seen.slice(0, 3), [["first", 0], ["first", 1], ["first", 2]]);
       assert.equal(seen.at(-1)[0], "light");
     });
+    await t.test("kiosk mode wrapping to the first slide enters it forward, with its steps unrevealed", async () => {
+      const p = await page("?ki=1000&motion=off");
+      const last = await p.evaluate(() => { const d = CracktroDeck.deck(); d.go(999); return d.state().id; });
+      await p.evaluate(() => { const d = CracktroDeck.deck(); d.kiosk(true); d.captions(false); });
+      let now = [last, 0];
+      for (let i = 0; i < 40 && now[0] !== "first"; i++) {
+        await new Promise(done => setTimeout(done, 100));
+        now = await p.evaluate(() => [CracktroDeck.deck().state().id, step]);
+      }
+      await p.evaluate(() => CracktroDeck.deck().kiosk(false));
+      assert.deepEqual(now, ["first", 0]);
+    });
     await t.test("WebMCP is optional and not registered in special windows", async () => {
       for (const flags of ["webmcp=mock&embed=1", "webmcp=mock&presenter=peer", "webmcp=unavailable"]) {
         const p = await page(`?motion=off&${flags}`);
