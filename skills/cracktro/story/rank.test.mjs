@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, liveness, main, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
+import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, liveness, main, merge, overlap, rank, rankingURL, reviewIds, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides, splitSlidesFile } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
 import { summarizeRanks } from "../build/rank.js";
@@ -274,6 +274,18 @@ test("static stays visible but only other flags break ties", () => {
   const ranked = rank(records, records.map(({ id }) => ({ id, scores: full })));
   assert.deepEqual(ranked.map(r => r.id), ["b", "a", "z"]);
   assert.deepEqual(ranked[2].flags, ["static"]);
+});
+
+test("review brief lists title and headers but never frozen, cached or definition slides", () => {
+  assert.deepEqual(reviewIds([
+    { id: "title", kind: "title" },
+    { id: "band", kind: "header" },
+    { id: "body", kind: "slide" },
+    { id: "ice", kind: "slide", frozen: true },
+    { id: "pic", kind: "header", frozen: true, images: ["a"] },
+    { id: "def", kind: "definition" },
+    { id: "kept", kind: "slide", cached: true },
+  ]), ["title", "band", "body"]);
 });
 
 test("rank sorts worst first, breaks ties on thesis + arc, and worst skips headers and frozen slides", () => {

@@ -497,6 +497,11 @@ export function rank(records, scores) {
 // Records a reviewer judges: content slides and any slide with images, never a definition slide (exempt from Story Rank).
 const judged = r => r.kind !== "definition" && (r.kind === "slide" || !!r.images?.length);
 
+// IDs for the review brief: every non-frozen, uncached record including the title and band headers; never definitions.
+export function reviewIds(records) {
+  return records.filter(r => !r.frozen && !r.cached && r.kind !== "definition").map(r => r.id);
+}
+
 // Remake candidates: slides only, never headers, the title, definitions or frozen slides.
 export function worst(ranked, n) {
   return ranked.filter(r => r.kind === "slide" && !r.frozen).slice(0, n);
@@ -799,7 +804,7 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
     const out = JSON.stringify(records, null, 2);
     o.out ? writeFileSync(o.out, out + "\n") : log(out);
     const flagged = records.filter(r => r.flags.length);
-    const judge = records.filter(r => !r.cached && (judged(r) || (!r.frozen && r.kind !== "definition"))).map(r => r.id);
+    const judge = reviewIds(records);
     const unresolved = records.filter(r => r.unresolved).map(r => r.id);
     log(`${records.length} records, ${flagged.length} flagged, ${records.filter(r => r.cached).length} with a current stored Rank${o.fresh ? " (--fresh: stored ranks ignored)" : ""}${missing.length ? `; not in the extract: ${missing.join(", ")}` : ""}`);
     if (unresolved.length) log(`deck block not found (never cached): ${unresolved.join(", ")}`);
