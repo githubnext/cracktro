@@ -142,7 +142,8 @@ const generated = await buildDeck(options);
 Filesystem options accept absolute or `root`-relative paths. Explicit `page` selects the served/emitted path
 and, without explicit `deck`, the source under `<publicDir>/<page>`. An HTTP(S) `base` routes by its pathname.
 Offline staging rejects any source `<link>` whose whitespace-separated `rel` tokens include `canonical` or
-`shortlink`, including when either token follows another relation.
+`shortlink`, including when either token follows another relation. It accepts normal spaces and line breaks
+between attributes.
 
 ### Required metadata hooks
 

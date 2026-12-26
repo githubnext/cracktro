@@ -194,7 +194,8 @@ function context(cap, blocks, view, tableSpans) {
   // A long note directly under the last rule can itself look like prose.
   for (const { bbox, text } of blocks.filter(b => b.bbox[1] >= span.bbox[3] && shared(span.bbox, b.bbox) > 0)
     .sort((a, b) => a.bbox[1] - b.bbox[1])) {
-    if (bbox[1] - box[3] > 8 || caption.test(text)) break;
+    if (bbox[1] - box[3] > 8) return fallback;
+    if (caption.test(text)) break;
     box = union(box, bbox);
   }
   return box;
@@ -244,6 +245,7 @@ function tableFrames(rules, runs) {
     for (let i = 1; i < ys.length; i++) {
       const y = ys[i], previous = ys[i - 1];
       const captionBetween = runs.some(run => caption.test(run.text)
+        && shared(run.bbox, [left, 0, right, 0]) > 0
         && (run.bbox[1] + run.bbox[3]) / 2 > previous
         && (run.bbox[1] + run.bbox[3]) / 2 < y);
       const unusuallyLargeGap = gaps[i - 1] > Math.max(8, medianGap * 2.5);
@@ -269,6 +271,7 @@ function tableFrames(rules, runs) {
         Math.abs(run.bbox[0] - other.bbox[0]) < 20
         && Math.abs((run.bbox[1] + run.bbox[3]) - (other.bbox[1] + other.bbox[3])) > 2));
       const nextCaption = runs.filter(run => caption.test(run.text)
+        && shared(run.bbox, bbox) > 0
         && (run.bbox[1] + run.bbox[3]) / 2 > bbox[3])
         .reduce((next, run) => Math.min(next, (run.bbox[1] + run.bbox[3]) / 2), Infinity);
       const trailingContent = runs.some(({ bbox: b }) => {

@@ -2727,16 +2727,19 @@ test("--sync-scripts copies explicitly loaded engine modules and dependencies wi
   const index = join(dir, "index.html");
   writeFileSync(index, readFileSync(index, "utf8").replace(
     "</head>",
-    '  <script defer src="./kinetic.js"></script>\n  <script defer src="./scenes.js"></script>\n</head>',
+    '  <script defer src="./kinetic.js"></script>\n  <script defer src="./scenes.js"></script>\n  <script defer src="./graph.js"></script>\n</head>',
   ));
   const authoredScenes = "// authored scenes module\n";
   writeFileSync(join(dir, "scenes.js"), authoredScenes);
 
-  const result = spawnSync(process.execPath, [SCAFFOLD, "--dir", "talk", "--sync-scripts", "--with", "kinetic,scenes"], {
+  const result = spawnSync(process.execPath, [SCAFFOLD, "--dir", "talk", "--sync-scripts", "--with", "kinetic,scenes,graph"], {
     cwd: root, encoding: "utf8",
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.deepEqual(readFileSync(join(dir, "kinetic.js")), readFileSync(join(ENGINE_DIR, "kinetic.js")));
+  for (const file of ["graph.js", "msagl.js", "msagl-LICENSE.txt"]) {
+    assert.deepEqual(readFileSync(join(dir, file)), readFileSync(join(ENGINE_DIR, file)), file);
+  }
   assert.equal(readFileSync(join(dir, "scenes.js"), "utf8"), authoredScenes);
 });
 

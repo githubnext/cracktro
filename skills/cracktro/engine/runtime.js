@@ -7938,10 +7938,13 @@
     // A slide's heading as one readable line (per-letter lines joined by spaces); the search index reuses it.
     const headingNodeText = node => node?.tagName === "BR" ? " " :
       node?.childNodes?.length ? [...node.childNodes].map(headingNodeText).join("") : node?.textContent || "";
+    const headingTextOutsideLines = node => node?.matches?.(".line") ? "" :
+      node?.childNodes?.length ? [...node.childNodes].map(headingTextOutsideLines).join("") : node?.textContent || "";
     const headingText = s => {
       const hd = s.el.querySelector("h1, h2, h3");
       const ls = hd ? [...hd.querySelectorAll(".line")] : [];
-      return (ls.length ? ls.map(headingNodeText).join(" ") : headingNodeText(hd))
+      const lineOnly = ls.length && !headingTextOutsideLines(hd).trim();
+      return (lineOnly ? ls.map(headingNodeText).join(" ") : headingNodeText(hd))
         .replace(/\s+/g, " ")
         .replace(/ ([,.])/g, "$1")
         .trim();

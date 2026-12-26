@@ -338,7 +338,7 @@ test("tile labels use a nonempty kicker only when the normalized heading exceeds
   const slide = (heading, kicker) => ({
     el: { querySelector: selector => selector === ".kicker"
       ? kicker == null ? null : { textContent: kicker }
-      : { textContent: typeof heading === "string" ? heading : "", childNodes: typeof heading === "string" ? [] : [heading], querySelectorAll: () => [] } },
+      : { textContent: typeof heading === "string" ? heading : "", childNodes: typeof heading === "string" ? [] : [heading], querySelectorAll: () => heading.lines || [] } },
   });
   assert.equal(label(slide("x".repeat(32), "kicker")), "x".repeat(32));
   assert.equal(label(slide("x".repeat(33), "  kicker  ")), "kicker");
@@ -346,6 +346,13 @@ test("tile labels use a nonempty kicker only when the normalized heading exceeds
   const br = { tagName: "BR", childNodes: [], textContent: "" };
   const heading = { childNodes: [{ childNodes: [], textContent: "How many" }, br, { childNodes: [], textContent: "cubes?" }] };
   assert.equal(headingText(slide(heading, null)), "How many cubes?");
+  const line = text => ({ childNodes: [{ childNodes: [], textContent: text }], textContent: text, matches: selector => selector === ".line" });
+  const costLine = line("100");
+  const mixedHeading = { childNodes: [{ childNodes: [], textContent: "Cost: " }, costLine], lines: [costLine] };
+  assert.equal(headingText(slide(mixedHeading, null)), "Cost: 100");
+  const lineNodes = [line("Build"), line("better")];
+  const lineHeading = { childNodes: lineNodes, lines: lineNodes };
+  assert.equal(headingText(slide(lineHeading, null)), "Build better");
   assert.equal(label(slide("x".repeat(33), null)), "x".repeat(33));
   assert.equal(label(slide(`  ${"x".repeat(31)}  y  `, "kicker")), "kicker");
 });

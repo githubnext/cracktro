@@ -547,6 +547,13 @@ test("offline staging checks every canonical and shortlink rel token", async t =
     writeFileSync(f.deck, source.replace("</head>", `<link ${rel} href="https://example.test/">\n</head>`));
     await assert.rejects(createBuild(options).validate(), /without a canonical URL or short link/, rel);
   }
+  for (const link of [
+    '<link  rel="canonical" href="https://example.test/">',
+    '<link\n    href="https://example.test/"\n    rel="shortlink">',
+  ]) {
+    writeFileSync(f.deck, source.replace("</head>", `${link}\n</head>`));
+    await assert.rejects(createBuild(options).validate(), /without a canonical URL or short link/, link);
+  }
 
   writeFileSync(f.deck, source.replace("</head>", '<link href="https://example.test/?q=rel=canonical" rel="alternate">\n</head>'));
   await assert.doesNotReject(createBuild(options).validate());

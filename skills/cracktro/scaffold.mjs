@@ -285,12 +285,11 @@ export function copyOntologyAssets(dir) {
 }
 
 const pageModules = ["sim", "plot", "measurements", "art-direction", "voxels"];
-const pageScripts = new Set(["runtime", ...pageModules, "kinetic", "room", "quiz", "repotown"].map(name => `${name}.js`));
 const scriptPrefix = html => /<script\b[^>]*?\ssrc=["'](\.\.?\/(?:[^"']+\/)?)runtime\.js["']/i.exec(html)?.[1];
 
 // scenes.js is also a documented page script, but Waterloo has its own file of that name.
 function localEngineScript(file, dir) {
-  if (file !== "scenes.js") return pageScripts.has(file);
+  if (file !== "scenes.js") return ENGINE.includes(file);
   if (!dir) return false;
   const local = join(dir, file);
   checkNoSymlinkAncestors(dir, local);

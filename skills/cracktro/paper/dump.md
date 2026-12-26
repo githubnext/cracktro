@@ -56,10 +56,11 @@ only once. Page-specific extraction and OCR warnings remain in `index.json`.
 5. Tables → compare `layout` and grid `rows` against image: spanning headers,
    blanks, minus signs, exponents, units. Repeated horizontal rules can narrow
    a `context` crop to one column and its adjoining notes, but do not establish
-   cells. The crop stays wide when aligned text extends beyond the rules or
-   content continues below the apparent last rule. Separated rule groups are
-   split at captions or unusually large gaps; still check the outer columns,
-   last row and footnotes against the full page.
+   cells. The crop stays wide when aligned text extends beyond the rules,
+   content continues below the apparent last rule, or a continuation is
+   separated by a large gap. Separated rule groups are split at captions that
+   overlap the rules horizontally or unusually large gaps; still check the
+   outer columns, last row and footnotes against the full page.
    Charts → verify legend, axes, scale,
    groups, uncertainty, denominator. Exact values → linked data/printed numbers,
    never bar heights, OCR or detached labels. Mark estimates approximate;

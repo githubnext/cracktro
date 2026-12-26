@@ -79,7 +79,7 @@ function canonicalUrl(value) {
 
 function hasCanonicalOrShortLink(html) {
   const links = /<link\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
-  const attribute = /(?:^|\s)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/gy;
+  const attribute = /(?:^|\s+)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/gy;
   for (const [tag] of html.matchAll(links)) {
     for (let cursor = 5; cursor < tag.length - 1;) {
       attribute.lastIndex = cursor;
