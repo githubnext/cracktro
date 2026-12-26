@@ -192,6 +192,21 @@ test("--validate-sources fails before scaffold can create missing talk files", t
   assert.equal(existsSync(join(dir, "deck/runtime.js")), false);
 });
 
+test("--validate-sources reports malformed Reading before scaffold sync", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\n---\n");
+  execFileSync(process.execPath, [SCAFFOLD, "--minimal"], { cwd: dir });
+  const slides = join(dir, "talk/slides/first-idea.md");
+  const validation = () => spawnSync(process.execPath, [SCAFFOLD, "--validate-sources"], { cwd: dir, encoding: "utf8" });
+  const broken = `${readFileSync(slides, "utf8")}\n#### Reading\n\nRegular Markdown instead of a Reading block.\n`;
+  writeFileSync(slides, broken);
+  const result = validation();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Reading .* must be "deck" or a JSON array of reading blocks/);
+  assert.equal(readFileSync(slides, "utf8"), broken);
+});
+
 test("setup skill installs the release for the universal agent", () => {
   const setup = readFileSync(join(ROOT, "skills/cracktro-setup/SKILL.md"), "utf8");
   assert.match(setup, /`metadata\.github-ref: refs\/tags\/\$release`/);
@@ -524,6 +539,24 @@ test("new decks get editable publishing assets without inventing image metadata"
   run();
   assert.equal(readFileSync(join(dir, "deck/index.html"), "utf8"), html);
   for (const file of ["favicon.svg", "og.html", "og.png"]) assert.equal(readFileSync(join(dir, "deck", file), "utf8"), `custom ${file}`);
+});
+
+test("a new light deck takes the layout's social title and an explicit built-in skin", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nsocial-title: 'Edits that outlast actions'\n---\n`);
+  const run = (...args) => spawnSync(process.execPath, [SCAFFOLD, ...args], { cwd: dir, encoding: "utf8" });
+  for (const [args, error] of [[["--skin", "academic"], /--minimal or --scheme light/], [["--minimal", "--scheme", "light", "--skin", "nope"], /--skin must be one of .*academic/]]) {
+    const result = run(...args);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, error);
+    assert.equal(existsSync(join(dir, "deck")), false, "a rejected skin writes nothing");
+  }
+  assert.equal(run("--minimal", "--scheme", "light", "--skin", "academic").status, 0);
+  const deck = readFileSync(join(dir, "deck/deck.js"), "utf8");
+  assert.match(deck, /skin: "academic"/);
+  assert.match(deck, /"Edits that outlast actions"/);
+  assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>Edits that outlast actions<\/title>/);
 });
 
 test("sticker art distinguishes equally titled decks, refreshes the mark and preserves edits", t => {

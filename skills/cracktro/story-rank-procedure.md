@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal, slide improvements, final handoff
+keywords: story rank procedure, rank.mjs, raw extract, independent reviewers, modular deck, stored ranks, generation report, journal, slide improvements, final handoff
 ---
 
 # Story rank: procedure
@@ -12,11 +12,16 @@ Apply [Rank rubric, flags and shared rules](story-rank.md#rubric-03-each).
 |---|---|
 | `rank-extract.js` | Page-side extractor and capturer (`window.CracktroRank`; tests `rank-extract.test.mjs`). Needs a runtime with `controller.capture()` and `controller.motionState()`; otherwise it stops and asks for an update (`update.md`) |
 | `receive.mjs` | Loopback receiver that saves what the page POSTs |
-| `rank.mjs` | `signals`, `locate`, `total`, `score`, `rank`, `store` CLI (tests `rank.test.mjs`) |
+| `rank.mjs` | `extract`, `signals`, `locate`, `total`, `score`, `rank`, `store` CLI (tests `rank.test.mjs`) |
 | `rank.mjs image --review FILE` | [Grade a rendered image review](image-quality.md), independently of the slide total |
 | `rank.mjs adventure --review FILE`, `timeline.mjs FILE` | [Role fitness, band gaps, journey review and pacing](adventure-profile.md); private, not cached slide totals |
 | `merge-slides.mjs` | Slide-by-slide `slides.md` merge for child branches ([story-rank-remake.md](story-rank-remake.md#parallel-sessions)) |
 | `build/rank.js` | Rubric criteria, `RUBRIC` version, `#### Rank` field parser |
+
+From outside the layout root, pass `--slides <slide-list>` and
+`--deck <deck-directory>` to `signals` or `locate`. The directory includes
+`deck.js` and `deck/<id>.js`; passing a `.js` file selects only that file.
+Inside a configured layout, omit both flags to use the layout defaults.
 
 ## Stored ranks (mandatory)
 
@@ -167,6 +172,17 @@ node <skill-dir>/story/rank.mjs signals --url "$DECK_URL" --out "$TMPDIR/rank/re
 Captures and scoring → browser. Run from repo root with layout serve root:
 
 ```bash
+node <skill-dir>/story/rank.mjs extract --url "$preview" --out "$TMPDIR/rank/extract.json"
+```
+
+Create the output directory first. This captures the full deck at full motion
+and writes raw records for `signals`, `liveness` and `paper/finish.mjs`.
+Reuse the same extract for checks of the same revision. `signals --url`
+writes enriched review records, not raw extract records.
+
+For manual browser capture instead:
+
+```bash
 node <skill-dir>/serve.mjs --port 0                                        # run async, attached
 node <skill-dir>/story/receive.mjs --dir "$TMPDIR/rank" --port <rx>          # run async, attached
 ```
@@ -210,7 +226,8 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 
 ### 3. Judge
 
-- Judge every `kind: "slide"` on `judge:`. Rerank requested → `--fresh` (all).
+- Judge every non-frozen ID on `judge:`, including the title and band headers.
+  Definitions are excluded. Rerank requested → `--fresh` (all eligible).
   Cached scores for band context only.
 - Per batch: ≥2 fresh independent reviewer subagents, neither author nor coordinator.
   Send all slides in band order with heading and Summary (`storytelling.md` "Deck inventory").
@@ -219,7 +236,10 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 - Supply only `story-rank.md` §Rubric and §Flags, audience, calibration anchors, compact inputs.
   No source, full guide or transcript.
 - Independent JSON arrays of `{ id, scores, why, fix }`. Resolve disagreements against rubric
-  and renders; never average or duplicate rows.
+  and renders: compare the visible states against the specific scoring anchor,
+  and record one adjudicated score and rationale per slide. If the render or
+  anchor doesn't resolve it, get another independent reading. Don't average,
+  mechanically take the per-key minimum, or duplicate rows.
 - For records with `images` (including titles and headers), also supply the
   [image rubric and evidence](image-quality.md). Include one `imageReviews`
   entry per ID in the slide's JSON object. Check all uses, including intermediate
@@ -228,7 +248,7 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 
 ### 4. Rank
 
-Concatenate the returned arrays into `scores.json`, then:
+Combine the adjudicated rows into one `scores.json` array, then:
 
 ```bash
 rank.mjs rank --records records.json --scores scores.json --summary --require-ranks --json out.json

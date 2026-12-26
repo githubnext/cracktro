@@ -2,7 +2,7 @@
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
 metadata:
-    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity, scientific article, Show the math, CracktroDeck.explain
+    keywords: Paper2Cracktro, research talk, arXiv, academic paper, playable draft, assessment readiness, synthesis, fidelity, Show the math, CracktroDeck.explain
 ---
 
 # Paper2Cracktro
@@ -13,6 +13,29 @@ and default story clustering. Research only: stop after synthesis, no scaffold.
 Deck → pin audience prerequisites, one observable transfer goal, publication
 rights, scope, [budget](../optimize/SKILL.md) before dispatch.
 Private artifacts outside served tree. Return handles/blockers.
+
+Choose the scope before scaffolding. **Short playable draft:** when the user
+asks for a minimal preview rather than an assessment-ready deck, use this
+draft-first path:
+
+1. Pin and inspect the paper (§1). Keep one transfer goal, a small slide cap
+   and a private claim → source locator → slide map. Mark synthetic examples
+   visibly and record important exclusions. Don't turn uncertain claims into
+   facts or omit evidence that reverses the takeaway.
+2. Write one compact arc and storyboard the interactions before scaffolding.
+   Scaffold with `--minimal --scheme light --skin academic` (or `science`, see
+   below) and `--title "<paper title>"` unless the layout sets `social-title`.
+   Defer the five research handoffs, pitch competition and sealed assessment;
+   don't create self-authored stand-ins for independent work. Don't use
+   `paper/check.mjs` or `paper/finish.mjs` as draft gates.
+3. Check claim-to-source fidelity, then run [browser smoke and overflow](../verify/smoke.md),
+   walk controls and reading equivalents, and check [full-motion liveness](../story-rank.md#deck-liveness).
+   Report missing review evidence and failed or unrun gates separately. A
+   passing browser check is not scientific review or certification.
+
+For an assessment-ready deck (including promoting a draft), run the full
+workflow below on the same pinned source and obtain independent review. Run
+the phase gate before creating the production shell or dispatching producers.
 
 ## 1. Discover before outlining
 
@@ -197,13 +220,15 @@ caveats; never invent values. Describe the same relationship in Reading.
 
 For every slide illustrating a paper's mathematical relationship, including
 static diagrams and synthetic examples, put a **Show the math** button beside
-the visual. Keep the main point clear without opening it. Use
+the visual, with a visible label ([styling](../simulator-slides.md#showing-the-math-behind-a-live-number)).
+Keep the main point clear without opening it. Use
 [`CracktroDeck.explain({ title, steps })`](../simulator-slides.md#showing-the-math-behind-a-live-number)
 for reader-facing evidence; the private `#### Evidence` manifest isn't visible
 to readers.
 
 1. Start with what the visual shows. Cite the pinned paper and exact equation,
-   figure or methods passage in the panel and in `#### Bibliography`.
+   figure or methods passage in the panel and in `#### Bibliography`
+   (`locator: §3, p. 5, Eqs. 7–9`).
 2. Interleave plain-language `text` and `math`. Give the paper's formula,
    define symbols, units and assumptions, and map terms to marks or controls.
    Walk through the derivation or substitute the displayed inputs so a reader
@@ -266,8 +291,8 @@ Unless `thumbnailGeneration: off`, [prepare and verify social card](../setup-lay
 before staging. Talk title + recognizable rights-cleared central visual.
 No PDF thumbnail or text-only Teams preview.
 
-Completion (including unpublished demos, drafts, previews) → commit audited
-revision, run standalone finish gate:
+To claim assessment readiness (published or unpublished), commit the audited
+revision and run the standalone finish gate:
 
 ```bash
 REVISION=$(git rev-parse HEAD)
@@ -278,7 +303,8 @@ node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
   --inputs "$PAPER_ROOT" --report-out "$PAPER_ROOT/.github/paper-finish.json"
 ```
 
-- `$EXTRACT`: full-motion browser extract. `$RECORDS`: its `signals` output.
+- `$EXTRACT`: save the full-motion browser extract with
+  `rank.mjs extract --url "$preview" --out "$EXTRACT"`. `$RECORDS`: its `signals` output.
   `$SCORES`: independent review; copy each record's `fingerprint` into its
   score. Omit `--scores` only if every slide has a current stored Rank.
 - Supply stable GitHub author handle + ≥2 distinct independent reviewer handles,

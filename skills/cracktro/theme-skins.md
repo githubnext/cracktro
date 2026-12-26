@@ -1,5 +1,5 @@
 ---
-keywords: theme skins, built-in themes, skin selection, shipped skins, palette, fallbackSkin, project name hash, Lab Paper, scientific figures
+keywords: theme skins, built-in themes, skin selection, shipped skins, palette, fallbackSkin, --skin, project name hash, Lab Paper, scientific figures
 ---
 
 # Cracktro skins: shipped and built-in
@@ -11,7 +11,7 @@ Follow [skin rules](theme.md) for all skins and [design steps](theme-design.md) 
 For a new talk, honor an explicit choice or brand first, then prefer a clear topic,
 audience or venue match. Hosting code on GitHub alone is not a reason to use `github`.
 If no look clearly fits, keep the project-specific `skin` seeded by `--minimal` or
-`--scheme light`. For other authoring paths, use the same fallback:
+`--scheme light`; pass `--skin NAME` to seed a chosen built-in instead. For other authoring paths, use the same fallback:
 
 ```sh
 node --input-type=module -e 'import { fallbackSkin } from "./skills/cracktro/scaffold.mjs"; console.log(fallbackSkin(process.argv[1], process.argv[2]))' "project-name" auto

@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
 // Cracktro story rank: turns extracted slide records into review signals, validates judged rubric scores, ranks
+//   node rank.mjs extract --url URL [--out extract.json] [--timeout MS]
 // slides by storytelling quality and stores the ranks in the slides file. Usage and rubric: ../story-rank.md.
-//   node rank.mjs signals --extract extract.json [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
-//   node rank.mjs signals --url <deck> [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
+//   node rank.mjs signals --extract extract.json [--out records.json] [--fresh] [--slides FILE] [--deck DIR|FILE]
+//   node rank.mjs signals --url <deck> [--out records.json] [--fresh] [--slides FILE] [--deck DIR|FILE]
 //   node rank.mjs total <slide-id> [--scores FILE|-] [--slides FILE]
-//   node rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]
-//   node rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]
+//   node rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck DIR|FILE]]
+//   node rank.mjs locate <slide-id> [--slides FILE] [--deck DIR|FILE] [--extract FILE]
 //   node rank.mjs rank --records records.json [--scores FILE|-] [--worst 10] [--all] [--summary [--require-ranks]] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json out.json] [--slides FILE] [--metaphors FILE]
 //   node rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--metaphors FILE] [--revision SHA]
 //   node rank.mjs store --records records.json --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]
 //   node rank.mjs adventure --review FILE|-
 // Exit 0 ok, 1 invalid input, 2 tool error.
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, join, relative } from "node:path";
@@ -61,7 +62,12 @@ export async function extractURL({ url, ids = [], timeout = 10000, chromium, bro
     page.setDefaultTimeout(timeout);
     const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout });
     if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
-    await page.waitForFunction(() => window.CracktroDeck?.deck());
+    try {
+      await page.waitForFunction(() => window.CracktroDeck?.deck());
+    } catch (error) {
+      if (errors.length) throw new Error(`Deck did not initialize. Browser errors:\n${errors.join("\n")}`, { cause: error });
+      throw error;
+    }
     await page.addScriptTag({ path: fileURLToPath(new URL("./rank-extract.js", import.meta.url)) });
     const only = ids.length ? [...new Set(ids)] : null;
     const records = only
@@ -106,8 +112,9 @@ export function stillSwitch(r) {
 function activity(r, visual = r.visualization) {
   const simulation = !!r.simulation || (!r.images?.length && (!!visual?.techniques?.includes("custom:live-simulation") ||
     !!visual?.animation?.includes("custom:live-simulation")));
-  // a still switch earns no motion credit, whatever its entrance or hooks did
-  const animation = (!!r.animated || r.chartMotion?.animated > 0) && !stillSwitch(r) &&
+  // a still switch earns no motion credit, whatever its entrance or hooks did; a step that moves geometry for at least
+  // 200 ms is motion whether a CSS transition or a Web Animation drives it
+  const animation = (!!r.animated || r.chartMotion?.animated > 0 || r.stepMotion?.moving > 0) && !stillSwitch(r) &&
     (!visual?.animation?.length || visual.animation.some(a => a !== "none" && a !== "ambient"));
   return { simulation, animation, data: visual?.["slide-type"] === "data" };
 }
@@ -491,6 +498,11 @@ export function rank(records, scores) {
 // Records a reviewer judges: content slides and any slide with images, never a definition slide (exempt from Story Rank).
 const judged = r => r.kind !== "definition" && (r.kind === "slide" || !!r.images?.length);
 
+// IDs for the review brief: every non-frozen, uncached record including the title and band headers; never definitions.
+export function reviewIds(records) {
+  return records.filter(r => !r.frozen && !r.cached && r.kind !== "definition").map(r => r.id);
+}
+
 // Remake candidates: slides only, never headers, the title, definitions or frozen slides.
 export function worst(ranked, n) {
   return ranked.filter(r => r.kind === "slide" && !r.frozen).slice(0, n);
@@ -547,8 +559,12 @@ export function table(rows) {
 }
 
 const read = f => JSON.parse(readFileSync(f, "utf8"));
-const readDeck = file => file ? readFileSync(file, "utf8") : deckSource(loadLayout().deck);
-const readAssets = file => checkImages(file ? dirname(file) : loadLayout().deck)?.assets ?? [];
+function deckInput(path) {
+  if (!path) return { dir: loadLayout().deck };
+  return statSync(path).isDirectory() ? { dir: path } : { dir: dirname(path), file: path };
+}
+const readDeck = ({ dir, file }) => file ? readFileSync(file, "utf8") : deckSource(dir);
+const readAssets = ({ dir }) => checkImages(dir)?.assets ?? [];
 const SCORE_SHAPE = '[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]';
 const scoreSource = f => f === "-" ? "stdin" : `scores file ${f}`;
 function readScores(f, onlyId) {
@@ -575,9 +591,10 @@ function scoreRecord(slide, options) {
     if (!record) throw new Error(`unknown slide id "${slide.id}" in ${options.records}`);
     return record;
   }
-  const code = sourceOf(deckBlocks(readDeck(options.deck)), null, slide.id);
+  const input = deckInput(options.deck);
+  const code = sourceOf(deckBlocks(readDeck(input)), null, slide.id);
   if (!code) throw new Error(`no unique block for "${slide.id}"; supply current --records from signals`);
-  const assets = readAssets(options.deck);
+  const assets = readAssets(input);
   const images = assets.filter(a => a.slides.includes(slide.id)).map(a => a.id);
   return { id: slide.id, images, fingerprint: fingerprint({ ...slide, images, visualization: slide.visualization ?? null }, code, assets) };
 }
@@ -610,11 +627,11 @@ function locate(id, options) {
   const slides = parseSlides(text, file);
   const index = slides.findIndex(s => s.id === id);
   if (index < 0) throw new Error(`unknown slide id "${id}" in ${file}`);
-  let js = options.deck;
+  const { dir, file: sourceFile } = deckInput(options.deck);
+  let js = sourceFile;
   if (!js) {
-    const { deck } = loadLayout();
-    const module = join(deck, "deck", `${id}.js`);
-    js = existsSync(module) ? module : join(deck, "deck.js");
+    const module = join(dir, "deck", `${id}.js`);
+    js = existsSync(module) ? module : join(dir, "deck.js");
   }
   const source = readFileSync(js, "utf8").replace(/\r\n/g, "\n");
   const blocks = blocksWithRanges(source);
@@ -644,7 +661,7 @@ function locate(id, options) {
   };
 }
 
-export async function main(argv = process.argv.slice(2), log = console.log) {
+export async function main(argv = process.argv.slice(2), log = console.log, { browser } = {}) {
   const [cmd, ...rest] = argv;
   if (cmd === "adventure" || cmd === "image") {
     const { values: { review } } = parseArgs({ args: rest, options: { review: { type: "string" } } });
@@ -748,6 +765,16 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     return 0;
   }
   if (positionals.length) throw new Error(`${cmd || "rank"} does not accept positional arguments`);
+  if (cmd === "extract") {
+    if (!o.url || o.extract) throw new Error("extract needs --url URL, not --extract FILE");
+    const extract = await extractURL({ url: o.url, timeout: Number(o.timeout), browser });
+    if (!extract.length) throw new Error("invalid extract: no slides captured");
+    const invalid = extractErrors(extract);
+    if (invalid.length) throw new Error(`invalid extract: ${invalid.join("; ")}`);
+    const out = JSON.stringify(extract, null, 2);
+    o.out ? writeFileSync(o.out, out + "\n") : log(out);
+    return 0;
+  }
   if (cmd === "signals" || cmd === "liveness") {
     if (!!o.extract === !!o.url) throw new Error(`${cmd} needs exactly one of --extract FILE or --url URL`);
     const timeout = Number(o.timeout);
@@ -766,8 +793,9 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
       log(JSON.stringify(o.revision ? { ...pulse, revision: o.revision.toLowerCase() } : pulse));
       return pulse.pass ? 0 : 1;
     }
-    const assets = readAssets(o.deck);
-    const { records, missing } = signals(extract, slides, readDeck(o.deck), { fresh: !!o.fresh, ids, assets });
+    const input = deckInput(o.deck);
+    const assets = readAssets(input);
+    const { records, missing } = signals(extract, slides, readDeck(input), { fresh: !!o.fresh, ids, assets });
     for (const record of records) {
       const listed = assets.filter(a => a.slides.includes(record.id)).map(a => a.id);
       const rendered = record.images ?? [];
@@ -777,7 +805,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const out = JSON.stringify(records, null, 2);
     o.out ? writeFileSync(o.out, out + "\n") : log(out);
     const flagged = records.filter(r => r.flags.length);
-    const judge = records.filter(r => judged(r) && !r.cached).map(r => r.id);
+    const judge = reviewIds(records);
     const unresolved = records.filter(r => r.unresolved).map(r => r.id);
     log(`${records.length} records, ${flagged.length} flagged, ${records.filter(r => r.cached).length} with a current stored Rank${o.fresh ? " (--fresh: stored ranks ignored)" : ""}${missing.length ? `; not in the extract: ${missing.join(", ")}` : ""}`);
     if (unresolved.length) log(`deck block not found (never cached): ${unresolved.join(", ")}`);
@@ -793,7 +821,8 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const scores = cmd === "rank" ? merge(records, fresh, slides) : fresh;
     if (cmd === "rank") {
       if (o["verify-current"]) {
-        const stale = staleRecords(records, slides, readDeck(o.deck), readAssets(o.deck));
+        const input = deckInput(o.deck);
+        const stale = staleRecords(records, slides, readDeck(input), readAssets(input));
         if (stale.length) errors.push(`stale records: ${stale.join(", ")}`);
         const byId = new Map(records.map(record => [record.id, record]));
         for (const score of fresh) {
@@ -860,11 +889,12 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     }
     return 0;
   }
-  log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE|-] [--slides FILE] | rank --records FILE [--scores FILE|-] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]");
-  log("       rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]");
+  log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck DIR|FILE] | total <slide-id> [--scores FILE|-] [--slides FILE] | rank --records FILE [--scores FILE|-] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]");
+  log("       rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck DIR|FILE]]");
   log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--require-ranks] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json FILE] [--slides FILE]");
   log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS] [--metaphors FILE] [--revision SHA]");
-  log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
+  log("       rank.mjs extract --url URL [--out FILE] [--timeout MS]");
+  log("       rank.mjs locate <slide-id> [--slides FILE] [--deck DIR|FILE] [--extract FILE]");
   log("       rank.mjs adventure --review FILE|-");
   log("       rank.mjs image --review FILE|-");
   return cmd ? 1 : 0;

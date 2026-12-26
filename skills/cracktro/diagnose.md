@@ -1,5 +1,5 @@
 ---
-keywords: diagnostics, diagnose.mjs, scan, explain, rendering defects, animation, accessibility
+keywords: diagnostics, diagnose.mjs, scan, scan timeout, explain, rendering defects, animation, see-through text, accessibility
 ---
 
 # Structured diagnostics
@@ -14,6 +14,13 @@ Repro fixture: `verify/fixtures/diagnose/`.
 2. `explain` or `inspect` at `firstSeen`. Fix reported `source`.
 3. Repeat `scan`. Confirm via `snapshot` or `diff`.
 4. Steps, text or timing changed? Run `describe`. Require text equivalents (`a11y.md`).
+
+The CLI bounds each diagnostic call with `--timeout <ms>` (default 15000).
+A timeout identifies the call and slide and is not a clean scan. For a dense
+timeline, retry that slide with `--samples 0` to inspect boundaries only, or
+increase `--timeout` to keep the intermediate samples. Don't lower it below the
+default: a generated band header (per-letter and per-row entrances, about 30
+animations and 57 boundaries) takes about 7 s per slide.
 5. `shoot <address>` only to judge colour, balance, typography, art, or
    defects invisible to structured data.
 
@@ -122,7 +129,7 @@ and `hint`.
 |---|---|---|
 | `overlap` | Two legible text elements share space. Mid-animation findings carry `transient`, `cause` (the animation, its keyframes and timing) and `duration`. | Error when settled, or when transient for ≥100 ms with a cause; otherwise warning. |
 | `covered` | An opaque painted box sits in front of text (stacking order). | As `overlap`. |
-| `see-through-text` | Text has less than 0.95 composite background alpha and a border, tint or radius, or sits over graphics, other text or the band's pattern. Give it an opaque `--surface` panel. An SVG label crossing marks may use an opaque 4–6px stroke halo. | Error, settled only. |
+| `see-through-text` | Text has less than 0.95 composite background alpha and a border (on at least three sides), tint or radius, or sits over graphics, other text or the band's pattern. A divider or accent bar (one or two sides) and gradient-filled glyphs (`background-clip: text`) are not panels. Give it an opaque `--surface` panel. An SVG label crossing marks may use an opaque 4–6px stroke halo. | Error, settled only. |
 | `clipped` | `by` is the ancestor whose `overflow`/`clip-path` cuts the text; `visibleFraction` gives how much is still visible. Text may exceed the box by up to a quarter em per edge. | Error when settled and the ancestor does not scroll. |
 | `text-overflow` | HTML text spills out of its own box (`spill` in design pixels). SVG text has no equivalent layout box; clipping is reported separately. | Error when settled. |
 | `svg-text-distortion` | Visible SVG text is stretched unevenly or sheared, for example when an axis is drawn in a stretched `preserveAspectRatio="none"` chart. Preserve the SVG aspect ratio or render labels as HTML beside the plot. For intentional distortion, set `data-cracktro-text-distortion="ignore"` on the text or its container. | Warning, settled only. |

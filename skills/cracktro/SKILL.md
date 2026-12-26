@@ -66,7 +66,8 @@ Regenerate exports from the reviewed revision after fixes.
 
 ## Start here
 
-- **Paper/arXiv/PDF**: [Paper2Cracktro](paper/SKILL.md) replaces repo inventory and default arc.
+- **Paper/arXiv/PDF**: choose the [draft or full Paper2Cracktro path](paper/SKILL.md)
+  before scaffolding; it replaces repo inventory and the default arc.
   Any deck: [playtest](playtest/SKILL.md) to diagnose, [optimize](optimize/SKILL.md) for bounded revisions.
 - **No JS**: keep `<noscript>` title and reload instructions. [slides.pdf](pdf.md#viewing-without-javascript)
   requested or published? Rerender after edits, before staging: `node <skill-dir>/pdf.mjs`.
@@ -307,14 +308,16 @@ After each edit:
    `explain` and fix the named `source` ([diagnose.md](diagnose.md)).
 6. Capture `.stage` (1920×1080); verify the hash did not advance.
 
-One slide, one browser launch: `node <skill-dir>/verify/slide.mjs <id> --out <dir> --sheet
+One slide, one browser launch: `node <skill-dir>/verify/slide.mjs [url] <id> --out <dir> --sheet
 --diagnose --signals --brief --json report.json` ([output guide](verify/smoke.md)).
+Omit the positional URL to serve the nearest configured layout.
 Check text contrast in both themes: `node <skill-dir>/a11y/lint-contrast.mjs <url> --slides <id>`
 ([first-use setup is automatic](a11y.md#lint-slide-contrast)).
 
 ## Tests and pull requests
 
-- Run layout integrations, host `<tests>`, `node <skill-dir>/verify/ci.mjs --serve --tests`.
+- Run layout integrations, host tests, and `node <skill-dir>/verify/ci.mjs --serve`.
+  To lint consumer tests, add `--tests <path>` for each file or directory.
   No duplicate engine tests in host. Missing dependencies/layout/browser/voice: blocked, not passed.
 - Slide PRs: if GitHub user attachments unavailable, skip screenshots. Otherwise embed
   [screenshots](readme-gallery.md#pr-screenshots) in **PR description**.

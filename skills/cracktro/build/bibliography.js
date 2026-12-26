@@ -153,7 +153,17 @@ export function loadRegistry(file) {
   }));
 }
 
-const LOCATOR = /^(?:pages?|pp?\.?|sections?|§|figures?|fig\.?|tables?|chapters?|appendix|lines?)\s+([1-9]\d*(?:\.\d+)*[a-z]?|[a-z]|[ivxlcdm]+)(?:[-–]([1-9]\d*(?:\.\d+)*[a-z]?|[a-z]|[ivxlcdm]+))?$/i;
+const LOCATOR = /^(?:(?:pages?|pp?\.?|sections?|figures?|figs?\.?|tables?|chapters?|appendix|lines?|equations?|eqs?\.?|eqns?\.?)\s+|§\s*)\(?([1-9]\d*(?:\.\d+)*[a-z]?|[a-z]|[ivxlcdm]+)\)?(?:\s*[-–]\s*\(?([1-9]\d*(?:\.\d+)*[a-z]?|[a-z]|[ivxlcdm]+)\)?)?$/i;
+
+/** One locator, or several narrowing it (`section 3, page 5, equations 7–9`); each part must be valid. */
+export function validLocator(value) {
+  if (value === "abstract") return true;
+  const parts = value.replace(/^[\w.-]+, (?=lines? )/i, "").split(/\s*[,;]\s*/);
+  return parts.every(part => {
+    const range = LOCATOR.exec(part);
+    return part === "abstract" || !!range && !(Number(range[1]) > Number(range[2]));
+  });
+}
 
 export function parseBibliography(field, slide, fail) {
   if (field.lines.length === 1 && field.lines[0].text.trim() === "index") {
@@ -173,8 +183,7 @@ export function parseBibliography(field, slide, fail) {
     if (!entry || !pair || !/^\s/.test(rest) || !rest.trim() || Object.hasOwn(entry, pair[1])) fail(index, "expected - ref: id or a unique indented Bibliography field");
     const key = pair[1], value = rest.trim();
     if (key === "locator") {
-      const range = LOCATOR.exec(value.replace(/^[\w.-]+, (?=lines? )/i, ""));
-      if (value !== "abstract" && (!range || Number(range[1]) > Number(range[2]))) fail(index, "invalid source locator");
+      if (!validLocator(value)) fail(index, "invalid source locator: use page, section, §, figure, table, chapter, appendix, lines or equation with a number or range, comma-separated to narrow");
     }
     if (key === "display" && !["inline", "footer", "historical"].includes(value)) fail(index, "expected inline, footer or historical");
     if (key === "step" && (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(+value) || +value > slide.steps?.length)) fail(index, "invalid citation step");

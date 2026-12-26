@@ -1,5 +1,5 @@
 ---
-keywords: bibliography, citations, references, sources, attribution, locator, historical images, image credits, duplicate links, overlap
+keywords: bibliography, citations, references, attribution, locator, equation locator, historical images, image credits, duplicate links, overlap
 ---
 
 # Authoring a bibliography
@@ -97,7 +97,8 @@ fields. `ref` and `role` are required per use; keep each value on one line.
 | `attribution` | Credit for reused or adapted material. Retain required license notices. |
 
 - `claim`: supported proposition, not topic. `locator`: source position (`page 2`,
-  `section 3`, `figure 4`, `lines 12-18`).
+  `section 3`, `§3`, `figure 4`, `table 2`, `equation 7`, `Eqs. 7–9`, `lines 12-18`).
+  Comma-separate parts to narrow it: `§3, p. 5, Eqs. 7–9`.
 - Target as needed: `element` = DOM id without `#`; `step` starts at 1.
   `evidence` and `measurement` = [story ledger ids](story-dossier.md#inventory-checks)
   for excerpt and measurement provenance, not values.

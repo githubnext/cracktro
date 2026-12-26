@@ -131,8 +131,14 @@ function dumpPdf(dir, bytes, result) {
 }
 
 export async function discover(input, { resolve, fetchPaper = download, getMetadata, dump } = {}) {
-  const url = /^[a-z][\w+.-]*:\/\//i.test(input) ? publicURL(input) : null;
-  const arxiv = url && /^(?:www\.)?arxiv\.org$/i.test(url.hostname);
+  const isUrl = /^[a-z][\w+.-]*:\/\//i.test(input);
+  const parsed = isUrl && URL.canParse(input) ? new URL(input) : null;
+  const arxiv = parsed && /^(?:www\.)?arxiv\.org$/i.test(parsed.hostname);
+  if (arxiv &&
+      parsed.search && [...parsed.searchParams.keys()].every(key => /^utm_[a-z]+$/i.test(key))) {
+    parsed.search = "";
+  }
+  const url = isUrl ? publicURL(parsed ?? input) : null;
   let id = identifier.exec(arxiv ? url.pathname.replace(/^\/(?:abs|pdf|html)\//, "") : input)?.[1];
   if (!id && (arxiv || /^arxiv:/i.test(input))) throw new Error("expected an arXiv identifier");
   const result = { input, documents: [], candidates: [], warnings: [] };

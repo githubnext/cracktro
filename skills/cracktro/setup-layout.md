@@ -1,5 +1,5 @@
 ---
-keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment
+keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment, validate-sources, source checkout
 ---
 
 # Setup: mine the audience and write the layout
@@ -45,6 +45,11 @@ installation or publisher settings.
   never silently change the pin. If unresolved, retain the creative draft,
   report the setup blocker and continue independent planning without waiting.
   Do not claim production started or dispatch dependent work.
+- Source-repository contributors testing the skill itself can run the reviewed
+  checkout's `scaffold.mjs --root <isolated-fixture>` without a release pin.
+  Keep the fixture unpublished; this is not a substitute for a pinned consumer
+  installation. If the skill isn't registered with the host, read the checkout's
+  `skills/cracktro/SKILL.md` and its linked guides directly.
 - Commit deck including `runtime.js`, `pdf.js`, `debug.js`, `fonts/`, `README.md`
   (update bootstrap, seeded once). Shared runtime: publish once alongside decks.
 - Front matter: one `key: value` per line. Repo-relative paths (`scaffold.mjs`, `build/layout.js`).
@@ -190,6 +195,8 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
 | `--dir DIR` | Overrides `deck`; relative to the repository root; refuses paths outside it or the OS temp folder |
 | `--minimal` | Title, generated band header, one content slide and finale |
 | `--scheme light\|dark\|auto` | `auto` follows viewer preference. The tutorial starts in `github` (`night` for `dark`). New minimal and light skeletons use a [project-name fallback](theme-skins.md#choosing-a-skin). |
+| `--skin NAME` | Built-in skin for a new `--minimal` or `--scheme light` deck instead of the fallback (e.g. `academic` for a research talk). Rejects unknown names before writing. |
+| `--title TEXT` | New deck title. Default: the layout's `social-title`, else the repository name. |
 | `--reading [--only <id>]` | Refresh source captions/metadata for static preview for all slides or just one ([slide metadata](slides.md#format)) |
 | `--sync-scripts` | Sync slide script tags in `index.html` to `<slides>` order and add tags for detected or `--with` page modules |
 | `--stage <out-dir>` | Validate and build existing sources without starter content into a new path; source files untouched. No separate `--validate-sources` needed. For a handwritten index, include the [required metadata hooks](setup-build.md#required-metadata-hooks). |

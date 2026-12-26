@@ -17,7 +17,7 @@ animation sub-step; a settled screenshot shows nothing wrong.
 | `transient-text` | A "Saving draft" toast exists only during step 1's animation. | An `undescribed-change` error marked `transient`. |
 | `described` | The same toast, described by the slide's `describe()` hook (control). | No findings. The announcement source is `slide`. |
 | `authored-steps` | `reveal()` steps described by `captions.steps`, as generated from `slides.md` Steps (control). | No findings. The announcement source is `authored`. |
-| `see-through-text` | A tinted card, an opacity-dimmed card over chart marks, and an SVG label over a stroke without a halo. | Three `see-through-text` errors with source locations. |
+| `see-through-text` | A tinted card, a transparent outlined card, an opacity-dimmed card over chart marks, and an SVG label over a stroke without a halo. Controls: a header over a rule, a quote with an accent bar, and gradient-filled title text. | Four `see-through-text` errors with source locations; none on the controls. |
 
 The deck intentionally logs one 404 for the missing image.
 

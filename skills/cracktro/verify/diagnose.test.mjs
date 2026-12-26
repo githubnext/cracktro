@@ -4,9 +4,30 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
-import { cityQuery, compact, HELP, parseCLI } from "./diagnose.mjs";
+import { cityQuery, compact, HELP, parseCLI, run } from "./diagnose.mjs";
 
 const SKILL = fileURLToPath(new URL("..", import.meta.url));
+
+test("a stalled diagnostic scan reports the slide and closes its page", async () => {
+  let closed = false;
+  const page = {
+    async emulateMedia() {},
+    setDefaultTimeout() {},
+    async goto() {},
+    async waitForFunction() {},
+    async evaluate(_fn, arg) {
+      if (Array.isArray(arg)) return new Promise(() => {});
+    },
+    async close() { closed = true; },
+  };
+  const options = parseCLI(["http://localhost:8000/deck/", "scan", "live", "--timeout", "25"]);
+  const t = AbortSignal.timeout(1000);
+  await assert.rejects(Promise.race([
+    run(options, { browser: { async newPage() { return page; } } }),
+    new Promise((_, reject) => t.addEventListener("abort", () => reject(t.reason), { once: true })),
+  ]), /Diagnostic scan live timed out after 25 ms/);
+  assert.ok(closed);
+});
 
 test("diagnose CLI parses commands, arity and options without a browser", () => {
   assert.deepEqual(parseCLI(["--help"]), { help: true });
@@ -115,18 +136,18 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
   const kinds = id => scans[id].findings.map(f => `${f.severity}:${f.rule || f.kind}`).sort();
   for (const id of ["clean", "described", "authored-steps", "transient-text"]) assert.deepEqual(scans[id].findings, [], `${id} has no rendering defects`);
   assert.deepEqual(scans["see-through-text"].findings.filter(f => f.rule === "see-through-text").map(f => f.text).sort(), [
-    "Dimmed card over chart", "Label over a line", "Tinted text card",
+    "Dimmed card over chart", "Label over a line", "Outlined text card", "Tinted text card",
   ]);
   const surfaces = scans["see-through-text"].findings.filter(f => f.rule === "see-through-text");
   assert.ok(surfaces.every(f => f.severity === "error" && f.source.startsWith("deck/see-through-text.js:") && f.selector && f.step === 0));
   assert.deepEqual(surfaces.map(f => [f.text, f.alpha]).sort(([a], [b]) => a.localeCompare(b)), [
-    ["Dimmed card over chart", 0.4], ["Label over a line", 0], ["Tinted text card", 0.1],
+    ["Dimmed card over chart", 0.4], ["Label over a line", 0], ["Outlined text card", 0], ["Tinted text card", 0.1],
   ]);
   for (const theme of ["light", "dark"]) {
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
     const themed = await d("scan", "see-through-text", { samples: 1 });
     assert.deepEqual(themed.findings.filter(f => f.rule === "see-through-text").map(f => f.text).sort(), [
-      "Dimmed card over chart", "Label over a line", "Tinted text card",
+      "Dimmed card over chart", "Label over a line", "Outlined text card", "Tinted text card",
     ], `${theme} theme catches the translucent surfaces but accepts opaque and halo fixes`);
   }
   assert.deepEqual(kinds("transient-overlap"), ["error:overlap"]);
@@ -287,6 +308,7 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
   assert.equal(await js('[...document.fonts].some(f => f.family === "Mona Sans" && f.status === "loaded")'), true);
   const band = await d("scan", "your-story", { samples: 1 });
   assert.deepEqual(band.findings.filter(f => f.kind === "overlap"), [], "the unmodified starter's kicker and title do not collide");
+  assert.deepEqual(band.findings.filter(f => f.rule === "see-through-text").map(f => f.text), [], "the generated band header's cards and gradient title are opaque or not panels");
   await js('document.querySelector(".bh").classList.add("bh-many")');
   const denseBand = await d("scan", "your-story", { samples: 1 });
   assert.deepEqual(denseBand.findings.filter(f => f.kind === "overlap"), [], "dense band headers also keep their existing typography");

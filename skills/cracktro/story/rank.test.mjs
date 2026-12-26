@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, liveness, main, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
+import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, liveness, main, merge, overlap, rank, rankingURL, reviewIds, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides, splitSlidesFile } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
 import { summarizeRanks } from "../build/rank.js";
@@ -112,6 +112,34 @@ test("headless URL extraction loads the rank script with full-motion browser set
   assert.equal(calls.find(x => Array.isArray(x) && typeof x[0] === "string")[0], "https://example.test/talk/?motion=1");
   assert.match(calls.find(x => typeof x === "string" && x.endsWith("rank-extract.js")), /story\/rank-extract\.js$/);
   assert.equal(calls.at(-1), "closed");
+});
+
+test("extract command writes reusable raw records and exposes failing deck initialization", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-capture-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const out = join(dir, "extract.json");
+  const records = [rec()];
+  let pageError;
+  let fail = false;
+  const page = {
+    on(name, callback) { if (name === "pageerror") pageError = callback; },
+    setDefaultTimeout() {},
+    async goto() {},
+    async waitForFunction() {
+      if (!fail) return;
+      pageError(new Error("steps must include at least one formula"));
+      throw new Error("deck readiness timed out");
+    },
+    async addScriptTag() {},
+    async evaluate() { return records; },
+    async close() {},
+  };
+  const host = { browser: { async newPage() { return page; } } };
+  const args = ["extract", "--url", "http://localhost:8000/deck/", "--out", out];
+  assert.equal(await main(args, () => assert.fail("unexpected stdout"), host), 0);
+  assert.deepEqual(JSON.parse(readFileSync(out, "utf8")), JSON.parse(JSON.stringify(records)));
+  fail = true;
+  await assert.rejects(main(args, () => {}, host), /Deck did not initialize[\s\S]*at least one formula/);
 });
 
 test("flags name static, unlabelled-number and caption-reading slides", () => {
@@ -246,6 +274,18 @@ test("static stays visible but only other flags break ties", () => {
   const ranked = rank(records, records.map(({ id }) => ({ id, scores: full })));
   assert.deepEqual(ranked.map(r => r.id), ["b", "a", "z"]);
   assert.deepEqual(ranked[2].flags, ["static"]);
+});
+
+test("review brief lists title and headers but never frozen, cached or definition slides", () => {
+  assert.deepEqual(reviewIds([
+    { id: "title", kind: "title" },
+    { id: "band", kind: "header" },
+    { id: "body", kind: "slide" },
+    { id: "ice", kind: "slide", frozen: true },
+    { id: "pic", kind: "header", frozen: true, images: ["a"] },
+    { id: "def", kind: "definition" },
+    { id: "kept", kind: "slide", cached: true },
+  ]), ["title", "band", "body"]);
 });
 
 test("rank sorts worst first, breaks ties on thesis + arc, and worst skips headers and frozen slides", () => {
@@ -825,6 +865,28 @@ test("score pipes one review into scratch and stores a current Rank in a split d
   assert.equal(run(["total", "s"]).stdout.trim(), "81.8");
 });
 
+test("an explicit deck directory resolves modular slide sources outside a configured layout", t => {
+  const { dir, slides, run } = scoreFixture(t);
+  const deck = join(dir, "talk");
+  const module = join(deck, "deck", "s.js");
+  mkdirSync(join(deck, "deck"), { recursive: true });
+  writeFileSync(slides, MD);
+  writeFileSync(join(deck, "deck.js"), "");
+  writeFileSync(module, 'CracktroDeck.slide({ id: "s", build({ h }) { return h("div"); } });\n');
+  writeFileSync(join(dir, "extract.json"), JSON.stringify([rec()]));
+  const args = ["--slides", "slides.md", "--deck", "talk"];
+  const result = run(["signals", "--extract", "extract.json", "--out", "records.json", ...args]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^judge: s$/m, "include the image-free title in the review brief");
+  const [record] = JSON.parse(readFileSync(join(dir, "records.json"), "utf8"));
+  assert.equal(record.id, "s");
+  assert.ok(record.fingerprint);
+  assert.ok(!record.unresolved);
+  const locate = run(["locate", "s", ...args]);
+  assert.equal(locate.status, 0, locate.stderr);
+  assert.equal(JSON.parse(locate.stdout).js.file, join("talk", "deck", "s.js"));
+});
+
 test("score accepts file or default stdin and only stores the named review with --store", t => {
   const { dir, slides, scratch, run } = scoreFixture(t);
   mkdirSync(join(dir, ".github"));
@@ -960,6 +1022,10 @@ test("a slide whose steps only switch still states is flagged, earns no motion c
   assert.ok(record.flags.includes("still-switch"));
   assert.equal(liveness([record]).live, 0);
   assert.equal(liveness([{ ...record, stepMotion: { changed: 3, moving: 1 } }]).live, 1);
+  // CSS transitions are excluded from general motion sampling; a step that moves geometry still counts
+  const transition = { ...record, animated: false, stepMotion: { changed: 2, moving: 2 } };
+  assert.deepEqual([liveness([transition]).animations, liveness([transition]).live], [1, 1]);
+  assert.equal(liveness([{ ...transition, stepMotion: { changed: 2, moving: 0 } }]).animations, 0);
   for (const over of [{ stepMotion: { changed: 3, moving: 1 } }, { stepMotion: { changed: 0, moving: 0 }, steps: 0 }, { stepMotion: null }, { simulation: true }])
     assert.ok(!flags(rec({ ...swap, ...over })).includes("still-switch"), JSON.stringify(over));
   const entry = { id: "s", scores: { ...full, encoding: 2 } };

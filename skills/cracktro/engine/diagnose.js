@@ -493,7 +493,9 @@
       let surface = [0, 0, 0, 0], decorated = false;
       for (let n = el; n && n !== stage; n = n.parentElement) {
         const s = style(n);
-        const bg = rgba(s.backgroundColor) ?? [0, 0, 0, 0];
+        // background-clip: text paints the glyphs themselves (gradient text), not a surface behind them
+        const glyphFill = /text/.test(/** @type {any} */ (s).backgroundClip || "") || /text/.test(/** @type {any} */ (s).webkitBackgroundClip || "");
+        const bg = glyphFill ? [0, 0, 0, 0] : rgba(s.backgroundColor) ?? [0, 0, 0, 0];
         const layer = bg[3];
         // Compare the same stack with and without a glyph. Opacity dims the whole subtree, including its panels.
         const opacity = Number(s.opacity);
@@ -501,11 +503,12 @@
           surface = over(surface, bg, opacity);
           if (ink) ink = over(ink, bg, opacity);
         }
-        const border = ["Top", "Right", "Bottom", "Left"].some(side =>
+        // A divider or accent bar (one or two sides) is a rule, not a panel; an outline needs three sides.
+        const border = ["Top", "Right", "Bottom", "Left"].filter(side =>
           parseFloat(/** @type {any} */ (s)[`border${side}Width`]) > 0 &&
           /** @type {any} */ (s)[`border${side}Style`] !== "none" &&
-          !transparent(/** @type {any} */ (s)[`border${side}Color`]));
-        decorated ||= layer > 0 || s.backgroundImage !== "none" || border ||
+          !transparent(/** @type {any} */ (s)[`border${side}Color`])).length >= 3;
+        decorated ||= layer > 0 || s.backgroundImage !== "none" && !glyphFill || border ||
           ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].some(corner => parseFloat(/** @type {any} */ (s)[`border${corner}Radius`]) > 0);
         if (n === sl) break;
       }

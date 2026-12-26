@@ -1,5 +1,5 @@
 ---
-keywords: smoke test, static host, standalone archive, deployment, handoff
+keywords: smoke test, static host, standalone archive, deployment, handoff, verify/ci.mjs, unpublished preview
 ---
 
 # Static-host smoke check
@@ -51,8 +51,15 @@ node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --sheet --diagnose --si
 # edit loop: one local slide, immediate check then brief results on save
 node <skill-dir>/verify/slide.mjs --watch <slide-id>
 # whole-deck CI gate (never hand-roll engine unit tests in the host)
-node <skill-dir>/verify/ci.mjs --serve --tests
+node <skill-dir>/verify/ci.mjs --serve
+# optional consumer test lint: append --tests <path> per file or directory
 ```
+
+For an unpublished layout with no `url`, `verify/ci.mjs` accepts the scaffold's
+blank JSON-LD URL without changing source. A configured URL must still match
+the source JSON-LD. This gate checks engineering health, not Story Rank or
+assessment readiness; report those separately using the
+[construction gates](../SKILL.md#construction-gates).
 
 - `--watch`: one id, no URL, implies `--brief`. Persistent preview and Chromium,
   fresh page per check. Triggers: `deck/<id>.js`, `deck/<id>.css`, shared `deck.js`,
