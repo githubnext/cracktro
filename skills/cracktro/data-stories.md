@@ -37,6 +37,7 @@ Default idiom per audience task (alternatives per intent: `visual-language.md` Â
 |---|---|---|
 | Compare category totals | Bars from zero, sorted by value | Horizontal bars or dot plot for long labels |
 | Trend over time | Line; one accent series, rest grey | Lines read as trends, bars as discrete comparisons (Zacks & Tversky 1999) |
+| Return, overshoot or divergence | [Phase portrait](dynamics/recipes.md) with a linked time cursor | Mark start and direction. A measured path is not a model for unexplored states. |
 | Distribution | Strip, beeswarm or histogram with median; quantile dotplot (20â€“50 dots) for "how likely" | Data, not a bar of means (Weissgerber et al. 2015; Kay et al. 2016). Heavy tails: log bins, labelled |
 | Before vs after | Slope chart or dumbbell | Design judgement |
 | Rank changes over time | Bump chart | Design judgement |

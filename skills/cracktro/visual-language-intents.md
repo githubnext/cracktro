@@ -1,5 +1,5 @@
 ---
-keywords: analytical intents, visual narrative, visualization patterns, questions, taxonomy
+keywords: analytical intents, visual narrative, visualization patterns, questions, taxonomy, stability, feedback, emergence, resilience
 ---
 
 # Visualization: analytical intents and narrative patterns
@@ -13,7 +13,7 @@ See [visualization pattern language](visual-language.md) for layers and evidence
 
 Choose one primary intent before choosing a chart. List a second only if the
 slide answers it too. Intents follow the Financial Times Visual Vocabulary [H]
-plus `hierarchy` and `uncertainty`.
+plus `hierarchy`, `uncertainty` and [state-space questions](dynamics/recipes.md) [A].
 
 | Id | The audience must see | FT category | Strong first options (§3) |
 |---|---|---|---|
@@ -27,6 +27,13 @@ plus `hierarchy` and `uncertainty`.
 | `hierarchy` | nesting, containment and dependency | (Part-to-whole) | treemap, tree-diagram, network-graph |
 | `uncertainty` | how sure we are, run-to-run variance | (Todo section) | quantile-dotplot, hops, interval-plot, strip-plot |
 | `spatial` | where things are | Spatial | map, heatmap |
+| `dynamics` | where a state goes next, not just when | — | phase-line, phase-portrait, vector-field, cobweb-plot |
+| `stability` | whether disturbances decay or grow | — | phase-portrait, nullclines, basin-map |
+| `feedback` | how a response reinforces or limits its own cause | — | nullclines, cobweb-plot, phase-portrait |
+| `emergence` | how local rules yield a collective pattern | — | unit-chart, heatmap, small-multiples |
+| `sensitivity` | how nearby starts or parameters change an outcome | — | line-chart, basin-map, bifurcation-diagram |
+| `intervention` | how a change in policy or timing affects matched paths | — | line-chart, small-multiples, hysteresis-loop |
+| `resilience` | whether, how far and how quickly a system recovers | — | phase-line, line-chart, basin-map |
 
 - **Exact comparison uses position on a common scale.** [E] Position beat length (length errors 40–250% larger)
   and was about twice as accurate as angle (Cleveland & McGill 1984); their full channel ranking is [H]. [A] For

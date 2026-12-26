@@ -641,6 +641,16 @@ test("liveness requires inner animation in every declared or explicitly marked c
   assert.equal(check({ total: 2, animated: 2 }, { total: 1, animated: 0 }).pass, false);
 });
 
+test("a phase portrait needs chart motion and does not imply a live simulation", () => {
+  const phase = rec({ kind: "slide", visualization: { "slide-type": "data", techniques: ["phase-portrait"] } });
+  const still = liveness([phase]);
+  assert.match(still.chartFailures[0].reason, /re-extract/);
+  assert.equal(still.live, 0);
+  const moving = liveness([{ ...phase, chartMotion: { total: 1, animated: 1 } }]);
+  assert.equal(moving.pass, true);
+  assert.equal(moving.simulations, 0);
+});
+
 test("liveness CLI gates the full extract without editorial scores", async t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-liveness-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

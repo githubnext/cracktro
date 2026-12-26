@@ -48,6 +48,7 @@ Special cases:
 | gh-aw execution evidence (stage 2) | [execution-data playbook](gh-aw-data.md) via `story-evidence.md`; research never authorizes grader execution |
 | Plain GitHub Actions (Actions-only deck, or one CI/deploy/release slide) | [GitHub Actions guide](github-actions.md) instead of `gh-aw-data.md`, AW-only intent sources and the AW deck thesis; stages, dossier, rank and review still apply; `workflows[]` = workflow files |
 | Work passing between contributors, agents, CI and reviewers | [RepoTown short film](repotown.md#direct-a-software-development-story): follow one change through town; cutscenes show who acts next, broadcasts explain what changed or stopped |
+| A backlog grows, recovers or oscillates | [Dynamical systems recipes](dynamics/recipes.md): follow one state across time and phase space; distinguish observed traces from model interventions and state the horizon in `narrative.limits`. |
 | History or team story | Stepped timeline, synchronized activity grid, crew clusters (`slide-patterns.md`, `story-craft.md` §4) only when they serve the thesis; source every measured event, count or bubble weight; follow the layout's people mode and `content-rules.md` (gh-aw: mascots, never real identities) |
 | Adoption told with customer logos | Brand Grid (`brand-grid.md`): one verified brand per customer; scale through space and turnover, never numbers, duplicated logos or logos below their minimum |
 

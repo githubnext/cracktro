@@ -182,6 +182,7 @@ const repotownFiles = Object.keys(repotown.files).filter(name => !name.startsWit
 // one of `uses` (a global or file name) or `--with <name>` asks for them; `needs` names modules they depend on.
 // The demo assets are Cracktro's own #feature-* data: only a deck that still loads them by path receives them.
 const shaderFiles = ["shader-program.js", "shader-graph.js", "shader-presets.js"];
+const phaseScripts = ["phase", "phase-models", "phase-analysis", "phase-observations", "phase-render", "phase-playback"];
 export const OPTIONAL_ENGINE = {
   // Mascot avatars (mona, ducky and the RepoTown residents) drawn for people: aw person nodes, aw.who, aw.crew and aw.history faces, graph `mascot`
   // nodes and anonymous room members.
@@ -213,6 +214,9 @@ export const OPTIONAL_ENGINE = {
     uses: ["CracktroVoxels", "voxels.js"], needs: ["3d"] },
   "art-direction": { files: ["art-direction.js", "art-direction.d.ts"], uses: ["CracktroArt", "art-direction.js"] },
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
+  phase: { files: [...phaseScripts.map(name => `${name}.js`), "phase-sim.js", "phase-worker.js",
+    "phase.d.ts", "phase-observations.d.ts", "phase-render.d.ts"],
+    uses: ["CracktroDynamics", ...phaseScripts.map(name => `${name}.js`), "phase-sim.js"], needs: ["sim", "plot"] },
   scenes: { files: ["scenes.js"], uses: ["CracktroScenes", "scenes.js"] },
   shaders: { files: ["shaders.js", ...shaderFiles], uses: ["shaders.js", "CracktroDeck.shader"] },
   // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
@@ -296,7 +300,7 @@ export function copyOntologyAssets(dir) {
   copyRuntime(dir, ["ontology"], { optionalOnly: true });
 }
 
-const pageModules = ["sim", "plot", "measurements", "art-direction", "voxels", "diagram"];
+const pageModules = ["sim", "plot", "phase", "measurements", "art-direction", "voxels", "diagram"];
 const scriptPrefix = html => /<script\b[^>]*?\ssrc=["'](\.\.?\/(?:[^"']+\/)?)runtime\.js["']/i.exec(html)?.[1];
 
 // scenes.js is also a documented page script, but Waterloo has its own file of that name.
@@ -326,6 +330,7 @@ const compiler = tools && resolve(tools, "node_modules/typescript/bin/tsc");
 function typecheckDeck(dir) {
   const files = deckSourceFiles(dir).filter(file => file.endsWith(".js"));
   if (!files.length) throw new Error(`no deck JavaScript found in ${dir}`);
+  if (optionalModules(deckSources(dir)).includes("phase")) files.push(join(ENGINE_DIR, "phase.d.ts"));
   const args = ["--noEmit", "--allowJs", "--checkJs", "--target", "ES2022", "--module", "ESNext",
     "--lib", "ES2022,DOM,DOM.Iterable", join(ENGINE_DIR, "runtime.d.ts"), ...files];
   const result = compiler && existsSync(compiler) ? spawnSync(process.execPath, [compiler, ...args], { stdio: "inherit" })
@@ -816,7 +821,8 @@ export function relocateRuntime(html, prefix, dir) {
 export const syncOptionalScripts = (html, modules = [], prefix = "./") => {
   const base = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const script = name => new RegExp(`<script\\b[^>]*\\ssrc=["']${base}${name}\\.js["'][^>]*>\\s*<\\/script\\s*>`, "i");
-  const missing = pageModules.filter(name => modules.includes(name) && !script(name).test(html));
+  const missing = pageModules.filter(name => modules.includes(name))
+    .flatMap(name => name === "phase" ? phaseScripts : [name]).filter(name => !script(name).test(html));
   if (!missing.length) return html;
 
   const lineEnding = html.includes("\r\n") ? "\r\n" : "\n";
@@ -826,9 +832,15 @@ export const syncOptionalScripts = (html, modules = [], prefix = "./") => {
   if (!anchor) throw new Error('cracktro: index.html has no runtime.js or deck.js script tag for optional modules');
   const lineStart = html.lastIndexOf("\n", anchor.index - 1) + 1;
   const indent = /^[ \t]*/.exec(html.slice(lineStart, anchor.index))[0];
-  const tags = missing.map(name => `${indent}<script ${name === "voxels" ? 'type="module"' : "defer"} src="${prefix}${name}.js"></script>`).join(lineEnding);
-  if (!runtime) return html.slice(0, lineStart) + tags + lineEnding + html.slice(lineStart);
-  return html.slice(0, anchor.index + anchor[0].length) + lineEnding + tags + html.slice(anchor.index + anchor[0].length);
+  const tagsFor = names => names.map(name => `${indent}<script ${name === "voxels" ? 'type="module"' : "defer"} src="${prefix}${name}.js"></script>`).join(lineEnding);
+  const afterCore = script("phase").test(html) ? missing.filter(name => phaseScripts.includes(name)) : [];
+  const tags = tagsFor(missing.filter(name => !afterCore.includes(name)));
+  if (tags) {
+    const end = anchor.index + anchor[0].length;
+    html = runtime ? html.slice(0, end) + lineEnding + tags + html.slice(end)
+      : html.slice(0, lineStart) + tags + lineEnding + html.slice(lineStart);
+  }
+  return afterCore.length ? html.replace(script("phase"), tag => tag + lineEnding + tagsFor(afterCore)) : html;
 };
 
 function syncEngineScripts(html, modules, prefix, dir) {

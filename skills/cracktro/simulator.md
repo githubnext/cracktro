@@ -27,6 +27,7 @@ slides). The starter's `feature-simulation` slide uses the pipeline worker.
 | Place a live simulation over a still image without baking in the outcome | [Image-backed simulation](simulator-slides.md#image-backed-simulation) |
 | Pick a built-in model for a teaching point; run the examples; check clock/replay/`sync` support | [simulator-catalog.md](simulator-catalog.md) (Model catalog) |
 | Configure `pipeline` (stages, workflow graphs, TLC), `agents`, `dynamics`, `monteCarlo`, or sampling distributions; Engineering lab | [simulator-engineering.md](simulator-engineering.md) |
+| Analyze trajectories, stability or regime changes; distinguish recorded observations from model dynamics | [CracktroDynamics](dynamics.md) (`--with phase`), [story recipes](dynamics/recipes.md) |
 | Use or compose `population`, `inference`, `bayes`, `regression`, `causal`; Statistics lab | [simulator-statistics.md](simulator-statistics.md), then the method guide in [sim/catalog.md](sim/catalog.md) |
 | Simulate heat, diffusion, advection or reaction along a line; road traffic and metering (`pde1d`) | [simulator-pde.md](simulator-pde.md) |
 | 2D physics: gravity, collisions, joints, pulleys, the motion lab; pair physics with Lean and MathML; regenerate physics laws | [simulator-physics.md](simulator-physics.md) |
