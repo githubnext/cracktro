@@ -42,18 +42,21 @@ test("ci CLI parses flags and rejects conflicting options without a browser", ()
   assert.throws(() => parseCLI(["extra-positional"]), /Unexpected positional/);
 });
 
-test("CI validates a local scaffold in memory but still checks metadata hooks and hosted URLs", async t => {
+test("CI validates unpublished scaffolds in memory and still checks metadata hooks and hosted URLs", async t => {
   const root = makeRepo(t, "");
   const index = join(root, "public/cracktro/index.html");
-  const html = readFileSync(index, "utf8");
-  const check = () => runCiGate({ root, json: true }, { log: () => {} });
-  assert.equal((await check()).ok, true);
-  assert.equal(readFileSync(index, "utf8"), html);
-  writeFileSync(index, html.replace("@slide-index-end", "missing"));
-  await assert.rejects(check(), /@slide-index-begin/);
-  writeFileSync(index, html);
-  writeFileSync(join(root, ".github/cracktro.md"), "---\ndeck: public/cracktro\nslides: slides.md\nurl: https://example.test/talk/\n---\n");
-  await assert.rejects(check(), /JSON-LD url "" does not match "https:\/\/example\.test\/talk\/"/);
+  const source = readFileSync(index, "utf8");
+  assert.match(source, /"url":""/);
+  const report = await runCiGate({ root }, { log: () => {} });
+  assert.equal(report.ok, true);
+  assert.equal(readFileSync(index, "utf8"), source);
+
+  writeFileSync(index, source.replace("@slide-index-end", "missing"));
+  await assert.rejects(runCiGate({ root }, { log: () => {} }), /@slide-index-begin/);
+  writeFileSync(index, source);
+  const layout = join(root, ".github/cracktro.md");
+  writeFileSync(layout, readFileSync(layout, "utf8").replace("\n---", "\nurl: https://example.test/cracktro/\n---"));
+  await assert.rejects(runCiGate({ root }, { log: () => {} }), /JSON-LD url "" does not match "https:\/\/example\.test\/cracktro\/"/);
 });
 
 test("runCiGate validates sources, build metadata, and static deck + test lint without a browser", async t => {

@@ -445,6 +445,23 @@ isolated deck trial at a time against a known source revision, verifies
 source fixes in fresh trials, and stops when no actionable finding remains
 or a blocker or trial limit is reached.
 
+## Gallery audits
+
+Both audits run on the default branch and support manual dispatch. Each can
+file one deduplicated issue, never a PR. Neither edits a demo or its ranks.
+
+- [Weekly gallery quality](.github/workflows/weekly-cracktro-gallery.md)
+  compares stored Story Rank against the first-parent snapshot seven days
+  earlier. It recomputes totals under the current rubric and looks for the
+  largest drop on a matching demo and slide. Missing and old-rubric scores
+  are coverage gaps. This is not a rendered freshness or liveness check.
+- [Daily migration trial](.github/workflows/daily-cracktro-migration.md)
+  rotates through the gallery by UTC day. It expands a demo into a temporary
+  single-file slide list, splits it twice and checks exact Markdown preservation.
+  After reflection it repeats the trial on the next demo. Only reusable defects
+  confirmed on both inputs qualify for an anonymized issue. No session logs
+  are needed.
+
 ## Cracktro repository factory
 
 The factory uses Pi with Copilot inference through `copilot-requests: write`.
@@ -537,6 +554,19 @@ gh aw compile
 Compilation and local tests do not establish live Actions behavior. Before
 relying on a deployed factory, perform an authorized live smoke test, including
 label events, CI approvals, fork associations, and failure recovery.
+
+### All You Can Eat paper-deck eval
+
+[All You Can Eat](.github/workflows/all-you-can-eat.md) polls every 30 minutes
+on the default branch and also supports manual dispatch. It skips while
+its previous draft PR is open; drafts expire after seven days. Each run
+replays the same arXiv paper in three fresh consumer fixtures. Each generation
+subagent journals friction for a separate reflection subagent, and the next
+generation sees the fixes that passed the regression and loop checks.
+
+The workflow proposes at most one cumulative draft PR for reusable skill
+changes. A clean run records a no-op; a blocked round reports incomplete
+instead of publishing partial work. Decks and journals stay out of the patch.
 
 ## Releases
 

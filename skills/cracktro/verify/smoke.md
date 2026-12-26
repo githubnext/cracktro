@@ -1,5 +1,5 @@
 ---
-keywords: smoke test, static host, standalone archive, offline staging, ZIP, deployment, handoff, verify/ci.mjs, host tests, overflow
+keywords: smoke test, static host, standalone archive, offline staging, ZIP, deployment, handoff, verify/ci.mjs, host tests, overflow, unpublished preview, verify/slide.mjs, brief, browser color preference
 ---
 
 # Static-host smoke check
@@ -56,6 +56,9 @@ unzip -q /path/to/deck.zip -d "$CHECK_DIR"
   node <skill-dir>/verify/walk.mjs file:///absolute/path/to/extracted/index.html
   ```
 
+  Walk also rejects selected stepped slides missing any of the
+  [four required hooks](../mechanics-steps.md#stepper).
+
 - HTTP: serve extracted deck. Smoke-test exact printed URL:
 
   ```bash
@@ -75,6 +78,7 @@ node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --sheet --diagnose --si
 node <skill-dir>/verify/slide.mjs --watch <slide-id>
 # whole-deck CI gate from the layout root
 node <skill-dir>/verify/ci.mjs --serve
+# optional consumer test lint: append --tests <path> per file or directory
 ```
 
 - CI: append `--tests <path>` for each applicable host spec or directory. Each must
@@ -84,12 +88,23 @@ node <skill-dir>/verify/ci.mjs --serve
   before launching another browser. CI groups identical details across steps and shows
   up to five per slide per kind (first ten steps each). For every finding, save
   `verify/ci.mjs --serve --json` stdout and inspect `overflow` in that report.
+
+For an unpublished layout with no `url`, `verify/ci.mjs` accepts the scaffold's
+blank JSON-LD URL without changing source. A configured URL must still match
+the source JSON-LD. This gate checks engineering health, not Story Rank or
+assessment readiness; report those separately using the
+[construction gates](../SKILL.md#construction-gates).
+
 - `--watch`: one id, no URL, implies `--brief`. Persistent preview and Chromium,
   fresh page per check. Triggers: `deck/<id>.js`, `deck/<id>.css`, shared `deck.js`,
   root CSS, slide Markdown (including `slides/<id>.md`). Saves coalesce; checks serialize.
   Errors: stderr, retry next edit. Ctrl+C stops. Need exit code? Use one-shot.
-- `--brief`: one line per slide/theme. `overflow` includes overlaps/bleeds.
-  `diagnose`: errors/warnings, both themes regardless of `--themes`. `skip`: unchecked.
+- `--brief`: one line per slide and emulated browser color preference (`pref=light`
+  or `pref=dark`). A fixed-light deck can pass under `pref=dark` while still rendering
+  light. JSON theme keys and screenshot directories also name preferences, not
+  rendered themes. Use [contrast lint](../a11y.md) for supported-theme contrast coverage.
+  `overflow` includes overlaps/bleeds. `diagnose`: errors/warnings, both preferences
+  regardless of `--themes`. `skip`: unchecked.
   Flags advisory. Lint/diagnose warnings fail only with `--strict`.
 - `--json report.json`: full report plus text; refreshes each watched check.
   Ambiguous filename: `--json=FILE`. Bare `--json`: JSON only, incompatible with `--brief`.

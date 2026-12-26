@@ -32,11 +32,13 @@ export async function runRecipe(metaphor, { seed = 42 } = {}) {
 }
 
 const fmt = v => (typeof v === "number" ? (Number.isInteger(v) ? String(v) : v.toFixed(3)) : JSON.stringify(v));
+const usage = "usage: run.mjs <metaphor-id> [--seed N] [--json]";
 
 export async function main(argv = process.argv.slice(2), log = console.log) {
-  const { values: o, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { seed: { type: "string", default: "42" }, json: { type: "boolean" } } });
+  const { values: o, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { seed: { type: "string", default: "42" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" } } });
+  if (o.help) { log(usage); return 0; }
   const m = loadCatalog().find(x => x.id === positionals[0]);
-  if (!m) { log(`usage: run.mjs <metaphor-id> [--seed N] [--json]${positionals[0] ? `; unknown ${positionals[0]}` : ""}`); return 1; }
+  if (!m) { log(`${usage}${positionals[0] ? `; unknown ${positionals[0]}` : ""}`); return 1; }
   const result = await runRecipe(m, { seed: Number(o.seed) });
   if (o.json) { log(JSON.stringify(result, null, 2)); return 0; }
   log(`${m.name} · ${m.recipe.engine} · ${result.steps} steps · seed ${result.seed}`);

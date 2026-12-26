@@ -1,5 +1,5 @@
 ---
-keywords: slide list, slides.md, split-slides, captions, stable ids, reading order
+keywords: slide list, slides.md, split-slides, captions, stable ids, reading order, Reading blocks, validate-sources
 ---
 
 # Cracktro slide list
@@ -22,6 +22,9 @@ including generated band headers:
 ```
 
 Start each file with its matching `###` heading and use the fields below.
+Run `scaffold.mjs --validate-sources` after editing to check field syntax
+before updating generated metadata. In particular, `#### Reading` accepts a
+JSON array of blocks or `deck`, not plain Markdown.
 Edit only that file for content changes. To reorder, move links, not files;
 to add or remove, change both the link and its file. Only listed files load.
 Keep the marker and exact link syntax. Don't mix links and inline sections.

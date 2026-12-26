@@ -1,5 +1,5 @@
 ---
-keywords: setup discovery, docs system, deployment, paths, integrations, host tests, verify/ci.mjs
+keywords: setup discovery, docs system, deployment, paths, preview paths, integrations, host tests, speaker-note lint, verify/ci.mjs
 ---
 
 # Setup: discover docs system, deployment, paths and integrations
@@ -127,6 +127,9 @@ Optional; mark available only with evidence.
     suite: run the host command separately and report missing required tests as blocked.
   - Without a layout `url`, CI binds a blank scaffold JSON-LD `url` in memory only.
     With a published URL, source metadata must [match exactly](setup-build.md#required-metadata-hooks).
+    Run the static gate early for speaker-note lint (`What:`, `Why:`, `When:`);
+    `scaffold --validate-sources` checks source hygiene and slide fields, not
+    deck JS lint.
   - Browser checks need an existing harness and never install dependencies.
 - **Story dossiers**: optional `stories` points to the host file or directory. A file such as
   `research/sample.json` can use a sibling `deck.json`; without it, dossier-only validation reports skipped

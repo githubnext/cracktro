@@ -1,5 +1,5 @@
 ---
-keywords: paper corpus, discovery, benchmark cases, research journey, reproducibility
+keywords: paper corpus, paper discovery, arXiv tracking URL, discover.mjs, benchmark cases, research journey, reproducibility
 ---
 
 # Paper discovery and ten benchmark cases
@@ -33,6 +33,8 @@ node --test skills/cracktro/paper/discover.test.mjs
 Pass one arXiv ID or abs/pdf/html URL, public HTTPS paper URL, local PDF or
 UTF-8 text (HTML, Markdown, TeX). Prefix ID-like filenames with `./`.
 Unversioned arXiv resolves via submission history to versioned abstract and PDF.
+arXiv links with only `utm_` tracking query parameters are normalized before
+resolution; the parameters are not sent in requests.
 Other URLs scan **that document only**; link PDFs directly. Apply
 [bibliography](../bibliography.md) network restrictions (no credentials,
 query, fragment, private hosts or nonstandard ports). Limit: 32 MiB per paper

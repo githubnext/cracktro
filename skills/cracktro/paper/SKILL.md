@@ -2,7 +2,7 @@
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
 metadata:
-    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity, scientific article, Show the math, CracktroDeck.explain, citation locators
+    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity, scientific article, playable draft, assessment readiness, source fidelity, bibliography, liveness, Show the math, CracktroDeck.explain, citation locators
 ---
 
 # Paper2Cracktro
@@ -13,6 +13,53 @@ and default story clustering. Research only: stop after synthesis, no scaffold.
 Deck → pin audience prerequisites, one observable transfer goal, publication
 rights, scope, [budget](../optimize/SKILL.md) before dispatch.
 Private artifacts outside served tree. Return handles/blockers.
+
+Choose the scope before scaffolding. **Short playable draft:** when the user
+asks for a minimal preview rather than an assessment-ready deck, use this
+draft-first path:
+
+1. Pin and inspect the paper (§1). Keep one transfer goal, a small slide cap
+   and a private claim → source locator → slide map. Mark synthetic examples
+   visibly and record important exclusions. Don't turn uncertain claims into
+   facts or omit evidence that reverses the takeaway.
+2. Write one compact arc and storyboard the interactions before scaffolding.
+   Scaffold with `--minimal --scheme light --skin academic` (or `science`, see
+   below) and `--title "<paper title>"` unless the layout sets `social-title`.
+   Replace the [starter slides](../setup-layout.md#scaffold) and sync scripts.
+   Storyboard chart motion now: use `data-cr-chart` and `data-cr-chart-mark`
+   with a finite transition of at least 200 ms, such as `transform: scaleX(...)`
+   for a bar or `stroke-dashoffset` for a line. Animating `width` or setting
+   SVG `x2`/`y2` alone does not satisfy the [chart gate](../story-rank.md#deck-liveness).
+   For a key-driven chart, spread [the stepper](../mechanics-steps.md#stepper)
+   or implement all four hooks: `enter(dir)`, `onNext()`, `onPrev()` and `steps()`.
+   Defer the five research handoffs, pitch competition and sealed assessment;
+   don't create self-authored stand-ins for independent work. Don't use
+   `paper/check.mjs` or `paper/finish.mjs` as draft gates.
+3. Check claim-to-source fidelity. In `#### Bibliography`, use structured
+   locators such as `locator: page 8, table 4`. Put a named section in
+   `note: Section "Predicting antisocial behavior".` rather than appending it
+   to the locator. From the deck's layout root, run `scaffold.mjs --validate-sources`,
+   then `scaffold.mjs --reading` to refresh captions and bibliography exports.
+   Run `bibliography.mjs check --published <deck-dir>` before browser work:
+   script sync and source validation can both pass with stale exports.
+   Then run [browser smoke and overflow](../verify/smoke.md),
+   walk controls and reading equivalents, and check [full-motion liveness](../story-rank.md#deck-liveness).
+   A band with at least three non-frozen content slides needs a simulation or
+   a justified `still` from the [metaphor pass](../metaphors.md#metaphor-pass).
+   If a simulation would invent distributions or imply a causal mechanism
+   the paper didn't establish, record why and what interaction is lost.
+   Keep that pass outside the served tree and pass it as `--metaphors FILE`
+   to `rank.mjs liveness`. A shorter band or a justified `still` exempts only
+   the band simulation, not chart motion or the deck-wide 50% live threshold.
+   A non-frozen action finale counts as content: two story slides plus a finale
+   need two live slides, not one. Document a [short band arc](../setup-layout.md#scaffold)
+   separately for static lint.
+   Report missing review evidence and failed or unrun gates separately. A
+   passing browser check is not scientific review or certification.
+
+For an assessment-ready deck (including promoting a draft), run the full
+workflow below on the same pinned source and obtain independent review. Run
+the phase gate before creating the production shell or dispatching producers.
 
 ## 1. Discover before outlining
 
@@ -197,13 +244,15 @@ caveats; never invent values. Describe the same relationship in Reading.
 
 For every slide illustrating a paper's mathematical relationship, including
 static diagrams and synthetic examples, put a **Show the math** button beside
-the visual. Keep the main point clear without opening it. Use
+the visual, with a visible label ([styling](../simulator-slides.md#showing-the-math-behind-a-live-number)).
+Keep the main point clear without opening it. Use
 [`CracktroDeck.explain({ title, steps })`](../simulator-slides.md#showing-the-math-behind-a-live-number)
 for reader-facing evidence; the private `#### Evidence` manifest isn't visible
 to readers.
 
 1. Start with what the visual shows. Cite the pinned paper and exact equation,
-   figure or methods passage in the panel and in `#### Bibliography`.
+   figure or methods passage in the panel and in `#### Bibliography`
+   (`locator: §3, p. 5, Eqs. 7–9`).
 2. Interleave plain-language `text` and `math`. Give the paper's formula,
    define symbols, units and assumptions, and map terms to marks or controls.
    Walk through the derivation or substitute the displayed inputs so a reader
@@ -220,6 +269,13 @@ frame, including persistent readouts. Keep each applicable detail visible:
 a goal beside a measured value, uncertainty or error bars, and qualifiers
 such as “within experimental error.” Notes, dossier and earlier steps don't count.
 Example: “goal: 0.4 s; upward-pulse mean: 0.42 s; reported as within experimental error”.
+
+Before paraphrasing a metric, check its definition, denominator and operating
+conditions. Average precision summarizes performance across thresholds; 0.80
+does not mean that one in five flagged cases is a false positive. Only state a
+threshold-specific rate if the paper provides the threshold and supports that
+rate. Audit the visual encoding and speaker notes too: a pictogram can imply
+the same unsupported rate even after the headline is corrected.
 
 At fidelity review, compare each qualified claim in the dossier with that
 slide's extracted `text.last` from `story/rank.mjs signals`. Flag missing
@@ -273,9 +329,10 @@ Unless `thumbnailGeneration: off`, [prepare and verify social card](../setup-lay
 before staging. Talk title + recognizable rights-cleared central visual.
 No PDF thumbnail or text-only Teams preview.
 
-Store any Rank changes and commit **before** the final clean audit: Rank
-edits change the input fingerprint. Keep audit artifacts outside `$PAPER_ROOT`.
-Run the finish gate on that revision, even for unpublished demos, drafts and previews:
+Store any Rank changes and commit **before** the final clean audit: Rank edits
+change the input fingerprint. Keep audit artifacts outside `$PAPER_ROOT`. To
+claim assessment readiness (published or unpublished), commit the audited
+revision and run the standalone finish gate:
 
 ```bash
 REVISION=$(git rev-parse HEAD)
@@ -286,7 +343,8 @@ node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
   --inputs "$PAPER_ROOT" --report-out "$PAPER_ROOT/.github/paper-finish.json"
 ```
 
-- `$EXTRACT`: full-motion browser extract. `$RECORDS`: its `signals` output.
+- `$EXTRACT`: save the full-motion browser extract with
+  `rank.mjs extract --url "$preview" --out "$EXTRACT"`. `$RECORDS`: its `signals` output.
   `$SCORES`: independent review; copy each record's `fingerprint` into its
   score. Omit `--scores` only if every slide has a current stored Rank.
 - Supply stable GitHub author handle + ≥2 distinct independent reviewer handles,

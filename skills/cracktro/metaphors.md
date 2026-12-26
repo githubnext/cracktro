@@ -1,5 +1,5 @@
 ---
-keywords: living metaphors, analogy, prediction, intervention, observation, metaphor pass
+keywords: living metaphors, analogy, prediction, intervention, observation, metaphor pass, run.mjs, still exemption
 ---
 
 # Living metaphors
@@ -66,6 +66,7 @@ node metaphors/catalog.mjs search overload waiting --signal queue  # terms + fil
 node metaphors/catalog.mjs search --mechanism cascade
 node metaphors/catalog.mjs search --engine agents --family emergence
 node metaphors/catalog.mjs show village-flu                        # full JSON entry
+node metaphors/run.mjs --help                                      # recipe runner usage
 node metaphors/run.mjs village-flu                                 # baseline vs intervention
 ```
 

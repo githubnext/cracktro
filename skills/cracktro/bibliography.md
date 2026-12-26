@@ -1,5 +1,5 @@
 ---
-keywords: bibliography, citations, references, sources, attribution, source locator, historical images, image credits, duplicate links, overlap
+keywords: bibliography, citations, references, sources, attribution, source locator, equation locator, historical images, image credits, duplicate links, overlap
 ---
 
 # Authoring a bibliography
@@ -65,8 +65,10 @@ valid. Commit only reviewed, approved public records. Example `references/alce.j
   Cite the dataset snapshot and implementation separately from a methods paper.
 - Keep acquisition provenance separate from pure CSL. Never put raw provider
   responses, PDFs, private annotations, email, signed links, tokens or unpublished
-  material into the registry. [Content rules](content-rules.md) apply to every
-  public field, including citation notes. Review imports before publishing.
+  material into the registry. CSL `note` is not accepted. Use `container-title`
+  for verified proceedings metadata when that is the work being cited, or a
+  slide citation `note` for public context about that slide's use. Review imports
+  before publishing; [content rules](content-rules.md) apply to every public field.
 
 ## Cite on a slide
 
@@ -96,15 +98,13 @@ fields. `ref` and `role` are required per use; keep each value on one line.
 | `further-reading` | Optional context, not proof. |
 | `attribution` | Credit for reused or adapted material. Retain required license notices. |
 
-- `claim`: supported proposition, not topic. `locator`: **one** structured
-  position or ascending range, not a prose citation. Use `abstract` or a label,
-  a space and an identifier: `page 2`, `pages 3-5`, `section 3.1`, `Figure 4b`,
-  `Table IV`, `chapter 2`, `appendix A`, `lines 12-18` or `main.js, lines 12-18`.
-  Use a hyphen or en dash without spaces for ranges.
-- Keep the exact equation, panel, row, other passages and caveats in one public
-  `note:` when they don't fit the locator. For example, split `PDF p. 8, Table IV,
-  row 2` into `locator: Table IV` and `note: PDF p. 8, row 2.` For distinct
-  claims or roles, repeat `- ref:` with the same ID and its own fields.
+- `claim`: supported proposition, not topic. `locator`: structured source
+  position (`page 2`, `section 3`, `§3`, `figure 4`, `table 2`, `equation 7`,
+  `Eqs. 7–9`, `lines 12-18`). Use comma-separated parts only to narrow it:
+  `§3, p. 5, Eqs. 7–9`. For nonconsecutive pages use `p. 5, p. 7`, not
+  `pp. 5 and 7`; for a continuous range use `pp. 5–7`. Keep additional
+  passages, panels, rows and caveats in a public `note:`. For distinct claims
+  or roles, repeat `- ref:` with the same ID and its own fields.
 - Target as needed: `element` = DOM id without `#`; `step` starts at 1.
   `evidence` and `measurement` = [story ledger ids](story-dossier.md#inventory-checks)
   for excerpt and measurement provenance, not values.

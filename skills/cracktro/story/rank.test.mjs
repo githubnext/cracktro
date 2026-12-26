@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, liveness, main, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
+import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, liveness, main, merge, overlap, rank, rankingURL, reviewIds, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides, splitSlidesFile } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
 import { summarizeRanks } from "../build/rank.js";
@@ -112,6 +112,34 @@ test("headless URL extraction loads the rank script with full-motion browser set
   assert.equal(calls.find(x => Array.isArray(x) && typeof x[0] === "string")[0], "https://example.test/talk/?motion=1");
   assert.match(calls.find(x => typeof x === "string" && x.endsWith("rank-extract.js")), /story\/rank-extract\.js$/);
   assert.equal(calls.at(-1), "closed");
+});
+
+test("extract command writes reusable raw records and exposes failing deck initialization", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-capture-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const out = join(dir, "extract.json");
+  const records = [rec()];
+  let pageError;
+  let fail = false;
+  const page = {
+    on(name, callback) { if (name === "pageerror") pageError = callback; },
+    setDefaultTimeout() {},
+    async goto() {},
+    async waitForFunction() {
+      if (!fail) return;
+      pageError(new Error("steps must include at least one formula"));
+      throw new Error("deck readiness timed out");
+    },
+    async addScriptTag() {},
+    async evaluate() { return records; },
+    async close() {},
+  };
+  const host = { browser: { async newPage() { return page; } } };
+  const args = ["extract", "--url", "http://localhost:8000/deck/", "--out", out];
+  assert.equal(await main(args, () => assert.fail("unexpected stdout"), host), 0);
+  assert.deepEqual(JSON.parse(readFileSync(out, "utf8")), JSON.parse(JSON.stringify(records)));
+  fail = true;
+  await assert.rejects(main(args, () => {}, host), /Deck did not initialize[\s\S]*at least one formula/);
 });
 
 test("flags name static, unlabelled-number and caption-reading slides", () => {
@@ -246,6 +274,18 @@ test("static stays visible but only other flags break ties", () => {
   const ranked = rank(records, records.map(({ id }) => ({ id, scores: full })));
   assert.deepEqual(ranked.map(r => r.id), ["b", "a", "z"]);
   assert.deepEqual(ranked[2].flags, ["static"]);
+});
+
+test("review brief lists title and headers but never frozen, cached or definition slides", () => {
+  assert.deepEqual(reviewIds([
+    { id: "title", kind: "title" },
+    { id: "band", kind: "header" },
+    { id: "body", kind: "slide" },
+    { id: "ice", kind: "slide", frozen: true },
+    { id: "pic", kind: "header", frozen: true, images: ["a"] },
+    { id: "def", kind: "definition" },
+    { id: "kept", kind: "slide", cached: true },
+  ]), ["title", "band", "body"]);
 });
 
 test("rank sorts worst first, breaks ties on thesis + arc, and worst skips headers and frozen slides", () => {
@@ -526,6 +566,22 @@ test("liveness counts overlapping story devices once and detects quiet stretches
   assert.equal(liveness([title]).pass, false);
 });
 
+test("short bands need no simulation but their slides and the finale count toward deck liveness", () => {
+  const extract = [
+    rec({ id: "title", group: "title" }),
+    rec({ id: "chart", group: "story", animated: true }),
+    rec({ id: "context", group: "story" }),
+    rec({ id: "action", group: "finale" }),
+  ];
+  const slides = extract.map(({ id }) => ({ id, captions: [] }));
+  const { records } = signals(extract, slides);
+  const verdict = liveness(records, slides);
+  assert.deepEqual(verdict.inertBands, []);
+  assert.deepEqual([verdict.live, verdict.content, verdict.pass], [1, 3, false]);
+  const revised = signals(extract.map(r => r.id === "context" ? { ...r, animated: true } : r), slides);
+  assert.equal(liveness(revised.records, slides).pass, true);
+});
+
 test("liveness requires a simulation in every substantive band unless the metaphor pass justifies a still", async t => {
   const make = (id, group, over = {}) => ({ ...rec({ id, group, animated: true }), ...over });
   const extract = [make("t", "intro"), make("a", "queue"), make("b", "queue"), make("c", "queue"), make("d", "aside"), make("e", "aside")];
@@ -700,6 +756,37 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   [{ min: 84.8, below: [], belowTarget: ["s"], targetCount: 4, targetRequired: 4, targetShare: 0.8, distributionPass: true, missing: [] }]);
 });
 
+test("signals uses the selected consumer's layout rather than the producer's deck", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-consumer-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, ".github"));
+  mkdirSync(join(dir, "talk"));
+  const slides = join(dir, "script.md"), extract = join(dir, "extract.json");
+  writeFileSync(join(dir, ".github", "cracktro.md"), "---\ndeck: talk\nslides: script.md\n---\n");
+  writeFileSync(slides, MD);
+  writeFileSync(extract, JSON.stringify([rec({ heading: "S" })]));
+  const consumer = 'CracktroDeck.slide({ id: "s", enter() { consumer(); } });\n';
+  const alternate = consumer.replace("consumer()", "alternate()");
+  writeFileSync(join(dir, "talk", "deck.js"), consumer);
+  writeFileSync(join(dir, "alternate.js"), alternate);
+  const run = async (file, ...extra) => {
+    const output = [];
+    assert.equal(await main(["signals", "--extract", extract, "--slides", file, ...extra], line => output.push(line)), 0);
+    return JSON.parse(output[0])[0].fingerprint;
+  };
+  const fingerprint = source => signals([rec({ heading: "S" })], parseSlides(MD), source).records[0].fingerprint;
+  assert.equal(await run(slides), fingerprint(consumer));
+  assert.equal(await run(slides, "--deck", join(dir, "alternate.js")), fingerprint(alternate));
+  const standalone = join(dir, "talk", "slides.md");
+  writeFileSync(standalone, MD);
+  assert.equal(await run(standalone), fingerprint(consumer));
+  const detached = join(dir, "detached.md");
+  writeFileSync(detached, MD);
+  await assert.rejects(run(detached), /cannot infer deck.*pass --deck/);
+  await assert.rejects(main(["signals", "--url", "http://localhost:1/", "--slides", dir]),
+    /--slides expects a slide-list Markdown file, not a directory/);
+});
+
 test("locate emits only current slide coordinates for single-file and split layouts", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-locate-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -863,6 +950,28 @@ test("score pipes one review into scratch and stores a current Rank in a split d
   assert.equal(run(["total", "s"]).stdout.trim(), "81.8");
 });
 
+test("an explicit deck directory resolves modular slide sources outside a configured layout", t => {
+  const { dir, slides, run } = scoreFixture(t);
+  const deck = join(dir, "talk");
+  const module = join(deck, "deck", "s.js");
+  mkdirSync(join(deck, "deck"), { recursive: true });
+  writeFileSync(slides, MD);
+  writeFileSync(join(deck, "deck.js"), "");
+  writeFileSync(module, 'CracktroDeck.slide({ id: "s", build({ h }) { return h("div"); } });\n');
+  writeFileSync(join(dir, "extract.json"), JSON.stringify([rec({ heading: "S" })]));
+  const args = ["--slides", "slides.md", "--deck", "talk"];
+  const result = run(["signals", "--extract", "extract.json", "--out", "records.json", ...args]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^judge: s$/m, "include the image-free title in the review brief");
+  const [record] = JSON.parse(readFileSync(join(dir, "records.json"), "utf8"));
+  assert.equal(record.id, "s");
+  assert.ok(record.fingerprint);
+  assert.ok(!record.unresolved);
+  const locate = run(["locate", "s", ...args]);
+  assert.equal(locate.status, 0, locate.stderr);
+  assert.equal(JSON.parse(locate.stdout).js.file, join("talk", "deck", "s.js"));
+});
+
 test("score accepts file or default stdin and only stores the named review with --store", t => {
   const { dir, slides, scratch, run } = scoreFixture(t);
   mkdirSync(join(dir, ".github"));
@@ -998,6 +1107,10 @@ test("a slide whose steps only switch still states is flagged, earns no motion c
   assert.ok(record.flags.includes("still-switch"));
   assert.equal(liveness([record]).live, 0);
   assert.equal(liveness([{ ...record, stepMotion: { changed: 3, moving: 1 } }]).live, 1);
+  // CSS transitions are excluded from general motion sampling; a step that moves geometry still counts
+  const transition = { ...record, animated: false, stepMotion: { changed: 2, moving: 2 } };
+  assert.deepEqual([liveness([transition]).animations, liveness([transition]).live], [1, 1]);
+  assert.equal(liveness([{ ...transition, stepMotion: { changed: 2, moving: 0 } }]).animations, 0);
   for (const over of [{ stepMotion: { changed: 3, moving: 1 } }, { stepMotion: { changed: 0, moving: 0 }, steps: 0 }, { stepMotion: null }, { simulation: true }])
     assert.ok(!flags(rec({ ...swap, ...over })).includes("still-switch"), JSON.stringify(over));
   const entry = { id: "s", scores: { ...full, encoding: 2 } };

@@ -1,5 +1,5 @@
 ---
-keywords: story rank, scoring rubric, signals, flags, step motion
+keywords: story rank, scoring rubric, signals, flags, step motion, chart motion, liveness, content denominator, finale
 ---
 
 # Story rank
@@ -79,11 +79,16 @@ Flags direct attention; they never score.
 | `still-switch` | Steps change the frame but none moves there; caps `encoding` at 1 and earns no motion credit ([step motion](#step-motion)) |
 | `text-heavy` | More than 170 words visible at the last step |
 | `bullet-list` | Six or more list items and little drawing |
-| `unlabelled-numbers` | Three or more data values, no Show evidence and no visible `SYNTHETIC` label when values are generated |
+| `unlabelled-numbers` | Three or more data values without a detected evidence or explanation panel or synthetic-data declaration; check provenance and qualifications manually |
 | `illustrative-label-hidden` | Notes identify synthetic data but no `SYNTHETIC` label is visible on the data visualization |
 | `captions-read-slide` | Over 60% of caption vocabulary is printed on the slide |
 | `unclassified-visual` | Numbers or a canvas but no `#### Visualization` field |
 | `unverified-final` | The runtime could not confirm the final frame (`final: "indeterminate"`): `text.last` may be mid-animation; judge from a canvas screenshot of the ended build |
+
+An on-slide citation or original paraphrase can satisfy review without clearing
+`unlabelled-numbers`. On no-verbatim briefs, keep the visible source, locator and
+qualification and record the review result; don't add a quote or a math panel
+just to suppress the flag.
 
 ## Step motion
 
@@ -105,16 +110,24 @@ settling (up to 2.5 s). Never extract exported stills or PDF frames.
 
 Require scores **and** `rank --summary` → `liveness.pass`. Full nonempty extract in presentation
 order. ≥50% non-frozen content live; no three quiet slides running. Titles, headers and
-definitions neither count nor break runs.
+definitions neither count nor break runs. A non-frozen finale classified as a
+content slide counts in the denominator and can extend a quiet run. For example,
+two content slides and a content finale require at least two live slides.
 
 Before scores: `rank.mjs liveness --url "$preview" --slides "$slides"` or current full-motion
 `--extract FILE`. Same object; failure → nonzero. Still rank.
+Pass a slide-list Markdown file to `--slides`, not the consumer directory.
+Live liveness checks for all four [step hooks](mechanics-steps.md#stepper)
+before extracting frames. Offline extracts cannot validate runtime hooks.
 
 Band ≥3 non-frozen content slides → require simulation. Check [`inertBands`](metaphors.md#band-liveness).
 Validated justified `still` exemptions → add `--metaphors .cracktro-work/metaphors.json` to `liveness` or `rank`.
+Short bands and justified `still` exemptions do not waive the deck-wide threshold or chart motion.
 
 Every chart must pass inner motion. Declare the technique in `#### Visualization`. Use one
 `data-cr-chart` container per outcome and `data-cr-chart-mark` on animated DOM/SVG marks.
+`timeline` and `small-multiples` declare charts here. For a non-chart process
+sequence or card grid, describe its mechanism and animation without those chart tags.
 For canvas include visible DOM/SVG marks or annotations. During entrance or rehearsed steps,
 each chart needs a running, finite ≥200 ms animation of a marked descendant's transform,
 clip, opacity or stroke offset. Containers, slide entrances, unanimated steps and `tick()` alone
@@ -124,7 +137,8 @@ motion and complete reduced-motion plots.
 Count per category per slide; `live` = simulation or animation, counted once:
 
 - `simulations`: runtime `slide.sims` or `custom:live-simulation` in Visualization techniques or animation.
-- `animations`: a `tick` hook, sampled running descendant animation or verified chart-mark transition.
+- `animations`: a `tick` hook, sampled running descendant animation, verified chart-mark transition, or a step
+  that moves geometry for at least 200 ms (`stepMotion.moving`, CSS transition or Web Animation alike).
   Slide-root entrances, kicker and letter effects, slides marked only `none` or `ambient` and `still-switch`
   slides do not count.
 - `data`: Visualization `slide-type: data`. A static chart is data, not motion. Steps alone don't count.

@@ -3,12 +3,13 @@ import { isMain } from "../is-main.mjs";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { captureSlides, parseCLI as parseShootCLI, walkSlides, withDeckPage } from "./shoot.mjs";
+import { captureSlides, checkStepHooks, parseCLI as parseShootCLI, walkSlides, withDeckPage } from "./shoot.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/walk.mjs <url> [ids] [options]
 
 Visit every slide's initial frame and every consumed step, reporting status.
 Fail on browser console errors or uncaught page errors, including during load.
+Fail on stepped slides missing a required lifecycle hook.
 Optional ids select comma-separated slide ids (or pass multiple arguments).
 
   --out <directory>  Save a PNG at every visited position
@@ -24,6 +25,7 @@ export const parseCLI = args => parseShootCLI(args, { defaultOut: null });
 export async function walk({ outDir, timeout = 10000, maxSteps = 1000, log = console.log, ...options }) {
   const result = await withDeckPage({ ...options, timeout }, async (page, slides) => {
     if (!slides.length) throw new Error("The deck has no slides.");
+    await checkStepHooks(page, slides.map(slide => slide.id));
     let frames;
     if (outDir) {
       await mkdir(outDir, { recursive: true });

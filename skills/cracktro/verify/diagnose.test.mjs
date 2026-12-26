@@ -4,9 +4,30 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
-import { cityQuery, compact, HELP, parseCLI } from "./diagnose.mjs";
+import { cityQuery, compact, HELP, parseCLI, run } from "./diagnose.mjs";
 
 const SKILL = fileURLToPath(new URL("..", import.meta.url));
+
+test("a stalled diagnostic scan reports the slide and closes its page", async () => {
+  let closed = false;
+  const page = {
+    async emulateMedia() {},
+    setDefaultTimeout() {},
+    async goto() {},
+    async waitForFunction() {},
+    async evaluate(_fn, arg) {
+      if (Array.isArray(arg)) return new Promise(() => {});
+    },
+    async close() { closed = true; },
+  };
+  const options = parseCLI(["http://localhost:8000/deck/", "scan", "live", "--timeout", "25"]);
+  const t = AbortSignal.timeout(1000);
+  await assert.rejects(Promise.race([
+    run(options, { browser: { async newPage() { return page; } } }),
+    new Promise((_, reject) => t.addEventListener("abort", () => reject(t.reason), { once: true })),
+  ]), /Diagnostic scan live timed out after 25 ms/);
+  assert.ok(closed);
+});
 
 test("diagnose CLI parses commands, arity and options without a browser", () => {
   assert.deepEqual(parseCLI(["--help"]), { help: true });
@@ -115,18 +136,18 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
   const kinds = id => scans[id].findings.map(f => `${f.severity}:${f.rule || f.kind}`).sort();
   for (const id of ["clean", "described", "authored-steps", "transient-text"]) assert.deepEqual(scans[id].findings, [], `${id} has no rendering defects`);
   assert.deepEqual(scans["see-through-text"].findings.filter(f => f.rule === "see-through-text").map(f => f.text).sort(), [
-    "Dimmed card over chart", "Label over a line", "Tinted text card",
+    "Dimmed card over chart", "Label over a line", "Outlined text card", "Tinted text card",
   ]);
   const surfaces = scans["see-through-text"].findings.filter(f => f.rule === "see-through-text");
   assert.ok(surfaces.every(f => f.severity === "error" && f.source.startsWith("deck/see-through-text.js:") && f.selector && f.step === 0));
   assert.deepEqual(surfaces.map(f => [f.text, f.alpha]).sort(([a], [b]) => a.localeCompare(b)), [
-    ["Dimmed card over chart", 0.4], ["Label over a line", 0], ["Tinted text card", 0.1],
+    ["Dimmed card over chart", 0.4], ["Label over a line", 0], ["Outlined text card", 0], ["Tinted text card", 0.1],
   ]);
   for (const theme of ["light", "dark"]) {
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
     const themed = await d("scan", "see-through-text", { samples: 1 });
     assert.deepEqual(themed.findings.filter(f => f.rule === "see-through-text").map(f => f.text).sort(), [
-      "Dimmed card over chart", "Label over a line", "Tinted text card",
+      "Dimmed card over chart", "Label over a line", "Outlined text card", "Tinted text card",
     ], `${theme} theme catches the translucent surfaces but accepts opaque and halo fixes`);
   }
   assert.deepEqual(kinds("transient-overlap"), ["error:overlap"]);
@@ -173,6 +194,15 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
     const cut = el("text", { id: "svg-clipped", x: 75, y: 35, fill: "white" });
     cut.textContent = "Clipped label";
     clip.append(cut);
+    const chart = el("svg", { id: "svg-chart", x: 0, y: 105, width: 100, height: 24, viewBox: "0 0 1000 240", overflow: "hidden", "data-cr-chart": "" });
+    chart.style.cssText = "position:absolute;top:550px;left:1200px;width:200px;height:48px";
+    const marks = el("g", { "data-cr-chart-mark": "", transform: "translate(20 0)" });
+    const mark = (id, x, attrs = {}) => el("rect", { id, x, y: 40, width: 280, height: 100, ...attrs });
+    marks.append(mark("clipped-mark", 740), mark("inside-mark", 650), mark("hidden-mark", 740, { opacity: 0 }), mark("ignored-mark", 740, { "data-cracktro-overflow": "ignore" }));
+    chart.append(marks);
+    const visibleChart = el("svg", { x: 250, y: 105, width: 100, height: 24, viewBox: "0 0 1000 240", overflow: "visible" });
+    visibleChart.style.cssText = "position:absolute;top:550px;left:1500px;width:200px;height:48px";
+    visibleChart.append(mark("overflow-visible-mark", 760, { "data-cr-chart-mark": "" }));
     svg.append(rect, text, parent, foreign, clip);
     const axis = (id, preserveAspectRatio, left) => {
       const chart = el("svg", { viewBox: "0 0 300 200", preserveAspectRatio });
@@ -187,19 +217,27 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
     const sheared = axis("axis-sheared", "xMidYMid meet", 650);
     proportional.firstChild.setAttribute("transform", "rotate(15 25 80)");
     sheared.firstChild.setAttribute("transform", "skewX(20)");
-    document.querySelector(".slide").append(svg, stretched, proportional, sheared);
+    document.querySelector(".slide").append(svg, stretched, proportional, sheared, chart, visibleChart);
     const range = document.createRange();
     range.selectNodeContents(text.firstChild);
     const glyphs = range.getBoundingClientRect(), box = rect.getBoundingClientRect();
-    return glyphs.left >= box.left && glyphs.right <= box.right && glyphs.top >= box.top && glyphs.bottom <= box.bottom;
+    return {
+      glyphsFit: glyphs.left >= box.left && glyphs.right <= box.right && glyphs.top >= box.top && glyphs.bottom <= box.bottom,
+      spill: marks.firstChild.getBoundingClientRect().right - chart.getBoundingClientRect().right,
+      overflow: getComputedStyle(chart).overflowX,
+    };
   })()`);
-  assert.equal(svgFits, true);
+  assert.equal(svgFits.glyphsFit, true);
+  assert.equal(svgFits.overflow, "hidden");
+  assert.ok(svgFits.spill > 2, `expected projected mark spill, got ${svgFits.spill}`);
   const svgSnapshot = await d("snapshot", null);
   for (const id of ["#svg-text", "#svg-tspan"]) assert.ok(svgSnapshot.elements.some(e => e.id === id && e.vis === 1), id);
   const svgFindings = svgSnapshot.findings;
   assert.ok(!svgFindings.some(f => f.kind === "text-overflow" && ["#svg-text", "#svg-tspan"].includes(f.element)));
   assert.ok(svgFindings.some(f => f.kind === "text-overflow" && f.element === "#foreign-overflow"));
   assert.ok(svgFindings.some(f => f.kind === "clipped" && f.element === "#svg-clipped"));
+  assert.deepEqual(svgFindings.filter(f => f.kind === "svg-chart-clipped").map(f => [f.element, f.by, f.severity]),
+    [["#clipped-mark", "#svg-chart", "warning"]]);
   assert.deepEqual(svgFindings.filter(f => f.kind === "svg-text-distortion").map(f => f.element).sort(),
     ["#axis-sheared", "#axis-stretched"]);
 
@@ -320,6 +358,32 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
       ["Dimmed child", "warning", 4.5, dimmed],
       ["Dimmed ancestor", "warning", 4.5, dimmed],
     ], theme);
+    await js(`(() => {
+      const deck = CracktroDeck.deck();
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.style.cssText = "position:absolute;top:140px;left:120px;width:700px;height:120px;background:white";
+      svg.setAttribute("viewBox", "0 0 700 120");
+      const add = (name, attrs, content) => {
+        const node = document.createElementNS(svg.namespaceURI, name);
+        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+        if (content) node.textContent = content;
+        svg.append(node);
+      };
+      add("rect", { width: 700, height: 120, fill: "#172743" });
+      add("rect", { x: 220, width: 220, height: 120, fill: "white" });
+      add("circle", { cx: 500, cy: 65, r: 30, fill: "white" });
+      add("text", { id: "navy-on-navy", x: 20, y: 32, fill: "#172743" }, "Navy on navy");
+      add("text", { id: "white-on-navy", x: 20, y: 65, fill: "white" }, "White on navy");
+      add("text", { id: "white-on-white", x: 240, y: 65, fill: "white" }, "White on white");
+      add("text", { id: "mixed-surface", x: 480, y: 65, fill: "white" }, "Mixed surface");
+      deck.slides.find(s => s.id === "band-plain").el.append(svg);
+    })()`);
+    const probe = await d("scan", "band-plain");
+    assert.deepEqual(probe.findings.filter(f => f.rule === "contrast").map(f => [f.element, f.contrast]), [
+      ["#navy-on-navy", 1],
+      ["#white-on-white", 1],
+    ], theme);
+    await js(`document.querySelector("#white-on-navy").ownerSVGElement.remove()`);
   }
 
   // Use the shipped starter and its fonts: Mona Sans's content area extends well above its visible capitals.
@@ -328,6 +392,7 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
   assert.equal(await js('[...document.fonts].some(f => f.family === "Mona Sans" && f.status === "loaded")'), true);
   const band = await d("scan", "your-story", { samples: 1 });
   assert.deepEqual(band.findings.filter(f => f.kind === "overlap"), [], "the unmodified starter's kicker and title do not collide");
+  assert.deepEqual(band.findings.filter(f => f.rule === "see-through-text").map(f => f.text), [], "the generated band header's cards and gradient title are opaque or not panels");
   await js('document.querySelector(".bh").classList.add("bh-many")');
   const denseBand = await d("scan", "your-story", { samples: 1 });
   assert.deepEqual(denseBand.findings.filter(f => f.kind === "overlap"), [], "dense band headers also keep their existing typography");

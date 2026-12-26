@@ -25,8 +25,8 @@ Verify one or more slides end-to-end in a single Chromium browser launch:
   1. Static deck/CSS/slides.md lint (scoped to [ids...] + deck-wide rules)
   2. Hash smoke, SVG namespace, DOM-string leak, and stepped-slide contract
   3. Overflow, text overlap, box-bleed and registered image checks at every step
-  4. Optional step-by-step screenshots (--out) across themes
-  5. Optional animation/accessibility and text-surface scans in both themes (--diagnose)
+  4. Optional step-by-step screenshots (--out) across browser color preferences
+  5. Optional animation/accessibility and text-surface scans in both preferences (--diagnose)
   6. Optional story-rank signals & deterministic flags (--signals)
 
 If [url] is omitted (first positional is not http:/https:/file:), starts an
@@ -35,14 +35,14 @@ ephemeral loopback server from the nearest .github/cracktro.md layout.
   --root <dir>         Repository root for static lint & auto-serve (default: cwd)
   --out <dir>          Capture PNG frames per slide/step (into <dir>/<theme> if >1 theme)
   --sheet              Also write <dir>/<id>.sheet.png with labelled steps and themes
-  --themes <list>      Comma-separated themes: light, dark, or light,dark
+  --themes <list>      Emulate browser color preferences: light, dark, or light,dark
                        (default: light,dark when --out is set, else light)
   --tolerance <px>     Allowed stage overflow in px (default: 1)
   --diagnose           Also run verify/diagnose.mjs scan on target slides
   --signals            Also extract full-motion story signals & flags
   --no-lint            Skip static build/lint checks
   --strict             Fail on lint or diagnose warnings too
-  --brief              Print one line per slide and theme with the first failure
+  --brief              Print one line per slide and browser color preference with the first failure
   --watch              Recheck one local slide on JS, CSS or Markdown edits
                        (implies --brief; no URL; Ctrl+C to stop)
   --json [file]        Save full JSON to a file, or print it to stdout if bare
@@ -184,7 +184,7 @@ export function briefLines(summary, ids, strict) {
       else if (diag) first = `${diag.rule ?? diag.kind} at ${diag.firstSeen}: ${diag.selector ?? diag.element ?? diag.message ?? ""}`;
       const failed = failure || ov || diagnose?.errors || (strict && diagnose?.warnings);
       const fields = [
-        id, theme, failed ? "FAIL" : "ok",
+        id, `pref=${theme}`, failed ? "FAIL" : "ok",
         `lint=${rules ? rules.join(",") || "-" : "skip"}`,
         `overflow=${summary.overflow[theme] ? overflow.length : "skip"}`,
         `diagnose=${diagnose ? `${diagnose.errors}/${diagnose.warnings}` : "skip"}`,
@@ -386,23 +386,24 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
     log(`smoke: ${summary.smoke.slides} slide(s) resolved cleanly`);
     for (const [theme, ov] of Object.entries(summary.overflow)) {
       const count = ov.findings.length + ov.overlaps.length + ov.bleeds.length + ov.images.length;
-      log(`overflow (${theme}): ${count === 0 ? "PASS" : `FAIL (${ov.findings.length} overflow, ${ov.overlaps.length} overlap, ${ov.bleeds.length} bleed, ${ov.images.length} image)`} across ${ov.frames} frame(s)`);
+      log(`overflow (pref=${theme}): ${count === 0 ? "PASS" : `FAIL (${ov.findings.length} overflow, ${ov.overlaps.length} overlap, ${ov.bleeds.length} bleed, ${ov.images.length} image)`} across ${ov.frames} frame(s)`);
       for (const f of ov.images) log(`  IMAGE ${f.slide} step ${f.step}: ${f.id} — ${f.message}`);
       for (const f of ov.findings) log(`  OVERFLOW ${f.slide} step ${f.step}: ${f.selector}`);
       for (const o of ov.overlaps) log(`  OVERLAP ${o.slide} step ${o.step}: ${o.selector} vs ${o.otherSelector}`);
       for (const b of ov.bleeds) log(`  BLEED ${b.slide} step ${b.step}: ${b.selector} -> ${b.boxSelector}`);
     }
     for (const [theme, sc] of Object.entries(summary.screenshots)) {
-      log(`screenshots (${theme}): ${sc.frames} frame(s) from ${sc.slides} slide(s)`);
+      log(`screenshots (pref=${theme}): ${sc.frames} frame(s) from ${sc.slides} slide(s)`);
     }
     for (const path of summary.sheets ?? []) log(`sheet: ${path}`);
     if (summary.diagnose) {
       for (const [theme, result] of Object.entries(summary.diagnose.themes)) {
-        log(`diagnose (${theme}): ${result.errors ?? 0} error(s), ${result.warnings ?? 0} warning(s)`);
+        log(`diagnose (pref=${theme}): ${result.errors ?? 0} error(s), ${result.warnings ?? 0} warning(s)`);
         const findings = result.findings ?? result.slides?.flatMap(slide => slide.findings ?? []) ?? [];
         for (const f of findings) {
-          if (f.rule === "see-through-text") log(`  SEE-THROUGH-TEXT (${theme}): ${f.selector} at ${f.firstSeen} (step ${f.step})`);
-          if (f.rule === "contrast") log(`  CONTRAST ${f.severity} (${theme}): ${f.element} at ${f.firstSeen} (${f.contrast}:1, need ${f.need}:1)`);
+          if (f.rule === "see-through-text") log(`  SEE-THROUGH-TEXT (pref=${theme}): ${f.selector} at ${f.firstSeen} (step ${f.step})`);
+          if (f.rule === "contrast") log(`  CONTRAST ${f.severity} (pref=${theme}): ${f.element} at ${f.firstSeen} (${f.contrast}:1, need ${f.need}:1)`);
+          if (f.kind === "svg-chart-clipped") log(`  SVG-CHART-CLIPPED (pref=${theme}): ${f.element} by ${f.by} at ${f.firstSeen}`);
         }
       }
     }
