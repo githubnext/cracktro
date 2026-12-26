@@ -1,5 +1,5 @@
 ---
-keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment, scaffold.mjs, validate-sources, source checkout, sync-scripts
+keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment, scaffold.mjs, validate-sources, typecheck, sync-scripts
 ---
 
 # Setup: mine the audience and write the layout
@@ -191,7 +191,7 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
 |---|---|
 | `--root DIR` | Select a layout root. Repeat for a set of decks sharing a runtime. |
 | `--runtime-only` | Refresh existing runtime files and dependencies without changing HTML or captions. |
-| `--typecheck` | Require TypeScript to check each deck's `deck.js` and `deck/*.js` against the installed runtime declarations. Diagnostics fail the command; no JavaScript is executed or emitted. |
+| `--typecheck` | Require TypeScript 7 to check each deck's `deck.js` and `deck/*.js` against the installed runtime declarations. Diagnostics fail the command; no JavaScript is executed or emitted. |
 | `--dir DIR` | Overrides `deck`; relative to the repository root; refuses paths outside it or the OS temp folder |
 | `--minimal` | Title, generated band header, one content slide and finale |
 | `--scheme light\|dark\|auto` | `auto` follows viewer preference. The tutorial starts in `github` (`night` for `dark`). New minimal and light skeletons use a [project-name fallback](theme-skins.md#choosing-a-skin). |
@@ -201,10 +201,10 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
 | `--sync-scripts` | Sync slide script tags in `<slides>` order, skip [unused starter copies](mechanics-slides.md#slide-files), and add tags for detected or `--with` page modules. A local runtime gets missing page modules and dependencies, plus any explicitly loaded engine scripts and their dependencies (including optional modules such as graph); existing files are never overwritten, and an authored `scenes.js` remains authored. This is not an engine refresh. |
 | `--stage <out-dir>` | Validate and build existing sources without starter content into a new path; source files untouched. No separate `--validate-sources` needed. For a handwritten index, include the [required metadata hooks](setup-build.md#required-metadata-hooks). |
 
-- Normal scaffolds check JavaScript automatically when TypeScript is installed in [CRACKTRO_LSP_TOOLS](lsp.md).
+- Normal scaffolds check JavaScript automatically when TypeScript 7 is installed in [CRACKTRO_LSP_TOOLS](lsp.md).
   For CI or other modes, pass `--typecheck` (also accepts `tsc` on `PATH`), e.g.
-  `npx --yes --package=typescript@5.9.3 node <skill-dir>/scaffold.mjs --validate-sources --typecheck`.
-  Scaffold itself never downloads a compiler.
+  `npx --yes --package=typescript@7.1.2 node <skill-dir>/scaffold.mjs --validate-sources --typecheck`.
+  Scaffold never downloads a compiler and uses its own JavaScript checking settings, not the host `tsconfig.json`.
 - Fresh scaffolds write starter slides as `<deck>/deck/<id>.js` with `scope: true` (`--modular` still accepted).
   `node <skill-dir>/split-deck.mjs` splits a legacy monolithic `deck.js`.
 - `--sync-scripts` leaves existing engine files and external runtimes untouched. For runtime

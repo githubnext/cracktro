@@ -16,6 +16,10 @@ The Release workflow files those bullets under the new tag.
   `{"considered":["plot","flow"],"reason":"Use aligned Plot bars: no cohort links were recorded."}`.
   Update dossier generators and reworked explorations; older persisted dossiers
   without the decision only warn. No deck JavaScript or slide metadata changes.
+- `scaffold.mjs --typecheck` and `lsp/lsp.mjs` now use TypeScript 7. Replace
+  older `typescript` pins and the separate language-server package with the
+  [pinned TypeScript install](lsp.md#install-a-server-pinned-once). Put its `tsc`
+  on `PATH` or update `CRACKTRO_LSP_TOOLS`. Deck source and runtime APIs are unchanged.
 
 ## v0.12.2
 

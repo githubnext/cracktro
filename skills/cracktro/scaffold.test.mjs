@@ -15,6 +15,7 @@ import { evaluateAt } from "./engine/worker/runtime.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, engineSource, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { lintDeck } from "./build/lint.js";
+import { installedTsc, tscOnPath } from "./lsp/typescript.mjs";
 import { checkOntologyAssets, ontologyPin } from "./build/ontology.js";
 import { MSAGL_VERSION } from "./graph/vendor.mjs";
 import { checkImages, renderImages } from "./build/images.js";
@@ -59,10 +60,11 @@ function fixture(t) {
 }
 
 test("--typecheck checks a shared deck with installed declarations and reports slide errors", t => {
-  if (spawnSync("tsc", ["--version"]).error?.code === "ENOENT") return t.skip("requires tsc on PATH");
+  if (!process.env.CRACKTRO_REQUIRE_TYPESCRIPT && !installedTsc(process.env.CRACKTRO_LSP_TOOLS) && !tscOnPath()) return t.skip("requires TypeScript 7 (tsc on PATH or CRACKTRO_LSP_TOOLS)");
   const root = fixture(t);
   mkdirSync(join(root, ".github"));
   writeFileSync(join(root, LAYOUT), "---\ndeck: talk\nserve: .\nruntime: shared\n---\n");
+  writeFileSync(join(root, "tsconfig.json"), '{ "compilerOptions": { "strict": true } }\n');
   const run = (...args) => spawnSync(process.execPath, [SCAFFOLD, "--minimal", "--typecheck", ...args], { cwd: root, encoding: "utf8" });
   const valid = run();
   assert.equal(valid.status, 0, valid.stdout + valid.stderr);
@@ -96,9 +98,10 @@ test("--typecheck checks a shared deck with installed declarations and reports s
 });
 
 test("--typecheck accepts the full generated tutorial", t => {
-  if (spawnSync("tsc", ["--version"]).error?.code === "ENOENT") return t.skip("requires tsc on PATH");
+  if (!process.env.CRACKTRO_REQUIRE_TYPESCRIPT && !installedTsc(process.env.CRACKTRO_LSP_TOOLS) && !tscOnPath()) return t.skip("requires TypeScript 7 (tsc on PATH or CRACKTRO_LSP_TOOLS)");
   const root = fixture(t);
-  execFileSync(process.execPath, [SCAFFOLD, "--dir", "tutorial", "--typecheck"], { cwd: root });
+  const result = spawnSync(process.execPath, [SCAFFOLD, "--dir", "tutorial", "--typecheck"], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
 test("source validation requires existing deck files and rejects symlinks", t => {

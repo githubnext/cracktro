@@ -48,6 +48,7 @@ import { acceptLocalizations, checkLocalizations } from "./build/localization-fi
 import { describeRelease, installedRelease, RELEASE_TAG, stampRuntime } from "./release.mjs";
 import { bindPageUrl, createSlidesFile, loadSlides, missingReading, parseSlides, readSlideOrder, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles, syncPageUrl } from "./build/slides.js";
 import { parseRemote, repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
+import { installedTsc, tscCommand, tscOnPath } from "./lsp/typescript.mjs";
 import createDebug from "./debug.mjs";
 
 export { LAYOUT, readLayout };
@@ -367,18 +368,17 @@ const deckSourceFiles = dir =>
   [join(dir, "index.html"), join(dir, "deck.js"), ...(existsSync(join(dir, "deck")) ? readdirSync(join(dir, "deck")).filter(file => file.endsWith(".js")).map(file => join(dir, "deck", file)) : [])]
     .filter(file => existsSync(file));
 
-const tools = process.env.CRACKTRO_LSP_TOOLS;
-const compiler = tools && resolve(tools, "node_modules/typescript/bin/tsc");
+const compiler = installedTsc(process.env.CRACKTRO_LSP_TOOLS);
 
 function typecheckDeck(dir, selected) {
   const files = deckSourceFiles(dir).filter(file => file.endsWith(".js"));
   if (!files.length) throw new Error(`no deck JavaScript found in ${dir}`);
   const declarations = engineFiles(deckSources(dir), selected).filter(f => f.endsWith(".d.ts")).map(engineSource);
-  const args = ["--noEmit", "--allowJs", "--checkJs", "--target", "ES2022", "--module", "ESNext",
-    "--lib", "ES2022,DOM,DOM.Iterable", ...declarations, ...files];
-  const result = compiler && existsSync(compiler) ? spawnSync(process.execPath, [compiler, ...args], { stdio: "inherit" })
-    : spawnSync("tsc", args, { stdio: "inherit" });
-  if (result.error?.code === "ENOENT") throw new Error("--typecheck requires TypeScript (tsc on PATH or CRACKTRO_LSP_TOOLS)");
+  const bin = compiler ?? tscOnPath();
+  if (!bin) throw new Error("--typecheck requires TypeScript 7 (tsc on PATH or CRACKTRO_LSP_TOOLS)");
+  const { command, args } = tscCommand(bin, ["--ignoreConfig", "--strict", "false", "--noEmit", "--allowJs", "--checkJs", "--target", "ES2022", "--module", "ESNext",
+    "--lib", "ES2022,DOM,DOM.Iterable", ...declarations, ...files]);
+  const result = spawnSync(command, args, { stdio: "inherit" });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`JavaScript type check failed for ${dir}`);
 }
@@ -1351,7 +1351,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
       if (o["runtime-only"]) console.log(`cracktro: ${runtime}: ${changed.length ? `updated ${changed.length} runtime file(s)` : "runtime already current"}`);
     }
     for (const [dir, runtime] of consumers) cleanRuntimeCopies(dir, runtime, o["runtime-only"]);
-    if (o.typecheck || (compiler && existsSync(compiler) && !o["runtime-only"])) {
+    if (o.typecheck || (compiler && !o["runtime-only"])) {
       for (const { dir } of plans) typecheckDeck(dir, selected);
     }
   } catch (error) {

@@ -14,6 +14,7 @@ import { delimiter, dirname, extname, join, relative, resolve, sep } from "node:
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import createDebug from "../debug.mjs";
+import { tscCommand, tscIn } from "./typescript.mjs";
 
 const debug = createDebug("cracktro:lsp");
 const MAX_HEADER_BYTES = 8192;
@@ -37,10 +38,10 @@ const CONTAINER = new Set([2, 3, 4, 5, 10, 11, 23]);
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /**
- * Built-in servers. Versions match gh-aw's pinned registry. `launch` receives the resolved tool path
+ * Built-in servers. `launch` receives the resolved tool path
  * and returns the command, arguments and a hardened environment that keeps the server from running
  * repository code or reaching the network.
- * @typedef {{ name: string, extensions: Record<string, string>, configs: string[], bin: string, install: string, isSource?: (rel: string) => boolean, initializationOptions?: (bin: string | null) => object, launch: (bin: string, scratch: string) => { command: string, args: string[], env: NodeJS.ProcessEnv } }} ServerSpec
+ * @typedef {{ name: string, extensions: Record<string, string>, configs: string[], bin: string, install: string, resolveBin?: (dir: string) => string | null, isSource?: (rel: string) => boolean, initializationOptions?: () => object, launch: (bin: string, scratch: string) => { command: string, args: string[], env: NodeJS.ProcessEnv } }} ServerSpec
  * @type {Record<string, ServerSpec>}
  */
 export const SERVERS = {
@@ -48,15 +49,16 @@ export const SERVERS = {
     name: "typescript",
     extensions: { ".ts": "typescript", ".mts": "typescript", ".cts": "typescript", ".tsx": "typescriptreact", ".js": "javascript", ".mjs": "javascript", ".cjs": "javascript", ".jsx": "javascriptreact" },
     configs: ["tsconfig.json", "jsconfig.json"],
-    bin: "typescript-language-server",
-    install: "npm install --prefix \"$CRACKTRO_LSP_TOOLS\" --ignore-scripts typescript@6.0.3 typescript-language-server@6.1.0",
+    bin: "tsc",
+    install: "npm install --prefix \"$CRACKTRO_LSP_TOOLS\" --ignore-scripts typescript@7.1.2",
+    resolveBin: tscIn,
     isSource: rel => !/\.d\.[cm]?ts$/iu.test(rel) && !/\.min\.js$/iu.test(rel),
-    // Use the trusted tsserver next to the server, never the repository's node_modules/typescript.
-    initializationOptions: bin => {
-      const tsserver = bin ? tsserverNear(bin) : undefined;
-      return { disableAutomaticTypingAcquisition: true, ...(tsserver ? { tsserver: { path: tsserver } } : {}) };
-    },
-    launch: (bin, scratch) => ({ command: bin, args: ["--stdio"], env: { HOME: scratch, TMPDIR: scratch, PATH: [dirname(process.execPath), "/usr/local/bin", "/usr/bin", "/bin"].join(delimiter) } }),
+    initializationOptions: () => ({ disablePushDiagnostics: true, runExternalCode: false }),
+    // Keep npm out of reach for automatic type acquisition.
+    launch: (bin, scratch) => ({
+      ...tscCommand(bin, ["--lsp", "--stdio"]),
+      env: { HOME: scratch, TMPDIR: scratch, PATH: "", NoDefaultCurrentDirectoryInExePath: "1" },
+    }),
   },
   python: {
     name: "python",
@@ -110,20 +112,11 @@ function goEnv(/** @type {string} */ scratch) {
   };
 }
 
-function tsserverNear(/** @type {string} */ bin) {
-  for (let dir = dirname(realpathSync(bin)); dir !== dirname(dir); dir = dirname(dir)) {
-    for (const candidate of [join(dir, "node_modules", "typescript", "lib", "tsserver.js"), join(dir, "typescript", "lib", "tsserver.js")]) {
-      if (existsSync(candidate)) return candidate;
-    }
-  }
-  return undefined;
-}
-
 /** Find a server binary: `--tools`/`CRACKTRO_LSP_TOOLS` (bin/ or node_modules/.bin/), then PATH. */
 export function resolveServer(/** @type {ServerSpec} */ spec, tools = process.env.CRACKTRO_LSP_TOOLS) {
   const dirs = [...(tools ? [join(tools, "bin"), join(tools, "node_modules", ".bin")] : []), ...(process.env.PATH ?? "").split(delimiter)];
   for (const dir of dirs) {
-    const candidate = dir && join(dir, spec.bin);
+    const candidate = spec.resolveBin ? spec.resolveBin(dir) : dir && join(dir, spec.bin);
     if (candidate && existsSync(candidate)) return candidate;
   }
   return null;
@@ -242,7 +235,7 @@ export function launchServer({ command, args = [], cwd, env = {}, timeoutMs = RE
         const id = ++nextId;
         const timer = setTimeout(() => {
           pending.delete(id);
-          reject(new Error(`LSP ${method} timed out after ${ms} ms`));
+          reject(Object.assign(new Error(`LSP ${method} timed out after ${ms} ms`), { code: "ETIMEDOUT" }));
         }, ms);
         pending.set(id, { resolve, reject, timer });
         try {
@@ -268,6 +261,7 @@ export function launchServer({ command, args = [], cwd, env = {}, timeoutMs = RE
           await client.request("shutdown", null, 2000);
           send({ method: "exit" });
         } catch {}
+        child.stdin.end();
       }
       const timer = setTimeout(() => fail("LSP client closed"), 1000);
       await closed;
@@ -292,13 +286,14 @@ const CLIENT_CAPABILITIES = {
     references: {},
     hover: { contentFormat: ["plaintext", "markdown"] },
     callHierarchy: {},
+    diagnostic: {},
     publishDiagnostics: {},
   },
 };
 
 /**
  * Open a repository as one workspace: initialize, open one anchor source per project, and wait until
- * the server publishes diagnostics for the anchors (TypeScript and Pyright load the project first).
+ * diagnostics for the anchors (pulled from TypeScript, pushed by Pyright and gopls).
  * @param {{ root: string, language: string, tools?: string, timeoutMs?: number, readyMs?: number, launch?: { command: string, args: string[], env: NodeJS.ProcessEnv }, log?: (line: string) => void }} options
  */
 export async function openWorkspace({ root, language, tools, timeoutMs = REQUEST_TIMEOUT_MS, readyMs = READY_WAIT_MS, launch, log }) {
@@ -323,7 +318,7 @@ export async function openWorkspace({ root, language, tools, timeoutMs = REQUEST
     rootUri,
     workspaceFolders: [{ uri: rootUri, name: "workspace" }],
     capabilities: CLIENT_CAPABILITIES,
-    initializationOptions: spec.initializationOptions?.(bin) ?? {},
+    initializationOptions: spec.initializationOptions?.() ?? {},
   });
   if (!isRecord(init) || !isRecord(init.capabilities)) throw new Error("Invalid LSP initialize result");
   const capabilities = init.capabilities;
@@ -357,6 +352,20 @@ export async function openWorkspace({ root, language, tools, timeoutMs = REQUEST
   }
 
   async function ready(/** @type {string[]} */ uris, ms = readyMs) {
+    const provider = capabilities.diagnosticProvider;
+    if (ms > 0 && isRecord(provider)) {
+      await Promise.all(uris.filter(uri => !diagnosed.has(uri)).map(async uri => {
+        try {
+          const report = await server.request("textDocument/diagnostic", { textDocument: { uri }, identifier: provider.identifier }, ms);
+          if (!isRecord(report) || report.kind !== "full" || !Array.isArray(report.items)) throw new Error(`Invalid LSP diagnostic report for ${uri}`);
+          diagnosed.add(uri);
+        } catch (error) {
+          if (error.code !== "ETIMEDOUT") throw error;
+          debug("%s", error.message);
+        }
+      }));
+      return uris.every(uri => diagnosed.has(uri));
+    }
     const deadline = Date.now() + ms;
     while (Date.now() < deadline && server.alive() && !uris.every(uri => diagnosed.has(uri))) await new Promise(done => setTimeout(done, 100));
     return uris.every(uri => diagnosed.has(uri));
@@ -364,9 +373,14 @@ export async function openWorkspace({ root, language, tools, timeoutMs = REQUEST
 
   const files = listSources(workspace, spec);
   const anchors = findAnchors(files, spec);
-  const loaded = await ready(anchors.map(open));
-  debug("anchors %o loaded=%s", anchors, loaded);
-  return { spec, root: workspace, capabilities, files, anchors, loaded, open, ready, relOf, uriOf, request: server.request, alive: server.alive, close: server.close };
+  try {
+    const loaded = await ready(anchors.map(open));
+    debug("anchors %o loaded=%s", anchors, loaded);
+    return { spec, root: workspace, capabilities, files, anchors, loaded, open, ready, relOf, uriOf, request: server.request, alive: server.alive, close: server.close };
+  } catch (error) {
+    await server.close();
+    throw error;
+  }
 }
 
 /** Repository sources for a server: `git ls-files` when available (tracked + untracked, not ignored), else a bounded walk. */
@@ -480,7 +494,7 @@ export async function target(/** @type {Workspace} */ ws, /** @type {string} */ 
   return { uri, position: symbol.selection.start };
 }
 
-/** Distinct call sites; tsserver repeats each fromRange. */
+/** Distinct call sites, ignoring duplicate ranges from the server. */
 export function callSites(/** @type {any} */ ranges) {
   if (!Array.isArray(ranges) || !ranges.length) return 1;
   return new Set(ranges.map(range => `${range?.start?.line}:${range?.start?.character}`)).size;
