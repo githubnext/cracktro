@@ -406,10 +406,10 @@ function storedRankCurrent(record, slide) {
 
 // `fresh` ignores every stored Rank (judge all slides again). A stored Rank is cached only when its fingerprint matches,
 // its rubric is the current RUBRIC, the slide's deck block resolved and it respects the still-switch encoding cap.
-export function signals(extract, slides, deck = "", { fresh = false, ids = [], assets = [] } = {}) {
+export function signals(extract, slides, deck = "", { fresh = false, ids = [], assets = [], livenessOnly = false } = {}) {
   const requested = [...new Set(ids)];
   const filteredExtract = requested.length ? extract.filter(r => requested.includes(r.id)) : extract;
-  const errors = extractErrors(filteredExtract);
+  const errors = extractErrors(filteredExtract, livenessOnly ? undefined : slides);
   if (errors.length) throw new Error(errors.join("; "));
   const blocks = deckBlocks(deck);
   const byId = new Map(slides.map(s => [s.id, s]));
@@ -807,7 +807,7 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
       return 1;
     }
     if (cmd === "liveness") {
-      const { records } = signals(extract, slides);
+      const { records } = signals(extract, slides, "", { livenessOnly: true });
       const pulse = liveness(records, slides, metaphors);
       log(JSON.stringify(o.revision ? { ...pulse, revision: o.revision.toLowerCase() } : pulse));
       return pulse.pass ? 0 : 1;

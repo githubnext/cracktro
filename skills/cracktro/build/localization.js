@@ -332,7 +332,14 @@ export async function mountLocalization({ source, root, storageKey, picker = tru
   document.fonts?.addEventListener("loadingdone", queue);
   await document.fonts?.ready;
   refresh();
-  return { language, languages: () => Object.keys(data.locales), cycle, relayout: refresh, translateSource: text => translateSource(text) };
+  return {
+    sourceLocale: data.sourceLocale ?? data.defaultLocale,
+    language,
+    languages: () => Object.keys(data.locales),
+    cycle,
+    relayout: refresh,
+    translateSource: text => translateSource(text),
+  };
 }
 
 if (typeof window !== "undefined") window.CracktroLocalization = { mountLocalization, correctPositions };

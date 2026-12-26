@@ -77,6 +77,23 @@ function canonicalUrl(value) {
   return url.href;
 }
 
+function hasCanonicalOrShortLink(html) {
+  const links = /<link\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+  const attribute = /(?:^|\s)([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/gy;
+  for (const [tag] of html.matchAll(links)) {
+    for (let cursor = 5; cursor < tag.length - 1;) {
+      attribute.lastIndex = cursor;
+      const match = attribute.exec(tag);
+      if (!match) break;
+      cursor = attribute.lastIndex;
+      if (match[1].toLowerCase() !== "rel") continue;
+      const value = match[2] ?? match[3] ?? match[4] ?? "";
+      if (value.split(/\s+/).some(token => /^(?:canonical|shortlink)$/i.test(token))) return true;
+    }
+  }
+  return false;
+}
+
 /** Resolve filesystem paths against the host repository, never the skill's install location.
  * @param {BuildOptions} [options]
  */
@@ -121,7 +138,7 @@ export function createBuild(options = {}) {
   const config = resolveBuildOptions(options);
   let reported = new Set();
   const render = (html, dir = config.deck) => {
-    if (!config.pageUrl && /<link\b[^>]*\srel\s*=\s*["']?(?:canonical|shortlink)\b/i.test(html))
+    if (!config.pageUrl && hasCanonicalOrShortLink(html))
       throw new Error("cracktro: offline staging requires an unpublished page without a canonical URL or short link");
     const slides = loadSlides(config.slidesFile);
     const diagnostics = inspectDeck(config.deck, slides, config.slidesFile);

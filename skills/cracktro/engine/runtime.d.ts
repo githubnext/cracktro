@@ -1071,6 +1071,8 @@ declare namespace CracktroDeck {
     overflow: string[];
   }
   interface LocalizationController {
+    /** Locale in which the deck's authored source strings are written. */
+    readonly sourceLocale: string;
     /** Translate a reviewed source string (including named placeholders); unknown source text is unchanged. */
     translateSource(text: string): string;
     /** Read or select a manifest locale. Unknown locales throw. */

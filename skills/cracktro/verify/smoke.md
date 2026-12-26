@@ -30,6 +30,10 @@ Use a new path inside the repository, outside the source deck. Don't set
 `--page-url`, `--site` or `--base`, or invent a localhost URL. The staged
 copy keeps the blank URL and uses `#slide-id` links. It refreshes runtime
 files, fonts, workers, captions and citation exports without editing the source.
+It omits the source `slides.md`, every Markdown file in its split-slide source
+directory (including retired, unlisted slides), configured story dossiers and
+their sibling `deck.json` inventory when `stories` names a file. Other assets
+in those directories are retained.
 For hosted decks use normal [staging with the canonical URL](../setup-build.md#required-metadata-hooks).
 
 For [paper decks](../paper/SKILL.md#68-audit-playtest-improve), store and

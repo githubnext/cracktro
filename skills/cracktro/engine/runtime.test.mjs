@@ -333,16 +333,19 @@ test("HTML and SVG builders append recursively nested children in order", () => 
 });
 
 test("tile labels use a nonempty kicker only when the normalized heading exceeds 32 characters", () => {
-  const section = source.slice(source.indexOf("    const headingText ="), source.indexOf("    const slug = (/** @type {string} */ t) =>"));
-  const { label } = new Function(`${section} return { label };`)();
+  const section = source.slice(source.indexOf("    const headingNodeText ="), source.indexOf("    const slug = (/** @type {string} */ t) =>"));
+  const { headingText, label } = new Function(`${section} return { headingText, label };`)();
   const slide = (heading, kicker) => ({
     el: { querySelector: selector => selector === ".kicker"
       ? kicker == null ? null : { textContent: kicker }
-      : { textContent: heading, querySelectorAll: () => [] } },
+      : { textContent: typeof heading === "string" ? heading : "", childNodes: typeof heading === "string" ? [] : [heading], querySelectorAll: () => [] } },
   });
   assert.equal(label(slide("x".repeat(32), "kicker")), "x".repeat(32));
   assert.equal(label(slide("x".repeat(33), "  kicker  ")), "kicker");
   assert.equal(label(slide("x".repeat(33), "   ")), "x".repeat(33));
+  const br = { tagName: "BR", childNodes: [], textContent: "" };
+  const heading = { childNodes: [{ childNodes: [], textContent: "How many" }, br, { childNodes: [], textContent: "cubes?" }] };
+  assert.equal(headingText(slide(heading, null)), "How many cubes?");
   assert.equal(label(slide("x".repeat(33), null)), "x".repeat(33));
   assert.equal(label(slide(`  ${"x".repeat(31)}  y  `, "kicker")), "kicker");
 });

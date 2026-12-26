@@ -11,10 +11,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gradeImage, IMAGE_BLOCKERS } from "./image-quality.mjs";
 
-const rec = over => ({
+const rec = (over = {}) => ({
   index: 1,
   id: "s",
-  heading: "Budgets stop runaway runs",
   group: "cost",
   header: false,
   steps: 3,
@@ -30,6 +29,7 @@ const rec = over => ({
   stepMotion: null,
   motion: { reduced: false, animationsOff: false, prefersReduced: false, source: "none" },
   ...over,
+  heading: over.heading ?? String(over.id ?? "s").slice(0, 1).toUpperCase(),
 });
 const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
 
@@ -188,7 +188,7 @@ test("definition slides are exempt from Story Rank: no flags, judging, liveness,
   assert.equal(liveness(records).content, 1, "a definition neither counts as content nor breaks a quiet run");
   assert.match(validate(records, [{ id: "term", scores: full }]).join(), /term: definition slides are exempt from Story Rank/);
   assert.deepEqual(worst(rank(records, ["term", "s"].map(id => ({ id, scores: full }))), 5).map(r => r.id), ["s"]);
-  assert.throws(() => signals([rec({ id: "term", definition: true })], [{ ...slides[1], visualization: undefined }]), /needs "slide-type: definition"/);
+  assert.throws(() => signals([rec({ id: "term", definition: true, heading: "cracktro" })], [{ ...slides[1], visualization: undefined }]), /needs "slide-type: definition"/);
 
   const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-definition-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -327,6 +327,8 @@ test("signals rejects all in-scope heading mismatches before writing review reco
   assert.equal(await main([...args, "--fresh"], line => errors.push(line)), 1);
   assert.match(errors.join("\n"), /s: rendered heading "S\.".*Markdown.*"S"/);
   assert.match(errors.join("\n"), /next: rendered heading "Another".*Markdown.*"Next"/);
+  assert.throws(() => signals([rec({ heading: "S." })], [{ id: "s", heading: "S", captions: [] }]), /rendered heading "S\.".*Markdown.*"S"/);
+  assert.doesNotThrow(() => signals([rec({ heading: "S." })], [{ id: "s", heading: "S", captions: [] }], "", { livenessOnly: true }));
   assert.equal(existsSync(out), false);
 
   writeFileSync(extract, JSON.stringify([rec({ heading: "S" }), rec({ id: "next", heading: "Another" })]));
@@ -398,7 +400,7 @@ test("compact slide edits invalidate only their fingerprint and duplicate IDs ne
     `CracktroDeck.slide({ id: "s", build({ h }) { return h("div"); } });`,
     `CracktroDeck.slide({ id: "other", build({ h }) { return h("aside"); } });`,
   ].join("\n");
-  const slides = ["t", "s", "other"].map(id => ({ id, heading: id, captions: [], summary: "" }));
+  const slides = ["t", "s", "other"].map(id => ({ id, heading: id[0].toUpperCase(), captions: [], summary: "" }));
   const extracts = slides.map((slide, index) => rec({ id: slide.id, index, source: null }));
   const before = signals(extracts, slides, deck).records;
   const stored = slides.map(slide => ({
@@ -412,7 +414,7 @@ test("compact slide edits invalidate only their fingerprint and duplicate IDs ne
   const duplicate = `${deck}\nCracktroDeck.slide({ id: "s", build({ h }) { return h("article"); } });`;
   assert.equal(sourceOf(deckBlocks(duplicate), null, "s"), null);
   const [ambiguous] = signals([rec({ source: null })], [
-    { id: "s", heading: "s", captions: [], rank: { fingerprint: "000000000000", rubric: RUBRIC } },
+    { id: "s", heading: "S", captions: [], rank: { fingerprint: "000000000000", rubric: RUBRIC } },
   ], duplicate).records;
   assert.equal(ambiguous.unresolved, true);
   assert.equal(ambiguous.cached, false);

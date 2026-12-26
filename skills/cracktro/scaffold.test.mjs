@@ -2496,7 +2496,7 @@ test("--stage publishes cited records without the authoring registry, provenance
 test("--stage --offline builds a standalone cited deck with fragment links and no source edits", t => {
   const root = fixture(t), dir = join(root, "talk");
   mkdirSync(join(root, ".github"));
-  writeFileSync(join(root, LAYOUT), "---\ndeck: talk\nserve: .\n---\n");
+  writeFileSync(join(root, LAYOUT), "---\ndeck: talk\nserve: .\nstories: talk/research/sample.json\n---\n");
   execFileSync(process.execPath, [SCAFFOLD, "--minimal", "--title", "Local"], { cwd: root });
   mkdirSync(join(dir, "references"));
   writeFileSync(join(dir, "references/paper.json"), JSON.stringify({
@@ -2506,6 +2506,12 @@ test("--stage --offline builds a standalone cited deck with fragment links and n
   writeFileSync(slide, readFileSync(slide, "utf8") + "\n#### Bibliography\n\n- ref: paper\n  role: supporting\n  locator: Table IV\n");
   mkdirSync(join(dir, "stories"));
   writeFileSync(join(dir, "stories/deck.json"), "{}");
+  mkdirSync(join(dir, "research"));
+  writeFileSync(join(dir, "research/sample.json"), "{}");
+  writeFileSync(join(dir, "research/deck.json"), "{}");
+  writeFileSync(join(dir, "research/figure.svg"), "<svg/>");
+  writeFileSync(join(dir, "slides/old.md"), "Unlisted retired slide with unpublished evidence and rank data.");
+  writeFileSync(join(dir, "slides/diagram.svg"), "<svg/>");
   writeFileSync(join(dir, "captions.js"), "// stale");
   const index = readFileSync(join(dir, "index.html"), "utf8");
   const stage = (...args) => spawnSync(process.execPath, [SCAFFOLD, "--stage", "out", ...args], { cwd: root, encoding: "utf8" });
@@ -2525,6 +2531,11 @@ test("--stage --offline builds a standalone cited deck with fragment links and n
     assert.ok(existsSync(join(out, file)), file);
   for (const file of ["stories", "slides.md", "slides/first-idea.md", "references"])
     assert.ok(!existsSync(join(out, file)), file);
+  for (const file of ["slides/old.md", "research/sample.json", "research/deck.json"])
+    assert.ok(!existsSync(join(out, file)), file);
+  for (const file of ["slides/diagram.svg", "research/figure.svg"])
+    assert.ok(existsSync(join(out, file)), file);
+  assert.ok(existsSync(join(out, "README.md")), "unrelated deck Markdown is retained");
   assert.equal(readFileSync(join(dir, "index.html"), "utf8"), index);
   assert.equal(readFileSync(join(dir, "captions.js"), "utf8"), "// stale");
   assert.match(stage("--offline").stderr, /staging path already exists/);
@@ -2707,6 +2718,26 @@ test("--sync-scripts fills missing page dependencies without refreshing existing
   assert.match(html, /deck\/first-idea\.js/);
   assert.match(html, /deck\/helper\.js/);
   assert.ok(!existsSync(join(dir, "plot.js")));
+});
+
+test("--sync-scripts copies explicitly loaded engine modules and dependencies without claiming authored scenes.js", t => {
+  const root = fixture(t);
+  execFileSync(process.execPath, [SCAFFOLD, "--dir", "talk", "--minimal", "--title", "Explicit engine"], { cwd: root });
+  const dir = join(root, "talk");
+  const index = join(dir, "index.html");
+  writeFileSync(index, readFileSync(index, "utf8").replace(
+    "</head>",
+    '  <script defer src="./kinetic.js"></script>\n  <script defer src="./scenes.js"></script>\n</head>',
+  ));
+  const authoredScenes = "// authored scenes module\n";
+  writeFileSync(join(dir, "scenes.js"), authoredScenes);
+
+  const result = spawnSync(process.execPath, [SCAFFOLD, "--dir", "talk", "--sync-scripts", "--with", "kinetic,scenes"], {
+    cwd: root, encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.deepEqual(readFileSync(join(dir, "kinetic.js")), readFileSync(join(ENGINE_DIR, "kinetic.js")));
+  assert.equal(readFileSync(join(dir, "scenes.js"), "utf8"), authoredScenes);
 });
 
 test("--stage validates, refreshes engine/meta, and builds into an isolated staging directory without mutating source files", async t => {

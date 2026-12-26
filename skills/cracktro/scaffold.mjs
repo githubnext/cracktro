@@ -28,7 +28,7 @@ import { isMain } from "./is-main.mjs";
 // run per setup.md; --dir overrides `deck` (slides.md then sits beside it) and, like `deck`, must stay inside the
 // repository root or the OS temp folder. No layout and no --dir is an error:
 // the layout differs per repository, so it is discovered, never assumed.
-import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
@@ -1059,12 +1059,24 @@ export async function stageDeck({
   const authoring = new Set([registry, `${registry}-provenance`, join(repo, ONTOLOGY)]);
   if (offline) {
     authoring.add(join(dir, "stories"));
-    if (layout.stories) authoring.add(resolve(repo, layout.stories));
+    if (layout.stories) {
+      const stories = resolve(repo, layout.stories);
+      authoring.add(stories);
+      if (existsSync(stories) && statSync(stories).isFile()) authoring.add(join(dirname(stories), "deck.json"));
+    }
   }
   if (offline || existsSync(registry) || result.slides.some(slide => slide.bibliographyIndex)) {
     for (const file of slideSourceFiles(slidesFile)) authoring.add(resolve(file));
   }
-  cpSync(dir, stagedDeck, { recursive: true, filter: path => !authoring.has(resolve(path)) && include(path) });
+  const slideSourceDir = resolve(dirname(slidesFile), "slides");
+  cpSync(dir, stagedDeck, {
+    recursive: true,
+    filter: path => {
+      const source = resolve(path);
+      const slideMarkdown = offline && within(slideSourceDir, source) && source !== slideSourceDir && source.endsWith(".md");
+      return !slideMarkdown && !authoring.has(source) && include(path);
+    },
+  });
   result.html = syncSticker(stagedDeck, result.html, stickerId);
   const card = join(stagedDeck, "og.html");
   if (sourcePrefix && sourcePrefix !== prefix && existsSync(card)) {
@@ -1401,7 +1413,12 @@ async function scaffold(plan, o, selected, release) {
       const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir);
       if (runtime === dir) {
         const page = modules.filter(name => pageModules.includes(name));
-        const missing = engineFiles("", page).filter(file => !CORE_ENGINE.includes(file) && !existsSync(join(dir, file)));
+        const loaded = [...html.matchAll(/<script\b[^>]*?\ssrc=["']\.\/([^"']+\.js)["']/gi)]
+          .map(([, file]) => file)
+          .filter(file => ENGINE.includes(file) && localEngineScript(file, dir));
+        const loadedModules = optionalModules(loaded.join("\n"));
+        const missing = engineFiles("", [...page, ...loadedModules])
+          .filter(file => !CORE_ENGINE.includes(file) && !existsSync(join(dir, file)));
         if (missing.length) copyEngineFiles(dir, missing, release);
       }
       if (synced !== html) writeFileSync(index, synced);

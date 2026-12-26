@@ -12,9 +12,11 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
-- `rank.mjs signals` and `verify/integrated.mjs` now reject differences between
-  the first rendered heading and its Markdown heading. Match punctuation too,
-  keep the slide ID, and re-extract before review.
+- `rank.mjs signals` and `verify/integrated.mjs` compare each captured heading
+  with its source `slides.md` heading; URL extracts now select the deck's source
+  locale and normalize rendered `<br>` boundaries as spaces. Consumers supplying
+  extracts directly must provide source-locale headings matching Markdown
+  exactly, including punctuation; keep slide IDs and re-extract before review.
 
 - `scaffold.mjs --sync-scripts` no longer loads unchanged starter slide files
   absent from a nonempty slide list. Add the slide back to the list to keep it

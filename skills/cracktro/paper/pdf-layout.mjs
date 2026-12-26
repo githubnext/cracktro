@@ -183,8 +183,13 @@ function context(cap, blocks, view, tableSpans) {
   const span = matchFrame(cap, tableSpans.filter(({ bbox: b }) => b[0] <= cap[0] + 1 && b[2] >= cap[2] - 1
     && b[1] >= cap[3] - 2 && b[3] <= bottom), true);
   const fallback = [0, cap[1], view.width, bottom];
-  if (!span) return fallback;
+  if (!span || span.extraColumn) return fallback;
   let box = union(cap, span.bbox);
+  if (span.trailingContent) {
+    const note = blocks.filter(b => b.bbox[1] >= span.bbox[3] && shared(span.bbox, b.bbox) > 0)
+      .sort((a, b) => a.bbox[1] - b.bbox[1])[0];
+    if (!note || note.bbox[1] - box[3] > 8 || caption.test(note.text)) return fallback;
+  }
   if (blocks.some(({ bbox }) => overlaps(box, bbox) && (bbox[0] < box[0] - 1 || bbox[2] > box[2] + 1))) return fallback;
   // A long note directly under the last rule can itself look like prose.
   for (const { bbox, text } of blocks.filter(b => b.bbox[1] >= span.bbox[3] && shared(span.bbox, b.bbox) > 0)
@@ -231,19 +236,58 @@ function tableFrames(rules, runs) {
     const ys = unique(lines);
     if (ys.length < 3) continue;
     const [left, right] = key.split(":").map(Number);
-    const bbox = [left, ys[0], right, ys.at(-1)];
-    spans.push({ bbox });
-    if (vertical.length < 3) continue;
-    const xs = unique(vertical.filter(([x, y, , end]) => x >= left - 1 && x <= right + 1
-      && y <= ys[0] + 1 && end >= ys.at(-1) - 1).map(e => e[0]));
-    if (xs.length < 3 || xs[0] > left + 1 || xs.at(-1) < right - 1 || xs.length * ys.length > 10000) continue;
-    const rows = ys.slice(1).map(() => xs.slice(1).map(() => ""));
-    for (const { text, bbox: [x, y, end, foot] } of runs) {
-      const col = xs.findIndex(v => v > (x + end) / 2) - 1;
-      const row = ys.findIndex(v => v > (y + foot) / 2) - 1;
-      if (row >= 0 && col >= 0) rows[row][col] += (rows[row][col] ? " " : "") + text;
+    const gaps = ys.slice(1).map((y, i) => y - ys[i]);
+    const sortedGaps = [...gaps].sort((a, b) => a - b);
+    const medianGap = sortedGaps[Math.floor(sortedGaps.length / 2)];
+    const clusters = [];
+    let cluster = [ys[0]];
+    for (let i = 1; i < ys.length; i++) {
+      const y = ys[i], previous = ys[i - 1];
+      const captionBetween = runs.some(run => caption.test(run.text)
+        && (run.bbox[1] + run.bbox[3]) / 2 > previous
+        && (run.bbox[1] + run.bbox[3]) / 2 < y);
+      const unusuallyLargeGap = gaps[i - 1] > Math.max(8, medianGap * 2.5);
+      if ((captionBetween || unusuallyLargeGap) && cluster.length >= 3 && ys.length - i >= 3) {
+        clusters.push(cluster);
+        cluster = [];
+      }
+      cluster.push(y);
     }
-    grids.push({ method: "grid", bbox, rows });
+    clusters.push(cluster);
+    for (const tableYs of clusters) {
+      if (tableYs.length < 3) continue;
+      const bbox = [left, tableYs[0], right, tableYs.at(-1)];
+      const rowRuns = runs.filter(({ bbox: b }) => {
+        const y = (b[1] + b[3]) / 2;
+        return y >= bbox[1] && y <= bbox[3];
+      });
+      const rowAnchors = rowRuns.filter(({ bbox: b }) => (b[0] + b[2]) / 2 >= left - 1
+        && (b[0] + b[2]) / 2 <= right + 1).map(({ bbox: b }) => (b[1] + b[3]) / 2);
+      const outsideRuns = rowRuns.filter(({ bbox: b }) => (b[0] < left - 1 || b[2] > right + 1)
+        && rowAnchors.some(y => Math.abs(y - (b[1] + b[3]) / 2) <= 2));
+      const extraColumn = outsideRuns.some((run, i) => outsideRuns.slice(i + 1).some(other =>
+        Math.abs(run.bbox[0] - other.bbox[0]) < 20
+        && Math.abs((run.bbox[1] + run.bbox[3]) - (other.bbox[1] + other.bbox[3])) > 2));
+      const nextCaption = runs.filter(run => caption.test(run.text)
+        && (run.bbox[1] + run.bbox[3]) / 2 > bbox[3])
+        .reduce((next, run) => Math.min(next, (run.bbox[1] + run.bbox[3]) / 2), Infinity);
+      const trailingContent = runs.some(({ bbox: b }) => {
+        const y = (b[1] + b[3]) / 2;
+        return b[1] > bbox[3] + 10 && y < nextCaption && shared(bbox, b) > 0;
+      });
+      spans.push({ bbox, extraColumn, trailingContent });
+      if (vertical.length < 3) continue;
+      const xs = unique(vertical.filter(([x, y, , end]) => x >= left - 1 && x <= right + 1
+        && y <= tableYs[0] + 1 && end >= tableYs.at(-1) - 1).map(e => e[0]));
+      if (xs.length < 3 || xs[0] > left + 1 || xs.at(-1) < right - 1 || xs.length * tableYs.length > 10000) continue;
+      const rows = tableYs.slice(1).map(() => xs.slice(1).map(() => ""));
+      for (const { text, bbox: [x, y, end, foot] } of runs) {
+        const col = xs.findIndex(v => v > (x + end) / 2) - 1;
+        const row = tableYs.findIndex(v => v > (y + foot) / 2) - 1;
+        if (row >= 0 && col >= 0) rows[row][col] += (rows[row][col] ? " " : "") + text;
+      }
+      grids.push({ method: "grid", bbox, rows });
+    }
   }
   return { grids, spans };
 }

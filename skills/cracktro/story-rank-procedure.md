@@ -24,6 +24,12 @@ it. For a detached list, pass `--deck <deck-directory>` explicitly. That
 directory includes `deck.js` and `deck/<id>.js`; passing a `.js` file selects
 only that file. Inside a configured layout, omit both flags to use its defaults.
 
+Ranking extracts wait for localization to initialize, select the deck's source
+locale, and allow its rendered text to settle before capturing. `signals`
+rejects captured headings that do not match the source `slides.md` heading;
+line breaks in rendered headings count as spaces. Liveness-only signals skip
+this comparison because they do not create review fingerprints.
+
 ## Stored ranks (mandatory)
 
 Store scores in agent-only `slides.md` → `#### Rank`. Never publish.
