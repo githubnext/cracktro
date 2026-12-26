@@ -555,6 +555,19 @@ Compilation and local tests do not establish live Actions behavior. Before
 relying on a deployed factory, perform an authorized live smoke test, including
 label events, CI approvals, fork associations, and failure recovery.
 
+### All You Can Eat paper-deck eval
+
+[All You Can Eat](.github/workflows/all-you-can-eat.md) polls every 30 minutes
+on the default branch and also supports manual dispatch. It skips while
+its previous draft PR is open; drafts expire after seven days. Each run
+replays the same arXiv paper in three fresh consumer fixtures. Each generation
+subagent journals friction for a separate reflection subagent, and the next
+generation sees the fixes that passed the regression and loop checks.
+
+The workflow proposes at most one cumulative draft PR for reusable skill
+changes. A clean run records a no-op; a blocked round reports incomplete
+instead of publishing partial work. Decks and journals stay out of the patch.
+
 ## Releases
 
 To trigger a patch release from the command line, run `sh .github/scripts/release-patch.sh` with an authenticated GitHub CLI account that can dispatch workflows in `githubnext/cracktro`. The script always releases from `main`, not your current branch, and returns after dispatching; follow the run in Actions.
