@@ -161,7 +161,8 @@
     const icons = new Map(), aw = ui().aw;
     for (const node of model.nodes) if (node.icon && !icons.has(node.icon)) {
       if (!Object.hasOwn(aw?.icons || {}, node.icon)) fail(`node ${node.id}: unknown Octicon ${node.icon}`);
-      icons.set(node.icon, { paths: aw.icons[node.icon].map(path => new root.Path2D(path)), scale: 1 / aw.grid(node.icon) });
+      if (node.icon.includes(".")) icons.set(node.icon, { draw: ui().icons.draw });
+      else icons.set(node.icon, { paths: aw.icons[node.icon].map(path => new root.Path2D(path)), scale: 1 / aw.grid(node.icon) });
     }
     container.append(host, themeProbe);
     let current = model.root, selected = null, camera = { x: 0, y: 0, k: 1 }, history = [null], cursor = 0;
@@ -284,9 +285,12 @@
           let offset = 6;
           if (node.icon && !tile.count && w > 50) {
             const icon = icons.get(node.icon);
-            ctx.save(); ctx.translate(x + 6, y + 3); ctx.scale(14 * icon.scale, 14 * icon.scale);
-            for (const path of icon.paths) ctx.fill(path);
-            ctx.restore();
+            if (icon.draw) icon.draw(ctx, node.icon, x + 6, y + 3, 14, { color: text });
+            else {
+              ctx.save(); ctx.translate(x + 6, y + 3); ctx.scale(14 * icon.scale, 14 * icon.scale);
+              for (const path of icon.paths) ctx.fill(path);
+              ctx.restore();
+            }
             offset = 23;
           }
           ctx.fillText(tile.count ? `${tile.count} nodes` : node.label, x + offset, y + 4); ctx.restore();

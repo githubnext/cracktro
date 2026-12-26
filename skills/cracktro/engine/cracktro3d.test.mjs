@@ -84,6 +84,26 @@ test("parent TRS, visibility, perspective and pole-safe orthographic look-at", (
   assert.deepEqual(project([2,0,1]), [150,75]);
 });
 
+test("icon planes inherit transforms, visibility and bound color without changing ordinary planes", () => {
+  const scene = new Scene({ objects: [{ id: "rack", position: [2,0,0], children: [
+    { id: "label", icon: "infra.server", position: [1,0,0], bind: { "color.g": "--load" } },
+    { id: "panel", geometry: "plane" },
+  ] }] });
+  scene.sample(1, { values: { "--load": .4 } });
+  const label = scene.nodes.get("label"), panel = scene.nodes.get("panel");
+  assert.equal(label.geometry, panel.geometry);
+  assert.equal(label.billboard, true);
+  assert.equal(panel.material.program, "lit");
+  close(label.world[12], 3);
+  close(label.color[1], .4);
+  scene.nodes.get("rack").visible = 0;
+  scene.sample(1);
+  assert.equal(label.shown, false);
+  for (const spec of [{ icon: {} }, { icon: "infra.server", geometry: "box" },
+    { icon: "infra.server", material: "lit" }, { billboard: true }, { icon: "infra.server", state: {} }])
+    assert.throws(() => scene.add({ id: "bad", ...spec }), /bad: .*icon/);
+});
+
 test("real track and expression samples bind without carrying state across seeks", () => {
   const { graph, tracks } = graphDocuments({
     signals: { move: "track:x", pulse: "cos(t)", lit: "t" },

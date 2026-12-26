@@ -10,7 +10,7 @@ import { isMain } from "../is-main.mjs";
 // JS object literal, for a slide that draws its own cards and connectors; js prints a ready-made CracktroDeck `s(...)`
 // SVG expression; svg writes a standalone preview to look at before baking.
 //
-// Spec: { title, placement: "auto" | "fixed", clusters: [{ id, label, parent? }], nodes: [id | { id, label, shape, group, parent, x, y, w, h, step, lit, class }],
+// Spec: { title, placement: "auto" | "fixed", clusters: [{ id, label, parent? }], nodes: [id | { id, label, icon, state, iconMode, shape, group, parent, x, y, w, h, step, lit, class }],
 //         edges: [[source, target, label?] | { source, target, label, step, lit, class, directed }], directed,
 //         options: { algorithm, routing, direction, nodeSep, layerSep, shape, padding, minWidth, minHeight, simplify, edgePadding, edgeSeparation,
 //                    arrowLength, fontSize, charWidth, lineHeight },
@@ -22,6 +22,7 @@ import { isMain } from "../is-main.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Graph, msagl } from "./layout.mjs";
+import icons from "../icons/registry.js";
 
 export const FORMAT = "cracktro-diagram";
 export const VERSION = 1;
@@ -31,6 +32,7 @@ export const DEFAULTS = {
 };
 const LAYOUT_KEYS = ["algorithm", "routing", "direction", "nodeSep", "layerSep", "shape", "padding", "minWidth", "minHeight", "simplify", "arrowLength", "edgePadding", "edgeSeparation", "fontSize"];
 const r1 = v => Math.round(v * 10) / 10;
+const iconRoom = px => 1.35 * px;
 
 /** Label box estimate: the widest line at `charWidth` em per character, `lineHeight` em per line. */
 export function measureText(text, px, { charWidth = 0.6, lineHeight = 1.2 } = {}) {
@@ -190,11 +192,26 @@ export function layoutDiagram(spec, { measure } = {}) {
   const diagnostics = [];
   const noEllipse = (shape, where) => { if (shape !== "ellipse") return shape; diagnostics.push(`${where}: ellipse drawn as round (avoid ellipses on slides)`); return "round"; };
   if (opts.shape) opts.shape = noEllipse(opts.shape, "options.shape");
-  const nodesIn = fixed ? spec.nodes : (spec.nodes || []).map(n => n && typeof n === "object" && n.shape ? { ...n, shape: noEllipse(n.shape, `node ${n.id}`) } : n);
+  const nodesIn = spec.nodes?.map(n => {
+    if (!n || typeof n !== "object") return n;
+    const node = !fixed && n.shape ? { ...n, shape: noEllipse(n.shape, `node ${n.id}`) } : n;
+    if (node.icon == null) return node;
+    // These diagrams keep the entire label inside the shape, unlike graph media nodes.
+    const { icon, ...box } = node;
+    icons.tree(icon, { state: node.state, mode: node.iconMode });
+    if (!fixed) {
+      box.label = String(node.label ?? node.id);
+      Graph.sizeNodes({ nodes: [box], edges: [] }, { ...opts, measure(text, px) {
+        const m = opts.measure(text, px);
+        return { w: m.w + iconRoom(px), h: Math.max(m.h, px) };
+      } });
+    }
+    return box;
+  });
   if (fixed && spec.clusters?.length) throw new Error("fixed placement does not support clusters; use automatic placement");
   const L = fixed
     ? Graph.routeFixedSync(msagl(), { nodes: nodesIn, edges: spec.edges, directed: spec.directed }, opts)
-    : Graph.layoutSync(msagl(), { nodes: nodesIn, clusters: spec.clusters, edges: spec.edges || [], directed: spec.directed }, opts);
+    : Graph.layoutSync(msagl(), { nodes: nodesIn ?? [], clusters: spec.clusters, edges: spec.edges || [], directed: spec.directed }, opts);
   diagnostics.push(...L.diagnostics);
   if (!spec.title) diagnostics.push("no title: give the diagram a title for its accessible name");
   const pad = frame.pad || 0, bb = L.bbox;
@@ -214,6 +231,15 @@ export function layoutDiagram(spec, { measure } = {}) {
     const o = { id: n.id, label: n.label, lines: String(n.label).split("\n"), shape: n.shape, x: r1(cx - w / 2), y: r1(cy - h / 2), w: r1(w), h: r1(h), cx: r1(cx), cy: r1(cy) };
     const x = extras.get(n.id);
     if (fixed) Object.assign(o, { x: x.x, y: x.y, w: x.w, h: x.h, cx, cy });
+    if (x?.icon != null) {
+      o.icon = x.icon;
+      if (x.state != null) o.state = x.state;
+      if (x.iconMode != null) o.iconMode = x.iconMode;
+      const label = opts.measure(o.label, fontSize);
+      o.iconX = r1(cx - (label.w + iconRoom(fontSize)) * k / 2);
+      if (o.w + .1 < (label.w + iconRoom(fontSize)) * k || o.h + .1 < Math.max(fontSize, label.h) * k)
+        diagnostics.push(`node ${n.id}: increase the box size to fit icon and label`);
+    }
     if (!fixed && n.shape === "box") o.rx = r1(3 * k);
     if (n.shape === "round") o.rx = r1(Math.min(n.h / 2, 12) * k);
     if (n.group != null) o.group = n.group;
@@ -308,13 +334,24 @@ export function tree(D, prefix = "dia") {
     if (e.label && e.lx != null) for (const l of textLines(String(e.label).split("\n"), e.lx, e.ly, D.edgeFontSize, D.lineHeight)) kids.push(["text", { class: `${p}-el`, x: l.x, y: l.y }, l.text]);
     return ["g", { class: cls(`${p}-edge`, e.class), "data-from": e.source, "data-to": e.target, ...step(e) }, ...kids];
   });
+  const sources = new Set();
   const nodes = D.nodes.map(n => {
     const [tag, a] = shapeOf(n);
     const kids = [[tag, { class: `${p}-s`, ...a }]];
-    if (n.shape !== "point") for (const l of textLines(n.lines, n.cx, n.cy, D.fontSize, D.lineHeight)) kids.push(["text", { class: `${p}-t`, x: l.x, y: l.y }, l.text]);
+    let center = n.cx;
+    if (n.icon && n.shape !== "point") {
+      const size = D.fontSize;
+      const svg = icons.tree(n.icon, { size, state: n.state, mode: n.iconMode, label: "" });
+      sources.add(svg[1]["data-icon-source"]);
+      kids.push(["g", { class: `${p}-icon`, transform: `translate(${n.iconX} ${r1(n.cy - size / 2)})`,
+        "aria-hidden": "true" }, svg]);
+      center = r1(center + iconRoom(size) / 2);
+    }
+    if (n.shape !== "point") for (const l of textLines(n.lines, center, n.cy, D.fontSize, D.lineHeight)) kids.push(["text", { class: `${p}-t`, x: l.x, y: l.y }, l.text]);
     return ["g", { class: cls(`${p}-node`, n.group != null && `${p}-g-${slug(n.group)}`, n.class), "data-id": n.id, ...step(n) }, ...kids];
   });
   return ["svg", { class: p, viewBox: D.viewBox, role: "img", "aria-label": D.title || "Diagram" },
+    ...(sources.size ? [["metadata", {}, icons.notices(sources)]] : []),
     ...(clusters.length ? [["g", { class: `${p}-clusters` }, ...clusters]] : []),
     ["g", { class: `${p}-edges` }, ...edges], ["g", { class: `${p}-nodes` }, ...nodes]];
 }
@@ -342,7 +379,7 @@ export function toJs(D, prefix = "dia", source = "") {
 export function toLayout(D, source = "") {
   const lit = o => `{ ${Object.entries(o).map(([k, v]) => `${key(k)}: ${JSON.stringify(v)}`).join(", ")} }`;
   const pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] != null).map(k => [k, o[k]]));
-  const nodes = D.nodes.map(n => `    ${key(n.id)}: ${lit(pick(n, ["x", "y", "w", "h", "cx", "cy", "step", "class"]))},`);
+  const nodes = D.nodes.map(n => `    ${key(n.id)}: ${lit(pick(n, ["x", "y", "w", "h", "cx", "cy", "step", "class", "icon", "state", "iconMode"]))},`);
   const edges = D.edges.map(e => `    ${lit({ from: e.source, to: e.target, ...pick(e, ["d", "head", "length", "start", "mid", "end", "startAngle", "midAngle", "endAngle", "label", "step", "class"]) })},`);
   const clusters = (D.clusters || []).map(c => `    ${lit(pick(c, ["id", "parent", "label", "x", "y", "w", "h"]))},`);
   return `// cracktro-layout: ${D.engine.algorithm}/${D.engine.routing}, scale ${D.scale}; generated by graph/diagram.mjs${source ? ` from ${source}` : ""}; edit the spec and re-run, never the coordinates
@@ -366,7 +403,7 @@ export function toSvg(D, prefix = "dia") {
   const p = prefix;
   const css = `.${p}{background:#0d1117;font-family:ui-sans-serif,system-ui,sans-serif}.${p}-e{fill:none;stroke:#8b949e;stroke-width:2}.${p}-h{fill:none;stroke:#8b949e;stroke-width:2;stroke-linejoin:round}` +
     `.${p}-cluster rect{fill:#161b22;fill-opacity:.3;stroke:#8b949e;stroke-opacity:.7;stroke-width:1.5;stroke-dasharray:6 4}.${p}-cluster-label{fill:#e6edf3;font-size:12px}` +
-    `.${p}-s{fill:#161b22;stroke:#58a6ff;stroke-width:2}.${p}-t{fill:#e6edf3;font-size:${D.fontSize}px;text-anchor:middle;dominant-baseline:central}` +
+    `.${p}-s{fill:#161b22;stroke:#58a6ff;stroke-width:2}.${p}-icon{color:#58a6ff}.${p}-t{fill:#e6edf3;font-size:${D.fontSize}px;text-anchor:middle;dominant-baseline:central}` +
     `.${p}-el{fill:#8b949e;font-size:${D.edgeFontSize}px;text-anchor:middle;dominant-baseline:central}`;
   const emit = node => {
     if (typeof node === "string") return esc(node);

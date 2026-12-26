@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { isMain } from "../is-main.mjs";
 import { inspect } from "./index.mjs";
+import { iconBundle } from "../icons/bundle.mjs";
 
 const file = ".github/workflows/daily-cracktro-accessibility.md";
 const evidence = { limit: {
@@ -11,16 +12,16 @@ const evidence = { limit: {
 const node = (id, label, role, extra) => ({ id, label, role, ...extra });
 const edge = (from, to, label, type) => ({ id: `${from}-${to}`, from, to, label, type });
 const agent = node("agent", "Pi agent", "agent", { icon: "pi", sublabel: "read access" });
-const gate = node("gate", "Recheck", "gateway", { sublabel: "base + CI" });
-const writer = node("writer", "Safe outputs", "service", { icon: "lock", sublabel: "one draft", evidence: "limit" });
+const gate = node("gate", "Recheck", "gateway", { icon: "security.policy", sublabel: "base + CI" });
+const writer = node("writer", "Safe outputs", "service", { icon: "aw.safe-output", sublabel: "one draft", evidence: "limit" });
 const draft = node("draft", "Draft PR", "terminal", { icon: "pr" });
-const scan = node("scan", "Scan", "tool", { sublabel: "Playwright" });
+const scan = node("scan", "Scan", "tool", { icon: "ci.test", sublabel: "Playwright" });
 export const examples = [
   {
     family: "architecture", title: "The agent proposes. A separate job writes.",
     description: "The daily accessibility review gives the agent read access. Only safe outputs can publish a draft.",
     evidence, boundaries: [{ id: "sandbox", label: "Read-only repository access" }],
-    nodes: [node("repo", "Repository", "repository", { sublabel: "base SHA", url: "https://github.com/githubnext/cracktro" }),
+    nodes: [node("repo", "Repository", "repository", { icon: "git.repository", sublabel: "base SHA", url: "https://github.com/githubnext/cracktro" }),
       { ...agent, group: "sandbox" }, { ...scan, group: "sandbox" }, gate, writer],
     edges: [{ ...edge("repo", "agent"), url: `https://github.com/githubnext/cracktro/blob/main/${file}` },
       edge("agent", "scan"), { ...edge("agent", "gate"), primary: true },
@@ -128,5 +129,10 @@ export function synchronized() {
   });
   return { flow, time };
 }
-if (isMain(import.meta.url)) writeFileSync(new URL("./examples/gallery.json", import.meta.url),
-  JSON.stringify({ scenes: gallery(), ...synchronized() }));
+export function writeGallery(dir, data) {
+  const json = JSON.stringify(data);
+  writeFileSync(new URL("icons.js", dir), iconBundle(json));
+  writeFileSync(new URL("gallery.json", dir), json);
+}
+
+if (isMain(import.meta.url)) writeGallery(new URL("./examples/", import.meta.url), { scenes: gallery(), ...synchronized() });

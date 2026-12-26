@@ -31,7 +31,12 @@ export function card(s, item, box, font) {
   const icon = item.icon ?? icons[item.role];
   const [tag, attrs] = shapeOf({ ...box, rx: shape === "round" ? box.rx : Math.min(h / 4, font * .52) });
   const parts = [[tag, { ...attrs, class: "plate" }]];
-  if (icon) parts.push(["icon", { name: icon, x: x + font * .77, y: mid, size: font }]);
+  if (icon) {
+    const labelWidth = Math.max(width(item.label, font), width(item.sublabel ?? item.role, font * .74));
+    const left = Math.max(x + font * .27, cx - labelWidth / 2 - font * .8);
+    parts.push(["icon", { name: icon, x: left + font / 2, y: mid, size: font,
+      ...item.state && { state: item.state }, ...item.iconMode && { mode: item.iconMode } }]);
+  }
   const center = cx + (icon ? font * .52 : 0);
   parts.push(text("label", center, mid - font * .46, item.label, font),
     text("sub", center, mid + font * .68, item.sublabel ?? item.role, font * .74));
@@ -230,11 +235,14 @@ export function inspectGeometry({ marks, frame, edgePadding }, diagnostics) {
       for (const b of cards) if (overlaps(b, box)) report("node-overlap", id, `Overlaps ${b.id}`, reroute);
       cards.push({ id, ...box });
     }
+    let iconRight;
     for (const [tag, a, value] of parts) {
+      if (tag === "icon") iconRight = a.x + a.size / 2;
       if (tag === "text") {
         const h = a["font-size"], w = width(value, h);
         minFont = Math.min(minFont, h * scale);
         const b = { id, x: a.x - (a["text-anchor"] === "middle" ? w / 2 : a["text-anchor"] === "end" ? w : 0), y: a.y - h / 2, w, h };
+        if (b.x < iconRight) report("label-overlap", id, `Label may obscure icon: ${value}`, split);
         if (!inside(b) || box && (b.x < box.x || b.x + w > box.x + box.w || b.y < box.y || b.y + h > box.y + box.h))
           report("clip", id, `Label may overflow: ${value}`, split);
         const hit = labels.find(l => overlaps(b, l));

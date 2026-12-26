@@ -1,3 +1,5 @@
+import registry from "../icons/registry.js";
+
 // Version 1 is data only. Builders supply the envelope; JSON callers supply it explicitly.
 export const families = {
   architecture: "request dependency response async failure retry",
@@ -14,10 +16,10 @@ export const roles = ("service database cache queue actor agent tool gateway dec
   "state initial terminal module repository owner event milestone span").split(" ");
 const defaults = { architecture: "service", workflow: "operation", dataFlow: "transformation", lifecycle: "state", tree: "module" };
 const fields = {
-  nodes: "group lane parent shape x y w h icon sublabel",
+  nodes: "group lane parent shape x y w h icon state iconMode sublabel",
   groups: "parent", boundaries: "parent", lanes: "parent",
   edges: "from to type guard primary",
-  participants: "icon sublabel",
+  participants: "icon state iconMode sublabel",
   messages: "from to type time note",
   regions: "from to type", activations: "from to participant",
   events: "start end timing lane track", spans: "start end timing parent dependsOn critical",
@@ -90,7 +92,10 @@ export function schema(family) {
     evidence: { oneOf: [id, evidence] }, url: { type: "string", pattern: "^https://[^\\s]+$" },
     ...props(["x", "y", "start", "end"], number), w: positive, h: positive,
     source: { type: ["object", "string", "array"] }, dependsOn: targets, role: { enum: roles },
-    icon: { enum: icons }, shape: { enum: shapes }, timing: { enum: timings }, time: { oneOf: [number, string] },
+    icon: { enum: [...icons, ...registry.list().flatMap(i => [i.id, ...i.aliases])] },
+    state: { enum: ["running", "pending", "success", "failure", "blocked", "skipped"] },
+    iconMode: { enum: ["symbolic", "branded", "spatial"] },
+    shape: { enum: shapes }, timing: { enum: timings }, time: { oneOf: [number, string] },
     critical: { type: "boolean" }, primary: { type: "boolean" },
   };
   const config = {
@@ -193,7 +198,12 @@ export function normalize(input) {
       for (const flag of ["critical", "primary"]) if (x[flag] != null && typeof x[flag] !== "boolean")
         fail("encoding", path, "Invalid emphasis", `Use true or false for ${flag}`);
       if (x.time != null && !Number.isFinite(x.time) && !text(x.time)) fail("time", path, "Invalid time", "Use a number or short timestamp");
-      if (x.icon != null && !icons.includes(x.icon)) fail("icon", path, "Unknown AW icon", `Choose ${icons.join(", ")}`);
+      if (x.icon != null && !icons.includes(x.icon)) {
+        try { registry.tree(x.icon, { state: x.state, mode: x.iconMode }); }
+        catch (error) { fail("icon", `${path}.icon`, error.message, "Use a registered semantic icon, state and mode"); }
+      } else if (x.state != null || x.iconMode != null) {
+        fail("icon", path, "Unsupported icon options", "Use a registered semantic icon with state or iconMode");
+      }
       const link = key === "edges" || key === "messages";
       const id = x.id ?? (link || ["regions", "activations", "annotations"].includes(key) ? `${key}-${i + 1}` : undefined);
       if (!idOk(id) || ids.has(id)) fail("id", path, `Invalid or duplicate ID: ${id}`, "Use a unique stable ID with letters, digits, _, ., : or -");

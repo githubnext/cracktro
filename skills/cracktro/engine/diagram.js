@@ -75,7 +75,14 @@
     });
   }
   function part([tag, attrs, value]) {
-    if (tag === "icon") return root.CracktroDeck.aw.icon(attrs.name, attrs.x, attrs.y, attrs.size, "var(--tone)");
+    if (tag === "icon") {
+      const { aw, icons, s } = root.CracktroDeck;
+      const { name, x, y, size, state, mode } = attrs;
+      if (!name.includes(".") && !state && !mode) return aw.icon(name, x, y, size, "var(--tone)");
+      if (!icons) throw new Error(`CracktroDiagram: missing icon "${name}". Include its icon pack and re-run scaffold.`);
+      return s("g", { transform: `translate(${x - size / 2} ${y - size / 2})`, "aria-hidden": true },
+        icons.svg(name, { size, state, mode, color: "var(--tone)", label: "" }));
+    }
     if (!["text", "path", "rect", "circle", "polygon"].includes(tag) || Object.keys(attrs).some(k => !allowed.has(k)))
       throw new Error("CracktroDiagram: invalid drawing primitive");
     return root.CracktroDeck.s(tag, attrs, value);
@@ -130,7 +137,7 @@
       const marks = page.marks.map(m => {
         const relation = m.from && `${m.type ?? m.kind} from ${endpoints(scene, m)}`;
         const name = m.label ?? relation ?? m.id;
-        const title = [name, m.sublabel, m.role, m.label && relation,
+        const title = [name, m.sublabel, m.role, m.state, m.label && relation,
           m.time, m.note, m.critical && "critical path", m.description].filter(Boolean).join(". ");
         const ev = typeof m.evidence === "string" ? scene.evidence[m.evidence] : m.evidence;
         const tip = !ev && !m.url && m.description && !m.timing ? { title: name, text: m.description } : undefined;
@@ -331,6 +338,8 @@
       const at = fraction;
       if (at !== 1) seek(done, 1, applied);
       const copy = /** @type {SVGSVGElement} */ (el.cloneNode(true));
+      const sources = [...copy.querySelectorAll("[data-icon-source]")].map(node => node.getAttribute("data-icon-source"));
+      if (sources.length) copy.append(s("metadata", { textContent: root.CracktroDeck.icons.notices(sources) }));
       if (at !== 1) seek(done, at, applied);
       for (const beam of copy.querySelectorAll(".beam")) beam.remove();
       for (const node of copy.querySelectorAll("g.relaying")) {

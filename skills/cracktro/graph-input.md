@@ -1,5 +1,5 @@
 ---
-keywords: graph input, nodes, edges, clusters, layout format
+keywords: graph input, nodes, edges, clusters, layout format, node icons, state badges
 ---
 
 # Graph input, clusters and layout format
@@ -10,14 +10,16 @@ Rules: [graph.md](graph.md).
 
 `{ nodes?, edges, directed? }` or a bare edge list `[[source, target, label?], …]`.
 
-- Node: an id string, or `{ id, label?, group?, color?, shape?, image?, mascot?, icon?, evidence?, w?, h?, data?, parent? }`.
+- Node: an id string, or `{ id, label?, group?, color?, shape?, image?, mascot?, icon?, iconMode?, state?, evidence?, w?, h?, data?, parent? }`.
   - Shapes: `box` (default), `round`, `ellipse`, `circle`, `diamond`, `point`.
   - `group` → palette color; `color` overrides. Keep ≤ 8 groups.
 - **Avatar** `image`: URL (e.g. `https://avatars.githubusercontent.com/u/<id>?s=96`).
   Default `shape: "circle"`, cover crop, `mediaSize` square (40 units). MSAGL routes to
   circle, ignores label below; increase `layerSep` for clearance.
 - **Mascot** `mascot: "mona" | "ducky" | "waypoint" | "tusk" | "pip" | "patch" | "beacon" | "howl"`: bundled `assets/avatars/<name>.jpg` (`CracktroGraph.MASCOTS`), resolved beside `graph.js` even in precomputed layouts. Explicit `image` wins; unknown mascot → diagnostic, plain node.
-- **Octicon** `icon`: `CracktroDeck.aw.icons` name (e.g. `pr`, `issue`, `repo`, `person`, `copilot`).
+- **Icon** `icon`: [semantic ID](icons.md) such as `ci.build` or `dev.docker`,
+  or existing `CracktroDeck.aw.icons` name (`pr`, `issue`, `repo`, `person`, `copilot`).
+  For example `{ id: "runner", icon: "ci.runner", state: "running", iconMode: "symbolic" }`.
   `box`/`round` → widen, prefix label. `circle`/`ellipse`/`diamond` → fill centre.
   Unknown → warning, no icon. `image` wins.
 - **Evidence** `evidence`: `CracktroDeck.evidence` config (`{ kind, title, lines, first, href, … }`).
@@ -57,7 +59,7 @@ Rules: [graph.md](graph.md).
 
 `{ format: "cracktro-graph-layout", version: 1, key, options, engine: { name, version, algorithm, routing, ms }, directed, bbox: { x, y, w, h }, nodes, edges, diagnostics }`
 
-- Node: `{ id, x, y, w, h, shape, label, group?, color?, image?, icon?, evidence?, data? }`; `x`, `y` are the center, y grows downward. `image`, `icon`, `evidence` join `key` only when a graph uses them (existing keys unchanged).
+- Node: `{ id, x, y, w, h, shape, label, group?, color?, image?, icon?, state?, iconMode?, evidence?, data? }`; `x`, `y` are the center, y grows downward. Media fields and optional state/mode join `key` only when a graph uses them (existing keys unchanged).
 - Edge: `{ source, target, d, arrow?, label?, lx?, ly?, group? }`. `d` uses only `M`, `L`, `C`, `Z`. `arrow` is `[baseX, baseY, tipX, tipY]`.
 - `validateLayout()` rejects anything else. Other tools may produce this plain JSON.
 

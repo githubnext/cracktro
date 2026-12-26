@@ -30,6 +30,7 @@ import { isMain } from "./is-main.mjs";
 // the layout differs per repository, so it is discovered, never assumed.
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { iconBundle } from "./icons/bundle.mjs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -862,19 +863,23 @@ export const checkNoSymlinkAncestors = (base, target) => {
   }
 };
 
-export function copyRuntime(dir, modules, { release = installedRelease(), optionalOnly = false } = {}) {
+export function copyRuntime(dir, modules, { release = installedRelease(), optionalOnly = false, sources } = {}) {
   if (modules.includes("ontology")) checkOntologyAssets(ENGINE_DIR);
   const files = engineFiles("", modules).filter(file => !optionalOnly || !CORE_ENGINE.includes(file));
-  return copyEngineFiles(dir, files, release);
+  return copyEngineFiles(dir, files, release, sources);
 }
 
-export function copyEngineFiles(dir, files, release = installedRelease()) {
+export function copyEngineFiles(dir, files, release = installedRelease(), sources) {
   const writes = [];
   for (const file of files) {
     const target = join(dir, file);
     checkNoSymlinkAncestors(dir, target);
     const source = readFileSync(engineSource(file));
-    const content = file === "runtime.js" && release.tag ? Buffer.from(stampRuntime(source.toString("utf8"), release.tag)) : source;
+    let content = source;
+    if (file === "runtime.js") {
+      const script = source.toString("utf8");
+      content = Buffer.from(iconBundle(sources ?? deckSources(dir)) + (release.tag ? stampRuntime(script, release.tag) : script));
+    }
     const present = existsSync(target);
     if (!present || !readFileSync(target).equals(content)) {
       logRuntime("%s %s (%d bytes)", present ? "stale" : "missing", file, content.length);
@@ -1102,7 +1107,7 @@ export async function stageDeck({
   }
 
   const release = installedRelease();
-  if (!sharedRuntime) copyRuntime(stagedDeck, modules, { release });
+  if (!sharedRuntime) copyRuntime(stagedDeck, modules, { release, sources });
   if (!sharedRuntime && !existsSync(join(stagedDeck, "README.md"))) {
     writeFileSync(join(stagedDeck, "README.md"), deckReadme(false));
   }
@@ -1268,6 +1273,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   }
   try {
     const groups = new Map();
+    const iconSources = new Map();
     const owners = new Set();
     const consumers = new Map();
     const release = installedRelease();
@@ -1277,6 +1283,8 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
       if (dir === runtime) owners.add(dir);
       else consumers.set(dir, runtime);
       if (!groups.has(runtime)) groups.set(runtime, new Set());
+      if (!iconSources.has(runtime)) iconSources.set(runtime, []);
+      iconSources.get(runtime).push(deckSources(dir));
       for (const name of modules) groups.get(runtime).add(name);
     }
     for (const [runtime, modules] of groups) {
@@ -1284,7 +1292,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
         console.log(`cracktro: using external runtime ${runtime} (include its layout with --root to refresh it)`);
         continue;
       }
-      const changed = copyRuntime(runtime, [...modules], { release });
+      const changed = copyRuntime(runtime, [...modules], { release, sources: iconSources.get(runtime).join("\n") });
       if (o["runtime-only"]) console.log(`cracktro: ${runtime}: ${changed.length ? `updated ${changed.length} runtime file(s)` : "runtime already current"}`);
     }
     for (const [dir, runtime] of consumers) cleanRuntimeCopies(dir, runtime, o["runtime-only"]);

@@ -16,6 +16,25 @@ import { fromUAS } from "./uas.mjs";
 const base = { version: 1, title: "One request", family: "architecture", nodes: [{ id: "a" }, { id: "b" }] };
 const issues = input => inspect(input).diagnostics.map(d => d.code);
 
+test("semantic icons travel with cards, not lifelines, and reserve room in both layouts", () => {
+  const server = { id: "api", label: "Account service", icon: "infra.server", state: "failure", iconMode: "symbolic" };
+  const sequence = { ...examples[5], participants: [server, { id: "client" }],
+    messages: [{ from: "client", to: "api", label: "Fetch" }], regions: [], activations: [] };
+  for (const spec of [{ ...base, nodes: [server] }, sequence]) {
+    const marks = compile(spec).pages[0].marks.filter(m => m.id === "api");
+    const card = marks.find(m => m.kind === "card");
+    const [, icon] = card.parts.find(([tag]) => tag === "icon");
+    assert.deepEqual([icon.name, icon.state, icon.mode], [server.icon, server.state, server.iconMode]);
+    assert.ok(icon.x - icon.size / 2 >= card.box.x);
+    const [, label] = card.parts.find(([, a]) => a.class === "label");
+    assert.ok(icon.x + icon.size / 2 < label.x - server.label.length * label["font-size"] * .32);
+    assert.equal(marks.flatMap(m => m.parts).filter(([tag]) => tag === "icon").length, 1);
+  }
+  assert.ok(issues({ ...base, nodes: [{ ...server, state: {} }] }).includes("icon"));
+  assert.ok(issues({ ...base, nodes: [{ ...server, iconMode: "unknown" }] }).includes("icon"));
+  assert.ok(issues({ ...base, placement: "fixed", nodes: [{ ...server, x: 50, y: 50, w: 300, h: 120 }] }).includes("label-overlap"));
+});
+
 test("all eight gallery views compile deterministically as JSON and via builders", t => {
   const start = performance.now();
   const scenes = gallery();

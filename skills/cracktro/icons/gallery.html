@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture icons · Cracktro</title>
+<link rel="icon" href="../starter/favicon.svg">
+<style>
+  * { box-sizing:border-box }
+  body { --paper:#0b121b; --panel:#131e2b; --line:#293749; --ink:#f0f6fc; --muted:#afc1d6; --accent:#65dfc4;
+    margin:0 auto; max-width:1260px; padding:38px 5vw; background:var(--paper); color:var(--ink); font:16px/1.45 system-ui,sans-serif }
+  body.light { --paper:#f4f7fb; --panel:white; --line:#cdd8e5; --ink:#182839; --muted:#455e73; --accent:#007662 }
+  header,nav,article,form { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
+  header,nav { justify-content:space-between }
+  small,code { font:600 13px ui-monospace,monospace; color:var(--accent) }
+  small { text-transform:uppercase; letter-spacing:.14em }
+  h1 { font-size:clamp(30px,4vw,48px); margin:0; letter-spacing:-.045em }
+  h2 { font-size:19px; letter-spacing:-.025em; margin:0 }
+  p { color:var(--muted); margin:5px 0 0 }
+  button,input,select { background:var(--panel); color:inherit; border-radius:8px; border:1px solid var(--line); font:inherit; padding:9px 14px }
+  button,select { cursor:pointer }
+  input { width:min(100%,300px) }
+  button:hover, :focus-visible { outline:2px solid var(--accent) }
+  nav { padding:20px 0 }
+  #diagrams { display:grid; gap:12px }
+  article { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 22px }
+  article section { flex:1 1 200px }
+  article div.preview { flex:3 1 570px; height:138px }
+  .preview .cg.hl:not(:has(.on)) :is(.cg-e,.cg-a,.cg-n,.cg-t,.cg-i) { opacity:1 }
+  .preview .cg { min-width:680px }
+  .preview { overflow-x:auto }
+  article:first-child div.preview { height:88px }
+  article p { font-size:14px }
+  #marks { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,264px),1fr)); gap:10px; overflow-wrap:anywhere }
+  #marks div { display:grid; align-items:center; grid-template-columns:42px auto; padding:16px; background:var(--panel); border:1px solid var(--line); border-radius:10px }
+  #marks svg { grid-row:span 2 }
+  #marks span { font-size:13px; color:var(--muted) }
+  [hidden] { display:none!important }
+  @media(max-width:720px) { article { padding:12px } article div.preview { height:148px } }
+</style>
+<header><div><small>Cracktro / Visual library</small><h1>Architecture icons</h1></div>
+<button id="skin" type="button">Light skin</button></header>
+<nav><h2>Workflow examples</h2><select id="mode" aria-label="Icon mode"><option>branded</option><option>symbolic</option></select></nav>
+<main id="diagrams"></main>
+<nav><h2 id="count" aria-live="polite">Contact sheet</h2>
+<input type="search" aria-label="Search icons" placeholder="Search by name or concept"></nav>
+<section id="marks"></section>
+<script src="gallery-runtime.js"></script>
+<script src="../engine/graph.js"></script>
+<script src="gallery.js"></script>
+</html>

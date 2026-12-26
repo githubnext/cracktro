@@ -1,5 +1,5 @@
 ---
-keywords: graph layout, routing, MSAGL upgrade, precompute, massive graphs
+keywords: graph layout, routing, MSAGL upgrade, precompute, massive graphs, icon layout
 ---
 
 # Graph layout: choosing, precomputing, upgrading MSAGL
@@ -42,8 +42,10 @@ Precompute for visual quality across `graph/layout.mjs`, `graph/diagram.mjs` and
 2. Live graph too large for bundling/splines → `routing: "straight"`, short/no labels.
 3. `focus` steps or tour: overview → neighborhoods.
 4. Color by `group`, ≤ 8 groups.
-5. Assign role Octicons (`icon`) by rule ([file path](lsp.md#build-a-code-graph) for code).
+5. Assign [semantic icons](icons.md) by role, or legacy Octicons by [file path](lsp.md#build-a-code-graph).
    Leave ~half plain. Pick colors/icons before precomputing; both affect key.
+   State and mode preserve geometry but invalidate stale serialized badges.
+   For external `.cgl` files declare icon packs in the slide source before scaffolding.
 
 ## Precomputed layouts
 

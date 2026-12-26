@@ -1,5 +1,5 @@
 ---
-keywords: Cracktro3D, graph.scene3D, WebGL2, scene, meshes, camera, motion binding, simulation
+keywords: Cracktro3D, graph.scene3D, WebGL2, scene, meshes, camera, motion binding, simulation, icon billboards, icon textures
 ---
 
 # Cracktro3D
@@ -64,6 +64,41 @@ local/world composition, stable instanced variation and material modulation.
 | `geometries` | `{ path: { mode: "lines", positions: [0,0,0, 1,2,3] } }`. Flat XYZ triples; optional matching `normals`, zero-based `indices`. Modes: `triangles` (default), `lines` (pairs), `points`. |
 | `material` | `lit` (default with normals), `unlit` or a key in `materials`. Scene `light` points toward the light. Object `color` overrides material: `#rrggbb` or RGB floats 0–1. |
 | `materials` | `{ glass: { program: "lit", color: "#3388ff", opacity: .5 } }`. `depth` on; `cull`, `blend` off. Opacity below 1 enables blending. Draw opaque first, then translucent far to near. No sorting or blended depth writes. |
+
+## Spatial icons
+
+Use `icon` for a small world-space label. By default the plane faces the camera
+even when its parent rotates. Set `billboard: false` to stick the mark to a
+surface instead. Position it just above the surface to avoid depth conflicts.
+
+```js
+objects: [
+  { id: "rack", scale: [2, 2, 1] },
+  { id: "badge", icon: "infra.server", color: "#ffffff", billboard: false,
+    position: [0, 0, .51] },
+  { id: "destination", icon: "data.database", color: "#69f5db",
+    position: [0, 1.6, 0], scale: [.8, .8, 1] },
+]
+```
+
+The plane is centered at `position`. Keep X and Y scale equal for square
+marks. Draw these after opaque meshes: they test depth without writing it.
+Use the default unlit material or a named `unlit` program without custom
+uniforms. Each renderer caches one spatial texture per icon and optional
+`state` at preparation; `color`, opacity and instance tint can change
+each frame without repainting it. Omit `color` for original brand and
+badge colors. Disposal releases the textures.
+
+Keep the same names and conclusions in HTML. The [infrastructure walkthrough](cracktro3d/examples/deck/infrastructure.js)
+pairs each 3D stop with a `CracktroDeck.icons.svg` mark and a text readout.
+Scaffolded decks bundle literal IDs automatically. For this source-only
+example, run the following from the repository root before serving. Open
+`infrastructure.html` beside the examples index and advance twice to trace
+both server paths back to the same database. Don't commit the generated JS.
+
+```sh
+node skills/cracktro/icons/bundle.mjs skills/cracktro/cracktro3d/examples/infrastructure-icons.js infra.gateway infra.server data.database
+```
 
 ## Bind motion
 
@@ -190,6 +225,7 @@ node skills/cracktro/perf/perf.mjs --root skills/cracktro --path /cracktro3d/exa
 [Follow one write to two replicas](cracktro3d/examples/deck/replicas.js) ·
 [Watch work accumulate faster than it leaves](cracktro3d/examples/deck/backlog.js) ·
 [Find where two waves meet (advanced)](cracktro3d/examples/deck/interference.js) ·
+[Trace a write through the gateway](cracktro3d/examples/deck/infrastructure.js) ·
 [Sources and design decisions](cracktro3d/references.md)
 
 **Soundings:** open `#replicas`, interact to start the chip melody, then

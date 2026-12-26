@@ -3,9 +3,10 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
 import { resolveAxePath } from "../a11y/axe-path.mjs";
-import { gallery, synchronized } from "./gallery.mjs";
+import { gallery, synchronized, writeGallery } from "./gallery.mjs";
 import { compile } from "./index.mjs";
 import { fromUAS } from "./uas.mjs";
 
@@ -25,7 +26,7 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
   const projections = ["timeline", "sequence", "waterfall"].map(family => compile(fromUAS(records, family)));
   cpSync(new URL("./examples/", import.meta.url), join(dir, "diagram/examples"), { recursive: true });
   const panels = synchronized();
-  writeFileSync(join(dir, "diagram/examples/gallery.json"), JSON.stringify({ scenes, ...panels }));
+  writeGallery(pathToFileURL(join(dir, "diagram/examples/")), { scenes, ...panels });
   for (const file of ["runtime.js", "diagram.js", "animation.js", "applier.js", "slide-worker.js", "protocol.js",
     "worker", "operators", "migrations", "fonts", "soundtrack.js", "uas.js", "uas-explorer.js"])
     cpSync(new URL(`../engine/${file}`, import.meta.url), join(dir, "engine", file), { recursive: true });
@@ -104,10 +105,16 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
               issues.push([label,other]);
         }
         const svg = new DOMParser().parseFromString(player().exportSvg(), "image/svg+xml");
+        const writer = el.querySelector('[data-kind="card"][data-id="writer"]');
+        const icon = writer?.querySelector("svg")?.getBoundingClientRect();
+        if (icon && (!icon.width || icon.right > writer.querySelector(".label").getBoundingClientRect().left))
+          issues.push("writer icon overlaps label or has no width");
         return { issues, count: labels.length, name: el.getAttribute("aria-label"), valid: !svg.querySelector("parsererror,script,[tabindex],a[href]"),
+          exportedIcon: !!icon && !!svg.querySelector('[data-id="writer"] svg path'),
           invisible: [...el.querySelectorAll("[data-id]")].filter(n => getComputedStyle(n).opacity === "0" || n.style.display === "none").length };
       })()`);
       assert.deepEqual(metrics.issues, [], scene.family);
+      if (["architecture", "sequence"].includes(scene.family)) assert.ok(metrics.exportedIcon, scene.family);
       assert.ok(metrics.valid && metrics.name && metrics.count >= 3, JSON.stringify(metrics));
       assert.equal(metrics.invisible, 0, scene.family);
       if (axe) assert.deepEqual(await run(`axe.run(player().el, {

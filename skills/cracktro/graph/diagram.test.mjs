@@ -19,6 +19,29 @@ const SPEC = {
 const clone = o => JSON.parse(JSON.stringify(o));
 const inside = (D, r) => r.x >= -0.1 && r.y >= -0.1 && r.x + r.w <= D.frame.w + 0.1 && r.y + r.h <= D.frame.h + 0.1;
 
+test("semantic icons fit auto labels and bake into standalone fixed and auto output", () => {
+  const node = { id: "api", label: "Account\nservice", icon: "infra.server", state: "failure", iconMode: "symbolic" };
+  const auto = layoutDiagram({ title: "API", nodes: [node] });
+  const plain = layoutDiagram({ title: "API", nodes: [{ id: node.id, label: node.label }] });
+  assert.ok(auto.nodes[0].w >= plain.nodes[0].w + auto.fontSize);
+  const bounds = { x: 12, y: 28, w: 240, h: 108 };
+  const fixed = layoutDiagram({ title: "API", placement: "fixed", nodes: [{ ...node, ...bounds }], edges: [] });
+  for (const [key, value] of Object.entries(bounds)) assert.equal(fixed.nodes[0][key], value);
+  for (const d of [auto, fixed]) {
+    assert.deepEqual(d.diagnostics, []);
+    const svg = toSvg(d), js = toJs(d);
+    assert.match(svg, /class="dia-icon"/);
+    assert.match(svg, /<metadata>lucide: Lucide Contributors \(ISC\)/);
+    assert.match(svg, /<svg [^>]*>.*<path /);
+    assert.match(js, /class: "dia-icon"/);
+    assert.doesNotMatch(js, /CracktroDeck\.icons|innerHTML/);
+    assert.match(toLayout(d), /icon: "infra\.server", state: "failure", iconMode: "symbolic"/);
+    const x = Number(/class="dia-t" x="([^"]+)"/.exec(svg)[1]);
+    assert.ok(d.nodes[0].iconX + d.fontSize < x - 7 * d.fontSize * .3);
+  }
+  assert.throws(() => layoutDiagram({ nodes: [{ ...node, icon: "missing" }] }), /missing/i);
+});
+
 test("layoutDiagram is deterministic and returns slide-pixel boxes inside the frame", () => {
   const a = layoutDiagram(clone(SPEC)), b = layoutDiagram(clone(SPEC));
   assert.deepEqual(a, b);

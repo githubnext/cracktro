@@ -1,5 +1,6 @@
 /** Public API of the classic-script cracktro runtime. */
 interface Window {
+  CracktroIconRegistry?: (paths: Record<string, string[]>, grids: Record<string, number>) => CracktroDeck.IconRegistry;
   CracktroDiagram: typeof CracktroDiagram;
   CracktroLocalization?: {
     mountLocalization(options: { source: unknown; root: HTMLElement; storageKey: string; picker: boolean;
@@ -1410,8 +1411,34 @@ declare namespace CracktroDeck {
 
   /** An agentic engine with a mark in `CracktroDeck.aw` (gh-aw engine ids; `agy` is Antigravity). */
   type Engine = "codex" | "claude" | "copilot" | "pi" | "agy";
-  /** Exact keys of `aw.icons`; unsupported names throw rather than drawing a fallback. */
+  interface IconOptions {
+    size?: number;
+    color?: string;
+    mode?: "symbolic" | "branded" | "spatial";
+    state?: "pending" | "running" | "success" | "failure" | "blocked" | "skipped";
+    label?: string;
+  }
+  interface IconEntry {
+    readonly id: string;
+    readonly description: string;
+    readonly asset: string;
+    readonly keywords: readonly string[];
+    readonly aliases: readonly string[];
+    readonly fallback?: string | null;
+  }
+  interface IconRegistry {
+    resolve(name: string): IconEntry | null;
+    describe(name: string): IconEntry;
+    list(namespace?: string): IconEntry[];
+    search(query: string): IconEntry[];
+    svg(name: string, options?: IconOptions): SVGSVGElement;
+    draw(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, size: number, options?: IconOptions): void;
+    paths(name: string): string[];
+    notices(collections: string[]): string;
+  }
+  /** Legacy keys and selected namespaced identifiers. */
   type AwIconName =
+    | `${string}.${string}`
     | "copilot" | "claude" | "codex" | "pi" | "agy"
     | "tag" | "comment" | "pr" | "issue" | "repo" | "discussion" | "tasklist"
     | "stopwatch" | "merge" | "person" | "calendar" | "key" | "lock" | "repoLocked"
@@ -2101,6 +2128,7 @@ declare namespace CracktroDeck {
     readonly presenter: boolean;
     /** Helpers for drawing agentic workflows: engines, Octicons and flow nodes (agents, people, outputs, wires). */
     readonly aw: AW;
+    readonly icons: IconRegistry;
     /** The deck's fuzzy matcher, shared by the slide search and the graph viewer's node search. engine/graph.js keeps an identical copy for its search worker. */
     readonly fuzzy: Readonly<{
       /** Tightest window `[start, end)` of `text` holding the characters of `term` in order (at most 1.5× the term's length), or `null`. */

@@ -9,13 +9,14 @@ import { createServer } from "node:http";
 import { test } from "node:test";
 import { findChrome, launch } from "../perf/perf.mjs";
 import { msagl, Graph } from "./layout.mjs";
+import { iconBundle } from "../icons/bundle.mjs";
 
 const file = (/** @type {string} */ p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const SMALL = { nodes: [{ id: "api", group: "svc" }, { id: "db", shape: "ellipse", group: "data" }, { id: "cache", shape: "diamond" }], edges: [["api", "db", "reads"], ["api", "cache"], ["cache", "db"]] };
 const PRE = Graph.layoutSync(msagl(), SMALL, { direction: "LR" });
 const CLUSTERED = Graph.layoutSync(msagl(), JSON.parse(file("./clusters-example.json")), { direction: "LR" });
 const FILES = new Map([
-  ["/runtime.js", file("../engine/runtime.js")],
+  ["/runtime.js", iconBundle('["dev.docker", "ci.runner", "git.pr"]') + file("../engine/runtime.js")],
   ["/shared/msagl.js", file("../engine/msagl.js")],
   ["/shared/graph.js", file("../engine/graph.js")],
   ["/pre.json", JSON.stringify(PRE)],
@@ -70,6 +71,20 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         out.clusters = { svg: csvg.el.querySelectorAll(".cg-cluster").length, svgLabels: csvg.el.querySelectorAll(".cg-cluster-label").length,
           webgl: cweb.el.querySelectorAll(".cg-cluster").length, webglGroup: !!cweb.el.querySelector(".cg-cs g[transform]") };
         csvg.destroy(); cweb.destroy();
+        const iconLayout = await G.layout({ nodes: [{ id: "runner", icon: "ci.runner", state: "success" },
+          { id: "docker", icon: "dev.docker" }, { id: "copy", icon: "dev.docker" }], edges: [["runner", "docker"], ["runner", "copy"]] });
+        const svgMarks = G.view(document.getElementById("cs"), iconLayout, { renderer: "svg" });
+        const gpuMarks = G.view(document.getElementById("cw"), iconLayout, { renderer: "webgl" });
+        svgMarks.select("runner");
+        const { icons, aw } = CracktroDeck;
+        const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+        icons.draw(ctx, "dev.docker", 0, 0, 64);
+        out.icons = { announced: svgMarks.describe().includes("success"),
+          count: svgMarks.el.querySelectorAll(".cg-i svg").length,
+          alias: aw.iconSvg("git.pr").querySelector("path").getAttribute("d") === icons.paths("git.pull-request")[0],
+          legacy: icons.svg("merge").querySelector("path").getAttribute("d") === aw.icons.merge[0],
+          color: [...ctx.getImageData(20, 30, 1, 1).data], entries: gpuMarks.textures().entries };
+        svgMarks.destroy(); gpuMarks.destroy();
         const l = await G.layout(small, { direction: "LR" });
         out.small = { algorithm: l.engine.algorithm, arrows: l.edges.filter(e => e.arrow).length, key: l.key === G.graphKey(small, { direction: "LR" }) };
         const v = G.view(document.getElementById("a"), l, { renderer: "svg" });
@@ -373,6 +388,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     const r = result.value;
     assert.equal(r.deckUi, true);
     assert.deepEqual(r.clusters, { svg: 4, svgLabels: 4, webgl: 4, webglGroup: true }, "nested cluster frames render in SVG and above WebGL geometry");
+    assert.deepEqual(r.icons, { announced: true, count: 3, alias: true, legacy: true, color: [36, 150, 237, 255], entries: 4 });
     assert.deepEqual(r.small, { algorithm: "layered", arrows: 3, key: true });
     assert.deepEqual(r.svg, { renderer: "svg", nodes: 3, bar: true });
     assert.match(r.search, /^cache: 2 neighbors/);

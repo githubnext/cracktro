@@ -1,0 +1,12 @@
+{
+  "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/LICENSE": "121194741d4a915b9f5890fdd6dd95121f9b1f816517c792358d72d7c838d664",
+  "https://raw.githubusercontent.com/kubernetes/community/fe52063599ddeecef8f13aaa405d5d382e87ba49/LICENSE": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+  "https://raw.githubusercontent.com/kubernetes/community/fe52063599ddeecef8f13aaa405d5d382e87ba49/icons/svg/resources/unlabeled/pod.svg": "3356f7ca970f811da2b1aa34a0f13e846255378727809ab6629837a842db0a2d",
+  "https://raw.githubusercontent.com/kubernetes/community/fe52063599ddeecef8f13aaa405d5d382e87ba49/icons/svg/resources/unlabeled/svc.svg": "a86fad881253c4d7abbe7413c0efbca2e7dde7e54a55774f79349494bd823990",
+  "https://raw.githubusercontent.com/lucide-icons/lucide/d12716834ef2abe45c351e72f023ab69b6738fe2/LICENSE": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+  "https://raw.githubusercontent.com/primer/octicons/29e4a4b83fd280f6bb05ac903e5ea36aa80001b7/LICENSE": "da259c8bd0de62713ccdcf88910aebca810644f98c2c912bad814fc79ea778df",
+  "https://registry.npmjs.org/@iconify-json/devicon/-/devicon-1.2.95.tgz": "3000e4a9bad327e9c3f320bdf268786513893e949507ebc6cf1f0de2897bb9b7",
+  "https://registry.npmjs.org/@iconify-json/lucide/-/lucide-1.2.169.tgz": "0c99802a0ff59e851ada344f35f955b78dc559543f50aaa35117e4ce3a5481b8",
+  "https://registry.npmjs.org/@iconify-json/octicon/-/octicon-1.2.42.tgz": "15ee9363b8d32cde626aa76d968f10a2c4438362f673085306fc4dfd56347309",
+  "https://registry.npmjs.org/@iconify-json/simple-icons/-/simple-icons-1.2.107.tgz": "78f8143daf00282146d008cc434ff026167f65fc876bf0d589f8048fd9835113"
+}

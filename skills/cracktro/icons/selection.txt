@@ -1,0 +1,81 @@
+# id|asset (default Lucide)|description|keywords|aliases|symbolic fallback
+git.repository|octicon:repo-24|Source repository|code github|git.repo|
+git.branch|octicon:git-branch-24|Git branch|fork version||
+git.commit|octicon:git-commit-24|Git commit|revision sha||
+git.pull-request|octicon:git-pull-request-24|Pull request|change github|git.pr|
+git.merge|octicon:git-merge-16|Merge branches|integrate||
+git.review|octicon:code-review-24|Code review|feedback diff||
+ci.workflow|octicon:workflow-24|CI workflow|pipeline actions|ci.pipeline|
+ci.trigger|octicon:zap-24|Workflow trigger|event webhook||
+ci.job|list-checks|CI job|task steps||
+ci.runner|monitor-cog|Workflow runner|executor worker actions|ci.executor|
+ci.build|hammer|Build software|compile bundle||
+ci.test|flask-conical|Run tests|verify suite||
+ci.artifact|octicon:package-24|Build artifact|package binary||
+ci.cache|archive|Dependency cache|restore dependencies||
+cd.deployment|rocket|Application deployment|delivery release|cd.deploy|
+cd.environment|layers|Deployment environment|production staging||
+cd.rollout|unfold-horizontal|Progressive rollout|deployment canary||
+cd.rollback|undo-2|Roll back release|deployment revert||
+cd.approval|badge-check|Deployment approval|gate authorize||
+infra.server|server|Server|host compute vm||
+infra.container|container|Application container|runtime image||
+infra.cluster|boxes|Compute cluster|nodes orchestration||
+infra.network|network|Private network|vpc topology||
+infra.gateway|router|Network gateway|ingress api||
+infra.load-balancer|split|Load balancer|traffic proxy|infra.lb|
+infra.pod|k8s:pod|Kubernetes pod|k8s workload|k8s.pod|infra.container
+infra.service|k8s:svc|Kubernetes service|k8s svc|k8s.service|infra.network
+data.database|database|Database|sql persistence|data.db|
+data.storage|hard-drive|Persistent storage|disk volume||
+data.queue|list-ordered|Message queue|fifo broker||
+data.stream|radio|Event stream|pubsub events||
+data.warehouse|warehouse|Data warehouse|analytics lake||
+data.index|search|Search index|retrieval vector||
+security.firewall|brick-wall|Network firewall|egress filter||
+security.identity|fingerprint-pattern|Identity|authentication login||
+security.secret|key-round|Secret|credential token||
+security.permission|shield-check|Access permission|authorization role||
+security.policy|scroll-text|Security policy|rules compliance||
+security.sandbox|original:M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22M8 5L16 10|Isolated sandbox|isolation execution||
+observability.logs|logs|Event logs|logging diagnostics||
+observability.metrics|chart-no-axes-combined|Service metrics|monitoring telemetry||
+observability.traces|route|Distributed traces|spans tracing||
+observability.alert|bell|Incident alert|pager response||
+observability.dashboard|layout-dashboard|Monitoring dashboard|panels status||
+cloud.compute|cloud-cog|Cloud compute|instance server||
+cloud.aws.ec2|server|Amazon EC2 instance|aws compute||
+cloud.aws.s3|hard-drive|Amazon S3 bucket|aws storage||
+cloud.aws.eks|boxes|Amazon EKS cluster|aws kubernetes||
+cloud.azure.vm|server|Azure virtual machine|microsoft compute||
+cloud.azure.blob|hard-drive|Azure Blob Storage|microsoft storage||
+cloud.azure.aks|boxes|Azure Kubernetes Service|microsoft cluster||
+cloud.gcp.gce|server|Google Compute Engine|gcp compute||
+cloud.gcp.gcs|hard-drive|Google Cloud Storage|gcp bucket||
+cloud.gcp.gke|boxes|Google Kubernetes Engine|gcp cluster||
+dev.docker|simple-icons:docker|Docker|container runtime||infra.container
+dev.typescript|devicon:typescript|TypeScript|language ts|dev.ts|dev.code
+dev.react|devicon:react|React|framework frontend||dev.code
+dev.code|file-code|Source code|language framework||
+dev.npm|simple-icons:npm|npm|package manager node||ci.artifact
+dev.actions|simple-icons:githubactions|GitHub Actions|automation pipeline|dev.github-actions|ci.workflow
+dev.prometheus|simple-icons:prometheus|Prometheus|metrics monitoring||observability.metrics
+agent.agent|bot|AI agent|assistant automation||
+agent.model|brain|Language model|llm inference|agent.llm|
+agent.prompt|square-terminal|Agent prompt|instruction input||
+agent.context|original:M8 3H3V21H8M16 3H21V21H16M8 9H16M8 13H13M8 17H15|Context window|tokens documents||
+agent.memory|cpu|Agent memory|recall state||
+agent.tool|wrench|Callable tool|function action||
+agent.mcp|original:M3 5H7Q12 5 12 10V14Q12 19 17 19H21M3 19H7Q12 19 12 14V10Q12 5 17 5H21M18 2L21 5L18 8M18 16L21 19L18 22|Model Context Protocol gateway|mcp connector tools|agent.gateway|
+agent.grader|clipboard-check|Agent grader|evaluation judge score||
+aw.safe-output|original:M11 3L3 6V12Q3 18 11 22Q15 20 17 17M11 3L18 6V8M8 12L10 14L14 10M16 12H22M19 9L22 12L19 15|Validated safe output|publish write guard|aw.safe-outputs|
+aw.activation|original:M5 5A10 10 0 1 0 19 5M12 2V12M8 9L12 13L16 9|Workflow activation|start event||
+aw.work-queue|original:M3 5H15M3 12H12M3 19H15M15 12H22M19 9L22 12L19 15|Workflow work queue|dispatch jobs||
+aw.audit|original:M13 3H4V21H15M7 7H11M7 11H9M7 15H10M20 12A4 4 0 1 1 12 12A4 4 0 1 1 20 12M19 15L22 18|Workflow audit|evidence inspection||
+aw.checkpoint|original:M3 18H21M6 15V21M18 15V21M7 7L11 11L18 3|Workflow checkpoint|resume milestone||
+aw.guardrail|original:M3 7H21V14H3ZM6 14V21M18 14V21M5 14L10 7M13 14L18 7|Workflow guardrail|constraints safety||
+people.developer|octicon:person-24|Developer|author engineer||
+people.maintainer|user-cog|Maintainer|owner admin||
+people.reviewer|user-check|Reviewer|approver human||
+people.team|users|Team|group contributors||
+people.organization|octicon:organization-24|Organization|company enterprise|people.org|
