@@ -93,13 +93,18 @@ export function timePage(s, domain = s.domain) {
     if (s.spans) {
       parts.push(text("label", cx, cy, x.label, 24, "start"), text("sub", w - 16, cy, format(x.end - x.start), 21, "end"));
       if (depth(x)) parts.push(path("nest", `M${cx - 17},${cy - 15}L${cx - 17},${cy}L${cx - 6},${cy}`));
-      for (const id of list(x.dependsOn)) {
-        const dep = byId.get(id);
-        if (!yAt.has(id) || dep.end < start || x.start < start) continue;
-        const u = px(dep.end), v = yAt.get(id), sign = Math.sign(cy - v), tip = cy - sign * 16;
+      // Route nearer rows to the innermost ports so farther arrivals don't cross them.
+      const distance = id => Math.abs(cy - yAt.get(id));
+      const deps = [...new Set(list(x.dependsOn))].filter(id => yAt.has(id) && byId.get(id).end >= start && x.start >= start)
+        .sort((p, q) => distance(p) - distance(q));
+      let above = 0, below = 0;
+      for (const id of deps) {
+        const u = px(byId.get(id).end), v = yAt.get(id), sign = Math.sign(cy - v);
+        const port = a + 14 * (sign > 0 ? above++ : below++), tip = cy - sign * (a === b ? 11 : 16);
         const mid = v + sign * rowHeight / 2;
-        wires.push(mark({ id: x.id, from: id, to: x.id }, "dependency",
-          route(`M${u},${v}L${u},${mid}L${a},${mid}L${a},${tip}`, [a, mid], [a, tip], 10)));
+        if (port > b) parts.push(line("nest", port - 14, tip, port, tip));
+        wires.push(mark({ id: `dependency:${id}->${x.id}`, from: id, to: x.id }, "dependency",
+          route(`M${u},${v}L${u},${mid}L${port},${mid}L${port},${tip}`, [port, mid], [port, tip], 10)));
       }
     } else parts.push(text("label", cx, cy - 28, x.label, 23));
     if (a === b) parts.push(path("point", `M${a},${cy - 11}L${a + 11},${cy}L${a},${cy + 11}L${a - 11},${cy}Z`));

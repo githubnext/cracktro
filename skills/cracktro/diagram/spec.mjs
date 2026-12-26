@@ -114,6 +114,7 @@ export function schema(family) {
     if (key === "steps") continue;
     const fields = Object.fromEntries(keysFor(key).map(k => [k, types[k] ?? string]));
     fields.bind = bindings(markChannels(key));
+    if (key === "spans") fields.parent = { ...id, type: ["string", "null"] };
     if (fields.type) fields.type = { enum: key === "regions" ? regions : families[family].split(" ") };
     root[key] = array({ ...record(fields, required[key] ?? ["id"]), not: { required: ["url", "evidence"] } },
       key === main || key === "participants" ? 1 : 0);
@@ -319,6 +320,7 @@ export function normalize(input) {
         fail("time", x.id, "Missing or reversed time", "Use recorded start/end in one unit; show instants as events");
       if (x.lane != null) check(x.lane, s.lanes, x.id);
       if (x.track != null && (!text(x.track) || x.lane != null)) fail("track", x.id, "Invalid track", "Use a track name or a lane ID, not both");
+      if (x.parent === null) delete x.parent;
       if (x.parent != null) {
         check(x.parent, s.spans ?? [], x.id);
         const p = ids.get(x.parent);

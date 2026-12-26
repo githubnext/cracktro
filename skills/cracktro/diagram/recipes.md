@@ -149,8 +149,10 @@ Use `note` for a short note and `time` for a recorded display value. Regions
 (`alt`, `else`, `loop`, `parallel`, `phase`) and activations name inclusive
 message ranges. By default each step traces one exchange and highlights both
 endpoints. `pageSize` caps exchanges; automatic breaks also consider height
-and active columns. When overriding steps, include `advance` for each intended
-page. Keep the same participants in the same relative order.
+and active columns. A participant with an ongoing activation keeps a column
+even on pages where it sends and receives nothing. When overriding steps,
+include `advance` for each intended page. Keep participants in the same
+relative order.
 
 ## Time
 
@@ -177,6 +179,8 @@ const waterfall = diagram.waterfall({
 Each event or span needs `start`, spans also need `end`. Use a named `track`
 or a `lane` ID from `lanes` for timelines. Set `timing` globally or per item:
 `measured` or `inferred` needs `source` or `evidence`; `illustrative` must
-not be described as recorded. Spans can nest with `parent`; `dependsOn` names
-completed predecessors. Mark `critical:true` only with evidence or as an
-explicit illustration. Never add parent and child durations together.
+not be described as recorded. Omit `parent` or use `parent:null` on roots;
+name the enclosing span on children. Use `dependsOn` for one completed
+predecessor or an array such as `dependsOn:["scan","tests"]` for a join.
+Mark `critical:true` only with evidence or as an explicit illustration.
+Never add parent and child durations together.

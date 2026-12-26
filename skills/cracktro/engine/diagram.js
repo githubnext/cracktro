@@ -118,16 +118,24 @@
     const progress = scenes[0].bind?.progress;
     if (scenes.some(scene => scene.bind?.progress !== progress)) throw new Error("Use one progress binding across a diagram tour");
     const orders = new Map(scenes.map(scene => [scene, new Map(scene.order.map((id, i) => [id, i]))]));
+    const labels = new Map(scenes.map(scene => [scene, new Map(scene.pages.flatMap(page =>
+      page.marks.filter(m => m.label).map(m => [m.id, m.label])))]));
+    function endpoints(scene, { from, to }) {
+      const names = labels.get(scene);
+      return `${names.get(from) ?? from} to ${names.get(to) ?? to}`;
+    }
     const cache = new Map();
     function build({ scene, page }) {
       const group = s("g");
       const marks = page.marks.map(m => {
-        const title = [m.label ?? m.id, m.sublabel, m.role, m.from && `${m.type ?? m.kind} from ${m.from} to ${m.to}`,
+        const relation = m.from && `${m.type ?? m.kind} from ${endpoints(scene, m)}`;
+        const name = m.label ?? relation ?? m.id;
+        const title = [name, m.sublabel, m.role, m.label && relation,
           m.time, m.note, m.critical && "critical path", m.description].filter(Boolean).join(". ");
         const ev = typeof m.evidence === "string" ? scene.evidence[m.evidence] : m.evidence;
-        const tip = !ev && !m.url && m.description && !m.timing ? { title: m.label ?? m.id, text: m.description } : undefined;
+        const tip = !ev && !m.url && m.description && !m.timing ? { title: name, text: m.description } : undefined;
         const trigger = aw.tooltipAttrs(tip, ev);
-        if (ev) trigger["aria-label"] = `${title}. ${trigger["aria-label"]}`;
+        if (trigger) trigger["aria-label"] = `${title}${/[.!?]$/.test(title) ? "" : "."} ${trigger["aria-label"]}`;
         const elements = m.parts.map(part);
         if (m.alternate) m.parts.forEach(([tag], i) => {
           if (tag === "icon") elements[i].dataset.origin = elements[i].getAttribute("transform");
@@ -155,18 +163,19 @@
         const beam = wire && (m.bind?.beam || beamIds.has(m.id)) && beamFor(wire);
         decorate?.(g, m);
         group.append(g);
-        return { m, g, elements, wire, hit, beam, action: link ?? (trigger && g),
+        return { m, g, elements, wire, hit, beam, action: link ?? (trigger && g), visibility: 1,
           head: g.querySelector(".head"), bar: g.querySelector(".bar") };
       });
       const cursor = page.axis && s("path", { class: "cursor", "aria-hidden": true, d: `M0,${page.axis.top}V${page.axis.bottom}` });
       if (cursor) group.prepend(cursor);
-      return { group, marks, cursor, beams: marks.filter(x => x.beam) };
+      const byId = new Map(marks.map(mark => [mark.m.id, mark]));
+      return { group, marks, byId, cursor, beams: marks.filter(x => x.beam) };
     }
     const view = item => {
       if (!cache.has(item.page)) cache.set(item.page, build(item));
       return cache.get(item.page);
     };
-    let done = 0, current, cancelled = false, fraction = 1, applied;
+    let done = 0, current, cancelled = false, fraction = 1, applied, followedTime, presenter = false;
     function cursorAt(value) {
       const { page } = tour[done], axis = page.axis;
       if (!axis) return;
@@ -174,6 +183,12 @@
       const show = Number.isFinite(value) && value >= axis.start && value <= axis.end;
       cursor.style.display = show ? "" : "none";
       if (show) cursor.setAttribute("transform", `translate(${axis.left + (value - axis.start) / (axis.end - axis.start) * (axis.right - axis.left)} 0)`);
+    }
+    function refreshCursor() {
+      const { scene, page, pose } = tour[done];
+      const start = tour[done - 1]?.pose.cursor ?? page.axis?.start;
+      const time = pose.cursor == null ? null : start + (pose.cursor - start) * fraction;
+      cursorAt(scene.bind?.cursor && applied ? read(applied, scene.bind.cursor) : followedTime ?? time);
     }
     function seek(index, progress = 1, values) {
       if (!Number.isInteger(index) || !tour[index] || !Number.isFinite(progress)) throw new RangeError("Invalid diagram seek");
@@ -183,7 +198,7 @@
       const prev = tour[index - 1] ?? item, p = reduced ? 1 : clamp(progress);
       fraction = p;
       applied = values;
-      const { group, marks, beams } = view(item);
+      const { group, marks, byId, beams } = view(item);
       const order = orders.get(scene), priorOrder = orders.get(prev.scene);
       const amount = (key, fallback) => key && values ? clamp(read(values, key)) : fallback;
       const layout = amount(scene.bind?.layout, 0);
@@ -221,7 +236,8 @@
         for (const part of beam.children)
           part.setAttribute("stroke-dashoffset", String(parseFloat(part.getAttribute("stroke-dasharray")) - 100 * t));
       }
-      for (const { m, g, elements, wire, hit, beam, action, head, bar } of marks) {
+      for (const mark of marks) {
+        const { m, g, elements, wire, hit, beam, head, bar } = mark;
         if (m.alternate) {
           layoutAt(m, elements, layout);
           if (hit) hit.setAttribute("d", wire.getAttribute("d"));
@@ -233,23 +249,21 @@
           if (strength) g.style.setProperty("--pulse", `${strength * 100}%`);
           else g.style.removeProperty("--pulse");
         }
-        const hide = hidden(m.id) || hidden(m.target) || hidden(m.from) || hidden(m.participant) ||
+        const id = m.kind === "dependency" ? m.to : m.id;
+        const hide = hidden(id) || hidden(m.from) || hidden(m.participant) ||
           (m.kind !== "activation" && m.kind !== "region" && hidden(m.to));
-        const dim = pose.dim.includes(m.id) || (pose.focus.length && m.id && !pose.focus.includes(m.id));
-        const trace = amount(m.bind?.trace, clamp(legAt(pose, pose.trace, m.id, p) ?? 1));
-        const alpha = Math.min(opacity.get(m.id) ?? 1, opacity.get(m.target) ?? 1,
+        const dim = pose.dim.includes(id) || (pose.focus.length && id && !pose.focus.includes(id));
+        const trace = amount(m.bind?.trace, clamp(legAt(pose, pose.trace, id, p) ?? 1));
+        const alpha = Math.min(opacity.get(m.id) ?? 1,
           opacity.get(m.from) ?? 1, opacity.get(m.to) ?? 1, opacity.get(m.participant) ?? 1);
-        const emphasis = amount(m.bind?.emphasis, pose.hot.includes(m.id) || pose.focus.includes(m.id) ? 1 : 0);
+        const emphasis = amount(m.bind?.emphasis, pose.hot.includes(id) || pose.focus.includes(id) ? 1 : 0);
         g.classList.toggle("hot", emphasis >= .5);
         if (m.bind?.emphasis) for (const el of elements) {
           if (el.matches(".plate,.wire,.head,.bar,.point,.frame")) el.style.strokeWidth = String(2 + 4 * emphasis);
         }
-        const entering = prev.pose.hidden.includes(m.id) || priorOrder.get(m.id) > prev.pose.limit;
+        const entering = prev.pose.hidden.includes(id) || priorOrder.get(id) > prev.pose.limit;
         const before = transition && !entering && m.box && prev.page.marks.find(x => x.id === m.id && x.box)?.box;
-        const visibility = alpha * (dim ? .23 : 1) * (entering || transition && !before ? framing : 1);
-        if (action && hide && action === document.activeElement) action.blur();
-        g.style.display = hide || visibility === 0 ? "none" : "";
-        g.style.opacity = String(visibility);
+        mark.visibility = hide ? 0 : alpha * (dim ? .23 : 1) * (entering || transition && !before ? framing : 1);
         g.removeAttribute("transform");
         if (before && p < 1) {
           const dx = (before.x + before.w / 2) * page.frame.w / prev.page.frame.w - m.box.x - m.box.w / 2;
@@ -266,8 +280,14 @@
         }
         if (bar) bar.setAttribute("width", String(m.parts.find(([, a]) => a.class === "bar")[1].width * trace));
       }
-      const start = prev.pose.cursor ?? page.axis?.start;
-      cursorAt(scene.bind?.cursor && values ? read(values, scene.bind.cursor) : pose.cursor == null ? null : start + (pose.cursor - start) * p);
+      // Resolve annotations after their targets, including endpoint visibility and reveal fades.
+      for (const { m, g, action, visibility } of marks) {
+        const alpha = m.target ? Math.min(visibility, byId.get(m.target).visibility) : visibility;
+        if (action && !alpha && action === document.activeElement) action.blur();
+        g.style.display = alpha === 0 ? "none" : "";
+        g.style.opacity = String(alpha);
+      }
+      refreshCursor();
     }
     function sample(frame, followSteps = false) {
       if (cancelled) return;
@@ -277,7 +297,7 @@
       } else {
         // A presenter-owned player may already have advanced past an in-flight worker frame.
         const step = Math.min(count, frame.domains.step);
-        if (followSteps || step === done)
+        if (followSteps || !presenter || step === done)
           seek(step, frame.domains.direction < 0 ? 1 : frame.values[`--reveal-${step}`] ?? 1, frame.values);
       }
     }
@@ -290,17 +310,21 @@
       } }, stepMs, stillMs: 0, diagram: { host: el },
     } : undefined;
     const cancel = () => { cancelled = true; seek(done, 1, applied); };
+    function present(index, progress = 1) {
+      presenter = true;
+      seek(index, progress);
+    }
     /** @type {CracktroDiagram.Player["hooks"]} */
     const hooks = {
       graph, steps: () => [done, count], stepNav: tour.some(item => item.pose.stop != null),
       describe() {
         const { pose, page, scene } = tour[done];
         const message = page.marks.find(m => m.kind === "message" && (pose.trace.includes(m.id) || pose.beam?.includes(m.id)));
-        return pose.label ?? (message ? `${message.from} to ${message.to}: ${message.label}` : scene.description ?? scene.title);
+        return pose.label ?? (message ? `${endpoints(scene, message)}: ${message.label}` : scene.description ?? scene.title);
       },
-      enter(direction) { cancelled = false; seek(direction < 0 ? count : 0); },
-      onNext() { if (done >= count) return false; seek(done + 1, 0); return true; },
-      onPrev() { if (!done) return false; seek(done - 1); return true; },
+      enter(direction) { cancelled = false; present(direction < 0 ? count : 0); },
+      onNext() { if (done >= count) return false; present(done + 1, 0); return true; },
+      onPrev() { if (!done) return false; present(done - 1); return true; },
       leave: cancel, still() { seek(progress ? done : count, 1, applied); },
     };
     function exportSvg() {
@@ -333,9 +357,13 @@
     }
     seek(0);
     function follow(explorer) {
-      const sync = ({ t }) => { if (!cancelled) cursorAt(t); };
+      const sync = ({ t }) => {
+        followedTime = t;
+        if (!cancelled) refreshCursor();
+      };
       sync(explorer.state);
-      return explorer.on("frame", sync);
+      const stop = explorer.on("frame", sync);
+      return () => { stop(); followedTime = undefined; };
     }
     const player = { el, hooks, seek, sample, cancel, cursorAt, exportSvg, follow };
     players.set(el, player);

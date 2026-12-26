@@ -38,7 +38,7 @@ function tourSteps(s, pages, diagnostics) {
       error(`Target ${id} is outside the visible diagram`);
       return step;
     }
-    step.label ??= m.label ?? (m.from ? `${m.from} → ${m.to}` : id);
+    step.label ??= m.label ?? (m.from ? `${targets.get(m.from).label} → ${targets.get(m.to).label}` : id);
     step.focus = [id];
     if (m.kind === "edge" || m.kind === "message") {
       step.focus.push(m.from, m.to);

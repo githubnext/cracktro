@@ -22,15 +22,17 @@ function main() {
   const { diagnostics, scene } = inspect(input);
   const ok = !!scene && (!values.strict || !diagnostics.length);
   const report = { ok, diagnostics, family: input?.family, pages: scene?.pages.length, steps: scene && scene.poses.length - 1 };
-  if (command === "compile" && ok) {
-    const data = JSON.stringify(scene) + "\n";
-    if (values.out) writeFileSync(values.out, data);
-    else process.stdout.write(data);
-    if (values.out || diagnostics.length) console.error(JSON.stringify(report));
+  if (command === "compile") {
+    if (ok) {
+      const data = JSON.stringify(scene) + "\n";
+      if (values.out) writeFileSync(values.out, data);
+      else process.stdout.write(data);
+    }
+    if (!ok || values.out || diagnostics.length) console.error(JSON.stringify(report));
   } else {
     console.log(JSON.stringify(command === "inspect" ? { ...report, scene } : report, null, 2));
-    if (!ok) process.exitCode = 1;
   }
+  if (!ok) process.exitCode = 1;
 }
 
 try {

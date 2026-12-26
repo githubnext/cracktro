@@ -39,6 +39,7 @@ import { createBuild } from "./build/index.js";
 import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands } from "./build/deck.js";
+import { parseObjectLiteral, tokenizeWithSpans } from "./build/split.js";
 import { checkImages, renderImages } from "./build/images.js";
 import { checkpointsMode, enginesMode, findLayoutRoot, findWorkspace, LAYOUT, layoutSource, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
@@ -255,6 +256,14 @@ const mentions = (text, use) => {
   return new RegExp(`(?<![\\w-])${escaped}${/\w$/.test(use) ? "(?!\\w)" : ""}`).test(text);
 };
 
+function hasDiagramGraph(sources) {
+  if (!/\bdiagram\b/.test(sources)) return false;
+  // deckSources prepends index.html; quotes in HTML prose aren't JS string delimiters.
+  const tokens = tokenizeWithSpans(sources.replace(/^\s*<[\s\S]*?<\/html\s*>/i, ""));
+  return tokens.some((key, i) => (key.staticText ?? key.text) === "graph" && [":", "="].includes(tokens[i + 1]?.text)
+    && parseObjectLiteral(tokens, i + 2)?.props.has("diagram"));
+}
+
 // Optional module names a deck uses: those its sources mention plus `selected`, with their dependencies.
 export function optionalModules(sources = "", selected = []) {
   const unknown = selected.filter(name => !Object.hasOwn(OPTIONAL_ENGINE, name));
@@ -268,7 +277,7 @@ export function optionalModules(sources = "", selected = []) {
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
   if (/\bvisual["']?\s*:\s*["']voxels["']/.test(sources)) add("voxels");
   if (/\bgraph\b/.test(sources)) {
-    if (/(?<![\w-])diagram["']?\s*:|\bgraph["']?\s*:\s*\{\s*diagram\s*[,}]|,\s*diagram\s*\}/.test(sources)) add("diagram");
+    if (hasDiagramGraph(sources)) add("diagram");
     if (/\bshader["']?\s*:|[{,]\s*shader\s*[,}]/.test(sources)) add("shaders");
     if (/\bsim["']?\s*:|[{,]\s*sim\s*[,}]/.test(sources)) add("sim");
   }

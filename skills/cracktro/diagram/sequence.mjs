@@ -7,23 +7,25 @@ export function sequencePages(s) {
   let rows = [], height = 152;
   for (const [i, m] of s.messages.entries()) {
     const notes = noteFor(s, m.id);
-    const regions = s.regions.filter(r => at.get(r.from) <= i && at.get(r.to) >= i);
+    const overlaps = r => at.get(r.from) <= i && at.get(r.to) >= i;
+    const regions = s.regions.filter(overlaps);
     const label = [m.label, m.time].filter(x => x != null).join("  /  ");
     const h = 76 + (m.from === m.to ? 32 : 0) + 30 * (notes.length + (m.note ? 1 : 0));
     const headers = regions.filter(r => r.from === m.id);
-    const participants = new Set([m.from, m.to, ...rows.flatMap(r => [r.m.from, r.m.to])]);
-    if (rows.length && (participants.size > 6 || rows.length >= (s.pageSize ?? 7) || height + h + headers.length * 38 > s.frame.h - 20)) {
+    const participants = [m.from, m.to, ...s.activations.filter(overlaps).map(a => a.participant)];
+    const used = new Set([...participants, ...rows.flatMap(r => r.participants)]);
+    if (rows.length && (used.size > 6 || rows.length >= (s.pageSize ?? 7) || height + h + headers.length * 38 > s.frame.h - 20)) {
       pages.push(rows);
       rows = []; height = 152;
     }
     const top = rows.length ? headers : regions;
     height += top.length * 38;
-    rows.push({ m, i, notes, label, y: height + 48, top, h });
+    rows.push({ m, i, notes, label, y: height + 48, top, h, participants });
     height += h;
   }
   pages.push(rows);
   return pages.map(rows => {
-    const used = new Set(rows.flatMap(r => [r.m.from, r.m.to]));
+    const used = new Set(rows.flatMap(r => r.participants));
     const columns = s.participants.filter(p => s.participants.length <= 6 || used.has(p.id));
     const sizes = columns.map(p => cardSize(s, p, 27));
     const gaps = sizes.slice(1).map((b, i) => (sizes[i].w + b.w) / 2 + 42);
@@ -56,7 +58,7 @@ export function sequencePages(s) {
     }
     for (const a of s.activations) {
       const group = range(a);
-      if (!group.length || !xs.has(a.participant)) continue;
+      if (!group.length) continue;
       marks.push(mark(a, "activation", [rect("active-bar", xs.get(a.participant) - 7, group[0].y - 8, 14, group.at(-1).y - group[0].y + 16, 4)]));
     }
     marks.push(...headers);

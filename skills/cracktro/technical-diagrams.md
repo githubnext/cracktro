@@ -46,17 +46,21 @@ node diagram/cli.mjs compile request.json --strict --out request.scene.json
 `validate` additionally checks references, semantics and layout. `inspect` adds `scene` (pages, marks, primitive
 geometry, semantic IDs, absolute poses). Diagnostics have `severity`, `code`,
 `path`, `message`, `repair`. Errors and strict warnings exit nonzero and do not
-replace output. Without `--out`, successful compilation emits **only** the scene
-on stdout; diagnostics use stderr. In Node use `inspect(spec)` for repairs or
+replace output. Without `--out`, `compile` writes **only** the scene to stdout
+and leaves it empty on failure. Compilation diagnostics go to stderr;
+`validate` and `inspect` print their diagnostic reports on stdout.
+In Node use `inspect(spec)` for repairs or
 `compile(spec)` / `diagram.<family>(options)` for a scene. The builder supplies
 version, family and a fallback title; always write the audience-facing claim.
 
 ## Mount in a slide
 
-Scaffold with `--with diagram` or let the scaffold detect `CracktroDiagram`
-in deck code. Load `diagram.js` after `runtime.js`. Pass reviewed JSON data
-as `scene`. Serve over HTTP(S) for the animation worker. Never import code or
-fetch resources from diagram data. A `url` is for user-initiated navigation only.
+Scaffold detects `CracktroDiagram` and native outputs such as
+`graph: { signals, diagram, stillMs: 900 }` in deck code. Use `--with diagram`
+when assembling a graph dynamically. Load `diagram.js` after `runtime.js`.
+Pass reviewed JSON data as `scene`. Serve over HTTP(S) for the animation
+worker. Never import code or fetch resources from diagram data. A `url` is for
+user-initiated navigation only.
 
 ```js
 function diagramSlide(scene) {
@@ -116,7 +120,9 @@ Give a node, edge or message **one** action: a shared `evidence` ID, an inline
 `CracktroDeck.Evidence` object, or an absolute `url` (HTTPS without credentials).
 Evidence opens the deck's bundled excerpt with its source link. A URL opens
 a new tab. Tab to a mark and press Enter, or click its label, card or connector.
-Escape closes evidence. `source` remains provenance, not a link.
+Escape closes evidence. `source` remains provenance, not a link. Give endpoints
+short, speakable labels: the player uses them for connector names and automatic
+message announcements, alongside any interaction hint.
 
 The initial view is the whole diagram. Each arrow-key or dock step visits one
 stop. On graph diagrams, choose `node`, `group` (including boundaries and
@@ -145,7 +151,9 @@ Choose **one** driver: spread the player hooks above for presenter steps, or
 return your own `graph` with `{diagram: {host, scene}, signals}`. Use an array
 of outputs for multiple views, one distinct host per view inside the slide.
 Pass `{host: player.el}` instead when you already created the SVG for custom
-decoration or export. No `tick`, `render`, CSS animation or second clock.
+decoration or export. For a progressive scene without a `progress` binding,
+the graph follows the slide's `steps()` unless the player hooks handle navigation.
+No `tick`, `render`, CSS animation or second clock.
 See the [paired layout recipe](diagram/recipes.md#signal-driven-layout).
 
 | Bind on the source spec | Graph value |
@@ -153,7 +161,7 @@ See the [paired layout recipe](diagram/recipes.md#signal-driven-layout).
 | `bind: {progress:"--story"}` | 0–1 through all steps, including sequence messages and pages. Use the same binding across a tour. Without it, supply presenter steps for progressive scenes. |
 | `bind: {layout:"--move"}` with `alternate:{direction:"TB"}` | 0–1 between two MSAGL solutions for a graph family. Alternate options override `options`. Cards, labels, icons, groups, connectors and arrowheads interpolate by semantic ID. |
 | `bind: {cursor:"--elapsed"}` | Time in the timeline or waterfall's own units, hidden outside its crop. |
-| `bind: {opacity:"--show", emphasis:"--focus"}` on a mark | 0–1 visibility and emphasis. Hidden endpoints also hide their links. |
+| `bind: {opacity:"--show", emphasis:"--focus"}` on a mark | 0–1 visibility and emphasis. Hidden endpoints also hide their links. Annotations follow their target's visibility and opacity. |
 | `bind: {trace:"--draw"}` on an edge, message or span | 0–1 of the routed path or bar. |
 | `bind: {beam:"--travel"}` on an edge or message | 0–1 from sender to receiver. The beam is off at both ends. An explicit signal overrides step travel. |
 
@@ -234,7 +242,9 @@ and replay ms. Anchored and clamped outlier times are excluded. Session and
 subagent boundaries, explicit waits, paired tool/MCP calls and inferences with
 recorded start **and** end can become spans. A duration alone is not an endpoint.
 Retries, firewall decisions, failures and unpaired inference events remain
-timeline facts. RPC queue order, simultaneous activity and silence do not
+timeline facts. RPC replies require a matching `rpcId`, recording, session and
+server. Compaction spans require matching `compactionId` values in the same
+session and recording. Queue order, simultaneous activity and silence do not
 establish replies, causality or waiting. No critical path is inferred.
 
 For the **same recording, order and alignment**, register
@@ -242,8 +252,10 @@ For the **same recording, order and alignment**, register
 before mounting the Explorer. Use an unmodified adapter sequence with its
 automatic message steps. The view follows replay and links marks to the
 inspector (span start event); it shows the authored selection, not a live
-re-query. For a separate temporal panel, `const stop = player.follow(explorer)`
-connects the cursor; call `stop()` on leave.
+re-query. Explorer preserves the diagram's compiled type sizes. For a separate
+temporal panel, `const stop = player.follow(explorer)` keeps the replay cursor
+across steps and page changes. An applied `bind.cursor` signal takes precedence
+over replay time, which in turn overrides the step cursor. Call `stop()` on leave.
 
 ## Gallery and design
 

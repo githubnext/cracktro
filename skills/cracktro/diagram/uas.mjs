@@ -7,6 +7,25 @@ const label = e => [e.type, e.data.toolName ?? e.data.decision ?? e.data.method 
   e.data.success === false ? "failed" : e.data.status, e.data.backoffMs != null ? `backoff ${e.data.backoffMs} ms` : null]
   .filter(x => typeof x === "string" || typeof x === "number").join(" / ");
 
+// Explorer may assign a response to an unidentified request by queue position.
+function rpcResponses(events) {
+  const pending = new Map(), responses = new Map();
+  for (const e of events) {
+    if (e.type !== "mcp.rpc.request" && e.type !== "mcp.rpc.response") continue;
+    const { serverName, rpcId } = e.data;
+    if (typeof serverName !== "string" || !serverName.trim() ||
+        !(Number.isFinite(rpcId) || typeof rpcId === "string" && rpcId)) continue;
+    const key = JSON.stringify([e.rec, e.session, serverName, rpcId]);
+    if (e.type === "mcp.rpc.request") pending.set(key, pending.has(key) ? null : e);
+    else {
+      const request = pending.get(key);
+      if (request) responses.set(request, e);
+      pending.delete(key);
+    }
+  }
+  return responses;
+}
+
 /** Project a recording, UAS.build result or Explorer localEngine into a versioned source spec.
  * Use replay milliseconds for the axis so that an Explorer frame can drive the same cursor.
  * Preserve the recorded epoch separately. Replay anchors and open-record end sentinels are NOT measurements.
@@ -34,20 +53,22 @@ export function fromUAS(input, family, { select = () => true, title } = {}) {
     spans.push({ id: id(a), label: name, start: a.t, end: b.t, source: [source(a), source(b)] });
   };
   const send = (e, from, to, type) => messages.push({ id: id(e), from, to, type, label: label(e), time: `${e.t} ms`, source: source(e) });
+  // Pair before filtering so a selection cannot splice separate uses of the same RPC ID.
+  const responses = rpcResponses(t.events);
   for (const op of [...t.tools, ...t.mcp.rpc]) {
-    const a = t.events[op.i0], b = t.events[op.i1];
+    const a = t.events[op.i0];
     if (!a || !selected.has(a)) continue;
-    const rpc = a.type === "mcp.rpc.request", key = rpc ? "rpcId" : "toolCallId";
+    const rpc = a.type === "mcp.rpc.request";
     const name = rpc ? a.data.serverName : a.data.toolName;
     if (typeof name !== "string" || !name.trim()) continue;
     const remote = actor(`${rpc ? "rpc" : "tool"}:${name}`, name, "tool");
     send(a, session(a), remote, "call");
-    // The explorer can pair RPCs by queue position. Here a response needs an explicit matching ID.
-    if (!selected.has(b) || a.data[key] == null || a.data[key] === "" || a.data[key] !== b.data[key] ||
-        a.rec !== b.rec || a.session !== b.session || b.ts < a.ts ||
-        rpc && a.data.serverName !== b.data.serverName) continue;
-    send(b, remote, session(a), op.error || op.ok === false ? "failure" : "return");
-    pair(a, b, `${name}${op.error || op.ok === false ? " / failed" : ""}`);
+    const b = rpc ? responses.get(a) : t.events[op.i1];
+    if (!selected.has(b) || a.rec !== b.rec || a.session !== b.session || b.ts < a.ts) continue;
+    if (!rpc && (a.data.toolCallId == null || a.data.toolCallId === "" || a.data.toolCallId !== b.data.toolCallId)) continue;
+    const failed = rpc ? b.data.error != null || Object.hasOwn(b.data._redacted ?? {}, "error") : op.ok === false;
+    send(b, remote, session(a), failed ? "failure" : "return");
+    pair(a, b, `${name}${failed ? " / failed" : ""}`);
   }
   const open = new Map();
   for (const e of events) {
@@ -57,13 +78,16 @@ export function fromUAS(input, family, { select = () => true, title } = {}) {
       if (selected.has(fork) && fork.ts <= e.ts && fork.data.toolCallId && fork.data.toolCallId === e.data.toolCallId)
         send(e, session(fork), session(e), "async");
     }
-    if (/^(session\.start|subagent\.started|session\.compaction_start|wait\.start)$/.test(e.type)) {
-      const key = `${e.session}:${e.type.split(/[._]/)[1] === "compaction" ? "compaction" : e.type.split(".")[0]}`;
-      open.set(key, open.has(key) ? null : e);
-    }
-    if (/^(session\.shutdown|subagent\.completed|subagent\.failed|session\.compaction_end|wait\.end)$/.test(e.type)) {
+    const starts = /^(session\.start|subagent\.started|session\.compaction_start|wait\.start)$/.test(e.type);
+    if (starts || /^(session\.shutdown|subagent\.completed|subagent\.failed|session\.compaction_end|wait\.end)$/.test(e.type)) {
       const kind = e.type.includes("compaction") ? "compaction" : e.type.split(".")[0];
-      const key = `${e.session}:${kind}`;
+      const compactionId = kind === "compaction" ? e.data.compactionId : null;
+      if (kind === "compaction" && (typeof compactionId !== "string" || !compactionId)) continue;
+      const key = JSON.stringify([e.rec, e.session, kind, compactionId]);
+      if (starts) {
+        open.set(key, open.has(key) ? null : e);
+        continue;
+      }
       const a = open.get(key);
       if (a && (kind !== "subagent" || a.agent && a.agent === e.agent)) pair(a, e, `${agent.label} / ${kind}`);
       open.delete(key);

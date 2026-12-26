@@ -134,6 +134,8 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
         if (a) { e.preventDefault(); clicked.push(a.getAttribute("href")); }
       });
     })()`);
+    assert.match(await run('mark("repo-agent").querySelector("a").getAttribute("aria-label")'),
+      /^request from Repository to Pi agent\. github\.com/);
     for (const id of ["repo", "repo-agent"]) {
       const link = await run(`(() => {
         const a = mark("${id}").querySelector("a");
@@ -144,8 +146,9 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
       await press("Enter");
       assert.equal(await run("clicked.at(-1)"), link[3]);
     }
-    for (const id of ["writer", "gate-writer"]) {
+    for (const [id, name] of [["writer", "Safe outputs. one draft. service"], ["gate-writer", "request from Recheck to Safe outputs"]]) {
       await run(`mark("${id}").focus()`);
+      assert.equal(await run(`mark("${id}").getAttribute("aria-label")`), `${name}. Show evidence: One draft, after the recheck`);
       await press("Enter");
       assert.match(await run("document.body.innerText"), /One draft, after the recheck/);
       await press("Escape");
@@ -211,7 +214,9 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
     assert.equal(await camera(), overview);
     const partial = await run(`(async () => {
       const { scenes } = await (await fetch("gallery.json")).json();
+      scenes[0].pages[0].marks.find(m => m.id === "agent-scan").description = "Runs the baseline.";
       const tour = CracktroDiagram.create({ ...scenes[0], bind: { progress: "--story" } });
+      const tooltip = tour.el.querySelector('[data-id="agent-scan"]').getAttribute("aria-label");
       const sample = p => {
         tour.sample({ values: { "--story": (1 + p) / 3 } });
         const active = [...tour.el.querySelectorAll(".beam")].filter(b => b.style.display !== "none");
@@ -224,9 +229,10 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
       const end = sample(1), replay = sample(split * .5);
       const still = new DOMParser().parseFromString(tour.exportSvg(), "image/svg+xml");
       tour.cancel();
-      return { mid, relay, next, end, replay, clean: !still.querySelector(".beam,.relaying") &&
+      return { mid, relay, next, end, replay, tooltip, clean: !still.querySelector(".beam,.relaying") &&
         [...tour.el.querySelectorAll(".beam")].every(b => b.style.display === "none") };
     })()`);
+    assert.equal(partial.tooltip, "request from Pi agent to Scan. Runs the baseline. About request from Pi agent to Scan");
     assert.deepEqual(partial.mid, partial.replay);
     assert.ok(partial.clean);
     assert.equal(partial.mid.camera === partial.end.camera, reduced);
@@ -235,6 +241,83 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
     assert.deepEqual(partial.next.edges, reduced ? [] : ["gate-writer"]);
     assert.deepEqual(partial.end.edges, []);
     if (!reduced) assert.ok(Math.abs(partial.mid.offset + 50) < .01 && Math.abs(partial.next.offset + 50) < .01);
+    const sequence = compile({
+      version: 1, family: "sequence", title: "Annotated handoff",
+      participants: [{ id: "a", bind: { opacity: "--sender" } }, { id: "b" }],
+      messages: [{ id: "send", from: "a", to: "b", label: "Send" }],
+      annotations: [{ id: "note", target: "send", label: "Recorded" }],
+      steps: [{ advance: "send" }, { hide: "a" }],
+    });
+    const samples = await run(`(() => {
+      const diagram = CracktroDiagram.create(${JSON.stringify(sequence)});
+      const view = CracktroDiagram.mount(diagram.el, {});
+      view.enter(1);
+      const sample = (step, sender, reveal = 1) => {
+        view.tick(0, { domains: { step, direction: 1 }, values: { "--sender": sender, "--reveal-1": reveal } });
+        return ["send", "note"].map(id => {
+          const { style } = diagram.el.querySelector('[data-id="' + id + '"]');
+          return style.display === "none" ? null : +style.opacity;
+        });
+      };
+      const frames = [sample(1, 1, .5), sample(1, .3), sample(2, 1), sample(1, 0), sample(1, 1)];
+      diagram.hooks.enter(1);
+      diagram.hooks.onNext();
+      sample(0, 1);
+      return { frames, step: diagram.hooks.steps()[0] };
+    })()`);
+    const fade = reduced ? 1 : .5;
+    assert.deepEqual(samples.frames, [[fade, fade], [.3, .3], [null, null], [null, null], [1, 1]]);
+    assert.equal(samples.step, 1, "an in-flight frame cannot rewind presenter hooks");
+    const replay = compile({
+      version: 1, family: "timeline", title: "Following replay", timing: "illustrative", domain: [0, 100],
+      events: [{ id: "check", start: 30 }], steps: [{ highlight: "check" }, { interval: [20, 80], cursor: 70 }],
+    });
+    const cursors = await run(`(() => {
+      const scene = ${JSON.stringify(replay)};
+      let frame;
+      const explorer = { state: { t: 30 }, on(event, sync) { frame = sync; return () => { frame = null; }; } };
+      const at = diagram => {
+        const cursor = diagram.el.querySelector(".cursor");
+        return cursor.style.display === "none" ? null : cursor.getAttribute("transform");
+      };
+      const diagram = CracktroDiagram.create(scene);
+      const stop = diagram.follow(explorer);
+      const initial = at(diagram);
+      diagram.hooks.enter(1);
+      const entered = at(diagram);
+      diagram.hooks.onNext();
+      diagram.sample({ domains: { step: 1 }, values: {} });
+      const highlighted = at(diagram);
+      diagram.seek(2);
+      const cropped = at(diagram);
+      frame({ t: 5 });
+      const outside = at(diagram);
+      diagram.seek(1);
+      const restored = at(diagram);
+      stop();
+      diagram.seek(1);
+      const stopped = at(diagram) === null && !frame;
+      const bound = CracktroDiagram.create({ ...scene, bind: { cursor: "--cursor" } });
+      bound.follow(explorer);
+      bound.sample({ domains: { step: 0 }, values: { "--cursor": 60 } });
+      const signal = at(bound);
+      frame({ t: 10 });
+      return { initial, entered, highlighted, cropped, outside, restored, stopped, signal, after: at(bound) };
+    })()`);
+    assert.ok(cursors.initial && cursors.cropped && cursors.restored && cursors.stopped);
+    assert.equal(cursors.entered, cursors.initial);
+    assert.equal(cursors.highlighted, cursors.initial);
+    assert.notEqual(cursors.cropped, cursors.initial);
+    assert.equal(cursors.outside, null);
+    assert.notEqual(cursors.restored, cursors.initial);
+    assert.notEqual(cursors.signal, cursors.initial);
+    assert.equal(cursors.after, cursors.signal);
+    assert.deepEqual(await run(`(() => {
+      const waterfall = CracktroDiagram.create(${JSON.stringify(scenes[7])});
+      waterfall.seek(2, .5);
+      return [...waterfall.el.querySelectorAll('[data-kind="dependency"]')].map(route =>
+        [route.classList.contains("hot"), route.querySelector(".wire").style.strokeDasharray.startsWith("50")]);
+    })()`), [[false, false], [true, !reduced]], "dependency routes follow target span emphasis and trace");
     const result = await run(`(async () => {
       const { scenes } = await (await fetch("gallery.json")).json();
       const timeline = CracktroDiagram.create({ ...scenes[6], bind: { progress: "--story" } });
@@ -255,14 +338,27 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
       const engine = X.localEngine(CracktroUAS, ${JSON.stringify(records)}, { clock:"manual" });
       const explorer = new X.Explorer({ engine });
       await explorer.ready;
-      const projected = [];
+      X.injectCss(document);
+      const projected = [], wrongSizes = [];
+      let announcement, message;
       for (const scene of ${JSON.stringify(projections)}) {
         await engine.seek(0);
         const mod = CracktroDiagram.explorerView("test-" + scene.family, scene);
         X.register(mod);
         const pane = document.createElement("div"), body = document.createElement("div");
+        pane.className = "uasx";
+        document.body.append(pane);
         pane.append(body);
         mod.render(body, null, explorer.context());
+        for (const text of body.querySelectorAll("text[font-size]"))
+          if (Math.abs(parseFloat(getComputedStyle(text).fontSize) - Number(text.getAttribute("font-size"))) > .01)
+            wrongSizes.push(text.textContent);
+        if (scene.family === "sequence") {
+          message = body.querySelector('[data-ref="event:0"]').getAttribute("aria-label");
+          const sequence = CracktroDiagram.create(scene);
+          sequence.seek(1);
+          announcement = sequence.hooks.describe();
+        }
         const snapshot = () => body.querySelector(".cursor")?.getAttribute("transform") ??
           body.querySelector('[data-ref="event:1"]').style.display;
         const initial = snapshot();
@@ -271,12 +367,15 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
         mod.dispose(pane);
         await engine.seek(0);
         projected.push(initial !== end && snapshot() === end && !!body.querySelector('[data-ref="event:0"]'));
+        pane.remove();
         X.unregister(mod.id, "view");
       }
       await explorer.close();
-      return { stopped, interpolated: mid !== settled, shared, moves, projected };
+      return { stopped, interpolated: mid !== settled, shared, moves, projected, wrongSizes, message, announcement };
     })()`);
-    assert.deepEqual(result, { stopped: true, interpolated: !reduced, shared: true, moves: !reduced, projected: [true, true, true] });
+    assert.deepEqual(result, { stopped: true, interpolated: !reduced, shared: true, moves: !reduced, projected: [true, true, true],
+      wrongSizes: [], message: "tool.execution_start / scan. call from main to scan. 0 ms",
+      announcement: "main to scan: tool.execution_start / scan" });
     await run(`(async () => {
       d.go(${scenes.length + 1}, { restart:true });
       await wait();

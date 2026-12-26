@@ -201,7 +201,7 @@ function matchingClose(list, openIdx) {
   return -1;
 }
 
-function parseObjectLiteral(list, braceIdx) {
+export function parseObjectLiteral(list, braceIdx) {
   if (list[braceIdx]?.text !== "{") return null;
   const end = matchingClose(list, braceIdx);
   if (end < 0) return null;

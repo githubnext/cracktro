@@ -742,7 +742,7 @@
 .uasx-story[hidden] { display: none; }
 .uasx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .uasx svg { display: block; overflow: visible; font-family: var(--sans, system-ui); }
-.uasx svg text { fill: currentColor; font-size: 13px; } .uasx svg .dim { fill: var(--uas-dim); } .uasx svg .mono { font-family: var(--mono, monospace); font-size: 12px; }
+.uasx svg:where(:not(.cr-diagram)) text { fill: currentColor; font-size: 13px; } .uasx svg .dim { fill: var(--uas-dim); } .uasx svg .mono { font-family: var(--mono, monospace); font-size: 12px; }
 .uasx svg [data-ref], .uasx svg [data-act], .uasx svg [data-zoom] { cursor: pointer; }
 .uasx svg [data-ref]:focus, .uasx svg [data-lane]:focus { outline: none; } .uasx svg [data-ref]:focus-visible > :first-child { stroke: var(--uas-sel); stroke-width: 3px; }
 .uasx svg .sel > :first-child, .uasx svg .hl > :first-child { stroke: var(--uas-hi); stroke-width: 2.5px; }

@@ -87,7 +87,7 @@ test("nodes and edges retain inline or shared evidence and HTTPS links across la
 });
 
 test("diagram tours frame semantic stops and compile directed routes into reversible poses", () => {
-  const spec = { ...base, groups: [{ id: "group" }], nodes: [{ id: "a", group: "group" }, { id: "b" }, { id: "c" }],
+  const spec = { ...base, groups: [{ id: "group" }], nodes: [{ id: "a", group: "group" }, { id: "b", label: "API" }, { id: "c" }],
     edges: [{ id: "ab", from: "a", to: "b" }, { id: "bc", from: "b", to: "c" }] };
   const tour = { stops: [{ node: "a", caption: "Begin here", zoom: 1.4 }, { group: "group" },
     { edge: "bc" }, { path: ["a", "c"] }, { overview: true }] };
@@ -97,8 +97,9 @@ test("diagram tours frame semantic stops and compile directed routes into revers
   assert.ok(poses[1].camera[2] >= pages[0].frame.w / 1.4 && poses[1].camera[2] < pages[0].frame.w);
   assert.deepEqual(poses[2].focus, ["group", "a"]);
   assert.deepEqual(poses[3].focus, ["bc", "b", "c"]);
+  assert.equal(poses[3].label, "API → c");
   assert.deepEqual(poses[4].trace, ["ab", "bc"]);
-  assert.equal(poses[4].label, "a → b → c");
+  assert.equal(poses[4].label, "a → API → c");
   const [start, mid, end] = poses[4].fractions;
   assert.ok(start === 0 && mid > start && mid < end && end === 1);
   assert.equal(poses[5].camera, undefined);
@@ -240,6 +241,19 @@ test("dense sequences split on event boundaries, carrying active regions, notes 
   assert.equal(scene.pages.at(-1).marks.at(-1).parts.at(-1)[2], "120");
 });
 
+test("sequence pages reserve columns for activations even between calls to the participant", () => {
+  const participants = [..."abcdefg"].map(id => ({ id }));
+  const messages = ["ab", "cd", "ef", "ga"].map(([from, to], i) => ({ id: `m${i}`, from, to, label: "Call" }));
+  const activations = [{ id: "busy", participant: "a", from: "m0", to: "m3" }];
+  const cards = page => page.marks.filter(m => m.kind === "card").map(m => m.id);
+  const { pages } = diagram.sequence({ participants, messages, activations, pageSize: 1 });
+  assert.deepEqual(cards(pages[1]), ["a", "c", "d"]);
+  assert.ok(pages.every(p => p.marks.some(m => m.id === "busy")));
+  const packed = diagram.sequence({ participants, messages: messages.slice(1),
+    activations: [{ ...activations[0], from: "m1" }, { participant: "b", from: "m1", to: "m3" }] });
+  assert.deepEqual(packed.pages.map(cards), [["a", "b", "c", "d", "e", "f"], ["a", "b", "g"]]);
+});
+
 test("timeline packs projected labels, crops without changing source intervals and synchronizes cursors", () => {
   const events = [{ id: "a", start: 1, end: 10 }, { id: "b", start: 3, end: 8 }, { id: "c", start: 11 }];
   const s = diagram.timeline({ timing: "illustrative", events, steps: [{ interval: [2, 6], cursor: 5 }, { interval: [1, 11], advance: "b" }] });
@@ -253,6 +267,29 @@ test("timeline packs projected labels, crops without changing source intervals a
   const dense = Array.from({ length: 48 }, (_, i) => ({ id: `e${i}`, start: i, end: i + 40 }));
   const codes = issues({ ...examples[6], events: dense, steps: [] });
   assert.ok(codes.includes("readability") && codes.includes("density"));
+});
+
+test("waterfalls lay out null roots and their children exactly like omitted parents", () => {
+  const spans = [{ id: "root", start: 0, end: 3 }, { id: "child", start: 1, end: 2, parent: "root" }];
+  const layout = spans => diagram.waterfall({ timing: "illustrative", spans });
+  assert.deepEqual(layout([{ ...spans[0], parent: null }, spans[1]]), layout(spans));
+});
+
+test("waterfall fan-in has distinct routes and arrivals regardless of predecessor order", () => {
+  const predecessors = [{ id: "a", start: 0, end: 1 }, { id: "b", start: 0, end: 2 }];
+  for (const end of [2, 4]) {
+    const c = { id: "c", start: 2, end, dependsOn: ["a", "b"] };
+    for (const spans of [[...predecessors, c], [c, ...predecessors]]) {
+      const { scene, diagnostics } = inspect({ version: 1, family: "waterfall", title: "Join", timing: "illustrative", spans });
+      assert.deepEqual(diagnostics, []);
+      const wires = scene.pages[0].marks.filter(m => m.kind === "dependency");
+      assert.deepEqual(new Set(wires.map(m => m.from)), new Set(c.dependsOn));
+      assert.ok(wires.every(m => m.to === c.id && m.id !== c.id));
+      assert.notEqual(wires[0].id, wires[1].id);
+      const tips = wires.map(m => flatten(pathSegments(m.parts[0][1].d)).at(-1));
+      assert.notDeepEqual(tips[0], tips[1]);
+    }
+  }
 });
 
 const epoch = 1700000000000;
@@ -289,6 +326,40 @@ test("UAS retains recorded times, not replay anchors, inferred endpoints, FIFO r
   assert.throws(() => fromUAS([record("session.start", null)], "timeline"), /No recorded/);
 });
 
+test("UAS pairs selected RPCs by server, session and explicit ID, not explorer queue order", () => {
+  const rpc = { serverName: "docs", rpcId: 7 };
+  const trace = UAS.build([
+    record("mcp.rpc.request", 0, { serverName: "docs" }),
+    record("mcp.rpc.request", 1, rpc),
+    record("mcp.rpc.response", 2, { ...rpc, _redacted: { error: true } }),
+    record("mcp.rpc.request", 3, rpc),
+    record("mcp.rpc.response", 4, { ...rpc, serverName: "other" }),
+    record("mcp.rpc.response", 5, rpc, "reader"),
+    record("mcp.rpc.response", 6, { ...rpc, rpcId: "7" }),
+    record("mcp.rpc.response", 7, rpc),
+  ]);
+  const seq = fromUAS(trace, "sequence");
+  assert.deepEqual(seq.messages.map(m => [m.type, m.source.replayMs]),
+    [["call", 0], ["call", 1], ["failure", 2], ["call", 3], ["return", 7]]);
+  const waterfall = fromUAS(trace, "waterfall", { select: e => e.t > 0 });
+  assert.deepEqual(waterfall.spans.map(s => [s.start, s.end, s.label]), [[1, 2, "docs / failed"], [3, 7, "docs"]]);
+  assert.throws(() => fromUAS(trace, "waterfall", { select: e => e.t >= 3 && e.t < 7 }), /No complete/);
+  assert.throws(() => fromUAS(trace, "waterfall", { select: e => e.t === 1 || e.t === 7 }), /No complete/);
+});
+
+test("UAS matches interleaved compactions only by recorded compaction ID", () => {
+  const events = [
+    record("session.compaction_start", 0, { compactionId: "A" }),
+    record("session.compaction_end", 1, { compactionId: "B" }),
+    record("session.compaction_start", 2, { compactionId: "C" }),
+    record("session.compaction_end", 3, { compactionId: "A" }),
+    record("session.compaction_end", 4, { compactionId: "C" }),
+    record("session.compaction_start", 5),
+    record("session.compaction_end", 6),
+  ];
+  assert.deepEqual(fromUAS(events, "waterfall").spans.map(s => [s.start, s.end]), [[0, 3], [2, 4]]);
+});
+
 test("CLI reports repairs, compiles JSON and inspects a filtered recording without writing invalid output", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-cli-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -302,8 +373,15 @@ test("CLI reports repairs, compiles JSON and inspects a filtered recording witho
   const bad = run("validate");
   assert.equal(bad.status, 1);
   assert.equal(JSON.parse(bad.stdout).diagnostics[0].code, "reference");
+  const failed = run("compile");
+  assert.equal(failed.status, 1);
+  assert.equal(failed.stdout, "");
+  assert.deepEqual(JSON.parse(failed.stderr), JSON.parse(bad.stdout));
   writeFileSync(src, JSON.stringify({ ...base, frame: { w: 120, h: 120 } }));
-  assert.equal(run("compile", "--strict", "--out", out).status, 1);
+  const strict = run("compile", "--strict", "--out", out);
+  assert.equal(strict.status, 1);
+  assert.equal(strict.stdout, "");
+  assert.equal(JSON.parse(strict.stderr).ok, false);
   assert.equal(readFileSync(out, "utf8"), compiled);
   writeFileSync(src, recording.map(e => JSON.stringify(e)).join("\n"));
   assert.equal(JSON.parse(run("inspect", "--uas", "waterfall").stdout).scene.pages[0].axis.end, 16);
