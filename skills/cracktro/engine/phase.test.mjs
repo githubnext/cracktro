@@ -7,6 +7,7 @@ import "./phase.js";
 import "./phase-models.js";
 import "./phase-analysis.js";
 import "./phase-playback.js";
+import "./phase-render.js";
 
 const D = globalThis.CracktroDynamics;
 const close = (a, b, tolerance = 1e-6) => assert.ok(Math.abs(a - b) < tolerance, `${a} != ${b}`);
@@ -127,6 +128,29 @@ test("counterfactuals preserve fractional timestamps and a parameter change does
   const driven = D.run("balancing", { steps: 1, dt: 1, interventions: [{ step: 1, parameters: { goal: 0 } }] });
   close(D.resample(driven, 3)[1].y[0], (1 + end(driven)[0]) / 2);
   assert.ok(D.crossings(driven, 0, 2)[0].t < 1);
+});
+
+test("branching preserves numerical controls unless explicitly changed", () => {
+  const baseline = D.run("harmonic", { method: "adaptive", dt: 1, steps: 10, atol: 1e-13, rtol: 1e-13 });
+  const replay = D.branch("harmonic", structuredClone(baseline), 3);
+  assert.deepEqual(replay.samples.slice(1), baseline.samples.slice(4));
+  assert.throws(() => D.branch("harmonic", baseline, 3, { budget: 1 }), /budget/);
+  const bounded = D.run("exponential", { steps: 0, limit: 2 });
+  assert.throws(() => D.branch("exponential", bounded, 0, { dt: 2, steps: 1 }), /diverged/);
+});
+
+test("fractional seeks, rendering and resampling agree at an intervention, never a frame early", () => {
+  const trace = D.run("damped", { dt: .1, steps: 10, interventions: [{ step: 3, state: [12, 0] }] });
+  const { graph } = D.playback([trace], { duration: 1000 });
+  const before = .3 - 1e-10;
+  assert.equal(graph.inputs({ t: before })["--sampleIndex"], 2);
+  assert.equal(graph.inputs({ t: .3 })["--intervention"], 1);
+  assert.equal(graph.inputs({ t: .3 })["--state-x"], 12);
+  assert.equal(D.render.geometry([trace], { progress: before }).paths.length, 1);
+  assert.equal(D.render.geometry([trace], { progress: .3 }).paths.at(-1).start, 3);
+  const samples = D.resample(trace, 21);
+  assert.deepEqual(samples[5].y, trace.samples[2].y);
+  assert.deepEqual(samples[6].y, trace.samples[3].y);
 });
 
 test("fail loudly for invalid, divergent, poorly resolved and excessive runs", () => {

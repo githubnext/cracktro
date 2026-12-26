@@ -1,5 +1,5 @@
 ---
-keywords: CracktroDynamics, dynamical systems, phase portrait, nonlinear feedback, stability, tipping points, bifurcations, chaotic systems, --with phase, attractors
+keywords: CracktroDynamics, dynamical systems, phase portrait, counterfactual replay, stability, tipping points, bifurcations, chaotic systems, --with phase, attractors
 ---
 
 # Explain how a system changes
@@ -93,8 +93,10 @@ const fixed = D.equilibria("damped", options);
   `start + steps * dt`. An intervention replaces state and/or updates
   parameters **at** its output, before the next step. Combine simultaneous
   changes in one event. `D.branch("damped", trace, 200, {parameters:{gamma:1}})`
-  starts a new suffix at the saved full state and random stream position;
-  explicitly supply any future interventions relative to this start.
+  starts a new suffix at the saved full state and random stream position.
+  It inherits the method, sample interval and `trace.controls` (tolerances,
+  attempt budget, magnitude limit and step verification) unless overridden.
+  Explicitly supply any future interventions relative to this start.
   Align it with the corresponding baseline suffix, not the whole run.
 
 ## Numerical choices and failure
@@ -197,6 +199,9 @@ The graph reads a single time sample: `--progress`, `--simulationTime`,
 an observed name with spaces or punctuation other than `_` or `-` uses its
 zero-based variable index instead, as does any name not starting with a letter.
 Use the original sample for precise text; graph channels are floats.
+At an intervention boundary, seeking and resampling include the updated
+state even when the step clock gives `0.30000000000000004` for a seek to
+`0.3`. Before a state jump, resampling holds the preceding sample.
 `D.placement(element,event,bounds)` maps a plot click to the two axes;
 provide equivalent keyboard controls. Reduced motion holds the final sample
 unless explicitly inspected. Capture always selects the final sample. Include

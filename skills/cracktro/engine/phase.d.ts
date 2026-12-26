@@ -17,6 +17,7 @@ declare namespace CracktroPhase {
   }
   interface Run extends Trace {
     kind: "continuous" | "discrete"; method: Method; dt: number; axes: string[]; seed: number;
+    controls?: Pick<Options, "limit" | "atol" | "rtol" | "budget" | "verifyStep">;
     attempts: number; samples: (Sample & { parameters: Parameters })[];
   }
   type Read = (time: number, x: number[], p: Parameters) => number;

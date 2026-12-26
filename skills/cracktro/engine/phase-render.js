@@ -110,10 +110,12 @@
       return { start: Math.max(0, index + 1 - history), end: index + 1 };
     }
     const time = finite(samples[0].t) + fraction * (finite(samples.at(-1).t) - samples[0].t);
+    const roundoff = 4 * Number.EPSILON * (time - samples[0].t);
     let end = 1, hi = samples.length;
     while (end < hi) {
       const mid = (end + hi) >> 1;
-      if (fraction === 1 || finite(samples[mid].t) <= time) end = mid + 1;
+      const delta = finite(samples[mid].t) - time;
+      if (fraction === 1 || delta <= 0 || (delta <= roundoff && time > samples[mid - 1].t)) end = mid + 1;
       else hi = mid;
     }
     return { start: Math.max(0, end - history), end };

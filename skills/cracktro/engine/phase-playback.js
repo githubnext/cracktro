@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const D = globalThis.CracktroDynamics;
-  const { positive, count, check } = D.numeric;
+  const { positive, count, check, reached } = D.numeric;
   const fraction = n => {
     check(Number.isFinite(n) && n >= 0 && n <= 1, "expected a fraction in [0,1]");
     return n;
@@ -40,7 +40,7 @@
       let i = 0, hi = samples.length;
       while (i + 1 < hi) {
         const mid = (i + hi) >> 1;
-        if (samples[mid].t <= target || progress === 1) i = mid;
+        if (progress === 1 || reached(samples, mid, target)) i = mid;
         else hi = mid;
       }
       const at = samples[i];
