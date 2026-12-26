@@ -1,13 +1,27 @@
 import assert from "node:assert/strict";
+import { readFile, unlink, writeFile } from "node:fs/promises";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
+import { iconBundle } from "../icons/bundle.mjs";
 
 const chrome = findChrome();
-for (const study of ["cracktro3d", "shaders"]) for (const mode of ["webgl", "disabled", "forced-colors"]) {
-  test(mode === "webgl" ? `${study}: resources, replay, navigation, capture and PDF` : `${study} demos retain accessible fallback: ${mode}`,
+for (const study of ["cracktro3d", "shaders", "infrastructure"]) for (const mode of ["webgl", "disabled", "forced-colors"]) {
+  const checks = study === "infrastructure" ? "icon billboards, texture reuse and walkthrough" : "resources, replay, navigation, capture and PDF";
+  test(mode === "webgl" ? `${study}: ${checks}` : `${study} demos retain accessible fallback: ${mode}`,
     { skip: !chrome && "Chrome/Chromium not found", timeout: 60000 }, async t => {
+      if (study === "infrastructure") {
+        const examples = new URL("../cracktro3d/examples/", import.meta.url);
+        const source = await readFile(new URL("deck/infrastructure.js", examples), "utf8");
+        const bundle = new URL("infrastructure-icons.js", examples);
+        try {
+          await writeFile(bundle, iconBundle(source), { flag: "wx" });
+          t.after(() => unlink(bundle));
+        } catch (error) {
+          if (error.code !== "EEXIST") throw error;
+        }
+      }
       const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
       t.after(() => server.close());
       const browser = launch(chrome, mode === "disabled" ? ["--disable-webgl"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]);

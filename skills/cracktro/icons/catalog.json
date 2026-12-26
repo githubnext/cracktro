@@ -1,0 +1,2073 @@
+{
+  "sources": {
+    "lucide": {
+      "url": "https://registry.npmjs.org/@iconify-json/lucide/-/lucide-1.2.169.tgz",
+      "author": "Lucide Contributors",
+      "license": "ISC",
+      "notice": "ISC License\n\nCopyright (c) 2026 Lucide Icons and Contributors\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.\n\n---\n\nThe following Lucide icons are derived from the Feather project:\n\nairplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out\n\nThe MIT License (MIT) (for the icons listed above)\n\nCopyright (c) 2013-present Cole Bemis\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    },
+    "devicon": {
+      "url": "https://registry.npmjs.org/@iconify-json/devicon/-/devicon-1.2.95.tgz",
+      "author": "konpa",
+      "license": "MIT",
+      "notice": "The MIT License (MIT)\n\nCopyright (c) 2015 konpa\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+    },
+    "octicon": {
+      "url": "https://registry.npmjs.org/@iconify-json/octicon/-/octicon-1.2.42.tgz",
+      "author": "GitHub",
+      "license": "MIT",
+      "notice": "MIT License\n\nCopyright (c) 2026 GitHub Inc.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    },
+    "simple-icons": {
+      "url": "https://registry.npmjs.org/@iconify-json/simple-icons/-/simple-icons-1.2.107.tgz",
+      "author": "Simple Icons Collaborators",
+      "license": "CC0-1.0",
+      "notice": "https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md"
+    },
+    "k8s": {
+      "url": "https://raw.githubusercontent.com/kubernetes/community/fe52063599ddeecef8f13aaa405d5d382e87ba49/icons/",
+      "author": "Kubernetes community",
+      "license": "Apache-2.0",
+      "notice": "Normalized paths and transforms.                                  Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"{}\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright {yyyy} {name of copyright owner}\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+    },
+    "original": {
+      "author": "Cracktro contributors",
+      "license": "MIT",
+      "url": "https://github.com/githubnext/cracktro"
+    }
+  },
+  "icons": [
+    {
+      "id": "git.repository",
+      "asset": "octicon:repo-24",
+      "description": "Source repository",
+      "keywords": [
+        "code",
+        "github"
+      ],
+      "aliases": [
+        "git.repo"
+      ],
+      "fallback": null
+    },
+    {
+      "id": "git.branch",
+      "asset": "octicon:git-branch-24",
+      "description": "Git branch",
+      "keywords": [
+        "fork",
+        "version"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "git.commit",
+      "asset": "octicon:git-commit-24",
+      "description": "Git commit",
+      "keywords": [
+        "revision",
+        "sha"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "git.pull-request",
+      "asset": "octicon:git-pull-request-24",
+      "description": "Pull request",
+      "keywords": [
+        "change",
+        "github"
+      ],
+      "aliases": [
+        "git.pr"
+      ],
+      "fallback": null
+    },
+    {
+      "id": "git.merge",
+      "asset": "octicon:git-merge-16",
+      "description": "Merge branches",
+      "keywords": [
+        "integrate"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "git.review",
+      "asset": "octicon:code-review-24",
+      "description": "Code review",
+      "keywords": [
+        "feedback",
+        "diff"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "ci.workflow",
+      "asset": "octicon:workflow-24",
+      "description": "CI workflow",
+      "keywords": [
+        "pipeline",
+        "actions"
+      ],
+      "aliases": [
+        "ci.pipeline"
+      ],
+      "fallback": null
+    },
+    {
+      "id": "ci.trigger",
+      "asset": "octicon:zap-24",
+      "description": "Workflow trigger",
+      "keywords": [
+        "event",
+        "webhook"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "ci.job",
+      "asset": "lucide:list-checks",
+      "description": "CI job",
+      "keywords": [
+        "task",
+        "steps"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "ci.runner",
+      "asset": "lucide:monitor-cog",
+      "description": "Workflow runner",
+      "keywords": [
+        "executor",
+        "worker",
+        "actions"
+      ],
+      "aliases": [
+        "ci.executor"
+      ],
+      "fallback": null
+    },
+    {
+      "id": "ci.build",
+      "asset": "lucide:hammer",
+      "description": "Build software",
+      "keywords": [
+        "compile",
+        "bundle"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "ci.test",
+      "asset": "lucide:flask-conical",
+      "description": "Run tests",
+      "keywords": [
+        "verify",
+        "suite"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "ci.artifact",
+      "asset": "octicon:package-24",
+      "description": "Build artifact",
+      "keywords": [
+        "package",
+        "binary"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "ci.cache",
+      "asset": "lucide:archive",
+      "description": "Dependency cache",
+      "keywords": [
+        "restore",
+        "dependencies"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cd.deployment",
+      "asset": "lucide:rocket",
+      "description": "Application deployment",
+      "keywords": [
+        "delivery",
+        "release"
+      ],
+      "aliases": [
+        "cd.deploy"
+      ],
+      "fallback": null
+    },
+    {
+      "id": "cd.environment",
+      "asset": "lucide:layers",
+      "description": "Deployment environment",
+      "keywords": [
+        "production",
+        "staging"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cd.rollout",
+      "asset": "lucide:unfold-horizontal",
+      "description": "Progressive rollout",
+      "keywords": [
+        "deployment",
+        "canary"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cd.rollback",
+      "asset": "lucide:undo-2",
+      "description": "Roll back release",
+      "keywords": [
+        "deployment",
+        "revert"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cd.approval",
+      "asset": "lucide:badge-check",
+      "description": "Deployment approval",
+      "keywords": [
+        "gate",
+        "authorize"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "infra.server",
+      "asset": "lucide:server",
+      "description": "Server",
+      "keywords": [
+        "host",
+        "compute",
+        "vm"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "infra.container",
+      "asset": "lucide:container",
+      "description": "Application container",
+      "keywords": [
+        "runtime",
+        "image"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "infra.cluster",
+      "asset": "lucide:boxes",
+      "description": "Compute cluster",
+      "keywords": [
+        "nodes",
+        "orchestration"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "infra.network",
+      "asset": "lucide:network",
+      "description": "Private network",
+      "keywords": [
+        "vpc",
+        "topology"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "infra.gateway",
+      "asset": "lucide:router",
+      "description": "Network gateway",
+      "keywords": [
+        "ingress",
+        "api"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "infra.load-balancer",
+      "asset": "lucide:split",
+      "description": "Load balancer",
+      "keywords": [
+        "traffic",
+        "proxy"
+      ],
+      "aliases": [
+        "infra.lb"
+      ],
+      "fallback": null
+    },
+    {
+      "id": "infra.pod",
+      "asset": "k8s:pod",
+      "description": "Kubernetes pod",
+      "keywords": [
+        "k8s",
+        "workload"
+      ],
+      "aliases": [
+        "k8s.pod"
+      ],
+      "fallback": "infra.container"
+    },
+    {
+      "id": "infra.service",
+      "asset": "k8s:svc",
+      "description": "Kubernetes service",
+      "keywords": [
+        "k8s",
+        "svc"
+      ],
+      "aliases": [
+        "k8s.service"
+      ],
+      "fallback": "infra.network"
+    },
+    {
+      "id": "data.database",
+      "asset": "lucide:database",
+      "description": "Database",
+      "keywords": [
+        "sql",
+        "persistence"
+      ],
+      "aliases": [
+        "data.db"
+      ],
+      "fallback": null
+    },
+    {
+      "id": "data.storage",
+      "asset": "lucide:hard-drive",
+      "description": "Persistent storage",
+      "keywords": [
+        "disk",
+        "volume"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "data.queue",
+      "asset": "lucide:list-ordered",
+      "description": "Message queue",
+      "keywords": [
+        "fifo",
+        "broker"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "data.stream",
+      "asset": "lucide:radio",
+      "description": "Event stream",
+      "keywords": [
+        "pubsub",
+        "events"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "data.warehouse",
+      "asset": "lucide:warehouse",
+      "description": "Data warehouse",
+      "keywords": [
+        "analytics",
+        "lake"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "data.index",
+      "asset": "lucide:search",
+      "description": "Search index",
+      "keywords": [
+        "retrieval",
+        "vector"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "security.firewall",
+      "asset": "lucide:brick-wall",
+      "description": "Network firewall",
+      "keywords": [
+        "egress",
+        "filter"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "security.identity",
+      "asset": "lucide:fingerprint-pattern",
+      "description": "Identity",
+      "keywords": [
+        "authentication",
+        "login"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "security.secret",
+      "asset": "lucide:key-round",
+      "description": "Secret",
+      "keywords": [
+        "credential",
+        "token"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "security.permission",
+      "asset": "lucide:shield-check",
+      "description": "Access permission",
+      "keywords": [
+        "authorization",
+        "role"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "security.policy",
+      "asset": "lucide:scroll-text",
+      "description": "Security policy",
+      "keywords": [
+        "rules",
+        "compliance"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "security.sandbox",
+      "asset": "original:security.sandbox",
+      "description": "Isolated sandbox",
+      "keywords": [
+        "isolation",
+        "execution"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "observability.logs",
+      "asset": "lucide:logs",
+      "description": "Event logs",
+      "keywords": [
+        "logging",
+        "diagnostics"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "observability.metrics",
+      "asset": "lucide:chart-no-axes-combined",
+      "description": "Service metrics",
+      "keywords": [
+        "monitoring",
+        "telemetry"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "observability.traces",
+      "asset": "lucide:route",
+      "description": "Distributed traces",
+      "keywords": [
+        "spans",
+        "tracing"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "observability.alert",
+      "asset": "lucide:bell",
+      "description": "Incident alert",
+      "keywords": [
+        "pager",
+        "response"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "observability.dashboard",
+      "asset": "lucide:layout-dashboard",
+      "description": "Monitoring dashboard",
+      "keywords": [
+        "panels",
+        "status"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cloud.compute",
+      "asset": "lucide:cloud-cog",
+      "description": "Cloud compute",
+      "keywords": [
+        "instance",
+        "server"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cloud.aws.ec2",
+      "asset": "lucide:server",
+      "description": "Amazon EC2 instance",
+      "keywords": [
+        "aws",
+        "compute"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cloud.aws.s3",
+      "asset": "lucide:hard-drive",
+      "description": "Amazon S3 bucket",
+      "keywords": [
+        "aws",
+        "storage"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cloud.aws.eks",
+      "asset": "lucide:boxes",
+      "description": "Amazon EKS cluster",
+      "keywords": [
+        "aws",
+        "kubernetes"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cloud.azure.vm",
+      "asset": "lucide:server",
+      "description": "Azure virtual machine",
+      "keywords": [
+        "microsoft",
+        "compute"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cloud.azure.blob",
+      "asset": "lucide:hard-drive",
+      "description": "Azure Blob Storage",
+      "keywords": [
+        "microsoft",
+        "storage"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cloud.azure.aks",
+      "asset": "lucide:boxes",
+      "description": "Azure Kubernetes Service",
+      "keywords": [
+        "microsoft",
+        "cluster"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cloud.gcp.gce",
+      "asset": "lucide:server",
+      "description": "Google Compute Engine",
+      "keywords": [
+        "gcp",
+        "compute"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cloud.gcp.gcs",
+      "asset": "lucide:hard-drive",
+      "description": "Google Cloud Storage",
+      "keywords": [
+        "gcp",
+        "bucket"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "cloud.gcp.gke",
+      "asset": "lucide:boxes",
+      "description": "Google Kubernetes Engine",
+      "keywords": [
+        "gcp",
+        "cluster"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "dev.docker",
+      "asset": "simple-icons:docker",
+      "description": "Docker",
+      "keywords": [
+        "container",
+        "runtime"
+      ],
+      "aliases": [],
+      "fallback": "infra.container"
+    },
+    {
+      "id": "dev.typescript",
+      "asset": "devicon:typescript",
+      "description": "TypeScript",
+      "keywords": [
+        "language",
+        "ts"
+      ],
+      "aliases": [
+        "dev.ts"
+      ],
+      "fallback": "dev.code"
+    },
+    {
+      "id": "dev.react",
+      "asset": "devicon:react",
+      "description": "React",
+      "keywords": [
+        "framework",
+        "frontend"
+      ],
+      "aliases": [],
+      "fallback": "dev.code"
+    },
+    {
+      "id": "dev.code",
+      "asset": "lucide:file-code",
+      "description": "Source code",
+      "keywords": [
+        "language",
+        "framework"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "dev.npm",
+      "asset": "simple-icons:npm",
+      "description": "npm",
+      "keywords": [
+        "package",
+        "manager",
+        "node"
+      ],
+      "aliases": [],
+      "fallback": "ci.artifact"
+    },
+    {
+      "id": "dev.actions",
+      "asset": "simple-icons:githubactions",
+      "description": "GitHub Actions",
+      "keywords": [
+        "automation",
+        "pipeline"
+      ],
+      "aliases": [
+        "dev.github-actions"
+      ],
+      "fallback": "ci.workflow"
+    },
+    {
+      "id": "dev.prometheus",
+      "asset": "simple-icons:prometheus",
+      "description": "Prometheus",
+      "keywords": [
+        "metrics",
+        "monitoring"
+      ],
+      "aliases": [],
+      "fallback": "observability.metrics"
+    },
+    {
+      "id": "agent.agent",
+      "asset": "lucide:bot",
+      "description": "AI agent",
+      "keywords": [
+        "assistant",
+        "automation"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "agent.model",
+      "asset": "lucide:brain",
+      "description": "Language model",
+      "keywords": [
+        "llm",
+        "inference"
+      ],
+      "aliases": [
+        "agent.llm"
+      ],
+      "fallback": null
+    },
+    {
+      "id": "agent.prompt",
+      "asset": "lucide:square-terminal",
+      "description": "Agent prompt",
+      "keywords": [
+        "instruction",
+        "input"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "agent.context",
+      "asset": "original:agent.context",
+      "description": "Context window",
+      "keywords": [
+        "tokens",
+        "documents"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "agent.memory",
+      "asset": "lucide:cpu",
+      "description": "Agent memory",
+      "keywords": [
+        "recall",
+        "state"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "agent.tool",
+      "asset": "lucide:wrench",
+      "description": "Callable tool",
+      "keywords": [
+        "function",
+        "action"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "agent.mcp",
+      "asset": "original:agent.mcp",
+      "description": "Model Context Protocol gateway",
+      "keywords": [
+        "mcp",
+        "connector",
+        "tools"
+      ],
+      "aliases": [
+        "agent.gateway"
+      ],
+      "fallback": null
+    },
+    {
+      "id": "agent.grader",
+      "asset": "lucide:clipboard-check",
+      "description": "Agent grader",
+      "keywords": [
+        "evaluation",
+        "judge",
+        "score"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "aw.safe-output",
+      "asset": "original:aw.safe-output",
+      "description": "Validated safe output",
+      "keywords": [
+        "publish",
+        "write",
+        "guard"
+      ],
+      "aliases": [
+        "aw.safe-outputs"
+      ],
+      "fallback": null
+    },
+    {
+      "id": "aw.activation",
+      "asset": "original:aw.activation",
+      "description": "Workflow activation",
+      "keywords": [
+        "start",
+        "event"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "aw.work-queue",
+      "asset": "original:aw.work-queue",
+      "description": "Workflow work queue",
+      "keywords": [
+        "dispatch",
+        "jobs"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "aw.audit",
+      "asset": "original:aw.audit",
+      "description": "Workflow audit",
+      "keywords": [
+        "evidence",
+        "inspection"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "aw.checkpoint",
+      "asset": "original:aw.checkpoint",
+      "description": "Workflow checkpoint",
+      "keywords": [
+        "resume",
+        "milestone"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "aw.guardrail",
+      "asset": "original:aw.guardrail",
+      "description": "Workflow guardrail",
+      "keywords": [
+        "constraints",
+        "safety"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "people.developer",
+      "asset": "octicon:person-24",
+      "description": "Developer",
+      "keywords": [
+        "author",
+        "engineer"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "people.maintainer",
+      "asset": "lucide:user-cog",
+      "description": "Maintainer",
+      "keywords": [
+        "owner",
+        "admin"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "people.reviewer",
+      "asset": "lucide:user-check",
+      "description": "Reviewer",
+      "keywords": [
+        "approver",
+        "human"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "people.team",
+      "asset": "lucide:users",
+      "description": "Team",
+      "keywords": [
+        "group",
+        "contributors"
+      ],
+      "aliases": [],
+      "fallback": null
+    },
+    {
+      "id": "people.organization",
+      "asset": "octicon:organization-24",
+      "description": "Organization",
+      "keywords": [
+        "company",
+        "enterprise"
+      ],
+      "aliases": [
+        "people.org"
+      ],
+      "fallback": null
+    }
+  ],
+  "assets": {
+    "octicon:repo-24": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M3 2.75A2.75 2.75 0 0 1 5.75 0h14.5a.75.75 0 0 1 .75.75v20.5a.75.75 0 0 1-.75.75h-6a.75.75 0 0 1 0-1.5h5.25v-4H6A1.5 1.5 0 0 0 4.5 18v.75c0 .716.43 1.334 1.05 1.605a.75.75 0 0 1-.6 1.374A3.25 3.25 0 0 1 3 18.75ZM19.5 1.5H5.75c-.69 0-1.25.56-1.25 1.25v12.651A3 3 0 0 1 6 15h13.5Z",
+          "fill": "currentColor"
+        },
+        {
+          "d": "M7 18.25a.25.25 0 0 1 .25-.25h5a.25.25 0 0 1 .25.25v5.01a.25.25 0 0 1-.397.201l-2.206-1.604a.25.25 0 0 0-.294 0L7.397 23.46a.25.25 0 0 1-.397-.2z",
+          "fill": "currentColor"
+        }
+      ]
+    },
+    "octicon:git-branch-24": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M15 4.75a3.25 3.25 0 1 1 6.5 0a3.25 3.25 0 0 1-6.5 0M2.5 19.25a3.25 3.25 0 1 1 6.5 0a3.25 3.25 0 0 1-6.5 0m0-14.5a3.25 3.25 0 1 1 6.5 0a3.25 3.25 0 0 1-6.5 0M5.75 6.5a1.75 1.75 0 1 0-.001-3.501A1.75 1.75 0 0 0 5.75 6.5m0 14.5a1.75 1.75 0 1 0-.001-3.501A1.75 1.75 0 0 0 5.75 21m12.5-14.5a1.75 1.75 0 1 0-.001-3.501A1.75 1.75 0 0 0 18.25 6.5",
+          "fill": "currentColor"
+        },
+        {
+          "d": "M5.75 16.75A.75.75 0 0 1 5 16V8a.75.75 0 0 1 1.5 0v8a.75.75 0 0 1-.75.75",
+          "fill": "currentColor"
+        },
+        {
+          "d": "M17.5 8.75v-1H19v1a3.75 3.75 0 0 1-3.75 3.75h-7a1.75 1.75 0 0 0-1.75 1.75H5A3.25 3.25 0 0 1 8.25 11h7a2.25 2.25 0 0 0 2.25-2.25",
+          "fill": "currentColor"
+        }
+      ]
+    },
+    "octicon:git-commit-24": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M16.944 11h4.306a.75.75 0 0 1 0 1.5h-4.306a5.001 5.001 0 0 1-9.888 0H2.75a.75.75 0 0 1 0-1.5h4.306a5.001 5.001 0 0 1 9.888 0m-1.444.75a3.5 3.5 0 1 0-7 0a3.5 3.5 0 0 0 7 0",
+          "fill": "currentColor"
+        }
+      ]
+    },
+    "octicon:git-pull-request-24": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M16 19.25a3.25 3.25 0 1 1 6.5 0a3.25 3.25 0 0 1-6.5 0m-14.5 0a3.25 3.25 0 1 1 6.5 0a3.25 3.25 0 0 1-6.5 0m0-14.5a3.25 3.25 0 1 1 6.5 0a3.25 3.25 0 0 1-6.5 0M4.75 3a1.75 1.75 0 1 0 .001 3.501A1.75 1.75 0 0 0 4.75 3m0 14.5a1.75 1.75 0 1 0 .001 3.501A1.75 1.75 0 0 0 4.75 17.5m14.5 0a1.75 1.75 0 1 0 .001 3.501a1.75 1.75 0 0 0-.001-3.501",
+          "fill": "currentColor"
+        },
+        {
+          "d": "M13.405 1.72a.75.75 0 0 1 0 1.06L12.185 4h4.065A3.75 3.75 0 0 1 20 7.75v8.75a.75.75 0 0 1-1.5 0V7.75a2.25 2.25 0 0 0-2.25-2.25h-4.064l1.22 1.22a.75.75 0 0 1-1.061 1.06l-2.5-2.5a.75.75 0 0 1 0-1.06l2.5-2.5a.75.75 0 0 1 1.06 0M4.75 7.25A.75.75 0 0 1 5.5 8v8A.75.75 0 0 1 4 16V8a.75.75 0 0 1 .75-.75",
+          "fill": "currentColor"
+        }
+      ]
+    },
+    "octicon:git-merge-16": {
+      "size": 16,
+      "layers": [
+        {
+          "d": "M5.45 5.154A4.25 4.25 0 0 0 9.25 7.5h1.378a2.251 2.251 0 1 1 0 1.5H9.25A5.73 5.73 0 0 1 5 7.123v3.505a2.25 2.25 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.95-.218M4.25 13.5a.75.75 0 1 0 0-1.5a.75.75 0 0 0 0 1.5m8.5-4.5a.75.75 0 1 0 0-1.5a.75.75 0 0 0 0 1.5M5 3.25a.75.75 0 1 0 0 .005z",
+          "fill": "currentColor"
+        }
+      ]
+    },
+    "octicon:code-review-24": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M10.3 6.74a.75.75 0 0 1-.04 1.06l-2.908 2.7l2.908 2.7a.75.75 0 1 1-1.02 1.1l-3.5-3.25a.75.75 0 0 1 0-1.1l3.5-3.25a.75.75 0 0 1 1.06.04m3.44 1.06a.75.75 0 1 1 1.02-1.1l3.5 3.25a.75.75 0 0 1 0 1.1l-3.5 3.25a.75.75 0 1 1-1.02-1.1l2.908-2.7z",
+          "fill": "currentColor"
+        },
+        {
+          "d": "M1.5 4.25c0-.966.784-1.75 1.75-1.75h17.5c.966 0 1.75.784 1.75 1.75v12.5a1.75 1.75 0 0 1-1.75 1.75h-9.69l-3.573 3.573A1.458 1.458 0 0 1 5 21.043V18.5H3.25a1.75 1.75 0 0 1-1.75-1.75ZM3.25 4a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h2.5a.75.75 0 0 1 .75.75v3.19l3.72-3.72a.75.75 0 0 1 .53-.22h10a.25.25 0 0 0 .25-.25V4.25a.25.25 0 0 0-.25-.25Z",
+          "fill": "currentColor"
+        }
+      ]
+    },
+    "octicon:workflow-24": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M1 3a2 2 0 0 1 2-2h6.5a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2H7v4.063C7 16.355 7.644 17 8.438 17H12.5v-2.5a2 2 0 0 1 2-2H21a2 2 0 0 1 2 2V21a2 2 0 0 1-2 2h-6.5a2 2 0 0 1-2-2v-2.5H8.437A2.94 2.94 0 0 1 5.5 15.562V11.5H3a2 2 0 0 1-2-2Zm2-.5a.5.5 0 0 0-.5.5v6.5a.5.5 0 0 0 .5.5h6.5a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5ZM14.5 14a.5.5 0 0 0-.5.5V21a.5.5 0 0 0 .5.5H21a.5.5 0 0 0 .5-.5v-6.5a.5.5 0 0 0-.5-.5Z",
+          "fill": "currentColor"
+        }
+      ]
+    },
+    "octicon:zap-24": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M15.716 1.329a1.341 1.341 0 0 1 2.109 1.55L15.147 9h4.161c1.623 0 2.372 2.016 1.143 3.075L8.102 22.721a1.148 1.148 0 0 1-1.81-1.317L8.996 15H4.674c-1.619 0-2.37-2.008-1.148-3.07l12.19-10.6Zm.452 1.595L4.51 13.061a.25.25 0 0 0 .164.439h5.45a.75.75 0 0 1 .692 1.041l-2.559 6.066l11.215-9.668a.25.25 0 0 0-.164-.439H14a.75.75 0 0 1-.687-1.05Z",
+          "fill": "currentColor"
+        }
+      ]
+    },
+    "lucide:list-checks": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M13 5h8m-8 7h8m-8 7h8M3 17l2 2l4-4M3 7l2 2l4-4",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:monitor-cog": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12 17v4m2.305-13.47l.923-.382m0-2.296l-.923-.383m2.547-1.241l-.383-.924m.383 6.468l-.383.923m2.679-6.467l.383-.924m-.001 7.392l-.382-.924m1.624-3.92l.924-.383m-.924 2.679l.924.383M22 13v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7M8 21h8",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:hammer": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "m15 12l-9.373 9.373a1 1 0 0 1-3.001-3L12 9m6 6l4-4",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "m21.5 11.5l-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:flask-conical": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2M6.453 15h11.094M8.5 2h7",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "octicon:package-24": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12.876.64V.639l8.25 4.763c.541.313.875.89.875 1.515v9.525a1.75 1.75 0 0 1-.875 1.516l-8.25 4.762a1.75 1.75 0 0 1-1.75 0l-8.25-4.763a1.75 1.75 0 0 1-.875-1.515V6.917c0-.625.334-1.202.875-1.515L11.126.64a1.75 1.75 0 0 1 1.75 0m-1 1.298L4.251 6.34l7.75 4.474l7.75-4.474l-7.625-4.402a.25.25 0 0 0-.25 0m.875 19.123l7.625-4.402a.25.25 0 0 0 .125-.216V7.639l-7.75 4.474ZM3.501 7.64v8.803c0 .09.048.172.125.216l7.625 4.402v-8.947Z",
+          "fill": "currentColor"
+        }
+      ]
+    },
+    "lucide:archive": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M3 3H21a1 1 0 0 1 1 1V7a1 1 0 0 1 -1 1H3a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8m-10 4h4",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:rocket": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:layers": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:unfold-horizontal": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M16 12h6M8 12H2M12 2v2m0 4v2m0 4v2m0 4v2m7-7l3-3l-3-3M5 9l-3 3l3 3",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:undo-2": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M9 14L4 9l5-5",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:badge-check": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M3.85 8.62a4 4 0 0 1 4.78-4.77a4 4 0 0 1 6.74 0a4 4 0 0 1 4.78 4.78a4 4 0 0 1 0 6.74a4 4 0 0 1-4.77 4.78a4 4 0 0 1-6.75 0a4 4 0 0 1-4.78-4.77a4 4 0 0 1 0-6.76",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "m16 9l-5.5 5.5L8 12",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:server": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M4 2H20a2 2 0 0 1 2 2V8a2 2 0 0 1 -2 2H4a2 2 0 0 1 -2 -2V4a2 2 0 0 1 2 -2Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M4 14H20a2 2 0 0 1 2 2V20a2 2 0 0 1 -2 2H4a2 2 0 0 1 -2 -2V16a2 2 0 0 1 2 -2Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M6 6h.01M6 18h.01",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:container": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M10 21.9V14L2.1 9.1M10 14l11.9-6.9M14 19.8v-8.1m4 5.8V9.4",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:boxes": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3zM7 16.5l-4.74-2.85M7 16.5l5-3m-5 3v5.17m5-8.17V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5zm5 3l-5-3m5 3l4.74-2.85M17 16.5v5.17",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3l5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0zM12 8L7.26 5.15M12 8l4.74-2.85M12 13.5V8",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:network": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M17 16H21a1 1 0 0 1 1 1V21a1 1 0 0 1 -1 1H17a1 1 0 0 1 -1 -1V17a1 1 0 0 1 1 -1Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M3 16H7a1 1 0 0 1 1 1V21a1 1 0 0 1 -1 1H3a1 1 0 0 1 -1 -1V17a1 1 0 0 1 1 -1Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M10 2H14a1 1 0 0 1 1 1V7a1 1 0 0 1 -1 1H10a1 1 0 0 1 -1 -1V3a1 1 0 0 1 1 -1Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3m-7-4V8",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:router": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M4 14H20a2 2 0 0 1 2 2V20a2 2 0 0 1 -2 2H4a2 2 0 0 1 -2 -2V16a2 2 0 0 1 2 -2Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M6.01 18H6m4.01 0H10m5-8v4m2.84-6.83a4 4 0 0 0-5.66 0m8.48-2.83a8 8 0 0 0-11.31 0",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:split": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M16 3h5v5M8 3H3v5",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3m12 6l6-6",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "k8s:pod": {
+      "size": 18.035334,
+      "layers": [
+        {
+          "d": "m -6.8492015,4.2724668 a 1.1191255,1.1099671 0 0 0 -0.4288818,0.1085303 l -5.8524037,2.7963394 a 1.1191255,1.1099671 0 0 0 -0.605524,0.7529759 l -1.443828,6.2812846 a 1.1191255,1.1099671 0 0 0 0.151943,0.851028 1.1191255,1.1099671 0 0 0 0.06362,0.08832 l 4.0508,5.036555 a 1.1191255,1.1099671 0 0 0 0.874979,0.417654 l 6.4961011,-0.0015 a 1.1191255,1.1099671 0 0 0 0.8749788,-0.416906 L 1.3818872,15.149453 A 1.1191255,1.1099671 0 0 0 1.5981986,14.210104 L 0.15212657,7.9288154 A 1.1191255,1.1099671 0 0 0 -0.45339794,7.1758396 L -6.3065496,4.3809971 A 1.1191255,1.1099671 0 0 0 -6.8492015,4.2724668 Z",
+          "transform": [
+            1.0148887,
+            15.909519619999998,
+            -3.872907
+          ],
+          "fill": "#326ce5"
+        },
+        {
+          "d": "M -6.8523435,3.8176372 A 1.1814304,1.171762 0 0 0 -7.3044284,3.932904 l -6.1787426,2.9512758 a 1.1814304,1.171762 0 0 0 -0.639206,0.794891 l -1.523915,6.6308282 a 1.1814304,1.171762 0 0 0 0.160175,0.89893 1.1814304,1.171762 0 0 0 0.06736,0.09281 l 4.276094,5.317236 a 1.1814304,1.171762 0 0 0 0.92363,0.440858 l 6.8576188,-0.0015 a 1.1814304,1.171762 0 0 0 0.9236308,-0.44011 l 4.2745966,-5.317985 a 1.1814304,1.171762 0 0 0 0.228288,-0.990993 L 0.53894439,7.6775738 A 1.1814304,1.171762 0 0 0 -0.10026101,6.8834313 L -6.2790037,3.9321555 A 1.1814304,1.171762 0 0 0 -6.8523435,3.8176372 Z m 0.00299,0.4550789 a 1.1191255,1.1099671 0 0 1 0.5426517,0.1085303 l 5.85315169,2.7948425 A 1.1191255,1.1099671 0 0 1 0.15197811,7.9290648 L 1.598051,14.21035 a 1.1191255,1.1099671 0 0 1 -0.2163123,0.939348 l -4.0493032,5.037304 a 1.1191255,1.1099671 0 0 1 -0.8749789,0.416906 l -6.4961006,0.0015 a 1.1191255,1.1099671 0 0 1 -0.874979,-0.417652 l -4.0508,-5.036554 a 1.1191255,1.1099671 0 0 1 -0.06362,-0.08832 1.1191255,1.1099671 0 0 1 -0.151942,-0.851028 l 1.443827,-6.2812853 a 1.1191255,1.1099671 0 0 1 0.605524,-0.7529758 l 5.8524036,-2.7963395 a 1.1191255,1.1099671 0 0 1 0.4288819,-0.1085303 z",
+          "transform": [
+            1.0148887,
+            15.909519619999998,
+            -3.872907
+          ],
+          "fill": "#ffffff"
+        },
+        {
+          "d": "M 6.2617914,7.036086 9.8826317,5.986087 13.503462,7.036086 9.8826317,8.086087 Z",
+          "transform": [
+            1,
+            -0.86495977,
+            -0.8227029899999999
+          ],
+          "rule": "evenodd",
+          "fill": "#ffffff"
+        },
+        {
+          "d": "m 6.2617914,7.43817 0,3.852778 3.3736103,1.868749 0.0167,-4.713193 z",
+          "transform": [
+            1,
+            -0.86495977,
+            -0.8227029899999999
+          ],
+          "rule": "evenodd",
+          "fill": "#ffffff"
+        },
+        {
+          "d": "m 13.503462,7.43817 0,3.852778 -3.37361,1.868749 -0.0167,-4.713193 z",
+          "transform": [
+            1,
+            -0.86495977,
+            -0.8227029899999999
+          ],
+          "rule": "evenodd",
+          "fill": "#ffffff"
+        }
+      ]
+    },
+    "k8s:svc": {
+      "size": 18.035334,
+      "layers": [
+        {
+          "d": "m -6.8492015,4.2724668 a 1.1191255,1.1099671 0 0 0 -0.4288818,0.1085303 l -5.8524037,2.7963394 a 1.1191255,1.1099671 0 0 0 -0.605524,0.7529759 l -1.443828,6.2812846 a 1.1191255,1.1099671 0 0 0 0.151943,0.851028 1.1191255,1.1099671 0 0 0 0.06362,0.08832 l 4.0508,5.036555 a 1.1191255,1.1099671 0 0 0 0.874979,0.417654 l 6.4961011,-0.0015 a 1.1191255,1.1099671 0 0 0 0.8749788,-0.416906 L 1.3818872,15.149453 A 1.1191255,1.1099671 0 0 0 1.5981986,14.210104 L 0.15212657,7.9288154 A 1.1191255,1.1099671 0 0 0 -0.45339794,7.1758396 L -6.3065496,4.3809971 A 1.1191255,1.1099671 0 0 0 -6.8492015,4.2724668 Z",
+          "transform": [
+            1.0148887,
+            15.909519619999998,
+            -3.872907
+          ],
+          "fill": "#326ce5"
+        },
+        {
+          "d": "M -6.8523435,3.8176372 A 1.1814304,1.171762 0 0 0 -7.3044284,3.932904 l -6.1787426,2.9512758 a 1.1814304,1.171762 0 0 0 -0.639206,0.794891 l -1.523915,6.6308282 a 1.1814304,1.171762 0 0 0 0.160175,0.89893 1.1814304,1.171762 0 0 0 0.06736,0.09281 l 4.276094,5.317236 a 1.1814304,1.171762 0 0 0 0.92363,0.440858 l 6.8576188,-0.0015 a 1.1814304,1.171762 0 0 0 0.9236308,-0.44011 l 4.2745966,-5.317985 a 1.1814304,1.171762 0 0 0 0.228288,-0.990993 L 0.53894439,7.6775738 A 1.1814304,1.171762 0 0 0 -0.10026101,6.8834313 L -6.2790037,3.9321555 A 1.1814304,1.171762 0 0 0 -6.8523435,3.8176372 Z m 0.00299,0.4550789 a 1.1191255,1.1099671 0 0 1 0.5426517,0.1085303 l 5.85315169,2.7948425 A 1.1191255,1.1099671 0 0 1 0.15197811,7.9290648 L 1.598051,14.21035 a 1.1191255,1.1099671 0 0 1 -0.2163123,0.939348 l -4.0493032,5.037304 a 1.1191255,1.1099671 0 0 1 -0.8749789,0.416906 l -6.4961006,0.0015 a 1.1191255,1.1099671 0 0 1 -0.874979,-0.417652 l -4.0508,-5.036554 a 1.1191255,1.1099671 0 0 1 -0.06362,-0.08832 1.1191255,1.1099671 0 0 1 -0.151942,-0.851028 l 1.443827,-6.2812853 a 1.1191255,1.1099671 0 0 1 0.605524,-0.7529758 l 5.8524036,-2.7963395 a 1.1191255,1.1099671 0 0 1 0.4288819,-0.1085303 z",
+          "transform": [
+            1.0148887,
+            15.909519619999998,
+            -3.872907
+          ],
+          "fill": "#ffffff"
+        },
+        {
+          "d": "m 4.4949896,11.260826 2.9083311,0 0,2.041667 -2.9083311,0 z",
+          "transform": [
+            1,
+            -0.9002383700000001,
+            -0.5052035399999999
+          ],
+          "rule": "evenodd",
+          "fill": "#ffffff"
+        },
+        {
+          "d": "m 8.4637407,11.260826 2.9083303,0 0,2.041667 -2.9083303,0 z",
+          "transform": [
+            1,
+            -0.9002383700000001,
+            -0.5052035399999999
+          ],
+          "rule": "evenodd",
+          "fill": "#ffffff"
+        },
+        {
+          "d": "m 12.432491,11.260826 2.90833,0 0,2.041667 -2.90833,0 z",
+          "transform": [
+            1,
+            -0.9002383700000001,
+            -0.5052035399999999
+          ],
+          "rule": "evenodd",
+          "fill": "#ffffff"
+        },
+        {
+          "d": "m 7.6137407,5.2082921 4.6083303,0 0,2.041667 -4.6083303,0 z",
+          "transform": [
+            1,
+            -0.9002383700000001,
+            -0.5052035399999999
+          ],
+          "rule": "evenodd",
+          "fill": "#ffffff"
+        },
+        {
+          "d": "m 9.9179005,7.2499601 0,2.005449 -3.966671,0 0,2.0028859",
+          "transform": [
+            1,
+            -0.9002383700000001,
+            -0.5052035399999999
+          ],
+          "rule": "evenodd",
+          "stroke": "#ffffff",
+          "width": 0.52916664
+        },
+        {
+          "d": "m 9.9179005,7.2499601 0,2.005449 3.9666705,0 0,2.0028859",
+          "transform": [
+            1,
+            -0.9002383700000001,
+            -0.5052035399999999
+          ],
+          "rule": "evenodd",
+          "stroke": "#ffffff",
+          "width": 0.52899998
+        },
+        {
+          "d": "m 9.9095538,7.2512251 0,2.005449 0.0167,0 0,2.0028859",
+          "transform": [
+            1,
+            -0.9002383700000001,
+            -0.5052035399999999
+          ],
+          "rule": "evenodd",
+          "stroke": "#ffffff",
+          "width": 0.52916664
+        }
+      ]
+    },
+    "lucide:database": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M3 5v14a9 3 0 0 0 18 0V5",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M3 12a9 3 0 0 0 18 0",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:hard-drive": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M10 16h.01m-7.798-4.423a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zm19.734.436H2.054M6 16h.01",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:list-ordered": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M11 5h10m-10 7h10m-10 7h10M4 4h1v5M4 9h2m.5 11H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:radio": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M16.247 7.761a6 6 0 0 1 0 8.478m2.828-11.306a10 10 0 0 1 0 14.134m-14.15 0a10 10 0 0 1 0-14.134m2.828 11.306a6 6 0 0 1 0-8.478",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:warehouse": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8zM6 13h12M6 17h12",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:search": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "m21 21l-4.34-4.34",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:brick-wall": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M5 3H19a2 2 0 0 1 2 2V19a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V5a2 2 0 0 1 2 -2Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M12 9v6m4 0v6m0-18v6M3 15h18M3 9h18M8 15v6M8 3v6",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:fingerprint-pattern": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88m4.29-.98c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01m19.79 0c.2-2 .131-5.354 0-6",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2m2.31 12c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:key-round": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M16 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z",
+          "stroke": "currentColor",
+          "fill": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:shield-check": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "m9 12l2 2l4-4",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:scroll-text": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M15 12h-5m5-4h-5m9 9V5a2 2 0 0 0-2-2H4",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "original:security.sandbox": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M3 7L12 2L21 7V17L12 22L3 17ZM3 7L12 12L21 7M12 12V22M8 5L16 10",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:logs": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M3 5h1m-1 7h1m-1 7h1M8 5h1m-1 7h1m-1 7h1m4-14h8m-8 7h8m-8 7h8",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:chart-no-axes-combined": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12 16v5m4-6.361V21m4-10.344V21m2-18l-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15m2 3.463V21m4-6.344V21",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:route": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M15 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M3 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:bell": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M10.268 21a2 2 0 0 0 3.464 0m-10.47-5.674A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:layout-dashboard": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M4 3H9a1 1 0 0 1 1 1V11a1 1 0 0 1 -1 1H4a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M15 3H20a1 1 0 0 1 1 1V7a1 1 0 0 1 -1 1H15a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M15 12H20a1 1 0 0 1 1 1V20a1 1 0 0 1 -1 1H15a1 1 0 0 1 -1 -1V13a1 1 0 0 1 1 -1Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M4 16H9a1 1 0 0 1 1 1V20a1 1 0 0 1 -1 1H4a1 1 0 0 1 -1 -1V17a1 1 0 0 1 1 -1Z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:cloud-cog": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "m10.852 19.772l-.383.924m2.679-6.468l.383-.923m-.383 6.467a3 3 0 1 0-2.296-5.544l-.383-.923",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "m13.53 20.696l-.382-.924a3 3 0 1 1-2.296-5.544m3.92 1.624l.923-.383m-.923 2.679l.923.383",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M4.2 15.1a7 7 0 1 1 9.93-9.858A7 7 0 0 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.2m-10.772-.348l-.923-.383m.923 2.679l-.923.383",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "simple-icons:docker": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M20.5 5A2.5 2.5 0 0 0 18 7.5A2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z",
+          "fill": "#2496ed"
+        }
+      ]
+    },
+    "devicon:typescript": {
+      "size": 128,
+      "layers": [
+        {
+          "d": "M22.67 47h99.67v73.67H22.67z",
+          "fill": "#fff"
+        },
+        {
+          "d": "M1.5 63.91v62.5h125v-125H1.5zm100.73-5a15.56 15.56 0 0 1 7.82 4.5a20.6 20.6 0 0 1 3 4c0 .16-5.4 3.81-8.69 5.85c-.12.08-.6-.44-1.13-1.23a7.09 7.09 0 0 0-5.87-3.53c-3.79-.26-6.23 1.73-6.21 5a4.6 4.6 0 0 0 .54 2.34c.83 1.73 2.38 2.76 7.24 4.86c8.95 3.85 12.78 6.39 15.16 10c2.66 4 3.25 10.46 1.45 15.24c-2 5.2-6.9 8.73-13.83 9.9a38.3 38.3 0 0 1-9.52-.1a23 23 0 0 1-12.72-6.63c-1.15-1.27-3.39-4.58-3.25-4.82a9 9 0 0 1 1.15-.73L82 101l3.59-2.08l.75 1.11a16.8 16.8 0 0 0 4.74 4.54c4 2.1 9.46 1.81 12.16-.62a5.43 5.43 0 0 0 .69-6.92c-1-1.39-3-2.56-8.59-5c-6.45-2.78-9.23-4.5-11.77-7.24a16.5 16.5 0 0 1-3.43-6.25a25 25 0 0 1-.22-8c1.33-6.23 6-10.58 12.82-11.87a31.7 31.7 0 0 1 9.49.26zm-29.34 5.24v5.12H56.66v46.23H45.15V69.26H28.88v-5a49 49 0 0 1 .12-5.17C29.08 59 39 59 51 59h21.83z",
+          "fill": "#007acc"
+        }
+      ]
+    },
+    "devicon:react": {
+      "size": 128,
+      "layers": [
+        {
+          "d": "M52.6 64a11.4 11.4 0 1 0 22.8 0a11.4 11.4 0 1 0 -22.8 0Z",
+          "fill": "#61dafb"
+        },
+        {
+          "d": "M107.3 45.2c-2.2-.8-4.5-1.6-6.9-2.3c.6-2.4 1.1-4.8 1.5-7.1c2.1-13.2-.2-22.5-6.6-26.1c-1.9-1.1-4-1.6-6.4-1.6c-7 0-15.9 5.2-24.9 13.9c-9-8.7-17.9-13.9-24.9-13.9c-2.4 0-4.5.5-6.4 1.6c-6.4 3.7-8.7 13-6.6 26.1c.4 2.3.9 4.7 1.5 7.1c-2.4.7-4.7 1.4-6.9 2.3C8.2 50 1.4 56.6 1.4 64s6.9 14 19.3 18.8c2.2.8 4.5 1.6 6.9 2.3c-.6 2.4-1.1 4.8-1.5 7.1c-2.1 13.2.2 22.5 6.6 26.1c1.9 1.1 4 1.6 6.4 1.6c7.1 0 16-5.2 24.9-13.9c9 8.7 17.9 13.9 24.9 13.9c2.4 0 4.5-.5 6.4-1.6c6.4-3.7 8.7-13 6.6-26.1c-.4-2.3-.9-4.7-1.5-7.1c2.4-.7 4.7-1.4 6.9-2.3c12.5-4.8 19.3-11.4 19.3-18.8s-6.8-14-19.3-18.8M92.5 14.7c4.1 2.4 5.5 9.8 3.8 20.3c-.3 2.1-.8 4.3-1.4 6.6c-5.2-1.2-10.7-2-16.5-2.5c-3.4-4.8-6.9-9.1-10.4-13c7.4-7.3 14.9-12.3 21-12.3c1.3 0 2.5.3 3.5.9M81.3 74c-1.8 3.2-3.9 6.4-6.1 9.6c-3.7.3-7.4.4-11.2.4c-3.9 0-7.6-.1-11.2-.4q-3.3-4.8-6-9.6c-1.9-3.3-3.7-6.7-5.3-10c1.6-3.3 3.4-6.7 5.3-10c1.8-3.2 3.9-6.4 6.1-9.6c3.7-.3 7.4-.4 11.2-.4c3.9 0 7.6.1 11.2.4q3.3 4.8 6 9.6c1.9 3.3 3.7 6.7 5.3 10c-1.7 3.3-3.4 6.6-5.3 10m8.3-3.3c1.5 3.5 2.7 6.9 3.8 10.3c-3.4.8-7 1.4-10.8 1.9c1.2-1.9 2.5-3.9 3.6-6c1.2-2.1 2.3-4.2 3.4-6.2M64 97.8c-2.4-2.6-4.7-5.4-6.9-8.3c2.3.1 4.6.2 6.9.2s4.6-.1 6.9-.2c-2.2 2.9-4.5 5.7-6.9 8.3m-18.6-15c-3.8-.5-7.4-1.1-10.8-1.9c1.1-3.3 2.3-6.8 3.8-10.3c1.1 2 2.2 4.1 3.4 6.1c1.2 2.2 2.4 4.1 3.6 6.1m-7-25.5c-1.5-3.5-2.7-6.9-3.8-10.3c3.4-.8 7-1.4 10.8-1.9c-1.2 1.9-2.5 3.9-3.6 6c-1.2 2.1-2.3 4.2-3.4 6.2M64 30.2c2.4 2.6 4.7 5.4 6.9 8.3c-2.3-.1-4.6-.2-6.9-.2s-4.6.1-6.9.2c2.2-2.9 4.5-5.7 6.9-8.3m22.2 21l-3.6-6c3.8.5 7.4 1.1 10.8 1.9c-1.1 3.3-2.3 6.8-3.8 10.3c-1.1-2.1-2.2-4.2-3.4-6.2M31.7 35c-1.7-10.5-.3-17.9 3.8-20.3c1-.6 2.2-.9 3.5-.9c6 0 13.5 4.9 21 12.3c-3.5 3.8-7 8.2-10.4 13c-5.8.5-11.3 1.4-16.5 2.5c-.6-2.3-1-4.5-1.4-6.6M7 64c0-4.7 5.7-9.7 15.7-13.4c2-.8 4.2-1.5 6.4-2.1c1.6 5 3.6 10.3 6 15.6c-2.4 5.3-4.5 10.5-6 15.5C15.3 75.6 7 69.6 7 64m28.5 49.3c-4.1-2.4-5.5-9.8-3.8-20.3c.3-2.1.8-4.3 1.4-6.6c5.2 1.2 10.7 2 16.5 2.5c3.4 4.8 6.9 9.1 10.4 13c-7.4 7.3-14.9 12.3-21 12.3c-1.3 0-2.5-.3-3.5-.9M96.3 93c1.7 10.5.3 17.9-3.8 20.3c-1 .6-2.2.9-3.5.9c-6 0-13.5-4.9-21-12.3c3.5-3.8 7-8.2 10.4-13c5.8-.5 11.3-1.4 16.5-2.5c.6 2.3 1 4.5 1.4 6.6m9-15.6c-2 .8-4.2 1.5-6.4 2.1c-1.6-5-3.6-10.3-6-15.6c2.4-5.3 4.5-10.5 6-15.5c13.8 4 22.1 10 22.1 15.6c0 4.7-5.8 9.7-15.7 13.4",
+          "fill": "#61dafb"
+        }
+      ]
+    },
+    "lucide:file-code": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M14 2v5a1 1 0 0 0 1 1h5m-10 4.5L8 15l2 2.5m4-5l2 2.5l-2 2.5",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "simple-icons:npm": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M1.763 0C.786 0 0 .786 0 1.763v20.474C0 23.214.786 24 1.763 24h20.474c.977 0 1.763-.786 1.763-1.763V1.763C24 .786 23.214 0 22.237 0zM5.13 5.323l13.837.019l-.009 13.836h-3.464l.01-10.382h-3.456L12.04 19.17H5.113z",
+          "fill": "#cb3837"
+        }
+      ]
+    },
+    "simple-icons:githubactions": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391l1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.5.5 0 0 1-.354.146m9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18l-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001M4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85m2.03-2.436L4 6.602V3.406zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.5 3.5 0 0 1-3.46-3h-2.08a3.5 3.5 0 0 1-3.46 3a3.5 3.5 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3c1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.5 3.5 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.01 5.01 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.48 2.48 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.5 3.5 0 0 1 3.46 3h2.08a3.5 3.5 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5m-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5s-1.122-2.5-2.5-2.5S9 19.122 9 20.5M5 9c2.206 0 4-1.794 4-4S7.206 1 5 1S1 2.794 1 5s1.794 4 4 4m9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5m9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5m-13 8a.5.5 0 1 0 1 0a.5.5 0 0 0-1 0m2 0a.5.5 0 1 0 1 0a.5.5 0 0 0-1 0m12 0c0 1.93-1.57 3.5-3.5 3.5a3.5 3.5 0 0 1-3.46-3.002l-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.5 3.5 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5m-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5",
+          "fill": "#2088ff"
+        }
+      ]
+    },
+    "simple-icons:prometheus": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12 0C5.373 0 0 5.372 0 12c0 6.627 5.373 12 12 12s12-5.373 12-12c0-6.628-5.373-12-12-12m0 22.46c-1.885 0-3.414-1.26-3.414-2.814h6.828c0 1.553-1.528 2.813-3.414 2.813zm5.64-3.745H6.36v-2.046h11.28zm-.04-3.098H6.391q-.056-.064-.111-.13c-1.155-1.401-1.427-2.133-1.69-2.879c-.005-.025 1.4.287 2.395.511c0 0 .513.119 1.262.255c-.72-.843-1.147-1.915-1.147-3.01c0-2.406 1.845-4.508 1.18-6.207c.648.053 1.34 1.367 1.387 3.422c.689-.951.977-2.69.977-3.755c0-1.103.727-2.385 1.454-2.429c-.648 1.069.168 1.984.894 4.256c.272.854.237 2.29.447 3.201c.07-1.892.395-4.652 1.595-5.605c-.529 1.2.079 2.702.494 3.424c.671 1.164 1.078 2.047 1.078 3.716a4.64 4.64 0 0 1-1.11 2.996c.792-.149 1.34-.283 1.34-.283l2.573-.502s-.374 1.538-1.81 3.019z",
+          "fill": "#e6522c"
+        }
+      ]
+    },
+    "lucide:bot": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12 8V4H8",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M6 8H18a2 2 0 0 1 2 2V18a2 2 0 0 1 -2 2H6a2 2 0 0 1 -2 -2V10a2 2 0 0 1 2 -2Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M2 14h2m16 0h2m-7-1v2m-6-2v2",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:brain": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12 18V5m3 8a4.17 4.17 0 0 1-3-4a4.17 4.17 0 0 1-3 4m8.707-6.706A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M17.996 5.125a4 4 0 0 1 2.526 5.77",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M18 18a4 4 0 0 0 2-7.465",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M19.967 17.482a4 4 0 1 1-7.967.517a4 4 0 1 1-7.967-.517",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M6 18a4 4 0 0 1-2-7.465",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M6.004 5.125a4 4 0 0 0-2.526 5.77",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:square-terminal": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "m7 11l2-2l-2-2m4 6h4",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M5 3H19a2 2 0 0 1 2 2V19a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V5a2 2 0 0 1 2 -2Z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "original:agent.context": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M8 3H3V21H8M16 3H21V21H16M8 9H16M8 13H13M8 17H15",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:cpu": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12 20v2m0-20v2m5 16v2m0-20v2M2 12h2m-2 5h2M2 7h2m16 5h2m-2 5h2M20 7h2M7 20v2M7 2v2",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M6 4H18a2 2 0 0 1 2 2V18a2 2 0 0 1 -2 2H6a2 2 0 0 1 -2 -2V6a2 2 0 0 1 2 -2Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M9 8H15a1 1 0 0 1 1 1V15a1 1 0 0 1 -1 1H9a1 1 0 0 1 -1 -1V9a1 1 0 0 1 1 -1Z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:wrench": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "original:agent.mcp": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M3 5H7Q12 5 12 10V14Q12 19 17 19H21M3 19H7Q12 19 12 14V10Q12 5 17 5H21M18 2L21 5L18 8M18 16L21 19L18 22",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:clipboard-check": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M9 2H15a1 1 0 0 1 1 1V5a1 1 0 0 1 -1 1H9a1 1 0 0 1 -1 -1V3a1 1 0 0 1 1 -1Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "m9 14l2 2l4-4",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "original:aw.safe-output": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M11 3L3 6V12Q3 18 11 22Q15 20 17 17M11 3L18 6V8M8 12L10 14L14 10M16 12H22M19 9L22 12L19 15",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "original:aw.activation": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M5 5A10 10 0 1 0 19 5M12 2V12M8 9L12 13L16 9",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "original:aw.work-queue": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M3 5H15M3 12H12M3 19H15M15 12H22M19 9L22 12L19 15",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "original:aw.audit": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M13 3H4V21H15M7 7H11M7 11H9M7 15H10M20 12A4 4 0 1 1 12 12A4 4 0 1 1 20 12M19 15L22 18",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "original:aw.checkpoint": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M3 18H21M6 15V21M18 15V21M7 7L11 11L18 3",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "original:aw.guardrail": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M3 7H21V14H3ZM6 14V21M18 14V21M5 14L10 7M13 14L18 7",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "octicon:person-24": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M12 2.5a5.5 5.5 0 0 1 3.096 10.047a9.005 9.005 0 0 1 5.9 8.181a.75.75 0 1 1-1.499.044a7.5 7.5 0 0 0-14.993 0a.75.75 0 0 1-1.5-.045a9.005 9.005 0 0 1 5.9-8.18A5.5 5.5 0 0 1 12 2.5M8 8a4 4 0 1 0 8 0a4 4 0 0 0-8 0",
+          "fill": "currentColor"
+        }
+      ]
+    },
+    "lucide:user-cog": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M10 15H6a4 4 0 0 0-4 4v2m12.305-4.47l.923-.382m0-2.296l-.923-.383m2.547-1.241l-.383-.923m.383 6.467l-.383.924m2.679-6.468l.383-.923m-.001 7.391l-.382-.924m1.624-3.92l.924-.383m-.924 2.679l.924.383",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M15 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:user-check": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "m16 11l2 2l4-4m-6 12v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "lucide:users": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87",
+          "stroke": "currentColor",
+          "width": 2
+        },
+        {
+          "d": "M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z",
+          "stroke": "currentColor",
+          "width": 2
+        }
+      ]
+    },
+    "octicon:organization-24": {
+      "size": 24,
+      "layers": [
+        {
+          "d": "M6.25 12a.75.75 0 0 0 0 1.5h.5a.75.75 0 0 0 0-1.5zM5.5 9.25a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1-.75-.75M6.25 5a.75.75 0 0 0 0 1.5h.5a.75.75 0 0 0 0-1.5zM9 12.75a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1-.75-.75m.75-4.25a.75.75 0 0 0 0 1.5h.5a.75.75 0 0 0 0-1.5zM9 5.75A.75.75 0 0 1 9.75 5h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 9 5.75M13.25 12a.75.75 0 0 0 0 1.5h.5a.75.75 0 0 0 0-1.5zm-.75-2.75a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1-.75-.75M13.25 5a.75.75 0 0 0 0 1.5h.5a.75.75 0 0 0 0-1.5z",
+          "fill": "currentColor"
+        },
+        {
+          "d": "M2 20V3a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v17q0 .26-.063.5H20a.5.5 0 0 0 .5-.5v-8a.5.5 0 0 0-.2-.4l-.5-.375a.75.75 0 0 1 .9-1.2l.5.375c.504.378.8.97.8 1.6v8a2 2 0 0 1-2 2h-3.562a1 1 0 0 1-.166-.018Q16.138 22 16 22h-3.75a.75.75 0 0 1-.75-.75V19h-3v2.25a.75.75 0 0 1-.75.75H4a2 2 0 0 1-2-2m2 .5h3v-2.25a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 .75.75v2.25h3a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5H4a.5.5 0 0 0-.5.5v17a.5.5 0 0 0 .5.5",
+          "fill": "currentColor"
+        }
+      ]
+    }
+  }
+}

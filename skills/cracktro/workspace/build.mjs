@@ -6,7 +6,7 @@ import { registryFiles } from "../build/bibliography.js";
 import { ONTOLOGY, WORKSPACE, WORKSPACE_OUTPUT as OUTPUT } from "../build/layout.js";
 import { loadSlides, slideSourceFiles } from "../build/slides.js";
 import {
-  copyRuntime, ENGINE, engineSource, loadedSlideIds, optionalModules, runtimePrefix, scaffoldMember,
+  copyRuntime, deckSources, ENGINE, engineSource, loadedSlideIds, optionalModules, runtimePrefix, scaffoldMember,
   slideFiles, stageDeck, syncLoaderThumbnail, unloadedSlides, validateDeckSources,
 } from "../scaffold.mjs";
 import { files, ignored, inside, local, publicPath, slash } from "./discover.mjs";
@@ -197,7 +197,11 @@ export async function assemble({ root, config, shared, talks, release, url, scaf
       if (reserved && existsSync(join(site, reserved))) throw new Error(`Presentation conflicts with workspace path: ${reserved}`);
     }
     for (const path of files(shared)) copy(path, join(site, "shared", relative(shared, path)));
-    copyRuntime(join(site, "runtime"), [...modules], { release });
+    const sources = talks.map(talk => deckSources(join(site, talk.page)));
+    for (const dir of [shared, ...talks.map(talk => join(site, talk.page, "resources"))]) {
+      if (existsSync(dir)) for (const path of files(dir)) if (path.endsWith(".js")) sources.push(read(path));
+    }
+    copyRuntime(join(site, "runtime"), [...modules], { release, sources: sources.join("\n") });
     for (const { page } of talks) {
       const dir = join(site, page);
       const scripts = scriptSources(read(join(dir, "index.html")));

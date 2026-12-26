@@ -55,6 +55,11 @@ version, family and a fallback title; always write the audience-facing claim.
 
 ## Mount in a slide
 
+Keep `icon: "agent.mcp"` on the same participant across architecture and
+sequence views. Animate the card's emphasis, not its identity. For compiled
+JSON loaded separately, declare `// cracktro-icons: agent` in the slide
+source for [offline icon selection](icons.md#delivery-and-refresh).
+
 Scaffold detects `CracktroDiagram` and native outputs such as
 `graph: { signals, diagram, stillMs: 900 }` in deck code. Use `--with diagram`
 when assembling a graph dynamically. Load `diagram.js` after `runtime.js`.

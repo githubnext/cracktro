@@ -198,25 +198,32 @@ const Cracktro3D = (() => {
     }
     add(item, parentId) {
       record(item, "object", ["id", "children", "geometry", "material", "color", "instances", "visible", "bind", "position", "rotation", "scale",
-        "ambient", "pivot", "space"]);
-      const { id, children = [], geometry: shape = item.children ? undefined : "box", instances = 0, visible = true } = item;
+        "ambient", "pivot", "space", "icon", "state", "billboard"]);
+      const { id, children = [], icon, state, billboard = true, instances = 0, visible = true } = item;
+      const { geometry: shape = icon !== undefined ? "plane" : item.children ? undefined : "box" } = item;
       if (typeof id !== "string" || !id) fail("object needs a string id");
       if (this.nodes.has(id)) fail(`duplicate id ${id}`);
       if (!Array.isArray(children) || typeof visible !== "boolean") fail(`${id}: expected children array and boolean visible`);
+      if (icon !== undefined) {
+        if (typeof icon !== "string" || !icon.trim() || shape !== "plane" || typeof billboard !== "boolean" ||
+            (state !== undefined && typeof state !== "string")) fail(`${id}: invalid icon plane`);
+      } else if (item.billboard !== undefined || state !== undefined) fail(`${id}: billboard and state require an icon`);
       const parent = this.nodes.get(parentId);
       if (parentId !== undefined && !parent) fail(`${id}: unknown parent ${parentId}`);
       if (shapes.includes(shape) && !this.geometries.has(shape)) this.geometries.set(shape, geometry(primitive(shape), shape));
       const g = this.geometries.get(shape);
       if (shape !== undefined && !g) fail(`${id}: unknown geometry ${shape}`);
-      const mat = this.materials.get(item.material ?? (g?.normals ? "lit" : "unlit"));
+      const mat = this.materials.get(item.material ?? (g?.normals && !icon ? "lit" : "unlit"));
       if (!mat) fail(`${id}: unknown material ${item.material}`);
+      if (icon && (mat.program !== "unlit" || Object.keys(mat.uniforms).length)) fail(`${id}: icons require an unlit material without custom uniforms`);
       if (!Number.isSafeInteger(instances) || instances < 0 || instances > 1000000 || (instances && !g))
         fail(`${id}: invalid instance capacity`);
       const node = { id, parent, geometry: g, material: mat, visible: +visible, world: matrix(),
         ambient: item.ambient !== false,
         position: vector(item.position ?? zero, `${id}.position`), rotation: vector(item.rotation ?? zero, `${id}.rotation`),
-        scale: vector(item.scale ?? one, `${id}.scale`), color: color(item.color ?? mat.color, `${id}.color`),
+        scale: vector(item.scale ?? one, `${id}.scale`), color: color(item.color ?? (icon && !item.material ? one : mat.color), `${id}.color`),
         opacity: mat.opacity, pointSize: mat.pointSize, uniforms: { ...mat.uniforms } };
+      if (icon) Object.assign(node, { icon, state, billboard });
       if (item.pivot !== undefined) node.pivot = vector(item.pivot, `${id}.pivot`);
       if (item.space !== undefined) {
         if (!["local", "world"].includes(item.space)) fail(`${id}.space: expected local or world`);
@@ -298,6 +305,35 @@ const Cracktro3D = (() => {
     out vec4 pixel;
     void main() { pixel = vec4(rgb, opacity); }`;
 
+  const iconProgram = {
+    vertex: `#version 300 es
+      layout(location=0) in vec3 position;
+      layout(location=2) in mat4 instance;
+      layout(location=6) in vec3 tint;
+      uniform mat4 viewProjection, world, view;
+      uniform bool instanced, billboard;
+      uniform vec3 color;
+      out vec3 rgb;
+      out vec2 uv;
+      void main() {
+        mat4 model = instanced ? world * instance : world;
+        vec2 size = vec2(length(model[0].xyz), length(model[1].xyz));
+        vec3 offset = billboard ? transpose(mat3(view)) * vec3(position.xy * size, 0.)
+                                : mat3(model) * vec3(position.xy, 0.);
+        gl_Position = viewProjection * (model[3] + vec4(offset, 0.));
+        uv = vec2(.5 + position.x, .5 - position.y);
+        rgb = color * (instanced ? tint : vec3(1.));
+      }`,
+    fragment: `#version 300 es
+      precision highp float;
+      in vec3 rgb;
+      in vec2 uv;
+      uniform sampler2D glyph;
+      uniform float opacity;
+      out vec4 pixel;
+      void main() { pixel = vec4(rgb, opacity) * texture(glyph, uv); }`,
+  };
+
   class Renderer {
     constructor(canvas, scene, options = {}) {
       this.canvas = canvas;
@@ -307,6 +343,7 @@ const Cracktro3D = (() => {
       this.programs = new Map();
       this.buffers = new Map();
       this.meshes = new Map();
+      this.iconTextures = new Map();
       this.drawList = [];
       this.cleanup = [];
       this.pass = options.pass;
@@ -349,6 +386,28 @@ const Cracktro3D = (() => {
       this.width = this.canvas.width = Math.max(1, Math.round(width));
       this.height = this.canvas.height = Math.max(1, Math.round(height));
     }
+    iconTexture({ icon, state }) {
+      const key = JSON.stringify([icon, state]);
+      if (this.iconTextures.has(key)) return this.iconTextures.get(key);
+      const icons = globalThis.CracktroDeck?.icons;
+      if (!icons?.draw) fail(`${icon}: load CracktroDeck.icons before preparing icon planes`);
+      const canvas = this.canvas.ownerDocument.createElement("canvas");
+      canvas.width = canvas.height = 256;
+      icons.draw(canvas.getContext("2d"), icon, 0, 0, canvas.width, { color: "#ffffff", state, mode: "spatial" });
+      const gl = this.gl;
+      const texture = gl.createTexture() || fail(`${icon}: cannot allocate texture`);
+      this.cleanup.push(() => gl.deleteTexture(texture));
+      this.reset();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      this.iconTextures.set(key, texture);
+      return texture;
+    }
     prepare() {
       if (this.disposed) fail("renderer disposed");
       const gl = this.gl;
@@ -368,19 +427,20 @@ const Cracktro3D = (() => {
       for (const n of this.scene.order) {
         const g = n.geometry;
         if (!g || this.meshes.has(n)) continue;
-        const name = n.material.program;
+        const name = n.icon ? iconProgram : n.material.program;
         const builtin = name === "lit" || name === "unlit";
         if (!this.programs.has(name)) {
-          const sources = builtin ? { vertex, fragment } : this.options.programs?.get(name);
+          const sources = n.icon ? iconProgram : builtin ? { vertex, fragment } : this.options.programs?.get(name);
           if (typeof sources?.vertex !== "string" || typeof sources.fragment !== "string")
             fail(`${n.id}: unknown program ${name} or missing vertex/fragment source`);
-          const shader = createProgram(gl, sources, name, "300 es");
+          const shader = createProgram(gl, sources, n.icon ? "icon" : name, "300 es");
           shader.floats = new Set();
           shader.apply = sources.apply;
           this.cleanup.push(shader.dispose);
           this.programs.set(name, shader);
           if (builtin) this.programs.set(name === "lit" ? "unlit" : "lit", shader);
         }
+        const texture = n.icon && this.iconTexture(n);
         const vao = gl.createVertexArray() || fail("cannot allocate vertex array");
         this.cleanup.push(() => gl.deleteVertexArray(vao));
         gl.bindVertexArray(vao);
@@ -393,6 +453,7 @@ const Cracktro3D = (() => {
         if (b.normals) attribute(b.normals, 1, 3);
         if (b.indices) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.indices);
         const mesh = { node: n, vao, buffers: b, program: this.programs.get(name), mode: gl[g.mode.toUpperCase()] };
+        if (texture) mesh.texture = texture;
         for (const key of Object.keys(n.uniforms)) mesh.program.floats.add(key);
         if (n.instances) {
           mesh.instances = buffer(n.instances.byteLength);
@@ -471,7 +532,7 @@ const Cracktro3D = (() => {
           mesh.version = n.version;
           mesh.count = n.count;
         }
-        const blend = m.blend || n.opacity < 1;
+        const blend = !!mesh.texture || m.blend || n.opacity < 1;
         if (m.depth) gl.enable(gl.DEPTH_TEST); else gl.disable(gl.DEPTH_TEST);
         if (m.cull) gl.enable(gl.CULL_FACE); else gl.disable(gl.CULL_FACE);
         if (blend) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
@@ -481,6 +542,13 @@ const Cracktro3D = (() => {
         gl.uniformMatrix4fv(u("viewProjection"), false, this.camera.viewProjection);
         gl.uniformMatrix4fv(u("world"), false, n.world);
         gl.uniform1i(u("instanced"), !!n.instances);
+        if (mesh.texture) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, mesh.texture);
+          gl.uniform1i(u("glyph"), 0);
+          gl.uniform1i(u("billboard"), n.billboard);
+          gl.uniformMatrix4fv(u("view"), false, this.camera.view);
+        }
         gl.uniform1i(u("lit"), m.program === "lit" && !!b.normals);
         gl.uniform3fv(u("light"), scene.light);
         if (frame?.ambient && n.intensity !== 1) {
@@ -521,6 +589,7 @@ const Cracktro3D = (() => {
       for (const release of this.cleanup.reverse()) release();
       this.cleanup.length = this.drawList.length = 0;
       this.programs.clear(); this.buffers.clear(); this.meshes.clear();
+      this.iconTextures.clear();
       if (errors.length === 1) throw errors[0];
       if (errors.length) throw new AggregateError(errors, "Cracktro3D pass disposal failed");
     }

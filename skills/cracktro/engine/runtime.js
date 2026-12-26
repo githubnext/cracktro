@@ -2551,6 +2551,12 @@
     check: ["M21.03 5.72a.75.75 0 0 1 0 1.06l-11.5 11.5a.747.747 0 0 1-1.072-.012l-5.5-5.75a.75.75 0 1 1 1.084-1.036l4.97 5.195L19.97 5.72a.75.75 0 0 1 1.06 0Z"],
   };
   const AW_GRID = { merge: 16 };
+  const semanticIcons = window.CracktroIconRegistry?.(AW_ICONS, AW_GRID);
+  for (const item of semanticIcons?.list() ?? []) {
+    if (Object.hasOwn(AW_ICONS, item.id)) continue;
+    const paths = semanticIcons.paths(item.id);
+    for (const name of [item.id, ...item.aliases]) AW_ICONS[name] = paths;
+  }
   const awEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const awBrand = n => AW_BRAND[n] || AW_BRAND.copilot;
   const awDisc = n => `fill="${awBrand(n).bg}"${awBrand(n).ring ? ` stroke="${awBrand(n).ring}" stroke-width="2"` : ""}`;
@@ -2586,13 +2592,15 @@
   };
   const awGrid = n => AW_GRID[n] || 24;
   const awPaths = n => {
+    if (typeof n === "string" && n.includes(".") && semanticIcons?.resolve(n))
+      return [semanticIcons.svg(n, { label: "" })];
     if (!Object.hasOwn(AW_ICONS, n)) throw new Error(`CracktroDeck.aw: unknown icon "${n}"; known: ${Object.keys(AW_ICONS).join(", ")}`);
     return AW_ICONS[n].map(d => path(d));
   };
   // fill null or "" omits the attribute so the mark inherits its group's fill.
   /** @param {string} n @param {number} x @param {number} y @param {number} sz @param {string | null} [fill] */
-  const awIcon = (n, x, y, sz, fill = "#f0f6fc") => svgElement("g", { transform: `translate(${x - sz / 2},${y - sz / 2}) scale(${sz / awGrid(n)})`, ...(fill && { fill }) }, awPaths(n));
-  const awIconSvg = (n, fill) => svgElement("svg", { viewBox: `0 0 ${awGrid(n)} ${awGrid(n)}`, ...(fill && { fill }) }, awPaths(n));
+  const awIcon = (n, x, y, sz, fill = "#f0f6fc") => svgElement("g", { transform: `translate(${x - sz / 2},${y - sz / 2}) scale(${sz / awGrid(n)})`, ...(fill && { fill, color: fill }) }, awPaths(n));
+  const awIconSvg = (n, fill) => svgElement("svg", { viewBox: `0 0 ${awGrid(n)} ${awGrid(n)}`, ...(fill && { fill, color: fill }) }, awPaths(n));
   /** @param {{ x: number, y: number, w: number, label: string, cls?: string }} o */
   const awPill = ({ x, y, w, label, cls = "" }) => svgElement("g", { class: `fm-pill${cls ? " " + cls : ""}` },
     svgElement("rect", { x, y: y - 25, width: w, height: 50, rx: 25 }), svgElement("text", { x: x + 18 + w / 2, y: y + 8 }, label));
@@ -15301,5 +15309,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, icons: semanticIcons, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

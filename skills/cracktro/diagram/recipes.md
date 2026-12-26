@@ -12,7 +12,7 @@ For JSON add `version:1` and `family` equal to the method name to its argument.
 | Record | Fields and defaults |
 |---|---|
 | Root | `title`, optional `description`, `frame:{w,h}` (1680 x 720), `annotations`, `steps` or `tour`, `bind`, `evidence` and family fields below |
-| Entity | `id` unique in this spec, `label` defaults to ID, optional `role`, `description`, `source`. IDs start with a word character; remaining characters can also include `.`, `:`, `-`. Cards take `sublabel`, `icon` (AW name). |
+| Entity | `id` unique in this spec, `label` defaults to ID, optional `role`, `description`, `source`. IDs start with a word character; remaining characters can also include `.`, `:`, `-`. Nodes and sequence participants take `sublabel`, `icon` (legacy AW name or [semantic ID](../icons.md)). Semantic icons accept `state` and `iconMode`. |
 | Action | On a node, edge or other mark: `url:"https://…"` or `evidence` (inline excerpt or key in the root evidence map). See [working example](../technical-diagrams.md#diagram-tours-evidence-and-beams). |
 | Graph | `nodes`, `edges`, optional `groups`, `boundaries`, `lanes` (nest containers with `parent`). Name the innermost container via `group` or `lane`. Optional `options:{direction,algorithm,routing,fontSize,layerSep,nodeSep,edgePadding,edgeSeparation,arrowLength}`. Default spline routes, LR except TB trees. |
 | Edge | `from`, `to`, optional `type`, `label` or `guard`, `primary`. Supply explicit IDs for referenced edges, messages, annotations, activations and regions: otherwise IDs depend on array order. |

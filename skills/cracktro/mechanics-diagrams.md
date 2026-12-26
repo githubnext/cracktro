@@ -59,6 +59,10 @@ build: ({ h, connect }) => {
 
 ## SVG icons and workflow builders
 
+Start with [semantic IDs](icons.md) for DevOps, agents and architecture.
+`CracktroDeck.icons.svg("ci.runner", { state: "running" })` is a DOM child
+for a card, legend or callout. Use `icons.draw` for canvas.
+
 `aw.icon(name, x, y, size, fill?)` returns an SVG group centered at `(x, y)`
 (default fill `#f0f6fc`; `null` or `""` inherits). `aw.iconSvg(name, fill?)`
 returns a standalone SVG. Names are the `AwIconName` union:

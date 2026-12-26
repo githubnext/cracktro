@@ -1,12 +1,12 @@
 /* global CracktroDeck */
-function study(h, number, topic, title, accent, caption, description, spec, { fullScreen, ...options } = {}) {
+function study(h, number, topic, title, accent, caption, description, spec, { fullScreen, total = 3, ...options } = {}) {
   const host = h("div", { class: "study-view", role: "img", "aria-label": description },
     h("p", { class: "study-fallback" }, description));
   const readout = h("div", { class: "study-reading", role: "status" });
   const el = h("section", { class: "slide study" }, host,
     h("div", { class: "study-kicker" }, h("b", {}, `0${number}`), topic),
     h("div", { class: "study-copy" }, h("h1", {}, title, h("em", {}, accent)), h("p", {}, caption), readout),
-    h("div", { class: "study-foot" }, `Cracktro3D   /   Spatial studies   /   0${number} of 03`));
+    h("div", { class: "study-foot" }, `Cracktro3D   /   Spatial studies   /   0${number} of 0${total}`));
   const scene3D = spec && { ...spec, host: fullScreen ? el : host, options };
   return { el, host, scene3D, readout };
 }

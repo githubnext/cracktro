@@ -1,5 +1,5 @@
 ---
-keywords: diagram spec, node sizes, labels, fitting, aspect ratio
+keywords: diagram spec, node sizes, labels, fitting, aspect ratio, semantic icons
 ---
 
 # Diagram spec
@@ -11,7 +11,7 @@ Rules: [diagram-layout.md](diagram-layout.md).
   "title": "How a request reaches the database",
   "nodes": [
     { "id": "web", "label": "Web app", "group": "client" },
-    { "id": "gw", "label": "API gateway", "shape": "round", "step": 1 },
+    { "id": "gw", "label": "API gateway", "icon": "infra.gateway", "shape": "round", "step": 1 },
     { "id": "auth", "label": "Auth\nservice", "step": 2, "class": "hot" },
     { "id": "db", "label": "Postgres", "group": "data", "step": 3 }
   ],
@@ -32,6 +32,7 @@ Rules: [diagram-layout.md](diagram-layout.md).
 | `clusters[]` | `{ id, label, parent? }` ([graph-input.md](graph-input.md#clusters)). Output frames are in the same scaled slide coordinates; SVG and `--emit js` draw them, `--emit layout` returns `clusters`. Not accepted with fixed placement. |
 | `shape` | `box` (default), `round` (pill corners), `circle`, `diamond`, `point`. `ellipse` is drawn as `round` and reported. |
 | `w`, `h` | Exact node size in slide px at scale 1, for labels that must fit exactly or non-text content. |
+| `icon`, `state`, `iconMode` | [Semantic ID and optional badge/mode](icons.md). Auto placement reserves 1.35 em ahead of text; allow that space in fixed boxes. Point nodes omit marks. |
 | `edges[]` | `[source, target, label?]` or `{ source, target, label, step, lit, class, directed }`. Input order kept. |
 | `directed` | Default `true`: arrowheads and layered layout. |
 | `step`, `class` | Passed through as `data-step` and a class on the node/edge group. |

@@ -102,6 +102,8 @@
         else diagnostics.push(`node ${id}: unknown mascot ${o.mascot}; mascots are ${Object.keys(MASCOTS).join(", ")}`);
       }
       if (o.icon) c.icon = String(o.icon);
+      if (o.icon && o.state != null) c.state = String(o.state);
+      if (o.icon && o.iconMode != null) c.iconMode = String(o.iconMode);
       if (o.evidence) {
         if (typeof o.evidence === "object" && !Array.isArray(o.evidence)) c.evidence = o.evidence;
         else diagnostics.push(`node ${id}: evidence must be a CracktroDeck.evidence config object`);
@@ -253,6 +255,7 @@
         const k = [n.id, n.label, nv(n.group), nv(n.color), nv(n.shape), nv(n.w), nv(n.h), nv(n.data)];
         if (n.parent) k.push(n.parent);
         if (n.image || n.icon || n.evidence) k.push(nv(n.image), nv(n.icon), nv(n.evidence));
+        if (n.state != null || n.iconMode != null) k.push(nv(n.state), nv(n.iconMode));
         return k;
       }),
       g.edges.map(e => [e.source, e.target, nv(e.label), nv(e.group), nv(e.directed)]),
@@ -480,6 +483,8 @@
       if (n.data !== undefined) o.data = n.data;
       if (n.image) o.image = n.image;
       if (n.icon) o.icon = n.icon;
+      if (n.state != null) o.state = n.state;
+      if (n.iconMode != null) o.iconMode = n.iconMode;
       if (n.evidence) o.evidence = n.evidence;
       return o;
     });
@@ -1228,8 +1233,8 @@
 .cg .cg-n.sel{stroke-width:3.5}
 .cg .cg-n.cg-ev{stroke-dasharray:5 3}
 .cg .cg-pf{fill:var(--cg-node)}
-.cg .cg-i{fill:var(--g,var(--cg-stroke));pointer-events:none}
-.cg .cg-i.on{fill:var(--cg-accent)}
+.cg .cg-i{color:var(--g,var(--cg-stroke));fill:currentColor;pointer-events:none}
+.cg .cg-i.on{color:var(--cg-accent)}
 .cg .cg-tb{paint-order:stroke;stroke:var(--cg-bg);stroke-width:3px}
 .cg.hl .cg-i{opacity:.15}
 .cg.hl .cg-i.on{opacity:1}
@@ -1432,7 +1437,10 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
     const D = ui(), icons = D.aw?.icons || {};
     const iconOf = nodes.map((n, i) => {
       if (!n.icon || (!decor[i].half && !n.image)) return null;
-      if (Object.hasOwn(icons, n.icon)) return n.icon;
+      if (Object.hasOwn(icons, n.icon)) {
+        if (!n.image && (n.state || n.iconMode)) D.icons?.tree(n.icon, { state: n.state, mode: n.iconMode });
+        return n.icon;
+      }
       root.console?.warn?.(`CracktroGraph: node ${n.id}: unknown icon "${n.icon}" (CracktroDeck.aw.icons)`);
       return null;
     });
@@ -1882,7 +1890,7 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
     }
     const describeNode = (i) => {
       const n = nodes[i], out = adj[i].map(j => nodes[j].label);
-      return `${n.label}${n.group != null ? ` (${n.group})` : ""}: ${out.length} neighbor${out.length === 1 ? "" : "s"}${out.length ? ` — ${out.slice(0, 8).join(", ")}${out.length > 8 ? ", …" : ""}` : ""}${openable(i) ? ". Enter shows evidence." : ""}`;
+      return `${n.label}${n.state ? `, ${n.state}` : ""}${n.group != null ? ` (${n.group})` : ""}: ${out.length} neighbor${out.length === 1 ? "" : "s"}${out.length ? ` — ${out.slice(0, 8).join(", ")}${out.length > 8 ? ", …" : ""}` : ""}${openable(i) ? ". Enter shows evidence." : ""}`;
     };
 
     // theme
@@ -2013,7 +2021,11 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
       });
       const iEls = nodes.map((n, i) => {
         if (!iconOf[i] || !decor[i].half) return null;
-        const d = decor[i], c = colorOf(n), el = D.aw.icon(iconOf[i], n.x + d.ix, n.y + d.iy, d.half * 2, null);
+        const d = decor[i], c = colorOf(n), size = d.half * 2;
+        const el = D.icons && (n.state || n.iconMode)
+          ? D.s("g", { transform: `translate(${n.x + d.ix - d.half} ${n.y + d.iy - d.half})` },
+            D.icons.svg(n.icon, { size, state: n.state, mode: n.iconMode }))
+          : D.aw.icon(iconOf[i], n.x + d.ix, n.y + d.iy, size, null);
         el.setAttribute("class", "cg-i"); if (c) el.style.setProperty("--g", c);
         gt.appendChild(el);
         return el;
@@ -2119,7 +2131,7 @@ if(v_ib.w>.5)border*=step(.4,fract(atan(p.y,p.x)*min(h.x,h.y)/8.));
 if(v_tex.w>.5&&min(h.x,h.y)>3.){
 if(v_tex.w>2.5){vec4 t=texture2D(u_tex,v_tex.xy+(v_uv*.5+.5)*v_tex.z);float al=t.a*v_a;gl_FragColor=vec4(mix(t.rgb,v_c*t.a,border*step(.5,v_h))*v_a,al);return;}
 if(v_tex.w<1.5){vec4 t=texture2D(u_tex,v_tex.xy+(v_uv*.5+.5)*v_tex.z);f=t.rgb+u_fill*(1.-t.a);}
-else{vec2 q=(p-v_ib.xy)/max(v_ib.z,.001);if(abs(q.x)<1.&&abs(q.y)<1.)f=mix(f,v_c,texture2D(u_tex,v_tex.xy+(q*.5+.5)*v_tex.z).a);}}
+else{vec2 q=(p-v_ib.xy)/max(v_ib.z,.001);if(abs(q.x)<1.&&abs(q.y)<1.){vec4 t=texture2D(u_tex,v_tex.xy+(q*.5+.5)*v_tex.z);f=v_tex.w>2.1?t.rgb+f*(1.-t.a):mix(f,v_c,t.a);}}}
 vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
 
       // Geometry
@@ -2222,15 +2234,18 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
        * then, or if one fails (no CORS headers, 404), the node keeps its plain fill.
        */
       function textureAtlas() {
+        const colored = n => D.icons && (n.state || (n.iconMode !== "symbolic" && D.icons.resolve(n.icon)?.fallback));
+        const paints = new Map();
         const keys = new Map(), slot = nodes.map((n, i) => {
-          const k = n.image ? `i:${n.image}` : iconOf[i] ? `o:${iconOf[i]}` : null;
+          const k = n.image ? `i:${n.image}` : iconOf[i] ? `o:${JSON.stringify([iconOf[i], n.iconMode, n.state, ...(colored(n) ? [n.color, n.group] : [])])}` : null;
           if (!k) return -1;
           if (!keys.has(k)) keys.set(k, keys.size);
+          if (!n.image) paints.set(keys.get(k), i);
           return keys.get(k);
         });
         const sprites = new Map(), spriteSlot = nodes.map((n, i) => {
           if (slot[i] < 0 || n.shape === "point") return -1;
-          const key = JSON.stringify([n.image || "", iconOf[i], n.shape, n.color || "", n.group ?? null, !!n.evidence]);
+          const key = JSON.stringify([slot[i], iconOf[i], n.shape, n.color || "", n.group ?? null, !!n.evidence]);
           if (!sprites.has(key)) {
             const j = keys.size;
             keys.set(`s:${key}`, j); sprites.set(key, { j, i });
@@ -2270,8 +2285,10 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
         };
         // Octicons are path lists on their own grid (24, or 16 for a few); aw.icon's scale gives it without private API.
         const grid = (name) => { const m = /scale\(([\d.]+)\)/.exec(D.aw.icon(name, 0, 0, 24, null).getAttribute("transform") || ""); return m ? 24 / +m[1] : 24; };
-        const icon = (c, name, x, y, size, color) => {
+        const icon = (c, name, x, y, size, color, n) => {
           if (!name || !icons[name]) return;
+          if (D.icons && (name.includes(".") || n.state || n.iconMode))
+            return D.icons.draw(c, name, x, y, size, { color, state: n.image ? undefined : n.state, mode: n.image ? undefined : n.iconMode });
           c.save();
           try {
             const g = grid(name);
@@ -2303,17 +2320,22 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
             if (img) {
               const w = img.naturalWidth, ht = img.naturalHeight, m = Math.min(w, ht);
               c.drawImage(img, (w - m) / 2, (ht - m) / 2, m, m, border, border, inner - border * 2, inner - border * 2);
-            } else icon(c, name, inner * .2, inner * .2, inner * .6, engine ? D.aw.fg(name) : cssColor(strokeOf(n)));
+            } else icon(c, name, inner * .2, inner * .2, inner * .6, engine ? D.aw.fg(name) : cssColor(strokeOf(n)), n);
             c.restore();
           });
         };
-        const repaintSprites = () => { for (const s of sprites.values()) paintSprite(s); };
+        const repaintSprites = () => {
+          for (const [j, i] of paints) if (j < cap) {
+            const n = nodes[i];
+            put(j, c => icon(c, iconOf[i], gut, gut, inner, colored(n) ? cssColor(strokeOf(n)) : "#fff", n));
+          }
+          for (const s of sprites.values()) paintSprite(s);
+        };
         const queue = [];
         for (const [k, j] of keys) {
           if (j >= cap) continue;
           const name = k.slice(2);
-          if (k[0] === "o") put(j, c => icon(c, name, gut, gut, inner, "#fff"));
-          else if (k[0] === "i") queue.push([j, name]);
+          if (k[0] === "i") queue.push([j, name]);
         }
         repaintSprites();
         let active = 0, warned = false;
@@ -2346,7 +2368,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
           cell(i) {
             const j = slot[i];
             if (j < 0 || j >= cap) return [0, 0, 0, 0];
-            return [((j % cols) * cell + gut) / S, ((j / cols | 0) * cell + gut) / S, inner / S, nodes[i].image ? 1 : 2];
+            return [((j % cols) * cell + gut) / S, ((j / cols | 0) * cell + gut) / S, inner / S, nodes[i].image ? 1 : colored(nodes[i]) ? 2.25 : 2];
           },
           sprite(i) {
             const j = spriteSlot[i];

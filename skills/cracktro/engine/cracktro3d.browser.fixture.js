@@ -3,6 +3,7 @@ import { effects } from "./shader-effects.browser.fixture.js";
 
 const query = new URLSearchParams(location.search);
 const shaders = query.get("study") === "shaders";
+const infrastructure = query.get("study") === "infrastructure";
 const host = document.querySelector("#host");
 const result = document.querySelector("#result");
 const event = (el, type) => new Promise(resolve => el.addEventListener(type, resolve, { once: true }));
@@ -99,6 +100,47 @@ function resources() {
   tone.dispose();
 }
 
+function iconPlanes() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 100;
+  const scene = new Cracktro3D.Scene({
+    camera: { type: "orthographic", height: 4, position: [0,0,3] },
+    objects: [
+      { id: "label", icon: "infra.server", position: [-1,0,0], color: "#ff0000" },
+      { id: "panel", icon: "infra.server", position: [1,0,0], billboard: false, color: "#00ff00" },
+    ],
+  });
+  const calls = [];
+  const previous = window.CracktroDeck;
+  window.CracktroDeck = { icons: { draw(ctx, name, x, y, size, opts) {
+    calls.push([name, opts.mode, opts.state]);
+    ctx.fillStyle = opts.color;
+    ctx.fillRect(x, y, size, size / 2);
+  } } };
+  let renderer;
+  try {
+    renderer = new Cracktro3D.Renderer(canvas, scene);
+    const { gl, meshes } = renderer;
+    const texture = meshes.get(scene.nodes.get("label")).texture;
+    check(texture === meshes.get(scene.nodes.get("panel")).texture, "tints should reuse the same icon texture");
+    renderer.render();
+    check(pixel(gl,25,55) === "255,0,0,255" && pixel(gl,75,55) === "0,255,0,255" &&
+      pixel(gl,25,45) === "0,0,0,0", "icon orientation, transparency or tint");
+    scene.camera.position.set([3,0,0]);
+    renderer.render();
+    check(pixel(gl,50,55) === "255,0,0,255", "billboard must face the camera; fixed panel must turn edge-on");
+    scene.add({ id: "other", icon: "infra.server", state: "failure" });
+    renderer.prepare();
+    check(calls.length === 2 && calls[0][0] === "infra.server" && calls[0][1] === "spatial" &&
+      calls[1][2] === "failure" && !gl.getError(), "unexpected texture rebuild or missing state");
+    renderer.dispose();
+    check(!gl.isTexture(texture), "icon texture leaked");
+  } finally {
+    renderer?.dispose();
+    window.CracktroDeck = previous;
+  }
+}
+
 async function lifecycle() {
   let draws = 0, starts = 0, ends = 0;
   const hooks = Cracktro3D.slide(host, {
@@ -158,7 +200,7 @@ async function lifecycle() {
 async function deckChecks(fallback) {
   const iframe = document.createElement("iframe");
   iframe.width = "1280"; iframe.height = "720";
-  iframe.src = shaders ? "../shaders/examples/" : "../cracktro3d/examples/";
+  iframe.src = shaders ? "../shaders/examples/" : "../cracktro3d/examples/" + (infrastructure ? "infrastructure.html" : "");
   const loaded = event(iframe, "load");
   document.body.prepend(iframe);
   await loaded;
@@ -168,10 +210,19 @@ async function deckChecks(fallback) {
   check(deck.motionState().reduced, "expected reduced motion");
   const host = () => doc.querySelector(shaders ? ".slide.active .plot" : ".slide.active .study-view");
   if (fallback) {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (infrastructure ? 1 : 3); i++) {
       deck.go(i); await settle();
       check(!doc.querySelector("[data-rendered]") && host().getAttribute("aria-label") &&
         host().querySelector("p").offsetHeight > 0, "missing visible fallback");
+    }
+    return;
+  }
+  if (infrastructure) {
+    for (const [step, label] of ["Gateway", "Two servers", "One database"].entries()) {
+      if (step) { deck.step(1); await settle(); }
+      const reading = doc.querySelector(".active .study-reading");
+      check(host().hasAttribute("data-rendered") && reading.querySelector("svg") && reading.textContent.includes(label),
+        `missing infrastructure icon or label at ${step}`);
     }
     return;
   }
@@ -265,7 +316,8 @@ async function captures(win, doc, deck, ids) {
 async function run() {
   const fallback = query.has("fallback");
   if (!fallback && shaders) await effects(host, check, event);
-  if (!fallback && !shaders) { resources(); await lifecycle(); }
+  if (!fallback && infrastructure) iconPlanes();
+  if (!fallback && !shaders && !infrastructure) { resources(); await lifecycle(); }
   await deckChecks(fallback);
 }
 run().then(() => { result.dataset.status = "ok"; }, error => { result.dataset.status = error.stack || String(error); });
