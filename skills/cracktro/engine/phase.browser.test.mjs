@@ -16,14 +16,27 @@ test("phase lab: keyboard placement, synchronized scrubbing, worker cancellation
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
   const errors = [];
+  let jobs = 0;
+  page.on("worker", worker => { if (worker.url().endsWith("/phase-worker.js")) jobs++; });
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   t.after(() => { if (errors.length) t.diagnostic(errors.join("\n")); });
   page.setDefaultTimeout(15000);
+  // Leave model metadata available but make even a startup solve on the UI thread fail.
+  await page.route("**/dynamics/examples/deck.js", async route => {
+    await page.waitForFunction(() => window.CracktroDynamics?.playback !== undefined);
+    await page.evaluate(() => {
+      for (const model of Object.values(CracktroDynamics.models)) {
+        model[model.kind === "continuous" ? "rate" : "next"] = () => { throw new Error("Main-thread simulation"); };
+      }
+    });
+    await route.continue();
+  });
   await page.goto(`http://127.0.0.1:${server.address().port}/dynamics/examples/index.html`);
   const lab = page.locator(".active .lab");
   const wait = text => lab.locator("footer span").filter({ hasText: new RegExp(`^t = ${text}$`) }).waitFor();
   await wait(11);
+  assert.ok(jobs > 0, "first chapter loads its simulation in a Web Worker");
   const chart = lab.locator(".plot");
   const original = await chart.screenshot();
   await lab.getByRole("button", { name: "Start" }).click();
@@ -55,6 +68,7 @@ test("phase lab: keyboard placement, synchronized scrubbing, worker cancellation
     const portrait = await D.compute({ op: "portrait", model: "damped", options: { bounds: [[-2, 2], [-2, 2]], size: 16 } },
       { progress: (_, preview) => previews.push(preview.glyphs.length) });
     const run = await D.compute({ op: "run", model: "harmonic", options: { steps: 700 } });
+    const replay = await D.compute({ op: "branch", model: "harmonic", options: { trace: run, step: 300 } });
     const section = await D.compute({ op: "observations", model: "section", args: [run] });
     const bad = await D.compute({ op: "run", model: "../deck.js" }).then(() => "", e => e.message);
     const sim = CracktroSim.create(D.simulator("review", { seed: 22 }));
@@ -62,7 +76,8 @@ test("phase lab: keyboard placement, synchronized scrubbing, worker cancellation
       await sim.ready;
       await sim.step(40);
       const state = await sim.commands.SetParameter({ name: "capacity", value: 14 });
-      return { status, progress, previews, size: portrait.glyphs.length, crossings: section.crossings.length, bad, state };
+      return { status, progress, previews, size: portrait.glyphs.length, crossings: section.crossings.length,
+        original: run.samples.at(-1), replay: replay.samples.at(-1), bad, state };
     } finally { sim.close(); }
   });
   assert.equal(result.status, "AbortError");
@@ -71,9 +86,14 @@ test("phase lab: keyboard placement, synchronized scrubbing, worker cancellation
   assert.deepEqual(result.previews, [64]);
   assert.equal(result.size, 256);
   assert.equal(result.crossings, 1);
+  assert.deepEqual(result.replay, result.original);
   assert.match(result.bad, /Unknown/);
   assert.equal(result.state.time, 2);
   assert.equal(result.state.parameters.find(p => p.name === "capacity").value, 14);
+  const cold = await page.evaluate(() => CracktroDeck.deck().capture("chaos", { image: false }));
+  assert.equal(cold.final, "still");
+  assert.match(cold.text, /t = 26\b/);
+  assert.equal(await page.locator(".spatial canvas").count(), 0);
   await lab.getByRole("button", { name: "Reset" }).focus();
   for (const [i, time] of [12, 20, 20, 16, 20, 24, 90, 16, 26, 60, 60].entries()) {
     await page.keyboard.press("Alt+ArrowRight");
@@ -84,7 +104,29 @@ test("phase lab: keyboard placement, synchronized scrubbing, worker cancellation
       return [...el.querySelector("main").children].every(node => node.getBoundingClientRect().bottom <= bottom);
     }), `no overlay on chapter ${i + 2}`);
     assert.equal(await lab.getByRole("slider").count(), 2);
-    if (time === 26) await lab.locator(".spatial[data-rendered] canvas").waitFor();
+    if (time === 26) {
+      const surface = lab.locator(".spatial[data-rendered] canvas");
+      await surface.waitFor();
+      const count = jobs;
+      const oblique = await surface.screenshot();
+      assert.ok(await page.evaluate(() => CracktroDeck.deck().inspectGraph().outputs.includes("scene3D")));
+      const camera = lab.getByRole("slider", { name: "Camera depth" });
+      await camera.press("Home");
+      await page.waitForFunction(() => CracktroDeck.deck().inspectGraph().signals["--cameraProjection"] === 0);
+      assert.notDeepEqual(await surface.screenshot(), oblique, "Cracktro3D projects the worker paths onto the plane");
+      await camera.press("End");
+      await page.waitForFunction(() => CracktroDeck.deck().inspectGraph().signals["--cameraProjection"] === 1);
+      assert.deepEqual(await surface.screenshot(), oblique);
+      const scrub = lab.getByRole("slider", { name: "Inspect" });
+      await scrub.press("Home");
+      await wait(0);
+      assert.notDeepEqual(await surface.screenshot(), oblique);
+      await scrub.press("End");
+      await wait(26);
+      assert.deepEqual(await surface.screenshot(), oblique);
+      assert.equal(jobs, count, "camera changes and scrubbing reuse the computed orbits");
+      await lab.getByRole("button", { name: "Reset" }).focus();
+    }
     if (i === 9) assert.match(await lab.locator(".read").innerText(), /n = 24/);
   }
   assert.equal(await page.locator(".spatial canvas").count(), 0);

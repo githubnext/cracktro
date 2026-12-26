@@ -110,10 +110,12 @@
       return { start: Math.max(0, index + 1 - history), end: index + 1 };
     }
     const time = finite(samples[0].t) + fraction * (finite(samples.at(-1).t) - samples[0].t);
+    const roundoff = 4 * Number.EPSILON * (time - samples[0].t);
     let end = 1, hi = samples.length;
     while (end < hi) {
       const mid = (end + hi) >> 1;
-      if (fraction === 1 || finite(samples[mid].t) <= time) end = mid + 1;
+      const delta = finite(samples[mid].t) - time;
+      if (fraction === 1 || delta <= 0 || (delta <= roundoff && time > samples[mid - 1].t)) end = mid + 1;
       else hi = mid;
     }
     return { start: Math.max(0, end - history), end };
@@ -508,8 +510,10 @@
   }
 
   function scene(traces, config = {}) {
+    const load = typeof traces === "function" ? traces : null;
+    const settings = { width: 1, height: 1, ...config };
     const { aspect, project, history, counts, arrows, guides, field, ink, accent } =
-      layout(traces, { width: 1, height: 1, ...config }, true);
+      layout(load ? [] : traces, settings, true);
     const depth = config.bounds?.length === 3;
     const camera = { type: "orthographic", position: depth ? [3,2,5] : [0,0,5], height: depth ? 3.5 : 2 };
     const objects = [], geometries = {};
@@ -522,15 +526,18 @@
       geometries[id] = { mode, positions: new Float32Array(size * 3) };
       objects.push({ id, geometry: id, material, color: ink });
     }
-    batch("phase-trails", "lines", counts.continuous * 2, "unlit");
-    batch("phase-samples", "points", counts.discrete, "sample");
-    for (const style of ["observed", "stochastic"]) {
-      const id = `phase-${style}`;
-      if (counts[style]) {
-        geometries[id] = { mode: "lines", positions: segments(symbol(style, [0,0,0], .012)).flat(2) };
-        objects.push({ id, geometry: id, instances: counts[style], color: ink });
+    function trajectories(counts) {
+      batch("phase-trails", "lines", counts.continuous * 2, "unlit");
+      batch("phase-samples", "points", counts.discrete, "sample");
+      for (const style of ["observed", "stochastic"]) {
+        const id = `phase-${style}`;
+        if (counts[style]) {
+          geometries[id] = { mode: "lines", positions: segments(symbol(style, [0,0,0], .012)).flat(2) };
+          objects.push({ id, geometry: id, instances: counts[style], color: ink });
+        }
       }
     }
+    if (!load) trajectories(counts);
     for (const { id: key, segments, color, type } of guides) {
       if (!segments.length) continue;
       const id = type ? "phase-equilibria" : `phase-${key}`;
@@ -544,8 +551,11 @@
       geometries["phase-arrow"] = { mode: "lines", positions: arrow.slice() };
       objects.push({ id: "phase-vectors", geometry: "phase-arrow", color: field, instances: arrows.length });
     }
-    if (traces.length) objects.push({ id: "phase-heads", geometry: "points", material: "head",
-      color: accent, instances: traces.length });
+    function addHeads() {
+      if (traces.length) objects.push({ id: "phase-heads", geometry: "points", material: "head",
+        color: accent, instances: traces.length });
+    }
+    if (!load) addHeads();
     const progress = unit(config.progress ?? 1);
     const channel = config.channel ?? "--progress";
     check(typeof channel === "string" && /^--[\w-]+$/.test(channel), "expected --graph-output channel");
@@ -603,6 +613,15 @@
       sampled.set(nodes, { fraction, visible, index });
     }
     const options = { update, maxRenderSize: budget(config.quality).pixels };
+    if (load) options.prepare = async ({ signal }) => {
+      if (traces !== load) return;
+      const next = await load({ signal });
+      if (signal.aborted || traces !== load) return;
+      const { counts } = layout(next, settings, true);
+      traces = next;
+      trajectories(counts);
+      addHeads();
+    };
     if (config.grid) gridLayer(spec, options, pack(config.grid, config.quality), aspect);
     return { scene: spec, options };
   }

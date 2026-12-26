@@ -16,6 +16,11 @@
     check(Number.isFinite(n) && n > 0, `${name} must be positive and finite`);
     return n;
   }
+  // Allow round-off between a fractional seek and the step clock (e.g. .3 vs 3 * .1).
+  function reached(samples, i, t) {
+    const next = samples[i].t;
+    return next <= t || (t > samples[i - 1].t && next - t <= 4 * Number.EPSILON * (t - samples[0].t));
+  }
   function vector(x, size, name) {
     check(Array.isArray(x) && x.length === size && x.every(Number.isFinite) && Object.keys(x).length === size,
       `${name} must have ${size} finite components`);
@@ -152,6 +157,7 @@
         ...(method === "adaptive" && { error: control.error }) });
     }
     return { id, kind: m.kind, variables: m.variables, axes, samples, seed, method, dt,
+      controls: { limit, atol, rtol, budget, verifyStep: control.verifyStep },
       stochastic: !!m.stochastic, provenance: m.provenance, assumptions: m.assumptions,
       evidence: discrete ? "recurrence" : "numerical", attempts: control.attempts };
   }
@@ -159,7 +165,7 @@
   function branch(source, trace, step, changes = {}) {
     count(step, trace.samples.length - 1, "branch step", 0);
     const at = trace.samples[step];
-    const next = solve(source, { dt: trace.dt, method: trace.method, axes: trace.axes,
+    const next = solve(source, { ...trace.controls, dt: trace.dt, method: trace.method, axes: trace.axes,
       steps: trace.samples.length - step - 1, id: `${trace.id}-branch`, ...changes,
       start: at.t, initial: changes.initial ?? at.x, parameters: { ...at.parameters, ...changes.parameters },
       seed: changes.seed ?? at.rng ?? trace.seed }, (changes.dt ?? trace.dt) === trace.dt ? trace : undefined, step);
@@ -198,5 +204,5 @@
       config: { name, initial, method, dt, parameters: Object.entries(parameters).map(([name, value]) => ({ name, value })) } };
   }
   Object.assign(D, { run, branch, compute, simulator });
-  D.numeric = { check, positive, count, vector, model, parameters, state };
+  D.numeric = { check, positive, count, vector, model, parameters, state, reached };
 })();

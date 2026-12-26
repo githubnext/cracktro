@@ -1,5 +1,5 @@
 ---
-keywords: CracktroDynamics, dynamical systems, phase portrait, nonlinear feedback, stability, tipping points, bifurcations, chaotic systems, --with phase, attractors
+keywords: CracktroDynamics, dynamical systems, phase portrait, counterfactual replay, Web Worker simulation, tipping points, bifurcations, chaotic systems, --with phase, attractors
 ---
 
 # Explain how a system changes
@@ -44,6 +44,12 @@ reference `CracktroDynamics` in a slide and rerun scaffold. It installs
 or migrate `CracktroSim.dynamics`: that separate worker models aggregate
 stocks, constrained transfers and delayed feedback.
 
+**Simulate in a Web Worker.** Use `await D.compute(job, { signal })` in a
+slide's asynchronous refresh, or `D.simulator` for a live CracktroSim
+worker. Keep `build`, graph sampling and rendering free of model calls.
+The synchronous solvers (`D.run`, `D.branch`, `D.portrait`, etc.) are
+reference implementations for tests, offline work and the worker itself.
+
 ## Which layer owns what?
 
 | Layer | Reuse and boundary |
@@ -63,7 +69,7 @@ const D = CracktroDynamics;
 const options = { id: "release", initial: [1, 0], parameters: { gamma: .4 },
   steps: 600, dt: .02, method: "adaptive", atol: 1e-9, rtol: 1e-7,
   axes: ["x", "v"], interventions: [{ step: 200, state: [1, 0] }] };
-const trace = D.run("damped", options);
+const trace = await D.compute({ op: "run", model: "damped", options });
 const crossing = D.crossings(trace, 0, 0, -1);
 const fixed = D.equilibria("damped", options);
 ```
@@ -92,9 +98,11 @@ const fixed = D.equilibria("damped", options);
 - `run` includes the start and `steps` further outputs, ending at
   `start + steps * dt`. An intervention replaces state and/or updates
   parameters **at** its output, before the next step. Combine simultaneous
-  changes in one event. `D.branch("damped", trace, 200, {parameters:{gamma:1}})`
-  starts a new suffix at the saved full state and random stream position;
-  explicitly supply any future interventions relative to this start.
+  changes in one event. A `branch` job (see the paired comparison below)
+  starts a new suffix at the saved full state and random stream position.
+  It inherits the method, sample interval and `trace.controls` (tolerances,
+  attempt budget, magnitude limit and step verification) unless overridden.
+  Explicitly supply any future interventions relative to this start.
   Align it with the corresponding baseline suffix, not the whole run.
 
 ## Numerical choices and failure
@@ -128,9 +136,10 @@ Analyze the original series, not its display approximation.
 
 ```js
 const bounds = [[0, 1], [0, 1]], parameters = { a: 2, b: 2 };
-const portrait = D.portrait("competition", { bounds, parameters, size: 13,
-  streamlines: [[.49, .5], [.51, .5]], steps: 500 });
 const abort = new AbortController();
+const portrait = await D.compute({ op: "portrait", model: "competition", options: {
+  bounds, parameters, size: 13, streamlines: [[.49, .5], [.51, .5]], steps: 500,
+} }, { signal: abort.signal });
 const basins = await D.compute({ op: "basins", model: "competition", options: {
   bounds, parameters, size: 25, steps: 800, targets: [[1, 0], [0, 1]], tolerance: .02, dwell: 10,
 } }, { signal: abort.signal, progress: (p, preview) => { /* show progress, label coarse preview */ } });
@@ -178,6 +187,13 @@ axes for a texture. Don't interpret `outside` counts as zero density.
 
 ## One clock
 
+For a synchronous `build`, pass the model ID to `D.playback("damped", options)`
+to declare the graph signals without solving. In `enter`, start the worker;
+call `player.replace([trace])` when it returns. The first replacement enables
+rendering. For a [Cracktro3D scene](dynamics/rendering.md#graph-owned-webgl2),
+share the same worker result between the graph, scene and flat fallback.
+If the traces are already available, pass them directly:
+
 ```js
 const player = D.playback([trace], { duration: 8000, render({ trace, sample, index }) {
   D.render.svg(plot, [trace], { bounds: [[-2, 2], [-2, 2]], sampleIndex: index });
@@ -197,6 +213,9 @@ The graph reads a single time sample: `--progress`, `--simulationTime`,
 an observed name with spaces or punctuation other than `_` or `-` uses its
 zero-based variable index instead, as does any name not starting with a letter.
 Use the original sample for precise text; graph channels are floats.
+At an intervention boundary, seeking and resampling include the updated
+state even when the step clock gives `0.30000000000000004` for a seek to
+`0.3`. Before a state jump, resampling holds the preceding sample.
 `D.placement(element,event,bounds)` maps a plot click to the two axes;
 provide equivalent keyboard controls. Reduced motion holds the final sample
 unless explicitly inspected. Capture always selects the final sample. Include
@@ -209,7 +228,7 @@ For live scenarios use `D.simulator("review", {seed: 7})` in
 `state.x` and named `state.parameters`; one logical tick is one sample.
 `await handle.commands.SetParameter({name: "capacity", value: 12})`
 is journaled for replay. Wait for the accepted snapshot, not the command
-acknowledgement. Use `D.ensemble` with `starts` or CracktroSim distribution
+acknowledgement. Use an `ensemble` job with `starts` or CracktroSim distribution
 `draws` to compare sampled scenarios. For existing Monte Carlo batches use
 `observations.monteCarlo` instead of treating running means as trials.
 
@@ -217,8 +236,10 @@ For a paired comparison like the final chapter, inspect the same suffix
 of each trajectory. Keep the original clock and full state at the fork:
 
 ```js
-const base = D.run("review", { dt: .2, steps: 300, parameters: { capacity: 6 } });
-const policy = D.branch("review", base, 100, { parameters: { capacity: 12 } });
+const base = await D.compute({ op: "run", model: "review",
+  options: { dt: .2, steps: 300, parameters: { capacity: 6 } } });
+const policy = await D.compute({ op: "branch", model: "review",
+  options: { trace: base, step: 100, changes: { parameters: { capacity: 12 } } } });
 const pair = [{ ...base, samples: base.samples.slice(100) }, policy];
 const comparison = D.playback(pair, { render({ traces, index }) {
   const [before, after] = traces.map(run => run.samples[index].x[0]);
@@ -226,7 +247,7 @@ const comparison = D.playback(pair, { render({ traces, index }) {
 } });
 ```
 
-Use `compute` for expensive `run`, `portrait`, `basins`, `separatrix`,
+Use `compute` for `run`, `branch`, `portrait`, `basins`, `separatrix`,
 `sweep`, `ensemble` and [observation jobs](dynamics/observations.md).
 Abort the preceding request on input and on leave; ignore only its own
 abort and surface other errors. Report preview resolution and wait for the

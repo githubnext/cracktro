@@ -1,5 +1,5 @@
 ---
-keywords: CracktroDynamics.render, phase geometry, trajectory rendering, vector glyphs, scalar textures, basin map, occupancy density, potential landscape, hybrid transitions, attractor projection
+keywords: CracktroDynamics.render, Cracktro3D worker trajectories, trajectory rendering, vector glyphs, scalar textures, basin map, occupancy density, potential landscape, hybrid transitions, attractor projection
 ---
 
 # Render sampled dynamics
@@ -18,8 +18,8 @@ With `--with phase` and a dedicated SVG `plot` with a `viewBox`:
 ```js
 const D = CracktroDynamics, R = D.render;
 const bounds = [[-2, 2], [-2, 2]];
-const trace = D.run("damped", { id: "release", steps: 500 });
-const portrait = D.portrait("damped", { bounds, size: 13 });
+const trace = await D.compute({ op: "run", model: "damped", options: { id: "release", steps: 500 } });
+const portrait = await D.compute({ op: "portrait", model: "damped", options: { bounds, size: 13 } });
 const style = { ...portrait, bounds, glyphScale: .19, history: 240 };
 const { graph } = D.playback([trace], {
   render({ index, traces, sample }) {
@@ -76,6 +76,23 @@ Load `3d` as well. Keep the [Cracktro3D](../cracktro3d.md) options intact:
 const { scene, options } = R.scene([trace], { ...style, width: 960, height: 540 });
 graph.scene3D = { ...scene, host, options };
 ```
+
+When building before the traces exist, pass a loader instead of an array.
+Cracktro3D awaits it in `options.prepare` before allocating the WebGL2
+buffers. Leaving aborts an unfinished load; a completed scene reuses its
+traces on re-entry, camera changes and backward seeks.
+
+```js
+const orbit = R.scene(async ({ signal }) => [
+  await D.compute({ op: "run", model: "lorenz", options: { steps: 2600 } }, { signal }),
+], { bounds: [[-24, 24], [-32, 32], [-2, 54]], width: 960, height: 470 });
+graph.scene3D = { ...orbit.scene, host, options: orbit.options };
+```
+
+For linked views, start one job in `enter` and have the loader await the
+same result as `player.replace`, not a second solve. Abort that shared job
+in `leave`. See the [Lorenz chapter](examples/deck.js) for the complete
+graph, fallback and export lifecycle.
 
 Use a positioned host with the specified aspect (default square). Keep the
 same traces immutable for this scene. Compile again for a different dataset.
@@ -142,7 +159,7 @@ claims still use the worker results, not pixel colors or particle positions.
 const sweep = await D.compute({ op: "sweep", model: "logisticMap",
   options: { parameter: "r", values: D.axis([2.5, 4], 400), steps: 400, keep: 64 } });
 const heat = R.accumulation(sweep, { range: [0, 1], bins: 256, gain: 8 });
-const portrait = D.portrait("damped", { bounds, size: 32 });
+const portrait = await D.compute({ op: "portrait", model: "damped", options: { bounds, size: 32 } });
 const particles = R.advection(portrait, D.grid(bounds, 16), { dt: .02, steps: 64 });
 ```
 

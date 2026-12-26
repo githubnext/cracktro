@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const D = globalThis.CracktroDynamics;
-  const { check, count, positive, model, parameters, vector, state } = D.numeric;
+  const { check, count, positive, model, parameters, vector, state, reached } = D.numeric;
   const norm = x => Math.hypot(...x);
   const difference = (a, b) => a.map((v, i) => v - b[i]);
   const distance = (a, b) => norm(difference(a, b));
@@ -191,8 +191,9 @@
     return axis([first, end], n).map(t => {
       while (i < rows.length - 1 && rows[i].t < t) i++;
       const a = rows[i - 1], b = rows[i];
-      const w = b.event?.state || trace.kind === "discrete" ? Number(t === b.t) : (t - a.t) / (b.t - a.t);
-      return { t, y: mix(a.y, b.y, w) };
+      if (reached(rows, i, t)) return { t, y: b.y.slice() };
+      if (b.event?.state || trace.kind === "discrete") return { t, y: a.y.slice() };
+      return { t, y: mix(a.y, b.y, (t - a.t) / (b.t - a.t)) };
     });
   }
   function simplify(trace, tolerance) {

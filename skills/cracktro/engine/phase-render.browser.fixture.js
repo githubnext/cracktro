@@ -16,7 +16,10 @@ try {
     uploads++;
     upload(...args);
   };
-  const sweep = D.sweep("logisticMap", { parameter: "r", values: [2, 3, 4], steps: 20, keep: 6 });
+  const sweep = await D.compute({ op: "sweep", model: "logisticMap",
+    options: { parameter: "r", values: [2, 3, 4], steps: 20, keep: 6 } });
+  const portrait = await D.compute({ op: "portrait", model: "harmonic",
+    options: { size: 5, bounds: [[-1,1],[-1,1]] } });
   const density = { ...D.sweepGrid(sweep, { range: [0, 1], bins: 2 }), range: [0, 255/64] };
   for (const grid of [
     { width: 3, height: 2, values: [0, .22, .83, .15, .6, 1] },
@@ -44,7 +47,6 @@ try {
         check(pixel.every((v, j) => Math.abs(v - cpu[j]) <= 1) && canvas.every((v, j) => v === cpu[j]),
           `cell ${i}: GPU ${pixel}, CPU ${cpu}, Canvas ${canvas}`);
       }
-      const portrait = D.portrait("harmonic", { size: 5, bounds: [[-1,1],[-1,1]] });
       const particles = R.advection(portrait, [[.6,0]], { dt: .05, steps: 32 });
       const flow = new Renderer(gpu, new Scene(particles.scene), particles.options);
       try {

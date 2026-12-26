@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const D = globalThis.CracktroDynamics;
-  const { positive, count, check } = D.numeric;
+  const { positive, count, check, reached } = D.numeric;
   const fraction = n => {
     check(Number.isFinite(n) && n >= 0 && n <= 1, "expected a fraction in [0,1]");
     return n;
@@ -30,9 +30,15 @@
       }
       traces = next;
       selected = Math.min(selected, next.length - 1);
+      if (!revision) analysis = 1;
       revision++;
     }
-    replace(traces);
+    if (typeof traces === "string") {
+      // Declare graph inputs from model metadata before the first worker result.
+      const model = D.numeric.model(traces);
+      traces = [{ variables: model.variables, samples: [{ t: 0, x: model.initial, parameters: D.numeric.parameters(model) }] }];
+      analysis = 0;
+    } else replace(traces);
     function inputs({ t, capture, reduced } = { t: 0 }) {
       const progress = !capture && reduced && inspect !== undefined ? inspect : Math.min(1, t * 1000 / duration);
       const { variables, samples } = traces[selected], first = samples[0];
@@ -40,7 +46,7 @@
       let i = 0, hi = samples.length;
       while (i + 1 < hi) {
         const mid = (i + hi) >> 1;
-        if (samples[mid].t <= target || progress === 1) i = mid;
+        if (progress === 1 || reached(samples, mid, target)) i = mid;
         else hi = mid;
       }
       const at = samples[i];
@@ -61,7 +67,7 @@
       signals, inputs, stillMs: duration,
       render(frame) {
         const v = frame.values;
-        if (v["--traceRevision"] !== revision) return;
+        if (!revision || v["--traceRevision"] !== revision) return;
         const index = v["--sampleIndex"], trace = traces[v["--selectedTrajectory"]];
         render?.({ frame, traces, trace, index, sample: trace.samples[index] });
       },
