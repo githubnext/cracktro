@@ -11,13 +11,25 @@ const scan = readFileSync(new URL("./scan.js", import.meta.url), "utf8");
 const runtime = readFileSync(new URL("../engine/runtime.js", import.meta.url), "utf8");
 
 test("scan opens each dialog through its runtime accessible name", () => {
-  const rows = [...scan.matchAll(/\["([a-z-]+)", "([^"]+)", "([^"]+)"\]/g)];
+  const rows = [...scan.matchAll(/\["([a-z-]+)", "([^"]+)", "([^"]+)"(?:, "([^"]+)")?\]/g)];
   assert.deepEqual(rows.map(row => row[1]), ["search", "slide-map", "share"]);
-  for (const [, state, buttonName] of rows) {
-    assert.ok(
-      runtime.includes(`"aria-label": ${JSON.stringify(buttonName)}`),
-      `${state}: no runtime button has aria-label "${buttonName}"`,
-    );
+  for (const [, state, buttonName, , menuName] of rows) {
+    if (menuName) {
+      assert.ok(
+        runtime.includes(`"aria-label": ${JSON.stringify(menuName)}`),
+        `${state}: no runtime menu button has aria-label "${menuName}"`,
+      );
+      assert.match(
+        runtime,
+        new RegExp(`menuItem\\("[\\w-]+", ${JSON.stringify(buttonName)},`),
+        `${state}: no runtime menu item is labelled "${buttonName}"`,
+      );
+    } else {
+      assert.ok(
+        runtime.includes(`"aria-label": ${JSON.stringify(buttonName)}`),
+        `${state}: no runtime button has aria-label "${buttonName}"`,
+      );
+    }
   }
 });
 

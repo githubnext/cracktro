@@ -14,6 +14,9 @@ permissions:
   contents: read
   pull-requests: read
   copilot-requests: write
+runtimes:
+  node:
+    version: "26.15.1"
 engine: pi
 model: router
 timeout-minutes: 45
@@ -101,20 +104,7 @@ safe-outputs:
     fallback-as-issue: false
     protected-files: blocked
     allowed-files:
-      - "skills/cracktro/a11y/**"
-      - "skills/cracktro/engine/**"
-      - "skills/cracktro/starter/**"
-      - "skills/cracktro/build/**"
-      - "skills/cracktro/tts/**"
-      - "skills/cracktro/scaffold.mjs"
-      - "skills/cracktro/*.test.mjs"
-      - "skills/cracktro/a11y.md"
-      - "skills/cracktro/theme*.md"
-      - "skills/cracktro/mechanics*.md"
-      - "skills/cracktro/default-deck*.md"
-      - "skills/cracktro/slides.md"
-      - "skills/cracktro/voice.md"
-      - "skills/cracktro/breaking-changes.md"
+      - "skills/cracktro/**"
   noop:
 ---
 
@@ -214,7 +204,8 @@ Simulate exactly the persona numbered in `/tmp/gh-aw/cracktro-a11y/persona`:
 5. Implement it in reusable `skills/cracktro/` source within the owning layer
    (usually `engine/runtime.js` for the dialog and modes). Add a focused
    regression test in the nearest existing `*.test.mjs`, and update directly
-   related docs (`a11y.md`, `mechanics-ui.md`, `theme-schemes.md`). If a public API or
+   related docs (`a11y.md`, `mechanics-ui.md`, `theme-schemes.md`, or the owning
+   module's guide such as `repotown.md`). If a public API or
    contract changes incompatibly, add migration guidance to
    `skills/cracktro/breaking-changes.md`.
 6. Run the nearest `node --test` and `sh .github/scripts/test.sh fast`. Scaffold a

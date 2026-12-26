@@ -233,12 +233,21 @@ test("compiled inclusive-experience publication keeps patches within the skill a
   const config = JSON.parse(JSON.parse(lock.match(/^\s+GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: (.+)$/m)[1]));
   const pr = config.create_pull_request;
   assert.equal(pr.max, 1);
-  assert.ok(pr.allowed_files.includes("skills/cracktro/engine/**"));
-  assert.ok(pr.allowed_files.includes("skills/cracktro/breaking-changes.md"));
-  assert.ok(pr.allowed_files.every(path => path.startsWith("skills/cracktro/")));
+  // fixes land in the owning module with its nearest test and guide, e.g. repotown/ and repotown.md
+  assert.deepEqual(pr.allowed_files, ["skills/cracktro/**"]);
   assert.match(lock, /factory-admission\.mjs accessibility start/);
   const branches = memoryBranches(lock);
   assert.deepEqual([...new Set(branches)], ["memory/cracktro-inclusive"]);
+});
+
+test("compiled JavaScript security publication permits source, tests and the guides they document", () => {
+  const lock = readFileSync(new URL("../workflows/daily-cracktro-js-security.lock.yml", import.meta.url), "utf8");
+  const config = JSON.parse(JSON.parse(lock.match(/^\s+GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: (.+)$/m)[1]));
+  const paths = config.create_pull_request.allowed_files;
+  for (const glob of ["skills/cracktro/*.md", "skills/cracktro/**/*.md", "skills/cracktro/**/*.js", "skills/cracktro/**/*.mjs"]) {
+    assert.ok(paths.includes(glob), glob);
+  }
+  assert.ok(paths.every(path => path.startsWith("skills/cracktro/")));
 });
 
 test("compiled user-journey publication keeps patches in reusable source and its own memory branch", () => {

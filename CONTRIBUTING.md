@@ -400,7 +400,9 @@ emulation, and walks the whole starter deck. It then opens at most one
 `[inclusive]` draft PR, labeled `a11y` and `inclusive-experience`, that improves
 or adds a dedicated mode for that persona. It uses the same factory admission,
 capacity and scan helper as the accessibility workflow and records journeys on
-the `memory/cracktro-inclusive` branch. Reproduce a run with the commands above,
+the `memory/cracktro-inclusive` branch. Its patch may touch any file under
+`skills/cracktro/`, so a fix can land in the owning module with its nearest test
+and guide. Reproduce a run with the commands above,
 then drive the deck with `playwright-cli`. Recompile edits with
 `gh aw compile daily-cracktro-inclusive-experience`.
 
