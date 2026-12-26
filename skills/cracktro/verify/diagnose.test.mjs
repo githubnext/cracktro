@@ -264,6 +264,47 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
   assert.deepEqual(announced.live.slice(0, 2), ["status", "polite"]);
   assert.equal(announced.live[2], announced.log.at(-1)[2]);
 
+  const navigation = await js(`(async () => {
+    const deck = CracktroDeck.deck(), live = document.querySelector(".cr-live[role=status]");
+    const snapshot = async () => {
+      await deck.whenSettled();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const { id, steps } = deck.state();
+      return [id, steps, live.textContent, deck.announcements().length];
+    };
+    deck.next();
+    const forward = await snapshot();
+    deck.step();
+    await snapshot();
+    deck.step(-1);
+    const collapsed = await snapshot();
+    deck.step(-1);
+    const back = await snapshot();
+    // Navigate between the announcement event and the frame that populates the live region.
+    addEventListener("cracktro:announce", () => deck.next(), { once: true });
+    deck.step(-1);
+    await deck.whenSettled();
+    await new Promise(requestAnimationFrame);
+    const interrupted = await snapshot();
+    deck.step();
+    deck.prev();
+    deck.next();
+    const revisited = await snapshot();
+    deck.step();
+    await snapshot();
+    deck.setView("reading");
+    const reading = await snapshot();
+    deck.setView("stage");
+    return { forward, collapsed, back, interrupted, revisited, reading };
+  })()`);
+  const count = announced.log.length;
+  assert.deepEqual(navigation.forward, ["transient-overlap", [0, 1], "", count]);
+  assert.deepEqual(navigation.collapsed, ["transient-overlap", [0, 1], "Back to step 0 of 1", count + 2]);
+  assert.deepEqual(navigation.back, ["clean", [2, 2], "", count + 2]);
+  assert.deepEqual(navigation.interrupted, ["transient-overlap", [0, 1], "", count + 3]);
+  assert.deepEqual(navigation.revisited, navigation.interrupted, "a pending step cannot follow a rapid exit and return");
+  assert.deepEqual(navigation.reading, ["transient-overlap", [1, 1], "", count + 4]);
+
   await open("band-pattern.html?diagnose");
   for (const theme of ["light", "dark"]) {
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });

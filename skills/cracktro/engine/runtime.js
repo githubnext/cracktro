@@ -9790,6 +9790,7 @@
       const previousOffset = clockOff;
       const dir = direction ?? (cur >= 0 && n < cur ? -1 : 1);
       const prev = cur;
+      clearStepAnnouncement();
       liveSlide.stop();
       // the slide being left stops its own work (timers, simulators) before the next one enters
       if (prev >= 0) {
@@ -14277,6 +14278,11 @@
     let stepSeq = 0;
     /** @type {CracktroDeck.StepCapture} */
     let stepPending = null;
+    function clearStepAnnouncement() {
+      stepSeq++;
+      stepPending = null;
+      stepLive.textContent = "";
+    }
     function stepAnnounce(/** @type {number} */ direction, /** @type {CracktroDeck.StepCapture} */ before) {
       if (!before) return;
       // a burst of steps announces once, from the state before the first of them
@@ -14293,7 +14299,9 @@
           if (stepLog.length > 50) stepLog.shift();
           // clear first so a repeated sentence is spoken again
           stepLive.textContent = "";
-          requestAnimationFrame(() => (stepLive.textContent = d.announcement));
+          requestAnimationFrame(() => {
+            if (seq === stepSeq) stepLive.textContent = d.announcement;
+          });
           dispatchEvent(new CustomEvent("cracktro:announce", { detail: d }));
         });
     }
@@ -14820,6 +14828,7 @@
       if (on === readingMode) return mode;
       readingMode = on;
       if (on) {
+        clearStepAnnouncement();
         liveSlide.stop();
         if (lobby) closeLobby(false);
         if (linked) {
