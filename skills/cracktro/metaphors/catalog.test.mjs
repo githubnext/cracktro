@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { FAMILIES, loadCatalog, renderCatalog, search, validateCatalog, validatePass } from "./catalog.mjs";
-import { runRecipe } from "./run.mjs";
+import { main as run, runRecipe } from "./run.mjs";
 
 const catalog = loadCatalog();
 
@@ -30,6 +30,12 @@ test("search filters by mechanism, signal, engine and family and ranks term matc
   assert.ok(ids({ signal: "queue", engine: "pipeline" }).every(id => catalog.find(m => m.id === id).signals.includes("queue")));
   assert.ok(ids({ family: "feedback" }).every(id => catalog.find(m => m.id === id).family === "feedback"));
   assert.deepEqual(ids({ terms: ["zzzunmatched"] }), []);
+});
+
+test("recipe help shows usage without requiring a metaphor ID", async () => {
+  const output = [];
+  assert.equal(await run(["--help"], line => output.push(line)), 0);
+  assert.match(output.join("\n"), /usage:.*<metaphor-id>.*--seed.*--json/);
 });
 
 test("every recipe runs and its intervention changes an observable", { timeout: 120_000 }, async () => {

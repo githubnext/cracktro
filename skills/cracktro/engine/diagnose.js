@@ -538,6 +538,15 @@
       const s = style(el), stroke = rgba(s.stroke);
       return s.stroke !== "none" ? (stroke?.[3] ?? 0) * Number(s.strokeOpacity) * opacityToSlide(el, sl) : 0;
     };
+    const clippedChartViewport = (/** @type {Element} */ el, /** @type {DOMRect} */ mark, /** @type {ReturnType<typeof stageBox>} */ sb) => {
+      const svg = el.closest("svg");
+      if (!(svg instanceof SVGSVGElement) || svg.ownerSVGElement || !svg.hasAttribute("viewBox")) return null;
+      const c = clips(style(svg)), box = svg.getBoundingClientRect();
+      if (!(box.width > 0 && box.height > 0)) return null;
+      if ((c.x && Math.max(box.left - mark.left, mark.right - box.right) > 2 * sb.sx) ||
+          (c.y && Math.max(box.top - mark.top, mark.bottom - box.bottom) > 2 * sb.sy)) return svg;
+      return null;
+    };
     const hasTextHalo = (/** @type {Element} */ el) => {
       if (!(el instanceof SVGTextContentElement)) return false;
       const s = style(el), stroke = rgba(s.stroke);
@@ -850,7 +859,13 @@
             (el.localName !== "use" || el.hasAttribute("href") || el.hasAttribute("xlink:href")) &&
             (["canvas", "img", "video", "iframe"].includes(el.localName) || svgPainted(el, sl)))
           .map(el => {
-              const r = el.getBoundingClientRect();
+            const r = el.getBoundingClientRect();
+            if (el instanceof SVGGeometryElement && el.closest("[data-cr-chart-mark]") &&
+                !el.closest(".cr-reveal-future, [aria-hidden=true]") && !ignored(el, "overflow") && !anyMotion(el)) {
+              const viewport = clippedChartViewport(el, r, sb);
+              if (viewport) add({ kind: "svg-chart-clipped", severity: "warning", element: eid(el), by: eid(viewport), source: site(el),
+                hint: "fit the chart mark inside its clipping SVG viewport or expand the viewBox" });
+            }
             const stroke = el.namespaceURI === "http://www.w3.org/2000/svg" ? parseFloat(style(el).strokeWidth) / 2 || 0 : 0;
             const fillAlpha = svgFillAlpha(el, sl), strokeAlpha = svgStrokeAlpha(el, sl);
             return {

@@ -1,5 +1,5 @@
 ---
-keywords: diagnostics, diagnose.mjs, scan, scan timeout, explain, rendering defects, animation, see-through text, accessibility
+keywords: diagnostics, diagnose.mjs, scan timeout, explain, rendering defects, animation, see-through text, SVG clipping, viewBox, accessibility
 ---
 
 # Structured diagnostics
@@ -131,6 +131,7 @@ and `hint`.
 | `covered` | An opaque painted box sits in front of text (stacking order). | As `overlap`. |
 | `see-through-text` | Text has less than 0.95 composite background alpha and a border (on at least three sides), tint or radius, or sits over graphics, other text or the band's pattern. A divider or accent bar (one or two sides) and gradient-filled glyphs (`background-clip: text`) are not panels. Give it an opaque `--surface` panel. An SVG label crossing marks may use an opaque 4–6px stroke halo. | Error, settled only. |
 | `clipped` | `by` is the ancestor whose `overflow`/`clip-path` cuts the text; `visibleFraction` gives how much is still visible. Text may exceed the box by up to a quarter em per edge. | Error when settled and the ancestor does not scroll. |
+| `svg-chart-clipped` | A painted SVG shape marked with `data-cr-chart-mark` (directly or on a group) extends past its root SVG viewport with a `viewBox` and clipping overflow. Check the rendered edge; adjust the mark or `viewBox`. Use `data-cracktro-overflow="ignore"` for intentionally cropped marks. | Warning, settled only. Bounds are approximate and exclude stroke. |
 | `text-overflow` | HTML text spills out of its own box (`spill` in design pixels). SVG text has no equivalent layout box; clipping is reported separately. | Error when settled. |
 | `svg-text-distortion` | Visible SVG text is stretched unevenly or sheared, for example when an axis is drawn in a stretched `preserveAspectRatio="none"` chart. Preserve the SVG aspect ratio or render labels as HTML beside the plot. For intentional distortion, set `data-cracktro-text-distortion="ignore"` on the text or its container. | Warning, settled only. |
 | `offstage` | A visible element extends beyond the 1920×1080 stage. | Error when settled; warning mid-animation (entrances often start off-stage). |

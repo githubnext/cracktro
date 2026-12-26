@@ -65,8 +65,10 @@ valid. Commit only reviewed, approved public records. Example `references/alce.j
   Cite the dataset snapshot and implementation separately from a methods paper.
 - Keep acquisition provenance separate from pure CSL. Never put raw provider
   responses, PDFs, private annotations, email, signed links, tokens or unpublished
-  material into the registry. [Content rules](content-rules.md) apply to every
-  public field, including citation notes. Review imports before publishing.
+  material into the registry. CSL `note` is not accepted. Use `container-title`
+  for verified proceedings metadata when that is the work being cited, or a
+  slide citation `note` for public context about that slide's use. Review imports
+  before publishing; [content rules](content-rules.md) apply to every public field.
 
 ## Cite on a slide
 
@@ -99,6 +101,8 @@ fields. `ref` and `role` are required per use; keep each value on one line.
 - `claim`: supported proposition, not topic. `locator`: source position (`page 2`,
   `section 3`, `§3`, `figure 4`, `table 2`, `equation 7`, `Eqs. 7–9`, `lines 12-18`).
   Comma-separate parts to narrow it: `§3, p. 5, Eqs. 7–9`.
+  For nonconsecutive pages use `p. 5, p. 7`, not `pp. 5 and 7`; for a
+  continuous range use `pp. 5–7`.
 - Target as needed: `element` = DOM id without `#`; `step` starts at 1.
   `evidence` and `measurement` = [story ledger ids](story-dossier.md#inventory-checks)
   for excerpt and measurement provenance, not values.

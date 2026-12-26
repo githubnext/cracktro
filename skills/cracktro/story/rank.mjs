@@ -17,7 +17,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { checkImages } from "../build/images.js";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
@@ -559,9 +559,16 @@ export function table(rows) {
 }
 
 const read = f => JSON.parse(readFileSync(f, "utf8"));
-function deckInput(path) {
-  if (!path) return { dir: loadLayout().deck };
-  return statSync(path).isDirectory() ? { dir: path } : { dir: dirname(path), file: path };
+function deckInput(path, slides) {
+  if (path) return statSync(path).isDirectory() ? { dir: path } : { dir: dirname(path), file: path };
+  if (!slides) return { dir: loadLayout().deck };
+  const dir = dirname(resolve(slides)), root = findLayoutRoot(dir);
+  if (root) {
+    const layout = loadLayout(root);
+    if (layout.slides === resolve(slides)) return { dir: layout.deck };
+  }
+  if (existsSync(join(dir, "deck.js"))) return { dir };
+  throw new Error(`cannot infer deck for --slides ${slides}; pass --deck DIR or FILE`);
 }
 const readDeck = ({ dir, file }) => file ? readFileSync(file, "utf8") : deckSource(dir);
 const readAssets = ({ dir }) => checkImages(dir)?.assets ?? [];
@@ -591,7 +598,7 @@ function scoreRecord(slide, options) {
     if (!record) throw new Error(`unknown slide id "${slide.id}" in ${options.records}`);
     return record;
   }
-  const input = deckInput(options.deck);
+  const input = deckInput(options.deck, options.slides);
   const code = sourceOf(deckBlocks(readDeck(input)), null, slide.id);
   if (!code) throw new Error(`no unique block for "${slide.id}"; supply current --records from signals`);
   const assets = readAssets(input);
@@ -627,7 +634,7 @@ function locate(id, options) {
   const slides = parseSlides(text, file);
   const index = slides.findIndex(s => s.id === id);
   if (index < 0) throw new Error(`unknown slide id "${id}" in ${file}`);
-  const { dir, file: sourceFile } = deckInput(options.deck);
+  const { dir, file: sourceFile } = deckInput(options.deck, options.slides);
   let js = sourceFile;
   if (!js) {
     const module = join(dir, "deck", `${id}.js`);
@@ -793,7 +800,7 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
       log(JSON.stringify(o.revision ? { ...pulse, revision: o.revision.toLowerCase() } : pulse));
       return pulse.pass ? 0 : 1;
     }
-    const input = deckInput(o.deck);
+    const input = deckInput(o.deck, o.slides);
     const assets = readAssets(input);
     const { records, missing } = signals(extract, slides, readDeck(input), { fresh: !!o.fresh, ids, assets });
     for (const record of records) {
@@ -821,7 +828,7 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
     const scores = cmd === "rank" ? merge(records, fresh, slides) : fresh;
     if (cmd === "rank") {
       if (o["verify-current"]) {
-        const input = deckInput(o.deck);
+        const input = deckInput(o.deck, o.slides);
         const stale = staleRecords(records, slides, readDeck(input), readAssets(input));
         if (stale.length) errors.push(`stale records: ${stale.join(", ")}`);
         const byId = new Map(records.map(record => [record.id, record]));

@@ -403,6 +403,7 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
         for (const f of findings) {
           if (f.rule === "see-through-text") log(`  SEE-THROUGH-TEXT (${theme}): ${f.selector} at ${f.firstSeen} (step ${f.step})`);
           if (f.rule === "contrast") log(`  CONTRAST ${f.severity} (${theme}): ${f.element} at ${f.firstSeen} (${f.contrast}:1, need ${f.need}:1)`);
+          if (f.kind === "svg-chart-clipped") log(`  SVG-CHART-CLIPPED (${theme}): ${f.element} by ${f.by} at ${f.firstSeen}`);
         }
       }
     }

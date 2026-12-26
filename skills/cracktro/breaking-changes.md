@@ -12,6 +12,11 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Story Rank commands that read deck source no longer pair an explicit
+  `--slides` with the working directory's deck by default. They use the
+  slide list's layout or sibling `deck.js`; integrations that intentionally use
+  a separate deck must pass `--deck DIR|FILE`.
+
 - `verify/diagnose.mjs --timeout` now also bounds each diagnostic browser call
   (default 15000 ms), including scans run via `verify/slide.mjs --diagnose`.
   If an integration audits dense timelines, raise `--timeout` to keep the

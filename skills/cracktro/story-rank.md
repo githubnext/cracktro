@@ -79,11 +79,16 @@ Flags direct attention; they never score.
 | `still-switch` | Steps change the frame but none moves there; caps `encoding` at 1 and earns no motion credit ([step motion](#step-motion)) |
 | `text-heavy` | More than 170 words visible at the last step |
 | `bullet-list` | Six or more list items and little drawing |
-| `unlabelled-numbers` | Three or more data values, no Show evidence and no visible `SYNTHETIC` label when values are generated |
+| `unlabelled-numbers` | Three or more data values without a detected evidence or explanation panel or synthetic-data declaration; check provenance and qualifications manually |
 | `illustrative-label-hidden` | Notes identify synthetic data but no `SYNTHETIC` label is visible on the data visualization |
 | `captions-read-slide` | Over 60% of caption vocabulary is printed on the slide |
 | `unclassified-visual` | Numbers or a canvas but no `#### Visualization` field |
 | `unverified-final` | The runtime could not confirm the final frame (`final: "indeterminate"`): `text.last` may be mid-animation; judge from a canvas screenshot of the ended build |
+
+An on-slide citation or original paraphrase can satisfy review without clearing
+`unlabelled-numbers`. On no-verbatim briefs, keep the visible source, locator and
+qualification and record the review result; don't add a quote or a math panel
+just to suppress the flag.
 
 ## Step motion
 

@@ -18,10 +18,11 @@ Apply [Rank rubric, flags and shared rules](story-rank.md#rubric-03-each).
 | `merge-slides.mjs` | Slide-by-slide `slides.md` merge for child branches ([story-rank-remake.md](story-rank-remake.md#parallel-sessions)) |
 | `build/rank.js` | Rubric criteria, `RUBRIC` version, `#### Rank` field parser |
 
-From outside the layout root, pass `--slides <slide-list>` and
-`--deck <deck-directory>` to `signals` or `locate`. The directory includes
-`deck.js` and `deck/<id>.js`; passing a `.js` file selects only that file.
-Inside a configured layout, omit both flags to use the layout defaults.
+From outside the layout root, pass `--slides <slide-list>` to `signals` or
+`locate`. They use the layout that names that slide list, or a `deck.js` beside
+it. For a detached list, pass `--deck <deck-directory>` explicitly. That
+directory includes `deck.js` and `deck/<id>.js`; passing a `.js` file selects
+only that file. Inside a configured layout, omit both flags to use its defaults.
 
 ## Stored ranks (mandatory)
 

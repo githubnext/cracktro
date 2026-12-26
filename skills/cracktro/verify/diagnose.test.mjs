@@ -194,6 +194,15 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
     const cut = el("text", { id: "svg-clipped", x: 75, y: 35, fill: "white" });
     cut.textContent = "Clipped label";
     clip.append(cut);
+    const chart = el("svg", { id: "svg-chart", x: 0, y: 105, width: 100, height: 24, viewBox: "0 0 1000 240", overflow: "hidden", "data-cr-chart": "" });
+    chart.style.cssText = "position:absolute;top:550px;left:1200px;width:200px;height:48px";
+    const marks = el("g", { "data-cr-chart-mark": "", transform: "translate(20 0)" });
+    const mark = (id, x, attrs = {}) => el("rect", { id, x, y: 40, width: 280, height: 100, ...attrs });
+    marks.append(mark("clipped-mark", 740), mark("inside-mark", 650), mark("hidden-mark", 740, { opacity: 0 }), mark("ignored-mark", 740, { "data-cracktro-overflow": "ignore" }));
+    chart.append(marks);
+    const visibleChart = el("svg", { x: 250, y: 105, width: 100, height: 24, viewBox: "0 0 1000 240", overflow: "visible" });
+    visibleChart.style.cssText = "position:absolute;top:550px;left:1500px;width:200px;height:48px";
+    visibleChart.append(mark("overflow-visible-mark", 760, { "data-cr-chart-mark": "" }));
     svg.append(rect, text, parent, foreign, clip);
     const axis = (id, preserveAspectRatio, left) => {
       const chart = el("svg", { viewBox: "0 0 300 200", preserveAspectRatio });
@@ -208,19 +217,27 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
     const sheared = axis("axis-sheared", "xMidYMid meet", 650);
     proportional.firstChild.setAttribute("transform", "rotate(15 25 80)");
     sheared.firstChild.setAttribute("transform", "skewX(20)");
-    document.querySelector(".slide").append(svg, stretched, proportional, sheared);
+    document.querySelector(".slide").append(svg, stretched, proportional, sheared, chart, visibleChart);
     const range = document.createRange();
     range.selectNodeContents(text.firstChild);
     const glyphs = range.getBoundingClientRect(), box = rect.getBoundingClientRect();
-    return glyphs.left >= box.left && glyphs.right <= box.right && glyphs.top >= box.top && glyphs.bottom <= box.bottom;
+    return {
+      glyphsFit: glyphs.left >= box.left && glyphs.right <= box.right && glyphs.top >= box.top && glyphs.bottom <= box.bottom,
+      spill: marks.firstChild.getBoundingClientRect().right - chart.getBoundingClientRect().right,
+      overflow: getComputedStyle(chart).overflowX,
+    };
   })()`);
-  assert.equal(svgFits, true);
+  assert.equal(svgFits.glyphsFit, true);
+  assert.equal(svgFits.overflow, "hidden");
+  assert.ok(svgFits.spill > 2, `expected projected mark spill, got ${svgFits.spill}`);
   const svgSnapshot = await d("snapshot", null);
   for (const id of ["#svg-text", "#svg-tspan"]) assert.ok(svgSnapshot.elements.some(e => e.id === id && e.vis === 1), id);
   const svgFindings = svgSnapshot.findings;
   assert.ok(!svgFindings.some(f => f.kind === "text-overflow" && ["#svg-text", "#svg-tspan"].includes(f.element)));
   assert.ok(svgFindings.some(f => f.kind === "text-overflow" && f.element === "#foreign-overflow"));
   assert.ok(svgFindings.some(f => f.kind === "clipped" && f.element === "#svg-clipped"));
+  assert.deepEqual(svgFindings.filter(f => f.kind === "svg-chart-clipped").map(f => [f.element, f.by, f.severity]),
+    [["#clipped-mark", "#svg-chart", "warning"]]);
   assert.deepEqual(svgFindings.filter(f => f.kind === "svg-text-distortion").map(f => f.element).sort(),
     ["#axis-sheared", "#axis-stretched"]);
 

@@ -720,6 +720,35 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   [{ min: 84.8, below: [], belowTarget: ["s"], targetCount: 4, targetRequired: 4, targetShare: 0.8, distributionPass: true, missing: [] }]);
 });
 
+test("signals uses the selected consumer's layout rather than the producer's deck", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-consumer-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, ".github"));
+  mkdirSync(join(dir, "talk"));
+  const slides = join(dir, "script.md"), extract = join(dir, "extract.json");
+  writeFileSync(join(dir, ".github", "cracktro.md"), "---\ndeck: talk\nslides: script.md\n---\n");
+  writeFileSync(slides, MD);
+  writeFileSync(extract, JSON.stringify([rec()]));
+  const consumer = 'CracktroDeck.slide({ id: "s", enter() { consumer(); } });\n';
+  const alternate = consumer.replace("consumer()", "alternate()");
+  writeFileSync(join(dir, "talk", "deck.js"), consumer);
+  writeFileSync(join(dir, "alternate.js"), alternate);
+  const run = async (file, ...extra) => {
+    const output = [];
+    assert.equal(await main(["signals", "--extract", extract, "--slides", file, ...extra], line => output.push(line)), 0);
+    return JSON.parse(output[0])[0].fingerprint;
+  };
+  const fingerprint = source => signals([rec()], parseSlides(MD), source).records[0].fingerprint;
+  assert.equal(await run(slides), fingerprint(consumer));
+  assert.equal(await run(slides, "--deck", join(dir, "alternate.js")), fingerprint(alternate));
+  const standalone = join(dir, "talk", "slides.md");
+  writeFileSync(standalone, MD);
+  assert.equal(await run(standalone), fingerprint(consumer));
+  const detached = join(dir, "detached.md");
+  writeFileSync(detached, MD);
+  await assert.rejects(run(detached), /cannot infer deck.*pass --deck/);
+});
+
 test("locate emits only current slide coordinates for single-file and split layouts", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-locate-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
