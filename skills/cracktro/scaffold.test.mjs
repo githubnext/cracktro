@@ -2407,6 +2407,74 @@ test("--stage publishes cited records without the authoring registry, provenance
   assert.equal(JSON.parse(readFileSync(join(stagedDeck, "bibliography.csl.json"), "utf8")).length, 2);
 });
 
+test("--stage --offline builds a standalone cited deck with fragment links and no source edits", t => {
+  const root = fixture(t), dir = join(root, "talk");
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: talk\nserve: .\n---\n");
+  execFileSync(process.execPath, [SCAFFOLD, "--minimal", "--title", "Local"], { cwd: root });
+  mkdirSync(join(dir, "references"));
+  writeFileSync(join(dir, "references/paper.json"), JSON.stringify({
+    id: "paper", type: "article", title: "Study", URL: "https://example.org/paper",
+  }));
+  const slide = join(dir, "slides/first-idea.md");
+  writeFileSync(slide, readFileSync(slide, "utf8") + "\n#### Bibliography\n\n- ref: paper\n  role: supporting\n  locator: Table IV\n");
+  mkdirSync(join(dir, "stories"));
+  writeFileSync(join(dir, "stories/deck.json"), "{}");
+  writeFileSync(join(dir, "captions.js"), "// stale");
+  const index = readFileSync(join(dir, "index.html"), "utf8");
+  const stage = (...args) => spawnSync(process.execPath, [SCAFFOLD, "--stage", "out", ...args], { cwd: root, encoding: "utf8" });
+  assert.match(stage().stderr, /provide an absolute HTTP/);
+  const result = stage("--offline");
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.includes(`staged ${join("out", "talk")}/`));
+  const out = join(root, "out/talk");
+  const html = readFileSync(join(out, "index.html"), "utf8");
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(ld.url, "");
+  assert.deepEqual(ld.hasPart.map(part => part.url), loadSlides(join(dir, "slides.md")).map(slide => `#${slide.id}`));
+  assert.doesNotMatch(html, /rel="canonical"/);
+  assert.match(readFileSync(join(out, "captions.js"), "utf8"), /Table IV/);
+  assert.equal(JSON.parse(readFileSync(join(out, "bibliography.csl.json"), "utf8"))[0].id, "paper");
+  for (const file of ["runtime.js", "worker/runtime.js", "fonts/MonaSansVF.woff2", "deck/first-idea.js"])
+    assert.ok(existsSync(join(out, file)), file);
+  for (const file of ["stories", "slides.md", "slides/first-idea.md", "references"])
+    assert.ok(!existsSync(join(out, file)), file);
+  assert.equal(readFileSync(join(dir, "index.html"), "utf8"), index);
+  assert.equal(readFileSync(join(dir, "captions.js"), "utf8"), "// stale");
+  assert.match(stage("--offline").stderr, /staging path already exists/);
+});
+
+test("--offline requires a fresh in-root stage and rejects hosted URLs and invalid hooks", t => {
+  const root = fixture(t);
+  const run = (...args) => spawnSync(process.execPath, [SCAFFOLD, "--dir", "talk", ...args], { cwd: root, encoding: "utf8" });
+  const created = run("--minimal", "--title", "Local");
+  assert.equal(created.status, 0, created.stderr);
+  const reject = (args, error) => {
+    const result = run("--offline", ...args);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, error);
+    assert.ok(!existsSync(join(root, "out")));
+  };
+  const url = "https://example.org/talk/";
+  reject([], /requires --stage/);
+  reject(["--stage", join(tmpdir(), "outside-deck")], /inside the repository/);
+  reject(["--stage", "talk/out"], /outside the source deck/);
+  const stage = ["--stage", "out"];
+  for (const flag of ["--site", "--page-url", "--base"]) reject([...stage, flag, url], /offline.*URL/);
+  const file = join(root, "talk/index.html");
+  const index = readFileSync(file, "utf8");
+  writeFileSync(file, index.replace("@slide-index-begin", ""));
+  reject(stage, /@slide-index-begin/);
+  writeFileSync(file, index.replace(/"url":\s*""/, `"url":"${url}"`));
+  reject(stage, /JSON-LD url.*does not match/);
+  writeFileSync(file, index.replace("</head>", `<link href="${url}" rel="canonical"></head>`));
+  reject(stage, /canonical URL/);
+  writeFileSync(file, index);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), `---\ndeck: talk\nserve: .\nurl: ${url}\n---\n`);
+  reject(stage, /offline.*URL/);
+});
+
 test("--stage leaves the output path available for retry after missing index hooks", t => {
   const dir = fixture(t);
   const url = "https://example.org/talk/";

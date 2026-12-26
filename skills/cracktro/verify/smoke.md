@@ -1,5 +1,5 @@
 ---
-keywords: smoke test, static host, standalone archive, deployment, handoff, verify/ci.mjs, host tests
+keywords: smoke test, static host, standalone archive, offline staging, ZIP, deployment, handoff, verify/ci.mjs, host tests
 ---
 
 # Static-host smoke check
@@ -18,6 +18,24 @@ Page errors include the first `deck/<id>.js` or `deck.js` location in the browse
 even if startup times out. Check that line first when a runtime helper throws.
 
 ## Standalone archive handoff
+
+For an **unpublished standalone deck** with no layout URL or short link and
+JSON-LD `"url": ""`, stage from the consumer root (add `--dir DIR` if no layout):
+
+```bash
+node <skill-dir>/scaffold.mjs --stage out --offline
+```
+
+Use a new path inside the repository, outside the source deck. Don't set
+`--page-url`, `--site` or `--base`, or invent a localhost URL. The staged
+copy keeps the blank URL and uses `#slide-id` links. It refreshes runtime
+files, fonts, workers, captions and citation exports without editing the source.
+For hosted decks use normal [staging with the canonical URL](../setup-build.md#required-metadata-hooks).
+
+Use the **printed staged deck directory** containing `index.html` (possibly
+`out/talk/`, not `out/`). Review its contents before zipping it yourself:
+exclude private material, including any leftover `stories/`, research, logs
+and captures. Staging copies other deck assets; it neither zips nor publishes.
 
 Test exact ZIP. Browser-check fresh extraction in recipient launch mode. macOS/Linux:
 

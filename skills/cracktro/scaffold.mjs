@@ -975,6 +975,7 @@ export async function stageDeck({
   selected = [],
   voice,
   syncScripts = false,
+  offline = false,
   base,
   page,
   pageUrl,
@@ -986,8 +987,13 @@ export async function stageDeck({
   warn = console.warn,
 }) {
   const repo = resolve(root);
-  const outDir = deckDirIn(stageRoot, stageDir);
-  checkNoSymlinkAncestors(stageRoot, outDir);
+  const outDir = offline ? resolve(stageRoot, stageDir) : deckDirIn(stageRoot, stageDir);
+  if (offline && (!within(repo, outDir) || within(dir, outDir)))
+    throw new Error("Offline staging needs a new directory inside the repository and outside the source deck");
+  if (offline && sharedRuntime) throw new Error("Offline staging requires a standalone runtime");
+  if (offline && (layout.url || layout["short-url"] || layout.shortUrl))
+    throw new Error("Cannot stage --offline with a layout URL or short link");
+  checkNoSymlinkAncestors(offline ? repo : stageRoot, outDir);
   if (pathExistsOrLink(outDir)) {
     throw new Error("Cracktro staging path already exists; choose an empty path.");
   }
@@ -1000,6 +1006,7 @@ export async function stageDeck({
     slides: slidesFile,
     publicDir,
     outDir,
+    offline,
     ...(page ? { page } : explicitDir ? { page: basename(dir) } : {}),
     ...(base ? { base } : {}),
     ...(pageUrl ? { pageUrl } : {}),
@@ -1037,7 +1044,11 @@ export async function stageDeck({
   mkdirSync(dirname(stagedDeck), { recursive: true });
   const registry = registryDirectory(slidesFile);
   const authoring = new Set([registry, `${registry}-provenance`, join(repo, ONTOLOGY)]);
-  if (existsSync(registry) || result.slides.some(slide => slide.bibliographyIndex)) {
+  if (offline) {
+    authoring.add(join(dir, "stories"));
+    if (layout.stories) authoring.add(resolve(repo, layout.stories));
+  }
+  if (offline || existsSync(registry) || result.slides.some(slide => slide.bibliographyIndex)) {
     for (const file of slideSourceFiles(slidesFile)) authoring.add(resolve(file));
   }
   cpSync(dir, stagedDeck, { recursive: true, filter: path => !authoring.has(resolve(path)) && include(path) });
@@ -1128,6 +1139,7 @@ if (isMain(import.meta.url)) {
       "validate-sources": { type: "boolean", default: false },
       "accept-localization": { type: "string", multiple: true },
       stage: { type: "string" },
+      offline: { type: "boolean" },
       base: { type: "string" },
       page: { type: "string" },
       "page-url": { type: "string" },
@@ -1165,6 +1177,8 @@ For cracktro.workspace.json repositories use workspace.mjs (see workspaces.md).
   --stage OUT_DIR     Validate, refresh engine/meta, and build into a new directory (no starter)
                       Handwritten index.html: see setup-build.md, Required metadata hooks
                       (optional: --base PATH, --page PATH, --page-url URL, --site ORIGIN)
+  --offline           With --stage only: unpublished standalone deck with blank JSON-LD URL
+                      Use a new directory inside the repository, outside the source deck
   --version           Print the installed release identity
   -h, --help          Show this help without reading a deck layout
 
@@ -1174,6 +1188,10 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (o.version) {
     console.log(describeRelease(installedRelease()));
     process.exit(0);
+  }
+  if (o.offline && o.stage === undefined) {
+    console.error("scaffold: --offline requires --stage OUT_DIR");
+    process.exit(1);
   }
   if (o.only !== undefined && (!o.reading || o.stage !== undefined || o["validate-sources"])) {
     console.error("scaffold: --only requires --reading without --stage or --validate-sources");
@@ -1309,6 +1327,7 @@ async function scaffold(plan, o, selected, release) {
         selected,
         voice: o.voice,
         syncScripts: o["sync-scripts"],
+        offline: o.offline,
         base: o.base,
         page: o.page,
         pageUrl: o["page-url"],
