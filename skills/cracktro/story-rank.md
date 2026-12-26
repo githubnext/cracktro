@@ -1,5 +1,5 @@
 ---
-keywords: story rank, scoring rubric, signals, flags, step motion, chart motion, liveness
+keywords: story rank, scoring rubric, signals, flags, step motion, chart motion, liveness, content denominator, finale
 ---
 
 # Story rank
@@ -110,7 +110,9 @@ settling (up to 2.5 s). Never extract exported stills or PDF frames.
 
 Require scores **and** `rank --summary` → `liveness.pass`. Full nonempty extract in presentation
 order. ≥50% non-frozen content live; no three quiet slides running. Titles, headers and
-definitions neither count nor break runs.
+definitions neither count nor break runs. A non-frozen finale classified as a
+content slide counts in the denominator and can extend a quiet run. For example,
+two content slides and a content finale require at least two live slides.
 
 Before scores: `rank.mjs liveness --url "$preview" --slides "$slides"` or current full-motion
 `--extract FILE`. Same object; failure → nonzero. Still rank.
@@ -120,6 +122,7 @@ before extracting frames. Offline extracts cannot validate runtime hooks.
 
 Band ≥3 non-frozen content slides → require simulation. Check [`inertBands`](metaphors.md#band-liveness).
 Validated justified `still` exemptions → add `--metaphors .cracktro-work/metaphors.json` to `liveness` or `rank`.
+Short bands and justified `still` exemptions do not waive the deck-wide threshold or chart motion.
 
 Every chart must pass inner motion. Declare the technique in `#### Visualization`. Use one
 `data-cr-chart` container per outcome and `data-cr-chart-mark` on animated DOM/SVG marks.

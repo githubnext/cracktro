@@ -394,7 +394,7 @@ export async function writeSheets(browser, outDir, slides, themes) {
           ctx.fillRect(x, y, width, h);
           ctx.fillStyle = "#ffffff";
           ctx.font = "bold 16px sans-serif";
-          ctx.fillText(`${marked ? "! " : ""}${step}/${theme}`, x + 8, y + 20, width - 16);
+          ctx.fillText(`${marked ? "! " : ""}${step}/pref=${theme}`, x + 8, y + 20, width - 16);
           ctx.drawImage(image, x + 4, y + 28, width - 8, h - 32);
         }, { png, columns, row: themes.indexOf(theme), rows: themes.length, step, theme, marked });
       }

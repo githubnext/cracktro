@@ -203,7 +203,8 @@ part of the entrance (`entrance`) or still in the settled entrance DOM (`dom`).
 - Runtime exceptions: all slides, no attribution.
 - `overlap`, `contrast`, visibility: heuristics. Contrast uses underlying solid colours/band.
   Check images, gradients and glows manually in both themes. Built-in rules only unless `--axe`.
-- `see-through-text`: settled positions only. `verify/slide.mjs --diagnose`: every step, both themes.
+- `see-through-text`: settled positions only. `verify/slide.mjs --diagnose` checks
+  every step under both browser color preferences, not necessarily both rendered themes.
 - Source locations: load with `?diagnose`. Bundles: served file, no source maps.
 - Assumes 1920×1080 stage. SVG text: ancestor clipping checked, surrounding shapes ignored.
 - Fully clipped? `scan` skips. Use `explain` to locate clipping ancestor.

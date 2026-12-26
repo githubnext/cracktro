@@ -653,7 +653,11 @@ const introDocument = name => JSON.parse(readFileSync(join(STARTER, "content", `
 // Committed beside the deck so anyone (or any agent) can bootstrap an update without the gitignored skill.
 export const deckReadme = (tutorial = true) => {
   const text = readFileSync(join(STARTER, "README.md"), "utf8");
-  return text.replace(/<!-- tutorial-only -->\n([\s\S]*?)<!-- \/tutorial-only -->\n\n/, tutorial ? "$1" : "");
+  return text
+    .replace(/<!-- tutorial-only -->\n([\s\S]*?)<!-- \/tutorial-only -->\n\n/, tutorial ? "$1" : "")
+    .replace("starter deck, interactive examples, statistical engines", tutorial
+      ? "starter deck, interactive examples, statistical engines"
+      : "starter deck, minimal scaffold, slide preview");
 };
 export const starterSocial = (title, social = {}, scheme = "auto") => {
   const light = scheme === "light";

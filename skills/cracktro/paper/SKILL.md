@@ -2,7 +2,7 @@
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
 metadata:
-    keywords: Paper2Cracktro, research talk, arXiv, academic paper, playable draft, assessment readiness, synthesis, fidelity, Show the math, CracktroDeck.explain
+    keywords: Paper2Cracktro, research talk, arXiv, academic paper, playable draft, assessment readiness, source fidelity, bibliography, liveness, Show the math
 ---
 
 # Paper2Cracktro
@@ -35,14 +35,25 @@ draft-first path:
    Defer the five research handoffs, pitch competition and sealed assessment;
    don't create self-authored stand-ins for independent work. Don't use
    `paper/check.mjs` or `paper/finish.mjs` as draft gates.
-3. Check claim-to-source fidelity, then run [browser smoke and overflow](../verify/smoke.md),
+3. Check claim-to-source fidelity. In `#### Bibliography`, use structured
+   locators such as `locator: page 8, table 4`. Put a named section in
+   `note: Section "Predicting antisocial behavior".` rather than appending it
+   to the locator. From the deck's layout root, run `scaffold.mjs --validate-sources`,
+   then `scaffold.mjs --reading` to refresh captions and bibliography exports.
+   Run `bibliography.mjs check --published <deck-dir>` before browser work:
+   script sync and source validation can both pass with stale exports.
+   Then run [browser smoke and overflow](../verify/smoke.md),
    walk controls and reading equivalents, and check [full-motion liveness](../story-rank.md#deck-liveness).
    A band with at least three non-frozen content slides needs a simulation or
    a justified `still` from the [metaphor pass](../metaphors.md#metaphor-pass).
    If a simulation would invent distributions or imply a causal mechanism
    the paper didn't establish, record why and what interaction is lost.
    Keep that pass outside the served tree and pass it as `--metaphors FILE`
-   to `rank.mjs liveness`. This exempts the band simulation, not chart motion.
+   to `rank.mjs liveness`. A shorter band or a justified `still` exempts only
+   the band simulation, not chart motion or the deck-wide 50% live threshold.
+   A non-frozen action finale counts as content: two story slides plus a finale
+   need two live slides, not one. Document a [short band arc](../setup-layout.md#scaffold)
+   separately for static lint.
    Report missing review evidence and failed or unrun gates separately. A
    passing browser check is not scientific review or certification.
 

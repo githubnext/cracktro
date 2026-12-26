@@ -1,5 +1,5 @@
 ---
-keywords: smoke test, static host, standalone archive, deployment, handoff, verify/ci.mjs, unpublished preview
+keywords: smoke test, static host, deployment, verify/ci.mjs, unpublished preview, verify/slide.mjs, brief, browser color preference
 ---
 
 # Static-host smoke check
@@ -68,8 +68,12 @@ assessment readiness; report those separately using the
   fresh page per check. Triggers: `deck/<id>.js`, `deck/<id>.css`, shared `deck.js`,
   root CSS, slide Markdown (including `slides/<id>.md`). Saves coalesce; checks serialize.
   Errors: stderr, retry next edit. Ctrl+C stops. Need exit code? Use one-shot.
-- `--brief`: one line per slide/theme. `overflow` includes overlaps/bleeds.
-  `diagnose`: errors/warnings, both themes regardless of `--themes`. `skip`: unchecked.
+- `--brief`: one line per slide and emulated browser color preference (`pref=light`
+  or `pref=dark`). A fixed-light deck can pass under `pref=dark` while still rendering
+  light. JSON theme keys and screenshot directories also name preferences, not
+  rendered themes. Use [contrast lint](../a11y.md) for supported-theme contrast coverage.
+  `overflow` includes overlaps/bleeds. `diagnose`: errors/warnings, both preferences
+  regardless of `--themes`. `skip`: unchecked.
   Flags advisory. Lint/diagnose warnings fail only with `--strict`.
 - `--json report.json`: full report plus text; refreshes each watched check.
   Ambiguous filename: `--json=FILE`. Bare `--json`: JSON only, incompatible with `--brief`.

@@ -546,6 +546,22 @@ test("liveness counts overlapping story devices once and detects quiet stretches
   assert.equal(liveness([title]).pass, false);
 });
 
+test("short bands need no simulation but their slides and the finale count toward deck liveness", () => {
+  const extract = [
+    rec({ id: "title", group: "title" }),
+    rec({ id: "chart", group: "story", animated: true }),
+    rec({ id: "context", group: "story" }),
+    rec({ id: "action", group: "finale" }),
+  ];
+  const slides = extract.map(({ id }) => ({ id, captions: [] }));
+  const { records } = signals(extract, slides);
+  const verdict = liveness(records, slides);
+  assert.deepEqual(verdict.inertBands, []);
+  assert.deepEqual([verdict.live, verdict.content, verdict.pass], [1, 3, false]);
+  const revised = signals(extract.map(r => r.id === "context" ? { ...r, animated: true } : r), slides);
+  assert.equal(liveness(revised.records, slides).pass, true);
+});
+
 test("liveness requires a simulation in every substantive band unless the metaphor pass justifies a still", async t => {
   const make = (id, group, over = {}) => ({ ...rec({ id, group, animated: true }), ...over });
   const extract = [make("t", "intro"), make("a", "queue"), make("b", "queue"), make("c", "queue"), make("d", "aside"), make("e", "aside")];

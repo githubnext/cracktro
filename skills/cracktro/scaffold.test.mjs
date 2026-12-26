@@ -13,6 +13,7 @@ import { graphDocuments } from "./engine/animation.js";
 import { evaluateAt } from "./engine/worker/runtime.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, engineSource, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
+import { lintDeck } from "./build/lint.js";
 import { checkOntologyAssets, ontologyPin } from "./build/ontology.js";
 import { MSAGL_VERSION } from "./graph/vendor.mjs";
 import { checkImages, renderImages } from "./build/images.js";
@@ -299,12 +300,60 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
   assert.match(text, /githubnext\/cracktro\/blob\/main\/skills\/cracktro\/setup\.md#when-saml-blocks-github-cli/);
   assert.match(text, /\.agents\/skills\/cracktro\/update\.md/);
   assert.doesNotMatch(text, /gh skill install[^\n]*--pin/);
-  assert.match(text, /--sync-scripts/);
-  assert.doesNotMatch(text, /feature-animation-graph|citation-research|tutorial-only/);
+  assert.match(text, /Source-checkout fixtures.*intentionally unversioned/);
+  assert.match(text, /Installed decks.*pinned immutable release/);
+  assert.match(text, /node "\$SKILL\/serve\.mjs" --port 0/);
+  assert.match(text, /--sync-scripts[\s\S]+--reading[\s\S]+bibliography\.mjs" check/);
+  assert.doesNotMatch(text, /feature-animation-graph|citation-research|tutorial-only|interactive examples|statistical engines/i);
 
   writeFileSync(readme, "custom\n");
   assert.match(run(), /new: none/);
   assert.equal(readFileSync(readme, "utf8"), "custom\n");
+});
+
+test("minimal and light scaffold lint exempts the structural title, not the undocumented story", t => {
+  const root = fixture(t);
+  for (const [name, flags] of [["minimal", ["--minimal"]], ["light", ["--scheme", "light"]]]) {
+    const dir = join(root, name);
+    execFileSync(process.execPath, [SCAFFOLD, "--dir", name, ...flags], { cwd: root, encoding: "utf8" });
+    const bandWarnings = () => lintDeck(dir).findings
+      .filter(f => f.rule === "deck/band-size").map(f => f.message);
+    assert.deepEqual(bandWarnings(), [
+      "band story has 2 slide(s) without a documented arc; check its question, progression and payoff, not its length",
+    ]);
+    mkdirSync(join(dir, "stories"));
+    writeFileSync(join(dir, "stories/deck.json"), JSON.stringify({
+      bands: [{ id: "story", arc: "Ask which cutoff catches more cases; compare two cutoffs; explain the precision tradeoff." }],
+    }));
+    assert.deepEqual(bandWarnings(), []);
+  }
+});
+
+test("full --reading refreshes citation metadata and exports after script sync and source validation", t => {
+  const root = fixture(t);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: deck\n---\n");
+  const run = (script, args) => spawnSync(process.execPath, [join(ROOT, "skills/cracktro", script), ...args], {
+    cwd: root, encoding: "utf8",
+  });
+  const scaffold = (...args) => {
+    const result = run("scaffold.mjs", args);
+    assert.equal(result.status, 0, result.stderr);
+  };
+  const check = () => run("bibliography.mjs", ["check", "--published", "deck"]);
+  scaffold();
+  const slide = join(root, "deck/slides/citation-research.md");
+  writeFileSync(slide, readFileSync(slide, "utf8").replace(
+    "\n  locator: page 6465\n", "\n  locator: page 8, table 4\n",
+  ).replace("\n  note: The result is specific to ELI5.\n", '\n  note: Section "Results".\n'));
+  scaffold("--sync-scripts");
+  scaffold("--validate-sources");
+  const stale = check();
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /stale.*--reading/);
+  scaffold("--reading");
+  const refreshed = check();
+  assert.equal(refreshed.status, 0, refreshed.stderr);
 });
 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
