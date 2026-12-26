@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const SKILL = fileURLToPath(new URL("./", import.meta.url));
 const SCAFFOLD = join(SKILL, "scaffold.mjs");
+// --permission children must not inherit host preloads (for example a sandbox TLS trust hook) they cannot read
+const { NODE_OPTIONS: _hostNodeOptions, ...PERMISSION_ENV } = process.env;
 
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-scaffold-permission-"));
@@ -32,7 +34,7 @@ test("explicit --root skips an unreadable working-directory layout and writes on
     "--root", root,
     "--dir", "deck",
     "--minimal",
-  ], { cwd, encoding: "utf8" });
+  ], { cwd, env: PERMISSION_ENV, encoding: "utf8" });
 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /deck\//);

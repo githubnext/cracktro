@@ -15,6 +15,9 @@ permissions:
   contents: read
   pull-requests: read
   copilot-requests: write
+runtimes:
+  node:
+    version: "26.15.1"
 engine: pi
 model: router
 timeout-minutes: 30
@@ -36,6 +39,10 @@ tools:
     - "git diff:*"
     - "git log:*"
     - "git show:*"
+    - "cat:*"
+    - "ls:*"
+    - "grep:*"
+    - "head:*"
     - rg
     - jq
   repo-memory:
@@ -78,7 +85,8 @@ starter deck so it accurately shows what Cracktro can do today.
    covered by an open or recently declined `[deck]` PR.
 2. Review the changes since the last reviewed commit, or the last 24 hours when memory is
    empty: `git log --since="25 hours ago" --oneline -- skills/cracktro` and `git show --stat`
-   for each relevant commit. Run each shell command separately. Ignore changes to the starter
+   for each relevant commit. Run each shell command on its own from the repository root, with
+   no `cd`, `&&`, `;` or pipes, and use the file read tool for files. Ignore changes to the starter
    deck itself, tests-only, CI-only and workflow-only commits.
 3. Classify each remaining change by its effect on the default deck:
    - **Stale**: a slide, caption, keyboard hint, command, option name or prompt in the starter
@@ -97,7 +105,8 @@ starter deck so it accurately shows what Cracktro can do today.
    recorded voice files; the scaffold regenerates `demo/`.
 5. Validate: run `node skills/cracktro/scaffold.mjs`, `node --check` on edited JavaScript, the
    nearest `node --test` files (for example `skills/cracktro/scaffold.test.mjs`) and
-   `sh .github/scripts/test.sh fast`. Add or adjust a focused test only when a starter contract
+   `sh .github/scripts/test.sh fast`, each as a standalone command; all four are allowed. A
+   denied compound command does not mean these are blocked; rerun them alone first. Add or adjust a focused test only when a starter contract
    changed. Do not include memory, `demo/` or workflow files in the patch.
 6. Update only the memory file above: the reviewed commit range, UTC date, changes classified,
    slides touched and outcome, keeping the latest 30 entries and staying under 16 KiB. Advance

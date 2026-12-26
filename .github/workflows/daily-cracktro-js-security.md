@@ -15,6 +15,9 @@ permissions:
   contents: read
   pull-requests: read
   copilot-requests: write
+runtimes:
+  node:
+    version: "26.15.1"
 engine: pi
 model: router
 timeout-minutes: 30
@@ -47,10 +50,12 @@ safe-outputs:
     fallback-as-issue: false
     protected-files: blocked
     allowed-files:
+      - "skills/cracktro/*.js"
+      - "skills/cracktro/*.mjs"
+      - "skills/cracktro/*.md"
       - "skills/cracktro/**/*.js"
       - "skills/cracktro/**/*.mjs"
-      - "skills/cracktro/**/*.test.mjs"
-      - "skills/cracktro/breaking-changes.md"
+      - "skills/cracktro/**/*.md"
   noop:
 ---
 
@@ -91,7 +96,8 @@ malicious or insecure code, and fix at most one finding per run with a small, re
    `textContent`/DOM APIs, validate and allowlist inputs, use `execFile`/`spawn` with argument
    arrays and no shell, resolve and constrain paths, check `event.origin`, reject prototype keys,
    or remove the malicious code. Do not change intended behavior, public APIs or output unless
-   the behavior itself is the vulnerability; if a public Cracktro API or contract must break,
+   the behavior itself is the vulnerability; when behavior changes, update the guide in
+   `skills/cracktro/` that documents it, and if a public Cracktro API or contract must break,
    update `skills/cracktro/breaking-changes.md` with migration guidance.
 5. Add a focused regression test in the nearest existing `*.test.mjs` that fails without the
    fix. Run `node --check` on edited files, the nearest `node --test` file and

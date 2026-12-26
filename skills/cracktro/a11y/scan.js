@@ -45,12 +45,18 @@ async (page) => {
     await scan(`slide:${id}`);
   }
 
-  for (const [state, buttonName, dialogName] of [
+  // a fourth entry names the menu button that holds the opener as a menu item
+  for (const [state, buttonName, dialogName, menuName] of [
     ["search", "Search slides (/)", "Search slides"],
     ["slide-map", "Slide map", "Slide map"],
-    ["share", "Share a link (S)", "Share a link"],
+    ["share", "Share a link", "Share a link", "More tools"],
   ]) {
-    await page.getByRole("button", { name: buttonName, exact: true }).click({ timeout: 5000 });
+    if (menuName) {
+      await page.getByRole("button", { name: menuName, exact: true }).click({ timeout: 5000 });
+      await page.getByRole("menuitem", { name: buttonName, exact: true }).click({ timeout: 5000 });
+    } else {
+      await page.getByRole("button", { name: buttonName, exact: true }).click({ timeout: 5000 });
+    }
     const panel = page.getByRole("dialog", { name: dialogName, exact: true });
     await panel.waitFor({ timeout: 5000 });
     await scan(state);
