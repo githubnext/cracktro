@@ -11,6 +11,11 @@ a worker. Follow the [architecture rules](simulator.md#architecture).
 
 First check the [band opportunity map](adventure-engines.md): identify the discriminating observation and simpler alternative.
 
+For a [phase view](dynamics.md), expose named state variables, units and model
+time. Keep run identity, seed and intervention times with accepted snapshots;
+don't reconstruct a field from screen coordinates or playback frames. Check
+the [reference models](dynamics/models.md) before writing new equations.
+
 Call `CracktroSim.simulator(def)` once in a classic worker script (host-injected
 `CracktroSim`, no imports). Save beside the slide or under `assets/`. Resolve
 from the slide script **at file load**, not in `build` or `enter`:

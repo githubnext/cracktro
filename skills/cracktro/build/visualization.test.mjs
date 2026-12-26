@@ -20,6 +20,17 @@ test("the starter simulator overview uses valid visualization metadata", () => {
   assert.deepEqual(overview.visualization["analytical-intent"], ["comparison"]);
 });
 
+test("dynamics metadata counts state views separately from their linked time charts", () => {
+  const recipes = readFileSync(here("../dynamics/recipes.md"), "utf8");
+  const fields = recipes.match(/#### Visualization\s+([^`]+)```/)[1].trim().split(/\r?\n/);
+  const v = parse(...fields);
+  const { coverage, frequency } = visualInventory([{ id: "damping", visualization: v }]);
+  assert.deepEqual(coverage.classified, ["damping"]);
+  assert.equal(frequency.primary[0].id, "phase-portrait");
+  assert.deepEqual(frequency.techniques.map(t => t.id), ["line-chart", "phase-portrait"]);
+  assert.throws(() => parse("techniques: stability"), /analytical-intent term/);
+});
+
 test("hybrid cards pair a recognized scene with a separately countable transition", () => {
   const scenes = HYBRID_RECIPES.map(id => {
     const card = readFileSync(here(`../../../recipes/hybrid/${id}.md`), "utf8");

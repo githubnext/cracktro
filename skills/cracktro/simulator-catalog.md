@@ -1,5 +1,5 @@
 ---
-keywords: simulator catalog, model selection, clock, replay, reference models
+keywords: simulator catalog, model selection, clock, replay, reference models, stock and flow, phase portraits
 ---
 
 # Simulator model catalog
@@ -17,6 +17,13 @@ For tested settings and recipes, search the [metaphor catalog](metaphors.md#find
 - Example: "adding CI capacity moves the bottleneck to review" → **pipeline** (stage one must feed
   stage two), not the work queue or runner slider. The starter's Preparation stage plays CI; for
   literal CI labels use the [CI configuration](simulator-engineering.md#discrete-event-pipelines).
+
+**Phase portraits and regime changes:** [CracktroDynamics](dynamics.md)
+(`--with phase`) analyzes [reviewed models](dynamics/models.md) or traces
+of accepted snapshots. A queue history supports a path, not arrows at
+unvisited states. Compare [story recipes](dynamics/recipes.md) and the
+[worked deck](dynamics/examples/index.html). For aggregate stocks, flows
+and delays use the **System dynamics** worker below (`--with dynamics`).
 
 **Run the examples.** Set `SKILL_DIR` to the absolute installed skill directory; from a consuming
 checkout use an empty preview directory (the scaffold preserves existing talk files):

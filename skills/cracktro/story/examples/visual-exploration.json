@@ -5,10 +5,10 @@
   "status": "illustrative",
   "intent": {
     "source": "inferred",
-    "provenance": ["Synthetic workflow and numbers for visual exploration."],
-    "problem": "(inferred) Manual release notes miss small changes.",
+    "provenance": ["Synthetic sample-release-notes workflow and data."],
+    "problem": "(inferred) Handwritten release notes miss small changes.",
     "outcome": "(inferred) Notes list every user-visible change.",
-    "mechanism": "Each week, draft notes from merged PRs since the last tag in one editable PR.",
+    "mechanism": "A weekly run drafts notes from PRs merged since the last tag in one PR for maintainer review.",
     "beneficiaries": "Readers and editors of release notes.",
     "success": ["Most entries survive editing (implicit)", "No missing changes (implicit)"],
     "questions": ["How many drafts ship?", "What gets removed?"],

@@ -2,7 +2,7 @@
 name: cracktro-simulation
 description: Design a Cracktro simulation slide that teaches one causal mental model; pick pattern, parameters, defaults, steps and cues, then self-review. Worker mechanics live in simulator.md.
 metadata:
-    keywords: simulation design, causal model, teaching, ideation, interactive systems
+    keywords: simulation design, causal model, teaching, ideation, interactive systems, state space
 ---
 
 # Simulation slides
@@ -14,6 +14,10 @@ Check [band fit](../adventure.md) and [engine map](../adventure-engines.md).
   [moving a bottleneck](../starter/deck/feature-simulation.js).
 - Engineering ([lab](../simulator-engineering.md#engineering-lab)): workflow routing `pipeline`, individual
   decisions `agents`, aggregate feedback `dynamics`, repeated sampling `monteCarlo`.
+- Stability, recurrence or changing regimes → [phase analysis](../dynamics.md)
+  (`--with phase`). Try a [recipe](../dynamics/recipes.md) against an aligned
+  time plot. Use a reviewed law for interventions; a recorded path alone
+  cannot answer what would have happened elsewhere.
 - Statistics ([lab](../simulator-statistics.md#statistics-lab), [generated statistical catalog](../sim/catalog.md)):
   sample entry `population`, repeated-study uncertainty `inference`, posterior `bayes`,
   prediction `regression`, intervention effect `causal`.

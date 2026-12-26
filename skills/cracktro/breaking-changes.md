@@ -17,6 +17,8 @@ The Release workflow files those bullets under the new tag.
   Update dossier generators and reworked explorations; older persisted dossiers
   without the decision only warn. No deck JavaScript or slide metadata changes.
 
+## v0.12.2
+
 - `rank.mjs signals` and `verify/integrated.mjs` compare each captured heading
   with its source `slides.md` heading; URL extracts now select the deck's source
   locale and normalize rendered `<br>` boundaries as spaces. Consumers supplying

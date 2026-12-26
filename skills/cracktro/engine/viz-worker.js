@@ -6,7 +6,9 @@ function load(engine) {
     case "plot": scope.importScripts("plot.js"); return self.CracktroPlot;
     case "matrix": scope.importScripts("viz-matrix.js"); return self.CracktroMatrix;
     case "field": scope.importScripts("viz-contours.js", "viz-field.js"); return self.CracktroField;
-    case "dynamics": scope.importScripts("plot.js", "viz-contours.js", "viz-dynamics.js"); return self.CracktroDynamics;
+    case "dynamics":
+      scope.importScripts("plot.js", "viz-contours.js", "sim.js", "phase.js", "phase-models.js", "phase-analysis.js", "viz-dynamics.js");
+      return self.CracktroDynamicsLayout;
     case "flow": scope.importScripts("viz-flow.js"); return self.CracktroFlow;
     case "hierarchy": scope.importScripts("viz-hierarchy.js"); return self.CracktroHierarchy;
     case "multivariate": scope.importScripts("plot.js", "viz-multivariate.js"); return self.CracktroMultivariate;

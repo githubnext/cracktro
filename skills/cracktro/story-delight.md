@@ -19,6 +19,11 @@ including deliberate continuity. Stars indicate ambition only. Start at 11; reta
 - Mechanism + observable → [metaphor catalog](metaphors/catalog.md), recognizable world with
   runnable recipe ([metaphor pass](metaphors.md#metaphor-pass)).
 - Cause + observable → [model catalog](simulator-catalog.md#model-catalog). Configure matching worker before new model.
+- Evolving state, feedback, accumulation, delayed effects, nonlinear responses
+  or competing equilibria → compare a [dynamical systems recipe](dynamics/recipes.md)
+  with a time plot. In `concepts[].mechanics`, name the state, supported
+  intervention, predicted response and observation that would falsify it.
+  With observations alone, change the view or window, not the underlying law.
 - Wins → build the simulation in stage 7 per [guide](simulation/SKILL.md).
   Lever/observable → `metaphor.mapping[]`; prediction/reveal → `interaction` or `revelation`
   in `metaphor.mechanics[]`. Show consequence via steps without audience input.

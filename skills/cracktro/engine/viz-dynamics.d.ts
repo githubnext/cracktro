@@ -1,8 +1,8 @@
 /// <reference path="./viz.d.ts" />
-export = CracktroDynamics;
+export = CracktroDynamicsLayout;
 
 declare global {
-namespace CracktroDynamics {
+namespace CracktroDynamicsLayout {
   type Point = Readonly<CracktroViz.Point>;
   type View = "phase" | "basins" | "bifurcation" | "sweep" | "history";
   /** (constant + slope * parameter) * x^xPower * y^yPower, total degree at most three. */
@@ -80,6 +80,5 @@ namespace CracktroDynamics {
   function layout(config: Config): Scene;
 }
 
-namespace CracktroViz { interface Engines { dynamics: typeof CracktroDynamics } }
-interface Window { CracktroDynamics?: typeof CracktroDynamics }
+namespace CracktroViz { interface Engines { dynamics: typeof CracktroDynamicsLayout } }
 }

@@ -1692,32 +1692,51 @@ test("visualization bindings copy requested layouts but keep worker-only scripts
   assert.ok(!existsSync(join(deck, "viz.js")));
   writeFileSync(join(deck, "deck.js"), `CracktroViz.story("dynamics", { host, states });`);
   run("--sync-scripts");
-  for (const file of ["viz.js", "viz-worker.js", "plot.js", "viz-contours.js", "viz-dynamics.js", "viz-dynamics.d.ts"])
+  for (const file of ["viz.js", "viz-worker.js", "plot.js", "viz-dynamics.js", "viz-dynamics.d.ts",
+    "sim.js", "phase.js", "phase-models.js", "phase-analysis.js"])
     assert.deepEqual(readFileSync(join(deck, file)), readFileSync(join(ENGINE_DIR, file)));
-  for (const file of ["viz-field.js", "viz-matrix.js", "sim.js", "dynamics.js"]) assert.ok(!existsSync(join(deck, file)));
+  for (const file of ["viz-field.js", "viz-matrix.js", "dynamics.js", "phase-worker.js", "phase-render.js"])
+    assert.ok(!existsSync(join(deck, file)));
   assert.match(page(), /runtime\.js[\s\S]*src="\.\/viz\.js"[\s\S]*deck\/title\.js/);
-  assert.doesNotMatch(page(), /(?:plot|viz-[\w-]+)\.js/);
-  writeFileSync(join(deck, "deck.js"), "CracktroDynamics.layout({});");
-  run(); run();
-  assert.match(page(), /viz\.js[\s\S]*viz-dynamics\.js[\s\S]*deck\/title\.js/);
-  assert.match(page(), /plot\.js[\s\S]*viz-contours\.js[\s\S]*viz-dynamics\.js/);
-  assert.equal(page().match(/viz-dynamics\.js/g).length, 1);
+  run("--with", CracktroViz.engines.map(id => `viz-${id}`).join(","));
+  assert.doesNotMatch(page(), /(?:plot|sim|phase[\w-]*|viz-[\w-]+)\.js/);
+  assert.equal(page().match(/viz\.js/g).length, 1);
+  assert.ok(existsSync(join(deck, "viz-field.js")) && existsSync(join(deck, "viz-contours.js")));
 });
 
-test("every visualization has independent global, graph, worker and --with detection", () => {
+test("every visualization has independent graph, worker and --with detection", () => {
   for (const name of CracktroViz.engines) {
-    const module = name === "plot" ? name : `viz-${name}`;
-    const expected = optionalModules("", ["viz", module]);
-    const global = `Cracktro${name[0].toUpperCase()}${name.slice(1)}`;
-    assert.deepEqual(optionalModules(`${global}.layout({}); CracktroViz.svg(scene)`), expected);
+    const expected = ["viz", `viz-${name}`];
+    assert.deepEqual(optionalModules("", [`viz-${name}`]), expected);
     assert.deepEqual(optionalModules(`CracktroViz.compute('${name}', state)`), expected);
     assert.deepEqual(optionalModules(`graph: {viz: {host, engine: "${name}", states: [a,b]}}`), expected);
-    assert.deepEqual(optionalModules(`CracktroViz.story("${name}", opts)`, [], { pageOnly: true }), ["viz"]);
+    assert.deepEqual(optionalModules(`CracktroViz.story("${name}", opts)`), expected);
   }
+  assert.deepEqual(optionalModules('CracktroViz.transform("field", "sample", [grid, point])'), ["viz", "viz-field"]);
   assert.deepEqual(optionalModules("graph: {viz: [{host, engine:'field', states}, {engine:'sets', host, states}]}"),
-    ["viz", "viz-contours", "viz-field", "viz-sets"]);
+    ["viz", "viz-field", "viz-sets"]);
   assert.deepEqual(optionalModules("graph: {viz: {host, scenes}}"), ["viz"]);
   assert.deepEqual(optionalModules(`model: "./dynamics.js"; const engine = "matrix"`), ["sim", "dynamics"]);
+});
+
+test("phase portraits install separately from stock-flow dynamics and never run workers as page scripts", t => {
+  const dir = fixture(t);
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--minimal", ...args], { cwd: dir });
+  run("--with", "dynamics");
+  assert.ok(!existsSync(join(dir, "talk/phase.js")));
+  assert.deepEqual(optionalModules("CracktroDynamics.run('hopf')"), ["sim", "plot", "phase"]);
+  run("--with", "phase");
+  run("--sync-scripts");
+  const page = readFileSync(join(dir, "talk/index.html"), "utf8");
+  assert.match(page, /phase\.js[\s\S]*phase-models\.js[\s\S]*phase-analysis\.js[\s\S]*phase-playback\.js[\s\S]*deck\.js/);
+  assert.equal(page.match(/phase\.js/g).length, 1);
+  assert.doesNotMatch(page, /phase-(worker|sim)\.js/);
+  for (const file of ["phase-sim.js", "phase-worker.js", "phase-render.js", "phase-observations.js", "phase.d.ts"])
+    assert.deepEqual(readFileSync(join(dir, "talk", file)), readFileSync(join(ENGINE_DIR, file)));
+  const index = join(dir, "talk/index.html");
+  writeFileSync(index, page.replace(/<script defer src="\.\/phase-[^"]+\.js"><\/script>/g, ""));
+  run("--sync-scripts");
+  assert.match(readFileSync(index, "utf8"), /phase\.js[\s\S]*phase-analysis\.js[\s\S]*phase-playback\.js[\s\S]*deck\.js/);
 });
 
 test("voxel decks load the compiler before slide scripts and copy its worker and reviewed shader assets", t => {
@@ -1849,8 +1868,8 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  const layouts = CracktroViz.engines.filter(name => name !== "plot").map(name => `viz-${name}`);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", ...layouts, "scenes", "shaders", "treemap", "diagram", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
+  const layouts = CracktroViz.engines.map(name => `viz-${name}`);
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "phase", ...layouts, "scenes", "shaders", "treemap", "diagram", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {

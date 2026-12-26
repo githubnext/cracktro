@@ -314,7 +314,7 @@
     return { ...scene, xDomain: xAxis, yDomain: yAxis };
   }
 
-  /** @param {CracktroDynamics.Config} config */
+  /** @param {CracktroDynamicsLayout.Config} config */
   function layout(config = {}) {
     if (!config || typeof config !== "object" || Array.isArray(config)) throw new TypeError("Expected a dynamics config");
     const { snapshot, view = snapshot === undefined ? "phase" : "history" } = config;
@@ -383,5 +383,5 @@
 
   const api = { layout };
   if (typeof module === "object" && module.exports) module.exports = api;
-  else globalThis.CracktroDynamics = api;
+  else globalThis.CracktroDynamicsLayout = api;
 })();

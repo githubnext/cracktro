@@ -50,6 +50,18 @@ Never move evidence, labels, axes or measurements with ambient motion.
 Only reviewed deck code may supply `native` geometry, material, program Map or
 pass; declare its complete cost, including pass work, and pair setup with disposal.
 
+## State-space scenes
+
+For a [dynamics recipe](dynamics/recipes.md), make the current state the
+`subject`, its ordered trail the `path`, the comparison run `evidence`
+and the fixed section or threshold a `reference`. Reveal the trace first;
+add model context only when supported. Distinguish runs by line pattern
+and label, not just hue. Hold the axes and preserve sample IDs across
+time → phase → time. Link both views to one accepted sample, not two clocks.
+Lift into depth only to disambiguate a projection or show a real third
+coordinate. Never invent a potential well as scenery. Resolve in a labelled
+flat comparison with the same conclusion in Reading and export.
+
 ## Voxel marks
 
 Use `--with art-direction,voxels` and give the whole

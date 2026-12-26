@@ -19,8 +19,7 @@ const ENGINE_SCRIPTS = new Set([
   "runtime.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
   "graph.js", "msagl.js", "ontology.js", "kinetic.js", "plot.js", "sim.js", "room.js", "quiz.js", "repotown.js", "treemap.js", "diagram.js",
   "measurements.js", "cracktro3d.js", "art-direction.js", "voxels.js",
-  "viz.js", "viz-contours.js", "viz-matrix.js", "viz-field.js", "viz-dynamics.js", "viz-flow.js",
-  "viz-hierarchy.js", "viz-multivariate.js", "viz-sets.js", "viz-math.js", "viz-decision.js",
+  "viz.js",
 ]);
 const FORMATTER_HINT = "format displayed numbers with CracktroMeasurements.format({ value, unit, digits }) from measurements.js (data-stories.md); for dates use Intl.DateTimeFormat or toLocaleDateString()";
 const ALLOWED_AT_TOKENS = new Set([
