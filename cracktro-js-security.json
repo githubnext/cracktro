@@ -1,166 +1,29 @@
 {
   "entries": [
+    {"date": "2026-12-13", "areas": ["perf/perf.mjs:66 serve traversal (PR 221 merged)", "refresh/evidence.mjs:129 Function() (PR 279 merged)"], "outcome": "2 PRs merged"},
+    {"date": "2026-12-15", "areas": ["graph", "treemap", "repotown", "linkedin", "brand-grid", "uas", "staleness", "story rest", "verify rest", "release.mjs", "engine/sim.js model loading"], "outcome": "noop; same-origin allowlists, argv arrays, confined paths"},
+    {"date": "2026-12-16", "areas": ["room/*", "phone/page.mjs", "engine/room.js", "runtime.js evidence/skin/interactiveFrame", "build/split.js", "scaffold.mjs", "uas-recordings"], "outcome": "noop; Origin checks, timingSafeEqual, CSP, body limits, id regexes"},
+    {"date": "2026-12-17", "areas": ["edit/ + serve.mjs editMove", "sim.mjs", "sim-worker.cjs", "split-deck", "kinetic", "temporal-charts", "lsp spawn", "slide-worker.js", "repotown fictional/phone", "brand-grid.js"], "outcome": "noop"},
+    {"date": "2026-12-18", "areas": ["live-data.mjs", "reflection/digest.mjs", "uas-explorer decodeState", "pdf.js", "runtime.js BroadcastChannel/window.open", "scaffold esc/fill"], "outcome": "noop"},
+    {"date": "2026-12-19", "areas": ["a11y", "starter/sim test spawns", "repotown net/store.js mergePatch (local proto only, low)", "scaffold loader", "createLearning"], "outcome": "noop"},
+    {"date": "2026-12-20", "areas": ["adx/dashboard.mjs", "workiq/check-repo.mjs", "is-main", "debug.mjs", "msagl", "diagnose.js fetch", "postMessage repo-wide (no window handlers)"], "outcome": "noop"},
+    {"date": "2026-12-21", "areas": ["bibliography/*", "paper/*", "card/finish.mjs", "metaphors/*", "room/cloudflared.mjs"], "findings": [{"status": "dismissed", "where": "paper/discover.mjs:73 htmlSpans regex", "category": "possible quadratic backtracking, operator CLI, low, unbenchmarked"}], "outcome": "noop"},
+    {"date": "2026-12-22", "areas": ["images/generate.mjs", "build/images.js", "optimize/image-study", "playtest", "tts/voice temp files", "story/dossier out", "refresh/outcomes, repo"], "outcome": "noop"},
+    {"date": "2026-12-23", "areas": ["addons.mjs", "pdf.mjs", "build/slides.js", "build/bibliography.js", "build/cli.mjs", "migrate", "tts rmSync"], "outcome": "noop"},
+    {"date": "2026-12-24", "areas": ["preview-watch", "ambient/catalog", "engine/applier+worker+operators", "shader-program.js", "insertAdjacent/DOMParser/srcdoc greps"], "outcome": "noop"},
+    {"date": "2026-12-25", "areas": ["update.mjs", "split-slides", "runtime.js hash/query", "build/index.js middleware", "tts/webgpu.mjs"], "outcome": "noop"},
+    {"date": "2026-12-26", "areas": ["workspace/*", "soundtrack-grade", "runtime.js populateElement/setAttribute"], "findings": [{"status": "dismissed", "where": "workspace/gallery.mjs:39 github href scheme unchecked, owner config, low"}], "outcome": "noop"},
     {
-      "date": "2026-12-13",
-      "areas": ["earlier runs: perf/perf.mjs:66 serve traversal (PR 221 merged); refresh/evidence.mjs:129 Function() (PR 279 merged); others clean"],
-      "outcome": "2 PRs merged"
-    },
-    {
-      "date": "2026-12-15",
-      "areas": ["graph/", "treemap/", "repotown/", "linkedin/", "brand-grid/", "uas/", "staleness/", "story/ rest", "verify/ rest", "release.mjs", "engine/sim.js model loading", "engine/repotown link handling"],
-      "commit": "main HEAD, no patch",
+      "date": "2026-12-27",
+      "areas": ["story/receive.mjs", "kinetic.js anchors", "checkpoint.js regex", "tts/voice.mjs spawn/shellQuote", "verify/diagnose.mjs outputs", "soundtrack.js, ontology.js sinks"],
+      "commit": "bcef4a7 on security/receive-loopback-origin-check",
       "findings": [
-        {"status": "dismissed", "where": "engine/sim.js model loading, runtime.js interactiveFrame, repotown link(), vendor/staleness execFile, verify/graph/story servers", "category": "same-origin allowlists, http(s) validated, argv arrays, confined paths"}
+        {"status": "confirmed", "where": "story/receive.mjs:34-50", "category": "loopback POST server with ACAO * and no Host/Origin check: any web page or DNS-rebinding host could write files in the rank dir (agent later reads extract.json); unbounded body. Fixed: loopback Host/Origin allowlist, 64 MiB cap, regression test in story/rank.test.mjs"},
+        {"status": "dismissed", "where": "kinetic.js:636 new RegExp(match)", "category": "deck-authored anchor"},
+        {"status": "dismissed", "where": "checkpoint.js:18; tts/voice.mjs:266", "category": "regex-escaped label; shellQuote in error hint only"}
       ],
-      "outcome": "noop, no confirmed finding"
-    },
-    {
-      "date": "2026-12-16",
-      "areas": ["room/server.mjs", "room/socket.mjs", "room/activity.mjs", "room/github.mjs", "room/phone/page.mjs", "engine/room.js", "engine/runtime.js (evidence, skin param, interactiveFrame, populateElement, load fetch)", "build/split.js", "scaffold.mjs", "refresh/uas-recordings.mjs", "graph/*.mjs outputs"],
-      "commit": "cabd82d, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "room/server.mjs, socket.mjs", "category": "Origin/Sec-Fetch-Site checks, timingSafeEqual tokens, CSP, body limits, WS frame bounds, login regex before execFile"},
-        {"status": "dismissed", "where": "room/phone/page.mjs:196, engine/room.js:601", "category": "avatar src prefix-checked; mascot allowlist"},
-        {"status": "dismissed", "where": "engine/runtime.js:8624,8637 evidence href", "category": "https + pinned regex validated by evidenceCheck"},
-        {"status": "dismissed", "where": "engine/runtime.js:5217 skinParam", "category": "Object.hasOwn allowlist"},
-        {"status": "dismissed", "where": "build/split.js:1470", "category": "slide ids kebab-case regex before path join"},
-        {"status": "dismissed", "where": "scaffold.mjs deckDirIn; uas-recordings.mjs; graph/*.mjs --out", "category": "confined or operator-chosen output path; execFile argv"},
-        {"status": "dismissed", "where": "innerHTML/outerHTML/insertAdjacentHTML repo-wide", "category": "only clearing writes; lint forbids"}
-      ],
-      "outcome": "noop, no confirmed finding"
-    },
-    {
-      "date": "2026-12-17",
-      "areas": ["edit/ + serve.mjs editMove", "sim.mjs", "sim-worker.cjs", "split-deck.mjs", "kinetic/", "temporal-charts/", "sim/", "lsp spawn", "engine/slide-worker.js", "engine/repotown/fictional.js, phone.js", "engine/brand-grid.js", "runtime.js hash/query parsing", "http:// and Blob greps"],
-      "commit": "f702a6d, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "serve.mjs:133-190 editMove", "category": "Host+Origin exact checks, JSON content-type, size cap, ids validated against parsed sections, serialized writes"},
-        {"status": "dismissed", "where": "edit/client.js", "category": "textContent only"},
-        {"status": "dismissed", "where": "sim.mjs:28, sim-worker.cjs:25", "category": "caller-chosen .js path, require() not eval"},
-        {"status": "dismissed", "where": "engine/slide-worker.js:5", "category": "worker name regex allowlist before importScripts"},
-        {"status": "dismissed", "where": "engine/repotown/fictional.js, phone.js", "category": "URL values via textContent; https prefix check"},
-        {"status": "dismissed", "where": "engine/brand-grid.js:1318", "category": "SVG via img data URL, scripts do not run"},
-        {"status": "dismissed", "where": "lsp/lsp.mjs:150", "category": "spawn shell:false, argv arrays"}
-      ],
-      "outcome": "noop, no confirmed finding"
-    },
-    {
-      "date": "2026-12-18",
-      "areas": ["live-data.mjs", "reflection/digest.mjs", "engine/uas.js + uas-explorer.js deep-link decode", "engine/pdf.js url fixups", "engine/runtime.js BroadcastChannel peer msgs, presenter sid, evdMd, populateElement, window.open", "scaffold.mjs esc/fill", "innerHTML/Blob/createObjectURL/javascript:/new RegExp greps"],
-      "commit": "0c21515, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "live-data.mjs:13,34", "category": "execFile argv, repo regex-validated, query ids allowlisted"},
-        {"status": "dismissed", "where": "reflection/digest.mjs:236,193", "category": "spawnSync git argv; session dirs are operator CLI input; child ids matched by UUID regex"},
-        {"status": "dismissed", "where": "engine/uas-explorer.js:329 decodeState", "category": "key allowlist, values via textContent"},
-        {"status": "dismissed", "where": "engine/runtime.js:7715 onPeer", "category": "same-origin BroadcastChannel; okShape validates ink; ints checked"},
-        {"status": "dismissed", "where": "engine/runtime.js:7789,9720 window.open", "category": "sid hex/encoded, encodeURIComponent, noopener"},
-        {"status": "dismissed", "where": "engine/diagnose.js:666 new RegExp(o.filter)", "category": "debug API caller input, not remote"},
-        {"status": "dismissed", "where": "engine/pdf.js:278", "category": "SVG data URL via img; scripts do not run"}
-      ],
-      "outcome": "noop, no confirmed finding"
-    },
-    {
-      "date": "2026-12-19",
-      "areas": ["a11y/", "learning/ (docs only)", "starter/ + sim/ test spawns", "lsp spawn", "repotown net/store.js mergePatch", "repotown link/url flow", "scaffold.mjs loader script", "runtime.js createLearning + aw-loader localStorage", "postMessage/Worker/importScripts/fetch/shell:/execSync/__proto__ greps"],
-      "commit": "main HEAD, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "engine/repotown/modules/net/store.js:82 mergePatch", "category": "prototype key: out[__proto__] only re-prototypes a fresh local object; no global pollution; low"},
-        {"status": "dismissed", "where": "repotown util.js:13 link() -> view.js:1248,1252,1257", "category": "http(s) validated"},
-        {"status": "dismissed", "where": "scaffold.mjs:290 loader script", "category": "own localStorage JSON; keys regex-filtered --ld-*; setProperty only"},
-        {"status": "dismissed", "where": "runtime.js:22 createLearning", "category": "JSON.parse in try, ids filtered against known set"},
-        {"status": "dismissed", "where": "a11y/lint-*.mjs, lsp/lsp.mjs:150, test spawns", "category": "http(s) enforced; shell false / argv arrays"}
-      ],
-      "outcome": "noop, no confirmed finding"
-    },
-    {
-      "date": "2026-12-20",
-      "areas": ["adx/dashboard.mjs", "workiq/check-repo.mjs", "is-main.mjs", "debug.mjs", "msagl/", "engine/diagnose.js fetch", "postMessage repo-wide"],
-      "commit": "e9b2b54, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "adx/dashboard.mjs:36,163-210", "category": "execFileSync argv; KQL literals validated/quoted; operator JSON file; no network"},
-        {"status": "dismissed", "where": "workiq/check-repo.mjs:8-27", "category": "execFileSync argv, URL regex, -- separator"},
-        {"status": "dismissed", "where": "engine/diagnose.js:310", "category": "fetch of deck own script/css URLs, text only"},
-        {"status": "dismissed", "where": "postMessage sites", "category": "workers/MessageChannel/BroadcastChannel only; no window message handlers"}
-      ],
-      "outcome": "noop, no confirmed finding"
-    },
-    {
-      "date": "2026-12-21",
-      "areas": ["bibliography/ (acquire, public, cff)", "paper/ (discover, dump)", "card/finish.mjs", "metaphors/ (run, catalog)", "room/cloudflared.mjs"],
-      "commit": "c7cda7a, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "bibliography/public.mjs:18-47 publicURL/request", "category": "https only, no creds/port/IP, DNS lookup pinned and checked against reserved CIDRs (anti-rebinding), 1 MiB cap, redirects re-validated"},
-        {"status": "dismissed", "where": "bibliography/acquire.mjs, cff.mjs", "category": "identifier regex allowlists, encodeURIComponent DOI path, SHA pinning, no YAML eval"},
-        {"status": "dismissed", "where": "paper/discover.mjs:125 spawnSync, dump.mjs:19 tesseract", "category": "argv arrays, no shell; node --disallow-code-generation-from-strings; dump dir mkdir (non-recursive, 0700), sha256 checked"},
-        {"status": "dismissed", "where": "paper/discover.mjs:~88 htmlSpans regex", "category": "possible quadratic backtracking on unterminated <script>/<!-- in fetched paper (32 MiB cap); operator-initiated CLI only, low; not fixed, could not benchmark (bash allowlist blocks node -e)"},
-        {"status": "dismissed", "where": "card/finish.mjs:18, room/cloudflared.mjs:16", "category": "spawn with argv arrays, id regex-validated; tunnel loopback target only"},
-        {"status": "dismissed", "where": "metaphors/catalog.mjs:75 setPath", "category": "paths come from checked-in catalog JSON, not remote input; low"}
-      ],
-      "outcome": "noop, no confirmed finding"
-    }
-    ,{
-      "date": "2026-12-22",
-      "areas": ["images/generate.mjs", "build/images.js", "optimize/image-study.mjs", "playtest/*", "bibliography.mjs CLI", "tts/voice.mjs temp files", "story/dossier.mjs out", "refresh/outcomes.mjs, repo.mjs", "child_process import survey", "runtime.js href sinks"],
-      "commit": "main HEAD, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "images/generate.mjs:100-128 save()", "category": "wx writes, lstat dir checks, id/path regex, symlink refusal, size/sha/dimension validation"},
-        {"status": "dismissed", "where": "engine/runtime.js:438 imageLayer, :9611 sourceInfo links", "category": "path regex; links http(s)/doi.org with noopener"},
-        {"status": "dismissed", "where": "refresh/outcomes.mjs:41,100", "category": "execFile argv; owner-only cache, symlink refusal; operator-supplied id, low"},
-        {"status": "dismissed", "where": "story/dossier.mjs:411,429; bibliography.mjs output", "category": "operator CLI --out paths"}
-      ],
-      "outcome": "noop, no confirmed finding"
-    },
-    {
-      "date": "2026-12-23",
-      "areas": ["addons.mjs", "pdf.mjs", "build/slides.js writeParts", "build/bibliography.js registryFiles", "build/cli.mjs --images", "build/lint.js collectTestFiles", "engine/migrate.mjs", "treemap/graph gh-aw-go.mjs", "engine src/href assignment sites", "rmSync/child_process/innerHTML/__proto__ greps"],
-      "commit": "ded7596, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "addons.mjs:12-44", "category": "slug regex + isDirectory/isFile on dirent (no symlink follow)"},
-        {"status": "dismissed", "where": "build/slides.js:395-430", "category": "slide ids from parsed deck, wx flag, lstat dir check, rollback"},
-        {"status": "dismissed", "where": "build/bibliography.js:134-144, cli.mjs:80-86", "category": "lstat regular-file checks, nlink check"},
-        {"status": "dismissed", "where": "treemap/gh-aw-go.mjs:54, graph/gh-aw-go.mjs:136", "category": "execFileSync argv, encodeURIComponent ref; operator CLI"},
-        {"status": "dismissed", "where": "engine/repotown view.js:753 photo, issue-form.js:79, graph.js:2339 img.src, runtime.js:12786 audio src", "category": "https avatar prefix check; urls from deck data/built; img/audio only"},
-        {"status": "dismissed", "where": "tts/voice.mjs:228 rmSync orphans", "category": "readdir names joined into voiceDir, non-recursive"},
-        {"status": "dismissed", "where": "paper/discover.mjs:73 htmlSpans regex", "category": "still low/unbenchmarked (bash allowlist blocks node scripts)"}
-      ],
-      "outcome": "noop, no confirmed finding"
-    },
-    {
-      "date": "2026-12-24",
-      "areas": ["preview-watch.js", "optimize/image-study.mjs", "ambient/catalog.mjs", "engine/applier.js + worker/runtime.js + operators/ (DOM patch ops)", "engine/shader-program.js source()", "engine/{ontology,quiz,loop,kinetic,cracktro3d,agents,scenes,plot,treemap}.js fetch/href/Worker greps", "repo-wide insertAdjacent/DOMParser/outerHTML/srcdoc/document.write greps"],
-      "commit": "main HEAD, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "engine/applier.js:44 attr op, :34 create tag", "category": "ops come from engine operators with constant tags/attr names, not deck data"},
-        {"status": "dismissed", "where": "engine/shader-program.js:85-92 source()", "category": "same-origin http(s) enforced, redirect error; reviewed deck paths only"},
-        {"status": "dismissed", "where": "preview-watch.js, optimize/image-study.mjs:73, ambient/catalog.mjs", "category": "constant fetch path; operator CLI read; constant write"},
-        {"status": "dismissed", "where": "innerHTML sites", "category": "unchanged: clearing writes only"}
-      ],
-      "outcome": "noop, no confirmed finding"
-    },
-    {
-      "date": "2026-12-25",
-      "areas": ["update.mjs", "split-slides.mjs", "runtime.js hash/query parse", "build/index.js, integration.js middleware", "art-direction, voxels benchmark", "tts/webgpu.mjs", "http:// grep"],
-      "commit": "main HEAD, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "engine/runtime.js:9346 viewFrom, :10511 parseHash", "category": "tour hasOwn; view payload JSON in try; concept/ref matched against known sets; title via text/tooltip only"},
-        {"status": "dismissed", "where": "build/index.js:155 redirect Location", "category": "base/page from config, url.search percent-encoded"},
-        {"status": "dismissed", "where": "tts/webgpu.mjs:70-110", "category": "127.0.0.1 + UUID token + Host check; asset allowlist; voice id regex /^[ab][fm]_[a-z]+$/ before asset path; body caps"},
-        {"status": "dismissed", "where": "update.mjs, split-slides.mjs", "category": "operator CLI; no exec"}
-      ],
-      "outcome": "noop, no confirmed finding"
-    },
-    {
-      "date": "2026-12-26",
-      "areas": ["workspace/build.mjs", "workspace/discover.mjs", "workspace/gallery.mjs", "workspace.mjs (sinks)", "soundtrack-grade.mjs", "agents/experience/simulation/voxels/shaders sink greps", "runtime.js setAttribute/populateElement"],
-      "commit": "main HEAD, no patch",
-      "findings": [
-        {"status": "dismissed", "where": "workspace/build.mjs:41-60 linkResources, :53 checkScripts execFileSync", "category": "resource names publicPath-regex validated before HTML attr; argv array node --check"},
-        {"status": "dismissed", "where": "workspace/discover.mjs", "category": "local()/inside() confinement, symlink refusal, publicPath allowlist"},
-        {"status": "dismissed", "where": "workspace/gallery.mjs:39 github href", "category": "escaped but scheme unchecked; value from workspace owner config, not remote input; low"},
-        {"status": "dismissed", "where": "engine/runtime.js:200 populateElement", "category": "innerHTML rejected; attrs from deck code (reviewed)"}
-      ],
-      "outcome": "noop, no confirmed finding"
+      "outcome": "PR opened"
     }
   ],
-  "notes": "Run13: update, split-slides, hash params, build middleware, tts webgpu clean; git rev-parse and compound bash are blocked. Run12: preview-watch, optimize, ambient, applier/worker/operators, shader-program clean; avoid grepping engine/msagl.js (minified, huge output); use [(] not \\( in grep -E. Runs 1-11 covered most dirs (see entries); paper/discover.mjs htmlSpans ReDoS low, unfixed. Remaining ideas: runtime.js markdown/inline renderers, soundtrack.js, ontology.js. Only merged [security] PRs exist (221, 279). Stray notes-tmp.txt in memory dir. Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
+  "notes": "Run14: bash allowlist blocks cd/&&/;/heredoc/git stash/cp/fetch (cannot merge origin/main); use edit/write tools for file changes; git checkout FILE reverts edits. Do not grep engine/msagl.js (minified). Use grep -rnF / [(] not \\(. Remaining ideas: runtime.js markdown/inline renderers, paper/discover.mjs ReDoS (low, unfixed). Chrome tests unavailable; test.sh fast has 2 env failures (build/lint.test.mjs cli lint, --allow-net). Only merged [security] PRs: 221, 279."
 }
