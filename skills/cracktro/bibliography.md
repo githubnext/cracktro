@@ -1,5 +1,5 @@
 ---
-keywords: bibliography, citations, references, sources, attribution, locator, historical images, image credits, duplicate links, overlap
+keywords: bibliography, citations, references, sources, attribution, source locator, historical images, image credits, duplicate links, overlap
 ---
 
 # Authoring a bibliography
@@ -96,8 +96,15 @@ fields. `ref` and `role` are required per use; keep each value on one line.
 | `further-reading` | Optional context, not proof. |
 | `attribution` | Credit for reused or adapted material. Retain required license notices. |
 
-- `claim`: supported proposition, not topic. `locator`: source position (`page 2`,
-  `section 3`, `figure 4`, `lines 12-18`).
+- `claim`: supported proposition, not topic. `locator`: **one** structured
+  position or ascending range, not a prose citation. Use `abstract` or a label,
+  a space and an identifier: `page 2`, `pages 3-5`, `section 3.1`, `Figure 4b`,
+  `Table IV`, `chapter 2`, `appendix A`, `lines 12-18` or `main.js, lines 12-18`.
+  Use a hyphen or en dash without spaces for ranges.
+- Keep the exact equation, panel, row, other passages and caveats in one public
+  `note:` when they don't fit the locator. For example, split `PDF p. 8, Table IV,
+  row 2` into `locator: Table IV` and `note: PDF p. 8, row 2.` For distinct
+  claims or roles, repeat `- ref:` with the same ID and its own fields.
 - Target as needed: `element` = DOM id without `#`; `step` starts at 1.
   `evidence` and `measurement` = [story ledger ids](story-dossier.md#inventory-checks)
   for excerpt and measurement provenance, not values.

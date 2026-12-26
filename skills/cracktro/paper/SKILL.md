@@ -2,7 +2,7 @@
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
 metadata:
-    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity, scientific article, Show the math, CracktroDeck.explain
+    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity, scientific article, Show the math, CracktroDeck.explain, citation locators
 ---
 
 # Paper2Cracktro
@@ -233,7 +233,11 @@ final frame.
 - Mandatory [bibliography](../bibliography.md): merge verified CSL once.
   Register exact paper edition and works used. Every attribution/evidence
   claim → slide citation + locator. Visible source names → `hbib(ref, label)`
-  with slide citation ID. Separate locators, limitations, license links.
+  with slide citation ID. Do not paste a compound dossier locator into
+  [slide Markdown](../bibliography.md#cite-on-a-slide). Give producers one
+  structured `locator: section 3.2.1` and a `note: Equation 1, PDF p. 4.`
+  (example only). Preserve exact panels, rows, additional passages and limits
+  in the note; keep license links separate.
   Runtime appends Bibliography after final authored slide. No manual index
   or README-only links. Regenerate browser metadata, standalone CSL-JSON and
   BibTeX from same registry.

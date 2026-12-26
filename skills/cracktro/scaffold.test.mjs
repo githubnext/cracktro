@@ -2475,6 +2475,23 @@ test("scaffold syncs a changed layout URL into existing talk-page JSON-LD before
   assert.equal(pageUrl(readFileSync(join(root, "out/talk/index.html"), "utf8")), pagesUrl);
 });
 
+test("--sync-scripts reports the physical citation line and how to keep compound evidence", t => {
+  const root = fixture(t);
+  const args = [SCAFFOLD, "--dir", "talk"];
+  execFileSync(process.execPath, [...args, "--minimal", "--title", "Citations"], { cwd: root });
+  const file = join(root, "talk/slides/first-idea.md");
+  const source = readFileSync(file, "utf8").trimEnd() + "\n\n#### Bibliography\n\n- ref: study\n  role: supporting\n";
+  const sync = () => spawnSync(process.execPath, [...args, "--sync-scripts"], { cwd: root, encoding: "utf8" });
+  writeFileSync(file, source + "  locator: PDF p. 8, Table IV, row 2\n");
+  const result = sync();
+  assert.notEqual(result.status, 0);
+  assert.ok(result.stderr.includes(`${file}:${source.split("\n").length}: invalid source locator`), result.stderr);
+  assert.match(result.stderr, /#first-idea.*study.*Table IV.*note:/);
+  writeFileSync(file, source + "  locator: Table IV\n  note: PDF p. 8, row 2.\n");
+  assert.equal(sync().status, 0, "script ordering does not require the registry yet");
+  assert.throws(() => loadSlides(join(root, "talk/slides.md")), /unresolved citation study/);
+});
+
 test("--sync-scripts rewrites slide script tags in slides.md order and combines with --reading", t => {
   const dir = fixture(t);
   mkdirSync(join(dir, ".github"));

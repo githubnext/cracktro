@@ -44,7 +44,7 @@ import { checkpointsMode, enginesMode, findLayoutRoot, findWorkspace, LAYOUT, la
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
 import { acceptLocalizations, checkLocalizations } from "./build/localization-files.js";
 import { describeRelease, installedRelease, RELEASE_TAG, stampRuntime } from "./release.mjs";
-import { bindPageUrl, createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles, syncPageUrl } from "./build/slides.js";
+import { bindPageUrl, createSlidesFile, loadSlides, missingReading, parseSlides, readSlideOrder, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles, syncPageUrl } from "./build/slides.js";
 import { parseRemote, repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 import createDebug from "./debug.mjs";
 
@@ -708,13 +708,12 @@ export const starterSlides = (title, minimal = false, scheme = "auto") =>
     .split("%TITLE%").join(String(title).replace(/\s+/g, " ").trim());
 
 // Slide file ids (deck/<id>.js) in slide-list order; files the list does not name follow alphabetically.
-function sortedSlideFiles(ids, markdown = "", keepUnlisted) {
-  const order = markdown.trim() ? parseSlides(markdown).map(slide => slide.id) : [];
+function sortedSlideFiles(ids, order, keepUnlisted) {
   const rank = id => (order.includes(id) ? order.indexOf(id) : order.length);
   const files = [...ids].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
   return order.length && keepUnlisted ? files.filter(id => order.includes(id) || keepUnlisted(id)) : files;
 }
-export const orderSlideFiles = (ids, markdown) => sortedSlideFiles(ids, markdown);
+export const orderSlideFiles = (ids, markdown = "") => sortedSlideFiles(ids, markdown.trim() ? parseSlides(markdown).map(slide => slide.id) : []);
 const slideFileIds = dir => existsSync(join(dir, "deck"))
   ? readdirSync(join(dir, "deck")).filter(file => file.endsWith(".js")).map(file => file.slice(0, -3)) : [];
 export const slideFiles = (dir, markdown) => orderSlideFiles(slideFileIds(dir), markdown);
@@ -723,9 +722,9 @@ const starterSlideSource = file => readFileSync(file, "utf8")
   .replace('"%INTRO%"', () => JSON.stringify({ graph: introDocument("graph"), tracks: introDocument("tracks") }));
 
 // Unlisted scripts can be authored helpers. Only omit an exact, unused starter copy.
-function slideScriptIds(dir, markdown, { html, warn = console.warn } = {}) {
+function slideScriptIds(dir, order, { html, warn = console.warn } = {}) {
   const loaded = html ? loadedSlideIds(html) : [];
-  return sortedSlideFiles(slideFileIds(dir), markdown, id => {
+  return sortedSlideFiles(slideFileIds(dir), order, id => {
     if (loaded.includes(id)) return true;
     const file = `deck/${id}.js`;
     const source = readFileSync(join(dir, file), "utf8");
@@ -1021,7 +1020,7 @@ export async function stageDeck({
   const prefix = sharedRuntime ? runtimePrefix(stagedDeck, sharedRuntime) : "./";
   html = syncEngineScripts(html, optionalModules(sources, selected), prefix, dir);
   html = syncCheckpointRoom(html, checkpoints, prefix);
-  const ids = slideScriptIds(dir, readSlidesMarkdown(slidesFile), { html: syncScripts ? undefined : html, warn });
+  const ids = slideScriptIds(dir, readSlideOrder(slidesFile), { html: syncScripts ? undefined : html, warn });
   if (syncScripts) html = syncSlideScripts(html, ids);
   if (!sharedRuntime) for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, indexFile)}: ${warning}`);
   // Render before creating the destination so invalid source hooks don't block a retry.
@@ -1353,7 +1352,7 @@ async function scaffold(plan, o, selected, release) {
         console.error(`scaffold: missing ${relative(root, index)}; run scaffold.mjs first`);
         process.exit(1);
       }
-      const ids = slideScriptIds(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : "");
+      const ids = slideScriptIds(dir, existsSync(slidesFile) ? readSlideOrder(slidesFile) : []);
       const html = readFileSync(index, "utf8");
       const modules = optionalModules(deckSources(dir), selected);
       const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir);
@@ -1473,9 +1472,11 @@ async function scaffold(plan, o, selected, release) {
     }
     createSlidesFile(slidesFile, starterSlides(title, o.minimal, o.scheme));
   }
+  const slides = loadReadingSlides();
+  const order = slides.map(slide => slide.id);
   const indexModules = optionalModules(deckSources(dir), selected);
   const indexWritten = write(index, starterIndex(title, people, engines, layout.url,
-    slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : ""), o.scheme,
+    sortedSlideFiles(slideFileIds(dir), order), o.scheme,
     existsSync(join(dir, "voice", "index.js")), layout, indexModules.includes("sim"), indexModules.includes("plot"), indexModules.includes("measurements"),
     existsSync(join(dir, "images.js")) && existsSync(join(dir, "images.json"))));
   if (indexWritten) wrote.push(relative(root, index));
@@ -1490,7 +1491,6 @@ async function scaffold(plan, o, selected, release) {
       if (write(join(dir, file), text)) wrote.push(relative(root, join(dir, file)));
     }
   }
-  const slides = loadReadingSlides();
   const graph = loadOntology(snapshot, slides);
   const sources = deckSources(dir);
   const modules = optionalModules(sources, [...selected, ...(graph ? ["ontology"] : []), ...(checkpoints === "on" ? ["checkpoint"] : [])]);
@@ -1508,7 +1508,7 @@ async function scaffold(plan, o, selected, release) {
   const withPageUrl = layout.url ? syncPageUrl(synced, layout.url) : synced;
   if (withPageUrl !== originalHtml) writeFileSync(index, withPageUrl);
   if (o.workspace) return { dir, runtime, modules };
-  for (const warning of unloadedSlides(html, slideScriptIds(dir, readSlidesMarkdown(slidesFile), { html }))) console.warn(`${relative(root, index)}: ${warning}`);
+  for (const warning of unloadedSlides(html, slideScriptIds(dir, order, { html }))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, runtime)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
   if (indexWritten && !o.dir) console.log(`publishing: customize favicon.svg${thumbnails ? " and og.html" : ""}${layout.url && (thumbnails || layout["social-image"]) ? ", check layout social-image-alt" : ""}, then run node ${shellQuote(join(HERE, "verify/social-card.mjs"))} --root ${shellQuote(root)} --write`);
   console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);
