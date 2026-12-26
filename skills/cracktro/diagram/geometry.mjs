@@ -43,6 +43,8 @@ export function card(s, item, box, font) {
 // each subtree first, then ask the same solver to route across the expanded leaf boxes.
 function groupedLayout(s, nodes, edges, options) {
   const { fontSize } = options;
+  // Leave a routing corridor between the cards and the group outline, below the caption.
+  const gutter = Math.max(25, options.edgePadding + 22), header = Math.max(34, fontSize * 1.2);
   const all = [...s.containers, ...nodes];
   function pack(parent) {
     const children = all.filter(n => n.parent === parent);
@@ -53,7 +55,7 @@ function groupedLayout(s, nodes, edges, options) {
       const sub = pack(n.id);
       for (const item of sub.nodes) owners.set(item.id, n.id);
       subtrees.set(n.id, sub);
-      return { id: n.id, w: Math.max(sub.w, width(n.label, fontSize * .68)) + 50, h: sub.h + 84 };
+      return { id: n.id, w: Math.max(sub.w, width(n.label, fontSize * .68)) + 2 * gutter, h: sub.h + 2 * gutter + header };
     });
     const local = edges.map(e => ({ source: owners.get(e.source), target: owners.get(e.target) }))
       .filter(e => e.source && e.target && e.source !== e.target);
@@ -65,7 +67,7 @@ function groupedLayout(s, nodes, edges, options) {
       if (!sub) { result.nodes.push(box); continue; }
       result.groups.push(box);
       for (const field of ["nodes", "groups"]) for (const inner of sub[field])
-        result[field].push({ ...inner, x: box.x + (box.w - sub.w) / 2 + inner.x, y: box.y + 59 + inner.y });
+        result[field].push({ ...inner, x: box.x + (box.w - sub.w) / 2 + inner.x, y: box.y + header + gutter + inner.y });
     }
     return result;
   }
@@ -88,9 +90,13 @@ function groupedLayout(s, nodes, edges, options) {
 }
 
 export function graphPage(s, diagnostics) {
+  // MSAGL smooths the padded obstacle corners; keep a small reserve for bends and rounding.
+  const edgePadding = s.options?.edgePadding ?? 24;
+  const corridor = 3 * edgePadding;
   const options = { direction: s.family === "tree" ? "TB" : "LR", routing: "spline",
-    fontSize: 30, layerSep: s.containers.length ? 94 : s.family === "tree" ? 78 : 134, nodeSep: 82, edgePadding: 10, edgeSeparation: 18,
-    ...s.options, fixedShapes: true };
+    fontSize: 30, layerSep: Math.max(corridor, s.containers.length ? 94 : s.family === "tree" ? 78 : 134),
+    nodeSep: Math.max(corridor, 82), edgeSeparation: 18,
+    ...s.options, edgePadding: edgePadding + 2, fixedShapes: true };
   const nodes = s.nodes.map(n => ({
     id: n.id, label: n.label, parent: n.group ?? n.lane ?? (s.family !== "tree" ? n.parent : undefined),
     shape: n.shape ?? (n.role === "decision" ? "diamond" : n.role === "terminal" ? "round" : "box"),
@@ -99,9 +105,15 @@ export function graphPage(s, diagnostics) {
   const edges = s.edges.map(e => ({ source: e.from, target: e.to,
     label: e.label ?? (["retry", "failure", "cancellation"].includes(e.type) ? e.type : undefined) }));
   const loop = edges.some(e => e.source === e.target);
-  const d = s.containers.length && s.placement !== "fixed" ? groupedLayout(s, nodes, edges, options) :
-    layoutDiagram({ title: s.title, placement: s.placement, frame: { pad: loop ? 94 : 26, maxScale: 1.35, ...s.frame },
-      nodes, edges, clusters: s.containers, options });
+  const layout = settings => layoutDiagram({ title: s.title, placement: s.placement,
+    frame: { pad: loop ? 94 : 26, maxScale: 1.35, ...s.frame }, nodes, edges, clusters: s.containers, options: settings });
+  let d = s.containers.length && s.placement !== "fixed" ? groupedLayout(s, nodes, edges, options) : layout(options);
+  // Auto placement fits the result after routing. Compensate if fitting consumed the requested gap.
+  const tooClose = diagram => diagram.edges.some(e => nearCard(e.source, e.target, flatten(e.segments), diagram.nodes, edgePadding));
+  if (d.scale > 0 && d.scale < 1 && tooClose(d)) {
+    const retry = layout({ ...options, edgePadding: Math.ceil(options.edgePadding / d.scale) });
+    if (!tooClose(retry)) d = retry;
+  }
   for (const m of d.diagnostics) diagnostics.push(diagnostic("layout", "graph", m, "Increase separation, change direction or split", "warning"));
   const marks = [];
   for (const c of d.clusters) {
@@ -126,7 +138,7 @@ export function graphPage(s, diagnostics) {
     marks.push(mark(item, "edge", parts));
   }
   for (const n of d.nodes) marks.push(...card(s, s.nodes.find(x => x.id === n.id), n, d.fontSize));
-  return { marks, engine: d.engine, frame: d.frame };
+  return { marks, engine: d.engine, frame: d.frame, edgePadding };
 }
 
 // MSAGL may choose a different number of bends. Correspond by arc length, not SVG command index.
@@ -199,7 +211,12 @@ function intersects(a, b, c, d) {
   return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
 
-export function inspectGeometry({ marks, frame }, diagnostics) {
+function nearCard(from, to, points, cards, padding) {
+  return cards.find(b => b.id !== from && b.id !== to &&
+    points.some((p, j) => j && crossesBox(points[j - 1], p, b, padding)));
+}
+
+export function inspectGeometry({ marks, frame, edgePadding }, diagnostics) {
   const cards = [], labels = [], wires = [];
   const report = (code, id, reason, repair) => diagnostics.push(diagnostic(code, id, reason, repair, "warning"));
   const split = "Shorten labels, enlarge the frame or split the view";
@@ -224,7 +241,7 @@ export function inspectGeometry({ marks, frame }, diagnostics) {
         if (hit) report("label-overlap", id, `Label may obscure ${hit.id}`, split);
         labels.push(b);
       } else if (tag === "path" && a.class === "wire") {
-        const points = flatten(pathSegments(a.d), 12);
+        const points = flatten(pathSegments(a.d), edgePadding ? 32 : 12);
         if (points.some(([x, y]) => !inside({ x, y, w: 0, h: 0 }))) report("clip", id, "Clipped route", reroute);
         wires.push({ id, from, to, points });
       }
@@ -236,6 +253,11 @@ export function inspectGeometry({ marks, frame }, diagnostics) {
     const hit = [...cards, ...labels].find(b => b.id !== e.id && b.id !== e.from && b.id !== e.to &&
       e.points.some((p, j) => j && crossesBox(e.points[j - 1], p, b)));
     if (hit) report("obstruction", e.id, `Connector crosses ${hit.id}`, reroute);
+    else if (edgePadding) {
+      const near = nearCard(e.from, e.to, e.points, cards, edgePadding);
+      if (near) report("clearance", e.id, `Connector enters the ${edgePadding}px margin around ${near.id}`,
+        "Widen nodeSep/layerSep, move fixed boxes apart or use spline routing");
+    }
     for (const f of wires.slice(0, i)) {
       if (e.points.length && f.points.length && e.to === f.to && e.points.at(-1).every((v, k) => Math.abs(f.points.at(-1)[k] - v) < 10))
         report("ambiguous", e.id, `Shared corridor with ${f.id}`, "Separate strands or label distinct paths");

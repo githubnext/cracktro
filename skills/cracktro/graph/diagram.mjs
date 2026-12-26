@@ -136,9 +136,9 @@ export function edgeRoute(d) {
 const litSteps = v => (Array.isArray(v) ? v : [v]).join(" ");
 export const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-// Intersect the segment's parameter interval with the open x and y ranges of the inset obstacle.
-export function crossesBox(a, b, { x, y, w, h }) {
-  const inset = Math.min(1, w / 4, h / 4);
+// Allow boundary rounding for intersections, or expand the obstacle for a clearance check.
+export function crossesBox(a, b, { x, y, w, h }, clearance = 0) {
+  const inset = clearance > 0 ? -clearance : Math.min(1, w / 4, h / 4);
   let lo = 0, hi = 1;
   for (const [i, min, max] of [[0, x + inset, x + w - inset], [1, y + inset, y + h - inset]]) {
     const d = b[i] - a[i];

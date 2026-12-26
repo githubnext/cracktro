@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import Explorer from "../engine/uas-explorer.js";
 import UAS from "../engine/uas.js";
+import { crossesBox, flatten, pathSegments } from "../graph/diagram.mjs";
 import { compile, diagram, inspect, schema } from "./index.mjs";
 import { examples, gallery, synchronized } from "./gallery.mjs";
 import { fromUAS } from "./uas.mjs";
@@ -180,6 +181,31 @@ test("nested isolation, progressive visibility, graph walks and self-loops use s
   assert.deepEqual(s.poses[4].hidden, ["inner", "a"]);
   const loop = diagram.lifecycle({ nodes: base.nodes, edges: [{ from: "a", to: "a", type: "retry" }, { from: "a", to: "b" }] });
   assert.ok(loop.pages[0].marks.some(m => m.type === "retry" && m.parts.some(p => p[2] === "retry")));
+});
+
+test("MSAGL preserves clearance after fitting a return route into a narrow frame", () => {
+  const nodes = [..."abcd"].map(id => ({ id }));
+  const edges = ["ab", "bc", "cd", "da", "ba"].map(([from, to]) => ({ id: from + to, from, to }));
+  const { scene, diagnostics } = inspect({ ...base, nodes, edges, frame: { w: 1200 } });
+  assert.deepEqual(diagnostics, []);
+  const mark = id => scene.pages[0].marks.find(m => m.id === id);
+  const points = flatten(pathSegments(mark("da").parts[0][1].d), 100);
+  for (const id of ["b", "c"])
+    assert.ok(!points.some((p, i) => i && crossesBox(points[i - 1], p, mark(id).box, 24)), id);
+});
+
+test("fixed boxes keep their positions and report tight straight routes separately from obstructions", () => {
+  const spec = { ...base, placement: "fixed", edges: [{ id: "ac", from: "a", to: "c" }],
+    nodes: [{ id: "a", x: 60, y: 300 }, { id: "b", x: 620, y: 375 }, { id: "c", x: 1300, y: 300 }] };
+  const { scene, diagnostics } = inspect({ ...spec, options: { routing: "straight" } });
+  assert.equal(scene.pages[0].marks.find(m => m.id === "b").box.y, 375);
+  assert.equal(diagnostics.length, 1);
+  assert.equal(diagnostics[0].code, "clearance");
+  assert.equal(diagnostics[0].path, "ac");
+  assert.match(diagnostics[0].message, /24px.*b/);
+  assert.match(diagnostics[0].repair, /spline/);
+  assert.deepEqual(issues({ ...spec, options: { routing: "straight", edgePadding: 12 } }), []);
+  assert.deepEqual(issues({ ...spec, options: { edgePadding: 36 } }), []);
 });
 
 test("fixed geometry, crowded labels, crossings, obstructions and ambiguous parallel routes are diagnosed", () => {

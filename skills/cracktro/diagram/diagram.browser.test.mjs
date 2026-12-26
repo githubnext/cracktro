@@ -187,9 +187,17 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
         d.controlGraph("seek", end - player().hooks.graph.stepMs * .38);
         await wait();
         const beam = mark("agent-gate").querySelector(".beam");
-        return { visible: beam.getBoundingClientRect().width > 0, offset: +beam.lastChild.getAttribute("stroke-dashoffset"),
+        const path = beam.lastChild, box = mark("scan").querySelector(".plate").getBBox();
+        let gap = Infinity;
+        for (let i = 0, length = path.getTotalLength(); i <= length; i++) {
+          const { x, y } = path.getPointAtLength(i);
+          gap = Math.min(gap, Math.hypot(Math.max(box.x - x, x - box.x - box.width, 0),
+            Math.max(box.y - y, y - box.y - box.height, 0)));
+        }
+        return { gap, visible: beam.getBoundingClientRect().width > 0, offset: +path.getAttribute("stroke-dashoffset"),
           progress: d.inspectGraph().signals["--reveal-2"] };
       })()`);
+      assert.ok(pulse.gap >= 24, `Agent to Recheck passes ${pulse.gap}px from Scan`);
       assert.ok(pulse.visible && pulse.progress > 0 && pulse.progress < 1, JSON.stringify(pulse));
       assert.ok(Math.abs(pulse.offset + 100 * pulse.progress / scenes[0].poses[2].fractions[1]) < .01);
       if (process.env.DIAGRAM_SHOTS) await capture("beam-dark");

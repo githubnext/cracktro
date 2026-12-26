@@ -175,6 +175,14 @@ with `CracktroDeck.s`, never text-as-markup. For fixed graph layouts supply
 `placement:"fixed"` and top-left `x,y` on **every** node, optional `w,h`;
 no containers. Standard layouts need none.
 
+Graph connectors reserve `options.edgePadding` (default **24 px** in the
+diagram frame) from the route centerline to unrelated cards. This leaves room
+for a traveling beam. Use `options: {edgePadding: 32}` for a wider gap.
+The compiler checks the fitted paths in both layouts. A `clearance` warning
+names the edge and nearby card: increase `nodeSep` or `layerSep`, or switch
+straight lines to `routing: "spline"`. Fixed boxes never move automatically;
+leave more than twice the padding between them for a through route.
+
 ## Extract, compose, repair
 
 1. **Repo:** inspect entry points, callers, actual permissions and manifests.
