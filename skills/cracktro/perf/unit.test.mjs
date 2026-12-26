@@ -7,8 +7,22 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadLayout } from "../build/layout.js";
-import { heartbeat, launch, run, serve } from "./perf.mjs";
+import { BUDGETS, checkRates, heartbeat, launch, run, serve } from "./perf.mjs";
 import { graphRates } from "./graph-fps.mjs";
+
+test("rate violations report the exact values compared, even just beyond a budget", () => {
+  const violations = [];
+  const flag = (id, check, value, limit) => violations.push([check, value, limit]);
+  const row = { id: "calm", fps: 29.9999, busy: 0.50001, maxGapMs: 34, scriptMsPerS: 0, styleMsPerS: 0, layoutMsPerS: 0 };
+  checkRates(row, { 0: 1.0001 }, ["previous"], BUDGETS, flag);
+  assert.deepEqual(violations, [
+    ["max-busy", 0.50001, 0.5],
+    ["min-fps", 29.9999, 30],
+    ["max-foreign-callbacks", 1.0001, 1],
+  ]);
+  checkRates({ ...row, fps: 30, busy: 0.5 }, { 0: 1 }, ["previous"], BUDGETS, flag);
+  assert.equal(violations.length, 3, "values exactly at the limit pass");
+});
 
 test("graph FPS excludes warmup and repeated frames and keeps slow or stalled seconds", () => {
   const samples = [[-10, "0"], [0, "0"]];
