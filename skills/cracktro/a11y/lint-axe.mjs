@@ -27,7 +27,7 @@ Requires axe-core and Playwright (see a11y.md for locked setup).`;
 export const DIALOGS = [
   ["search", "Search slides (/)", "Search slides"],
   ["slide-map", "Slide map", "Slide map"],
-  ["share", "Share a link (S)", "Share a link"],
+  ["share", "More tools", "Share a link"],
   ["accessibility", "Accessibility settings", "Accessibility settings"],
 ];
 
@@ -101,7 +101,7 @@ async function tabStops(page, limit = 400) {
 }
 
 export async function lintAxe(page, slides, { axePath, tags, timeout = 10000, maxSteps = 1000 }) {
-  await page.evaluate(() => document.fonts.ready.then(() => true));
+  await page.evaluate(timeout => window.CracktroDeck.deck().whenSettled({ timeout }), timeout);
   log("injecting axe-core from %s, %d tag(s), maxSteps %d", axePath, tags.length, maxSteps);
   await page.addScriptTag({ path: axePath });
   const run = async (context, rules) => {
@@ -147,13 +147,16 @@ export async function lintAxe(page, slides, { axePath, tags, timeout = 10000, ma
 
   for (const [state, buttonName, dialogName] of DIALOGS) {
     const button = page.getByRole("button", { name: buttonName, exact: true });
-    if (!await button.count()) {
+    if (state !== "share" && !await button.count()) {
       log("skipping %s dialog: no %s button", state, buttonName);
       continue;
     }
     log("checking %s dialog", state);
     // The accessibility launcher is a skip-link style control, shown only while focused.
     await button.evaluate(el => el.click());
+    if (state === "share") {
+      await page.getByRole("menuitem", { name: dialogName, exact: true }).click({ timeout });
+    }
     const panel = page.getByRole("dialog", { name: dialogName, exact: true });
     await panel.waitFor();
     await panel.evaluate(el => el.setAttribute("data-cracktro-lint", "dialog"));
