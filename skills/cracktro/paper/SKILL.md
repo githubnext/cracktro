@@ -270,8 +270,9 @@ Unless `thumbnailGeneration: off`, [prepare and verify social card](../setup-lay
 before staging. Talk title + recognizable rights-cleared central visual.
 No PDF thumbnail or text-only Teams preview.
 
-Completion (including unpublished demos, drafts, previews) → commit audited
-revision, run standalone finish gate:
+Store any Rank changes and commit **before** the final clean audit: Rank
+edits change the input fingerprint. Keep audit artifacts outside `$PAPER_ROOT`.
+Run the finish gate on that revision, even for unpublished demos, drafts and previews:
 
 ```bash
 REVISION=$(git rev-parse HEAD)
@@ -298,6 +299,10 @@ node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
   reason, intervention, `below`, `belowTarget`, `boringnessFailures`, `missing`,
   target distribution and liveness blocker in the generation report. Never
   claim completion from preview, staging or `story/check.mjs --no-rank`.
+
+For [offline handoff](../verify/smoke.md#standalone-archive-handoff), move
+the entire fresh staging tree outside `$PAPER_ROOT` before zipping or keeping
+it. A staged copy or ZIP inside `--inputs` invalidates the finish receipt.
 
 Classify gallery entries as paper/non-paper even with automatic bibliography
 detection. Pages checks the successful `--report-out` JSON input fingerprint

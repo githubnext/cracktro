@@ -32,8 +32,13 @@ copy keeps the blank URL and uses `#slide-id` links. It refreshes runtime
 files, fonts, workers, captions and citation exports without editing the source.
 For hosted decks use normal [staging with the canonical URL](../setup-build.md#required-metadata-hooks).
 
+For [paper decks](../paper/SKILL.md#68-audit-playtest-improve), store and
+commit Rank changes before the final clean audit. After staging, move **all
+of `out/`** outside the fingerprinted `--inputs` directory before zipping or
+retaining it. Keep the ZIP and audit artifacts outside that directory too.
+
 Use the **printed staged deck directory** containing `index.html` (possibly
-`out/talk/`, not `out/`). Review its contents before zipping it yourself:
+`out/talk/`, not `out/`) at its new location. Review it before zipping:
 exclude private material, including any leftover `stories/`, research, logs
 and captures. Staging copies other deck assets; it neither zips nor publishes.
 
