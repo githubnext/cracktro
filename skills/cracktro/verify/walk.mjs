@@ -3,8 +3,7 @@ import { isMain } from "../is-main.mjs";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { captureSlides, parseCLI as parseShootCLI, walkSlides, withDeckPage } from "./shoot.mjs";
-import { checkStepHooks } from "./step-hooks.mjs";
+import { captureSlides, checkStepHooks, parseCLI as parseShootCLI, walkSlides, withDeckPage } from "./shoot.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/walk.mjs <url> [ids] [options]
 

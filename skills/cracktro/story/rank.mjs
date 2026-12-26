@@ -28,7 +28,6 @@ import { profile } from "./profile.mjs";
 import { gradeImage, imageErrors } from "./image-quality.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
 import { isDefinition } from "../build/visualization.js";
-import { checkStepHooks } from "../verify/step-hooks.mjs";
 
 export { CRITERIA, RUBRIC, total };
 
@@ -48,7 +47,7 @@ export function rankingURL(value) {
 export async function extractURL({ url, ids = [], timeout = 10000, chromium, browser, checkHooks = false }) {
   const target = rankingURL(url);
   if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
-  const { loadPlaywright, launchBrowser } = await import("../verify/shoot.mjs");
+  const { checkStepHooks, loadPlaywright, launchBrowser } = await import("../verify/shoot.mjs");
   const ownBrowser = !browser;
   if (ownBrowser) {
     chromium ||= await loadPlaywright();
