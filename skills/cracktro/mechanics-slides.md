@@ -24,7 +24,9 @@ window.CracktroDeck.slide({
 ```
 
 - The built-in `h` and `s` take an attributes object before children. Use `h("span", {}, "Text")`,
-  not `null` or a class string in the second slot.
+  not `null` or a class string in the second slot. `s` is the SVG builder:
+  `build: ({ h, s }) => h("figure", {}, s("svg", { viewBox: "0 0 100 40" }, s("rect", { width: 10, height: 40 })))`.
+  `h("svg", ...)` creates an HTML element in the wrong namespace, and no `svg` service exists.
 - `index.html` loads `runtime.js`, then one `<script defer src="./deck/<id>.js">`
   per slide in slide-list order, then `deck.js`. A file the page does not load
   is not in the deck; the scaffold warns about unloaded files and tags naming

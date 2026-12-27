@@ -167,6 +167,8 @@ build: ({ h, reveal }) => {
   callback, or an array starting at the first press, `describe[0]`).
 - `onStep(step, total, meta)` runs after every change (construction,
   `enter`/`reset`, next, prev, `still`); use it instead of re-wrapping hooks.
+  The construction call runs inside `stepper(...)`: build every element
+  `onStep` touches first, or a later `const el` throws a temporal-dead-zone error.
 
 ```js
 const el = h("section", { class: "slide fig" },

@@ -224,7 +224,7 @@ export function extractErrors(extract, slides) {
     for (const { id, heading } of extract) {
       const expected = headings.get(id);
       if (expected !== undefined && heading !== expected)
-        errors.push(`${id}: rendered heading ${JSON.stringify(heading)} does not match Markdown heading ${JSON.stringify(expected)}; align them and re-extract`);
+        errors.push(`${id}: rendered heading ${JSON.stringify(heading)} does not match Markdown heading ${JSON.stringify(expected)}; align them, run scaffold.mjs --reading to refresh captions, then re-extract`);
     }
   }
   return errors;

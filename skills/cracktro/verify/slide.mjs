@@ -12,7 +12,7 @@ import { loadSlides } from "../build/slides.js";
 import { slideSections } from "../edit/reorder.mjs";
 import { startPreview } from "../serve.mjs";
 import { workspace } from "../workspace.mjs";
-import { extractURL, signals as computeSignals } from "../story/rank.mjs";
+import { chartFailure, extractURL, signals as computeSignals } from "../story/rank.mjs";
 import { run as runDiagnose } from "./diagnose.mjs";
 import { checkOverflow, verifyOverflow } from "./overflow.mjs";
 import { launchBrowser, loadPlaywright, shoot, withDeckPage, writeSheets } from "./shoot.mjs";
@@ -176,6 +176,8 @@ export function briefLines(summary, ids, strict) {
     const rules = lint && [...new Set(lint.map(f => f.rule))];
     const failure = lint?.find(f => f.severity === "error" || strict);
     const record = summary.signals?.records.find(r => r.id === id);
+    // liveness fails on the same reason: surface it on every edit, not only at the deck gate
+    const chart = record?.chartMotion || record?.visualization ? chartFailure(record) : null;
     for (const theme of themes) {
       const { overflow, diagnose } = slideFindings(summary, id, theme);
       const ov = overflow.sort((a, b) => a.step - b.step)[0];
@@ -184,7 +186,8 @@ export function briefLines(summary, ids, strict) {
       if (failure) first = formatFinding(failure);
       else if (ov) first = `${ov.kind} step ${ov.step}: ${ov.selector}`;
       else if (diag) first = `${diag.rule ?? diag.kind} at ${diag.firstSeen}: ${diag.selector ?? diag.element ?? diag.message ?? ""}`;
-      const failed = failure || ov || diagnose?.errors || (strict && diagnose?.warnings);
+      else if (chart) first = `chart: ${chart}`;
+      const failed = failure || ov || diagnose?.errors || (strict && diagnose?.warnings) || chart;
       const fields = [
         id, `pref=${theme}`, failed ? "FAIL" : "ok",
         `lint=${rules ? rules.join(",") || "-" : "skip"}`,

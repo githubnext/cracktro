@@ -24,7 +24,13 @@ draft-first path:
    and a private claim → source locator → slide map. The cap counts authored
    slides; the runtime's automatic Bibliography and Ontology slides are extra. Mark synthetic examples
    visibly and record important exclusions. Don't turn uncertain claims into
-   facts or omit evidence that reverses the takeaway.
+   facts or omit evidence that reverses the takeaway. Record every text-versus-figure
+   or text-versus-table conflict in the map (both locators and both values).
+   Build the finale on an uncontested claim. On a slide that uses a contested value,
+   show the figure-backed reading and name the text's claim as a visible caveat
+   with its locator. Fresh reviewers otherwise attack a different side of the
+   conflict each round, and the slide never converges. In the Story Rank inputs,
+   give reviewers the recorded conflict as data.
 2. Write one compact arc and storyboard the interactions before scaffolding.
    Name each slide's engines first ([engine-first](../engine-first.md)).
    Scaffold with `--minimal --scheme light --skin academic` (or `science`, see
