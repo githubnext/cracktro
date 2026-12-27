@@ -49,6 +49,18 @@ test("daily deck refresh prepares history and the Chromium sandbox", () => {
   assert.match(lock, /name: Allow Chromium sandbox\n        run: sudo sysctl -w kernel\.apparmor_restrict_unprivileged_userns=0[\s\S]*?name: Configure Git credentials/);
 });
 
+test("daily deck refresh permits standalone validation commands", () => {
+  const workflow = readFileSync(new URL("../workflows/daily-cracktro-deck-refresh.md", import.meta.url), "utf8");
+  const lock = readFileSync(new URL("../workflows/daily-cracktro-deck-refresh.lock.yml", import.meta.url), "utf8");
+  const policy = JSON.parse(lock.match(/GH_AW_PI_TOOL_POLICY: '([^']+)'/)[1]);
+  for (const command of ["node --test:*", "node --check:*", "node skills/cracktro/scaffold.mjs:*", "sh .github/scripts/test.sh fast"]) {
+    assert.ok(workflow.includes(`    - "${command}"`), `workflow must allow ${command}`);
+    assert.ok(policy.bash.includes(command), `compiled policy must allow ${command}`);
+  }
+  assert.match(workflow, /each as a standalone command; all four are allowed/);
+  assert.match(workflow, /denied compound command does not mean these are blocked; rerun them alone first/);
+});
+
 test("loop validation runs core tests without scaffolding and reports failures", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-loop-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
