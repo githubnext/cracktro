@@ -552,6 +552,9 @@
       const turning = !cut && active.spread !== next.spread;
       const tracking = !cut && !overview && !stage.hasAttribute("data-overview") &&
         (active !== next || next.beats.has(step));
+      // A hidden viewer can still receive the next key before the browser blurs it.
+      const followFocus = overview && (!stage.hasAttribute("data-overview") || active?.spread !== next.spread) &&
+        (stage.contains(document.activeElement) || stage.previousElementSibling?.matches(":is(.cg-screen, .cr-repotown-backdrop):focus-within"));
       stage.toggleAttribute("data-overview", overview);
       const paths = new Map();
       const axis = next.spread.band === active?.spread.band ? "x" : "y";
@@ -597,6 +600,7 @@
       active = next;
       motion = { start: performance.now(), paths, camera };
       frame(motion.start, !paths.size);
+      if (followFocus) mounted.get(next).mat.firstElementChild.focus({ preventScroll: true });
     }
     function clear() {
       motion = active = null;

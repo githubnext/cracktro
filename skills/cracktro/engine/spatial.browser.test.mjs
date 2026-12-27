@@ -290,8 +290,15 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.keyboard.press("i");
     await mode(tab, "spatial");
     await tab.keyboard.press("Escape");
-    await tab.locator('[data-preview="feature-city"][aria-current="true"]').waitFor();
+    const selected = tab.locator('[data-preview="feature-city"][aria-current="true"]');
+    assert.ok(await selected.evaluate(button => button === document.activeElement), "Escape hands focus to the selected panel");
+    await tab.keyboard.press("ArrowRight");
+    assert.ok(await tab.locator('[data-preview][aria-current="true"]:focus').count(), "focus follows the browsed spread");
+    await tab.keyboard.press("ArrowLeft");
+    assert.ok(await selected.evaluate(button => button === document.activeElement));
     await tab.keyboard.press("Enter");
+    assert.equal(await tab.locator('[data-cr-panel="feature-city"]').count(), 1);
+    assert.equal(await zen.getAttribute("aria-pressed"), "true", "Enter reopens the panel rather than activating the hidden Zen control");
     assert.ok(await canvas.evaluate(el => el === document.querySelector(".ccity-gl")));
     assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [1, 4]);
     await zen.focus();

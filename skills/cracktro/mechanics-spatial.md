@@ -128,8 +128,10 @@ spatial: {
 - **Space** or **Enter** opens the highlighted panel without consuming a build.
   Click a panel or tab to it and activate it to open it directly. Once inside,
   **Left/Right** run normal steps and slide navigation, staying zoomed in even
-  across spread boundaries. **Esc** zooms back out. **Shift+I** or **Whole
-  spread** toggles zoom. Switching layouts alone keeps the current beat.
+  across spread boundaries. **Esc** zooms back out. If a slide or its viewer
+  had focus, focus moves to the highlighted panel and follows page turns.
+  **Shift+I** or **Whole spread** toggles zoom. Switching layouts alone keeps
+  the current beat.
 - `camera: "cinematic"` pulls back slightly between neighbors, pans, then
   eases into the next panel. Longer moves get more time, up to 2.4 seconds;
   changing rows doesn't zoom all the way out. Keep ordinary builds still unless a
