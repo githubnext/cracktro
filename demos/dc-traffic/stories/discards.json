@@ -23,7 +23,8 @@
     "evolution": [{"when":"2026-12-27","change":"Replaced scaffold with a by-tier evidence audit and an explicit missing-join boundary."}]
   },
   "evidence": [
-    {"id":"ev-cohort","level":"context","claim":"Only cloud and private sites had reported packet-discard counts; campus plot legend labels do not establish coverage.","source":"references/benson2010.json; PDF p. 3, section 3.1"},
+    {"id":"ev-cohort","level":"context","claim":"The authors collected counters for at least 10 days per site; only cloud and private sites had reported packet-discard counts.","source":"references/benson2010.json; PDF p. 3, section 3.1"},
+    {"id":"ev-hot","level":"context","claim":"The 70% hotspot threshold applies to sampled intervals, not link averages.","source":"references/benson2010.json; PDF p. 9, section 6.3"},
     {"id":"ev-size","level":"activity","claim":"Aggregation has the longest plotted magnitude tail, notably CLD4; Figure 11 labels bits and no conversion from packet counts is documented.","source":"references/benson2010.json; PDF pp. 3, 10, section 3.1 and Figure 11(a–c)"},
     {"id":"ev-load","level":"outcome","claim":"Authors report discard-bearing core and aggregation links below about 30% average utilization, while edge links reached about 60%.","source":"references/benson2010.json; PDF pp. 10–11, section 6.3.2 and Figure 12(a–c)"},
     {"id":"ev-join","level":"mechanism","claim":"A short overload is plausible but the paper does not match a discard to a burst, output queue or request.","source":"references/benson2010.json; PDF pp. 3, 7, 10–11, sections 3.1 and 6.3.2, Figure 6"}
@@ -35,7 +36,7 @@
     "techniques": ["juxtaposition", "specificity"],
     "limits": ["Reported figures do not join a discard to a burst, queue or request or give per-packet loss probability."],
     "beats": [
-      {"assertion":"Discard magnitude is visible, but the question is about average load.","visual":"An evidence board pairs tiers with their visible magnitude comparison; the load column is unrevealed.","evidence":["ev-cohort","ev-size"]},
+      {"assertion":"Discard magnitude is visible, but the question is about average load.","visual":"The tiers share a labeled 0–100% scale, with the hot-interval reference and magnitude comparison visible before the reveal.","evidence":["ev-cohort","ev-size","ev-hot"]},
       {"assertion":"The reported quiet averages counter the busy-link requirement without identifying cause.","visual":"Three load marks reveal together on the same capacity scale, with missing burst, queue and request measurements below.","evidence":["ev-load","ev-join"]}
     ]
   },

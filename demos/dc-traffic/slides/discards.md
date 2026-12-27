@@ -1,4 +1,4 @@
-### Check discards before blaming the busiest links {#discards}
+### Discards appeared on links averaging under 30% {#discards}
 
 #### Notes
 
@@ -14,16 +14,16 @@ discards, average link utilization, edge, aggregation, core, discard magnitude, 
 
 #### Captions
 
-- If a link needed to be busy to have discards, which column would test that: how big the discards were, or how busy those links averaged?
-- Average load. The authors found discards even on core and aggregation links averaging below about thirty percent. They did not match discards to bursts, queues, or requests.
+- The dashboard looks quiet, but the request is slow. Which would test the busy-link assumption: discard size or average load?
+- Average load gives the counterexample. It doesn't tell us when those links got busy, or which queue the slow request used.
 
 #### Steps
 
-- Reveal the reported average load of links with discards and the missing event-level join.
+- Reveal the reported average-utilization bounds and edge comparison against the paper's hot-interval reference.
 
 #### Reading
 
-[{"type":"text","text":"Read the average-load column to test whether a link needed a high average to have discards. The authors report discard-bearing core and aggregation links below about 30% average utilization, compared with edge links reaching about 60%. These are averages for links, not readings at the instant of a discard."},{"type":"text","text":"Aggregation has the longest visible discard-magnitude tail, notably CLD4. Figure 11 labels magnitude in bits; section 3.1 describes packet discard counters and does not document a conversion. Neither magnitude nor the clipped distribution gives per-packet loss probability. The authors report collecting discards at cloud and private sites only, regardless of the campus names shown in the legends."},{"type":"text","text":"The paper does not align a particular discard with a burst, output queue, or request. A burst remains a hypothesis; compare synchronized measurements on the affected output path against other sources of request delay."}]
+[{"type":"text","text":"Read the average-load column to test whether a link needed a high average to have discards. The authors report discard-bearing core and aggregation links below about 30% average utilization, compared with edge links reaching about 60%. The 70% reference defines hot sampled intervals; a link average does not say whether or when a link crossed it."},{"type":"text","text":"Aggregation has the longest visible discard-magnitude tail, notably CLD4. Figure 11 labels magnitude in bits; section 3.1 describes packet discard counters and does not document a conversion. Neither magnitude nor the clipped distribution gives per-packet loss probability. The authors collected counters for at least 10 days per site and discards at cloud and private sites only, regardless of the campus names shown in the legends."},{"type":"text","text":"The paper does not align a particular discard with a burst, output queue, or request. A burst remains a hypothesis; compare synchronized measurements on the affected output path against other sources of request delay."}]
 
 #### Visualization
 
@@ -41,7 +41,7 @@ devices: direct-labels
   role: supporting
   claim: Discard-bearing core and aggregation links averaged below about 30%, whereas edge links reached about 60%; the paper does not match discard events to bursts, queues, or requests.
   locator: section 6.3.2
-  note: PDF pp. 10–11, Figures 11(a–c) and 12(a–c). Original redrawn comparison, using the prose utilization bounds and qualitative plot tails. Section 3.1 (PDF p. 3) limits discard collection to cloud and private sites and describes packet counts, not the bits labeled in Figure 11.
+  note: PDF pp. 10–11, Figures 11(a–c) and 12(a–c). Original comparison of prose bounds and qualitative tails. Section 6.3 (PDF p. 9) defines 70% for hot sampled intervals. Section 3.1 (PDF p. 3) reports at least 10 days of counter collection per site and packet discard counts for cloud and private sites only, not the bits labeled in Figure 11.
   display: footer
 
 #### Evidence
