@@ -12,6 +12,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.13.0
+
 - New story dossiers with `visualization` must include `engines`, e.g.
   `{"considered":["plot","flow"],"reason":"Use aligned Plot bars: no cohort links were recorded."}`.
   Update JSON and Markdown dossier generators and reworked explorations alike.
