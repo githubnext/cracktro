@@ -8,7 +8,7 @@ const story = ["title", "one", "two", "end"].map((id, i) =>
   Object.freeze({ id, group: i < 3 ? "main" : "end", band: i < 3 ? 0 : 1 }));
 const all = () => true;
 
-test("automatic spreads are deterministic, grouped by band, and retain the design aspect and story order", () => {
+test("automatic spreads are deterministic and retain the design aspect and story order", () => {
   const slides = loadSlides(new URL("../starter/slides.md", import.meta.url));
   const metadata = JSON.parse(renderReading(slides).match(/= (.*);\n$/)[1]);
   const preview = metadata["feature-statistics"].preview;
@@ -20,8 +20,9 @@ test("automatic spreads are deterministic, grouped by band, and retain the desig
   const data = story.map(s => s.id === "two" ? { ...s, ...preview } : s);
   const panels = compose(data);
   assert.deepEqual([...panels.keys()], story.map(s => s.id));
-  assert.equal(panels.get("two").size, 1, "the overview-to-detail panel gets the large slot");
-  assert.equal(panels.get("end").spread.items.length, 1);
+  const separated = compose(data, { panels: { end: { breakBefore: true } } });
+  assert.equal(separated.get("two").size, 1, "the overview-to-detail panel gets the large slot");
+  assert.equal(panels.get("two").spread, panels.get("end").spread);
   assert.deepEqual(panels, compose(data));
   const landscape = shot(panels.get("one"), 0, true, all);
   const portrait = shot(compose(data, {}, .7).get("one"), 0, true, all);
@@ -29,7 +30,25 @@ test("automatic spreads are deterministic, grouped by band, and retain the desig
   for (const { x, y, size, sizeY } of [...landscape, ...portrait]) {
     assert.ok(x >= 0 && y >= 0 && x + size <= 1 && y + sizeY <= 1);
   }
-  assert.deepEqual(shot(panels.get("title"), 0, true, i => i !== 1).map(p => p.panel.id), ["title", "two"]);
+  assert.deepEqual(shot(panels.get("title"), 0, true, i => i !== 1).map(p => p.panel.id), ["title", "two", "end"]);
+});
+
+test("short bands share facing pages without crossing authored boundaries", () => {
+  const data = [1, 2, 2, 1, 2, 1].flatMap((count, band) =>
+    Array.from({ length: count }, (_, i) => ({ id: `${band}-${i}`, band, group: `g${band}` })));
+  const panels = compose(data);
+  const spreads = [...new Set([...panels.values()].map(p => p.spread))];
+  assert.deepEqual(spreads.map(s => s.items.length), [5, 4]);
+  assert.deepEqual(spreads.flatMap(s => s.items.map(p => p.id)), data.map(s => s.id));
+  for (const options of [
+    { composition: "authored" }, { panels: { end: { breakBefore: true } } },
+    { bands: { end: { camera: "cut" } } }, { bands: { end: { panelsPerSpread: 5 } } },
+    { panelsPerSpread: 3 }, { panels: { end: { box: [0, 0, 1] } } },
+  ]) {
+    const separate = compose(story, options);
+    assert.equal(separate.get("two").spread.items.length, 3);
+    assert.equal(separate.get("end").spread.items.length, 1);
+  }
 });
 
 test("scene boundaries balance long bands, respect explicit breaks and keep examples together", () => {

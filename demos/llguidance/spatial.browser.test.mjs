@@ -58,9 +58,9 @@ test("LLGuidance's live spreads preserve the story and its active build", async 
   await page.evaluate(() => document.fonts.ready);
   const slides = await page.evaluate(() => CracktroDeck.deck().list().map(slide => slide.id));
   const spreads = [
-    ["title", 1], ["prefix-quotient", 4], ["nullable-number", 5], ["earley-closure", 5],
+    ["title", 5], ["nullable-number", 5], ["earley-closure", 5],
     ["measured-replay", 4], ["unbounded-obligations", 4], ["shared-edges", 4],
-    ["dense-slices", 3], ["slice-tree", 4], ["maskbench", 2], ["forced-boundary", 3], ["verdict", 1],
+    ["dense-slices", 3], ["slice-tree", 4], ["maskbench", 2], ["forced-boundary", 4],
   ];
   let start = 0;
   for (const [first, count] of spreads) {

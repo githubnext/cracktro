@@ -82,7 +82,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     for (const c of cells) assert.ok(c.visible && c.size >= 18, `readable title: ${JSON.stringify(c)}`);
     return cells;
   };
-  assert.deepEqual(await previews(), await bandIds(page, "navigate"));
+  assert.deepEqual(await previews(), [...await bandIds(page, "cite-sources"), ...await bandIds(page, "navigate")]);
   const cells = await checkTitles();
   assert.equal(await page.locator(".cr-spatial-mat :is(canvas,img,svg)").count(), 0);
   assert.ok(await scene.evaluate(el => el.getAttribute("data-cr-frame") === "steps-before-slides" &&
@@ -91,13 +91,10 @@ test("generated spreads navigate one story without starting the other scenes", a
   assert.ok(cells.reduce((sum, p) => sum + p.area, 0) > stage.width * stage.height * .78);
   await page.keyboard.press("ArrowRight");
   await current.waitFor({ state: "detached" });
-  assert.deepEqual(await previews(), await bandIds(page, "present"));
-  await page.getByRole("button", { name: "Next spread" }).click();
-  assert.deepEqual(await previews(), await bandIds(page, "make-it-yours"));
+  assert.deepEqual(await previews(), [...await bandIds(page, "present"), "make-it-yours", "bibliography"]);
   assert.equal(await pending(), cold, "turning illustrated pages never visits slides");
   assert.deepEqual(await position(), start);
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowLeft");
+  await page.getByRole("button", { name: "Previous spread" }).click();
   await current.waitFor();
   await current.click();
   await page.getByRole("button", { name: "Spatial layout", exact: true }).click();
@@ -609,6 +606,9 @@ test("generated spreads navigate one story without starting the other scenes", a
 
   await t.test("focus and placement enlarge the real subject; browsing and promotion reuse its DOM", async t => {
     scaffold("art", "--minimal", "--skin", "github");
+    const deck = join(root, "art/deck.js");
+    writeFileSync(deck, readFileSync(deck, "utf8").replace("CracktroDeck.create({",
+      'CracktroDeck.create({ spatial: { panels: { "next-step": { breakBefore: true } } },'));
     const source = join(root, "art/deck/first-idea.js");
     const idea = readFileSync(source, "utf8");
     writeFileSync(source, idea.replace("build: ({ h })", "build: ({ h, s, preview })")
