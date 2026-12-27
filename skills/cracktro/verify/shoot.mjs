@@ -285,6 +285,12 @@ export async function captureSlides(page, slides, { outDir, timeout = 10000, max
   } });
 }
 
+export async function capturePreview(page, id) {
+  const search = await page.evaluate(id => window.CracktroDeck.deck().searchEntry?.(id), id);
+  const png = await page.locator(".stage").first().screenshot({ animations: "disabled" });
+  return { search, png };
+}
+
 export async function resizePng(page, png, width) {
   const dataUrl = await page.evaluate(async ({ png, width }) => {
     const image = new Image();

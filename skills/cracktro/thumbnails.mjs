@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { renderCaptions, renderReading } from "./build/slides.js";
 import { startPreview } from "./serve.mjs";
-import { launchBrowser, loadPlaywright, resizePng, walkSlides, withDeckPage } from "./verify/shoot.mjs";
+import { capturePreview, launchBrowser, loadPlaywright, resizePng, walkSlides, withDeckPage } from "./verify/shoot.mjs";
 
 // Large WebGL slides can spend tens of seconds compiling on software-rendered CI.
 const timeout = 60_000;
@@ -33,11 +33,9 @@ export async function publishThumbnails(root, decks) {
       const enriched = [];
       await mkdir(join(stagedDeck, "thumbnails"));
       await withDeckPage({ browser, url, ids, timeout }, async (page, selected) => {
-        const stage = page.locator(".stage").first();
         await walkSlides(page, selected, { entryOnly: true, timeout, async visit({ slide }) {
           const source = slides[enriched.length];
-          const search = await page.evaluate(id => window.CracktroDeck.deck().searchEntry?.(id), slide.id);
-          const png = await stage.screenshot({ animations: "disabled" });
+          const { search, png } = await capturePreview(page, slide.id);
           const thumbnail = [];
           for (const width of widths) {
             const src = `./thumbnails/${enriched.length + 1}-${width}.png`;
