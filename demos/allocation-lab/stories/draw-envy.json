@@ -1,0 +1,153 @@
+{
+  "id": "draw-envy",
+  "workflows": [
+    "envy-cycle-allocation"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "Planar paths, exact values and pairwise comparisons are sufficient. Depth would hide crossings or introduce a false third variable."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "Lipton et al., EC 2004, section 2, printed p. 126"
+    ],
+    "problem": "Whose valuation belongs in both terms of the difference?",
+    "outcome": "The person doing the comparing supplies both values and points to the holder of the preferred bundle.",
+    "mechanism": "Switch between the two utility perspectives without moving a bundle.",
+    "beneficiaries": "Algorithms-literate students new to fair division",
+    "success": [
+      "Check the two personal arithmetic comparisons in Show the math."
+    ],
+    "questions": [
+      "Whose valuation belongs in both terms of the difference?"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-26",
+        "change": "Selected the mechanism-plus-transfer arc after independent editorial comparison."
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "paper-method",
+      "level": "mechanism",
+      "claim": "The person doing the comparing supplies both values and points to the holder of the preferred bundle.",
+      "source": "Lipton et al., EC 2004, section 2, printed p. 126"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "trade-off"
+    ],
+    "thesis": "The person doing the comparing supplies both values and points to the holder of the preferred bundle.",
+    "structure": "parallel",
+    "techniques": [
+      "juxtaposition",
+      "specificity"
+    ],
+    "limits": [
+      "A tie has no arrow; reverse preferences are separate."
+    ],
+    "beats": [
+      {
+        "assertion": "Whose valuation belongs in both terms of the difference?",
+        "visual": "Opening frame shows the inputs and the decision before its result.",
+        "evidence": [
+          "paper-method"
+        ]
+      },
+      {
+        "assertion": "The person doing the comparing supplies both values and points to the holder of the preferred bundle.",
+        "visual": "One viewing angle lights a strict comparison; the other has no arrow.",
+        "evidence": [
+          "paper-method"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Written derivation",
+      "metaphor": "proof margin",
+      "mechanics": "State the definitions and calculate the result for draw-envy.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Allocation lab",
+      "selected": true,
+      "metaphor": "none",
+      "mechanics": "One viewing angle lights a strict comparison; the other has no arrow.",
+      "rationale": "Keeps each entity and value attached to its role; no projection or metaphor has to be decoded before trying the action.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 3,
+        "feasibility": 3
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Physical staged performance",
+      "metaphor": "game table",
+      "mechanics": "Stage the decision with players and props, then record why the action in draw-envy works.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "none"
+  },
+  "layout": "Scenario console",
+  "interaction": "Check the two personal arithmetic comparisons in Show the math.",
+  "band": {
+    "id": "diagnosis",
+    "role": "argument"
+  },
+  "reconsider": [
+    "Reopen on a change to the source assumptions: A tie has no arrow; reverse preferences are separate."
+  ],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 2,
+      "mechanism": 2,
+      "grounding": 2,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 2,
+      "coherence": 2
+    },
+    "tests": {
+      "removal": "Retained: removing this scene would remove the chance to answer Whose valuation belongs in both terms of the difference?",
+      "substitution": "Retained: visual serves a specific rule, not generic topic coverage. Switch between the two utility perspectives without moving a bundle.",
+      "causality": "No observational or causal inference. A tie has no arrow; reverse preferences are separate."
+    }
+  }
+}

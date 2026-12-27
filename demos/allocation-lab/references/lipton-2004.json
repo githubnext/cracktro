@@ -1,0 +1,17 @@
+{
+  "id": "lipton-2004",
+  "type": "paper-conference",
+  "title": "On Approximately Fair Allocations of Indivisible Goods",
+  "author": [
+    {"family":"Lipton","given":"Richard"},
+    {"family":"Markakis","given":"Evangelos"},
+    {"family":"Mossel","given":"Elchanan"},
+    {"family":"Saberi","given":"Amin"}
+  ],
+  "issued": {"date-parts":[[2004]]},
+  "container-title": "Proceedings of the 5th ACM Conference on Electronic Commerce",
+  "publisher": "Association for Computing Machinery",
+  "page": "125–131",
+  "DOI": "10.1145/988772.988792",
+  "URL": "https://www.cs.cmu.edu/~arielpro/15896s15/docs/paper12a.pdf"
+}

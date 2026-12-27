@@ -126,6 +126,30 @@ test("the starter directory opens staged demos in new tabs with working presente
   await chlorine.waitForURL(starterUrl);
   await chlorine.close();
 
+  const allocationCard = page.locator(".slide.active").getByRole("link", { name: /Allocation Lab/ });
+  const [allocation] = await Promise.all([page.waitForEvent("popup"), allocationCard.click()]);
+  await allocation.getByRole("heading", { name: "Who gets the next good?" }).waitFor();
+  assert.equal(new URL(allocation.url()).pathname, new URL("demos/allocation-lab/", url).pathname);
+  await allocation.goto(new URL("#rotate-bundles", allocation.url()).href);
+  const maximum = allocation.locator('.slide.active [data-viz-id="maximum"]');
+  await maximum.filter({ hasText: /^6$/ }).waitFor();
+  await allocation.getByRole("button", { name: "Rotate bundles" }).click();
+  await maximum.filter({ hasText: /^2$/ }).waitFor();
+  await allocation.keyboard.press("ArrowLeft");
+  await maximum.filter({ hasText: /^6$/ }).waitFor();
+  await allocation.emulateMedia({ reducedMotion: "no-preference" });
+  for (const [id, name, mark] of [
+    ["title", "Pass the prize", ".opening-prize"],
+    ["choose-the-score", "Ratio", ".score-focus"],
+    ["try-a-misreport", "Try the misreport", ".report-beam"],
+  ]) {
+    await allocation.goto(new URL(`demos/allocation-lab/?motion=1#${id}`, url).href);
+    await allocation.locator(".slide.active").getByRole("button", { name, exact: true }).click();
+    await allocation.waitForFunction(selector => document.querySelector(selector)?.getAnimations()
+      .some(a => a.playState === "paused" && a.currentTime > 0), `.slide.active ${mark}`, { timeout: 7500 });
+  }
+  await allocation.close();
+
   const maskCard = page.locator(".slide.active").getByRole("link", { name: /LLGuidance/ });
   assert.equal(await maskCard.getAttribute("href"), "../demos/llguidance/");
   const [mask] = await Promise.all([page.waitForEvent("popup"), maskCard.click()]);

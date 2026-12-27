@@ -1,11 +1,13 @@
 ---
-keywords: remake card, slide producer, dossier, slide list, runtime contract, paper illustrations
+keywords: remake card, slide producer, rank refinement, card/finish.mjs, dossier, slide list, runtime contract, paper illustrations
 ---
 
 # One slide: producer card
 
 Honor brief: reviewed release, layout, audience, host rules, files. Missing inputs, ownership
 conflict or base mismatch → stop and report.
+Target GitHub Pages over HTTPS by default. Use worker-backed engines when they fit;
+don't replace them with hand-written SVG or add a `file://` fallback for an unpublished preview.
 `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check.
 `Migration`: same, for its rows plus their verify steps.
 

@@ -126,6 +126,7 @@ or pick a slide below. Use the arrow keys to advance, **G** for the slide map,
 
 | Deck | What to explore | Source |
 | --- | --- | --- |
+| [Allocation Lab](https://githubnext.github.io/cracktro/demos/allocation-lab/) | Rotate bundles and predict who can take the next good without breaking the envy bound | [Preview guide](demos/allocation-lab/README.md) |
 | [Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/) | Six ONNX Runtime WebGPU changes and their benchmarks | [Preview guide](demos/onnx-webgpu/README.md) |
 | [Organizational Path Dependence](https://githubnext.github.io/cracktro/demos/path-dependence/) | How a feedback loop locks in a choice | [Preview guide](demos/path-dependence/README.md) |
 | [The Hidden Carbon Bill](https://githubnext.github.io/cracktro/demos/ocean-carbon/) | How carbon moves through marine microbes and back into the water | [Preview guide](demos/ocean-carbon/README.md) |

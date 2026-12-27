@@ -25,7 +25,8 @@ Run the full-deck Story Rank and liveness gates for a clean, committed revision.
   --slides FILE     Canonical slide list, for layouts without discovery
   --metaphors FILE  Validated metaphor pass for justified still bands
   --author HANDLE   Deck author's stable GitHub handle
-  --reviewers LIST  At least two independent reviewers, comma-separated
+  --reviewers LIST  At least two independent reviewers, comma-separated GitHub
+                    handles or reviewer subagents as agent:<name>@<run-uuid>
                     Each score entry must carry its record's fingerprint
   --inputs DIR      Inputs to fingerprint (default: current directory)
   --report-out FILE Write passing completion evidence to this path

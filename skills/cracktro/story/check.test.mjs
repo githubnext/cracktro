@@ -883,7 +883,7 @@ test("deck coordination stays text-only and delegates capture batches to a read-
 test("generation requires slide improvements and stored Story Rank before final delivery", () => {
   const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
   const skill = read("SKILL.md");
-  assert.match(skill, /before delivering a final ZIP, PDF or deck link/);
+  assert.match(skill, /before delivering a final deck link or requested export/);
   assert.match(skill, /re-extract the full deck, independently review renders and re-rank/);
   assert.match(read("coordinator-card.md"), /Before final export or handoff:.*all non-frozen IDs/);
   assert.match(read("story-rank-procedure.md"), /--summary --require-ranks` against the stored ranks .*without `--scores`/);

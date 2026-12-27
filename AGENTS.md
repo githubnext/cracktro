@@ -4,6 +4,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Fix [owning layer](CONTRIBUTING.md#find
 in `skills/cracktro/`, not generated decks.
 Behavior change: add regression test, update guide. Public API or contract break:
 include deck/integration migration in [breaking-changes.md](skills/cracktro/breaking-changes.md) now.
+The `cracktro` skill isn't registered in this checkout (no `skill` tool entry): read
+[skills/cracktro/SKILL.md](skills/cracktro/SKILL.md) directly, and say so in child kickoffs.
 
 ## Runtime
 

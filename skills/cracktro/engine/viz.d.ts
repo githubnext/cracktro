@@ -17,11 +17,11 @@ namespace CracktroViz {
     topology?: string;
   }
   type Mark = Style & (
-    | { kind: "circle"; x: number; y: number; r: number; angles?: [number] }
-    | { kind: "rect"; x: number; y: number; width: number; height: number }
+    | { kind: "circle"; x: number; y: number; r: number; angles?: [number]; via?: Point[] }
+    | { kind: "rect"; x: number; y: number; width: number; height: number; via?: Point[] }
     | { kind: "line"; x1: number; y1: number; x2: number; y2: number }
     | { kind: "polyline" | "polygon"; points: Point[]; pointIds?: string[]; angles?: number[] }
-    | { kind: "text"; x: number; y: number; text: string; anchor?: "start" | "middle" | "end"; fontSize?: number; angles?: [number] }
+    | { kind: "text"; x: number; y: number; text: string; anchor?: "start" | "middle" | "end"; fontSize?: number; angles?: [number]; via?: Point[] }
   );
   interface Scene {
     width: number;
@@ -63,6 +63,9 @@ namespace CracktroViz {
     args: Readonly<Parameters<Operation<K, M>>>, options?: WorkerOptions): Promise<ReturnType<Operation<K, M>>>;
   function mount(host: HTMLElement, source: Source & { progress?: `--${string}` }): View;
   function update(host: HTMLElement, states: readonly Config<Engine>[]): Promise<void>;
+  function story(options: CracktroDeck.StepperOptions & {
+    host: HTMLElement; scenes: readonly Scene[]; duration?: number;
+  }): CracktroDeck.Stepper & { graph: CracktroDeck.SlideGraph };
   function story<K extends Engine>(engine: K, options: CracktroDeck.StepperOptions & {
     host: HTMLElement; states: readonly Config<K>[]; duration?: number;
   }): CracktroDeck.Stepper & { graph: CracktroDeck.SlideGraph };

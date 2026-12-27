@@ -1,13 +1,15 @@
 ---
 name: cracktro-optimize
-description: Iteratively improve any Cracktro slide, band or deck using bounded narrative experiments, independent verification and comparable browser playtests.
+description: Run controlled narrative experiments on a Cracktro band or deck, with proposers, comparable browser playtests and independent verification. Not for one-slide Story Rank refinement or remakes; use remake-card.md.
 metadata:
-    keywords: optimization, narrative improvement, verified discovery, iteration, outcome contract
+    keywords: optimization, narrative experiment, band or deck improvement, playtest comparison, verified discovery, outcome contract
 ---
 
 # Improve a verified narrative
 
 Follow [coordinator rules](../coordinator-card.md). No in-place rewrites.
+Refining or remaking one assigned slide (including a Story Rank round)? Stop: use
+[the producer card](../remake-card.md) and its `card/finish.mjs` check.
 Before baseline pin original, audience, locked assessment, public
 [playtest protocol](../playtest/SKILL.md), primary outcome, minimum meaningful
 gain, target, budgets. Freeze protected slides/host requirements. Reserve untouched confirmation.

@@ -28,6 +28,13 @@
     return JSON.stringify(parts);
   }
 
+  function checkPoints(points, min, id) {
+    if (!Array.isArray(points) || points.length < min) throw new RangeError(`Expected points for ${id}`);
+    for (const p of points)
+      if (!Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]))
+        throw new RangeError(`Invalid point for ${id}`);
+  }
+
   function validate(scene) {
     const { width, height, summary, marks } = scene;
     if (!(width > 0 && height > 0 && Number.isFinite(width) && Number.isFinite(height)) ||
@@ -43,12 +50,11 @@
       for (const key of ["r", "width", "height", "strokeWidth", "fontSize", "opacity"])
         if (m[key] !== undefined && (finite(m[key], key) < 0 || key === "opacity" && m[key] > 1))
           throw new RangeError(`Invalid ${m.id}.${key}`);
-      if (m.kind === "polygon" || m.kind === "polyline") {
-        if (!Array.isArray(m.points) || m.points.length < (m.kind === "polygon" ? 3 : 2))
-          throw new RangeError(`Expected points for ${m.id}`);
-        for (const p of m.points)
-          if (!Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]))
-            throw new RangeError(`Invalid point for ${m.id}`);
+      if (m.kind === "polygon" || m.kind === "polyline") checkPoints(m.points, m.kind === "polygon" ? 3 : 2, m.id);
+      if (m.via !== undefined) {
+        if (!["circle", "text", "rect"].includes(m.kind) || m.angles !== undefined)
+          throw new TypeError(`Expected Cartesian x,y for ${m.id}.via`);
+        checkPoints(m.via, 1, m.id);
       }
       if (m.pointIds !== undefined && (!Array.isArray(m.pointIds) || m.pointIds.length !== m.points?.length ||
           m.pointIds.some(key => typeof key !== "string" || !key) || new Set(m.pointIds).size !== m.pointIds.length))
@@ -73,17 +79,18 @@
     const t = clamp(progress);
     if (t === 0) return from;
     if (t === 1) return to;
-    const mix = (a, b) => a * (1 - t) + b * t;
+    const mix = (a, b, at = t) => a * (1 - at) + b * at;
     const fade = (m, alpha) => ({ ...m, opacity: (m.opacity ?? 1) * alpha });
     const width = mix(from.width, to.width), height = mix(from.height, to.height);
     function tween(a, b) {
-      if (!a) return fade(b, t);
+      if (!a) return route(fade(b, t), a, b);
       const m = t < .5 ? a : b;
       if (a.kind !== b.kind || a.topology !== b.topology || a.points?.length !== b.points?.length ||
           !!a.angles !== !!b.angles || !!a.pointIds !== !!b.pointIds)
         return fade(m, Math.abs(2 * t - 1));
       const current = { ...m, opacity: mix(a.opacity ?? 1, b.opacity ?? 1) };
       for (const key of coords[b.kind]) current[key] = mix(a[key], b[key]);
+      if (b.via) return route(current, a, b);
       if (a.angles) {
         current.angles = a.angles.map((angle, i) => mix(angle, b.angles[i]));
         const polar = ([x, y], [u, v], angle) => {
@@ -102,6 +109,16 @@
           return [mix(start[0], end[0]), mix(start[1], end[1])];
         });
       }
+      return current;
+    }
+    function route(current, a, b) {
+      if (!b.via) return current;
+      const path = [...b.via, [b.x, b.y]];
+      if (a) path.unshift([a.x, a.y]);
+      const pos = t * (path.length - 1), i = Math.floor(pos);
+      const [x, y] = path[i], [u, v] = path[i + 1];
+      current.x = mix(x, u, pos - i);
+      current.y = mix(y, v, pos - i);
       return current;
     }
     // Preserve target order, inserting exits before the next surviving source layer.
@@ -347,13 +364,22 @@
     if (!active.has(host)) throw new Error("CracktroViz: inactive visualization");
     return active.get(host)(states);
   }
-  /** @returns {CracktroDeck.Stepper & {graph: CracktroDeck.SlideGraph}} */
-  function story(engine, { host, states, duration = 480, ...options }) {
-    const count = integer(states.length, "states", 2, 64) - 1;
+  /**
+   * @param {CracktroViz.Engine | object} engineOrOptions
+   * @returns {CracktroDeck.Stepper & {graph: CracktroDeck.SlideGraph}}
+   */
+  function story(engineOrOptions, config = undefined) {
+    const worker = typeof engineOrOptions === "string";
+    const { host, states, scenes, duration = 480, ...options } = worker ? config : engineOrOptions;
+    const frames = worker ? states : scenes;
+    if (!Array.isArray(frames) || "engine" in options ||
+        (worker ? scenes !== undefined : states !== undefined || config !== undefined))
+      throw new TypeError("CracktroViz: supply story({ host, scenes }) or story(engine, { host, states })");
+    const count = integer(frames.length, worker ? "states" : "scenes", 2, 64) - 1;
     if (!Number.isSafeInteger(duration) || duration < 1) throw new RangeError("CracktroViz: expected positive integer duration in ms");
     const stepper = window.CracktroDeck.stepper(count, options);
     return { ...stepper, graph: {
-      viz: { host, engine, states },
+      viz: worker ? { host, engine: engineOrOptions, states } : { host, scenes },
       operators: { construction: { op: "StepRise", params: { count } } },
       tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
         reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: duration, value: 1 }],

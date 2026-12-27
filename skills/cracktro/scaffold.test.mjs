@@ -81,6 +81,8 @@ test("--typecheck checks a shared deck with installed declarations and reports s
       /** @type {"x" | "z"} */ const key = layers[0][0].key;
     });
     CracktroViz.story("matrix", { host: document.body, states: [{ values: [[1]] }, { values: [[0]] }] });
+    CracktroViz.story({ host: document.body, scenes: [{ width: 80, height: 60, summary: "Origin", marks: [] },
+      { width: 80, height: 60, summary: "Moved", marks: [{ id: "a", kind: "circle", x: 10, y: 20, r: 5, via: [[0, 0]] }] }] });
   `);
   const layouts = run();
   assert.equal(layouts.status, 0, layouts.stdout + layouts.stderr);
@@ -1808,6 +1810,7 @@ test("every visualization has independent graph, worker and --with detection", (
     ["viz", "viz-field", "viz-sets"]);
   assert.deepEqual(optionalModules("graph: {viz: [custom, { host, states, engine: 'math' }]}"), ["viz", "viz-math"]);
   assert.deepEqual(optionalModules("graph: {viz: {host, scenes}}"), ["viz"]);
+  assert.deepEqual(optionalModules("CracktroViz.story({ host, scenes: [start, end] })"), ["viz"]);
   assert.deepEqual(optionalModules(`model: "./dynamics.js"; const engine = "matrix"`), ["sim", "dynamics"]);
 });
 

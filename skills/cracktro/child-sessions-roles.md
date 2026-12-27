@@ -1,5 +1,5 @@
 ---
-keywords: child sessions, roles, preloads, brief template, pipeline, delegation, creative brief
+keywords: child sessions, roles, preloads, brief template, question route, pipeline, delegation, creative brief
 ---
 
 # Child sessions: roles, preloads, brief template and pipeline
@@ -95,32 +95,33 @@ with `--expected <full-sha> --root <child-root>` (<explicit --fast-forward permi
 Stop on dirty, missing or diverged; if behind, stop unless fast-forward is authorized, then recheck.
 Do not reset, stash, switch a shared checkout or substitute the remote tip.
 Reviewed release: <tag>. <child-local install command and version check>
-Preload: <only this role's list; producer: remake-card.md alone>.
-Inputs: <inline or verified child-local destinations, delivery and return route>.
+Preload: <role list only; producer: remake-card.md>.
+Inputs: <inline or verified child-local paths, delivery and return route>.
+Ask only <coordinator route>; no peer broadcasts or replies.
 Producer: <SKILL_DIR, DECK_DIR, SLIDE_ID, STORY_FILE, SLIDES_FILE and JS_FILE with ranges,
 CSS anchor, helper names, caption/voice commands and host checks>.
 Preview: distinct port per slide. Omit the URL for verify/slide.mjs; otherwise use serve.mjs --port 0
-and only its printed URL. Never share ports or stop another worker's server. Close yours on exit.
+and only its printed URL. Never share ports or stop others' servers; close yours on exit.
 
 ## Context
-Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and assumptions>.
-<Mode, layout, people, visibility, host rules, phase decisions, frozen slides>.
+Audience: <summary, familiarity, goal, tone, depth, evidence, assumptions>.
+<Mode, layout, people, visibility, host rules, playback (GitHub Pages over HTTPS by default), phase decisions, frozen slides>.
 <Band, panels, acceptance>. Confirmed: <choices>. Inferred: <defaults>.
-<Browser capability record from preflight.mjs, package/browser policy and blocked status; no sibling paths>.
+<Browser capability record from preflight.mjs, package/browser policy, blocked status; no sibling paths>.
 <Slide: rank row if remaking, band thesis/question, role, incoming/outgoing questions,
 same-band neighbours in order: id, heading, Summary, archetype/Visualization>.
 <Image handoff if relevant: policy, purpose, pattern, asset ID, crop, live layers,
-access and disclosure requirements, fallback.>
+access/disclosure, fallback.>
 
-Keep the id. Preserve the hero/title slide and every band-title slide. Label visualizations derived from synthetic data `SYNTHETIC`; leave conceptual slides unlabelled.
+Keep the id. Preserve the hero/title slide and every band-title slide. Label synthetic data `SYNTHETIC`, not concepts.
 Before using a suggested point, verify it against the delivered data plan; flag discrepancies.
-<Role checks and stop condition. Producer: card checklist plus host checks; save the fresh
+<Role checks and stop condition. Producer: `card/finish.mjs` verdict plus host checks; save the fresh
 reviewer's text score array at SCORES_FILE.>
 
 ## Finish
-<Commit only owned paths with confirmed identity and required trailer, or no commit for read-only
-and shared checkout unless granted the serialized Git writer slot.> Do not push or open a PR.
-Reply in ≤10 lines: SHA, files, result, checks and skips, capture paths, blockers and added helpers.
+<Commit only owned paths with confirmed identity and required trailer; no commit for read-only
+or shared checkout unless granted the serialized Git writer slot.> Do not push or open a PR.
+Reply in ≤10 lines: SHA, files, result, checks/skips, capture paths, blockers, added helpers.
 Return required inline outputs separately.
 ```
 

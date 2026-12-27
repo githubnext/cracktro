@@ -1,0 +1,153 @@
+{
+  "id": "rotate-bundles",
+  "workflows": [
+    "envy-cycle-allocation"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "Planar paths, exact values and pairwise comparisons are sufficient. Depth would hide crossings or introduce a false third variable."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "Lipton et al., EC 2004, Lemma 2.2, printed p. 126"
+    ],
+    "problem": "Can all members of a strict envy cycle improve at the same time?",
+    "outcome": "Trading along a strict envy cycle improves each cycle member and reduces the graph without increasing maximum envy.",
+    "mechanism": "Rotate the already allocated bundles to the people pointing to them.",
+    "beneficiaries": "Algorithms-literate students new to fair division",
+    "success": [
+      "Compare the edge count and maximum envy before and after the trade."
+    ],
+    "questions": [
+      "Can all members of a strict envy cycle improve at the same time?"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-26",
+        "change": "Selected the mechanism-plus-transfer arc after independent editorial comparison."
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "paper-method",
+      "level": "mechanism",
+      "claim": "Trading along a strict envy cycle improves each cycle member and reduces the graph without increasing maximum envy.",
+      "source": "Lipton et al., EC 2004, Lemma 2.2, printed p. 126"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "transformation"
+    ],
+    "thesis": "Trading along a strict envy cycle improves each cycle member and reduces the graph without increasing maximum envy.",
+    "structure": "reversal",
+    "techniques": [
+      "juxtaposition",
+      "specificity"
+    ],
+    "limits": [
+      "Removing a cycle does not necessarily remove every edge."
+    ],
+    "beats": [
+      {
+        "assertion": "Can all members of a strict envy cycle improve at the same time?",
+        "visual": "Opening frame shows the inputs and the decision before its result.",
+        "evidence": [
+          "paper-method"
+        ]
+      },
+      {
+        "assertion": "Trading along a strict envy cycle improves each cycle member and reduces the graph without increasing maximum envy.",
+        "visual": "Whole tiles trade stations; the leftover arrow survives.",
+        "evidence": [
+          "paper-method"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Written derivation",
+      "metaphor": "proof margin",
+      "mechanics": "State the definitions and calculate the result for rotate-bundles.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Allocation lab",
+      "selected": true,
+      "metaphor": "none",
+      "mechanics": "Whole tiles trade stations; the leftover arrow survives.",
+      "rationale": "Keeps each entity and value attached to its role; no projection or metaphor has to be decoded before trying the action.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 3,
+        "feasibility": 3
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Physical staged performance",
+      "metaphor": "game table",
+      "mechanics": "Stage the decision with players and props, then record why the action in rotate-bundles works.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "none"
+  },
+  "layout": "Story-driven graph explorer",
+  "interaction": "Compare the edge count and maximum envy before and after the trade.",
+  "band": {
+    "id": "diagnosis",
+    "role": "argument"
+  },
+  "reconsider": [
+    "Reopen on a change to the source assumptions: Removing a cycle does not necessarily remove every edge."
+  ],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 2,
+      "mechanism": 2,
+      "grounding": 2,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 2,
+      "coherence": 2
+    },
+    "tests": {
+      "removal": "Retained: removing this scene would remove the chance to answer Can all members of a strict envy cycle improve at the same time?",
+      "substitution": "Retained: visual serves a specific rule, not generic topic coverage. Rotate the already allocated bundles to the people pointing to them.",
+      "causality": "No observational or causal inference. Removing a cycle does not necessarily remove every edge."
+    }
+  }
+}

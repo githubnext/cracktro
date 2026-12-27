@@ -19,6 +19,10 @@ even if startup times out. Check that line first when a runtime helper throws.
 
 ## Standalone archive handoff
 
+Only package a ZIP when requested. Serve the extraction over HTTP by default;
+test `file://` only for an explicit direct-open requirement. A ZIP for GitHub Pages
+uses normal [hosted staging](../setup-build.md#required-metadata-hooks), not `--offline`.
+
 For an **unpublished standalone deck** with no layout URL or short link and
 JSON-LD `"url": ""`, stage from the consumer root (add `--dir DIR` if no layout):
 
@@ -34,7 +38,6 @@ It omits the source `slides.md`, every Markdown file in its split-slide source
 directory (including retired, unlisted slides), configured story dossiers and
 their sibling `deck.json` inventory when `stories` names a file. Other assets
 in those directories are retained.
-For hosted decks use normal [staging with the canonical URL](../setup-build.md#required-metadata-hooks).
 
 For [paper decks](../paper/SKILL.md#68-audit-playtest-improve), store and
 commit Rank changes before the final clean audit. After staging, move **all

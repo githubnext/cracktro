@@ -1,10 +1,23 @@
 ---
-keywords: story dossier, storage, schema, validation, inventory, story/check.mjs
+keywords: story dossier, create dossier, starter JSON, schema, validation, inventory, story/check.mjs, story/dossier.mjs
 ---
 
 # Story dossier: storage and checks
 
 `story/check.mjs` fields: [storytelling.md](storytelling.md#dossier-one-per-workflow-slide).
+
+## Create
+
+Start dossiers and slide-list sections from the validators' own vocabulary, not
+hand-written generators or copied examples:
+
+```bash
+node <skill-dir>/story/dossier.mjs vocab                                 # every enum and the slides.md field order
+node <skill-dir>/story/dossier.mjs init <slide-id> --status illustrative # schema-valid starter dossier JSON
+node <skill-dir>/story/dossier.mjs slide-md <slide-id> --title "<Action title>" --steps 2
+```
+
+Fill the starter's fields, keeping scores and enums in the printed ranges, then validate.
 
 ## Validate
 

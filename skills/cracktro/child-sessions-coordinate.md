@@ -42,6 +42,8 @@ and short replies. Child commits and merges assume isolation; otherwise use the
   Shell builder replaces stubs and runs `node <skill-dir>/scaffold.mjs --sync-scripts`.
   Never scaffold tutorial for default decks.
 - **Creating children**: `create_session`, one task each, coordinated with the creator.
+  - Give every brief one question route to you. Answer shared API questions once and forward the
+    answer to the affected producers; never let children broadcast to or answer peers.
   - Resolve [model and reasoning](#model-and-reasoning) from the assigned role before each kickoff.
   - Set `base_branch` to the deck branch; merge prerequisites before launching committing children.
   - Every isolated kickoff: full expected integrated deck SHA. Prefer exact-base launch.

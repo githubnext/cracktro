@@ -7,6 +7,42 @@ const a = { kind: "circle", id: "a", x: 10, y: 10, r: 5, group: "sample" };
 const b = { kind: "polygon", id: "b", points: [[0,0],[0,20],[20,20]], group: "sample" };
 const c = { kind: "rect", id: "c", x: 10, y: 5, width: 12, height: 10 };
 
+test("scene stories bind the original scenes and share worker story steps and timing", t => {
+  const calls = [];
+  globalThis.window = { CracktroDeck: { stepper(n, options) {
+    calls.push({ n, options });
+    return { steps: () => [0, n] };
+  } } };
+  t.after(() => { delete globalThis.window; });
+  const host = {}, scenes = [scene(a), scene(b), scene(c)];
+  const options = { el: {}, describe: ["second", "third"], onStep() {}, stillClass: "still" };
+  const story = V.story({ host, scenes, duration: 680, ...options });
+  assert.deepEqual(story.steps(), [0, 2]);
+  assert.deepEqual(calls, [{ n: 2, options }]);
+  assert.deepEqual(story.graph.viz, { host, scenes });
+  assert.equal(story.graph.viz.scenes, scenes);
+  assert.equal(story.graph.stepMs, 680);
+  assert.equal(story.graph.tracks.tracks.reveal.at(-1).row, 680);
+  const states = [1, 2, 3].map(n => ({ values: [[n]] }));
+  const worker = V.story("matrix", { host, states, duration: 680 });
+  assert.deepEqual(worker.graph, { ...story.graph, viz: { host, engine: "matrix", states } });
+  for (const invalid of [[scene(a)], Array(65).fill(scene(a)), { length: 2 }])
+    assert.throws(() => V.story({ host, scenes: invalid }), /scenes/);
+  assert.throws(() => V.story({ host, scenes, states }), /scenes/);
+  assert.throws(() => V.story("matrix", { host, scenes, states }), /scenes/);
+  assert.throws(() => V.story({ host, scenes, duration: 0 }), /duration/);
+});
+
+test("destination waypoints route moving and entering marks only on the incoming step", () => {
+  const end = scene({ ...c, x: 60, via: [[35, 35]] }, { ...a, via: [[50, 30], [30, 30]] });
+  const [tile, dot] = V.interpolate(scene(c), V.validate(end), .5).marks;
+  assert.deepEqual([tile.x, tile.y, dot.x, dot.y, dot.opacity], [35, 35, 30, 30, .5]);
+  assert.equal(V.interpolate(scene(c), end, .25).marks[0].y, 20);
+  assert.equal(V.interpolate(end, scene(c), .5).marks[0].y, 5);
+  for (const mark of [{ ...a, via: [] }, { ...c, via: [[NaN, 1]] }, { ...b, via: [[1, 2]] },
+    { ...a, angles: [0], via: [[1, 2]] }]) assert.throws(() => V.validate(scene(mark)));
+});
+
 test("motion follows semantic identities rather than indices and replay has no memory", () => {
   const start = scene(a,b,c);
   const end = scene({ ...b, points: [[10,0],[0,30],[20,20]] }, { ...a, x: 50 }, { ...c, id: "d" });

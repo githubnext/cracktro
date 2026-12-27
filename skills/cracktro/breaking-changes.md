@@ -18,6 +18,9 @@ The Release workflow files those bullets under the new tag.
   expecting checkpoints in band agendas. The layout keys are unchanged.
   Regenerate the deck with scaffold to refresh its runtime. `CheckpointPlan`
   no longer has a `band` field.
+- `rank.mjs rank --report` and `paper/finish.mjs` reject reviewer handles that start
+  with `agent:` unless they match `agent:<reviewer-name>@<run-uuid>`. Reviewer subagents
+  report that form ([Judge](story-rank-procedure.md#3-judge)); GitHub handles are unchanged.
 
 ## v0.13.0
 
