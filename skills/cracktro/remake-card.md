@@ -53,9 +53,9 @@ Target GitHub Pages over HTTPS by default. No `file://` fallback for unpublished
    observable and callback world. Report conflicts to the coordinator; never substitute animation.
    Measured → record [snapshot or live](data-refresh.md#choose-snapshot-or-live-at-design-time)
    in refresh plan before selection.
-   Before drawing SVG, prefer [CracktroViz](visualization-engines.md) workers for
-   data computations and [CracktroDiagram](technical-diagrams.md) for technical layouts
-   when they fit. SVG can paint the results; hand-code only what they can't express clearly.
+   Climb the [engine ladder](engine-first.md#ladder) before drawing: workers compute,
+   CracktroViz/Diagram lay out, Sketch/3D/shaders render, one graph times. Hand-draw last;
+   finish fails 20+ hand-drawn call sites with no engine unless dossier `engines` says why.
    Data → compare three technique sets or compositions against inventory and neighbours.
    Comparison → aligned lengths; change → chronological; shares → countable units.
    Direct labels, never colour alone. Explain win over runner-up. Pick archetype (`slide-patterns-archetypes.md`)
@@ -68,7 +68,7 @@ For dossier enums and starter JSON use `node "$SKILL_DIR/story/dossier.mjs"`
 Never copy sample facts, verdicts or scores.
 
 - Always record [spatial](cracktro3d-storytelling.md#record-the-decision) `candidate` and
-  `reason`. For `scene3D` follow that contract; declare `3d:<recipe>` and `staged-transition`.
+  `reason`, and `engines` (`considered`, `reason`). For `scene3D` follow that contract; declare `3d:<recipe>` and `staged-transition`.
 - `narrative`: patterns, thesis (≤220 characters), structure, techniques, limits and beats.
   `concepts[]`: distinct metaphor worlds or `none`, mechanics, scores (integer 0–3); exactly
   one selected with rationale and no zero. Match `metaphor.world`; a real metaphor needs ≥3

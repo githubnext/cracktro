@@ -15,6 +15,13 @@ The Release workflow files those bullets under the new tag.
 - [Automatic spatial spreads](mechanics-spatial.md#design-a-spread) can now
   combine short bands. If a page turn must coincide with a band boundary,
   set `breakBefore: true` on the incoming band's first panel in `spatial.panels`.
+- `card/finish.mjs` adds an `engines` step after `story-check`. A non-frozen slide
+  script with 20 or more hand-drawn SVG or Canvas call sites and no runtime engine
+  besides icons now fails unless its dossier has
+  `"engines": {"considered":["viz","sketch"],"reason":"..."}` with at least two
+  [runtime engine IDs](engine-first.md#record-and-check) and a non-`TODO` reason.
+  Move the drawing onto an engine or add that record. Scripts that parse finish
+  output should expect the extra `PASS engines` or `SKIP engines` line.
 
 ## v0.13.1
 

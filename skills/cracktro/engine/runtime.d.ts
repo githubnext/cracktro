@@ -2915,6 +2915,29 @@ declare namespace CracktroDeck.Sim {
       ramps: { queue: number; merged: number; arrived: number; meter: number }[];
     };
   }
+  type VariationalEstimator = "score" | "score-cv" | "reparam";
+  /** Mean-field Gaussian stochastic variational inference (engine/variational.js, sim/variational.md). */
+  type VariationalConfig = {
+    estimators?: VariationalEstimator[]; samples?: number; draws?: number; maxSteps?: number;
+    schedule?: "adagrad" | "robbins-monro"; rate?: number; delay?: number; forget?: number;
+    start?: { mean?: number[]; sd?: number[] };
+  } & (
+    | { target: "gaussian"; mean: number[]; cov: { values: number[] }[] }
+    | { target: "mixture"; components: { weight: number; mean: number[]; sd: number[] }[] }
+    | { target: "logistic"; x: { values: number[] }[]; y: (0 | 1)[]; priorSd?: number }
+  );
+  interface VariationalRun {
+    estimator: VariationalEstimator; mean: number[]; sd: number[];
+    /** Absent before the first step. `variance` is the summed per-parameter variance of the averaged gradient. */
+    elbo?: number; average?: number; variance?: number;
+    gradient: number[]; draws: number[]; diverged: boolean;
+  }
+  interface VariationalState {
+    target: string; dimension: number; normalized: boolean; samples: number;
+    optimum?: { mean: number[]; sd: number[] };
+    runs: VariationalRun[];
+  }
+  interface VariationalDensityRequest { axes: number[]; lower: number[]; upper: number[]; size: number; at?: number[] }
   interface CreateOptions {
     name?: string;
     slide?: string;
@@ -3054,6 +3077,8 @@ declare namespace CracktroDeck.Sim {
     monteCarlo(config: MonteCarloConfig): { model: string; config: MonteCarloConfig };
     /** Declare a worker-backed 1D finite-volume model for create() or attach(). */
     pde1d(config: Pde1dConfig): { model: string; config: Pde1dConfig };
+    /** Declare a mean-field Gaussian variational inference worker; estimators share draws each step. */
+    variational(config: VariationalConfig): { model: string; config: VariationalConfig };
     create<S = any>(opts: CreateOptions): Handle<S>;
     /** Wraps slide.enter/leave so the slide's simulators start on enter and are closed (then terminated) on leave. */
     attach<T extends Slide>(slide: T, spec: AttachSpec): T & { sims: Group };

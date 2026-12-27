@@ -1909,6 +1909,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules(`CracktroDeck.lazyEngine( 'uas', {})`), ["sim", "uas"]);
   assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
   assert.deepEqual(optionalModules("CracktroSim.pde1d({})"), ["sim", "pde1d"]);
+  assert.deepEqual(optionalModules("CracktroSim.variational({})"), ["sim", "variational"]);
   assert.deepEqual(optionalModules("CracktroSim.pipeline({})"), ["sim", "pipeline"]);
   for (const [helper, name] of [["agents", "agents"], ["dynamics", "dynamics"], ["monteCarlo", "monte-carlo"], ...statistics.map(name => [name, name])]) {
     assert.deepEqual(optionalModules(`CracktroSim.${helper}({})`), ["sim", name]);
@@ -1964,7 +1965,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
   const layouts = CracktroViz.engines.map(name => `viz-${name}`);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "phase", ...layouts, "scenes", "shaders", "treemap", "diagram", "sketch", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "variational", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "phase", ...layouts, "scenes", "shaders", "treemap", "diagram", "sketch", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {
