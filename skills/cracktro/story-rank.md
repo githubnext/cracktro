@@ -140,7 +140,9 @@ each chart needs a running or runtime-sampled, finite ≥200 ms animation of a m
 clip, opacity or stroke offset. For sampled graphs such as `CracktroViz.story`, use a finite
 `stepMs` of at least 200 ms. The extractor looks for geometry or opacity changes to the
 same visible mark in at least two samples of one step. Containers, slide entrances, unanimated steps and `tick()` alone
-don't count. Check `chartFailures` for missing, static or partial motion. Verify explanatory
+don't count. Attribute writes from `tick()` (such as SVG `x1` or a clip width) are sampled only
+with a graph `stepMs` of at least 200 ms; otherwise use a CSS transition or Web Animation on the mark.
+Check `chartFailures` for missing, static or partial motion. Verify explanatory
 motion and complete reduced-motion plots.
 
 Count per category per slide; `live` = simulation or animation, counted once:

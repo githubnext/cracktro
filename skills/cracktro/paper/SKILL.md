@@ -29,12 +29,22 @@ draft-first path:
    Scaffold with `--minimal --scheme light --skin academic` (or `science`, see
    below) and `--title "<paper title>"` unless the layout sets `social-title`.
    Replace the [starter slides](../setup-layout.md#scaffold) and sync scripts.
+   [Story Rank](../story-rank.md) scores every authored slide, starters included:
+   a text-only title or band header fails boringness. Drop the starter title
+   and put the paper identity (authors · venue · year) in the first content
+   slide's kicker. Skip the band header unless it carries a mechanism visual.
+   Give every kept slide, the finale especially, an action title and one
+   mechanism visual. Storyboard the finale against the 90/100
+   [finale gate](../story-rank-procedure.md#finale-gate): one takeaway made
+   visible, not a menu of choices.
    Storyboard chart motion now: use `data-cr-chart` and `data-cr-chart-mark`
    with a finite transition of at least 200 ms, such as `transform: scaleX(...)`
-   for a bar or `stroke-dashoffset` for a line. Animating `width` or setting
-   SVG `x2`/`y2` alone does not satisfy the [chart gate](../story-rank.md#deck-liveness).
+   for a bar or `stroke-dashoffset` for a line. Animating `width`, or setting
+   SVG `x2`/`y2` or clip attributes from `tick()`, does not satisfy the [chart gate](../story-rank.md#deck-liveness).
    For a key-driven chart, spread [the stepper](../mechanics-steps.md#stepper)
    or implement all four hooks: `enter(dir)`, `onNext()`, `onPrev()` and `steps()`.
+   Build sliders with [`rangeInput`](../mechanics-slides.md#shared-diagram-and-control-kit),
+   never a bare `<input type=range>`: deck keys steal its arrow keys and no gate catches it.
    Defer the five research handoffs, pitch competition and sealed assessment;
    don't create self-authored stand-ins for independent work. Don't use
    `paper/check.mjs` or `paper/finish.mjs` as draft gates.
@@ -59,6 +69,10 @@ draft-first path:
    separately for static lint.
    Report missing review evidence and failed or unrun gates separately. A
    passing browser check is not scientific review or certification.
+   Then run Story Rank with two fresh reviewers on the plain URL. It is required
+   and reported for a draft, and a failure doesn't block the preview. Spend up
+   to three refinement rounds on the lowest slides and the finale first. Check
+   overflow per step with `verify/slide.mjs`: `ci.mjs` checks initial frames only.
 
 For an assessment-ready deck (including promoting a draft), run the full
 workflow below on the same pinned source and obtain independent review. Run
