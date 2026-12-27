@@ -74,6 +74,45 @@ test("consumer workspaces cannot publish using the engine checkout instead of a 
   await assert.rejects(invoke(null, "build", "--source"), /requires v1.2.3/);
 });
 
+test("@browser spatial thumbnails publish matching PNGs and survive incremental builds only when requested", async t => {
+  const { preflightBrowser } = await import("./verify/preflight.mjs");
+  const browser = await preflightBrowser();
+  if (!browser.ok) return t.skip(browser.error);
+  const { path, write, run, site } = consumer(t);
+  write(WORKSPACE, JSON.stringify({ release: "v1.2.3" }));
+  write("talks/one/Cracktro.md", "# One");
+  const captions = () => JSON.parse(site("talks/one/captions.js").split("window.CracktroCaptions = ")[1].trim().slice(0, -1));
+  await run("build");
+  assert.ok(!captions().reading.title.preview.thumbnail);
+  await run("build", "--thumbnails");
+  const { reading } = captions();
+  for (const { preview } of Object.values(reading)) {
+    assert.deepEqual(preview.thumbnail.map(t => t.width), [320, 640, 960]);
+    for (const { src, width } of preview.thumbnail) {
+      assert.match(src, /^\.\/thumbnails\/\d+-\d+\.png$/);
+      const png = readFileSync(path(`.cracktro-output/site/talks/one/${src}`));
+      assert.equal(png.readUInt32BE(16), width);
+    }
+  }
+  assert.deepEqual((await run("build", "--thumbnails")).rebuilt, []);
+  assert.deepEqual(captions().reading, reading);
+  assert.match((await run("thumbnails", "--check")).message, /up to date/);
+  write(".cracktro-output/site/talks/one/thumbnails/1-320.png", "damaged");
+  await assert.rejects(run("thumbnails", "--check"), /outdated thumbnails: talks\/one/);
+  assert.equal(site("talks/one/thumbnails/1-320.png"), "damaged", "checking does not rebuild");
+  assert.deepEqual((await run("thumbnails")).rebuilt, ["talks/one"]);
+  assert.deepEqual(captions().reading.title.preview.thumbnail, reading.title.preview.thumbnail);
+  assert.deepEqual((await run("build", "--thumbnails")).rebuilt, []);
+  await assert.rejects(run("thumbnails", "talks/one"), /Usage:/);
+  write("talks/one/Cracktro.md", "# Revised");
+  await assert.rejects(run("thumbnails", "--check"), /outdated thumbnails: talks\/one/);
+  assert.deepEqual((await run("build", "--thumbnails")).rebuilt, ["talks/one"]);
+  await run("thumbnails", "--check");
+  await run("build");
+  assert.ok(!existsSync(path(".cracktro-output/site/talks/one/thumbnails")));
+  assert.ok(!captions().reading.title.preview.thumbnail);
+});
+
 test("marker-only talks under narrowed roots retain ontology and shared checkpoints in staging", async t => {
   const { path, write, run, site } = consumer(t);
   write(WORKSPACE, JSON.stringify({ release: "v1.2.3", roots: ["talks"] }));

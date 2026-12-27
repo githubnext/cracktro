@@ -18,6 +18,9 @@ const help = `Usage: node <skill-dir>/workspace.mjs COMMAND [member] [--root DIR
   preview [PATH]        Preview one talk or the gallery (--port 4329)
   validate              Clean validation of every talk
   build [--url URL]     Incrementally assemble .cracktro-output/site
+    --thumbnails        Capture spatial slide previews (requires Playwright and Chromium)
+  thumbnails [--url URL] Rebuild all presentations and recapture every spatial preview
+    --check             Report outdated built thumbnails without launching a browser
   upgrade               Validate all talks against the newly installed release, then repin`;
 const read = file => readFileSync(file, "utf8");
 const encode = value => JSON.stringify(value, null, 2) + "\n";
@@ -81,13 +84,15 @@ export async function workspace(args, release = installedRelease()) {
   const { values, positionals: [command, member, ...extra] } = parseArgs({
     args, allowPositionals: true, options: {
       root: { type: "string" }, port: { type: "string" }, url: { type: "string" },
+      thumbnails: { type: "boolean" }, check: { type: "boolean" },
       retire: { type: "string", multiple: true }, source: { type: "boolean" }, help: { type: "boolean", short: "h" },
     },
   });
   if (values.help) return { message: help };
-  if (!["init", "migrate", "list", "add", "scaffold", "preview", "validate", "build", "upgrade"].includes(command) ||
+  if (!["init", "migrate", "list", "add", "scaffold", "preview", "validate", "build", "thumbnails", "upgrade"].includes(command) ||
       extra.length || (member && !["add", "preview", "scaffold"].includes(command)) || (command === "add" && !member) ||
-      (values.retire && command !== "migrate")) throw new Error(help);
+      (values.retire && command !== "migrate") || (values.thumbnails && command !== "build") ||
+      (values.check && command !== "thumbnails")) throw new Error(help);
   const root = realpathSync(values.root || findWorkspace(process.cwd()) || process.cwd());
   const file = local(root, WORKSPACE);
   const existing = existsSync(file);
@@ -134,11 +139,14 @@ export async function workspace(args, release = installedRelease()) {
   const selected = member ? talks.filter(t => t.id === slash(relative(root, resolve(root, member))) || (member === "." && t.id === ".")) : talks;
   if (member && !selected.length) throw new Error(`Unknown presentation: ${member}`);
   if (command === "list") return { message: talks.map(t => `${t.id}\t${t.page}/`).join("\n"), talks };
-  const publish = ["build", "upgrade", "migrate"].includes(command) || (command === "scaffold" && !member);
+  const refresh = command === "thumbnails" && !values.check;
+  const publish = refresh || ["build", "upgrade", "migrate"].includes(command) || (command === "scaffold" && !member);
   const result = await assemble({
     root, config, shared, talks: selected, release, url: values.url, publish,
+    thumbnails: command === "thumbnails" || values.thumbnails,
+    check: values.check,
     scaffold: command === "scaffold" || command === "add",
-    force: upgrade || migrate || command === "validate",
+    force: refresh || upgrade || migrate || command === "validate",
     commit: configure && (() => {
       if (migrate) adopt(root, talks, config);
       save();
@@ -156,6 +164,7 @@ export async function workspace(args, release = installedRelease()) {
     }
   }
   result.cleanup?.();
+  if (values.check) return { message: `${selected.length} presentation(s); thumbnails up to date` };
   return { rebuilt: result.rebuilt, message: `${selected.length} presentation(s); rebuilt: ${result.rebuilt.join(", ") || "none"}` };
 }
 

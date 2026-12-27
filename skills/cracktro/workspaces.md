@@ -1,5 +1,5 @@
 ---
-keywords: workspaces, multiple presentations, workspace.mjs, Cracktro.md, shared runtime, resource overrides, gallery routes, GitHub Pages, migration, upgrade
+keywords: workspaces, multiple presentations, workspace.mjs, Cracktro.md, shared runtime, refresh thumbnails, gallery routes, GitHub Pages, migration, upgrade
 ---
 
 # One repository, independent presentations
@@ -31,11 +31,23 @@ node "$ws" preview
 node "$ws" build --url https://owner.github.io/project/
 ```
 
+For large decks, add [`--thumbnails`](mechanics-spatial.md#responsive-thumbnails-for-large-decks)
+to `build` to publish responsive spatial previews and a search index. This
+optional build runs the decks in Chromium and requires Playwright. To
+recapture every slide even when the sources haven't changed, run
+`node "$ws" thumbnails`. This replaces the assembled site in
+`.cracktro-output/site` without editing source decks or deploying it.
+Use `build --thumbnails` for subsequent incremental builds; plain `build`
+produces a site without generated thumbnails.
+Run `node "$ws" thumbnails --check` to list decks with missing, changed or
+outdated output without opening a browser. It exits nonzero if the inputs
+or generated files differ from the last thumbnail build.
+
 Preview serves a snapshot of just the staged site on loopback. Stop with
 Ctrl+C and rerun after edits. Preview, validation and CI can seed a missing
 starter temporarily; run `scaffold` to materialize it for editing. A partial
 deck missing its script or slide list fails rather than silently reverting
-to starter content. No command executes a deck during the build.
+to starter content. Only thumbnail generation executes decks during the build.
 
 ## Workspace settings
 
@@ -230,7 +242,9 @@ Pages project prefix. The other demos remain under `/demos/`.
 Use `node skills/cracktro/workspace.mjs preview` to try checkout
 changes, adding `.` for the starter or `demos/attention` for one demo.
 For a production rehearsal, run
-`node .github/scripts/pages-demos.mjs` from the repository root.
+`node .github/scripts/pages-demos.mjs` from the repository root. This
+repository's Pages build regenerates stale thumbnails with Chromium.
+Do not commit generated thumbnails.
 
 ## Try the example
 

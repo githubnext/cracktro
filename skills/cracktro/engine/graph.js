@@ -1208,6 +1208,7 @@
 
   // ------------------------------------------------------------------------------------------------------------ viewer
   let viewSeq = 0; // per-viewer prefix for SVG ids (image patterns)
+  const snapshot = Symbol("graph viewer snapshot");
   const CSS = `
 .cg{position:relative;overflow:hidden;background:var(--cg-bg);color:var(--cg-fg);font-family:var(--cg-font);touch-action:none;outline:none;user-select:none;-webkit-user-select:none;cursor:grab;contain:strict}
 .cg:focus-visible{box-shadow:inset 0 0 0 2px var(--cg-accent)}
@@ -2237,7 +2238,11 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
           gl.drawArrays(gl.TRIANGLES, 0, nodes.length * 6);
           drawLabels();
         },
-        destroy() { atlas.destroy(); clusterSvg.remove(); canvas.remove(); overlay.remove(); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+        destroy() {
+          atlas.destroy(); clusterSvg.remove(); canvas.remove(); overlay.remove();
+          canvas.width = overlay.width = 0;
+          gl.getExtension("WEBGL_lose_context")?.loseContext();
+        },
         atlas: () => atlas.stats(),
       };
       /**
@@ -2442,8 +2447,17 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       }
     }
 
+    if (opts[snapshot]) {
+      const state = opts[snapshot];
+      ({ cam, selected, focusSet, picked, touring, tourEdges, capText } = state);
+      search.value = state.query;
+      traceHalo.setAttribute("d", state.path); traceLine.setAttribute("d", state.path);
+      highlight();
+    }
     const api = {
       el: host, renderer: kind, layout: L,
+      [snapshot]: () => ({ cam, selected, focusSet, picked, touring, tourEdges, capText,
+        query: search.value, path: traceLine.getAttribute("d") || "" }),
       fit() { fit(true); },
       zoom(f) { zoomAt(f); },
       select(id) { select(id == null ? -1 : index.get(String(id)) ?? -1, true); },
@@ -2583,6 +2597,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     const story = o.story || [];
     // A tour opens in its start state (step -1), so every stop, the first included, is one → press of the slide.
     let v = null, step = o.tour ? -1 : 0, pending = null, ctrl = null, compiled = null, prep = null, active = false;
+    let saved = null, visit = 0;
     // Stop count before the tour compiles comes from its spec; a tour URL counts once loaded.
     const count = () => !o.tour ? story.length : compiled ? compiled.stops.length
       : Array.isArray(o.tour) ? o.tour.length : (o.tour.stops || []).length || 1;
@@ -2605,21 +2620,26 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       return prep = (async () => {
         const data = await resolve(o, { ...o.options, signal, onStale: (r) => { status.textContent = "Laying out graph (precomputed layout is stale)…"; root.console?.warn?.(`CracktroGraph: ${r}`); } });
         const t = o.tour ? await tour(data, o.tour, { signal }) : null;
+        if (signal?.aborted) return;
+        ctrl = null;
         if (t) { compiled = t; step = Math.min(step, compiled.stops.length - 1); }
         return data;
-      })().catch(err => { prep = null; throw err; });
+      })().catch(err => { if (ctrl?.signal === signal) prep = null; throw err; });
     };
-    const ensure = () => pending ||= (async () => {
+    const ensure = (current = visit) => pending ||= (async () => {
       if (!v) status.textContent = "Laying out graph…";
       const data = await prefetch();
+      if (current !== visit) return;
       status.textContent = "";
       // Labels at a focused node match the slide's body text, measured through the deck's current scale.
       const readable = () => (o.readable ?? 28) * ((el.getBoundingClientRect().width / el.offsetWidth) || 1);
-      if (!v) v = view(box, data, { readable, skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, home: Number.isFinite(o.screen) ? slot : undefined });
+      if (!v) v = view(box, data, { readable, skin: o.skin, renderer: o.renderer, threshold: o.threshold, labels: o.labels, inset, controls: o.controls ?? false, home: Number.isFinite(o.screen) ? slot : undefined, [snapshot]: saved });
       // The first state shows at once: the tour opens in it rather than flying in from the fitted graph.
-      apply(false);
+      if (!saved) apply(false);
+      saved = null;
       return v;
     })().catch(err => {
+      if (current !== visit) return;
       pending = null;
       if (err.name !== "AbortError") { status.textContent = `Graph failed: ${err.message}`; root.console?.error?.(err); }
     });
@@ -2650,19 +2670,35 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     const from = o.screen === true ? -Infinity : Number.isFinite(o.screen) ? o.screen : Infinity;
     const { slot, toScreen, fromScreen } = screenLayer(el, box, o.id, () => v);
     const syncScreen = () => { if (active && step >= from) toScreen(); else fromScreen(); };
+    const resume = () => s.enter();
     const s = {
       id: o.id, group: o.group || "graph", el, notes: o.notes, reading: o.reading, header: o.header,
       get viewer() { return v; },
       ready: () => ensure(),
       // Like other stepped slides: entering forward starts before the first step, backward on the last.
       enter(dir) {
+        el.closest(".slide")?.removeEventListener("cracktro:resume-graphics", resume);
         active = true;
-        if (dir != null) { const first = o.tour ? -1 : 0; step = dir < 0 ? Math.max(first, count() - 1) : first; }
+        if (dir != null) { saved = null; const first = o.tour ? -1 : 0; step = dir < 0 ? Math.max(first, count() - 1) : first; }
         syncScreen();
         if (dir != null && v && (!o.tour || compiled)) apply();
         ensure();
       },
-      leave() { active = false; if (!v) { ctrl?.abort(); pending = null; } else v.fullscreen(false); syncScreen(); },
+      leave() {
+        active = false;
+        if (!v) {
+          visit++;
+          pending = null;
+          if (ctrl) { ctrl.abort(); prep = null; }
+        } else v.fullscreen(false);
+        // Spatial panels have separate previews. Keep the logical view, not a neighbouring GPU context.
+        if (o.release !== false && v?.renderer === "webgl" && el.closest('.stage[data-layout="spatial"]')) {
+          saved = v[snapshot]();
+          release();
+        }
+        syncScreen();
+        el.closest(".slide")?.addEventListener("cracktro:resume-graphics", resume, { once: true });
+      },
       // Fetches and decodes the layout and tour without building the viewer; the deck calls it from a neighbouring slide.
       prefetch: () => prefetch().then(() => undefined),
       // Destroys an idle viewer (WebGL context, textures, DOM) and keeps its data; false while active or not built.

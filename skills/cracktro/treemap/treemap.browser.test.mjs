@@ -130,13 +130,18 @@ test("large treemap navigates, searches, pans, zooms, resizes and restores full-
 
     const lifecycle = await evaluate(`(async () => {
       const host=document.getElementById("map");
+      host.classList.add("stage");host.dataset.layout="spatial";
       const slide=CracktroTreemap.slide({id:"test",data:[{id:"a",children:[{id:"leaf",value:2}]}],screen:true});
       host.appendChild(slide.el);
       const lazy=slide.viewer===null;
       slide.enter();slide.viewer.focus("a");slide.viewer.zoom(2);slide.leave();
-      const left=!slide.viewer.isFullscreen()&&slide.el.contains(slide.viewer.el);
-      slide.enter();const restored=slide.viewer.current()==="a"&&slide.viewer.camera().k===2;
+      const canvas=slide.viewer.el.querySelector("canvas");
+      await framesDone();
+      const left=!slide.viewer.isFullscreen()&&slide.el.contains(slide.viewer.el)&&!canvas.width&&!canvas.height;
+      slide.enter();await framesDone();
+      const restored=slide.viewer.current()==="a"&&slide.viewer.camera().k===2&&canvas.width>0&&slide.viewer.stats().drawn>0;
       slide.destroy();
+      host.classList.remove("stage");delete host.dataset.layout;
       const empty=CracktroTreemap.view(host,[]);
       const announced=empty.el.querySelector(".ctm-info").textContent.includes("No positive values");
       empty.destroy();
