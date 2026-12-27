@@ -6,34 +6,34 @@ illustrative
 
 #### Summary
 
-Spare pooled capacity does not protect a specific output: where traffic can go determines whether its queue grows. The four-output example is synthetic; Figure 16 is a separate model of aggregate demand, not a measurement of individual outputs.
+Spare pooled capacity does not protect a specific output: where traffic can go determines whether its queue fills and drops packets. The four-output packet simulation is synthetic and seeded; Figure 16 is a separate model of aggregate demand, not a measurement of individual outputs.
 
 #### Keywords
 
-routing, output queue, pooled capacity, offered demand, backlog growth, bisection capacity, PRV2, Figure 16
+routing, output queue, packet simulation, buffer drops, offered vs carried, pooled capacity, offered demand, backlog growth, bisection capacity, PRV2, Figure 16
 
 #### Captions
 
 - The last view showed load changing over time. What if the total stays put but we change where the traffic goes?
-- Split the load and every output keeps up. Send it all to one and the excess starts piling up there, even while the others sit idle.
+- Same seeded arrivals both times. Split, every queue empties. All to A, its buffer fills and starts dropping packets while the other three sit idle.
 - Does the paper's spare-capacity estimate tell us which output backed up?
 - No. It pools the core links. To diagnose a slow request, find the output that carried it and check what happened there.
 
 #### Steps
 
-- Split the load across four outputs. Each stays below its service rate, so no queue grows.
-- Assign the same load to output A. Backlog grows there while B, C, and D are idle.
+- Start the seeded simulation with packets split across four outputs. Queues stay empty and nothing drops.
+- Rerun the same arrivals with every packet assigned to output A. A's buffer fills and drops packets while B, C, and D idle.
 
 #### Reading
 
-[{"type":"text","text":"Synthetic example: four outputs can each serve 1 unit/ms. The same 1.2 units/ms is offered in both assignments, or 30% of the pooled 4 units/ms capacity. Split equally, each output receives 0.3 units/ms and no queue grows. Assigned to A, all 1.2 units/ms reaches A and backlog grows at 0.2 units/ms while the other outputs are idle. Separately, PRV2 in Figure 16 shows modeled aggregate server demand at approximately 25% of installed versus 7% of ideal-full bisection capacity. The model pools core capacity, the time statistic is unspecified, and the bars are not measured individual link loads."}]
+[{"type": "text", "text": "Synthetic seeded packet simulation (seed 2010, 200 simulated ms): four outputs each serve 10 packets per ms with a 40-packet buffer. Arrivals average 12 packets per ms, 30% of the pooled 40 packets/ms capacity, and the same arrival sequence is used for both assignments. Split round-robin across the outputs, all 2,464 offered packets are carried and none drop. Assigned entirely to output A, 2,000 are carried, 434 are dropped and 30 remain queued, while B, C and D are idle. Separately, PRV2 in Figure 16 shows modeled aggregate server demand at approximately 25% of installed versus 7% of ideal-full bisection capacity. That model pools core capacity, its time statistic is unspecified, and the bars are not measured individual link loads."}]
 
 #### Visualization
 
 slide-type: data
 analytical-intent: flow
 narrative-pattern: reveal
-techniques: flow-diagram
+techniques: flow-diagram, custom:live-simulation
 composition: single
 animation: staged-transition
 
