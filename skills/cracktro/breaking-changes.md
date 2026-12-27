@@ -12,6 +12,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.13.1
+
 - `I` now switches layouts when switching is enabled, and `Shift+I` toggles
   zoom in spatial layout. Both shortcuts run before slide `onKey` hooks.
   Remap affected hooks or set `presentation: { layouts: ["grid"] }` to keep
