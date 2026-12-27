@@ -180,8 +180,8 @@ fix: Recipe or technique to apply, plus a new action title.
   a nearest-spelling hint when sufficiently close; synonyms are not accepted automatically.
 
 - **Bibliography** (optional, public): cite `references/` beside slide list.
-  Visible credits: `hbib(ref, label)` with cited ID. Runtime appends [bibliography](bibliography.md)
-  unless custom slide uses `index` alone.
+  Visible credits: `hbib(ref, label)` with cited ID. Runtime appends a built-in
+  [bibliography](bibliography.md#bibliography-index) unless custom slide uses `index` alone; don't author or restyle it.
 - **Evidence** (optional, agent-only, never published): optional `verified: <full commit sha> <YYYY-MM-DD>`,
   optional bibliography fingerprint, then `<code|docs|config|data>: <repository-relative path> [weight=N]`
   per supporting file/directory. `manifest` infers dependencies. Confirm claims before

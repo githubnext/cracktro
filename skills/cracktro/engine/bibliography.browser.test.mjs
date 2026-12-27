@@ -425,8 +425,20 @@ test("public citations follow steps, open accessibly, and link a searchable inde
       deckFont: getComputedStyle(document.querySelector(".slide:not(.cr-bib-auto) h1")).fontFamily };
   });
   assert.deepEqual([look.id, look.group, look.shared], ["bibliography", "Bibliography", 1]);
-  assert.match(look.font, /^system-ui/);
-  assert.notEqual(look.font, look.deckFont);
+  assert.doesNotMatch(look.font, /^system-ui/, "the built-in index uses the deck's display type");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(`${url}?noIndex&themed#bibliography`);
+  const skinned = await page.evaluate(() => {
+    const auto = document.querySelector(".cr-bib-auto");
+    return { font: getComputedStyle(auto.querySelector("h2")).fontFamily,
+      rule: getComputedStyle(auto.querySelector("header")).borderBottomColor,
+      bg: getComputedStyle(auto).getPropertyValue("--cr-ref-bg") };
+  });
+  assert.deepEqual(skinned, { font: "Georgia, serif", rule: "rgb(255, 123, 114)", bg: "light-dark(rgb(40,20,60), rgb(40,20,60))" },
+    "the built-in index borrows the last band's accent, base and display type");
+  await page.emulateMedia({ colorScheme: null });
+  await page.goto(`${url}?noIndex#bibliography`);
+  await page.locator(".active.cr-bib-auto").waitFor();
   assert.equal(await index.locator("article").count(), 2);
   assert.equal(await exports.getByRole("link").count(), 2);
   assert.equal(await page.getByRole("button", { name: "Next slide", exact: true }).isDisabled(), true);
