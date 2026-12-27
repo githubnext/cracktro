@@ -25,8 +25,14 @@ function project(box, matrix) {
 
 function textRuns({ items, styles }, view) {
   const runs = [];
+  let overlays = 0;
   for (const item of items) {
     if (!item.str.trim()) continue;
+    // TeX can draw a symbol such as ≠ as a zero-width glyph over another one.
+    if (!(item.width > 0)) {
+      overlays++;
+      continue;
+    }
     const m = Util.transform(view.transform, item.transform);
     const font = styles[item.fontName];
     // Some embedded fonts report zero or non-finite ascent and descent.
@@ -43,7 +49,7 @@ function textRuns({ items, styles }, view) {
       runs.push({ text: item.str.trim(), bbox, size, baseline: m[5], horizontal: !font.vertical && Math.abs(m[1]) < 0.01 });
     }
   }
-  return runs;
+  return { runs, overlays };
 }
 
 // Preserve content-stream order across columns, joining adjacent style runs
@@ -296,7 +302,8 @@ function tableFrames(rules, runs) {
 }
 
 export async function layout(page, view, warnings) {
-  const runs = textRuns(await page.getTextContent(), view);
+  const { runs, overlays } = textRuns(await page.getTextContent(), view);
+  if (overlays) warnings.push(`${overlays} zero-width overlay glyph(s) omitted from text; a symbol such as ≠ may read as =. Verify visually.`);
   const blocks = paragraphs(runs);
   const { frames, rules, paths } = graphics(await page.getOperatorList({ annotationMode: AnnotationMode.DISABLE }), view);
   const visuals = [];

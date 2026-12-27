@@ -1,5 +1,5 @@
 ---
-keywords: PDF extraction, paper dump, passages, evidence, readers, figures, table crops, PDF.js warnings, control characters, discover.mjs
+keywords: PDF extraction, paper dump, passages, evidence, figures, table crops, PDF.js warnings, control characters, overlay glyphs, discover.mjs
 ---
 
 # Read a PDF once, check evidence in context
@@ -71,7 +71,9 @@ Sparse/undecodable text or unexpected control characters (even on an otherwise
 readable page) → page warning and separate local OCR when Tesseract is on
 `PATH` (default language, usually English). A control character can stand in for
 a missing math glyph. The dump preserves native text without guessing a
-replacement; check the rendered equation before citing it. Check `*.ocr.txt`
+replacement; check the rendered equation before citing it. Zero-width overlay
+glyphs (TeX draws ≠ as a slash over =) are omitted from the text and counted
+in a page warning; treat any `=` on that page as possibly `≠`. Check `*.ocr.txt`
 against the page. Never replace native text or match captions via OCR. Missing
 OCR, timeout, error, empty result → page warning. Mixed scans/bad text layers
 may evade detection → inspect visually or rerun local OCR with the correct
