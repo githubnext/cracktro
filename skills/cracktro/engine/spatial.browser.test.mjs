@@ -350,7 +350,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.evaluate(() => CracktroDeck.deck().go("feature-stage"));
     await active(tab, "feature-stage");
     assert.equal(await tab.locator(".ccity-fs, .cr-repotown-backdrop, .cr-repotown-hidden").count(), 0);
-    assert.ok(await tab.locator(".cr-spatial-mat:empty").isVisible());
+    assert.equal(await tab.locator(".cr-spatial-mat:visible").count(), 0, "the stage slide also drops its panel frame");
     for (const modifier of ["Alt", "Meta"]) {
       await tab.evaluate(() => CracktroDeck.deck().go("feature-city"));
       await zen.focus();
@@ -393,6 +393,11 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.clock.runFor(600);
     const close = await boxes();
     between(opening, approach, close);
+    const fullStage = async id => {
+      assert.deepEqual(await tab.locator(`[data-cr-panel="${id}"]`).boundingBox(), await tab.locator(".stage").boundingBox());
+      assert.equal(await tab.locator(".cr-spatial-mat:visible").count(), 0);
+    };
+    await fullStage("features");
     await tab.keyboard.press("Alt+ArrowRight");
     assert.deepEqual(await boxes(), close, "tracking starts at the previous shot");
     await tab.clock.runFor(300);
@@ -416,6 +421,7 @@ test("generated spreads navigate one story without starting the other scenes", a
         y + h / 2 >= stage.y && y + h / 2 <= stage.y + stage.height, "both subjects stay in sight at the handoff");
     }
     assert.equal(await tab.locator("[data-cr-panel]").getAttribute("data-cr-panel"), "feature-demos");
+    await fullStage("feature-demos");
     await tab.keyboard.press("Alt+ArrowRight");
     await tab.clock.runFor(1200);
     const across = (await boxes())[1][2] / destination[1][2];
@@ -443,6 +449,8 @@ test("generated spreads navigate one story without starting the other scenes", a
     assert.deepEqual(await boxes(), close);
     await tab.clock.runFor(240);
     const mid = await boxes();
+    const framing = await tab.locator(".cr-spatial-mat").first().evaluate(el => Number(getComputedStyle(el).opacity));
+    assert.ok(framing > 0 && framing < 1, "the frame fades in while zooming back to the spread");
     assert.ok(await neighbor.evaluate(el => el.isConnected), "the neighboring illustration stays mounted");
     const midHero = await scale(hero), midTitle = await scale(title);
     assert.notEqual(midHero, "none");
@@ -451,6 +459,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     assert.ok(await hero.evaluate(el => el.checkVisibility({ opacityProperty: true })), "the selected subject stays visible");
     await tab.keyboard.press("Space");
     assert.deepEqual(await boxes(), mid, "reverse from the painted frame");
+    assert.equal(await tab.locator(".cr-spatial-mat").first().evaluate(el => Number(getComputedStyle(el).opacity)), framing);
     assert.equal(await scale(hero), midHero);
     assert.equal(await scale(title), midTitle);
     await tab.clock.runFor(240);
