@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, raw extract, agent reviewer handle, stored ranks, generation report, rank verdict, heading mismatch, --verify-current, split slide files
+keywords: story rank procedure, rank.mjs, runtime integration, agent reviewer handle, stored ranks, generation report, rank verdict, heading mismatch, --verify-current, split slide files
 ---
 
 # Story rank: procedure
@@ -59,6 +59,20 @@ node <skill-dir>/story/rank.mjs total <slide-id> --scores "$TMPDIR/slide-scores.
 - Supply one review or an array (`scores.json`); rubric values are validated:
   `[{ "id": "slide-id", "scores": { "thesis": 2, "arc": 2, "focus": 2, "encoding": 2, "evidence": 1, "voice": 2, "memorability": 2 }, "why": "one-line reason" }]`.
 - Omit `--scores` → stored Rank or none. Missing layout → `--slides` (stored Rank only).
+
+## Runtime integration
+
+Keep the producer's [layout review](remake-card.md#minimize-the-rendered-layout) separate
+from visual judgment. `card/finish.mjs --scores` and ranked JSON show integration per
+reviewed slide. `rank --summary` pools roles across reviewed, non-frozen ranked slides:
+percent reused out of reused plus missed, rounded to a whole number. Necessary custom
+work is excluded; no eligible roles means `null` (N/A), not 100. `candidates` lists
+slides with misses. Report the score, counts, reviewed coverage and remaining misses
+in the generation report, alongside `missing` Rank IDs.
+
+This is advisory, not a Story Rank criterion or gate. Inventories live in scratch
+score files, not `#### Rank`. Cached or older entries without one are `unreviewed`;
+if none are supplied the integration report is absent (unknown).
 
 ## Record one review
 

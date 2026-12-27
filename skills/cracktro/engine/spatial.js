@@ -226,7 +226,7 @@
     return panels;
   }
 
-  function shot(panel, step, overview, visible) {
+  function shot(panel, step, overview, visible, fullPanel = false) {
     const items = panel.spread.items.filter(p => visible(p.index));
     if (overview && items.length === 1 && !panel.box)
       return [{ panel, x: .08, y: .07, size: .84 }];
@@ -247,6 +247,10 @@
       scale = Math.min(5, .91 / Math.max(w, h)) / panel.size;
       x = .5 - (panel.x + panel.size * (u + w / 2)) * scale;
       y = .5 - (panel.y + panel.size * (v + h / 2)) * scale;
+    } else if (fullPanel) {
+      scale = 1 / panel.size;
+      x = -panel.x * scale;
+      y = -panel.y * scale;
     } else {
       const focus = items.length === 1 || target === "panel" ? .9 : panel.focus;
       scale = focus / panel.size;
@@ -255,7 +259,9 @@
       x = offset(panel.x - left, width) - panel.x * scale;
       y = offset(panel.y - top, height) - panel.y * scale;
     }
-    return items.map(p => ({ panel: p, x: x + p.x * scale, y: y + p.y * scale, size: p.size * scale }));
+    return items.map(p => fullPanel && p === panel
+      ? { panel: p, x: 0, y: 0, size: 1 }
+      : { panel: p, x: x + p.x * scale, y: y + p.y * scale, size: p.size * scale });
   }
 
   const visual = ':is([data-cr-preview="visual"],[data-cr-preview=""])';
@@ -267,6 +273,9 @@
     .stage > .slide[data-cr-frame] { visibility: inherit !important; clip-path: inset(0) !important;
       transform-origin: 0 0 !important; transform: var(--cr-shot, none) !important; transition: none !important; }
     [data-cr-frame]:not([data-cr-panel]) { pointer-events: none !important; }
+    .stage[data-cr-full-panel] > :is(.cr-spatial-mat, [data-cr-frame]:not([data-cr-panel],[data-cr-capture])) {
+      visibility: hidden !important;
+    }
     /* Window-sized viewers sit behind the stage. Keep only the live slide's overlays above them;
        the spread uses its own previews instead, without resizing or remounting the viewer. */
     :is(.cg-screen, .cr-repotown-backdrop):has(+ .stage[data-overview]) { visibility: hidden; }
@@ -286,6 +295,7 @@
     [data-cr-reframe] [data-cr-branch] { overflow: visible !important; background: transparent !important;
       border-color: transparent !important; box-shadow: none !important; }
     .cr-spatial-mat { position: absolute; inset: 0; pointer-events: none; transform-origin: 0 0;
+      opacity: var(--cr-framing, 1);
       background: radial-gradient(ellipse at 65% 66%, color-mix(in srgb, var(--accent) 12%, var(--paper)), var(--paper) 78%);
       box-shadow: 0 0 0 4px var(--stroke), 12px 14px 0 #0005; }
     .cr-spatial-mat:empty::before { content: attr(data-folio); position: absolute; bottom: 100%; left: 0;
@@ -314,7 +324,7 @@
     const style = document.createElement("style");
     style.textContent = css;
     const mounted = new Map();
-    let active, motion;
+    let active, motion, framing = 1;
     const paper = p => `rgb(${theme(p.group).base.join(",")})`;
     const stroke = (p, current) => current ? theme(p.group).accent[0] : theme(p.group).light ? "#24292f" : "#f0f6fc";
     const folio = p => String(p.index + 1).padStart(2, "0");
@@ -537,6 +547,8 @@
       if (!motion) return;
       const t = reduced ? 1 : Math.min(1, Math.max(0, (now - motion.start) / (motion.camera?.duration ?? 880)));
       const k = ease(t);
+      framing = mix(motion.framing, Number(!motion.full), k);
+      stage.style.setProperty("--cr-framing", String(framing));
       const [a, b] = t > 0 && t < 1 && motion.camera ? motion.camera.weights(t, k) : [1 - k, k];
       const offset = (1 - a - b) / 2;
       for (const [p, { from, to, leaving }] of motion.paths) {
@@ -548,7 +560,10 @@
           live: mix(from.live, to.live, k),
         });
       }
-      if (t === 1) motion = null;
+      if (t === 1) {
+        stage.toggleAttribute("data-cr-full-panel", motion.full);
+        motion = null;
+      }
     }
     function first(id, visible) {
       return panels.get(id).spread.items.find(p => visible(p.index))?.index ?? -1;
@@ -578,7 +593,9 @@
       const current = panels.get(id);
       const next = overview && browse >= 0 && visible(browse) ? panels.get(slides[browse].id) : current;
       const spread = shot(next, step, true, visible);
-      const poses = overview ? fitPage(spread) : shot(next, step, false, visible);
+      const beat = next.beats.get(step);
+      const full = !overview && (beat === undefined || beat === "panel");
+      const poses = overview ? fitPage(spread) : shot(next, step, false, visible, full);
       const shown = new Set(poses.map(p => p.panel));
       const cut = immediate || !active || next.spread.camera === "cut";
       const turning = !cut && active.spread !== next.spread;
@@ -588,6 +605,7 @@
       const followFocus = overview && (!stage.hasAttribute("data-overview") || active?.spread !== next.spread) &&
         (stage.contains(document.activeElement) || stage.previousElementSibling?.matches(":is(.cg-screen, .cr-repotown-backdrop):focus-within"));
       stage.toggleAttribute("data-overview", overview);
+      stage.removeAttribute("data-cr-full-panel");
       const paths = new Map();
       const axis = next.spread.band === active?.spread.band ? "x" : "y";
       const direction = next.index > active?.index ? 1 : -1;
@@ -631,13 +649,16 @@
       const target = paths.get(next);
       const camera = target && (turning || tracking) ? flight(active, next, target) : null;
       active = next;
-      motion = { start: performance.now(), paths, camera };
+      motion = { start: performance.now(), paths, camera, full, framing };
       frame(motion.start, !paths.size);
       if (followFocus) mounted.get(next).mat.firstElementChild.focus({ preventScroll: true });
     }
     function clear() {
       motion = active = null;
       stage.removeAttribute("data-overview");
+      stage.removeAttribute("data-cr-full-panel");
+      stage.style.removeProperty("--cr-framing");
+      framing = 1;
       for (const p of mounted.keys()) drop(p);
       style.remove();
     }

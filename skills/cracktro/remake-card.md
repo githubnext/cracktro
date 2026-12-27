@@ -1,5 +1,5 @@
 ---
-keywords: remake card, slide producer, rank refinement, card/finish.mjs, workspace preview, dossier, slide list, runtime contract, paper illustrations, engine selection
+keywords: remake card, slide producer, rank refinement, card/finish.mjs, workspace preview, dossier, SVG minimization, runtime integration, paper illustrations, engine selection
 ---
 
 # One slide: producer card
@@ -136,6 +136,32 @@ Review `<id>.sheet.png` first; open full frames for marked or unclear cells.
 
 For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-delivery-modes).
 
+## Minimize the rendered layout
+
+After the first render, before Rank, have the visual reviewer inspect `<id>.sheet.png`
+and describe the layout, repeated elements and connections across steps. Match those
+regions to the slide source and diagnostics; a screenshot alone cannot identify a helper.
+Work within the brief; don't restyle or edit frozen slides. For each distinct visual
+job (not each node), replace raw SVG and local helpers with a smaller equivalent
+from the pinned runtime where it fits:
+
+- Repeated text styling → `svgLabel`; hand-built glyphs → [semantic icons](icons.md).
+- Card links → `connect`; SVG wires and workflow nodes → [aw builders](mechanics-diagrams.md).
+- Routed technical layouts → [CracktroDiagram](technical-diagrams.md); data layouts →
+  [CracktroViz](visualization-engines.md). Keep custom paint when the runtime owns layout.
+
+Remove obsolete geometry, CSS and handlers. Rerun finish after edits; compare the same
+steps in both themes, Back, still and reduced motion. Preserve meaning, placement,
+evidence targets, accessible labels and interaction. Revert a substitution that loses
+behavior. Keep original artwork when no equivalent fits.
+
+Record the **final** layout as `layoutReview` alongside (not inside) `scores`:
+`[{"role":"lane labels","feature":"svgLabel","status":"reused","reason":"One style for all lanes"}]`.
+Group repeats. Name the API used or considered: `reused` for runtime-owned work,
+`missed` for replaceable raw SVG still present (explain the blocker), `custom` for
+necessary bespoke work (name the mismatch). Use `[]` for no relevant roles; omit
+and report blocked if uninspected. Never count runtime-generated SVG as a miss.
+
 ## Rank and return
 
 Target **85/100**; floor **70/100**, boringness **≤1/3**. Coordinator checks 85+ distribution.
@@ -143,7 +169,8 @@ Send fresh read-only reviewer (small/high) audience, context, `story-rank.md` §
 inspect both final themes and flagged steps together.
 Return coverage and `clean` or findings apart from scores; recheck fixes.
 No images/delegation → request reviewer from coordinator or report blocked.
-Save `{id,scores,why,fix}`; rerun finish with `--scores "$SCORES_FILE"`. No staging.
+Append your `layoutReview` to the returned review without changing reviewer fields;
+rerun finish with `--scores "$SCORES_FILE"`. Return integration score and inventory path. No staging.
 Coordinator alone stores scores. Return ignored files separately; never commit scratch. Report `rank-total`,
 `node-check`, `story-check` (explicitly **no rank gate**), `evidence` (zero panels = skip), `voice`,
 `walk`, `smoke`, `overflow`, `diagnose`, `shoot-light`, `shoot-dark` and host checks separately

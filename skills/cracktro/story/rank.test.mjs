@@ -682,6 +682,22 @@ test("liveness CLI gates the full extract without editorial scores", async t => 
   assert.equal(revisionOutput[0].revision, revision);
 });
 
+test("layout review counts reusable roles without penalizing bespoke artwork or changing Rank", () => {
+  const role = { role: "links", feature: "aw.wire", status: "reused", reason: "Replaced path loop" };
+  const art = { role: "hero", feature: "icons.svg", status: "custom", reason: "No matching silhouette" };
+  const review = layoutReview => ({ id: "s", scores: full, layoutReview });
+  const row = rank([], [review([role, art, { ...role, role: "return links", status: "missed" }])])[0];
+  assert.equal(row.total, 100);
+  assert.deepEqual(row.integration, { score: 50, reused: 1, missed: 1, custom: 1 });
+  assert.deepEqual(validate(null, [row]), []);
+  assert.match(validate(null, [{ ...row, integration: { ...row.integration, score: 100 } }]).join(), /must match layoutReview/);
+  for (const roles of [[], [art]]) assert.equal(rank([], [review(roles)])[0].integration.score, null);
+  assert.match(validate(null, [review([role, { ...role, role: " Links " }])]).join(), /duplicate layoutReview/);
+  for (const invalid of [null, [null], [{ ...art, reason: "" }], [{ ...role, status: "done" }]]) {
+    assert.match(validate(null, [review(invalid)]).join(), /layoutReview/);
+  }
+});
+
 test("rank --summary keeps detailed scores on disk and reports deck coverage, not just remake candidates", async t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-summary-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -749,6 +765,14 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   assert.equal(rows.length, 3);
   assert.equal(rows.find(row => row.id === "s").why, title.why);
   assert.equal(rows.at(-1).cached, "2026-12-07");
+  const layoutReview = [{ role: "labels", feature: "svgLabel", status: "missed", reason: "Inline text loop" }];
+  writeFileSync(scores, JSON.stringify([{ ...title, layoutReview }, { ...title, id: "ice", layoutReview }]));
+  const audited = [];
+  assert.equal(await main(args, line => audited.push(JSON.parse(line))), 0);
+  assert.deepEqual(audited[0].integration, {
+    score: 0, reused: 0, missed: 1, custom: 0, reviewed: 1, unreviewed: ["body"], candidates: ["s"],
+  });
+  assert.equal(JSON.parse(readFileSync(out, "utf8")).find(row => row.id === "s").integration.score, 0);
   await assert.rejects(main([...args, "--worst", "1"]), /--worst separately/);
   writeFileSync(scores, JSON.stringify([title, title]));
   assert.equal(await main(args, line => lines.push(line)), 1);

@@ -472,6 +472,25 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
   return { records, missing };
 }
 
+// Count layout roles, not SVG descendants: runtime builders emit SVG too.
+export function runtimeIntegration(roles) {
+  const reused = roles.filter(role => role.status === "reused").length;
+  const missed = roles.filter(role => role.status === "missed").length;
+  const eligible = reused + missed;
+  return { score: eligible ? Math.round(100 * reused / eligible) : null, reused, missed, custom: roles.length - eligible };
+}
+
+function integrationSummary(rows) {
+  const reviewed = rows.filter(row => row.layoutReview);
+  if (!reviewed.length) return {};
+  return { integration: {
+    ...runtimeIntegration(reviewed.flatMap(row => row.layoutReview)),
+    reviewed: reviewed.length,
+    unreviewed: rows.filter(row => !row.layoutReview).map(row => row.id),
+    candidates: reviewed.filter(row => row.integration.missed).map(row => row.id),
+  } };
+}
+
 // Without records, check the review itself before selecting a single slide.
 export function validate(records, scores) {
   const errors = [],
@@ -480,6 +499,23 @@ export function validate(records, scores) {
   for (const s of scores) {
     if (ids && !ids.has(s.id)) errors.push(`${s.id}: unknown slide id`);
     errors.push(...imageErrors(ids?.get(s.id), s));
+    if (s.layoutReview !== undefined) {
+      const roles = new Set();
+      if (!Array.isArray(s.layoutReview)) errors.push(`${s.id}: layoutReview must be an array`);
+      else for (const item of s.layoutReview) {
+        if (!["reused", "missed", "custom"].includes(item?.status) ||
+            ![item.role, item.feature, item.reason].every(value => typeof value === "string" && value.trim())) {
+          errors.push(`${s.id}: layoutReview needs role, feature, reason and status reused, missed or custom`);
+          continue;
+        }
+        const key = item.role.trim().toLowerCase();
+        if (roles.has(key)) errors.push(`${s.id}: duplicate layoutReview role ${key}`);
+        roles.add(key);
+      }
+    }
+    if (Object.hasOwn(s, "integration") && (!Array.isArray(s.layoutReview) ||
+        s.layoutReview.some(item => !item) || !isDeepStrictEqual(s.integration, runtimeIntegration(s.layoutReview))))
+      errors.push(`${s.id}: integration must match layoutReview`);
     if (seen.has(s.id)) errors.push(`${s.id}: scored twice`);
     seen.add(s.id);
     for (const [k, c] of Object.entries(CRITERIA)) {
@@ -503,7 +539,11 @@ const concerns = row => row.flags.filter(flag => flag !== "static").length;
 export function rank(records, scores) {
   const byId = new Map(records.map(r => [r.id, r]));
   return scores
-    .map(s => ({ ...s, total: total(s.scores), boringness: boringness(s.scores), kind: byId.get(s.id)?.kind ?? "slide", heading: byId.get(s.id)?.heading ?? "", frozen: !!byId.get(s.id)?.frozen, flags: byId.get(s.id)?.flags ?? [] }))
+    .map(s => ({
+      ...s, ...(s.layoutReview ? { integration: runtimeIntegration(s.layoutReview) } : {}),
+      total: total(s.scores), boringness: boringness(s.scores), kind: byId.get(s.id)?.kind ?? "slide",
+      heading: byId.get(s.id)?.heading ?? "", frozen: !!byId.get(s.id)?.frozen, flags: byId.get(s.id)?.flags ?? [],
+    }))
     .sort((a, b) => a.total - b.total || a.scores.thesis + a.scores.arc - (b.scores.thesis + b.scores.arc) || concerns(b) - concerns(a) || a.id.localeCompare(b.id));
 }
 
@@ -901,6 +941,7 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
       log(JSON.stringify({
         ranked: current.length,
         ...summary,
+        ...integrationSummary(current),
         missing,
         liveness: reportLiveness,
         path: o.json,

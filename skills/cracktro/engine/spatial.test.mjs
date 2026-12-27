@@ -155,6 +155,20 @@ test("authored boxes, nested anchors and overview are build projections, not add
   assert.deepEqual(shot(p, 1, true, all), shot(p, 0, false, all));
 });
 
+test("live panel framing fills the design stage without distorting the neighboring camera poses", () => {
+  const panels = compose(story.slice(0, 2), { panels: {
+    title: { box: [0, 0, 1] },
+    one: { box: [1.2, .3, .7], beats: { 1: "panel" } },
+  } });
+  const p = panels.get("one");
+  for (const step of [0, 1]) {
+    const [neighbor, focus] = shot(p, step, false, all, true);
+    assert.deepEqual(focus, { panel: p, x: 0, y: 0, size: 1 });
+    assert.equal(neighbor.size, 1 / p.size);
+    assert.ok(neighbor.x + neighbor.size <= 0);
+  }
+});
+
 test("invalid geometry and orphaned camera references are rejected", () => {
   const plan = one => compose(story, { panels: { one } });
   assert.throws(() => plan({ box: [0, 0, 1] }), /overlapping/);
