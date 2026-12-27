@@ -12,6 +12,10 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- The slide map no longer has break timer presets or a B shortcut for them.
+  Open the timer with Ctrl+3 or **More tools → Break timer**, then adjust the
+  length with the arrow keys. Open **Tours** or press T before selecting a
+  tour in the slide map; D still opens **Design a view** directly.
 - [Spatial previews](mechanics-spatial.md#responsive-thumbnails-for-large-decks)
   can discard and rebuild unvisited panels. Move one-time side effects out
   of `build` and into the appropriate lifecycle hook. For builders that
