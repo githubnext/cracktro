@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -68,7 +68,7 @@ test("@browser finish checks both themes and refreshes only the target; shared s
     "PASS syntax", "PASS story-check", "SKIP evidence", "PASS verify", "PASS reading",
     "SKIP rank-total", "Commit candidates", "PASS title",
   ]);
-  assert.match(lines[3], /title light ok .*title dark ok /);
+  assert.match(lines[3], /title pref=light ok .*title pref=dark ok /);
   const report = JSON.parse(readFileSync(lines[3].split("; ").at(-2), "utf8"));
   assert.deepEqual(report.signals.records.map(r => r.id), ["title"]);
   assert.deepEqual(Object.keys(report.diagnose.themes), ["light", "dark"]);
@@ -121,4 +121,38 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   const boring = run("title", "--shared", "--scores", scores);
   assert.equal(boring.status, 1);
   assert.match(boring.stderr, /^FAIL rank-total: boringness 2\/3 exceeds 1/m);
+});
+
+test("@browser shared finish previews a nested workspace member without a built runtime", async t => {
+  let chromium;
+  try {
+    chromium = await loadPlaywright();
+  } catch (error) {
+    return t.skip(error.message);
+  }
+  const chrome = findChrome() || chromium.executablePath();
+  if (!existsSync(chrome)) return t.skip(`No Chromium at ${chrome}`);
+  const root = mkdtempSync(join(realpathSync(tmpdir()), "cracktro workspace card "));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const skill = join(root, ".agents/skills/cracktro");
+  cpSync(here("../"), skill, { recursive: true, filter: path => !path.endsWith("node_modules") });
+  writeFileSync(join(skill, "SKILL.md"), "---\nmetadata:\n    github-repo: githubnext/cracktro\n    github-ref: refs/tags/v1.2.3\n---\n");
+  const env = { ...process.env, TMPDIR: root, TMP: root, TEMP: root, CHROME_PATH: chrome,
+    CRACKTRO_NODE_MODULES: process.env.CRACKTRO_NODE_MODULES || here("../node_modules") };
+  const member = join(root, "talks/nested");
+  mkdirSync(member, { recursive: true });
+  writeFileSync(join(root, "cracktro.workspace.json"), JSON.stringify({ release: "v1.2.3" }));
+  writeFileSync(join(member, "Cracktro.md"), "---\npage: custom-route\n---\n# Nested\n");
+  execFileSync(process.execPath, [join(skill, "workspace.mjs"), "scaffold", "talks/nested"], { cwd: root, env });
+  const captions = join(member, "public/captions.js");
+  const before = readFileSync(captions, "utf8");
+  const result = spawnSync(process.execPath, [join(skill, "card/finish.mjs"), "title", "--shared"],
+    { cwd: member, env, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /title pref=light ok .*title pref=dark ok /);
+  const report = JSON.parse(readFileSync(result.stdout.match(/; ([^;]+verify\.json);/)[1], "utf8"));
+  assert.equal(new URL(report.url).pathname, "/custom-route/");
+  assert.deepEqual(report.signals.records.map(record => record.id), ["title"]);
+  assert.equal(readFileSync(captions, "utf8"), before);
+  assert.ok(!readdirSync(root).some(name => name.startsWith(".cracktro-stage-") || name === ".cracktro-output"));
 });

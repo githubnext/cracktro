@@ -16,7 +16,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
+import { findLayoutRoot, loadLayout } from "../build/layout.js";
 import { RANK_FLOOR, RANK_TARGET, RUBRIC, boringness, summarizeRanks, total as rankTotal } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
 import { inspectBands } from "../build/deck.js";
@@ -490,9 +490,8 @@ export function load(paths) {
 export function defaultPaths(root = findLayoutRoot(process.cwd()), deck = "") {
   if (!root && !deck) return [];
   const layout = root ? loadLayout(root) : null;
-  const options = root ? readLayout(readFileSync(join(root, LAYOUT), "utf8")) : {};
   const deckDir = deck ? resolve(deck) : layout.deck;
-  const configured = options.stories && (!deck || deckDir === layout.deck) ? resolve(root, options.stories) : "";
+  const configured = layout?.stories && (!deck || deckDir === layout.deck) ? layout.stories : "";
   const candidates = [configured, join(deckDir, "stories"), join(root || dirname(deckDir), ".cracktro-work", "stories")].filter(Boolean);
   const refresh = join(deckDir, "refresh");
   const includeRefresh = paths => {

@@ -207,6 +207,43 @@ test("sampled chart motion needs repeated visible mark changes in one timed step
   assert.deepEqual(records.map(r => r.chartMotion), [{ total: 4, animated: 1 }, { total: 4, animated: 0 }]);
 });
 
+test("only advancing visible runtime tweens earn chart and step motion", async () => {
+  const { rank, slides: [a, b] } = page();
+  for (const slide of [a, b]) {
+    const clocks = ["frozen", "hidden", "short", "delay", "instant", "static"];
+    if (slide === a) clocks.push("advancing");
+    const charts = clocks.map(() => ({}));
+    const query = slide.el.querySelectorAll;
+    slide.el.querySelectorAll = sel => sel === "[data-cr-chart]" ? charts : query(sel);
+    const effects = clocks.map((clock, i) => ({
+      playState: "paused", currentTime: 0,
+      effect: {
+        target: {
+          closest: sel => sel === "[data-cr-chart]" ? charts[i] : null,
+          matches: sel => sel === "[data-cr-chart-mark]",
+          checkVisibility: () => clock !== "hidden",
+        },
+        getComputedTiming: () => ({
+          duration: clock === "short" ? 100 : 420, iterations: 1,
+          progress: clock === "delay" ? null : effects[i].currentTime / 420,
+        }),
+        getKeyframes: () => [{ transform: "scaleX(0)" }, { transform: clock === "static" ? "scaleX(0)" : "scaleX(1)" }],
+      },
+    }));
+    slide.el.getAnimations = () => slide.step === 1 ? effects : [];
+    slide.el.pending = () => {
+      if (slide.step === 1) effects.forEach((effect, i) => {
+        if (clocks[i] !== "frozen") effect.currentTime = clocks[i] === "instant" ? 420 : effect.currentTime + 60;
+      });
+      return [];
+    };
+  }
+  const records = await plain(rank.extract(fast));
+  assert.deepEqual(records.map(r => r.chartMotion), [{ total: 7, animated: 1 }, { total: 6, animated: 0 }]);
+  assert.deepEqual(records.map(r => r.stepMotion), [{ changed: 4, moving: 1 }, { changed: 4, moving: 0 }]);
+  assert.equal(records[1].animated, false);
+});
+
 test("a step's geometric animation is motion; an opacity crossfade is still a switch", async () => {
   const { rank, slides: [a, b] } = page();
   const anim = (key, values) => ({

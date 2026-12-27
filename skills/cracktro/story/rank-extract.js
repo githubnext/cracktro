@@ -14,9 +14,9 @@
   const text = el => (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
   const words = t => (t ? t.split(" ").length : 0);
   // The runtime animates kickers and headline letters even on an otherwise static slide.
-  const moving = el => !!el.getAnimations?.({ subtree: true }).some(a => {
+  const moving = (el, animations) => animations.some(a => {
     const target = a.effect?.target;
-    return a.playState === "running" && target && target !== el && !target.closest(".kicker, .ch, [data-ct-image], img, video") &&
+    return target && target !== el && !target.closest(".kicker, .ch, [data-ct-image], img, video") &&
       !target.querySelector?.("[data-ct-image], video") &&
       !("transitionProperty" in a);
   });
@@ -26,10 +26,27 @@
   const GEOMETRY = ["transform", "translate", "scale", "rotate", "clipPath", "strokeDashoffset", "offsetDistance", "d",
     "left", "top", "width", "height", "x", "y", "cx", "cy", "r"];
   const varies = (frames, key) => new Set(frames.map(frame => frame[key]).filter(value => value !== undefined)).size > 1;
+  // The runtime seeks paused --cr-tween copies. Require the same visible effect
+  // to advance through an intermediate frame, not just jump to its final state.
+  function activeAnimations(el, previous) {
+    return (el.getAnimations?.({ subtree: true }) ?? []).filter(a => {
+      if (a.playState === "running") return true;
+      if (!previous || a.playState !== "paused" || !Number.isFinite(a.currentTime)) return false;
+      const { duration, iterations, progress } = a.effect.getComputedTiming();
+      if (!(duration >= 200 && Number.isFinite(duration) && Number.isFinite(iterations)) ||
+          !a.effect.target?.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false;
+      const last = previous.get(a);
+      previous.set(a, { time: a.currentTime, progress });
+      if (!last || a.currentTime <= last.time || progress === last.progress ||
+          !(progress > 0 && progress < 1)) return false;
+      const frames = a.effect.getKeyframes();
+      return [...GEOMETRY, "opacity"].some(key => varies(frames, key));
+    });
+  }
   // new running step animations: [animation, "geometry" | "custom"]
-  const stepAnimations = el => (el.getAnimations?.({ subtree: true }) ?? []).flatMap(a => {
+  const stepAnimations = (el, animations) => animations.flatMap(a => {
     const target = a.effect?.target;
-    if (a.playState !== "running" || !target || target === el || target.closest?.(".kicker, .ch, [data-ct-image], img, video")) return [];
+    if (!target || target === el || target.closest?.(".kicker, .ch, [data-ct-image], img, video")) return [];
     const duration = a.effect.getComputedTiming?.().duration;
     if (!(duration >= 200 && Number.isFinite(duration))) return [];
     const frames = a.effect.getKeyframes?.() ?? [];
@@ -82,14 +99,14 @@
   const stageMedia = () => typeof document === "undefined" ? [] :
     Array.from(document.querySelectorAll(MEDIA)).filter(m => !m.closest(".slide") && m.checkVisibility?.() !== false);
   const chartSelector = "[data-cr-chart]";
-  function chartMotion(el, seen) {
+  function chartMotion(el, seen, animations) {
     for (const chart of Array.from(el.querySelectorAll?.(chartSelector) || [])) {
       if (!seen.has(chart)) seen.set(chart, false);
     }
-    for (const animation of el.getAnimations?.({ subtree: true }) ?? []) {
+    for (const animation of animations) {
       const effect = animation.effect;
       const target = effect?.target;
-      if (!target?.matches?.("[data-cr-chart-mark]") || animation.playState !== "running" ||
+      if (!target?.matches?.("[data-cr-chart-mark]") ||
           !target.checkVisibility({ visibilityProperty: true })) continue;
       const chart = target.closest(chartSelector);
       if (target === chart || !seen.has(chart) || seen.get(chart)) continue;
@@ -167,11 +184,14 @@
       // Sample before settling: a short in-slide build may already be over at capture.
       const charts = new Map();
       const images = new Set();
+      const previous = accessibility || motion.reduced ? null : new WeakMap();
+      let animations;
       const sample = () => {
-        chartMotion(s.el, charts);
+        animations = activeAnimations(s.el, previous);
+        chartMotion(s.el, charts, animations);
         for (const frame of Array.from(s.el.querySelectorAll("[data-ct-image]")))
           images.add(frame.dataset.ctImage);
-        return moving(s.el);
+        return moving(s.el, animations);
       };
       let animated = sample() || typeof s.tick === "function";
       await wait(settle);
@@ -201,7 +221,7 @@
       let steps = 0;
       while (steps < maxSteps && typeof s.onNext === "function") {
         const before = watch?.count() ?? 0;
-        const running = new Set(stepAnimations(s.el).map(([a]) => a));
+        const running = new Set(s.el.getAnimations?.({ subtree: true }));
         if (!s.onNext()) break;
         steps++;
         animated = sample() || animated;
@@ -209,7 +229,7 @@
         // custom-property animations of this step and where their boxes started
         const custom = new Map();
         const look = () => {
-          for (const [a, kind] of stepAnimations(s.el)) {
+          for (const [a, kind] of stepAnimations(s.el, animations)) {
             if (running.has(a)) continue;
             if (kind === "geometry") moved = true;
             else if (!custom.has(a)) custom.set(a, boxes(a.effect.target));

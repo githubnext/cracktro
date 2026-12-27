@@ -1428,6 +1428,48 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         className: "diagram", label: "Diagram", html: "1",
       });
     });
+    await t.test("shared kit labels, local slider keys and opt-in still marks", async () => {
+      const p = await page("?motion=1");
+      const result = await p.evaluate(() => {
+        const { h, svgLabel, rangeInput } = window.connectorKit;
+        const label = svgLabel({ fill: "teal", "text-anchor": "middle" });
+        const a = label(1, 2, "<b>literal</b>", { fill: "orange" });
+        const b = label(3, 4, 0);
+        const values = [], keys = [];
+        const bounds = { min: 0, max: 2, value: 0, step: .5 };
+        const slider = rangeInput("Penalty", bounds, value => values.push(value));
+        const host = h("div", {}, slider);
+        host.addEventListener("keydown", event => keys.push(event.key));
+        for (const key of ["ArrowRight", "Home", "End", "PageUp", "PageDown", "Tab"])
+          slider.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+        slider.value = "1.5";
+        slider.dispatchEvent(new Event("input"));
+        const mark = h("span", { class: "cr-motion", style: { "--cr-tween": "opacity 1s", animationName: "probe" } });
+        host.append(mark);
+        document.querySelector(".fixture").append(host);
+        const motion = () => [getComputedStyle(mark).animationName, getComputedStyle(mark).getPropertyValue("--cr-tween").trim()];
+        const live = motion();
+        host.classList.add("cr-still");
+        const still = motion();
+        host.classList.remove("cr-still");
+        return {
+          labels: [a instanceof SVGTextElement, a.textContent, a.childElementCount, a.getAttribute("fill"),
+            b.textContent, b.getAttribute("fill"), b.getAttribute("text-anchor"), b.getAttribute("x")],
+          slider: [slider.type, slider.getAttribute("aria-label"), values, keys], live, still, restored: motion(),
+        };
+      });
+      assert.deepEqual(result, {
+        labels: [true, "<b>literal</b>", 0, "orange", "0", "teal", "middle", "3"],
+        slider: ["range", "Penalty", [1.5], ["Tab"]],
+        live: ["probe", "opacity 1s"], still: ["none", "none"], restored: ["probe", "opacity 1s"],
+      });
+      const reduced = await page("?motion=0");
+      assert.equal(await reduced.evaluate(() => {
+        const mark = window.connectorKit.h("span", { class: "cr-motion", style: { animationName: "probe" } });
+        document.querySelector(".fixture").append(mark);
+        return getComputedStyle(mark).animationName;
+      }), "none");
+    });
     await t.test("flow fragments keep wire labels adjacent and race laps append independent SVG marks", async () => {
       const p = await page("?motion=0");
       const result = await p.evaluate(() => {
