@@ -167,7 +167,8 @@
       const meta = list[i];
       if (run) run.at = i;
       if (only && !only.includes(meta.id)) continue;
-      if (deck.slides[i].el.classList?.contains("cr-bib-auto")) continue;
+      const cls = deck.slides[i].el.classList;
+      if (cls?.contains("cr-bib-auto") || cls?.contains("cr-ontology")) continue;
       // go(i) does nothing on the current slide and a backward jump runs enter(-1), which lands on the last step:
       // arrive from i - 1 so step 0 is recorded; slide 0 has no predecessor, so it is re-entered forwards in place
       const reenter = i === 0 && deck.current() >= 0;

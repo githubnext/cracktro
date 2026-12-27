@@ -90,10 +90,12 @@ test("an image visible only at an intermediate step still needs review", async (
   assert.equal(second.images, undefined);
 });
 
-test("the built-in bibliography does not count as an authored story slide", async () => {
-  const { rank, slides } = page();
-  slides[1].el.classList = { contains: name => name === "cr-bib-auto" };
-  assert.deepEqual((await plain(rank.extract(fast))).map(r => r.id), ["a"]);
+test("the built-in bibliography and ontology do not count as authored story slides", async () => {
+  for (const name of ["cr-bib-auto", "cr-ontology"]) {
+    const { rank, slides } = page();
+    slides[1].el.classList = { contains: c => c === name };
+    assert.deepEqual((await plain(rank.extract(fast))).map(r => r.id), ["a"]);
+  }
 });
 
 test("extract measures a deferred slide after navigation builds it, not its shell", async () => {

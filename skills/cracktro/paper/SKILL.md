@@ -22,7 +22,7 @@ draft-first path:
 
 1. Pin and inspect the paper (§1). Keep one transfer goal, a small slide cap
    and a private claim → source locator → slide map. The cap counts authored
-   slides; the runtime's automatic Bibliography slide is extra. Mark synthetic examples
+   slides; the runtime's automatic Bibliography and Ontology slides are extra. Mark synthetic examples
    visibly and record important exclusions. Don't turn uncertain claims into
    facts or omit evidence that reverses the takeaway.
 2. Write one compact arc and storyboard the interactions before scaffolding.
