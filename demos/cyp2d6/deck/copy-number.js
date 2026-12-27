@@ -23,7 +23,7 @@ window.CracktroDeck.slide({
     .cn-body:is([data-step="2"], [data-step="3"]) .cn-two,
     .cn-body[data-step="3"] .cn-three { opacity:1; transform:none; }
   `,
-  build({ h, s, stepper, cypHead, cypFoot }) {
+  build({ h, s, stepper, preview, cypHead, cypFoot }) {
     const text = (cls, x, y, value) => s("text", { class:cls, x, y, "text-anchor":"middle" }, value);
     const cases = [
       { sample:"A", copies:1, change:"*5 deletion", genotype:"*1/*5", phenotype:"Intermediate" },
@@ -66,7 +66,7 @@ window.CracktroDeck.slide({
             text("cn-call", x, 561, phenotype),
             text("cn-score", x, 607, `AS ${copies}`)));
       }));
-    const body = h("div", { class:"cn-body", "data-step":"0" }, svg);
+    const body = h("div", { class:"cn-body", "data-step":"0" }, preview(svg, "visual"));
     const el = h("section", { class:"slide cyp" },
       cypHead(h, "Figures 1 and 5A · structural variants", "One SNV result, three phenotypes",
         "In these examples, the copy count changes the call."),

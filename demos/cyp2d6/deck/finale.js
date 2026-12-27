@@ -42,7 +42,7 @@ window.CracktroDeck.slide({
       .cyp .fn-pheno { --cr-tween:none; }
     }
   `,
-  build({ h, s, stepper, cypFoot, sample }) {
+  build({ h, s, stepper, preview, cypFoot, sample }) {
     const ast = () => h("span", { class:"ast", "aria-hidden":"true" }, "*");
     const geno = h("p", { class:"fn-geno", "aria-label":"CYP2D6 star 1 slash star 10" }, ast(), "1/", ast(), "10");
     const stars = h("b", { class:"fn-stars", "aria-label":"footnote marks" });
@@ -96,8 +96,8 @@ window.CracktroDeck.slide({
     const prompt = h("p", { class:"fn-prompt" }, "What would you need to know before trusting this?");
     const el = h("section", { class:"slide cyp" },
       h("div", { class:"fn-stage" },
-        h("div", { class:"fn-report" }, h("p", { class:"lab" }, "Fictional report", h("span", {}, "CYP2D6")), geno, pheno),
-        h("div", { class:"fn-mid" }, star),
+        preview(h("div", { class:"fn-report" }, h("p", { class:"lab" }, "Fictional report", h("span", {}, "CYP2D6")), geno, pheno), "title"),
+        h("div", { class:"fn-mid" }, preview(star, "visual", undefined, [0, 0, .36, 1])),
         h("div", { class:"fn-end" }, prompt, punch)),
       cypFoot(h, "Figures 2, 1 and 5A · CPIC–DPWG genotype-to-phenotype consensus", "Nofziger et al. (2020)"));
     let shown = 0;

@@ -19,7 +19,7 @@ window.CracktroDeck.slide({
     .al-why { font-size:26px; min-height:110px; }
     .al-rules { display:flex; gap:12px; }
   `,
-  build({ h, s, stepper, cypHead, cypFoot, cypGlide }) {
+  build({ h, s, stepper, preview, cypHead, cypFoot, cypGlide }) {
     const W = 120, X0 = 110, Y = 150;
     const ref = ["A", "G", "G", "G", "A"];
     const pos = [1974, 1975, 1976, 1977, 1978];
@@ -62,7 +62,7 @@ window.CracktroDeck.slide({
     const el = h("section", { class:"slide cyp" },
       cypHead(h, "Figure 3 · alignment and coordinates", "One extra G, two names. PharmVar picks 3′.",
         "Same frameshift, same sequence. Only the label moves, unless everyone uses one rule."),
-      h("div", { class:"al-body" }, svg,
+      h("div", { class:"al-body" }, preview(svg, "visual"),
         h("div", { class:"al-side" }, h("p", { class:"lab" }, "Name the insertion"),
           h("div", { class:"al-rules", role:"group", "aria-label":"Alignment rule" }, ...btns), name, why)),
       cypFoot(h, "*20 = g.1977_1978insG · *9’s 3-bp deletion has the same ambiguity · Figure 3"));

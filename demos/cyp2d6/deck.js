@@ -35,7 +35,7 @@
     @media (prefers-reduced-motion:reduce) { .cyp * { animation:none !important; --cr-tween:none !important; } }
   `;
   const head = (h, kicker, heading, lead) => h("header", {},
-    h("p", { class:"cyp-kicker" }, kicker), h("h2", {}, heading), lead ? h("p", { class:"cyp-lead" }, lead) : null);
+    h("p", { class:"cyp-kicker" }, kicker), CracktroDeck.preview(h("h2", {}, heading), "title"), lead ? h("p", { class:"cyp-lead" }, lead) : null);
   const foot = (h, text, credit = "Nofziger et al., 2020", prefix = "") =>
     h("p", { class:"cyp-foot" }, prefix, CracktroDeck.hbib("nofziger-2020", credit), " · ", text);
   const star = (h, text) => h("span", { class:"star" }, text);

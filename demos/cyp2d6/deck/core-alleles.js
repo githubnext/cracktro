@@ -18,7 +18,7 @@ window.CracktroDeck.slide({
     .ca-map:not([data-step="0"]) .ca-splice,
     .ca-map[data-step="2"] .ca-compare { opacity:1; transform:none; }
   `,
-  build({ h, s, stepper, cypHead, cypFoot }) {
+  build({ h, s, stepper, preview, cypHead, cypFoot }) {
     const text = (cls, x, y, value, anchor = "start") =>
       s("text", { class:cls, x, y, "text-anchor":anchor }, value);
     const exons = [[272, 94], [464, 90], [652, 124], [991, 113], [1172, 100], [1378, 161]];
@@ -53,7 +53,7 @@ window.CracktroDeck.slide({
         s("path", { d:`M${codingX - 8} 514h16`, stroke:"var(--muted)", "stroke-width":4 }),
         text("ca-detail", spliceX, 575, "Shared", "middle"),
         text("ca-detail", codingX, 575, "Not in *41 core", "middle")));
-    const map = h("div", { class:"ca-map", "data-step":"0" }, svg);
+    const map = h("div", { class:"ca-map", "data-step":"0" }, preview(svg, "visual"));
     const el = h("section", { class:"slide cyp" },
       cypHead(h, "Figure 4 · core alleles", "Full-length evidence revealed what *32 shares with *41"),
       map,

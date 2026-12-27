@@ -29,7 +29,7 @@ window.CracktroDeck.slide({
     .hook-result { opacity:0; transform:translateY(28px); --cr-tween:transform .34s ease-out, opacity .3s; }
     .hook-stage[data-step="2"] .hook-result { opacity:1; transform:none; transition-delay:.9s; }
   `,
-  build({ h, s, uid, url, stepper, cypHead, cypFoot }) {
+  build({ h, s, uid, url, stepper, preview, cypHead, cypFoot }) {
     const left = uid("hook-left"), right = uid("hook-right");
     const text = (x, y, value, attrs) => s("text", { x, y, fill:"var(--ink)", ...attrs }, value);
     const zone = (x, width, color, label) => s("g", {},
@@ -82,7 +82,7 @@ window.CracktroDeck.slide({
       text(850, 660, "CONSENSUS: AS 1 IS INTERMEDIATE", { class:"hook-result", "text-anchor":"middle", "font-size":46, "font-weight":850, fill:"var(--blue-ink)" }));
     const el = h("section", { class:"slide cyp" },
       cypHead(h, "Genotype-to-phenotype translation", "One score, two labels, until consensus drew the line."),
-      stage, cypFoot(h, "Genotype-to-phenotype translation · stamps illustrate pre-consensus labels"));
+      preview(stage, "visual"), cypFoot(h, "Genotype-to-phenotype translation · stamps illustrate pre-consensus labels"));
     const labels = [
       "*1/*5 gives activity score 1. The pin waits above the space where the consensus ruler will appear.",
       "Before consensus, the same activity score of 1 could be labelled either intermediate or normal.",
