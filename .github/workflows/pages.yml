@@ -35,6 +35,10 @@ jobs:
           path: .cracktro-output
           key: cracktro-site-${{ github.sha }}
           restore-keys: cracktro-site-
+      - name: Install browser for spatial previews
+        run: |
+          npm ci --prefix skills/cracktro --ignore-scripts --no-audit --no-fund
+          skills/cracktro/node_modules/.bin/playwright install --with-deps chromium --only-shell
       - name: Check paper evidence and build the workspace
         run: node .github/scripts/pages-demos.mjs
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

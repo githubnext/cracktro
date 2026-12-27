@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { isMain } from "./is-main.mjs";
+import { publishThumbnails } from "./thumbnails.mjs";
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
 //   node <skill-dir>/scaffold.mjs [--root DIR] [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light [--skin NAME] | --reading [--only ID] | --validate-sources | --version]
@@ -1077,6 +1078,7 @@ export async function stageDeck({
   selected = [],
   voice,
   syncScripts = false,
+  thumbnails = false,
   offline = false,
   base,
   page,
@@ -1192,7 +1194,9 @@ export async function stageDeck({
   if (html.includes('src="./reading.js"')) {
     writeFileSync(join(stagedDeck, "reading.js"), renderReading(result.slides));
   }
-  return { ...result, indexFile, captionsFile, outDir: config.outDir, stagedDeck, modules, release };
+  const staged = { ...result, indexFile, captionsFile, outDir: config.outDir, stagedDeck, modules, release };
+  if (thumbnails) await publishThumbnails(config.outDir, [staged]);
+  return staged;
 }
 
 // Read only the generated JSON assignment, never execute a deck's script.
@@ -1254,6 +1258,7 @@ if (isMain(import.meta.url)) {
       "validate-sources": { type: "boolean", default: false },
       "accept-localization": { type: "string", multiple: true },
       stage: { type: "string" },
+      thumbnails: { type: "boolean" },
       offline: { type: "boolean" },
       base: { type: "string" },
       page: { type: "string" },
@@ -1293,6 +1298,7 @@ For cracktro.workspace.json repositories use workspace.mjs (see workspaces.md).
   --stage OUT_DIR     Validate, refresh engine/meta, and build into a new directory (no starter)
                       Handwritten index.html: see setup-build.md, Required metadata hooks
                       (optional: --base PATH, --page PATH, --page-url URL, --site ORIGIN)
+  --thumbnails        With --stage, capture spatial slide previews (requires Playwright and Chromium)
   --offline           With --stage only: unpublished standalone deck with blank JSON-LD URL
                       Use a new directory inside the repository, outside the source deck
   --version           Print the installed release identity
@@ -1307,6 +1313,10 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   }
   if (o.offline && o.stage === undefined) {
     console.error("scaffold: --offline requires --stage OUT_DIR");
+    process.exit(1);
+  }
+  if (o.thumbnails && o.stage === undefined) {
+    console.error("scaffold: --thumbnails requires --stage OUT_DIR");
     process.exit(1);
   }
   if (o.only !== undefined && (!o.reading || o.stage !== undefined || o["validate-sources"])) {
@@ -1454,6 +1464,7 @@ async function scaffold(plan, o, selected, release) {
         selected,
         voice: o.voice,
         syncScripts: o["sync-scripts"],
+        thumbnails: o.thumbnails,
         offline: o.offline,
         base: o.base,
         page: o.page,

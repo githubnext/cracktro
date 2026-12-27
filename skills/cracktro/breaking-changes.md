@@ -12,6 +12,10 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- [Spatial previews](mechanics-spatial.md#responsive-thumbnails-for-large-decks)
+  can discard and rebuild unvisited panels. Move one-time side effects out
+  of `build` and into the appropriate lifecycle hook. For builders that
+  require exactly one construction, use `presentation: { preview: false }`.
 - [Automatic spatial spreads](mechanics-spatial.md#design-a-spread) can now
   combine short bands. If a page turn must coincide with a band boundary,
   set `breakBefore: true` on the incoming band's first panel in `spatial.panels`.
