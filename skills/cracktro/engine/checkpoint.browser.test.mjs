@@ -71,6 +71,12 @@ test("deck-wide checkpoint: topology-independent questions, practice, reading, e
   assert.equal((await worksheet()).text, reordered.text);
   const status = checkpoint.locator(".ck-status");
   const feedback = checkpoint.locator(".ck-feedback");
+  const promptMark = checkpoint.locator(".ck-q svg.ck-prompt-icon");
+  const iconPath = () => promptMark.locator("path").first().getAttribute("d");
+  const firstIcon = await iconPath();
+  assert.ok(firstIcon);
+  assert.equal(await promptMark.getAttribute("aria-hidden"), "true");
+  assert.equal(await promptMark.getAttribute("focusable"), "false");
   assert.equal(await status.textContent(), "Question 1 of 3 · Score 0 · Streak 0");
   assert.equal(await checkpoint.locator(".ck-q").textContent(), "Main idea is shown by …?");
   assert.ok(requests.includes(`${url}checkpoint.js`));
@@ -98,7 +104,10 @@ test("deck-wide checkpoint: topology-independent questions, practice, reading, e
 
   await page.keyboard.press("Enter");
   await status.getByText("Question 2 of 4", { exact: false }).waitFor();
+  const secondIcon = await iconPath();
+  assert.notEqual(secondIcon, firstIcon);
   await checkpoint.getByRole("button", { name: "leads to", exact: true }).click();
+  assert.equal(await iconPath(), secondIcon, "filling the blank retains the prompt icon");
   assert.equal(await feedback.textContent(), "Correct. Concrete case leads to Next step.");
   await page.keyboard.press("Enter");
   await status.getByText("Question 3 of 4", { exact: false }).waitFor();
@@ -106,6 +115,7 @@ test("deck-wide checkpoint: topology-independent questions, practice, reading, e
   assert.equal(await feedback.textContent(), "Correct. Main idea: The single claim the talk defends.");
   await page.keyboard.press("Enter");
   await status.getByText("Question 4 of 4", { exact: false }).waitFor();
+  assert.equal(await iconPath(), firstIcon, "a missed question keeps its icon when it comes back");
   await checkpoint.getByRole("button", { name: "Concrete case", exact: true }).click();
   await checkpoint.getByRole("button", { name: "See result" }).waitFor();
   await page.keyboard.press("Enter");
@@ -147,7 +157,10 @@ test("deck-wide checkpoint: topology-independent questions, practice, reading, e
   await round.getByRole("button", { name: "Main idea", exact: true }).click();
   const before = await round.locator(".ck-status").textContent();
   await page.evaluate(() => CracktroDeck.deck().slides.find(s => s.id === "checkpoint").still());
-  assert.equal(await page.locator(".active .ck-sheet li").count(), 3);
+  const worksheetIcons = await page.locator(".active .ck-sheet li .ck-prompt-icon path:first-child").evaluateAll(paths =>
+    paths.map(path => path.getAttribute("d")));
+  assert.equal(new Set(worksheetIcons).size, 3);
+  assert.equal(worksheetIcons[0], firstIcon);
   await page.evaluate(() => CracktroDeck.deck().slides.find(s => s.id === "checkpoint").enter(1));
   await round.getByText("Not quite. Main idea is shown by Concrete case.").waitFor();
   assert.equal(await round.locator(".ck-status").textContent(), before);
@@ -183,6 +196,7 @@ test("deck-wide checkpoint: topology-independent questions, practice, reading, e
   assert.equal(room.state().activity.phase, "ready");
   assert.equal(room.state().activity.timer, null);
   assert.equal(await audience.locator(".active .cq-q").textContent(), "Main idea is shown by …?");
+  assert.equal(await audience.locator(".active .cq-q .ck-prompt-icon path").first().getAttribute("d"), firstIcon);
 
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await phone.goto(`${hosted.room.join}#k=${room.joinKey()}`);

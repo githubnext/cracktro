@@ -48,6 +48,9 @@ self-relationships) and concept summaries. The first round is deterministic:
   label masked in the summary. Concepts with the same summary or the same masked
   prompt are never offered against each other.
 
+Decorative Octicons distinguish prompts without hinting at the answer. Each
+prompt keeps its icon when it comes back for review.
+
 Wrong answers are anything the ontology does not state: other verbs, or concepts the
 source is not related to, drawn from the full snapshot. Questions need at least one
 distinct wrong answer. If none qualify, the checkpoint shows a message instead of a
