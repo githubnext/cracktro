@@ -54,7 +54,7 @@ window.CracktroDeck.slide({
     const scene = frame({
       kicker: "ARCHITECTURE / 02",
       title: "What did lower voltage cost in area?",
-      lead, visual,
+      lead, visual, focus: [0, 0, .62, .62],
       source: [hbib("chandrakasan-1992", "TABLE II, P. 481"), " · 2 µm PROCESS · SAME THROUGHPUT · LAYOUT CALCULATIONS, NOT CHIP POWER MEASUREMENTS"],
       steps: descriptions.slice(1),
       onStep(n) {

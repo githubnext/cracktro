@@ -103,7 +103,7 @@ window.CracktroDeck.slide({
     const scene = frame({
       kicker: "ARCHITECTURE / 01",
       title: "Keep one result per beat",
-      lead, visual,
+      lead, visual, focus: [0, 0, .58, 1],
       source: [hbib("chandrakasan-1992", "CHANDRAKASAN, SHENG & BRODERSEN (1992)"), " · FIGS. 7–9, PP. 480–481 · SCHEMATIC TIMING"],
       steps: descriptions.slice(1),
       onStep(n) {

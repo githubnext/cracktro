@@ -92,7 +92,7 @@ window.CracktroDeck.slide({
       kicker: "SWITCHING ENERGY",
       title: "What if we halve the voltage?",
       lead: "Keep the load the same. Predict how much energy one transition uses at 2.5 V instead of 5 V.",
-      visual,
+      visual, focus: [0, 0, .64, 1],
       controls,
       source: [hbib("chandrakasan-1992", "CHANDRAKASAN ET AL. (1992)"), " · P. 474 EQ. 2 · P. 477 FIG. 2 (TREND ONLY)"],
       steps: ["The square-law curve appears. At the 2.5-volt floor, switching energy is 25 percent of the 5-volt reference; the slider moves the model point."],
