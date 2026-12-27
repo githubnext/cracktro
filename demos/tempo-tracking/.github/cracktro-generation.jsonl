@@ -4,3 +4,5 @@
 {"version":1,"run":"be4c2da4-3485-40f2-8411-fb6ec806dcfa","phase":"design","status":"passed"}
 {"version":1,"run":"be4c2da4-3485-40f2-8411-fb6ec806dcfa","phase":"production","status":"passed"}
 {"version":1,"run":"be4c2da4-3485-40f2-8411-fb6ec806dcfa","phase":"integration","status":"passed"}
+{"version":1,"run":"be4c2da4-3485-40f2-8411-fb6ec806dcfa","phase":"rank","status":"incomplete","reason":"gate-miss","revision":"74036ed151bf46618079c2c9e432ae70518c306e","round":0,"rank":{"min":42.1,"median":82.7,"ranked":12,"targetCount":6,"targetRequired":10,"liveness":true,"slides":[{"position":6,"score":66.7,"criteria":["floor","target","boringness"]},{"position":7,"score":79,"criteria":["target","boringness"]},{"position":8,"score":77.3,"criteria":["target","boringness"]}]}}
+{"version":1,"run":"be4c2da4-3485-40f2-8411-fb6ec806dcfa","phase":"rank","round":1,"status":"started","rank":{"slides":[{"position":6,"approach":"remake"},{"position":7,"approach":"remake"},{"position":8,"approach":"remake"}]}}

@@ -46,7 +46,11 @@ Update the source pin, `rows`, labels, panel, notes, Reading and story together.
 ## 6. Validation
 
 Run `node --check demos/tempo-tracking/deck/cost.js`. Compare all four settings
-with the table, then check the two axes on the 100→200 step and on return.
+with the table. Divide original by proposed transitions and round to choose
+the strip count (4 or 9). Each full strip represents the original 200-frame
+checks divided by that count. Keep fractional fills: the proposed beat graph
+uses slightly more than one strip at 200 frames, the bar graph slightly less.
+Check that all fills halve on return to 100 frames and the scale stays fixed.
 
 ## 7. Pitfalls
 

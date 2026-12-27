@@ -4,9 +4,8 @@ window.CracktroDeck.slide({
     .pairs { width:100%; height:414px; display:block; fill:var(--ink); }
     .pairs text { font-size:30px; }
     .pairs .pair-key { font:25px ui-monospace,monospace; fill:var(--muted); }
-    .pairs .pair-value { font:700 30px ui-monospace,monospace; }
-    .pairs .pair-focus { fill:var(--amber); opacity:.095; }
-    .pairs .pair-line { stroke-width:9; stroke-linecap:round; transform-box:fill-box; transform-origin:left; }
+    .pairs .pair-value { font:760 70px system-ui,sans-serif; paint-order:stroke; stroke:var(--paper); stroke-width:10; }
+    .pairs .pair-line { transform-box:fill-box; transform-origin:left; }
     .pairs .pair-line.down { transform-origin:right; }
     .pair-actions { display:flex; align-items:center; gap:12px; }
     .slide .pair-math { display:inline-flex; align-items:center; width:auto; height:auto; gap:10px; margin-left:auto; opacity:1; }
@@ -17,45 +16,48 @@ window.CracktroDeck.slide({
   build:({ h,s,hbib,frame,stepper }) => {
     const pairs = [
       ["Ballroom","RNN 20 → 82","CMLt",830,854,
-        "Strict timing improves. What if we accept a different beat level?",
-        "CMLt counts the share tracked continuously at the reference beat level."],
+        "Strict continuity improves. What if double time counts too?",
+        "The strict test counts how much of the music the tracker follows continuously at the reference beat."],
       ["Ballroom","RNN 20 → 82","AMLt",924,922,
-        "Same recordings, different test: down 0.2 percentage points.",
-        "AMLt also accepts other metrical levels, such as tapping twice as fast. It’s a separate score."],
+        "The flexible score slips by just 0.2 percentage points.",
+        "Allowing other beat levels, like tapping twice as fast, raises both scores but reverses their order."],
       ["Greek","GMM 18 → 35","CMLt",778,935,
-        "Greek strict continuity rises 15.7 points and carries the paper’s +.",
-        "The + marks a one-way ANOVA result (p < .05) against the row above. A rise alone doesn’t establish that."],
+        "The authors flagged the Greek gain of 15.7 percentage points.",
+        "They tested it against the original Greek tracker. A higher score alone doesn’t establish significance."],
       ["Hainsworth","RNN 20 → 55","CMLt",803,791,
-        "The 55-tempo variant also falls. It’s outside the main comparison.",
-        "Against the same 0.803 baseline, the main 82-tempo model scored 0.805. The choice of row matters."],
+        "The extra run falls too. It’s outside the 33.",
+        "The main run used 82 tempos. Changing both grid and transitions means we can’t isolate the gate."],
     ];
     const value = n => (n/1000).toFixed(3);
-    const diff = (a,b) => `${b>a ? "+" : "−"}${value(Math.abs(b-a))}`;
-    const x = n => 650+(n-750)*2.4;
+    const diff = (a,b) => `${b>a ? "+" : "−"}${(Math.abs(b-a)/10).toFixed(1)}`;
+    const x = points => 800+130*points;
     const label = (x,y,t,cls="",anchor="start") => s("text",{x,y,class:cls,"text-anchor":anchor},t);
-    const focus = s("rect",{class:"pair-focus tempo-move",x:0,y:65,width:1660,height:77,rx:10});
-    const rows = pairs.map(([name,system,metric,a,b],i) => {
-      const y = 104+i*82+(i===3 ? 22 : 0);
+    const rows = pairs.slice(0,2).map(([,,metric,a,b],i) => {
+      const y = 105+i*107;
       const color = b>a ? "var(--teal)" : "var(--amber)";
-      const line = s("line",{ x1:x(a),x2:x(b),y1:y,y2:y,stroke:color,
+      const offset = x((b-a)/10)-x(0);
+      const line = s("rect",{ x:x(0)+Math.min(0,offset),y:y-19,width:Math.abs(offset),height:38,fill:color,
         class:`pair-line tempo-move ${b<a ? "down" : ""}`,"data-cr-chart-mark":"" });
-      const end = s("path",{ d:`M${x(a)} ${y-13}l13 13 -13 13 -13 -13Z`,fill:color,
-        class:"tempo-move","data-cr-chart-mark":"" });
-      const reading = s("g",{},label(1290,y+10,value(a),"pair-value"),
-        label(1420,y+10,value(b)+(i===2 ? "+" : ""),"pair-value"),
-        label(1656,y+10,diff(a,b),"pair-key","end"));
-      const el = s("g",{},label(13,y+10,name),label(228,y+10,system),label(487,y+10,metric),
-        s("path",{ d:`M650 ${y}H1250`,stroke:"var(--rule)","stroke-width":2 }),
-        line,s("circle",{ cx:x(a),cy:y,r:13,fill:"var(--paper)",stroke:"var(--ink)","stroke-width":4 }),
-        end,reading);
-      return { el,line,end,reading,offset:x(b)-x(a),y };
+      const reading = s("g",{fill:color},
+        label(x(0)+offset+(i ? -22 : 22),y+23,diff(a,b),"pair-value",i ? "end" : "start"));
+      const el = s("g",{},label(8,y+10,`${i ? "Flexible" : "Strict"} · ${metric}`),
+        label(1648,y+10,`${value(a)} → ${value(b)}`,"","end"),line,reading);
+      return { el,line,reading };
     });
+    const greek = s("g",{},label(8,312,"GREEK  /  STRICT · GMM 18 → 35","pair-key"),
+      label(8,356,"0.778 → 0.935 (+)"),
+      label(8,397,"(+) Significant vs. Greek 0.778 · one-way ANOVA, p < .05","pair-key"));
+    const extra = s("g",{},s("rect",{x:925,y:276,width:739,height:138,fill:"var(--rule)",opacity:.28}),
+      label(950,312,"EXTRA RUN  /  NOT IN THE 33","pair-key"),
+      label(950,356,"Hainsworth · strict · RNN 20 → 55"),
+      label(950,397,"0.803 → 0.791   (main run: 0.805)","pair-key"));
     const plot = s("svg",{class:"pairs",viewBox:"0 0 1664 414",role:"img","data-cr-chart":""},
-      focus,label(13,42,"DATASET","pair-key"),label(228,42,"TEMPOS","pair-key"),label(487,42,"TEST","pair-key"),
-      ...[750,800,850,900,950,1000].map(n => label(x(n),42,value(n).slice(0,-1),"pair-key","middle")),
-      label(1290,42,"○ OLD","pair-key"),label(1420,42,"◆ NEW","pair-key"),label(1656,42,"CHANGE","pair-key","end"),
-      ...rows.map(row => row.el),
-      s("path",{d:"M0 315H1270",stroke:"var(--rule)","stroke-width":2}),label(1290,322,"AUXILIARY  ↓","pair-key"));
+      label(8,36,"BALLROOM  /  RNN 20 → 82","pair-key"),
+      label(1648,36,"ORIGINAL → PROPOSED","pair-key","end"),
+      ...[-3,-2,-1,0,1,2,3].map(n => s("g",{},
+        label(x(n),36,n>0 ? `+${n}` : String(n).replace("-","−"),"pair-key","middle"),
+        s("path",{d:`M${x(n)} 49V259`,stroke:n ? "var(--rule)" : "var(--ink)","stroke-width":n ? 2 : 5}))),
+      ...rows.map(row => row.el),greek,extra);
     const story = h("div",{class:"pair-story","aria-live":"polite"});
     let current = 0;
     const math = window.CracktroDeck.explain({
@@ -80,22 +82,21 @@ window.CracktroDeck.slide({
     });
     function show(i) {
       current = i;
-      focus.style.transform = `translateY(${rows[i].y-104}px)`;
-      rows.forEach(({ line,end,reading,offset },j) => {
-        buttons[j].setAttribute("aria-pressed",String(i===j));
+      buttons.slice(0,4).forEach((b,j) => b.setAttribute("aria-pressed",String(i===j)));
+      rows.forEach(({ line,reading },j) => {
         line.style.transform = `scaleX(${j<=i ? 1 : 0})`;
-        end.style.transform = `translateX(${j<=i ? offset : 0}px)`;
-        end.style.opacity = j<=i ? 1 : 0;
         reading.style.visibility = j<=i ? "visible" : "hidden";
       });
+      greek.style.visibility = i>=2 ? "visible" : "hidden";
+      extra.style.visibility = i>=3 ? "visible" : "hidden";
       const [dataset,,metric,a,b,title,detail] = pairs[i];
       story.replaceChildren(h("div",{class:"tempo-enter"},h("strong",{},title),h("p",{},detail)));
-      plot.setAttribute("aria-label",`${dataset} ${metric}: ${value(a)} to ${value(b)}, change ${diff(a,b)}. Higher is better.`);
+      plot.setAttribute("aria-label",`${dataset} ${metric}: ${value(a)} to ${value(b)}, change ${diff(a,b)} percentage points. Higher is better.`);
     }
-    const el = frame("Matched scores  /  Table 1","Find the one decline",
-      "32 of 33 main scores rose. Compare the same dataset, tracker and test. Higher is better.",
+    const el = frame("Matched scores  /  Table 1","Only Ballroom’s flexible score fell",
+      "32 of 33 main scores rose. Bars show the change in continuity, in percentage points.",
       h("div",{},plot,story,h("div",{class:"pair-actions"},...buttons,math)),
-      h("span",{},hbib("krebs2015","Krebs et al. (2015)")," · Table 1 · (+) significant gain. Grid and transitions changed together. The gate alone wasn’t tested."));
+      h("span",{},hbib("krebs2015","Krebs et al. (2015)")," · Table 1 · (+) significant gain. The grid and transitions changed together. The gate alone wasn’t tested."));
     return { el,group:"audit",graph:{soundtrack:false},stepNav:true,
       notes:"What: Match the tracker, dataset and metric before comparing scores.\nWhy: Ballroom falls on flexible continuity even while strict continuity rises. The redesign bundled two changes.\nWhen: Ask which comparison reverses, interpret the Greek plus, then separate the auxiliary row before the new trace.",
       ...stepper(3,{el,onStep:show,describe:pairs.slice(1).map(p => p[5])}),

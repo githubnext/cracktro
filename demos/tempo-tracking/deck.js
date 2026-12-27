@@ -62,11 +62,7 @@
     width:1920, height:1080, frameAnimations:true, autoStep:false, scheme:"light",
     css, sound:window.CracktroDeck.synth({ muted:false, soundtrack }),
     themes:{ intro:theme, trace:theme, score:theme, audit:theme, finale:theme },
-    bands:{
-      trace:["Trace the clock","Can the click change the clock?"],
-      score:["Score the paths","If two exits are legal, which wins?"],
-      audit:["Audit the evidence","What did the smaller graph buy?"],
-    },
+    solo:{ intro:"The click", trace:"Trace the clock", score:"Score the paths", audit:"Audit the evidence", finale:"Test a new clock" },
     captions:window.CracktroCaptions,
     type:{ sans:"system-ui, sans-serif", display:"system-ui, sans-serif", mono:"ui-monospace, monospace" },
     kit:({ h }) => ({

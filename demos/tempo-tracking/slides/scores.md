@@ -1,19 +1,19 @@
-### Find the one decline {#scores}
+### Only Ballroom’s flexible score fell {#scores}
 
 #### Summary
 
-Of 33 main matched scores, 32 rose. Ballroom continuity fell when alternate metrical levels counted. The comparison changed the grid and transitions together, so it cannot isolate the beat gate.
+Of 33 main matched scores, 32 rose. On Ballroom the strict continuity score rose 2.4 percentage points but flexible continuity fell 0.2 points. The comparison changed the grid and transitions together, so it cannot isolate the beat gate.
 
 #### Keywords
 
-Table 1, Ballroom, Greek, Hainsworth, CMLt, AMLt, continuity, ANOVA, significance, counterexample
+Table 1, Ballroom, Greek, Hainsworth, CMLt, AMLt, strict continuity, flexible continuity, percentage points, ANOVA, significance, counterexample
 
 #### Captions
 
 - Ballroom looks better when the tracker has to follow the reference beat. What if I also accept tapping twice as fast?
 - That’s a different continuity test. On the same recordings, the score slips from 0.924 to 0.922. Small, but enough to rule out “always higher.”
-- On the Greek recordings, strict continuity jumps. What does that little plus tell me?
-- The authors flag that gain against the row above, using a one-way test of variance. Counting higher scores alone wouldn’t tell you that.
+- On the Greek recordings, strict continuity jumps. Is the plus in parentheses just another way of saying it went up?
+- No. The authors tested the gain against the original Greek score of 0.778 and found it statistically significant. They didn’t flag the Ballroom dip.
 - Wait, the Hainsworth score falls too. Wasn’t there only one decline?
 - That’s the extra 55-tempo run. The main comparison uses 82. And the authors changed both grid and transitions, so we can’t credit the gate alone.
 
@@ -26,9 +26,9 @@ Table 1, Ballroom, Greek, Hainsworth, CMLt, AMLt, continuity, ANOVA, significanc
 #### Reading
 
 [
-  {"type":"text","text":"Which score fell? Match the same tracker, recordings and metric in Table 1 (Krebs, Böck and Widmer, 2015, p. 77). Circles are original scores, diamonds proposed scores. Higher is better. The axis spans 0.75 to 1.00. CMLt measures the fraction tracked continuously at the correct beat level. AMLt also allows alternate metrical levels, such as double time."},
+  {"type":"text","text":"Match the same tracker, recordings and metric in Table 1 (Krebs, Böck and Widmer, 2015, p. 77). On Ballroom, bars extend from zero toward gains on the right and losses on the left. The scale runs from −3 to +3 percentage points. Higher is better. CMLt measures the fraction tracked continuously at the correct beat level. AMLt also allows alternate metrical levels, such as double time."},
   {"type":"table","caption":"Selected Table 1 comparisons. Differences are percentage points.","columns":["Dataset","Tracker and tempos","Test","Original","Proposed","Change"],"rows":[["Ballroom","RNN 20 to 82","CMLt","0.830","0.854","+2.4"],["Ballroom","RNN 20 to 82","AMLt","0.924","0.922","−0.2"],["Greek","GMM 18 to 35","CMLt","0.778","0.935 (+)","+15.7"],["Hainsworth","RNN 20 to 82","CMLt","0.803","0.805","+0.2"],["Hainsworth (auxiliary)","RNN 20 to 55","CMLt","0.803","0.791","−1.2"]]},
-  {"type":"text","text":"Across the six datasets, 32 of 33 available main comparisons rose. Count five metrics each for the three beat datasets and six each for the three bar datasets. Dashes mean unavailable, not zero. Exclude the auxiliary RNN 55 rows. The printed + on Greek CMLt denotes one-way ANOVA p < .05 versus the preceding row. A rise alone does not establish significance, nor does an unmarked score establish equivalence. The authors report no confidence intervals or multiplicity adjustment."},
+  {"type":"text","text":"Across the six datasets, 32 of 33 available main comparisons rose. Count five metrics each for the three beat datasets and six each for the three bar datasets. Dashes mean unavailable, not zero. Exclude the auxiliary RNN 55 rows. The printed + on Greek CMLt denotes one-way ANOVA p < .05 versus the original Greek score of 0.778. A rise alone does not establish significance, nor does an unmarked score establish equivalence. The authors report no confidence intervals or multiplicity adjustment."},
   {"type":"text","text":"Within each tracker the observation model, initial distribution and tempo range stayed fixed, but the grid and transition model changed together. These results do not isolate the beat gate or guarantee an improvement on another recording."}
 ]
 
@@ -37,8 +37,8 @@ Table 1, Ballroom, Greek, Hainsworth, CMLt, AMLt, continuity, ANOVA, significanc
 slide-type: data
 analytical-intent: comparison, uncertainty
 narrative-pattern: anomaly, contrast
-techniques: dumbbell
-composition: single
+techniques: bar-chart, big-number
+composition: panels
 animation: progressive-reveal
 devices: direct-labels, evidence-drill
 
