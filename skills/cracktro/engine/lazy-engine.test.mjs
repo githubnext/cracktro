@@ -51,6 +51,24 @@ test("a cold 3D export waits for entry and forwards only the current visit's gra
   assert.equal(hooks.remaining(), 0);
 });
 
+test("scene3D.cad loads the CAD compiler as a module and keeps the 3D sampling lifecycle", async () => {
+  const calls = [], el = { append() {} }, cad = { parts: [] };
+  assert.throws(() => window.CracktroDeck.scene3D(el, { cad, camera: {}, objects: [] }), /cad replaces the native scene; remove camera, objects/);
+  const hooks = window.CracktroDeck.scene3D(el, { cad });
+  const entered = hooks.enter(1);
+  hooks.tick(0, { t: 1 });
+  hooks.tick(0, { t: 2 });
+  assert.equal(scripts[0].type, "module");
+  register("cracktrocad.js", "CracktroCAD");
+  window.CracktroCAD.slide = (host, spec) => {
+    assert.equal(host, el);
+    assert.equal(spec, cad);
+    return { tick: (_, frame) => calls.push(frame.t) };
+  };
+  await entered;
+  assert.deepEqual(calls, [2]);
+});
+
 test("concurrent visits share one script, skip departed visits, and forward only the latest direction", async () => {
   const calls = [];
   const config = options(base => {

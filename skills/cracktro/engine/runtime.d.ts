@@ -1,5 +1,6 @@
 /// <reference path="./viz.d.ts" />
 /// <reference path="./sketch.d.ts" />
+/// <reference path="./cracktrocad.d.ts" />
 /** Public API of the classic-script cracktro runtime. */
 interface Window {
   CracktroIconRegistry?: (paths: Record<string, string[]>, grids: Record<string, number>) => CracktroDeck.IconRegistry;
@@ -289,7 +290,7 @@ declare namespace CracktroDeck {
     concepts: string[];
     known: string[];
   }
-  type LazyEngineId = "graph" | "ontology" | "checkpoint" | "checkpoint-room" | "kinetic" | "repotown" | "uas" | "3d" | "shader";
+  type LazyEngineId = "graph" | "ontology" | "checkpoint" | "checkpoint-room" | "kinetic" | "repotown" | "uas" | "3d" | "cad" | "shader";
   type EngineHooks = Pick<Slide, "enter" | "leave" | "steps" | "onNext" | "onPrev" | "describe" | "remaining" | "still">;
   interface LazyEngineOptions {
     el: HTMLElement;
@@ -374,7 +375,8 @@ declare namespace CracktroDeck {
     diagram?: CracktroDiagram.Output | CracktroDiagram.Output[];
     sketch?: CracktroSketch.Output | CracktroSketch.Output[];
     viz?: CracktroViz.Output | CracktroViz.Output[];
-    scene3D?: { host?: HTMLElement; objects: object[]; ambient?: AmbientLayer; options?: Parameters<API["scene3D"]>[2]; [key: string]: unknown };
+    scene3D?: { host?: HTMLElement; objects: object[]; ambient?: AmbientLayer; options?: Parameters<API["scene3D"]>[2]; [key: string]: unknown }
+      | { host?: HTMLElement; cad: CracktroCAD.Spec; ambient?: never; options?: Parameters<API["scene3D"]>[2] };
     /** Add to the continuous deck music, or explicitly rest the score for this visit. */
     soundtrack?: SoundtrackLayers | false;
   }
@@ -2165,7 +2167,7 @@ declare namespace CracktroDeck {
     phone: ((cfg: Phone) => () => void) & { close(): void; isOpen(): boolean };
     /** Share built-in script loads and forward visits to one mounted set of slide hooks. */
     lazyEngine(id: LazyEngineId, options: LazyEngineOptions): Required<EngineHooks>;
-    /** Lazy WebGL2 scene behind the full slide, or inside a positioned host. See cracktro3d.md. */
+    /** Lazy WebGL2 scene, or `{ cad }` parametric model, behind the full slide or inside a positioned host. See cracktro3d.md and cracktrocad.md. */
     scene3D(el: HTMLElement, scene: object, options?: { host?: HTMLElement; [key: string]: unknown }): Required<Pick<Slide, "enter" | "leave" | "tick" | "remaining" | "still">>;
     /** Optional graph-sampled WebGL1 visual. Keep the explanation in HTML or SVG. */
     shader(el: HTMLElement, effect: { shader: string | object; params?: object; bind?: Record<string, string> }, options?: { host?: HTMLElement; [key: string]: unknown }): ReturnType<API["scene3D"]>;

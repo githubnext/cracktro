@@ -200,6 +200,7 @@ No top-level folder; unpack directly into layout `deck` (paths match a scaffolde
 | `scenes.js` | Timed stepper cues (`window.CracktroScenes`); load after `runtime.js` for [timed steps](mechanics-steps.md#opt-in-per-step-emphasis) |
 | `shaders.js` | [Shader layers](shaders.md): `CracktroDeck.shader`, direct import or `--with shaders`. Both shader and 3D modules use `shader-program.js`; graph and preset modules load on demand. |
 | `cracktro3d.js` | [WebGL2 scenes](cracktro3d.md). Loads on entry. Detected: `scene3D`, `Cracktro3D`. Force: `--with 3d`. |
+| `cracktrocad.js`, `cracktrocad.d.ts` | [Parametric CAD models](cracktrocad.md) for `scene3D: { cad }`. Loads on entry, includes `3d` and the Sketch annotation files. Detected: `cad` with `scene3D`, `CracktroCAD`. Force: `--with cad`. |
 | `voxels.js`, `voxel-*.js`, `assets/voxels/` | [Sparse voxel volumes](voxels.md). `--with voxels` includes `3d`, the worker and shader files. Detected: `CracktroVoxels`, `voxels.js`, `visual: "voxels"`. Load only `voxels.js` as a module after `runtime.js` and before deferred slides. |
 | `art-direction.js`, `art-direction.d.ts` | [Role-first compiler](art-direction.md). Detected: `CracktroArt`, `art-direction.js`. For volume marks use `--with art-direction,voxels`. |
 | `room.js` | Live room presence pill and join dialog (`window.CracktroRoom`); loaded by a `<script src="./room.js">` tag after `runtime.js`, idle unless `serve.mjs --room` opened the deck; see `room.md` |

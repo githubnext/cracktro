@@ -103,7 +103,8 @@ Don't poll CSS or feed presentation values back to a model.
   Override a part with `ambient: { type: "vibrate", bind: { weight: "--load" } }`.
   Holds keep breathing; Q and export neutralize poses. Never move a measured mark.
 - **[Shaders](shaders.md) and [3D](cracktro3d.md):** use `shader: "flow"` or
-  an effect object; `scene3D` takes a native scene. Both default to the
+  an effect object; `scene3D` takes a native scene or a
+  [CAD model](cracktrocad.md), `{ cad }`. Both default to the
   slide, so use distinct `host` elements when combining them. For a moving
   field without other timing set `cycleMs: 4000`. Retain labels, controls
   and fallback art outside the canvases. [Art direction](art-direction.md)
