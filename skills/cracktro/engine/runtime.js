@@ -5535,14 +5535,17 @@
   .smp[open] .smp-t { animation: smp-in .42s cubic-bezier(.2, .8, .2, 1) var(--d, 0ms) backwards; }
   .smp[open] .smp-l { animation: smp-hd .42s cubic-bezier(.2, .8, .2, 1) var(--d, 0ms) backwards; }
   .smp[open] .smp-kids { animation: smp-fade .42s ease-out var(--d, 0ms) backwards; }
-  .smp-mosaic { display: grid; flex: none; gap: 6px; align-self: center; width: 100%;
-    grid-template-columns: repeat(var(--cols, auto-fill), minmax(100px, 1fr)); }
-  .smp[open] .smp-mosaic .smp-t { position: relative; aspect-ratio: var(--aspect); min-height: 0;
-    padding: 21px 4px 3px; border: 1px solid var(--c); border-radius: 4px; overflow: hidden;
+  .smp-mosaic { display: grid; flex: none; gap: 12px; align-self: center; width: 100%;
+    grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); }
+  .smp-page { position: relative; aspect-ratio: var(--aspect); border-radius: 6px;
+    background: color-mix(in srgb, currentColor 8%, transparent); box-shadow: inset 0 0 0 1px #9198a155; }
+  .smp[open] .smp-mosaic .smp-t { position: absolute; min-height: 0;
+    padding: 0; border: 0; border-radius: 2px; overflow: hidden;
     animation: none; justify-content: center; align-items: center; text-align: center; }
-  .smp-mosaic .smp-t span { font-size: 12px; }
-  .smp-mosaic .smp-t:is(:hover,:focus-visible) { outline: 2px solid currentColor; outline-offset: 1px; }
+  .smp-mosaic .smp-t span { margin: 18px 3px 2px; font-size: 11px; }
+  .smp-mosaic .smp-t:is(:hover,:focus-visible) { z-index: 2; outline: 2px solid currentColor; outline-offset: 1px; }
   .smp-mosaic picture, .smp-mosaic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .smp-mosaic picture { background: inherit; }
   .smp[open] .smp-mosaic .smp-t b { position: absolute; top: 3px; left: 3px; z-index: 1; padding: 3px;
     background: #0d1117df; color: white; border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) { .smp[open] .smp-t, .smp[open] .smp-l, .smp[open] .smp-kids { animation: none; } }
@@ -12580,7 +12583,7 @@
     if (accessibilityLauncher) document.body.append(accessibility);
 
     // ---------- slide map ----------
-    // Spatial shows one thumbnail mosaic. Grid and view design group tiles by band.
+    // Spatial mirrors each spread in miniature. Grid and view design group tiles by band.
     // Click or Enter opens a slide; Left/Right step in slide order, Up/Down move to the nearest tile on the line above/below.
     // A column (a pattern slide with `kids`) gets its own grid line: the pattern tile, then its examples behind a dotted rule.
     const smpBody = h("div", { class: "smp-body" });
@@ -13195,7 +13198,15 @@
           picture || null
         );
       });
-      smpMosaic = mosaic ? h("div", { class: "smp-mosaic", "--aspect": `${W} / ${H}` }, smpTiles) : null;
+      smpMosaic = mosaic ? h("div", { class: "smp-mosaic", "--aspect": `${W} / ${H}` },
+        book.mapPages().map((page, i) => h("div", { class: "smp-page", role: "group", "aria-label": `Spread ${i + 1}` },
+          page.map(({ index, x, y, width, height }) => {
+            const tile = smpTiles[index];
+            Object.assign(tile.style, {
+              left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%`,
+            });
+            return tile;
+          })))) : null;
       smpBody.replaceChildren(
         ...(smpMosaic ? [smpMosaic] : rows.map((r, b) => {
           const c = THEME[r.group].accent[0],
@@ -13266,16 +13277,17 @@
     const smpFit = () => {
       if (!smp.open) return;
       if (smpMosaic) {
-        // Maximize the tile size that fits the deck, scrolling only below a usable minimum.
+        // Fit whole spreads, scrolling rather than shrinking their panels too far.
         const style = getComputedStyle(smpBody), gap = parseFloat(getComputedStyle(smpMosaic).gap);
         const width = smpBody.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
         const height = smpBody.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const count = smpMosaic.childElementCount, minimum = Math.min(width, 360);
         let best = 0, cols = 1;
-        for (let c = 1; c <= slides.length; c++) {
+        for (let c = 1; c <= count; c++) {
           const w = (width + gap) / c - gap;
-          if (w < 100 && c > 1) break;
-          const rows = Math.ceil(slides.length / c);
-          const size = Math.min(w, Math.max(100, ((height + gap) / rows - gap) * W / H));
+          if (w < minimum) break;
+          const rows = Math.ceil(count / c);
+          const size = Math.min(w, Math.max(minimum, ((height + gap) / rows - gap) * W / H));
           if (size >= best) { best = size; cols = c; }
         }
         smpMosaic.style.setProperty("--cols", cols);

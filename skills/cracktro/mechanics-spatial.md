@@ -56,8 +56,8 @@ startup code that inspects all scenes or depends on builder order, set
 
 ## Responsive thumbnails for large decks
 
-In spatial layout, **G** opens a single mosaic of every slide in story order,
-not just the current spread. Select a tile to jump there. The map reuses
+In spatial layout, **G** shows every spread as a miniature mosaic page,
+preserving page breaks and panel sizes. Select a tile to jump there. The map reuses
 published thumbnails, showing numbered titles when images are unavailable,
 without building unvisited scenes. **D** switches to the band-based view
 designer; **Esc** returns to the mosaic.

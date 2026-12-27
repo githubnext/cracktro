@@ -90,12 +90,17 @@ test("generated spreads navigate one story without starting the other scenes", a
   const stage = await page.locator(".stage").boundingBox();
   assert.ok(cells.reduce((sum, p) => sum + p.area, 0) > stage.width * stage.height * .78);
   await page.keyboard.press("g");
-  const tiles = page.locator(".cr-smp-mosaic > button");
+  const tiles = page.locator(".cr-smp-page > button");
+  const spread = page.locator('.cr-smp-page:has([aria-current="true"])');
+  assert.ok(await page.locator(".cr-smp-page").count() > 1);
+  assert.equal(await spread.locator("button").count(), cells.length);
+  assert.ok(await spread.evaluate(el => new Set([...el.children].map(tile => tile.style.width)).size > 1));
   assert.equal(await tiles.count(), await page.evaluate(() => CracktroDeck.deck().slides.length));
   assert.ok(await tiles.evaluateAll(nodes => nodes.every((el, i) => {
     const box = el.getBoundingClientRect();
-    return el.title.startsWith(`Go to slide ${i + 1}:`) && box.width > 0 && box.top >= 0 &&
-      box.bottom <= innerHeight && getComputedStyle(el).animationName === "none";
+    const page = el.parentElement.getBoundingClientRect();
+    return el.title.startsWith(`Go to slide ${i + 1}:`) && box.width > 0 && box.top >= page.top &&
+      box.bottom <= page.bottom && box.left >= page.left && box.right <= page.right && getComputedStyle(el).animationName === "none";
   })));
   assert.equal(await pending(), cold);
   await page.keyboard.press("d");

@@ -623,6 +623,15 @@
         }
       }
     }
+    function mapPages() {
+      const pages = [];
+      for (const p of panels.values()) {
+        if (p !== p.spread.items[0]) continue;
+        pages.push(shot(p, 0, true, () => true).map(({ panel, x, y, size, sizeY = size }) =>
+          ({ index: panel.index, x, y, width: size, height: sizeY })));
+      }
+      return pages;
+    }
     function first(id, visible) {
       return panels.get(id).spread.items.find(p => visible(p.index))?.index ?? -1;
     }
@@ -863,7 +872,7 @@
       return pages;
     }
     const busy = () => !!motion;
-    return { show, clear, frame, busy, refit, first, adjacent, beats: id => [...panels.get(id).beats.keys()], exportPages };
+    return { show, clear, frame, busy, refit, mapPages, first, adjacent, beats: id => [...panels.get(id).beats.keys()], exportPages };
   }
   return { compose, shot, create };
 });
