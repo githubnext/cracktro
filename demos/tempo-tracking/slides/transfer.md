@@ -58,3 +58,13 @@ devices: direct-labels, evidence-drill
 
 code: demos/tempo-tracking/deck/transfer.js
 docs: demos/tempo-tracking/refresh/scores.md
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 7ab3033060d4
+rubric: 3
+ranked: 2026-12-27
+why: At 100 BPM the new frame size forces 50 to 51, while 60 opens two equally probable starts. The closing counterexample correctly limits what the combined redesign proves.
+fix: Predict-reveal: “Only the current beat’s end unlocks a tempo change” — keep a faint 50-to-51 path above the fork at 60 for direct comparison.

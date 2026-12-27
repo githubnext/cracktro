@@ -47,3 +47,13 @@ devices: direct-labels
 #### Evidence
 
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 86.4
+scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: bfd4531ec6f7
+rubric: 3
+ranked: 2026-12-27
+why: The waveform pins the observation to 24 and leaves an inviting empty next slot; the paper title competes with the prediction rather than stating the point.
+fix: Predict-reveal: “A loud click tests the clock’s next move” — put the paper title in the source line and keep the empty slot.

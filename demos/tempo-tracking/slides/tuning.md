@@ -49,3 +49,13 @@ devices: predict-reveal, direct-labels, highlight
 
 code: demos/tempo-tracking/deck/tuning.js
 data: demos/tempo-tracking/bibliography.csl.json
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 539ac490ae9f
+rubric: 3
+ranked: 2026-12-27
+why: The paired ridges identify early peaks and the short mixture sweep. Different vertical scales and overlapping fills complicate comparisons, though the source explicitly qualifies the redraw and tuning sample.
+fix: Small multiples: “Both trackers peak before the maximum penalty” — align the score axes, remove area fills and mark the mixture endpoint at 41.

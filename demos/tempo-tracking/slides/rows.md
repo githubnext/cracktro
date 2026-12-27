@@ -54,3 +54,13 @@ devices: direct-labels
 #### Evidence
 
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 86.4
+scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 7fdb6574072b
+rubric: 3
+ranked: 2026-12-27
+why: The cursor at 26 lands in a gap above a real dot, making existence clear without implying reachability. Bar totals compete with the within-beat comparison.
+fix: Unit chart: “Only the slower beat has a position 26” — bracket the five extra dots before showing bar totals.

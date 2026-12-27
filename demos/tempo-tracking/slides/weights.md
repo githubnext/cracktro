@@ -59,3 +59,13 @@ devices: direct-labels
 
 code: demos/tempo-tracking/deck/weights.js
 data: demos/tempo-tracking/bibliography.csl.json
+
+#### Rank
+
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 982db954ed7c
+rubric: 3
+ranked: 2026-12-27
+why: A shorter switch bar with an intact arrow distinguishes lower weight from an illegal move. The unrelated slider range and paper curves split attention; the caption turns the penalty off but the final hold still shows 6.
+fix: Bar chart — “A penalty of 6 leaves both beat-entry moves legal.” Return the slider to zero at 24 with the narration and defer the reference curves.

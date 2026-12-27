@@ -55,3 +55,13 @@ devices: direct-labels, highlight
 
 code: demos/tempo-tracking/deck/step.js
 data: demos/tempo-tracking/bibliography.csl.json
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 7ad28640be64
+rubric: 3
+ranked: 2026-12-27
+why: One arrow forces 24 to 25 at 120; only then do two arrows enter beat two at position 1. The detached diamond and narration separate evidence from permission.
+fix: Flow diagram: “The clock must reach 25 before it can switch” — keep the single edge highlighted while drawing the fork.

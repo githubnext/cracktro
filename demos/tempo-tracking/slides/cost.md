@@ -54,3 +54,13 @@ devices: direct-labels, evidence-drill
 
 code: demos/tempo-tracking/deck/cost.js
 docs: demos/tempo-tracking/refresh/cost.md
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: c0a96eed23f5
+rubric: 3
+ranked: 2026-12-27
+why: More ticks against fewer filled strips makes the tradeoff visible. Equal strip lengths at 100 frames require counting rows, and the scale resets between trackers. The count is not runtime.
+fix: Bar chart: “More tempos still require fewer move checks” — use one length per graph on a fixed scale within each tracker and reveal predecessor counts separately.

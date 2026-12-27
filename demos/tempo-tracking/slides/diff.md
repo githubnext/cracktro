@@ -58,3 +58,13 @@ devices: direct-labels, highlight
 
 code: demos/tempo-tracking/deck/diff.js
 data: demos/tempo-tracking/bibliography.csl.json
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 1b33dbae4cca
+rubric: 3
+ranked: 2026-12-27
+why: The old fan lands at 9 for all three speeds, but the smaller new fan has no tempo labels and looks like the same three neighboring choices.
+fix: Juxtaposition: “Only the old pointer can change speed mid-beat” — label the new rows by tempo and show the forced single edge beside the old fan before revealing beat entry.
