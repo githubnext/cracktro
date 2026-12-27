@@ -16,6 +16,9 @@
         "deck/before-elba.js": {
           "hash": "872a6f933396872bfe0798e6ffbeaea8f20851c2d8fc39b998a6d8571a8599b2"
         },
+        "deck/can-he-see-the-prussians.js": {
+          "hash": "95a4cf771b2bb34cc2fe94acf3a8c3030c86f18ffc3a6a650afd32d84621601c"
+        },
         "deck/cannon-versus-mud.js": {
           "hash": "835d159aec7380a81c9074130a49d4b70255b647cdc7d17aa091e781dfbde229"
         },
@@ -101,10 +104,10 @@
           "hash": "cec91b695c9d44dfb4128801e24c67cb0ab8f17896b8b1708fc69e6b675bca37"
         },
         "images.json": {
-          "hash": "6a040138273864fec6eed626ed6e60546d294664cfc1114c5bbdf7a01f1cdd93"
+          "hash": "91a09d8c715b111a9462e48ff41581497cbe9a6e26ede386e4835ffa9d7f361f"
         },
         "slides.md": {
-          "hash": "99f262dfa452a806c05a7737d75bc12d049a8f00b1475e35616d10da323505a0"
+          "hash": "8d064f9bdeb49dca483ef762cd99596a21c304839b22f4bb0b08b9748c7b0e0c"
         },
         "stage.js": {
           "hash": "bd9d2e1001a76ffb8a702cbc6e1b132996435ea58f3ec32be9d5713b6a25ab34"
@@ -395,6 +398,12 @@
         },
         "captions.before-elba.3": {
           "hash": "f14d2e367816cedb68ff4d29e36234c9639726d64ecb32cdf44f9d8f911ef93c"
+        },
+        "captions.can-he-see-the-prussians.1": {
+          "hash": "deb599d2334117b4cfea2bf42b55f1eac8c50d87cf2a776cb73aca29241e88a7"
+        },
+        "captions.can-he-see-the-prussians.2": {
+          "hash": "51b5dd03b1d94424c5814b75d7852ae4992bf226020c7b91143cc1514480eb07"
         },
         "captions.cannon-versus-mud.1": {
           "hash": "9aceef96aaaa29718456c31b292d6b646aa952ac7d7c106d5d6adb915d633129"
@@ -2361,6 +2370,48 @@
         "ride-the-order.when.6": {
           "hash": "0351ebcb532c8e98dacc1ed79b868efa1494545744a0da853eadce1d0ae75132"
         },
+        "sighting.alt": {
+          "hash": "8f7c5ae911c9dc7bda2f7eaf392c863644c667cff1fc13ca15d4d811d77a1f8a"
+        },
+        "sighting.choose": {
+          "hash": "d60cd0e6eb012f3c34866957bdf34c528739c1905c90b5cf1d4a55e1e0f3e2e9"
+        },
+        "sighting.column": {
+          "hash": "dff6225e54849b076c09330f513b2d14a231001f976889ed1eb5c4919e2ec9f4"
+        },
+        "sighting.control": {
+          "hash": "887ed99aff444abba4e93f2b99b7b9a541523f0e02af76b6dd62ff30f1c94966"
+        },
+        "sighting.foot": {
+          "hash": "f0a914b3d31d835f3db7d680b9bd24d80a9bbd92f50e94566c2df4b629398094"
+        },
+        "sighting.hidden": {
+          "hash": "71aec1052c7b2ca8ad79b4e499031d8f5dacab1e2cd349b286f03f4ca869ff52"
+        },
+        "sighting.hidden.detail": {
+          "hash": "b50d2e529e04554e1d0b33bb9857bcdef5edb7965f5aaf2f112bee9ffed79fc3"
+        },
+        "sighting.kicker": {
+          "hash": "4d2a4e88a102d69f5ebc40250dec07d417a23cf29175afe6d52f83816ac1ff9d"
+        },
+        "sighting.observer": {
+          "hash": "76c994f62abae168de14bea49648ebb7e5f03d0f6c2ddbee7433863d2b94312a"
+        },
+        "sighting.rise": {
+          "hash": "facc747d44f3e283e2583688099c7495315f87835a28dec912d588cee68ed50d"
+        },
+        "sighting.say": {
+          "hash": "9310d904ff002df89de5a87d0f4ae9f7bc07889f4af5620776404d2b49f2c7a9"
+        },
+        "sighting.title": {
+          "hash": "8f722cd199cdf78ba125ca830853e73ca77686a026eebdac2f16f50031bf6728"
+        },
+        "sighting.visible": {
+          "hash": "0a088c7321d713d0913c28001285dba7f620b58203e038d9e621df0c3c829ce5"
+        },
+        "sighting.visible.detail": {
+          "hash": "18e53abd37351ba05e903a63f5dfe3dc4b485034e0133d33391739aad46895dc"
+        },
         "sixty-paces.alt.16": {
           "hash": "bbdb62b5f066776bf0000e1f6b2e4679174aa0eb5464acfa2cc6e356c07a908e"
         },
@@ -3158,6 +3209,9 @@
         "deck/before-elba.js": {
           "hash": "872a6f933396872bfe0798e6ffbeaea8f20851c2d8fc39b998a6d8571a8599b2"
         },
+        "deck/can-he-see-the-prussians.js": {
+          "hash": "95a4cf771b2bb34cc2fe94acf3a8c3030c86f18ffc3a6a650afd32d84621601c"
+        },
         "deck/cannon-versus-mud.js": {
           "hash": "835d159aec7380a81c9074130a49d4b70255b647cdc7d17aa091e781dfbde229"
         },
@@ -3243,10 +3297,10 @@
           "hash": "cec91b695c9d44dfb4128801e24c67cb0ab8f17896b8b1708fc69e6b675bca37"
         },
         "images.json": {
-          "hash": "6a040138273864fec6eed626ed6e60546d294664cfc1114c5bbdf7a01f1cdd93"
+          "hash": "91a09d8c715b111a9462e48ff41581497cbe9a6e26ede386e4835ffa9d7f361f"
         },
         "slides.md": {
-          "hash": "99f262dfa452a806c05a7737d75bc12d049a8f00b1475e35616d10da323505a0"
+          "hash": "8d064f9bdeb49dca483ef762cd99596a21c304839b22f4bb0b08b9748c7b0e0c"
         },
         "stage.js": {
           "hash": "bd9d2e1001a76ffb8a702cbc6e1b132996435ea58f3ec32be9d5713b6a25ab34"
@@ -3537,6 +3591,12 @@
         },
         "captions.before-elba.3": {
           "hash": "d2707c6446cd4fbba810a9b320cc1ad90dbf60aaf05cc4d2961d3fd31564cd21"
+        },
+        "captions.can-he-see-the-prussians.1": {
+          "hash": "0dfe5a598e6b44aae598d75081d9389454c18b3be895ea19bee9761b2c1abfe0"
+        },
+        "captions.can-he-see-the-prussians.2": {
+          "hash": "29cb539c464585a22d0891ac6880a54c92c16d491889fd75bf3c9da1eb527816"
         },
         "captions.cannon-versus-mud.1": {
           "hash": "a35728763c5a6a980a721274aa4f2177b749aa9a51a9d3895ae0886a41b78d27"
@@ -5502,6 +5562,48 @@
         },
         "ride-the-order.when.6": {
           "hash": "b0d907eb360da0c5926b4a00bd15d80d59c28ba91c65a0e0744ca65f7f0958fc"
+        },
+        "sighting.alt": {
+          "hash": "209b8e2b5dfaf7c8d158d7c6ad631b8cc1e6c629622e987ef32d54c75221987e"
+        },
+        "sighting.choose": {
+          "hash": "ac97707d0142e1f9c92af222f13292d2fd80e0b814e600dc3a4401550d04a914"
+        },
+        "sighting.column": {
+          "hash": "12eef8eede4ef1fa3506ea000c429d1062c7fdf2c24a60cd5810e4d872175717"
+        },
+        "sighting.control": {
+          "hash": "0b8887261ffd04778c450ee90664d1d97811b3c33dd7d46bfa555f2537458178"
+        },
+        "sighting.foot": {
+          "hash": "c96d1ad8faf7040dd1ab9c2df3e5c3a4f9ac81e4b8ae4477b62f710920a3574c"
+        },
+        "sighting.hidden": {
+          "hash": "1802878e3dcef1c6e69537882c165c220b2d41a17f59b86d4dbe7170a114df9b"
+        },
+        "sighting.hidden.detail": {
+          "hash": "a2e90ed6a961d21d627e0fbd7124c31d8fce4797076c2cab0004d7340352344d"
+        },
+        "sighting.kicker": {
+          "hash": "d1cabe9550fb63b018e3e9cc994789e5c4db61d3602ede8b434a4c57d4f4d1ef"
+        },
+        "sighting.observer": {
+          "hash": "aa9e36e42e127c68ccb63c73c4e4fe79314ce44ef280c4bc3d840b49ff27d71e"
+        },
+        "sighting.rise": {
+          "hash": "3fd83b4019409c50f0c21956632cece70b964d7d70246bd7d256f562d2766858"
+        },
+        "sighting.say": {
+          "hash": "7015029c26db4b433b6ca785c596d62154b3811b24ec2a0808a9a83ccf30858e"
+        },
+        "sighting.title": {
+          "hash": "8d987dc32b122d53584d18e867f1eb8d8ccfb2a1fe8aa73ac51b69cb94b12f11"
+        },
+        "sighting.visible": {
+          "hash": "34193247a5f484324563ff6d9e786252737e70c5e6ee1fbb3577be1fd51e20ba"
+        },
+        "sighting.visible.detail": {
+          "hash": "1295334a6b3127f83ffbac57016ba8d91aa1ec10aed4b248e7f09d6aa3454ea6"
         },
         "sixty-paces.alt.16": {
           "hash": "1f0b198778cfe8be10f914a44d0cf32fb78b870508e789d768a73936f774a734"

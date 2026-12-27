@@ -1603,6 +1603,47 @@ devices: direct-labels, annotation
 
 docs: refresh/claims.md
 
+### Can you see the Prussians? {#can-he-see-the-prussians}
+
+#### Summary
+
+At about 13:15, a disputed report puts Prussian troops in view from the French side. An illustrative terrain cutaway compares a hidden column at about 7 km with one visible on higher ground at about 8 km. Neither the route nor Napoleon's precise observation point is established.
+
+#### Keywords
+
+Prussians, sighting, sightline, visibility, terrain, ridge, 13:15, reconstruction
+
+#### Captions
+
+- Could the Prussians have been seen from your side of the field at about 13:15?
+- A rise can hide a nearer column while higher ground exposes a farther one. This is a schematic, not a confirmed route.
+
+#### Reading
+
+[{"type":"text","text":"About 13:15: the reported sighting is disputed. In this illustrative cross-section a rise hides a column at about 7 km, while a column on higher ground at about 8 km is visible. The heights are invented and exaggerated; neither the exact route nor observation point is established."}]
+
+#### Visualization
+
+slide-type: concept
+techniques: 3d:cutaway-peel
+composition: single
+animation: staged-transition
+devices: direct-labels, annotation
+
+#### Bibliography
+
+- ref: timeastra-waterloo
+  role: supporting
+  claim: Prussians reported seen between about 13:00 and 13:15; times are uncertain.
+- ref: plate-belloc-waterloo
+  role: attribution
+  display: historical
+  note: A later schematic, not an eyewitness record.
+
+#### Evidence
+
+docs: refresh/claims.md
+
 ### The aftermath {#the-aftermath}
 
 #### Summary
