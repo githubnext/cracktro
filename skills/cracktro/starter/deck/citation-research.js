@@ -4,6 +4,7 @@ window.CracktroDeck.slide({
     .ct-citation-stat { color: var(--ac); font: 700 156px/1 var(--display); }
     .ct-citation-finding { margin: 0; font-size: 40px; }
     .ct-citation-field { background: linear-gradient(var(--ac), var(--ac)) left bottom / 100% 2px no-repeat; }
+    .ct-citation-preview { position: absolute; left: 420px; top: 350px; width: 820px; height: 330px; opacity: 0; pointer-events: none; }
     @media (prefers-reduced-motion: no-preference) {
       .slide.active.ct-heading-loop .ct-citation-stat {
         opacity: var(--citation-stat, 0);
@@ -18,13 +19,25 @@ window.CracktroDeck.slide({
       }
     }
   `,
-  build: ({ h, hbib, head, em, entryGraph }) => {
+  build: ({ h, s, hbib, head, em, entryGraph }) => {
     const cue = delay => ({ delay, duration: 450, bezier: [0, 0, .58, 1] });
+    const preview = s("svg", {
+      class: "ct-citation-preview", viewBox: "0 0 820 330", "aria-hidden": "true",
+      "data-cr-preview": "visual",
+    },
+      s("g", { fill: "none", stroke: "currentColor", "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" },
+        s("rect", { x: 45, y: 32, width: 240, height: 265, rx: 12 }),
+        s("rect", { x: 535, y: 32, width: 240, height: 265, rx: 12 }),
+        s("path", { d: "M80 90 H250 M80 135 H250 M80 180 H220 M80 225 H235 M570 90 H740 M570 135 H740 M570 180 H710 M570 225 H725" }),
+        s("path", { d: "M285 135 H535", stroke: "var(--ac)" }),
+        s("path", { d: "M285 215 H375 M445 215 H535", stroke: "var(--ac)" }),
+        s("path", { d: "M393 197 L427 233 M427 197 L393 233", stroke: "var(--ac)" })));
     const el = h("section", { class: "slide ct cite" },
       head("Cite sources · research", ["A citation can ", em("leave gaps")], "How often did the best models in the ALCE study lack complete citation support on ELI5?"),
+      preview,
       h("div", { class: "ct-cols" },
         h("div", { class: "ct-body" },
-          h("strong", { class: "ct-citation-stat", "data-cr-preview": "visual" }, "50%"),
+          h("strong", { class: "ct-citation-stat" }, "50%"),
           h("p", { class: "ct-citation-finding" }, "Half the time, the sources didn’t back up the whole answer."),
           h("p", { class: "ct-note" }, "Missing support doesn’t mean the answer was false.")),
         h("div", { class: "ct-body" },

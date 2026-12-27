@@ -9,10 +9,11 @@ await import("./feature-statistics.js");
 
 function build(sim) {
   window.CracktroSim = sim;
-  const buttons = [], rows = {}, charts = [];
+  const buttons = [], rows = {}, charts = [], previews = [];
   let status;
   function h(tag, attrs, ...children) {
     const el = {
+      tag, children,
       textContent: children[0],
       style: {},
       replaceChildren(...nodes) {
@@ -25,17 +26,22 @@ function build(sim) {
     };
     if (tag === "button") buttons.push(el);
     if (tag === "article") rows[attrs["data-engine"]] = children.find(node => node.getAttribute("class") === "ct-stat-result");
-    if (tag === "svg") charts.push(el);
+    if (attrs["data-cr-chart"] !== undefined && tag === "svg") charts.push(el);
+    if (attrs["data-cr-preview"] === "visual") previews.push(el);
     if (attrs.role === "status") status = el;
     return el;
   }
   const slide = definition.build({ h, s: h, head: () => null, em: text => text });
   if (slide.graph.sim) sim.attach(slide, slide.graph.sim);
-  return { slide, buttons, rows, status, charts };
+  return { slide, buttons, rows, status, charts, previews };
 }
 
 test("statistics keeps the five questions readable without workers", () => {
-  const { slide, buttons, rows, status } = build();
+  const { slide, buttons, rows, status, previews } = build();
+  assert.equal(previews.length, 1);
+  assert.equal(previews[0].tag, "svg");
+  assert.deepEqual(previews[0].children.filter(node => node.tag === "text").map(node => node.textContent),
+    ["Hard PRs", "Extra review", "Merge time"]);
   slide.enter();
   assert.equal(Object.keys(rows).length, 5);
   assert.ok(buttons.every(button => button.hidden));

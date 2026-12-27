@@ -32,4 +32,4 @@ techniques: table, custom:live-simulation
 composition: juxtaposed
 animation: custom:manual-advance
 devices: direct-labels
-continuity: zoom in on the people and agents competing for the checks in #workflow
+continuity: zoom in on the people and agents competing for the checks in #workflow; the spatial preview sketches both populations feeding shared runners before the simulation starts

@@ -27,6 +27,7 @@ techniques: flow-diagram, code-listing
 composition: panels
 animation: progressive-reveal, staged-transition
 devices: highlight, annotation
+continuity: The spatial preview shows captions, fingerprint and the recording-or-browser-voice choice before the staged grid walkthrough.
 
 #### Rank
 

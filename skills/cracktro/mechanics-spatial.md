@@ -1,5 +1,5 @@
 ---
-keywords: spatial layout, graphic novel, two-page spread, responsive thumbnails, CracktroDeck.preview, data-cr-preview, camera beats, setLayout, preview-capture, panelsPerSpread
+keywords: spatial layout, graphic novel, two-page spread, spatial preview quality, responsive thumbnails, CracktroDeck.preview, data-cr-preview, setLayout, preview-capture, panelsPerSpread
 ---
 
 # One story, two presentation layouts
@@ -221,6 +221,22 @@ spatial: {
   linked presenter window too. Room activities follow the story, not the camera.
 
 ## Validate both layouts
+
+Serve the deck and run `node <skill-dir>/verify/spatial.mjs <deck-url>` to
+inspect every spread. The **spatial pane quality** metric is the percentage
+of panes with a visible title, a detected graphic and no dense selected visual.
+It flags visuals with over 120 visible characters or more than four visible
+text blocks as potential miniature slides. Use `--json` for per-pane findings;
+exit 1 means at least one pane needs review, and exit 2 means the check could
+not complete. Empty or unreachable panes are not a pass.
+
+This is a heuristic: canvas pixels, screenshots embedded as images, visual
+legibility and meaningfulness are not verified. The checker recognizes SVG
+shapes, images, canvas, video, charts and `role="img"`, but may flag CSS-only
+art as missing. A dense diagram can be valid. Inspect every spread at actual size.
+For a flagged pane, mark the actual heading and a distinct, focused illustration
+with `preview()` rather than the whole slide or a screenshot. If no suitable
+graphic exists, add one to the slide. Re-run the check after changes.
 
 Try the unmodified tutorial in grid at `#steps-before-slides`: advance one step, press
 **I**, **Esc**, **Right**, **Left**, **Enter**, then **I**. The same step, hash,

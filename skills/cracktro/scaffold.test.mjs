@@ -2001,6 +2001,8 @@ class TestElement extends EventTarget {
   querySelectorAll(selector) {
     if (selector.startsWith(".")) return this.descendants().filter(child => child.classList.contains(selector.slice(1)));
     if (/^\w+$/.test(selector)) return this.descendants().filter(child => child.tag === selector);
+    const equal = /^\[([\w-]+)="([^"]*)"\]$/.exec(selector);
+    if (equal) return this.descendants().filter(child => child.getAttribute(equal[1]) === equal[2]);
     const attr = { "[data-step]": "data-step", "[data-lit]": "data-lit" }[selector];
     assert.ok(attr, selector);
     return this.descendants().filter(child => child.getAttribute(attr) !== undefined);
@@ -2038,7 +2040,10 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const compare = (el, { sides, extra = [], onStep }) => reveal(el, sides.length + extra.length - 1, { onStep });
   const splitSlide = (content, visual) => h("section", { class: "slide" }, content, visual);
   const hbib = (ref, label = ref) => h("a", { "data-bibliography-refs": ref }, label);
-  const services = { h, hbib, s: h, letters: text => text, resetIndex: () => {}, reveal, compare, splitSlide, preview: el => el, ...slideParts(h) };
+  const services = { h, hbib, s: h, letters: text => text, resetIndex: () => {}, reveal, compare, splitSlide, preview: (el, role) => {
+    el.setAttribute("data-cr-preview", role);
+    return el;
+  }, ...slideParts(h) };
   const kit = { ...services, ...config.kit(services) };
   return modules.map(mod => mod.build(kit));
 }

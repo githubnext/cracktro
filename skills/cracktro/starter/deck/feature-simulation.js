@@ -26,11 +26,13 @@
       .ct-sim-agents { color: #c9d1d9; font: 500 17px var(--mono); }
       .ct-sim-agents strong { color: #f0f6fc; font-size: 24px; }
       .ct-sim-side { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: start; }
+      .ct-sim-pipeline { grid-column: 1 / -1; justify-self: center; display: block; width: 296px; max-width: 100%; height: 90px; color: var(--ac); }
+      .ct-sim-pipeline text { fill: #c9d1d9; font: 500 20px var(--mono); }
       .ct-sim-metric { padding: 14px 18px; border: 1px solid #30363d; border-radius: 16px; background: #151b23; }
       .ct-sim-metric strong { display: block; margin-top: 10px; color: #f0f6fc; font: 700 46px/1 var(--display); font-variant-numeric: tabular-nums; }
       .ct-sim-metric.hot strong { color: var(--ac); }
       .ct-sim-metric small { display: block; margin-top: 8px; color: #9198a1; font: 500 16px var(--mono); }
-      .ct-sim-note { grid-column: 1 / -1; margin: 4px 0 0; color: #c9d1d9; font-size: 22px; }
+      .ct-sim-note { grid-column: 1 / -1; margin: 4px 0 0; color: #c9d1d9; font-size: 18px; }
     `,
     build: ({ h, s, head, em, steps, entryGraph }) => {
       const AGENT_STEPS = [1, 2, 4];
@@ -77,6 +79,21 @@
             h("i", { class: "review" }), "Awaiting human review"),
           h("span", { class: "ct-sim-agents" }, "Preparation team · ", agents, " agents"))
       );
+      const pipeline = s("svg", {
+        class: "ct-sim-pipeline", viewBox: "0 0 460 140",
+        role: "img", "aria-label": "Jobs pass through preparation, a single human review gate, then merge.",
+        "data-cr-preview": "visual", "data-cr-preview-rect": "0.04 0.38 0.92 0.54",
+      },
+        s("g", { fill: "none", stroke: "currentColor", "stroke-width": 5, "stroke-linecap": "round", "stroke-linejoin": "round" },
+          [20, 60, 100].map(x => s("rect", { x, y: 34, width: 28, height: 34, rx: 4 })),
+          s("path", { d: "M148 51h68m-12-12 12 12-12 12 M254 24v54m20-54v54 M296 51h68m-12-12 12 12-12 12" }),
+          s("circle", { cx: 416, cy: 51, r: 28 }),
+          s("path", { d: "m403 51 9 9 18-20" })
+        ),
+        s("text", { x: 74, y: 114, "text-anchor": "middle" }, "Preparation"),
+        s("text", { x: 264, y: 114, "text-anchor": "middle" }, "Human review"),
+        s("text", { x: 416, y: 114, "text-anchor": "middle" }, "Merged")
+      );
       const el = h(
         "section",
         { class: "slide ct features" },
@@ -88,10 +105,11 @@
           h(
             "div",
             { class: "ct-sim-side" },
+            pipeline,
             h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Waiting for preparation"), prepQueue, h("small", {}, "jobs not yet started")),
             h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting for human review"), reviewQueue, h("small", {}, "jobs ready for review")),
             h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Merged"), merged, h("small", {}, "jobs completed so far")),
-            h("div", { class: "ct-sim-metric", "data-cr-preview": "visual" }, h("div", { class: "ct-demo-label" }, "Review capacity · fixed"), reviewCapacity, h("small", {}, "jobs / hour")),
+            h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Review capacity · fixed"), reviewCapacity, h("small", {}, "jobs / hour")),
             note
           )
         )

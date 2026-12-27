@@ -32,4 +32,4 @@ techniques: line-chart, big-number, custom:live-simulation
 composition: juxtaposed
 animation: custom:manual-advance
 devices: direct-labels
-continuity: move from discrete populations and sampled trials to a continuous field on one line
+continuity: move from discrete populations and sampled trials to a continuous field on one line; the spatial preview sketches the initial pulse spreading and moving right

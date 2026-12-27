@@ -10,6 +10,8 @@ can support one slide and challenge another. Skip the registry without citations
 **Browse bibliography** (in the dock's **More tools** menu) works offline. Filter works and backlinks by **This slide**
 or band; use **Copy citation**, follow a link or press Escape. The map brackets
 reference counts; reading view and notes show uses in context.
+The automatic Bibliography slide uses a reference-list graphic in spatial
+spreads; opening it shows the searchable index as in grid.
 
 ## Research before writing
 

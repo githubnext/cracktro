@@ -14,6 +14,8 @@ test("simulator overview links every built-in engine example", () => {
   });
   const slide = definition.build({
     h: element,
+    s: element,
+    preview: node => node,
     head: (...args) => element("header", {}, ...args),
     em: text => text,
   });

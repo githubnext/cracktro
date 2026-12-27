@@ -60,12 +60,14 @@ window.CracktroDeck.slide({
     .ct-pp-body p b, .ct-pp-loop b { font-weight: 600; color: #f0f6fc; }
     .ct-pp-loop { margin: 0; padding: 0 6px; font-size: 26px; line-height: 1.35; color: #c9d1d9; }
     .ct-pp-loop::before { content: "↻ "; color: var(--ac); font-weight: 700; }
+    .ct-pp-preview { position: absolute; left: 27.5%; top: 32%; width: 45%; height: 35%; opacity: 0; pointer-events: none; }
+    .ct-pp-preview text { fill: #f0f6fc; font: 600 26px var(--mono); }
     @media (prefers-reduced-motion: reduce) {
       .ct-pp .ct-pp-ln { animation: none !important; }
       .ct-pp [data-step], .ct-pp .cr-reveal-item.cr-reveal-future, .ct-pp-mo > span, .ct-pp-lab > span, .ct-pp-bar em span, .ct-pp-body > div { --cr-tween: none; transform: none; }
     }
   `,
-  build: ({ h, head, em, at, steps }) => {
+  build: ({ h, s, head, em, at, steps, preview }) => {
     // data-k lists the steps at which a line lights: 1 scaffold, 2 preview, 3 publish, 4 engine update.
     const seg = t => h("span", { class: "ct-pp-seg" }, t);
     const key = (k, on, ...value) => h("div", { class: "ct-pp-key", "data-k": on }, h("b", {}, `${k}:`), " ", ...value);
@@ -85,7 +87,7 @@ window.CracktroDeck.slide({
           { class: "ct-pp-col" },
           h(
             "div",
-            { class: "ct-pp-box", "data-cr-preview": "visual" },
+            { class: "ct-pp-box" },
             h("div", { class: "ct-pp-name" }, h("code", {}, ".github/cracktro.md"), h("span", {}, "excerpt · example paths")),
             key("deck", "1", "docs/public/", seg("cracktro")),
             key("serve", "2", "docs/public"),
@@ -141,6 +143,22 @@ window.CracktroDeck.slide({
         )
       )
     );
+    el.append(preview(s("svg", {
+      class: "ct-pp-preview", viewBox: "0 0 620 270",
+      role: "img", "aria-label": "The same deck folder moves from local preview to the published site.",
+    },
+      s("g", { fill: "#151b23", stroke: "#9198a1", "stroke-width": 4 },
+        s("rect", { x: 10, y: 30, width: 240, height: 190, rx: 18 }),
+        s("rect", { x: 370, y: 30, width: 240, height: 190, rx: 18 })
+      ),
+      s("path", { d: "M10 73h240M370 73h240", fill: "none", stroke: "#9198a1", "stroke-width": 4 }),
+      s("g", { fill: "none", stroke: "var(--ac)", "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" },
+        s("path", { d: "M65 120h48l12 12h70v55H65z M425 120h48l12 12h70v55H425z" }),
+        s("path", { d: "M275 135h70m-20-20 20 20-20 20" })
+      ),
+      s("text", { x: 130, y: 258, "text-anchor": "middle" }, "PREVIEW"),
+      s("text", { x: 490, y: 258, "text-anchor": "middle" }, "PUBLISHED")
+    ), "visual", [.04, .35, .92, .6]));
     const st = steps(el, 4);
     return {
       id: "preview-and-publish",

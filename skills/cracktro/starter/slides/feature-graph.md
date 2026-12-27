@@ -4,6 +4,8 @@
 
 The real dependency graph of github/gh-aw's Go code, 1,937 files and 11,120 call dependencies extracted with gopls (lsp.md), laid out ahead of time by the vendored MSAGL engine and drawn by Cracktro's own WebGL viewer; each step follows one gh aw compile through the same graph along real call edges: from the CLI's main.go down the 711-file cli package to compileWorkflowFile, into pkg/parser to validate the frontmatter, through CompileWorkflowData in the 839-file workflow package to buildJobs, out to one builder per job, and finally to the .lock.yml that compiler.go writes and compile_validation.go checks.
 
+The spatial overview uses an illustrative network icon before the live graph is entered; it is not a map of the actual dependencies.
+
 #### Keywords
 
 graph, network, msagl, layout, webgl, svg, worker, precomputed, dependencies, massive, graph.js

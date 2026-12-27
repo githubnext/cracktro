@@ -5,6 +5,8 @@ window.CracktroDeck.slide({
     .ct-statistics h2 { font-size: 74px; }
     .ct-statistics .cr-head { gap: 10px; }
     .ct-statistics .ct-body { gap: 22px; }
+    .ct-stat-preview { position: absolute; left: 420px; top: 350px; width: 820px; height: 330px; opacity: 0; pointer-events: none; }
+    .ct-stat-preview text { fill: #f0f6fc; font: 600 30px var(--sans); }
     .ct-stat-board { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 20px; }
     .ct-stat-board article { background: #111a26; border: 1px solid #36465b; border-radius: 22px; padding: 22px 26px;
       display: grid; align-content: space-between; gap: 8px; min-height: 230px; }
@@ -100,16 +102,31 @@ window.CracktroDeck.slide({
     const flip = h("button", { type: "button", "aria-disabled": "true" }, "Replay each PR both ways");
     const bar = h("i", mark);
     const explanation = h("p", {});
-    const hero = h("article", { class: "ct-stat-hero", "data-engine": "causal", "data-cr-preview": "visual" },
+    const hero = h("article", { class: "ct-stat-hero", "data-engine": "causal" },
       h("small", {}, "Causal · the reversal"), h("h3", {}, questions[4][1]), readings[4],
       h("div", { class: "ct-stat-track", "data-cr-chart": "", "aria-hidden": "true" }, bar), explanation, flip);
     const advance = h("button", { type: "button", "aria-disabled": "true" }, "Next round");
     const rewind = h("button", { type: "button", "aria-disabled": "true" }, "Replay from start");
     const playback = h("button", { type: "button", "aria-disabled": "true" }, "Pause");
     const status = h("span", { role: "status" }, "Load sim.js to run these examples.");
+    const preview = s("svg", {
+      class: "ct-stat-preview", viewBox: "0 0 820 330", "aria-hidden": "true",
+      "data-cr-preview": "visual",
+    },
+      s("g", { fill: "none", stroke: "#65dbff", "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" },
+        s("path", { d: "M410 82 L220 218 M410 82 L600 218 M270 244 H550" }),
+        s("path", { d: "M241 212 l-21 6 8-20 M579 212 l21 6-8-20 M533 229 l17 15-17 15" })),
+      s("g", { fill: "#111a26", stroke: "#ffca72", "stroke-width": 5 },
+        s("rect", { x: 282, y: 8, width: 256, height: 74, rx: 20 }),
+        s("rect", { x: 25, y: 218, width: 245, height: 74, rx: 20 }),
+        s("rect", { x: 550, y: 218, width: 245, height: 74, rx: 20 })),
+      s("text", { x: 410, y: 55, "text-anchor": "middle" }, "Hard PRs"),
+      s("text", { x: 147, y: 265, "text-anchor": "middle" }, "Extra review"),
+      s("text", { x: 672, y: 265, "text-anchor": "middle" }, "Merge time"));
     const el = h("section", { class: "slide ct features ct-statistics" },
       head("Features · statistics", ["One review workflow, ", em("five questions")],
         "The team wants to cut extra reviews. How would you vote?"),
+      preview,
       h("div", { class: "ct-body" },
         h("div", { class: "ct-stat-board" }, ...charts.map((chart, i) =>
           h("article", { "data-engine": questions[i][0].toLowerCase() },

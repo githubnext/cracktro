@@ -9,7 +9,7 @@ await import("./feature-simulation.js");
 
 function starter(step = 0, withSim = true) {
   let panel;
-  const metrics = [], paths = [];
+  const metrics = [], paths = [], nodes = [];
   const element = (tag, attrs = {}, ...children) => {
     const el = {
       tag, attrs, dataset: { step: String(step) }, textContent: children[0],
@@ -20,6 +20,7 @@ function starter(step = 0, withSim = true) {
     };
     if (tag === "strong") metrics.push(el);
     if (tag === "path" && attrs.class?.startsWith("line ")) paths.push(el);
+    nodes.push(el);
     return el;
   };
   globalThis.document = { createElement: element, createElementNS: (_, tag) => element(tag) };
@@ -34,7 +35,7 @@ function starter(step = 0, withSim = true) {
       onNext() { el.dataset.step = String(++step); onStep(); },
     }),
   });
-  return { slide, spec: slide.graph?.sim, metrics, paths, get panel() { return panel; } };
+  return { slide, spec: slide.graph?.sim, metrics, paths, nodes, get panel() { return panel; } };
 }
 
 async function run(t, step) {
@@ -71,8 +72,15 @@ async function run(t, step) {
 }
 
 test("reading view builds without the simulator", () => {
-  const { slide } = starter(0, false);
+  const { slide, nodes } = starter(0, false);
   assert.match(slide.reading.blocks[0].text, /human review/);
+  const visuals = nodes.filter(node => node.attrs["data-cr-preview"] === "visual");
+  assert.equal(visuals.length, 1);
+  assert.equal(visuals[0].tag, "svg");
+  assert.match(visuals[0].attrs["aria-label"], /preparation.*human review.*merge/);
+  assert.deepEqual(nodes.filter(node => node.tag === "text").map(node => node.textContent),
+    ["Preparation", "Human review", "Merged"]);
+  assert.ok(nodes.some(node => node.tag === "path" && node.attrs.d?.length));
 });
 
 test("two and four agents move the backlog without raising sustained merge throughput", async t => {
