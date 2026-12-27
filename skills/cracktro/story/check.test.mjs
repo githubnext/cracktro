@@ -927,6 +927,7 @@ const visual = () => {
     data: "Per run: opened and merged PR counts over one month.",
     intent: ["part-to-whole"],
     patterns: ["accumulation"],
+    engines: { considered: ["plot"], reason: "Use identical facets per run to compare unit counts." },
     inventory: "No unit chart among slides with metadata.",
   };
   d.concepts[0].visual = { techniques: ["bar-chart"], composition: "single", animation: "none", scores: scores() };
@@ -1006,6 +1007,47 @@ test("a dossier with a visualization exploration passes; without one nothing cha
   assert.match(visualErrors(d => (d.concepts[0].visual.composition = ["single"])), /concepts\[0\]\.visual\.composition must be one id/);
   assert.match(visualErrors(d => (d.concepts[0].visual.scores.performance = 4)), /concepts\[0\]\.visual: scores\.performance must be 0-3/);
   assert.match(visualErrors(d => delete d.concepts[2].visual), /visual block on at least three concepts/);
+});
+
+test("new visual explorations weigh named engines and publish requires a real decision", () => {
+  assert.match(visualErrors(d => delete d.visualization.engines), /engines\.considered/);
+  assert.match(visualErrors(d => d.visualization.engines.considered = ["flow", "unknown"]), /engines\.considered/);
+  assert.match(visualErrors(d => d.visualization.engines.reason = " "), /engines\.reason/);
+  const story = visual();
+  story.review.stage = "slide";
+  story.visualization.engines.reason = "TODO: compare to a bar chart";
+  assert.match(checkDossier(story, "a", { publish: true }).join(), /engines\.reason/);
+});
+
+test("only unchanged archived explorations can omit engines, regardless of file format", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-engine-decision-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const archive = join(root, "before.json");
+  const before = visual();
+  before.review.stage = "slide";
+  delete before.visualization.engines;
+  writeFileSync(archive, JSON.stringify(before));
+  for (const ext of ["json", "md"]) {
+    const file = join(root, `after.${ext}`);
+    const check = (story, ...args) => {
+      const data = JSON.stringify(story);
+      writeFileSync(file, ext === "json" ? data : `\`\`\`json story\n${data}\n\`\`\`\n`);
+      return spawnSync(process.execPath, [here("./check.mjs"), "--publish", file, ...args], { cwd: root, encoding: "utf8" });
+    };
+    const prior = ["--legacy-stories", archive];
+    const old = check(before, ...prior);
+    assert.equal(old.status, 0, old.stderr);
+    assert.match(old.stderr, /consider visualization engines/);
+    const changed = structuredClone(before);
+    changed.concepts[0].visual.techniques = ["histogram"];
+    for (const result of [check(before), check(changed, ...prior), check({ ...before, id: "new-slide" }, ...prior),
+      check({ ...before, visualization: { ...before.visualization, data: "New observations" } }, ...prior)]) {
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /engines\.considered/);
+    }
+    changed.visualization.engines = visual().visualization.engines;
+    assert.equal(check(changed, ...prior).status, 0);
+  }
 });
 
 test("visualization concepts must differ in technique set or composition, not styling", () => {

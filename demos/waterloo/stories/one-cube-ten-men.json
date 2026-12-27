@@ -263,6 +263,10 @@
       "accumulation",
       "overview-to-detail"
     ],
+    "engines": {
+      "considered": ["hierarchy", "plot"],
+      "reason": "A partition or aligned bars compare the totals, but individual lights keep the unit of ten visible as the scale grows."
+    },
     "inventory": "In slides.md, sixty-paces also uses a unit chart. This is the only slide that uses concrete scale."
   },
   "review": {

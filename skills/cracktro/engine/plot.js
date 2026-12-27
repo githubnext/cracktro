@@ -10,6 +10,7 @@
     return values;
   }
 
+  /** @param {readonly [number, number]} [range] */
   function linear(domain, range = [0, 1]) {
     const [start, end] = pair(domain, "domain");
     const [from, to] = pair(range, "range");

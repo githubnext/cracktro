@@ -73,6 +73,10 @@ Fill dossier `visualization` and each concept's `visual` (`storytelling.md` Doss
 2. **Intent and data.** `intent[]`: analytical intents, primary first (`visual-language.md` §1); `data`: n, type (counts, durations, categories, series), range, period, uncertainty, measured or illustrative.
 3. **Visual narrative.** `patterns[]`: how visual states unfold (§2), serving `narrative.patterns`.
 4. **Three materially different concepts.** ≥3 `concepts[]` with `visual: { techniques[], composition, animation, scores }`. Vary technique sets or compositions (§3–4), not styling or easing.
+   Screen the [engine catalog](visualization-engines.md) against the question and available data.
+   In `visualization.engines`, list relevant IDs in `considered` and explain in `reason` which
+   computation helps or why a simpler encoding wins. Compare against a direct reading.
+   Reuse layout and statistics before writing deck-specific algorithms.
 5. **Inventory and neighbours.** Record `story/check.mjs --visuals` findings (`--tours` for tours) and same-band Visualization fields in `inventory`. Stop at band headers. Unclassified means unknown.
 6. **Evaluate.** Score `visual.scores` 0–3:
 

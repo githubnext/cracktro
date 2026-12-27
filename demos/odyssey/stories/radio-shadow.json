@@ -69,6 +69,7 @@
     "audience": "Engineers familiar with bandwidth, new to application-aware adaptation.",
     "data": "Three synthetic stops, linear KB/s from zero and two categorical app states.",
     "intent": ["spatial", "comparison"], "patterns": ["journey", "contrast"],
+    "engines": {"considered": ["plot", "decision"], "reason": "Aligned bars show the rate at each stop. The two app choices are categories, not measured objectives for a Pareto frontier."},
     "inventory": "The walk explains obstruction. Later slides use separate measured trials and a contention table."
   },
   "review": {

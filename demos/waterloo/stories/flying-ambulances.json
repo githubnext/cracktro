@@ -205,6 +205,7 @@
     "data": "Larrey's rule, the date for ether, estimates of amputations, accounts of infection and waiting, and three invented patients. No counts are plotted.",
     "intent": ["flow", "comparison"],
     "patterns": ["journey", "contrast"],
+    "engines": {"considered": ["decision", "flow"], "reason": "Three illustrative choices explain a priority rule. There are no measured outcomes to optimize or patient counts to route."},
     "inventory": "Other slides in this deck use the voxel ground for armies in daylight. This slide uses it at night, for a small number of people, with the choice made in ordinary buttons."
   },
   "review": {

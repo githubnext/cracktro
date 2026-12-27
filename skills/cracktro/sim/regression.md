@@ -61,6 +61,9 @@ numeric `Dataset` columns.
 - `coefficients`: `(intercept)` then slopes in original units. Default `family: "linear"` minimizes
   squared error. `family: "logistic"` needs a 0/1 response (e.g. failed build); slopes change log
   odds, not probability.
+- `standardized`: completed fits retain the training `means`, `scales` and standardized `beta`
+  (intercept first). For new predictions subtract each mean and divide by its scale before
+  applying `beta`. This avoids subtracting a large intercept from large predictor terms.
 - `ridge` (default 0) adds half the penalty × sum of squared standardized slopes to half the
   **sum** of squared errors or of binary negative log likelihoods. Training scales use divisor `n`;
   the intercept is never penalized; penalty strength therefore depends on sample size.

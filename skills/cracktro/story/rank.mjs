@@ -27,7 +27,7 @@ import { researchFingerprint } from "../build/bibliography.js";
 import { profile } from "./profile.mjs";
 import { gradeImage, imageErrors } from "./image-quality.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
-import { DYNAMICS_TECHNIQUES, isDefinition } from "../build/visualization.js";
+import { COMPUTED_TECHNIQUES, DYNAMICS_TECHNIQUES, isDefinition } from "../build/visualization.js";
 
 export { CRITERIA, RUBRIC, total };
 
@@ -126,6 +126,7 @@ const CHART_TECHNIQUES = new Set([
   "area-chart", "sparkline", "timeline", "calendar-heatmap", "heatmap", "stacked-bar", "waterfall", "treemap",
   "pie-chart", "unit-chart", "sankey", "funnel", "network-graph", "tree-diagram", "small-multiples",
   ...DYNAMICS_TECHNIQUES,
+  ...COMPUTED_TECHNIQUES,
 ]);
 
 export function chartFailure(record) {

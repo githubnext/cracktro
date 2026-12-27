@@ -35,20 +35,21 @@ function skipQuoted(source, start) {
 
 function skipTemplateLiteral(source, start) {
   let i = start + 1;
-  let dynamic = false;
+  const expressions = [];
   while (i < source.length && source[i] !== "`") {
     if (source[i] === "\\") {
       i += 2;
       continue;
     }
     if (source[i] === "$" && source[i + 1] === "{") {
-      dynamic = true;
-      i = skipBalancedExpr(source, i + 2);
+      const begin = i + 2;
+      i = skipBalancedExpr(source, begin);
+      expressions.push(source.slice(begin, i - 1));
       continue;
     }
     i++;
   }
-  return { end: i < source.length ? i + 1 : i, dynamic };
+  return { end: i < source.length ? i + 1 : i, expressions };
 }
 
 function skipBalancedExpr(source, start) {
@@ -135,7 +136,7 @@ export function tokenizeWithSpans(source) {
     if (c === "`") {
       const startLine = line;
       const start = i;
-      const { end, dynamic } = skipTemplateLiteral(source, i);
+      const { end, expressions } = skipTemplateLiteral(source, i);
       const raw = source.slice(start + 1, Math.max(start + 1, end - 1));
       line += countNewlines(source.slice(start, end));
       out.push({
@@ -144,7 +145,8 @@ export function tokenizeWithSpans(source) {
         start,
         end,
         string: true,
-        staticText: dynamic ? null : unescapeSimpleString(raw),
+        staticText: expressions.length ? null : unescapeSimpleString(raw),
+        expressions,
       });
       i = end;
       continue;
@@ -296,8 +298,9 @@ export function parseObjectLiteral(list, braceIdx) {
   return { start: braceIdx, end, props, entries, hasSpread };
 }
 
-function parseArrayElements(list, bracketIdx) {
-  if (list[bracketIdx]?.text !== "[") return null;
+// Array literals and call arguments share comma and nesting rules.
+export function parseListElements(list, bracketIdx) {
+  if (!["[", "("].includes(list[bracketIdx]?.text)) return null;
   const end = matchingClose(list, bracketIdx);
   if (end < 0) return null;
   const elements = [];
@@ -411,7 +414,7 @@ function readPatternBindings(list, idx) {
     return { names, endIdx: obj.end };
   }
   if (tok.text === "[") {
-    const arr = parseArrayElements(list, idx);
+    const arr = parseListElements(list, idx);
     if (!arr) return { names, endIdx: idx };
     for (const el of arr.elements) {
       const first = el.isSpread ? el.startTok + 1 : el.startTok;
@@ -604,21 +607,8 @@ function extractFreeIdentifiers(tokens) {
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i];
     if (tok.string) {
-      // Scan dynamic template expressions `${...}` inside template tokens
-      if (tok.text.startsWith("`") && tok.staticText === null) {
-        let k = 1;
-        while (k < tok.text.length - 1) {
-          if (tok.text[k] === "\\") { k += 2; continue; }
-          if (tok.text[k] === "$" && tok.text[k + 1] === "{") {
-            const exprEnd = skipBalancedExpr(tok.text, k + 2);
-            const inner = tok.text.slice(k + 2, Math.max(k + 2, exprEnd - 1));
-            for (const id of extractFreeIdentifiers(tokenizeWithSpans(inner))) used.add(id);
-            k = exprEnd;
-            continue;
-          }
-          k++;
-        }
-      }
+      for (const inner of tok.expressions ?? [])
+        for (const id of extractFreeIdentifiers(tokenizeWithSpans(inner))) used.add(id);
       continue;
     }
     if (tok.text === "{") {
@@ -778,7 +768,7 @@ function parseSlidesDefinition(source, list, slidesEntry, scopeInfo) {
 
   if (targetTokens[0].text === "[") {
     const startIdx = list.indexOf(targetTokens[0]);
-    const arr = parseArrayElements(list, startIdx);
+    const arr = parseListElements(list, startIdx);
     if (!arr) throw new Error("cannot auto-split deck.js: malformed slides array");
     return {
       paramNames: [],
@@ -831,7 +821,7 @@ function parseSlidesDefinition(source, list, slidesEntry, scopeInfo) {
   }
 
   if (list[bodyTok]?.text === "[") {
-    const arr = parseArrayElements(list, bodyTok);
+    const arr = parseListElements(list, bodyTok);
     if (!arr) throw new Error("cannot auto-split deck.js: malformed slides array");
     return {
       paramNames,
@@ -888,7 +878,7 @@ function extractReturnArrayFromBlock(source, list, bodyOpenTok, bodyCloseTok, pa
   if (returnTok < 0 || list[returnTok + 1]?.text !== "[") {
     throw new Error(`cannot auto-split slides() block at line ${list[bodyOpenTok].line}; expected a top-level "return [ ... ]"`);
   }
-  const arr = parseArrayElements(list, returnTok + 1);
+  const arr = parseListElements(list, returnTok + 1);
   if (!arr) throw new Error("cannot auto-split slides() block: malformed returned array");
   const preambleScope = collectScopeInfo(list, bodyOpenTok + 1, returnTok);
   const preambleSource = returnTok > bodyOpenTok + 1

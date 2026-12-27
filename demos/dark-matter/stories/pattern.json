@@ -38,7 +38,9 @@
   "layout": "Measured chart that animates into evidence: a unit chart of galaxy estimates with one visible count and a legend.",
   "interaction": "Advance to count the estimates; rewind to restore the unsorted set.",
   "band": {"id":"The estimates","role":"Show the sample before questioning the assumptions of an individual fit."},
-  "visualization": {"takeaway":"Eight estimates are outside the interval.","audience":"Families who can count objects.","data":"27 fits grouped by interval membership.","intent":["comparison"],"patterns":["contrast"],"inventory":"The next comparison uses intervals for one galaxy rather than counting many."},
+  "visualization": {"takeaway":"Eight estimates are outside the interval.","audience":"Families who can count objects.","data":"27 fits grouped by interval membership.","intent":["comparison"],"patterns":["contrast"],
+    "engines":{"considered":["sets","plot"],"reason":"The grouping is binary, not an overlap or a distribution. Counting the eight marks outside a loop keeps the denominator visible."},
+    "inventory":"The next comparison uses intervals for one galaxy rather than counting many."},
   "review": {
     "stage":"slide","reviewer":"self",
     "scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":3,"originality":2,"honesty":3,"coherence":3},

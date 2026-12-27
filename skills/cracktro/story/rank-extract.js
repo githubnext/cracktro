@@ -46,18 +46,35 @@
     .join(";");
   // Counts changes under the slide (nodes, attributes including the inline styles worker graphs write, text) without
   // reading its markup; a write that leaves the value as it was is not a change. Null where the page cannot observe.
-  const changes = el => {
+  const markAttributes = new Set([...GEOMETRY, "x1", "x2", "y1", "y2", "points", "opacity", "clip-path", "stroke-dashoffset"]);
+  const changes = (el, stepMs) => {
     if (typeof MutationObserver !== "function") return null;
     let count = 0;
+    const marks = Number.isFinite(stepMs) && stepMs >= 200 ? new Set() : null;
     const tally = records => {
       for (const r of records) {
-        if (r.type === "childList" ? r.addedNodes.length + r.removedNodes.length > 0 :
-            r.type === "attributes" ? r.oldValue !== r.target.getAttribute?.(r.attributeName) : r.oldValue !== r.target.data) count++;
+        if (r.type !== "attributes") {
+          if (r.type === "childList" ? r.addedNodes.length + r.removedNodes.length > 0 : r.oldValue !== r.target.data) count++;
+          continue;
+        }
+        const value = r.target.getAttribute?.(r.attributeName);
+        if (r.oldValue === value) continue;
+        count++;
+        if (marks && r.oldValue != null && value != null && markAttributes.has(r.attributeName) &&
+            r.target.matches?.("[data-cr-chart-mark]")) marks.add(r.target);
       }
     };
     const observer = new MutationObserver(tally);
     observer.observe(el, { subtree: true, childList: true, attributes: true, characterData: true, attributeOldValue: true, characterDataOldValue: true });
-    return { count: () => (tally(observer.takeRecords()), count), stop: () => observer.disconnect() };
+    return {
+      count(onMark) {
+        tally(observer.takeRecords());
+        if (onMark) marks?.forEach(onMark);
+        marks?.clear();
+        return count;
+      },
+      stop: () => observer.disconnect(),
+    };
   };
   // Pixels outside the slide element: the deck's own background canvases (present before the walk starts) and layers a
   // slide mounts on the stage, such as a city or graph viewer.
@@ -166,7 +183,7 @@
       const opaque = () => s.el.querySelectorAll(MEDIA).length > 0 || stageMedia().some(m => !chrome.has(m));
       // An entrance (a worker cue, a kinetic heading) may still be finishing: give it up to 2.5 s to come to rest.
       // Accessibility reviews are not ranking inputs and their steps are not judged.
-      const watch = accessibility || motion.reduced ? null : changes(s.el);
+      const watch = accessibility || motion.reduced ? null : changes(s.el, s.graph?.stepMs);
       let quiet = false;
       if (watch) {
         let before = watch.count();
@@ -201,11 +218,21 @@
         };
         look();
         const counts = [watch?.count() ?? 0];
+        // Sampled graph steps write SVG attributes, not Web Animations. One
+        // write (or a different mark on every step) is still a state swap.
+        const touched = new Set();
+        const sampleMark = mark => {
+          const chart = mark.closest(chartSelector);
+          if (chart === mark || charts.get(chart) !== false ||
+              !mark.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return;
+          if (touched.has(mark)) charts.set(chart, true);
+          else touched.add(mark);
+        };
         for (let k = 0; k < 3; k++) {
           await wait(step / 3);
           animated = sample() || animated;
           look();
-          counts.push(watch?.count() ?? 0);
+          counts.push(watch?.count(sampleMark) ?? 0);
         }
         if (!moved && counts[3] === before) continue;
         changed++;

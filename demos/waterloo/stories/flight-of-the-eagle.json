@@ -86,6 +86,7 @@
     "data": "One ordered route of named towns at their longitude and latitude, with dates. Two approximate troop counts appear as text.",
     "intent": ["spatial", "temporal"],
     "patterns": ["journey", "overview-to-detail"],
+    "engines": {"considered": ["plot", "flow"], "reason": "A dated route needs geographic positions, not a time axis alone. There are no measured transfers between towns to weight ribbons."},
     "inventory": "In the plan, flying-ambulances also uses a guided tour and first-assaults also uses a map. This is the only planned slide that maps the route from Elba to Belgium."
   },
   "review": {

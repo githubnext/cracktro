@@ -175,6 +175,7 @@
     "data": "One sourced army size, one sourced position behind the crest, one sourced lane and five events in order. No measured heights are plotted.",
     "intent": ["spatial", "comparison"],
     "patterns": ["reveal", "contrast"],
+    "engines": {"considered": ["field"], "reason": "There is no elevation grid to interpolate. A schematic cutaway explains the blocked sightline without inventing heights."},
     "inventory": "The map slides in this deck show the campaign from above. This slide is the only one that cuts the ground open, and its first and last views repeat the French view of the ridge."
   },
   "review": {

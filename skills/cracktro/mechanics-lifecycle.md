@@ -50,7 +50,8 @@ then hold their last frame; re-entry restarts the count.
 **Export and capture.**
 
 - PDF export advances `onNext()` to the last step, calls `still()`, then holds
-  that frame without ticking.
+  that frame without ticking. Report progress with `steps(): [done, total]`
+  so long builds get time for each step's clock and worker frames.
 - Looping and typewriter slides must provide a synchronous, deterministic
   `still()` that paints the complete code, map and cards; fast-forwarding their
   clock can land mid erase/retype. Reuse an entry/reset helper only if it
@@ -58,7 +59,8 @@ then hold their last frame; re-entry restarts the count.
 - `controller.capture(id, { width, height, image, quality })` prepares the same
   final frame (Story Rank), restores the shown slide, and returns
   `{ id, index, final, text, image? }`. `final` is `"still"`, `"steps"` (steps
-  and finite timers ran out) or `"indeterminate"` (`tick()` without `still()`);
+  and finite timers ran out) or `"indeterminate"` (`tick()` without `still()`
+  or steps or timers that fail to finish);
   `image` is a data URL painted like a PDF page, omitted when indeterminate or
   `image: false`.
 - `controller.motionState()` reports

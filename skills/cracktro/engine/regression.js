@@ -166,7 +166,8 @@
       }
     }
     /** @type {Omit<CracktroDeck.Sim.RegressionState, "report">} */
-    const state = { fits: s.state.fits + 1, associations, coefficients, scores, observations };
+    const state = { fits: s.state.fits + 1, associations, coefficients, scores, observations,
+      standardized: { means: stats.map(m => m.mean), scales: sd, beta } };
     if (predict.length) {
       const x = design(predict), eta = finite(dot(x, beta));
       const link = logistic ? sigmoid : finite;
@@ -200,7 +201,9 @@
       State: {
         fits: [1, "double"], associations: [2, "Association", "repeated"], coefficients: [3, "StatisticalResult", "repeated"],
         scores: [4, "Score", "repeated"], observations: [5, "RegressionObservation", "repeated"], prediction: [6, "StatisticalResult"],
+        standardized: [7, "StandardizedFit"],
       },
+      StandardizedFit: { means: [1, "double", "repeated"], scales: [2, "double", "repeated"], beta: [3, "double", "repeated"] },
       Association: { name: [1, "string"], covariance: [2, "double"], correlation: [3, "double"] },
       Score: {
         name: [1, "string"], count: [2, "uint32"], rmse: [3, "double"],

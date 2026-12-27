@@ -182,6 +182,31 @@ test("extract separates steps that switch still states from steps that move", as
   assert.ok(!flags(records[1]).includes("still-switch"));
 });
 
+test("sampled chart motion needs repeated visible mark changes in one timed step", async () => {
+  const { rank, slides: [a, b] } = page();
+  for (const slide of [a, b]) {
+    slide.graph = { stepMs: slide === a ? 480 : 100 };
+    const charts = [{}, {}, {}, {}];
+    const marks = charts.map((chart, i) => ({
+      closest: () => chart, matches: sel => sel === "[data-cr-chart-mark]",
+      checkVisibility: () => i !== 1, getAttribute: () => "10,10 20,20",
+    }));
+    const query = slide.el.querySelectorAll;
+    slide.el.querySelectorAll = sel => sel === "[data-cr-chart]" ? charts : query(sel);
+    let frame = 0;
+    const next = slide.onNext;
+    slide.onNext = () => { frame = 0; return next(); };
+    slide.el.pending = () => {
+      if (!slide.step || !frame++) return [];
+      return marks.flatMap((target, i) => i === 2 && frame > 2 ? [] : [{
+        type: "attributes", attributeName: i === 3 ? "fill" : "points", target, oldValue: "0,0 5,5",
+      }]);
+    };
+  }
+  const records = await plain(rank.extract(fast));
+  assert.deepEqual(records.map(r => r.chartMotion), [{ total: 4, animated: 1 }, { total: 4, animated: 0 }]);
+});
+
 test("a step's geometric animation is motion; an opacity crossfade is still a switch", async () => {
   const { rank, slides: [a, b] } = page();
   const anim = (key, values) => ({

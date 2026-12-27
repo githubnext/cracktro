@@ -40,7 +40,7 @@ import { createBuild } from "./build/index.js";
 import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands } from "./build/deck.js";
-import { parseObjectLiteral, tokenizeWithSpans } from "./build/split.js";
+import { parseListElements, parseObjectLiteral, tokenizeWithSpans } from "./build/split.js";
 import { checkImages, renderImages } from "./build/images.js";
 import { checkpointsMode, enginesMode, findLayoutRoot, findWorkspace, LAYOUT, layoutSource, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
@@ -139,6 +139,7 @@ export function validateDeckSources(root, deckDir, slidesFile, { localization = 
 export const CORE_ENGINE = [
   "runtime.js",
   "runtime.d.ts",
+  "viz.d.ts",
   "localization.js",
   "slide-worker.js",
   "animation.js",
@@ -183,7 +184,20 @@ const repotownFiles = Object.keys(repotown.files).filter(name => !name.startsWit
 // one of `uses` (a global or file name) or `--with <name>` asks for them; `needs` names modules they depend on.
 // The demo assets are Cracktro's own #feature-* data: only a deck that still loads them by path receives them.
 const shaderFiles = ["shader-program.js", "shader-graph.js", "shader-presets.js"];
-const phaseScripts = ["phase", "phase-models", "phase-analysis", "phase-observations", "phase-render", "phase-playback"];
+const phaseCore = ["phase", "phase-models", "phase-analysis"];
+const phaseScripts = [...phaseCore, "phase-observations", "phase-render", "phase-playback"];
+// Worker imports are files, not page dependencies. Even --with viz-plot only installs the Viz host.
+const contours = ["viz-contours.js", "viz-contours.d.ts"];
+const visualizationHelpers = {
+  plot: [], matrix: [], field: contours,
+  dynamics: ["viz-plot.js", ...contours, ...phaseCore.map(name => `${name}.js`)],
+  flow: [], hierarchy: [], multivariate: ["viz-plot.js"], sets: [],
+  math: ["viz-plot.js", ...contours], decision: ["viz-plot.js", ...contours],
+};
+const visualizationModules = Object.fromEntries(Object.entries(visualizationHelpers).map(([engine, helpers]) => {
+  const name = `viz-${engine}`;
+  return [name, { files: [`${name}.js`, `${name}.d.ts`, ...helpers], uses: [], needs: ["viz"] }];
+}));
 export const OPTIONAL_ENGINE = {
   // Mascot avatars (mona, ducky and the RepoTown residents) drawn for people: aw person nodes, aw.who, aw.crew and aw.history faces, graph `mascot`
   // nodes and anonymous room members.
@@ -215,6 +229,8 @@ export const OPTIONAL_ENGINE = {
     uses: ["CracktroVoxels", "voxels.js"], needs: ["3d"] },
   "art-direction": { files: ["art-direction.js", "art-direction.d.ts"], uses: ["CracktroArt", "art-direction.js"] },
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
+  viz: { files: ["viz.js", "viz-worker.js"], uses: ["viz.js"] },
+  ...visualizationModules,
   phase: { files: [...phaseScripts.map(name => `${name}.js`), "phase-sim.js", "phase-worker.js",
     "phase.d.ts", "phase-observations.d.ts", "phase-render.d.ts"],
     uses: ["CracktroDynamics", ...phaseScripts.map(name => `${name}.js`), "phase-sim.js"], needs: ["sim", "plot"] },
@@ -270,6 +286,33 @@ function hasDiagramGraph(sources) {
     && parseObjectLiteral(tokens, i + 2)?.props.has("diagram"));
 }
 
+// With a worker binding, copy the layout engine but don't inject it into the page.
+function detectVisualizations(sources, add) {
+  if (!/\b(?:CracktroViz|viz)\b/.test(sources)) return;
+  const worker = engine => {
+    add("viz");
+    if (Object.hasOwn(visualizationHelpers, engine)) add(`viz-${engine}`);
+  };
+  const tokens = tokenizeWithSpans(sources.replace(/^\s*<[\s\S]*?<\/html\s*>/i, ""));
+  const binding = (start, needsHost) => {
+    const props = parseObjectLiteral(tokens, start)?.props;
+    if (!props || (needsHost && !props.has("host"))) return;
+    if (props.has("states") || props.has("scenes")) worker(props.get("engine")?.tokens[0]?.staticText);
+  };
+  tokens.forEach((token, i) => {
+    for (const inner of token.expressions ?? []) detectVisualizations(inner, add);
+    if (token.text === "CracktroViz") add("viz");
+    if (token.text === "CracktroViz" && [".", "?."].includes(tokens[i + 1]?.text) && tokens[i + 3]?.text === "(") {
+      const method = tokens[i + 2].text;
+      if (["compute", "story", "transform"].includes(method)) worker(tokens[i + 4]?.staticText);
+      if (method === "mount") binding(parseListElements(tokens, i + 3)?.elements[1]?.startTok, false);
+    }
+    if ((token.staticText ?? token.text) !== "viz" || ![":", "="].includes(tokens[i + 1]?.text)) return;
+    if (tokens[i + 2]?.text !== "[") return binding(i + 2, true);
+    for (const { startTok } of parseListElements(tokens, i + 2)?.elements ?? []) binding(startTok, true);
+  });
+}
+
 // Optional module names a deck uses: those its sources mention plus `selected`, with their dependencies.
 export function optionalModules(sources = "", selected = []) {
   const unknown = selected.filter(name => !Object.hasOwn(OPTIONAL_ENGINE, name));
@@ -281,6 +324,7 @@ export function optionalModules(sources = "", selected = []) {
     for (const need of OPTIONAL_ENGINE[name].needs ?? []) add(need);
   };
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
+  detectVisualizations(sources, add);
   if (/\bvisual["']?\s*:\s*["']voxels["']/.test(sources)) add("voxels");
   if (/\bgraph\b/.test(sources)) {
     if (hasDiagramGraph(sources)) add("diagram");
@@ -301,23 +345,38 @@ export function copyOntologyAssets(dir) {
   copyRuntime(dir, ["ontology"], { optionalOnly: true });
 }
 
-const pageModules = ["sim", "plot", "phase", "measurements", "art-direction", "voxels", "diagram"];
+const pageModules = ["sim", "plot", "phase", "viz", "measurements", "art-direction", "voxels", "diagram"];
 const scriptPrefix = html => /<script\b[^>]*?\ssrc=["'](\.\.?\/(?:[^"']+\/)?)runtime\.js["']/i.exec(html)?.[1];
 
-// scenes.js is also a documented page script, but Waterloo has its own file of that name.
-function localEngineScript(file, dir) {
-  if (file !== "scenes.js") return ENGINE.includes(file);
+// Both page script names predate their engines in authored decks.
+export function localEngineScript(file, dir) {
+  if (file !== "scenes.js" && file !== "viz.js") return ENGINE.includes(file);
   if (!dir) return false;
   const local = join(dir, file);
   checkNoSymlinkAncestors(dir, local);
-  return !existsSync(local) || readFileSync(local).equals(readFileSync(join(ENGINE_DIR, file)));
+  if (!existsSync(local)) return true;
+  if (file === "viz.js") {
+    const host = readFileSync(local, "utf8").replaceAll("\r\n", "\n");
+    // Only the exact unmarked preview predating the ownership header is safe to upgrade.
+    return host.startsWith("// cracktro-runtime: viz.js\n") ||
+      createHash("sha256").update(host).digest("hex") === "7f07b8c1292647a00afeba7eda88996aa55fd506be9390948948a2b734c9f9dd";
+  }
+  return readFileSync(local).equals(readFileSync(join(ENGINE_DIR, file)));
 }
 
-function moduleSources(html, dir) {
-  const current = scriptPrefix(html);
-  if (!current) return html;
-  return html.replace(/<script\b[^>]*\ssrc=["']\.\/([^"']+\.js)["'][^>]*>/gi, (tag, file) =>
-    (current !== "./" || file === "scenes.js") && ENGINE.includes(file) && !localEngineScript(file, dir) ? "" : tag);
+function requireVizHost(dir) {
+  if (!localEngineScript("viz.js", dir))
+    throw new Error(`cracktro: refusing to overwrite authored ${join(dir, "viz.js")}; rename the helper before installing CracktroViz`);
+}
+
+function moduleSources(file, dir) {
+  // Ignore references to authored helpers in script tags and literal imports alike.
+  const helpers = /(["'`])((?:[^"'`?#\r\n]*\/)?(?:scenes|viz)\.js)(?=["'`?#])/g;
+  return readFileSync(file, "utf8").replace(helpers, (ref, quote, path) => {
+    const name = relative(dir, resolve(dirname(file), path));
+    if (name.startsWith(`deck${sep}`)) return quote;
+    return ENGINE.includes(name) && !localEngineScript(name, dir) ? quote : ref;
+  });
 }
 
 // The deck's authored sources that decide its optional modules: index.html, deck.js and deck/<id>.js.
@@ -327,26 +386,20 @@ const deckSourceFiles = dir =>
 
 const compiler = installedTsc(process.env.CRACKTRO_LSP_TOOLS);
 
-function typecheckDeck(dir) {
+function typecheckDeck(dir, selected) {
   const files = deckSourceFiles(dir).filter(file => file.endsWith(".js"));
   if (!files.length) throw new Error(`no deck JavaScript found in ${dir}`);
-  if (optionalModules(deckSources(dir)).includes("phase")) files.push(join(ENGINE_DIR, "phase.d.ts"));
+  const declarations = engineFiles(deckSources(dir), selected).filter(f => f.endsWith(".d.ts")).map(engineSource);
   const bin = compiler ?? tscOnPath();
   if (!bin) throw new Error("--typecheck requires TypeScript 7 (tsc on PATH or CRACKTRO_LSP_TOOLS)");
   const { command, args } = tscCommand(bin, ["--ignoreConfig", "--strict", "false", "--noEmit", "--allowJs", "--checkJs", "--target", "ES2022", "--module", "ESNext",
-    "--lib", "ES2022,DOM,DOM.Iterable", join(ENGINE_DIR, "runtime.d.ts"), ...files]);
+    "--lib", "ES2022,DOM,DOM.Iterable", ...declarations, ...files]);
   const result = spawnSync(command, args, { stdio: "inherit" });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`JavaScript type check failed for ${dir}`);
 }
 
-export const deckSources = dir =>
-  deckSourceFiles(dir)
-    .map(file => {
-      const text = readFileSync(file, "utf8");
-      return basename(file) === "index.html" ? moduleSources(text, dir) : text;
-    })
-    .join("\n");
+export const deckSources = dir => deckSourceFiles(dir).map(file => moduleSources(file, dir)).join("\n");
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -843,7 +896,8 @@ export const syncOptionalScripts = (html, modules = [], prefix = "./") => {
   return afterCore.length ? html.replace(script("phase"), tag => tag + lineEnding + tagsFor(afterCore)) : html;
 };
 
-function syncEngineScripts(html, modules, prefix, dir) {
+function syncEngineScripts(html, modules, prefix, dir, runtime) {
+  if (modules.includes("viz")) requireVizHost(runtime);
   if (!prefix) return syncOptionalScripts(html, modules);
   return syncOptionalScripts(relocateRuntime(html, prefix, dir), modules, prefix);
 }
@@ -886,6 +940,7 @@ export function copyEngineFiles(dir, files, release = installedRelease(), source
   for (const file of files) {
     const target = join(dir, file);
     checkNoSymlinkAncestors(dir, target);
+    if (file === "viz.js") requireVizHost(dir);
     const source = readFileSync(engineSource(file));
     let content = source;
     if (file === "runtime.js") {
@@ -913,8 +968,7 @@ function pageFiles(dir) {
   function scan(base, source) {
     const add = path => {
       const file = relative(dir, resolve(base, path)).split(sep).join("/");
-      if (file === "scenes.js" && !localEngineScript(file, dir)) return;
-      if (ENGINE.includes(file)) files.add(file);
+      if (localEngineScript(file, dir)) files.add(file);
     };
     for (const match of source.matchAll(/\b(?:import\s*\(?|from)\s*["'`](\.\.?\/[^"'`?#]+\.js)(?:[?#][^"'`]*)?["'`]/g)) add(match[1]);
     for (const match of source.matchAll(/\bnew\s+URL\s*\(\s*["'`]([^"'`?#]+\.js)(?:[?#][^"'`]*)?["'`]\s*,\s*(?:document\.currentScript\.src|import\.meta\.url)\s*\)/g)) add(match[1]);
@@ -1065,7 +1119,7 @@ export async function stageDeck({
   let html = syncCheckpointsMeta(syncMeta(syncPeopleMeta(readFileSync(config.indexFile, "utf8"), people), "engines", engines), checkpoints);
   const sourcePrefix = scriptPrefix(html);
   const prefix = sharedRuntime ? runtimePrefix(stagedDeck, sharedRuntime) : "./";
-  html = syncEngineScripts(html, optionalModules(sources, selected), prefix, dir);
+  html = syncEngineScripts(html, optionalModules(sources, selected), prefix, dir, sharedRuntime ?? dir);
   html = syncCheckpointRoom(html, checkpoints, prefix);
   const ids = slideScriptIds(dir, readSlideOrder(slidesFile), { html: syncScripts ? undefined : html, warn });
   if (syncScripts) html = syncSlideScripts(html, ids);
@@ -1309,7 +1363,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     }
     for (const [dir, runtime] of consumers) cleanRuntimeCopies(dir, runtime, o["runtime-only"]);
     if (o.typecheck || (compiler && !o["runtime-only"])) {
-      for (const { dir } of plans) typecheckDeck(dir);
+      for (const { dir } of plans) typecheckDeck(dir, selected);
     }
   } catch (error) {
     console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
@@ -1398,7 +1452,7 @@ async function scaffold(plan, o, selected, release) {
         pageUrl: o["page-url"],
         site: o.site,
       });
-      if (o.typecheck) typecheckDeck(staged.stagedDeck);
+      if (o.typecheck) typecheckDeck(staged.stagedDeck, selected);
       console.log(`cracktro: staged ${relative(root, staged.stagedDeck) || staged.stagedDeck}/ (${staged.slides.length} slides; optional: ${staged.modules.join(", ") || "none"})`);
       process.exit(0);
     } catch (error) {
@@ -1410,7 +1464,7 @@ async function scaffold(plan, o, selected, release) {
     try {
       validateDeckSources(root, dir, slidesFile);
       loadSlides(slidesFile);
-      if (o.typecheck) typecheckDeck(dir);
+      if (o.typecheck) typecheckDeck(dir, selected);
     } catch (error) {
       console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
       process.exit(1);
@@ -1431,7 +1485,7 @@ async function scaffold(plan, o, selected, release) {
     return slides;
   };
   if (o["sync-scripts"] || o.reading) {
-    if (o.typecheck) typecheckDeck(dir);
+    if (o.typecheck) typecheckDeck(dir, selected);
     if (o["sync-scripts"]) {
       if (!existsSync(index)) {
         console.error(`scaffold: missing ${relative(root, index)}; run scaffold.mjs first`);
@@ -1440,9 +1494,9 @@ async function scaffold(plan, o, selected, release) {
       const ids = slideScriptIds(dir, existsSync(slidesFile) ? readSlideOrder(slidesFile) : []);
       const html = readFileSync(index, "utf8");
       const modules = optionalModules(deckSources(dir), selected);
-      const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir);
+      const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir, runtime);
       if (runtime === dir) {
-        const page = modules.filter(name => pageModules.includes(name));
+        const page = modules.filter(name => pageModules.includes(name) || Object.hasOwn(visualizationModules, name));
         const loaded = [...html.matchAll(/<script\b[^>]*?\ssrc=["']\.\/([^"']+\.js)["']/gi)]
           .map(([, file]) => file)
           .filter(file => ENGINE.includes(file) && localEngineScript(file, dir));
@@ -1593,7 +1647,7 @@ async function scaffold(plan, o, selected, release) {
     if (slides.some(slide => slide.bibliography)) writeBibliography(dir, aggregateBibliography(slides, inspectBands(dir, slides).order));
   }
   const originalHtml = readFileSync(index, "utf8");
-  const html = syncSticker(dir, syncEngineScripts(originalHtml, indexModules, prefix, dir),
+  const html = syncSticker(dir, syncEngineScripts(originalHtml, indexModules, prefix, dir, runtime),
     o.stickerId ?? (layout.url || relative(root, dir).split(sep).join("/")));
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncOntology(syncNoScript(syncCheckpointRoom(syncCheckpointsMeta(syncMeta(syncPeopleMeta(html, people), "engines", engines), checkpoints), checkpoints, prefix), dir), graph);

@@ -9,25 +9,25 @@
     "problem": "(inferred) Handwritten release notes miss small changes.",
     "outcome": "(inferred) Notes list every user-visible change.",
     "mechanism": "A weekly run drafts notes from PRs merged since the last tag in one PR for maintainer review.",
-    "beneficiaries": "Users reading release notes; maintainers who edit the drafts.",
-    "success": ["Most drafted entries survive editing (implicit)", "No user-visible change is missing from the notes (implicit)"],
-    "questions": ["How many drafted entries survive editing?", "Which kinds of entries get rewritten or removed?"],
+    "beneficiaries": "Readers and editors of release notes.",
+    "success": ["Most entries survive editing (implicit)", "No missing changes (implicit)"],
+    "questions": ["How many drafts ship?", "What gets removed?"],
     "evolution": []
   },
   "evidence": [
     {
       "id": "e1",
       "level": "mechanism",
-      "claim": "The workflow proposes draft entries in at most one pull request per run.",
+      "claim": "At most one draft PR per run.",
       "source": "synthetic: sample-release-notes front matter safe-outputs"
     },
     {
       "id": "e2",
       "level": "outcome",
-      "claim": "Synthetic: 18 of 24 drafted entries shipped unchanged or lightly edited.",
+      "claim": "Synthetic: 18 of 24 entries shipped with little or no editing.",
       "value": "18/24",
-      "source": "synthetic: invented for this example",
-      "window": "four fictional release cycles",
+      "source": "synthetic: drafts",
+      "window": "four releases",
       "snapshot": "synthetic",
       "uncertainty": "invented numbers; small n"
     },
@@ -36,18 +36,18 @@
       "level": "activity",
       "claim": "Synthetic: 6 entries were removed, 4 of them for internal refactors.",
       "value": "6 removed",
-      "source": "synthetic: invented for this example",
-      "window": "four fictional release cycles",
+      "source": "synthetic: edits",
+      "window": "four releases",
       "snapshot": "synthetic"
     }
   ],
   "narrative": {
     "patterns": ["accumulation", "trade-off"],
-    "thesis": "Most drafted release-note entries ship after a light edit; the ones removed describe internal refactors users never see.",
+    "thesis": "Most drafts ship; most removals describe internal refactors.",
     "structure": "tension",
     "techniques": ["extended-metaphor", "specificity"],
     "beats": [
-      { "assertion": "Each run drafts one batch of note entries for a maintainer.", "evidence": ["e1"], "visual": "a tray of unfired pots, one per drafted entry" },
+      { "assertion": "One batch per run.", "evidence": ["e1"], "visual": "one unfired pot per draft" },
       { "assertion": "Three in four drafted entries ship.", "evidence": ["e2"], "visual": "pots that survive the kiln stack up per release" },
       { "assertion": "Removed entries are mostly internal refactors.", "evidence": ["e3"], "visual": "cracked pots are set aside with their reason labels" }
     ],
@@ -71,7 +71,7 @@
       "stars": 7,
       "name": "Kiln shelves",
       "metaphor": "pottery kiln",
-      "mechanics": "each release is a kiln shelf; drafted pots fire, cracked ones are set aside with a label",
+      "mechanics": "fire one shelf per release; label cracked pots",
       "scores": { "intent": 3, "mapping": 3, "evidence": 2, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3 },
       "visual": {
         "techniques": ["unit-chart", "small-multiples"],
@@ -80,7 +80,7 @@
         "scores": { "perception": 3, "accuracy": 3, "memorability": 3, "accessibility": 2, "originality": 2, "performance": 3 }
       },
       "selected": true,
-      "rationale": "One pot per entry keeps counts exact while the kiln makes removal memorable; the dot plot is clearer but forgettable."
+      "rationale": "Like dots, pots preserve counts. Cracks also carry removal reasons."
     },
     {
       "stars": 9,
@@ -105,16 +105,17 @@
     ],
     "mechanics": ["animation: shelves fire one release at a time", "visualization: one pot per entry keeps the unit count exact", "evidence: a cracked pot opens its removal reason"]
   },
-  "layout": "Physical metaphor on canvas: four kiln shelves as small multiples, one pot per drafted entry",
-  "interaction": "click a cracked pot to read why its entry was removed",
-  "band": { "id": "honest-craft", "role": "Establisher of the honest-craft band: shows a visualization exploration end to end" },
+  "layout": "Physical metaphor on canvas: four kiln shelves as small multiples",
+  "interaction": "select a cracked pot for its removal reason",
+  "band": { "id": "honest-craft", "role": "Establisher: count removals" },
   "visualization": {
-    "takeaway": "Three in four drafted entries ship; removed ones are internal refactors.",
+    "takeaway": "Three in four drafts ship; most removals are refactors.",
     "audience": "Maintainers who know release notes but not this workflow.",
-    "data": "Per release: drafted, shipped and removed entry counts with a removal reason; four synthetic releases, under 30 entries.",
+    "data": "24 synthetic drafts over four releases: outcome and removal reason.",
     "intent": ["part-to-whole", "temporal"],
     "patterns": ["accumulation", "contrast"],
-    "inventory": "story/check.mjs --visuals: no unit chart and no small multiples among slides with metadata; most slides unclassified, so this is a lower bound."
+    "engines": { "considered": ["plot", "flow"], "reason": "Use Plot facets to align releases. Flow ribbons hide the identity of each removed entry." },
+    "inventory": "No recorded unit chart or small multiples; unclassified slides unknown."
   },
   "review": {
     "stage": "plan",
@@ -125,8 +126,8 @@
       "removal": "Without the kiln the slide still reads as shipped versus removed counts.",
       "substitution": "A kiln fits: firing is a test some pieces fail, as editing is.",
       "causality": "No causal claim: the slide reports survival, not why entries improved.",
-      "diversity": "Three concepts differ in technique set and composition (dot plot single, unit chart small multiples sequential, custom glaze layers superposed).",
-      "encoding": "One pot per entry is an exact unit encoding; position on the shelf is release order, not a value."
+      "diversity": "Distinct: single dot plot, sequential units, superposed glaze.",
+      "encoding": "One pot per draft. Shelves show release order."
     }
   },
   "reconsider": ["real measurements replace the synthetic numbers", "removed entries stop being mostly refactors"]

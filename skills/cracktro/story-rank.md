@@ -136,7 +136,9 @@ declare charts here. A moving trace alone does not establish a simulation. For a
 sequence or card grid, describe its mechanism and animation without those chart tags.
 For canvas include visible DOM/SVG marks or annotations. During entrance or rehearsed steps,
 each chart needs a running, finite ≥200 ms animation of a marked descendant's transform,
-clip, opacity or stroke offset. Containers, slide entrances, unanimated steps and `tick()` alone
+clip, opacity or stroke offset. For sampled graphs such as `CracktroViz.story`, use a finite
+`stepMs` of at least 200 ms. The extractor looks for geometry or opacity changes to the
+same visible mark in at least two samples of one step. Containers, slide entrances, unanimated steps and `tick()` alone
 don't count. Check `chartFailures` for missing, static or partial motion. Verify explanatory
 motion and complete reduced-motion plots.
 

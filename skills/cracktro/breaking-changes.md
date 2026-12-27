@@ -12,6 +12,12 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- New story dossiers with `visualization` must include `engines`, e.g.
+  `{"considered":["plot","flow"],"reason":"Use aligned Plot bars: no cohort links were recorded."}`.
+  Update JSON and Markdown dossier generators and reworked explorations alike.
+  For unchanged explorations, [compare against a pre-upgrade copy](story-dossier.md#validate)
+  with `story/check.mjs --legacy-stories PATH` to warn instead of failing on a
+  missing decision. No deck JavaScript or slide metadata changes.
 - `scaffold.mjs --typecheck` and `lsp/lsp.mjs` now use TypeScript 7. Replace
   older `typescript` pins and the separate language-server package with the
   [pinned TypeScript install](lsp.md#install-a-server-pinned-once). Put its `tsc`

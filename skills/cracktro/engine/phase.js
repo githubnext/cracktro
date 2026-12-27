@@ -205,4 +205,5 @@
   }
   Object.assign(D, { run, branch, compute, simulator });
   D.numeric = { check, positive, count, vector, model, parameters, state, reached };
+  if (!globalThis.document) D.numeric.rk4 = rk4;
 })();

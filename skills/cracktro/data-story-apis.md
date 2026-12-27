@@ -40,6 +40,8 @@ return { group: "build", el, reading: report.reading };
 ## Shared coordinates for CSS and SVG
 
 Share `CracktroPlot.linear(domain, range)` across marks, ticks, reference lines.
+See [Plot](visualizations/plot.md) for nonlinear, UTC, band, color and polar
+scales, automatic domains and axes, statistics, portable marks and label placement.
 
 - Scaffold detects `CracktroPlot` or `plot.js`; force with `--with plot`. Load after `runtime.js`, before slides.
 

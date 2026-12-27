@@ -24,6 +24,16 @@ export const DYNAMICS_TECHNIQUES = freeze([
   "bifurcation-diagram", "hysteresis-loop", "cobweb-plot", "poincare-section", "return-map",
   "recurrence-plot", "delay-embedding", "power-spectrum", "autocorrelation",
 ]);
+export const COMPUTED_TECHNIQUES = freeze([
+  "violin", "ridgeline", "ecdf", "uncertainty-band",
+  "dependency-matrix", "dendrogram", "contours", "streamlines", "height-field",
+  "alluvial", "parallel-sets", "chord",
+  "icicle", "sunburst", "circle-packing", "radial-tree",
+  "parallel-coordinates", "scatterplot-matrix", "star-glyphs",
+  "upset", "membership-matrix", "intersection-lattice", "euler", "venn",
+  "function-plot", "parametric-curve", "implicit-curve", "geometric-construction",
+  "pareto-frontier", "response-surface", "feasible-region", "tornado",
+]);
 export const TECHNIQUES = freeze([
   "bar-chart",
   "dot-plot",
@@ -64,6 +74,7 @@ export const TECHNIQUES = freeze([
   "code-listing",
   "illustration",
   ...DYNAMICS_TECHNIQUES,
+  ...COMPUTED_TECHNIQUES,
   ...SPATIAL_RECIPES.map(id => `3d:${id}`),
   ...HYBRID_RECIPES.map(id => `hybrid:${id}`),
 ]);

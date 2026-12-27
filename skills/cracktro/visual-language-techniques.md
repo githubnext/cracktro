@@ -143,6 +143,22 @@ readable static end state.
 
 ### Other techniques
 
+For these computed techniques use the [engine catalog](visualization-engines.md)
+and linked recipes [A]. Record the visible encoding, not the implementation name.
+
+| Ids | Question | Watch out |
+|---|---|---|
+| `violin`, `ridgeline`, `ecdf`, `uncertainty-band` | How much spread or tail risk? | State smoothing or interval meaning; show sample size. |
+| `dependency-matrix`, `dendrogram` | Which components are coupled? | Reordering reveals, not creates, structure. |
+| `contours`, `vector-field`, `streamlines`, `height-field` | Where does a field change? | Interpolated crossings and steady paths are not observations. |
+| `phase-portrait`, `basin-map`, `bifurcation-diagram` | Which states persist? | A finite run is not proof of convergence. See [dynamical systems](#dynamical-systems). |
+| `alluvial`, `parallel-sets`, `chord` | Where do cohorts go? | Keep denominators and missing links explicit. |
+| `icicle`, `sunburst`, `circle-packing`, `radial-tree` | Where does a branch sit? | Radius, area and count differ. |
+| `parallel-coordinates`, `scatterplot-matrix`, `star-glyphs` | Which profiles differ? | Order and normalization change perceived similarity. |
+| `upset`, `membership-matrix`, `intersection-lattice`, `euler`, `venn` | Who belongs to both? | Separate exclusive groups from inclusive totals. |
+| `function-plot`, `parametric-curve`, `implicit-curve`, `geometric-construction` | How does a transformation act? | Disclose sampling and singularities. |
+| `pareto-frontier`, `response-surface`, `feasible-region`, `tornado` | What is gained or sacrificed? | An efficient point is not necessarily the preferred one. |
+
 | Id | Best for | Watch out |
 |---|---|---|
 | `bar-chart` | magnitude, ranking (sorted, from zero) | the default: choose it, do not fall into it |
