@@ -74,6 +74,8 @@ test("offline ontology: automatic navigation, accessible inspection, filters and
   await page.waitForURL("**#ontology");
   await graph.waitFor();
   assert.deepEqual(await explorer.boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
+  assert.deepEqual(await explorer.evaluate(el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).getPropertyValue("--cr-ref-bg")]),
+    ["rgb(9, 24, 24)", "light-dark(rgb(9,24,24), rgb(9,24,24))"], "the explorer borrows the last authored band's base colour");
   assert.equal(await explorer.locator(".cg-a").count(), 2);
   assert.deepEqual(await explorer.locator(".cg-et").allTextContents(), ["explains", "uses"]);
   const camera = graph.locator("svg:has(.cg-n) > g");

@@ -1,5 +1,5 @@
 ---
-keywords: bibliography, citations, references, attribution, source locator, equation locator, historical images, image credits, duplicate links, overlap
+keywords: bibliography, citations, references, attribution, source locator, equation locator, historical images, built-in reference slides, image credits, duplicate links, overlap
 ---
 
 # Authoring a bibliography
@@ -212,14 +212,20 @@ are checked again. Unresolved findings and browser errors exit nonzero.
 An unlocked slide citation appends **Bibliography** automatically (`#bibliography`,
 numbered if taken). No module or Markdown entry needed. Unused records stay private.
 The **Bibliography** band becomes **References** when shared with the
-[Ontology explorer](#ontology-explorer). Skins and band themes don't affect its
-plain background, system type or grey rules. The scrollable index includes slide
+[Ontology explorer](#ontology-explorer). The scrollable index includes slide
 backlinks and CSL-JSON/BibTeX downloads beside the title. Regenerate older captions
 for offline BibTeX. Find **Copy citation** in **Browse bibliography**.
 
-An existing custom index overrides the automatic slide. For a custom layout,
-use `index` alone in its Bibliography field and provide a `data-bibliography-index`
-host and an optional `data-bibliography-downloads` host beside the heading.
+Both reference slides are **built-ins**, lightly skinned by the runtime: they take the
+last authored band's base colour and accent, after any skin, and the deck's
+`--display`/`--sans` type, without pattern, glow, drift or red wash. Don't design,
+restyle, rank or polish them: no deck CSS, `config.themes`/`skin.bands` entry,
+slide module or Markdown entry targets them. Fix a broken built-in in the runtime.
+
+An existing custom index overrides the automatic slide; don't add one for looks.
+Only an established custom layout keeps `index` alone in its Bibliography field with
+a `data-bibliography-index` host and an optional `data-bibliography-downloads` host
+beside the heading.
 
 ```markdown
 #### Bibliography
