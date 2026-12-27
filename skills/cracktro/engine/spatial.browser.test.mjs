@@ -258,19 +258,32 @@ test("generated spreads navigate one story without starting the other scenes", a
       await tab.goto(`${url}?layout=spatial#${id}`);
       const preview = tab.locator(`[data-preview="${id}"]`);
       await preview.waitFor();
-      const viewer = await tab.locator(selector).elementHandle();
-      assert.ok(!await viewer.isVisible(), `${id} must not leak into the spread`);
-      assert.equal((await viewer.boundingBox()).width, 455, "the camera still measures the full viewport");
+      assert.ok(!await tab.locator(selector).isVisible(), `${id} must not leak into the spread`);
       await preview.click();
       await tab.locator(`[data-cr-panel="${id}"] .cr-head`).waitFor();
+      const viewer = await tab.locator(selector).elementHandle({ timeout: 30000 });
+      assert.equal((await viewer.boundingBox()).width, 455, "the camera still measures the full viewport");
       assert.equal(await tab.locator(".cr-spatial-mat:visible").count(), 0, `${id} should have no opaque paper`);
       assert.ok(await viewer.evaluate(el => el.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2))),
         `${id} must receive pointer input through the slide`);
       await tab.getByRole("button", { name: "Whole spread" }).click();
       await preview.waitFor();
       assert.ok(!await viewer.isVisible());
+      if (id === "feature-graph") {
+        assert.ok(await viewer.evaluate(el => !el.isConnected), "overview releases the WebGL viewer");
+        await tab.keyboard.press("ArrowRight");
+        assert.equal(await tab.locator(selector).count(), 0);
+        await tab.keyboard.press("ArrowLeft");
+      }
       await preview.click();
-      assert.ok(await viewer.isVisible(), "reopening uses the same viewer");
+      await tab.locator(selector).waitFor({ timeout: 30000 });
+      if (id === "feature-city") assert.ok(await viewer.isVisible(), "reopening uses the same city");
+      else {
+        await tab.getByRole("button", { name: "Whole spread" }).click();
+        await tab.keyboard.press("i");
+        await mode(tab, "grid");
+        await tab.locator(selector).waitFor({ timeout: 30000 });
+      }
     }
   });
 
@@ -801,6 +814,13 @@ test("generated spreads navigate one story without starting the other scenes", a
     assert.equal(await tab.locator(".cr-spatial-handoff").count(), 0);
     assert.equal(await tab.locator('[data-cr-panel="first-idea"].active:not([inert]) #subject').count(), 1);
     assert.equal(await tab.locator(".cr-spatial-mat").count(), 1);
+    await tab.keyboard.press("Escape");
+    await tab.clock.runFor(400);
+    const cover = tab.locator(".cr-spatial-handoff");
+    const opacity = await cover.evaluate(el => +el.style.opacity);
+    assert.ok(opacity > 0 && opacity < 1, "zooming out fades the thumbnail back in");
+    await tab.clock.runFor(1200);
+    assert.equal(await cover.evaluate(el => el.style.opacity), "1");
   });
   await t.test("the flow diagram follows the same build between the window and its spatial frame", async t => {
     const tab = await browser.newPage({ reducedMotion: "reduce" });

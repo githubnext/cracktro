@@ -2657,11 +2657,20 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
       const index = Array.from(all).filter(node => !node.classList.contains("cr-spatial-mat")).indexOf(own);
       return Math.abs(index - i);
     };
-    root.addEventListener?.("cracktro:slide", (e) => {
+    const onSlide = e => {
       const d = distance(e.detail?.index);
       if (d === 1) prefetch().catch(() => {});
       else if (d > 1 && (o.release ?? v?.renderer === "webgl")) release();
-    });
+    };
+    root.addEventListener?.("cracktro:slide", onSlide);
+    el.setAttribute("data-cr-preview-resource", "");
+    el.addEventListener("cracktro:discard-preview", () => {
+      root.removeEventListener?.("cracktro:slide", onSlide);
+      visit++;
+      ctrl?.abort();
+      prep = pending = null;
+      release();
+    }, { once: true });
     // screen: while active (from step o.screen when it is a number), the viewer moves to a window-sized layer just under
     // the deck's stage (above its backdrop), so it fills the screen whatever the slide's letterboxing; the stage lets
     // pointer events through to it. An empty copy of the box keeps the in-slide geometry, and moves in and out keep the
@@ -2671,20 +2680,25 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     const { slot, toScreen, fromScreen } = screenLayer(el, box, o.id, () => v);
     const syncScreen = () => { if (active && step >= from) toScreen(); else fromScreen(); };
     const resume = () => s.enter();
+    const suspend = () => s.leave();
     const s = {
       id: o.id, group: o.group || "graph", el, notes: o.notes, reading: o.reading, header: o.header,
       get viewer() { return v; },
-      ready: () => ensure(),
+      ready: () => el.closest("[data-cr-graphics-parked]") ? Promise.resolve() : ensure(),
       // Like other stepped slides: entering forward starts before the first step, backward on the last.
       enter(dir) {
-        el.closest(".slide")?.removeEventListener("cracktro:resume-graphics", resume);
+        const owner = el.closest(".slide");
+        owner?.removeEventListener("cracktro:resume-graphics", resume);
         active = true;
         if (dir != null) { saved = null; const first = o.tour ? -1 : 0; step = dir < 0 ? Math.max(first, count() - 1) : first; }
+        if (owner?.hasAttribute("data-cr-graphics-parked")) return suspend();
+        owner?.addEventListener("cracktro:suspend-graphics", suspend, { once: true });
         syncScreen();
         if (dir != null && v && (!o.tour || compiled)) apply();
         ensure();
       },
       leave() {
+        el.closest(".slide")?.removeEventListener("cracktro:suspend-graphics", suspend);
         active = false;
         if (!v) {
           visit++;

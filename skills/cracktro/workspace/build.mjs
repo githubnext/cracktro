@@ -179,7 +179,8 @@ export async function assemble({ root, config, shared, talks, release, url, scaf
     const platform = hash(JSON.stringify([config.release, release.treeSha, hash(readFileSync(import.meta.filename)),
       hash(readFileSync(new URL("../scaffold.mjs", import.meta.url))),
       thumbnails && ["../thumbnails.mjs", "../verify/shoot.mjs", "../build/slides.js", "../build/deck.js",
-        "../package-lock.json"].map(file => hash(readFileSync(new URL(file, import.meta.url)))),
+        "../icons/catalog.json", "../icons/registry.js", "../icons/bundle.mjs", "../package-lock.json"]
+        .map(file => hash(readFileSync(new URL(file, import.meta.url)))),
       ENGINE.map(file => hash(readFileSync(engineSource(file))))]));
     const context = { root, config, site, shared, previous, platform, checked: new Set(), scaffold, scratch: [], thumbnails, check,
       url: (url || config.url || "http://localhost/").replace(/\/?$/, "/") };

@@ -41,7 +41,8 @@ Use `build --thumbnails` for subsequent incremental builds; plain `build`
 produces a site without generated thumbnails.
 Run `node "$ws" thumbnails --check` to list decks with missing, changed or
 outdated output without opening a browser. It exits nonzero if the inputs
-or generated files differ from the last thumbnail build.
+or generated files differ from the last thumbnail build. Changes to the
+bundled icon catalog, registry or bundler also invalidate previews.
 
 Preview serves a snapshot of just the staged site on loopback. Stop with
 Ctrl+C and rerun after edits. Preview, validation and CI can seed a missing

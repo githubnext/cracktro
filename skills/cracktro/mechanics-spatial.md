@@ -28,7 +28,8 @@ modules with literal `group`, `key` and `under` before running their builders.
 The runtime mounts the visible spread, briefly keeping the outgoing spread
 during a turn. Zooming in drops offscreen neighbors. A cold panel doesn't
 start its graph or enter its scene. Selecting a mounted draft promotes it;
-leaving the spread discards unvisited drafts. Keep builders repeatable and
+leaving the spread discards unvisited drafts and cancels graph prewarming.
+Keep builders repeatable and
 start workers, timers and subscriptions in `enter`, not `build`. Page
 turns don't visit slides, advance builds or mark lessons complete. Dynamic placement,
 startup dependencies such as locks and soundtrack declarations, localization,
@@ -73,7 +74,7 @@ slide at the same camera position. Reduced motion skips the fade.
 Regenerate after visual or content changes. Without this flag,
 builds need no browser and use the live preview parts described below.
 
-Returning to the spread parks the active scene. WebGL graph slides release
+When the zoom-out finishes, the spread parks the active graphics. WebGL graph slides release
 their viewer unless `release: false` is set, and treemaps release their
 canvas backing store. Reopening the parked panel restores its view without
 replaying the build. This doesn't unload visited slide modules or their data.

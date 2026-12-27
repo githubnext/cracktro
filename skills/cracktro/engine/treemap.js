@@ -549,26 +549,31 @@
       style: "position:relative;width:100%;height:100%;",
     });
     let viewer = null;
+    const park = () => {
+      viewer?.fullscreen(false); viewer?.cancel();
+      viewer?.[suspend](true);
+      el.closest(".slide")?.addEventListener("cracktro:resume-graphics", resume, { once: true });
+    };
     const resume = () => {
-      el.closest(".slide")?.removeEventListener("cracktro:resume-graphics", resume);
-      viewer?.[suspend](false);
+      const owner = el.closest(".slide");
+      owner?.removeEventListener("cracktro:resume-graphics", resume);
+      if (owner?.hasAttribute("data-cr-graphics-parked")) return park();
+      owner?.addEventListener("cracktro:suspend-graphics", park, { once: true });
+      viewer ||= view(el, options.data, { ...options, screen: false, label: options.title });
+      viewer[suspend](false);
+      if (options.screen) viewer.fullscreen(true);
     };
     return {
       id: options.id, group: options.group || "treemap", el, notes: options.notes, reading: options.reading,
       get viewer() { return viewer; },
-      enter() {
-        viewer ||= view(el, options.data, { ...options, screen: false, label: options.title });
-        resume();
-        if (options.screen) viewer.fullscreen(true);
-      },
+      enter: resume,
       leave() {
+        el.closest(".slide")?.removeEventListener("cracktro:suspend-graphics", park);
+        if (el.closest('.stage[data-layout="spatial"]')) return park();
         viewer?.fullscreen(false); viewer?.cancel();
-        if (viewer && el.closest('.stage[data-layout="spatial"]')) {
-          viewer[suspend](true);
-          el.closest(".slide")?.addEventListener("cracktro:resume-graphics", resume, { once: true });
-        }
       },
       destroy() {
+        el.closest(".slide")?.removeEventListener("cracktro:suspend-graphics", park);
         el.closest(".slide")?.removeEventListener("cracktro:resume-graphics", resume);
         viewer?.destroy(); viewer = null;
       },

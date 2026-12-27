@@ -316,7 +316,7 @@
   }
   @media print { .cr-spatial-mat { display: none; } }`;
 
-  function create({ slides, width, height, stage, toolbar, reading, spatial, theme, previewElement, releasePreview, thumbnailFor, heading, locked, select }) {
+  function create({ slides, width, height, stage, toolbar, reading, spatial, theme, previewElement, releasePreview, thumbnailFor, disposePreview, heading, locked, select }) {
     const metadata = s => locked(s) ? undefined : reading?.[s.id];
     const panels = compose(slides.map(s => {
       const meta = metadata(s);
@@ -334,7 +334,14 @@
     // Retain only geometry for culled neighbors, so a reverse zoom or pan can
     // start at the last painted camera position without retaining draft DOM.
     let culled = new Map();
-    let active, motion, framing = 1;
+    let active, motion, parked, framing = 1;
+    function resumeGraphics() {
+      if (!parked) return;
+      const el = parked;
+      parked = null;
+      el.removeAttribute("data-cr-graphics-parked");
+      if (el.classList.contains("active")) el.dispatchEvent(new Event("cracktro:resume-graphics"));
+    }
     const paper = p => `rgb(${theme(p.group).base.join(",")})`;
     const stroke = (p, current) => current ? theme(p.group).accent[0] : theme(p.group).light ? "#24292f" : "#f0f6fc";
     const folio = p => String(p.index + 1).padStart(2, "0");
@@ -558,7 +565,7 @@
       entry.el.style.setProperty("--cr-shot", transform);
       reframe(entry, sizeY / size, live);
       if (entry.handoff) {
-        if (live === 1) {
+        if (live === 1 && entry.el.hasAttribute("data-cr-panel")) {
           entry.handoff.remove();
           entry.handoff = entry.cover = null;
         } else {
@@ -607,7 +614,13 @@
       }
       if (t === 1) {
         stage.toggleAttribute("data-cr-full-panel", motion.full);
+        const owner = motion.park;
         motion = null;
+        if (owner && parked !== owner) {
+          parked = owner;
+          owner.setAttribute("data-cr-graphics-parked", "");
+          owner.dispatchEvent(new Event("cracktro:suspend-graphics"));
+        }
       }
     }
     function first(id, visible) {
@@ -659,6 +672,8 @@
       const followFocus = overview && (!stage.hasAttribute("data-overview") || active?.spread !== next.spread) &&
         (stage.contains(document.activeElement) || stage.previousElementSibling?.matches(":is(.cg-screen, .cr-repotown-backdrop):focus-within"));
       stage.toggleAttribute("data-overview", overview);
+      const owner = slides[current.index].el;
+      if (!overview || parked !== owner) resumeGraphics();
       stage.removeAttribute("data-cr-full-panel");
       const paths = new Map();
       const axis = next.spread.band === active?.spread.band ? "x" : "y";
@@ -728,7 +743,7 @@
       const camera = target && (turning || tracking) ? flight(active, next, target) : null;
       culled = cull;
       active = next;
-      motion = { start: performance.now(), paths, camera, full, framing, prepare };
+      motion = { start: performance.now(), paths, camera, full, framing, prepare, park: overview && owner };
       frame(motion.start, !paths.size);
       if (followFocus) mounted.get(next).mat.firstElementChild.focus({ preventScroll: true });
     }
@@ -741,6 +756,7 @@
       framing = 1;
       for (const p of mounted.keys()) drop(p);
       style.remove();
+      resumeGraphics();
     }
 
     // Keep the panel attached until its artwork and the capture are complete.
@@ -782,7 +798,10 @@
           if (entry) resetParts(entry);
           delete el.dataset.crFrame;
           el.dispatchEvent(new Event("cracktro:spatial-frame"));
-          if (detached) el.remove();
+          if (detached) {
+            el.remove();
+            disposePreview(el);
+          }
         }
         if (temporary) style.remove();
       }

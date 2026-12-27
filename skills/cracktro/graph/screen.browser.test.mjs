@@ -157,6 +157,14 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
         s.leave();
         s.enter(1); s.leave(); await frames();
         out.cancelled = !s.viewer && !a.ss.querySelector("canvas");
+        const draft = G.slide({ id: "draft", layout: L });
+        a.stage.append(draft.el);
+        let calls = 0;
+        const closest = draft.el.closest.bind(draft.el);
+        draft.el.closest = selector => { calls++; return closest(selector); };
+        draft.el.dispatchEvent(new Event("cracktro:discard-preview"));
+        navigate(1);
+        out.discarded = calls === 0;
         a.stage.remove();
 
         // screen: true keeps its opening: a viewer built in the layer is fitted to the whole window.
@@ -204,6 +212,7 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
     assert.equal(r.near, true, "a spatial mat does not push a neighboring graph out of range");
     assert.equal(r.far, false, "two slides away the viewer is released");
     assert.equal(r.disposed, true, "spatial leave releases the embedded WebGL viewer immediately");
+    assert.equal(r.discarded, true, "discarded drafts no longer observe deck navigation");
     assert.equal(r.resumed, true, "parked graph restores its step, selection, camera and screen layer");
     assert.equal(r.backward, true, "a normal backward visit still starts on the last step");
     assert.equal(r.cancelled, true, "a late graph load cannot allocate canvases after leave");

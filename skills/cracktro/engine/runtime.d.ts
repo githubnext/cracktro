@@ -19,6 +19,7 @@ interface Window {
       previewElement(index: number, pixels?: number): HTMLElement;
       thumbnailFor(index: number, pixels: number): HTMLElement | undefined;
       releasePreview(index: number): void;
+      disposePreview(el: HTMLElement): void;
       heading(slide: CracktroDeck.Slide): string;
       locked(slide: CracktroDeck.Slide): boolean;
       select(index: number): void;

@@ -6847,8 +6847,10 @@
       await warm();
     }
     async function warm() {
+      const current = visit;
       try {
         await load();
+        if (current !== visit) return;
         if (prewarm === "mount" && !inner) await mount().prefetch?.();
         else window.removeEventListener("cracktro:slide", approach);
         previewWarmers.delete(el);
@@ -6858,7 +6860,14 @@
       }
     }
     if (prewarm) {
-      if (previewStarts) previewWarmers.set(el, warm);
+      if (previewStarts) {
+        previewWarmers.set(el, warm);
+        el.setAttribute("data-cr-preview-resource", "");
+        el.addEventListener("cracktro:discard-preview", () => {
+          ++visit;
+          previewWarmers.delete(el);
+        }, { once: true });
+      }
       else window.addEventListener("cracktro:slide", approach);
     }
     return {
@@ -8091,6 +8100,17 @@
     // and lifecycle cold, promoting the mounted draft only on selection.
     /** @type {Map<CracktroDeck.Slide, { slide: CracktroDeck.Slide, shell: HTMLElement, starts: PreviewStart[] }>} */
     const staged = new Map();
+    function disposePreview(el) {
+      el.dispatchEvent(new Event("cracktro:discard-preview"));
+      for (const child of el.querySelectorAll("[data-cr-preview-resource]"))
+        child.dispatchEvent(new Event("cracktro:discard-preview"));
+    }
+    function discardDraft(slot) {
+      const draft = staged.get(slot);
+      if (!draft) return;
+      staged.delete(slot);
+      disposePreview(draft.slide.el);
+    }
     function buildSlot(mod) {
       const [s] = buildModules([mod], kit);
       const route = previewRoutes.get(mod.id);
@@ -8104,7 +8124,7 @@
         // Keep a pair of those, never evicting artwork on either side of a turn.
         let spare = 1;
         for (const [other, draft] of [...staged].reverse())
-          if (other.el === draft.shell && spare-- <= 0) staged.delete(other);
+          if (other.el === draft.shell && spare-- <= 0) discardDraft(other);
         const previous = charIndex;
         previewStarts = [];
         try {
@@ -8162,7 +8182,7 @@
       const slot = slides[n], s = staged.get(slot);
       if (pending.has(slot)) slot.el.querySelector(":scope > .cr-spatial-thumbnail")?.remove();
       if (!s) return;
-      staged.delete(slot);
+      discardDraft(slot);
       if (slot.el !== s.shell) slot.el.replaceWith(s.shell);
       slot.el = s.shell;
     }
@@ -8555,7 +8575,7 @@
         slides, stage, toolbar, width: W, height: H, reading: publishedReading, spatial: config.spatial,
         theme: group => THEME[group],
         heading: headingText, locked: s => locks.has(s),
-        select: focusPanel, previewElement, releasePreview, thumbnailFor,
+        select: focusPanel, previewElement, releasePreview, thumbnailFor, disposePreview,
       });
     }
     const showingSpread = () => projection !== grid && overview;
@@ -11418,7 +11438,7 @@
         try {
           fzFallback.set(s, fzSnapshot(draftFor(s, mod).slide));
         } finally {
-          if (!retained) staged.delete(s);
+          if (!retained) discardDraft(s);
         }
       }
       return fzFallback.get(s);
