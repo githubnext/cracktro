@@ -89,6 +89,20 @@ test("generated spreads navigate one story without starting the other scenes", a
     el.querySelectorAll('[data-cr-part="visual"]').length === 3 && el.inert));
   const stage = await page.locator(".stage").boundingBox();
   assert.ok(cells.reduce((sum, p) => sum + p.area, 0) > stage.width * stage.height * .78);
+  await page.keyboard.press("g");
+  const tiles = page.locator(".cr-smp-mosaic > button");
+  assert.equal(await tiles.count(), await page.evaluate(() => CracktroDeck.deck().slides.length));
+  assert.ok(await tiles.evaluateAll(nodes => nodes.every((el, i) => {
+    const box = el.getBoundingClientRect();
+    return el.title.startsWith(`Go to slide ${i + 1}:`) && box.width > 0 && box.top >= 0 &&
+      box.bottom <= innerHeight && getComputedStyle(el).animationName === "none";
+  })));
+  assert.equal(await pending(), cold);
+  await page.keyboard.press("d");
+  await page.locator(".cr-smp-bx").first().waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator('.cr-smp-mosaic [aria-current="true"]:focus').waitFor();
+  await page.keyboard.press("g");
   await page.keyboard.press("ArrowRight");
   await current.waitFor({ state: "detached" });
   assert.deepEqual(await previews(), [...await bandIds(page, "present"), "make-it-yours", "bibliography"]);
@@ -100,8 +114,19 @@ test("generated spreads navigate one story without starting the other scenes", a
   await page.getByRole("button", { name: "Spatial layout", exact: true }).click();
   await mode(page, "grid");
   assert.deepEqual(await position(), start);
+  await page.keyboard.press("g");
+  await page.locator(".cr-smp-tiles").first().waitFor();
+  assert.equal(await tiles.count(), 0);
+  await page.keyboard.press("g");
   assert.ok(await scene.evaluate(el => el === document.querySelector(".stage > .slide.active") && !el.inert));
   assert.equal(await page.locator(".cr-spatial-mat, [data-cr-panel], [data-cr-part], [data-cr-reframe]").count(), 0);
+  await page.keyboard.press("i");
+  await mode(page, "spatial");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("g");
+  await tiles.last().click();
+  await active(page, "bibliography");
+  assert.equal(await page.locator("[data-preview]").count(), 0, "a map jump opens the slide, not its spread");
 
   await t.test("arrows retain zoom across scene boundaries; Space, Enter and Escape change it without consuming builds", async () => {
     // The spread can appear before the deck's web fonts replace fallback glyphs.
@@ -778,6 +803,18 @@ test("generated spreads navigate one story without starting the other scenes", a
     });
     await tab.keyboard.press("i");
     await mode(tab, "spatial");
+    await tab.keyboard.press("g");
+    const mapImage = tab.locator(".cr-smp-mosaic picture img");
+    await mapImage.waitFor();
+    await mapImage.evaluate(img => img.decode());
+    const cached = await mapImage.elementHandle();
+    assert.equal(await tab.locator("#subject").count(), 0);
+    await tab.keyboard.press("g");
+    assert.equal(await tab.locator(".cr-smp[open]").count(), 0);
+    await tab.keyboard.press("g");
+    await mapImage.waitFor();
+    assert.ok(await cached.evaluate(img => img.isConnected && img.checkVisibility()));
+    await tab.keyboard.press("g");
     await tab.keyboard.press("Shift+i");
     const picture = tab.locator('[data-cr-pending="first-idea"] picture');
     await picture.waitFor();
