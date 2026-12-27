@@ -7,14 +7,14 @@ window.CracktroDeck.slide({
     .weight-controls label { font-weight:700; min-width:220px; }
     .weight-controls input { width:345px; height:48px; cursor:pointer; }
     .weight-controls .weight-math { display:inline-flex; width:auto; height:auto; gap:12px; opacity:1; margin-left:auto; align-items:center; }
-    .weight-bar { transform-origin:0 0; transition:transform .65s ease; }
-    .active .weight-trace { animation:trace-peak 1.4s ease-out both; }
+    .weight-bar { transform-origin:0 0; --cr-tween:transform .65s ease; }
+    .active .weight-trace { animation:trace-peak 1.4s ease-out both paused; }
     @keyframes trace-peak { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     :is(.still,.cr-still,.motion-off) .weight-trace { animation:none !important; }
-    :is(.still,.cr-still,.motion-off) .weight-bar { transition:none; }
+    :is(.still,.cr-still,.motion-off) .weight-bar { --cr-tween:none; }
     @media (prefers-reduced-motion:reduce) {
       .active .weight-trace { animation:none; }
-      .weight-bar { transition:none; }
+      .weight-bar { --cr-tween:none; }
     }
   `,
   build({ h, s, uid, url, hbib, frame, stepper }) {

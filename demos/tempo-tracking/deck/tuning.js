@@ -11,13 +11,13 @@ window.CracktroDeck.slide({
     .tuning-base { height:92px; justify-content:space-between; }
     .tuning-base .tuning-math { display:inline-flex; width:auto; height:auto; gap:12px; opacity:1; align-items:center; }
     .tuning-base p { font-weight:690; }
-    .tuning-sweep { transition:transform .85s cubic-bezier(.2,.65,.25,1); }
-    .tuning-cursor { transition:transform .85s linear; }
-    .tuning-height { transition:transform .85s var(--rise); }
-    .tuning-note { transition:opacity .6s ease-out; }
-    :is(.cr-still,.still,.motion-off) :is(.tuning-sweep,.tuning-cursor,.tuning-height,.tuning-note) { transition:none; }
+    .tuning-sweep { --cr-tween:transform .85s cubic-bezier(.2,.65,.25,1); }
+    .tuning-cursor { --cr-tween:transform .85s linear; }
+    .tuning-height { --cr-tween:transform .85s var(--rise); }
+    .tuning-note { --cr-tween:opacity .6s ease-out; }
+    :is(.cr-still,.still,.motion-off) :is(.tuning-sweep,.tuning-cursor,.tuning-height,.tuning-note) { --cr-tween:none; }
     @media (prefers-reduced-motion:reduce) {
-      :is(.tuning-sweep,.tuning-cursor,.tuning-height,.tuning-note) { transition:none; }
+      :is(.tuning-sweep,.tuning-cursor,.tuning-height,.tuning-note) { --cr-tween:none; }
     }
   `,
   build({h,s,hbib,stepper,frame,acronym}) {
@@ -77,6 +77,8 @@ window.CracktroDeck.slide({
         curtain.style.transform=`scaleX(${done?0:.94})`;
         question.style.visibility=done?"hidden":"visible";
         notes.style.opacity=done?"1":"0";
+        notes.setAttribute("aria-hidden",String(!done));
+        notes.style.visibility=done?"visible":"hidden";
         markers.forEach(({marker,height,tx,ty,start})=>{
           marker.style.transform=`translateX(${done?tx:left}px)`;
           height.style.transform=`translateY(${done?ty:start}px)`;

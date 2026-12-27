@@ -9,15 +9,15 @@ window.CracktroDeck.slide({
     .fork { width:100%; height:424px; display:block; fill:var(--ink); }
     .fork .number { font:800 68px ui-monospace,monospace; }
     .fork .exit { font-weight:730; font-size:42px; }
-    .fork .trace { stroke:var(--teal); stroke-width:15; stroke-linecap:round; fill:none; stroke-dasharray:1; transition:stroke-dashoffset .6s ease-out; }
-    .fork .landing { transform-box:fill-box; transform-origin:center; transition:transform .5s ease-out, opacity .4s; }
+    .fork .trace { stroke:var(--teal); stroke-width:15; stroke-linecap:round; fill:none; stroke-dasharray:1; --cr-tween:stroke-dashoffset .6s ease-out; }
+    .fork .landing { transform-box:fill-box; transform-origin:center; --cr-tween:transform .5s ease-out, opacity .4s; }
     .fork .tick { stroke:var(--rule); stroke-width:4; }
     .fork .lit { stroke:var(--amber); }
     .fork-answer { min-height:134px; display:grid; align-content:center; }
     .fork-answer strong { font-size:44px; color:var(--teal); }
     .fork-answer p { font-size:30px; }
-    :is(.still,.motion-off,.cr-still) .fork :is(.trace,.landing) { transition:none; }
-    @media (prefers-reduced-motion:reduce) { .fork :is(.trace,.landing) { transition:none; } }
+    :is(.still,.motion-off,.cr-still) .fork :is(.trace,.landing) { --cr-tween:none; }
+    @media (prefers-reduced-motion:reduce) { .fork :is(.trace,.landing) { --cr-tween:none; } }
   `,
   build:({ h,s,hbib,frame,stepper }) => {
     const frameMs = 10;
@@ -41,10 +41,11 @@ window.CracktroDeck.slide({
       const trace = s("path",{d,pathLength:1,class:"trace"});
       const n = text(1138,y+21,"1","number","middle");
       const weight = text(1240,y+45,"");
+      const exit = text(1240,y-10,name,"exit");
       const landing = s("g",{class:"landing"},
         s("circle",{cx:1138,cy:y,r:66,fill:"var(--paper)",stroke:"var(--teal)","stroke-width":9}),
-        n,text(1240,y-10,name,"exit"),weight);
-      return {trace,landing,n,weight};
+        n,exit,weight);
+      return {trace,landing,n,weight,exit,name};
     });
     const question = text(1070,242,"?","number","middle");
     const art = s("svg",{class:"fork",viewBox:"0 0 1664 424",role:"img"},
@@ -55,8 +56,8 @@ window.CracktroDeck.slide({
       text(675,132,"Click","","middle"),text(675,299,"Next frame","","middle"),
       question,...routes.map(r => r.landing));
     const answer = h("div",{class:"fork-answer","aria-live":"polite"});
-    const input = h("input",{type:"range",min:1,max:size,step:1,value:50});
-    const readout = h("output",{class:"tempo-mono"},"50");
+    const input = h("input",{type:"range",min:1,max:size,step:1,value:50,"aria-label":"Source position"});
+    const readout = h("span",{class:"tempo-mono"},"50");
     const button = (title,action) => {
       const b = h("button",{type:"button"},title);
       b.addEventListener("click",action);
@@ -97,12 +98,14 @@ window.CracktroDeck.slide({
       hand.style.transform = `rotate(${p*360/size}deg)`;
       tick.forEach((t,i) => t.classList.toggle("lit",i<p));
       question.style.visibility = visible ? "hidden" : "visible";
-      routes.forEach(({trace,landing,n,weight},i) => {
+      routes.forEach(({trace,landing,n,weight,exit,name},i) => {
         const active = visible && (entry ? i<2 : i===2);
         trace.style.strokeDashoffset = active ? "0" : "1";
         landing.style.opacity = active ? "1" : "0";
         landing.style.transform = active ? "scale(1)" : "scale(.65)";
-        n.textContent = String(i<2 ? 1 : Math.min(p+1,size));
+        landing.setAttribute("aria-hidden",String(!active));
+        exit.textContent = active ? name : "";
+        n.textContent = active ? String(i<2 ? 1 : p+1) : "";
         weight.textContent = !active ? "" : entry ? "½ transition probability" : "Only legal move";
       });
       const [title,detail] = final
