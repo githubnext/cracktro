@@ -23,6 +23,15 @@
         {"status": "dismissed", "where": "checkpoint.js:18; tts/voice.mjs:266", "category": "regex-escaped label; shellQuote in error hint only"}
       ],
       "outcome": "PR opened"
+    },
+    {
+      "date": "2026-12-28",
+      "areas": ["innerHTML/javascript:/http:// sink greps repo-wide", "verify/gallery.mjs serve+upload", "icons/refresh.mjs (digest-pinned)", "repotown/vendor.mjs (digest-verified tar, argv arrays)", "build/localization.js", "social-card.mjs download", "runtime.js href/readContent", "all execFile callsites", "lsp/*, reflection/*"],
+      "findings": [
+        {"status": "dismissed", "where": "verify/gallery.mjs:90 decodeURIComponent throws on malformed % in async handler (loopback DoS only, low)"},
+        {"status": "dismissed", "where": "build/localization.js:~110 lazy-group regex from authored messages (ReDoS, author-controlled)"}
+      ],
+      "outcome": "noop; no PR"
     }
   ],
   "notes": "Run14: bash allowlist blocks cd/&&/;/heredoc/git stash/cp/fetch (cannot merge origin/main); use edit/write tools for file changes; git checkout FILE reverts edits. Do not grep engine/msagl.js (minified). Use grep -rnF / [(] not \\(. Remaining ideas: runtime.js markdown/inline renderers, paper/discover.mjs ReDoS (low, unfixed). Chrome tests unavailable; test.sh fast has 2 env failures (build/lint.test.mjs cli lint, --allow-net). Only merged [security] PRs: 221, 279."
