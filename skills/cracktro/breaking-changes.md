@@ -12,6 +12,10 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- `rank.mjs rank --report` and `paper/finish.mjs` reject reviewer handles that start
+  with `agent:` unless they match `agent:<reviewer-name>@<run-uuid>`. Reviewer subagents
+  report that form ([Judge](story-rank-procedure.md#3-judge)); GitHub handles are unchanged.
+
 ## v0.13.0
 
 - New story dossiers with `visualization` must include `engines`, e.g.

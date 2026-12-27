@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { paperInputFingerprint } from "../paper/finish.mjs";
-import { appendGenerationEvent, generationLogPath } from "./generation-log.mjs";
+import { appendGenerationEvent, generationLogPath, rankVerdict } from "./generation-log.mjs";
 
 function fixture(t) {
   const deck = mkdtempSync(join(tmpdir(), "cracktro-generation-"));
@@ -97,4 +97,51 @@ test("a higher total does not hide an unchanged qualitative failure", t => {
   record(2, "started", { approach: "concept-reset" });
   record(2, "passed", { score: 91, criteria: [] });
   assert.throws(() => record(3, "started", { approach: "concept-reset" }), /without retrying a stopped run/);
+});
+
+test("Rank verdicts are derived from rank.mjs summary output and the slide order", t => {
+  const { deck, log, run } = fixture(t);
+  const cli = fileURLToPath(new URL("./generation-log.mjs", import.meta.url));
+  const slides = fileURLToPath(new URL("../build/fixtures/visual-slides.md", import.meta.url));
+  assert.match(execFileSync(process.execPath, [cli, "--help"], { encoding: "utf8" }), /--rank-verdict/);
+  const summary = file => {
+    const path = join(deck, file);
+    return (value, rows) => {
+      writeFileSync(`${path}.summary`, `story ranks\n${JSON.stringify(value)}\n`);
+      writeFileSync(`${path}.rows`, JSON.stringify(rows));
+      return ["--summary", `${path}.summary`, "--ranked", `${path}.rows`];
+    };
+  };
+  const verdict = (round, files, ...extra) => execFileSync(process.execPath,
+    [cli, "--deck", deck, "--slides", slides, "--rank-verdict", "--run", run, "--round", String(round), ...files, ...extra],
+    { encoding: "utf8" });
+  const base = { min: 72, median: 88, ranked: 3, targetCount: 1, targetRequired: 3, distributionPass: false,
+    below: [], belowTarget: ["queue-growth", "closing-notes"], boringnessFailures: ["queue-growth"], missing: [],
+    liveness: { pass: false, chartFailures: [{ id: "queue-growth", reason: "no chart" }], longestQuiet: [] } };
+  const rows = [{ id: "title-card", total: 90 }, { id: "queue-growth", total: 72 }, { id: "closing-notes", total: 84 }];
+  verdict(0, summary("baseline")(base, rows));
+  const [baseline] = readFileSync(log, "utf8").trim().split("\n").map(line => JSON.parse(line));
+  assert.deepEqual(baseline.rank.slides, [
+    { position: 1, score: 90, criteria: [] },
+    { position: 3, score: 72, criteria: ["target", "boringness", "liveness"] },
+    { position: 10, score: 84, criteria: ["target", "finale"] },
+  ]);
+  assert.equal(baseline.status, "incomplete");
+  assert.equal(baseline.reason, "gate-miss");
+  appendGenerationEvent(deck, { run, phase: "rank", round: 1, status: "started",
+    rank: { slides: [{ position: 3, approach: "concept-reset" }, { position: 10, approach: "targeted" }] } });
+  const passed = { ...base, min: 90, targetCount: 3, distributionPass: true, belowTarget: [], boringnessFailures: [],
+    liveness: { pass: true, chartFailures: [], longestQuiet: [] } };
+  // A slot equal to the current position is omitted.
+  const dry = JSON.parse(verdict(1, summary("round1")(passed, [{ id: "queue-growth", total: 91 }, { id: "closing-notes", total: 93 }]),
+    "--ids", "queue-growth,closing-notes", "--slot", "queue-growth=3", "--dry-run"));
+  assert.deepEqual(dry.rank.slides, [{ position: 3, score: 91, criteria: [] }, { position: 10, score: 93, criteria: [] }]);
+  assert.equal(dry.status, "passed");
+  assert.deepEqual(rankVerdict({ run, round: 1, summary: passed, ranked: [{ id: "closing-notes", total: 93 }],
+    slides: [{ id: "a" }, { id: "queue-growth" }, { id: "closing-notes" }], ids: ["queue-growth", "closing-notes"],
+    slots: { "queue-growth": 3 } }).rank.slides,
+  [{ position: 2, slot: 3, criteria: ["missing"] }, { position: 3, score: 93, criteria: [] }]);
+  verdict(1, summary("round1")(passed, [{ id: "queue-growth", total: 91 }, { id: "closing-notes", total: 93 }]),
+    "--ids", "queue-growth,closing-notes");
+  assert.equal(JSON.parse(readFileSync(log, "utf8").trim().split("\n").at(-1)).status, "passed");
 });

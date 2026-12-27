@@ -1,5 +1,5 @@
 ---
-keywords: remake card, slide producer, dossier, slide list, runtime contract, paper illustrations
+keywords: remake card, slide producer, rank refinement, card/finish.mjs, dossier, slide list, runtime contract, paper illustrations
 ---
 
 # One slide: producer card

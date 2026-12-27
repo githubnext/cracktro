@@ -160,6 +160,8 @@ distinguish exclusion bounds from absence of evidence.
 - Independent blind judge → fidelity (veto), coherence, concept progression,
   audience fit, recall cues. Log unresolved tradeoffs.
 - Coordinator → select/combine, recheck dependencies, own `stories/deck.json` and phase gate.
+  Start each slide's story dossier from [`story/dossier.mjs init`](../story-dossier.md#create),
+  never a hand-written generator.
 
 **Illustrate every in-scope figure.** Map panels to objectives per candidate;
 record chosen slide IDs in the private inventory. Explain duplicates and
@@ -356,7 +358,8 @@ node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
   `$SCORES`: independent review; copy each record's `fingerprint` into its
   score. Omit `--scores` only if every slide has a current stored Rank.
 - Supply stable GitHub author handle + ≥2 distinct independent reviewer handles,
-  excluding author. `$PAPER_ROOT` = exact deck input directory (e.g. `demos/tokengeist`).
+  excluding author. Reviewer subagents use `agent:<reviewer-name>@<run-uuid>`
+  ([Judge](../story-rank-procedure.md#3-judge)); name the reviewer kind in the report. `$PAPER_ROOT` = exact deck input directory (e.g. `demos/tokengeist`).
   Omit `--inputs` only when running there.
 - Finish runs [`rank --summary --require-ranks --verify-current --report`](../story-rank-procedure.md#4-rank).
   Require current record and score fingerprints against clean `HEAD` metadata

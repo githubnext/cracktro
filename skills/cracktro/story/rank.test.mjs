@@ -733,6 +733,17 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
     "--reviewers", "@reviewer-one,@REVIEWER-ONE", "--liveness", livenessFile], () => {}), /distinct reviewers/);
   await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
     "--reviewers", "reviewer-one,@reviewer-one", "--liveness", livenessFile], () => {}), /distinct reviewers/);
+  const run = "da6b0ed2-cd53-45f2-b717-40341f5c3bbb";
+  writeFileSync(livenessFile, JSON.stringify({ ...summaryOutput[0].liveness, revision }));
+  const agentLines = [];
+  assert.equal(await main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", `agent:rank-amber@${run},agent:rank-indigo@${run}`, "--liveness", livenessFile],
+  line => agentLines.push(JSON.parse(line))), 0);
+  assert.deepEqual(agentLines[0].reviewers, [`agent:rank-amber@${run}`, `agent:rank-indigo@${run}`]);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "agent:rank-amber,@reviewer-two", "--liveness", livenessFile], () => {}), /agent:<reviewer-name>@<run-uuid>/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", `agent:rank-amber@${run},AGENT:Rank-Amber@${run}`, "--liveness", livenessFile], () => {}), /distinct reviewers/);
 
   const rows = JSON.parse(readFileSync(out, "utf8"));
   assert.equal(rows.length, 3);
