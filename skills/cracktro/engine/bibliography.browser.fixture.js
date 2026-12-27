@@ -54,6 +54,8 @@ new MutationObserver(records => {
 }).observe(document.body, { childList: true, subtree: true });
 window.deck = create({
   skins: params.has("surfaces") ? { default: {}, academic: CracktroDeck.skins.academic, science: CracktroDeck.skins.science, business: CracktroDeck.skins.business } : undefined,
+  themes: params.has("themed") ? { Discussion: { base: [40, 20, 60], accent: ["#ff7b72", "#f85149", "#ffa198", "#8e1519"], pattern: "dots", glow: 2 } } : undefined,
+  type: params.has("themed") ? { display: "Georgia, serif" } : undefined,
   css: ".slide { padding: 8%; font-size: 36px; display: grid; grid-template-rows: auto 1fr; } [data-bibliography-index] { max-height: 410px; }",
   slides: [
     { id: "first", group: "Research", el: first, notes: "Why: Review the results.", ...reveal(first, 1) },

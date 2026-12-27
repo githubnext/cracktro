@@ -18,7 +18,7 @@ const node = (id, label, extra = {}) => ({ id, label, type: "T", slides: ["s"], 
 const nodes = [node("a", "Alpha"), node("b", "Beta", { summary: "Holds every beta part." }), node("c", "Gamma"), node("d", "Delta")];
 const edge = (source, target, label) => ({ source, target, label });
 const graph = { nodes, edges: [edge("a", "b", "contains"), edge("b", "c", "feeds"), edge("a", "c", "contains"), edge("c", "d", "uses")] };
-const plan = { band: 0, edges: [0, 1, 2, 3], concepts: ["a", "b", "c", "d"], known: ["a", "b", "c", "d"] };
+const plan = { edges: [0, 1, 2, 3], concepts: ["a", "b", "c", "d"], known: ["a", "b", "c", "d"] };
 
 test("checkpoint questions alternate concept choices and verb blanks, then ask summaries, never offering a true answer twice", () => {
   const list = questions(graph, plan, rand(7));
@@ -53,13 +53,13 @@ test("with a single verb the blanks ask for the concept, and long checkpoints ke
   const many = Array.from({ length: 10 }, (_, i) => node(`n${i}`, `Node ${i}`));
   const ring = { nodes: many, edges: many.map((n, i) => edge(n.id, many[(i + 1) % 10].id, `verb ${i}`)) };
   const all = many.map(n => n.id);
-  assert.equal(questions(ring, { band: 0, edges: ring.edges.map((_, i) => i), concepts: all, known: all }, rand(1)).length, LIMIT);
+  assert.equal(questions(ring, { edges: ring.edges.map((_, i) => i), concepts: all, known: all }, rand(1)).length, LIMIT);
 });
 
 test("a self-relationship keeps the source out of the wrong answers", () => {
   const self = { nodes, edges: [edge("a", "a", "contains"), edge("a", "b", "contains")] };
   for (let seed = 0; seed < 20; seed++) {
-    const [q] = questions(self, { band: 0, edges: [1], concepts: [], known: ["a", "b", "c", "d"] }, rand(seed));
+    const [q] = questions(self, { edges: [1], concepts: [], known: ["a", "b", "c", "d"] }, rand(seed));
     assert.deepEqual(q.parts, ["Alpha contains …?"]);
     assert.ok(!q.options.includes("Alpha"), `seed ${seed}: Alpha contains Alpha`);
   }
@@ -69,7 +69,7 @@ test("distractors are matched by the labels viewers see, not by ids", () => {
   const twins = [...nodes, node("c2", "Gamma"), node("a2", "Alpha")];
   const graph = { nodes: twins, edges: [edge("a", "b", "contains"), edge("a", "c", "contains"), edge("a2", "d", "contains")] };
   for (let seed = 0; seed < 20; seed++) {
-    const [q] = questions(graph, { band: 0, edges: [0], concepts: [], known: twins.map(n => n.id) }, rand(seed));
+    const [q] = questions(graph, { edges: [0], concepts: [], known: twins.map(n => n.id) }, rand(seed));
     assert.equal(q.options[q.answer], "Beta");
     for (const stated of ["Gamma", "Delta"]) assert.ok(!q.options.includes(stated), `seed ${seed}: Alpha contains ${stated}`);
   }
@@ -80,7 +80,7 @@ test("questions with no distinct wrong answer are omitted, including target blan
     edge("a", "b", "contains"), edge("b", "a", "contains"),
     edge("a", "a", "contains"), edge("b", "b", "contains"),
   ] };
-  const densePlan = { band: 0, edges: [0, 1], concepts: [], known: ["a", "b"] };
+  const densePlan = { edges: [0, 1], concepts: [], known: ["a", "b"] };
   assert.deepEqual(questions(dense, densePlan, rand(7)), []);
 
   const [q] = questions({ ...dense, edges: dense.edges.slice(0, 3) }, densePlan, rand(7));
@@ -107,9 +107,9 @@ test("relationships with repeated source or target labels exclude true alternati
 test("concepts sharing a summary are never offered against each other", () => {
   const same = "Stores pending work until it can be processed.";
   const queues = [node("in", "Input queue", { summary: same }), node("retry", "Retry queue", { summary: same }), node("log", "Log")];
-  const list = questions({ nodes: queues, edges: [] }, { band: 0, edges: [], concepts: ["in", "retry"], known: ["in", "retry", "log"] }, rand(5));
+  const list = questions({ nodes: queues, edges: [] }, { edges: [], concepts: ["in", "retry"], known: ["in", "retry", "log"] }, rand(5));
   assert.deepEqual(list.map(q => [q.options[q.answer], [...q.options].sort()]), [["Input queue", ["Input queue", "Log"]], ["Retry queue", ["Log", "Retry queue"]]]);
-  const alone = questions({ nodes: queues.slice(0, 2), edges: [] }, { band: 0, edges: [], concepts: ["in", "retry"], known: ["in", "retry"] }, rand(5));
+  const alone = questions({ nodes: queues.slice(0, 2), edges: [] }, { edges: [], concepts: ["in", "retry"], known: ["in", "retry"] }, rand(5));
   assert.deepEqual(alone, [], "no unambiguous alternative, no question");
 });
 
@@ -120,7 +120,7 @@ test("different summaries masking to the same prompt are never offered against e
     node("retry-copy", "Retry queue"),
     node("log", "Log"),
   ];
-  const summaryPlan = { band: 0, edges: [], concepts: ["in", "retry"], known: ["in", "retry", "retry-copy", "log"] };
+  const summaryPlan = { edges: [], concepts: ["in", "retry"], known: ["in", "retry", "retry-copy", "log"] };
   const list = questions({ nodes: queues, edges: [] }, summaryPlan, rand(5));
   assert.deepEqual(list.map(q => q.parts), Array(2).fill(["Which concept is this? “___ stores pending work.”"]));
   assert.deepEqual(list.map(q => [q.options[q.answer], [...q.options].sort()]), [["Input queue", ["Input queue", "Log"]], ["Retry queue", ["Log", "Retry queue"]]]);

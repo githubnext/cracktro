@@ -1,6 +1,5 @@
-// CracktroCheckpoint: automatic checkpoint slides (checkpoints.md). With `checkpoints: on` in the layout, the runtime
-// plans one checkpoint at the end of each band by which both concepts of an ontology relationship have been taught
-// (planCheckpoints in runtime.js) and loads this file when the viewer reaches one:
+// CracktroCheckpoint: deck-wide ontology review (checkpoints.md). The runtime loads this file when the viewer reaches
+// the optional checkpoint:
 //
 //   CracktroCheckpoint.questions(graph, plan, rand)   multiple-choice and fill-in-the-blank questions for one checkpoint
 //   CracktroCheckpoint.session(count)                 a round: score, streak, and missed questions that come back
@@ -14,22 +13,35 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
   "use strict";
   const LIMIT = 6, OPTIONS = 4;
+  const ICONS = ["tag", "comment", "repo", "discussion", "tasklist", "globe", "package", "star"];
   const maskSummary = ({ label, summary }) =>
     summary.split(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).join("___");
 
+  function shuffled(list, rand) {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  const roundIcons = seed => shuffled(ICONS, root.CracktroDeck.aw.rand(seed ^ 0x434b));
+
+  function octicon(name) {
+    const svg = root.CracktroDeck.aw.iconSvg(name, "currentColor");
+    svg.setAttribute("class", "ck-icon");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    return svg;
+  }
+
   // One question per planned relationship, alternating a choice of the target concept with a blank for the verb, then
-  // one per concept of this band that has a summary. Wrong answers are never true in the ontology; concepts come only
-  // from those taught so far. Above LIMIT a seeded sample keeps the order.
+  // one per concept with a summary. Wrong answers are never true in the ontology. Above LIMIT a seeded sample keeps
+  // the order.
   function questions(graph, plan, rand) {
     const byId = new Map(graph.nodes.map(node => [node.id, node]));
-    const shuffle = list => {
-      const out = [...list];
-      for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(rand() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-      }
-      return out;
-    };
+    const shuffle = list => shuffled(list, rand);
     const known = plan.known.map(id => byId.get(id));
     const list = [];
     const ask = (kind, parts, right, wrong, fact, concept) => {
@@ -109,20 +121,23 @@
 
   function mountRoom({ el, id, title, graph, plan, seed, services, isLive }) {
     const list = questions(graph, plan, root.CracktroDeck.aw.rand(seed));
-    const question = list.map(q => ({ ...q, prompt: q.parts.join("_____") })).find(q => q.prompt.length <= 280);
-    if (!question) {
+    const index = list.findIndex(q => q.parts.join("_____").length <= 280);
+    if (index < 0) {
       el.append(services.h("p", { class: "ck-room-empty", role: "status" }, "No questions available for the live room."));
       return {};
     }
-    return root.CracktroQuiz.mountQuestion(el, {
-      id, question: question.prompt, answers: question.options, correct: question.answer,
+    const question = list[index];
+    style(services.h);
+    const hooks = root.CracktroQuiz.mountQuestion(el, {
+      id, question: question.parts.join("_____"), answers: question.options, correct: question.answer,
       kicker: `Checkpoint · ${title}`, seconds: null, music: false, identities: "letters",
     }, services, isLive);
+    hooks.el.querySelector(".cq-q").prepend(octicon(roundIcons(seed)[index]));
+    return hooks;
   }
 
-  // The deck's theme: no backdrop of its own, so the band's background shows through; type from the deck's families
-  // (--sans, --display, --mono, --wdth); the band accent (--ck-ac, set by the runtime like a band header's --bh) marks
-  // the kicker, hover, focus and next button; answer cards use the deck's --surface.
+  // Inherit the deck's backdrop and type families. The checkpoint row's --ck-ac marks the kicker, hover, focus
+  // and next button; answer cards use the deck's --surface.
   const CSS = `
 .cr-checkpoint .ck{--ink:#f0f6fc;--line:#8191a5;--hit:var(--ck-ac);--card:color-mix(in srgb,var(--surface) 88%,transparent);
   --good:#3fb950;--bad:#ff7b72;
@@ -135,6 +150,8 @@ body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--
 .ck-kicker{text-transform:uppercase;color:var(--hit)}
 .ck-body{display:flex;flex-direction:column;gap:28px}
 .ck-q{font:700 52px/1.15 var(--display);font-variation-settings:"wght" 700,"wdth" var(--wdth);text-wrap:balance}
+.cr-checkpoint .ck-icon{display:inline-block;inline-size:.8em;block-size:.8em;margin-inline-end:.4em;vertical-align:-.03em}
+.ck .ck-icon{color:var(--hit)}
 .ck-gap{display:inline-block;min-width:5em;padding:0 .3em;border-bottom:4px solid var(--line);text-align:center}
 .ck-gap.right{border-color:var(--good)}
 .ck-options{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -155,28 +172,33 @@ body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--
 `;
   let styled = false;
 
-  function mount({ el, title, graph, plan, seed, links }) {
-    const D = root.CracktroDeck, h = D.h;
+  function style(h) {
     if (!styled) {
       styled = true;
       root.document.head.append(h("style", { textContent: CSS }));
     }
+  }
+
+  function mount({ el, title, graph, plan, seed, links }) {
+    const D = root.CracktroDeck, h = D.h;
+    style(h);
     const byId = new Map(graph.nodes.map(node => [node.id, node]));
     const status = h("p", { class: "ck-status" });
     const body = h("div", { class: "ck-body" });
     el.append(h("div", { class: "ck", role: "group", "aria-label": `Checkpoint: ${title}` },
       h("p", { class: "ck-kicker" }, `Checkpoint · ${title}`), status, body));
     // `saved` holds the interactive view (status text and body nodes) while an export's worksheet replaces it.
-    let round = 0, list, run, saved = null;
+    let round = 0, list, icons, run, saved = null;
     const start = () => {
       list = questions(graph, plan, D.aw.rand(seed + round));
+      icons = roundIcons(seed + round);
       run = session(list.length);
     };
     const tally = () => {
       status.textContent = `Question ${run.pos + 1} of ${run.queue.length} · Score ${run.score} · Streak ${run.streak}`;
     };
-    const prompt = (question, filled) => question.kind === "choice" ? h("p", { class: "ck-q" }, question.parts[0])
-      : h("p", { class: "ck-q" }, question.parts[0], h("span", { class: filled ? "ck-gap right" : "ck-gap" }, filled || "\u00a0"), question.parts[1]);
+    const prompt = (question, icon, filled) => h("p", { class: "ck-q" }, octicon(icon), question.parts[0],
+      question.kind === "blank" ? [h("span", { class: filled ? "ck-gap right" : "ck-gap" }, filled || "\u00a0"), question.parts[1]] : null);
     function result(focus) {
       status.textContent = `Done · Score ${run.score} of ${list.length}`;
       const again = h("button", { class: "ck-next", type: "button", onclick: () => { round++; start(); draw(true); } }, "Play again");
@@ -189,12 +211,14 @@ body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--
       const index = run.current();
       if (index < 0) return result(focus);
       const question = list[index];
+      const icon = icons[index];
       tally();
-      const ask = prompt(question);
+      const ask = prompt(question, icon);
       const feedback = h("p", { class: "ck-feedback", role: "status" });
       const review = h("div", { class: "ck-review", hidden: true });
       const next = h("button", { class: "ck-next", type: "button", hidden: true, onclick: () => { run.next(); draw(true); } });
-      const options = question.options.map((text, i) => h("button", { class: "ck-option", type: "button", onclick: () => answer(i) }, text));
+      const options = question.options.map((text, i) => h("button", { class: "ck-option", type: "button", onclick: () => answer(i) },
+        octicon(icons[(index + 1 + i) % icons.length]), text));
       function answer(i) {
         const correct = i === question.answer;
         if (!run.answer(correct)) return;
@@ -204,7 +228,7 @@ body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--
           if (k === question.answer) button.classList.add("right"), button.prepend("✓ ");
           else if (k === i) button.classList.add("wrong"), button.prepend("✗ ");
         });
-        if (question.kind === "blank") ask.replaceWith(prompt(question, question.options[question.answer]));
+        if (question.kind === "blank") ask.replaceWith(prompt(question, icon, question.options[question.answer]));
         feedback.textContent = `${correct ? "Correct." : "Not quite."} ${question.fact}`;
         if (!correct) {
           review.append("Review:", ...links(byId.get(question.concept)).filter(Boolean));
@@ -238,8 +262,8 @@ body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--
         if (!list.length) return;
         saved ??= { status: status.textContent, nodes: [...body.childNodes] };
         status.textContent = `${list.length} question${list.length === 1 ? "" : "s"}`;
-        body.replaceChildren(h("ol", { class: "ck-sheet" }, list.map(question =>
-          h("li", {}, question.parts.join("_____"), h("small", {}, question.options.join(" · "))))));
+        body.replaceChildren(h("ol", { class: "ck-sheet" }, list.map((question, i) =>
+          h("li", {}, octicon(icons[i]), question.parts.join("_____"), h("small", {}, question.options.join(" · "))))));
       },
     };
   }

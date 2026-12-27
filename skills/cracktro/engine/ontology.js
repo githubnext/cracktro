@@ -33,13 +33,13 @@ window.CracktroOntology = ({ el, id, graph, selected, inSlide, onSelect, links }
     title, toolbar, filters, h("div", { class: "co-body" }, canvas, info));
   el.append(box);
   document.head.append(h("style", { textContent: `
-.cr-concepts{--paper:#0d1117;--ink:#f0f6fc;--line:#8191a5;--hit:#79c0ff;--card:#161e29;
-  color-scheme:dark;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif;
+.cr-concepts{--paper:var(--cr-ref-bg,#0d1117);--ink:#f0f6fc;--line:#8191a5;--hit:#79c0ff;--card:#161e29;
+  color-scheme:dark;background:var(--paper);color:var(--ink);font:15px/1.45 var(--sans,system-ui),sans-serif;
   position:absolute;inset:0;display:flex;flex-direction:column}
-body.light .cr-concepts{color-scheme:light;--paper:#fff;--ink:#1f2328;--line:#596979;--hit:#0550ae;--card:#f0f5fa}
+body.light .cr-concepts{color-scheme:light;--paper:var(--cr-ref-bg,#fff);--ink:#1f2328;--line:#596979;--hit:#0550ae;--card:#f0f5fa}
 .cr-concepts [hidden]{display:none}
 .cr-concepts.co-static .co-bar{display:none}
-.co-title{padding:.75em 1em;font-size:2rem;font-weight:600}
+.co-title{margin:0 12px;padding:.75em 4px .5em;font:600 2rem/1.2 var(--display,inherit);border-bottom:2px solid var(--cr-ref-ac,var(--line))}
 .co-bar,.co-body{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px}
 .co-bar+.co-bar{padding-top:0}
 .cr-concepts :is(input,select,button){min-width:34px;max-width:min(44vw,15rem);min-height:34px;padding:4px 8px;
@@ -61,6 +61,16 @@ body.light .cr-concepts{color-scheme:light;--paper:#fff;--ink:#1f2328;--line:#59
 @media(max-width:700px){.co-body{flex-direction:column}.co-body aside{width:auto;max-height:30vh;border:0;border-top:1px solid var(--line)}}
 ` }));
   const layer = G.screenLayer(el, box, id, () => viewer);
+  // The explorer leaves the slide for a screen layer, so it copies the band colours the deck paints on its slide.
+  const tint = () => {
+    for (const name of ["--cr-ref-bg", "--cr-ref-ac"]) {
+      const value = el.style.getPropertyValue(name);
+      if (value) box.style.setProperty(name, value);
+      else box.style.removeProperty(name);
+    }
+  };
+  tint();
+  new MutationObserver(tint).observe(el, { attributes: true, attributeFilter: ["style"] });
   let viewer, pending, timer, page = 0, anchor = "", visibleEdges = [];
   for (const event of ["touchstart", "touchend"]) box.addEventListener(event, e => e.stopPropagation(), { passive: true });
   box.addEventListener("keydown", e => {

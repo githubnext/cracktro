@@ -12,6 +12,13 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- `checkpoints: on` now generates one deck-wide review after the authored slides,
+  not a quiz at each band end. Replace `#checkpoint-<band>` links and old room
+  activity IDs with `checkpoint` (`checkpoint-2`, etc. if taken), and stop
+  expecting checkpoints in band agendas. The layout keys are unchanged.
+  Regenerate the deck with scaffold to refresh its runtime. `CheckpointPlan`
+  no longer has a `band` field.
+
 ## v0.13.0
 
 - New story dossiers with `visualization` must include `engines`, e.g.
