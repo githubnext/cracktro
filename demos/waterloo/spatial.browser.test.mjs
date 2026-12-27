@@ -70,5 +70,51 @@ test("Waterloo spreads draw the original dioramas without advancing the story", 
   await page.locator('.stage[data-layout="grid"]').waitFor();
   assert.equal(await cold.count(), 0);
   assert.deepEqual(await position(), active);
+
+  await page.goto(`${url}?lang=fr&layout=spatial#the-road`);
+  await cold.first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const headings = await stage.locator('[data-cr-frame] [data-cr-part="title"]').evaluateAll(nodes =>
+    nodes.map(node => {
+      const panel = node.closest("[data-cr-frame]").getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const ink = range.getBoundingClientRect();
+      return {
+        text: node.textContent.trim(),
+        fits: ink.width > 0 && ink.height > 0 && ink.left >= panel.left - 1 && ink.right <= panel.right + 1 &&
+          ink.top >= panel.top - 1 && ink.bottom <= panel.bottom + 1,
+      };
+    }));
+  assert.equal(headings.length, 4);
+  assert.match(headings[1].text, /Corse.*Elbe/);
+  assert.ok(headings.every(heading => heading.fits), JSON.stringify(headings));
+  await page.keyboard.press("ArrowRight");
+  await stage.locator('[data-preview="night-of-rain"]').waitFor();
+  await page.keyboard.press("ArrowLeft");
+  await stage.locator('[data-preview="the-road"][aria-current="true"]').waitFor();
+  await page.keyboard.press("Enter");
+  await stage.locator('[data-cr-panel="the-road"]').waitFor();
+  await page.keyboard.press("ArrowRight");
+  await stage.locator(".wl-before-elba.active").waitFor();
+  await page.keyboard.press("ArrowRight");
+  await stage.locator(".wl-flight-of-the-eagle.active").waitFor();
+  await page.keyboard.press("ArrowRight");
+  const frenchBuild = await position();
+  assert.equal(frenchBuild.steps[0], 1);
+
+  // Tear down panels immediately after switching, while cold artwork is still being mounted.
+  const abandoned = await page.evaluate(async () => {
+    const deck = CracktroDeck.deck();
+    await deck.setLayout("grid");
+    await deck.setLayout("spatial");
+    const targets = [...document.querySelectorAll(".stage .wl-cold-world")];
+    await deck.setLayout("grid");
+    return { count: targets.length, connected: targets.some(target => target.isConnected) };
+  });
+  assert.ok(abandoned.count > 0);
+  assert.equal(abandoned.connected, false);
+  assert.equal(await stage.locator(".wl-cold-world").count(), 0);
+  assert.deepEqual(await position(), frenchBuild);
   assert.deepEqual(errors, []);
 });
