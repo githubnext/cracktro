@@ -1,5 +1,5 @@
 ---
-keywords: theme design, custom skin, styling, canvas background, letterboxing, dark mode, verification
+keywords: theme design, custom skin, auto scheme, canvas background, letterboxing, dark mode, background pattern, glow, non-16:9 viewport
 ---
 
 # Design a Cracktro skin
@@ -21,6 +21,8 @@ Follow [skin rules](theme.md). Check [shipped skins](theme-skins.md) and
    The background canvas extends beyond the slide on non-16:9 screens. If slide CSS paints an opaque
    background, coordinate it with the skin's `dark.base` and `light.base` and its pattern and glow in
    both schemes; changing a slide's CSS alone does not change the surrounding canvas.
+   If you clear a built-in skin's `scheme` to use an auto-scheme deck, define both canvas layers:
+   missing dark values fall back to the runtime theme, even when slide CSS supplies its own palette.
    The static `css/slide-canvas-theme` warning flags a common case: a `.slide` background with a
    selected inline skin that clears its inherited scheme without defining `dark`. It cannot verify
    inherited themes or all CSS forms; review the canvas even if no warning appears.

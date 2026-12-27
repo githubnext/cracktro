@@ -74,7 +74,18 @@
     undoPlacement: { always: true, gap: .12, events: [{ voice: "osc", type: "triangle", hz: 640, to: 350, dur: .11, vol: .037, dry: true }] },
   };
   deck.create({
-    skins: { ...deck.skins, academic: { ...deck.skins.academic, scheme: undefined, sound: { ui: 0 } } },
+    skins: {
+      ...deck.skins,
+      academic: {
+        ...deck.skins.academic,
+        scheme: undefined,
+        dark: { base: [35, 24, 40], grid: [0, 0, 0, 0, 0], pattern: "none", glow: 0, drift: 0 },
+        light: { base: [255, 248, 234], grid: [0, 0, 0, 0, 0], pattern: "none", glow: 0, drift: 0 },
+        tokens: { "--surface": "#231828" },
+        lightTokens: { ...deck.skins.academic.lightTokens, "--surface": "#fff8ea" },
+        sound: { ui: 0 },
+      },
+    },
     skin: "academic",
     scheme: "auto",
     tokens: {
