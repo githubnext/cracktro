@@ -60,8 +60,9 @@ docs: demos/tempo-tracking/refresh/scores.md
 
 total: 95.5
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: 155ebec597ff
+fingerprint: c118ed53355a
+review: e6b6df4b-60d8-46a8-ab8e-8f571369ef0a
 rubric: 3
 ranked: 2026-12-27
-why: The single inverted pulse locates the exception instantly. The auxiliary run competes for attention on the hold.
-fix: Anomaly reveal: expose the auxiliary comparison on demand.
+why: The inverted spike locates the only decline. Greek significance details appear before the Ballroom prediction resolves.
+fix: Anomaly reveal: defer the Greek comparison until its own step.

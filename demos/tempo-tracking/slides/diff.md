@@ -63,8 +63,9 @@ data: demos/tempo-tracking/bibliography.csl.json
 
 total: 86.4
 scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: b38f20661ec0
+fingerprint: c8ab01c361c0
+review: e6b6df4b-60d8-46a8-ab8e-8f571369ef0a
 rubric: 3
 ranked: 2026-12-27
-why: The old pointer has three clear destinations; the smaller new grid compresses the forced move before the fork.
-fix: Juxtaposed traces: enlarge the new path and mark beat entry.
+why: The old jump to nine is clear but the smaller new grid leaves the boundary implicit.
+fix: Juxtaposed flows: enlarge the new grid and label the restarts at beat entry.

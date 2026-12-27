@@ -62,10 +62,11 @@ data: demos/tempo-tracking/bibliography.csl.json
 
 #### Rank
 
-total: 92.4
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 745a5c3aff93
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: c8b65828f338
+review: e6b6df4b-60d8-46a8-ab8e-8f571369ef0a
 rubric: 3
 ranked: 2026-12-27
-why: Shrinking weight versus a missing exit separates preference from permission. Extra precision competes with that contrast.
-fix: Sensitivity reveal: move full precision into Show the math.
+why: The shrinking bar contrasts with an unavailable exit, but the final question asks about zero while the slider still shows six.
+fix: Staged contrast: reset the penalty at 24 and move extra precision under Show the math.

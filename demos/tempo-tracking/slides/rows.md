@@ -59,8 +59,9 @@ docs: bibliography.csl.json
 
 total: 86.4
 scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: d37c3f8b9663
+fingerprint: e35d1abfc193
+review: e6b6df4b-60d8-46a8-ab8e-8f571369ef0a
 rubric: 3
 ranked: 2026-12-27
-why: The gap above 26 makes unequal beat lengths visible, but the heading does not state the discovery.
-fix: Aligned unit chart: A slower beat holds more frames. Defer bar totals.
+why: The gap above 26 shows how the slower beat fits more frames. Bar and beat counters compete.
+fix: Unit chart: name the slower beat's extra frames in the heading and distinguish the counters.

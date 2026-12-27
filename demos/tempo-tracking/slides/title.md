@@ -50,10 +50,11 @@ docs: bibliography.csl.json
 
 #### Rank
 
-total: 74.2
-scores: thesis 1, arc 2, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 3fc9dd288ade
+total: 71.2
+scores: thesis 2, arc 1, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 28f832a55e25
+review: e6b6df4b-60d8-46a8-ab8e-8f571369ef0a
 rubric: 3
 ranked: 2026-12-27
-why: The paper title competes with the question. The spike aligned to 24 and the empty next slot support an initial prediction with a Not sure option, but the hidden state still needs explanation.
-fix: Predict-reveal: distinguish what the tracker hears from what it guesses before inviting the vote.
+why: The prominent prediction gives the paper title a concrete question and the spike pins it to 24, but the vote precedes the hidden-state explanation.
+fix: Timeline: introduce the frame and distinguish hearing from guessing before asking for a prediction.

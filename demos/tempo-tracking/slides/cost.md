@@ -57,10 +57,11 @@ docs: demos/tempo-tracking/refresh/cost.md
 
 #### Rank
 
-total: 86.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: 38ab34d6b68b
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 0b0a413dab59
+review: e6b6df4b-60d8-46a8-ab8e-8f571369ef0a
 rubric: 3
 ranked: 2026-12-27
-why: After the transition comparison the tempo ticks and nine-to-one work strips answer the cost question. The narration distinguishes counts from timing, but the wrapped strips slow comparison.
-fix: Contrast: use aligned lengths and defer predecessor arithmetic.
+why: The aligned outlines show one filled strip against nine on the same scale while the tempo ticks nearly double. The captions explain the loop but repeat the ratio and caveats without tracing why fewer moves survive.
+fix: Unit chart: trace one exit into a strip and move storage arithmetic to the drill-down.

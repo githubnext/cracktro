@@ -54,8 +54,9 @@ data: demos/tempo-tracking/bibliography.csl.json
 
 total: 86.4
 scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: 70b90772f341
+fingerprint: a83ca9a035a1
+review: e6b6df4b-60d8-46a8-ab8e-8f571369ef0a
 rubric: 3
 ranked: 2026-12-27
-why: The marked early crests beside a plateau give the two tuning decisions distinct silhouettes. Overlapping fills and differing scales complicate comparison.
-fix: Small multiples: use unfilled lines and explicit score units.
+why: Marked peaks answer the prediction but differing scales and filled curves complicate comparison with the plateau estimates.
+fix: Small multiples: distinguish estimated plateaus from peaks and use unfilled lines.

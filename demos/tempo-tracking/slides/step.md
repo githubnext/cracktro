@@ -58,10 +58,11 @@ data: demos/tempo-tracking/bibliography.csl.json
 
 #### Rank
 
-total: 97
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: bc72b4825c88
+total: 100
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: e22428594f34
+review: e6b6df4b-60d8-46a8-ab8e-8f571369ef0a
 rubric: 3
 ranked: 2026-12-27
-why: One more frame before the fork states the constraint. The forced path then splits independently of the click toggle.
-fix: Flow diagram: retain the click toggle and name beat entry at the fork.
+why: The heading predicts exactly one forced move. The straight path into the fork makes the answer visible independently of the click.
+fix: Flow diagram: name the beat entry at the fork.

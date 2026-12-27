@@ -63,8 +63,9 @@ docs: demos/tempo-tracking/refresh/scores.md
 
 total: 100
 scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: d63425215bf8
+fingerprint: 335526b821fe
+review: e6b6df4b-60d8-46a8-ab8e-8f571369ef0a
 rubric: 3
 ranked: 2026-12-27
-why: The new frame duration tests transfer. The off-path click and clock feeding the gated fork separate eligibility from equal weights and the reported exception.
-fix: Predict-reveal: retain the changed frame size and the beat boundary label.
+why: The changed duration tests transfer. The off-path click and two equal exits separate legality from preference, with a distinct reported counterexample.
+fix: Predict-reveal: retain the clock, boundary and separate reported exception.
