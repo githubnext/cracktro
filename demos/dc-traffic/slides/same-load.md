@@ -57,10 +57,10 @@ docs: bibliography.csl.json
 
 #### Rank
 
-total: 87.9
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
-fingerprint: 2fbb6a00eecc
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 68e5b2b9e113
 rubric: 3
 ranked: 2026-12-27
-why: Median of three readings: clear finding and replay; voice and evidence split resolved by the third reading.
-fix: Simplify replay copy so the queue fill is the focal point.
+why: Paired replay makes equal offered load and unequal outcomes clear; animated spill distinctive, two-panel comparison familiar (conservative whole reading of two; other 97).
+fix: Make the defining motion the dominant focal visual and trim competing readouts.

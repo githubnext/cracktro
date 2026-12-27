@@ -58,10 +58,10 @@ docs: bibliography.csl.json
 
 #### Rank
 
-total: 97
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: b56346982ef1
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: fae25a789ab7
 rubric: 3
 ranked: 2026-12-27
-why: Median of three: same synthetic stream at two bin widths; regrouping could animate more visibly.
-fix: Animate packet marks regrouping into wider bins.
+why: Same seeded arrivals genuinely rebinned with an observed-trace caveat; aligned timeline clear but a predictable chart treatment (conservative whole reading of two; other 97).
+fix: Make the defining motion the dominant focal visual and trim competing readouts.

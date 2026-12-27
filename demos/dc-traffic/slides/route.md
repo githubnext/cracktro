@@ -52,10 +52,10 @@ docs: references/benson2010.json
 
 #### Rank
 
-total: 97
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: c3724affcbf9
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: ad2f556329c7
 rubric: 3
 ranked: 2026-12-27
-why: Median of three: seeded live queue sim isolates routing from pooled load; one reading misread the action-button label as state.
-fix: Make the toggle label read as an action, e.g. 'Next: send all traffic to A'.
+why: Holding pooled badge and arrivals constant isolates assignment; live fan-out and local drops explain the point; diagram familiar (conservative whole reading of two; other 97).
+fix: Make the defining motion the dominant focal visual and trim competing readouts.

@@ -1,12 +1,12 @@
 window.CracktroDeck.slide({
-  id:"route", scope:true,
+  id:"route", scope:true, graph:{ signals:{ clock:{ source:"ambient" } } },
   css:`
     .route-controls { display:flex; align-items:center; gap:20px; }
     .route-controls button:first-child { min-width:345px; }
     .route-chart { display:block; width:100%; height:416px; }
     .route-pipe { fill:none; stroke:var(--rule); stroke-width:5; }
     .route-flow { fill:none; stroke:var(--teal); stroke-linecap:butt; stroke-dasharray:22 10; --cr-tween:stroke-width .45s ease-out, opacity .45s ease-out; }
-    .dc.active .route-flow { animation:route-packets .625s linear 8; }
+    .dc.active .route-flow { animation:route-packets .625s linear 8 paused; }
     @keyframes route-packets { from { stroke-dashoffset:0; } to { stroke-dashoffset:-32; } }
     html.motion-off .dc .route-flow, .dc.cr-still .route-flow { animation:none; }
     @media (prefers-reduced-motion:reduce) { .dc.active .route-flow { animation:none; } }
@@ -160,12 +160,19 @@ window.CracktroDeck.slide({
     const nav = stepper(2, { el, describe:beats, onStep(i, total, meta) {
       step = i;
       run = i ? simulation(i === 1 ? "split" : "concentrated") : null;
-      start = window.CracktroDeck.now();
+      start = null;
       toggle.textContent = i === 1 ? "Send all traffic to A" : "Split across outputs";
       advance(meta?.instant || window.CracktroDeck.reducedMotion() ? horizon : 0);
     } });
     return { el, group:"dashboard", stepNav:true, ...nav,
-      tick(t) { if (run && run.time() < horizon) advance(window.CracktroDeck.reducedMotion() ? horizon : Math.floor((t - start) / msPerSimMs)); },
+      tick(_, frame) {
+        if (!run || run.time() >= horizon) return;
+        if (window.CracktroDeck.reducedMotion()) return advance(horizon);
+        const clock = frame?.values?.["--clock"];
+        if (!Number.isFinite(clock)) return;
+        start ??= clock;
+        advance(Math.floor((clock - start) * 1000 / msPerSimMs));
+      },
       notes:"What: A SYNTHETIC seeded packet simulation sends the same arrivals either round-robin across four outputs or all to output A.\nWhy: The pooled badge never moves, yet A fills its buffer and drops packets while B, C and D idle. Figure 16 is a different pooled-capacity model, not a link measurement.\nWhen: Let the split run finish with zero drops, then switch and watch A's queue saturate. Check the affected output before blaming the busiest group of links.",
     };
   },

@@ -9,7 +9,7 @@ window.CracktroDeck.slide({
     .load-control { display:flex; align-items:center; gap:20px; }
     .load-result { font-size:30px; font-weight:640; }
     .load-split { fill:var(--teal); opacity:.06; }
-    .load-motion { transition:transform .52s ease, opacity .42s ease; }
+    .load-motion { --cr-tween:transform .52s ease, opacity .42s ease; }
     html.motion-off .load-motion, .cr-still .load-motion { transition:none; }
     @media (prefers-reduced-motion:reduce) { .load-motion { transition:none; } }
   `,

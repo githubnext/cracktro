@@ -119,24 +119,25 @@
           if (visit === handle) apply(handle.latest());
           return;
         }
-        let unsubscribe, timeout;
+        let unsubscribe, settle;
         const drawn = new Promise((resolve, reject) => {
+          settle = resolve;
           unsubscribe = handle.subscribe(snapshot => {
             if (snapshot.error) reject(new Error(snapshot.error));
             else if (snapshot.state?.elapsedMs === windowMs) resolve(snapshot);
           });
-          timeout = setTimeout(() => reject(new Error("Final packet snapshot was not delivered")), 5000);
         });
         const seek = async () => {
           if (handle.status === "RUNNING") await handle.pause();
           const result = await handle.seek({ step:finalStep });
           if (!result.exact) throw new Error(`Could not finish the packet window: ${result.reason}`);
+          const latest = handle.latest();
+          if (latest?.state?.elapsedMs === windowMs) settle(latest);
         };
         try {
           const [, snapshot] = await Promise.all([seek(), drawn]);
           if (visit === handle) apply(snapshot);
         } finally {
-          clearTimeout(timeout);
           unsubscribe();
         }
       }
