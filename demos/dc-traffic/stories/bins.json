@@ -1,249 +1,90 @@
 {
   "id": "bins",
-  "workflows": [
-    "primary-workflow"
-  ],
+  "workflows": ["primary-workflow"],
   "status": "illustrative",
   "spatial": {
     "candidate": false,
-    "reason": "TODO: run the six spatial checks and explain the choice of medium"
+    "reason": "No hidden depth, assembly, physical scale, traveled path, spatial population or viewpoint change. Time alignment and exact table lookup are clearer in 2D."
   },
   "engines": {
-    "considered": [
-      "animation-graph",
-      "viz"
-    ],
-    "reason": "TODO: name the runtime engines that compute, paint or time this slide (engine-first.md); justify any remaining hand-drawn SVG or Canvas"
+    "considered": ["animation-graph", "viz"],
+    "reason": "The shared chart, linear scale, labels, motion class and stepper handle the strip. SVG strokes illustrate approximate activity rather than rendering calibrated values; native tables handle label lookups."
   },
   "intent": {
-    "source": "inferred",
-    "provenance": [
-      "slides.md",
-      "repository sources"
-    ],
-    "problem": "TODO: state the specific operational problem the audience faces",
-    "outcome": "TODO: state the concrete outcome the audience gets",
-    "mechanism": "TODO: explain how the mechanism works under the hood",
-    "beneficiaries": "TODO: name who benefits and when",
-    "success": [
-      "TODO: measurable or observable success criterion"
-    ],
-    "questions": [
-      "TODO: question the slide's evidence must answer"
-    ],
-    "evolution": [
-      {
-        "when": "2026-12-27",
-        "change": "Initial story dossier scaffolded"
-      }
-    ]
+    "source": "prompt",
+    "provenance": ["slides/bins.md", "Benson, Akella & Maltz (2010), section 5.2"],
+    "problem": "A coarse view or a dominant application's fit can be mistaken for a complete switch traffic model.",
+    "outcome": "Inspect timing at more than one resolution and distinguish burst evidence from overflow evidence.",
+    "mechanism": "Swap the finer and coarser views of one trace on a common time strip, then compare reported fit winners by metric.",
+    "beneficiaries": "Software developers diagnosing a slow service despite quiet aggregate network telemetry.",
+    "success": ["Identify the busy/quiet pattern in both bin views without calling bin width burst length or inferring overflow.", "Explain why the dominant application cannot stand in for aggregate traffic."],
+    "questions": ["What survives the coarser view?", "Which fit labels change when the packet grouping changes?"],
+    "evolution": [{"when":"2026-12-27","change":"Replaced the scaffold with one reversible trace comparison and matched-heading fit evidence."}]
   },
   "evidence": [
-    {
-      "id": "ev-mechanism",
-      "level": "mechanism",
-      "claim": "TODO: mechanism claim backed by code or configuration",
-      "source": "TODO: path/to/source:line"
-    },
-    {
-      "id": "ev-outcome",
-      "level": "outcome",
-      "claim": "TODO: observed activity or outcome claim",
-      "source": "TODO: query, command, or fixture path"
-    }
+    {"id":"ev-trace","level":"mechanism","claim":"Both 15 ms and 100 ms packet-count bins show alternating activity in the same illustrated PRV2 switch trace; neither measures burst duration or overflow.","source":"Benson et al. (2010), PDF pp. 6–7, section 5.2, Fig. 6(a–b)"},
+    {"id":"ev-errors","level":"outcome","claim":"Lognormal has the lowest printed error in each panel; the ON-duration leaders are close, the error formula is unspecified and the printed scales conflict.","source":"Benson et al. (2010), PDF p. 8, Fig. 7(a–c)"},
+    {"id":"ev-winners","level":"outcome","claim":"Matching the metric headings, at least one reported winner changes for five of seven switches between the aggregate and dominant-application fits. This is a label comparison, not significance testing.","source":"Benson et al. (2010), PDF pp. 7–8, Tables 4–5"}
   ],
   "narrative": {
-    "patterns": [
-      "transformation"
-    ],
-    "thesis": "TODO: active-verb assertion under 220 characters without unsupported causal claims",
+    "patterns": ["transformation"],
+    "thesis": "Busy and quiet spells survive coarser bins in one PRV2 example. That does not prove overflow or make any one fit a universal traffic model.",
     "structure": "recognition",
-    "techniques": [
-      "juxtaposition",
-      "specificity"
-    ],
+    "techniques": ["juxtaposition", "specificity"],
     "limits": [
-      "TODO: name scope boundary, uncertainty, or failure case"
+      "Synthetic marks show approximate activity in Fig. 6, not digitized counts or individual packet gaps.",
+      "The Fig. 7 panel cohorts are unclear and the printed units conflict; fit comparisons are within panel only.",
+      "Neither a change in winner nor the available trace connects a queue overflow to a slow request."
     ],
     "beats": [
-      {
-        "assertion": "TODO: beat 1 setup assertion",
-        "visual": "TODO: what appears or highlights on stage at step 0",
-        "evidence": [
-          "ev-mechanism"
-        ]
-      },
-      {
-        "assertion": "TODO: beat 2 resolution assertion",
-        "visual": "TODO: what changes on stage at step 1",
-        "evidence": [
-          "ev-outcome"
-        ]
-      }
+      {"assertion":"Fine bins reveal recurring quiet gaps between busy stretches.","visual":"Approximate activity strip for 15 ms bins, with schematic gap, ON and OFF labels and a quiet-stretch prompt.","evidence":["ev-trace"]},
+      {"assertion":"The wider bins preserve the busy/quiet pattern in this example, but fitted families can change with grouping.","visual":"A wipe scans the matched 100 ms view into the same strip from left to right, then the attached fit comparisons support the model caveat.","evidence":["ev-trace","ev-errors","ev-winners"]}
     ]
   },
   "concepts": [
     {
-      "stars": 5,
-      "name": "Direct inspection board",
-      "metaphor": "workshop bench",
-      "mechanics": "Side-by-side comparison stepping from raw input to verified output",
-      "scores": {
-        "intent": 2,
-        "mapping": 2,
-        "evidence": 2,
-        "surprise": 2,
-        "comprehension": 2,
-        "originality": 2,
-        "feasibility": 2
-      },
-      "visual": {
-        "techniques": [
-          "flow-diagram"
-        ],
-        "composition": "juxtaposed",
-        "animation": "progressive-reveal",
-        "scores": {
-          "perception": 2,
-          "accuracy": 2,
-          "memorability": 2,
-          "accessibility": 2,
-          "originality": 2,
-          "performance": 2
-        }
-      }
+      "stars":11,"name":"Optical loupe","metaphor":"workshop bench",
+      "mechanics":"Move a loupe across the strip to inspect narrow bins while the rest stays coarse.",
+      "scores":{"intent":2,"mapping":1,"evidence":2,"surprise":3,"comprehension":1,"originality":3,"feasibility":2},
+      "visual":{"techniques":["timeline"],"composition":"single","animation":"morph","scores":{"perception":2,"accuracy":1,"memorability":3,"accessibility":2,"originality":3,"performance":2}}
     },
     {
-      "stars": 7,
-      "selected": true,
-      "name": "Instrumented control loop",
-      "metaphor": "flight recorder",
-      "mechanics": "Stepped trace highlighting each gate as evidence locks in",
-      "rationale": "Balances immediate legibility with memorable state transitions without obscuring the data.",
-      "scores": {
-        "intent": 3,
-        "mapping": 3,
-        "evidence": 3,
-        "surprise": 3,
-        "comprehension": 3,
-        "originality": 3,
-        "feasibility": 3
-      },
-      "visual": {
-        "techniques": [
-          "timeline",
-          "big-number"
-        ],
-        "composition": "single",
-        "animation": "staged-transition",
-        "scores": {
-          "perception": 3,
-          "accuracy": 3,
-          "memorability": 3,
-          "accessibility": 3,
-          "originality": 3,
-          "performance": 3
-        }
-      }
+      "stars":9,"name":"Aligned trace swap","selected":true,"metaphor":"none",
+      "mechanics":"Advance once or use the bin-width button to swap both views on a shared time coordinate.",
+      "rationale":"Keeps time fixed while changing resolution. Unlike a loupe, it does not imply the coarse view is an enlargement or point-specific recalc.",
+      "scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},
+      "visual":{"techniques":["timeline","custom:fit-matrix"],"composition":"single","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":2,"performance":3}}
     },
     {
-      "stars": 9,
-      "name": "Switchyard dispatch",
-      "metaphor": "rail switchyard",
-      "mechanics": "Animated routing of items across tracks into verified vs quarantined sidings",
-      "scores": {
-        "intent": 2,
-        "mapping": 2,
-        "evidence": 2,
-        "surprise": 2,
-        "comprehension": 2,
-        "originality": 2,
-        "feasibility": 2
-      },
-      "visual": {
-        "techniques": [
-          "sankey"
-        ],
-        "composition": "panels",
-        "animation": "morph",
-        "scores": {
-          "perception": 2,
-          "accuracy": 2,
-          "memorability": 2,
-          "accessibility": 2,
-          "originality": 2,
-          "performance": 2
-        }
-      }
+      "stars":7,"name":"Twin time strips","metaphor":"none",
+      "mechanics":"Reveal the wider-bin strip directly below a fixed narrow-bin strip.",
+      "scores":{"intent":2,"mapping":3,"evidence":3,"surprise":1,"comprehension":3,"originality":1,"feasibility":3},
+      "visual":{"techniques":["timeline"],"composition":"juxtaposed","animation":"progressive-reveal","scores":{"perception":3,"accuracy":3,"memorability":1,"accessibility":3,"originality":1,"performance":3}}
     }
   ],
-  "metaphor": {
-    "world": "flight recorder",
-    "mapping": [
-      {
-        "source": "black-box channel",
-        "target": "workflow execution trace"
-      },
-      {
-        "source": "threshold marker",
-        "target": "policy check boundary"
-      },
-      {
-        "source": "locked frame",
-        "target": "verified output artifact"
-      }
-    ],
-    "mechanics": [
-      "revelation: each step advances one recorded event and locks its badge",
-      "composition: focal trace sits beside the quantified outcome callout"
-    ]
-  },
-  "layout": "Code ↔ consequence split: stepped trace",
-  "interaction": "After the final step, clicking any stage marker focuses its evidence detail.",
-  "band": "template",
-  "reconsider": [
-    "Reopen if the underlying workflow steps or measured outcome window changes."
-  ],
+  "metaphor":{"world":"none","mapping":[],"mechanics":[]},
+  "layout":"custom: aligned activity strip with attached fit detail",
+  "interaction":"Switch the displayed view from 15 ms to 100 ms or back using the same state as presenter navigation.",
+  "band":{"id":"template","role":"Test whether observed packet timing and fit families support a generic switch model."},
+  "reconsider":["Revisit if the original PRV2 trace and verified timing or fit details become available."],
   "visualization": {
-    "takeaway": "TODO: the one sentence a viewer should remember",
-    "audience": "TODO: who reads this slide and what they already know",
-    "data": "TODO: data shape, fields, scale, and window",
-    "intent": [
-      "flow",
-      "temporal"
-    ],
-    "patterns": [
-      "reveal"
-    ],
-    "engines": {
-      "considered": [
-        "flow"
-      ],
-      "reason": "TODO: compare relevant engine candidates with a direct reading"
-    },
-    "inventory": "TODO: note neighboring slides' visual techniques so the band stays diverse"
+    "takeaway":"Rebin the same trace and see what survives before choosing a traffic model.",
+    "audience":"Software developers familiar with packets, racks and averages but new to network measurement.",
+    "data":"Two published packet-count views of one PRV2 example, approximate activity redrawn from Fig. 6; printed errors and named family winners from Fig. 7 and Tables 4–5.",
+    "intent":["temporal","comparison"],
+    "patterns":["transformation","overview-to-detail"],
+    "engines":{"considered":["plot","matrix"],"reason":"A value-based time series would imply counts not recovered from the paper. Use a shared linear scale and original marks for approximate activity; use tables for printed values."},
+    "inventory":"The prior slide changes which rack is in view; this slide keeps the trace fixed and changes time resolution before the next slide changes link denominators."
   },
   "review": {
-    "stage": "plan",
-    "reviewer": "self",
-    "scores": {
-      "intent": 2,
-      "mechanism": 2,
-      "grounding": 2,
-      "significance": 2,
-      "metaphor": 2,
-      "delight": 2,
-      "visual": 2,
-      "originality": 2,
-      "honesty": 2,
-      "coherence": 2
-    },
-    "tests": {
-      "removal": "PASS (placeholder): replace after reviewing real beats",
-      "substitution": "PASS (placeholder): replace after verifying specificity to this workflow",
-      "causality": "PASS (placeholder): replace after verifying no unsupported causal claims",
-      "diversity": "PASS (placeholder): replace after checking band visual inventory",
-      "encoding": "PASS (placeholder): replace after checking marks match data scale"
+    "stage":"plan","reviewer":"self",
+    "scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},
+    "tests":{
+      "removal":"Without the swap, the claim that quiet gaps survive a change in resolution would be assertion only.",
+      "substitution":"Generic high and low traffic would lose the single-switch comparison and misrepresent the named fit families.",
+      "causality":"Explicitly separates packet counts, fitting, overflow and service latency.",
+      "diversity":"Changes time resolution, not the rack identity or the link denominator.",
+      "encoding":"Shared horizontal time coordinates; no quantitative vertical axis or inferred packet counts."
     }
   }
 }
