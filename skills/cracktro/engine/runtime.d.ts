@@ -1242,6 +1242,8 @@ declare namespace CracktroDeck {
     prev(): void;
     band(direction: number): void;
     current(): number;
+    /** Forward a keydown from a control that stops propagation. Never call from a slide's onKey. */
+    handleKey(event: KeyboardEvent): void;
     /** Active stage projection. Reading view is independent. */
     layout(): PresentationLayout;
     /** Does not navigate, replay a build or recreate scenes. Waits for the lazy engine. */

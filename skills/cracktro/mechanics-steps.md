@@ -257,6 +257,11 @@ slides.push({
   paints a count grid up to a date without consuming presses; sync it from the
   owning slide or `history`'s `onProgress`.
 
+Controls that stop keydown propagation can pass a deck shortcut to
+`CracktroDeck.deck().handleKey(event)` before consuming the event. Don't
+forward events that already bubble to the window or call this from a slide's
+`onKey`, which is itself part of the deck's key handler.
+
 Controller: `CracktroDeck.deck().step(direction = 1)` follows Right/Left
 and returns `true` only when a slide hook consumed the step. `next()`/`prev()`
 skip in-slide steps. On a whole spread all three browse spreads instead.

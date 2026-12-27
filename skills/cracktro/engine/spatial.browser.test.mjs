@@ -285,6 +285,16 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.locator('[data-preview="feature-city"]').click();
     await zen.click();
     assert.ok(await title.isVisible() && !await hud.isVisible());
+    await tab.keyboard.press("i");
+    await mode(tab, "grid");
+    await tab.keyboard.press("i");
+    await mode(tab, "spatial");
+    await tab.keyboard.press("Escape");
+    await tab.locator('[data-preview="feature-city"][aria-current="true"]').waitFor();
+    await tab.keyboard.press("Enter");
+    assert.ok(await canvas.evaluate(el => el === document.querySelector(".ccity-gl")));
+    assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [1, 4]);
+    await zen.focus();
     for (const [key, steps] of [["ArrowRight", [2, 3, 4]], ["ArrowLeft", [3, 2, 1, 0]]]) {
       for (const step of steps) {
         await tab.keyboard.press(key);

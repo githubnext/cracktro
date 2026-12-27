@@ -10410,7 +10410,9 @@
 
     let jumpBuf = "",
       jumpT = null;
-    addEventListener("keydown", e => {
+    addEventListener("keydown", handleKey);
+    /** @param {KeyboardEvent} e */
+    function handleKey(e) {
       if (EMBED || readingMode) return; // the reading view uses native keyboard scrolling and controls
       /** @type {any} */
       const target = e.target;
@@ -10545,7 +10547,7 @@
         e.preventDefault();
         /** @type {any} */ (document.activeElement).blur();
       }
-    });
+    }
     // Button feedback: a real click on a control plays sfx.ui (subtle; "on"/"off" for a toggle's new state) once its
     // handlers have run, unless the click already made a sound (a move's whoosh, a step, the mute toggle, a slide cue).
     const UI_SEL = 'button, summary, input[type="checkbox"], input[type="radio"], [role="button"], [role="switch"], [role="tab"], [role^="menuitem"], [role="option"]';
@@ -15505,6 +15507,7 @@
       prev,
       band,
       current: () => cur,
+      handleKey,
       layout,
       setLayout: name => setLayout(name),
       setView: mode => setDisplayMode(mode, mode !== undefined, mode !== undefined),
