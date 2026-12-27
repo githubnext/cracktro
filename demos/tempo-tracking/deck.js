@@ -31,10 +31,8 @@
     .tempo.active .tempo-enter { animation:tempo-entry .46s ease-out both paused; }
     @keyframes tempo-entry { from { opacity:.25; transform:translateX(-24px); } to { opacity:1; transform:none; } }
     html.motion-off .tempo .tempo-enter, .tempo.cr-still .tempo-enter { animation:none; }
-    html.motion-off .tempo .tempo-move, .tempo.cr-still .tempo-move { --cr-tween:none; }
     @media (prefers-reduced-motion:reduce) {
       .tempo.active .tempo-enter { animation:none; }
-      .tempo .tempo-move { --cr-tween:none; }
     }
   `;
   const theme = {
@@ -65,7 +63,16 @@
     solo:{ intro:"The click", trace:"Trace the clock", score:"Score the paths", audit:"Audit the evidence", finale:"Test a new clock" },
     captions:window.CracktroCaptions,
     type:{ sans:"system-ui, sans-serif", display:"system-ui, sans-serif", mono:"ui-monospace, monospace" },
-    kit:({ h }) => ({
+    kit:({ h, svgLabel }) => ({
+      labels:(weight, size, anchor="start") => {
+        const draw = svgLabel({ "font-weight":weight });
+        return (x,y,value,fontSize=size,fill="var(--ink)",align=anchor) =>
+          draw(x,y,value,{ "font-size":fontSize,fill,"text-anchor":align });
+      },
+      classLabels:(defaultClass="") => {
+        const draw = svgLabel();
+        return (x,y,value,cls=defaultClass,anchor="start") => draw(x,y,value,{ class:cls,"text-anchor":anchor });
+      },
       frame:(tag,title,lead,content,footer) => h("section",{ class:"slide tempo" },
         h("p",{ class:"tempo-tag" },tag), h("h2",{},title), h("p",{ class:"tempo-lead" },lead),
         h("div",{ class:"tempo-stage" },content), h("div",{ class:"tempo-foot" },footer)),

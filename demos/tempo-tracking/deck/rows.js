@@ -14,17 +14,14 @@ window.CracktroDeck.slide({
     .slide .s-rows-math { display:inline-flex; gap:10px; align-items:center; width:auto; height:auto; opacity:1; margin-left:auto; }
     .active .row-art .slot { animation:slot-in .36s ease-out both paused; animation-delay:var(--delay); }
     @keyframes slot-in { from { transform:translateY(18px); opacity:.15; } }
-    .cr-still .row-art .slot, html.motion-off .row-art .slot { animation:none; }
-    @media (prefers-reduced-motion:reduce) { .active .row-art .slot { animation:none; } }
   `,
-  build({ h, s, frame, stepper, hbib }) {
+  build({ labels, rangeInput, h, s, frame, stepper, hbib }) {
     const tempos = [120, 100], ms = 20;
     const slots = bpm => 60000 / (bpm * ms);
     const ink = "var(--ink)", teal = "var(--teal)", amber = "var(--amber)";
     const x = p => 282 + 38 * (p - 1);
-    const text = (x, y, value, size = 27, fill = ink, anchor = "start") =>
-      s("text", { x, y, fill, "font-size":size, "font-weight":680, "text-anchor":anchor }, value);
-    const cursor = s("g", { class:"tempo-move", "data-cr-chart-mark":"" },
+    const text = labels(680, 27);
+    const cursor = s("g", { class:"tempo-move cr-motion", "data-cr-chart-mark":"" },
       s("rect", { x:-21, y:81, width:42, height:257, rx:21, stroke:amber, "stroke-width":4, fill:"none" }),
       s("path", { d:"M-12 57 H12 L0 73 Z", fill:amber }));
     const click = s("g", {},
@@ -39,7 +36,7 @@ window.CracktroDeck.slide({
         const n = slots(bpm), y = 120 + row * 139;
         return s("g", {},
           text(0, y + 10, `${bpm} BPM`, 39), text(0, y + 54, `${ms * n} ms / beat`, 26, teal),
-          ...Array.from({ length:n }, (_, i) => s("g", { class:"slot", "data-cr-chart-mark":"",
+          ...Array.from({ length:n }, (_, i) => s("g", { class:"slot cr-motion", "data-cr-chart-mark":"",
             style:`--delay:${i * 19}ms` },
             s("circle", { cx:x(i + 1), cy:y, r:15, fill:teal }),
             ...(i === 0 || (i + 1) % 5 === 0 ? [text(x(i + 1), y + 57, String(i + 1), 26, ink, "middle")] : []))),
@@ -47,7 +44,7 @@ window.CracktroDeck.slide({
       }), ...ranges, cursor);
     const verdict = h("p", { class:"verdict", role:"status" });
     const positionLabel = h("span", {});
-    const slider = h("input", { type:"range", min:1, max:30, step:1, value:24 });
+    const slider = rangeInput("Position", { min:1, max:30, value:24 }, p => paint(beat, p));
     const beats = [1, 2, 3, 4].map(b => h("button", { type:"button" }, b === 1 ? "1 · Downbeat" : String(b)));
     const try26 = h("button", { type:"button" }, "Try 26");
     const reset = h("button", { type:"button" }, "Reset");
@@ -69,10 +66,6 @@ window.CracktroDeck.slide({
         : `Beat ${b}: position ${p} exists at 100 BPM only. The 120 BPM row ends at 25.`;
     }
     beats.forEach((button, i) => button.addEventListener("click", () => paint(i + 1, position)));
-    slider.addEventListener("input", () => paint(beat, slider.valueAsNumber));
-    slider.addEventListener("keydown", event => {
-      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) event.stopPropagation();
-    });
     try26.addEventListener("click", () => paint(beat, 26));
     reset.addEventListener("click", () => paint(1, 24));
     const math = window.CracktroDeck.explain({

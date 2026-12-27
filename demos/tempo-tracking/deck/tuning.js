@@ -15,15 +15,10 @@ window.CracktroDeck.slide({
     .tuning-cursor { --cr-tween:transform .85s linear; }
     .tuning-height { --cr-tween:transform .85s var(--rise); }
     .tuning-note { --cr-tween:opacity .35s ease-out .85s; }
-    :is(.cr-still,.still,.motion-off) :is(.tuning-sweep,.tuning-cursor,.tuning-height,.tuning-note) { --cr-tween:none; }
-    @media (prefers-reduced-motion:reduce) {
-      :is(.tuning-sweep,.tuning-cursor,.tuning-height,.tuning-note) { --cr-tween:none; }
-    }
   `,
-  build({h,s,hbib,stepper,frame,acronym,uid,url}) {
+  build({ labels, h,s,hbib,stepper,frame,acronym,uid,url}) {
     const teal="var(--teal)", amber="var(--amber)", ink="var(--ink)", muted="var(--muted)", rule="var(--rule)";
-    const text=(x,y,str,size=26,fill=ink,anchor="start")=>
-      s("text",{x,y,fill,"text-anchor":anchor,"font-size":size,"font-weight":620},str);
+    const text = labels(620, 26);
     // Drawing coordinates relative to the printed axes; not a series of measured scores.
     const sweep = (count) => {
       const left=74,right=784,top=104,bottom=390;
@@ -46,10 +41,10 @@ window.CracktroDeck.slide({
       ];
       const dx=(right-left)/(count?326:320),dy=(bottom-top)/(count?257:236);
       const lines=s("g",{transform:`translate(${left} ${top}) scale(${dx} ${dy})`});
-      const curtain=s("g",{class:"tuning-sweep","data-cr-chart-mark":""},lines);
+      const curtain=s("g",{class:"tuning-sweep cr-motion","data-cr-chart-mark":""},lines);
       const question=text(478,260,count?"How many choices are enough?":"Still climbing at λ = 500?",33,ink,"middle");
       panel.append(curtain,question);
-      const notes=s("g",{class:"tuning-note","data-cr-chart-mark":""});
+      const notes=s("g",{class:"tuning-note cr-motion","data-cr-chart-mark":""});
       const markers=[teal,amber].map((color,i)=>{
         const id=`ridge-${count}-${i}`;
         const ridge=`${traces[i]} V${count?257:236} H0 Z`;
@@ -74,11 +69,11 @@ window.CracktroDeck.slide({
         const stops=Array.from(traces[i].matchAll(/([\d.]+) ([\d.]+)/g))
           .filter(([,a])=>a>from&&a*dx<tx-left)
           .map(([,a,b])=>`${(start-b)/(start-end)} ${100*(a-from)*dx/(tx-left-from*dx)}%`);
-        const height=s("g",{class:"tuning-height",style:`--rise:linear(0,${stops.join(",")},1 100%)`},
+        const height=s("g",{class:"tuning-height cr-motion",style:`--rise:linear(0,${stops.join(",")},1 100%)`},
           s("circle",{r:22,fill:color,"fill-opacity":.21}),
           s("circle",{r:11,stroke:color,"stroke-width":5,fill:"var(--paper)"}),
           s("circle",{r:4,fill:color}));
-        const marker=s("g",{class:"tuning-cursor","data-cr-chart-mark":""},height);
+        const marker=s("g",{class:"tuning-cursor cr-motion","data-cr-chart-mark":""},height);
         curtain.append(marker);
         return {marker,height,tx,ty,start:top+dy*start,initial:left+dx*from};
       });

@@ -11,15 +11,14 @@ window.CracktroDeck.slide({
     .budget .small { font:25px ui-monospace,monospace; fill:var(--muted); }
     .budget-answer { font-size:34px; font-weight:680; color:var(--teal); }
   `,
-  build: ({ h, s, hbib, frame, stepper }) => {
+  build: ({ classLabels, h, s, hbib, frame, stepper }) => {
     const rows = {
       RNN: [[20,11520,33280], [82,5617,8343]],
       GMM: [[18,133200,376800], [35,26716,41708]],
     };
     const format = value => window.CracktroMeasurements.format({ value });
     let tracker = "RNN", frames = 100;
-    const text = (x,y,label,cls="label",anchor="start") =>
-      s("text",{ x,y,class:cls,"text-anchor":anchor },label);
+    const text = classLabels("label");
     const rack = [0,1].map(i => {
       const y = 122+i*182;
       const tempos = text(0,y,"","number");
@@ -30,7 +29,7 @@ window.CracktroDeck.slide({
       const states = text(1656,y+57,"","small","end");
       const strips = Array.from({length:9},() => {
         const track = s("rect",{width:860,fill:"none",stroke:"var(--rule)","stroke-width":2});
-        const fill = s("rect",{class:"strip tempo-move",width:860,
+        const fill = s("rect",{class:"strip tempo-move cr-motion",width:860,
           fill:i ? "var(--teal)" : "var(--ink)", "data-cr-chart-mark":""});
         return {track,fill,el:s("g",{},track,fill)};
       });

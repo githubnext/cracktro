@@ -10,21 +10,14 @@ window.CracktroDeck.slide({
     .weight-bar { transform-origin:0 0; --cr-tween:transform .65s ease; }
     .active .weight-trace { animation:trace-peak 1.4s ease-out both paused; }
     @keyframes trace-peak { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
-    :is(.still,.cr-still,.motion-off) .weight-trace { animation:none !important; }
-    :is(.still,.cr-still,.motion-off) .weight-bar { --cr-tween:none; }
-    @media (prefers-reduced-motion:reduce) {
-      .active .weight-trace { animation:none; }
-      .weight-bar { --cr-tween:none; }
-    }
   `,
-  build({ h, s, uid, url, hbib, frame, stepper }) {
+  build({ labels, rangeInput, h, s, uid, url, hbib, frame, stepper }) {
     const ink="var(--ink)", muted="var(--muted)", teal="var(--teal)", amber="var(--amber)", rule="var(--rule)";
-    const text = (x,y,value,size=28,fill=ink,anchor="start") =>
-      s("text",{x,y,fill,"font-size":size,"font-weight":620,"text-anchor":anchor},value);
+    const text = labels(620, 28);
     const weight = (ratio,lambda) => Math.exp(-lambda*Math.abs(ratio-1));
     const position = text(119,247,"",42,ink,"middle");
     const stay = text(350,121,"",31,teal), change = text(350,306,"",31,amber);
-    const switchBar = s("rect",{class:"weight-bar",width:556,height:32,rx:5,fill:amber,"data-cr-chart-mark":""});
+    const switchBar = s("rect",{class:"weight-bar cr-motion",width:556,height:32,rx:5,fill:amber,"data-cr-chart-mark":""});
     const switchPath = s("path",{d:"M218 235 C274 235 258 339 324 339",fill:"none",stroke:amber,
       "stroke-width":7,"marker-end":url("switch")});
     const summary = text(12,474,"",31);
@@ -59,13 +52,14 @@ window.CracktroDeck.slide({
         const r=.4+j/1000;
         return `${j?"L":"M"}${x(r).toFixed(2)} ${(411-300*weight(r,lambda)).toFixed(2)}`;
       }).join("");
-      const style=i===2?{pathLength:1,"stroke-dasharray":"1 1",class:"weight-trace","data-cr-chart-mark":""}:{"stroke-dasharray":dash};
+      const style=i===2?{pathLength:1,"stroke-dasharray":"1 1",class:"weight-trace cr-motion","data-cr-chart-mark":""}:{"stroke-dasharray":dash};
       peak.append(s("path",{d,stroke:color,fill:"none","stroke-width":i===2?7:5,...style}),
         s("path",{d:`M441 ${157+i*53} h70`,stroke:color,"stroke-width":5,"stroke-dasharray":dash}),
         text(528,166+i*53,`λ = ${lambda}`,24,color));
     });
     peak.append(s("circle",{cx:x(1),cy:111,r:11,fill:amber}),text(x(1),87,"Stay",25,amber,"middle"));
-    const slider = h("input",{id:uid("penalty"),type:"range",min:0,max:6,step:1,value:0});
+    const slider = rangeInput("Penalty λ", { min:0, max:6, value:0 }, l => paint(pos,l));
+    slider.id = uid("penalty");
     const label = h("label",{for:slider.id});
     const positions = [24,25].map(p=>h("button",{type:"button"},`Position ${p}`));
     const reset = h("button",{type:"button"},"Reset");
@@ -107,8 +101,6 @@ window.CracktroDeck.slide({
       watch.setAttribute("aria-label",`Synthetic, position ${p} at 120 BPM, λ ${l}. ${stay.textContent}, weight 1. ${change.textContent} ${raw.textContent}. ${summary.textContent}`);
     }
     positions.forEach((b,i)=>b.addEventListener("click",()=>paint(24+i,penalty)));
-    slider.addEventListener("input",()=>paint(pos,slider.valueAsNumber));
-    slider.addEventListener("keydown",e=>{if(/^(Arrow|Home|End|Page)/.test(e.key)) e.stopPropagation();});
     reset.addEventListener("click",()=>paint(25,0));
     return {el,group:"score",stepNav:true,...stepper(2,{el,
       describe:["Raise λ to 6 without removing the slower exit.","Move back to position 24: only continuation is allowed."],

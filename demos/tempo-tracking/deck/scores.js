@@ -8,17 +8,11 @@ window.CracktroDeck.slide({
     .active .pairs .spike { animation:trace-score .16s linear var(--delay) both paused; }
     @keyframes trace-score { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     .pairs .expand-score { transform-origin:182px 218px; }
-    :is(.still,.cr-still,.motion-off) .pairs .spike { animation:none !important; }
-    :is(.still,.cr-still,.motion-off) .pairs .expand-score { --cr-tween:none; }
-    @media (prefers-reduced-motion:reduce) {
-      .active .pairs .spike { animation:none; }
-      .pairs .expand-score { --cr-tween:none; }
-    }
     .pair-actions { display:flex; align-items:center; gap:12px; }
     .slide .pair-math { display:inline-flex; align-items:center; width:auto; height:auto; gap:10px; margin-left:auto; opacity:1; }
     .pair-story { min-height:96px; display:grid; align-content:center; font-size:32px; }
   `,
-  build:({ h,s,hbib,frame,stepper }) => {
+  build:({ classLabels, h,s,hbib,frame,stepper }) => {
     const pairs = [
       ["Ballroom","RNN 20 → 82","CMLt",830,854],
       ["Ballroom","RNN 20 → 82","AMLt",924,922],
@@ -27,7 +21,7 @@ window.CracktroDeck.slide({
     ];
     const value = n => (n/1000).toFixed(3);
     const diff = (a,b) => `${b>a ? "+" : "−"}${(Math.abs(b-a)/10).toFixed(1)}`;
-    const label = (x,y,t,cls="",anchor="start") => s("text",{x,y,class:cls,"text-anchor":anchor},t);
+    const label = classLabels();
     // Table 1 order: F, Cem, CMLt, AMLt, D, then DB-F where reported.
     const datasets = ["Ballroom","Hainsworth","SMC","Greek","Indian","Turkish"];
     const train = datasets.map((name,i) => {
@@ -38,7 +32,7 @@ window.CracktroDeck.slide({
         s("path",{d:`M${17+50*start} 49h${count*50-20}`,stroke:"var(--rule)","stroke-width":3}),
         ...Array.from({length:count},(_,j) => {
           const down = name==="Ballroom" && j===3;
-          return s("path",{class:"spike",pathLength:1,"stroke-dasharray":"1 1",
+          return s("path",{class:"spike cr-motion",pathLength:1,"stroke-dasharray":"1 1",
             style:`--delay:${(start+j)*40}ms`,fill:"none",stroke:down ? "var(--amber)" : "var(--teal)",
             "stroke-width":7,"stroke-linejoin":"round","data-cr-chart-mark":"",
             d:`M${7+50*(start+j)} 146h12l13 ${down ? 72 : -72} 13 ${down ? -72 : 72}h12`});
@@ -47,7 +41,7 @@ window.CracktroDeck.slide({
     const prompt = s("g",{},label(8,294,"Which Ballroom test slipped?","pair-value"),
       label(8,364,"Strict (CMLt) follows the reference beat continuously."),
       label(8,418,"Flexible (AMLt) also accepts tapping twice as fast."));
-    const answer = s("g",{class:"expand-score tempo-move","data-cr-chart-mark":""},
+    const answer = s("g",{class:"expand-score tempo-move cr-motion","data-cr-chart-mark":""},
       s("path",{d:"M182 218V245H8",fill:"none",stroke:"var(--amber)","stroke-width":4}),
       label(8,290,"BALLROOM  /  RNN 20 → 82","pair-key"),
       label(878,290,"PERCENTAGE POINTS","pair-key","end"),

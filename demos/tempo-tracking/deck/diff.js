@@ -6,13 +6,12 @@ window.CracktroDeck.slide({
     .grid-controls { display:flex; align-items:center; gap:24px; }
     .slide .grid-math { margin-left:auto; display:inline-flex; align-items:center; gap:10px; width:auto; height:auto; opacity:1; }
   `,
-  build({h,s,hbib,frame,stepper,uid,url}) {
+  build({ labels, h,s,hbib,frame,stepper,uid,url}) {
     const ink="var(--ink)", muted="var(--muted)", teal="var(--teal)", amber="var(--amber)";
-    const text=(x,y,value,size=28,fill=ink,anchor="middle")=>s("text",
-      {x,y,fill,"font-size":size,"font-weight":650,"text-anchor":anchor},String(value));
+    const text = labels(650, 28, "middle");
     const x=i=>44+i*64, y=v=>241+(4-v)*81;
     const plot=s("g",{}), edges=s("g",{}), comparison=s("g",{});
-    const cursor=s("rect",{x:-27,y:115,width:54,height:255,rx:27,class:"tempo-move",
+    const cursor=s("rect",{x:-27,y:115,width:54,height:255,rx:27,class:"tempo-move cr-motion",
       fill:amber,"fill-opacity":.09,stroke:amber,"stroke-width":4,"data-cr-chart-mark":""});
     const arrow=d=>s("path",{d,stroke:teal,"stroke-width":8,fill:"none",
       "marker-end":url("tip"),class:"tempo-enter","data-cr-chart-mark":""});

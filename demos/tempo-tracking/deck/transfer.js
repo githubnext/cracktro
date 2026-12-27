@@ -17,20 +17,18 @@ window.CracktroDeck.slide({
     .fork-answer { min-height:134px; display:grid; align-content:center; }
     .fork-answer strong { font-size:44px; color:var(--teal); }
     .fork-answer p { font-size:30px; }
-    :is(.still,.motion-off,.cr-still) .fork :is(.trace,.landing) { --cr-tween:none; }
-    @media (prefers-reduced-motion:reduce) { .fork :is(.trace,.landing) { --cr-tween:none; } }
   `,
-  build:({ h,s,hbib,frame,stepper }) => {
+  build:({ classLabels, rangeInput, h,s,hbib,frame,stepper }) => {
     const frameMs = 10;
     const speeds = [100,120];
     const length = bpm => Math.round(60000/(bpm*frameMs));
     const size = length(speeds[0]);
     let position = 50;
-    const text = (x,y,t,cls="",anchor="start") => s("text",{x,y,class:cls,"text-anchor":anchor},t);
+    const text = classLabels();
     const tick = Array.from({length:size},(_,i) =>
       s("path",{ d:`M0 -129v-${i%5===4 ? 27 : 14}`,class:"tick",transform:`rotate(${(i+1)*360/size})` }));
     const source = text(0,20,"50","number","middle");
-    const hand = s("circle",{cx:0,cy:-114,r:10,fill:"var(--amber)",class:"tempo-move"});
+    const hand = s("circle",{cx:0,cy:-114,r:10,fill:"var(--amber)",class:"tempo-move cr-motion"});
     const dial = s("g",{transform:"translate(226 218)"},...tick,
       s("circle",{r:112,fill:"none",stroke:"var(--amber)","stroke-width":5}),hand,
       source,text(0,64,"100 BPM","","middle"));
@@ -39,11 +37,11 @@ window.CracktroDeck.slide({
       ["M383 218H675C810 218 840 336 998 336H1072",336,"Switch · 120 BPM"],
       ["M383 218H1072",218,"Stay · 100 BPM"],
     ].map(([d,y,name]) => {
-      const trace = s("path",{d,pathLength:1,class:"trace"});
+      const trace = s("path",{d,pathLength:1,class:"trace cr-motion"});
       const n = text(1138,y+21,"1","number","middle");
       const weight = text(1240,y+45,"");
       const exit = text(1240,y-10,name,"exit");
-      const landing = s("g",{class:"landing"},
+      const landing = s("g",{class:"landing cr-motion"},
         s("circle",{cx:1138,cy:y,r:66,fill:"var(--paper)",stroke:"var(--teal)","stroke-width":9}),
         n,exit,weight);
       return {trace,landing,n,weight,exit,name};
@@ -60,7 +58,7 @@ window.CracktroDeck.slide({
       barline,boundary,text(675,362,"Next frame","","middle"),
       question,...routes.map(r => r.landing));
     const answer = h("div",{class:"fork-answer","aria-live":"polite"});
-    const input = h("input",{type:"range",min:1,max:size,step:1,value:50,"aria-label":"Source position"});
+    const input = rangeInput("Source position", { min:1, max:size, value:50 }, p => show(p,true));
     const readout = h("span",{class:"tempo-mono"},"50");
     const button = (title,action) => {
       const b = h("button",{type:"button"},title);
@@ -68,10 +66,6 @@ window.CracktroDeck.slide({
       return b;
     };
     const reveal = button("Reveal exits",() => show(position,true));
-    input.addEventListener("input",() => show(Number(input.value),true));
-    input.addEventListener("keydown",event => {
-      if (/^(Arrow|Home|End|Page)/.test(event.key)) event.stopPropagation();
-    });
     const math = window.CracktroDeck.explain({
       title:"Can this clock switch?",
       steps:() => {

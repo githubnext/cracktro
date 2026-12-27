@@ -10,17 +10,16 @@ window.CracktroDeck.slide({
     .fork-map { display:block; width:100%; height:482px; }
     .fork-answer { font-size:36px; font-weight:650; margin-bottom:23px; }
   `,
-  build({h,s,hbib,frame,stepper,uid,url}) {
+  build({ labels, rangeInput, h,s,hbib,frame,stepper,uid,url}) {
     const ink="var(--ink)", teal="var(--teal)", amber="var(--amber)", muted="var(--muted)";
-    const text=(x,y,value,size=30,fill=ink) => s("text",{x,y,fill,"text-anchor":"middle",
-      "font-size":size,"font-weight":650},String(value));
+    const text = labels(650, 30, "middle");
     const tempos=[120,100], length=Math.round(60/(tempos[0]*.020));
     const advance=(position,beat) => {
       const entry=position===length;
       return {position:entry ? 1 : position+1, beat:entry ? beat%4+1 : beat,
         speeds:entry ? tempos : [tempos[0]]};
     };
-    const source=h("input",{type:"range",min:1,max:length,value:24});
+    const source = rangeInput("Source position", { min:1, max:length, value:24 }, () => { depth=1; draw(); });
     const readout=h("output",{},"24");
     const beat=h("select",{},...[1,2,3,4].map(n=>h("option",{value:n},String(n))));
     const click=h("button",{type:"button","aria-pressed":"true"},"Click on");
@@ -28,7 +27,7 @@ window.CracktroDeck.slide({
     const reset=h("button",{type:"button"},"Reset");
     const answer=h("div",{class:"fork-answer","aria-live":"polite"});
     const layer=s("g",{});
-    const pulse=s("circle",{class:"tempo-move","data-cr-chart-mark":"",r:76,
+    const pulse=s("circle",{class:"tempo-move cr-motion","data-cr-chart-mark":"",r:76,
       fill:"none",stroke:amber,"stroke-width":7});
     const map=s("svg",{class:"fork-map",viewBox:"0 0 1664 482",role:"img","data-cr-chart":""},
       s("defs",{},s("marker",{id:uid("tip"),viewBox:"0 0 10 10",refX:9,refY:5,
@@ -95,9 +94,8 @@ window.CracktroDeck.slide({
       [hbib("krebs2015","Krebs, Böck & Widmer (2015)")," · Fig. 1b, Eqs. 7 & 9, p. 74 · Two-tempo adaptation · CC BY 4.0"]);
     const guide=stepper(2,{el,describe:["Move to 25 at 120 BPM, with or without a click.","Enter beat 2 at position 1 at either 120 or 100 BPM."],
       onStep(i){source.value=24; beat.value=1; depth=i; draw();}});
-    source.oninput=()=>{depth=1;draw();};
     beat.onchange=draw;
-    for (const field of [source,beat]) field.onkeydown=e=>{
+    beat.onkeydown=e=>{
       if (/^(Arrow|Home|End|Page)/.test(e.key)) e.stopPropagation();
     };
     click.onclick=()=>{observed=!observed;draw();};

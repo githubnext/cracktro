@@ -14,20 +14,16 @@ window.CracktroDeck.slide({
     .slide .s-title-math { display:inline-flex; align-items:center; gap:10px; width:auto; height:auto; opacity:1; }
     .cover.active .pulse { animation:impact .8s ease-out both paused; transform-origin:550px 220px; }
     @keyframes impact { from { transform:scaleY(.08); } to { transform:scaleY(1); } }
-    .cover.cr-still .pulse, html.motion-off .cover .pulse { animation:none; }
-    @media (prefers-reduced-motion:reduce) { .cover.active .pulse { animation:none; } }
   `,
-  build({ h, s, hbib, stepper }) {
+  build({ labels, h, s, hbib, stepper }) {
     const ink = "var(--ink)", amber = "var(--amber)", teal = "var(--teal)";
-    const label = (x, y, value, size, fill = ink) => s("text", {
-      x, y, "text-anchor":"middle", fill, "font-size":size, "font-weight":720,
-    }, value);
+    const label = labels(720, 28, "middle");
     const trace = s("svg", { class:"trace tempo-mono", viewBox:"0 0 810 510", role:"img", "data-cr-chart":"",
       "aria-label":"A loud click above position 24 of 25 at 120 beats per minute. The next frame is blank." },
       label(550, 36, "LOUD CLICK", 31, amber),
       s("path", { d:"M550 55 l21 21 -21 21 -21 -21 Z", stroke:amber, "stroke-width":6, fill:"none" }),
       s("path", { d:"M550 98 V353", stroke:amber, "stroke-width":3, "stroke-dasharray":"6 8" }),
-      s("g", { class:"pulse", fill:teal, "data-cr-chart-mark":"" },
+      s("g", { class:"pulse cr-motion", fill:teal, "data-cr-chart-mark":"" },
         ...Array.from({ length:57 }, (_, i) => {
           const height = i < 54 ? 8 + 17 * Math.sin(i * 1.6) ** 2 : [64, 218, 105][i - 54];
           return s("rect", { x:10 * i - 3.5, y:220 - height / 2, width:7, height, rx:3.5, fill:i >= 54 ? amber : teal });
