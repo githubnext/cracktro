@@ -160,6 +160,33 @@ test("every view keeps the moving assembly in frame at any aspect", () => {
   }
 });
 
+test("turning and independently driven parts stay in frame between their end poses", () => {
+  const turn = to => ({ signal: "--a", from: 0, to }), slide = signal => ({ signal, from: 0, to: 60 });
+  const bar = { id: "p", shape: "box", size: [100, 10, 10] }, post = { id: "post", shape: "box", size: [4, 4, 4] };
+  const joint = (name, child) => ({ id: name, position: [name === "j0" ? 0 : 30, 0, 0], bind: { "rotation.z": { signal: `--${name}`, from: -180, to: 180 } }, parts: [child] });
+  const link = { id: "p", shape: "box", size: [30, 4, 4], position: [15, 0, 0] };
+  const steps = Array.from({ length: 121 }, (_, i) => i/120), together = steps.map(t => ({ "--a": t }));
+  const cases = {
+    "two turns": [[{ ...bar, bind: { "rotation.z": turn(720) } }], [50, 5, 5], together],
+    "ten turns": [[{ ...bar, bind: { "rotation.z": turn(3600) } }], [50, 5, 5], together],
+    "two turns while sliding": [[{ ...bar, bind: { "rotation.z": turn(720), "position.x": { signal: "--a", from: 0, to: 80 } } }], [50, 5, 5], together],
+    "diagonal arm": [[{ id: "hub", bind: { "rotation.z": turn(360) }, parts: [{ id: "p", shape: "box", size: [100, 4, 4], position: [35, 35, 0], rotation: [0, 0, 45] }] }], [50, 2, 2], together],
+    "separate slides": [[post, { ...post, id: "p", bind: { "position.x": slide("--a"), "position.y": slide("--b") } }], [2, 2, 2],
+      [0, 1].flatMap(a => [0, 1].map(b => ({ "--a": a, "--b": b })))],
+    "six joints": [[["j0", "j1", "j2", "j3", "j4", "j5"].reduceRight((child, name) => joint(name, child), link)], [15, 2, 2],
+      steps.flatMap(t => [.5, t].map(rest => ({ "--j0": t, ...Object.fromEntries([1, 2, 3, 4, 5].map(i => [`--j${i}`, rest])) })))],
+  };
+  for (const [name, [parts, half, frames]] of Object.entries(cases)) for (const view of ["blueprint", "isometric", "perspective"]) {
+    const { scene, at } = pose(compile({ parts, view }), {});
+    let widest = 0;
+    for (const values of frames) {
+      at(values);
+      for (let i = 0; i < 8; i++) widest = Math.max(widest, ...project(scene, "p", half.map((x, k) => i >> k & 1 ? x : -x)).map(Math.abs));
+    }
+    assert.ok(widest < 1, `${name} reaches ${widest} in ${view}`);
+  }
+});
+
 test("graph values pose the assembly absolutely, so seeking back leaves no residue", () => {
   const { scene, at } = pose(compile(assembly), {});
   const world = id => [...scene.nodes.get(id).world];
@@ -179,7 +206,10 @@ test("graph values pose the assembly absolutely, so seeking back leaves no resid
 
 test("blueprints outline a cylinder's sides unless it turns", () => {
   const pin = { id: "pin", shape: "cylinder", radius: 4, height: 10 };
-  const lines = extra => compile({ view: { mode: "blueprint", sides: ["front"] }, parts: [{ ...pin, ...extra }] }).scene.geometries["pin/limb"]?.positions;
+  const lines = extra => {
+    const placed = new Scene(compile({ view: { mode: "blueprint", sides: ["front"] }, parts: [{ ...pin, ...extra }] }).scene);
+    return placed.nodes.get("pin/limb")?.geometry.positions;
+  };
   assert.deepEqual(new Set(lines().filter((_, i) => i%3 === 0).map(Math.round)), new Set([4, -4]));
   assert.equal(lines({ rotation: [90, 0, 0] }), undefined);
   assert.equal(lines({ bind: { "rotation.x": "--turn" } }), undefined);
@@ -192,6 +222,23 @@ test("dimensions report measured geometry, not authored text", () => {
   assert.deepEqual(labels("blueprint").map(l => l.node), ["pin", "pin", "top:cube"]);
   assert.throws(() => compile({ view: { mode: "blueprint", sides: ["front"] }, parts: [cube], dimensions: [{ part: "cube", axis: "z" }] }),
     /points at the camera/);
+});
+
+test("round parts report their true diameter at any segment count", () => {
+  const round = [{ id: "a", shape: "cylinder", radius: 10, height: 6 }, { id: "b", shape: "cone", radius: 4, tip: 10, height: 6 },
+    { id: "c", shape: "sphere", radius: 10 }, { id: "d", shape: "revolve", profile: [[4, -3], [10, 0], [4, 3]] }];
+  for (const segments of [12, 13, 30, 48, 50, 127]) {
+    const { labels, measurements } = compile({ segments, parts: round,
+      dimensions: round.flatMap(({ id }) => ["x", "z"].map(axis => ({ part: id, axis }))) });
+    assert.deepEqual(new Set(labels.map(l => l.text)), new Set(["Ø 20 mm"]), `${segments} segments`);
+    for (const { size } of Object.values(measurements.parts)) assert.deepEqual([size[0], size[2]], [20, 20]);
+  }
+});
+
+test("repeated parts share their blueprint outline per orientation", () => {
+  const parts = Array.from({ length: 40 }, (_, i) => ({ id: `s${i}`, shape: "sphere", radius: 5, position: [i*12, 0, 0], rotation: [0, i%2*45, 0] }));
+  const { geometries } = compile({ parts, view: { mode: "blueprint", sides: ["front"] } }).scene;
+  assert.equal(Object.keys(geometries).filter(name => name.includes(":limb:")).length, 2);
 });
 
 test("translucent shells draw after the parts inside them", () => {

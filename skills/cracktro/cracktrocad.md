@@ -152,7 +152,9 @@ Declare signals on the graph. It owns time, seeks, stills and reduced motion.
   circles the model. Blueprints don't orbit.
 
 Prefer `{ signal, from, to }`: the camera frames the whole range for signals
-from 0 to 1, so parts don't leave the picture. Raw signals are framed only for 0–1.
+from 0 to 1, including full turns and signals that move independently, so parts
+don't leave the picture. Many independent joints in one chain get a looser frame.
+Raw signals are framed only for 0–1.
 
 A `gear` lies in the XY plane. To lay it flat **and** spin it, use
 `rotation: [90, 0, 0]` and bind `rotation.y`. Mesh two gears by placing them
@@ -179,7 +181,7 @@ annotations. `shaders` you pass are kept beside the CAD finishes.
 - Not a solid modeler: no booleans between parts, fillets on arbitrary edges,
   threads, tolerances, interference checks or STEP/STL export. Curves are
   polygons with `segments` sides (12–128, default 48), so volumes and holes are
-  slightly small. Gear teeth are straight-sided, not involute.
+  slightly small. Printed diameters use the authored radius. Gear teeth are straight-sided, not involute.
 - Blueprints follow drawing conventions but aren't standards-compliant and have
   no printed scale. Curved sides of a part that rotates have a fainter outline.
 - Up to 256 parts, 16 levels, 200,000 vertices before views are repeated, 32

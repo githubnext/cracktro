@@ -251,6 +251,7 @@ function lathe(profile, segments) {
       if (a[0]) mesh.triangle([p[0], p[2], p[3]], [n[0], n[2], n[3]]);
     });
   });
+  mesh.radius = Math.max(...profile.map(p => p[0]));
   return mesh;
 }
 
@@ -341,7 +342,7 @@ const SHAPES = {
     return lathe([[0, -h], [r, -h], ...(tip ? [[tip, h]] : []), [0, h]], segments);
   }],
   sphere: [["radius"], (p, path, segments) => {
-    const r = length(p.radius, `${path}.radius`), rows = Math.ceil(segments/2);
+    const r = length(p.radius, `${path}.radius`), rows = 2*Math.ceil(segments/4); // even, so one ring is the equator
     return lathe(Array.from({ length: rows+1 }, (_, i) => {
       const t = Math.PI*(i/rows - .5);
       return [i % rows ? r*Math.cos(t) : 0, r*Math.sin(t)];
@@ -370,7 +371,7 @@ const SHAPES = {
 };
 const ROUND = ["cylinder", "cone", "sphere", "revolve"];
 
-function measure({ positions }) {
+function measure({ positions }, radius) {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   let volume = 0;
   for (let i = 0; i < positions.length; i += 9) {
@@ -378,30 +379,42 @@ function measure({ positions }) {
     volume += (ax*(by*cz-bz*cy) + ay*(bz*cx-bx*cz) + az*(bx*cy-by*cx)) / 6;
   }
   positions.forEach((x, i) => { min[i%3] = Math.min(min[i%3], x); max[i%3] = Math.max(max[i%3], x); });
+  // A polygon can be narrower than the circle it stands for, so report the authored radius.
+  if (radius) for (const i of [0, 2]) { min[i] = -radius; max[i] = radius; }
   return { min, max, size: max.map((x, i) => x-min[i]), volume };
 }
-// Edges between two face planes accepted by `select`, as line pairs.
-function meshEdges({ positions }, select) {
-  const edges = new Map(), lines = [];
+// Edges shared by two faces, built once per geometry. `folds` are line pairs. `smooth` packs both
+// ends and both face planes of each remaining edge, for outlines that depend on the view.
+function meshEdges(geometry) {
+  if (geometry.edges) return geometry.edges;
+  const { positions } = geometry.mesh, planes = new Map(), folds = [], smooth = [];
   const key = p => p.map(x => Math.abs(x) < 1e-12 ? 0 : Math.fround(x)).join();
   for (let i = 0; i < positions.length; i += 9) {
-    const [a, b, c] = [0, 3, 6].map(k => positions.slice(i+k, i+k+3));
+    const [a, b, c] = [0, 3, 6].map(k => positions.slice(i+k, i+k+3)), keys = [a, b, c].map(key);
     const u = b.map((x, k) => x-a[k]), v = c.map((x, k) => x-a[k]), n = cross(u, v), size = Math.hypot(...n);
     if (!size) continue;
     const plane = n.map(x => x/size);
-    for (const [p, q] of [[a, b], [b, c], [c, a]]) {
-      const id = [key(p), key(q)].sort().join("/"), other = edges.get(id);
-      if (!other) edges.set(id, plane);
-      else if (select(other, plane)) lines.push(...p, ...q);
+    for (const [p, q, j, k] of [[a, b, 0, 1], [b, c, 1, 2], [c, a, 2, 0]]) {
+      const id = keys[j] < keys[k] ? `${keys[j]}/${keys[k]}` : `${keys[k]}/${keys[j]}`, other = planes.get(id);
+      if (!other) planes.set(id, plane);
+      else if (dot(other, plane) < SMOOTH) folds.push(...p, ...q);
+      else smooth.push(...p, ...q, ...other, ...plane);
     }
   }
-  return lines;
+  return geometry.edges = { folds, smooth: Float64Array.from(smooth), limbs: new Map() };
 }
-
-// Translucent parts cannot use the opaque illustration material, so outline their folds.
-const folds = (a, b) => dot(a, b) < SMOOTH;
 // Curved outlines seen side-on: end facets are thinner than a pixel, too thin to hold a stroke.
-const limbs = toward => (a, b) => !folds(a, b) && dot(a, toward) > 1e-6 !== dot(b, toward) > 1e-6;
+// Parts that share a geometry and an orientation share the result.
+function limbLines(geometry, toward, lift) {
+  const { smooth, limbs } = meshEdges(geometry), key = toward.map(x => Math.round(x*1e9) || 0).join();
+  if (limbs.has(key)) return limbs.get(key);
+  const [x, y, z] = toward, lines = [], facing = i => smooth[i]*x + smooth[i+1]*y + smooth[i+2]*z > 1e-6;
+  for (let i = 0; i < smooth.length; i += 12) if (facing(i+6) !== facing(i+9))
+    for (let k = 0; k < 6; k++) lines.push(smooth[i+k] + toward[k%3]*lift);
+  const limb = { name: `${geometry.name}:limb:${limbs.size}`, lines };
+  limbs.set(key, limb);
+  return limb;
+}
 
 // ---------- rigid transforms: rows of [rotation | translation] ----------
 const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
@@ -461,12 +474,16 @@ function basis(azimuth, elevation) {
   const toward = [Math.cos(e)*Math.sin(a), Math.sin(e), Math.cos(e)*Math.cos(a)], right = [Math.cos(a), 0, -Math.sin(a)];
   return [right, cross(toward, right), toward];
 }
-function frameCamera(points, view, aspect, turnBy = 0) {
+function bounding(points) {
+  const { min, max } = extent(points), middle = min.map((x, i) => (x+max[i])/2);
+  return { min, max, middle, radius: points.reduce((r, p) => Math.max(r, Math.hypot(p[0]-middle[0], p[1]-middle[1], p[2]-middle[2])), 0) };
+}
+// An orbit frames the bounding ball from every angle, so its caller measures `ball` once.
+function frameCamera(points, view, aspect, turnBy, ball) {
   const axes = basis(view.azimuth+turnBy, view.elevation), { fit } = view;
-  const local = view.orbit ? points : points.map(p => axes.map(axis => dot(axis, p)));
-  const { min, max } = extent(local), middle = min.map((x, i) => (x+max[i])/2);
+  const local = ball ? points : points.map(p => axes.map(axis => dot(axis, p)));
+  const { min, max, middle, radius } = ball ?? bounding(local);
   const target = view.orbit ? middle : [0, 1, 2].map(i => axes.reduce((sum, axis, k) => sum + axis[i]*middle[k], 0));
-  const radius = Math.max(...local.map(p => Math.hypot(...p.map((x, i) => x-middle[i]))));
   const orthographic = view.mode !== "perspective";
   const camera = { target };
   let distance = radius*4;
@@ -476,7 +493,7 @@ function frameCamera(points, view, aspect, turnBy = 0) {
   } else {
     const y = Math.tan(radians(view.fov/2)), x = y*aspect;
     distance = view.orbit ? fit*radius/Math.sin(Math.atan(Math.min(x, y)))
-      : Math.max(...local.map(p => p[2]-middle[2] + fit*Math.max(Math.abs(p[0]-middle[0])/x, Math.abs(p[1]-middle[1])/y)));
+      : local.reduce((far, p) => Math.max(far, p[2]-middle[2] + fit*Math.max(Math.abs(p[0]-middle[0])/x, Math.abs(p[1]-middle[1])/y)), -Infinity);
     Object.assign(camera, { near: Math.max(distance-1.5*radius, distance*.02), far: distance+radius*4 });
   }
   camera.position = target.map((x, i) => x + axes[2][i]*distance);
@@ -557,8 +574,8 @@ function readParts(spec, segments, explosion) {
       const key = JSON.stringify([shape, Object.fromEntries(fields.map(f => [f, p[f]]))]);
       let geometry = geometries.get(key);
       if (!geometry) {
-        const mesh = build(p, p.id, segments);
-        geometry = { ...measure(mesh), mesh, name: `cad:${geometries.size}` };
+        const { radius, ...mesh } = build(p, p.id, segments);
+        geometry = { ...measure(mesh, radius), mesh, name: `cad:${geometries.size}` };
         vertices += mesh.positions.length/3;
         if (vertices > LIMITS.vertices) fail(`parts: more than ${LIMITS.vertices} vertices; lower segments or simplify parts`);
         geometries.set(key, geometry);
@@ -581,18 +598,56 @@ function readParts(spec, segments, explosion) {
   return { nodes, roots, geometries: [...geometries.values()] };
 }
 
-// World transforms with every signal at t; undefined means the authored pose.
-function poseAt(nodes, t) {
-  const world = new Map();
-  for (const node of nodes) {
-    const position = [...node.position], rotation = [...node.rotation], { explode, explosion } = node;
-    if (t !== undefined) for (const m of node.motions) (m.field === "position" ? position : rotation)[m.index] = ramp(m, t);
-    const amount = typeof explosion === "number" ? explosion : t === undefined ? 0 : explosion ? ramp(explosion, t) : 0;
-    if (explode) explode.forEach((x, i) => { position[i] += x*amount; });
-    world.set(node, chain(node.parent ? world.get(node.parent) : IDENTITY, rigid(position, rotation)));
-  }
-  return world;
+// A part's transform in its parent. Without signal values, the authored pose.
+function place(node, values) {
+  const position = [...node.position], rotation = [...node.rotation], { explode, explosion } = node;
+  if (values) for (const m of node.motions) (m.field === "position" ? position : rotation)[m.index] = ramp(m, values.get(m.signal));
+  const amount = typeof explosion === "number" ? explosion : values && explosion ? ramp(explosion, values.get(explosion.signal)) : 0;
+  if (explode) explode.forEach((x, i) => { position[i] += x*amount; });
+  return rigid(position, rotation);
 }
+const lineage = node => node ? [...lineage(node.parent), node] : [];
+const motionsOf = node => typeof node.explosion === "object" ? [...node.motions, node.explosion] : node.motions;
+
+// Everywhere a part goes while each signal it depends on runs from 0 to 1, independently of the others.
+// Returns a function from local points to the world points that bound that travel.
+function travel(node, budget) {
+  const path = lineage(node), signals = new Map(), first = path.findIndex(n => motionsOf(n).length);
+  const at = values => path.reduce((world, n) => chain(world, place(n, values)), IDENTITY);
+  const through = poses => points => poses.flatMap(world => points.map(p => transform(world, p)));
+  if (first < 0) return through([at()]);
+  for (const m of path.flatMap(motionsOf)) {
+    const s = signals.get(m.signal) ?? { turn: 0, motions: 0 };
+    if (m.field === "rotation") s.turn += Math.abs(m.to-m.from);
+    s.motions++;
+    signals.set(m.signal, s);
+  }
+  for (const step of [10, 20, 30]) {
+    // Slides are straight, so their ends suffice. Turns need steps, but a lone turn repeats after 360 degrees.
+    const stops = [...signals].map(([name, { turn, motions }]) => {
+      const span = motions === 1 && turn > 360 ? 360/turn : 1, n = Math.max(1, Math.ceil(turn*span/step));
+      return [name, Array.from({ length: n+1 }, (_, i) => span*i/n)];
+    });
+    if (stops.reduce((product, [, values]) => product*values.length, 1) > budget) continue;
+    const poses = stops.reduce((all, [name, values]) => all.flatMap(pose => values.map(t => [...pose, [name, t]])), [[]]);
+    return through([at(), ...poses.map(pose => at(new Map(pose)))]);
+  }
+  // Too many independent joints to sample: bound the farthest reach from the first one with a ball.
+  const reach = (n, from) => {
+    const amounts = typeof n.explosion === "object" ? [0, n.explosion.from, n.explosion.to] : [n.explosion ?? 0];
+    return Math.hypot(...from.map((origin, i) => Math.max(...[n.position[i], ...n.motions.filter(m => m.field === "position" && m.index === i)
+      .flatMap(m => [m.from, m.to])].map(x => Math.abs(x-origin))) + Math.max(...amounts.map(x => Math.abs(x*(n.explode?.[i] ?? 0))))));
+  };
+  const joint = path[first], center = transform(path.slice(0, first).reduce((world, n) => chain(world, place(n)), IDENTITY), joint.position);
+  const arms = reach(joint, joint.position) + path.slice(first+1).reduce((sum, n) => sum + reach(n, [0, 0, 0]), 0);
+  return points => {
+    const radius = arms + Math.max(...points.map(p => Math.hypot(...p)));
+    return BALL.map(v => v.map((x, i) => center[i] + x*radius));
+  };
+}
+// 26 directions, pushed out until their hull contains the unit ball.
+const BALL = [-1, 0, 1].flatMap(x => [-1, 0, 1].flatMap(y => [-1, 0, 1].map(z => [x, y, z]))).filter(v => v.some(Boolean))
+  .map(v => v.map(x => 1.13*x/Math.hypot(...v)));
 
 function readDimensions(spec, { nodes }, sheets, view, units, world, scale) {
   const axes = basis(view.azimuth, view.elevation);
@@ -700,8 +755,9 @@ export function compile(spec, options = {}) {
   const model = readParts(rest, segments, explosion), { nodes, roots, geometries } = model;
   if (rest.explosion !== undefined && !nodes.some(n => n.explode)) fail("explosion: no part has explode");
 
-  const authored = poseAt(nodes);
-  const box = extent(nodes.filter(n => n.geometry).flatMap(n => corners(n.geometry).map(p => transform(authored.get(n), p))));
+  const authored = new Map(), solids = nodes.filter(n => n.geometry);
+  for (const n of nodes) authored.set(n, chain(n.parent ? authored.get(n.parent) : IDENTITY, place(n)));
+  const box = extent(solids.flatMap(n => corners(n.geometry).map(p => transform(authored.get(n), p))));
   const scale = Math.max(...box.max.map((x, i) => x-box.min[i]));
   const sheets = (blueprint ? view.sides : [undefined]).map((side, i) => ({
     side, prefix: i ? `${side}:` : "", turn: side ? rigid([0, 0, 0], SIDES[side]) : IDENTITY, offset: [0, 0, 0] }));
@@ -709,13 +765,13 @@ export function compile(spec, options = {}) {
   const annotations = readAnnotations(rest.annotations, model, sheets, view, units);
 
   // Reserve room for every signal between 0 and 1, so parts stay in frame without moving the camera.
-  const moving = nodes.some(n => n.motions.length || typeof n.explosion === "object");
-  const poses = [authored, ...(moving ? [0, .25, .5, .75, 1].map(t => poseAt(nodes, t)) : [])];
+  const travels = solids.map(n => travel(n, Math.min(2048, 32768/solids.length)));
   for (const sheet of sheets) {
-    sheet.points = poses.flatMap(world => nodes.filter(n => n.geometry).flatMap(n =>
-      [...corners(n.geometry), ...n.dimensions.filter(d => d.sheet === sheet).flatMap(d => d.points)]
-        .map(p => rotate(sheet.turn, transform(world.get(n), p)))));
-    Object.assign(sheet, extent(sheet.points));
+    const points = solids.flatMap((n, i) => travels[i]([...corners(n.geometry), ...n.dimensions.filter(d => d.sheet === sheet).flatMap(d => d.points)])
+      .map(p => rotate(sheet.turn, p)));
+    Object.assign(sheet, extent(points));
+    // A sheet faces the camera squarely, so its extent frames it.
+    sheet.points = blueprint ? corners(sheet) : points;
   }
   layoutSheets(sheets);
   const points = sheets.flatMap(s => s.points.map(p => p.map((x, i) => x+s.offset[i])));
@@ -766,10 +822,10 @@ export function compile(spec, options = {}) {
       if (blueprint && !turns(node)) {
         const toward = chain(sheet.turn, authored.get(node))[2];
         // Lift the outline just off its surface, or equal depths would hide it.
-        const lines = meshEdges(node.geometry.mesh, limbs(toward)).map((x, i) => x + toward[i%3]*scale*.002);
+        const { name: limb, lines } = limbLines(node.geometry, toward, scale*.002);
         if (lines.length) {
-          shapes[`${id}/limb`] = { mode: "lines", positions: lines };
-          item.children.push({ id: `${id}/limb`, geometry: `${id}/limb`, material: "unlit", color: view.ink, ambient: false });
+          shapes[limb] ??= { mode: "lines", positions: lines };
+          item.children.push({ id: `${id}/limb`, geometry: limb, material: "unlit", color: view.ink, ambient: false });
           layers.set(`${id}/limb`, 1);
         }
       }
@@ -778,7 +834,8 @@ export function compile(spec, options = {}) {
         layers.set(`${id}/finish`, translucent ? 2.5 : 1.5);
       }
       if (translucent) {
-        const edges = `${node.geometry.name}:edges`, lines = shapes[edges]?.positions ?? meshEdges(node.geometry.mesh, folds);
+        // Translucent parts cannot use the opaque illustration material, so outline their folds.
+        const edges = `${node.geometry.name}:edges`, lines = meshEdges(node.geometry).folds;
         if (lines.length) {
           shapes[edges] ??= { mode: "lines", positions: lines };
           item.children.push({ id: `${id}/edges`, geometry: edges, material: "unlit", color: node.color, ambient: false });
@@ -805,7 +862,7 @@ export function compile(spec, options = {}) {
   }
 
   const renderers = new WeakMap();
-  const cameraAt = (aspect, angle) => frameCamera(points, view, aspect, angle);
+  const ball = view.orbit && bounding(points), cameraAt = (aspect, angle) => frameCamera(points, view, aspect, angle, ball);
   const turnAt = frame => view.orbit ? ramp(view.orbit, frame?.values?.[view.orbit.signal] ?? 0) : 0;
   const base = new Map(motions.map(m => [m, m.base ?? (m.field === "visible" ? 1 : m.field === "explosion" ? 0 : sources.get(m.id)[m.field][m.index])]));
   let framed, framedAspect, framedAngle;
