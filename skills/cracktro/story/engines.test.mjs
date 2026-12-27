@@ -18,6 +18,21 @@ test("scan finds engines through the token stream, ignoring comments and strings
     assert.deepEqual(scanSource(`return { graph: { signals: { open: 400 }, scene3D: { ${cad} } } };`).engines, ["animation-graph", "3d", "cad"]);
 });
 
+test("scan finds a scene3D cad key in any property order, only at its own depth", () => {
+  const engines = scene => scanSource(`return { graph: { signals: { open: 400 }, scene3D: ${scene} } };`).engines;
+  for (const scene of [
+    "{ options: { maxRenderSize: 1024 }, cad: model }",
+    "{ host, options: { passes: [f({ a: 1 }), { b: 2 }] }, cad }",
+    '{ options: { a: "}", b: `} ${{ c: "}" }.c}` /* } */ }, "cad": model }',
+  ]) assert.deepEqual(engines(scene), ["animation-graph", "3d", "cad"], scene);
+  for (const scene of [
+    "{ options: { cad: 1 } }",
+    "{ objects: [a, cad], options: f(b, cad) }",
+    '{ objects, label: "cad", /* cad: model, */ host: cad }',
+    "{ objects: [] }, soundtrack: { cad: 1 }, cad: 1",
+  ]) assert.deepEqual(engines(scene), ["animation-graph", "3d"], scene);
+});
+
 test("scan counts kit SVG, createElementNS and Canvas call sites but not methods named s", () => {
   const source = `${marks(3)}; document.createElementNS(ns, "g"); ctx.moveTo(0, 0); ctx.lineTo(1, 1); ctx.arc(0, 0, 1, 0, 6);
     helper.s("rect"); const s2 = "s(\\"rect\\")";`;

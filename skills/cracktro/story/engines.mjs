@@ -14,7 +14,8 @@ export const SVG_BUDGET = 20;
 
 // Patterns match the token stream produced by `code()` below: tokens joined by one space,
 // short identifier-like strings kept as "value", other strings collapsed to "S".
-/** @type {Record<string, { job: string, guide: string, patterns: RegExp[] }>} */
+// `detect` reads the raw tokens where nesting matters.
+/** @type {Record<string, { job: string, guide: string, patterns: RegExp[], detect?: (tokens: ReturnType<typeof tokenizeJS>) => boolean }>} */
 export const RUNTIME_ENGINES = {
   "animation-graph": { job: "Timing shared by marks, sound, shaders, 3D and simulations", guide: "animation-graph.md",
     patterns: [/\bgraph : (?:\d|\{[^}]*?\b(?:signals|tracks|operators|render|shader|scene3D|sim|cycleMs) :)/] },
@@ -33,7 +34,7 @@ export const RUNTIME_ENGINES = {
   "3d": { job: "Depth, interiors, scale and camera beats", guide: "cracktro3d.md",
     patterns: [/\bCracktro3D \. /, /\bscene3D [:(]/, /\blazyEngine \( "3d"/] },
   cad: { job: "Mechanical parts, housings, blueprints and exploded assemblies", guide: "cracktrocad.md",
-    patterns: [/\bCracktroCAD \. /, /\bscene3D : \{ (?:[^{}]*, )?cad [:,}]/, /\blazyEngine \( "cad"/] },
+    patterns: [/\bCracktroCAD \. /, /\blazyEngine \( "cad"/], detect: declaresCad },
   shaders: { job: "GPU fields, flows and material effects", guide: "shaders.md",
     patterns: [/\bCracktroShaders \. /, /\bshader [:(]/, /\blazyEngine \( "shader"/] },
   voxels: { job: "Bounded volumes, sections and propagation", guide: "voxels.md", patterns: [/\bCracktroVoxels \. /] },
@@ -44,8 +45,20 @@ export const RUNTIME_ENGINES = {
 };
 export const RUNTIME_ENGINE_IDS = Object.keys(RUNTIME_ENGINES);
 
-function code(source) {
-  return tokenizeJS(source).map(t => {
+/** Whether a `scene3D: { ... }` literal has its own `cad` key, in any property order. */
+function declaresCad(tokens) {
+  const open = []; // one entry per open bracket: is it a scene3D literal?
+  for (const [i, t] of tokens.entries()) {
+    if (["{", "[", "("].includes(t.text)) open.push(t.text === "{" && tokens[i - 1]?.text === ":" && tokens[i - 2]?.text === "scene3D");
+    else if (["}", "]", ")"].includes(t.text)) open.pop();
+    else if (open.at(-1) && (t.value ?? t.text) === "cad" && ["{", ","].includes(tokens[i - 1].text) &&
+      (tokens[i + 1]?.text === ":" || (!t.string && [",", "}"].includes(tokens[i + 1]?.text)))) return true;
+  }
+  return false;
+}
+
+function code(tokens) {
+  return tokens.map(t => {
     if (!t.string) return t.text;
     return typeof t.value === "string" && /^[\w.-]{1,40}$/.test(t.value) ? `"${t.value}"` : '"S"';
   }).join(" ");
@@ -57,8 +70,9 @@ function code(source) {
  * @returns {{ engines: string[], svg: number }}
  */
 export function scanSource(source) {
-  const text = code(source);
-  const engines = RUNTIME_ENGINE_IDS.filter(id => RUNTIME_ENGINES[id].patterns.some(p => p.test(text)));
+  const tokens = tokenizeJS(source);
+  const text = code(tokens);
+  const engines = RUNTIME_ENGINE_IDS.filter(id => RUNTIME_ENGINES[id].patterns.some(p => p.test(text)) || RUNTIME_ENGINES[id].detect?.(tokens));
   // Call sites, not rendered nodes: kit `s("tag", ...)`, createElementNS and Canvas path or text calls.
   const svg = (text.match(/(?<!\. )\bs \( "/g) ?? []).length +
     (text.match(/\bcreateElementNS \(/g) ?? []).length +

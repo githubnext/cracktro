@@ -88,7 +88,8 @@ its contents in isometric and perspective views.
 | `perspective` | Camera lens | `azimuth`, `elevation`, `fov`, `orbit` |
 
 A bare string selects the defaults. All views take `fit` (margin, default
-1.15), `paper` and `ink`. Switch views by changing `view` only.
+1.15), `paper` and `ink`. `fit: 1` removes the margin; moving parts still stay in
+frame. Switch views by changing `view` only.
 
 `dimensions` prints the generated size of a part along its **own** axis, so
 the number cannot disagree with the model. Set `offset` or, on a blueprint,
@@ -127,6 +128,8 @@ it creates no second canvas.
 - `face`: the side the pattern is projected from, straight through the part
   (default `front`). UV runs 0–1 across the part seen from there.
 - `strength`: 0–1 or a signal (default .8). Lower values show more shading and edges.
+  The part's `opacity` multiplies it, so a translucent part stays see-through.
+  The same finish at another opacity counts as a different finish.
 
 A finish is illustrative unless its inputs are real data; label it as such.
 Blueprints omit finishes. `surface`, `displacement` and GLSL files are

@@ -106,8 +106,8 @@ function pose(result, values, aspect = 16/9) {
 function project(scene, id, [x, y, z]) {
   const m = scene.nodes.get(id).world, v = scene.camera.viewProjection;
   const p = [0, 1, 2].map(i => m[i]*x + m[4+i]*y + m[8+i]*z + m[12+i]);
-  const [cx, cy, , w] = [0, 1, 2, 3].map(i => v[i]*p[0] + v[4+i]*p[1] + v[8+i]*p[2] + v[12+i]);
-  return [cx/w, cy/w];
+  const [cx, cy, cz, w] = [0, 1, 2, 3].map(i => v[i]*p[0] + v[4+i]*p[1] + v[8+i]*p[2] + v[12+i]);
+  return [cx/w, cy/w, cz/w];
 }
 const cube = { id: "cube", shape: "box", size: [10, 10, 10] };
 const span = (scene, id, a, b, aspect = 1) => {
@@ -160,6 +160,24 @@ test("every view keeps the moving assembly in frame at any aspect", () => {
   }
 });
 
+test("the clipping planes contain a slim part that points at the camera", () => {
+  const rod = { id: "p", shape: "box", size: [1, 1, 100] }, orbit = { signal: "--a", from: 0, to: 360 };
+  const lens = { mode: "perspective", azimuth: 0, elevation: 0 };
+  const cases = [
+    ...[35, 80, 100].flatMap(fov => [1, 1.15].flatMap(fit => [{ ...lens, fov, fit }, { ...lens, fov, fit, orbit }])).map(view => [view, rod, 50]),
+    [{ ...lens, fov: 80 }, { ...rod, size: [1, 1, 1], bind: { "position.z": { signal: "--a", from: 0, to: 100 } } }, .5],
+    ["blueprint", rod, 50], [{ mode: "isometric", orbit }, rod, 50],
+  ];
+  for (const [view, part, z] of cases) {
+    for (const aspect of [.5, 1, 16/9]) for (const t of [0, .1, .25, .5, 1]) {
+      const { scene } = pose(compile({ view, parts: [part] }), { "--a": t }, aspect);
+      const depths = [-z, z].flatMap(end => [-.5, .5].map(x => project(scene, "p", [x, x, end])[2]));
+      assert.ok(Math.max(...depths.map(Math.abs)) < 1, `${JSON.stringify(view)} clips ${depths} at ${aspect}, ${t}`);
+      assert.ok(scene.camera.near > scene.camera.far/2000, "near plane keeps depth precision");
+    }
+  }
+});
+
 test("turning and independently driven parts stay in frame between their end poses", () => {
   const turn = to => ({ signal: "--a", from: 0, to }), slide = signal => ({ signal, from: 0, to: 60 });
   const bar = { id: "p", shape: "box", size: [100, 10, 10] }, post = { id: "post", shape: "box", size: [4, 4, 4] };
@@ -173,17 +191,19 @@ test("turning and independently driven parts stay in frame between their end pos
     "diagonal arm": [[{ id: "hub", bind: { "rotation.z": turn(360) }, parts: [{ id: "p", shape: "box", size: [100, 4, 4], position: [35, 35, 0], rotation: [0, 0, 45] }] }], [50, 2, 2], together],
     "separate slides": [[post, { ...post, id: "p", bind: { "position.x": slide("--a"), "position.y": slide("--b") } }], [2, 2, 2],
       [0, 1].flatMap(a => [0, 1].map(b => ({ "--a": a, "--b": b })))],
+    "cancelling slides": [[{ id: "lift", bind: { "position.y": { signal: "--a", from: 0, to: 100 } }, parts: [
+      { id: "p", shape: "box", size: [10, 10, 10], bind: { "position.y": { signal: "--b", from: 0, to: -100 } } }] }], [5, 5, 5], [{ "--a": 1 }, { "--b": 1 }, { "--a": 1, "--b": 1 }]],
     "six joints": [[["j0", "j1", "j2", "j3", "j4", "j5"].reduceRight((child, name) => joint(name, child), link)], [15, 2, 2],
       steps.flatMap(t => [.5, t].map(rest => ({ "--j0": t, ...Object.fromEntries([1, 2, 3, 4, 5].map(i => [`--j${i}`, rest])) })))],
   };
-  for (const [name, [parts, half, frames]] of Object.entries(cases)) for (const view of ["blueprint", "isometric", "perspective"]) {
+  for (const [name, [parts, half, frames]] of Object.entries(cases)) for (const view of ["blueprint", "isometric", "perspective", { mode: "blueprint", fit: 1 }]) {
     const { scene, at } = pose(compile({ parts, view }), {});
     let widest = 0;
     for (const values of frames) {
       at(values);
       for (let i = 0; i < 8; i++) widest = Math.max(widest, ...project(scene, "p", half.map((x, k) => i >> k & 1 ? x : -x)).map(Math.abs));
     }
-    assert.ok(widest < 1, `${name} reaches ${widest} in ${view}`);
+    assert.ok(widest < 1+1e-5, `${name} reaches ${widest} in ${JSON.stringify(view)}`);
   }
 });
 
@@ -299,6 +319,43 @@ test("finishes accept typed graphs, keep authored programs and stay out of bluep
   const sheet = compile({ ...spec, view: "blueprint" });
   assert.equal(sheet.options.shaders, undefined);
   assert.ok(!JSON.stringify(sheet.scene.objects).includes("/finish"));
+});
+
+test("a translucent part fades its finish, whether strength is fixed or a signal", () => {
+  const plain = { nodes: { c: { op: "gradient", inputs: [0, "#102030", "#54efd2"] } }, output: "c" };
+  const clear = { nodes: { ...plain.nodes, out: { op: "opacity", inputs: ["c", .5] } }, output: "out" };
+  const alphas = (parts, glow) => {
+    const { scene, options: { shaders } } = compile({ parts: parts.map((p, i) => ({ id: `p${i}`, shape: "box", size: [4, 4, 4], position: [i*9, 0, 0], ...p })) });
+    return { programs: shaders.size, alpha: scene.objects.map(o => {
+      const { shader: { nodes, output }, params, bind } = shaders.get(o.children.find(c => c.id.endsWith("/finish")).material);
+      const read = x => typeof x === "number" ? x : x[0] === "$" ? (bind[x.slice(1)] ? glow : params[x.slice(1)]) : nodes[x].inputs.reduce((a, b) => a*read(b), 1);
+      return read(nodes[output].inputs[1]);
+    }) };
+  };
+  for (const [shader, own] of [[plain, 1], [clear, .5]]) for (const strength of [.8, "--glow"]) {
+    const finish = { shader, strength }, { programs, alpha } = alphas([{ finish }, { finish, opacity: .05 }, { finish, opacity: .5 }, { finish }], .8);
+    [.8, .04, .4, .8].forEach((x, i) => near(alpha[i], x*own));
+    assert.equal(programs, 3, "only equal opacities share a program");
+  }
+});
+
+test("a finish stays close to thin parts and walls, however large the assembly", () => {
+  const finish = { shader: "pulse" }, far = { id: "far", shape: "box", size: [5, 5, 5], position: [900, 0, 0] };
+  const lift = (part, ...others) => {
+    const placed = new Scene(compile({ parts: [{ id: "p", finish, ...part }, ...others] }).scene);
+    placed.sample(1);
+    const { world: m, geometry: { positions } } = placed.nodes.get("p/finish");
+    let top = -Infinity;
+    for (let i = 0; i < positions.length; i += 3) top = Math.max(top, m[1]*positions[i] + m[5]*positions[i+1] + m[9]*positions[i+2] + m[13]);
+    return top - part.size[1]/2;
+  };
+  const plate = { shape: "box", size: [100, .1, 50] }, housing = { shape: "housing", size: [100, 40, 60], wall: .1 };
+  for (const part of [plate, housing]) {
+    const alone = lift(part), beside = lift(part, far);
+    assert.ok(alone > .003 && alone < .01, `${part.shape} lifted ${alone}`);
+    assert.ok(beside > .003 && beside < .05, `${part.shape} lifted ${beside} beside a distant part`);
+  }
+  near(lift({ shape: "box", size: [100, 40, 60] }), .15, 1e-4);
 });
 
 test("annotations resolve to sheet nodes, with defaults that suit the paper", () => {
