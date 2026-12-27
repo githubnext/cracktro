@@ -94,11 +94,12 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   const dossier = JSON.parse(readFileSync(here("../story/examples/delight.json"), "utf8"));
   write(story, JSON.stringify({ ...dossier, id: "title" }));
   const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
-  write(scores, JSON.stringify([{ id: "title", scores: full }]));
+  write(scores, JSON.stringify([{ id: "title", scores: full, layoutReview: [] }]));
   edit("slides/title.md", "New opening.", "Shared draft.");
   const shared = run("title", "--shared", "--story", story, "--scores", scores);
   assert.equal(shared.status, 0, shared.stderr || shared.stdout);
   assert.match(shared.stdout, /^SKIP reading: shared checkout/m);
+  assert.match(shared.stdout, /^Runtime integration: N\/A; 0 reused, 0 missed, 0 custom$/m);
   assert.match(shared.stdout, /handoff only: .*rank.*title\.json.*stories.*title\.json/);
   assert.match(shared.stdout, /PASS title 100\/100\n$/);
   assert.equal(read("public/talk/captions.js"), captions);
