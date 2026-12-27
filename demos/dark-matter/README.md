@@ -10,4 +10,8 @@ node skills/cracktro/workspace.mjs preview demos/dark-matter --port 0
 
 Use the buttons or arrow keys. **C** toggles captions and **M** toggles music. Select **Español (Chile)** at the top right or append `?lang=es-CL` before the slide hash.
 
+Grid is the default. Press **I** to switch to illustrated two-page spreads,
+**Esc** to zoom out and **Enter** to open the highlighted scene. Each panel
+enlarges the slide's own heading and artwork; page turns don't reveal answers.
+
 **En español:** Sigue el hilo de un volantín para descubrir qué nos dicen las estrellas sobre la materia oscura. Usa los botones o las flechas para avanzar y retroceder. Con **C** puedes activar los subtítulos y con **M**, silenciar la música.
