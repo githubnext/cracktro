@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { findLayoutRoot, loadLayout } from "../build/layout.js";
 import { RANK_FLOOR, boringness } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
-import { chartFailure } from "../story/rank.mjs";
+import { chartFailure, runtimeIntegration } from "../story/rank.mjs";
 import { defaultPaths, load } from "../story/check.mjs";
 import { verifySlide } from "../verify/slide.mjs";
 
@@ -126,6 +126,10 @@ Check one local slide and save both themes, diagnostics and signals under the te
     const source = JSON.parse(readFileSync(resolve(values.scores), "utf8"));
     const entries = Array.isArray(source) ? source : [source];
     const entry = entries.find(candidate => candidate?.id === id);
+    if (entry.layoutReview) {
+      const { score, reused, missed, custom } = runtimeIntegration(entry.layoutReview);
+      console.log(`Runtime integration: ${score === null ? "N/A" : `${score}/100`}; ${reused} reused, ${missed} missed, ${custom} custom`);
+    }
     if (boringness(entry.scores) >= 2) throw new Error(`boringness ${boringness(entry.scores)}/3 exceeds 1`);
     if (total < RANK_FLOOR) throw new Error(`${total}/100 is below the required ${RANK_FLOOR}`);
     console.log(`PASS rank-total: ${total}/100`);
