@@ -26,6 +26,7 @@ draft-first path:
    visibly and record important exclusions. Don't turn uncertain claims into
    facts or omit evidence that reverses the takeaway.
 2. Write one compact arc and storyboard the interactions before scaffolding.
+   Name each slide's engines first ([engine-first](../engine-first.md)).
    Scaffold with `--minimal --scheme light --skin academic` (or `science`, see
    below) and `--title "<paper title>"` unless the layout sets `social-title`.
    Replace the [starter slides](../setup-layout.md#scaffold) and sync scripts.
@@ -218,6 +219,9 @@ return and the creative handoff at the start of `prepare`, before writing files.
 
 One designer per band: [interaction](../interaction-design.md), [learning](../learning/index.md),
 [simulator catalog first](../simulator-catalog.md), then [worker contract](../simulator.md).
+Return an **engine plan** per slide from [engine-first](../engine-first.md): which worker
+computes the paper's mechanism, which engine lays out each figure, and the shared graph signal.
+Hand-drawn SVG needs a reason; a missing engine is a shared need, not a fake animation.
 Try **Predict → Experiment → Observe → Explain → Challenge**.
 Specify controls, units, defaults, seed, invariant, numerical cases, sensitivity,
 reset, keyboard path, reading equivalent, falsifier. Fidelity infeasible →
@@ -273,9 +277,11 @@ flag optional. Synthesis → dossier + private arrays ([contract](coordinate.tes
 
 ### Figure handoff
 
-Give producers assigned panels, captions and takeaways. Match or improve
-visual clarity with verified redraws or rights-cleared credited crops, not
-summaries or shrunken pages. Preserve scales, units, legends, direction and
+Give producers assigned panels, captions, takeaways and the band's engine plan.
+Match or improve visual clarity with verified redraws through the matching engine
+(curves and distributions via `plot`, surfaces via `field`, architectures via
+`CracktroDiagram`, estimators via seeded workers) or rights-cleared credited crops,
+not traced shapes, summaries or shrunken pages. Preserve scales, units, legends, direction and
 caveats; never invent values. Describe the same relationship in Reading.
 
 ### Explain the math

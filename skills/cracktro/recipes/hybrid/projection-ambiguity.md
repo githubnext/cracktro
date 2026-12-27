@@ -1,3 +1,7 @@
+---
+keywords: projection ambiguity, footprint extrusion, elevation profile, orthographic projection, connected ridge, hybrid:projection-ambiguity
+---
+
 # Projection ambiguity · extrude → project
 
 1. **Question.** Are the two highlighted map strips isolated summits or part of a connected ridge?
@@ -11,4 +15,4 @@
 9. **Reduced/export.** Q and reduced motion snap to the same samples. Export step 3: “The two 4-unit peaks share a 2-unit saddle.”
 10. **Why not flat?** A direct swap to a profile loses which map footprint became the saddle. If the task is only height comparison, start with the profile.
 
-[Run the study](../../skills/cracktro/cracktro3d/recipes/planar-spatial-morph.md) · [Graph contract](../../docs/storytelling/hybrid-2d-3d.md#one-presenter-graph) · `3d:planar-spatial-morph, hybrid:projection-ambiguity`
+[Run the study](../../cracktro3d/recipes/planar-spatial-morph.md) · [Graph contract](README.md#one-presenter-graph) · `3d:planar-spatial-morph, hybrid:projection-ambiguity`

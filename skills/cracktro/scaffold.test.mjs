@@ -1909,6 +1909,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules(`CracktroDeck.lazyEngine( 'uas', {})`), ["sim", "uas"]);
   assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
   assert.deepEqual(optionalModules("CracktroSim.pde1d({})"), ["sim", "pde1d"]);
+  assert.deepEqual(optionalModules("CracktroSim.variational({})"), ["sim", "variational"]);
   assert.deepEqual(optionalModules("CracktroSim.pipeline({})"), ["sim", "pipeline"]);
   for (const [helper, name] of [["agents", "agents"], ["dynamics", "dynamics"], ["monteCarlo", "monte-carlo"], ...statistics.map(name => [name, name])]) {
     assert.deepEqual(optionalModules(`CracktroSim.${helper}({})`), ["sim", name]);
@@ -1964,7 +1965,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
   const layouts = CracktroViz.engines.map(name => `viz-${name}`);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "phase", ...layouts, "scenes", "shaders", "treemap", "diagram", "sketch", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "variational", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "phase", ...layouts, "scenes", "shaders", "treemap", "diagram", "sketch", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {
@@ -2784,6 +2785,26 @@ test("--stage publishes a deck whose layout serve is the deck itself at the stag
   assert.ok(existsSync(join(dir, "_site/runtime.js")));
   assert.ok(existsSync(join(dir, "_site/captions.js")));
   assert.ok(!existsSync(join(dir, "_site/cracktro")));
+});
+
+test("@browser --stage --thumbnails enriches standalone reading and captions without editing sources", async t => {
+  const { preflightBrowser } = await import("./verify/preflight.mjs");
+  const browser = await preflightBrowser();
+  if (!browser.ok) return t.skip(browser.error);
+  const root = fixture(t);
+  const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, "--dir", "talk", ...args], { cwd: root });
+  run("--minimal", "--title", "Staged visuals");
+  const index = join(root, "talk/index.html");
+  writeFileSync(index, readFileSync(index, "utf8").replace('src="./captions.js"', 'src="./reading.js"'));
+  run("--stage", "site", "--page", "/", "--offline", "--thumbnails");
+  const data = name => JSON.parse(readFileSync(join(root, "site", name), "utf8").match(/= (\{[\s\S]*\});/)[1]);
+  const reading = data("reading.js");
+  const { preview } = reading.title;
+  assert.deepEqual(preview.thumbnail, data("captions.js").reading.title.preview.thumbnail);
+  assert.ok(existsSync(join(root, "site", preview.thumbnail[0].src)));
+  assert.match(reading["first-idea"].search.body, /Replace this with the first point/);
+  assert.match(reading["first-idea"].search.notes, /What: Your first idea\./);
+  assert.ok(!existsSync(join(root, "talk/thumbnails")));
 });
 
 test("scaffold syncs a changed layout URL into existing talk-page JSON-LD before publishing", async t => {

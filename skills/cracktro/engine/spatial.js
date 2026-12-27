@@ -11,6 +11,7 @@
   const maxFrames = 12;
   const minFrames = 4;
   const ease = t => t * t * (3 - 2 * t);
+  const inFrame = ({ x, y, size, sizeY = size }) => x < 1 && y < 1 && x + size > 0 && y + sizeY > 0;
 
   // Keep the pan moving through a shallow pullback. Framing both panels
   // edge-to-edge would send the camera back to the overview on row changes.
@@ -273,6 +274,12 @@
     .stage > .slide[data-cr-frame] { visibility: inherit !important; clip-path: inset(0) !important;
       transform-origin: 0 0 !important; transform: var(--cr-shot, none) !important; transition: none !important; }
     [data-cr-frame]:not([data-cr-panel]) { pointer-events: none !important; }
+    [data-cr-frame]:has(> .cr-spatial-thumbnail) > h2 { display: none; }
+    .cr-spatial-thumbnail { position: absolute; inset: 0; height: var(--cr-height); transform-origin: top left;
+      transform: scaleY(var(--cr-scale)); }
+    .cr-spatial-thumbnail img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .cr-spatial-handoff { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none;
+      overflow: hidden; z-index: 2; }
     .stage[data-cr-full-panel] > :is(.cr-spatial-mat, [data-cr-frame]:not([data-cr-panel],[data-cr-capture])) {
       visibility: hidden !important;
     }
@@ -309,7 +316,7 @@
   }
   @media print { .cr-spatial-mat { display: none; } }`;
 
-  function create({ slides, width, height, stage, toolbar, reading, spatial, theme, previewElement, releasePreview, heading, locked, select }) {
+  function create({ slides, width, height, stage, toolbar, reading, spatial, theme, previewElement, releasePreview, thumbnailFor, disposePreview, heading, locked, select }) {
     const metadata = s => locked(s) ? undefined : reading?.[s.id];
     const panels = compose(slides.map(s => {
       const meta = metadata(s);
@@ -324,7 +331,17 @@
     const style = document.createElement("style");
     style.textContent = css;
     const mounted = new Map();
-    let active, motion, framing = 1;
+    // Retain only geometry for culled neighbors, so a reverse zoom or pan can
+    // start at the last painted camera position without retaining draft DOM.
+    let culled = new Map();
+    let active, motion, parked, framing = 1;
+    function resumeGraphics() {
+      if (!parked) return;
+      const el = parked;
+      parked = null;
+      el.removeAttribute("data-cr-graphics-parked");
+      if (el.classList.contains("active")) el.dispatchEvent(new Event("cracktro:resume-graphics"));
+    }
     const paper = p => `rgb(${theme(p.group).base.join(",")})`;
     const stroke = (p, current) => current ? theme(p.group).accent[0] : theme(p.group).light ? "#24292f" : "#f0f6fc";
     const folio = p => String(p.index + 1).padStart(2, "0");
@@ -373,6 +390,8 @@
     // Measure before the flight, never in the camera loop. Parts stay under
     // their original ancestors (scoped CSS, SVG definitions, events and state).
     function measure(el, panel, ratio) {
+      const thumbnail = el.querySelector(":scope > .cr-spatial-thumbnail");
+      if (thumbnail) return { thumbnail, parts: [], branches: [], details: [] };
       const root = el.getBoundingClientRect();
       const sx = width / root.width, sy = height / root.height;
       const title = el.querySelector('[data-cr-preview="title"]') ?? el.querySelector("h1,h2,h3");
@@ -451,6 +470,12 @@
     }
     function reframe(entry, ratio, live) {
       const { el, parts, panel } = entry;
+      const picture = entry.thumbnail ?? entry.cover;
+      if (picture) {
+        picture.style.setProperty("--cr-height", `${ratio * 100}%`);
+        picture.style.setProperty("--cr-scale", String(1 / ratio));
+        if (entry.thumbnail) return;
+      }
       el.toggleAttribute("data-cr-reframe", live < 1);
       if (live === 1) return;
       el.style.setProperty("--cr-detail", String(live));
@@ -494,14 +519,21 @@
         node.style.setProperty("--cr-scale", `${scale} ${scale / ratio}`);
       }
     }
-    function mount(p, ratio) {
-      if (mounted.has(p)) return mounted.get(p);
-      const el = previewElement(p.index), mat = document.createElement("div");
+    function mount(p, ratio, pixels) {
+      const previous = mounted.get(p);
+      if (previous?.el === slides[p.index].el) {
+        const picture = previous.thumbnail ?? previous.cover;
+        if (picture) for (const node of picture.children) node.sizes = `${Math.ceil(pixels)}px`;
+        return previous;
+      }
+      // Promotion replaces a thumbnail shell with the actual live element.
+      if (previous) drop(p);
+      const el = previewElement(p.index, pixels), mat = document.createElement("div");
       mat.className = "cr-spatial-mat";
       mat.dataset.folio = folio(p);
       stage.insertBefore(mat, el);
       el.dataset.crFrame = p.id;
-      const entry = { mat, panel: p, el, inert: el.inert, parts: [], branches: [], details: [] };
+      const entry = { mat, panel: p, el, inert: el.inert, parts: [], branches: [], details: [], cover: previous?.thumbnail };
       mounted.set(p, entry);
       try {
         // Return window-sized artwork to the slide before measuring, including for exports.
@@ -522,6 +554,7 @@
       entry.el.style.removeProperty("--cr-shot");
       entry.el.dispatchEvent(new Event("cracktro:spatial-frame"));
       releasePreview(p.index);
+      entry.handoff?.remove();
       entry.mat.remove();
       mounted.delete(p);
     }
@@ -531,6 +564,15 @@
       entry.mat.style.transform = transform;
       entry.el.style.setProperty("--cr-shot", transform);
       reframe(entry, sizeY / size, live);
+      if (entry.handoff) {
+        if (live === 1 && entry.el.hasAttribute("data-cr-panel")) {
+          entry.handoff.remove();
+          entry.handoff = entry.cover = null;
+        } else {
+          entry.handoff.style.transform = transform;
+          entry.handoff.style.opacity = String(1 - live);
+        }
+      }
     }
     // Font, skin and intrinsic image size changes invalidate measurements, not the camera path.
     function refit() {
@@ -552,17 +594,33 @@
       const [a, b] = t > 0 && t < 1 && motion.camera ? motion.camera.weights(t, k) : [1 - k, k];
       const offset = (1 - a - b) / 2;
       for (const [p, { from, to, leaving }] of motion.paths) {
-        if (leaving && t === 1) drop(p);
-        else if (t === 1) move(mounted.get(p), to);
-        else move(mounted.get(p), {
+        if (t === 1 && (leaving || culled.has(p))) {
+          if (mounted.has(p)) drop(p);
+          if (!leaving) culled.set(p, to);
+          continue;
+        }
+        const position = t === 1 ? to : {
           x: offset + a * from.x + b * to.x, y: offset + a * from.y + b * to.y,
           size: a * from.size + b * to.size, sizeY: a * from.sizeY + b * to.sizeY,
           live: mix(from.live, to.live, k),
-        });
+        };
+        // An intermediate panel can cross the viewport during a long pan.
+        // Only build it if the actual camera path brings it on stage.
+        if (!mounted.has(p) && !inFrame(position)) {
+          culled.set(p, position);
+          continue;
+        }
+        move(mounted.get(p) ?? motion.prepare(p, to), position);
       }
       if (t === 1) {
         stage.toggleAttribute("data-cr-full-panel", motion.full);
+        const owner = motion.park;
         motion = null;
+        if (owner && parked !== owner) {
+          parked = owner;
+          owner.setAttribute("data-cr-graphics-parked", "");
+          owner.dispatchEvent(new Event("cracktro:suspend-graphics"));
+        }
       }
     }
     function first(id, visible) {
@@ -596,8 +654,17 @@
       const beat = next.beats.get(step);
       const full = !overview && (beat === undefined || beat === "panel");
       const poses = overview ? fitPage(spread) : shot(next, step, false, visible, full);
-      const shown = new Set(poses.map(p => p.panel));
       const cut = immediate || !active || next.spread.camera === "cut";
+      const cull = new Map();
+      const shown = new Map();
+      for (const [i, pose] of poses.entries()) {
+        const { panel, x, y, size, sizeY = size } = pose;
+        if (!overview && panel !== next && (full || !inFrame(pose))) {
+          cull.set(panel, { x, y, size, sizeY, live: 0 });
+          if (cut) continue;
+        }
+        shown.set(panel, spread[i]);
+      }
       const turning = !cut && active.spread !== next.spread;
       const tracking = !cut && !overview && !stage.hasAttribute("data-overview") &&
         (active !== next || next.beats.has(step));
@@ -605,11 +672,14 @@
       const followFocus = overview && (!stage.hasAttribute("data-overview") || active?.spread !== next.spread) &&
         (stage.contains(document.activeElement) || stage.previousElementSibling?.matches(":is(.cg-screen, .cr-repotown-backdrop):focus-within"));
       stage.toggleAttribute("data-overview", overview);
+      const owner = slides[current.index].el;
+      if (!overview || parked !== owner) resumeGraphics();
       stage.removeAttribute("data-cr-full-panel");
       const paths = new Map();
       const axis = next.spread.band === active?.spread.band ? "x" : "y";
       const direction = next.index > active?.index ? 1 : -1;
       const shifted = (pos, d) => ({ ...pos, [axis]: pos[axis] + d * direction * 1.08 });
+      const stageWidth = stage.getBoundingClientRect().width || width;
       if (!style.isConnected) document.head.append(style);
       for (const [p, entry] of mounted) {
         if (shown.has(p)) continue;
@@ -621,12 +691,25 @@
           paths.set(p, { from: entry.position, to: { ...shifted(entry.cell, -1), sizeY: entry.cell.sizeY ?? entry.cell.size, live: 0 }, leaving: true });
         }
       }
-      for (const [i, pose] of poses.entries()) {
-        const p = pose.panel, cell = spread[i], ratio = (cell.sizeY ?? cell.size) / cell.size;
-        const entry = mount(p, ratio);
-        if (!entry.position) for (const img of loadingArt(entry.el)) img.addEventListener("load", refit, { once: true });
-        const to = { ...pose, sizeY: pose.sizeY ?? pose.size, live: Number(p === current && !overview) };
-        const from = entry.position || shifted(to, 1);
+      function prepare(p, to) {
+        const cell = shown.get(p), ratio = (cell.sizeY ?? cell.size) / cell.size;
+        const entry = mount(p, ratio, stageWidth * to.size);
+        // Keep the decoded picture in the same camera pose while live DOM takes over.
+        if (!entry.thumbnail && !entry.handoff) {
+          if (!to.live) entry.cover ??= thumbnailFor(p.index, stageWidth * to.size);
+          if (entry.cover) {
+            entry.handoff = document.createElement("div");
+            entry.handoff.className = "cr-spatial-handoff";
+            const image = entry.cover.querySelector("img");
+            const handoff = entry.handoff;
+            const reveal = () => { handoff.style.background = paper(p); };
+            if (image.naturalWidth) reveal();
+            else image.addEventListener("load", reveal, { once: true });
+            entry.handoff.append(entry.cover);
+            stage.append(entry.handoff);
+          }
+        }
+        if (!entry.cell) for (const img of loadingArt(entry.el)) img.addEventListener("load", refit, { once: true });
         entry.mat.inert = !!to.live;
         entry.el.inert = !to.live || entry.inert;
         if (to.live) {
@@ -638,51 +721,68 @@
           entry.mat.firstChild.tabIndex = overview ? 0 : -1;
           entry.mat.firstChild.setAttribute("aria-current", String(p === next));
         }
-        entry.cell = spread[i];
+        entry.cell = cell;
         entry.mat.style.setProperty("--paper", paper(p));
         entry.mat.style.setProperty("--accent", theme(p.group).accent[0]);
         entry.mat.style.setProperty("--stroke", stroke(p, p === next));
         entry.mat.style.setProperty("--folio", `${height * .03 / Math.sqrt(to.size)}px`);
-        if (cut || (from.x === to.x && from.y === to.y && from.size === to.size && from.sizeY === to.sizeY && from.live === to.live)) move(entry, to);
-        else paths.set(p, { from, to });
+        return entry;
+      }
+      for (const pose of poses) {
+        const p = pose.panel;
+        if (!shown.has(p)) continue;
+        const to = { ...pose, sizeY: pose.sizeY ?? pose.size, live: Number(p === current && !overview) };
+        const from = mounted.get(p)?.position ?? culled.get(p) ?? shifted(to, 1);
+        const entry = !cull.has(p) || mounted.has(p) ? prepare(p, to) : null;
+        if (cut || (from.x === to.x && from.y === to.y && from.size === to.size && from.sizeY === to.sizeY && from.live === to.live)) {
+          if (entry && cull.has(p)) drop(p);
+          else if (entry) move(entry, to);
+        } else paths.set(p, { from, to });
       }
       const target = paths.get(next);
       const camera = target && (turning || tracking) ? flight(active, next, target) : null;
+      culled = cull;
       active = next;
-      motion = { start: performance.now(), paths, camera, full, framing };
+      motion = { start: performance.now(), paths, camera, full, framing, prepare, park: overview && owner };
       frame(motion.start, !paths.size);
       if (followFocus) mounted.get(next).mat.firstElementChild.focus({ preventScroll: true });
     }
     function clear() {
       motion = active = null;
+      culled.clear();
       stage.removeAttribute("data-overview");
       stage.removeAttribute("data-cr-full-panel");
       stage.style.removeProperty("--cr-framing");
       framing = 1;
       for (const p of mounted.keys()) drop(p);
       style.remove();
+      resumeGraphics();
     }
 
     // Keep the panel attached until its artwork and the capture are complete.
     async function previewPicture(lib, panel, ratio) {
-      // Resolve intrinsic dimensions and srcset before measuring. Never leave
-      // a temporary panel on stage while waiting for the network.
-      const el = mounted.get(panel)?.el ?? previewElement(panel.index);
-      const loading = loadingArt(el);
-      if (loading.length) {
-        if (!mounted.has(panel)) releasePreview(panel.index);
-        await Promise.allSettled(loading.map(async img => {
+      const existing = mounted.get(panel);
+      const el = previewElement(panel.index);
+      const detached = el !== slides[panel.index].el;
+      const temporary = !style.isConnected;
+      let entry;
+      try {
+        // Decode before attaching. Capture original artwork, never a responsive
+        // thumbnail, without disturbing a mounted overview or its camera.
+        await Promise.allSettled(loadingArt(el).map(async img => {
           if (img.loading !== "lazy") return img.decode();
           img.loading = "eager";
           try { await img.decode(); }
           finally { img.loading = "lazy"; }
         }));
-      }
-      const existing = mounted.get(panel);
-      const temporary = !style.isConnected;
-      if (temporary) document.head.append(style);
-      try {
-        const entry = existing ?? mount(panel, ratio);
+        if (temporary) document.head.append(style);
+        if (detached) stage.insertBefore(el, slides[panel.index].el);
+        if (existing?.el === el) entry = existing;
+        else {
+          el.dataset.crFrame = panel.id;
+          el.dispatchEvent(new Event("cracktro:spatial-frame"));
+          entry = { el, panel, ...measure(el, panel, ratio) };
+        }
         entry.el.dataset.crCapture = "";
         reframe(entry, ratio, 0);
         const artwork = [];
@@ -693,8 +793,16 @@
         return await lib.picture(entry.el, { width, height, skip: node => node.matches("img,image") && !node.closest(visual) });
       } finally {
         delete el.dataset.crCapture;
-        if (existing) reframe(existing, existing.position.sizeY / existing.position.size, existing.position.live);
-        else if (mounted.has(panel)) drop(panel);
+        if (existing && entry === existing) reframe(existing, existing.position.sizeY / existing.position.size, existing.position.live);
+        else {
+          if (entry) resetParts(entry);
+          delete el.dataset.crFrame;
+          el.dispatchEvent(new Event("cracktro:spatial-frame"));
+          if (detached) {
+            el.remove();
+            disposePreview(el);
+          }
+        }
         if (temporary) style.remove();
       }
     }

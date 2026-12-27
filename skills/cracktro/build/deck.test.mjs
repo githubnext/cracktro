@@ -115,6 +115,28 @@ test("preview routes require a final literal placement on the returned slide", t
   ]);
 });
 
+test("literal search routes exclude decorative text and defer dynamic expressions", t => {
+  const dir = mkdtempSync(join(tmpdir(), "preview-search-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "deck"));
+  const slides = ["literal", "dynamic", "computed"].map(id => ({ id }));
+  for (const { id } of slides) writeFileSync(join(dir, "deck", `${id}.js`), `
+    CracktroDeck.slide({ id: "${id}", build: ({ h }) => ({
+      group: "main", notes: ${id === "computed" ? "getNotes()" : '"Speaker\\nnotes"'},
+      el: h("section", {}, h("h2", {}, "All ", h("em", {}, "aboard")),
+        h("i", { "aria-hidden": "true" }, "decoration"), h("style", {}, "CSS"),
+        h("p", {}, ${id === "dynamic" ? "getText()" : '"A  <needle>"'})),
+    }) });`);
+  const html = syncPreviewRoutes("<title>Deck</title>", dir, slides);
+  const routes = new Map(JSON.parse(decodeURIComponent(html.match(/content="([^"]+)"/)[1])));
+  assert.deepEqual(routes.get("literal").search, {
+    title: "All aboard", body: "All aboard A <needle>", notes: "Speaker notes",
+  });
+  assert.equal(routes.get("dynamic").search, undefined);
+  assert.equal(routes.get("computed").search, undefined);
+  assert.equal(syncPreviewRoutes(html, dir, slides), html);
+});
+
 test("warns when a short tour stops on band header slides", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-tours-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

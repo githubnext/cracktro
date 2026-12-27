@@ -33,7 +33,7 @@ test("dynamics metadata counts state views separately from their linked time cha
 
 test("hybrid cards pair a recognized scene with a separately countable transition", () => {
   const scenes = HYBRID_RECIPES.map(id => {
-    const card = readFileSync(here(`../../../recipes/hybrid/${id}.md`), "utf8");
+    const card = readFileSync(here(`../recipes/hybrid/${id}.md`), "utf8");
     const pair = card.match(/`(3d:[\w-]+, hybrid:[\w-]+)`/)[1];
     return { id, visualization: parse(`techniques: ${pair}`, "animation: staged-transition") };
   });
