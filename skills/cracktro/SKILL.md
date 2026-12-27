@@ -96,7 +96,8 @@ Regenerate exports from the reviewed revision after fixes.
 - Reserve Opus or Astra with high reasoning for story planning. Use cheaper models for other work.
   Follow the [role hints](child-sessions-roles.md#roles-and-preloads)
   and [model mapping](child-sessions-coordinate.md#model-and-reasoning).
-- **Slide producer**: verify skill version per brief. Preload only `remake-card.md`, layout, audience.
+- **Slide producer** (including one-slide Story Rank refinements and remakes): verify skill version per brief.
+  Preload only `remake-card.md`, layout, audience; finish with `card/finish.mjs`.
   **Rank reviewer**: only `story-rank.md` §Rubric and §Flags. Neither restarts here.
 - **Coordinator**: read §Deck layout, §Audience, then `coordinator-card.md` before any phase guide.
   Load current gate only, never producer cards. Before arc/design: `node <skill-dir>/addons.mjs`

@@ -3,6 +3,9 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { isMain } from "../is-main.mjs";
+import { loadLayout } from "../build/layout.js";
+import { loadSlides } from "../build/slides.js";
+import { isDefinition } from "../build/visualization.js";
 
 export const generationLogPath = ".github/cracktro-generation.jsonl";
 
@@ -121,18 +124,103 @@ export function appendGenerationEvent(deckRoot, event) {
   appendFileSync(file, `${JSON.stringify({ version: 1, ...event, run })}\n`, "utf8");
 }
 
+/**
+ * Builds a Rank verdict event from `rank.mjs rank --summary` output and its `--json` rows.
+ * Positions follow the canonical slide list; `slots` maps moved IDs to their baseline slot.
+ * Requested minimums are not derived: add `requested-minimum` to an item's criteria yourself.
+ */
+export function rankVerdict({ run, round, revision, summary, ranked, slides, ids, slots = {} }) {
+  const order = slides.map(slide => slide.id);
+  const finale = slides.filter(slide => !isDefinition(slide)).at(-1)?.id;
+  const rows = new Map(ranked.filter(row => !row.frozen).map(row => [row.id, row]));
+  const attempted = ids?.length ? ids : [...rows.keys()];
+  const has = (list, id) => (list ?? []).some(item => (item?.id ?? item) === id);
+  const items = attempted.map(id => {
+    const position = order.indexOf(id) + 1;
+    if (!position) throw new Error(`Rank slide ${id} is not in the slide list`);
+    const slot = slots[id];
+    const row = rows.get(id);
+    const base = slot && slot !== position ? { position, slot } : { position };
+    if (!row || has(summary.missing, id)) return { ...base, criteria: ["missing"] };
+    const criteria = [
+      has(summary.below, id) && "floor",
+      has(summary.belowTarget, id) && "target",
+      has(summary.boringnessFailures, id) && "boringness",
+      id === finale && row.total < 90 && "finale",
+      (has(summary.liveness?.chartFailures, id) || has(summary.liveness?.longestQuiet, id)) && "liveness",
+    ].filter(Boolean);
+    return { ...base, score: row.total, criteria };
+  });
+  const gaps = items.some(item => item.criteria.includes("missing"));
+  const pass = !gaps && !summary.below?.length && summary.distributionPass && !summary.boringnessFailures?.length &&
+    !summary.missing?.length && summary.liveness?.pass === true && items.every(item => !item.criteria.length);
+  const rank = Object.fromEntries(["min", "median", "ranked", "targetCount", "targetRequired"]
+    .filter(key => Number.isFinite(summary[key])).map(key => [key, summary[key]]));
+  if (typeof summary.liveness?.pass === "boolean") rank.liveness = summary.liveness.pass;
+  rank.slides = items;
+  return {
+    run, phase: "rank", status: pass ? "passed" : gaps ? "blocked" : "incomplete",
+    ...(pass ? {} : { reason: gaps ? "missing-evidence" : "gate-miss" }),
+    ...(revision ? { revision } : {}), round, rank,
+  };
+}
+
+const usage = `Usage: node <skill-dir>/story/generation-log.mjs --deck DIR < event.json
+       node <skill-dir>/story/generation-log.mjs --deck DIR --rank-verdict --run UUID --round N
+         --summary FILE --ranked FILE [--ids ID,...] [--slot ID=N ...] [--revision SHA] [--slides FILE] [--dry-run]
+
+Append one generation event to DIR/${generationLogPath} (sole writer; validates rounds and stalls).
+
+--rank-verdict builds the Rank verdict from rank.mjs output instead of stdin:
+  --summary FILE  JSON line printed by \`rank.mjs rank --summary\`
+  --ranked FILE   Rows written by that command's --json FILE
+  --ids LIST      Attempted slides this round (default: every ranked slide, for the baseline)
+  --slot ID=N     Baseline slot of a slide that has moved (repeatable)
+  --slides FILE   Canonical slide list (default: DIR's .github/cracktro.md layout)
+  --dry-run       Print the event without appending it
+Status is passed, incomplete (gate-miss) or blocked (missing-evidence). Requested
+minimums are not derived; edit a --dry-run event and pipe it in instead.`;
+
 if (isMain(import.meta.url)) {
   try {
-    const { values } = parseArgs({ options: { deck: { type: "string" } } });
-    if (!values.deck?.trim()) throw new Error("Usage: node generation-log.mjs --deck DIR < event.json");
-    let event;
-    try {
-      event = JSON.parse(readFileSync(0, "utf8"));
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
-      throw new Error("Expected one generation event as JSON on stdin");
+    const { values } = parseArgs({ options: {
+      deck: { type: "string" }, help: { type: "boolean", short: "h" }, "rank-verdict": { type: "boolean" },
+      run: { type: "string" }, round: { type: "string" }, summary: { type: "string" }, ranked: { type: "string" },
+      ids: { type: "string" }, slot: { type: "string", multiple: true }, revision: { type: "string" },
+      slides: { type: "string" }, "dry-run": { type: "boolean" },
+    } });
+    if (values.help) {
+      console.log(usage);
+    } else {
+      if (!values.deck?.trim()) throw new Error(usage);
+      let event;
+      if (values["rank-verdict"]) {
+        if (!values.run || values.round === undefined || !values.summary || !values.ranked)
+          throw new Error("--rank-verdict needs --run, --round, --summary and --ranked");
+        const json = file => JSON.parse(readFileSync(file, "utf8"));
+        const summaryText = readFileSync(values.summary, "utf8").trim().split("\n").filter(Boolean).at(-1);
+        const slots = Object.fromEntries((values.slot ?? []).map(pair => {
+          const [id, slot] = pair.split("=");
+          if (!id || !/^[1-9]\d*$/.test(slot ?? "")) throw new Error(`--slot must be ID=N: ${pair}`);
+          return [id, Number(slot)];
+        }));
+        event = rankVerdict({
+          run: values.run, round: Number(values.round), revision: values.revision,
+          summary: JSON.parse(summaryText), ranked: json(values.ranked),
+          slides: loadSlides(values.slides ?? loadLayout(values.deck).slides),
+          ids: values.ids?.split(",").map(id => id.trim()).filter(Boolean), slots,
+        });
+      } else {
+        try {
+          event = JSON.parse(readFileSync(0, "utf8"));
+        } catch (error) {
+          if (!(error instanceof SyntaxError)) throw error;
+          throw new Error("Expected one generation event as JSON on stdin");
+        }
+      }
+      if (values["dry-run"]) console.log(JSON.stringify(event));
+      else appendGenerationEvent(values.deck, event);
     }
-    appendGenerationEvent(values.deck, event);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

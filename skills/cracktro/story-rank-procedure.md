@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, raw extract, independent reviewers, stored ranks, generation report, final handoff, heading mismatch, --verify-current, split slide files
+keywords: story rank procedure, rank.mjs, raw extract, agent reviewer handle, stored ranks, generation report, rank verdict, heading mismatch, --verify-current, split slide files
 ---
 
 # Story rank: procedure
@@ -107,6 +107,9 @@ Include titles and band headers. [Boringness](story-rank.md#rubric-03-each) abov
 2. Allow **at most three refinement rounds per generation run after the baseline** across all slides
    and gates. Count every dispatched batch, including targeted fixes, remakes and failed attempts.
    Integrate accepted changes, extract the full deck and obtain independent review before another round.
+   Each refined slide is **slide-producer work**: brief it with the [role template](child-sessions-roles.md#brief-template)
+   (preload `remake-card.md` alone, not `optimize/SKILL.md`) and require its
+   `card/finish.mjs <id> [--shared]` result, including chart motion, before integration.
    Technical re-extraction grants no edits. Never reset on SHA, reviewer, phase or gate changes.
 3. If an edited slide still fails without beating its best independent total this run, or repeats
    a boringness or liveness failure, require a **concept reset** next. Preserve rubric, facts,
@@ -144,6 +147,15 @@ Rank events:
 - Verdict: baseline known candidates or every reviewed-round attempt with `score`, blocking
   `criteria` (`[]` if none): `floor`, `target`, `boringness`, `finale`, `requested-minimum`,
   `liveness`, `missing`, `stale`. Omit unknown measurements. Missing evidence → `blocked`.
+- Derive verdicts from `rank --summary` output (stdout line) and its `--json` rows instead of
+  hand-mapping. Positions follow the canonical slide list; add `requested-minimum` yourself
+  (edit a `--dry-run` event, then pipe it in):
+
+  ```bash
+  node <skill-dir>/story/generation-log.mjs --deck "$DECK_ROOT" --rank-verdict --run "$RUN" \
+    --round 1 --summary rank-summary.json --ranked ranked.json --ids "$ATTEMPTED_IDS" \
+    [--slot ID=BASELINE_POSITION] --revision "$REVISION"
+  ```
 - Log enforces rounds and stalls only. Verify concept change and review independence separately.
   Incomplete history → separate retrospective run, audited phases/baseline only. Never invent events or scores.
 
@@ -243,7 +255,9 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 - Per batch: ≥2 fresh independent reviewer subagents, neither author nor coordinator.
   Send all slides in band order with heading and Summary (`storytelling.md` "Deck inventory").
   Never mix bands. Split only above ~25 slides.
-- Report stable reviewer handles. Unknown author/reviewer identity → block independence gate.
+- Report stable reviewer handles: a GitHub handle for a person, `agent:<reviewer-name>@<run-uuid>`
+  for a reviewer subagent (journal run UUID, distinct names). Author = GitHub account accountable
+  for the deck. Unknown author/reviewer identity → block independence gate.
 - Supply only `story-rank.md` §Rubric and §Flags, audience, calibration anchors, compact inputs.
   No source, full guide or transcript.
 - Independent JSON arrays of `{ id, scores, why, fix }`. Resolve disagreements against rubric
@@ -297,8 +311,8 @@ rank.mjs rank --records records.json --scores scores.json --summary --require-ra
   --reviewers "$REVIEWER_ONE,$REVIEWER_TWO" --liveness liveness.json > rank-report.json
 ```
 
-`rank --summary --report` rejects insufficient reviewers, author self-review, invalid revisions and mismatched
-liveness. Attach `rank-report.json` and `liveness.json`, not just `--summary`.
+`rank --summary --report` rejects insufficient or duplicate reviewers, malformed `agent:` handles, author
+self-review, invalid revisions and mismatched liveness. Attach `rank-report.json` and `liveness.json`, not just `--summary`.
 
 ### 5. Confirm
 

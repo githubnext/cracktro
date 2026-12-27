@@ -85,6 +85,8 @@ export async function extractURL({ url, ids = [], timeout = 10000, chromium, bro
 const words = t => (t ? String(t).trim().split(/\s+/).filter(Boolean).length : 0);
 const tokens = t => new Set(String(t).toLowerCase().match(/[a-z0-9]{4,}/g) || []);
 const reviewerIdentity = handle => handle.replace(/^@/, "").toLowerCase();
+// Reviewer subagents have no GitHub account; they report `agent:<reviewer-name>@<run-uuid>`.
+const agentReviewer = /^agent:[a-z0-9]+(?:-[a-z0-9]+)*@[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // Share of the caption vocabulary already printed on the slide: high means the voice reads the slide aloud.
 export function overlap(captions, slideText) {
@@ -733,6 +735,8 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
     reportReviewers = o.reviewers.split(",").map(handle => handle.trim());
     if (reportReviewers.some(handle => !handle)) throw new Error("--reviewers must be a comma-separated list of nonempty handles");
     if (reportReviewers.length < 2) throw new Error("--report needs at least two independent reviewers");
+    const malformed = reportReviewers.find(handle => /^agent:/i.test(handle) && !agentReviewer.test(handle));
+    if (malformed) throw new Error(`reviewer subagent handle "${malformed}" must be agent:<reviewer-name>@<run-uuid>`);
     const identities = reportReviewers.map(reviewerIdentity);
     if (new Set(identities).size !== identities.length)
       throw new Error("--reviewers must identify distinct reviewers");
