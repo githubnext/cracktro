@@ -203,6 +203,12 @@ Independent French review covered all 922 pairs, including the 13 new messages. 
 - Bülow at about 16:30, La Haye Sainte at about 18:00 (others say up to 20:00), the Guard at about 19:30, and the Allied advance between about 20:00 and 20:30: https://www.movingpolygons.com/blog/battle-of-waterloo-map-1815
 - The meeting at about 21:30 is the middle of two accounts. One says about 21:00: https://the-epoch-institute.org/battle/battle-of-waterloo. The other says about 22:00: https://erenow.org/ww/waterloo-battlefield-guide/15.php
 
+## Can you see the Prussians? (`#can-he-see-the-prussians`)
+
+- [TimeAstra](https://timeastra.com/en/battles/waterloo) places the reported sighting around 13:00–13:15; timing and the sighting are disputed, not a fixed observation.
+- [Waterloo Sightlines](https://waterloo-sightlines.netlify.app/#route) poses the possibility that a column could be easier to see at 8 km than at 7 km. Its premise was available through search excerpts; the site could not be opened from this machine.
+- This slide is an invented, vertically exaggerated cross-section to explain intervening terrain. The distances and time are approximate comparison labels, not measured positions; it does not reconstruct the actual route, terrain profile or exact observation point. Visibility also depends on weather, vegetation and the observer's position.
+
 ## Surgeons race the clock too (`#flying-ambulances`)
 
 - [Medical aspects of the Waterloo campaign of 1815](https://publishing.rcseng.ac.uk/doi/pdfplus/10.1308/rcsbull.2016.70), paragraph on amputations: perhaps 500 on Allied troops at Waterloo on 18 June, roughly 2,000 across Ligny, Quatre Bras, Wavre and Waterloo combined. These estimates count operations, not deaths. Do not add them to each other or to the loss figures.
