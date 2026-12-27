@@ -1,7 +1,7 @@
 // Slide furniture for the voxel dioramas: march clock, field notes, trap badges and the stepped 3D stage.
 window.WaterlooStage = services => {
   "use strict";
-  const { h, s, stepper } = services;
+  const { h, s, stepper, preview } = services;
   const V = window.WaterlooArmies;
   const parts = window.WaterlooParts;
   const { clamp, mix, mix3, smooth, span, blendLight, C } = V;
@@ -88,7 +88,7 @@ window.WaterlooStage = services => {
     const beatTag = h("b", { class: "wl-when" }), line = h("p", { class: "wl-line" }), order = h("p", { class: "wl-drums" });
     const el = h("section", { class: `slide wl wl-${id}`, "data-battle": battle ? "" : null }, host,
       subject, h("div", { class: "wl-tags" }, tags),
-      h("header", { class: "wl-head" }, kicker ? h("p", { class: "wl-kicker" }, kicker) : null, h("h2", {}, title)),
+      h("header", { class: "wl-head" }, kicker ? h("p", { class: "wl-kicker" }, kicker) : null, preview(h("h2", {}, title), "title")),
       clock?.el ?? null, right,
       h("div", { class: "wl-foot" }, trap?.el ?? null, controls, h("div", { class: "wl-say" }, beatTag, h("div", {}, line, order)), foot ? h("p", { class: "wl-source" }, foot) : null));
     el.style.setProperty("--beat-seconds", String(ms / 1000));
@@ -141,6 +141,7 @@ window.WaterlooStage = services => {
     }
     const view = V.scene({
       host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics, volumes: cfg.volumes, pixel: cfg.pixel,
+      previewTime: first / 1000, focus: cfg.previewFocus ?? [.12, .09, .76, .84],
       subject: subject && { button: subject, centre: cfg.subject.centre, size: cfg.subject.size,
         visible: () => !cfg.subject.visible || cfg.subject.visible(k) },
       figures: true,

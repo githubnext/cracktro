@@ -76,7 +76,7 @@
         h("div", { class: "hour-key units" },
           h("span", { class: "foot" }, "Infantry"), h("span", { class: "horse" }, "Cavalry")));
       const times = EVENTS.map(([time]) => Date.parse(`1815-06-18T${time}:00Z`));
-      let battleTime = times[0], paintedTime, lighting;
+      let battleTime = times[0], paintedTime, lighting = battleLight(11.5);
       // The widget's own clock shows whole hours; this one shows the time under the marker.
       const clock = h("div", { class: "hour-clock", "aria-hidden": "true" });
       const timeline = window.CracktroDeck.aw.history({

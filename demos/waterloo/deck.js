@@ -36,6 +36,9 @@
     .bh .bh-row li:last-child .bh-t { left: auto; right: 0; transform: none; }
     .bh .bh-row li:not(:hover,:focus-visible) .bh-t { clip-path: inset(50%); }
     .slide.bh .bh-row li:is(:hover,:focus-visible) { background: #f2c230; color: #12121d; z-index: 1; }
+    .slide.bh[data-cr-reframe]::before { height: 100%; background-image: url("chapters.svg"); }
+    .slide.bh[data-cr-reframe] .bh-head h2 { white-space: normal; position: relative; z-index: 1; }
+    .slide.bh[data-cr-reframe] .bh-map { opacity: 0 !important; }
 
     .slide.wl { --ink: #12121d; --plate: #181827; --line: #4b4c66; --text: #f6f1e4; --soft: #cfcbd8; --gold: #f2c230; --parchment: #f0deb0;
       --brown: #3b2413; --french: #8fa8ff; --allied: #ff8b78; --prussian: #f2c230;
@@ -56,6 +59,13 @@
     .wl .wl-view { position: absolute; inset: 0; }
     .wl .wl-description { position: absolute; left: 6%; top: 34%; width: 60%; font-size: 42px; }
     .wl .wl-world[data-rendered] + .wl-description { display: none; }
+    .wl [data-wl-scene-preview]:has(> .wl-cold-world[data-rendered]) > .wl-description,
+    .wl[data-cr-reframe] .wl-view > :not(.wl-world,.wl-cold-world,.wl-description) { opacity: 0; }
+    .wl .wl-cold-world { position: absolute; inset: 0; image-rendering: pixelated; pointer-events: none; }
+    .wl:not([data-cr-reframe]) .wl-cold-world { visibility: hidden; }
+    .wl[data-cr-reframe] .wl-head { clip-path: none; z-index: 2; }
+    .wl-title[data-cr-reframe] .wl-head { width: max-content; height: auto; overflow: visible; }
+    .wl-mud-and-march[data-cr-reframe] .wl-head { opacity: 1; }
     .wl :is(.wl-head,.wl-clock,.wl-say,.wl-note,.wl-badges,.wl-panel) {
       clip-path: polygon(0 8px, 8px 8px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px),
         calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px)); }
@@ -111,6 +121,15 @@
   window.CracktroDeck.create({
     width: 1920, height: 1080, scheme: "dark", animationLoops: 1, captions: window.CracktroCaptions, css, kit: window.WaterlooStage, localization: true,
     last: "finale", autoStep: false,
+    presentation: { layouts: ["grid", "spatial"], defaultLayout: "grid" },
+    spatial: {
+      bands: { road: { panelsPerSpread: 5 }, trap: { panelsPerSpread: 5 }, battle: { panelsPerSpread: 4 } },
+      panels: {
+        "night-of-rain": { breakBefore: true },
+        "rally-to-the-flag": { breakBefore: true },
+        "horses-and-squares": { breakBefore: true },
+      },
+    },
     type: {
       sans: '"Mona Sans", system-ui, sans-serif', display: '"Mona Sans", system-ui, sans-serif', mono: '"Monaspace Neon", ui-monospace, monospace',
       faces: [
