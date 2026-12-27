@@ -1,5 +1,5 @@
 ---
-keywords: slide files, bands, columns, stable ids, sync-scripts, starter slides, content loaders, deck.js, deferred builds
+keywords: slide files, bands, columns, stable ids, sync-scripts, content loaders, deck.js, deferred builds, svgLabel, rangeInput
 ---
 
 # Cracktro mechanics: slides, bands and ids
@@ -72,6 +72,28 @@ window.CracktroDeck.slide({
   `build` until first use. Don't rely on builder side effects in another slide.
   Passing `create({ slides })` while modules are registered throws.
 - Registering an `id` twice, or returning a different `id` from `build`, throws.
+
+## Shared diagram and control kit
+
+Use `svgLabel` and `rangeInput` from `build`, `kit` or `CracktroDeck`. Set
+repeated label styles once in `deck.js` rather than defining a text builder per slide:
+
+```js
+kit: ({ svgLabel }) => ({
+  tick: svgLabel({ "text-anchor": "middle", "font-size": 28, fill: "var(--ink)" }),
+}),
+```
+
+In a slide, `tick(x, y, 0)` returns literal SVG text. Override attributes for
+one mark with `tick(x, y, "Peak", { fill: "var(--accent)" })`.
+`rangeInput("Penalty", { min: 0, max: 6, value: 0 }, paint)` returns a native
+slider. Show the same label beside it. Arrow, Home, End and Page keys adjust
+the slider without stepping the deck. `paint` receives a number on input;
+call it yourself for initial rendering and programmatic resets. `step` defaults to 1.
+
+Add `cr-motion` to each animated mark whose base style is its final state.
+It disables CSS animations, transitions and `--cr-tween` for still frames,
+reduced motion and viewer motion-off. It does not hide the mark or change siblings.
 
 ## Split a templated slide
 

@@ -1,0 +1,43 @@
+{
+  "id":"diff","workflows":["trace"],"status":"illustrative",
+  "spatial":{"candidate":false,"reason":"Two labeled coordinates and exact grid increments need a flat view; no depth or hidden assembly determines legal moves."},
+  "intent":{
+    "source":"prompt","provenance":[".github/cracktro.md","Krebs et al. (2015), pp. 73–74"],
+    "problem":"Developers may apply the new speed too early or attribute the pointer itself to 2015.",
+    "outcome":"Separate old pointer motion from the revised rule for changing tempo.",
+    "mechanism":"Advance a fixed distance, reveal adjacent speeds, then contrast unequal rows.",
+    "beneficiaries":"Developers comparing two state update rules.",
+    "success":["List all three successors at 9 and explain the repeated first column."],
+    "questions":["Which speed moves the old pointer?","What changed in 2015?"],
+    "evolution":[{"when":"2026-12-26","change":"Added a wrap replay from position 13."}]
+  },
+  "evidence":[
+    {"id":"E2","level":"mechanism","claim":"The previous speed advances a cyclic bar; next speeds are bounded neighbors or unchanged.","source":"krebs2015 p. 73, Eqs. 4–6; p. 74, Fig. 1a"},
+    {"id":"E3","level":"mechanism","claim":"Proposed rows have one position per frame.","source":"krebs2015 p. 74, Eq. 7"},
+    {"id":"E4","level":"mechanism","claim":"Tempo changes require predicted beat entry.","source":"krebs2015 p. 74, Fig. 1b and Eq. 9"},
+    {"id":"E13","level":"context","claim":"The underlying pointer dates to 2006.","source":"krebs2015 §2.1 and ref. 20, Whiteley et al."}
+  ],
+  "narrative":{
+    "patterns":["evolution"],"thesis":"The earlier pointer could switch to a neighboring speed every frame; the new one can switch farther but only at a beat.",
+    "structure":"parallel","techniques":["juxtaposition","specificity"],
+    "limits":["Selected rows only. Old speed units are positions per frame, not BPM."],
+    "beats":[
+      {"assertion":"The pointer predates the new discretisation.","visual":"Old fixed bar and unequal new rows share a baseline.","evidence":["E13","E3"]},
+      {"assertion":"The old speed sets the destination column.","visual":"The amber cursor travels four units to 9.","evidence":["E2"]},
+      {"assertion":"Adjacent speeds can be chosen immediately.","visual":"Three edges meet one column.","evidence":["E2"]},
+      {"assertion":"The new rule holds speed between beats.","visual":"An interior edge on the right leads to the beat fork.","evidence":["E3","E4"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"Unroll the cycle","metaphor":"paper tape","mechanics":"Unroll two cycles to follow the wrap point.","scores":{"intent":2,"mapping":2,"evidence":3,"surprise":3,"comprehension":2,"originality":3,"feasibility":2},"visual":{"techniques":["timeline"],"composition":"sequential","animation":"playhead","scores":{"perception":2,"accuracy":2,"memorability":3,"accessibility":2,"originality":3,"performance":2}}},
+    {"stars":7,"selected":true,"name":"Grid comparison","metaphor":"none","mechanics":"Mark a destination column before revealing the legal speeds in it.","rationale":"The fixed grid preserves Figure 1a coordinates while leaving space for the rule change, unlike a doubled timeline.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},"visual":{"techniques":["network-graph","flow-diagram"],"composition":"juxtaposed","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":2,"performance":3}}},
+    {"stars":5,"name":"Rule patch","metaphor":"code diff","mechanics":"Replace an increment and a conditional line by line.","scores":{"intent":2,"mapping":2,"evidence":3,"surprise":1,"comprehension":2,"originality":2,"feasibility":3},"visual":{"techniques":["code-listing"],"composition":"single","animation":"progressive-reveal","scores":{"perception":2,"accuracy":3,"memorability":1,"accessibility":3,"originality":2,"performance":3}}}
+  ],
+  "metaphor":{"world":"none","mapping":[],"mechanics":[]},
+  "layout":"Trace across panels: fixed and variable grids",
+  "interaction":"Move the pointer, reveal the speeds, compare clocks and repeat from 13 to inspect wrap.",
+  "band":{"id":"trace","role":"Identify the rule change and set up the question of weighting legal choices."},
+  "reconsider":["Revisit if an endpoint speed replaces the interior example."],
+  "visualization":{"takeaway":"Move by the old speed before choosing a new one.","audience":"Developers familiar with a one-step trace.","data":"Selected states of Fig. 1a, 16 positions plus repeated 1; three speeds centered on 4. Fig. 1b shown schematically.","intent":["comparison","flow"],"patterns":["contrast","reveal"],"engines":{"considered":["flow","matrix"],"reason":"Automatic flow layouts move the fixed cells; a matrix alone loses the fork. Explicit grid coordinates preserve one-based wrap and diagonal links."},"inventory":"The prior fork becomes a fixed lattice, followed by the scoring curve."},
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},"tests":{"removal":"Without the original rule the innovation is ambiguous.","substitution":"Generic arrows obscure the four-unit move.","causality":"No performance gain is inferred from the change.","diversity":"Lattice and comparison replace the previous time trace.","encoding":"Equally spaced columns represent equal increments; the repeated 1 is not counted twice."}}
+}

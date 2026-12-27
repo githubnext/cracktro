@@ -246,6 +246,22 @@
     const el = document.createElementNS(SVG_NS, tag);
     return populateElement(DIAGNOSE ? diagMark(el) : el, attrs, kids, true);
   };
+  /** @type {CracktroDeck.API["svgLabel"]} */
+  const svgLabel = (defaults = {}) => (x, y, value, attrs) =>
+    svgElement("text", { ...defaults, ...attrs, x, y }, String(value));
+
+  /** @type {CracktroDeck.API["rangeInput"]} */
+  const rangeInput = (label, { min, max, step = 1, value }, onInput) => {
+    if (typeof label !== "string" || !label.trim()) throw new TypeError("CracktroDeck.rangeInput: expected a nonempty label");
+    if (![min, max, step, value].every(Number.isFinite) || min >= max || step <= 0 || value < min || value > max)
+      throw new RangeError("CracktroDeck.rangeInput: expected increasing bounds, positive step and a value in range");
+    const input = deckElement("input", { type: "range", min, max, step, value, "aria-label": label });
+    input.addEventListener("keydown", event => {
+      if (/^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
+    });
+    if (onInput) input.addEventListener("input", () => onInput(input.valueAsNumber));
+    return input;
+  };
   const fragment = (...nodes) => {
     const f = document.createDocumentFragment();
     f.append(...nodes);
@@ -4849,6 +4865,8 @@
     .cr-reveal-item.cr-reveal-current { opacity: 1; transform: translateY(-4px); outline: 2px solid var(--ac, #79c0ff); outline-offset: 4px; }
     @media (prefers-reduced-motion: reduce) { html .cr-reveal-item.cr-reveal-item { transition: none !important; transform: none; } }
     :where(.cr-still, .cr-still *, .cr-still *::before, .cr-still *::after) { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; }
+    :is(.cr-still, .still) .cr-motion, .cr-motion:is(.cr-still, .still) { animation: none !important; transition: none !important; --cr-tween: none !important; }
+    @media (prefers-reduced-motion: reduce) { .cr-motion { animation: none !important; transition: none !important; --cr-tween: none !important; } }
     :where(.cr-head) { display: grid; gap: 18px; align-content: start; }
     :where(.cr-head > h2) { margin: 0; }
     :where(.cr-lede) { margin: 0; max-width: 1380px; font-size: 34px; color: #c9d1d9; }
@@ -7616,7 +7634,7 @@
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     const soundtrack = soundtracks.get(sfx);
     activeSound = sfx;
-    const services = { h: deckElement, hbib, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, preview, card, definition, acronym, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, preview, card, definition, acronym, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -15778,5 +15796,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, preview, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, icons: semanticIcons, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, preview, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, icons: semanticIcons, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

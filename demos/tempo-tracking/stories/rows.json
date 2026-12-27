@@ -1,0 +1,44 @@
+{
+  "id":"rows",
+  "workflows":["trace"],
+  "status":"illustrative",
+  "spatial":{"candidate":true,"recipe":"planar-spatial-morph","camera-purpose":"View two music box drums from above as their pins unroll into rows.","reason":"Unrolling two cylinders could show cycle length, but hides positions on the far side. A common flat frame axis preserves the exact endpoint comparison."},
+  "intent":{
+    "source":"prompt","provenance":[".github/cracktro.md","Krebs et al. (2015), Figure 1b and Eq. 7"],
+    "problem":"A developer may assume every tempo has an identical set of positions.",
+    "outcome":"Compute which beat-local positions exist before reasoning about possible moves.",
+    "mechanism":"Divide each beat duration by the same frame duration, then probe both rows at the same index.",
+    "beneficiaries":"Developers tracing the two candidate clocks.",
+    "success":["Identify 26 as absent at 120 and present at 100.","Distinguish beat counts from four-beat bar counts."],
+    "questions":["Why does only the slower row contain position 26?"],
+    "evolution":[{"when":"2026-12-26","change":"Separated bar ranges from the beat-local probe to distinguish the two indices."}]
+  },
+  "evidence":[
+    {"id":"E1","level":"mechanism","claim":"Tempo and cycle position form a joint hypothesis.","source":"krebs2015, §2.1"},
+    {"id":"E3","level":"mechanism","claim":"Each frame gets one position at each tempo.","source":"krebs2015, p. 74, Figure 1b, Eq. 7"},
+    {"id":"E12","level":"context","claim":"Two synthetic tempos yield 25 and 30 positions per beat.","source":"deck/rows.js, slots and paint"},
+    {"id":"E13","level":"context","claim":"Whiteley, Cemgil and Godsill described the earlier cyclic pointer.","source":"krebs2015, §1 and reference 20"}
+  ],
+  "narrative":{
+    "patterns":["discovery"],"thesis":"At fixed frame duration, a slower beat has room for more positions.",
+    "structure":"parallel","techniques":["juxtaposition","callback"],
+    "limits":["Exact integer examples only. Having a position does not imply a legal incoming transition."],
+    "beats":[
+      {"assertion":"Both tempos allow the opening position 24.","visual":"Aligned rows under the opening click.","evidence":["E1","E12"]},
+      {"assertion":"A four-beat bar spans 100 or 120 positions.","visual":"Beat buttons advance through the ranges in the bar column.","evidence":["E3","E12","E13"]},
+      {"assertion":"Only the slower beat contains position 26.","visual":"The probe encloses one circle and a gap.","evidence":["E12"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"Unroll the cylinders","metaphor":"music box","mechanics":"Unwrap two 3D drums into countable pin grids.","scores":{"intent":2,"mapping":2,"evidence":2,"surprise":3,"comprehension":1,"originality":3,"feasibility":1},"visual":{"techniques":["3d:planar-spatial-morph"],"composition":"sequential","animation":"morph","scores":{"perception":1,"accuracy":2,"memorability":3,"accessibility":1,"originality":3,"performance":1}}},
+    {"stars":7,"name":"Probe the missing slot","metaphor":"array inspector","mechanics":"Slide a shared index across uneven arrays while watching the full bar ranges.","selected":true,"rationale":"The empty intersection is more precise than drum perspective and more tangible than a table of totals.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},"visual":{"techniques":["unit-chart","big-number"],"composition":"juxtaposed","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":3,"accessibility":3,"originality":2,"performance":3}}},
+    {"stars":5,"name":"Budget sheet","metaphor":"ledger","mechanics":"Compare duration and frame totals by tempo in a table.","scores":{"intent":2,"mapping":2,"evidence":3,"surprise":1,"comprehension":2,"originality":1,"feasibility":3},"visual":{"techniques":["table"],"composition":"single","animation":"progressive-reveal","scores":{"perception":2,"accuracy":3,"memorability":1,"accessibility":3,"originality":1,"performance":3}}}
+  ],
+  "metaphor":{"world":"array inspector","mapping":[{"source":"row","target":"tempo hypothesis"},{"source":"array element","target":"frame position within a beat"},{"source":"out-of-bounds index","target":"nonexistent state at that tempo"}],"mechanics":["visualization: equal-width elements align by index","interaction: one probe tests the same index against both lengths"]},
+  "layout":"Drillable unit chart by question",
+  "interaction":"Step through beats 1–4 and probe 26. Select any beat, move the native range or reset to beat 1 position 24.",
+  "band":{"id":"trace","role":"Establish which states exist before tracing legal successors."},
+  "reconsider":["If tempos yield fractional frame counts, revisit rounding and avoid assuming identical integer beat partitions."],
+  "visualization":{"takeaway":"Only the slower of these two clocks contains position 26.","audience":"Developers comfortable with array indexing but new to tracking.","data":"Two aligned one-based rows of 25 and 30 positions at 20 ms each; four beats per bar.","intent":["comparison"],"patterns":["contrast","overview-to-detail"],"engines":{"considered":["matrix","plot"],"reason":"A rectangular matrix suggests equal valid row lengths. Direct unit marks leave absent cells empty and allow a common probe."},"inventory":"Expands a cropped opening pulse into complete rows before the next slide isolates a fork."},
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":3,"delight":2,"visual":3,"originality":2,"honesty":3,"coherence":3},"tests":{"removal":"Without the probe viewers must count the extra circles themselves.","substitution":"A uniform grid would erase the missing state.","causality":"The probe queries existence, never transition permission.","diversity":"The common index contrasts with a single paused trace and a successor graph.","encoding":"Each circle is one frame and both rows use identical spacing."}}
+}

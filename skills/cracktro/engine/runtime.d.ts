@@ -895,6 +895,8 @@ declare namespace CracktroDeck {
     h: API["h"];
     hbib: API["hbib"];
     s: API["s"];
+    svgLabel: API["svgLabel"];
+    rangeInput: API["rangeInput"];
     letters: API["letters"];
     resetIndex: API["resetIndex"];
     reveal: API["reveal"];
@@ -2107,6 +2109,10 @@ declare namespace CracktroDeck {
     h(tag: string, attrs?: ElementAttrs, ...children: Child[]): HTMLElement | SVGSVGElement;
     /** Create an SVG element in its namespace, preserving camel-cased attributes such as viewBox. */
     s<K extends keyof SVGElementTagNameMap>(tag: K, attrs?: ElementAttrs, ...children: Child[]): SVGElementTagNameMap[K];
+    /** Build literal SVG text labels with shared attributes and per-label overrides. */
+    svgLabel(defaults?: ElementAttrs): (x: number, y: number, value: string | number, attrs?: ElementAttrs) => SVGTextElement;
+    /** Native slider that keeps navigation keys local. Programmatic value changes do not fire onInput. */
+    rangeInput(label: string, options: { min: number; max: number; value: number; step?: number }, onInput?: (value: number) => void): HTMLInputElement;
     letters(text: string, className?: string): HTMLElement;
     resetIndex(): number;
     /** A key cap: `<kbd class="cr-kbd">`. */

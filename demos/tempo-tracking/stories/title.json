@@ -1,0 +1,41 @@
+{
+  "id":"title",
+  "workflows":["trace"],
+  "status":"illustrative",
+  "spatial":{"candidate":true,"recipe":"cutaway-peel","camera-purpose":"Reveal the stopped tooth inside a metronome.","reason":"A metronome cutaway would show a physical mechanism the model does not use. Flat vertical registration ties a sound to one frame without perspective distortion."},
+  "intent":{
+    "source":"prompt","provenance":[".github/cracktro.md","Krebs et al. (2015), §§2.1 and 2.3.1"],
+    "problem":"A developer might treat an observed click as a direct instruction to the tracker.",
+    "outcome":"Predict whether this particular guess can slow on the next frame.",
+    "mechanism":"Pause one observation before the last position and align the click with the watch.",
+    "beneficiaries":"Developers who can tap a pulse but have not built a tracker.",
+    "success":["Name the observation and the guess separately before predicting."],
+    "questions":["Can this clock switch from 120 to 100 immediately?"],
+    "evolution":[{"when":"2026-12-26","change":"Adapted the opening watch into a held prediction with optional math."}]
+  },
+  "evidence":[
+    {"id":"E1","level":"mechanism","claim":"A hidden state pairs tempo and position.","source":"krebs2015, §2.1, pp. 72–73"},
+    {"id":"E12","level":"context","claim":"At 120 BPM the synthetic 20 ms clock uses 25 positions per beat.","source":"deck/title.js, Show the math; krebs2015 Eq. 7"}
+  ],
+  "narrative":{
+    "patterns":["unfinished"],"thesis":"The click is observed, while the tracker guesses both tempo and position.",
+    "structure":"in-medias-res","techniques":["foreshadowing","specificity"],
+    "limits":["A synthetic pause is not a decoded recording. No successor is revealed."],
+    "beats":[
+      {"assertion":"The observer hears a loud click.","visual":"An open diamond sits over a sharp pulse.","evidence":["E1"]},
+      {"assertion":"The current guess is at position 24 of 25.","visual":"An amber circle precedes an unanswered slot.","evidence":["E12"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"Freeze the mechanism","metaphor":"cutaway metronome","mechanics":"Sweep through a 3D escapement and stop the last tooth.","scores":{"intent":2,"mapping":1,"evidence":1,"surprise":3,"comprehension":1,"originality":3,"feasibility":1},"visual":{"techniques":["3d:cutaway-peel"],"composition":"single","animation":"semantic-zoom","scores":{"perception":1,"accuracy":1,"memorability":3,"accessibility":1,"originality":3,"performance":1}}},
+    {"stars":9,"name":"Breakpoint at 24","metaphor":"debugger watch","mechanics":"Align a pulse and a paused index, then leave the next value blank.","selected":true,"rationale":"Unlike a physical escapement or a counter alone, aligned tracks separate what was heard from what was guessed without implying the next move.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},"visual":{"techniques":["timeline","illustration"],"composition":"single","animation":"custom:click-impact","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":2,"performance":3}}},
+    {"stars":5,"name":"Last digit","metaphor":"scoreboard","mechanics":"Hold a giant count beside the tempo.","scores":{"intent":2,"mapping":2,"evidence":2,"surprise":1,"comprehension":2,"originality":1,"feasibility":3},"visual":{"techniques":["big-number"],"composition":"juxtaposed","animation":"none","scores":{"perception":3,"accuracy":2,"memorability":1,"accessibility":3,"originality":1,"performance":3}}}
+  ],
+  "metaphor":{"world":"debugger watch","mapping":[{"source":"input event","target":"heard click"},{"source":"paused index","target":"beat-local position"},{"source":"unexecuted instruction","target":"next observation step"}],"mechanics":["composition: align event and index vertically","interaction: collect a reversible prediction without executing the move"]},
+  "layout":"custom: interrupted watch",
+  "interaction":"Toggle a prediction or clear it by selecting again. Show the math counts slots without giving the answer.",
+  "band":{"id":"intro","role":"Open the unresolved click question."},
+  "reconsider":["Recompute the watch if frame duration changes."],
+  "visualization":{"takeaway":"A click and a clock reading are different kinds of information.","audience":"Developers familiar with tapping a beat.","data":"Synthetic observation and positions 21–24; no measured amplitudes.","intent":["temporal"],"patterns":["contextualization"],"engines":{"considered":["plot","flow"],"reason":"No measured waveform or actual branching yet. An illustrative pulse and four indices avoid a false amplitude scale."},"inventory":"The next slide expands to two full unit rows, then the third shows legal edges."},
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":2,"grounding":3,"significance":2,"metaphor":3,"delight":2,"visual":3,"originality":2,"honesty":3,"coherence":3},"tests":{"removal":"Without the blank next slot the question loses its time horizon.","substitution":"A generic tempo display would not separate observation and guess.","causality":"The pulse triggers no state transition.","diversity":"The cropped trace differs from the following complete rows.","encoding":"The diamond aligns with 24, not the unknown successor."}}
+}

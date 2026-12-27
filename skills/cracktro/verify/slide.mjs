@@ -3,14 +3,15 @@ import createDebug from "../debug.mjs";
 import { isMain } from "../is-main.mjs";
 import { existsSync, readdirSync, readFileSync, statSync, watch } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { deckSource, findLayoutRoot, LAYOUT, loadLayout } from "../build/layout.js";
+import { deckSource, findLayoutRoot, findWorkspace, LAYOUT, loadLayout } from "../build/layout.js";
 import { checkImages } from "../build/images.js";
 import { formatFinding, runLint } from "../build/lint.js";
 import { loadSlides } from "../build/slides.js";
 import { slideSections } from "../edit/reorder.mjs";
 import { startPreview } from "../serve.mjs";
+import { workspace } from "../workspace.mjs";
 import { extractURL, signals as computeSignals } from "../story/rank.mjs";
 import { run as runDiagnose } from "./diagnose.mjs";
 import { checkOverflow, verifyOverflow } from "./overflow.mjs";
@@ -30,7 +31,8 @@ Verify one or more slides end-to-end in a single Chromium browser launch:
   6. Optional story-rank signals & deterministic flags (--signals)
 
 If [url] is omitted (first positional is not http:/https:/file:), starts an
-ephemeral loopback server from the nearest .github/cracktro.md layout.
+ephemeral loopback server from the nearest layout. One-shot workspace checks
+preview the assembled member with its shared runtime.
 
   --root <dir>         Repository root for static lint & auto-serve (default: cwd)
   --out <dir>          Capture PNG frames per slide/step (into <dir>/<theme> if >1 theme)
@@ -232,8 +234,8 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
   } = options;
   if (sheet && !outDir) throw new Error("--sheet requires --out <dir>.");
   const layoutRoot = findLayoutRoot(root);
-  const hasLayout = !!(layoutRoot && existsSync(join(layoutRoot, LAYOUT)));
-  dbg("verify root=%s layoutRoot=%s hasLayout=%s ids=%s themes=%s", root, layoutRoot, hasLayout, ids.length ? ids.join(",") : "(all)", themes.join(","));
+  const layout = layoutRoot && (lint || signals) ? loadLayout(layoutRoot) : null;
+  dbg("verify root=%s layoutRoot=%s hasLayout=%s ids=%s themes=%s", root, layoutRoot, !!layoutRoot, ids.length ? ids.join(",") : "(all)", themes.join(","));
   dbg("options tolerance=%s timeout=%s lint=%s strict=%s diagnose=%s signals=%s out=%s url=%s", tolerance, timeout, lint, strict, diagnose, signals, outDir, options.url || "(auto-serve)");
   const summary = {
     ok: true,
@@ -246,8 +248,8 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
     signals: null,
   };
 
-  if (lint && hasLayout) {
-    const rawLint = runLint({ root: layoutRoot });
+  if (lint && layout) {
+    const rawLint = runLint(layout);
     const filtered = filterLintForSlides(rawLint, ids);
     summary.lint = {
       errors: filtered.errors.length,
@@ -268,7 +270,10 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
   try {
     let url = options.url;
     if (!url) {
-      preview = await startPreview({ cwd: layoutRoot || root, port: 0 });
+      const host = layoutRoot && findWorkspace(layoutRoot);
+      preview = host
+        ? await workspace(["preview", relative(host, layoutRoot) || ".", "--root", host, "--port", "0"])
+        : await startPreview({ cwd: layoutRoot || root, port: 0 });
       url = preview.url;
       dbg("preview started at %s", url);
     }
@@ -353,9 +358,8 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
     if (signals) {
       const signalsStart = Date.now();
       const extract = await extractURL({ url, ids, timeout, browser });
-      dbg("signals extracted records=%d in %dms; layout=%s", extract?.length, Date.now() - signalsStart, hasLayout);
-      if (hasLayout) {
-        const layout = loadLayout(layoutRoot);
+      dbg("signals extracted records=%d in %dms; layout=%s", extract?.length, Date.now() - signalsStart, !!layout);
+      if (layout) {
         const slides = loadSlides(layout.slides);
         const deck = deckSource(layout.deck);
         summary.signals = computeSignals(extract, slides, deck, { ids, assets: checkImages(layout.deck)?.assets });

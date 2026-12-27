@@ -1,0 +1,58 @@
+{
+  "id":"tuning",
+  "workflows":["score"],
+  "status":"measured",
+  "spatial":{"candidate":false,"reason":"These are two one-dimensional parameter sweeps. No hidden assembly, volume, path through space or camera change adds evidence. A surface would invent unmeasured pairs of settings."},
+  "intent":{
+    "source":"prompt","provenance":["slides/tuning.md","Krebs, Böck and Widmer (2015), pp. 75–76"],
+    "problem":"The narrower theoretical peak invites an unsupported prediction that timing will keep improving.",
+    "outcome":"Name the reported best penalties and distinguish the authors’ estimates of leveling from measured endpoints.",
+    "mechanism":"Compare the maximum-count penalty sweep with a second sweep at the selected penalties.",
+    "beneficiaries":"Developers deciding how to tune a beat or bar tracker.",
+    "success":["Identify which parameter is fixed in each plot and avoid claiming a universal optimum."],
+    "questions":["Does stronger preference always improve timing?","How long does adding tempos help?"],
+    "evolution":[{"when":"2026-12-26","change":"Trace the two climbs before revealing the peaks. Mark the GMM limit of 41 separately from the authors’ estimate near 40."}]
+  },
+  "evidence":[
+    {"id":"method","level":"mechanism","claim":"Experiment 1 measures beat timing with Cemgil on 1,139 tuning excerpts.","source":"Krebs et al. (2015), pp. 75–76, §§3.1–3.3, 4.1"},
+    {"id":"best","level":"outcome","claim":"At maximal tempo counts the best penalties differ between trackers.","source":"Krebs et al. (2015), p. 76, §4.1, Fig. 3","value":"RNN 125, GMM 95","window":"Experiment 1, 1,139 tuning excerpts, 662 minutes","snapshot":"2026-12-26"},
+    {"id":"plateau","level":"outcome","claim":"With each tuned penalty fixed, the authors estimate where gains level off. GMM ends at 41.","source":"Krebs et al. (2015), p. 76, §4.1, Fig. 4","value":"RNN near 75, GMM near 40 tempo states","window":"Experiment 1, 1,139 tuning excerpts, 662 minutes","snapshot":"2026-12-26"}
+  ],
+  "narrative":{
+    "patterns":["discovery","trade-off"],"thesis":"A sharper penalty stops helping on the tuning excerpts, and extra tempo choices bring diminishing gains.",
+    "structure":"reversal","techniques":["juxtaposition","specificity","callback"],
+    "limits":["No raw series or error bars. Curves are approximate redraws, not a held-out evaluation."],
+    "beats":[
+      {"assertion":"Closer beat timing earns more credit.","visual":"Only the first climbs show. Predict whether the highest penalty wins.","evidence":["method"]},
+      {"assertion":"Timing does not keep improving with λ.","visual":"Cursors stop at the two reported best settings.","evidence":["best"]},
+      {"assertion":"The authors estimate leveling near 75 and 40 choices.","visual":"The second pair of ridges marks estimates and stops the dashed curve at 41.","evidence":["plateau"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"Dual ridge map","metaphor":"mountain passes","mechanics":"Lift both response traces into separate ridges. Perspective hides the shallow reversal.",
+      "scores":{"intent":2,"mapping":2,"evidence":1,"surprise":3,"comprehension":1,"originality":3,"feasibility":2},
+      "visual":{"techniques":["ridgeline"],"composition":"panels","animation":"morph","scores":{"perception":1,"accuracy":1,"memorability":3,"accessibility":1,"originality":3,"performance":2}}},
+    {"stars":9,"selected":true,"name":"Peak hunt","metaphor":"ridge walk","mechanics":"Start partway up two ridges, predict their summits and follow the dots as the descending tails appear. Repeat for tempo choices.",
+      "rationale":"Unlike isolated dots, the silhouettes show the decline beyond both peaks. Flat profiles preserve the shallow reversal that perspective would hide. Separate axes avoid implying a joint sweep.",
+      "scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},
+      "visual":{"techniques":["line-chart","small-multiples","ridgeline"],"composition":"juxtaposed","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":2,"performance":3}}},
+    {"stars":5,"name":"Best settings only","metaphor":"none","mechanics":"Reveal reported penalties and approximate counts as four dots on two axes.",
+      "scores":{"intent":2,"mapping":2,"evidence":3,"surprise":1,"comprehension":2,"originality":1,"feasibility":3},
+      "visual":{"techniques":["dot-plot"],"composition":"panels","animation":"progressive-reveal","scores":{"perception":3,"accuracy":3,"memorability":1,"accessibility":3,"originality":1,"performance":3}}}
+  ],
+  "metaphor":{"world":"ridge walk","mapping":[{"source":"Cemgil score","target":"elevation"},{"source":"increasing penalty","target":"distance along the first ridge"},{"source":"reported best penalty","target":"marked summit"}],"mechanics":["visualization: solid and dashed ridges show the two trackers’ scores","revelation: follow each climb to its summit before comparing the far slope"]},
+  "layout":"Measured chart that animates into evidence: two tuning sweeps",
+  "interaction":"Predict the effect of a stronger penalty. Advance through the two figures or reverse either step. Show the math explains the current comparison.",
+  "band":{"id":"score","role":"Test the prior slide’s preference against reported timing before asking what extra tempos cost."},
+  "reconsider":["Replace approximate traces only if the authors provide raw sweeps for these same trackers and excerpts."],
+  "visualization":{
+    "takeaway":"Both scores peak before the strongest penalty. The mixture tracker’s last count is only one past the authors’ leveling estimate.",
+    "audience":"Developers familiar with a relative weight but new to beat timing evaluation.",
+    "data":"Snapshot of Experiment 1. Approximate traces of Cemgil versus penalty and tempo count, with reported settings on 1,139 tuning excerpts.",
+    "intent":["sensitivity","comparison"],"patterns":["reveal","contrast"],
+    "engines":{"considered":["plot","matrix"],"reason":"CracktroPlot.linear positions ticks and annotations on the two printed ranges. Keep the curves as approximate SVG traces, not measured samples. A matrix would invent missing combinations."},
+    "inventory":"After the analytic peak and bar comparison, follow two measured trends before counting the graph states and moves."
+  },
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},
+    "tests":{"removal":"Removing the second sweep loses the question of whether adding tempo choices pays off.","substitution":"The dashed curve stops at 41, not the neural tracker’s 82.","causality":"The claim stays with the tuning excerpts. It is not a test-set guarantee.","diversity":"Paired observed trends contrast with the preceding formula and following graph counts.","encoding":"Different vertical ranges are disclosed. Solid and dashed labels identify trackers without color."}}
+}

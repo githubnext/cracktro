@@ -174,7 +174,7 @@ test("starter variants and gallery demos are clean under strict animation lint",
   const demos = readdirSync(gallery).map(name => join(gallery, name)).filter(dir => existsSync(join(dir, ".github/cracktro.md")));
   for (const deck of [join(SKILL_DIR, "starter"), join(SKILL_DIR, "starter/light"), join(SKILL_DIR, "starter/minimal"),
     ...demos]) {
-    assert.deepEqual(lintDeck(deck, undefined, { animations: true }).findings, []);
+    assert.deepEqual(lintDeck(deck, undefined, { animations: true }).findings.filter(f => f.rule !== "css/slide-canvas-theme"), []);
   }
 });
 
@@ -475,6 +475,34 @@ CracktroDeck.slide({
   assert.equal(byRule("css/light-scheme-contrast").length, 3, "flags pale color in scheme:light CSS, reversed light-dark(), and inline style.color");
   assert.equal(byRule("css/min-stage-font-size").length, 1, "flags 10px stage font");
   assert.equal(byRule("css/no-3d-sphere-gradients").length, 1, "flags radial-gradient sphere");
+});
+
+test("lintDeck warns when a full slide background can hide an inherited dark canvas", t => {
+  const ws = makeWorkspace(t);
+  const source = dark => `
+const deck = window.CracktroDeck;
+const css = \`
+  .slide.lab-frame { background: var(--paper); }
+  .slide .panel { background: white; }
+\`;
+deck.create({
+  skins: { academic: { ...deck.skins.academic, scheme: undefined, ${dark} } },
+  skin: "academic", scheme: "auto", css,
+});
+`;
+  const file = ws.write("deck.js", source(""));
+  const warnings = lintDeck(ws.root).warnings.filter(f => f.rule === "css/slide-canvas-theme");
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0].file, file);
+  assert.equal(warnings[0].line, 4);
+  assert.match(warnings[0].message, /non-16:9/);
+
+  ws.write("deck.js", source('dark: { base: [35, 24, 40], pattern: "none", glow: 0 },'));
+  assert.deepEqual(lintDeck(ws.root).warnings.filter(f => f.rule === "css/slide-canvas-theme"), []);
+  ws.write("deck.js", source("").replace('scheme: "auto"', 'scheme: "light"'));
+  assert.deepEqual(lintDeck(ws.root).warnings.filter(f => f.rule === "css/slide-canvas-theme"), []);
+  ws.write("deck.js", source("").replace("var(--paper)", "transparent"));
+  assert.deepEqual(lintDeck(ws.root).warnings.filter(f => f.rule === "css/slide-canvas-theme"), []);
 });
 
 test("lintDeck validates slides.md speaker-note cues, illustrative parity, step counts, copy hygiene, and stubs", t => {
