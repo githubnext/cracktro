@@ -55,7 +55,8 @@ window.CracktroDeck.slide({
     const el = frame({
       id: "draw-envy", kicker: "DIAGNOSIS / 01", title: "Draw envy from the envier",
       lead: "The arrow starts with the person who wants someone else’s bundle.",
-      visual: host, detail: [readout, h("div", { class: "lab-actions" }, toggle, math)],
+      visual: host, previewScene: scenes[0], previewFocus: [.03, .14, .94, .76],
+      detail: [readout, h("div", { class: "lab-actions" }, toggle, math)],
       source: "§2 · printed p.126", synthetic: true,
     });
     const steps = CracktroViz.story({

@@ -27,6 +27,8 @@
     .lab-frame .lab-visual > svg { display: block; width: 100%; max-height: 100%; overflow: visible; }
     .lab-frame .lab-visual svg { font-family: var(--sans); }
     .lab-board svg { display: block; }
+    .lab-board > .lab-board-preview { display: none; }
+    .lab-frame[data-cr-reframe] .lab-board > .lab-board-preview:only-child { display: block; }
     .lab-board text { font: 750 32px var(--sans); }
     .lab-board [data-viz-group="mono"] { font: 650 22px var(--mono); letter-spacing: .045em; }
     .lab-board rect { rx: 14px; fill: var(--lab-paper); stroke: var(--lab-rule); stroke-width: 2; }
@@ -110,7 +112,7 @@
       ],
     },
     captions: window.CracktroCaptions,
-    kit: ({ h, hbib }) => ({
+    kit: ({ h, hbib, preview }) => ({
       board(width, height) {
         const host = h("div", { class: "lab-board", style: { aspectRatio: `${width}/${height}` } });
         const scene = (summary, ...marks) => ({ width, height, summary, marks: marks.flat(Infinity) });
@@ -157,15 +159,22 @@
           },
         };
       },
-      frame({ id, kicker, title, lead, visual, detail, source, synthetic }) {
+      frame({ id, kicker, title, lead, visual, previewScene, previewFocus, detail, source, synthetic }) {
+        if (previewScene) {
+          const opening = window.CracktroViz.svg(previewScene);
+          opening.classList.add("lab-board-preview");
+          opening.setAttribute("aria-hidden", "true");
+          visual.append(opening);
+        }
         return h("section", { class: "slide lab-frame" },
           h("header", { class: "lab-head" },
             h("div", { class: "lab-kicker" }, h("span", { class: "lab-wordmark" }, "ALLOCATION LAB"), ` / ${kicker}`),
-            h(id === "title" ? "h1" : "h2", {}, title)),
+            preview(h(id === "title" ? "h1" : "h2", {}, title), "title", [.05, .05, .90, .24])),
           h("div", { class: "lab-side" },
             h("p", { class: "lab-lead" }, lead),
             h("div", { class: "lab-detail" }, ...(Array.isArray(detail) ? detail : [detail]))),
-          h("div", { class: "lab-visual" }, visual),
+          h("div", { class: "lab-visual" },
+            preview(visual, "visual", [.04, .31, .92, .64], previewFocus)),
           h("footer", { class: "lab-footer" },
             h("span", {}, hbib("lipton-2004", "Lipton et al. · EC 2004"), source ? ` / ${source}` : ""),
             h("span", { class: synthetic ? "lab-tag" : "" }, synthetic ? "SYNTHETIC EXAMPLE" : "THEORETICAL RESULT")));

@@ -83,7 +83,7 @@ window.CracktroDeck.slide({
       kicker: "04 / REPEAT",
       title: "Keep the same cap every round",
       lead: "One fixed ceiling. Predict what the round-two swap does to envy.",
-      visual: host,
+      visual: host, previewScene: scenes[0], previewFocus: [.02, .03, .96, .76],
       detail: [
         ...quiz.controls,
         mathButton("The fixed cap and the rotation budget", [

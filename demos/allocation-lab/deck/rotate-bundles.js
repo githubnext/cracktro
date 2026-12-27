@@ -77,7 +77,8 @@ window.CracktroDeck.slide({
     const el = frame({
       id: "rotate-bundles", kicker: "DIAGNOSIS / 02", title: "Rotate the bundles, not the people",
       lead: "Give each person the bundle at the tip of their chosen envy arrow.",
-      visual: host, detail: [matrix, readout, h("div", { class: "lab-actions" }, toggle, math)],
+      visual: host, previewScene: scenes[0], previewFocus: [.02, .07, .67, .85],
+      detail: [matrix, readout, h("div", { class: "lab-actions" }, toggle, math)],
       source: "§2 · printed p.126 · Lemma 2.2", synthetic: true,
     });
     const steps = CracktroViz.story({

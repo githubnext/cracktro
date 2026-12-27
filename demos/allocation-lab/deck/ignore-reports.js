@@ -93,7 +93,7 @@ window.CracktroDeck.slide({
           { text: "Use Chebyshev’s inequality on each pair, then the union bound across pairs. For every ε > 0 and sufficiently large n, the number of players, maximum envy is bounded at this order with high probability, assuming nonnegative additive values normalized to sum to 1 and a single-good cap α.", math: "O(sqrt(alpha) * n^(1/2 + epsilon))" },
         ]),
       ],
-      visual: host,
+      visual: host, previewScene: scenes[0], previewFocus: [.02, .10, .96, .58],
       source: "§4, Thm. 4.2, pp. 130–131",
       synthetic: true,
     });
