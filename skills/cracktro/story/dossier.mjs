@@ -121,6 +121,10 @@ export function buildStarterDossier({
     workflows,
     status,
     spatial: { candidate: false, reason: "TODO: run the six spatial checks and explain the choice of medium" },
+    engines: {
+      considered: ["animation-graph", "viz"],
+      reason: "TODO: name the runtime engines that compute, paint or time this slide (engine-first.md); justify any remaining hand-drawn SVG or Canvas",
+    },
     intent: {
       source: "inferred",
       provenance: ["slides.md", "repository sources"],

@@ -103,11 +103,12 @@ async function buildMember(context, talk) {
   if (cached?.key === key && existsSync(prior)) {
     const paths = page ? files(prior) : cached.paths.map(name => local(prior, name));
     if (paths.every(existsSync) && cached.digest === fingerprint(prior, paths)) {
-      for (const path of paths) copy(path, join(destination, relative(prior, path)));
+      if (!context.check) for (const path of paths) copy(path, join(destination, relative(prior, path)));
       return { ...cached, reused: true };
     }
   }
 
+  if (context.check) return { reused: false };
   // Never seed the checkout during validation, preview, CI or a trial upgrade.
   if (temporary) {
     const scratch = mkdtempSync(join(dirname(site), "seed-"));
@@ -160,12 +161,12 @@ async function buildMember(context, talk) {
   if (existsSync(join(destination, "og.png"))) html = syncLoaderThumbnail(html, "./og.png");
   writeFileSync(result.indexFile, html);
   const paths = files(destination);
-  return { key, modules: result.modules, digest: fingerprint(destination, paths),
+  return { key, modules: result.modules, ...(context.thumbnails ? { capture: result } : { digest: fingerprint(destination, paths) }),
     ...(!page && { paths: paths.map(path => slash(relative(destination, path))) }) };
 }
 
 // Assemble a fresh tree even on a cache hit. Never overlay a previous deployment.
-export async function assemble({ root, config, shared, talks, release, url, scaffold, force, publish, commit }) {
+export async function assemble({ root, config, shared, talks, release, url, scaffold, force, publish, commit, thumbnails = false, check = false }) {
   const output = local(root, OUTPUT);
   const manifest = local(output, "manifest.json");
   if (existsSync(output) && !existsSync(manifest)) throw new Error(`Unmanaged output: ${output}`);
@@ -177,20 +178,33 @@ export async function assemble({ root, config, shared, talks, release, url, scaf
   try {
     const platform = hash(JSON.stringify([config.release, release.treeSha, hash(readFileSync(import.meta.filename)),
       hash(readFileSync(new URL("../scaffold.mjs", import.meta.url))),
+      thumbnails && ["../thumbnails.mjs", "../verify/shoot.mjs", "../build/slides.js", "../build/deck.js",
+        "../icons/catalog.json", "../icons/registry.js", "../icons/bundle.mjs", "../package-lock.json"]
+        .map(file => hash(readFileSync(new URL(file, import.meta.url)))),
       ENGINE.map(file => hash(readFileSync(engineSource(file))))]));
-    const context = { root, config, site, shared, previous, platform, checked: new Set(), scaffold, scratch: [],
+    const context = { root, config, site, shared, previous, platform, checked: new Set(), scaffold, scratch: [], thumbnails, check,
       url: (url || config.url || "http://localhost/").replace(/\/?$/, "/") };
     const entries = [];
+    const captures = [], outdated = [];
     const modules = new Set();
     for (const talk of talks) {
       try {
-        const { reused, ...entry } = await buildMember(context, talk);
+        const { reused, capture, ...entry } = await buildMember(context, talk);
+        if (check) {
+          if (!reused) outdated.push(talk.id);
+          continue;
+        }
+        if (capture) captures.push({ capture, entry });
         entries.push([talk.page, entry]);
         if (!reused) rebuilt.push(talk.id);
         for (const name of entry.modules) modules.add(name);
       } catch (error) {
         throw new Error(`${talk.id}: ${error.message}`, { cause: error });
       }
+    }
+    if (check) {
+      if (outdated.length) throw new Error(`Missing or outdated thumbnails: ${outdated.join(", ")}. Run workspace.mjs build --thumbnails`);
+      return { rebuilt, cleanup: () => rmSync(temp, { recursive: true }) };
     }
     for (const path of context.scratch) rmSync(path, { recursive: true });
     for (const reserved of ["runtime", "shared", config.gallery?.page]) {
@@ -211,6 +225,18 @@ export async function assemble({ root, config, shared, talks, release, url, scaf
       for (const src of scripts) {
         const path = scriptPath(dir, src);
         if (!inside(site, path) || !existsSync(path)) throw new Error(`${page}: missing staged script ${src}`);
+      }
+    }
+    // Capture only after the shared runtime and resources are available.
+    if (captures.length) {
+      const { publishThumbnails } = await import("../thumbnails.mjs");
+      await publishThumbnails(site, captures.map(item => item.capture));
+      for (const { capture: { stagedDeck }, entry } of captures) {
+        if (entry.paths) {
+          for (const path of files(join(stagedDeck, "thumbnails"))) entry.paths.push(slash(relative(stagedDeck, path)));
+        }
+        const paths = entry.paths ? entry.paths.map(name => local(stagedDeck, name)) : files(stagedDeck);
+        entry.digest = fingerprint(stagedDeck, paths);
       }
     }
     const landing = join(site, config.gallery?.page || "");

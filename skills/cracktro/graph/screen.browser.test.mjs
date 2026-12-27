@@ -140,6 +140,31 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
         out.near = !!s.viewer;
         navigate(0);
         out.far = !!s.viewer;
+        a.stage.dataset.layout = "spatial";
+        s.enter(1); await s.ready(); s.onNext();
+        s.viewer.select("api"); s.viewer.zoom(1.4);
+        const old = s.viewer, gl = old.el.querySelector("canvas").getContext("webgl");
+        const camera = old.camera(), selected = old.describe();
+        s.leave();
+        out.disposed = !s.viewer && gl.isContextLost() && !a.ss.querySelector("canvas");
+        a.ss.dispatchEvent(new Event("cracktro:resume-graphics"));
+        await frames();
+        out.resumed = s.viewer !== old && s.steps()[0] === 1 && !!s.viewer.el.closest(".cg-screen") &&
+          s.viewer.describe() === selected && JSON.stringify(s.viewer.camera()) === JSON.stringify(camera);
+        s.leave();
+        s.enter(-1); await s.ready();
+        out.backward = s.steps()[0] === 2 && s.viewer.renderer === "webgl";
+        s.leave();
+        s.enter(1); s.leave(); await frames();
+        out.cancelled = !s.viewer && !a.ss.querySelector("canvas");
+        const draft = G.slide({ id: "draft", layout: L });
+        a.stage.append(draft.el);
+        let calls = 0;
+        const closest = draft.el.closest.bind(draft.el);
+        draft.el.closest = selector => { calls++; return closest(selector); };
+        draft.el.dispatchEvent(new Event("cracktro:discard-preview"));
+        navigate(1);
+        out.discarded = calls === 0;
         a.stage.remove();
 
         // screen: true keeps its opening: a viewer built in the layer is fitted to the whole window.
@@ -186,6 +211,11 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
     assert.deepEqual(r.left, { layers: 0, inSlide: true, pe: "" }, "leaving puts the viewer back and restores the stage");
     assert.equal(r.near, true, "a spatial mat does not push a neighboring graph out of range");
     assert.equal(r.far, false, "two slides away the viewer is released");
+    assert.equal(r.disposed, true, "spatial leave releases the embedded WebGL viewer immediately");
+    assert.equal(r.discarded, true, "discarded drafts no longer observe deck navigation");
+    assert.equal(r.resumed, true, "parked graph restores its step, selection, camera and screen layer");
+    assert.equal(r.backward, true, "a normal backward visit still starts on the last step");
+    assert.equal(r.cancelled, true, "a late graph load cannot allocate canvases after leave");
     assert.deepEqual(r.whole, { layer: true, fits: true }, "screen: true still opens fitted to the whole window");
     assert.deepEqual(r.home, { layer: true, matches: true }, "a screen: n viewer built in the layer opens on the in-slide framing");
     assert.equal(r.refit, true, "a viewer resting on its home re-fits on resize");

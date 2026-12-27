@@ -16,6 +16,45 @@ test("Waterloo has no animation clocks outside the graph", () => {
   assert.deepEqual(findings.filter(f => f.rule === "deck/animation-clock"), []);
 });
 
+test("the disputed sightline comparison changes the scene and outcome", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium, { ...process.env,
+    CRACKTRO_SHOOT_CHROME_ARGS: [...TEST_STORAGE_ARGS, "--enable-unsafe-swiftshader", process.env.CRACKTRO_SHOOT_CHROME_ARGS].join(" ") });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+  t.after(() => page.close());
+  await page.goto(`http://127.0.0.1:${server.address().port}/demos/waterloo/?lang=en#can-he-see-the-prussians`);
+  const slide = page.locator(".wl-can-he-see-the-prussians.active");
+  const world = slide.locator(".wl-world[data-rendered]");
+  await world.waitFor();
+  const seven = slide.getByRole("button", { name: "7 km" });
+  const eight = slide.getByRole("button", { name: "8 km" });
+  assert.equal(await seven.getAttribute("aria-pressed"), "true");
+  assert.equal(await slide.getByRole("heading", { name: "7 km: hidden" }).isVisible(), true);
+  const before = await world.screenshot();
+  await eight.focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await eight.getAttribute("aria-pressed"), "true");
+  assert.equal(await seven.getAttribute("aria-pressed"), "false");
+  assert.equal(await slide.getByRole("heading", { name: "8 km: visible" }).isVisible(), true);
+  let changed = false;
+  for (let i = 0; i < 10 && !changed; i++) {
+    await page.waitForTimeout(100);
+    changed = !before.equals(await world.screenshot());
+  }
+  assert.ok(changed, "switching distance should redraw the terrain scene");
+  await seven.click();
+  assert.equal(await slide.getByRole("heading", { name: "7 km: hidden" }).isVisible(), true);
+  await page.goto(`http://127.0.0.1:${server.address().port}/demos/waterloo/?lang=fr#can-he-see-the-prussians`);
+  await slide.getByRole("heading", { name: "7 km : cachés" }).waitFor();
+  await slide.getByRole("button", { name: "8 km" }).click();
+  assert.equal(await slide.getByRole("heading", { name: "8 km : visibles" }).isVisible(), true);
+});
+
 test("the cipher scene stays rendered across repeated paints and step changes", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

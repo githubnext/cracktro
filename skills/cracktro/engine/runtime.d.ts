@@ -17,8 +17,10 @@ interface Window {
       slides: CracktroDeck.Slide[]; width: number; height: number; stage: HTMLElement; toolbar: HTMLElement;
       reading?: CracktroDeck.ReadingIndex; spatial?: CracktroDeck.SpatialConfig;
       theme(group: string): CracktroDeck.Theme;
-      previewElement(index: number): HTMLElement;
+      previewElement(index: number, pixels?: number): HTMLElement;
+      thumbnailFor(index: number, pixels: number): HTMLElement | undefined;
       releasePreview(index: number): void;
+      disposePreview(el: HTMLElement): void;
       heading(slide: CracktroDeck.Slide): string;
       locked(slide: CracktroDeck.Slide): boolean;
       select(index: number): void;
@@ -227,13 +229,17 @@ declare namespace CracktroDeck {
       [field: string]: unknown;
     };
   }
+  interface SearchEntry { title: string; body: string; notes: string }
   /** `steps[k - 1]` describes in-slide step k (slides.md `#### Steps`), announced when the step settles. */
   type ReadingIndex = Record<string, ReadingSlide & {
     heading: string; needsDetail?: boolean; captions?: string[]; steps?: string[];
+    search?: SearchEntry;
     preview?: {
       motif: "burst" | "split" | "path" | "code" | "orbit" | "branch" | "wave";
       headline?: string; caption?: string;
       establishing?: boolean; interactive?: boolean; dense?: boolean;
+      /** Generated deck-relative preview candidates, ordered by increasing pixel width. */
+      thumbnail?: { src: string; width: number }[];
     };
     bibliography?: Citation[];
     /** Generated BibTeX entries keyed by the slide's cited reference IDs. */
@@ -1229,6 +1235,8 @@ declare namespace CracktroDeck {
     /** Resolves after resources and fonts; null for an unlocalized deck. Rejects on invalid or failed resources. */
     localization: Promise<LocalizationController | null>;
     slides: Slide[];
+    /** Snapshot a built slide's searchable text for offline publication, without entering it. */
+    searchEntry(id: string): SearchEntry | undefined;
     rows: Row[];
     /** Local learner progress and competency-linked activities; it never gates presentation navigation. */
     learning: LearningApi;
@@ -2917,6 +2925,29 @@ declare namespace CracktroDeck.Sim {
       ramps: { queue: number; merged: number; arrived: number; meter: number }[];
     };
   }
+  type VariationalEstimator = "score" | "score-cv" | "reparam";
+  /** Mean-field Gaussian stochastic variational inference (engine/variational.js, sim/variational.md). */
+  type VariationalConfig = {
+    estimators?: VariationalEstimator[]; samples?: number; draws?: number; maxSteps?: number;
+    schedule?: "adagrad" | "robbins-monro"; rate?: number; delay?: number; forget?: number;
+    start?: { mean?: number[]; sd?: number[] };
+  } & (
+    | { target: "gaussian"; mean: number[]; cov: { values: number[] }[] }
+    | { target: "mixture"; components: { weight: number; mean: number[]; sd: number[] }[] }
+    | { target: "logistic"; x: { values: number[] }[]; y: (0 | 1)[]; priorSd?: number }
+  );
+  interface VariationalRun {
+    estimator: VariationalEstimator; mean: number[]; sd: number[];
+    /** Absent before the first step. `variance` is the summed per-parameter variance of the averaged gradient. */
+    elbo?: number; average?: number; variance?: number;
+    gradient: number[]; draws: number[]; diverged: boolean;
+  }
+  interface VariationalState {
+    target: string; dimension: number; normalized: boolean; samples: number;
+    optimum?: { mean: number[]; sd: number[] };
+    runs: VariationalRun[];
+  }
+  interface VariationalDensityRequest { axes: number[]; lower: number[]; upper: number[]; size: number; at?: number[] }
   interface CreateOptions {
     name?: string;
     slide?: string;
@@ -3056,6 +3087,8 @@ declare namespace CracktroDeck.Sim {
     monteCarlo(config: MonteCarloConfig): { model: string; config: MonteCarloConfig };
     /** Declare a worker-backed 1D finite-volume model for create() or attach(). */
     pde1d(config: Pde1dConfig): { model: string; config: Pde1dConfig };
+    /** Declare a mean-field Gaussian variational inference worker; estimators share draws each step. */
+    variational(config: VariationalConfig): { model: string; config: VariationalConfig };
     create<S = any>(opts: CreateOptions): Handle<S>;
     /** Wraps slide.enter/leave so the slide's simulators start on enter and are closed (then terminated) on leave. */
     attach<T extends Slide>(slide: T, spec: AttachSpec): T & { sims: Group };
