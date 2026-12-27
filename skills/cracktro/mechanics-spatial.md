@@ -1,5 +1,5 @@
 ---
-keywords: spatial layout, graphic novel, two-page spread, preview mode, CracktroDeck.preview, data-cr-preview, camera beats, setLayout, preview-capture, panelsPerSpread
+keywords: spatial layout, graphic novel, two-page spread, panel density, CracktroDeck.preview, data-cr-preview, camera beats, setLayout, preview-capture, panelsPerSpread
 ---
 
 # One story, two presentation layouts
@@ -52,15 +52,19 @@ startup code that inspects all scenes or depends on builder order, set
 
 ## Design a spread
 
-Treat each band as one illustrated scene when it fits. A scene opens as a
-flat two-page spread: read down the left page, then down the right. Keep
+A scene opens as a flat two-page spread: read down the left page, then
+down the right. Keep
 important subjects clear of the center gutter. A single frame can fill the whole spread.
 The automatic layout fits **up to twelve frames per spread**, six per page.
 Full pages mix rows of two or three panels, with wider cells for dense subjects.
 On narrow panels, keep headlines short enough to read in three lines.
 It balances longer bands over multiple spreads in story order and prefers
 to keep examples with their parent. A band header counts as a frame; a build
-doesn't. The next band always starts a new spread.
+doesn't. Automatic layout groups adjacent short bands in story order to aim
+for **at least two panels per page**. A leftover short band can join a larger
+neighbor if it fits. Different camera settings or spread limits, explicit
+breaks and authored boxes keep scenes separate. Use `breakBefore: true` on
+a band's first slide to guarantee a fresh spread.
 
 Before coding the scene, decide what reads **from far away**: a familiar
 shape from the slide, a direction of travel, one short line. Band boundaries,

@@ -44,8 +44,11 @@ test("Allocation Lab illustrates cold spreads and preserves a live allocation ac
   assert.match(await opening.getAttribute("aria-label"), /Fixed cap.*No completed rounds/);
   assert.ok(await opening.locator('[data-viz-id="gauge"]').isVisible());
   assert.equal(await repeat.locator(".lab-board > svg").count(), 1, "the cold graph has not started");
+  const previews = () => stage.locator("[data-preview]").evaluateAll(nodes => nodes.map(node => node.dataset.preview));
+  assert.deepEqual(await previews(), ["title", "draw-envy", "rotate-bundles", "pick-unenvied", "repeat-and-bound"]);
   await press("ArrowRight");
   await stage.locator('[data-preview="choose-the-score"]').waitFor();
+  assert.deepEqual(await previews(), ["choose-the-score", "try-a-misreport", "ignore-reports", "finale", "bibliography"]);
   assert.deepEqual(await position(), chosen);
   await press("ArrowLeft");
   await stage.locator('[data-preview="pick-unenvied"][aria-current="true"]').waitFor();

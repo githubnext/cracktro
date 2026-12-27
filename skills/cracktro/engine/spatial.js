@@ -9,6 +9,7 @@
   const fail = message => { throw new Error(`CracktroDeck.spatial: ${message}`); };
   const gap = .055;
   const maxFrames = 12;
+  const minFrames = 4;
   const ease = t => t * t * (3 - 2 * t);
 
   // Keep the pan moving through a shallow pullback. Framing both panels
@@ -138,7 +139,7 @@
 
   function automatic(items, portrait) {
     if (items.length === 1) return [[0, 0, 1]];
-    if (items.length > 3) {
+    if (items.length >= minFrames) {
       // The focused slide returns to the deck's native aspect.
       return mosaic(items, portrait).map(({ x, y, size, sizeY }) => {
         const side = Math.min(size, sizeY);
@@ -162,6 +163,25 @@
     return portrait ? boxes.map(([x, y, size]) => [y, x, size]) : boxes;
   }
 
+  // Pair short bands first, then tuck any remaining orphan into a neighbor.
+  function mergeBands(runs, shortOnly) {
+    const result = [];
+    for (const run of runs) {
+      const prev = result.at(-1);
+      if (!prev || run.breakBefore || prev.camera !== run.camera ||
+          prev.panelsPerSpread !== run.panelsPerSpread ||
+          prev.items.length + run.items.length > run.panelsPerSpread ||
+          prev.items.some(p => p.box != null) || run.items.some(p => p.box != null)) {
+        result.push(run);
+        continue;
+      }
+      const left = prev.items.length < minFrames, right = run.items.length < minFrames;
+      if (shortOnly ? left && right : left || right) prev.items.push(...run.items);
+      else result.push(run);
+    }
+    return result;
+  }
+
   function compose(story, options = {}, aspect = 16 / 9) {
     if (options.recipe != null && options.recipe !== "graphic-novel") fail("unknown recipe");
     if (options.composition != null && !["automatic", "authored"].includes(options.composition)) fail("unknown composition");
@@ -175,7 +195,7 @@
         if (!["cut", "cinematic"].includes(camera)) fail(`invalid camera for ${group}`);
         if (!Number.isInteger(panelsPerSpread) || panelsPerSpread < 1 || panelsPerSpread > maxFrames)
           fail(`expected panelsPerSpread from 1 to ${maxFrames} for ${group}`);
-        run = { band, camera, panelsPerSpread, items: [] };
+        run = { band, camera, panelsPerSpread, breakBefore: spec.breakBefore, items: [] };
         runs.push(run);
       }
       const establishing = item.header || item.establishing;
@@ -189,7 +209,8 @@
       run.items.push(panel);
     }
     for (const id of Object.keys(options.panels || {})) if (!panels.has(id)) fail(`unknown slide #${id}`);
-    for (const run of runs) for (const items of scenes(run.items, run.panelsPerSpread)) {
+    const groups = options.composition === "authored" ? runs : mergeBands(mergeBands(runs, true), false);
+    for (const run of groups) for (const items of scenes(run.items, run.panelsPerSpread)) {
       const spread = { band: run.band, camera: run.camera, portrait: aspect < 1, items };
       const boxes = automatic(items, aspect < 1);
       for (const [i, panel] of items.entries()) {
