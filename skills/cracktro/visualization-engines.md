@@ -1,5 +1,5 @@
 ---
-keywords: visualization engines, CracktroViz, engine catalog, chart selection, portable geometry, SVG marks, layout worker, semantic selection, graph.viz, visualization laboratory
+keywords: visualization engines, CracktroViz.story, hand-authored scenes, chart selection, portable geometry, SVG marks, layout worker, semantic selection, graph.viz, visualization laboratory
 ---
 
 # Visualization engine catalog
@@ -126,8 +126,31 @@ CracktroDeck.slide({
 });
 ```
 
-`story` returns the existing stepper and [animation graph](animation-graph.md)
-hooks. It lays out 2-64 states once per visit, not per frame. The first is
+Already know the geometry? Pass 2-64 [scenes](#one-contract-no-new-renderer)
+in a single options object instead of an engine and states. This uses the
+same `graph.viz` painter without a layout worker. For example, inside `build`:
+
+```js
+const host = CracktroDeck.h("div", { style: "height:600px" });
+const el = CracktroDeck.h("section", { class: "slide" }, host);
+/** @type {CracktroViz.Scene[]} */
+const scenes = [40, 280].map((x, i) => ({
+  width: 320, height: 160, summary: i ? "Parcel delivered" : "Parcel waiting",
+  marks: [{ id: "parcel", kind: "rect", x, y: 100, width: 24, height: 24,
+    via: i ? [[160, 30]] : undefined }],
+}));
+return { el, group: "light", ...CracktroViz.story({ el, host, scenes,
+  duration: 650, describe: i => scenes[i].summary }) };
+```
+
+Keep the same mark ID to move a mark. For a detour, put `via` on the
+destination circle, rectangle or text mark: these are absolute `[x,y]`
+waypoints for its position (top left for a rectangle), equally spaced in
+reveal progress. An entering mark fades in starting at the first waypoint.
+Omit `via` for straight motion; don't combine it with polar `angles`.
+
+Both forms of `story` return the existing stepper and [animation graph](animation-graph.md)
+hooks. The worker form lays out 2-64 states once per visit, not per frame. The first is
 visible on entry, then each advance samples a `StepRise` track (`duration`
 in ms, default 480). Back steps restore earlier endpoints. Pass `onStep`
 to update a visible explanation. Reduced motion settles the selected step;
@@ -163,7 +186,8 @@ observations silently.
 
 ## Load only what the deck uses
 
-[Scaffold](setup-build.md) detects literal `CracktroViz.story("flow", ...)`,
+[Scaffold](setup-build.md) detects `CracktroViz.story({ host, scenes })`
+as Viz alone. It detects literal `CracktroViz.story("flow", ...)`,
 `CracktroViz.compute("flow", ...)`, `CracktroViz.transform("plot", ...)`,
 `CracktroViz.mount(host, { engine: "flow", states })` and inline `graph.viz`
 configurations, including calls inside template substitutions. It copies the worker, requested
