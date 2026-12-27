@@ -161,7 +161,9 @@ in its CSL record. Include the exact locator and a rights note:
 The footer adds **Show evidence** even with an authored credit. It follows
 `step` and opens the full-size image, credit, locator and source link without
 leaving the slide. Use one citation per chart; repeat `ref` for different
-panels from the same paper. Don't combine `chart` with `display: historical`.
+panels from the same paper. Reserve room for all revealed buttons and credits;
+the footer scrolls horizontally if they don't fit. Don't combine `chart` with
+`display: historical`.
 
 ### Historical image credits
 

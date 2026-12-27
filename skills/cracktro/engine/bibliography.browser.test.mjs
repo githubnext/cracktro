@@ -122,6 +122,23 @@ test("PDF chart evidence follows the reveal and opens the original beside an aut
   assert.equal(await slide.locator("#chart").isVisible(), true);
 });
 
+test("an overflowing citation footer keeps the first chart evidence button reachable", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(new URL("./bibliography.browser.fixture.html?pdfChart#first", import.meta.url).href);
+  await page.addStyleTag({ content: ".cr-bib-footer { max-width: 220px; }" });
+  await page.keyboard.press("ArrowRight");
+  const footer = page.locator(".slide.active .cr-bib-footer");
+  const button = footer.getByRole("button", { name: /Show evidence/ });
+  await button.scrollIntoViewIfNeeded();
+  assert.ok(await footer.evaluate(el => el.scrollWidth > el.clientWidth));
+  assert.ok((await button.boundingBox()).x >= (await footer.boundingBox()).x);
+});
+
 test("historical spotlights share a modal, restore focus and link to the exact bibliography entry", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
