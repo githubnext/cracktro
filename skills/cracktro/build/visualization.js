@@ -181,6 +181,9 @@ export function parseVisualization(lines, { fail, heading, index }) {
   const raw = new Map();
   /** @type {string | undefined} */
   let last;
+  // unknown keys and vocabulary values are reported together so one run lists every fix
+  /** @type {{ index: number, message: string }[]} */
+  const problems = [];
   for (const line of lines) {
     // An indented line continues the previous key's value, like other wrapped fields.
     if (last && /^\s/.test(line.text) && line.text.trim()) {
@@ -191,7 +194,11 @@ export function parseVisualization(lines, { fail, heading, index }) {
     const match = LINE.exec(line.text);
     if (!match || !match[1]) fail(line.index, `Visualization for ${label} must be "key: value" lines: ${line.text.trim()}`);
     const [, key, value] = /** @type {RegExpExecArray} */ (match);
-    if (!KEYS.includes(key)) fail(line.index, `unknown Visualization key "${key}" for ${label} (expected ${KEYS.join(", ")})${suggestion(key, KEYS)}`);
+    if (!KEYS.includes(key)) {
+      problems.push({ index: line.index, message: `unknown Visualization key "${key}" for ${label} (expected ${KEYS.join(", ")})${suggestion(key, KEYS)}` });
+      last = undefined;
+      continue;
+    }
     if (raw.has(key)) fail(line.index, `duplicate Visualization key "${key}" for ${label} (first on line ${/** @type {{ index: number }} */ (raw.get(key)).index + 1})`);
     if (!value) fail(line.index, `empty Visualization ${key} for ${label}`);
     raw.set(key, { index: line.index, value });
@@ -213,13 +220,14 @@ export function parseVisualization(lines, { fail, heading, index }) {
       if (seen.has(value)) fail(entry.index, `duplicate Visualization ${key} "${value}" for ${label}`);
       seen.add(value);
       const error = vocabularyError(key, value, ` in Visualization for ${label}`);
-      if (error) fail(entry.index, error);
+      if (error) problems.push({ index: entry.index, message: error });
     }
     if (key === "slide-type") {
       if (values.length !== 1) fail(entry.index, `Visualization slide-type for ${label} takes exactly one value, found ${values.length}`);
       out[key] = values[0];
     } else out[key] = values;
   }
+  if (problems.length) fail(problems[0].index, problems.map(p => p.message).join("; "));
   const missing = requiredKeys(/** @type {string | undefined} */ (out["slide-type"])).filter(key => !(key in out));
   return /** @type {Visualization} */ ({ ...out, status: missing.length ? "partial" : "classified", missing });
 }

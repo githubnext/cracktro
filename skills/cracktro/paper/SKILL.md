@@ -68,8 +68,9 @@ draft-first path:
    a justified `still` from the [metaphor pass](../metaphors.md#metaphor-pass).
    If a simulation would invent distributions or imply a causal mechanism
    the paper didn't establish, record why and what interaction is lost.
-   Keep that pass outside the served tree and pass it as `--metaphors FILE`
-   to `rank.mjs liveness`. A shorter band or a justified `still` exempts only
+   Keep that pass outside the served tree (not `.cracktro-work/` when the deck
+   serves its root) and pass it as `--metaphors FILE` to both `rank.mjs liveness`
+   and `rank.mjs rank --summary`. A shorter band or a justified `still` exempts only
    the band simulation, not chart motion or the deck-wide 50% live threshold.
    A non-frozen action finale counts as content: two story slides plus a finale
    need two live slides, not one. Document a [short band arc](../setup-layout.md#scaffold)
@@ -82,10 +83,16 @@ draft-first path:
    refinement is inline: the author edits, with no slide-producer children or
    generation journal ([procedure](../story-rank-procedure.md#bounded-refinement)
    steps 2 and 4 apply to assessment-ready runs). After each edit, rerun per-step
-   `verify/slide.mjs` and liveness. Then run `rank.mjs store` so the next round
-   re-judges only changed slides. Adjudicate split scores against the rubric
-   and renders as in [Judge](../story-rank-procedure.md#3-judge), never by a
-   per-key minimum or average. Report the refinement as inline. Check
+   `verify/slide.mjs` and liveness. Before re-ranking, step through each edited
+   slide and check that every step's caption names only marks visible at that step:
+   no gate catches a caption one step ahead of its visuals. Adjudicate split scores
+   against the rubric and renders as in [Judge](../story-rank-procedure.md#3-judge).
+   Never take the lower reviewer score per criterion, and never average: when a
+   render doesn't settle a split, get a third reading. Keep the best version of
+   each slide. If a refined slide scores below its previous best, restore its
+   `deck/<id>.js` and Markdown from the best commit rather than storing the regression.
+   Then run `rank.mjs store` so the next round re-judges only changed slides.
+   Report the refinement as inline. Check
    overflow per step with `verify/slide.mjs`: `ci.mjs` checks initial frames only.
 
 For an assessment-ready deck (including promoting a draft), run the full

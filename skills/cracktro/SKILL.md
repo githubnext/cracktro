@@ -53,7 +53,8 @@ Regenerate exports from the reviewed revision after fixes.
 - **[Engine first](engine-first.md), SVG last.** Workers compute, `CracktroViz`/`CracktroDiagram`
   lay out, Sketch/3D/shaders render, one animation graph times. SVG is the surface engines
   paint, not the plan. Record `engines` per dossier; `card/finish.mjs` fails engine-free,
-  hand-drawn slides without a reason. Data: also `visualization.engines`.
+  hand-drawn slides without a reason. Data: also the dossier JSON's `visualization.engines`
+  (not a key in a slide's `#### Visualization` Markdown field).
 - Before bands: compose original [game soundtrack](soundtrack.md)
   ([hook, groove, action sounds](soundtrack-composition.md)). One tune across holds/navigation.
   Layer parts and one-shots; never restart. Keep actions clear on mute.

@@ -169,7 +169,9 @@ with native MathML, no library).
   `b.classList.add("s-<id>-math"); b.append(h("span", {}, "Show the math"));` with
   `.slide .s-<id>-math { display: inline-flex; gap: 8px; width: auto; height: auto; padding: 6px 14px;
   opacity: 1; color: var(--ui-accent); background: var(--surface); border: 1px solid currentColor;
-  border-radius: 8px; }`. The panel itself is dark, skin-independent chrome.
+  border-radius: 8px; } .slide .s-<id>-math svg { width: 16px; height: 16px; flex: none; }`.
+  Without the icon size, `width: auto` lets the button's SVG grow to the slide width.
+  The panel itself is dark, skin-independent chrome.
 - Localized decks: give each title and step text a resource value; the panel translates them
   and leaves formulas as authored ([localization.md](localization.md#evidence-and-math-panels)).
 
