@@ -4,6 +4,43 @@ import { test } from "node:test";
 import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
 import { workspace } from "../../skills/cracktro/workspace.mjs";
 
+test("Allocation Lab canvas matches its slide paper in both schemes outside 16:9", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const root = resolve(import.meta.dirname, "../..");
+  const { server, url } = await workspace(["preview", "demos/allocation-lab", "--root", root, "--port", "0"]);
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  page.setDefaultTimeout(8000);
+  await page.goto(`${url}#title`);
+  await page.locator(".slide.active.lab-frame").waitFor();
+
+  for (const [scheme, expected] of [
+    ["dark", [35, 24, 40]],
+    ["light", [255, 248, 234]],
+  ]) {
+    await page.evaluate(scheme => CracktroDeck.deck().scheme(scheme), scheme);
+    await page.waitForFunction(scheme => document.documentElement.dataset.scheme === scheme, scheme);
+    const result = await page.waitForFunction(expected => {
+      const canvas = document.querySelector("canvas.cr-bg");
+      if (!canvas?.width || !canvas.height) return false;
+      const pixels = canvas?.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
+      if (!pixels) return false;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] !== expected[0] || pixels[i + 1] !== expected[1] ||
+            pixels[i + 2] !== expected[2] || pixels[i + 3] !== 255) return false;
+      }
+      return true;
+    }, expected);
+    assert.ok(result, `${scheme} canvas should stay flat and match the slide paper`);
+    assert.equal(await page.locator(".slide.active.lab-frame").evaluate(slide => getComputedStyle(slide).backgroundColor),
+      `rgb(${expected.join(", ")})`);
+  }
+});
+
 test("Allocation Lab illustrates cold spreads and preserves a live allocation across layouts", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
