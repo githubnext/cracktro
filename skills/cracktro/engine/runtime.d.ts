@@ -259,9 +259,8 @@ declare namespace CracktroDeck {
     nodes: Concept[];
     edges: { source: string; target: string; label: string }[];
   }
-  /** One automatic checkpoint: the row it closes, the ontology edges (by index) it asks about, the concepts last taught in that row and every concept taught up to it. */
+  /** The deck-wide review pool: relationship indices, concepts with summaries, and all public concept IDs for answer choices. */
   interface CheckpointPlan {
-    band: number;
     edges: number[];
     concepts: string[];
     known: string[];

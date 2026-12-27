@@ -97,7 +97,7 @@ test("the starter directory opens staged demos in new tabs with working presente
   page.setDefaultTimeout(7500);
   const [checkpoint] = await Promise.all([
     page.waitForResponse(`${url}runtime/checkpoint.js`),
-    page.goto(`${starterUrl}#checkpoint-cite`),
+    page.goto(`${starterUrl}#checkpoint`),
   ]);
   assert.ok(checkpoint.ok());
   await page.locator(".slide.active .ck-q").waitFor();

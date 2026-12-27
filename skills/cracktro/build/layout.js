@@ -111,8 +111,8 @@ export function ontologyFile(root, mode = "off") {
   return mode === "on" ? join(root, ONTOLOGY) : undefined;
 }
 
-// The layout's `checkpoints` key: `on` adds automatic checkpoint slides that quiz the viewer on the ontology's
-// relationships at the end of each band (checkpoints.md). It needs `ontology: on`. The deck page mirrors it as
+// The layout's `checkpoints` key: `on` adds a deck-wide review from the published ontology (checkpoints.md).
+// It needs `ontology: on`. The deck page mirrors it as
 // <meta name="cracktro-checkpoints"> for the runtime.
 export function checkpointsMode(value = "off", ontology = "off") {
   if (value !== "on" && value !== "off") throw new Error("cracktro: checkpoints must be on or off");
