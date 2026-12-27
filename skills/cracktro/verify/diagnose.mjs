@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
+import createDebug from "../debug.mjs";
 // Agent-facing presentation diagnostics: drives engine/diagnose.js (CracktroDeck.deck().diagnose()) in headless
 // Chromium and prints compact JSON. See ../diagnose.md for the address format, finding kinds and limitations.
 import { readFile, mkdir, writeFile } from "node:fs/promises";
@@ -7,6 +8,8 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
+
+const log = createDebug("cracktro:diagnose");
 
 export const HELP = `Usage: node <skill-dir>/verify/diagnose.mjs <url> <command> [args] [options]
 
@@ -77,6 +80,7 @@ export function parseCLI(args) {
   if (!Number.isSafeInteger(limit) || limit <= 0 || !Number.isSafeInteger(samples) || samples < 0 || !Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--limit and --timeout must be positive integers and --samples a non-negative integer.");
   if (values.filter) new RegExp(values.filter, "i");
   if (command === "city") cityQuery(rest, limit);
+  log("command %s: %d args, limit %d, samples %d, timeout %dms, axe %s, strict %s", command, rest.length, limit, samples, timeout, !!values.axe, !!values.strict);
   url.searchParams.set("diagnose", "");
   let advance;
   if (values.wall != null || values.game != null) {
@@ -86,6 +90,7 @@ export function parseCLI(args) {
     if (!raw.trim() || !Number.isFinite(seconds) || seconds < 0 || seconds > 3600)
       throw new Error("City seconds must be between 0 and 3600.");
     advance = values.wall != null ? { wall: seconds } : { game: seconds };
+    log("city time advance: %s %ds", values.wall != null ? "wall" : "game", seconds);
     url.searchParams.set("cityTime", "");
   }
   return {
@@ -123,6 +128,7 @@ const slim = (findings, o) => findings.filter(f => (!o.errorsOnly || f.severity 
 /** Opens the deck with ?diagnose, waits for it to settle and passes `call(method, ...args)` into diagnose.js. */
 export async function withDiagnostics({ url, timeout = 15000, axe, theme = "light", chromium, browser, viewport = { width: 1280, height: 720 } }, visit) {
   const ownBrowser = !browser;
+  log(() => ["opening %s%s (%s browser, theme %s, timeout %dms)", new URL(url).host, new URL(url).pathname, ownBrowser ? "own" : "external", theme, timeout]);
   if (ownBrowser) {
     chromium ||= await loadPlaywright();
     browser = await launchBrowser(chromium);
@@ -132,21 +138,32 @@ export async function withDiagnostics({ url, timeout = 15000, axe, theme = "ligh
     page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "no-preference" });
     await page.emulateMedia({ colorScheme: theme });
     page.setDefaultTimeout(timeout);
+    const started = Date.now();
     const response = await page.goto(url, { waitUntil: "load", timeout });
+    log("loaded in %dms: response ok %s", Date.now() - started, response ? response.ok() : "n/a");
     if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
-    if (axe) await page.addScriptTag({ content: await readFile(axe, "utf8") });
+    if (axe) {
+      await page.addScriptTag({ content: await readFile(axe, "utf8") });
+      log("injected axe-core from %s", axe);
+    }
     await page.waitForFunction(() => window.CracktroDeck?.deck?.(), null, { timeout });
+    log("deck ready after %dms", Date.now() - started);
     const bounded = async (label, run) => {
       let timer;
+      const began = Date.now();
       try {
         return await Promise.race([
           run(),
           new Promise((_, reject) => {
-            timer = setTimeout(() => reject(new Error(`Diagnostic ${label} timed out after ${timeout} ms.`)), timeout);
+            timer = setTimeout(() => {
+              log("diagnostic %s timed out after %dms", label.split(" ")[0], timeout);
+              reject(new Error(`Diagnostic ${label} timed out after ${timeout} ms.`));
+            }, timeout);
           }),
         ]);
       } finally {
         clearTimeout(timer);
+        log("diagnostic %s took %dms", label.split(" ")[0], Date.now() - began);
       }
     };
     await page.evaluate(async timeout => {
@@ -163,7 +180,11 @@ export async function withDiagnostics({ url, timeout = 15000, axe, theme = "ligh
       () => page.evaluate(async ([method, args]) => (await window.CracktroDeck.deck().diagnose())[method](...args), [method, args]),
     );
     return await visit({ page, call });
+  } catch (error) {
+    log("diagnostics failed: %s", error.name);
+    throw error;
   } finally {
+    log("closing %s browser", ownBrowser ? "own" : "external");
     if (ownBrowser) await browser.close();
     else await page?.close?.();
   }
@@ -194,6 +215,7 @@ export async function run(o, { chromium, browser } = {}) {
       case "scan":
       case "describe": {
         const ids = o.args.length ? o.args : (await call("list")).map(s => s.id);
+        log("%s over %d slides (%s)", o.command, ids.length, o.args.length ? "requested" : "all");
         const slides = [];
         for (const id of ids) {
           const r = await call(o.command, id, { samples: o.samples, maxSteps: 50 });
@@ -217,6 +239,7 @@ export async function run(o, { chromium, browser } = {}) {
           await mkdir(dirname(file), { recursive: true });
           await writeFile(file, Buffer.from(dataUrl.slice(prefix.length), "base64"));
           output = { ...metadata, file };
+          log("city screenshot written to %s", file);
         }
         bad = (output.cities ?? []).reduce((n, c) => n + (c.errors || 0), 0);
         break;
@@ -227,9 +250,11 @@ export async function run(o, { chromium, browser } = {}) {
         await mkdir(dirname(out), { recursive: true });
         await page.screenshot({ path: out });
         output = { ...at, file: out };
+        log("screenshot written to %s", out);
         break;
       }
     }
+    log("%s finished: %d errors, %d warnings, strict %s", o.command, bad, warn, !!o.strict);
     return { output, exitCode: bad || (o.strict && warn) ? 1 : 0 };
   });
 }
@@ -248,8 +273,10 @@ if (isMain(import.meta.url)) {
       const { output, exitCode } = await run(options);
       console.log(compact(output, options.pretty));
       process.exitCode = exitCode;
+      log("exit code %d", exitCode);
     } catch (error) {
       console.error(`cracktro diagnose: ${error.message}`);
+      log("aborted: %s", error.name);
       process.exitCode = 2;
     }
   }
