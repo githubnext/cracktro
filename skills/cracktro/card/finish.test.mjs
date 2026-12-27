@@ -48,6 +48,24 @@ test("a wrong dossier and unverifiable evidence stop before the browser", t => {
   assert.doesNotMatch(result.stdout, /verify|reading|Commit candidates/);
 });
 
+test("engine-free hand-drawn slides need a dossier engine decision before evidence", t => {
+  const { read, write, run } = fixture(t);
+  const js = "public/talk/deck/title.js";
+  const marks = Array.from({ length: 24 }, (_, i) => `s("circle", { cx: ${i}, cy: 0, r: 1 })`).join(",\n");
+  write(js, `${read(js)}\nwindow.CracktroDeck.slide({ id: "unused-marks", build: ({ s }) => [${marks}] });\n`);
+  const bare = run("title");
+  assert.equal(bare.status, 1);
+  assert.match(bare.stderr, /^FAIL engines: #title: none; 2\d hand-drawn primitives \(budget 20\) and no dossier engines record/);
+  assert.doesNotMatch(bare.stdout, /evidence/);
+
+  const dossier = JSON.parse(readFileSync(here("../story/examples/delight.json"), "utf8"));
+  const story = "title-story.json";
+  write(story, JSON.stringify({ ...dossier, id: "title",
+    engines: { considered: ["viz", "sketch"], reason: "Hand-placed glyph grid; neither layout preserves the counted arrangement." } }));
+  const justified = run("title", "--story", story);
+  assert.match(justified.stdout, /^PASS engines: none; 2\d hand-drawn primitives; bespoke drawing justified/m);
+});
+
 test("@browser finish checks both themes and refreshes only the target; shared scores never stage files or change captions", async t => {
   let chromium;
   try {
@@ -65,11 +83,11 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const lines = result.stdout.trim().split("\n");
   assert.deepEqual(lines.map(l => l.split(":")[0]), [
-    "PASS syntax", "PASS story-check", "SKIP evidence", "PASS verify", "PASS reading",
+    "PASS syntax", "PASS story-check", "PASS engines", "SKIP evidence", "PASS verify", "PASS reading",
     "SKIP rank-total", "Commit candidates", "PASS title",
   ]);
-  assert.match(lines[3], /title pref=light ok .*title pref=dark ok /);
-  const report = JSON.parse(readFileSync(lines[3].split("; ").at(-2), "utf8"));
+  assert.match(lines[4], /title pref=light ok .*title pref=dark ok /);
+  const report = JSON.parse(readFileSync(lines[4].split("; ").at(-2), "utf8"));
   assert.deepEqual(report.signals.records.map(r => r.id), ["title"]);
   assert.deepEqual(Object.keys(report.diagnose.themes), ["light", "dark"]);
   assert.ok(existsSync(report.sheets[0]));
@@ -83,8 +101,8 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   const captions = read("public/talk/captions.js");
   assert.match(captions, /New opening/);
   assert.doesNotMatch(captions, /Pending neighbour/);
-  assert.match(lines[6], /public[\\\/]+talk[\\\/]+deck[\\\/]+title\.js.*slides[\\\/]+title\.md/);
-  assert.doesNotMatch(lines[6], /captions\.js|first-idea|verify\.json/);
+  assert.match(lines[7], /public[\\\/]+talk[\\\/]+deck[\\\/]+title\.js.*slides[\\\/]+title\.md/);
+  assert.doesNotMatch(lines[7], /captions\.js|first-idea|verify\.json/);
 
   execFileSync("git", ["init", "-q"], { cwd });
   write(".gitignore", ".cracktro-work/\n");

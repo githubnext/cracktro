@@ -141,6 +141,7 @@
     return root.CracktroDeck;
   }
 
+  const suspend = Symbol("suspend treemap canvas");
   function view(container, input, options = {}) {
     const { h } = ui(), doc = container.ownerDocument;
     const model = normalize(input);
@@ -166,7 +167,7 @@
     }
     container.append(host, themeProbe);
     let current = model.root, selected = null, camera = { x: 0, y: 0, k: 1 }, history = [null], cursor = 0;
-    let width = 1, height = 1, drawn = [], frame = 0, destroyed = false, overlay = null, marker = null, returnFocus = null;
+    let width = 1, height = 1, drawn = [], frame = 0, destroyed = false, suspended = false, overlay = null, marker = null, returnFocus = null;
     let entrance = null, hovered = null, cameraMotion = null, tooltipTarget = null, tooltipTile = null, holdTimer = 0;
     const listeners = [];
     const on = (el, event, fn, opts) => { el.addEventListener(event, fn, opts); listeners.push(() => el.removeEventListener(event, fn, opts)); };
@@ -187,7 +188,7 @@
     const formatValue = (value, node) => options.formatValue ? options.formatValue(value, node) : value.toLocaleString();
     const summary = node => `${node.label}: ${formatValue(node.total, node)} (${node.leaves.toLocaleString()} ${options.leafLabel || "leaves"})`;
     const announce = () => { info.textContent = `${summary(selected || current)}${current.total === 0 ? ". No positive values to display." : ""}`; };
-    const schedule = () => { if (!frame && !destroyed) frame = root.requestAnimationFrame(draw); };
+    const schedule = () => { if (!frame && !destroyed && !suspended) frame = root.requestAnimationFrame(draw); };
     const reducedMotion = () => options.motion === false || ui().reducedMotion();
     function hideTooltip() {
       tooltip.hidden = true; tooltipTile = null;
@@ -306,6 +307,7 @@
       if (cameraMotion) schedule();
     }
     function resize() {
+      if (suspended || destroyed) return;
       hideTooltip();
       const w = Math.max(1, canvas.clientWidth), hh = Math.max(1, canvas.clientHeight);
       cameraMotion = null;
@@ -510,6 +512,18 @@
       home: () => focus(null), fit, zoom, find, fullscreen,
       isFullscreen: () => !!overlay, current: () => current.id, camera: () => ({ ...camera }),
       stats: () => ({ nodes: model.nodes.length, drawn: drawn.length }),
+      [suspend](off) {
+        if (destroyed || suspended === off) return;
+        suspended = off;
+        if (off) {
+          observer.disconnect();
+          canvas.width = canvas.height = 0;
+          drawn = [];
+        } else {
+          observer.observe(canvas);
+          resize();
+        }
+      },
       cancel() {
         root.clearTimeout(holdTimer); hideTooltip();
         root.cancelAnimationFrame(frame); frame = 0; cameraMotion = null;
@@ -535,15 +549,34 @@
       style: "position:relative;width:100%;height:100%;",
     });
     let viewer = null;
+    const park = () => {
+      viewer?.fullscreen(false); viewer?.cancel();
+      viewer?.[suspend](true);
+      el.closest(".slide")?.addEventListener("cracktro:resume-graphics", resume, { once: true });
+    };
+    const resume = () => {
+      const owner = el.closest(".slide");
+      owner?.removeEventListener("cracktro:resume-graphics", resume);
+      if (owner?.hasAttribute("data-cr-graphics-parked")) return park();
+      owner?.addEventListener("cracktro:suspend-graphics", park, { once: true });
+      viewer ||= view(el, options.data, { ...options, screen: false, label: options.title });
+      viewer[suspend](false);
+      if (options.screen) viewer.fullscreen(true);
+    };
     return {
       id: options.id, group: options.group || "treemap", el, notes: options.notes, reading: options.reading,
       get viewer() { return viewer; },
-      enter() {
-        viewer ||= view(el, options.data, { ...options, screen: false, label: options.title });
-        if (options.screen) viewer.fullscreen(true);
+      enter: resume,
+      leave() {
+        el.closest(".slide")?.removeEventListener("cracktro:suspend-graphics", park);
+        if (el.closest('.stage[data-layout="spatial"]')) return park();
+        viewer?.fullscreen(false); viewer?.cancel();
       },
-      leave() { viewer?.fullscreen(false); viewer?.cancel(); },
-      destroy() { viewer?.destroy(); viewer = null; },
+      destroy() {
+        el.closest(".slide")?.removeEventListener("cracktro:suspend-graphics", park);
+        el.closest(".slide")?.removeEventListener("cracktro:resume-graphics", resume);
+        viewer?.destroy(); viewer = null;
+      },
     };
   }
 

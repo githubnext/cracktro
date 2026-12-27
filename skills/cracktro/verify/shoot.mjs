@@ -285,28 +285,37 @@ export async function captureSlides(page, slides, { outDir, timeout = 10000, max
   } });
 }
 
+export async function capturePreview(page, id) {
+  const search = await page.evaluate(id => window.CracktroDeck.deck().searchEntry?.(id), id);
+  const png = await page.locator(".stage").first().screenshot({ animations: "disabled" });
+  return { search, png };
+}
+
+export async function resizePng(page, png, width) {
+  const dataUrl = await page.evaluate(async ({ png, width }) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const scale = Math.min(1, width / image.naturalWidth);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not create screenshot resize canvas.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/png");
+  }, { png: png.toString("base64"), width });
+  const prefix = "data:image/png;base64,";
+  if (typeof dataUrl !== "string" || !dataUrl.startsWith(prefix)) throw new Error("Could not resize screenshot.");
+  return Buffer.from(dataUrl.slice(prefix.length), "base64");
+}
+
 export async function resizeFrames(browser, frames, width) {
   if (!Number.isSafeInteger(width) || width <= 0 || width > 1280) throw new Error("Frame width must be a positive integer no greater than 1280.");
   const page = await browser.newPage({ deviceScaleFactor: 1 });
   try {
     for (const { path } of frames) {
-      const png = await readFile(path, "base64");
-      const dataUrl = await page.evaluate(async ({ png, width }) => {
-        const image = new Image();
-        image.src = `data:image/png;base64,${png}`;
-        await image.decode();
-        const scale = Math.min(1, width / image.naturalWidth);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(image.naturalWidth * scale);
-        canvas.height = Math.round(image.naturalHeight * scale);
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("Could not create screenshot resize canvas.");
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        return canvas.toDataURL("image/png");
-      }, { png, width });
-      const prefix = "data:image/png;base64,";
-      if (typeof dataUrl !== "string" || !dataUrl.startsWith(prefix)) throw new Error(`Could not resize screenshot: ${path}`);
-      await writeFile(path, Buffer.from(dataUrl.slice(prefix.length), "base64"));
+      await writeFile(path, await resizePng(page, await readFile(path), width));
     }
   } finally {
     await page.close();
