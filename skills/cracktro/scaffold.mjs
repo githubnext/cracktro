@@ -139,7 +139,7 @@ export function validateDeckSources(root, deckDir, slidesFile, { localization = 
 export const CORE_ENGINE = [
   "runtime.js",
   "runtime.d.ts",
-  "viz.d.ts", "sketch.d.ts",
+  "viz.d.ts", "sketch.d.ts", "cracktrocad.d.ts",
   "localization.js",
   "slide-worker.js",
   "animation.js",
@@ -226,6 +226,9 @@ export const OPTIONAL_ENGINE = {
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
   "3d": { files: ["cracktro3d.js", ...shaderFiles], uses: ["Cracktro3D", "cracktro3d.js", "scene3D"] },
+  // Parametric mechanical models (cracktrocad.md): compiled in the browser into one Cracktro3D scene.
+  // Only the annotation half of Sketch: an authored deck/sketch.js helper stays untouched.
+  cad: { files: ["cracktrocad.js", "sketch-value.js", "sketch-geometry.js", "sketch-annotations.js"], uses: ["CracktroCAD", "cracktrocad.js"], needs: ["3d"] },
   voxels: { files: ["voxels.js", "voxel-bricks.js", "voxel-worker.js", "voxel-patches.js", "voxel-writer.js",
     ...["raycast.vert", "raycast.frag", "write.vert", "write.frag", "city.glsl", "replace.glsl"].map(file => `assets/voxels/${file}`)],
     uses: ["CracktroVoxels", "voxels.js"], needs: ["3d"] },
@@ -333,6 +336,7 @@ export function optionalModules(sources = "", selected = []) {
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
   detectVisualizations(sources, add);
   if (/\bvisual["']?\s*:\s*["']voxels["']/.test(sources)) add("voxels");
+  if (/\bscene3D\b/.test(sources) && /\bcad["']?\s*:|[{,]\s*cad\s*[,}]/.test(sources)) add("cad");
   if (/\bgraph\b/.test(sources)) {
     detectGraphOutputs(sources, add);
     if (/\bshader["']?\s*:|[{,]\s*shader\s*[,}]/.test(sources)) add("shaders");
@@ -340,7 +344,7 @@ export function optionalModules(sources = "", selected = []) {
   }
   // RepoTown is also a common slide title. Match the game global, not prose.
   if (/\b(?:window|globalThis|self)\s*\??\.\s*RepoTown\b|\bRepoTown\s*(?:\??\.[\w$]|\[|\?\.\[)/.test(sources)) add("repotown");
-  for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(3d|graph|ontology|kinetic|repotown|uas|shader)\1/g)) add(match[2] === "shader" ? "shaders" : match[2]);
+  for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(3d|cad|graph|ontology|kinetic|repotown|uas|shader)\1/g)) add(match[2] === "shader" ? "shaders" : match[2]);
   for (const name of selected) add(name);
   return Object.keys(OPTIONAL_ENGINE).filter(name => names.has(name));
 }

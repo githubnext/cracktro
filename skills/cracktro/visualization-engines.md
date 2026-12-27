@@ -217,6 +217,7 @@ CSS and SVG rendering. No new runtime packages or external services.
 | `demos/ocean-carbon/deck/carbon-lab.js` | Use Plot's signed stacks, fixed scales, rectangles and ticks for budgets. Keep carbon units, evidence and the conservation explanation with the slide. |
 | [Sim](simulator.md), [statistics](simulator-statistics.md) and model workers | Keep simulation time, random streams, online moments and trial histories in Sim. Feed recorded states to Field, Dynamics and Decision. Plot's default quantile matches Sim's nearest rank. |
 | [MSAGL graph worker](graph.md), [treemap viewer](treemap.md), [technical diagrams](technical-diagrams.md) | Keep graph routing and large interactive viewers for exploration, diagrams for authored structures. Use Matrix or Hierarchy when an explanation needs portable keyed endpoints. |
+| [CAD](cracktrocad.md) | Use for dimensioned parts, housings and exploded assemblies instead of hand-built meshes. |
 | [3D](cracktro3d.md) and [animation](animation-graph.md) | Reuse the existing scene, worker clock, observations, seek and still lifecycle. Add depth only when it answers a second question. |
 
 ## Visualization laboratory

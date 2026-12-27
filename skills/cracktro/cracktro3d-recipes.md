@@ -24,6 +24,9 @@ reuse its graph and change the mapping.
 | Do the hidden paths connect? | [section-reveal](cracktro3d/recipes/section-reveal.md) | shell → half section → trace | [Directed block](cracktro3d/recipes/deck/section-reveal.js) |
 | How far does one alert travel? | [semantic-propagation](cracktro3d/recipes/semantic-propagation.md) | origin → neighbors → second ring | [Accepted states](cracktro3d/recipes/deck/semantic-propagation.js) |
 
+For mechanical parts, housings and dimensioned drawings in any of these
+studies, declare a [CracktroCAD](cracktrocad.md) model instead of meshes.
+
 For the last three [CracktroVoxels](voxels.md) studies, rerun scaffold with
 `--with voxels`; add `art-direction` for the section study. Check the smallest
 gap or channel at presentation size before reusing their coarse fixed viewport.

@@ -6793,6 +6793,7 @@
   /** @type {Record<CracktroDeck.LazyEngineId, [string, string][]>} */
   const engineScripts = {
     "3d": [["cracktro3d.js", "Cracktro3D"]],
+    cad: [["cracktrocad.js", "CracktroCAD"]],
     shader: [["shaders.js", "CracktroShaders"]],
     graph: [["graph.js", "CracktroGraph"]],
     ontology: [["graph.js", "CracktroGraph"], ["ontology.js", "CracktroOntology"]],
@@ -6829,7 +6830,7 @@
     const base = new URL(".", RUNTIME_SRC || location.href).href;
     const load = async () => {
       for (const [file, name] of engineScripts[id])
-        if (!Reflect.get(window, name)) await loadEngineScript(file, name, base, id === "3d" || id === "shader" ? "module" : undefined);
+        if (!Reflect.get(window, name)) await loadEngineScript(file, name, base, ["3d", "cad", "shader"].includes(id) ? "module" : undefined);
     };
     /** @type {ReturnType<CracktroDeck.LazyEngineOptions["mount"]> | undefined} */
     let inner;
@@ -6889,6 +6890,12 @@
   /** @type {CracktroDeck.API["scene3D"]} */
   function scene3D(el, scene, options = {}) {
     ambientScenes.set(el, scene);
+    const cad = Reflect.get(scene, "cad");
+    if (cad !== undefined) {
+      const extra = Object.keys(scene).filter(key => key !== "cad");
+      if (extra.length) throw new TypeError(`CracktroDeck.scene3D: cad replaces the native scene; remove ${extra.join(", ")}`);
+      return sampledEngine("cad", el, cad, options);
+    }
     return sampledEngine("3d", el, scene, options);
   }
 
@@ -6897,7 +6904,7 @@
     return sampledEngine("shader", el, effect, options);
   }
 
-  /** @param {"3d"|"shader"} id
+  /** @param {"3d"|"cad"|"shader"} id
    * @param {HTMLElement} el
    * @param {object} scene
    * @param {{host?: HTMLElement}} options
@@ -7008,7 +7015,7 @@
   });
   const graphOutputs = Object.freeze({
     shader: surface(shader, field => !!field?.shader, "shader preset or effect"),
-    scene3D: surface(scene3D, scene => Array.isArray(scene?.objects), "scene3D.objects"),
+    scene3D: surface(scene3D, scene => Array.isArray(scene?.cad?.parts ?? scene?.objects), "scene3D.objects or scene3D.cad.parts"),
     viz: Object.freeze({
       accepts: value => !!value?.host, expected: "visualization host", input: "SlideFrame", output: "svg",
       lifecycle: "visit", evaluation: "on sample", determinism: "keyed layouts and applied signals",

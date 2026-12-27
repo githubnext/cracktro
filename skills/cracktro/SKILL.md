@@ -277,6 +277,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | [Art direction](art-direction.md) | Optional composition, staging and review for 2D, spatial or hybrid scenes. |
 | [Hybrid 2D/3D](cracktro3d-recipes.md#hybrid-transitions) | Preserve identity through depth between flat views. |
 | [cracktro3d.md](cracktro3d.md) | WebGL2 API · lifecycle, graph, simulation, materials, native passes and performance. |
+| [cracktrocad.md](cracktrocad.md) | CracktroCAD: parametric mechanical parts, housings, blueprints, dimensions, sketch annotations, shader finishes, exploded assemblies. |
 | [voxels.md](voxels.md) | CracktroVoxels: layers, sections, propagation in bounded GPU volumes. |
 | `kinetic.md` · `treemap.md` | Animated code · weighted trees. |
 | `github-usage-mining.md` | Issue/PR metrics. Analysis-only reports skip deck layout and authoring. |

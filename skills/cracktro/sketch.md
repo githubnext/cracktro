@@ -140,6 +140,8 @@ mark or diagram node), text `Range`, SVG point or `{x,y,width,height}`.
 A callback may read the latest simulation pose, return `null` when hidden,
 or return `{ host: ctx.canvas, point: ctx.anchor("gear", local) }` in
 [Cracktro3D's after pass](cracktro3d.md#technical-illustration).
+For mechanical parts, declare the marks as data in
+[CAD annotations](cracktrocad.md#annotations).
 The overlay converts screen bounds through its inverse screen matrix.
 
 Use `kind` `underline`, `highlight`, `strike`, `correction`, `cross`,
