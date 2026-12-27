@@ -17,6 +17,11 @@ const many = Array.from({ length: 20 }, (_, i) => ({
 const first = h("section", { class: "slide" }, h("h1", {}, "First claim"), h("p", { id: "chart", "data-step": 1 }, "Chart"));
 const exported = { paper: '@article{paper,\n  title = {{An example <paper>}}\n}\n', data: '@misc{data,\n  title = {{Observations}}\n}\n' };
 const params = new URLSearchParams(location.search);
+if (params.has("pdfChart")) {
+  window.CracktroImages = { assets: [{ id: "fig-2", path: "assets/avatars/beacon.jpg",
+    width: 160, height: 160, source: "authentic", alt: "Original Figure 2" }] };
+  Object.assign(paper, { chart: "fig-2", locator: "page 3, Figure 2", note: "CC BY 4.0", step: 1 });
+}
 if (params.has("historical")) {
   window.CracktroImages = { assets: [{ id: "paper", path: "assets/avatars/beacon.jpg",
     width: 160, height: 160, source: "authentic", alt: "Example portrait" },

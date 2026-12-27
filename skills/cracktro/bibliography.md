@@ -1,5 +1,5 @@
 ---
-keywords: bibliography, citations, attribution, source locator, equation locator, historical images, built-in reference slides, image credits, duplicate links, overlap
+keywords: bibliography, citations, attribution, source locator, equation locator, historical images, built-in reference slides, image credits, duplicate links, PDF chart evidence
 ---
 
 # Authoring a bibliography
@@ -141,6 +141,27 @@ automatic footer chip for that work, not the Markdown citation or its inline
 marker. Don't wrap a credit in another link or button. Leave license links,
 image downloads and evidence controls separate. Use the automatic footer
 when there's no authored credit.
+
+### PDF chart evidence
+
+When a slide uses a chart from a PDF, add `chart` to the paper citation.
+It names the original screenshot in [images.json](image-assets.md), **not**
+the paper's CSL ID or a file path. Keep the paper's authors and stable `URL`
+in its CSL record. Include the exact locator and a rights note:
+
+```markdown
+- ref: study
+  role: data-source
+  locator: page 6, Figure 3b
+  chart: study-fig-3b
+  note: Panel cropped from Figure 3. CC BY 4.0.
+  display: footer
+```
+
+The footer adds **Show evidence** even with an authored credit. It follows
+`step` and opens the full-size image, credit, locator and source link without
+leaving the slide. Use one citation per chart; repeat `ref` for different
+panels from the same paper. Don't combine `chart` with `display: historical`.
 
 ### Historical image credits
 

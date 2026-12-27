@@ -214,6 +214,8 @@ declare namespace CracktroDeck {
     element?: string;
     evidence?: string;
     measurement?: string;
+    /** Authentic local asset ID for the original PDF chart shown by Show evidence. */
+    chart?: string;
     /** Historical: ref names an authentic image asset; element can name a second trigger button. */
     display?: "inline" | "footer" | "historical";
     record: {

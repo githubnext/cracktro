@@ -12130,40 +12130,42 @@
     function bibliographyHref(refs) {
       return `#${slides[bibliographySlide].id}&ref=${encodeURIComponent(refs.join(","))}`;
     }
+    /** @param {CracktroDeck.Citation} cite */
+    function imageEvidence(cite) {
+      const { ref, record, element, chart } = cite;
+      const asset = imageAsset(chart || ref);
+      const { links, detail } = sourceInfo(cite);
+      if (asset.source !== "authentic" || (chart ? !cite.locator : cite.role !== "attribution") || !cite.note || !record.author?.length || !links.includes(record.URL))
+        throw new Error(`${chart ? "PDF chart" : "Historical image"} ${ref} requires an authentic asset, attribution, creator, rights note and source URL`);
+      return { asset, cite, detail, number: `[${sourceNumbers.get(ref)}]`, element };
+    }
+    function bindImageEvidence(trigger, items, index) {
+      const cfg = { historical: { items, index } };
+      trigger.classList.add("cr-historical-trigger");
+      trigger.setAttribute("aria-haspopup", "dialog");
+      evidenceCfg.set(trigger, cfg);
+      trigger.addEventListener("click", e => { e.stopPropagation(); evidenceShow(cfg, trigger); });
+    }
     /** @param {HTMLElement} root @param {CracktroDeck.Citation[]} citations */
     function historicalImage(root, citations) {
       const elements = citations.map(cite => cite.element).filter(Boolean);
       if (new Set(elements).size !== elements.length) throw new Error("Historical images must have distinct target elements");
-      const items = citations.map(cite => {
-        const { ref, record, element } = cite;
-        const asset = imageAsset(ref);
-        const { links, detail } = sourceInfo(cite);
-        if (asset.source !== "authentic" || cite.role !== "attribution" || !cite.note || !record.author?.length || !links.includes(record.URL))
-          throw new Error(`Historical image ${ref} requires an authentic asset, attribution, creator, rights note and source URL`);
-        const thumb = h("img", { src: asset.path, alt: asset.alt, "data-ct-image": ref });
-        return { thumb, cite, detail, number: `[${sourceNumbers.get(ref)}]`, element };
-      });
-      const { thumb, cite, number } = items[0];
+      const items = citations.map(imageEvidence);
+      const { asset, cite, number } = items[0];
       const { ref, record } = cite;
+      const thumb = h("img", { src: asset.path, alt: asset.alt, "data-ct-image": ref });
       const button = h("button", { type: "button" }, h("span", {}, items.length > 1 ? "Enlarge historical images" : "Enlarge historical image"), thumb,
         items.length > 1 ? h("span", { class: "cr-historical-count", "aria-hidden": "true" }, `1 / ${items.length}`) : null,
         strokeIcon({ "aria-hidden": "true" }, path("M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6")));
       const credit = hbib(ref, [h("span", {}, "Source"), ` ${number}`]);
       credit.title = record.title;
-      const bind = (trigger, index) => {
-        const cfg = { historical: { items, index } };
-        trigger.classList.add("cr-historical-trigger");
-        trigger.setAttribute("aria-haspopup", "dialog");
-        evidenceCfg.set(trigger, cfg);
-        trigger.addEventListener("click", e => { e.stopPropagation(); evidenceShow(cfg, trigger); });
-      };
-      bind(button, 0);
+      bindImageEvidence(button, items, 0);
       items.forEach(({ element, cite }, index) => {
         if (element) {
           const target = root.querySelector(`#${CSS.escape(element)}`);
           if (!(target instanceof HTMLButtonElement)) throw new Error(`Historical image ${cite.ref}: expected a button #${element}`);
           target.classList.add("cr-historical-target");
-          bind(target, index);
+          bindImageEvidence(target, items, index);
         }
       });
       root.append(h("figure", { class: "cr-historical" }, button, h("figcaption", {}, credit)));
@@ -12191,9 +12193,18 @@
           }
         }
         const refs = uses.filter(c => c.display === "inline" || c.display === "footer");
-        if (!refs.length) return;
+        const charts = uses.filter(c => c.chart);
+        if (!refs.length && !charts.length) return;
         footer = h("div", { class: "cr-bib-footer" });
         root.append(footer);
+        for (const cite of charts) {
+          const label = translateSource("Show evidence");
+          const button = h("button", { type: "button", class: "cr-cite", "data-step-citation": cite.step || 0,
+            "aria-label": `${label}: ${cite.locator}, ${cite.record.title}` },
+            charts.length > 1 ? `${label}: ${cite.locator}` : label);
+          bindImageEvidence(button, [imageEvidence(cite)], 0);
+          footer.append(button);
+        }
         const works = new Map();
         refs.forEach(c => {
           if (!works.has(c.ref)) works.set(c.ref, []);
@@ -12294,11 +12305,11 @@
         const next = h("button", { type: "button", onclick: () => { if (index < items.length - 1) show(index + 1); } }, translateSource("Next image"));
         function show(i) {
           index = i;
-          const { thumb, cite, detail, number } = items[index];
+          const { asset, cite, detail, number } = items[index];
           const title = translateSource(cite.record.title);
           heading.textContent = title === cite.record.title ? title : `${title} (${cite.record.title})`;
-          img.src = thumb.src;
-          img.alt = translateSource(thumb.alt);
+          img.src = asset.path;
+          img.alt = translateSource(asset.alt);
           const authors = cite.record.author?.map(author => author.literal).filter(Boolean) || [];
           const localizedDetail = authors.reduce((text, author) => text.replace(author, translateSource(author)), detail);
           description.replaceChildren(localizedDetail, h("div", {}, [cite.locator, translateSource(cite.note)].filter(Boolean).join(" · ")));
