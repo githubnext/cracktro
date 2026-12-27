@@ -141,7 +141,18 @@ const Cracktro3D = (() => {
       indices: indices && new Uint32Array(indices), version: 0 };
   }
 
-  const materialFields = ["program", "color", "opacity", "pointSize", "uniforms", "depth", "blend", "cull"];
+  function illustration(spec, path) {
+    record(spec, path, ["brush", "hatch", "density", "mode", "hidden", "silhouette", "crease", "angle", "paper", "stroke"]);
+    const { brush = "graphite", hatch = "hatch", density = 20, mode = 1, hidden = 0,
+      silhouette = 3, crease = 1.2, angle = 35 } = spec;
+    if (!["graphite", "ink"].includes(brush) || !["none", "hatch", "crosshatch"].includes(hatch) ||
+        ![density, mode, hidden, silhouette, crease, angle].every(finite) || density <= 0 ||
+        mode < 0 || mode > 2 || hidden < 0 || hidden > 1 || silhouette < 0 || crease < 0 || angle < 0 || angle > 180)
+      fail(`${path}: invalid illustration settings`);
+    return { brush, hatch, density, mode, hidden, silhouette, crease, angle,
+      paper: color(spec.paper ?? "#faf8f0", `${path}.paper`), stroke: color(spec.stroke ?? "#202730", `${path}.stroke`) };
+  }
+  const materialFields = ["program", "color", "opacity", "pointSize", "uniforms", "depth", "blend", "cull", "illustration"];
   function material(spec, path) {
     record(spec, path, materialFields);
     const { program = "lit", opacity = 1, pointSize = 5, uniforms = {}, depth = true, blend = false, cull = false } = spec;
@@ -150,7 +161,13 @@ const Cracktro3D = (() => {
     for (const [name, value] of Object.entries(record(uniforms, `${path}.uniforms`)))
       if (materialUniforms.includes(name) || !/^[A-Za-z_]\w*$/.test(name) || !finite(value))
         fail(`${path}.uniforms.${name}: expected a non-reserved float uniform`);
-    return { program, color: color(spec.color ?? "#8ccfff", path), opacity, pointSize, uniforms: { ...uniforms }, depth, blend, cull };
+    const mat = { program, color: color(spec.color ?? "#8ccfff", path), opacity, pointSize, uniforms: { ...uniforms }, depth, blend, cull };
+    if (spec.illustration !== undefined) {
+      if (!["lit", "unlit"].includes(program) || Object.keys(uniforms).length || !depth || blend || opacity !== 1)
+        fail(`${path}: illustration needs an opaque built-in material with depth and no custom uniforms`);
+      mat.illustration = illustration(spec.illustration, `${path}.illustration`);
+    }
+    return mat;
   }
   function bind(slots, target, bindings = {}, camera = false) {
     const id = camera ? "camera" : target.id;
@@ -163,6 +180,10 @@ const Cracktro3D = (() => {
         if (component?.length !== 1 || key < 0 || path !== `${field}.${component}`) fail(`${id}: invalid binding ${path}`);
       } else if (!camera && field === "uniforms" && component && Object.hasOwn(target.uniforms, component) && path === `uniforms.${component}`) {
         object = target.uniforms; key = component;
+      } else if (!camera && target.illustration && ["illustration.mode", "illustration.hidden"].includes(path)) {
+        object = target.illustration; key = component;
+      } else if (!camera && target.explode && path === "explosion") {
+        key = "explosion";
       } else if (camera || !["visible", "opacity", "pointSize"].includes(path)) fail(`${id}: invalid binding ${path}`);
       if (typeof name !== "string" || !/^--[\w-]+$/.test(name)) fail(`${id}.${path}: expected --graph-output`);
       slots.push({ object, key, name, base: object[key] });
@@ -198,7 +219,7 @@ const Cracktro3D = (() => {
     }
     add(item, parentId) {
       record(item, "object", ["id", "children", "geometry", "material", "color", "instances", "visible", "bind", "position", "rotation", "scale",
-        "ambient", "pivot", "space", "icon", "state", "billboard"]);
+        "ambient", "pivot", "space", "icon", "state", "billboard", "explode"]);
       const { id, children = [], icon, state, billboard = true, instances = 0, visible = true } = item;
       const { geometry: shape = icon !== undefined ? "plane" : item.children ? undefined : "box" } = item;
       if (typeof id !== "string" || !id) fail("object needs a string id");
@@ -224,6 +245,14 @@ const Cracktro3D = (() => {
         scale: vector(item.scale ?? one, `${id}.scale`), color: color(item.color ?? (icon && !item.material ? one : mat.color), `${id}.color`),
         opacity: mat.opacity, pointSize: mat.pointSize, uniforms: { ...mat.uniforms } };
       if (icon) Object.assign(node, { icon, state, billboard });
+      if (mat.illustration) {
+        if (icon || g?.mode !== "triangles") fail(`${id}: illustration requires triangle geometry`);
+        node.illustration = { ...mat.illustration };
+      }
+      if (item.explode !== undefined) {
+        node.explode = vector(item.explode, `${id}.explode`);
+        node.explosion = 0;
+      }
       if (item.pivot !== undefined) node.pivot = vector(item.pivot, `${id}.pivot`);
       if (item.space !== undefined) {
         if (!["local", "world"].includes(item.space)) fail(`${id}.space: expected local or world`);
@@ -267,6 +296,7 @@ const Cracktro3D = (() => {
       for (let i = 0; i < this.order.length; i++) {
         const n = this.order[i];
         compose(n.world, n.position, n.rotation, n.scale);
+        if (n.explode) for (let j = 0; j < 3; j++) n.world[12+j] += n.explosion * n.explode[j];
         if (n.parent) multiply(n.world, n.parent.world, n.world);
         n.shown = n.visible > 0 && (!n.parent || n.parent.shown);
         if (frame?.ambient && n.shown) {
@@ -305,6 +335,124 @@ const Cracktro3D = (() => {
     out vec4 pixel;
     void main() { pixel = vec4(rgb, opacity); }`;
 
+  // Expand only illustrated triangles. Each corner carries the face plane and its
+  // three neighbours; camera motion changes facing, never the topology buffer.
+  const drawingStride = 22;
+  function drawingVertices(g) {
+    const data = new Float32Array(g.count * drawingStride), edges = new Map();
+    const keys = [];
+    for (let i = 0; i < g.positions.length; i += 3) {
+      // Weld split normals and the trigonometric seams of the built-in primitives.
+      keys.push(Array.from(g.positions.subarray(i, i + 3), x => Math.abs(x) < 1e-12 ? 0 : x).join(","));
+    }
+    for (let i = 0; i < g.count; i += 3) {
+      const ids = [i,i+1,i+2].map(j => g.indices ? g.indices[j] : j);
+      const [a,b,c] = ids.map(j => g.positions.subarray(3*j, 3*j+3));
+      const u = b.map((x,j) => x-a[j]), v = c.map((x,j) => x-a[j]);
+      const normal = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+      const length = Math.hypot(...normal);
+      if (!length || new Set(ids.map(j => keys[j])).size < 3) continue;
+      const plane = normal.map(x => x / length);
+      plane.push(-a[0]*plane[0]-a[1]*plane[1]-a[2]*plane[2]);
+      for (let j = 0; j < 3; j++) {
+        const at = (i+j)*drawingStride, p = 3*ids[j];
+        data.set(g.positions.subarray(p,p+3), at);
+        data.set(g.normals ? g.normals.subarray(p,p+3) : plane, at+3);
+        data.set(plane, at+6);
+        const x = keys[ids[(j+1)%3]], y = keys[ids[(j+2)%3]];
+        const key = x < y ? `${x}/${y}` : `${y}/${x}`;
+        const offset = i*drawingStride + 10 + 4*j, other = edges.get(key);
+        if (!other) edges.set(key, { offset, plane });
+        else for (let k = 0; k < 3*drawingStride; k += drawingStride) {
+          data.set(plane, other.offset+k);
+          data.set(other.plane, offset+k);
+        }
+      }
+    }
+    return data;
+  }
+
+  const drawingProgram = {
+    vertex: `#version 300 es
+      layout(location=0) in vec3 position;
+      layout(location=1) in vec3 normal;
+      layout(location=2) in mat4 instance;
+      layout(location=6) in vec3 tint;
+      layout(location=7) in vec4 face;
+      layout(location=8) in mat3x4 adjacent;
+      uniform mat4 viewProjection, world;
+      uniform bool instanced, lit;
+      uniform vec4 eye;
+      uniform vec3 color, light, widths;
+      out vec3 rgb, local, bary;
+      out float tone;
+      flat out vec3 lines;
+      void main() {
+        mat4 model = instanced ? world * instance : world;
+        mat4 inv = inverse(model);
+        vec4 viewer = inv * eye;
+        bool front = dot(viewer, face) > 0.;
+        for (int i = 0; i < 3; i++) {
+          vec4 other = adjacent[i];
+          bool contour = other.xyz == vec3(0.) || front != (dot(viewer, other) > 0.);
+          bool fold = dot(face.xyz, other.xyz) < widths.z;
+          lines[i] = contour ? widths.x : fold ? widths.y : 0.;
+        }
+        bary = vec3(0.);
+        bary[gl_VertexID % 3] = 1.;
+        local = position;
+        tone = .38 + .62 * max(0., dot(normalize(transpose(mat3(inv))*normal), normalize(light)));
+        rgb = color * (instanced ? tint : vec3(1.)) * (lit ? tone : 1.);
+        gl_Position = viewProjection * model * vec4(position, 1.);
+      }`,
+    fragment: `#version 300 es
+      precision highp float;
+      in vec3 rgb, local, bary;
+      in float tone;
+      flat in vec3 lines;
+      uniform vec3 paper, stroke;
+      uniform float opacity, mode, hidden, density;
+      uniform int hatch;
+      uniform bool graphite, occluded;
+      out vec4 pixel;
+      float stripe(float phase) {
+        float d = max(.001, fwidth(phase));
+        return (1. - smoothstep(.025, .025+d, abs(fract(phase)-.5))) * (1.-smoothstep(.2,.6,d));
+      }
+      void main() {
+        float sketch = clamp(mode,0.,1.), shade = clamp(mode-1.,0.,1.);
+        vec3 width = mix(max(lines, vec3(.7)), lines, sketch);
+        vec3 dist = bary / max(fwidth(bary), vec3(.000001));
+        vec3 edge = smoothstep(vec3(-.5), vec3(.5), width-dist) * sign(width);
+        float mark = max(edge.x,max(edge.y,edge.z));
+        vec3 p = local*density;
+        float first = dot(p, vec3(.71,.84,.53));
+        float second = dot(p, vec3(-.64,.78,-.82));
+        float fill = hatch > 0 ? stripe(first)*(.95-.75*tone) : 0.;
+        if (hatch > 1) fill = max(fill, stripe(second)*(.9-.8*tone));
+        float grain = graphite ? .66 + .31*fract(dot(floor(p*11.),vec3(.37,.61,.89))) : 1.;
+        if (occluded) {
+          float dash = step(.42, fract(dot(p, vec3(.94,.86,.76))));
+          pixel = vec4(stroke, hidden*mark*grain*dash*(1.-shade));
+        } else {
+          vec3 base = mix(paper, rgb, sketch*.23);
+          pixel = vec4(mix(mix(base,stroke,grain*max(mark,sketch*fill)),rgb,shade),opacity);
+        }
+      }`,
+  };
+
+  function drawStyle(gl, u, style, occluded) {
+    gl.uniform3f(u("widths"), style.silhouette, style.crease, Math.cos(style.angle*Math.PI/180));
+    gl.uniform3fv(u("paper"), style.paper);
+    gl.uniform3fv(u("stroke"), style.stroke);
+    gl.uniform1f(u("density"), style.density);
+    gl.uniform1f(u("mode"), style.mode);
+    gl.uniform1i(u("graphite"), style.brush === "graphite");
+    gl.uniform1i(u("hatch"), style.hatch === "none" ? 0 : style.hatch === "hatch" ? 1 : 2);
+    gl.uniform1i(u("occluded"), occluded);
+    gl.uniform1f(u("hidden"), style.hidden);
+  }
+
   const iconProgram = {
     vertex: `#version 300 es
       layout(location=0) in vec3 position;
@@ -342,6 +490,7 @@ const Cracktro3D = (() => {
       this.options = options;
       this.programs = new Map();
       this.buffers = new Map();
+      this.drawings = new Map();
       this.meshes = new Map();
       this.iconTextures = new Map();
       this.drawList = [];
@@ -418,22 +567,23 @@ const Cracktro3D = (() => {
         gl.bufferData(target, data, target === gl.ARRAY_BUFFER ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
         return handle;
       };
-      function attribute(handle, location, size, stride = 0, offset = 0) {
+      function attribute(handle, location, size, stride = 0, offset = 0, divisor = 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, handle);
         gl.enableVertexAttribArray(location);
         gl.vertexAttribPointer(location, size, gl.FLOAT, false, stride, offset);
-        if (stride) gl.vertexAttribDivisor(location, 1);
+        if (divisor) gl.vertexAttribDivisor(location, divisor);
       }
       for (const n of this.scene.order) {
         const g = n.geometry;
         if (!g || this.meshes.has(n)) continue;
-        const name = n.icon ? iconProgram : n.material.program;
+        const special = n.icon ? iconProgram : n.illustration ? drawingProgram : null;
+        const name = special ?? n.material.program;
         const builtin = name === "lit" || name === "unlit";
         if (!this.programs.has(name)) {
-          const sources = n.icon ? iconProgram : builtin ? { vertex, fragment } : this.options.programs?.get(name);
+          const sources = special ?? (builtin ? { vertex, fragment } : this.options.programs?.get(name));
           if (typeof sources?.vertex !== "string" || typeof sources.fragment !== "string")
             fail(`${n.id}: unknown program ${name} or missing vertex/fragment source`);
-          const shader = createProgram(gl, sources, n.icon ? "icon" : name, "300 es");
+          const shader = createProgram(gl, sources, n.icon ? "icon" : n.illustration ? "illustration" : name, "300 es");
           shader.floats = new Set();
           shader.apply = sources.apply;
           this.cleanup.push(shader.dispose);
@@ -444,21 +594,31 @@ const Cracktro3D = (() => {
         const vao = gl.createVertexArray() || fail("cannot allocate vertex array");
         this.cleanup.push(() => gl.deleteVertexArray(vao));
         gl.bindVertexArray(vao);
-        if (!this.buffers.has(g)) this.buffers.set(g, {
-          positions: buffer(g.positions), normals: g.normals && buffer(g.normals),
-          indices: g.indices && buffer(g.indices, gl.ELEMENT_ARRAY_BUFFER), version: g.version,
-        });
-        const b = this.buffers.get(g);
-        attribute(b.positions, 0, 3);
-        if (b.normals) attribute(b.normals, 1, 3);
-        if (b.indices) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.indices);
+        let b;
+        if (n.illustration) {
+          if (!this.drawings.has(g)) this.drawings.set(g, { positions: buffer(drawingVertices(g)), version: g.version });
+          b = this.drawings.get(g);
+          const stride = drawingStride*4;
+          attribute(b.positions, 0, 3, stride);
+          attribute(b.positions, 1, 3, stride, 12);
+          for (let i = 0; i < 4; i++) attribute(b.positions, 7+i, 4, stride, 24+16*i);
+        } else {
+          if (!this.buffers.has(g)) this.buffers.set(g, {
+            positions: buffer(g.positions), normals: g.normals && buffer(g.normals),
+            indices: g.indices && buffer(g.indices, gl.ELEMENT_ARRAY_BUFFER), version: g.version,
+          });
+          b = this.buffers.get(g);
+          attribute(b.positions, 0, 3);
+          if (b.normals) attribute(b.normals, 1, 3);
+          if (b.indices) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.indices);
+        }
         const mesh = { node: n, vao, buffers: b, program: this.programs.get(name), mode: gl[g.mode.toUpperCase()] };
         if (texture) mesh.texture = texture;
         for (const key of Object.keys(n.uniforms)) mesh.program.floats.add(key);
         if (n.instances) {
           mesh.instances = buffer(n.instances.byteLength);
-          for (let i = 0; i < 4; i++) attribute(mesh.instances, i+2, 4, 76, i*16);
-          attribute(mesh.instances, 6, 3, 76, 64);
+          for (let i = 0; i < 4; i++) attribute(mesh.instances, i+2, 4, 76, i*16, 1);
+          attribute(mesh.instances, 6, 3, 76, 64, 1);
         }
         this.meshes.set(n, mesh);
         this.drawList.push(mesh);
@@ -511,6 +671,7 @@ const Cracktro3D = (() => {
       this.reset();
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       for (let i = 0; i < this.passes.length; i++) this.invoke(this.passes[i], "before");
+      let showHidden = false;
       for (let i = 0; i < this.drawList.length; i++) {
         const mesh = this.drawList[i], n = mesh.node;
         if (!n.shown || n.opacity <= 0 || (n.instances && n.count === 0)) continue;
@@ -519,7 +680,7 @@ const Cracktro3D = (() => {
         gl.bindVertexArray(vao);
         if (b.version !== g.version) {
           gl.bindBuffer(gl.ARRAY_BUFFER, b.positions);
-          gl.bufferSubData(gl.ARRAY_BUFFER, 0, g.positions);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, n.illustration ? drawingVertices(g) : g.positions);
           if (b.normals) {
             gl.bindBuffer(gl.ARRAY_BUFFER, b.normals);
             gl.bufferSubData(gl.ARRAY_BUFFER, 0, g.normals);
@@ -549,7 +710,14 @@ const Cracktro3D = (() => {
           gl.uniform1i(u("billboard"), n.billboard);
           gl.uniformMatrix4fv(u("view"), false, this.camera.view);
         }
-        gl.uniform1i(u("lit"), m.program === "lit" && !!b.normals);
+        if (n.illustration) {
+          const { position: p, target: t, type } = this.camera, style = n.illustration;
+          if (type === "orthographic") gl.uniform4f(u("eye"), p[0]-t[0], p[1]-t[1], p[2]-t[2], 0);
+          else gl.uniform4f(u("eye"), p[0], p[1], p[2], 1);
+          drawStyle(gl, u, style, false);
+          showHidden ||= !blend && style.hidden > 0 && style.mode < 2;
+        }
+        gl.uniform1i(u("lit"), m.program === "lit" && !!(b.normals || n.illustration));
         gl.uniform3fv(u("light"), scene.light);
         if (frame?.ambient && n.intensity !== 1) {
           const rgb = this.tint ??= new Float32Array(3);
@@ -564,6 +732,24 @@ const Cracktro3D = (() => {
         if (b.indices) gl.drawElementsInstanced(mode, g.count, gl.UNSIGNED_INT, 0, n.count ?? 1);
         else gl.drawArraysInstanced(mode, 0, g.count, n.count ?? 1);
       }
+      // Only after every opaque surface has written depth can we see which
+      // strokes are behind another part. This pass never changes that depth.
+      if (showHidden) {
+        gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GREATER); gl.depthMask(false);
+        gl.enable(gl.BLEND); gl.disable(gl.CULL_FACE);
+        for (const mesh of this.drawList) {
+          const { node: n, program, vao } = mesh, style = n.illustration;
+          if (!style || !n.shown || n.opacity < 1 || style.hidden <= 0 || style.mode >= 2) continue;
+          gl.bindVertexArray(vao);
+          gl.useProgram(program.handle);
+          const u = program.uniform;
+          gl.uniformMatrix4fv(u("world"), false, n.world);
+          gl.uniform1i(u("instanced"), !!n.instances);
+          drawStyle(gl, u, style, true);
+          gl.drawArraysInstanced(gl.TRIANGLES, 0, n.geometry.count, n.count ?? 1);
+        }
+        this.reset();
+      }
       for (let i = 0; i < this.passes.length; i++) {
         const pass = this.passes[i];
         this.invoke(pass, pass.after ? "after" : "draw");
@@ -575,6 +761,12 @@ const Cracktro3D = (() => {
       if (w <= 0 || Math.abs(depth) > w) return null;
       return [(1+(m[0]*x+m[4]*y+m[8]*z+m[12])/w)*this.canvas.clientWidth/2,
         (1-(m[1]*x+m[5]*y+m[9]*z+m[13])/w)*this.canvas.clientHeight/2];
+    }
+    anchor(id, [x,y,z] = zero) {
+      const n = this.scene.nodes.get(id);
+      if (!n?.shown || n.opacity <= 0) return null;
+      const m = n.world;
+      return this.project([m[0]*x+m[4]*y+m[8]*z+m[12], m[1]*x+m[5]*y+m[9]*z+m[13], m[2]*x+m[6]*y+m[10]*z+m[14]]);
     }
     dispose() {
       if (this.disposed) return;
@@ -588,7 +780,7 @@ const Cracktro3D = (() => {
       this.gl.useProgram(null);
       for (const release of this.cleanup.reverse()) release();
       this.cleanup.length = this.drawList.length = 0;
-      this.programs.clear(); this.buffers.clear(); this.meshes.clear();
+      this.programs.clear(); this.buffers.clear(); this.drawings.clear(); this.meshes.clear();
       this.iconTextures.clear();
       if (errors.length === 1) throw errors[0];
       if (errors.length) throw new AggregateError(errors, "Cracktro3D pass disposal failed");

@@ -100,6 +100,58 @@ function resources() {
   tone.dispose();
 }
 
+function illustrations() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 192;
+  host.append(canvas);
+  const scene = new Cracktro3D.Scene({
+    camera: { type: "orthographic", height: 2, position: [0,0,4] },
+    materials: { ink: { program: "unlit", color: "#ffffff", illustration: {
+      brush: "ink", hatch: "none", paper: "#ffffff", stroke: "#000000", density: 10,
+    } } },
+    objects: [
+      { id: "plate", material: "ink", bind: { "illustration.mode": "--mode", "illustration.hidden": "--hidden" } },
+      { id: "cover", position: [0,0,1.1], scale: [1.25,1.25,1], material: "unlit", color: "#ffffff", visible: false },
+    ],
+  });
+  const renderer = new Cracktro3D.Renderer(canvas, scene, { antialias: false });
+  const { gl } = renderer, plate = scene.nodes.get("plate"), style = plate.illustration;
+  const buffer = renderer.meshes.get(plate).buffers.positions;
+  const pixels = new Uint8Array(96*96*4);
+  function render(mode = 1, hidden = 0, x = 48) {
+    renderer.render({ values: { "--mode": mode, "--hidden": hidden } });
+    gl.readPixels(x,48,96,96,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    check(!gl.getError(), "illustration GL error");
+    return pixels.filter((v,i) => i%4 === 0 && v < 240).length;
+  }
+  const outline = render();
+  check(outline > 500 && pixel(gl,96,96) === "255,255,255,255", "missing contour or spurious coplanar crease");
+  check(render(0) > outline && render(2) === 0 && render() === outline, "wire, shaded or sketch replay");
+  scene.nodes.get("cover").visible = 1;
+  check(render() === 0 && render(1,.65) > 100 && render() === 0, "hidden edges must test the complete depth buffer");
+  scene.nodes.get("cover").visible = 0;
+  style.brush = "graphite"; style.hatch = "hatch";
+  const hatch = render();
+  style.hatch = "crosshatch";
+  const cross = render(), initial = canvas.toDataURL(), beforePan = pixels.slice();
+  check(cross > hatch && hatch > outline, "missing object-space hatching");
+  scene.camera.position[0] = scene.camera.target[0] = .25;
+  render(1,0,24);
+  const changed = pixels.filter((v,i) => Math.abs(beforePan[i]-v) > 3).length;
+  check(renderer.anchor("plate")[0] === 72 && changed < 100, "camera pan detached the hatch or anchor");
+  scene.camera.target[0] = 0; scene.camera.position[0] = 3;
+  style.hatch = "none"; style.brush = "ink";
+  const folded = render();
+  style.crease = 0;
+  check(render() < folded, "crease missing on rotated face");
+  style.crease = 1.2; style.hatch = "crosshatch"; style.brush = "graphite";
+  scene.camera.position[0] = 0;
+  render();
+  check(canvas.toDataURL() === initial, "camera rewind changed graphite marks");
+  renderer.dispose(); canvas.remove();
+  check(!gl.isBuffer(buffer), "illustration buffer leaked");
+}
+
 function iconPlanes() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 100;
@@ -317,7 +369,7 @@ async function run() {
   const fallback = query.has("fallback");
   if (!fallback && shaders) await effects(host, check, event);
   if (!fallback && infrastructure) iconPlanes();
-  if (!fallback && !shaders && !infrastructure) { resources(); await lifecycle(); }
+  if (!fallback && !shaders && !infrastructure) { resources(); illustrations(); await lifecycle(); }
   await deckChecks(fallback);
 }
 run().then(() => { result.dataset.status = "ok"; }, error => { result.dataset.status = error.stack || String(error); });
