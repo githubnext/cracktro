@@ -21,7 +21,8 @@ asks for a minimal preview rather than an assessment-ready deck, use this
 draft-first path:
 
 1. Pin and inspect the paper (§1). Keep one transfer goal, a small slide cap
-   and a private claim → source locator → slide map. Mark synthetic examples
+   and a private claim → source locator → slide map. The cap counts authored
+   slides; the runtime's automatic Bibliography slide is extra. Mark synthetic examples
    visibly and record important exclusions. Don't turn uncertain claims into
    facts or omit evidence that reverses the takeaway.
 2. Write one compact arc and storyboard the interactions before scaffolding.

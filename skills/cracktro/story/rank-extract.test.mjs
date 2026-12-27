@@ -14,7 +14,7 @@ class FakeMutationObserver {
   takeRecords() { return [...this.el.mutations.splice(0), ...(this.el.pending?.() ?? [])]; }
   disconnect() {}
 }
-function page({ reduced = false, source: why = reduced ? "system" : "none", capture = true, finals = {}, flip = false, evidenceButton = null, sourceLocale } = {}) {
+function page({ reduced = false, source: why = reduced ? "system" : "none", capture = true, finals = {}, flip = false, evidenceButton = null, sourceLocale, deferred = false } = {}) {
   let cur = -1, motion = { reduced, animationsOff: why === "deck", prefersReduced: why === "system", source: why };
   let locale = "fr";
   let settledFrames = 0;
@@ -26,6 +26,12 @@ function page({ reduced = false, source: why = reduced ? "system" : "none", capt
     return s;
   };
   const slides = [slide("a"), slide("b")];
+  // a preview-route shell: the runtime swaps in the built slide when go() arrives
+  const built = new Map();
+  if (deferred) {
+    built.set(1, slides[1]);
+    slides[1] = { id: "b", el: { innerText: "", mutations: [], querySelectorAll: () => ({ length: 0 }), querySelector: () => null } };
+  }
   const posts = [];
   const deck = {
     slides,
@@ -39,7 +45,10 @@ function page({ reduced = false, source: why = reduced ? "system" : "none", capt
       language(value) { if (value !== undefined) locale = value; return locale; },
     } : null),
     current: () => cur,
-    go: i => { if (i !== cur) (cur = i), slides[i].enter(); },
+    go: i => {
+      if (built.has(i)) (slides[i] = built.get(i)), built.delete(i);
+      if (i !== cur) (cur = i), slides[i].enter();
+    },
     motionState: () => {
       const m = { ...motion };
       if (flip) motion = { reduced: true, animationsOff: true, prefersReduced: false, source: "deck" };
@@ -85,6 +94,12 @@ test("the built-in bibliography does not count as an authored story slide", asyn
   const { rank, slides } = page();
   slides[1].el.classList = { contains: name => name === "cr-bib-auto" };
   assert.deepEqual((await plain(rank.extract(fast))).map(r => r.id), ["a"]);
+});
+
+test("extract measures a deferred slide after navigation builds it, not its shell", async () => {
+  const { rank } = page({ deferred: true });
+  const records = await plain(rank.extract(fast));
+  assert.deepEqual(records.map(r => [r.id, r.steps, r.text.first]), [["a", 4, "a step 0"], ["b", 4, "b step 0"]]);
 });
 
 test("extract records the runtime's final frame, step count and motion state", async () => {
