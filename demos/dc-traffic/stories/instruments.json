@@ -1,249 +1,90 @@
 {
   "id": "instruments",
-  "workflows": [
-    "primary-workflow"
-  ],
+  "workflows": ["primary-workflow"],
   "status": "illustrative",
   "spatial": {
     "candidate": false,
-    "reason": "TODO: run the six spatial checks and explain the choice of medium"
+    "reason": "Flat tiers show the rack-to-core path without hidden depth, interiors or viewpoint changes. The legend compares named sites, not geographic distance, physical scale or space changing over time."
   },
   "engines": {
-    "considered": [
-      "animation-graph",
-      "viz"
-    ],
-    "reason": "TODO: name the runtime engines that compute, paint or time this slide (engine-first.md); justify any remaining hand-drawn SVG or Canvas"
+    "considered": ["animation-graph", "diagram", "viz"],
+    "reason": "Reuse chart, svgLabel and runtime stepper/cr-motion. The small fixed tier path and aligned site cells need exact alignment of leader lines, not a graph solver or a second rendering surface."
   },
   "intent": {
-    "source": "inferred",
-    "provenance": [
-      "slides.md",
-      "repository sources"
-    ],
-    "problem": "TODO: state the specific operational problem the audience faces",
-    "outcome": "TODO: state the concrete outcome the audience gets",
-    "mechanism": "TODO: explain how the mechanism works under the hood",
-    "beneficiaries": "TODO: name who benefits and when",
-    "success": [
-      "TODO: measurable or observable success criterion"
-    ],
-    "questions": [
-      "TODO: question the slide's evidence must answer"
-    ],
-    "evolution": [
-      {
-        "when": "2026-12-27",
-        "change": "Initial story dossier scaffolded"
-      }
-    ]
+    "source": "prompt",
+    "provenance": ["Band template producer brief: C1 and C16", "Benson, Akella & Maltz (2010), pinned PDF"],
+    "problem": "A coarse dashboard cannot say how close together packets arrived, and trace and discard cohorts differ.",
+    "outcome": "Choose the telemetry that resolves packet spacing and check whether the instruments captured a common event before attributing a discard.",
+    "mechanism": "A canonical rack-to-core diagram leads into a coverage legend. Packet-trace selection reveals edge-only placement and per-site switch counts.",
+    "beneficiaries": "Software developers diagnosing a slow service with only aggregate counters at first.",
+    "success": ["Select packet traces for packet spacing.", "Distinguish seven switches from four sites and explain why PRV2's overlap is not an event match."],
+    "questions": ["Which instrument resolves packet spacing, where was it deployed, and what can it establish about discards?"],
+    "evolution": [{"when":"2026-12-27","change":"Replace the scaffold with one instrument decision and a coverage reveal."}]
   },
   "evidence": [
-    {
-      "id": "ev-mechanism",
-      "level": "mechanism",
-      "claim": "TODO: mechanism claim backed by code or configuration",
-      "source": "TODO: path/to/source:line"
-    },
-    {
-      "id": "ev-outcome",
-      "level": "outcome",
-      "claim": "TODO: observed activity or outcome claim",
-      "source": "TODO: query, command, or fixture path"
-    }
+    {"id":"E1","level":"context","claim":"The ten sites cover three classes; the comparison includes only selected prior work.","source":"Benson, Akella & Maltz (2010), §2, Table 1"},
+    {"id":"E2","level":"activity","claim":"All ten sites have byte counters; seven sites have discard polls; seven switches in four non-cloud sites have traces.","source":"Benson, Akella & Maltz (2010), §3.1, Tables 2–3"},
+    {"id":"E3","level":"mechanism","claim":"Rack, edge, aggregation and core form a canonical schematic; deployed topology varies.","source":"Benson, Akella & Maltz (2010), §3.3, Figure 1"},
+    {"id":"E10","level":"context","claim":"The PRV2 packet-count excerpt does not align a trace with a discard series.","source":"Benson, Akella & Maltz (2010), §5.2, Figure 6"},
+    {"id":"E28","level":"context","claim":"The release lists only part of the paper's data. Release IDs should not be remapped without evidence.","source":"Benson, author companion page, topology/SNMP and Packet Trace listings"},
+    {"id":"E32","level":"context","claim":"Earlier work used different cohorts and loss accounting; it is neither an independent reproduction nor a priority claim.","source":"Benson et al. (2009), §4.1–4.2; discussed in Benson, Akella & Maltz (2010), §2"}
   ],
   "narrative": {
-    "patterns": [
-      "transformation"
-    ],
-    "thesis": "TODO: active-verb assertion under 220 characters without unsupported causal claims",
+    "patterns": ["discovery"],
+    "thesis": "Check which instrument resolves packet spacing and whether its observations can be joined to discards before diagnosing a burst.",
     "structure": "recognition",
-    "techniques": [
-      "juxtaposition",
-      "specificity"
-    ],
-    "limits": [
-      "TODO: name scope boundary, uncertainty, or failure case"
-    ],
+    "techniques": ["juxtaposition", "specificity"],
+    "limits": ["No cloud packet traces, no same-link and same-time join, and no complete reproduction from the companion release.", "The schematic does not assert the same topology at every site."],
     "beats": [
-      {
-        "assertion": "TODO: beat 1 setup assertion",
-        "visual": "TODO: what appears or highlights on stage at step 0",
-        "evidence": [
-          "ev-mechanism"
-        ]
-      },
-      {
-        "assertion": "TODO: beat 2 resolution assertion",
-        "visual": "TODO: what changes on stage at step 1",
-        "evidence": [
-          "ev-outcome"
-        ]
-      }
+      {"assertion":"Counters tell how much; ask what can tell when.","visual":"Canonical tiers lead into the byte and discard rows, with packet-timing coverage unrevealed.","evidence":["E1","E2","E3"]},
+      {"assertion":"Packet traces resolve spacing only at selected edge switches; PRV2 overlap does not join events.","visual":"Reveal the trace line and 1/1/1/4 marks together, with no cloud trace marks.","evidence":["E2","E10","E28","E32"]}
     ]
   },
   "concepts": [
     {
-      "stars": 5,
-      "name": "Direct inspection board",
-      "metaphor": "workshop bench",
-      "mechanics": "Side-by-side comparison stepping from raw input to verified output",
-      "scores": {
-        "intent": 2,
-        "mapping": 2,
-        "evidence": 2,
-        "surprise": 2,
-        "comprehension": 2,
-        "originality": 2,
-        "feasibility": 2
-      },
-      "visual": {
-        "techniques": [
-          "flow-diagram"
-        ],
-        "composition": "juxtaposed",
-        "animation": "progressive-reveal",
-        "scores": {
-          "perception": 2,
-          "accuracy": 2,
-          "memorability": 2,
-          "accessibility": 2,
-          "originality": 2,
-          "performance": 2
-        }
-      }
+      "stars":11,"name":"Instrumented cutaway","metaphor":"none",
+      "mechanics":"Tilt a layered topology to expose the edge tap, then flatten to compare site coverage.",
+      "scores":{"intent":2,"mapping":2,"evidence":2,"surprise":3,"comprehension":1,"originality":3,"feasibility":2},
+      "visual":{"techniques":["network-graph"],"composition":"sequential","animation":"semantic-zoom","scores":{"perception":2,"accuracy":2,"memorability":3,"accessibility":1,"originality":3,"performance":2}}
     },
     {
-      "stars": 7,
-      "selected": true,
-      "name": "Instrumented control loop",
-      "metaphor": "flight recorder",
-      "mechanics": "Stepped trace highlighting each gate as evidence locks in",
-      "rationale": "Balances immediate legibility with memorable state transitions without obscuring the data.",
-      "scores": {
-        "intent": 3,
-        "mapping": 3,
-        "evidence": 3,
-        "surprise": 3,
-        "comprehension": 3,
-        "originality": 3,
-        "feasibility": 3
-      },
-      "visual": {
-        "techniques": [
-          "timeline",
-          "big-number"
-        ],
-        "composition": "single",
-        "animation": "staged-transition",
-        "scores": {
-          "perception": 3,
-          "accuracy": 3,
-          "memorability": 3,
-          "accessibility": 3,
-          "originality": 3,
-          "performance": 3
-        }
-      }
+      "stars":9,"selected":true,"name":"Coverage wired to the tiers","metaphor":"none",
+      "mechanics":"Follow each instrument from its possible tier to aligned site cells; reveal the packet-trace row and tap in one step.",
+      "rationale":"Keeps the edge tap and site overlap visible together, without implying a physical map or losing switch counts to perspective.",
+      "scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},
+      "visual":{"techniques":["network-graph","table"],"composition":"single","animation":"progressive-reveal","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":2,"performance":3}}
     },
     {
-      "stars": 9,
-      "name": "Switchyard dispatch",
-      "metaphor": "rail switchyard",
-      "mechanics": "Animated routing of items across tracks into verified vs quarantined sidings",
-      "scores": {
-        "intent": 2,
-        "mapping": 2,
-        "evidence": 2,
-        "surprise": 2,
-        "comprehension": 2,
-        "originality": 2,
-        "feasibility": 2
-      },
-      "visual": {
-        "techniques": [
-          "sankey"
-        ],
-        "composition": "panels",
-        "animation": "morph",
-        "scores": {
-          "perception": 2,
-          "accuracy": 2,
-          "memorability": 2,
-          "accessibility": 2,
-          "originality": 2,
-          "performance": 2
-        }
-      }
+      "stars":7,"name":"Filter the coverage table","metaphor":"none",
+      "mechanics":"Highlight one instrument row on an otherwise static site matrix.",
+      "scores":{"intent":2,"mapping":1,"evidence":3,"surprise":1,"comprehension":3,"originality":1,"feasibility":3},
+      "visual":{"techniques":["table"],"composition":"single","animation":"progressive-reveal","scores":{"perception":3,"accuracy":2,"memorability":1,"accessibility":3,"originality":1,"performance":3}}
     }
   ],
-  "metaphor": {
-    "world": "flight recorder",
-    "mapping": [
-      {
-        "source": "black-box channel",
-        "target": "workflow execution trace"
-      },
-      {
-        "source": "threshold marker",
-        "target": "policy check boundary"
-      },
-      {
-        "source": "locked frame",
-        "target": "verified output artifact"
-      }
-    ],
-    "mechanics": [
-      "revelation: each step advances one recorded event and locks its badge",
-      "composition: focal trace sits beside the quantified outcome callout"
-    ]
-  },
-  "layout": "Code ↔ consequence split: stepped trace",
-  "interaction": "After the final step, clicking any stage marker focuses its evidence detail.",
-  "band": "template",
-  "reconsider": [
-    "Reopen if the underlying workflow steps or measured outcome window changes."
-  ],
+  "metaphor":{"world":"none"},
+  "layout":"custom: topology with wired coverage legend",
+  "interaction":"Choose which instrument resolves packet spacing. Counter choices coach without advancing; packet traces or Next reveal coverage.",
+  "band":{"id":"template","role":"Establish where the study's instruments can and cannot support the next trace results."},
+  "reconsider":["A primary source corrects a cohort or documents an event-level join.", "Authors confirm companion dataset identity or completeness."],
   "visualization": {
-    "takeaway": "TODO: the one sentence a viewer should remember",
-    "audience": "TODO: who reads this slide and what they already know",
-    "data": "TODO: data shape, fields, scale, and window",
-    "intent": [
-      "flow",
-      "temporal"
-    ],
-    "patterns": [
-      "reveal"
-    ],
-    "engines": {
-      "considered": [
-        "flow"
-      ],
-      "reason": "TODO: compare relevant engine candidates with a direct reading"
-    },
-    "inventory": "TODO: note neighboring slides' visual techniques so the band stays diverse"
+    "takeaway":"Packet traces give spacing at a few edge switches; discard polls do not identify matching packet events.",
+    "audience":"Software developers familiar with packets, racks and averages.",
+    "data":"Reported coverage flags by site and counts of traced switches, with nominal topology drawn schematically.",
+    "intent":["comparison","hierarchy"],
+    "patterns":["reveal","contrast"],
+    "engines":{"considered":["flow","matrix"],"reason":"A fixed network sketch joined to discrete site cells preserves tier location and site identity without encoding an unmeasured volume as link width."},
+    "inventory":"The queue demonstration before this slide is synthetic; this coverage lookup prepares the following size/duration comparison."
   },
   "review": {
-    "stage": "plan",
-    "reviewer": "self",
-    "scores": {
-      "intent": 2,
-      "mechanism": 2,
-      "grounding": 2,
-      "significance": 2,
-      "metaphor": 2,
-      "delight": 2,
-      "visual": 2,
-      "originality": 2,
-      "honesty": 2,
-      "coherence": 2
-    },
-    "tests": {
-      "removal": "PASS (placeholder): replace after reviewing real beats",
-      "substitution": "PASS (placeholder): replace after verifying specificity to this workflow",
-      "causality": "PASS (placeholder): replace after verifying no unsupported causal claims",
-      "diversity": "PASS (placeholder): replace after checking band visual inventory",
-      "encoding": "PASS (placeholder): replace after checking marks match data scale"
+    "stage":"plan",
+    "reviewer":"self",
+    "scores":{"intent":3,"mechanism":3,"grounding":3,"significance":3,"metaphor":2,"delight":2,"visual":3,"originality":2,"honesty":3,"coherence":3},
+    "tests":{
+      "removal":"Without the schematic, the chart no longer identifies where the packet timestamps were collected.",
+      "substitution":"A generic monitoring graphic cannot show the PRV2-only overlap or distinguish switch and site counts.",
+      "causality":"The overlap is site-level; the verdict explicitly withholds an event match.",
+      "diversity":"The tier path and aligned site cells differ from the neighboring queue and flow comparisons.",
+      "encoding":"One column per named site; symbols indicate coverage, and numbers are traced switch counts rather than site weights."
     }
   }
 }
