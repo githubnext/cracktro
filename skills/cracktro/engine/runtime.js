@@ -5535,6 +5535,19 @@
   .smp[open] .smp-t { animation: smp-in .42s cubic-bezier(.2, .8, .2, 1) var(--d, 0ms) backwards; }
   .smp[open] .smp-l { animation: smp-hd .42s cubic-bezier(.2, .8, .2, 1) var(--d, 0ms) backwards; }
   .smp[open] .smp-kids { animation: smp-fade .42s ease-out var(--d, 0ms) backwards; }
+  .smp-mosaic { position: relative; flex: none; width: 100%; }
+  .smp-page { position: absolute; border-radius: 6px;
+    background: color-mix(in srgb, currentColor 8%, transparent); box-shadow: inset 0 0 0 1px #9198a155; }
+  .smp[open] .smp-mosaic .smp-t { position: absolute; min-height: 0;
+    padding: 0; border: 0; border-radius: 2px; overflow: hidden;
+    animation: none; justify-content: center; align-items: center; text-align: center; }
+  .smp-mosaic .smp-t span { margin: 18px 3px 2px; font-size: 11px; }
+  .smp-mosaic .smp-t > .smp-art { position: static; width: 85%; height: 55%; min-height: 0; color: var(--c); }
+  .smp-mosaic .smp-t:is(:hover,:focus-visible) { z-index: 2; outline: 2px solid currentColor; outline-offset: 1px; }
+  .smp-mosaic picture, .smp-mosaic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .smp-mosaic picture { background: inherit; }
+  .smp[open] .smp-mosaic .smp-t b { position: absolute; top: 3px; left: 3px; z-index: 1; padding: 3px;
+    background: #0d1117df; color: white; border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) { .smp[open] .smp-t, .smp[open] .smp-l, .smp[open] .smp-kids { animation: none; } }
   @media (max-width: 640px) { .smp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .smp-kids { grid-column: 1 / -1; } }
   body.light .smp { background: #f6f8faf5; color: #1f2328; }
@@ -8147,16 +8160,16 @@
       }
       return staged.get(slot);
     }
-    function thumbnailFor(n, pixels) {
+    function thumbnailFor(n, pixels, className = "cr-spatial-thumbnail") {
       const slot = slides[n];
       if (locks.has(slot)) return;
       const variants = publishedReading?.[slot.id]?.preview?.thumbnail;
       if (pixels && Array.isArray(variants) && variants.length && variants.every(v =>
         typeof v?.src === "string" && /^(?:\.\/)?thumbnails\/\d+-\d+\.png$/.test(v.src) &&
         Number.isSafeInteger(v.width) && v.width > 0)) {
-        const sizes = `${Math.ceil(pixels)}px`;
+        const sizes = typeof pixels === "string" ? pixels : `${Math.ceil(pixels)}px`;
         const srcset = variants.map(v => `${v.src} ${v.width}w`).join(", ");
-        return h("picture", { class: "cr-spatial-thumbnail" },
+        return h("picture", { class: className },
           h("source", { sizes, srcset }),
           h("img", { loading: "lazy", decoding: "async", alt: "", sizes, src: variants[0].src }));
       }
@@ -12570,8 +12583,7 @@
     if (accessibilityLauncher) document.body.append(accessibility);
 
     // ---------- slide map ----------
-    // G (or the dock's map button) opens a full-screen overview: per band a header (title and slide range) above a grid of tiles,
-    // one per slide, the current one ringed. Tiles fade in staggered by band and position (skipped under prefers-reduced-motion).
+    // Spatial mirrors each spread in miniature. Grid and view design group tiles by band.
     // Click or Enter opens a slide; Left/Right step in slide order, Up/Down move to the nearest tile on the line above/below.
     // A column (a pattern slide with `kids`) gets its own grid line: the pattern tile, then its examples behind a dotted rule.
     const smpBody = h("div", { class: "smp-body" });
@@ -13051,8 +13063,10 @@
       }
       smp.classList.toggle("design", on);
       smpHead.textContent = on ? "Design a view: pick slides or whole bands" : "Slide map";
+      if (layout() === "spatial") smpBuild();
       smpPaint();
-      if (on) smpTiles[cur]?.focus({ preventScroll: true });
+      smpFit();
+      if (smp.open && (on || smpMosaic)) smpTiles[cur]?.focus();
     }
     // start (or, with null, leave) a view from the map; a new tour opens its first slide
     function smpUse(v, restart = true) {
@@ -13064,6 +13078,9 @@
       h("button", { class: "smp-tb", type: "button", "aria-pressed": String(pressed), title: `${text}: ${sub} (T to reach the tours, Tab, Enter)`, onclick: fn }, h("b", {}, text), h("span", {}, sub));
     function smpPaint() {
       smpTiles.forEach((t, i) => {
+        t.classList.toggle("on", i === cur);
+        if (i === cur) t.setAttribute("aria-current", "true");
+        else t.removeAttribute("aria-current");
         t.classList.toggle("out", !smpDesign && !vis(i));
         const off = smpDesign && pat(i) >= 0 && !smpSel.has(pat(i));
         t.classList.toggle("off", off);
@@ -13150,36 +13167,78 @@
       smpDBar
     );
     document.body.append(smp);
-    let smpTiles = null,
+    let smpTiles = null, smpMosaic = null, smpPages = null,
       smpSkin = null; // the skin the tiles were coloured with; a later open rebuilds them after a switch
+    // Reuse only ready artwork. Never construct a draft or move a live preview into the map.
+    function smpArt(s) {
+      if (locks.has(s)) return;
+      const root = staged.get(s)?.slide.el ?? s.el;
+      const visual = root.querySelector('[data-cr-preview="visual"],[data-cr-preview=""],[data-cr-part="visual"]');
+      if (!visual) return;
+      const image = visual.matches("img") ? visual : visual.querySelector("img");
+      if (image?.currentSrc && image.naturalWidth)
+        return h("img", { class: "smp-art", alt: "", decoding: "async", loading: "lazy", src: image.currentSrc });
+      const svg = visual.matches("svg") ? visual : visual.querySelector("svg");
+      const viewBox = svg?.getAttribute("viewBox");
+      if (!viewBox || svg.querySelector(":not(g,path,rect,circle,ellipse,line,polygon,polyline,text,tspan),[id],[tabindex]")) return;
+      const art = svgElement("svg", { class: "cr-smp-art", viewBox, "aria-hidden": "true" });
+      for (const attr of ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin"])
+        if (svg.hasAttribute(attr)) art.setAttribute(attr, svg.getAttribute(attr));
+      for (const child of svg.children) art.append(child.cloneNode(true));
+      return art;
+    }
     const smpBuild = () => {
-      smpTiles = [];
       smpSkin = skin;
+      const mosaic = layout() === "spatial" && !smpDesign;
+      smpTiles = slides.map((s, n) => {
+        const meta = mosaic && !locks.has(s) ? publishedReading?.[s.id] : null,
+          works = new Set(citations(n).map(c => c.ref)).size,
+          name = meta?.preview?.headline || label(s) || meta?.heading || rowName(s.group),
+          caption = meta?.preview?.caption,
+          destination = `Go to slide ${n + 1}: ${name}${works ? `, ${works} reference${works === 1 ? "" : "s"}` : ""}${caption ? `. ${caption}` : ""}`,
+          picture = mosaic && thumbnailFor(n, "auto, 320px", "smp-thumb");
+        if (picture) picture.querySelector("img").onerror = () => {
+          const art = smpArt(s);
+          if (art) picture.replaceWith(art);
+          else picture.remove();
+        };
+        return h(
+          "button",
+          {
+            class: `smp-t${mosaic ? "" : s.header ? " hd" : s.parent ? " sub" : ""}`,
+            type: "button",
+            "--c": THEME[s.group].accent[0],
+            "aria-label": destination,
+            title: `${destination} (arrows to move, Enter)`,
+            onclick: () => {
+              if (smpDesign) return smpPick([n], !smpSel.has(n));
+              smp.close();
+              jumpTo(n);
+              if (mosaic && showingSpread()) toggleOverview(false);
+            },
+          },
+          h("b", {}, String(n + 1).padStart(2, "0"), !mosaic && s.kids ? h("i", { title: `${s.kids.length} examples below` }, `↓${s.kids.length}`) : null),
+          h("span", {}, name, works ? ` [${works}]` : ""),
+          picture || (mosaic ? smpArt(s) : null)
+        );
+      });
+      smpPages = mosaic ? book.mapPages() : null;
+      smpMosaic = mosaic ? h("div", { class: "smp-mosaic" },
+        smpPages.map((page, i) => h("div", { class: "smp-page", role: "group", "aria-label": `Spread ${i + 1}` },
+          page.map(({ index, x, y, width, height }) => {
+            const tile = smpTiles[index];
+            Object.assign(tile.style, {
+              left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%`,
+            });
+            return tile;
+          })))) : null;
       smpBody.replaceChildren(
-        ...rows.map((r, b) => {
+        ...(smpMosaic ? [smpMosaic] : rows.map((r, b) => {
           const c = THEME[r.group].accent[0],
             band = slides.filter(s => s.band === slides[r.start].band),
             first = slides.indexOf(band[0]) + 1,
             last = slides.indexOf(band[band.length - 1]) + 1,
-            all = band.map(s => {
-              const n = slides.indexOf(s),
-                works = new Set(citations(n).map(c => c.ref)).size,
-                destination = `Go to slide ${n + 1}: ${label(s) || rowName(r.group)}${works ? `, ${works} reference${works === 1 ? "" : "s"}` : ""}`,
-                t = h(
-                  "button",
-                  {
-                    class: `smp-t${s.header ? " hd" : s.parent ? " sub" : ""}`,
-                    type: "button",
-                    "aria-label": destination,
-                    title: `${destination} (arrows to move, Enter)`,
-                    onclick: () => (smpDesign ? smpPick([n], !smpSel.has(n)) : (smp.close(), jumpTo(n))),
-                  },
-                  h("b", {}, String(n + 1).padStart(2, "0"), s.kids ? h("i", { title: `${s.kids.length} examples below` }, `↓${s.kids.length}`) : null),
-                  h("span", {}, label(s) || rowName(r.group), works ? ` [${works}]` : "")
-                );
-              smpTiles[n] = t;
-              return t;
-            });
+            all = band.map(s => smpTiles[slides.indexOf(s)]);
           // a column (pattern + its examples) takes its own grid line, the examples after the pattern tile
           const tiles = all.flatMap(t => {
             const s = slides[smpTiles.indexOf(t)];
@@ -13217,7 +13276,7 @@
             ),
             h("div", { class: "smp-tiles" }, tiles)
           );
-        }),
+        })),
         smpTours,
         smpTimer,
         smpKeys,
@@ -13240,10 +13299,23 @@
       }
       return best;
     };
-    // a column spans its pattern plus examples, capped at the grid's track count, so short columns share a line with other tiles
     const smpFit = () => {
+      if (!smp.open) return;
+      if (smpMosaic) {
+        const style = getComputedStyle(smpBody), width = smpMosaic.clientWidth;
+        const height = smpBody.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        if (!width || height <= 0) return;
+        const boxes = book.arrangePages(smpPages, width, height, W / H, 12);
+        boxes.forEach(({ x, y, width, height }, i) => Object.assign(smpMosaic.children[i].style, {
+          left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`,
+        }));
+        const last = boxes.at(-1);
+        smpMosaic.style.height = `${last.y + last.height}px`;
+        return;
+      }
+      // Keep each pattern and its examples together, capped at the available tracks.
       const grid = smpBody.querySelector(".cr-smp-tiles");
-      if (!grid || !smp.open) return;
+      if (!grid) return;
       const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
       for (const c of smpBody.querySelectorAll(".cr-smp-col")) c.style.setProperty("--gc", `span ${Math.min(cols, +c.dataset.n)}`);
     };
@@ -13253,15 +13325,10 @@
     function openMap() {
       if (smp.open) return;
       if (fz.open) fz.close();
-      if (!smpTiles || smpSkin !== skin) smpBuild();
       if (smpDesign) smpDesignMode(false);
+      if (!smpTiles || smpSkin !== skin || !!smpMosaic !== (layout() === "spatial")) smpBuild();
       for (const help of smpBody.querySelectorAll("details.cr-smp-help[open]")) help.removeAttribute("open");
-      smpTiles.forEach((t, i) => {
-        t.classList.toggle("on", i === cur);
-        if (i === cur) t.setAttribute("aria-current", "true");
-        else t.removeAttribute("aria-current");
-        t.style.setProperty("--d", smpDelay(i));
-      });
+      if (!smpMosaic) smpTiles.forEach((t, i) => t.style.setProperty("--d", smpDelay(i)));
       // band headers enter with their first tile; a column's dotted rule with its first example
       for (const l of smpBody.querySelectorAll(".cr-smp-l[data-n]")) l.style.setProperty("--d", smpDelay(+l.dataset.n));
       for (const k of smpBody.querySelectorAll(".cr-smp-kids")) k.style.setProperty("--d", k.firstChild.style.getPropertyValue("--d"));
@@ -13270,9 +13337,11 @@
       smpFit();
       const t = smpTiles[cur];
       t?.focus({ preventScroll: true });
-      t?.scrollIntoView({ block: "center" });
+      if (smpMosaic && smpMosaic.offsetHeight <= smpBody.clientHeight) smpBody.scrollTop = 0;
+      else t?.scrollIntoView({ block: "center" });
     }
     smp.addEventListener("keydown", e => {
+      if (!smp.open) return; // Focus can still be on a tile until the queued close event.
       /** @type {any} */
       const target = e.target;
       if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "q" && !e.repeat && (!target.matches?.("input") || target.type === "checkbox")) {
@@ -13310,6 +13379,7 @@
         return;
       } else if (e.key === "Escape" || e.key === "g" || e.key === "G") {
         e.preventDefault();
+        e.stopPropagation();
         smp.close();
         return;
       } else return;

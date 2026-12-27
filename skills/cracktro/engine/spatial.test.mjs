@@ -8,6 +8,28 @@ const story = ["title", "one", "two", "end"].map((id, i) =>
   Object.freeze({ id, group: i < 3 ? "main" : "end", band: i < 3 ? 0 : 1 }));
 const all = () => true;
 
+test("slide map balances seven spreads, favors dense pages and scrolls on narrow screens", () => {
+  const pages = [1, 11, 11, 11, 11, 10, 7].map(count => {
+    const panels = compose(Array.from({ length: count }, (_, i) => ({ id: `s${i}`, band: 0 })));
+    return shot(panels.get("s0"), 0, true, all).map(({ size, sizeY = size }) => ({ width: size, height: sizeY }));
+  });
+  const desktop = spatial.arrangePages(pages, 1552, 900, 16 / 9, 12);
+  assert.deepEqual(Object.values(Object.groupBy(desktop, b => b.y)).map(row => row.length), [3, 2, 2]);
+  assert.ok(desktop[0].width < desktop[1].width);
+  const area = desktop.reduce((sum, b) => sum + b.width * b.height, 0);
+  assert.ok(area > .9 * 1552 * 900, "avoid an empty corner on the last row");
+  for (const [w, h] of [[1232, 620], [350, 660]]) {
+    const boxes = spatial.arrangePages(pages, w, h, 16 / 9, 12);
+    assert.equal(boxes.length, pages.length);
+    for (const [i, b] of boxes.entries()) {
+      assert.ok(b.x >= -.01 && b.x + b.width <= w + .01);
+      const prev = boxes[i - 1];
+      if (prev) assert.ok(b.y >= prev.y + prev.height || (b.y === prev.y && b.x >= prev.x + prev.width));
+    }
+    assert.equal(boxes.at(-1).y + boxes.at(-1).height > h, w === 350);
+  }
+});
+
 test("automatic spreads are deterministic and retain the design aspect and story order", () => {
   const slides = loadSlides(new URL("../starter/slides.md", import.meta.url));
   const metadata = JSON.parse(renderReading(slides).match(/= (.*);\n$/)[1]);
