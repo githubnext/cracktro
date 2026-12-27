@@ -49,3 +49,13 @@ devices: direct-labels, highlight
 #### Evidence
 
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: dfeacf0ce8f9
+rubric: 3
+ranked: 2026-12-27
+why: Adjudicated from two readings (97, 86.4): row-then-column scan separates persistence from prevalence; synthetic matrix gives indirect evidence, so evidence 2.
+fix: Travel the highlight across intervals then links with a tally.
