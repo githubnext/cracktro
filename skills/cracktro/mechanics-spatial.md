@@ -1,5 +1,5 @@
 ---
-keywords: spatial layout, graphic novel, two-page spread, spatial preview quality, CracktroDeck.preview, data-cr-preview, camera beats, setLayout, preview-capture, panelsPerSpread
+keywords: spatial layout, graphic novel, two-page spread, spatial preview quality, responsive thumbnails, CracktroDeck.preview, data-cr-preview, setLayout, preview-capture, panelsPerSpread
 ---
 
 # One story, two presentation layouts
@@ -25,17 +25,21 @@ switches to the stage.
 
 Scripts still register in order. In both layouts the generated index can place
 modules with literal `group`, `key` and `under` before running their builders.
-The runtime builds elements for the visible spread, briefly keeping the
-outgoing spread on stage. A cold panel doesn't start its graph or enter its
-scene. The runtime reuses those elements on selection and on return. Page
+The runtime mounts the visible spread, briefly keeping the outgoing spread
+during a turn. Zooming in drops offscreen neighbors. A cold panel doesn't
+start its graph or enter its scene. Selecting a mounted draft promotes it;
+leaving the spread discards unvisited drafts and cancels graph prewarming.
+Keep builders repeatable and
+start workers, timers and subscriptions in `enter`, not `build`. Page
 turns don't visit slides, advance builds or mark lessons complete. Dynamic placement,
 startup dependencies such as locks and soundtrack declarations, localization,
 diagnostics, prebuilt `slides` arrays and older decks without routing metadata
 keep their usual construction path. Those decks still get spatial previews.
 Return placement fields directly on the slide. Unknown object spreads,
 computed keys and later placement mutations prevent safe deferral. Presenter
-windows build slides at startup for the next-slide preview. Opening search
-can build unvisited content to index body text and notes without entering scenes.
+windows build slides at startup for the next-slide preview. Search uses
+published text where available. A text query can build missing entries on
+demand, retaining the text rather than the unvisited slide trees.
 Single-slide embeds always use grid, regardless of saved preferences.
 
 For a score that varies by slide ID, register the layers in
@@ -49,6 +53,35 @@ it never returns a `soundtrack` field (even `soundtrack: false`).
 Use `deck.list()` for navigation and stable IDs, not unvisited DOM. For legacy
 startup code that inspects all scenes or depends on builder order, set
 `presentation.preview: false` to keep eager builds; this doesn't disable spreads.
+
+## Responsive thumbnails for large decks
+
+For reviewed decks, install the [browser prerequisites](setup-verify.md#optional-screenshot-verification)
+and add `--thumbnails` to the publishing build:
+
+```sh
+node <skill-dir>/scaffold.mjs --stage dist --thumbnails
+# Or, in a workspace:
+node <skill-dir>/workspace.mjs build --url https://owner.github.io/project/ --thumbnails
+```
+
+Publish the entire output, including `thumbnails/`. The build captures the
+entry view and indexes searchable slide text and notes. An unvisited routed
+panel uses a lazy `<picture>` instead of constructing the scene. The browser
+selects a 320, 640 or 960 pixel PNG using the displayed panel width and
+device pixel ratio. During zoom the decoded thumbnail fades into the live
+slide at the same camera position. Reduced motion skips the fade.
+Regenerate after visual or content changes. Without this flag,
+builds need no browser and use the live preview parts described below.
+
+When the zoom-out finishes, the spread parks the active graphics. WebGL graph slides release
+their viewer unless `release: false` is set, and treemaps release their
+canvas backing store. Reopening the parked panel restores its view without
+replaying the build. This doesn't unload visited slide modules or their data.
+
+On a phone, turn through the deck twice, zoom into a panel, then return to
+the spread. Check that the selected image size matches the panel in Safari
+Web Inspector and that detached previews don't accumulate across turns.
 
 ## Design a spread
 
@@ -72,8 +105,8 @@ order, comparison, density, interaction, aspect and theme inform the layout.
 Check the page as a whole. Avoid a row of miniature dashboards. Don't put a
 conclusion only in an illustration.
 
-The spread enlarges the real heading and dominant visual, not an image of
-the slide. `head()` marks its title automatically. Otherwise the runtime looks
+For live previews the spread enlarges the real heading and dominant visual.
+`head()` marks its title automatically. Otherwise the runtime looks
 for a heading and a large figure, chart, SVG, canvas or content block. For a
 more deliberate composition, annotate existing elements in `build` with the
 kit's `preview` helper (also `CracktroDeck.preview`):

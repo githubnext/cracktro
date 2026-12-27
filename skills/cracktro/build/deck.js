@@ -190,6 +190,43 @@ function metadataFromTokens(list) {
   return metadata;
 }
 
+// Browser-free builds can index literal kit.h trees exactly. Never guess from
+// arbitrary quoted strings (CSS, hidden labels, lifecycle code, dynamic notes).
+function literalSearch(properties, fields, name) {
+  const property = key => properties.filter(part => name(part[0]) === key);
+  const notes = property("notes"), elements = property("el");
+  if (elements.length !== 1 || elements[0][1]?.text !== ":" || notes.length > 1 ||
+      notes.length && (notes[0].length !== 3 || notes[0][1].text !== ":" || typeof notes[0][2].value !== "string")) return;
+  const text = [], normalize = str => str.replace(/\s+/g, " ").trim();
+  let title;
+  function visit(expr) {
+    if (expr.length === 1 && typeof expr[0].value === "string") {
+      text.push(expr[0].value);
+      return true;
+    }
+    if (expr.length !== 2 || expr[0].text !== "h" || expr[1].text !== "(") return false;
+    const [tag, attrs, ...children] = fields(expr[1]);
+    if (tag?.length !== 1 || typeof tag[0].value !== "string" || attrs?.length !== 1 || attrs[0].text !== "{") return false;
+    let hidden = false;
+    for (const part of fields(attrs[0])) {
+      const [key, colon, value] = part;
+      if (part.length !== 3 || colon.text !== ":" || typeof value.value !== "string") return false;
+      if (name(key) === "class" && value.value.split(/\s+/).includes("line")) return false;
+      if (name(key) === "aria-hidden") hidden = value.value === "true";
+      if (!["class", "id", "role", "aria-label", "aria-hidden", "style"].includes(name(key))) return false;
+    }
+    const start = text.length, tagName = tag[0].value.toLowerCase();
+    if (tagName === "br") text.push(" ");
+    if (!children.every(visit)) return false;
+    if (/^h[123]$/.test(tagName)) title ??= normalize(text.slice(start).join("")).replace(/ ([,.])/g, "$1");
+    if (hidden || tagName === "style" || tagName === "script") text.length = start;
+    return true;
+  }
+  if (visit(elements[0].slice(2))) return {
+    title: title ?? "", body: normalize(text.join(" ")), notes: normalize(notes[0]?.[2].value ?? ""),
+  };
+}
+
 // Unlike band diagnostics, routing must identify the actual builder result.
 // Group delimiters so commas and spreads in child elements stay local.
 function previewRoute(list, id) {
@@ -277,7 +314,11 @@ function previewRoute(list, id) {
     if (part.length !== 3 || separator.text !== ":" || typeof value.value !== "string" || Object.hasOwn(route, name(key))) return;
     route[name(key)] = value.value;
   }
-  if (Object.hasOwn(route, "group")) return route;
+  if (Object.hasOwn(route, "group")) {
+    if (kit?.text === "{" && fields(kit).some(part => part.length === 1 && part[0].text === "h"))
+      route.search = literalSearch(fields(result), fields, name);
+    return route;
+  }
 }
 
 // A routing hint lets the stage place an unbuilt module. Keep the original

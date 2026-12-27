@@ -23,6 +23,7 @@ import { inspectBands } from "../build/deck.js";
 import { tokenizeJS } from "../build/lint.js";
 import CracktroViz from "../engine/viz.js";
 import { isMain } from "../is-main.mjs";
+import { engineRecordErrors } from "./engines.mjs";
 import { inventory as staleInventory, loadConfig as loadStalenessConfig, table as stalenessTable } from "../staleness/staleness.mjs";
 import {
   ANALYTICAL_INTENTS,
@@ -314,6 +315,7 @@ export function checkDossier(d, where = d?.id ?? "?", { legacy = false, publish 
   else if (publish && r.stage !== "slide") err('publication needs review.stage "slide" (reviewed on the shipped slide)');
   if (!REVIEWERS.includes(r.reviewer)) err('review.reviewer must be "editor" (fresh context) or "self"');
   checkVisualization(d, err, legacy, publish);
+  engineRecordErrors(d.engines, { publish }).forEach(err);
   checkSpatial(d, err);
   if (publish && /^\s*TODO\b/i.test(d.spatial?.reason)) err("replace the spatial decision placeholder before publication");
   return errors;

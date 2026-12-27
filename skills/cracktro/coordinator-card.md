@@ -16,7 +16,7 @@ keywords: coordinator card, text only, delegation, model routing, creative hando
    `child-sessions-handoff.md`, `child-sessions-roles.md`, [models](child-sessions-coordinate.md#model-and-reasoning).
    Scaffold → share only [integrated preview](setup-discover.md#dedicated-user-preview).
    Up to four producers in parallel: `rank.mjs locate`, host rules, `--port 0` each.
-   Preserve frozen/structural slides. Require producers to minimize after first render
+   Preserve frozen/structural slides. Brief [engine-first](engine-first.md); minimize after first render
    and return `layoutReview` with their SHA. No inline edits.
 3. **Review.** Batch captures for read-only `cracktro-review`. Separate visual/editorial feedback.
    Keep findings and paths only. `story-rank-remake.md` §Near misses.
@@ -28,7 +28,8 @@ keywords: coordinator card, text only, delegation, model routing, creative hando
    (`child-sessions-review.md`): full SHA, changed IDs, host checks.
    Require evidence and fresh independent reviewer for that SHA. Only you store ranks.
    Attach each unchanged producer inventory by slide ID to the integrated score entry
-   after review. Recheck changed layouts; [report runtime integration](story-rank-procedure.md#runtime-integration).
+   after review. Recheck changed layouts; [report runtime integration](story-rank-procedure.md#runtime-integration)
+   and `story/engines.mjs`; return engine-free slides.
    Then `playtest/SKILL.md` → `optimize/SKILL.md`.
 5. **Before final export or handoff:** match current-SHA ranks to all non-frozen IDs.
    Verifier: `verify/ci.mjs --serve` (`--tests <path>` lints; run host suite separately).

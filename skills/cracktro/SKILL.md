@@ -50,8 +50,10 @@ Regenerate exports from the reviewed revision after fixes.
   never fork a second storyboard.
 - Plan/review: [Adventure Design](adventure.md). Fill stage with mechanism.
   Bottleneck: parcels piling against tiny gate, not KPI cards.
-- Data concepts: screen [visualization engines](visualization-engines.md) before
-  hand-coding geometry. Record candidates and trade-offs in `visualization.engines`.
+- **[Engine first](engine-first.md), SVG last.** Workers compute, `CracktroViz`/`CracktroDiagram`
+  lay out, Sketch/3D/shaders render, one animation graph times. SVG is the surface engines
+  paint, not the plan. Record `engines` per dossier; `card/finish.mjs` fails engine-free,
+  hand-drawn slides without a reason. Data: also `visualization.engines`.
 - Before bands: compose original [game soundtrack](soundtrack.md)
   ([hook, groove, action sounds](soundtrack-composition.md)). One tune across holds/navigation.
   Layer parts and one-shots; never restart. Keep actions clear on mute.
@@ -63,7 +65,8 @@ Regenerate exports from the reviewed revision after fixes.
   candidate. Choose clarity over novelty. Precise comparisons, lookup, ordinary charts, code,
   tables, long arguments: 2D. Depth between flat readings: try
   [hybrid](cracktro3d-recipes.md#hybrid-transitions) on same presenter graph.
-- [Image direction](images.md): SVG vectors. Raster only for photos/realistic renders.
+- [Image direction](images.md): vector art over raster; raster only for photos/realistic renders.
+  Diagrams and charts are engine output, not illustrations.
   Every child gets brief plus independent flags: `imageGeneration` (slides),
   `thumbnailGeneration` (social/loading covers, default `on`).
   `off` or opt-out: **no tool discovery, generation or AI edits** for that use,
@@ -247,6 +250,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
 | [Sketch storytelling](sketch-storytelling.md) | Explore thumbnails, storyboard a drawing or invite a prediction. [Sketch API](sketch.md) · [examples](sketch/examples/index.html). |
+| [engine-first.md](engine-first.md) | Pick runtime engines before drawing: story job → engine, paper figures, dossier `engines`, `story/engines.mjs`. |
 | `visualization-engines.md` | `CracktroViz` catalog, layouts, Plot statistics, worker and graph bindings, interactive lab. |
 | [animation-graph.md](animation-graph.md) | Coordinate motion, simulations, shaders, 3D and sound via `graph`: signals, tracks, beats, CSS/MSAGL sync, stills. |
 | [animation-graph-v2.md](animation-graph-v2.md) | Animation Graph v2 migration playbook: dry run, convert slides and integrations, verify parity, roll back. |

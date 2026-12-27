@@ -6849,8 +6849,10 @@
       await warm();
     }
     async function warm() {
+      const current = visit;
       try {
         await load();
+        if (current !== visit) return;
         if (prewarm === "mount" && !inner) await mount().prefetch?.();
         else window.removeEventListener("cracktro:slide", approach);
         previewWarmers.delete(el);
@@ -6860,7 +6862,14 @@
       }
     }
     if (prewarm) {
-      if (previewStarts) previewWarmers.set(el, warm);
+      if (previewStarts) {
+        previewWarmers.set(el, warm);
+        el.setAttribute("data-cr-preview-resource", "");
+        el.addEventListener("cracktro:discard-preview", () => {
+          ++visit;
+          previewWarmers.delete(el);
+        }, { once: true });
+      }
       else window.addEventListener("cracktro:slide", approach);
     }
     return {
@@ -7680,7 +7689,7 @@
     const routes = document.querySelector('meta[name="cracktro-preview-routes"]')?.getAttribute("content");
     // Default graphs can supply startup soundtrack layers unless the callback rules them out.
     const deferModules = config.presentation?.preview !== false && (!config.graphFor || config.graphFor.soundtrack === false);
-    /** @type {Map<string, Pick<CracktroDeck.Slide, "group" | "key" | "under"> & { prewarm?: boolean }>} */
+    /** @type {Map<string, Pick<CracktroDeck.Slide, "group" | "key" | "under"> & { prewarm?: boolean, search?: CracktroDeck.SearchEntry }>} */
     const previewRoutes = new Map(routes && !localizationPending && !DIAGNOSE && !PRESENTER && deferModules
       ? JSON.parse(decodeURIComponent(routes)) : []);
     /** @type {Map<CracktroDeck.Slide, CracktroDeck.SlideModule>} */
@@ -7688,7 +7697,7 @@
     function registerModule(m) {
       const route = previewRoutes.get(m.id), meta = publishedReading?.[m.id];
       if (!route || !meta?.heading) return buildModules([m], kit)[0];
-      const { prewarm, ...placement } = route;
+      const { prewarm, search, ...placement } = route;
       const shell = { id: m.id, ...placement, el: h("section", { class: "slide", "data-cr-pending": m.id }, h("h2", {}, meta.heading)) };
       pending.set(shell, m);
       return shell;
@@ -8089,10 +8098,21 @@
         s.el.append(b);
       }
     }
-    // Search and visible spreads need the DOM of unvisited slides. Keep their graphs,
-    // workers and lifecycle cold, and promote the very same nodes on selection.
+    // Live previews and unindexed search need draft DOM. Keep graphs, workers
+    // and lifecycle cold, promoting the mounted draft only on selection.
     /** @type {Map<CracktroDeck.Slide, { slide: CracktroDeck.Slide, shell: HTMLElement, starts: PreviewStart[] }>} */
     const staged = new Map();
+    function disposePreview(el) {
+      el.dispatchEvent(new Event("cracktro:discard-preview"));
+      for (const child of el.querySelectorAll("[data-cr-preview-resource]"))
+        child.dispatchEvent(new Event("cracktro:discard-preview"));
+    }
+    function discardDraft(slot) {
+      const draft = staged.get(slot);
+      if (!draft) return;
+      staged.delete(slot);
+      disposePreview(draft.slide.el);
+    }
     function buildSlot(mod) {
       const [s] = buildModules([mod], kit);
       const route = previewRoutes.get(mod.id);
@@ -8102,6 +8122,11 @@
     }
     function draftFor(slot, mod) {
       if (!staged.has(slot)) {
+        // Search and adjacent-engine prewarming can also build unattached drafts.
+        // Keep a pair of those, never evicting artwork on either side of a turn.
+        let spare = 1;
+        for (const [other, draft] of [...staged].reverse())
+          if (other.el === draft.shell && spare-- <= 0) discardDraft(other);
         const previous = charIndex;
         previewStarts = [];
         try {
@@ -8115,9 +8140,28 @@
       }
       return staged.get(slot);
     }
-    function previewElement(n) {
+    function thumbnailFor(n, pixels) {
+      const slot = slides[n];
+      if (locks.has(slot)) return;
+      const variants = publishedReading?.[slot.id]?.preview?.thumbnail;
+      if (pixels && Array.isArray(variants) && variants.length && variants.every(v =>
+        typeof v?.src === "string" && /^(?:\.\/)?thumbnails\/\d+-\d+\.png$/.test(v.src) &&
+        Number.isSafeInteger(v.width) && v.width > 0)) {
+        const sizes = `${Math.ceil(pixels)}px`;
+        const srcset = variants.map(v => `${v.src} ${v.width}w`).join(", ");
+        return h("picture", { class: "cr-spatial-thumbnail" },
+          h("source", { sizes, srcset }),
+          h("img", { loading: "lazy", decoding: "async", alt: "", sizes, src: variants[0].src }));
+      }
+    }
+    function previewElement(n, pixels = 0) {
       const slot = slides[n], mod = pending.get(slot);
       if (!mod) return slot.el;
+      const thumbnail = thumbnailFor(n, pixels);
+      if (thumbnail) {
+        slot.el.append(thumbnail);
+        return slot.el;
+      }
       const draft = draftFor(slot, mod);
       const { shell, slide } = draft;
       draft.starts = draft.starts.filter(({ image, start }) => {
@@ -8125,6 +8169,11 @@
         start();
         return false;
       });
+      // Export decodes the original art off-stage before temporarily attaching it.
+      if (!pixels) {
+        if (slot.el === shell) staged.delete(slot);
+        return slide.el;
+      }
       if (slot.el === shell) {
         shell.replaceWith(slide.el);
         slot.el = slide.el;
@@ -8133,8 +8182,10 @@
     }
     function releasePreview(n) {
       const slot = slides[n], s = staged.get(slot);
+      if (pending.has(slot)) slot.el.querySelector(":scope > .cr-spatial-thumbnail")?.remove();
       if (!s) return;
-      slot.el.replaceWith(s.shell);
+      discardDraft(slot);
+      if (slot.el !== s.shell) slot.el.replaceWith(s.shell);
       slot.el = s.shell;
     }
     function materialize(n) {
@@ -8528,7 +8579,7 @@
         slides, stage, toolbar, width: W, height: H, reading: publishedReading, spatial: config.spatial,
         theme: group => THEME[group],
         heading: headingText, locked: s => locks.has(s),
-        select: focusPanel, previewElement, releasePreview,
+        select: focusPanel, previewElement, releasePreview, thumbnailFor, disposePreview,
       });
     }
     const showingSpread = () => projection !== grid && overview;
@@ -10240,6 +10291,7 @@
         // Parking disposed the canvases and workers. Restore them without replaying slide steps.
         for (const renderer of r.renderers) void renderer.enter(dir);
         const slide = slides[n];
+        slide.el.dispatchEvent(new Event("cracktro:resume-graphics"));
         if (typeof slide.graph === "object" && slide.graph.sim) slide.sims.open().catch(error => console.error(`CracktroDeck: resuming #${slide.id}`, error));
       } else {
         clockOff = 0;
@@ -11376,23 +11428,43 @@
       parts.find(p => typeof p?.url === "string" && p.url.endsWith(`#${s.id}`)) || parts.find(p => p?.position === i + 1);
     const fzSummary = (s, part) => fzNorm(locks.has(s) ? "" : s === checkpointSlide ? s.reading?.summary || "" :
       part?.description || publishedReading?.[s.id]?.summary || "");
-    const fzBuild = () => {
+    const fzSnapshot = s => ({ title: headingText(s), body: fzNorm(fzText(s.el)), notes: fzNorm(s.notes || "") });
+    // Cache strings, not detached trees. Leave drafts owned by a spread or prewarmer alone.
+    const fzFallback = new WeakMap();
+    function fzContent(s, full) {
+      const mod = pending.get(s);
+      if (!mod) return fzSnapshot(s);
+      const entry = publishedReading?.[s.id]?.search ?? previewRoutes.get(s.id)?.search;
+      if (entry && [entry.title, entry.body, entry.notes].every(v => typeof v === "string")) return entry;
+      if (!fzFallback.has(s)) {
+        if (!full) return;
+        const retained = staged.has(s);
+        try {
+          fzFallback.set(s, fzSnapshot(draftFor(s, mod).slide));
+        } finally {
+          if (!retained) discardDraft(s);
+        }
+      }
+      return fzFallback.get(s);
+    }
+    const fzBuild = full => {
       const parts = fzParts();
       return slides.map((s, i) => {
-        const mod = pending.get(s), content = mod ? draftFor(s, mod).slide : s,
+        const content = fzContent(s, full),
           part = fzPart(parts, s, i),
-          title = headingText(content) || part?.name || `Slide ${i + 1}`,
+          title = (content ? content.title : headingText(s)) || part?.name || `Slide ${i + 1}`,
           summary = fzSummary(s, part),
           keywords = fzNorm(!locks.has(s) && typeof part?.keywords === "string" ? part.keywords : ""),
-          body = fzNorm(`${fzText(content.el)} ${content.notes || ""}`);
+          body = content ? fzNorm(`${content.body} ${content.notes}`) : "";
         return {
           n: i,
+          incomplete: !content,
           band: BANDS[s.group]?.title || "",
           title,
           summary,
           keywords,
           body,
-          notes: fzNorm(content.notes || ""),
+          notes: content?.notes || "",
           lc: { title: title.toLowerCase(), keywords: keywords.toLowerCase(), summary: summary.toLowerCase(), body: body.toLowerCase() },
         };
       });
@@ -11405,6 +11477,7 @@
       // "#12" jumps straight to slide 12; a bare "12" also matches text and ranks slide 12 first
       const num = /^(#?)(\d+)$/.exec(q.trim());
       if (num?.[1]) return fzIndex.filter(r => r.n + 1 === +num[2]).map(r => ({ r, score: 1, marks: {} }));
+      if (fzIndex.some(r => r.incomplete)) fzIndex = fzBuild(true);
       const hits = [];
       for (const r of fzIndex) {
         let score = 0;
@@ -11541,7 +11614,7 @@
     }
     function openSearch() {
       if (fz.open) return;
-      fzIndex ??= fzBuild();
+      fzIndex ??= fzBuild(false);
       fz.showModal();
       fzIn.select();
       fzRender();
@@ -15565,6 +15638,10 @@
     /** @type {CracktroDeck.Controller} */
     const controller = {
       slides,
+      searchEntry(id) {
+        const s = slides.find(s => s.id === id);
+        return s && !locks.has(s) ? fzContent(s, true) : undefined;
+      },
       rows,
       localization,
       learning: learner,

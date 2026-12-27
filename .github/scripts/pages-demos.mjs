@@ -83,5 +83,5 @@ export async function stagePages(site, sourceRoot) {
 
 if (isMain(import.meta.url)) {
   await reviewPapers((await workspace(["list"])).talks);
-  console.log((await workspace(["build"])).message);
+  console.log((await workspace(["build", "--thumbnails"])).message);
 }
