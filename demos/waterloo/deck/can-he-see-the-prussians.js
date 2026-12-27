@@ -5,6 +5,7 @@ window.CracktroDeck.slide({
     .sight-result { display: grid; gap: 12px; }
     .sight-result h3 { color: var(--gold); font-size: 30px; }
     .sight-result p { font-size: 27px; line-height: 1.3; }
+    .sight-map { color: var(--gold); text-decoration: underline; }
   `,
   build({ h, C, diorama, parts }) {
     let distance = 7, slide;
@@ -18,7 +19,11 @@ window.CracktroDeck.slide({
       h("p", {}, "In this example, the intervening rise blocks the view."));
     const visible = h("div", { hidden: true }, h("h3", {}, "8 km: visible"),
       h("p", {}, "In this example, higher ground lifts the column above the rise."));
-    const side = h("div", { class: "wl-panel sight-result", role: "status", "aria-live": "polite" }, hidden, visible);
+    const result = h("div", { role: "status", "aria-live": "polite" }, hidden, visible);
+    const map = h("a", { class: "sight-map", target: "_blank", rel: "noopener noreferrer",
+      href: "https://waterloo-sightlines.netlify.app/#route",
+    }, "Compare both positions through a telescope (3D)");
+    const side = h("div", { class: "wl-panel sight-result" }, result, map);
     function select(km) {
       distance = km;
       buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === km - 7)));

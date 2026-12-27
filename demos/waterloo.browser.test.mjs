@@ -10,6 +10,7 @@ import { readFile } from "node:fs/promises";
 import { compileLocalization } from "../skills/cracktro/build/localization.js";
 import { checkLocalizations } from "../skills/cracktro/build/localization-files.js";
 import { lintDeck } from "../skills/cracktro/build/lint.js";
+import { workspace } from "../skills/cracktro/workspace.mjs";
 
 test("Waterloo has no animation clocks outside the graph", () => {
   const { findings } = lintDeck(fileURLToPath(new URL("waterloo/", import.meta.url)), undefined, { animations: true });
@@ -20,19 +21,25 @@ test("the disputed sightline comparison changes the scene and outcome", async t 
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
-  const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const { server, url } = await workspace(["--root", root, "preview", "demos/waterloo", "--port", "0"]);
   t.after(() => server.close());
   const browser = await launchBrowser(chromium, { ...process.env,
     CRACKTRO_SHOOT_CHROME_ARGS: [...TEST_STORAGE_ARGS, "--enable-unsafe-swiftshader", process.env.CRACKTRO_SHOOT_CHROME_ARGS].join(" ") });
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
   t.after(() => page.close());
-  await page.goto(`http://127.0.0.1:${server.address().port}/demos/waterloo/?lang=en#can-he-see-the-prussians`);
+  await page.goto(new URL("?lang=en#can-he-see-the-prussians", url).href);
   const slide = page.locator(".wl-can-he-see-the-prussians.active");
   const world = slide.locator(".wl-world[data-rendered]");
   await world.waitFor();
   const seven = slide.getByRole("button", { name: "7 km" });
   const eight = slide.getByRole("button", { name: "8 km" });
+  const map = slide.getByRole("link", { name: "Compare both positions through a telescope (3D)" });
+  await map.waitFor();
+  const sightlinesURL = "https://waterloo-sightlines.netlify.app/#route";
+  assert.equal(await map.getAttribute("href"), sightlinesURL);
+  assert.equal(await map.getAttribute("target"), "_blank");
   assert.equal(await seven.getAttribute("aria-pressed"), "true");
   assert.equal(await slide.getByRole("heading", { name: "7 km: hidden" }).isVisible(), true);
   const before = await world.screenshot();
@@ -41,6 +48,7 @@ test("the disputed sightline comparison changes the scene and outcome", async t 
   assert.equal(await eight.getAttribute("aria-pressed"), "true");
   assert.equal(await seven.getAttribute("aria-pressed"), "false");
   assert.equal(await slide.getByRole("heading", { name: "8 km: visible" }).isVisible(), true);
+  assert.equal(await map.isVisible(), true);
   let changed = false;
   for (let i = 0; i < 10 && !changed; i++) {
     await page.waitForTimeout(100);
@@ -49,8 +57,9 @@ test("the disputed sightline comparison changes the scene and outcome", async t 
   assert.ok(changed, "switching distance should redraw the terrain scene");
   await seven.click();
   assert.equal(await slide.getByRole("heading", { name: "7 km: hidden" }).isVisible(), true);
-  await page.goto(`http://127.0.0.1:${server.address().port}/demos/waterloo/?lang=fr#can-he-see-the-prussians`);
+  await page.goto(new URL("?lang=fr#can-he-see-the-prussians", url).href);
   await slide.getByRole("heading", { name: "7 km : cachés" }).waitFor();
+  assert.equal(await slide.getByRole("link", { name: "Comparez les deux positions à la lunette (3D)" }).getAttribute("href"), sightlinesURL);
   await slide.getByRole("button", { name: "8 km" }).click();
   assert.equal(await slide.getByRole("heading", { name: "8 km : visibles" }).isVisible(), true);
 });

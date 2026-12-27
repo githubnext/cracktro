@@ -7,6 +7,7 @@
   "sighting.hidden.detail": "Dans cet exemple, une hauteur intermédiaire masque la vue.",
   "sighting.visible": "8 km : visibles",
   "sighting.visible.detail": "Dans cet exemple, une colonne placée sur un terrain plus élevé reste visible au-dessus de la hauteur.",
+  "sighting.map": "Comparez les deux positions à la lunette (3D)",
   "sighting.foot": "Reconstitution schématique ; les distances et l’heure sont estimées ; ni l’itinéraire ni le point d’observation ne sont établis.",
   "sighting.alt": "Coupe illustrative depuis un point d’observation françois, avec une hauteur entre lui et une colonne prussienne. Les hauteurs sont exagérées et non mesurées.",
   "sighting.say": "Une colonne plus lointaine peut paroître au-dessus d’une hauteur qui en cache une plus proche. Essayez les deux distances.",

@@ -137,6 +137,11 @@ panels; an empty notes container does not displace them.
   Cannon smoke hides a flag, drums signal an attack and a courier carries a written order.
 - [`two-battles-at-once`](deck/two-battles-at-once.js) leaves the depleted
   reserve in view while you compare two possible starting times.
+- [`can-he-see-the-prussians`](deck/can-he-see-the-prussians.js) links to
+  Waterloo Sightlines. Select **Telescope**, then switch between **Village**
+  and **High road** to compare the reconstructed views from near Rossomme.
+  **Map** shows both locations. This is a terrain model, not a confirmed
+  account of where Napoleon stood or what he saw.
 - [`hour-by-hour`](deck/hour-by-hour.js) pairs the timeline with a voxel minimap.
   Colour identifies the army. Three bars mark infantry and a chevron marks
   Ney's cavalry.

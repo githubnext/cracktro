@@ -206,7 +206,7 @@ Independent French review covered all 922 pairs, including the 13 new messages. 
 ## Can you see the Prussians? (`#can-he-see-the-prussians`)
 
 - [TimeAstra](https://timeastra.com/en/battles/waterloo) places the reported sighting around 13:00–13:15; timing and the sighting are disputed, not a fixed observation.
-- [Waterloo Sightlines](https://waterloo-sightlines.netlify.app/#route) poses the possibility that a column could be easier to see at 8 km than at 7 km. Its premise was available through search excerpts; the site could not be opened from this machine.
+- [Waterloo Sightlines](https://waterloo-sightlines.netlify.app/#route) models how a column on the high road could be visible from near Rossomme while a closer column by the village is hidden. Its telescope view isolates terrain and does not establish what Napoleon saw.
 - This slide is an invented, vertically exaggerated cross-section to explain intervening terrain. The distances and time are approximate comparison labels, not measured positions; it does not reconstruct the actual route, terrain profile or exact observation point. Visibility also depends on weather, vegetation and the observer's position.
 
 ## Surgeons race the clock too (`#flying-ambulances`)
