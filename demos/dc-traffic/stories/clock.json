@@ -1,0 +1,249 @@
+{
+  "id": "clock",
+  "workflows": [
+    "primary-workflow"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "TODO: run the six spatial checks and explain the choice of medium"
+  },
+  "engines": {
+    "considered": [
+      "animation-graph",
+      "viz"
+    ],
+    "reason": "TODO: name the runtime engines that compute, paint or time this slide (engine-first.md); justify any remaining hand-drawn SVG or Canvas"
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": [
+      "slides.md",
+      "repository sources"
+    ],
+    "problem": "TODO: state the specific operational problem the audience faces",
+    "outcome": "TODO: state the concrete outcome the audience gets",
+    "mechanism": "TODO: explain how the mechanism works under the hood",
+    "beneficiaries": "TODO: name who benefits and when",
+    "success": [
+      "TODO: measurable or observable success criterion"
+    ],
+    "questions": [
+      "TODO: question the slide's evidence must answer"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-27",
+        "change": "Initial story dossier scaffolded"
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "ev-mechanism",
+      "level": "mechanism",
+      "claim": "TODO: mechanism claim backed by code or configuration",
+      "source": "TODO: path/to/source:line"
+    },
+    {
+      "id": "ev-outcome",
+      "level": "outcome",
+      "claim": "TODO: observed activity or outcome claim",
+      "source": "TODO: query, command, or fixture path"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "transformation"
+    ],
+    "thesis": "TODO: active-verb assertion under 220 characters without unsupported causal claims",
+    "structure": "recognition",
+    "techniques": [
+      "juxtaposition",
+      "specificity"
+    ],
+    "limits": [
+      "TODO: name scope boundary, uncertainty, or failure case"
+    ],
+    "beats": [
+      {
+        "assertion": "TODO: beat 1 setup assertion",
+        "visual": "TODO: what appears or highlights on stage at step 0",
+        "evidence": [
+          "ev-mechanism"
+        ]
+      },
+      {
+        "assertion": "TODO: beat 2 resolution assertion",
+        "visual": "TODO: what changes on stage at step 1",
+        "evidence": [
+          "ev-outcome"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Direct inspection board",
+      "metaphor": "workshop bench",
+      "mechanics": "Side-by-side comparison stepping from raw input to verified output",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      },
+      "visual": {
+        "techniques": [
+          "flow-diagram"
+        ],
+        "composition": "juxtaposed",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 2,
+          "accuracy": 2,
+          "memorability": 2,
+          "accessibility": 2,
+          "originality": 2,
+          "performance": 2
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "selected": true,
+      "name": "Instrumented control loop",
+      "metaphor": "flight recorder",
+      "mechanics": "Stepped trace highlighting each gate as evidence locks in",
+      "rationale": "Balances immediate legibility with memorable state transitions without obscuring the data.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 3,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "timeline",
+          "big-number"
+        ],
+        "composition": "single",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 3,
+          "accessibility": 3,
+          "originality": 3,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Switchyard dispatch",
+      "metaphor": "rail switchyard",
+      "mechanics": "Animated routing of items across tracks into verified vs quarantined sidings",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      },
+      "visual": {
+        "techniques": [
+          "sankey"
+        ],
+        "composition": "panels",
+        "animation": "morph",
+        "scores": {
+          "perception": 2,
+          "accuracy": 2,
+          "memorability": 2,
+          "accessibility": 2,
+          "originality": 2,
+          "performance": 2
+        }
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "flight recorder",
+    "mapping": [
+      {
+        "source": "black-box channel",
+        "target": "workflow execution trace"
+      },
+      {
+        "source": "threshold marker",
+        "target": "policy check boundary"
+      },
+      {
+        "source": "locked frame",
+        "target": "verified output artifact"
+      }
+    ],
+    "mechanics": [
+      "revelation: each step advances one recorded event and locks its badge",
+      "composition: focal trace sits beside the quantified outcome callout"
+    ]
+  },
+  "layout": "Code ↔ consequence split: stepped trace",
+  "interaction": "After the final step, clicking any stage marker focuses its evidence detail.",
+  "band": "dashboard",
+  "reconsider": [
+    "Reopen if the underlying workflow steps or measured outcome window changes."
+  ],
+  "visualization": {
+    "takeaway": "TODO: the one sentence a viewer should remember",
+    "audience": "TODO: who reads this slide and what they already know",
+    "data": "TODO: data shape, fields, scale, and window",
+    "intent": [
+      "flow",
+      "temporal"
+    ],
+    "patterns": [
+      "reveal"
+    ],
+    "engines": {
+      "considered": [
+        "flow"
+      ],
+      "reason": "TODO: compare relevant engine candidates with a direct reading"
+    },
+    "inventory": "TODO: note neighboring slides' visual techniques so the band stays diverse"
+  },
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 2,
+      "mechanism": 2,
+      "grounding": 2,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 2,
+      "coherence": 2
+    },
+    "tests": {
+      "removal": "PASS (placeholder): replace after reviewing real beats",
+      "substitution": "PASS (placeholder): replace after verifying specificity to this workflow",
+      "causality": "PASS (placeholder): replace after verifying no unsupported causal claims",
+      "diversity": "PASS (placeholder): replace after checking band visual inventory",
+      "encoding": "PASS (placeholder): replace after checking marks match data scale"
+    }
+  }
+}

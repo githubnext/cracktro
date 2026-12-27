@@ -1,0 +1,34 @@
+{
+  "DOI": "10.1145/3131365.3131375",
+  "URL": "https://conferences.sigcomm.org/imc/2017/papers/imc17-final60.pdf",
+  "author": [
+    {
+      "family": "Zhang",
+      "given": "Qiao"
+    },
+    {
+      "family": "Liu",
+      "given": "Vincent"
+    },
+    {
+      "family": "Zeng",
+      "given": "Hongyi"
+    },
+    {
+      "family": "Krishnamurthy",
+      "given": "Arvind"
+    }
+  ],
+  "container-title": "Proceedings of the 2017 Internet Measurement Conference (IMC '17)",
+  "id": "zhang2017",
+  "issued": {
+    "date-parts": [
+      [
+        2017
+      ]
+    ]
+  },
+  "publisher": "ACM",
+  "title": "High-Resolution Measurement of Data Center Microbursts",
+  "type": "paper-conference"
+}

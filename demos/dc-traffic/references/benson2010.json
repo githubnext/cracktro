@@ -1,0 +1,31 @@
+{
+  "DOI": "10.1145/1879141.1879175",
+  "URL": "https://pages.cs.wisc.edu/~tbenson/papers/imc192.pdf",
+  "author": [
+    {
+      "family": "Benson",
+      "given": "Theophilus"
+    },
+    {
+      "family": "Akella",
+      "given": "Aditya"
+    },
+    {
+      "family": "Maltz",
+      "given": "David A."
+    }
+  ],
+  "container-title": "Proceedings of the 10th ACM SIGCOMM Conference on Internet Measurement (IMC '10)",
+  "id": "benson2010",
+  "issued": {
+    "date-parts": [
+      [
+        2010
+      ]
+    ]
+  },
+  "page": "267-280",
+  "publisher": "ACM",
+  "title": "Network Traffic Characteristics of Data Centers in the Wild",
+  "type": "paper-conference"
+}

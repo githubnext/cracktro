@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="cracktro-engines" content="workflow">
+    <meta name="cracktro-people" content="mascots">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Audit a quiet dashboard: the same average load can fill one queue and leave another empty.">
+    <meta name="theme-color" content="#f8f7f2">
+    <title>Network Traffic Characteristics of Data Centers in the Wild</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <link rel="canonical" href="https://githubnext.github.io/cracktro/demos/dc-traffic/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Network Traffic Characteristics of Data Centers in the Wild">
+    <meta property="og:description" content="Audit a quiet dashboard: the same average load can fill one queue and leave another empty.">
+    <meta property="og:url" content="https://githubnext.github.io/cracktro/demos/dc-traffic/">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:image" content="https://githubnext.github.io/cracktro/demos/dc-traffic/og.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Two output gates show the same 20% average; one queue overflows while the other stays empty.">
+    <meta name="twitter:image" content="https://githubnext.github.io/cracktro/demos/dc-traffic/og.png">
+    <meta name="twitter:image:alt" content="Two output gates show the same 20% average; one queue overflows while the other stays empty.">
+    <meta name="twitter:title" content="Network Traffic Characteristics of Data Centers in the Wild">
+    <meta name="twitter:description" content="Audit a quiet dashboard: the same average load can fill one queue and leave another empty.">
+    <meta name="twitter:url" content="https://githubnext.github.io/cracktro/demos/dc-traffic/">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"PresentationDigitalDocument","name":"Network Traffic Characteristics of Data Centers in the Wild","description":"Audit a quiet dashboard: the same average load can fill one queue and leave another empty.","inLanguage":"en","url":"https://githubnext.github.io/cracktro/demos/dc-traffic/","hasPart":[]}</script>
+    <style>
+      html { background:#f8f7f2; color:#14232f; font:1.125rem/1.5 system-ui,sans-serif; }
+      #cracktro-loader, noscript main { position:fixed; inset:0; display:grid; place-content:center; padding:2rem; }
+      #cracktro-loader { z-index:20; background:#f8f7f2; text-align:center; pointer-events:none; transition:opacity var(--ld-fade,.4s) ease; }
+      #cracktro-loader[data-state="done"] { opacity:0; }
+      .ld-thumbnail { width:min(90vw,1200px,125vh); height:auto; max-height:66vh; object-fit:contain; }
+      .ld-bar { width:8rem; height:.2rem; background:#a3410a; margin:1rem auto 0; }
+    </style>
+    <!-- The Pages build fills this index from slides.md.
+    @slide-index-begin
+    @slide-index-end
+    -->
+  </head>
+  <body>
+    <noscript>
+      <style>#cracktro-loader { display:none; }</style>
+      <main>
+        <h1>Network Traffic Characteristics of Data Centers in the Wild</h1>
+        <p>Enable JavaScript to replay the queues, or <a href="https://pages.cs.wisc.edu/~tbenson/papers/imc192.pdf">read the paper (PDF)</a>.</p>
+        <a href="../../">Cracktro gallery</a>
+      </main>
+    </noscript>
+    <div id="cracktro-loader" role="status" aria-busy="true">
+      <img class="ld-thumbnail" src="./og.png" alt="Network Traffic Characteristics of Data Centers in the Wild" decoding="async" style="width:min(90vw,1200px,125vh);height:auto;max-height:66vh;object-fit:contain;border-radius:12px">
+      <div class="ld-bar"></div>
+      <p class="ld-note">Loading the queues…</p>
+    </div>
+    <script defer src="../../demo/runtime.js"></script>
+    <script defer src="../../demo/measurements.js"></script>
+    <script defer src="../../demo/plot.js"></script>
+    <script defer src="./captions.js"></script>
+    <script defer src="./deck/same-load.js"></script>
+    <script defer src="./deck/instruments.js"></script>
+    <script defer src="./deck/flows.js"></script>
+    <script defer src="./deck/racks.js"></script>
+    <script defer src="./deck/bins.js"></script>
+    <script defer src="./deck/hot-links.js"></script>
+    <script defer src="./deck/clock.js"></script>
+    <script defer src="./deck/route.js"></script>
+    <script defer src="./deck/discards.js"></script>
+    <script defer src="./deck/trace-the-wait.js"></script>
+    <script defer src="./deck.js"></script>
+  </body>
+</html>
