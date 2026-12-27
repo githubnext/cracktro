@@ -99,6 +99,9 @@ draft-first path:
    before choosing a fix. A capped slide needs new marks, a new reveal or a new
    audience action, not a new title or wording. If a refined slide scores below its previous best, restore its
    `deck/<id>.js` and Markdown from the best commit rather than storing the regression.
+   Also restore any shared `deck.js` helper or CSS the round changed for it. The
+   Rank fingerprint covers only the slide module and its Markdown, so a restored
+   slide reuses its cached score even when it renders with a different shared helper.
    Then run `rank.mjs store` so the next round re-judges only changed slides.
    Report the refinement as inline. Check
    overflow per step with `verify/slide.mjs`: `ci.mjs` checks initial frames only.
