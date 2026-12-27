@@ -5662,7 +5662,7 @@
   body.light .shr-pdf-s.err, body.light .shr-sticker-s.err { color: #bc4c00; }
   body.light .shr-pdf-p { background: #ffffff; border-color: #9ea7b3; }
   body.light .shr-pdf-p i { background: #0969da; }
-  /* --- break timer (Ctrl+3 or the slide map): ZoomIt-style full-screen countdown; the ring empties, then a dashed orange ring counts the overtime --- */
+  /* --- break timer: ZoomIt-style full-screen countdown; the ring empties, then a dashed orange ring counts the overtime --- */
   .tmr { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; --c: #4493f8;
     background: #0d1117eb; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #f0f6fc; font-family: var(--sans); z-index: 20; }
   .tmr[open] { display: flex; flex-direction: column; }
@@ -11651,7 +11651,7 @@
     for (const t of ["touchstart", "touchend"]) fz.addEventListener(t, e => e.stopPropagation(), { passive: true });
 
     // ---------- timer ----------
-    // ZoomIt-style break timer: Ctrl+3 (ZoomIt's key), or a length in the slide map's Break timer row, opens a
+    // ZoomIt-style break timer: Ctrl+3 (ZoomIt's key) or the dock's timer control opens a
     // full-screen countdown over the blurred deck. ↑/→ (or wheel up) add a minute, ↓/← take one off, Space pauses,
     // R restarts, T turns the ticking off or on, Esc or Ctrl+3 closes. With sound on it ticks every second (the
     // talk's `sound.clock.tick`, scheduled on the audio clock so the beat is even) and rings at zero, then counts the
@@ -11659,7 +11659,6 @@
     // only while the timer is open. The last length and the tick choice are remembered.
     const TMR_TICK_KEY = storeKey("aw-timer-tick"),
       TMR_KEY = storeKey("aw-timer"),
-      TMR_PRESETS = [5, 10, 15, 20, 30],
       TMR_MIN = 60000,
       TMR_MAX = 99 * TMR_MIN;
     let tmrMin = 10,
@@ -11842,10 +11841,10 @@
       vt.finished.then(end, end);
     }
     // kiosk mode keeps running under the timer: its rotation holds while the dialog is open (see kioskArm)
-    function openTimer(min = tmrMin) {
+    function openTimer() {
       if (EMBED || lobby) return;
       for (const d of [fz, smp, shr]) if (d.open) d.close();
-      tmrStart(min);
+      tmrStart(tmrMin);
       // keys go to the dialog, not the first button, so Space pauses instead of pressing it
       const show = () => {
         if (!tmr.open) tmr.showModal();
@@ -12576,27 +12575,13 @@
     // A column (a pattern slide with `kids`) gets its own grid line: the pattern tile, then its examples behind a dotted rule.
     const smpBody = h("div", { class: "smp-body" });
     const smpHead = h("h2", { id: "smp-heading", class: "smp-h" }, "Slide map");
-    // Tours (very bottom of the map): every slide, each config.tours entry, the custom view in use, and "Design a view".
+    // Tours: every slide, each config.tours entry, the custom view in use, and "Design a view".
     // Design mode turns tiles into toggles and band headings into whole-band checkboxes; the bar below the map shows
     // the count, an optional title and the shareable link (?slide=<first slide>&view=<base64url { t, b, s }>).
     let smpDesign = false;
     const smpSel = new Set();
     const bandIdx = b => slides.flatMap((s, i) => (s.band === b ? [i] : []));
     const smpTourList = h("div", { class: "smp-tl", role: "group", "aria-label": "Tours" });
-    const smpTours = h(
-      "section",
-      { class: "smp-row smp-tours", "--c": "#4493f8", "aria-labelledby": "smp-tours-h" },
-      h("h3", { class: "smp-l", id: "smp-tours-h" }, "Tours", " ", h("small", {}, "filtered views of the deck, shareable by link")),
-      smpTourList
-    );
-    // Break timer (below the tours): one button per length starts the countdown; the remembered length is pressed.
-    const smpTimerList = h("div", { class: "smp-tl", role: "group", "aria-label": "Break timer lengths" });
-    const smpTimer = h(
-      "section",
-      { class: "smp-row smp-tmr", "--c": "#4493f8", "aria-labelledby": "smp-tmr-h" },
-      h("h3", { class: "smp-l", id: "smp-tmr-h" }, "Break timer", " ", h("small", {}, "a ZoomIt-style countdown over the deck (Ctrl+3)")),
-      smpTimerList
-    );
     // Keyboard manual (below the tours): a game-style controls screen, a full keyboard plus one card per group of
     // shortcuts. Each entry is [keys, action]; a key is a string whose "+" joins a chord ("Shift+Home").
     /** @type {Array<[string[], string]>} */
@@ -12676,7 +12661,7 @@
       [
         "Break timer",
         [
-          [["Ctrl+3"], "Break timer on or off (or pick a length in the slide map)"],
+          [["Ctrl+3"], "Break timer on or off"],
           [["↑", "↓"], "In the timer: a minute more or less (also → ←, or the wheel)"],
           [["Space"], "In the timer: pause or resume"],
           [["R"], "In the timer: restart"],
@@ -12691,8 +12676,7 @@
           [["↑", "↓"], "In the map: tile on the line above or below"],
           [["Home", "End"], "First or last tile"],
           [["Enter"], "Open the slide"],
-          [["T"], "Tours"],
-          [["B"], "Break timer lengths"],
+          [["T"], "Open Tours and focus the current view"],
           [["D"], "Design a view"],
           [["Esc", "G"], "Close the map"],
         ],
@@ -12965,6 +12949,7 @@
         h("summary", { class: "smp-l" }, title, " ", h("small", {}, hint)),
         content
       );
+    const smpTours = smpHelp("Tours", "filtered views of the deck, shareable by link", smpTourList, "smp-tours");
     const smpKeys = smpHelp(
       "Keyboard and touch", "every shortcut and touch gesture",
       h(
@@ -13095,18 +13080,6 @@
           ),
         ].filter(Boolean)
       );
-      smpTimerList.replaceChildren(
-        ...[...new Set([...TMR_PRESETS, tmrMin])]
-          .sort((a, b) => a - b)
-          .map(m =>
-            h(
-              "button",
-              { class: "smp-tb", type: "button", "aria-pressed": String(m === tmrMin), title: `Start a ${m}-minute break timer (B to reach the timer, Tab, Enter)`, onclick: () => openTimer(m) },
-              h("b", {}, `${m} min`),
-              h("span", {}, `back at ${tmrWall(Date.now() + m * TMR_MIN)}`)
-            )
-          )
-      );
       if (!smpDesign) return;
       const spec = smpSpec(),
         first = slides.findIndex((s, i) => smpSel.has(i));
@@ -13114,7 +13087,7 @@
       smpLink.value = smpSel.size ? deepLink([`slide=${encodeURIComponent(slides[first].id)}`, `view=${b64e(spec)}`]) : "";
       smpApply.disabled = smpCopy.disabled = !smpSel.size;
     }
-    // Light/Dark mode switch for scheme "auto" decks (the break timer has its own dock button): it names the mode it
+    // Light/Dark mode switch for scheme "auto" decks: it names the mode it
     // switches to; a skin that forces a mode disables it.
     const smpScheme = SCHEME === "auto" ? h("button", { class: "fz-x smp-scheme", type: "button", onclick: () => setScheme(MODE === "light" ? "dark" : "light") }) : null;
     const paintScheme = () => {
@@ -13219,7 +13192,6 @@
           );
         }),
         smpTours,
-        smpTimer,
         smpKeys,
         smpRoom
       );
@@ -13294,19 +13266,21 @@
         e.preventDefault();
         smpDesignMode(false);
         return;
-      } else if (/^[tdaclbTDACLB]$/.test(e.key) || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) {
-        // map shortcuts: T tours, B break timer, D design mode; in design mode A select all, C clear, L copy link, Ctrl+Enter apply
-        const k = e.key.toLowerCase(),
-          list = { t: smpTourList, b: smpTimerList }[k];
-        const btn = list
-          ? list.querySelector('[aria-pressed="true"]') || list.firstElementChild
+      } else if (/^[tdaclTDACL]$/.test(e.key) || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) {
+        // map shortcuts: T tours, D design mode; in design mode A select all, C clear, L copy link, Ctrl+Enter apply
+        const k = e.key.toLowerCase();
+        const btn = k === "t"
+          ? smpTourList.querySelector('[aria-pressed="true"]') || smpTourList.firstElementChild
           : k === "d"
             ? smpTourList.querySelector(".design")
             : smpDesign && { a: smpDBar.children[1], c: smpDBar.children[2], l: smpCopy, enter: smpApply }[k];
         if (!btn) return;
         e.preventDefault();
-        if (list) (btn.focus({ preventScroll: true }), btn.scrollIntoView({ block: "nearest" }));
-        else if (!btn.disabled) btn.click();
+        if (k === "t") {
+          smpTours.open = true;
+          btn.focus({ preventScroll: true });
+          btn.scrollIntoView({ block: "nearest" });
+        } else if (!btn.disabled) btn.click();
         return;
       } else if (e.key === "Escape" || e.key === "g" || e.key === "G") {
         e.preventDefault();
