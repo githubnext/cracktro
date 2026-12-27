@@ -2,7 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
-publish: references, slides
+publish: assets, images.js, images.json, references, slides
 url: https://githubnext.github.io/cracktro/demos/tempo-tracking/
 social-title: An Efficient State-Space Model for Joint Tempo and Meter Tracking
 social-description: Single-step a beat tracker and see why more tempo choices can require fewer transitions.

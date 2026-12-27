@@ -48,7 +48,8 @@ devices: direct-labels
   role: supporting
   claim: The cyclic pointer represents tempo and position jointly. The proposed discretisation allocates one position per frame at each tempo.
   locator: page 74, Figure 1b, Equation 7
-  note: See also sections 1 and 2.1 and reference 20 on the earlier bar pointer.
+  chart: krebs2015-fig-1b
+  note: Original panel crop (CC BY 4.0). The two beat lengths are synthetic. See also sections 1 and 2.1 and reference 20 on the earlier bar pointer.
   display: footer
 
 #### Evidence

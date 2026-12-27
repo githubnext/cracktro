@@ -44,14 +44,16 @@ devices: direct-labels, highlight
 - ref: krebs2015
   role: supporting
   claim: The original cyclic bar pointer predates the proposed discretisation and uses the previous speed to advance before a bounded speed change.
-  locator: section 2.1
-  note: Eqs. 4–6, p. 73; Fig. 1a, p. 74; Whiteley, Cemgil and Godsill (2006), ref. 20.
+  locator: p. 74, Figure 1a
+  chart: krebs2015-fig-1a
+  note: Original panel crop (CC BY 4.0). See §2.1, Eqs. 4–6, p. 73; Whiteley, Cemgil and Godsill (2006), ref. 20.
   display: footer
 - ref: krebs2015
   role: supporting
   claim: The proposed model uses one position per frame and permits changes to any modeled tempo at predicted beat entry.
-  locator: section 2.3
-  note: Fig. 1b and Eqs. 7, 9, p. 74. Adapted sketches show selected rows.
+  locator: p. 74, Figure 1b
+  chart: krebs2015-fig-1b
+  note: Original panel crop (CC BY 4.0). Adapted sketches show selected rows. See §2.3, Eqs. 7, 9.
   display: footer
 
 #### Evidence

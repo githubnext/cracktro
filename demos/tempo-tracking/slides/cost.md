@@ -47,7 +47,8 @@ devices: direct-labels, evidence-drill
   role: data-source
   claim: Reported state and transition counts determine predecessor and move budgets for a chosen frame count.
   locator: p. 77, Table 1
-  note: For counting and ID width, see §2.4, pp. 74–75 and §4.2, p. 77.
+  chart: krebs2015-table-1
+  note: Original table crop (CC BY 4.0). For counting and ID width, see §2.4, pp. 74–75 and §4.2, p. 77.
   display: footer
 
 #### Evidence
