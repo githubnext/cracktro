@@ -1,249 +1,92 @@
 {
   "id": "racks",
-  "workflows": [
-    "primary-workflow"
-  ],
+  "workflows": ["primary-workflow"],
   "status": "illustrative",
   "spatial": {
-    "candidate": false,
-    "reason": "TODO: run the six spatial checks and explain the choice of medium"
+    "candidate": true,
+    "recipe": "cutaway-peel",
+    "camera-purpose": "A fixed view and peeled sidewall would expose the uplink crossing while preserving the visible interior routes.",
+    "reason": "The cutaway makes the inside/outside distinction concrete, but a flat shared edge keeps the two directions on a common scale without occlusion."
   },
   "engines": {
-    "considered": [
-      "animation-graph",
-      "viz"
-    ],
-    "reason": "TODO: name the runtime engines that compute, paint or time this slide (engine-first.md); justify any remaining hand-drawn SVG or Canvas"
+    "considered": ["plot", "viz", "3d", "diagram"],
+    "reason": "The deck kit wraps CracktroPlot.linear for share lengths and reuses SVG labels and runtime stepper motion. The original flat outline locates one rack edge; there is no graph layout or depth to calculate."
   },
   "intent": {
-    "source": "inferred",
-    "provenance": [
-      "slides.md",
-      "repository sources"
-    ],
-    "problem": "TODO: state the specific operational problem the audience faces",
-    "outcome": "TODO: state the concrete outcome the audience gets",
-    "mechanism": "TODO: explain how the mechanism works under the hood",
-    "beneficiaries": "TODO: name who benefits and when",
-    "success": [
-      "TODO: measurable or observable success criterion"
-    ],
-    "questions": [
-      "TODO: question the slide's evidence must answer"
-    ],
-    "evolution": [
-      {
-        "when": "2026-12-27",
-        "change": "Initial story dossier scaffolded"
-      }
-    ]
+    "source": "prompt",
+    "provenance": ["Round 9 rack slide brief", "Benson, Akella & Maltz (2010), Figures 8 and 2"],
+    "problem": "A developer might discount the uplinks a service uses based on locality measured somewhere else.",
+    "outcome": "Reject a universal destination template and measure traffic on the service's own rack uplinks.",
+    "mechanism": "Compare how much server traffic stays behind versus crosses the edge switch at CLD1 and EDU1. Keep application classification at PRV2 sniffers as separate evidence.",
+    "beneficiaries": "Software developers narrowing down where to investigate a slow service.",
+    "success": ["Name the reversal after the swap and choose the service's own uplinks to investigate.", "Distinguish share by destination from share by application."],
+    "questions": ["Does the cloud site's majority direction hold at EDU1?", "Does a single application mix describe both sampled PRV2 racks?"],
+    "evolution": [{"when":"2026-12-27","change":"Authored a destination-share reveal and attached separate application-mix evidence."}]
   },
   "evidence": [
-    {
-      "id": "ev-mechanism",
-      "level": "mechanism",
-      "claim": "TODO: mechanism claim backed by code or configuration",
-      "source": "TODO: path/to/source:line"
-    },
-    {
-      "id": "ev-outcome",
-      "level": "outcome",
-      "claim": "TODO: observed activity or outcome claim",
-      "source": "TODO: query, command, or fixture path"
-    }
+    {"id":"e14","level":"outcome","claim":"The plotted site shares reverse: CLD1 is approximately 76% in-rack versus 24% leaving; EDU1 is approximately 11% in-rack versus 89% leaving.","source":"benson2010 section 6.1 and Figure 8, PDF pp. 8–9"},
+    {"id":"e15","level":"context","claim":"The introduction and section 6.1 summarize the cloud sites differently. Neither wording is a universal locality estimate.","source":"benson2010 section 1, PDF p. 2 and section 6.1, PDF pp. 8–9"},
+    {"id":"e4","level":"outcome","claim":"Figure 2 shows mostly HTTP at PRV2_3 but mostly Others at PRV2_4, measured in bytes per sniffer rather than site-level destination traffic.","source":"benson2010 section 4 and Figure 2, PDF p. 5"}
   ],
   "narrative": {
-    "patterns": [
-      "transformation"
-    ],
-    "thesis": "TODO: active-verb assertion under 220 characters without unsupported causal claims",
-    "structure": "recognition",
-    "techniques": [
-      "juxtaposition",
-      "specificity"
-    ],
+    "patterns": ["discovery"],
+    "thesis": "Check what crosses the rack boundary instead of borrowing a site template. CLD1 and EDU1 had opposite majority destinations.",
+    "structure": "reversal",
+    "techniques": ["juxtaposition", "specificity"],
     "limits": [
-      "TODO: name scope boundary, uncertainty, or failure case"
+      "Percentages are approximate readings of the published plot, not new measurements or traffic-weighted cloud estimates.",
+      "The application-mix comparison uses a different instrument and denominator; it does not prove that placement changed locality, caused congestion, or affected request latency."
     ],
     "beats": [
-      {
-        "assertion": "TODO: beat 1 setup assertion",
-        "visual": "TODO: what appears or highlights on stage at step 0",
-        "evidence": [
-          "ev-mechanism"
-        ]
-      },
-      {
-        "assertion": "TODO: beat 2 resolution assertion",
-        "visual": "TODO: what changes on stage at step 1",
-        "evidence": [
-          "ev-outcome"
-        ]
-      }
+      {"assertion":"Most server traffic at the CLD1 cloud site stayed behind the rack boundary.","visual":"Above the prediction prompt, the CLD1 bar extends mostly into the rack outline.","evidence":["e14","e15"]},
+      {"assertion":"At EDU1 the majority leaves; even within one site, the separate application mix can vary by rack.","visual":"EDU1's bar extends mostly beyond the same boundary; the PRV2 comparison stays in the evidence detail.","evidence":["e14","e4"]}
     ]
   },
   "concepts": [
     {
-      "stars": 5,
-      "name": "Direct inspection board",
-      "metaphor": "workshop bench",
-      "mechanics": "Side-by-side comparison stepping from raw input to verified output",
-      "scores": {
-        "intent": 2,
-        "mapping": 2,
-        "evidence": 2,
-        "surprise": 2,
-        "comprehension": 2,
-        "originality": 2,
-        "feasibility": 2
-      },
-      "visual": {
-        "techniques": [
-          "flow-diagram"
-        ],
-        "composition": "juxtaposed",
-        "animation": "progressive-reveal",
-        "scores": {
-          "perception": 2,
-          "accuracy": 2,
-          "memorability": 2,
-          "accessibility": 2,
-          "originality": 2,
-          "performance": 2
-        }
-      }
+      "stars":11,"name":"Traffic through a cutaway rack","metaphor":"none",
+      "mechanics":"Reveal packets flowing through a 3D rack cutaway after changing the site; use equal token counts across views.",
+      "scores":{"intent":2,"mapping":2,"evidence":2,"surprise":3,"comprehension":1,"originality":3,"feasibility":1},
+      "visual":{"techniques":["3d:cutaway-peel","unit-chart"],"composition":"nested","animation":"staged-transition","scores":{"perception":1,"accuracy":2,"memorability":3,"accessibility":1,"originality":3,"performance":1}}
     },
     {
-      "stars": 7,
-      "selected": true,
-      "name": "Instrumented control loop",
-      "metaphor": "flight recorder",
-      "mechanics": "Stepped trace highlighting each gate as evidence locks in",
-      "rationale": "Balances immediate legibility with memorable state transitions without obscuring the data.",
-      "scores": {
-        "intent": 3,
-        "mapping": 3,
-        "evidence": 3,
-        "surprise": 3,
-        "comprehension": 3,
-        "originality": 3,
-        "feasibility": 3
-      },
-      "visual": {
-        "techniques": [
-          "timeline",
-          "big-number"
-        ],
-        "composition": "single",
-        "animation": "staged-transition",
-        "scores": {
-          "perception": 3,
-          "accuracy": 3,
-          "memorability": 3,
-          "accessibility": 3,
-          "originality": 3,
-          "performance": 3
-        }
-      }
+      "stars":7,"name":"One boundary, two splits","metaphor":"none","selected":true,
+      "mechanics":"Predict inside versus outside, then reveal the campus share and keep the cloud comparison pinned to the same rack edge.",
+      "rationale":"Compared with the unit board, one shared rack edge makes the direction reversal obvious without making approximate readings look like exact packet counts.",
+      "scores":{"intent":3,"mapping":3,"evidence":3,"surprise":3,"comprehension":3,"originality":2,"feasibility":3},
+      "visual":{"techniques":["bar-chart"],"composition":"single","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":2,"performance":3}}
     },
     {
-      "stars": 9,
-      "name": "Switchyard dispatch",
-      "metaphor": "rail switchyard",
-      "mechanics": "Animated routing of items across tracks into verified vs quarantined sidings",
-      "scores": {
-        "intent": 2,
-        "mapping": 2,
-        "evidence": 2,
-        "surprise": 2,
-        "comprehension": 2,
-        "originality": 2,
-        "feasibility": 2
-      },
-      "visual": {
-        "techniques": [
-          "sankey"
-        ],
-        "composition": "panels",
-        "animation": "morph",
-        "scores": {
-          "perception": 2,
-          "accuracy": 2,
-          "memorability": 2,
-          "accessibility": 2,
-          "originality": 2,
-          "performance": 2
-        }
-      }
+      "stars":5,"name":"Two grids of equal units","metaphor":"none",
+      "mechanics":"Compare equal-size tile boards with tiles grouped by destination.",
+      "scores":{"intent":3,"mapping":2,"evidence":2,"surprise":2,"comprehension":2,"originality":1,"feasibility":3},
+      "visual":{"techniques":["unit-chart"],"composition":"juxtaposed","animation":"progressive-reveal","scores":{"perception":2,"accuracy":2,"memorability":2,"accessibility":2,"originality":1,"performance":3}}
     }
   ],
-  "metaphor": {
-    "world": "flight recorder",
-    "mapping": [
-      {
-        "source": "black-box channel",
-        "target": "workflow execution trace"
-      },
-      {
-        "source": "threshold marker",
-        "target": "policy check boundary"
-      },
-      {
-        "source": "locked frame",
-        "target": "verified output artifact"
-      }
-    ],
-    "mechanics": [
-      "revelation: each step advances one recorded event and locks its badge",
-      "composition: focal trace sits beside the quantified outcome callout"
-    ]
-  },
-  "layout": "Code ↔ consequence split: stepped trace",
-  "interaction": "After the final step, clicking any stage marker focuses its evidence detail.",
-  "band": "template",
-  "reconsider": [
-    "Reopen if the underlying workflow steps or measured outcome window changes."
-  ],
+  "metaphor": {"world":"none"},
+  "layout": "custom: diverging share bars at a shared rack boundary",
+  "interaction": "Predict the EDU1 direction, then press Try EDU1 or Next to reveal the reversal without removing the cloud baseline.",
+  "band": {"id":"template","role":"Challenge a common traffic template across sites and distinguish destination from application."},
+  "reconsider": ["Revisit the plotted estimates if author data supplies directly comparable site-level shares or resolves the aggregation method."],
   "visualization": {
-    "takeaway": "TODO: the one sentence a viewer should remember",
-    "audience": "TODO: who reads this slide and what they already know",
-    "data": "TODO: data shape, fields, scale, and window",
-    "intent": [
-      "flow",
-      "temporal"
-    ],
-    "patterns": [
-      "reveal"
-    ],
-    "engines": {
-      "considered": [
-        "flow"
-      ],
-      "reason": "TODO: compare relevant engine candidates with a direct reading"
-    },
-    "inventory": "TODO: note neighboring slides' visual techniques so the band stays diverse"
+    "takeaway": "Check the actual rack boundary: the majority can stay at one site and leave at another.",
+    "audience": "Developers who already know racks, packets and averages, but not data-center measurement.",
+    "data": "Two site-level splits estimated from Figure 8; each row is a percentage of server-generated traffic at that site. Study counter aggregation for this figure is unspecified.",
+    "intent": ["comparison", "part-to-whole"],
+    "patterns": ["contrast", "reveal"],
+    "engines": {"considered":["plot","flow"],"reason":"A common linear scale compares two complementary shares. Flow routing was rejected because unobserved paths beyond the uplink did not belong on the chart."},
+    "inventory": "The neighboring flow slide separates size and duration, and the next slide changes time bins. This chart uses a shared physical edge to compare locations instead."
   },
   "review": {
     "stage": "plan",
     "reviewer": "self",
-    "scores": {
-      "intent": 2,
-      "mechanism": 2,
-      "grounding": 2,
-      "significance": 2,
-      "metaphor": 2,
-      "delight": 2,
-      "visual": 2,
-      "originality": 2,
-      "honesty": 2,
-      "coherence": 2
-    },
+    "scores": {"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":3,"originality":2,"honesty":3,"coherence":3},
     "tests": {
-      "removal": "PASS (placeholder): replace after reviewing real beats",
-      "substitution": "PASS (placeholder): replace after verifying specificity to this workflow",
-      "causality": "PASS (placeholder): replace after verifying no unsupported causal claims",
-      "diversity": "PASS (placeholder): replace after checking band visual inventory",
-      "encoding": "PASS (placeholder): replace after checking marks match data scale"
+      "removal": "Pass: losing EDU1 would leave no reversal, and losing CLD1 would remove the template being challenged.",
+      "substitution": "Pass: the evidence and action require site-specific rack destination shares, not generic network load.",
+      "causality": "Pass: no claim links service placement, link congestion or request latency causally.",
+      "diversity": "Pass: a shared-edge share comparison differs from the neighboring size/duration and time-bin jobs.",
+      "encoding": "Pass: each row totals 100% by construction, uses the same scale, and labels both directions and approximation."
     }
   }
 }
