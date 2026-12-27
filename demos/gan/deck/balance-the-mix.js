@@ -24,7 +24,7 @@ window.CracktroDeck.slide({
       .mix-slide h2 { animation:none !important; }
     }
   `,
-  build({ hbib, h, s, stepper, uid, url, frame, inks }) {
+  build({ hbib, h, s, stepper, uid, url, frame, inks, preview }) {
     const ink = "var(--gan-ink)", muted = "var(--gan-muted)", data = "var(--gan-data)";
     const model = "var(--gan-model)", gold = "var(--gan-gold)", rule = "var(--gan-rule)";
     const bg = "var(--gan-bg)", panel = "var(--gan-panel)";
@@ -75,7 +75,7 @@ window.CracktroDeck.slide({
     const slider = h("input", { id:sliderId, type:"range", min:0, max:100, step:1, value:75 });
     const mode = h("div", { class:"gan-mono mix-mode" });
     const prompt = h("div", { class:"mix-prompt" });
-    const bench = h("div", { class:"mix-bench" }, plot,
+    const bench = h("div", { class:"mix-bench" }, preview(plot, "visual"),
       h("div", { class:"mix-controls" },
         h("div", { class:"mix-control" },
           h("label", { for:sliderId, class:"gan-mono" }, "Generator mix · A share (B gets the rest)"),
