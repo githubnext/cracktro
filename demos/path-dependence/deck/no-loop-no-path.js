@@ -70,7 +70,7 @@ window.CracktroDeck.slide({
     .pd-nl.cr-still *, html.motion-off .pd-nl * { animation: none !important; --cr-tween: none !important; }
     @media (prefers-reduced-motion: reduce) { .pd-nl * { animation: none !important; --cr-tween: none !important; } }
   `,
-  build({ hbib, h, s, stepper, uid, url, frame }) {
+  build({ preview, hbib, h, s, stepper, uid, url, frame }) {
     let seed = 20090401;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const smooth = (pts) => {
@@ -211,6 +211,7 @@ window.CracktroDeck.slide({
       h("p", { class: "nl-v4" }, h("b", {}, "NO LOOP"), "Test other causes. ", h("b", {}, "LOOP SHOWN"), "Date the trigger, then aim the fix at the loop."));
 
     const stage = h("div", { class: "nl-stage" }, art, verdict);
+    preview(art, "visual");
     const el = frame("Test any “we’re path dependent” claim", "No loop, no proven path: being stuck alone isn’t proof.",
       "To tell a path from plain stuckness, rewind Figure 1 one checkpoint at a time.", stage,
       h("span", {}, ["Test: a rough guideline, ", hbib("sydow-2009", "PDF p. 16"), " · Figure 1 redrawn, p. 4"]));

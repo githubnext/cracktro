@@ -34,7 +34,7 @@ window.CracktroDeck.slide({
     .cr-still .bp-art *, html.motion-off .bp-art * { --cr-tween: none !important; }
     @media (prefers-reduced-motion: reduce) { .bp-art * { --cr-tween: none !important; } }
   `,
-  build({ hbib, h, s, stepper, uid, url, frame }) {
+  build({ preview, hbib, h, s, stepper, uid, url, frame }) {
     const t = (x, y, label, size, cls = "", extra = {}) => s("text", { x, y, class: cls, style: `font-size:${size}px`, ...extra }, label);
     const mono = (x, y, label, size, cls = "", extra = {}) => t(x, y, label, size, `bp-mono ${cls}`, extra);
     const star = (cx, cy, r, attrs) => s("path", {
@@ -197,6 +197,7 @@ window.CracktroDeck.slide({
       "A fourth visible pilot breaks the loop and raises the synthetic cascade to 7 of 20; the remaining teams are still on the old path.",
       "The other 13 teams now follow the visible movers to the superior alternative. All 20 exit in the toy model; these invented thresholds are not evidence of real-world effectiveness.",
     ];
+    preview(art, "visual", undefined, [.05, .1, .5, .8]);
     const el = frame("Implications · breaking a path", "Break the loop by making the first movers visible",
       "The paper proposes matching each lever to a loop; this synthetic cascade illustrates the coordination case.",
       art,

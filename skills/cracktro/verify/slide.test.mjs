@@ -215,7 +215,7 @@ test("@browser brief CLI saves full JSON and a labelled 3x2 sheet marking overfl
         const dark = matchMedia("(prefers-color-scheme: dark)").matches;
         const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
         label.style.cssText = "position:absolute;top:300px;font:32px sans-serif;white-space:nowrap";
-        return { group: "intro", el, ...stepper(2, { onStep(step) {
+        return { group: "title", el, ...stepper(2, { onStep(step) {
           label.style.left = reduced && !dark && step === 1 ? "1900px" : "200px";
           label.style.background = "white";
           label.style.color = dark && step === 2 ? "#aaa" : "black";

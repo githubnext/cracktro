@@ -29,7 +29,7 @@ window.CracktroDeck.slide({
     .pd-hook.cr-still *, html.motion-off .pd-hook * { animation: none !important; --cr-tween: none !important; }
     @media (prefers-reduced-motion: reduce) { .pd-hook * { animation: none !important; --cr-tween: none !important; } }
   `,
-  build({ hbib, h, s, stepper }) {
+  build({ preview, hbib, h, s, stepper }) {
     const N = 80, SW = 380, SH = 7, X0 = 70, Y0 = 640;
     const sheets = [];
     for (let i = 0; i < N; i++) {
@@ -71,9 +71,10 @@ window.CracktroDeck.slide({
         s("text", { x: cx, y: 368, "text-anchor": "middle", "font-size": 30, class: "hk-m", fill: "var(--pd-ink)" }, "DIAGNOSTIC INDICATORS:"),
         s("text", { x: cx, y: 482, "text-anchor": "middle", "font-size": 80, fill: "var(--pd-lock)", "font-weight": 850, style: "font-family: var(--display); letter-spacing: -.03em" }, "none available"),
         s("text", { x: cx, y: 522, "text-anchor": "middle", "font-size": 19, class: "hk-m", fill: "var(--pd-muted)" }, "AUTHORS’ ASSESSMENT, 2009 (P. 1)")));
+    preview(scene, "visual", undefined, [0, 0, .4, 1]);
     const el = h("section", { class: "slide pd pd-hook" },
       h("p", { class: "pd-kicker" }, "Organization research · 1995–2008"),
-      h("h2", {}, h("em", {}, "80+"), " papers invoked path dependence; the authors found no diagnostic indicators."),
+      preview(h("h2", {}, h("em", {}, "80+"), " papers invoked path dependence; the authors found no diagnostic indicators."), "title"),
       scene,
       h("div", { class: "pd-foot" }, [hbib("sydow-2009", "Sydow, Schreyögg & Koch (2009)"), " · PDF p. 1 and footnote 1"]));
 

@@ -18,6 +18,19 @@ function factorySound() {
   });
   return window.CracktroDeck.synth({ muted: false, soundtrack: {
     seed: 64, bpm: 104, key: "E", scale: "dorian",
+    slides: {
+      title: {
+        motor: { instrument: "drone", notes: [52], gain: .032,
+          bind: { pan: { source: "--factory-output", range: [-.25, .25] } } },
+        belt: { instrument: "bass", motif: "belt", beats: .5, transpose: -12, gain: .017 },
+        feed: { instrument: "bloom", motif: ["feed", "turn", "feed", "return"], everyBars: 3, gain: .08, cutoff: 1100 },
+      },
+      "int4-verification": false,
+      "draft-topk": false,
+      finale: {
+        echo: { instrument: "bloom", motif: ["return", "feed"], beats: 1.5, everyBars: 4.5, gain: .065, cutoff: 850 },
+      },
+    },
     motifs: {
       feed: { degrees: [8, 12, 10, null, 8, 12, 10, null, 9, null, 8, null] },
       turn: { degrees: [8, 12, 10, null, 9, null, 13, 12, null, 10, 9, null] },
@@ -33,6 +46,7 @@ function factorySound() {
 
 window.CracktroDeck.create({
   frameAnimations: true,
+  captions: window.CracktroCaptions,
   sound: factorySound(),
   animationLoops: 1,
   solo: { intro: "The token factory", attention: "Attention", recurrence: "GatedDeltaNet", draft: "Speculative decoding", finale: "Field notes" },
@@ -125,7 +139,7 @@ window.CracktroDeck.create({
       .factory[data-beat="2"] .factory-bar { animation: none; }
     }
   `,
-  kit: ({ h, s, stepper }) => {
+  kit: ({ h, s, stepper, preview }) => {
     const node = (x, y, w, h, cls = "cell") => s("rect", { x, y, width: w, height: h, rx: 12, class: cls });
     const wire = (d, cls = "wire") => s("path", { d, class: cls, ...(cls === "wire" ? { pathLength: 1 } : {}) });
     const flow = (d, phase = "entry") => s("path", { d, class: "wire", pathLength: 1, "data-flow": phase });
@@ -192,12 +206,13 @@ window.CracktroDeck.create({
           h("p", { class: "factory-metaphor" }, h("span", { class: "factory-key" }, "On the factory floor"), analogy)),
         h("div", {}, h("h3", {}, "Measured result"), h("strong", {}, metric), h("p", {}, context)),
       ];
-      const art = h("figure", { class: "factory-diagram" }, diagram, h("figcaption", {}, diagramLabel));
+      // Spreads enlarge the scene heading and its machine diagram; supporting copy returns in the live slide.
+      const art = preview(h("figure", { class: "factory-diagram" }, diagram, h("figcaption", {}, diagramLabel)), "visual");
       const visual = proof ? h("div", { class: "factory-proof" }, art, proof) : art;
       const cue = h("span", { class: "factory-meta" });
       const el = h("section", { class: "slide factory" },
         h("p", { class: "factory-eyebrow" }, `${index} / 06   ·   ${topic}`),
-        h("h2", {}, title),
+        preview(h("h2", {}, title), "title"),
         h("p", { class: "factory-lede" }, lead),
         h("div", { class: "factory-main" },
           visual,
@@ -220,7 +235,7 @@ window.CracktroDeck.create({
       return {
         el,
         describe: comparison?.describe,
-        graph: comparison ? { soundtrack: false } : revealGraph,
+        graph: comparison ? {} : revealGraph,
         enter(dir) { controller.enter(dir); show(controller.current()); },
         onNext() { if (!controller.onNext()) return false; show(controller.current()); return true; },
         onPrev() { if (!controller.onPrev()) return false; show(controller.current()); return true; },

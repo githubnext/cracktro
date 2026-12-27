@@ -14,7 +14,8 @@ node skills/cracktro/serve.mjs --dir demos/onnx-webgpu --serve . --port 0
 ```
 
 Open the printed URL. Use **Right** or **Space** to change the kernel, reveal
-the benchmark, and advance; **G** opens the slide map. Each benchmark slide
+the benchmark, and advance; **G** opens the slide map and **I** switches to two-page spreads
+(**Enter** opens a panel, **Esc** zooms out). Each benchmark slide
 has a **Show evidence** button with its upstream source.
 Open `#ontology&concept=prefill` to follow the prompt through the inference path.
 

@@ -18,25 +18,16 @@ window.CracktroDeck.slide({
     .factory-cover svg { background: var(--paper); }
     .factory-cover svg text { paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; }
   `,
-  build({ h, factory, factoryGraph }) {
-    const graph = {
-      ...factoryGraph,
-      soundtrack: {
-        motor: { instrument: "drone", notes: [52], gain: .032,
-          bind: { pan: { source: "--factory-output", range: [-.25, .25] } } },
-        belt: { instrument: "bass", motif: "belt", beats: .5, transpose: -12, gain: .017 },
-        feed: { instrument: "bloom", motif: ["feed", "turn", "feed", "return"], everyBars: 3, gain: .08, cutoff: 1100 },
-      },
-    };
-    return { group: "intro", graph, el: h("section", { class: "slide factory factory-cover" },
+  build({ h, preview, factory, factoryGraph }) {
+    return { group: "intro", graph: factoryGraph, el: h("section", { class: "slide factory factory-cover" },
       h("div", {},
         h("p", { class: "factory-eyebrow" }, "ONNX Runtime  /  WebGPU  /  December 2026"),
-        h("h1", {}, "Inside the ", h("br"), "token factory"),
+        preview(h("h1", {}, "Inside the ", h("br"), "token factory"), "title"),
         h("p", { class: "factory-lede" }, "Read the prompt once. Generate in rounds. Six WebGPU changes protect accuracy and cut repeated work."),
         h("a", { class: "factory-author", href: "https://github.com/SharmaRithik", target: "_blank", rel: "noopener noreferrer" },
           h("img", { src: "https://avatars.githubusercontent.com/u/40556303?v=4&s=152", alt: "", width: 76, height: 76, referrerpolicy: "no-referrer" }),
           h("span", {}, h("span", { class: "factory-key" }, "Author of all six PRs"), h("strong", {}, "Rithik Sharma"))),
         h("p", { class: "factory-key factory-kicker" }, "→  Follow a token through the GPU")),
-      factory()) };
+      preview(factory(), "visual")) };
   },
 });
