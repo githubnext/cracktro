@@ -323,8 +323,13 @@ test("the starter directory opens staged demos in new tabs with working presente
   const tempoCard = page.locator(".slide.active").getByRole("link", { name: /Tempo tracking/ });
   const [tempo] = await Promise.all([page.waitForEvent("popup"), tempoCard.click()]);
   const tempoUrl = new URL("demos/tempo-tracking/", url);
-  await tempo.locator(".slide.active").getByRole("heading").first().waitFor();
+  const prediction = tempo.locator(".slide.active").getByRole("button", { name: "No, stay at 120" });
+  await prediction.waitFor();
   assert.equal(new URL(tempo.url()).pathname, tempoUrl.pathname);
+  await prediction.press("Space");
+  assert.equal(await prediction.getAttribute("aria-pressed"), "true");
+  await prediction.press("Space");
+  assert.equal(await prediction.getAttribute("aria-pressed"), "false");
   await tempo.goto(new URL("#bibliography", tempoUrl).href);
   await tempo.locator('.slide.active a[href="https://archives.ismir.net/ismir2015/paper/000239.pdf"]').first().waitFor();
   await tempo.close();
