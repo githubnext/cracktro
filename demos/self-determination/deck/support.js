@@ -83,7 +83,7 @@ window.CracktroDeck.slide({
     .handover-buttons button[aria-pressed="true"] { color:var(--card); background:var(--green); }
     .handover-buttons button:focus-visible { outline:4px solid var(--rust); outline-offset:4px; }
   `,
-  build({ h, s, stepper, sdtHead, sdtFoot }) {
+  build({ h, s, preview, stepper, sdtHead, sdtFoot }) {
     const supports = [
       ["Autonomy", "Choose how to give the handover", "Give the same details in a written note or a spoken update.", "Mina chooses how to pass it on."],
       ["Competence", "Make a good handover visible", "Use the checked clipboard as a worked example: what was tried, where to find the spare and what to do next.", "Mina can follow this checked example."],
@@ -142,7 +142,7 @@ window.CracktroDeck.slide({
       sdtHead(h, "The handover desk / Fictional", "Keep the task fixed. Change what helps.",
         "Room B still needs a usable handover. What can the team change?"),
       h("div", { class:"handover-comparison" },
-        desk,
+        preview(desk, "visual"),
         h("div", { class:"handover-controls" }, out,
           h("div", { class:"handover-buttons", role:"group", "aria-label":"Support to compare" }, ...buttons))),
       sdtFoot(h, "Choose a support or press ← / → · Fictional example, not a measured result"));

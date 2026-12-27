@@ -18,7 +18,9 @@ node skills/cracktro/serve.mjs --dir demos/self-determination --serve . --port 0
 Press **Right** or **Space** to advance and **Left** to reverse. Jump to the
 [#reason-map](slides/reason-map.md) for all six categories, [#support](slides/support.md)
 to compare autonomy, competence and relatedness supports, or [#finale](slides/finale.md)
-to try a new case. The in-deck Reading and Bibliography views provide the
+to try a new case. Press **I** (or open `?layout=spatial#support`) to read
+the same slides as two-page spreads; **Enter** opens a panel and **Esc** zooms
+out, keeping your chosen support and build. The in-deck Reading and Bibliography views provide the
 text equivalents and citations; the deck is keyboard operable and respects
 reduced motion. No audience responses are collected.
 
