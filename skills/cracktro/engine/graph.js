@@ -1509,7 +1509,7 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
       }
       sr.textContent = `No node matches ${search.value.trim()}`;
     });
-    host.setAttribute("aria-label", `Graph with ${nodes.length} nodes and ${edges.length} edges (${L.engine?.algorithm || "precomputed"} layout). Arrow keys pan, plus and minus zoom, 0 fits, Tab selects nodes.`);
+    host.setAttribute("aria-label", `Graph with ${nodes.length} nodes and ${edges.length} edges (${L.engine?.algorithm || "precomputed"} layout). Arrow keys pan, plus and minus zoom, 0 fits, bracket keys cycle nodes.`);
 
     // Full-screen node search: a combobox in the top right corner whose options are the best matches. Typing is
     // debounced and ranked in the search worker (nodeSearch); the listed options are lit and framed as the results
@@ -1850,6 +1850,7 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
       if (e.target !== host) return;
       const step = 60 / cam.k;
       const k = e.key;
+      if (!fsOverlay && (e.metaKey || e.altKey) && (k === "ArrowLeft" || k === "ArrowRight")) return;
       if (k === "+" || k === "=") zoomAt(1.25);
       else if (k === "-" || k === "_") zoomAt(0.8);
       else if (k === "0") fit(true);
@@ -1870,6 +1871,8 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
       e.preventDefault(); e.stopPropagation();
     };
     host.addEventListener("wheel", onWheel, { passive: false });
+    // A finger drag already pans via pointer events; don't also swipe the deck.
+    for (const type of ["touchstart", "touchmove", "touchend"]) host.addEventListener(type, e => e.stopPropagation(), { passive: true });
     host.addEventListener("pointerdown", onDown);
     host.addEventListener("pointermove", onMove);
     host.addEventListener("pointerup", onUp);
@@ -1929,7 +1932,18 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
     const alpha = (c) => { const m = /^rgba?\(([^)]*)\)$/.exec(c || ""); if (!m) return c && c !== "transparent" ? 1 : 0; const p = m[1].split(/[\s,/]+/).filter(Boolean); return p.length > 3 ? +p[3] : 1; };
     const solid = (c) => { const m = /^rgba?\(([^)]*)\)$/.exec(c); return m ? `rgb(${m[1].split(/[\s,/]+/).filter(Boolean).slice(0, 3).join(", ")})` : c; };
     const onFsChange = () => { if (fsOverlay && fsOverlay.dataset.native && doc.fullscreenElement !== fsOverlay) setFullscreen(false); };
-    const onFsKey = (e) => { if (e.key === "Escape" && fsOverlay && !e.defaultPrevented && e.target?.tagName !== "INPUT") { e.preventDefault(); e.stopPropagation(); setFullscreen(false); } };
+    const onFsKey = (e) => {
+      if (!fsOverlay || e.defaultPrevented) return;
+      if (e.key === "Escape" && e.target?.tagName !== "INPUT") {
+        e.preventDefault(); e.stopPropagation(); setFullscreen(false);
+      } else if (e.key === "Tab") {
+        const last = finder ? fq : bar.hidden ? host : bar.querySelector("button:last-of-type");
+        if (e.target === (e.shiftKey ? host : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : host).focus({ preventScroll: true });
+        }
+      }
+    };
     // The deck listens for navigation keys on the document; the slide underneath must not change while the overlay is up.
     const fsContain = (e) => e.stopPropagation();
     // The overlay copies the page's look where the viewer sits: its first opaque background up the tree (or a
