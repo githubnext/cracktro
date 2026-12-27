@@ -1,0 +1,61 @@
+{
+  "revision": "6204b2b47e699447403edd17b0c2b5cabab8d725",
+  "author": "pelikhan",
+  "reviewers": [
+    "agent:sync@be4c2da4-3485-40f2-8411-fb6ec806dcfa",
+    "agent:measure@be4c2da4-3485-40f2-8411-fb6ec806dcfa"
+  ],
+  "inputFingerprint": "89b16de8b4b159495de01b143a0e6ae961e2e16630944bc0ae5d6e11e98987b9",
+  "ranked": 9,
+  "min": 86.4,
+  "median": 86.4,
+  "below": [],
+  "belowTarget": [],
+  "targetCount": 9,
+  "targetRequired": 8,
+  "targetShare": 1,
+  "distributionPass": true,
+  "boringnessFailures": [],
+  "missing": [],
+  "liveness": {
+    "content": 8,
+    "simulations": 3,
+    "animations": 8,
+    "data": 5,
+    "live": 8,
+    "longestQuiet": [],
+    "chartFailures": [],
+    "bands": [
+      {
+        "id": "trace",
+        "content": 3,
+        "simulations": 1
+      },
+      {
+        "id": "score",
+        "content": 2,
+        "simulations": 0
+      },
+      {
+        "id": "audit",
+        "content": 2,
+        "simulations": 1
+      },
+      {
+        "id": "finale",
+        "content": 1,
+        "simulations": 1
+      }
+    ],
+    "inertBands": [],
+    "complete": true,
+    "pass": true,
+    "revision": "6204b2b47e699447403edd17b0c2b5cabab8d725"
+  },
+  "errors": [],
+  "finale": {
+    "id": "transfer",
+    "score": 97
+  },
+  "pass": true
+}
