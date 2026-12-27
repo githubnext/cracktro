@@ -13,7 +13,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
   "use strict";
   const LIMIT = 6, OPTIONS = 4;
-  const PROMPT_ICONS = ["tag", "comment", "repo", "discussion", "tasklist", "globe", "package", "star"];
+  const ICONS = ["tag", "comment", "repo", "discussion", "tasklist", "globe", "package", "star"];
   const maskSummary = ({ label, summary }) =>
     summary.split(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).join("___");
 
@@ -26,11 +26,11 @@
     return out;
   }
 
-  const promptIcons = seed => shuffled(PROMPT_ICONS, root.CracktroDeck.aw.rand(seed ^ 0x434b));
+  const roundIcons = seed => shuffled(ICONS, root.CracktroDeck.aw.rand(seed ^ 0x434b));
 
-  function promptIcon(name) {
+  function octicon(name) {
     const svg = root.CracktroDeck.aw.iconSvg(name, "currentColor");
-    svg.setAttribute("class", "ck-prompt-icon");
+    svg.setAttribute("class", "ck-icon");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     return svg;
@@ -132,7 +132,7 @@
       id, question: question.parts.join("_____"), answers: question.options, correct: question.answer,
       kicker: `Checkpoint · ${title}`, seconds: null, music: false, identities: "letters",
     }, services, isLive);
-    hooks.el.querySelector(".cq-q").prepend(promptIcon(promptIcons(seed)[index]));
+    hooks.el.querySelector(".cq-q").prepend(octicon(roundIcons(seed)[index]));
     return hooks;
   }
 
@@ -150,8 +150,8 @@ body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--
 .ck-kicker{text-transform:uppercase;color:var(--hit)}
 .ck-body{display:flex;flex-direction:column;gap:28px}
 .ck-q{font:700 52px/1.15 var(--display);font-variation-settings:"wght" 700,"wdth" var(--wdth);text-wrap:balance}
-.cr-checkpoint .ck-prompt-icon{display:inline-block;inline-size:.8em;block-size:.8em;margin-inline-end:.4em;vertical-align:-.03em}
-.ck-q .ck-prompt-icon,.ck-sheet .ck-prompt-icon{color:var(--hit)}
+.cr-checkpoint .ck-icon{display:inline-block;inline-size:.8em;block-size:.8em;margin-inline-end:.4em;vertical-align:-.03em}
+.ck .ck-icon{color:var(--hit)}
 .ck-gap{display:inline-block;min-width:5em;padding:0 .3em;border-bottom:4px solid var(--line);text-align:center}
 .ck-gap.right{border-color:var(--good)}
 .ck-options{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -191,13 +191,13 @@ body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--
     let round = 0, list, icons, run, saved = null;
     const start = () => {
       list = questions(graph, plan, D.aw.rand(seed + round));
-      icons = promptIcons(seed + round);
+      icons = roundIcons(seed + round);
       run = session(list.length);
     };
     const tally = () => {
       status.textContent = `Question ${run.pos + 1} of ${run.queue.length} · Score ${run.score} · Streak ${run.streak}`;
     };
-    const prompt = (question, icon, filled) => h("p", { class: "ck-q" }, promptIcon(icon), question.parts[0],
+    const prompt = (question, icon, filled) => h("p", { class: "ck-q" }, octicon(icon), question.parts[0],
       question.kind === "blank" ? [h("span", { class: filled ? "ck-gap right" : "ck-gap" }, filled || "\u00a0"), question.parts[1]] : null);
     function result(focus) {
       status.textContent = `Done · Score ${run.score} of ${list.length}`;
@@ -217,7 +217,8 @@ body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--
       const feedback = h("p", { class: "ck-feedback", role: "status" });
       const review = h("div", { class: "ck-review", hidden: true });
       const next = h("button", { class: "ck-next", type: "button", hidden: true, onclick: () => { run.next(); draw(true); } });
-      const options = question.options.map((text, i) => h("button", { class: "ck-option", type: "button", onclick: () => answer(i) }, text));
+      const options = question.options.map((text, i) => h("button", { class: "ck-option", type: "button", onclick: () => answer(i) },
+        octicon(icons[(index + 1 + i) % icons.length]), text));
       function answer(i) {
         const correct = i === question.answer;
         if (!run.answer(correct)) return;
@@ -262,7 +263,7 @@ body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--
         saved ??= { status: status.textContent, nodes: [...body.childNodes] };
         status.textContent = `${list.length} question${list.length === 1 ? "" : "s"}`;
         body.replaceChildren(h("ol", { class: "ck-sheet" }, list.map((question, i) =>
-          h("li", {}, promptIcon(icons[i]), question.parts.join("_____"), h("small", {}, question.options.join(" · "))))));
+          h("li", {}, octicon(icons[i]), question.parts.join("_____"), h("small", {}, question.options.join(" · "))))));
       },
     };
   }
