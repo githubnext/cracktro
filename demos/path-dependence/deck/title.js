@@ -22,7 +22,7 @@ window.CracktroDeck.slide({
     .pd-title.cr-still *, html.motion-off .pd-title * { animation: none !important; }
     @media (prefers-reduced-motion: reduce) { .pd-title * { animation: none !important; } }
   `,
-  build({ hbib, h, s, stepper, TITLE }) {
+  build({ preview, hbib, h, s, stepper, TITLE }) {
     let seed = 1995;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const ease = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
@@ -81,10 +81,11 @@ window.CracktroDeck.slide({
       s("path", { d: `M480 318 V${(pathY(480) - 22).toFixed(1)}`, stroke: "var(--pd-path)", "stroke-width": 2, "stroke-dasharray": "4 6" }),
       s("text", { x: 470, y: 306, "font-size": 20, fill: "var(--pd-path)", class: "pd-mono" }, "CRITICAL JUNCTURE"),
       s("text", { x: 1880, y: 800, "font-size": 21, fill: "var(--pd-lock)", class: "pd-mono", "text-anchor": "end" }, "LOCK-IN →"));
+    preview(art, "visual", [0, .4, 1, .6], [0, .2, 1, .6]);
     const el = h("section", { class: "slide pd pd-title" },
       art,
       h("div", { class: "tt-copy" },
-        h("h1", { "aria-label": TITLE }, "Small early choices can lock you into a ", h("span", { class: "tt-path" }, "corridor you never chose.")),
+        preview(h("h1", { "aria-label": TITLE }, "Small early choices can lock you into a ", h("span", { class: "tt-path" }, "corridor you never chose.")), "title", [.05, .05, .9, .34]),
         h("p", { class: "tt-src" }, ["Organizational Path Dependence · ", hbib("sydow-2009", "Sydow, Schreyögg & Koch"), " · AMR 2009"])));
     return {
       el, group: "intro", ...stepper(0, { el }),

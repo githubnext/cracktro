@@ -80,7 +80,7 @@ window.CracktroDeck.slide({
       .la-root.active[data-step="2"] .la-f4 { opacity: 1; }
     }
   `,
-  build({ hbib, h, s, stepper, uid, url, frame }) {
+  build({ preview, hbib, h, s, stepper, uid, url, frame }) {
     const lamps = (cls, x0, labels, on) => s("g", { class: `la-lamps ${cls}` },
       ...labels.map((label, i) => {
         const x = x0 + [0, 150, 330][i];
@@ -143,6 +143,7 @@ window.CracktroDeck.slide({
       lamps("la-lB", 610, ["open start", "escalation", "lock-in"], [true, true, true]),
       );
 
+    preview(svg, "visual");
     const el = frame("Look-alikes · PDF pp. 8–10", "Pay a toll once and you're free; a loop raises the price",
       "Both start equally stuck. What does one payment fix? Our example.",
       svg,
