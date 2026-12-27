@@ -14,7 +14,7 @@ window.CracktroDeck.slide({
     .gan-results-art .rr-path { fill:none; stroke:currentColor; stroke-width:9; stroke-linecap:round; }
     .gan-results-art .rr-point { fill:currentColor; stroke:var(--gan-bg); stroke-width:3; }
     .gan-results-art .rr-whisker { fill:none; stroke:currentColor; stroke-width:4; }
-    .gan-results-art .rr-stage:not([data-revealed]) { visibility:hidden; }
+    .slide:not([data-cr-reframe]) .gan-results-art .rr-stage:not([data-revealed]) { visibility:hidden; }
     .gan-results-art [data-revealed] .rr-path {
       stroke-dasharray:1; animation: rr-trace 650ms ease-out both paused;
     }
