@@ -242,6 +242,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `mechanics.md` | `mechanics-*`: **slides** files · **steps** · **lifecycle** transitions · **diagrams** · **styling** CSS · **ui** · **automation** `whenSettled`, verify CLIs. |
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
+| [Sketch storytelling](sketch-storytelling.md) | Explore thumbnails, storyboard a drawing or invite a prediction. [Sketch API](sketch.md) · [examples](sketch/examples/index.html). |
 | `visualization-engines.md` | `CracktroViz` catalog, layouts, Plot statistics, worker and graph bindings, interactive lab. |
 | [animation-graph.md](animation-graph.md) | Coordinate motion, simulations, shaders, 3D and sound via `graph`: signals, tracks, beats, CSS/MSAGL sync, stills. |
 | [animation-graph-v2.md](animation-graph-v2.md) | Animation Graph v2 migration playbook: dry run, convert slides and integrations, verify parity, roll back. |

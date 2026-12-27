@@ -1,0 +1,1 @@
+CracktroDeck.create({ scheme: "light" });

@@ -83,6 +83,9 @@ a quiet definition or held result can be exactly right.
 Keep **audience**, **story**, **skin**, **energy** and **Cracktro-ness** independent.
 A rigorous scientific talk can be spectacular. Compare a precise editorial
 treatment with a more immersive alternative on the *same* difficult beat.
+If drawing could explain the change, [explore sketch thumbnails](sketch-storytelling.md#thumbnail-exploration)
+before polishing a style frame. Carry the winning sequence into the strip,
+not necessarily the rough finish. Use the same comparison on autopilot.
 
 - **Skin:** use [selection rules](theme-skins.md#choosing-a-skin). Ask the Theme
   designer for a preview only, not a theme commit. In the existing private

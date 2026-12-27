@@ -1964,7 +1964,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
   const layouts = CracktroViz.engines.map(name => `viz-${name}`);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "phase", ...layouts, "scenes", "shaders", "treemap", "diagram", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "voxels", "art-direction", "plot", "phase", ...layouts, "scenes", "shaders", "treemap", "diagram", "sketch", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {

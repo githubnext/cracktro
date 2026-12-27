@@ -75,6 +75,20 @@ test("runtime refresh preserves authored viz.js and only upgrades a managed host
   assertCurrent(dir, "viz-worker.js");
 });
 
+test("an authored sketch.js is not a request to install the drawing engine", t => {
+  const dir = fixture(t, '<script src="./runtime.js"></script><script src="./sketch.js"></script>');
+  const host = join(dir, "sketch.js");
+  writeFileSync(host, "// local illustration");
+  updateRuntime(dir);
+  assert.ok(!existsSync(join(dir, "sketch-geometry.js")));
+  assert.throws(() => updateRuntime(dir, { selected: ["sketch"] }), /refusing to overwrite authored .*sketch\.js/);
+  assert.equal(readFileSync(host, "utf8"), "// local illustration");
+  writeFileSync(host, "// cracktro-runtime: sketch.js\n// outdated host");
+  updateRuntime(dir);
+  assertCurrent(dir, "sketch.js");
+  assertCurrent(dir, "sketch-geometry.js");
+});
+
 test("a symlinked runtime destination fails before any runtime files are written", t => {
   const dir = fixture(t, '<script src="./runtime.js"></script>');
   writeFileSync(join(dir, "runtime.js"), "stale");

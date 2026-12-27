@@ -50,6 +50,14 @@ Never move evidence, labels, axes or measurements with ambient motion.
 Only reviewed deck code may supply `native` geometry, material, program Map or
 pass; declare its complete cost, including pass work, and pair setup with disposal.
 
+## Drawn scenes
+
+For a [sketched reveal](sketch-storytelling.md), give the construction line,
+subject and correction different jobs. Keep the reference exact. Anchor ink
+to the same subject ID as the label, reserve space for the leader and check
+the silhouette before adding texture. Reuse the existing graph for stroke
+order; test the [finished drawing](sketch.md) with all motion off.
+
 ## State-space scenes
 
 For a [dynamics recipe](dynamics/recipes.md), make the current state the

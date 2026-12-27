@@ -1,4 +1,5 @@
 /// <reference path="./viz.d.ts" />
+/// <reference path="./sketch.d.ts" />
 /** Public API of the classic-script cracktro runtime. */
 interface Window {
   CracktroIconRegistry?: (paths: Record<string, string[]>, grids: Record<string, number>) => CracktroDeck.IconRegistry;
@@ -365,6 +366,7 @@ declare namespace CracktroDeck {
     sim?: Sim.AttachSpec;
     shader?: string | (Parameters<API["shader"]>[1] & { host?: HTMLElement; options?: Parameters<API["shader"]>[2] });
     diagram?: CracktroDiagram.Output | CracktroDiagram.Output[];
+    sketch?: CracktroSketch.Output | CracktroSketch.Output[];
     viz?: CracktroViz.Output | CracktroViz.Output[];
     scene3D?: { host?: HTMLElement; objects: object[]; ambient?: AmbientLayer; options?: Parameters<API["scene3D"]>[2]; [key: string]: unknown };
     /** Add to the continuous deck music, or explicitly rest the score for this visit. */

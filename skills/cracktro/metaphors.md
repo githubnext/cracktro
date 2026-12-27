@@ -20,6 +20,11 @@ bathtub for stocks and flows.
 Only the first column counts as a simulation for [band liveness](#band-liveness).
 Keep decorative motion; just don't present it as a mechanism.
 
+In a [living sketch](sketch-storytelling.md), draw the checkout lanes once.
+Let the worker snapshot determine who waits in each lane. Keep a viewer's
+dashed prediction distinct from the computed queue and label both. A drawn
+guess and a scripted reveal alone are an interaction, not a simulation.
+
 ### Use an image as the setting, not the model
 
 Plan the [image](images.md) and live layer together. Reuse the establishing

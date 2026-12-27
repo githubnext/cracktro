@@ -6966,7 +6966,7 @@
     const { signals = {}, ambient, sim, scene3D: scene, soundtrack } = spec;
     for (const key of Object.keys(spec)) if (!["signals", "inputs", "render", "cycleMs", "stillMs", "stepMs",
       "subgraphs", "operators", "version", "root", "slides", "transitions", "tracks", "content", "context",
-      "ambient", "sim", "shader", "scene3D", "diagram", "viz", "soundtrack"].includes(key)) fail(`unknown field ${key}`);
+      "ambient", "sim", "shader", "scene3D", "diagram", "viz", "sketch", "soundtrack"].includes(key)) fail(`unknown field ${key}`);
     if (spec.version !== undefined && spec.version !== 2) fail(`expected version 2, got ${spec.version}`);
     if (spec.inputs !== undefined && typeof spec.inputs !== "function") fail("expected inputs()");
     if (spec.render !== undefined && typeof spec.render !== "function") fail("expected render(frame)");
@@ -7025,6 +7025,15 @@
         return window.CracktroDiagram.mount(options.host, description);
       },
     }),
+    sketch: Object.freeze({
+      accepts: value => !!value?.host && Array.isArray(value.shapes), expected: "sketch SVG host and shapes",
+      input: "SlideFrame", output: "svg", lifecycle: "visit", evaluation: "on sample or invalidation",
+      determinism: "seeded strokes and applied signals",
+      mount(el, description, options) {
+        if (!window.CracktroSketch) throw new Error("CracktroDeck: missing sketch.js; rerun scaffold --with sketch");
+        return window.CracktroSketch.mount(options.host, description);
+      },
+    }),
   });
   /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideGraph} spec */
   function graphViews(slide, spec) {
@@ -7034,7 +7043,7 @@
     for (const [name, adapter] of Object.entries(graphOutputs)) {
       const output = spec[name];
       if (output === undefined) continue;
-      const entries = (name === "diagram" || name === "viz") && Array.isArray(output) ? output : [output];
+      const entries = adapter.output === "svg" && Array.isArray(output) ? output : [output];
       if (!entries.length) fail(`expected at least one ${name}`);
       for (const entry of entries) {
         const value = name === "shader" && typeof entry === "string" ? { shader: entry } : entry;
