@@ -9,8 +9,8 @@ and the [recipe selector](cracktro3d-recipes.md).
 
 Prefer [role-first composition](art-direction.md) with `CracktroArt.compile`.
 For bounded grids, use [CracktroVoxels](voxels.md) instead of per-cell boxes.
-For mechanical parts and housings, declare a [CracktroCAD](cracktrocad.md)
-model: `scene3D: { cad }`.
+For mechanical parts and housings, declare `scene3D: { cad }` with
+[CracktroCAD](cracktrocad.md).
 These compilers return `scene` and `options`. Each volume's transform group
 has a `before` pass writing first-occupied-cell depth. Share one canvas across
 volumes, meshes and native passes so transparent meshes can test that depth.
