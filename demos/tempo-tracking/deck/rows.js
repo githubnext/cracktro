@@ -11,25 +11,22 @@ window.CracktroDeck.slide({
     .row-study .probe span { min-width:200px; }
     .row-study .verdict { border-left:9px solid var(--amber); padding:12px 22px; font-size:36px; font-weight:690; }
     .row-study .row-art { display:block; width:100%; }
-    .slide .s-rows-math { display:inline-flex; gap:10px; align-items:center; width:auto; height:auto; opacity:1; margin-left:auto; }
     .active .row-art .slot { animation:slot-in .36s ease-out both paused; animation-delay:var(--delay); }
     @keyframes slot-in { from { transform:translateY(18px); opacity:.15; } }
   `,
-  build({ labels, rangeInput, h, s, frame, stepper, hbib }) {
+  build({ labels, rangeInput, h, s, frame, stepper, hbib, showMath, chart, clickMark, button, ink, teal, amber }) {
     const tempos = [120, 100], ms = 20;
     const slots = bpm => 60000 / (bpm * ms);
-    const ink = "var(--ink)", teal = "var(--teal)", amber = "var(--amber)";
     const x = p => 282 + 38 * (p - 1);
     const text = labels(680, 27);
     const cursor = s("g", { class:"tempo-move cr-motion", "data-cr-chart-mark":"" },
       s("rect", { x:-21, y:81, width:42, height:257, rx:21, stroke:amber, "stroke-width":4, fill:"none" }),
       s("path", { d:"M-12 57 H12 L0 73 Z", fill:amber }));
     const click = s("g", {},
-      s("path", { d:`M${x(24)} 9 l15 15 -15 15 -15 -15 Z`, fill:"none", stroke:amber, "stroke-width":4 }),
+      clickMark(x(24), 24, 15, 4),
       text(x(24) - 29, 33, "Click at 24", 26, amber, "end"));
     const ranges = tempos.map((_, row) => text(1450, 199 + 139 * row, "", 24, amber));
-    const art = s("svg", { class:"row-art", viewBox:"0 0 1664 350", "data-cr-chart":"", role:"img",
-      "aria-label":"One circle per 20 millisecond frame. A beat at 120 BPM has 25 positions, a beat at 100 BPM has 30. A four-beat bar has 100 and 120 respectively." },
+    const art = chart(1664, 350, {class:"row-art", "aria-label":"One circle per 20 millisecond frame. A beat at 120 BPM has 25 positions, a beat at 100 BPM has 30. A four-beat bar has 100 and 120 respectively."},
       text(0, 36, "Tempo", 26), text(267, 36, "One beat  /  20 ms per circle", 26),
       click, text(1450, 36, "Full bar", 26),
       ...tempos.map((bpm, row) => {
@@ -45,9 +42,9 @@ window.CracktroDeck.slide({
     const verdict = h("p", { class:"verdict", role:"status" });
     const positionLabel = h("span", {});
     const slider = rangeInput("Position", { min:1, max:30, value:24 }, p => paint(beat, p));
-    const beats = [1, 2, 3, 4].map(b => h("button", { type:"button" }, b === 1 ? "1 · Downbeat" : String(b)));
-    const try26 = h("button", { type:"button" }, "Try 26");
-    const reset = h("button", { type:"button" }, "Reset");
+    const beats = [1, 2, 3, 4].map(b => button(b === 1 ? "1 · Downbeat" : String(b), () => paint(b, position)));
+    const try26 = button("Try 26", () => paint(beat, 26));
+    const reset = button("Reset", () => paint(1, 24));
     let beat = 1, position = 24;
     function paint(b, p) {
       beat = b;
@@ -65,10 +62,7 @@ window.CracktroDeck.slide({
         ? `Beat ${b}: both clocks have position ${p}. Which one has position 26?`
         : `Beat ${b}: position ${p} exists at 100 BPM only. The 120 BPM row ends at 25.`;
     }
-    beats.forEach((button, i) => button.addEventListener("click", () => paint(i + 1, position)));
-    try26.addEventListener("click", () => paint(beat, 26));
-    reset.addEventListener("click", () => paint(1, 24));
-    const math = window.CracktroDeck.explain({
+    const math = showMath({
       title:"How many positions fit?",
       steps:() => [
         { text:`On beat ${beat}, position ${position} exists ${position > slots(120) ? "only on the 100 BPM row" : "on both rows"}. Each circle is one observation step. Krebs, Böck & Widmer (2015), p. 74, Fig. 1b and Eq. 7.` },
@@ -85,8 +79,6 @@ window.CracktroDeck.slide({
         { text:"These counts do not establish which state can come next. We are comparing positions, not decoding an actual recording." },
       ],
     });
-    math.classList.add("s-rows-math");
-    math.append(h("span", {}, "Show the math"));
     const el = frame("Synthetic trace  /  Meter: four beats per bar", "Two clocks hear the same click",
       "A hidden state is a guess about both tempo and position. The first beat of a bar is the downbeat.",
       h("div", { class:"row-study" },

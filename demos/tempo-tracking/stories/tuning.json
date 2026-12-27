@@ -50,7 +50,7 @@
     "audience":"Developers familiar with a relative weight but new to beat timing evaluation.",
     "data":"Snapshot of Experiment 1. Approximate traces of Cemgil versus penalty and tempo count, with reported settings on 1,139 tuning excerpts.",
     "intent":["sensitivity","comparison"],"patterns":["reveal","contrast"],
-    "engines":{"considered":["plot","matrix"],"reason":"A matrix fabricates missing combinations and a statistical line plot implies a table of measured samples. SVG drawing coordinates retain the separate printed ranges and stated annotations."},
+    "engines":{"considered":["plot","matrix"],"reason":"CracktroPlot.linear positions ticks and annotations on the two printed ranges. Keep the curves as approximate SVG traces, not measured samples. A matrix would invent missing combinations."},
     "inventory":"After the analytic peak and bar comparison, follow two measured trends before counting the graph states and moves."
   },
   "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},

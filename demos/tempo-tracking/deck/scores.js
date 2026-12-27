@@ -9,10 +9,9 @@ window.CracktroDeck.slide({
     @keyframes trace-score { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     .pairs .expand-score { transform-origin:182px 218px; }
     .pair-actions { display:flex; align-items:center; gap:12px; }
-    .slide .pair-math { display:inline-flex; align-items:center; width:auto; height:auto; gap:10px; margin-left:auto; opacity:1; }
     .pair-story { min-height:96px; display:grid; align-content:center; font-size:32px; }
   `,
-  build:({ classLabels, h,s,hbib,frame,stepper }) => {
+  build:({ classLabels, h, s, hbib, frame, stepper, showMath, chart, button }) => {
     const pairs = [
       ["Ballroom","RNN 20 → 82","CMLt",830,854],
       ["Ballroom","RNN 20 → 82","AMLt",924,922],
@@ -58,7 +57,7 @@ window.CracktroDeck.slide({
       label(947,372,"EXTRA RUN  /  OUTSIDE THE 33","pair-key"),
       label(947,410,"Hainsworth · strict CMLt · RNN 20 → 55"),
       label(947,448,"0.803 → 0.791   (main run: 0.805)","pair-key"));
-    const plot = s("svg",{class:"pairs",viewBox:"0 0 1664 465",role:"img","data-cr-chart":""},
+    const plot = chart(1664, 465, {class:"pairs"},
       ...train,prompt,answer,greek,extra);
     const story = h("div",{class:"pair-story","aria-live":"polite"});
     const cues = [
@@ -68,7 +67,7 @@ window.CracktroDeck.slide({
       "Hainsworth fell with 55 tempos, but the main run used 82."
     ];
     let current = 0;
-    const math = window.CracktroDeck.explain({
+    const math = showMath({
       title:"Read one matched comparison",
       steps:() => {
         const [dataset,system,metric,a,b] = pairs[current || 2];
@@ -82,18 +81,13 @@ window.CracktroDeck.slide({
         ];
       },
     });
-    math.classList.add("pair-math");
-    math.append(h("span",{},"Show the math"));
-    const buttons = ["Strict fell","Flexible fell","Greek (+)","Extra · 55","Reset"].map((t,i) => {
-      const b = h("button",{type:"button"},t);
-      b.addEventListener("click",() => {
+    const buttons = ["Strict fell","Flexible fell","Greek (+)","Extra · 55","Reset"].map((t,i) =>
+      button(t, () => {
         const target = [1,1,2,3,0][i];
         while (nav.current()<target) nav.onNext();
         while (nav.current()>target) nav.onPrev();
         if (i<2) show(target,i);
-      });
-      return b;
-    });
+      }));
     function show(i,choice) {
       current = i;
       buttons.slice(0,4).forEach((b,j) => b.setAttribute("aria-pressed",String(i>0 && i===j)));

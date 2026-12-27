@@ -4,10 +4,8 @@ window.CracktroDeck.slide({
     .grid-picture { width:100%; height:469px; display:block; }
     .grid-feedback { height:82px; font-size:35px; font-weight:650; }
     .grid-controls { display:flex; align-items:center; gap:24px; }
-    .slide .grid-math { margin-left:auto; display:inline-flex; align-items:center; gap:10px; width:auto; height:auto; opacity:1; }
   `,
-  build({ labels, h,s,hbib,frame,stepper,uid,url}) {
-    const ink="var(--ink)", muted="var(--muted)", teal="var(--teal)", amber="var(--amber)";
+  build({ labels, h, s, hbib, frame, stepper, uid, url, showMath, chart, arrowHead, ink, muted, teal, amber }) {
     const text = labels(650, 28, "middle");
     const x=i=>44+i*64, y=v=>241+(4-v)*81;
     const plot=s("g",{}), edges=s("g",{}), comparison=s("g",{});
@@ -15,9 +13,8 @@ window.CracktroDeck.slide({
       fill:amber,"fill-opacity":.09,stroke:amber,"stroke-width":4,"data-cr-chart-mark":""});
     const arrow=d=>s("path",{d,stroke:teal,"stroke-width":8,fill:"none",
       "marker-end":url("tip"),class:"tempo-enter","data-cr-chart-mark":""});
-    const map=s("svg",{viewBox:"0 0 1664 469",class:"grid-picture","data-cr-chart":"",role:"img"},
-      s("defs",{},s("marker",{id:uid("tip"),viewBox:"0 0 10 10",refX:9,refY:5,
-        markerWidth:3,markerHeight:3,orient:"auto"},s("path",{d:"M0 0L10 5L0 10Z",fill:teal}))),
+    const map=chart(1664, 469, {class:"grid-picture"},
+      s("defs",{},arrowHead(uid("tip"),teal,3)),
       text(0,37,"1a   /   Fixed bar",34,teal,"start"),text(0,86,"Speed in positions per frame",28,muted,"start"),
       text(1068,85,"Pale 1 repeats the start",27,muted,"end"),
       plot,cursor,edges,
@@ -72,7 +69,7 @@ window.CracktroDeck.slide({
       replay.textContent=["Move pointer","Show speeds","Compare clocks","Replay"][phase];
       wrap.setAttribute("aria-pressed",String(start===13));
     }
-    const math=window.CracktroDeck.explain({title:"Move first, then choose speed",steps:()=>[
+    const math=showMath({title:"Move first, then choose speed",steps:()=>[
       {text:`Starting at ${start} with speed 4, the old clock lands at ${landing()} for all three speed choices. Krebs, Böck & Widmer (2015), p. 73, Eqs. 4–6 and p. 74, Fig. 1a.`},
       {text:"Position p runs from 1 to M in a fixed bar. Add the previous speed v in positions per frame, wrapping by the remainder after division by M.",math:'next = 1 + ((p + v - 1) "mod" M)'},
       {text:"Here M is 16. The pale column repeats position 1, not a seventeenth state.",math:`next = 1 + ((${start} + 4 - 1) "mod" 16) = ${landing()}`},
@@ -80,8 +77,6 @@ window.CracktroDeck.slide({
       {text:`The three possible states at position ${landing()} are not BPM values. The selected rows illustrate the rule, not a count of all tempos.`},
       {text:"Fig. 1b and Eqs. 7, 9 instead allocate one position per frame. T is BPM and d is seconds per frame. Only arrival at a predicted beat allows every modeled tempo. The right sketch shows example edges, not measurements.",math:"M(T) = round(240/(T * d))"}
     ]});
-    math.classList.add("grid-math");
-    math.append(h("span",{},"Show the math"));
     const el=frame("Trace   /   Two rules for one frame","The old clock could shift every frame",
       "Whiteley and colleagues introduced the bar pointer in 2006. The 2015 model changes its moves.",
       [map,feedback,h("div",{class:"grid-controls"},replay,wrap,reset,math)],

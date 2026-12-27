@@ -51,7 +51,7 @@
     "audience":"Developers who can follow a program counter and count a beat.",
     "data":"Two synthetic destinations, λ 0–6, weights on a zero-to-one scale. Separate computed curves for λ 10, 25 and 100.",
     "intent":["sensitivity","comparison"],"patterns":["contrast","reveal"],
-    "engines":{"considered":["flow","math","plot"],"reason":"Flow channels encode mass as width. Direct SVG separates two constant arrows from changing bars and plots the exact exponential without a measured dataset."},
+    "engines":{"considered":["flow","math","plot"],"reason":"CracktroPlot.linear shares scales between ticks and the exact exponential, not measured samples. Fixed arrows and changing bars distinguish legal moves from their weights; flow widths would conflate them."},
     "inventory":"The prior grid traces legal moves. Here length adds weight. The next slide replaces calculations with reported tuning curves."
   },
   "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},

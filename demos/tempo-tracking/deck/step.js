@@ -6,12 +6,10 @@ window.CracktroDeck.slide({
     .fork-controls input { width:210px; }
     .fork-controls select { color:inherit; background:var(--paper); padding:8px; }
     .fork-controls output { width:46px; }
-    .slide .fork-math { margin-left:auto; display:inline-flex; align-items:center; gap:10px; width:auto; height:auto; opacity:1; }
     .fork-map { display:block; width:100%; height:482px; }
     .fork-answer { font-size:36px; font-weight:650; margin-bottom:23px; }
   `,
-  build({ labels, rangeInput, h,s,hbib,frame,stepper,uid,url}) {
-    const ink="var(--ink)", teal="var(--teal)", amber="var(--amber)", muted="var(--muted)";
+  build({ labels, rangeInput, h, s, hbib, frame, stepper, uid, url, showMath, chart, clickMark, arrowHead, ink, teal, amber, muted }) {
     const text = labels(650, 30, "middle");
     const tempos=[120,100], length=Math.round(60/(tempos[0]*.020));
     const advance=(position,beat) => {
@@ -29,9 +27,8 @@ window.CracktroDeck.slide({
     const layer=s("g",{});
     const pulse=s("circle",{class:"tempo-move cr-motion","data-cr-chart-mark":"",r:76,
       fill:"none",stroke:amber,"stroke-width":7});
-    const map=s("svg",{class:"fork-map",viewBox:"0 0 1664 482",role:"img","data-cr-chart":""},
-      s("defs",{},s("marker",{id:uid("tip"),viewBox:"0 0 10 10",refX:9,refY:5,
-        markerWidth:3,markerHeight:3,orient:"auto"},s("path",{d:"M0 0L10 5L0 10Z",fill:teal}))),
+    const map=chart(1664, 482, {class:"fork-map"},
+      s("defs",{},arrowHead(uid("tip"),teal,3)),
       layer,pulse);
     let depth=0, observed=true;
     function draw() {
@@ -48,7 +45,7 @@ window.CracktroDeck.slide({
         text(x(0),42,`BEAT ${b}   /   SOURCE`,27,muted),
         text(x(1),42,`+20 ms${depth ? `   /   BEAT ${first.beat}` : ""}`,27,muted),
         text(x(2),42,depth===2 ? `+40 ms   /   BEAT ${trace[2].beat}` : depth && position===length ? "Two legal exits" : "120 or 100 BPM?",27,muted));
-      if (observed) layer.append(s("path",{d:"M255 341l22 22-22 22-22-22Z",fill:"none",stroke:amber,"stroke-width":6}));
+      if (observed) layer.append(clickMark(255, 363, 22));
       layer.append(text(255,429,observed ? "Observed click" : "No click",30,amber));
       trace.forEach(({position,speeds},i)=>{
         const fork=speeds.length>1;
@@ -71,7 +68,7 @@ window.CracktroDeck.slide({
       map.setAttribute("aria-label",`${observed ? "Click" : "No click"} at ${position}. `+
         trace.map(t=>`Beat ${t.beat}, position ${t.position}, ${t.speeds.join(" or ")} BPM`).join(" → "));
     }
-    const math=window.CracktroDeck.explain({title:"Which tempos can follow?",steps:()=>{
+    const math=showMath({title:"Which tempos can follow?",steps:()=>{
       const p=source.valueAsNumber,b=Number(beat.value), from=depth===2 ? p+1 : p;
       const dest=advance(from,b);
       return [
@@ -85,8 +82,6 @@ window.CracktroDeck.slide({
         {text:`The click at ${p} is ${observed ? "on" : "off"}. It belongs to the observation model (p. 73, §2.1.3), not the entry test. No winning path is inferred.`}
       ];
     }});
-    math.classList.add("fork-math");
-    math.append(h("span",{},"Show the math"));
     const el=frame("Trace   /   Synthetic · 20 ms per frame","One more frame before the fork",
       "The diamond marks a sound. The numbered circles are positions the tracker can occupy.",
       [map,answer,h("div",{class:"fork-controls"},h("label",{},"Beat",beat),

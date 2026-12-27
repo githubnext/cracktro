@@ -3,7 +3,6 @@ window.CracktroDeck.slide({
   css: `
     .budget-controls { display:flex; align-items:center; gap:14px; }
     .budget-controls button:nth-child(3) { margin-left:32px; }
-    .slide .budget-math { display:inline-flex; align-items:center; gap:10px; width:auto; height:auto; opacity:1; margin-left:auto; }
     .budget { display:block; width:100%; height:485px; fill:var(--ink); }
     .budget .strip { transform-box:fill-box; transform-origin:left center; }
     .budget .number { font:750 45px ui-monospace,monospace; }
@@ -11,7 +10,7 @@ window.CracktroDeck.slide({
     .budget .small { font:25px ui-monospace,monospace; fill:var(--muted); }
     .budget-answer { font-size:34px; font-weight:680; color:var(--teal); }
   `,
-  build: ({ classLabels, h, s, hbib, frame, stepper }) => {
+  build: ({ classLabels, h, s, hbib, frame, stepper, showMath, chart, button }) => {
     const rows = {
       RNN: [[20,11520,33280], [82,5617,8343]],
       GMM: [[18,133200,376800], [35,26716,41708]],
@@ -38,11 +37,11 @@ window.CracktroDeck.slide({
         s("g",{transform:`translate(400 ${y+21})`},...strips.map(d => d.el)))};
     });
     const scale = text(400,463,"","small");
-    const art = s("svg",{ class:"budget",viewBox:"0 0 1664 485",role:"img","data-cr-chart":"" },
+    const art = chart(1664, 485, {class:"budget"},
       text(0,54,"Tempo choices"),text(400,54,"Moves checked"),text(1656,54,"Predecessor IDs stored","label","end"),
       ...rack.map(r => r.el),scale);
     const result = h("p",{ class:"budget-answer","aria-live":"polite" });
-    const math = window.CracktroDeck.explain({
+    const math = showMath({
       title:"Counting a Viterbi search",
       steps:() => [
         { text:`${tracker}, ${frames} frames: fewer strips mean fewer moves to check. Krebs, Böck & Widmer (2015), §2.4, pp. 74–75 and Table 1, p. 77.` },
@@ -55,13 +54,6 @@ window.CracktroDeck.slide({
         { text:"The graph counts are reported; the budgets are computed. ID width affects bytes (§4.2, p. 77). Neither count measures elapsed time or includes feature extraction and observation scoring." },
       ],
     });
-    math.classList.add("budget-math");
-    math.append(h("span",{},"Show the math"));
-    const button = (name,action) => {
-      const b = h("button",{type:"button"},name);
-      b.addEventListener("click",action);
-      return b;
-    };
     const systems = Object.keys(rows).map(key => button(key === "RNN" ? "RNN · beat" : "GMM · bar",() => show(key,frames)));
     const sizes = [100,200].map(k => button(`${k} frames`,() => show(tracker,k)));
     const controls = h("div",{class:"budget-controls"},...systems,...sizes,button("Reset",() => show("RNN",100)),math);

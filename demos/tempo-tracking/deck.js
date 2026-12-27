@@ -25,6 +25,9 @@
     .tempo button:enabled:hover { text-decoration:underline; text-underline-offset:.14em; }
     .tempo button:is([aria-pressed=true],[aria-selected=true],.primary) { color:var(--paper); background:var(--teal); }
     .tempo button:disabled { cursor:default; color:var(--muted); border-color:var(--rule); background:var(--paper); }
+    .tempo button[data-cr-explain] {
+      display:inline-flex; align-items:center; gap:var(--math-gap,10px); width:auto; height:auto; opacity:1; margin-left:auto;
+    }
     .tempo :is(input,select) { accent-color:var(--teal); font:inherit; }
     .tempo :focus-visible { outline:5px solid var(--amber); outline-offset:5px; }
     .tempo-move { --cr-tween:transform .42s cubic-bezier(.2,.7,.25,1); }
@@ -63,7 +66,22 @@
     solo:{ intro:"The click", trace:"Trace the clock", score:"Score the paths", audit:"Audit the evidence", finale:"Test a new clock" },
     captions:window.CracktroCaptions,
     type:{ sans:"system-ui, sans-serif", display:"system-ui, sans-serif", mono:"ui-monospace, monospace" },
-    kit:({ h, svgLabel }) => ({
+    kit:({ h, s, svgLabel }) => ({
+      ink:"var(--ink)", muted:"var(--muted)", teal:"var(--teal)", amber:"var(--amber)", rule:"var(--rule)",
+      button:(label, onclick) => h("button", { type:"button", onclick }, label),
+      showMath:config => {
+        const button = window.CracktroDeck.explain(config);
+        button.append(h("span", {}, "Show the math"));
+        return button;
+      },
+      chart:(width, height, attrs, ...marks) =>
+        s("svg", { viewBox:`0 0 ${width} ${height}`, role:"img", "data-cr-chart":"", ...attrs }, ...marks),
+      arrowHead:window.CracktroDeck.aw.arrow,
+      linear:window.CracktroPlot.linear,
+      clickMark:(x, y, r, stroke = 6) => s("path", {
+        d:`M${x} ${y-r}l${r} ${r} -${r} ${r} -${r} -${r}Z`,
+        fill:stroke ? "none" : "var(--amber)", stroke:"var(--amber)", "stroke-width":stroke,
+      }),
       labels:(weight, size, anchor="start") => {
         const draw = svgLabel({ "font-weight":weight });
         return (x,y,value,fontSize=size,fill="var(--ink)",align=anchor) =>

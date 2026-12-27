@@ -8,28 +8,26 @@ window.CracktroDeck.slide({
     .tuning-key span.tuning-dash { margin-left:42px; border-top:6px dashed var(--amber); }
     .tuning-plots { display:flex; gap:36px; height:485px; }
     .tuning-plots svg { width:calc(50% - 18px); height:100%; }
-    .tuning-base { height:92px; justify-content:space-between; }
-    .tuning-base .tuning-math { display:inline-flex; width:auto; height:auto; gap:12px; opacity:1; align-items:center; }
+    .tuning-base { height:92px; justify-content:space-between; --math-gap:12px; }
     .tuning-base p { font-weight:690; }
     .tuning-sweep { --cr-tween:clip-path .85s linear; }
     .tuning-cursor { --cr-tween:transform .85s linear; }
     .tuning-height { --cr-tween:transform .85s var(--rise); }
     .tuning-note { --cr-tween:opacity .35s ease-out .85s; }
   `,
-  build({ labels, h,s,hbib,stepper,frame,acronym,uid,url}) {
-    const teal="var(--teal)", amber="var(--amber)", ink="var(--ink)", muted="var(--muted)", rule="var(--rule)";
+  build({ labels, h, s, hbib, stepper, frame, acronym, uid, url, showMath, chart, linear, teal, amber, ink, muted, rule }) {
     const text = labels(620, 26);
     // Drawing coordinates relative to the printed axes; not a series of measured scores.
     const sweep = (count) => {
       const left=74,right=784,top=104,bottom=390;
-      const x=n=>left+(right-left)*(count?(n-20)/62:n/500);
-      const y=v=>bottom-(bottom-top)*(count?(v-54)/12:(v-45)/20);
-      const panel=s("svg",{viewBox:"0 0 814 486","data-cr-chart":"",role:"img"},
+      const x = linear(count ? [20,82] : [0,500], [left,right]).position;
+      const y = linear(count ? [54,66] : [45,65], [bottom,top]);
+      const panel=chart(814, 486, {},
         text(10,33,count?"2   /   Add tempo choices":"1   /   Penalize tempo changes",33),
         text(10,74,count?"Keep each tracker’s best penalty fixed":"Use each tracker’s maximum tempo count",26,muted),
-        ...(count?[54,58,62,66]:[45,50,55,60,65]).flatMap(v=>[
-          text(58,y(v)+8,String(v),23,muted,"end"),
-          s("path",{d:`M${left} ${y(v)} H${right}`,stroke:rule,"stroke-width":2})]),
+        ...y.ticks(count ? 3 : 4).flatMap(({ value, position }) => [
+          text(58,position+8,value,23,muted,"end"),
+          s("path",{d:`M${left} ${position} H${right}`,stroke:rule,"stroke-width":2})]),
         ...(count?[20,30,40,50,60,70,80]:[0,100,200,300,400,500]).map(n=>text(x(n),424,String(n),24,muted,"middle")),
         text(425,471,count?"Number of tempo choices":"Penalty λ",27,ink,"middle"));
       const traces=count?[
@@ -96,7 +94,7 @@ window.CracktroDeck.slide({
     const plots=[sweep(false),sweep(true)];
     const note=h("p",{"aria-live":"polite"});
     let stage=0;
-    const math=window.CracktroDeck.explain({title:"Reading the two tuning sweeps",steps:()=>[
+    const math=showMath({title:"Reading the two tuning sweeps",steps:()=>[
       {text:[
         "The dots mark the initial climbs in two different sweeps. Will a sharper penalty keep improving timing?",
         "The highest reported timing scores occur at λ = 125 for RNN and 95 for GMM, not at the largest tested penalty.",
@@ -108,7 +106,6 @@ window.CracktroDeck.slide({
       ...(stage>0?[{text:"Read the horizontal coordinate of each highest point using the maxima reported in §4.1. Figure 4 holds λ at 125 and 95 respectively and varies the number of tempos. The dashed curve ends at 41; it does not continue to 82."}]:[]),
       {text:"The curves are approximate redrawings, not digitized measurements. The printed axes have different ranges. The paper reports these sweeps on 1,139 tuning excerpts without uncertainty bars or raw series. No held-out optimum follows."},
     ]});
-    math.classList.add("tuning-math"); math.append(h("span",{},"Show the math"));
     const key=h("div",{class:"tuning-key"},
       h("span",{class:"tuning-line"}),acronym({term:"RNN",expansion:"Recurrent neural network",text:"This tracker estimates beats from audio frames."}),
       "Recurrent neural network · beats",

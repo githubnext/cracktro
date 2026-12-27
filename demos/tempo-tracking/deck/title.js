@@ -11,17 +11,14 @@ window.CracktroDeck.slide({
     .cover .choices { display:flex; align-items:center; gap:15px; }
     .cover .choices button { font-size:27px; }
     .cover .math-row { justify-self:end; align-self:center; }
-    .slide .s-title-math { display:inline-flex; align-items:center; gap:10px; width:auto; height:auto; opacity:1; }
     .cover.active .pulse { animation:impact .8s ease-out both paused; transform-origin:550px 220px; }
     @keyframes impact { from { transform:scaleY(.08); } to { transform:scaleY(1); } }
   `,
-  build({ labels, h, s, hbib, stepper }) {
-    const ink = "var(--ink)", amber = "var(--amber)", teal = "var(--teal)";
+  build({ labels, h, s, hbib, stepper, showMath, chart, clickMark, ink, amber, teal }) {
     const label = labels(720, 28, "middle");
-    const trace = s("svg", { class:"trace tempo-mono", viewBox:"0 0 810 510", role:"img", "data-cr-chart":"",
-      "aria-label":"A loud click above position 24 of 25 at 120 beats per minute. The next frame is blank." },
+    const trace = chart(810, 510, {class:"trace tempo-mono", "aria-label":"A loud click above position 24 of 25 at 120 beats per minute. The next frame is blank."},
       label(550, 36, "LOUD CLICK", 31, amber),
-      s("path", { d:"M550 55 l21 21 -21 21 -21 -21 Z", stroke:amber, "stroke-width":6, fill:"none" }),
+      clickMark(550, 76, 21),
       s("path", { d:"M550 98 V353", stroke:amber, "stroke-width":3, "stroke-dasharray":"6 8" }),
       s("g", { class:"pulse cr-motion", fill:teal, "data-cr-chart-mark":"" },
         ...Array.from({ length:57 }, (_, i) => {
@@ -34,7 +31,7 @@ window.CracktroDeck.slide({
         label(70 + i * 160, 393, String(n), 38, "var(--paper)"))),
       s("circle", { cx:710, cy:380, r:40, stroke:ink, "stroke-width":4, "stroke-dasharray":"7 7", fill:"none" }),
       label(710, 394, "?", 40), label(550, 479, "NOW", 28, amber), label(710, 479, "NEXT", 28));
-    const math = window.CracktroDeck.explain({
+    const math = showMath({
       title:"Why 25 positions?",
       steps:() => [
         { text:"The highlighted 24 is the current position in a beat with 25 frames. The diamond is an observation, not the clock. See Krebs, Böck & Widmer (2015), §2.1 and p. 74, Eq. 7." },
@@ -44,8 +41,6 @@ window.CracktroDeck.slide({
         { text:"We paused at 24 by choice. This calculation counts positions; it does not tell us what the next move is." },
       ],
     });
-    math.classList.add("s-title-math");
-    math.append(h("span", {}, "Show the math"));
     const choices = ["Yes, slow down", "No, stay at 120", "Not sure"].map(answer =>
       h("button", { type:"button", "aria-pressed":"false" }, answer));
     function choose(selected) {

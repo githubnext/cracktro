@@ -5,7 +5,6 @@ window.CracktroDeck.slide({
     .fork-controls label { display:flex; align-items:center; gap:16px; font-size:30px; }
     .fork-controls input { width:310px; min-height:56px; cursor:pointer; }
     .fork-controls output { min-width:2.2ch; font-weight:800; }
-    .slide .fork-math { display:inline-flex; align-items:center; width:auto; height:auto; gap:10px; margin-left:auto; opacity:1; }
     .fork { width:100%; height:424px; display:block; fill:var(--ink); }
     .fork .number { font:800 68px ui-monospace,monospace; }
     .fork .exit { font-weight:730; font-size:42px; }
@@ -18,7 +17,7 @@ window.CracktroDeck.slide({
     .fork-answer strong { font-size:44px; color:var(--teal); }
     .fork-answer p { font-size:30px; }
   `,
-  build:({ classLabels, rangeInput, h,s,hbib,frame,stepper }) => {
+  build:({ classLabels, rangeInput, h, s, hbib, frame, stepper, showMath, button, clickMark }) => {
     const frameMs = 10;
     const speeds = [100,120];
     const length = bpm => Math.round(60000/(bpm*frameMs));
@@ -50,7 +49,7 @@ window.CracktroDeck.slide({
     const boundary = text(675,100,"","boundary","middle");
     const barline = s("path",{d:"M675 128V196M675 240V308",stroke:"var(--amber)","stroke-width":12});
     const art = s("svg",{class:"fork",viewBox:"0 0 1664 424",role:"img"},
-      s("path",{d:"M98 9l17 17 -17 17 -17 -17Z",fill:"var(--amber)"}),
+      clickMark(98, 26, 17, 0),
       text(132,37,"Click observed"),
       dial,text(226,408,"Source position","","middle"),
       s("path",{ d:"M384 218H675",fill:"none",stroke:"var(--rule)","stroke-width":6,"stroke-dasharray":"10 12" }),
@@ -60,13 +59,8 @@ window.CracktroDeck.slide({
     const answer = h("div",{class:"fork-answer","aria-live":"polite"});
     const input = rangeInput("Source position", { min:1, max:size, value:50 }, p => show(p,true));
     const readout = h("span",{class:"tempo-mono"},"50");
-    const button = (title,action) => {
-      const b = h("button",{type:"button"},title);
-      b.addEventListener("click",action);
-      return b;
-    };
     const reveal = button("Reveal exits",() => show(position,true));
-    const math = window.CracktroDeck.explain({
+    const math = showMath({
       title:"Can this clock switch?",
       steps:() => {
         const entry = position === size;
@@ -84,8 +78,6 @@ window.CracktroDeck.slide({
         ];
       },
     });
-    math.classList.add("fork-math");
-    math.append(h("span",{},"Show the math"));
     const controls = h("div",{class:"fork-controls"},
       h("label",{},"Position",readout,input),reveal,button("Go to 60",() => show(size,false)),button("Reset",() => show(50,false)),math);
     function show(p,visible,final=false) {

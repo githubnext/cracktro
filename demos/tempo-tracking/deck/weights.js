@@ -3,16 +3,14 @@ window.CracktroDeck.slide({
   css:`
     .weight-plots { display:grid; grid-template-columns: 960px 1fr; gap:24px; height:522px; }
     .weight-plots svg { width:100%; height:100%; }
-    .weight-controls { display:flex; align-items:center; gap:24px; height:108px; }
+    .weight-controls { display:flex; align-items:center; gap:24px; height:108px; --math-gap:12px; }
     .weight-controls label { font-weight:700; min-width:220px; }
     .weight-controls input { width:345px; height:48px; cursor:pointer; }
-    .weight-controls .weight-math { display:inline-flex; width:auto; height:auto; gap:12px; opacity:1; margin-left:auto; align-items:center; }
     .weight-bar { transform-origin:0 0; --cr-tween:transform .65s ease; }
     .active .weight-trace { animation:trace-peak 1.4s ease-out both paused; }
     @keyframes trace-peak { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
   `,
-  build({ labels, rangeInput, h, s, uid, url, hbib, frame, stepper }) {
-    const ink="var(--ink)", muted="var(--muted)", teal="var(--teal)", amber="var(--amber)", rule="var(--rule)";
+  build({ labels, rangeInput, h, s, uid, url, hbib, frame, stepper, showMath, chart, arrowHead, linear, button, ink, muted, teal, amber, rule }) {
     const text = labels(620, 28);
     const weight = (ratio,lambda) => Math.exp(-lambda*Math.abs(ratio-1));
     const position = text(119,247,"",42,ink,"middle");
@@ -22,10 +20,8 @@ window.CracktroDeck.slide({
       "stroke-width":7,"marker-end":url("switch")});
     const summary = text(12,474,"",31);
     const reading = text(12,514,"",26,muted);
-    const watch = s("svg",{viewBox:"0 0 960 522",role:"img","data-cr-chart":""},
-      s("defs",{},...[["stay",teal],["switch",amber]].map(([id,fill]) =>
-        s("marker",{id:uid(id),viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:4,markerHeight:4,orient:"auto"},
-          s("path",{d:"M0 0 L10 5 L0 10 Z",fill})))),
+    const watch = chart(960, 522, {},
+      s("defs",{},arrowHead(uid("stay"),teal,4),arrowHead(uid("switch"),amber,4)),
       text(12,40,"SYNTHETIC  /  120 BPM",27,amber),text(906,40,"Relative weight",27,muted,"end"),
       s("path",{d:"M12 62 H906 M12 423 H906",stroke:rule,"stroke-width":2}),
       s("circle",{cx:119,cy:235,r:96,stroke:ink,"stroke-width":5,fill:"none"}),
@@ -37,20 +33,20 @@ window.CracktroDeck.slide({
     const raw = text(906,396,"",30,amber,"end");
     watch.append(raw);
 
-    const x = ratio => 72+420*(ratio-.4);
-    const peak = s("svg",{viewBox:"0 0 680 522",role:"img","data-cr-chart":"",
-      "aria-label":"Figure 2. Relative weight reaches one at equal tempos. The peak narrows as lambda increases from 10 to 25 to 100."},
+    const x = linear([.4,1.75], [72,639]).position;
+    const y = linear([0,1], [411,111]);
+    const peak = chart(680, 522, {"aria-label":"Figure 2. Relative weight reaches one at equal tempos. The peak narrows as lambda increases from 10 to 25 to 100."},
       text(17,40,"FIG. 2  /  Paper settings",27,teal),
-      ...[0,.5,1].flatMap(v=>[
-        s("path",{d:`M72 ${411-300*v} H639`,stroke:rule,"stroke-width":2}),
-        text(57,420-300*v,String(v),24,muted,"end")]),
+      ...y.ticks(2).flatMap(({ value, position }) => [
+        s("path",{d:`M72 ${position} H639`,stroke:rule,"stroke-width":2}),
+        text(57,position+9,value,24,muted,"end")]),
       ...[.4,.7,1,1.3,1.6].map(r=>text(x(r),449,String(r),25,r===1?ink:muted,"middle")),
       text(350,505,"New BPM ÷ old BPM",28,ink,"middle"));
     [10,25,100].forEach((lambda,i)=>{
       const color=[teal,amber,ink][i], dash=["12 7","15 5 3 5","none"][i];
       const d = Array.from({length:1351},(_,j)=>{
         const r=.4+j/1000;
-        return `${j?"L":"M"}${x(r).toFixed(2)} ${(411-300*weight(r,lambda)).toFixed(2)}`;
+        return `${j?"L":"M"}${x(r).toFixed(2)} ${y.position(weight(r,lambda)).toFixed(2)}`;
       }).join("");
       const style=i===2?{pathLength:1,"stroke-dasharray":"1 1",class:"weight-trace cr-motion","data-cr-chart-mark":""}:{"stroke-dasharray":dash};
       peak.append(s("path",{d,stroke:color,fill:"none","stroke-width":i===2?7:5,...style}),
@@ -61,10 +57,10 @@ window.CracktroDeck.slide({
     const slider = rangeInput("Penalty λ", { min:0, max:6, value:0 }, l => paint(pos,l));
     slider.id = uid("penalty");
     const label = h("label",{for:slider.id});
-    const positions = [24,25].map(p=>h("button",{type:"button"},`Position ${p}`));
-    const reset = h("button",{type:"button"},"Reset");
+    const positions = [24,25].map(p => button(`Position ${p}`, () => paint(p,penalty)));
+    const reset = button("Reset", () => paint(25,0));
     let pos=25, penalty=0;
-    const math = window.CracktroDeck.explain({title:"Which exits get a weight?",steps:()=>{
+    const math = showMath({title:"Which exits get a weight?",steps:()=>{
       const w=weight(100/120,penalty);
       return [
         {text:`At position ${pos}, ${pos===25?`switching has weight ${w.toFixed(6)} against 1 for staying.`:"only position 25 at 120 BPM is next. Switching is unavailable, not a low score."} Krebs, Böck & Widmer (2015), pp. 74–75, Eqs. 7, 9–10 and Fig. 2.`},
@@ -78,8 +74,6 @@ window.CracktroDeck.slide({
         {text:"The separate Figure 2 curves use λ = 10, 25 and 100, not the slider. They all reach 1 at r = 1. Viterbi compares whole paths with audio evidence (Eq. 1, p. 73). This ideal calculation does not prune small weights or use reciprocal interval ratios."},
       ];
     }});
-    math.classList.add("weight-math");
-    math.append(h("span",{},"Show the math"));
     const el = frame("Score  /  Beat entry","The penalty changes the odds, not the exits",
       "If we raise the penalty λ from 0 to 6, can the clock still slow to 100 BPM?",
       h("div",{},h("div",{class:"weight-plots"},watch,peak),
@@ -100,8 +94,6 @@ window.CracktroDeck.slide({
       reading.textContent=open?"Viterbi scores whole paths with audio, not just these two moves.":"Changing λ cannot open the gate between beats.";
       watch.setAttribute("aria-label",`Synthetic, position ${p} at 120 BPM, λ ${l}. ${stay.textContent}, weight 1. ${change.textContent} ${raw.textContent}. ${summary.textContent}`);
     }
-    positions.forEach((b,i)=>b.addEventListener("click",()=>paint(24+i,penalty)));
-    reset.addEventListener("click",()=>paint(25,0));
     return {el,group:"score",stepNav:true,...stepper(2,{el,
       describe:["Raise λ to 6 without removing the slower exit.","Move back to position 24: only continuation is allowed."],
       onStep(i){paint(i===2?24:25,i===0?0:6);}}),
