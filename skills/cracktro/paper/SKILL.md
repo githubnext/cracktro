@@ -9,7 +9,9 @@ metadata:
 
 Follow [layout, audience and construction gates](../SKILL.md) and
 [coordinator card](../coordinator-card.md). Replace only repository discovery
-and default story clustering. Research only: stop after synthesis, no scaffold.
+and default story clustering. Keep [deployment discovery](../setup-discover.md#2-find-the-deployment):
+target GitHub Pages over HTTPS by default, even for a local PDF or standalone talk.
+Research only: stop after synthesis, no scaffold.
 Deck → pin audience prerequisites, one observable transfer goal, publication
 rights, scope, [budget](../optimize/SKILL.md) before dispatch.
 Private artifacts outside served tree. Return handles/blockers.
@@ -369,9 +371,10 @@ node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
   target distribution and liveness blocker in the generation report. Never
   claim completion from preview, staging or `story/check.mjs --no-rank`.
 
-For [offline handoff](../verify/smoke.md#standalone-archive-handoff), move
-the entire fresh staging tree outside `$PAPER_ROOT` before zipping or keeping
-it. A staged copy or ZIP inside `--inputs` invalidates the finish receipt.
+Use [hosted staging](../setup-publish.md) with the confirmed URL. If it's unknown,
+share an HTTP preview and report the missing URL. Use [offline handoff](../verify/smoke.md#standalone-archive-handoff)
+only when requested. Move the entire fresh staging tree outside `$PAPER_ROOT`
+before zipping or keeping it. A staged copy or ZIP inside `--inputs` invalidates the finish receipt.
 
 Classify gallery entries as paper/non-paper even with automatic bibliography
 detection. Pages checks the successful `--report-out` JSON input fingerprint

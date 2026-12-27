@@ -104,7 +104,7 @@ and only its printed URL. Never share ports or stop another worker's server. Clo
 
 ## Context
 Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and assumptions>.
-<Mode, layout, people, visibility, host rules, phase decisions, frozen slides>.
+<Mode, layout, people, visibility, host rules, playback (GitHub Pages over HTTPS by default), phase decisions, frozen slides>.
 <Band, panels, acceptance>. Confirmed: <choices>. Inferred: <defaults>.
 <Browser capability record from preflight.mjs, package/browser policy and blocked status; no sibling paths>.
 <Slide: rank row if remaking, band thesis/question, role, incoming/outgoing questions,
@@ -112,7 +112,7 @@ same-band neighbours in order: id, heading, Summary, archetype/Visualization>.
 <Image handoff if relevant: policy, purpose, pattern, asset ID, crop, live layers,
 access and disclosure requirements, fallback.>
 
-Keep the id. Preserve the hero/title slide and every band-title slide. Label visualizations derived from synthetic data `SYNTHETIC`; leave conceptual slides unlabelled.
+Keep the id. Preserve the hero/title slide and every band-title slide. Label synthetic data `SYNTHETIC`, not concepts.
 Before using a suggested point, verify it against the delivered data plan; flag discrepancies.
 <Role checks and stop condition. Producer: card checklist plus host checks; save the fresh
 reviewer's text score array at SCORES_FILE.>

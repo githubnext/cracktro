@@ -174,6 +174,19 @@ test("rechecks reuse the reviewer and near misses get a targeted fix instead of 
   assert.match(flow, /N2 -->\|"75 to below 80, fix names at most two criteria, no prior targeted fix"\| T\[Targeted fix\]/);
 });
 
+test("hosted playback defaults reach standalone, paper and delegated slide work without authorizing publication", () => {
+  const read = path => readFileSync(join(SKILL, path), "utf8").replace(/\s+/g, " ");
+  const skill = read("SKILL.md");
+  assert.match(skill, /Default deployment target: .*GitHub Pages.*over HTTPS/);
+  assert.match(skill, /does not authorize publication/);
+  assert.match(read("setup-layout.md"), /no deployed `url`.*HTTP preview.*not a reason to use `--offline`/);
+  const brief = read("child-sessions-roles.md").split("## Brief template")[1].split("## Pipeline")[0];
+  for (const text of [read("paper/SKILL.md"), read("coordinator-card.md"), brief, read("remake-card.md")]) {
+    assert.match(text, /GitHub Pages over HTTPS by default/);
+  }
+  assert.match(read("verify/smoke.md"), /Serve the extraction over HTTP by default; test `file:\/\/` only/);
+});
+
 test("both the inline kickoff and the producer's only preload require worker-local previews", () => {
   const brief = readFileSync(join(SKILL, "child-sessions-roles.md"), "utf8").split("## Brief template")[1].split("## Pipeline")[0];
   const card = readFileSync(join(SKILL, "remake-card.md"), "utf8");
@@ -309,7 +322,7 @@ for (const layout of [
     const installed = join(root, ".agents/skills/cracktro");
     mkdirSync(join(installed, "refresh"), { recursive: true });
     mkdirSync(join(root, ".github"), { recursive: true });
-    for (const path of ["scaffold.mjs", "release.mjs", "debug.mjs", "is-main.mjs", "build", "engine", "starter", "refresh/repo.mjs"]) {
+    for (const path of ["scaffold.mjs", "release.mjs", "debug.mjs", "is-main.mjs", "build", "engine", "icons", "lsp/typescript.mjs", "starter", "refresh/repo.mjs"]) {
       cpSync(join(SKILL, path), join(installed, path), {
         recursive: true,
         filter: source => source !== join(SKILL, "build/fixtures"),

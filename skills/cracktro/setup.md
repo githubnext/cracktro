@@ -1,5 +1,5 @@
 ---
-keywords: setup, install, layout, publishing, verification, first deck
+keywords: setup, install, layout, publishing, verification, first deck, GitHub Pages
 ---
 
 # Setup: install, layout, publishing and verification
@@ -21,7 +21,9 @@ Load current step only.
 Shared rules:
 
 - Cite `path:line`. No borrowed defaults.
-- Prefer GitHub Pages. Reuse existing publisher.
+- Default to GitHub Pages over HTTPS. Reuse the existing publisher and respect host
+  restrictions. Without publication authority, preview over HTTP and report what's
+  needed to deploy; don't switch to offline delivery.
 - Layout `release`, CI, reinstalls: same reviewed immutable tag. No branches, SHAs or `--pin`.
   Gitignore `.agents/skills/cracktro/`; never commit or vendor.
 

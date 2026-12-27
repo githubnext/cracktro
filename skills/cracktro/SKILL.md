@@ -3,7 +3,7 @@ name: cracktro
 description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
 license: MIT
 metadata:
-    keywords: Cracktro, talk deck, workspaces, authoring, creative direction, routing, slide creation, verification, Story Rank, final handoff
+    keywords: Cracktro, talk deck, workspaces, authoring, creative direction, GitHub Pages, slide creation, verification, Story Rank, final handoff
 ---
 
 # Cracktro talk deck
@@ -12,6 +12,12 @@ metadata:
 Find candidates from the skill directory: `rg -il -g '*.md' '^ *keywords:.*(screen reader|contrast)' .`
 Replace the example terms with your topic. If nothing matches, search the full text.
 Edit host deck, not installed skill.
+
+**Default deployment target: [GitHub Pages](setup-publish.md) over HTTPS**, including
+standalone and paper decks. Respect an existing host or an explicit alternative.
+Design and verify for HTTP(S). Don't avoid workers or add `file://` fallbacks
+unless direct file playback is explicitly required. A ZIP is packaging, not a playback mode.
+Targeting Pages does not authorize publication or changes to site settings.
 
 New deck: follow [creative direction](creative-direction.md). Research before
 interviewing; propose an arc and storyboard before production. Interactive or
@@ -32,7 +38,7 @@ one takeaway, one visual. No generic thank-you, link list or recap.
 
 **Before final handoff:** Story Rank and slide improvements are part of generation,
 not a follow-up. Share previews as drafts. For standalone decks too, complete the
-[construction gates](#construction-gates) before delivering a final ZIP, PDF or deck link.
+[construction gates](#construction-gates) before delivering a final deck link or requested export.
 Regenerate exports from the reviewed revision after fixes.
 
 ## Design before handoff
@@ -95,9 +101,10 @@ Regenerate exports from the reviewed revision after fixes.
 - **Coordinator**: read §Deck layout, §Audience, then `coordinator-card.md` before any phase guide.
   Load current gate only, never producer cards. Before arc/design: `node <skill-dir>/addons.mjs`
   once at host root. [Recipes](addons.md) to authors only.
-- **Child sessions first** for deck creation, remakes, and multi-slide updates. Split and dispatch
-  discovery, research, graph/layout precomputation, story, skin, slide production and review before
-  opening their detailed inputs. Do not wait for compaction. Keep only routing, decisions,
+- **Child sessions first** for deck creation, remakes, and multi-slide updates. Include the playback
+  target in briefs. Delegate research, graph/layout precomputation and verification early;
+  do not wait for compaction. Dispatch discovery, story, skin, slide production and review
+  before opening their detailed inputs. Keep only routing, decisions,
   integration and user communication inline; see [dispatch rules](child-sessions-coordinate.md#dispatch-before-reading).
   Child-local inputs and release; no coordinator paths (`child-sessions-handoff.md`).
   Run up to four producers in parallel (`--port 0` each). Merge serially.
@@ -117,8 +124,8 @@ Regenerate exports from the reviewed revision after fixes.
 - Host root: read `.github/cracktro.md` for `<deck>`, `<slides>`, `<serve>` (preview root),
   `url`, `audience`, optional `<tests>` (browser spec), integrations, deployment.
   `<skill-dir>` = active installation.
-- Missing layout: discover via `setup.md`; [local fallback](setup-layout.md#5-write-githubcracktromd)
-  if unconfirmed. Prefer [Pages](setup-publish.md) when authorized.
+- Missing layout: discover via `setup.md`; use an [unpublished HTTP preview](setup-layout.md#5-write-githubcracktromd)
+  if unconfirmed. Keep the hosted target.
   Don't assume gh-aw voice, asset/URL or test rules. Missing integrations: report not run.
 - Before the first commit, even in a single session, check `git config user.name`
   and `git config user.email`. Preserve configured identity. Fill gaps locally or with `git -c`.
@@ -305,7 +312,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 
 - **Publish:** disable JS, reload build. Expect landing page, not loader.
   **View slides (PDF)** only with `slides.pdf` beside `index.html`. Open; verify current slides.
-- **[ZIP](verify/smoke.md#standalone-archive-handoff):** test fresh extraction in recipient launch mode.
+- **[ZIP](verify/smoke.md#standalone-archive-handoff) if requested:** test fresh extraction in recipient launch mode.
 
 After each edit:
 

@@ -31,8 +31,11 @@ installation or publisher settings.
 - Show `deck`, `url`, deployment, audience. Confirm paths and deployment from evidence
   or explicit instructions. If unclear, continue in a fresh isolated, unpublished
   workspace with its own `.github/cracktro.md`, `deck: cracktro`, `serve: .`,
-  `slides: cracktro/slides.md` and no deployed `url`. Never overwrite a site or
-  enable publishing by default. Audience-only backfill: no confirmation.
+  `slides: cracktro/slides.md` and no deployed `url`. Use [HTTP preview](setup-discover.md#preview-with-servemjs)
+  and record the intended host (GitHub Pages by default) and missing deployment details
+  under `## Deployment`. An unknown URL is not a reason to use `--offline`.
+  Never overwrite a site or enable publishing without authorization.
+  Audience-only backfill: no confirmation.
 - For new talks, fill the creative section in place at [handoff](creative-direction.md#hand-off-to-production).
   Keep all nine labeled bullets and the band map below, even in autopilot.
   Use Markdown below the front matter, not new keys or a separate `Cracktro.md`.

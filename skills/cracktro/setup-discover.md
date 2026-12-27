@@ -21,10 +21,10 @@ Check root, `docs/`, `website/`, `site/`, `www/`.
 | `_config.yml`, `Gemfile` with `jekyll` | Jekyll | any file not starting `_` or `.` | `url` + `baseurl` |
 | `next.config.*` | Next.js (static export) | `public/` | `basePath` |
 | `vite.config.*` | Vite | `publicDir` relative to Vite `root` (default `<root>/public`) | `base` |
-| none | no docs site | a new top-level folder | Pages or none |
+| none | no docs site | a new top-level folder | GitHub Pages by default |
 
 - Multiple sites/monorepo: identify the requested host from evidence. If unclear,
-  use the [local fallback](setup-layout.md#5-write-githubcracktromd), not a guessed deployment.
+  use an [unpublished HTTP preview](setup-layout.md#5-write-githubcracktromd), not a guessed deployment.
 - No site: propose standalone `cracktro/` on Pages at `/cracktro/` or
   [site root](setup-publish.md#deck-at-the-site-root). Respect opt-out.
 
@@ -40,7 +40,7 @@ Check root, `docs/`, `website/`, `site/`, `www/`.
 - Custom domain: `CNAME` in the static folder or Pages settings.
 - Deck URL = published base + deck path under the static folder + `/`.
 - Default branch: `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`; never assume `main`.
-- Layout confirmed? [Wire Pages](setup-publish.md#6-wire-pages-publishing).
+- Layout confirmed and publishing authorized? [Wire Pages](setup-publish.md#6-wire-pages-publishing).
 
 ## 3. Choose the paths
 
