@@ -4,7 +4,7 @@ window.CracktroDeck.slide({
   css: `
     .opening-tray { stroke: var(--lab-rule); fill: var(--lab-panel); stroke-width: 3; }
     .opening-tray-lip { stroke: var(--lab-ink); fill: none; stroke-width: 4; }
-    .opening-prize { transition: transform .58s cubic-bezier(.2,.63,.23,1); }
+    .opening-prize { --cr-tween: transform .58s cubic-bezier(.2,.63,.23,1); }
     .opening-arrow { fill: none; stroke: var(--lab-hot); stroke-width: 8; stroke-linecap: round; }
     .opening-arrow[hidden] { display: none; }
     .opening-ink { fill: var(--lab-ink); }
@@ -13,8 +13,8 @@ window.CracktroDeck.slide({
     .opening-star { fill: var(--lab-paper); }
     .opening-name { font: 720 36px var(--sans); }
     .opening-text { font: 620 26px var(--mono); letter-spacing: .045em; }
-    .still .opening-prize { transition: none; }
-    @media (prefers-reduced-motion: reduce) { .opening-prize { transition: none; } }
+    .cr-still .opening-prize { --cr-tween: none; }
+    @media (prefers-reduced-motion: reduce) { .opening-prize { --cr-tween: none; } }
   `,
   build: ({ h, s, frame, stepper, uid, url, mathButton, sound }) => {
     const output = h("p", { class: "lab-readout", role: "status" });
@@ -46,8 +46,7 @@ window.CracktroDeck.slide({
     });
     const step = stepper(1, {
       el, describe: ["The prize moves to Sam. Jo now envies Sam by one; the maximum remains one."],
-      onStep(i, _, { instant }) {
-        prize.style.transitionDuration = instant ? "0ms" : "";
+      onStep(i) {
         prize.style.transform = `translate(${i ? 731 : 249}px,230px)`;
         heads.forEach((head, k) => head.toggleAttribute("hidden", i !== k));
         caption.textContent = i ? "JO ENVIES SAM" : "SAM ENVIES JO";

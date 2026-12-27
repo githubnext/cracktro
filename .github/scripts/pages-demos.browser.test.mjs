@@ -137,6 +137,17 @@ test("the starter directory opens staged demos in new tabs with working presente
   await maximum.filter({ hasText: /^2$/ }).waitFor();
   await allocation.keyboard.press("ArrowLeft");
   await maximum.filter({ hasText: /^6$/ }).waitFor();
+  await allocation.emulateMedia({ reducedMotion: "no-preference" });
+  for (const [id, name, mark] of [
+    ["title", "Pass the prize", ".opening-prize"],
+    ["choose-the-score", "Ratio", ".score-focus"],
+    ["try-a-misreport", "Try the misreport", ".report-beam"],
+  ]) {
+    await allocation.goto(new URL(`demos/allocation-lab/?motion=1#${id}`, url).href);
+    await allocation.locator(".slide.active").getByRole("button", { name, exact: true }).click();
+    await allocation.waitForFunction(selector => document.querySelector(selector)?.getAnimations()
+      .some(a => a.playState === "paused" && a.currentTime > 0), `.slide.active ${mark}`, { timeout: 7500 });
+  }
   await allocation.close();
 
   const maskCard = page.locator(".slide.active").getByRole("link", { name: /LLGuidance/ });

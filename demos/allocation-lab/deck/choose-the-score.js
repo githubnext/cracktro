@@ -21,18 +21,18 @@ window.CracktroDeck.slide({
       stroke-opacity: .25;
       stroke-dasharray: 1 1;
       stroke-dashoffset: 1;
-      transition: stroke-dashoffset 520ms cubic-bezier(.2,.63,.23,1);
+      --cr-tween: stroke-dashoffset 520ms cubic-bezier(.2,.63,.23,1);
     }
     .score-trace.is-selected { stroke-dashoffset: 0; }
     .score-focus {
       fill: none;
       stroke: var(--lab-ink);
       stroke-width: 4;
-      transition: transform 520ms cubic-bezier(.2,.63,.23,1);
+      --cr-tween: transform 520ms cubic-bezier(.2,.63,.23,1);
     }
     .score-context { font-size: 25px; }
-    .cr-still :is(.score-focus, .score-trace) { transition: none; }
-    @media (prefers-reduced-motion: reduce) { :is(.score-focus, .score-trace) { transition: none; } }
+    .cr-still :is(.score-focus, .score-trace) { --cr-tween: none; }
+    @media (prefers-reduced-motion: reduce) { :is(.score-focus, .score-trace) { --cr-tween: none; } }
   `,
   build: ({ h, s, frame, stepper, mathButton }) => {
     const splits = [[1, 5, 5], [2, 2, 7]].map(values => ({

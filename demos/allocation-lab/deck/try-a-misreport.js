@@ -12,15 +12,15 @@ window.CracktroDeck.slide({
     .report-rule { stroke: var(--lab-rule); stroke-width: 2; }
     .report-beam { stroke: var(--lab-ink); stroke-width: 7; stroke-linecap: round; }
     .report-pan-line { stroke: var(--lab-ink); stroke-width: 2; fill: none; }
-    .report-beam, .report-pan, .report-token { transition: transform 540ms cubic-bezier(.2,.63,.23,1); }
-    .report-bar { fill: var(--lab-cool); transition: transform 480ms cubic-bezier(.2,.63,.23,1), fill 260ms ease; }
+    .report-beam, .report-pan, .report-token { --cr-tween: transform 540ms cubic-bezier(.2,.63,.23,1); }
+    .report-bar { fill: var(--lab-cool); --cr-tween: transform 480ms cubic-bezier(.2,.63,.23,1), fill 260ms ease; }
     .report-bar.is-altered { fill: var(--lab-hot); }
     .report-token-disc { fill: var(--lab-hot); stroke: var(--lab-paper); stroke-width: 3; }
     .report-token-print { fill: var(--lab-paper); }
     .report-context { font-size: 25px; }
-    .cr-still :is(.report-bar, .report-beam, .report-pan, .report-token) { transition: none; }
+    .cr-still :is(.report-bar, .report-beam, .report-pan, .report-token) { --cr-tween: none; }
     @media (prefers-reduced-motion: reduce) {
-      .report-bar, .report-beam, .report-pan, .report-token { transition: none; }
+      .report-bar, .report-beam, .report-pan, .report-token { --cr-tween: none; }
     }
   `,
   build: ({ h, s, frame, stepper, mathButton }) => {

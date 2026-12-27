@@ -99,6 +99,7 @@
     solo: { title: "The problem", diagnosis: "Read the arrows", allocation: "Allocate", objectives: "Compare objectives", incentives: "Incentives", finale: "Try it yourself" },
     last: "finale",
     autoStep: false,
+    frameAnimations: true,
     sound: deck.synth({ muted: true, soundtrack, sounds }),
     type: {
       sans: '"Mona Sans", system-ui, sans-serif',
