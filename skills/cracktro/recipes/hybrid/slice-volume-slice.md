@@ -1,3 +1,7 @@
+---
+keywords: slice volume slice, section stack, cross sections, internal passage, registered contours, hybrid:slice-volume-slice
+---
+
 # Slice → volume → slice · stack → slice
 
 1. **Question.** Do two openings in a casting lead to the same internal passage?
@@ -11,4 +15,4 @@
 9. **Reduced/export.** Q or reduced motion jumps between registered sections. Export step 4 with both centres and the verified passage ID.
 10. **Why not flat?** A dissolve between end sections can falsely connect nearby openings. Use this only when intervening sections establish continuity.
 
-[Graph contract](../../docs/storytelling/hybrid-2d-3d.md#one-presenter-graph) · `3d:cutaway-peel, hybrid:slice-volume-slice`
+[Graph contract](README.md#one-presenter-graph) · `3d:cutaway-peel, hybrid:slice-volume-slice`

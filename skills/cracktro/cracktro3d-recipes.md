@@ -65,19 +65,19 @@ encoding interval with three overlapping advances as well as Back.
 
 Add a transition only when depth connects a flat source to a precise 2D answer.
 Pair `3d:<recipe>, hybrid:<transition>` in both technique lists. Choose
-[transition cards](https://github.com/githubnext/cracktro/blob/main/docs/storytelling/hybrid-2d-3d.md)
+[transition cards](recipes/hybrid/README.md)
 by changes to evidence, not camera moves.
 
 | Transition | Verb and correspondence |
 |---|---|
-| [pop-up-mechanism](https://github.com/githubnext/cracktro/blob/main/recipes/hybrid/pop-up-mechanism.md) | Fold and assemble a net on its hinges; flatten to numbered creases. |
-| [slice-volume-slice](https://github.com/githubnext/cracktro/blob/main/recipes/hybrid/slice-volume-slice.md) | Stack registered sections; slice at a new station on the same passage. |
-| [explode-to-small-multiples](https://github.com/githubnext/cracktro/blob/main/recipes/hybrid/explode-to-small-multiples.md) | Expand a stack; partition by layer and align the same cells in panels. |
-| [portal-lens](https://github.com/githubnext/cracktro/blob/main/recipes/hybrid/portal-lens.md) | Open a portal at a map crossing; project the route back onto the map. |
-| [projection-ambiguity](cracktro3d/recipes/planar-spatial-morph.md) | Extrude footprints; project a profile in the same order. |
-| [counterfactual-twins](https://github.com/githubnext/cracktro/blob/main/recipes/hybrid/counterfactual-twins.md) | Partition by scenario; align matched objects on a common baseline. |
-| [crowd-to-distribution](https://github.com/githubnext/cracktro/blob/main/recipes/hybrid/crowd-to-distribution.md) | Partition a frozen population; compress each group into an exact unit strip. |
-| [space-time-accordion](https://github.com/githubnext/cracktro/blob/main/recipes/hybrid/space-time-accordion.md) | Stack plans, expand by elapsed time, compress to place × time. |
+| [pop-up-mechanism](recipes/hybrid/pop-up-mechanism.md) | Fold and assemble a net on its hinges; flatten to numbered creases. |
+| [slice-volume-slice](recipes/hybrid/slice-volume-slice.md) | Stack registered sections; slice at a new station on the same passage. |
+| [explode-to-small-multiples](recipes/hybrid/explode-to-small-multiples.md) | Expand a stack; partition by layer and align the same cells in panels. |
+| [portal-lens](recipes/hybrid/portal-lens.md) | Open a portal at a map crossing; project the route back onto the map. |
+| [projection-ambiguity](recipes/hybrid/projection-ambiguity.md) | Extrude footprints; project a profile in the same order. |
+| [counterfactual-twins](recipes/hybrid/counterfactual-twins.md) | Partition by scenario; align matched objects on a common baseline. |
+| [crowd-to-distribution](recipes/hybrid/crowd-to-distribution.md) | Partition a frozen population; compress each group into an exact unit strip. |
+| [space-time-accordion](recipes/hybrid/space-time-accordion.md) | Stack plans, expand by elapsed time, compress to place × time. |
 
 Record question, source, spatial state, identity keys, phases, finding, 2D conclusion,
 Next/Back, reduced/export poses and why flat animation fails. Flat works → use it.

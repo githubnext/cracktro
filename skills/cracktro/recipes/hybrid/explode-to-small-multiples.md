@@ -1,3 +1,7 @@
+---
+keywords: explode to small multiples, exploded view, aligned panels, layer comparison, registered cells, hybrid:explode-to-small-multiples
+---
+
 # Explode to small multiples · partition → expand → align
 
 1. **Question.** Which of three overlapping filters contains the obstruction?
@@ -11,4 +15,4 @@
 9. **Reduced/export.** Q or reduced motion snaps to separated and aligned poses. Export step 4 with A/B/C labels and “B alone blocks D4.”
 10. **Why not flat?** Starting with three maps drops their position in the intake. If that order is already known, show the maps directly.
 
-[Graph contract](../../docs/storytelling/hybrid-2d-3d.md#one-presenter-graph) · `3d:exploded-assembly, hybrid:explode-to-small-multiples`
+[Graph contract](README.md#one-presenter-graph) · `3d:exploded-assembly, hybrid:explode-to-small-multiples`

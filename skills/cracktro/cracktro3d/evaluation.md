@@ -114,6 +114,6 @@ adoption**, not the prevalence of hybrids in existing decks.
   across nine keyed strips and 0/1 moved the camera during sampled extrusion,
   including overlapping reveals. These are not measurements of the three proposals.
 - **Audience recall: not measured.** No human participants. For the
-  [matched comparison](https://github.com/githubnext/cracktro/blob/main/docs/storytelling/hybrid-2d-3d.md#measure-hybrids-separately),
+  [matched comparison](../recipes/hybrid/README.md#measure-hybrids-separately),
   ask which strip became the dip and what the plan concealed. Key: strip 5;
   it connects two 4-unit peaks at 2 units.

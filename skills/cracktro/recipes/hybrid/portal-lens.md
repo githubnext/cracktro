@@ -1,3 +1,7 @@
+---
+keywords: portal lens, map inset, route crossing, vertical separation, transit transfer, hybrid:portal-lens
+---
+
 # Portal lens · portal → project
 
 1. **Question.** Why can't a passenger transfer where the lines cross?
@@ -11,4 +15,4 @@
 9. **Reduced/export.** Q or reduced motion cuts between fixed views. Export step 4 with “No transfer at C; walk 300 m to S.”
 10. **Why not flat?** A line crossing looks like a junction to a novice. If a familiar bridge symbol suffices, omit the portal.
 
-[Graph contract](../../docs/storytelling/hybrid-2d-3d.md#one-presenter-graph) · `3d:guided-spatial-tour, hybrid:portal-lens`
+[Graph contract](README.md#one-presenter-graph) · `3d:guided-spatial-tour, hybrid:portal-lens`

@@ -1,9 +1,13 @@
+---
+keywords: hybrid 2D/3D storytelling, hybrid transitions, transition cards, presenter graph, stable identity, camera lock, hybrid evaluation
+---
+
 # Hybrid 2D/3D storytelling
 
 Use depth as **one part of an explanation**, not a destination. Start with a
 readable plan, chart or diagram. Let the audience follow a particular mark
 through space, then answer the original question on a precise flat view.
-If the point is the spatial hold itself, use a [scene recipe](../../skills/cracktro/cracktro3d-recipes.md)
+If the point is the spatial hold itself, use a [scene recipe](../../cracktro3d-recipes.md)
 instead. If highlighting, sorting or moving marks on the plane explains the
 relationship equally well, stay flat. There is no target share.
 
@@ -11,14 +15,14 @@ relationship equally well, stay flat. There is no target share.
 
 | What the audience needs to do | Verbs | Card |
 |---|---|---|
-| Trace a joint from a drawing into operation | fold, assemble, flatten | [Pop-up mechanism](../../recipes/hybrid/pop-up-mechanism.md) |
-| Connect two sections through an interior | stack, slice | [Slice → volume → slice](../../recipes/hybrid/slice-volume-slice.md) |
-| Find where a component sits before comparing it | partition, expand, align | [Explode to small multiples](../../recipes/hybrid/explode-to-small-multiples.md) |
-| Inspect one concealed crossing without losing the route | portal, project | [Portal lens](../../recipes/hybrid/portal-lens.md) |
-| Resolve what the first projection lost | extrude, project | [Projection ambiguity](../../recipes/hybrid/projection-ambiguity.md) |
-| Follow the same component through two interventions | partition, align | [Counterfactual twins](../../recipes/hybrid/counterfactual-twins.md) |
-| Recover a count from a spatial population | partition, compress | [Crowd to distribution](../../recipes/hybrid/crowd-to-distribution.md) |
-| Locate recurrence across registered floor plans | stack, expand, compress | [Space–time accordion](../../recipes/hybrid/space-time-accordion.md) |
+| Trace a joint from a drawing into operation | fold, assemble, flatten | [Pop-up mechanism](pop-up-mechanism.md) |
+| Connect two sections through an interior | stack, slice | [Slice → volume → slice](slice-volume-slice.md) |
+| Find where a component sits before comparing it | partition, expand, align | [Explode to small multiples](explode-to-small-multiples.md) |
+| Inspect one concealed crossing without losing the route | portal, project | [Portal lens](portal-lens.md) |
+| Resolve what the first projection lost | extrude, project | [Projection ambiguity](projection-ambiguity.md) |
+| Follow the same component through two interventions | partition, align | [Counterfactual twins](counterfactual-twins.md) |
+| Recover a count from a spatial population | partition, compress | [Crowd to distribution](crowd-to-distribution.md) |
+| Locate recurrence across registered floor plans | stack, expand, compress | [Space–time accordion](space-time-accordion.md) |
 
 **Before building**, fill the ten prompts on the chosen card. Name the source
 key and its endpoint. If one key branches, qualify it with the scenario. If
@@ -29,11 +33,11 @@ reading task, **not** a WebGL fallback.
 
 ## One presenter graph
 
-The [semantic bridge](../../skills/cracktro/art-direction.md) binds SVG IDs to
-spatial cast IDs and compiles phases to StepRise. Try [Risk front](../../skills/cracktro/art-direction/studies.md)
+The [semantic bridge](../../art-direction.md) binds SVG IDs to
+spatial cast IDs and compiles phases to StepRise. Try [Risk front](../../art-direction/studies.md)
 for an actual SVG → WebGL2 → SVG handoff rather than a simulated flat camera.
 
-Record the usual [spatial decision, camera sentence and still](../../skills/cracktro/cracktro3d-storytelling.md).
+Record the usual [spatial decision, camera sentence and still](../../cracktro3d-storytelling.md).
 In the selected visual and slide, pair the scene technique with one transition:
 
 ```text
@@ -44,8 +48,8 @@ animation: staged-transition
 
 The first ID describes the spatial view; the second describes the correspondence.
 Write the keys and the direct-2D objection in the concept rationale. Make each
-numbered phase a presenter step in the existing [animation graph](../../skills/cracktro/animation-graph.md#let-the-presenter-set-the-pace).
-The [runnable profile](../../skills/cracktro/cracktro3d/recipes/planar-spatial-morph.md)
+numbered phase a presenter step in the existing [animation graph](../../animation-graph.md#let-the-presenter-set-the-pace).
+The [runnable profile](../../cracktro3d/recipes/planar-spatial-morph.md)
 uses `stepper(3)` and one `StepRise` with `count: 3`. `--reveal-1` changes
 view, `--reveal-2` changes the encoding, `--reveal-3` changes view again.
 Cards abbreviate `--reveal-2` as `-2` and so on. CSS and the `scene3D`
@@ -84,5 +88,5 @@ Use `story/check.mjs --visuals --json` → `frequency.techniques` to find
 Report raw counts, denominators and percentages; use **not measured** for
 missing observations or empty denominators. Do not substitute reviewer
 preference, agent recall or ordinary 3D adoption for audience recall. See the
-[initial audit](../../skills/cracktro/cracktro3d/evaluation.md#hybrid-audit)
-and [research limits](../../skills/cracktro/cracktro3d/references.md#storytelling-evidence).
+[initial audit](../../cracktro3d/evaluation.md#hybrid-audit)
+and [research limits](../../cracktro3d/references.md#storytelling-evidence).
