@@ -2,7 +2,7 @@
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
 metadata:
-    keywords: Paper2Cracktro, arXiv, academic paper, synthesis --synthesis-digest, assessment readiness, source fidelity, bibliography, liveness, CracktroDeck.explain, citation locators
+    keywords: Paper2Cracktro, arXiv, academic paper, synthesis --synthesis-digest, assessment readiness, source fidelity, PDF chart screenshots, liveness, CracktroDeck.explain, citation locators
 ---
 
 # Paper2Cracktro
@@ -268,6 +268,15 @@ Match or improve visual clarity with verified redraws through the matching engin
 `CracktroDiagram`, estimators via seeded workers) or rights-cleared credited crops,
 not traced shapes, summaries or shrunken pages. Preserve scales, units, legends, direction and
 caveats; never invent values. Describe the same relationship in Reading.
+
+For each PDF chart used on a slide, including redraws, provide
+[**Show evidence**](../bibliography.md#pdf-chart-evidence). Check the original
+crop against the rendered page; retain axes, labels and legend. Bundle only
+the rights-cleared screenshot as an `authentic` asset with descriptive alt
+text and the consuming slide IDs. Set `chart` on the paper citation, then
+open the button and compare the screenshot with the slide. If redistribution
+isn't permitted, keep the crop private and cite the exact figure with a
+source link instead. Never present a redraw as the original.
 
 ### Explain the math
 

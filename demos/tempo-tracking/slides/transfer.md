@@ -49,9 +49,18 @@ devices: direct-labels, evidence-drill
 
 - ref: krebs2015
   role: supporting
-  claim: The synthetic beat clock applies the proposed position and tempo rules. Ballroom flexible continuity is a counterexample to universal improvement.
-  locator: p. 74, §2.3, Eqs. 7–10
-  note: See also Fig. 1b and Table 1, p. 77.
+  claim: The synthetic beat clock applies the proposed position and tempo rules.
+  locator: p. 74, Figure 1b
+  chart: krebs2015-fig-1b
+  note: Original panel crop (CC BY 4.0). See §2.3, Eqs. 7–10.
+  display: footer
+- ref: krebs2015
+  role: data-source
+  claim: Ballroom flexible continuity is a counterexample to universal improvement.
+  locator: p. 77, Table 1
+  chart: krebs2015-table-1
+  step: 4
+  note: Original table crop (CC BY 4.0). Compare Ballroom AMLt for 20 and 82 tempo states.
   display: footer
 
 #### Evidence

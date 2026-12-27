@@ -98,6 +98,30 @@ test("bibliography links select an exact work and allow returning to the full li
   assert.equal(await visible.count(), 1);
 });
 
+test("PDF chart evidence follows the reveal and opens the original beside an authored credit", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(new URL("./bibliography.browser.fixture.html?pdfChart&credit#first", import.meta.url).href);
+  const slide = page.locator(".slide.active");
+  await slide.locator(".cr-bib-credit").waitFor();
+  const button = slide.getByRole("button", { name: /Show evidence: page 3, Figure 2/ });
+  assert.equal(await button.isVisible(), false);
+  await page.keyboard.press("ArrowRight");
+  await button.click({ timeout: 3000 });
+  const dialog = page.getByRole("dialog", { name: "An example <paper>" });
+  const image = dialog.getByRole("img", { name: "Original Figure 2" });
+  assert.equal(await image.getAttribute("src"), "assets/avatars/beacon.jpg");
+  assert.match(await dialog.locator("#evd-d").innerText(), /page 3, Figure 2.*CC BY 4.0/);
+  assert.equal(await dialog.getByRole("link", { name: /Original source/ }).getAttribute("href"), "https://example.org/paper");
+  await page.keyboard.press("Escape");
+  await button.locator("css=:scope:focus").waitFor({ timeout: 3000 });
+  assert.equal(await slide.locator("#chart").isVisible(), true);
+});
+
 test("historical spotlights share a modal, restore focus and link to the exact bibliography entry", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

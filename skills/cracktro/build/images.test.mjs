@@ -56,9 +56,10 @@ test("legacy decks need no manifest; validated assets project only runtime data"
     { assets: [{ id, path, source, width, height, alt }] });
 });
 
-test("historical citations require an authentic image approved for the consuming slide", t => {
+for (const citation of [{ display: "historical", ref: "beacon" }, { ref: "paper", chart: "beacon" }])
+test(`${citation.display || "PDF chart"} citations require an authentic image approved for the consuming slide`, t => {
   const { dir, asset, save } = fixture(t);
-  const slides = [{ id: "intro", bibliography: [{ display: "historical", ref: "beacon" }] }, { id: "end" }];
+  const slides = [{ id: "intro", bibliography: [citation] }, { id: "end" }];
   const inspect = () => inspectDeck(dir, slides);
   assert.throws(inspect, /matching authentic/);
   writeFileSync(join(dir, "index.html"), '<script src="./images.js"></script>');

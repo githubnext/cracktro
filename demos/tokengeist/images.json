@@ -1,0 +1,395 @@
+{
+  "assets": [
+    {
+      "id": "tokengeist-table-2",
+      "path": "figures/table-2.png",
+      "sha256": "60701d207a8224f5edb15b13e84938192f3f1cb46f9aeeed154db1487bc5c9ff",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Table 2, page 7, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 1856,
+      "height": 1688,
+      "transformations": [
+        "Crop table with caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "reported-results"
+      ],
+      "alt": "TauBench, Qwen average attention: flat to recursive source recall rises from 16.0% to 88.5% and Edge F1 from 20.6% to 55.0%."
+    },
+    {
+      "id": "tokengeist-figure-1",
+      "path": "figures/figure-1.png",
+      "sha256": "60875864ab6ae8976649e77a8d9cb427b2b67335b9d3734a9c457ac6d297edc8",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 1, page 2, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 921,
+      "height": 1101,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-recurse"
+      ],
+      "alt": "An airline dialogue with a short gray flat trace and longer red recursive branches ending at user turns T23 and T3."
+    },
+    {
+      "id": "tokengeist-figure-2",
+      "path": "figures/figure-2.png",
+      "sha256": "a5fb70b9276e5fde89d41492523e1c8cf0104292c483ef7bbfa1c36ec86a290f",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 2, page 5, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 1719,
+      "height": 575,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-recurse"
+      ],
+      "alt": "Three role branches in the upper right; the lower row shows the unpruned and pruned graphs."
+    },
+    {
+      "id": "tokengeist-figure-14",
+      "path": "figures/figure-14.png",
+      "sha256": "45c8d4d558863bf8a1919405adab24d1011bb482a77afd7db0f313c4e32ae254",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 14, page 31, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 1860,
+      "height": 956,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-recurse"
+      ],
+      "alt": "Three stages: inputs at left, depth zero through two in the middle, candidate DAG and pruned trace at right."
+    },
+    {
+      "id": "tokengeist-figure-15",
+      "path": "figures/figure-15.png",
+      "sha256": "05d8f49bf1a1db7cf634931633b82242d41a2dba941254a52f67200698d88565",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 15, page 32, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 1863,
+      "height": 1954,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-recurse"
+      ],
+      "alt": "Top: one full-context attribution produces a depth-one graph. Bottom: smaller prefixes produce a multi-hop graph touching exogenous sources."
+    },
+    {
+      "id": "tokengeist-figure-16",
+      "path": "figures/figure-16.png",
+      "sha256": "f54f71b3c6255fec81a0c3fa0cdd1c64445d825eb25a4f8140254e215cd575c1",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 16, page 33, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 921,
+      "height": 1113,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-shapes"
+      ],
+      "alt": "An erroneous flight cancellation is linked through tool and assistant turns to user requests, including the user specifying a hotel refund rather than a flight cancellation."
+    },
+    {
+      "id": "tokengeist-figure-3",
+      "path": "figures/figure-3.png",
+      "sha256": "ff73ff313acc37ac7f8b0f3c538a3d7546733d304a6c20ddd21929c2b6ca8d0c",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 3, page 5, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 920,
+      "height": 442,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-shapes"
+      ],
+      "alt": "Four motifs placed side by side: direct, chain, multi-source, hallucination. The final motif includes a dashed missing source."
+    },
+    {
+      "id": "tokengeist-figure-12",
+      "path": "figures/figure-12.png",
+      "sha256": "fafbc553a001a080706a3fea65ae4e82ea851cdf66d63eef69d0e20b594f8ee3",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 12, page 23, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 920,
+      "height": 568,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-shapes"
+      ],
+      "alt": "A four-row horizontal comparison showing high chained shares and a longer TauBench multi-source bar, with hallucination rare in both splits."
+    },
+    {
+      "id": "tokengeist-figure-13",
+      "path": "figures/figure-13.png",
+      "sha256": "019eb9c36ed4c3fb31bd05a84474bca887d7ab215ec017cd2ccbc77a78a605c8",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 13, page 23, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 921,
+      "height": 640,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-shapes"
+      ],
+      "alt": "A histogram of all released targets: ConFETTI peaks at three hops and TauBench peaks at seven."
+    },
+    {
+      "id": "tokengeist-figure-4",
+      "path": "figures/figure-4.png",
+      "sha256": "614f8bf6d00b7cc27888ba330d9c0ddb3dc529ae234ea070b2123d9fa388ee69",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 4, page 8, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 1856,
+      "height": 492,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-gains"
+      ],
+      "alt": "Two Edge F1 panels, ConFETTI and TauBench. Flat and recursive bars are relatively close for direct targets and usually farther apart for more complex tags."
+    },
+    {
+      "id": "tokengeist-figure-8",
+      "path": "figures/figure-8.png",
+      "sha256": "09096b5554886a666310d510e66eecaffafedb6690c45564c3f27ddd56792e46",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 8, page 19, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 1861,
+      "height": 859,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-gains"
+      ],
+      "alt": "Signal coverage versus gold depth and turn distance. The dashed flat series generally falls more sharply, and the solid recursive series can dip too."
+    },
+    {
+      "id": "tokengeist-figure-10",
+      "path": "figures/figure-10.png",
+      "sha256": "03c0c74375aaf6b0eab8c48f63266760352816fd8ce79c9d10e1b7b14ce14086",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 10, page 21, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 1861,
+      "height": 652,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-gains"
+      ],
+      "alt": "Two panels of flat and recursive Edge F1 pairs for five scorers with vertical lines indicating each per-model range."
+    },
+    {
+      "id": "tokengeist-figure-11",
+      "path": "figures/figure-11.png",
+      "sha256": "da3f707d9a3c53184c00782d384214308cda4b3b03ae3e0bf1cc9c883d31ef4f",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 11, page 21, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 918,
+      "height": 932,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-gains"
+      ],
+      "alt": "Dumbbells compare flat and recursive semantic source recall at depths one through five-or-more in both datasets. The long gains are concentrated in deeper buckets."
+    },
+    {
+      "id": "tokengeist-figure-5",
+      "path": "figures/figure-5.png",
+      "sha256": "2d9103e708979391773cb60086587662a694ebbf6dafe9883ae2e3f724b6612d",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 5, page 17, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 1855,
+      "height": 768,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-cost"
+      ],
+      "alt": "Edge F1 by maximum depth. Average attention levels off near four hops on ConFETTI and eight on TauBench."
+    },
+    {
+      "id": "tokengeist-figure-6",
+      "path": "figures/figure-6.png",
+      "sha256": "f04bafdb303e382e8c23a05f161070c144ccc6a95b1c327a23f929c3c9906c69",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 6, page 17, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 920,
+      "height": 620,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-cost"
+      ],
+      "alt": "Edge F1 versus pruning threshold on ConFETTI. Average attention changes little around the marked cutoff of 0.85."
+    },
+    {
+      "id": "tokengeist-figure-7",
+      "path": "figures/figure-7.png",
+      "sha256": "83206e2e7e5e8ed55896ed41e0da0a31f8b25054e6910b9cd50c8170c1545a07",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 7, page 17, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 919,
+      "height": 581,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-cost"
+      ],
+      "alt": "Edge F1 versus branching factor. AttnTrace improves from two to three branches while average attention barely changes."
+    },
+    {
+      "id": "tokengeist-figure-9",
+      "path": "figures/figure-9.png",
+      "sha256": "0a586880c2adee31d84b53abb4b2685af4d9280ab0f874ad4bf43e0153031576",
+      "source": "authentic",
+      "origin": "Tang, Barke and Agarwal, Tokengeist, Figure 9, page 20, https://arxiv.org/pdf/2607.22610v2",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit authors, link license and identify changes.",
+      "references": [
+        "tokengeist-v2"
+      ],
+      "width": 1862,
+      "height": 1691,
+      "transformations": [
+        "Crop figure without caption from PDF",
+        "Render as PNG"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "atlas-cost"
+      ],
+      "alt": "Sentence and word scoring on ConFETTI and TauBench, with Edge F1 above and source recall below."
+    }
+  ]
+}

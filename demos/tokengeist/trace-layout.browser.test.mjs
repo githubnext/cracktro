@@ -3,6 +3,40 @@ import { test } from "node:test";
 import { workspace } from "../../skills/cracktro/workspace.mjs";
 import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
 
+test("Show evidence opens the original table and atlas figures at their reveals", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const preview = await workspace(["preview", "demos/tokengeist", "--port", "0"]);
+  t.after(() => preview.server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(5000);
+  for (const [slide, figures] of Object.entries({
+    "reported-results": ["table-2"],
+    "atlas-recurse": [1, 2, 14, 15],
+    "atlas-shapes": [16, 3, 12, 13],
+    "atlas-gains": [4, 8, 10, 11],
+    "atlas-cost": [5, 6, 7, 9],
+  })) {
+    await page.goto(`${preview.url}?motion=0#${slide}`);
+    const buttons = page.locator(".slide.active").getByRole("button", { name: /^Show evidence/ });
+    for (const [i, figure] of figures.entries()) {
+      if (i && slide !== "atlas-cost") await page.keyboard.press("ArrowRight");
+      await buttons.nth(i).waitFor();
+      assert.ok(await page.locator(".slide.active .cr-bib-footer").evaluate(el => el.scrollWidth <= el.clientWidth),
+        `${slide}: all revealed evidence links fit`);
+      await buttons.nth(i).click();
+      const image = page.getByRole("dialog").getByRole("img");
+      await image.evaluate(img => img.decode());
+      const file = typeof figure === "number" ? `figure-${figure}` : figure;
+      assert.equal(await image.getAttribute("src"), `figures/${file}.png`);
+      await page.keyboard.press("Escape");
+    }
+  }
+});
+
 test("trace-lab source labels fit their cards at every cutoff", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

@@ -48,7 +48,8 @@ devices: direct-labels, evidence-drill, predict-reveal
   role: data-source
   claim: Ballroom AMLt fell in the main comparison, Greek CMLt rose with a printed plus and the auxiliary Hainsworth 55-tempo row is separate.
   locator: p. 77, Table 1
-  note: See the table caption, §3.2, p. 75 and §4.2, pp. 76–77.
+  chart: krebs2015-table-1
+  note: Original table crop (CC BY 4.0). See the table caption, §3.2, p. 75 and §4.2, pp. 76–77.
   display: footer
 
 #### Evidence

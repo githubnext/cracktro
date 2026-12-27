@@ -430,10 +430,11 @@ export function inspectDeck(deck, slides, slidesFile = "slides.md") {
   if (deck) {
     const manifest = inspectImageBundle(deck, ids);
     for (const slide of slides) for (const citation of slide.bibliography ?? []) {
-      if (citation.display !== "historical") continue;
-      const asset = manifest?.assets.find(item => item.id === citation.ref);
+      const id = citation.display === "historical" ? citation.ref : citation.chart;
+      if (!id) continue;
+      const asset = manifest?.assets.find(item => item.id === id);
       if (asset?.source !== "authentic" || !asset.slides.includes(slide.id))
-        throw new Error(`#${slide.id}: historical image ${citation.ref} needs a matching authentic images.json asset for this slide`);
+        throw new Error(`#${slide.id}: ${citation.chart ? "PDF chart" : "historical image"} ${id} needs a matching authentic images.json asset for this slide`);
     }
   }
   warnings.push(...titleErrors);

@@ -1,0 +1,114 @@
+{
+  "assets": [
+    {
+      "id": "hoeneisen-table-2",
+      "path": "assets/images/hoeneisen-table-2.png",
+      "sha256": "51927c98ca97b03d8b4e49e8a85cef7213abd055b9a45c9a47cbf6c4e91cc708",
+      "source": "authentic",
+      "origin": "Bruce Hoeneisen, Warm Dark Matter Properties from Dwarf Spheroidal Galaxy Observations, p. 32, Table 2. https://content.scirp.org/pdf/ijaa_4501482.pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and publication, link the license and identify the crop.",
+      "references": [
+        "hoeneisen"
+      ],
+      "width": 1380,
+      "height": 1360,
+      "transformations": [
+        "Crop published PDF with caption and render to PNG at 288 dpi"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "stars"
+      ],
+      "alt": "Line-of-sight velocity spreads for 13 dwarfs range from 6.2 km/s in Tucana to 23.2 km/s in NGC 6822."
+    },
+    {
+      "id": "hoeneisen-table-1",
+      "path": "assets/images/hoeneisen-table-1.png",
+      "sha256": "41048c37aa9bd215cc1b0eb31b07c8fdd630adcd4fc2282e34e909648a4d60fd",
+      "source": "authentic",
+      "origin": "Bruce Hoeneisen, Warm Dark Matter Properties from Dwarf Spheroidal Galaxy Observations, p. 28, Table 1. https://content.scirp.org/pdf/ijaa_4501482.pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and publication, link the license and identify the crop.",
+      "references": [
+        "hoeneisen"
+      ],
+      "width": 1380,
+      "height": 1308,
+      "transformations": [
+        "Crop published PDF with caption and render to PNG at 288 dpi"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "gravity"
+      ],
+      "alt": "Stellar and halo masses of dwarf galaxies. Draco has log stellar mass 5.78 and log halo mass 8.5 at the last measured radius."
+    },
+    {
+      "id": "hoeneisen-fig-6",
+      "path": "assets/images/hoeneisen-fig-6.png",
+      "sha256": "ba09d75f77c9517379b8642644b05fe2771767f197e8752674c5e6e869119316",
+      "source": "authentic",
+      "origin": "Bruce Hoeneisen, Warm Dark Matter Properties from Dwarf Spheroidal Galaxy Observations, p. 33, Figure 6 and discussion through Eq. (9). https://content.scirp.org/pdf/ijaa_4501482.pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and publication, link the license and identify the crop.",
+      "references": [
+        "hoeneisen"
+      ],
+      "width": 1380,
+      "height": 2268,
+      "transformations": [
+        "Crop published PDF with caption and render to PNG at 288 dpi"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "pattern"
+      ],
+      "alt": "Histogram comparing galaxy populations. The authors report 19 of 27 dwarf spheroidal estimates between 45 and 131 m/s."
+    },
+    {
+      "id": "hoeneisen-fig-a1",
+      "path": "assets/images/hoeneisen-fig-a1.png",
+      "sha256": "10c08b2fdf5f118c5fe91eaea136fcf2abce14fb26607a6c0f0f040157d9771a",
+      "source": "authentic",
+      "origin": "Bruce Hoeneisen, Warm Dark Matter Properties from Dwarf Spheroidal Galaxy Observations, p. 37, Figure A1. https://content.scirp.org/pdf/ijaa_4501482.pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and publication, link the license and identify the crop.",
+      "references": [
+        "hoeneisen"
+      ],
+      "width": 1380,
+      "height": 880,
+      "transformations": [
+        "Crop published PDF with caption and render to PNG at 288 dpi"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "leo"
+      ],
+      "alt": "Two density fits for Leo I. Raising the assumed central baryon density changes the estimate from 118 ± 11 to 102 ± 8 m/s."
+    },
+    {
+      "id": "liu-fig-3",
+      "path": "assets/images/liu-fig-3.png",
+      "sha256": "dc03e3ec6a58f1c5c46ea6cf6837c919b7da1f4a904acac019b48230d8fecf67",
+      "source": "authentic",
+      "origin": "Bin Liu, Huanyuan Shan, Jiajun Zhang, New Galaxy UV Luminosity Constraints on Warm Dark Matter from JWST, p. 4, Figure 3. https://iopscience.iop.org/article/10.3847/1538-4357/ad4ed8/pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and publication, link the license and identify the crop.",
+      "references": [
+        "liu-shan-zhang"
+      ],
+      "width": 1040,
+      "height": 1396,
+      "transformations": [
+        "Crop published PDF with caption and render to PNG at 288 dpi"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "limits"
+      ],
+      "alt": "Particle mass lower limits from several methods range from about 1 to 10 keV. The star marks the JWST study’s own limit near 3.2 keV."
+    }
+  ]
+}

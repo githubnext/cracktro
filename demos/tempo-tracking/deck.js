@@ -17,6 +17,9 @@
     .tempo-lead { color:var(--muted); font-size:34px; }
     .tempo-stage { min-width:0; min-height:0; }
     .tempo-foot { border-top:2px solid var(--rule); padding-top:9px; color:var(--muted); font-size:26px; }
+    .slide.tempo:not(.cover) { grid-template-columns:minmax(0,1fr) auto; }
+    .tempo:not(.cover) > :is(.tempo-tag,h2,.tempo-lead,.tempo-stage) { grid-column:1/-1; }
+    .tempo:not(.cover) > .cr-bib-footer { position:static; grid-area:5/2; max-width:none; align-self:start; }
     .tempo a { color:var(--teal); text-underline-offset:.16em; }
     .tempo button {
       color:var(--teal); background:var(--paper); border:3px solid var(--teal); border-radius:12px;

@@ -2,6 +2,8 @@
 
 Eight illustrated scenes for families, based on [Bruce Hoeneisen’s 2026 paper](https://doi.org/10.4236/ijaa.2026.161003). Follow a kite above the Andes, test an idea about particle motion, count 27 galaxies and see how two assumptions change the estimate for Leo I. Each slide shows one equation from the paper; press its **Show the math** button for the plain-language steps and page locators. The [source notes](refresh/paper.md) distinguish observations from model estimates and illustrations.
 
+**Show evidence** opens the original PDF excerpts behind the star speeds, Draco mass comparison, galaxy count, Leo I fits and particle mass limits. The [source notes](refresh/paper.md) include credits and licenses.
+
 From the repository root:
 
 ```sh

@@ -39,8 +39,9 @@ animation: progressive-reveal
 - ref: tokengeist-v2
   role: data-source
   claim: The plotted percentages are the Qwen average-attention pair in TauBench, not the paper's pooled headline range.
-  locator: table 2
-  note: PDF page 7; metric definitions in section 6.2.
+  locator: page 7, Table 2
+  chart: tokengeist-table-2
+  note: Table and caption cropped from the CC BY 4.0 PDF. Metric definitions in section 6.2.
   display: footer
 - ref: tokengeist-v2
   role: supporting

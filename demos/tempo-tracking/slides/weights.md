@@ -45,8 +45,9 @@ devices: direct-labels
 - ref: krebs2015
   role: supporting
   claim: The beat boundary determines eligible tempos. The relative penalty depends on the new to old tempo ratio. The two-speed calculation illustrates the rule, not a reported run.
-  locator: pages 74–75
-  note: Eqs. 7, 9–10, Figures 1b and 2.
+  locator: p. 75, Figure 2
+  chart: krebs2015-fig-2
+  note: Original plot crop (CC BY 4.0). See Eqs. 7, 9–10 and Figure 1b, p. 74.
   display: footer
 - ref: krebs2015
   role: supporting
