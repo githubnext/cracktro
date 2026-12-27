@@ -240,6 +240,65 @@ test("generated spreads navigate one story without starting the other scenes", a
     }
   });
 
+  await t.test("RepoTown switches between Zen and play inside and outside full screen without restarting the story", async t => {
+    const tab = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 455, height: 853 } });
+    t.after(() => tab.close());
+    tab.setDefaultTimeout(8000);
+    tab.on("pageerror", error => errors.push(error.message));
+    await tab.goto(`${url}?layout=spatial#feature-city`);
+    await tab.locator('[data-preview="feature-city"]').click();
+    const canvas = await tab.locator(".ccity-gl").elementHandle();
+    const hud = tab.locator(".ccity-stats"), full = tab.locator(".ccity-full"), dialog = tab.locator(".ccity-fs");
+    const title = tab.locator(".ct-city .cr-head"), zen = tab.locator(".cr-repotown-zen-button");
+    if (await tab.locator(".ccity-nogl").count()) {
+      assert.ok(await tab.locator(".ccity-sr").isVisible(), "the building list stays available without WebGL");
+      assert.equal(await zen.count(), 0);
+      return;
+    }
+    await zen.waitFor();
+    assert.equal(await zen.getAttribute("aria-pressed"), "true");
+    assert.ok(!await hud.isVisible() && await title.isVisible());
+    await tab.keyboard.press("ArrowRight");
+    assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [1, 4]);
+    const issue = tab.locator('.ccity-sr [data-id="issue-34"]');
+    assert.equal(await issue.getAttribute("aria-pressed"), "true");
+    await tab.keyboard.press("z");
+    assert.ok(await hud.isVisible() && !await title.isVisible());
+    assert.ok(await canvas.evaluate(el => document.elementFromPoint(innerWidth / 2, innerHeight / 2) === el));
+    await full.click();
+    assert.deepEqual(await dialog.boundingBox(), { x: 0, y: 0, width: 455, height: 853 });
+    await tab.keyboard.press("z");
+    assert.equal(await zen.getAttribute("aria-pressed"), "true");
+    assert.ok(!await hud.isVisible() && await dialog.isVisible());
+    await dialog.click();
+    await tab.keyboard.press("Escape");
+    assert.equal(await dialog.count(), 0);
+    assert.ok(await title.isVisible() && await canvas.evaluate(el => !!el.closest(".cr-repotown-backdrop")));
+    assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [1, 4]);
+    await tab.keyboard.press("f");
+    await dialog.waitFor();
+    await zen.click();
+    assert.ok(await hud.isVisible());
+    await full.click();
+    assert.equal(await dialog.count(), 0);
+    await tab.getByRole("button", { name: "Whole spread" }).click();
+    await tab.locator('[data-preview="feature-city"]').click();
+    await zen.click();
+    assert.ok(await title.isVisible() && !await hud.isVisible());
+    for (const [key, steps] of [["ArrowRight", [2, 3, 4]], ["ArrowLeft", [3, 2, 1, 0]]]) {
+      for (const step of steps) {
+        await tab.keyboard.press(key);
+        assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [step, 4]);
+      }
+    }
+    assert.equal(await issue.count(), 0, "rewinding removes the scripted issue");
+    await full.click();
+    await tab.evaluate(() => CracktroDeck.deck().go("feature-stage"));
+    await active(tab, "feature-stage");
+    assert.equal(await tab.locator(".ccity-fs, .cr-repotown-backdrop, .cr-repotown-hidden").count(), 0);
+    assert.ok(await tab.locator(".cr-spatial-mat:empty").isVisible());
+  });
+
   await t.test("every panel slides through zoom, reversal and selection on a different page", async () => {
     const tab = await browser.newPage({ reducedMotion: "no-preference" });
     tab.on("pageerror", error => errors.push(error.message));
