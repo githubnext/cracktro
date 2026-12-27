@@ -1,0 +1,77 @@
+{
+  "id": "gust-lab",
+  "workflows": ["wanninkhof-short-term-fit"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "Gust size and mean transfer velocity need two aligned axes. Depth, viewpoint and a physical water surface would hide the gap without adding a variable."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["slides/gust-lab.md", "refresh/wanninkhof-paper.md, Gust lab"],
+    "problem": "Readers can assume equal wind changes have equal effects on transfer.",
+    "outcome": "Explain why averaging winds first underestimates the short-term fit.",
+    "mechanism": "Sketch a relationship, hold the mean fixed and compare the sketch against the average of two modeled velocities.",
+    "beneficiaries": "Readers who know the arithmetic mean but are new to air–sea transfer.",
+    "success": ["Explain why the gap from the steady rate grows when the gust size doubles."],
+    "questions": ["Do equal wind changes cancel in the transfer calculation?"],
+    "evolution": []
+  },
+  "evidence": [
+    {"id": "mean", "level": "context", "claim": "Synthetic winds of 6 − d and 6 + d over equal durations average to 6 m/s.", "source": "deck/gust-lab.js, sizes and averages"},
+    {"id": "square", "level": "mechanism", "claim": "At Schmidt number 660 the average of the two modeled velocities is 11.16 + 0.31d² cm/h.", "source": "refresh/wanninkhof-paper.md, Gust lab; Wanninkhof 1992, Eq. 3, p. 7376"}
+  ],
+  "narrative": {
+    "patterns": ["discovery"],
+    "thesis": "Squaring the wind makes the gain in a gust exceed the loss in an equal lull.",
+    "structure": "recognition",
+    "techniques": ["juxtaposition", "specificity"],
+    "beats": [
+      {"assertion": "Every wind pair has the same average.", "evidence": ["mean"], "visual": "Read the two speeds and sketch the average velocity as gust size increases."},
+      {"assertion": "Squaring leaves an extra 4.96 cm/h at a gust size of 4 m/s.", "evidence": ["square"], "visual": "Overlay the modeled points and hatch the discrepancy from the prediction."}
+    ],
+    "limits": ["The synthetic pairs illustrate a historical fit, not observed transfer or gas flux."]
+  },
+  "concepts": [
+    {
+      "stars": 11, "name": "Predict the curve", "metaphor": "none", "mechanics": "Hold a dashed estimate against the computed line and inspect the gap.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 3, "comprehension": 3, "originality": 2, "feasibility": 3},
+      "visual": {"techniques": ["line-chart", "custom:hatched-prediction-gap"], "composition": "superposed", "animation": "progressive-reveal", "scores": {"perception": 3, "accuracy": 3, "memorability": 3, "accessibility": 2, "originality": 2, "performance": 3}},
+      "selected": true, "rationale": "Unlike the isolated pair comparisons, a shared plot lets the reader test many gust sizes and revise the same estimate."
+    },
+    {
+      "stars": 7, "name": "Opposing departures", "metaphor": "none", "mechanics": "Compare changes in wind and transfer with diverging bars.",
+      "scores": {"intent": 2, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 2, "originality": 2, "feasibility": 3},
+      "visual": {"techniques": ["bar-chart"], "composition": "panels", "animation": "progressive-reveal", "scores": {"perception": 2, "accuracy": 3, "memorability": 2, "accessibility": 2, "originality": 2, "performance": 3}}
+    },
+    {
+      "stars": 5, "name": "Interval ledger", "metaphor": "none", "mechanics": "Tabulate the steady, lull and gust velocities.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3},
+      "visual": {"techniques": ["table"], "composition": "single", "animation": "none", "scores": {"perception": 3, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3}}
+    }
+  ],
+  "metaphor": {"world": "none"},
+  "layout": "custom: prediction plot beside a selected wind pair",
+  "interaction": "Draw or enter estimates, commit locally, reveal the model, inspect a discrepancy and step back to revise.",
+  "band": {"id": "The wind at the surface", "role": "Explain how gusts change transfer before examining the calibration."},
+  "visualization": {
+    "takeaway": "A constant mean wind can hide an increasing mean transfer velocity.",
+    "audience": "Readers comfortable with means and line plots.",
+    "data": "Seven synthetic equal-duration wind pairs centered on 6 m/s, with departures from 0 to 6 m/s.",
+    "intent": ["comparison"], "patterns": ["contrast"],
+    "engines": {"considered": ["plot", "math"], "reason": "The two-term mean needs no statistical fit or implicit solver. Use the deck axes and Sketch's normalized editable samples for the observed gap between prediction and model."},
+    "inventory": "A drawn estimate follows the pressure cutaway and precedes a separate field comparison."
+  },
+  "review": {
+    "stage": "plan", "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 3, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "An explicitly labeled steady-rate example stands in for a missing prediction.",
+      "substitution": "The two winds must stay symmetric to preserve the mean.",
+      "causality": "Only the departure changes within the fixed historical model.",
+      "diversity": "A table, aligned bars and a superposed curve invite different comparisons.",
+      "encoding": "The dashed prediction and solid model share axes; the readout gives both values and their signed difference."
+    }
+  },
+  "reconsider": ["Unequal durations, varying Schmidt numbers or real observations would change the model or evidence."]
+}
