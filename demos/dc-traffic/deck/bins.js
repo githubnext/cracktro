@@ -1,128 +1,191 @@
-window.CracktroDeck.slide({
-  id:"bins", scope:true,
-  css:`
-    .bins-study { display:grid; grid-template-rows:64px 208px 1fr; gap:14px; }
-    .bins-controls { display:flex; align-items:center; gap:22px; }
-    .bins-controls > span { color:var(--muted); font-size:27px; }
-    .bins-strip { display:block; width:100%; height:208px; }
-    .bins-detail { display:grid; grid-template-columns:1.06fr 1fr; gap:40px; }
-    .bins-detail[hidden], .bins-opening[hidden] { display:none; }
-    .bins-opening { border-top:2px solid var(--rule); padding-top:22px; color:var(--muted); }
-    .bins-detail > div { border-top:2px solid var(--rule); padding-top:9px; }
-    .bins-detail h3 { color:inherit; margin:0 0 4px; font:750 31px/1.15 system-ui,sans-serif; }
-    .bins-detail table { color:inherit; border-collapse:collapse; width:100%; font-size:24px; line-height:1.13; }
-    .bins-detail :is(td,th) { padding:2px 7px; text-align:left; border-bottom:1px solid var(--rule); }
-    .bins-detail th:first-child { padding-left:0; }
-    .bins-detail td { font-family:ui-monospace,monospace; white-space:nowrap; }
-    .bins-detail strong { color:var(--teal); }
-    .bins-detail .bins-change { color:var(--amber); font-weight:800; }
-    .bins-detail p { color:var(--muted); font-size:24px; line-height:1.17; margin-top:7px; }
-    .bins-study .bins-ink { --cr-tween:opacity .42s ease, clip-path .42s ease; }
-  `,
-  build({ h, s, frame, chart, labels, linear, stepper, button, showMath, hbib, preview, ink, teal, amber, muted, rule }) {
-    const fits = [
-      ["Within-ON gap", "0.011119", "0.013792", "0.059716", "0.027664"],
-      ["ON duration", "0.016093", "0.016516", "0.01695", "0.03225"],
-      ["OFF duration", "0.081732", "0.090269", "0.11594", "0.66908"],
-    ];
-    // Matched by heading (gap, ON, OFF), not by the paper's column order.
-    const samples = [
-      ["PRV2-1", "LLL", "WEL"], ["PRV2-2", "LLL", "LLW"],
-      ["PRV2-3", "LLL", "LEW"], ["PRV2-4", "LLL", "LWL"],
-      ["EDU1", "WWL", "LWL"], ["EDU2", "WWL", "WWL"], ["EDU3", "WWL", "WWL"],
-    ];
-    const changed = samples.filter(([, a, b]) => a !== b).length;
-    const text = labels(690, 29);
-    const x = linear([0, 110], [8, 1656]).position;
-    // Approximate activity locations read from Fig. 6; not digitized bin counts.
-    const fine = [[0,1],[4,14],[20,22],[24,26],[28,30],[32,34],[35,37],[39,41],[43,46],[47,50],[51,54],[55,57],[59,62],[63,66],[67,74],[76,82],[83,85],[87,90],[91,94],[95,100],[101,104],[106,109]];
-    const coarse = [[0,3],[4,14],[20,23],[24,27],[28,31],[32,34],[35,38],[39,42],[43,46],[47,50],[51,54],[55,58],[59,61],[63,66],[67,74],[76,81],[83,86],[87,90],[91,94],[95,99],[101,105],[106,110]];
-    const trace = (spans, thick) => s("g", { class:"bins-ink cr-motion", "data-cr-chart-mark":"" },
-      ...spans.map(([a, b], i) => {
-        const count = Math.ceil((b - a) / (thick ? 1.65 : .55));
-        return s("path", {
-          d:Array.from({ length:count }, (_, j) => {
-            const px = x(a + (b - a) * j / count);
-            return `M${px} 143v-${thick ? 24 + (i * 19 + j * 13) % 32 : 39}`;
-          }).join(" "),
-          stroke:teal, "stroke-width":thick ? 9 : 3.5,
-        });
+(() => {
+  const model = new URL("bins-model.js", document.currentScript.src).href;
+  const seed = 2010;
+  const windowMs = 2400;
+  const sampleMs = 50;
+  const onMinMs = 230, offMinMs = 210, shape = 1.65, gapMs = 12;
+  const fineMs = 15, coarseMs = 100;
+
+  window.CracktroDeck.slide({
+    id:"bins", scope:true,
+    css:`
+      .bins-study { display:grid; grid-template-rows:66px 434px auto; gap:20px; }
+      .bins-controls { display:flex; align-items:center; gap:22px; }
+      .bins-controls > span { color:var(--muted); font-size:28px; }
+      .bins-strip { display:block; width:100%; height:434px; }
+      .bins-ink { --cr-tween:opacity .42s ease, clip-path .42s ease; }
+      .bins-paper { display:grid; grid-template-columns:max-content 1fr; align-items:start; gap:24px;
+        border-top:2px solid var(--rule); padding-top:15px; font-size:29px; }
+      .bins-paper strong { color:var(--teal); }
+      .bins-paper p { color:var(--muted); }
+    `,
+    build({ h, s, frame, chart, labels, linear, stepper, button, showMath, hbib, preview, ink, teal, amber, muted, rule }) {
+      let visit = null, frozen = false, painted, finishing;
+      const text = labels(690, 29);
+      const left = 105, right = 1653, floor = 353, ceiling = 146;
+      const capacity = Math.ceil(coarseMs / gapMs);
+      const x = linear([0, windowMs], [left, right]).position;
+      const y = linear([0, capacity], [floor, ceiling]).position;
+      const packets = s("path", { stroke:ink, "stroke-width":3 });
+      const phases = s("path", { stroke:teal, "stroke-width":10, fill:"none" });
+      const playhead = s("path", { stroke:amber, "stroke-width":3, "stroke-dasharray":"7 5" });
+      const layers = [fineMs, coarseMs].map(() => s("path", {
+        class:"bins-ink cr-motion", "data-cr-chart-mark":"", fill:teal,
       }));
-    const narrow = trace(fine, false);
-    const wide = trace(coarse, true);
-    const bracket = (a, b, y, labelX, labelY, label, color = ink) => s("g", {},
-      s("path", {
-        d:`M${x(a)} ${y + 9}v-9H${x(b)}v9M${(x(a) + x(b)) / 2} ${y}L${labelX} ${labelY + 7}`,
-        fill:"none", stroke:color, "stroke-width":2.5,
-      }),
-      text(labelX, labelY, label, 27, color, "middle"));
-    const art = chart(1664, 208, { class:"bins-strip" },
-      text(8, 29, "PRV2 edge switch  /  Fig. 6  /  approximate activity redraw", 29),
-      text(1656, 29, "SYNTHETIC marks · no packet-count scale", 27, muted, "end"),
-      s("path", { d:"M8 143H1656", stroke:rule, "stroke-width":2 }),
-      narrow, wide,
-      bracket(5, 13, 79, 124, 63, "ON spell*"),
-      bracket(14.5, 20, 118, 301, 63, "OFF spell*", amber),
-      bracket(25.5, 26.2, 94, 503, 63, "Within-ON gap*", teal),
-      text(8, 179, "Trace start", 25, muted),
-      text(1656, 179, "Time →", 25, muted, "end"),
-      text(8, 205, "*Schematic labels, not measured packet gaps or durations.", 26, muted));
-    const table = (label, headings, rows) => h("table", { "aria-label":label },
-      h("thead", {}, h("tr", {}, ...headings.map(value => h("th", { scope:"col" }, value)))),
-      h("tbody", {}, ...rows.map(([name, ...values]) => h("tr", {},
-        h("th", { scope:"row" }, name), ...values.map(value => h("td", {}, value))))));
-    const comparison = (a, b) => a === b ? a : h("span", { class:"bins-change" }, `${a} → ${b}`);
-    const detail = h("div", { class:"bins-detail" },
-      h("div", {},
-        h("h3", {}, "Fig. 7 / Printed errors, lower is better"),
-        table("Printed fit errors by panel", ["Panel", "Lognormal", "Weibull", "Exp.", "Pareto"],
-          fits.map(([label, best, ...rest]) => [label, h("strong", {}, best), ...rest])),
-        h("p", {}, "ON leaders nearly tie. Metric unspecified; compare within panels only. Printed timing units conflict.")),
-      h("div", {},
-        h("h3", {}, `Tables 4–5 / ${changed} of ${samples.length} switches change fit family`),
-        table("Reported aggregate and dominant-application family by matched heading",
-          ["Switch", "Within-ON gap", "ON duration", "OFF duration"],
-          samples.map(([name, a, b]) => [name, ...Array.from(a, (family, i) => comparison(family, b[i]))])),
-        h("p", {}, "Aggregate → dominant app (one letter if unchanged).",
-          h("br"), "L lognormal · W Weibull · E exponential. Not a significance test.")));
-    const math = showMath({
-      title:"Count bins, then compare fitted families",
-      steps:() => [
-        { text:`Benson, Akella & Maltz (2010), §5.2, Fig. 6(a–b), PDF p. 7. One PRV2 trace, two packet-count bin widths. Current view: ${state.current() ? 100 : 15} ms. The redraw shows approximate activity locations, not original counts.` },
-        { text:"N is the packet count for bin k. Each packet's timestamp t and the trace origin t₀ are in milliseconds. The left edge is inclusive and the right edge exclusive; this is a standard formalization of counting in fixed bins.", math:"N(k, Δ) = count of packets with t₀ + kΔ ≤ t < t₀ + (k + 1)Δ" },
-        { text:"For the first bin (k = 0), the two choices count packets from the same origin over different windows. Bin width is not the length of a burst.", math:["15 ms bin: t₀ ≤ t < t₀ + 15 ms", "100 ms bin: t₀ ≤ t < t₀ + 100 ms"] },
-        { text:"In a separate fit procedure (§5.2, PDF pp. 6–8), an ON period is the longest run of consecutive packet gaps below arrival95, the switch's 95th percentile gap. OFF is the interval between ON runs. The strip labels these ideas schematically; no trace gaps were measured here.", math:"gᵢ = tᵢ₊₁ − tᵢ;  ON continues while gᵢ < arrival95" },
-        ...fits.map(([label, l, w, e, p], i) => ({
-          text:`Fig. 7${"abc"[i]}, PDF p. 8: ${label}. Select the smallest printed error (lognormal, Weibull, exponential, Pareto). The paper does not define the error formula or establish a clear common panel cohort.`,
-          math:`min(${l}, ${w}, ${e}, ${p}) = ${l}`,
-        })),
-        { text:"Match the three metric headings in Tables 4–5, PDF pp. 7–8. Count a switch once if any of its three printed family names differs. The matched cells disagree with the prose count.", math:`(${samples.map(([, a, b]) => Number(a !== b)).join(" + ")}) / ${samples.length} = ${changed}/${samples.length}` },
-        { text:"These comparisons neither fit a new model nor recover usable timing parameters. Packet counts alone do not measure link saturation, queue overflow, discards, or the cause of slow requests." },
-      ],
-    });
-    const toggle = button("Show 100 ms bins", () => state.current() ? state.onPrev() : state.onNext());
-    const readout = h("span", { role:"status" });
-    const opening = h("p", { class:"bins-opening" }, "Before switching: pick a quiet stretch. Does it disappear when the bins get wider?");
-    const el = frame("Audit the template / Packet timing", "Widen the bins. Keep the busy spells.",
-      "One PRV2 trace alternates between busy and quiet in both views. That does not prove overflow.",
-      h("div", { class:"bins-study" }, h("div", { class:"bins-controls" }, toggle, readout, math),
-        preview(art, "visual"), opening, detail),
-      h("span", {}, hbib("benson2010", "Benson, Akella & Maltz (2010)"), " · §5.2 · Figs. 6–7, Tables 4–5"));
-    const state = stepper(1, { el, describe:["Switch the same PRV2 trace from 15 ms to 100 ms bins. Busy and quiet spells remain visible."], onStep(i) {
-      narrow.style.opacity = i ? "0" : "1";
-      wide.style.opacity = i ? "1" : "0";
-      narrow.style.clipPath = i ? "inset(0 0 0 100%)" : "inset(0)";
-      wide.style.clipPath = i ? "inset(0)" : "inset(0 100% 0 0)";
-      opening.hidden = !!i;
-      detail.hidden = !i;
-      toggle.textContent = i ? "Show 15 ms bins" : "Show 100 ms bins";
-      readout.textContent = i ? "Showing 100 ms (Fig. 6b) vs 15 ms (Fig. 6a) · bin widths, not burst lengths"
-        : "Showing 15 ms (Fig. 6a) vs 100 ms (Fig. 6b) · bin widths, not burst lengths";
-      art.setAttribute("aria-label", `${i ? "100" : "15"} millisecond bins. Approximate redraw of one PRV2 trace with alternating busy and quiet spells. No packet-count scale.`);
-    } });
-    return {
-      el, group:"template", stepNav:true, ...state,
-      notes:"What: Switch views of one PRV2 trace. Synthetic marks show approximate activity locations, not calibrated counts; the fit values are reported.\nWhy: Busy and quiet spells survive both resolutions, but the best-fit family depends on the metric, switch and packet grouping.\nWhen: Ask what survives the switch to coarse bins, then what would establish a queue overflow on the affected link.",
-    };
-  },
-});
+      const art = chart(1664, 434, { class:"bins-strip" },
+        text(0, 28, "SYNTHETIC / One seeded packet stream", 30),
+        text(right, 28, "ON = sends packets · OFF = silent", 27, muted, "end"),
+        text(0, 71, "ON", 23, teal), phases,
+        text(0, 111, "Packets", 23), packets,
+        text(left, 139, "Packets per bin", 24, muted),
+        ...[0, 3, 6, 9].map(count => s("g", {},
+          s("path", { d:`M${left} ${y(count)}H${right}`, stroke:rule, "stroke-width":1 }),
+          text(left - 18, y(count) + 8, String(count), 24, muted, "end"))),
+        ...layers, playhead,
+        ...[0, 600, 1200, 1800, windowMs].map(ms =>
+          text(x(ms), 389, `${(ms / 1000).toFixed(1)} s`, 26, muted, ms === windowMs ? "end" : ms === 0 ? "start" : "middle")),
+        text(right, 421, "Simulated time →", 25, muted, "end"));
+
+      const bars = (times, width) => {
+        const counts = new Uint8Array(windowMs / width);
+        for (const time of times) counts[Math.floor(time / width)]++;
+        return Array.from(counts, (count, i) => {
+          if (!count) return "";
+          const start = x(i * width) + 1, end = x((i + 1) * width) - 1;
+          return `M${start} ${floor}V${y(count)}H${end}V${floor}Z`;
+        }).join(" ");
+      };
+      function paint(snapshot) {
+        if (snapshot === painted) return;
+        painted = snapshot;
+        const { elapsedMs = 0, arrivals = [], onBounds = [] } = snapshot ?? {};
+        packets.setAttribute("d", arrivals.map(t => `M${x(t)} 91v23`).join(" "));
+        phases.setAttribute("d", Array.from({ length:onBounds.length / 2 }, (_, i) =>
+          `M${x(onBounds[2 * i])} 66H${x(onBounds[2 * i + 1])}`).join(" "));
+        layers.forEach((layer, i) => layer.setAttribute("d", bars(arrivals, i ? coarseMs : fineMs)));
+        playhead.setAttribute("d", `M${x(elapsedMs)} 54V${floor}`);
+      }
+
+      const status = h("span", { role:"status" }, "Starting synthetic packet stream…");
+      const toggle = button(`Show ${coarseMs} ms bins`, () => state.current() ? state.onPrev() : state.onNext());
+      const math = showMath({
+        title:"How the same packets land in different bins",
+        steps:() => [
+          { text:`Showing ${state.current() ? coarseMs : fineMs} ms bins. The model uses seed ${seed}; a draw starts each alternating ON or OFF period. The slide follows the first ${windowMs} ms of that synthetic process; none of these parameters were fitted to PRV2.` },
+          { text:`D is a period length in milliseconds. Draw U uniformly from (0, 1); the Pareto shape a is ${shape} for both states. The minimum m is ${onMinMs} ms ON and ${offMinMs} ms OFF. This choice admits rare long periods; only the display window is cut short.`,
+            math:`D = m / U^(1/a)` },
+          { text:"For example, the same uniform draw of 0.5 gives about 350 ms ON or 320 ms OFF.",
+            math:[`${onMinMs} / 0.5^(1/${shape}) ≈ 350 ms`, `${offMinMs} / 0.5^(1/${shape}) ≈ 320 ms`] },
+          { text:`A packet arrives at the start of each ON period and every ${gapMs} ms thereafter until OFF. OFF sends nothing. Bin k counts exactly the timestamps t between its edges, in milliseconds, with t = 0 at the start. Changing bin width w never changes the packet stream.`,
+            math:`k = floor(t / w)` },
+          { text:"For packets at 0, 12, and 24 ms, the 15 ms view counts two in its first bin and one in its second; the 100 ms view counts all three in its first bin. In the live plot, every bar uses the same vertical packets-per-bin scale.",
+            math:["floor(24 / 15) = 1", "floor(24 / 100) = 0"] },
+          { text:"Benson, Akella & Maltz (2010), §5.2, Fig. 6(a–b), PDF p. 7: one PRV2 switch trace showed busy and quiet spells with both widths. Packet counts alone show neither saturation nor overflow. For the paper's separate arrival95 gap method and exact fit comparisons, see Reading (Fig. 7, Tables 4–5)." },
+        ],
+      });
+      const bins = h("span", { role:"status" });
+      const paper = h("div", { class:"bins-paper" },
+        h("strong", {}, "OBSERVED / PRV2"),
+        h("p", {}, `One switch trace alternated at ${fineMs} ms and ${coarseMs} ms (Fig. 6). Bin width is not burst length; neither view establishes overflow.`));
+      const el = frame("Audit the template / Packet timing", "Widen the bins. Keep the busy spells.",
+        "Group the same packets two ways. Which quiet stretches survive?",
+        h("div", { class:"bins-study" }, h("div", { class:"bins-controls" }, toggle, bins, status, math),
+          preview(art, "visual"), paper),
+        h("span", {}, hbib("benson2010", "Benson, Akella & Maltz (2010)"), " · §5.2 · Fig. 6; fit comparisons in Reading"));
+      const state = stepper(1, { el, describe:["Switch the same synthetic stream from 15 ms to 100 ms bins. Busy and quiet spells remain visible."], onStep(i) {
+        layers[0].style.opacity = i ? "0" : "1";
+        layers[1].style.opacity = i ? "1" : "0";
+        layers[0].style.clipPath = i ? "inset(0 0 0 100%)" : "inset(0)";
+        layers[1].style.clipPath = i ? "inset(0)" : "inset(0 100% 0 0)";
+        toggle.textContent = `Show ${i ? fineMs : coarseMs} ms bins`;
+        bins.textContent = `${i ? coarseMs : fineMs} ms bins`;
+        art.setAttribute("aria-label", `Synthetic ON/OFF packet arrivals and counts in ${i ? coarseMs : fineMs} ms bins. ON sends packets; OFF sends none.`);
+      } });
+
+      const finalStep = windowMs / sampleMs;
+      const apply = snapshot => {
+        if (!snapshot?.state) return;
+        paint(snapshot.state);
+        if (snapshot.state.elapsedMs === windowMs && status.textContent !== "Window complete")
+          status.textContent = "Window complete";
+      };
+      const fail = error => {
+        status.textContent = "Synthetic stream unavailable";
+        console.error("Packet bins simulation:", error);
+      };
+      async function seekEnd(handle) {
+        await handle.ready;
+        if (handle.latest()?.state?.elapsedMs === windowMs) {
+          if (visit === handle) apply(handle.latest());
+          return;
+        }
+        let unsubscribe, timeout;
+        const drawn = new Promise((resolve, reject) => {
+          unsubscribe = handle.subscribe(snapshot => {
+            if (snapshot.error) reject(new Error(snapshot.error));
+            else if (snapshot.state?.elapsedMs === windowMs) resolve(snapshot);
+          });
+          timeout = setTimeout(() => reject(new Error("Final packet snapshot was not delivered")), 5000);
+        });
+        const seek = async () => {
+          if (handle.status === "RUNNING") await handle.pause();
+          const result = await handle.seek({ step:finalStep });
+          if (!result.exact) throw new Error(`Could not finish the packet window: ${result.reason}`);
+        };
+        try {
+          const [, snapshot] = await Promise.all([seek(), drawn]);
+          if (visit === handle) apply(snapshot);
+        } finally {
+          clearTimeout(timeout);
+          unsubscribe();
+        }
+      }
+      const complete = handle => finishing ??= seekEnd(handle);
+      const slide = {
+        el, group:"template", stepNav:true, ...state,
+        graph:{ sim:{
+          autostart:false,
+          sims:{ packets:{
+            model, seed, config:{ windowMs, sampleMs, onMinMs, offMinMs, shape, gapMs },
+          } },
+          ready({ packets:handle }) {
+            if (slide.sims.sims?.packets !== handle) return;
+            visit = handle;
+            if (!handle.ready || handle.status === "FAILED") { fail(handle.error); return; }
+            handle.onFrame(snapshot => {
+              if (visit !== handle || snapshot.runId !== handle.runId) return;
+              if (snapshot.error) { fail(snapshot.error); return; }
+              if (snapshot.state?.elapsedMs === windowMs) { apply(snapshot); return; }
+              if (frozen) return;
+              if (window.CracktroDeck.reducedMotion())
+                complete(handle).catch(error => { if (visit === handle) fail(error); });
+              else apply(snapshot);
+            });
+            status.textContent = "Streaming packets";
+            const run = frozen || window.CracktroDeck.reducedMotion() ? complete(handle) : handle.start();
+            run.catch(error => { if (visit === handle) fail(error); });
+          },
+        } },
+        enter(dir) {
+          frozen = false;
+          finishing = undefined;
+          paint(null);
+          status.textContent = "Starting synthetic packet stream…";
+          state.enter(dir);
+        },
+        leave() { visit = null; },
+        async still() {
+          frozen = true;
+          state.still();
+          const handle = slide.sims.sims?.packets;
+          if (handle) {
+            visit = handle;
+            await complete(handle);
+          }
+        },
+        notes:"What: A synthetic seeded ON/OFF packet source streams into two bin widths. Durations are Pareto draws, not fits to the paper.\nWhy: Wider bins combine counts without changing the underlying traffic. Quiet stretches can remain visible, but arrivals alone do not establish overflow.\nWhen: Ask for a prediction first, then compare both widths on the same stream and cite the separate PRV2 observation.",
+      };
+      return slide;
+    },
+  });
+})();
