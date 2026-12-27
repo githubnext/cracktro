@@ -1,249 +1,105 @@
 {
   "id": "route",
-  "workflows": [
-    "primary-workflow"
-  ],
+  "workflows": ["primary-workflow"],
   "status": "illustrative",
   "spatial": {
     "candidate": false,
-    "reason": "TODO: run the six spatial checks and explain the choice of medium"
+    "reason": "No hidden depth, interior, surface distribution, or useful viewpoint shift. The meaningful path is a planar fan-out; aligned rates and a common gate boundary make the small excess easier to compare than a 3D scene."
   },
   "engines": {
-    "considered": [
-      "animation-graph",
-      "viz"
-    ],
-    "reason": "TODO: name the runtime engines that compute, paint or time this slide (engine-first.md); justify any remaining hand-drawn SVG or Canvas"
+    "considered": ["animation-graph", "viz", "diagram"],
+    "reason": "The shared chart and label helpers render a fixed-layout routing diagram; the runtime stepper and motion classes animate route widths, gate position, and the backed-up segment. Automatic rerouting or a sampled graph would obscure the fixed output identities or suggest a measured time series."
   },
   "intent": {
-    "source": "inferred",
-    "provenance": [
-      "slides.md",
-      "repository sources"
-    ],
-    "problem": "TODO: state the specific operational problem the audience faces",
-    "outcome": "TODO: state the concrete outcome the audience gets",
-    "mechanism": "TODO: explain how the mechanism works under the hood",
-    "beneficiaries": "TODO: name who benefits and when",
-    "success": [
-      "TODO: measurable or observable success criterion"
-    ],
-    "questions": [
-      "TODO: question the slide's evidence must answer"
-    ],
-    "evolution": [
-      {
-        "when": "2026-12-27",
-        "change": "Initial story dossier scaffolded"
-      }
-    ]
+    "source": "prompt",
+    "provenance": ["slides/route.md", "deck/route.js", "Benson et al., section 7.1 and Figure 16"],
+    "problem": "A developer sees spare pooled network capacity during a slow request and rules out an overloaded output.",
+    "outcome": "Check which output served the request and compare offered load with service there.",
+    "mechanism": "Hold offered volume and service rates constant, then reassign the full offered stream from an even split to one of four capacities.",
+    "beneficiaries": "Software developers diagnosing a slow service with aggregate traffic counters.",
+    "success": ["Explain why changing only the assignment grows backlog at A while the pooled share is unchanged.", "Separate a modeled pooled demand ratio from an individual path measurement."],
+    "questions": ["Can all offered traffic use all nominal capacity?", "Which output should you inspect first?"],
+    "evolution": [{"when": "2026-12-27", "change": "Replaced placeholder with the fixed-demand routing contrast and a separate source comparison."}]
   },
   "evidence": [
-    {
-      "id": "ev-mechanism",
-      "level": "mechanism",
-      "claim": "TODO: mechanism claim backed by code or configuration",
-      "source": "TODO: path/to/source:line"
-    },
-    {
-      "id": "ev-outcome",
-      "level": "outcome",
-      "claim": "TODO: observed activity or outcome claim",
-      "source": "TODO: query, command, or fixture path"
-    }
+    {"id": "ev-split", "level": "mechanism", "claim": "The synthetic offered share stays at 30% in both assignments. The equal split yields no backlog growth.", "source": "deck/route.js, Dossier experiment S2"},
+    {"id": "ev-assigned", "level": "mechanism", "claim": "Only A grows backlog: 1.2 offered minus 1 served is 0.2 units/ms; the other outputs are idle.", "source": "deck/route.js, Dossier experiment S2"},
+    {"id": "ev-ratios", "level": "mechanism", "claim": "The largest pair, PRV2, shows modeled demand at approximately 25% of installed versus 7% of ideal-full bisection capacity. These are not per-link utilizations.", "source": "Benson et al., PDF p. 12, section 7.1 and Figure 16"}
   ],
   "narrative": {
-    "patterns": [
-      "transformation"
-    ],
-    "thesis": "TODO: active-verb assertion under 220 characters without unsupported causal claims",
+    "patterns": ["transformation"],
+    "thesis": "Check the output that carries the traffic: unused capacity elsewhere cannot serve an output that is already overloaded.",
     "structure": "recognition",
-    "techniques": [
-      "juxtaposition",
-      "specificity"
-    ],
+    "techniques": ["juxtaposition", "specificity"],
     "limits": [
-      "TODO: name scope boundary, uncertainty, or failure case"
+      "Synthetic fluid queues use fixed service rates and no transport feedback; growth is not queue size, loss, latency, or a reconstruction.",
+      "Figure 16 assumes nominal core capacity is pooled and server traffic leaves its rack. The time statistic is unspecified and the ratios do not measure individual paths."
     ],
     "beats": [
-      {
-        "assertion": "TODO: beat 1 setup assertion",
-        "visual": "TODO: what appears or highlights on stage at step 0",
-        "evidence": [
-          "ev-mechanism"
-        ]
-      },
-      {
-        "assertion": "TODO: beat 2 resolution assertion",
-        "visual": "TODO: what changes on stage at step 1",
-        "evidence": [
-          "ev-outcome"
-        ]
-      }
+      {"assertion": "The pooled number doesn't locate an overload.", "visual": "An invariant badge and one unassigned gate open the question.", "evidence": ["ev-split"]},
+      {"assertion": "When offered traffic splits evenly, all four gates can keep up.", "visual": "The gate expands to four lanes, each with a narrow stream and no growth.", "evidence": ["ev-split"]},
+      {"assertion": "When all traffic reaches A, backlog grows there; the pooled share does not move.", "visual": "A's stream thickens and backs up against its gate; three idle outputs stay visible. A separate text comparison names the paper's modeled ratios.", "evidence": ["ev-assigned", "ev-ratios"]}
     ]
   },
   "concepts": [
     {
-      "stars": 5,
-      "name": "Direct inspection board",
-      "metaphor": "workshop bench",
-      "mechanics": "Side-by-side comparison stepping from raw input to verified output",
-      "scores": {
-        "intent": 2,
-        "mapping": 2,
-        "evidence": 2,
-        "surprise": 2,
-        "comprehension": 2,
-        "originality": 2,
-        "feasibility": 2
-      },
-      "visual": {
-        "techniques": [
-          "flow-diagram"
-        ],
-        "composition": "juxtaposed",
-        "animation": "progressive-reveal",
-        "scores": {
-          "perception": 2,
-          "accuracy": 2,
-          "memorability": 2,
-          "accessibility": 2,
-          "originality": 2,
-          "performance": 2
-        }
-      }
+      "stars": 11, "name": "Stacked rack corridors", "metaphor": "loading bays",
+      "mechanics": "Track a stream through a cutaway into one of four loading bays, with excess forming a visible queue.",
+      "scores": {"intent": 3, "mapping": 2, "evidence": 2, "surprise": 2, "comprehension": 1, "originality": 3, "feasibility": 1},
+      "visual": {"techniques": ["flow-diagram"], "composition": "panels", "animation": "staged-transition", "scores": {"perception": 1, "accuracy": 2, "memorability": 3, "accessibility": 1, "originality": 3, "performance": 1}}
     },
     {
-      "stars": 7,
-      "selected": true,
-      "name": "Instrumented control loop",
-      "metaphor": "flight recorder",
-      "mechanics": "Stepped trace highlighting each gate as evidence locks in",
-      "rationale": "Balances immediate legibility with memorable state transitions without obscuring the data.",
-      "scores": {
-        "intent": 3,
-        "mapping": 3,
-        "evidence": 3,
-        "surprise": 3,
-        "comprehension": 3,
-        "originality": 3,
-        "feasibility": 3
-      },
-      "visual": {
-        "techniques": [
-          "timeline",
-          "big-number"
-        ],
-        "composition": "single",
-        "animation": "staged-transition",
-        "scores": {
-          "perception": 3,
-          "accuracy": 3,
-          "memorability": 3,
-          "accessibility": 3,
-          "originality": 3,
-          "performance": 3
-        }
-      }
+      "stars": 9, "name": "One gate backs up", "metaphor": "dispatch gates", "selected": true,
+      "mechanics": "Split or reassign the same visible stream, then read the excess at a fixed service gate.",
+      "rationale": "Unlike two independent panels, the same badge and same gate visibly survive reassignment. A planar fan-out keeps the idle outputs and the location of the overload in view.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3},
+      "visual": {"techniques": ["flow-diagram"], "composition": "single", "animation": "staged-transition", "scores": {"perception": 3, "accuracy": 3, "memorability": 2, "accessibility": 3, "originality": 2, "performance": 3}}
     },
     {
-      "stars": 9,
-      "name": "Switchyard dispatch",
-      "metaphor": "rail switchyard",
-      "mechanics": "Animated routing of items across tracks into verified vs quarantined sidings",
-      "scores": {
-        "intent": 2,
-        "mapping": 2,
-        "evidence": 2,
-        "surprise": 2,
-        "comprehension": 2,
-        "originality": 2,
-        "feasibility": 2
-      },
-      "visual": {
-        "techniques": [
-          "sankey"
-        ],
-        "composition": "panels",
-        "animation": "morph",
-        "scores": {
-          "perception": 2,
-          "accuracy": 2,
-          "memorability": 2,
-          "accessibility": 2,
-          "originality": 2,
-          "performance": 2
-        }
-      }
+      "stars": 7, "name": "Aligned utilization bars", "metaphor": "none",
+      "mechanics": "Compare four per-output demand bars against a shared service marker.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3},
+      "visual": {"techniques": ["bar-chart"], "composition": "juxtaposed", "animation": "staged-transition", "scores": {"perception": 3, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3}}
     }
   ],
   "metaphor": {
-    "world": "flight recorder",
+    "world": "dispatch gates",
     "mapping": [
-      {
-        "source": "black-box channel",
-        "target": "workflow execution trace"
-      },
-      {
-        "source": "threshold marker",
-        "target": "policy check boundary"
-      },
-      {
-        "source": "locked frame",
-        "target": "verified output artifact"
-      }
+      {"source": "Incoming stream", "target": "Constant offered traffic"},
+      {"source": "Gate", "target": "One output with fixed service"},
+      {"source": "Backup at the gate", "target": "Positive local backlog growth"}
     ],
-    "mechanics": [
-      "revelation: each step advances one recorded event and locks its badge",
-      "composition: focal trace sits beside the quantified outcome callout"
-    ]
+    "mechanics": ["interaction: change which gates receive the same traffic", "revelation: expose the idle alternatives alongside the backed-up gate"]
   },
-  "layout": "Code ↔ consequence split: stepped trace",
-  "interaction": "After the final step, clicking any stage marker focuses its evidence detail.",
-  "band": "dashboard",
-  "reconsider": [
-    "Reopen if the underlying workflow steps or measured outcome window changes."
-  ],
+  "layout": "custom: invariant badge with four gated lanes",
+  "interaction": "Switch from an even split to output A using the same assignment control or a presenter advance; compare A against the idle outputs.",
+  "band": {"id": "dashboard", "role": "mechanism"},
+  "reconsider": ["Revisit the paper comparison if the source's aggregation or denominator definitions are independently clarified."],
   "visualization": {
-    "takeaway": "TODO: the one sentence a viewer should remember",
-    "audience": "TODO: who reads this slide and what they already know",
-    "data": "TODO: data shape, fields, scale, and window",
-    "intent": [
-      "flow",
-      "temporal"
-    ],
-    "patterns": [
-      "reveal"
-    ],
+    "takeaway": "When routes constrain traffic, spare capacity elsewhere does not stop a local queue from growing.",
+    "audience": "Software developers familiar with packets, racks, and averages.",
+    "data": "Two assignments of synthetic offered and service rates in units per millisecond, with derived excess rates and no time series. Separate approximate graph readings compare two modeled capacity denominators for PRV2.",
+    "intent": ["flow"],
+    "patterns": ["reveal"],
     "engines": {
-      "considered": [
-        "flow"
-      ],
-      "reason": "TODO: compare relevant engine candidates with a direct reading"
+      "considered": ["flow"],
+      "reason": "The fixed endpoints keep output identity stable while flow widths change. Both a dynamic layout and a comparative bar chart would hide the reassignment path."
     },
-    "inventory": "TODO: note neighboring slides' visual techniques so the band stays diverse"
+    "inventory": "The clock slide concerns time variation; the following discards slide concerns measured observations. This slide isolates output assignment at fixed total demand."
   },
+  "layoutReview": [
+    {"role": "Diagram scaffold and labels", "feature": "chart and labels", "status": "reused", "reason": "Shared kit wraps the chart and delegates repeated text styling to svgLabel."},
+    {"role": "Gated routing geometry", "feature": "CracktroDiagram", "status": "custom", "reason": "Fixed shared origin and destinations, proportional offered-flow strokes, and an excess mark at the same gate are needed across assignments."}
+  ],
   "review": {
-    "stage": "plan",
-    "reviewer": "self",
-    "scores": {
-      "intent": 2,
-      "mechanism": 2,
-      "grounding": 2,
-      "significance": 2,
-      "metaphor": 2,
-      "delight": 2,
-      "visual": 2,
-      "originality": 2,
-      "honesty": 2,
-      "coherence": 2
-    },
+    "stage": "plan", "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 2, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
     "tests": {
-      "removal": "PASS (placeholder): replace after reviewing real beats",
-      "substitution": "PASS (placeholder): replace after verifying specificity to this workflow",
-      "causality": "PASS (placeholder): replace after verifying no unsupported causal claims",
-      "diversity": "PASS (placeholder): replace after checking band visual inventory",
-      "encoding": "PASS (placeholder): replace after checking marks match data scale"
+      "removal": "Without the even split, the audience cannot isolate assignment from demand or capacity.",
+      "substitution": "A time profile cannot replace this view: the comparison varies destination while keeping rates fixed.",
+      "causality": "Only the constructed assignments demonstrate queue growth. The paper comparison does not attribute any observed backlog or latency.",
+      "diversity": "This fan-out exposes spatial concentration between time variation and discard observations.",
+      "encoding": "Offered strokes are proportional to rates. The gate highlight represents positive excess, not queue size. Direct labels retain the service rate and distinguish idle from zero growth under load."
     }
   }
 }
