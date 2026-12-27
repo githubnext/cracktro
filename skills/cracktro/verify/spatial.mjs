@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { isMain } from "../is-main.mjs";
-import { withDeckPage } from "./shoot.mjs";
+import { settleSlide, withDeckPage } from "./shoot.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/spatial.mjs <deck-url> [--json] [--timeout <ms>]
 
@@ -33,45 +33,63 @@ export function parseCLI(args) {
   return { url: url.href, timeout, json: !!values.json };
 }
 
-// Executed in the page so it observes the actual selected and reframed parts.
-export function inspectSpread() {
-  const visible = node => {
-    const r = node.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  };
-  const graphic = node => {
-    if (!visible(node)) return false;
-    if (node.matches("svg")) return [...node.querySelectorAll("path,rect,circle,ellipse,line,polyline,polygon,image,use,foreignObject")]
-      .some(visible);
-    if (node.matches("canvas,img,video,[role=img],[data-cr-chart]")) return true;
-    const s = getComputedStyle(node);
-    const painted = s.backgroundImage !== "none" || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(s.backgroundColor) ||
-      ["Top", "Right", "Bottom", "Left"].some(edge => parseFloat(s[`border${edge}Width`]) > 0 && s[`border${edge}Style`] !== "none");
-    return painted && !node.textContent.trim();
-  };
-  return [...document.querySelectorAll(".stage > [data-cr-frame]")].map(frame => {
-    const title = frame.querySelector('[data-cr-part="title"]');
-    const visuals = [...frame.querySelectorAll('[data-cr-part="visual"]')].filter(visible);
-    const text = visuals.map(node => {
-      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-      const parts = [];
-      while (walker.nextNode()) {
-        const parent = walker.currentNode.parentElement;
-        if (parent && !parent.closest("defs,title,desc") && visible(parent)) parts.push(walker.currentNode.textContent);
+async function visibleCount(locator) {
+  let visible = 0;
+  for (let i = 0, count = await locator.count(); i < count; i++)
+    if (await locator.nth(i).isVisible()) visible++;
+  return visible;
+}
+
+async function hasVisible(locator) {
+  for (let i = 0, count = await locator.count(); i < count; i++)
+    if (await locator.nth(i).isVisible()) return true;
+  return false;
+}
+
+// Inspect the rendered parts through locators, without executing page scripts.
+export async function inspectSpread(page) {
+  const frames = page.locator(".stage > [data-cr-frame]");
+  const panes = [];
+  for (let i = 0, count = await frames.count(); i < count; i++) {
+    const frame = frames.nth(i), title = frame.locator('[data-cr-part="title"]').first();
+    const visuals = frame.locator('[data-cr-part="visual"]');
+    let graphic = false, textBlocks = 0;
+    const text = [];
+    for (let j = 0, total = await visuals.count(); j < total; j++) {
+      const visual = visuals.nth(j);
+      if (!await visual.isVisible()) continue;
+      const svg = await visual.locator("xpath=self::*[namespace-uri()='http://www.w3.org/2000/svg']").count();
+      const media = await visual.locator("xpath=self::canvas | self::img | self::video").count();
+      const role = await visual.getAttribute("role");
+      const svgShape = svg && await visual.locator("xpath=self::*[local-name()='path' or local-name()='rect' or local-name()='circle' or local-name()='ellipse' or local-name()='line' or local-name()='polyline' or local-name()='polygon' or local-name()='image' or local-name()='use' or local-name()='foreignObject']").count();
+      graphic ||= !!media || (!svg && role === "img") || await visual.getAttribute("data-cr-chart") !== null ||
+        !!svgShape ||
+        await hasVisible(visual.locator("svg :is(path,rect,circle,ellipse,line,polyline,polygon,image,use,foreignObject), canvas, img, video, :not(svg)[role=img], [data-cr-chart]")) ||
+        (svg && await hasVisible(visual.locator(":is(path,rect,circle,ellipse,line,polyline,polygon,image,use,foreignObject)")));
+      if (svg) {
+        const labels = visual.locator("text");
+        const parts = [];
+        for (let k = 0, n = await labels.count(); k < n; k++)
+          if (await labels.nth(k).isVisible()) parts.push(await labels.nth(k).textContent() || "");
+        if (await visual.locator("xpath=self::*[local-name()='text']").count())
+          parts.push(await visual.textContent() || "");
+        text.push(parts.join(" ").replace(/\s+/g, " ").trim());
+      } else {
+        text.push((await visual.innerText()).replace(/\s+/g, " ").trim());
       }
-      return parts.join(" ").replace(/\s+/g, " ").trim();
-    }).join(" ").trim();
-    const selector = "p,li,h1,h2,h3,h4,pre,td,th";
-    const blocks = visuals.reduce((count, node) => count +
-      [node, ...node.querySelectorAll(selector)].filter(child => child.matches(selector) && visible(child)).length, 0);
-    return {
-      id: frame.dataset.crFrame,
-      title: !!title && !!title.textContent.trim() && visible(title),
-      graphic: visuals.some(node => graphic(node) || [...node.querySelectorAll("*")].some(graphic)),
-      characters: text.length,
-      textBlocks: blocks,
-    };
-  });
+      const blocks = "p,li,h1,h2,h3,h4,pre,td,th";
+      textBlocks += await visibleCount(visual.locator(blocks));
+      textBlocks += await visual.locator("xpath=self::p | self::li | self::h1 | self::h2 | self::h3 | self::h4 | self::pre | self::td | self::th").count();
+    }
+    panes.push({
+      id: await frame.getAttribute("data-cr-frame"),
+      title: !!await title.count() && await title.isVisible() && !!(await title.textContent() || "").trim(),
+      graphic: !!graphic,
+      characters: text.join(" ").trim().length,
+      textBlocks,
+    });
+  }
+  return panes;
 }
 
 export function summarize(panes) {
@@ -90,18 +108,14 @@ export function summarize(panes) {
 
 export async function inspectSpatial(page, slides, { timeout = 10000 } = {}) {
   if (!slides.length) throw new Error("The deck has no slides.");
-  await page.evaluate(async ({ index, timeout }) => {
-    const deck = window.CracktroDeck.deck();
-    deck.go(index, { restart: true });
-    await deck.setLayout("spatial");
-    await deck.whenSettled({ timeout });
-  }, { index: slides[0].index, timeout });
+  await page.locator('.stage[data-layout="spatial"]').waitFor({ timeout });
   if (!await page.locator(".stage[data-overview]").count()) await page.keyboard.press("Escape");
   await page.locator(".stage[data-overview]").waitFor({ timeout });
   const panes = new Map();
   while (true) {
-    await page.evaluate(timeout => window.CracktroDeck.deck().whenSettled({ timeout }), timeout);
-    const spread = await page.evaluate(inspectSpread);
+    await page.locator(".stage > [data-cr-frame]").first().waitFor({ timeout });
+    await settleSlide(page, slides[0], timeout, "while inspecting the spatial spread");
+    const spread = await inspectSpread(page);
     if (!spread.length) throw new Error("Spatial spread has no panes.");
     for (const pane of spread) {
       if (panes.has(pane.id)) throw new Error(`Spatial traversal repeated pane "${pane.id}".`);
@@ -109,8 +123,9 @@ export async function inspectSpatial(page, slides, { timeout = 10000 } = {}) {
     }
     const next = page.getByRole("button", { name: "Next spread", exact: true });
     if (await next.isDisabled()) break;
+    const first = await page.locator(".stage > [data-cr-frame]").first().elementHandle();
     await next.click();
-    await page.waitForFunction(id => !document.querySelector(`.stage > [data-cr-frame="${CSS.escape(id)}"]`), spread[0].id, { timeout });
+    await first.waitForElementState("hidden", { timeout });
   }
   const missing = slides.filter(slide => !panes.has(slide.id)).map(slide => slide.id);
   if (missing.length) throw new Error(`Spatial traversal missed slides: ${missing.join(", ")}`);
@@ -118,7 +133,10 @@ export async function inspectSpatial(page, slides, { timeout = 10000 } = {}) {
 }
 
 export async function spatial({ log = console.log, timeout = 10000, ...options }) {
-  const report = await withDeckPage({ ...options, timeout }, (page, slides) => inspectSpatial(page, slides, { timeout }));
+  const url = new URL(options.url);
+  url.searchParams.set("layout", "spatial");
+  url.hash = "";
+  const report = await withDeckPage({ ...options, url: url.href, timeout }, (page, slides) => inspectSpatial(page, slides, { timeout }));
   if (options.json) log(JSON.stringify(report, null, 2));
   else {
     log(`Spatial pane quality: ${report.passed}/${report.total} (${report.percent}%)`);

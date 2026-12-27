@@ -42,10 +42,13 @@ test("@browser spatial verifier inspects selected parts and walks every real spr
   await page.setContent(`<div class="stage">
     <section data-cr-frame="good"><h2 data-cr-part="title">Title</h2><svg data-cr-part="visual" width="100" height="100"><circle r="20" cx="30" cy="30"></circle></svg></section>
     <section data-cr-frame="dense"><h2 data-cr-part="title">Title</h2><div data-cr-part="visual"><svg width="100" height="50"><rect width="20" height="20"></rect></svg><p>${"word ".repeat(30)}</p></div></section>
-    <section data-cr-frame="missing"><h2 data-cr-part="title" style="display:none">Title</h2><div data-cr-part="visual"><svg width="100" height="50"></svg><p>Only text</p><p hidden>${"hidden ".repeat(30)}</p></div></section>
+    <section data-cr-frame="svg-group"><h2 data-cr-part="title">Title</h2><svg width="100" height="50"><g data-cr-part="visual"><circle r="10" cx="20" cy="20"></circle></g></svg></section>
+    <section data-cr-frame="multiple"><h2 data-cr-part="title">Title</h2><div data-cr-part="visual"><svg width="20" height="20"><rect width="10" height="10"></rect></svg>${"a".repeat(60)}</div><div data-cr-part="visual">${"b".repeat(60)}</div></section>
+    <section data-cr-frame="missing"><h2 data-cr-part="title" style="display:none">Title</h2><div data-cr-part="visual"><svg role="img" width="100" height="50"></svg><p>Only text</p><p hidden>${"hidden ".repeat(30)}</p></div></section>
   </div>`);
-  const report = summarize(await page.evaluate(inspectSpread));
-  assert.deepEqual(report.panes.map(p => p.findings), [[], ["dense-visual"], ["missing-title", "missing-graphic"]]);
+  const report = summarize(await inspectSpread(page));
+  assert.deepEqual(report.panes.map(p => p.findings), [[], ["dense-visual"], [], ["dense-visual"], ["missing-title", "missing-graphic"]]);
+  assert.equal(report.panes[3].characters, 121);
   await page.close();
 
   const root = mkdtempSync(join(tmpdir(), "cracktro-spatial-verify-"));

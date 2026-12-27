@@ -123,7 +123,7 @@ export function screenshotURL(url) {
   return target.href;
 }
 
-async function settleSlide(page, slide, timeout, phase, index) {
+export async function settleSlide(page, slide, timeout, phase, index) {
   try {
     await page.evaluate(async ({ index, timeout }) => {
       const deck = window.CracktroDeck.deck();

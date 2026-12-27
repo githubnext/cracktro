@@ -231,8 +231,9 @@ exit 1 means at least one pane needs review, and exit 2 means the check could
 not complete. Empty or unreachable panes are not a pass.
 
 This is a heuristic: canvas pixels, screenshots embedded as images, visual
-legibility and meaningfulness are not verified. A dense diagram can be valid,
-and text or CSS art may need manual review. Inspect every spread at actual size.
+legibility and meaningfulness are not verified. The checker recognizes SVG
+shapes, images, canvas, video, charts and `role="img"`, but may flag CSS-only
+art as missing. A dense diagram can be valid. Inspect every spread at actual size.
 For a flagged pane, mark the actual heading and a distinct, focused illustration
 with `preview()` rather than the whole slide or a screenshot. If no suitable
 graphic exists, add one to the slide. Re-run the check after changes.
