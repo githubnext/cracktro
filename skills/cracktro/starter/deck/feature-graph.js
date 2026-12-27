@@ -32,15 +32,23 @@
     .ct-graph-wait { margin: auto; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     body.light .ct-graph-wait { color: #59636e; }
     .ct-graph-wait[hidden] { display: none; }
+    .ct-graph-preview { position: absolute; left: 400px; top: 240px; width: 640px; height: 360px; opacity: 0; pointer-events: none; }
   `,
-    build: ({ h, head, em, sound }) => {
+    build: ({ h, s, head, em, sound }) => {
       const wait = h("p", { class: "ct-graph-wait", role: "status" }, "Loading the graph viewer…");
       const host = h("div", { class: "ct-graph-host" }, wait);
       const header = head("Features · graphs", ["Draw ", em("thousands"), " of nodes, live"]);
-      const counts = h("div", { class: "ct-graph-counts", "data-cr-preview": "visual" },
+      const counts = h("div", { class: "ct-graph-counts" },
         h("span", { class: "ct-mark-enter", "data-cr-chart-mark": "" }, "1,937 Go files"),
         h("span", { class: "ct-mark-enter", "data-cr-chart-mark": "", style: "--ct-delay: 120ms" }, "11,120 call dependencies"));
-      const board = h("div", { class: "ct-graph-board", "data-cr-chart": "" }, host, counts);
+      // An illustrative network for the cold spatial pane; the live viewer owns the actual graph.
+      const preview = s("svg", { class: "ct-graph-preview", viewBox: "0 0 640 360", "aria-hidden": "true", "data-cr-preview": "visual" },
+        s("path", { d: "M80 105 205 70 300 145 205 255 80 105 95 255 205 255 300 145 430 75 555 125 430 75 470 235 555 125 555 260 470 235 300 145 345 285 470 235 205 255 345 285",
+          fill: "none", stroke: "var(--ac)", "stroke-width": 5, opacity: ".7", "stroke-linejoin": "round" }),
+        [[80, 105, 13], [205, 70, 18], [300, 145, 25], [205, 255, 17], [95, 255, 12],
+          [430, 75, 15], [555, 125, 18], [470, 235, 22], [555, 260, 12], [345, 285, 14]].map(([cx, cy, r]) =>
+          s("circle", { cx, cy, r, fill: "var(--surface)", stroke: "var(--ac)", "stroke-width": 6 })));
+      const board = h("div", { class: "ct-graph-board", "data-cr-chart": "" }, host, counts, preview);
       const el = h("section", { class: "slide ct features ct-graph" }, board, header);
       /** @type {CracktroDeck.Sound & { tourNode?(): void, tourStop?(): void }} */
       const cues = sound;

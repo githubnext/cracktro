@@ -57,16 +57,24 @@
     body.light .ct-kn-wait { color: #59636e; }
     .ct-kn-wait[hidden] { display: none; }
     .ct-kn .kicker code { display: inline-block; margin-left: 16px; text-transform: none; }
+    .ct-kn-preview { position: absolute; left: 400px; top: 240px; width: 640px; height: 360px; opacity: 0; pointer-events: none; }
   `,
-    build: ({ h, head, em }) => {
+    build: ({ h, s, head, em }) => {
       const wait = h("p", { class: "ct-kn-wait", role: "status" }, "Loading the scene…");
       const stage = h("div", { class: "ct-kn-stage" }, wait);
+      const preview = s("svg", { class: "ct-kn-preview", viewBox: "0 0 640 360", "aria-hidden": "true", "data-cr-preview": "visual" },
+        s("rect", { x: 24, y: 58, width: 234, height: 244, rx: 16, fill: "var(--surface)", stroke: "var(--ac)", "stroke-width": 5 }),
+        s("rect", { x: 382, y: 58, width: 234, height: 244, rx: 16, fill: "var(--surface)", stroke: "var(--ac)", "stroke-width": 5 }),
+        s("text", { x: 44, y: 97, fill: "var(--ac)", "font-size": 21, "font-family": "monospace" }, "triage.md"),
+        s("text", { x: 402, y: 97, fill: "var(--ac)", "font-size": 21, "font-family": "monospace" }, "triage.lock.yml"),
+        s("path", { d: "M48 132h95 M48 158h150 M48 184h120 M48 210h160 M48 236h105 M406 132h150 M406 158h108 M406 184h163 M406 210h130 M406 236h155 M406 262h85", fill: "none", stroke: "var(--ac)", "stroke-width": 8, "stroke-linecap": "round", opacity: ".7" }),
+        s("path", { d: "M279 180h75 m-20-20 20 20-20 20", fill: "none", stroke: "var(--ac)", "stroke-width": 8, "stroke-linecap": "round", "stroke-linejoin": "round" }));
       const el = h(
         "section",
         { class: "slide ct features ct-kn" },
-        head([h("span", {}, "Features · kinetic code"), h("code", { "data-cr-preview": "visual" }, "triage.md → triage.lock.yml")],
+        head([h("span", {}, "Features · kinetic code"), h("code", {}, "triage.md → triage.lock.yml")],
           ["Code that ", em("moves with the story")], "Each press types, links or focuses the next idea; the engine animates the change between beats."),
-        stage
+        stage, preview
       );
       return {
         id: "feature-kinetic",

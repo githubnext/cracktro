@@ -28,7 +28,7 @@ simulation, system dynamics, stocks, flows, feedback, delay, debt, maintenance, 
 slide-type: data
 analytical-intent: comparison, temporal
 narrative-pattern: transformation
-techniques: table, custom:live-simulation
+techniques: table, custom:live-simulation, custom:feedback-diagram
 composition: juxtaposed
 animation: custom:manual-advance
 devices: direct-labels

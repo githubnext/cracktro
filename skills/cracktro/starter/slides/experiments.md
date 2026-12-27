@@ -28,7 +28,7 @@ simulation, Monte Carlo, experiments, uncertainty, project dates, paired trials,
 slide-type: data
 analytical-intent: distribution, comparison
 narrative-pattern: contrast
-techniques: table, custom:live-simulation
+techniques: table, custom:live-simulation, custom:paired-trial-diagram
 composition: single
 animation: custom:manual-advance
 devices: direct-labels

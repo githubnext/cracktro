@@ -40,9 +40,10 @@ window.CracktroDeck.slide({
     .ct-vo:not(.stale) .ct-vo-out.rec, .ct-vo.stale .ct-vo-out.tts { opacity: 1; border-color: var(--ac); background: color-mix(in srgb, var(--ac) 10%, transparent); }
     .ct-vo.stale .ct-vo-out.rec b { text-decoration: line-through; }
     .ct-vo-term { padding: 16px 24px; font-size: 21px; }
+    .ct-vo-spatial { position: absolute; left: 500px; top: 200px; width: 500px; height: 300px; opacity: 0; pointer-events: none; }
     @media (prefers-reduced-motion: reduce) { .ct-vo :is(b, .ct-vo-file, .ct-vo-out) { --cr-tween: none; } }
   `,
-  build: ({ h, head, em, at, steps }) => {
+  build: ({ h, s, head, em, at, steps }) => {
     const ID = "how-the-voice-works";
     // This slide's Captions; the generated caption script wins when the deck has it (as in runtime.js).
     const CAPS = [
@@ -70,7 +71,7 @@ window.CracktroDeck.slide({
       now = fnv(lines.map((line, i) => (i === k ? line.slice(0, cut) + ins + line.slice(cut + del.length) : line)));
     const list = h(
       "ol",
-      { class: "ct-vo-lines", "data-cr-preview": "visual" },
+      { class: "ct-vo-lines" },
       ...lines.map((line, i) =>
         h(
           "li",
@@ -134,10 +135,27 @@ window.CracktroDeck.slide({
         h("b", {}, "voice track in sync")
       )
     );
+    const diagram = s("svg", { class: "ct-vo-spatial", viewBox: "0 0 500 300", "aria-hidden": "true", "data-cr-preview": "visual" },
+      s("g", { fill: "none", stroke: "var(--ac)", "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" },
+        s("path", { d: "M95 90 H165 M155 80 L165 90 L155 100 M255 90 H315 M305 80 L315 90 L305 100 M255 110 H280 V185 H365 V210 M355 200 L365 210 L375 200" }),
+        s("rect", { x: 25, y: 50, width: 70, height: 80, rx: 8 }),
+        s("path", { d: "M40 70 H80 M40 85 H80 M40 100 H68" }),
+        s("rect", { x: 165, y: 50, width: 90, height: 80, rx: 12 }),
+        s("path", { d: "M192 70 L185 110 M220 70 L213 110 M178 83 H229 M175 98 H226" }),
+        s("rect", { x: 315, y: 50, width: 100, height: 80, rx: 12 }),
+        s("path", { d: "M345 72 V108 L375 90 Z" }),
+        s("rect", { x: 315, y: 210, width: 100, height: 55, rx: 12 }),
+        s("path", { d: "M339 230 H351 L365 220 V255 L351 245 H339 Z M375 229 Q386 238 375 247" })),
+      s("g", { fill: "currentColor", "font-size": 19, "font-family": "var(--sans)", "font-weight": 600, "text-anchor": "middle" },
+        s("text", { x: 60, y: 157 }, "Captions"),
+        s("text", { x: 210, y: 157 }, "Fingerprint"),
+        s("text", { x: 365, y: 30 }, "Match → recording"),
+        s("text", { x: 365, y: 290 }, "Changed → browser voice")));
     const el = h(
       "section",
       { class: "slide ct build ct-vo-s" },
       head("Build · voice", ["A changed caption ", em("mutes"), " its old recording"], "Press → to record this slide's own captions, play them, then change one word."),
+      diagram,
       h("div", { class: "ct-vo-body" }, fig, term)
     );
     const aria = [

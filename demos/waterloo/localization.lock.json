@@ -17,7 +17,7 @@
           "hash": "872a6f933396872bfe0798e6ffbeaea8f20851c2d8fc39b998a6d8571a8599b2"
         },
         "deck/can-he-see-the-prussians.js": {
-          "hash": "95a4cf771b2bb34cc2fe94acf3a8c3030c86f18ffc3a6a650afd32d84621601c"
+          "hash": "7b1a1b43ed707fad8d1bfd7d54d835f5228c64d5ad09349dd991f83faba79109"
         },
         "deck/cannon-versus-mud.js": {
           "hash": "835d159aec7380a81c9074130a49d4b70255b647cdc7d17aa091e781dfbde229"
@@ -2394,6 +2394,9 @@
         "sighting.kicker": {
           "hash": "4d2a4e88a102d69f5ebc40250dec07d417a23cf29175afe6d52f83816ac1ff9d"
         },
+        "sighting.map": {
+          "hash": "ad82544732b5ab8796bca0dfb35e1fe006d6c664cadaddeff908f16e67e3549b"
+        },
         "sighting.observer": {
           "hash": "76c994f62abae168de14bea49648ebb7e5f03d0f6c2ddbee7433863d2b94312a"
         },
@@ -3210,7 +3213,7 @@
           "hash": "872a6f933396872bfe0798e6ffbeaea8f20851c2d8fc39b998a6d8571a8599b2"
         },
         "deck/can-he-see-the-prussians.js": {
-          "hash": "95a4cf771b2bb34cc2fe94acf3a8c3030c86f18ffc3a6a650afd32d84621601c"
+          "hash": "7b1a1b43ed707fad8d1bfd7d54d835f5228c64d5ad09349dd991f83faba79109"
         },
         "deck/cannon-versus-mud.js": {
           "hash": "835d159aec7380a81c9074130a49d4b70255b647cdc7d17aa091e781dfbde229"
@@ -5586,6 +5589,9 @@
         },
         "sighting.kicker": {
           "hash": "d1cabe9550fb63b018e3e9cc994789e5c4db61d3602ede8b434a4c57d4f4d1ef"
+        },
+        "sighting.map": {
+          "hash": "d05ecc879c912ab3ea9de2f665d18cd8d218a0d9689ae400b65bfe70410a0987"
         },
         "sighting.observer": {
           "hash": "aa9e36e42e127c68ccb63c73c4e4fe79314ce44ef280c4bc3d840b49ff27d71e"

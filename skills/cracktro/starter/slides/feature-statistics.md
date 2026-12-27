@@ -8,6 +8,8 @@ illustrative
 
 Would you cut extra reviews? Compare the observed merge gap with the effect of replaying each fictional pull request both ways. Survey responses, a bootstrap interval, sequential CI checks and held-out predictions show four other questions the same team can ask.
 
+The spatial preview isolates the causal model: difficult pull requests influence both extra review and merge time, while review also affects merge time. The live grid retains all five questions and their simulation controls.
+
 #### Keywords
 
 statistics, simulation, population, sampling, inference, Bayes, regression, causal modeling, pull requests, code review

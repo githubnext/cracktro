@@ -23,10 +23,11 @@ The deck is static files in a folder the layout file names: the scaffold writes 
 
 slide-type: diagram
 narrative-pattern: journey, transformation
-techniques: custom:address-bar, tree-diagram, code-listing
+techniques: custom:address-bar, tree-diagram, code-listing, custom:folder-transfer
 composition: juxtaposed
 animation: progressive-reveal, morph
 devices: highlight, annotation
+continuity: The spatial pane shows the same folder moving from preview to publication; the grid retains the address-bar morph.
 
 #### Rank
 

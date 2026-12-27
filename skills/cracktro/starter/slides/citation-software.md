@@ -27,6 +27,7 @@ techniques: code-listing
 composition: juxtaposed
 animation: none
 devices: annotation
+continuity: The spatial preview shows code inspecting a cited passage.
 
 #### Bibliography
 

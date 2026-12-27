@@ -1,10 +1,26 @@
 window.CracktroDeck.slide({
   id: "relief",
-  build({ h, reveal, shaderPlate, shaderBase = "." }) {
+  css: `
+    .ct-relief-preview { position:absolute; right:36px; top:194px; width:1100px; height:702px; opacity:0; pointer-events:none; }
+  `,
+  build({ h, s, preview, reveal, shaderPlate, shaderBase = "." }) {
     const { el, host, reading } = shaderPlate(h, 3, "Native GLSL  /  Relief", "Same map.", "More relief.",
       "Stretch the vertical axis and both peaks look steeper. Their locations and the contour values stay fixed.",
       "An oblique view of the two hills. Both summits rise together as the vertical scale increases.",
       "Analytic field   /   Interval 0.1");
+    preview(el.querySelector("h1"), "title", [.04, .05, .92, .25]);
+    el.append(preview(s("svg", {
+      class: "ct-relief-preview", viewBox: "0 0 800 520", role: "img",
+      "aria-label": "An oblique terrain surface with two peaks and a saddle, crossed by contours.",
+    },
+      s("path", { d: "M45 339L380 460L755 339L421 219Z", fill: "#0b2136", stroke: "#4b9d9c", "stroke-width": 5 }),
+      s("path", { d: "M79 336C129 310 152 228 214 159C252 116 279 119 310 168C334 205 351 257 386 264C425 272 447 226 487 185C522 148 551 154 579 202C610 255 642 302 721 337L380 435Z", fill: "#168c8a", stroke: "#76f2cf", "stroke-width": 6, "stroke-linejoin": "round" }),
+      s("path", { d: "M111 344C166 324 175 254 222 204C251 172 273 175 298 213C329 259 340 297 386 301C432 305 456 264 490 230C521 198 542 205 564 239C592 282 620 318 682 344", fill: "none", stroke: "#b1f3dc", "stroke-width": 5 }),
+      s("path", { d: "M150 358C200 342 207 287 235 256C253 237 269 238 285 262C311 301 340 330 386 333C432 336 463 307 490 279C511 256 531 261 548 284C577 324 605 344 641 358", fill: "none", stroke: "#b1f3dc", "stroke-width": 5 }),
+      s("path", { d: "M205 377C257 365 318 358 386 359C455 360 516 365 584 377", fill: "none", stroke: "#b1f3dc", "stroke-width": 5 }),
+      s("circle", { cx: 257, cy: 157, r: 8, fill: "#ffce81" }),
+      s("circle", { cx: 526, cy: 183, r: 8, fill: "#ffce81" })
+    ), "visual", [.05, .34, .90, .60]));
     const slide = {
       el, group: "features",
       notes: "What: Find the same two illustrative hills and the saddle from an angle.\nWhy: One shader lifts the grid while another draws lines at the original heights. Increasing vertical scale makes the slopes look steeper without changing the underlying field.\nWhen: Use a custom material for this kind of displacement. Show the scale so viewers can distinguish a change of view from a change in data.",

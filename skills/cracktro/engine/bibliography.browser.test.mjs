@@ -1,7 +1,44 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { externalSlideLinks, inspectSlideCredits, launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
+
+test("automatic bibliography has a focused spatial preview before entry without changing its index", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const files = new Set(["bibliography.browser.fixture.html", "bibliography.browser.fixture.js", "runtime.js", "spatial.js", "pdf.js"]);
+  const server = createServer(async (req, res) => {
+    const name = new URL(req.url, "http://localhost").pathname.slice(1);
+    if (!files.has(name)) { res.writeHead(404).end(); return; }
+    res.setHeader("Content-Type", name.endsWith(".html") ? "text/html" : "text/javascript");
+    try { res.end(await readFile(new URL(`./${name}`, import.meta.url))); }
+    catch { res.writeHead(500).end(); }
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1280, height: 720 } });
+  const url = `http://127.0.0.1:${server.address().port}/bibliography.browser.fixture.html`;
+  await page.goto(`${url}?noIndex&layout=spatial#first`);
+  const preview = page.locator('.cr-bib-auto [data-cr-part="visual"]');
+  await preview.waitFor();
+  assert.equal(await page.locator('.cr-bib-auto [data-cr-part="title"]').textContent(), "Bibliography");
+  assert.equal(await preview.evaluate(el => getComputedStyle(el).opacity), "1");
+  assert.ok(await preview.evaluate(el => { const r = el.getBoundingClientRect(); return r.width > 20 && r.height > 20; }));
+  assert.equal(await page.locator(".cr-bib-auto .cr-bib-item").count(), 0, "preview exists before index entry");
+  await page.locator('[data-preview="bibliography"]').click();
+  await page.locator(".cr-bib-auto.active .cr-bib-item").first().waitFor();
+  assert.equal(await page.locator(".cr-bib-auto .cr-bib-item").count(), 2);
+  assert.equal(await page.locator(".cr-bib-preview").evaluate(el => getComputedStyle(el).opacity), "0");
+  await page.evaluate(() => deck.setLayout("grid"));
+  assert.equal(await page.locator(".cr-bib-preview").evaluate(el => getComputedStyle(el).opacity), "0");
+  assert.equal(await page.locator(".cr-bib-auto [data-bibliography-downloads] a").count(), 2);
+  await page.goto(`${url}?noIndex&view=reading#bibliography`);
+  assert.equal(await page.locator(".cracktro-reader .cr-bib-item").count(), 2);
+});
 
 test("credit lint catches shared targets and overlapping text, ignoring hidden credits", async t => {
   let chromium;

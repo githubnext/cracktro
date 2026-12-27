@@ -7,6 +7,7 @@
   "sighting.hidden.detail": "In this example, the intervening rise blocks the view.",
   "sighting.visible": "8 km: visible",
   "sighting.visible.detail": "In this example, higher ground lifts the column above the rise.",
+  "sighting.map": "Compare both positions through a telescope (3D)",
   "sighting.foot": "Schematic reconstruction; distances and time are estimates, not a confirmed route or viewpoint.",
   "sighting.alt": "An illustrative cutaway from a French observation point across a rise to a Prussian column. The heights are exaggerated and not surveyed.",
   "sighting.say": "A more distant column can appear above a rise that hides a nearer one. Try both distances.",

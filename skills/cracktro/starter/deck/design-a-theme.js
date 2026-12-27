@@ -66,11 +66,12 @@ window.CracktroDeck.slide({
     .ct-th-tile:nth-child(2) > *, .ct-th-tile:nth-child(2) i { transition-delay: .15s; }
     .ct-th-tile:nth-child(3) > *, .ct-th-tile:nth-child(3) i { transition-delay: .3s; }
     .ct-th-tile:nth-child(4) > *, .ct-th-tile:nth-child(4) i { transition-delay: .45s; }
+    .ct-th-preview { position: absolute; left: 500px; top: 200px; width: 640px; height: 300px; opacity: 0; pointer-events: none; }
     @media (prefers-reduced-motion: reduce) {
       .slide.active .ct-th-glow { transform: none; }
     }
   `,
-  build: ({ h, THEME, BANDS, SKINS, kbd, head, em, at, steps }) => {
+  build: ({ h, s, THEME, BANDS, SKINS, kbd, head, em, at, steps }) => {
     const P = SKINS.projector;
     // Runtime defaults a band theme here leaves unset (runtime.js DEFAULT_THEME and the :root --ui-accent)
     const BASE = { pattern: "grid", glow: 1, drift: 1 };
@@ -141,6 +142,16 @@ window.CracktroDeck.slide({
     );
     const BAND_IDS = ["features", "build", "move", "show"].filter(g => THEME[g] && BANDS[g]);
     const tiles = BAND_IDS.map(g => h("div", { class: "ct-th-tile", ...vars(g, 0.25) }, ...layers(g, 0.25), h("span", {}, BANDS[g][0]), h("i", {})));
+    const preview = s("svg", { class: "ct-th-preview", viewBox: "0 0 640 300", "aria-hidden": "true", "data-cr-preview": "visual" },
+      s("rect", { x: 16, y: 70, width: 170, height: 160, rx: 20, fill: "#0d1117", stroke: "var(--ac)", "stroke-width": 4 }),
+      s("text", { x: 101, y: 116, fill: "#f0f6fc", "font-family": "var(--mono)", "font-size": 24, "text-anchor": "middle" }, "SKIN"),
+      ["#f0f6fc", P.tokens["--ui-accent"], THEME.build.accent[0]].map((fill, i) =>
+        s("circle", { cx: 61 + i * 40, cy: 167, r: 14, fill })),
+      s("path", { d: "M186 150 H256 M256 62 V238 M256 62 H300 M256 121 H300 M256 180 H300 M256 238 H300", fill: "none", stroke: "var(--ac)", "stroke-width": 4 }),
+      BAND_IDS.map((g, i) => s("g", {},
+        s("rect", { x: 302, y: 40 + i * 59, width: 306, height: 44, rx: 10, fill: rgb(THEME[g].base), stroke: THEME[g].accent[0], "stroke-width": 3 }),
+        s("circle", { cx: 328, cy: 62 + i * 59, r: 8, fill: THEME[g].accent[0] }),
+        s("text", { x: 350, y: 70 + i * 59, fill: "#f0f6fc", "font-family": "var(--sans)", "font-size": 23 }, g[0].toUpperCase() + g.slice(1)))));
     const now = h("b", {});
     const right = h(
       "div",
@@ -153,6 +164,7 @@ window.CracktroDeck.slide({
       "section",
       { class: "slide ct build" },
       head("Build · themes", ["One data entry ", em("restyles"), " the whole deck"], `Press → to apply the ${P.title} entry to this slide, one key at a time.`),
+      preview,
       h(
         "div",
         { class: "ct-th" },
