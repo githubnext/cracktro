@@ -1539,6 +1539,7 @@ export function lintDeck(deck, slides, options = {}) {
 
   const mainDeckFile = join(deckDir, "deck.js");
   let deckLightScheme = false;
+  let inheritedDarkCanvas = false;
   let sharedReducedMotion = "";
   if (existsSync(mainDeckFile)) {
     const mainSource = readFileSync(mainDeckFile, "utf8");
@@ -1553,11 +1554,33 @@ export function lintDeck(deck, slides, options = {}) {
           : (firstArg && mainApiCtx.objectDefs.get(firstArg.text)) ?? null;
         const schemeVal = staticStringFromTokens(createObj?.props.get("scheme")?.tokens);
         if (schemeVal === "light") deckLightScheme = true;
+        const skinName = staticStringFromTokens(createObj?.props.get("skin")?.tokens);
+        const skins = createObj?.props.get("skins")?.tokens;
+        const skinsObj = skins?.[0]?.text === "{" ? objectProperties(skins, 0) : null;
+        const selected = skinsObj?.props.get(skinName)?.tokens;
+        const skinObj = selected?.[0]?.text === "{" ? objectProperties(selected, 0) : null;
+        const skinScheme = skinObj?.props.get("scheme")?.tokens;
+        inheritedDarkCanvas = schemeVal !== "light" && skinScheme?.length === 1 &&
+          skinScheme[0].text === "undefined" && !skinObj.props.has("dark");
       }
     }
     // Lint top-level shared CSS in deck.js (`const css = \`...\`` or `css: \`...\``)
     for (let i = 0; i < mainTokens.length - 2; i++) {
       if (mainTokens[i].text === "css" && (mainTokens[i + 1]?.text === "=" || mainTokens[i + 1]?.text === ":") && mainTokens[i + 2]?.string) {
+        if (inheritedDarkCanvas) {
+          for (const rule of parseCssBlocks(mainTokens[i + 2].staticText).rules) {
+            const declarations = parseDeclarations(rule.body);
+            const background = declarations.get("background") ?? declarations.get("background-color");
+            if (background && splitSelectors(rule.selector).some(selector => /(?:^|[\s>+~])(?:section)?\.slide(?:\.[\w-]+)*$/.test(selector)) &&
+                !/^(?:transparent|none|inherit|initial|unset)$/i.test(background)) {
+              addFinding(findings, {
+                rule: "css/slide-canvas-theme", severity: "warning", file: mainDeckFile,
+                line: mainTokens[i + 2].line - 1 + rule.line,
+                message: "slide background with an inherited dark canvas: check that the selected skin's dark theme matches the slide at non-16:9 sizes",
+              });
+            }
+          }
+        }
         const res = lintCssBlock(mainTokens[i + 2].staticText, {
           file: mainDeckFile,
           animations,

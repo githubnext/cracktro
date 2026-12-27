@@ -1,5 +1,5 @@
 ---
-keywords: theme design, custom skin, styling, example, verification
+keywords: theme design, custom skin, styling, canvas background, letterboxing, dark mode, verification
 ---
 
 # Design a Cracktro skin
@@ -18,6 +18,12 @@ Follow [skin rules](theme.md). Check [shipped skins](theme-skins.md) and
    - `bands: { <group>: {...} }` applies to one band.
 
    Prefer `dark` over `band`, so light concept bands (mindset, trust) keep their readable grey.
+   The background canvas extends beyond the slide on non-16:9 screens. If slide CSS paints an opaque
+   background, coordinate it with the skin's `dark.base` and `light.base` and its pattern and glow in
+   both schemes; changing a slide's CSS alone does not change the surrounding canvas.
+   The static `css/slide-canvas-theme` warning flags a common case: a `.slide` background with a
+   selected inline skin that clears its inherited scheme without defining `dark`. It cannot verify
+   inherited themes or all CSS forms; review the canvas even if no warning appears.
 
    | Field | Value |
    |---|---|
@@ -81,7 +87,7 @@ paper: {
 
 ## Verify
 
-1. Follow `SKILL.md` Preview loop. Capture `.stage`: `http://127.0.0.1:4329/cracktro/?skin=<name>#security` (dark), `#stop-manually-translating-intent-into-code` (light), title slide.
+1. Follow `SKILL.md` Preview loop. Capture `.stage`: `http://127.0.0.1:4329/cracktro/?skin=<name>#security` (dark), `#stop-manually-translating-intent-into-code` (light), title slide. Also inspect the full viewport at a non-16:9 size in both schemes so the exposed canvas and slide background agree with the intended design.
 2. T and Shift+T → toast title/summary, matching `document.documentElement.dataset.skin`, share dialog (S) Theme link with `skin=<name>`.
 3. `getComputedStyle(document.documentElement).getPropertyValue("--display")` (and `--sans`, `--mono`, `--ui-accent`) and `CracktroDeck.font("mono")` resolve as designed.
 4. Enable sound (M), cross bands. Match music, wave and echo to brief.
