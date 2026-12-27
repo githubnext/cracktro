@@ -63,8 +63,8 @@ data: demos/tempo-tracking/bibliography.csl.json
 
 total: 86.4
 scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: 1b33dbae4cca
+fingerprint: b38f20661ec0
 rubric: 3
 ranked: 2026-12-27
-why: The old fan lands at 9 for all three speeds, but the smaller new fan has no tempo labels and looks like the same three neighboring choices.
-fix: Juxtaposition: “Only the old pointer can change speed mid-beat” — label the new rows by tempo and show the forced single edge beside the old fan before revealing beat entry.
+why: The old pointer has three clear destinations; the smaller new grid compresses the forced move before the fork.
+fix: Juxtaposed traces: enlarge the new path and mark beat entry.

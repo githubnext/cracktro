@@ -60,8 +60,8 @@ data: demos/tempo-tracking/bibliography.csl.json
 
 total: 97
 scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 7ad28640be64
+fingerprint: bc72b4825c88
 rubric: 3
 ranked: 2026-12-27
-why: One arrow forces 24 to 25 at 120; only then do two arrows enter beat two at position 1. The detached diamond and narration separate evidence from permission.
-fix: Flow diagram: “The clock must reach 25 before it can switch” — keep the single edge highlighted while drawing the fork.
+why: One more frame before the fork states the constraint. The forced path then splits independently of the click toggle.
+fix: Flow diagram: retain the click toggle and name beat entry at the fork.

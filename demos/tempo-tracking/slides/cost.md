@@ -59,8 +59,8 @@ docs: demos/tempo-tracking/refresh/cost.md
 
 total: 86.4
 scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: c0a96eed23f5
+fingerprint: 38ab34d6b68b
 rubric: 3
 ranked: 2026-12-27
-why: More ticks against fewer filled strips makes the tradeoff visible. Equal strip lengths at 100 frames require counting rows, and the scale resets between trackers. The count is not runtime.
-fix: Bar chart: “More tempos still require fewer move checks” — use one length per graph on a fixed scale within each tracker and reveal predecessor counts separately.
+why: After the transition comparison the tempo ticks and nine-to-one work strips answer the cost question. The narration distinguishes counts from timing, but the wrapped strips slow comparison.
+fix: Contrast: use aligned lengths and defer predecessor arithmetic.

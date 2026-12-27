@@ -60,8 +60,8 @@ docs: demos/tempo-tracking/refresh/scores.md
 
 total: 95.5
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: 0f612f4ddae4
+fingerprint: 155ebec597ff
 rubric: 3
 ranked: 2026-12-27
-why: One inverted pulse among 33 makes the Ballroom exception unmistakable. The Greek significance result appears before its own reveal, competing with the flexible decline; the extra run is properly excluded.
-fix: Progressive reveal: “Ballroom flexible continuity is the lone main decline” — delay Greek significance until its turn and keep the 55-tempo result outside the pulse train.
+why: The single inverted pulse locates the exception instantly. The auxiliary run competes for attention on the hold.
+fix: Anomaly reveal: expose the auxiliary comparison on demand.

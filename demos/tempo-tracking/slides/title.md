@@ -50,10 +50,10 @@ docs: bibliography.csl.json
 
 #### Rank
 
-total: 86.4
-scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: bfd4531ec6f7
+total: 74.2
+scores: thesis 1, arc 2, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 3fc9dd288ade
 rubric: 3
 ranked: 2026-12-27
-why: The waveform pins the observation to 24 and leaves an inviting empty next slot; the paper title competes with the prediction rather than stating the point.
-fix: Predict-reveal: “A loud click tests the clock’s next move” — put the paper title in the source line and keep the empty slot.
+why: The paper title competes with the question. The spike aligned to 24 and the empty next slot support an initial prediction with a Not sure option, but the hidden state still needs explanation.
+fix: Predict-reveal: distinguish what the tracker hears from what it guesses before inviting the vote.

@@ -59,8 +59,8 @@ docs: bibliography.csl.json
 
 total: 86.4
 scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 7fdb6574072b
+fingerprint: d37c3f8b9663
 rubric: 3
 ranked: 2026-12-27
-why: The cursor at 26 lands in a gap above a real dot, making existence clear without implying reachability. Bar totals compete with the within-beat comparison.
-fix: Unit chart: “Only the slower beat has a position 26” — bracket the five extra dots before showing bar totals.
+why: The gap above 26 makes unequal beat lengths visible, but the heading does not state the discovery.
+fix: Aligned unit chart: A slower beat holds more frames. Defer bar totals.
