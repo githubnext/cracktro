@@ -6,7 +6,7 @@ illustrative
 
 #### Summary
 
-The flow preset shows how a link can carry more data without moving packets faster. One animation graph channel controls both the packet lengths and an HTML throughput meter.
+The flow preset shows how a link can carry more data without moving packets faster. One animation graph channel controls both the packet lengths and an HTML throughput meter. A static packet-lane illustration previews the flow before the shader starts.
 
 #### Keywords
 

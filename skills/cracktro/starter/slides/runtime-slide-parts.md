@@ -30,3 +30,4 @@ techniques: code-listing, illustration
 composition: juxtaposed
 animation: none
 devices: highlight, annotation
+continuity: The spatial pane illustrates eight separate reads versus one shared read across the same eight rows.

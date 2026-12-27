@@ -5936,6 +5936,8 @@
     font: 600 ${W * .026}px/1.2 var(--display); font-variation-settings: normal; letter-spacing: 0; text-transform: none; }
   .slide.cr-bib-auto [data-bibliography-downloads] { font: 500 ${W * .012}px/1 var(--cr-bib-font); }
   .slide.cr-bib-auto [data-bibliography-index] { max-height: none; }
+  .slide.cr-bib-auto .cr-bib-preview { position: absolute; left: 32%; top: 28%; width: 36%; height: 48%;
+    opacity: 0; pointer-events: none; }
   .slide.cr-bib-auto .cr-bib-index { font: 400 ${W / 66}px/1.45 var(--cr-bib-font); }
   .slide.cr-bib-auto .cr-bib-item + .cr-bib-item { border-top-color: #3d444d; }
   body.light .slide.cr-bib-auto .cr-bib-item + .cr-bib-item { border-top-color: #d1d9e0; }
@@ -8403,6 +8405,8 @@
       autoBibliography = appendReference("Bibliography", h("section", { class: "slide cr-bib-auto" },
         h("header", {}, h("h2", {}, "Bibliography"),
           h("nav", { "data-bibliography-downloads": "", "aria-label": "Citation downloads" })),
+        svgElement("svg", { class: "cr-bib-preview", "data-cr-preview": "visual", "aria-hidden": "true", viewBox: "0 0 240 180", fill: "none", stroke: "currentColor", "stroke-width": "5", "stroke-linecap": "round", "stroke-linejoin": "round" },
+          svgElement("path", { d: "M32 29h176v122H32z M52 54h18v18H52z M85 56h98 M85 70h68 M52 96h18v18H52z M85 98h98 M85 112h68" })),
         h("div", { "data-bibliography-index": "" })));
     }
     /** @returns {CracktroDeck.Ontology | null} */

@@ -3,6 +3,7 @@
 #### Summary
 
 A skin is one data entry in SKINS; its background, chrome, type and sound keys restyle every band at once with no slide code changed, and T switches skins live.
+The spatial preview isolates that one-to-many relationship as a skin palette connected to the bands.
 
 #### Keywords
 

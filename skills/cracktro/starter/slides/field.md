@@ -8,6 +8,8 @@ illustrative
 
 A declarative shader graph builds two hills from distances and draws contours at intervals of 0.1. Raising the highlighted level past the saddle splits a single outline into two loops.
 
+The spatial preview uses a static illustrative contour map so both peaks and the split high contour are visible before the shader starts.
+
 #### Keywords
 
 shader graph, composition, distance, gradient, contours, isoline, height, saddle, analytic field

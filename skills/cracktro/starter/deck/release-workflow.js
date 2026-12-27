@@ -31,11 +31,13 @@ window.CracktroDeck.slide({
     .ct-rw-chips span { padding: 3px 10px; border-radius: 8px; background: #010409; border: 1px solid #30363d; font: 400 18px/1.4 var(--mono); color: #c9d1d9; }
     .ct-rw-stop { margin-top: 6px; font: 500 17px/1.3 var(--mono); color: #ff7b72; }
     .ct-rw-note { margin: 0 0 0 12px; font: 400 16px/1.4 var(--mono); letter-spacing: .04em; color: #9198a1; }
+    .ct-rw-preview { position: absolute; left: 27%; top: 32%; width: 46%; height: 35%; opacity: 0; pointer-events: none; }
+    .ct-rw-preview text { fill: #f0f6fc; font: 600 25px var(--mono); }
     @media (prefers-reduced-motion: reduce) {
       .ct-rw [data-step], .ct-rw .cr-reveal-item.cr-reveal-future, .ct-rw-ln, .ct-rw-stage { --cr-tween: none; transform: none; }
     }
   `,
-  build: ({ h, head, em, at, steps }) => {
+  build: ({ h, s, head, em, at, steps, preview }) => {
     // data-k lists the steps at which a YAML line lights: 1 dispatch, 2 tests gate, 3 release job, 4 published release.
     const ln = (on, ...parts) => h("div", { class: "ct-rw-ln", "data-k": on }, ...parts);
     const chips = (...items) => h("div", { class: "ct-rw-chips" }, ...items.map(t => h("span", {}, t)));
@@ -50,7 +52,7 @@ window.CracktroDeck.slide({
         { class: "ct-rw" },
         h(
           "div",
-          { class: "ct-rw-yml", "data-cr-preview": "visual" },
+          { class: "ct-rw-yml" },
           h("div", { class: "ct-rw-name" }, h("code", {}, ".github/workflows/release.yml"), h("span", {}, "excerpt")),
           ln("1", h("b", {}, "on:"), " workflow_dispatch"),
           ln("1", "  bump: ", h("b", {}, "patch | minor | major")),
@@ -77,6 +79,24 @@ window.CracktroDeck.slide({
         )
       )
     );
+    el.append(preview(s("svg", {
+      class: "ct-rw-preview", viewBox: "0 0 640 280",
+      role: "img", "aria-label": "A manual dispatch passes a test gate before a release can be tagged.",
+    },
+      s("g", { fill: "none", stroke: "#9198a1", "stroke-width": 5, "stroke-linecap": "round", "stroke-linejoin": "round" },
+        s("path", { d: "M175 110 H239 M225 96 L239 110 L225 124 M401 110 H465 M451 96 L465 110 L451 124" }),
+        s("rect", { x: 32, y: 58, width: 143, height: 104, rx: 18 }),
+        s("rect", { x: 239, y: 58, width: 162, height: 104, rx: 18 }),
+        s("path", { d: "M482 58 H576 L611 93 V136 L576 162 H482 Z" })
+      ),
+      s("g", { fill: "none", stroke: "#7ee2a8", "stroke-width": 8, "stroke-linecap": "round", "stroke-linejoin": "round" },
+        s("path", { d: "M76 110 H131 M117 96 L131 110 L117 124 M286 108 L310 130 L354 86" })
+      ),
+      s("circle", { cx: 566, cy: 110, r: 8, fill: "var(--ac)" }),
+      s("text", { x: 103, y: 207, "text-anchor": "middle" }, "Dispatch"),
+      s("text", { x: 320, y: 207, "text-anchor": "middle" }, "Tests"),
+      s("text", { x: 546, y: 207, "text-anchor": "middle" }, "Tag")
+    ), "visual"));
     const st = steps(el, 4);
     return {
       id: "release-workflow",

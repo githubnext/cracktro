@@ -7,6 +7,7 @@ illustrative
 #### Summary
 
 A gh-aw workflow written in Markdown types itself in, then compiles into its lock file in a second panel. Each press links one block to the job it becomes: the prompt to a read-only agent job, and safe outputs to a separate job, the only one allowed to write. The scene is data for engine/kinetic.js, which animates typing, splits, focus, connectors and notes between beats.
+The cold spatial pane illustrates the Markdown-to-lock-file transformation before the scene loads; the live grid keeps the animated code panels.
 
 #### Keywords
 

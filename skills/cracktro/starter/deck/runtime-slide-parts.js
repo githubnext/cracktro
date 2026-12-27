@@ -16,8 +16,9 @@ window.CracktroDeck.slide({
     .ct-rp-status { display: flex; justify-content: space-between; gap: 20px; margin-top: 16px; font: 500 20px/1.4 var(--mono); }
     .ct-rp-count { color: var(--ac); }
     .ct-rp-proof { margin: 0; color: #c9d1d9; }
+    .ct-rp-spatial { position: absolute; left: 500px; top: 200px; width: 400px; height: 360px; opacity: 0; pointer-events: none; }
   `,
-  build: ({ h, head, card, em, compare }) => {
+  build: ({ h, s, head, card, em, compare }) => {
     const count = h("span", { class: "ct-rp-count" });
     const proof = h("p", { class: "ct-rp-proof" });
     const preview = h("div", { class: "ct-rp-compare" });
@@ -49,8 +50,24 @@ window.CracktroDeck.slide({
         'const comparison = ',
         h("b", {}, "CracktroDeck.compare"),
         '(target, {\n  sides: [before, after],\n  extra: ["Benchmark evidence"],\n  onStep: showDeckOwnedBeat,\n});'));
+    const diagram = s("svg", { class: "ct-rp-spatial", viewBox: "0 0 400 360", "aria-hidden": "true", "data-cr-preview": "visual" },
+      s("g", { fill: "none", stroke: "var(--ac)", "stroke-width": 4 },
+        s("path", { d: "M78 83 V120 M113 83 V120 M148 83 V120 M183 83 V120 M218 83 V120 M253 83 V120 M288 83 V120 M323 83 V120" }),
+        s("path", { d: "M200 255 V275 M78 275 H323 M78 275 V300 M113 275 V300 M148 275 V300 M183 275 V300 M218 275 V300 M253 275 V300 M288 275 V300 M323 275 V300" })),
+      s("g", { fill: "var(--ac)" },
+        Array.from({ length: 8 }, (_, i) => s("rect", { x: 63 + i * 35, y: 48, width: 30, height: 35, rx: 5 })),
+        s("rect", { x: 135, y: 220, width: 130, height: 35, rx: 5 })),
+      s("g", { fill: "none", stroke: "var(--ac)", "stroke-width": 3 },
+        [120, 300].map(y => Array.from({ length: 8 }, (_, i) =>
+          s("rect", { x: 63 + i * 35, y, width: 30, height: 35, rx: 5 })))),
+      s("g", { fill: "currentColor", "font-size": 23, "font-family": "var(--sans)", "font-weight": 600, "text-anchor": "middle" },
+        s("text", { x: 200, y: 29 }, "Before · 8 reads"),
+        s("text", { x: 200, y: 185 }, "8 candidate rows"),
+        s("text", { x: 200, y: 210 }, "After · 1 shared read"),
+        s("text", { x: 200, y: 357 }, "8 candidate rows")));
     const el = h("section", { class: "slide ct build ct-rp" },
       head("Build · compare", ["Keep both states; ", em("step the focus")], "Use → to focus each side, then reveal the deck-owned benchmark beat."),
+      diagram,
       h("div", { class: "ct-rp-body" },
         code,
         h("div", {}, preview, h("div", { class: "ct-rp-status" }, count, proof))));

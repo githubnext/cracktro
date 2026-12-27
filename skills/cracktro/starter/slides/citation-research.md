@@ -25,10 +25,11 @@ ALCE, ELI5, citation quality, research, footer, Gao, supporting
 slide-type: data
 analytical-intent: part-to-whole
 narrative-pattern: contextualization
-techniques: big-number, code-listing
+techniques: big-number, code-listing, illustration
 composition: juxtaposed
 animation: staged-transition, progressive-reveal
 devices: annotation
+continuity: The spatial preview pairs the title with an illustration of a supported citation and a gap in support.
 
 #### Bibliography
 

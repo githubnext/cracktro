@@ -29,3 +29,4 @@ techniques: flow-diagram, code-listing, custom:linked-highlight
 composition: juxtaposed
 animation: progressive-reveal
 devices: highlight, annotation
+continuity: The spatial preview distills the dispatch, test gate and tag into a static path; the grid retains the detailed workflow and builds.

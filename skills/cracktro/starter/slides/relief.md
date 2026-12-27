@@ -6,7 +6,7 @@ illustrative
 
 #### Summary
 
-Cracktro3D draws the contour map as a mesh. A native vertex shader stretches the vertical axis while a fragment shader keeps the contour interval fixed. The animation graph controls the camera and vertical scale.
+Cracktro3D draws the contour map as a mesh. A native vertex shader stretches the vertical axis while a fragment shader keeps the contour interval fixed. The animation graph controls the camera and vertical scale. The spatial spread previews the two peaks and their saddle as a static oblique illustration before entering the scene.
 
 #### Keywords
 

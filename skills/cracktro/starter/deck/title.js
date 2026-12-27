@@ -49,7 +49,7 @@ window.CracktroDeck.slide({
     const content = intro.graph.content;
     const { command, cues, copy: feedback, generate, present } = content;
     const enabled = window.location?.protocol !== "file:" && !window.CracktroDeck.reducedMotion?.();
-    const mona = s("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" }, window.CracktroDeck.aw.icons.github.map(d => s("path", { d })));
+    const mona = s("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false", "data-cr-preview": "visual" }, window.CracktroDeck.aw.icons.github.map(d => s("path", { d })));
     const repo = h(
       "a",
       {
@@ -60,7 +60,7 @@ window.CracktroDeck.slide({
         "aria-label": `${content.repo} on GitHub`,
       },
       mona,
-      content.repo
+      h("span", {}, content.repo)
     );
     const snapshot = h("span", { class: "ct-title-stars ct-title-stars-snapshot" }, content.snapshot);
     const stars = h("span", { class: "ct-title-stars ct-title-stars-live" });
@@ -127,7 +127,7 @@ window.CracktroDeck.slide({
         "section",
         { class: `slide ct ct-title home${enabled ? " ct-title-graph" : ""}` },
         h("div", { class: "kicker" }, content.kicker),
-        h("h1", {}, letters(TITLE, "l-grad")),
+        h("h1", { "data-cr-preview": "title" }, letters(TITLE, "l-grad")),
         h("p", { class: "ct-title-slogan" }, content.slogan),
         h("dl", { class: "ct-title-path" }, beats),
         cue,

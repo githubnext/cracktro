@@ -188,6 +188,10 @@ current. Track Pages separately.
    Include [indirect effects](setup-verify.md#required-impacted-slide-mosaic).
    New deck or global change: omit ids. Inspect PNG for pace, variety, consistency,
    missing/blank slides. Still review slides and steps; recapture details at full resolution.
+   Also run `node <skill-dir>/verify/spatial.mjs <deck-url>` and report the
+   [spatial pane quality](mechanics-spatial.md#validate-both-layouts) metric.
+   Review every spread: each pane needs its title and a focused graphic, not a
+   miniature slide. Fix missing or dense parts; explain any heuristic false positives.
    Fix, regenerate, hand off local path. Never commit captures.
    Missing browser: report blocked.
    Compare the [whole experience](creative-direction.md#review-the-complete-experience)
