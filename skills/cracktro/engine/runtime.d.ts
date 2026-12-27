@@ -16,8 +16,10 @@ interface Window {
       slides: CracktroDeck.Slide[]; width: number; height: number; stage: HTMLElement; toolbar: HTMLElement;
       reading?: CracktroDeck.ReadingIndex; spatial?: CracktroDeck.SpatialConfig;
       theme(group: string): CracktroDeck.Theme;
-      previewElement(index: number): HTMLElement;
+      previewElement(index: number, pixels?: number): HTMLElement;
+      thumbnailFor(index: number, pixels: number): HTMLElement | undefined;
       releasePreview(index: number): void;
+      disposePreview(el: HTMLElement): void;
       heading(slide: CracktroDeck.Slide): string;
       locked(slide: CracktroDeck.Slide): boolean;
       select(index: number): void;
@@ -226,13 +228,17 @@ declare namespace CracktroDeck {
       [field: string]: unknown;
     };
   }
+  interface SearchEntry { title: string; body: string; notes: string }
   /** `steps[k - 1]` describes in-slide step k (slides.md `#### Steps`), announced when the step settles. */
   type ReadingIndex = Record<string, ReadingSlide & {
     heading: string; needsDetail?: boolean; captions?: string[]; steps?: string[];
+    search?: SearchEntry;
     preview?: {
       motif: "burst" | "split" | "path" | "code" | "orbit" | "branch" | "wave";
       headline?: string; caption?: string;
       establishing?: boolean; interactive?: boolean; dense?: boolean;
+      /** Generated deck-relative preview candidates, ordered by increasing pixel width. */
+      thumbnail?: { src: string; width: number }[];
     };
     bibliography?: Citation[];
     /** Generated BibTeX entries keyed by the slide's cited reference IDs. */
@@ -1227,6 +1233,8 @@ declare namespace CracktroDeck {
     /** Resolves after resources and fonts; null for an unlocalized deck. Rejects on invalid or failed resources. */
     localization: Promise<LocalizationController | null>;
     slides: Slide[];
+    /** Snapshot a built slide's searchable text for offline publication, without entering it. */
+    searchEntry(id: string): SearchEntry | undefined;
     rows: Row[];
     /** Local learner progress and competency-linked activities; it never gates presentation navigation. */
     learning: LearningApi;

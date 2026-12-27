@@ -2786,6 +2786,26 @@ test("--stage publishes a deck whose layout serve is the deck itself at the stag
   assert.ok(!existsSync(join(dir, "_site/cracktro")));
 });
 
+test("@browser --stage --thumbnails enriches standalone reading and captions without editing sources", async t => {
+  const { preflightBrowser } = await import("./verify/preflight.mjs");
+  const browser = await preflightBrowser();
+  if (!browser.ok) return t.skip(browser.error);
+  const root = fixture(t);
+  const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, "--dir", "talk", ...args], { cwd: root });
+  run("--minimal", "--title", "Staged visuals");
+  const index = join(root, "talk/index.html");
+  writeFileSync(index, readFileSync(index, "utf8").replace('src="./captions.js"', 'src="./reading.js"'));
+  run("--stage", "site", "--page", "/", "--offline", "--thumbnails");
+  const data = name => JSON.parse(readFileSync(join(root, "site", name), "utf8").match(/= (\{[\s\S]*\});/)[1]);
+  const reading = data("reading.js");
+  const { preview } = reading.title;
+  assert.deepEqual(preview.thumbnail, data("captions.js").reading.title.preview.thumbnail);
+  assert.ok(existsSync(join(root, "site", preview.thumbnail[0].src)));
+  assert.match(reading["first-idea"].search.body, /Replace this with the first point/);
+  assert.match(reading["first-idea"].search.notes, /What: Your first idea\./);
+  assert.ok(!existsSync(join(root, "talk/thumbnails")));
+});
+
 test("scaffold syncs a changed layout URL into existing talk-page JSON-LD before publishing", async t => {
   const root = fixture(t), dir = join(root, "talk");
   const localUrl = "http://localhost:8000/cracktro/";

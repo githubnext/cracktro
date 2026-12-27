@@ -157,6 +157,7 @@ test("generated spreads navigate one story without starting the other scenes", a
       "off-spread, unvisited modules keep only their routing shells on stage");
     await page.keyboard.press("Space");
     assert.equal(await panel.getAttribute("data-cr-panel"), "feature-stage");
+    assert.equal(await page.locator("[data-cr-frame]").count(), 1, "focused cuts omit offscreen panels");
     assert.deepEqual(await position(), start, "zoom in on the selected deep link without navigating");
     for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
     const entry = await position();
@@ -257,19 +258,32 @@ test("generated spreads navigate one story without starting the other scenes", a
       await tab.goto(`${url}?layout=spatial#${id}`);
       const preview = tab.locator(`[data-preview="${id}"]`);
       await preview.waitFor();
-      const viewer = await tab.locator(selector).elementHandle();
-      assert.ok(!await viewer.isVisible(), `${id} must not leak into the spread`);
-      assert.equal((await viewer.boundingBox()).width, 455, "the camera still measures the full viewport");
+      assert.ok(!await tab.locator(selector).isVisible(), `${id} must not leak into the spread`);
       await preview.click();
       await tab.locator(`[data-cr-panel="${id}"] .cr-head`).waitFor();
+      const viewer = await tab.locator(selector).elementHandle({ timeout: 30000 });
+      assert.equal((await viewer.boundingBox()).width, 455, "the camera still measures the full viewport");
       assert.equal(await tab.locator(".cr-spatial-mat:visible").count(), 0, `${id} should have no opaque paper`);
       assert.ok(await viewer.evaluate(el => el.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2))),
         `${id} must receive pointer input through the slide`);
       await tab.getByRole("button", { name: "Whole spread" }).click();
       await preview.waitFor();
       assert.ok(!await viewer.isVisible());
+      if (id === "feature-graph") {
+        assert.ok(await viewer.evaluate(el => !el.isConnected), "overview releases the WebGL viewer");
+        await tab.keyboard.press("ArrowRight");
+        assert.equal(await tab.locator(selector).count(), 0);
+        await tab.keyboard.press("ArrowLeft");
+      }
       await preview.click();
-      assert.ok(await viewer.isVisible(), "reopening uses the same viewer");
+      await tab.locator(selector).waitFor({ timeout: 30000 });
+      if (id === "feature-city") assert.ok(await viewer.isVisible(), "reopening uses the same city");
+      else {
+        await tab.getByRole("button", { name: "Whole spread" }).click();
+        await tab.keyboard.press("i");
+        await mode(tab, "grid");
+        await tab.locator(selector).waitFor({ timeout: 30000 });
+      }
     }
   });
 
@@ -391,15 +405,16 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.clock.runFor(400);
     const approach = await boxes();
     await tab.clock.runFor(600);
-    const close = await boxes();
-    between(opening, approach, close);
     const fullStage = async id => {
       assert.deepEqual(await tab.locator(`[data-cr-panel="${id}"]`).boundingBox(), await tab.locator(".stage").boundingBox());
       assert.equal(await tab.locator(".cr-spatial-mat:visible").count(), 0);
+      assert.equal(await tab.locator("[data-cr-frame]").count(), 1);
+      assert.equal(await tab.locator(".stage > [data-cr-pending] > :not(h2)").count(), 0);
     };
     await fullStage("features");
     await tab.keyboard.press("Alt+ArrowRight");
-    assert.deepEqual(await boxes(), close, "tracking starts at the previous shot");
+    const pair = await boxes();
+    assert.equal(pair.length, 2, "tracking starts with only the two relevant panels");
     await tab.clock.runFor(300);
     const out = await boxes();
     await tab.clock.runFor(300);
@@ -407,46 +422,50 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.clock.runFor(600);
     const into = await boxes();
     await tab.clock.runFor(1300);
+    assert.equal(await tab.locator("[data-cr-panel]").getAttribute("data-cr-panel"), "feature-demos");
+    await fullStage("feature-demos");
+    await tab.keyboard.press("Alt+ArrowRight");
+    const departure = await boxes();
+    await tab.clock.runFor(1200);
+    const across = (await tab.locator('[data-cr-frame="feature-demos"]').boundingBox()).width / departure[0][2];
+    assert.ok(across > .5 && across < .8, "crossing a row should not zoom all the way back to the spread");
+    await tab.clock.runFor(1300);
+    await tab.keyboard.press("Alt+ArrowLeft");
+    await tab.clock.runFor(2500);
+    await fullStage("feature-demos");
+    await tab.keyboard.press("Alt+ArrowLeft");
     const destination = await boxes();
     const stage = await tab.locator(".stage").boundingBox();
-    for (const [i, rect] of twoShot.entries()) {
-      assert.ok(out[i][2] < close[i][2] && rect[2] < out[i][2], `panel ${i} pulls back before the pan`);
+    for (const [i, rect] of twoShot.slice(0, 2).entries()) {
+      assert.ok(out[i][2] < pair[i][2] && rect[2] < out[i][2], `panel ${i} pulls back before the pan`);
       assert.ok(rect[2] < into[i][2] && into[i][2] < destination[i][2], `panel ${i} pushes in on arrival`);
-      const pullback = rect[2] / Math.min(close[i][2], destination[i][2]);
+      const pullback = rect[2] / Math.min(pair[i][2], destination[i][2]);
       assert.ok(pullback > .8 && pullback < .95, `neighboring panels only need a gentle pullback, got ${pullback}`);
-      assert.ok(Math.abs(rect[2] / close[i][2] - twoShot[0][2] / close[0][2]) < .001, "one camera for every panel");
+      assert.ok(Math.abs(rect[2] / pair[i][2] - twoShot[0][2] / pair[0][2]) < .001, "one camera for every panel");
     }
     for (const [x, y, w, h] of twoShot.slice(0, 2)) {
       assert.ok(x + w / 2 >= stage.x && x + w / 2 <= stage.x + stage.width &&
         y + h / 2 >= stage.y && y + h / 2 <= stage.y + stage.height, "both subjects stay in sight at the handoff");
     }
-    assert.equal(await tab.locator("[data-cr-panel]").getAttribute("data-cr-panel"), "feature-demos");
-    await fullStage("feature-demos");
-    await tab.keyboard.press("Alt+ArrowRight");
-    await tab.clock.runFor(1200);
-    const across = (await boxes())[1][2] / destination[1][2];
-    assert.ok(across > .5 && across < .8, "crossing a row should not zoom all the way back to the spread");
-    await tab.clock.runFor(1300);
-    await tab.keyboard.press("Alt+ArrowLeft");
-    await tab.clock.runFor(2500);
-    assert.deepEqual(await boxes(), destination);
-    await tab.keyboard.press("Alt+ArrowLeft");
     await tab.clock.runFor(320);
     const interrupted = await boxes();
     await tab.keyboard.press("Alt+ArrowRight");
     assert.deepEqual(await boxes(), interrupted, "retargeting does not snap back to a keyframe");
     await tab.clock.runFor(2500);
-    assert.deepEqual(await boxes(), destination);
+    await fullStage("feature-demos");
     await tab.keyboard.press("Alt+ArrowLeft");
+    assert.deepEqual(await boxes(), destination);
     await tab.clock.runFor(2500);
-    assert.deepEqual(await boxes(), close);
-    const neighbor = await tab.locator('[data-cr-frame="feature-demos"] [data-cr-part="visual"]').first().elementHandle();
+    await fullStage("features");
     const hero = await tab.locator('[data-cr-panel="features"] [data-cr-part="visual"]').elementHandle();
     const title = await tab.locator('[data-cr-panel="features"] [data-cr-part="title"]').elementHandle();
     const scale = el => el.evaluate(node => getComputedStyle(node).scale);
     assert.equal(await scale(hero), "none");
     await tab.keyboard.press("Escape");
-    assert.deepEqual(await boxes(), close);
+    const close = await boxes();
+    assert.deepEqual(close.slice(0, 2), pair);
+    between(opening, approach, close);
+    const neighbor = await tab.locator('[data-cr-frame="feature-demos"] [data-cr-part="visual"]').first().elementHandle();
     await tab.clock.runFor(240);
     const mid = await boxes();
     const framing = await tab.locator(".cr-spatial-mat").first().evaluate(el => Number(getComputedStyle(el).opacity));
@@ -465,9 +484,10 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.clock.runFor(240);
     const reverse = await boxes();
     await tab.clock.runFor(760);
-    assert.deepEqual(await boxes(), close);
+    await fullStage("features");
     between(mid, reverse, close);
     await tab.getByRole("button", { name: "Whole spread" }).evaluate(button => button.click());
+    assert.deepEqual(await boxes(), close);
     await tab.clock.runFor(1000);
     between(close, mid, await boxes());
     assert.equal(await selected.getAttribute("data-preview"), "features");
@@ -476,6 +496,20 @@ test("generated spreads navigate one story without starting the other scenes", a
     assert.ok(await hero.evaluate(el => el.isConnected && el.checkVisibility({ opacityProperty: true })));
     assert.equal(await tab.locator("[data-cr-frame]").count(), opening.length);
     assert.equal(await tab.locator("[data-cr-panel]").count(), 0);
+    const cold = await tab.locator("[data-cr-pending][data-cr-frame]").first().elementHandle();
+    const coldId = await cold.getAttribute("data-cr-pending");
+    await tab.keyboard.press("Shift+ArrowRight");
+    await tab.clock.runFor(150);
+    assert.ok(await cold.evaluate(el => el.isConnected), "outgoing artwork participates in the turn");
+    await tab.keyboard.press("Shift+ArrowRight");
+    assert.ok(await cold.evaluate(el => !el.isConnected), "interrupting a turn drops the older spread");
+    await tab.keyboard.press("Shift+ArrowLeft");
+    await tab.keyboard.press("Shift+ArrowLeft");
+    await tab.clock.runFor(1100);
+    assert.ok(await cold.evaluate((el, id) => {
+      const next = document.querySelector(`[data-cr-pending="${id}"][data-cr-frame]`);
+      return next && next !== el;
+    }, coldId), "the abandoned spread's cold draft was evicted");
     await tab.keyboard.press("Shift+ArrowRight");
     await tab.clock.runFor(1100);
     const spread = await boxes();
@@ -489,8 +523,9 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.clock.runFor(240);
     const zoom = await boxes();
     await tab.clock.runFor(760);
+    await fullStage(id);
+    await tab.keyboard.press("Escape");
     between(spread, zoom, await boxes());
-    assert.equal(await tab.locator(".cr-spatial-preview").count(), spread.length - 1);
     await tab.close();
   });
 
@@ -549,6 +584,8 @@ test("generated spreads navigate one story without starting the other scenes", a
     scaffold("registry", "--minimal", "--skin", "github");
     const dir = join(root, "registry"), config = join(dir, "deck.js"), source = join(dir, "deck/first-idea.js");
     writeFileSync(source, readFileSync(source, "utf8")
+      .replace("build: ({ h }) => ({", "build: ({ h }) => { window.ideaBuilds = (window.ideaBuilds || 0) + 1; return {")
+      .replace("  }),", "  }; },")
       .replace("What: Your first idea.", "What: noteneedle.")
       .replace("Replace this with the first point", "bodyneedle")
       .replace("group: \"story\",", 'group: "story", enter() { window.entered = true; },'));
@@ -569,6 +606,7 @@ test("generated spreads navigate one story without starting the other scenes", a
       assert.match(await tab.getByRole("listbox", { name: "Matching slides" }).innerText(), /One clear idea/i);
     }
     assert.equal(await shell.locator("p").count(), 0);
+    assert.equal(await tab.evaluate(() => window.ideaBuilds || 0), 0, "search uses the precomputed body and notes");
     assert.equal(await tab.evaluate(() => !!window.entered), false);
     await tab.keyboard.press("Enter");
     await active(tab, "first-idea");
@@ -576,6 +614,22 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.goto(`${url}?presenter=peer#your-story`);
     await active(tab, "your-story");
     assert.match(await tab.locator(".cr-prv-ns").textContent(), /bodyneedle/);
+
+    writeFileSync(source, readFileSync(source, "utf8").replace('"bodyneedle ', 'window.dynamicText || "bodyneedle '));
+    scaffold("registry", "--reading");
+    await tab.goto(`${url}?layout=grid#your-story`);
+    await active(tab, "your-story");
+    await tab.evaluate(() => { window.dynamicText = "computedneedle"; });
+    await tab.keyboard.press("/");
+    const search = tab.getByRole("combobox", { name: "Search slides" });
+    await search.fill("#2");
+    assert.equal(await tab.evaluate(() => window.ideaBuilds || 0), 0, "numeric jumps need no fallback DOM");
+    await search.fill("computedneedle");
+    assert.match(await tab.getByRole("listbox", { name: "Matching slides" }).innerText(), /One clear idea/i);
+    assert.equal(await tab.evaluate(() => window.ideaBuilds), 1);
+    await tab.keyboard.press("Enter");
+    await active(tab, "first-idea");
+    assert.equal(await tab.evaluate(() => window.ideaBuilds), 2, "the search-only draft was discarded");
 
     const original = readFileSync(config, "utf8");
     writeFileSync(config, original.replace("CracktroDeck.create({", `CracktroDeck.create({
@@ -702,16 +756,71 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.keyboard.press("Shift+ArrowRight");
     assert.ok(await subject.evaluate(el => !el.isConnected));
     await tab.keyboard.press("ArrowLeft");
-    assert.ok(await subject.evaluate(el => el === document.querySelector("#subject")));
+    assert.ok(await subject.evaluate(el => el !== document.querySelector("#subject")), "a dropped cold draft is rebuilt");
+    const restored = await tab.locator("#subject").elementHandle();
     assert.deepEqual(images, [], "a cold preview must not load unselected images");
     await Promise.all([tab.waitForRequest(r => r.url().endsWith("?cold")), tab.locator('[data-preview="first-idea"]').click()]);
     await active(tab, "first-idea");
     assert.equal(images.length, 1);
-    assert.ok(await subject.evaluate(el => el === document.querySelector(".slide.active #subject")));
+    assert.ok(await restored.evaluate(el => el === document.querySelector(".slide.active #subject")));
     await tab.keyboard.press("i");
     await mode(tab, "grid");
-    assert.ok(await subject.evaluate(el => el === document.querySelector(".slide.active #subject") &&
+    assert.ok(await restored.evaluate(el => el === document.querySelector(".slide.active #subject") &&
       !el.closest("[data-cr-pending],[data-cr-part],[inert]") && getComputedStyle(el.parentElement).scale === "none"));
+
+    await tab.route("**/thumbnails/*.png", route => route.fulfill({ path: join(dir, "favicon.svg") }));
+    await tab.goto(`${url}?layout=grid&thumbs=1#your-story`);
+    await mode(tab, "grid");
+    await tab.evaluate(() => {
+      const meta = (window.CracktroCaptions?.reading ?? window.CracktroReading)["first-idea"];
+      meta.preview = { ...meta.preview, headline: "A clear idea",
+        thumbnail: [320, 640].map(width => ({ src: `./thumbnails/2-${width}.png`, width })) };
+    });
+    await tab.keyboard.press("i");
+    await mode(tab, "spatial");
+    await tab.keyboard.press("Shift+i");
+    const picture = tab.locator('[data-cr-pending="first-idea"] picture');
+    await picture.waitFor();
+    assert.equal(await tab.locator("#subject").count(), 0, "thumbnail does not build the slide");
+    assert.equal(await picture.locator("source").getAttribute("srcset"), "./thumbnails/2-320.png 320w, ./thumbnails/2-640.png 640w");
+    assert.equal(await picture.locator("img").getAttribute("loading"), "lazy");
+    const button = tab.getByRole("button", { name: /Open slide .*: A clear idea/ });
+    const sizes = `${Math.ceil((await button.boundingBox()).width)}px`;
+    assert.equal(await picture.locator("source").getAttribute("sizes"), sizes);
+    assert.equal(await picture.locator("img").getAttribute("sizes"), sizes);
+    await tab.setViewportSize({ width: 800, height: 600 });
+    await tab.waitForFunction(before => {
+      const image = document.querySelector('[data-cr-pending="first-idea"] picture img');
+      return image.sizes !== before && image.naturalWidth && image.checkVisibility({ opacityProperty: true }) &&
+        Math.abs(parseFloat(image.sizes) - image.getBoundingClientRect().width) < 1;
+    }, sizes);
+    assert.equal(await picture.locator("source").getAttribute("sizes"), await picture.locator("img").getAttribute("sizes"));
+    const decoded = await picture.locator("img").elementHandle();
+    await tab.emulateMedia({ reducedMotion: "no-preference" });
+    await tab.evaluate(() => CracktroDeck.deck().motion(true));
+    await tab.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+    await tab.clock.pauseAt(new Date("2026-01-01T00:00:02Z"));
+    await button.evaluate(el => el.click());
+    await tab.clock.runFor(400);
+    assert.ok(await decoded.evaluate(img => {
+      const cover = img.closest(".cr-spatial-handoff");
+      const live = document.querySelector('[data-cr-panel="first-idea"]');
+      return cover && live && +cover.style.opacity > 0 && +cover.style.opacity < 1 &&
+        Math.abs(cover.getBoundingClientRect().width - live.getBoundingClientRect().width) < 1;
+    }), "the decoded thumbnail fades over the live panel at the same zoom");
+    await tab.clock.runFor(1200);
+    await active(tab, "first-idea");
+    assert.equal(await picture.count(), 0);
+    assert.equal(await tab.locator(".cr-spatial-handoff").count(), 0);
+    assert.equal(await tab.locator('[data-cr-panel="first-idea"].active:not([inert]) #subject').count(), 1);
+    assert.equal(await tab.locator(".cr-spatial-mat").count(), 1);
+    await tab.keyboard.press("Escape");
+    await tab.clock.runFor(400);
+    const cover = tab.locator(".cr-spatial-handoff");
+    const opacity = await cover.evaluate(el => +el.style.opacity);
+    assert.ok(opacity > 0 && opacity < 1, "zooming out fades the thumbnail back in");
+    await tab.clock.runFor(1200);
+    assert.equal(await cover.evaluate(el => el.style.opacity), "1");
   });
   await t.test("the flow diagram follows the same build between the window and its spatial frame", async t => {
     const tab = await browser.newPage({ reducedMotion: "reduce" });
