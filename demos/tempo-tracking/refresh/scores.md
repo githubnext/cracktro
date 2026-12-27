@@ -9,7 +9,7 @@ None. The measurements are published benchmark scores.
 
 ## 1. Slide
 
-Only Ballroom’s flexible score fell (`deck/scores.js`, `pairs`, thousandths). The final
+Only one of 33 main scores fell (`deck/scores.js`, `train` in table order and `pairs` in thousandths). The final
 synthetic clock (`deck/transfer.js`) recalls the measured Ballroom exception.
 
 ## 2. Window & snapshot
@@ -63,9 +63,11 @@ Reading, captions, math and dossiers together.
 ## 6. Validation
 
 Run `node --check` on both scripts. Verify all four selected pairs and
-the final held fork. Check the Ballroom bars against the −3 to +3 percentage
-point scale: subtract original thousandths from proposed and divide by ten.
-Strict extends right to +2.4; flexible extends left to −0.2. Check that the
+the final held fork. Count 5, 5, 5, 6, 6, 6 spikes in dataset order. Only
+Ballroom spike four points down. Height does not encode magnitude. Predict
+either test with the keyboard or use Next; reveal the exact pair only then.
+Subtract original thousandths from proposed and divide by ten for percentage
+points: strict +2.4; flexible −0.2. Reset must hide the pair. Check that the
 Greek significance mark identifies its original 0.778 baseline, not a signed
 difference, and the extra Hainsworth run stays outside the plot.
 
