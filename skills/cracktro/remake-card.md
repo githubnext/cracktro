@@ -1,13 +1,12 @@
 ---
-keywords: remake card, slide producer, rank refinement, card/finish.mjs, workspace preview, dossier, slide list, runtime contract, paper illustrations
+keywords: remake card, slide producer, rank refinement, card/finish.mjs, workspace preview, dossier, slide list, runtime contract, paper illustrations, engine selection
 ---
 
 # One slide: producer card
 
 Honor brief: reviewed release, layout, audience, host rules, files. Missing inputs, ownership
 conflict or base mismatch → stop and report.
-Target GitHub Pages over HTTPS by default. Use worker-backed engines when they fit;
-don't replace them with hand-written SVG or add a `file://` fallback for an unpublished preview.
+Target GitHub Pages over HTTPS by default. No `file://` fallback for unpublished previews.
 `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check.
 `Migration`: same, for its rows plus their verify steps.
 
@@ -54,6 +53,9 @@ don't replace them with hand-written SVG or add a `file://` fallback for an unpu
    observable and callback world. Report conflicts to the coordinator; never substitute animation.
    Measured → record [snapshot or live](data-refresh.md#choose-snapshot-or-live-at-design-time)
    in refresh plan before selection.
+   Before drawing SVG, prefer [CracktroViz](visualization-engines.md) workers for
+   data computations and [CracktroDiagram](technical-diagrams.md) for technical layouts
+   when they fit. SVG can paint the results; hand-code only what they can't express clearly.
    Data → compare three technique sets or compositions against inventory and neighbours.
    Comparison → aligned lengths; change → chronological; shares → countable units.
    Direct labels, never colour alone. Explain win over runner-up. Pick archetype (`slide-patterns-archetypes.md`)
@@ -61,7 +63,7 @@ don't replace them with hand-written SVG or add a `file://` fallback for an unpu
 
 ## Dossier and slide list
 
-Update the supplied dossier. For enums and starter JSON use `node "$SKILL_DIR/story/dossier.mjs"`
+For dossier enums and starter JSON use `node "$SKILL_DIR/story/dossier.mjs"`
 (`vocab`, `init`, `slide-md "$STORY_FILE"`) or `node "$SKILL_DIR/story/check.mjs" --print-schema`.
 Never copy sample facts, verdicts or scores.
 
@@ -73,6 +75,7 @@ Never copy sample facts, verdicts or scores.
   source/target mappings and ≥2 mechanics kinds. Name a layout archetype or `custom: <pattern>`.
   Record interaction, band id/role and reconsider conditions.
 - Data: `visualization` → takeaway, audience, data, intent, patterns, inventory.
+  `visualization.engines`: catalog IDs in `considered`, why you chose or rejected them in `reason`.
   `concepts[].visual` → techniques[], one composition, one animation, visual scores;
   winner: no zero, accuracy ≥2.
 - Tests: removal, substitution, causality; data adds diversity and encoding.
@@ -90,13 +93,13 @@ Never copy sample facts, verdicts or scores.
 
 ## Runtime contract
 
-- Follow the local kit; build DOM/SVG nodes, never markup strings or inline scripts. In
-  `deck/<id>.js`, pass `scope: true` on `CracktroDeck.slide` to scope CSS/`@keyframes` and use
-  `{ uid, url }` for unique SVG `<defs>` ids. See `arrows.md` §Prefer markers. Use theme tokens,
+- Reuse kit helpers (`svgLabel`, `rangeInput`, `cr-motion`). DOM/SVG nodes only;
+  no markup strings or inline scripts. `CracktroDeck.slide({ scope: true, ... })`
+  scopes CSS/`@keyframes`. Use `{ uid, url }` for SVG `<defs>` ids.
+  See `arrows.md` §Prefer markers. Use theme tokens,
   one chrome accent, ≤3 vivid hues total. Dark-band colours auto-remap in light mode; explicit `.light`
   rules and `light-dark()` do not. Check both schemes.
-- Assigned acronym introduction: [highlight the first use only](acronym-definitions.md).
-  Later mentions stay plain, even on the same slide.
+- Assigned acronyms: [highlight only the first use](acronym-definitions.md).
 - Prefer `...reveal(el, total, { onStep, describe })` or `...stepper(total, { onStep, describe, el })`
   to sync entry (0 forward, `total` back), Next, Back and still. `steps()` counts consumable
   presses. For non-text changes supply `describe` or `#### Steps`; `stepNav: true` when controls keep arrows.
@@ -105,9 +108,8 @@ Never copy sample facts, verdicts or scores.
 - Share one [animation graph](animation-graph.md) across outputs. Use `cycleMs` and draw from
   the applied `frame`. Without a graph use `tick(t)` or `CracktroDeck.now()`, never wall
   time. Cap custom cycles with `CracktroDeck.animationLoops()`;
-  hold the last frame. Provide deterministic `still()` and suppress step transitions under `.still`
-  and `prefers-reduced-motion: reduce`. With `CracktroDeck.reducedMotion()`, `.motion-off` and
-  `prefers-reduced-motion`, drop animation, not steps.
+  hold the last frame. Deterministic `still()`. Under `.still`, `.motion-off`,
+  `CracktroDeck.reducedMotion()` or `prefers-reduced-motion: reduce`, drop motion, not steps.
 
 ## Render and verify
 
@@ -123,12 +125,11 @@ Otherwise recorded voice → check disk (`voice.md`), rebuild changed clips
 (`tts/voice.mjs build --slides "$SLIDE_ID"`), run `node "$SKILL_DIR/tts/voice.mjs" check`.
 Never install voice for preview.
 
-**Distinct port per slide.** Omit the URL: verify owns its server. For a workspace,
-finish previews the assembled member and shared runtime; `--shared` only skips
-caption writes. For manual preview run `node "$SKILL_DIR/workspace.mjs" preview <member> --port 0`
-from the workspace root. Standalone: `node "$SKILL_DIR/serve.mjs" --port 0`
-(add `--room-port 0` with `--room`); use only
-its printed URL. Retry `EADDRINUSE` with `--port 0`; always stop only your server.
+**Distinct port per slide.** Omit the URL: verify serves the assembled workspace member
+or standalone deck. Manual: `node "$SKILL_DIR/workspace.mjs" preview <member> --port 0`
+at workspace root or standalone `node "$SKILL_DIR/serve.mjs" --port 0`
+(`--room` needs `--room-port 0`). Use only the printed URL.
+Retry `EADDRINUSE` with `--port 0`; stop only your server.
 Report counts, exits, skips, blockers, failing ids, first cause and temporary paths
 (`verify.json` includes `signals.records`).
 Review `<id>.sheet.png` first; open full frames for marked or unclear cells.
