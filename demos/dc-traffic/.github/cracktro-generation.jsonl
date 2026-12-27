@@ -1,0 +1,7 @@
+{"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"discovery","status":"passed"}
+{"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"synthesis","status":"passed"}
+{"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"story","status":"passed"}
+{"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"design","status":"passed"}
+{"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"production","status":"started"}
+{"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"production","status":"passed"}
+{"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"integration","status":"passed"}

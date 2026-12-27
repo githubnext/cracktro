@@ -113,7 +113,7 @@ window.CracktroDeck.slide({
       },
     });
     return {
-      el, group:"template", stepNav:true, ...steps,
+      el, group:"dashboard", stepNav:true, ...steps,
       notes:"What: Follow link B, then freeze interval D. The grid is synthetic; captions beside it summarize the published panels.\nWhy: A tier snapshot, per-link persistence and simultaneous prevalence have different denominators. None diagnoses a slow service or establishes rerouting capacity.\nWhen: Before clearing the network, check the actual output and the interval when your service slowed.",
     };
   },
