@@ -76,12 +76,13 @@
       });
       host.addEventListener("keydown", event => {
         if (!handle.onKey(event)) {
-          if (!handle.zen || event.ctrlKey || event.metaKey || event.altKey ||
-              ["Tab", "f", "F"].includes(event.key) || (event.target.tagName === "BUTTON" && [" ", "Enter"].includes(event.key))) return;
+          if (!handle.zen || ["Tab", "f", "F"].includes(event.key) ||
+              (event.target.tagName === "BUTTON" && [" ", "Enter"].includes(event.key))) return;
           // The city consumes every keydown. Outside its dialog, Zen is a
           // read-only illustration, so the deck still owns navigation.
           if (!viewer.isFullscreen()) root.CracktroDeck?.deck()?.handleKey(event);
           else if (event.key === "Escape") viewer.fullscreen(false);
+          if ((event.ctrlKey || event.metaKey || event.altKey) && !event.defaultPrevented) return;
         }
         event.preventDefault();
         event.stopPropagation();

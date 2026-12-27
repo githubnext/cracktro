@@ -314,6 +314,13 @@ test("generated spreads navigate one story without starting the other scenes", a
     await active(tab, "feature-stage");
     assert.equal(await tab.locator(".ccity-fs, .cr-repotown-backdrop, .cr-repotown-hidden").count(), 0);
     assert.ok(await tab.locator(".cr-spatial-mat:empty").isVisible());
+    for (const modifier of ["Alt", "Meta"]) {
+      await tab.evaluate(() => CracktroDeck.deck().go("feature-city"));
+      await zen.focus();
+      await tab.keyboard.press(`${modifier}+ArrowRight`);
+      assert.equal(await tab.evaluate(() => CracktroDeck.deck().state().id), "feature-simulators",
+        `${modifier}+Right skips the remaining city steps exactly once`);
+    }
   });
 
   await t.test("every panel slides through zoom, reversal and selection on a different page", async () => {
