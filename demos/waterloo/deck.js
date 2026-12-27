@@ -37,12 +37,9 @@
     .bh .bh-row li:not(:hover,:focus-visible) .bh-t { clip-path: inset(50%); }
     .slide.bh .bh-row li:is(:hover,:focus-visible) { background: #f2c230; color: #12121d; z-index: 1; }
     .slide.bh[data-cr-reframe]::before { inset: 36% 4% 4%; height: auto;
-      background: var(--chapter-preview, url("chapters.svg#svgView(viewBox(0,0,320,110))")) 78% center / cover no-repeat; }
-    .bh:has(.bh-mrow.on:nth-child(4)) { --chapter-preview: url("chapters.svg#svgView(viewBox(0,110,320,110))"); }
-    .bh:has(.bh-mrow.on:nth-child(5)) { --chapter-preview: url("chapters.svg#svgView(viewBox(0,220,320,110))"); }
-    .bh:has(.bh-mrow.on:nth-child(6)) { --chapter-preview: url("chapters.svg#svgView(viewBox(0,330,320,110))"); }
+      background: url("chapters.svg") 78% var(--scene, 0%) / auto 400% no-repeat; }
     .slide.bh[data-cr-reframe] .bh-head h2 { white-space: normal; position: relative; z-index: 1; }
-    .slide.bh[data-cr-reframe] :is(.bh-map,.bh-ic) { opacity: 0 !important; }
+    .slide.bh[data-cr-reframe] :is(.bh-map,.bh-ic,.cr-historical) { visibility: hidden; }
 
     .slide.wl { --ink: #12121d; --plate: #181827; --line: #4b4c66; --text: #f6f1e4; --soft: #cfcbd8; --gold: #f2c230; --parchment: #f0deb0;
       --brown: #3b2413; --french: #8fa8ff; --allied: #ff8b78; --prussian: #f2c230;
