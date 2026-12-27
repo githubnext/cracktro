@@ -108,9 +108,9 @@ window.CracktroDeck.slide({
           s("circle",{ cx:low,cy:y(trough),r:8,fill:amber }),
           text(0,534,`Outbound, approx. from Fig. 14: ${peak}% − ${trough}% = ${gap} percentage points`,26,ink)));
         comparison.append(
-          tier(300,bar(184,80,"Approx. 80% or more",teal,true)),
-          tier(445,bar(246,50,"Approx. 50%",amber),bar(308,80,"Approx. 80% or more",teal,true)),
-          tier(590,text(1240,406,"Below half at several sites",27),
+          tier(420,bar(184,80,"Approx. 80% or more",teal,true)),
+          tier(600,bar(246,50,"Approx. 50%",amber),bar(308,80,"Approx. 80% or more",teal,true)),
+          tier(780,text(1240,406,"Below half at several sites",27),
             text(1240,446,"CLD4 and CLD5 vary widely.",24,muted)));
       }
       result.textContent = done ? "A gap tells you how far utilization moved, not when or why." : "Find a high and a low on the dashed line.";
