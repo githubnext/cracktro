@@ -57,9 +57,13 @@ startup code that inspects all scenes or depends on builder order, set
 ## Responsive thumbnails for large decks
 
 In spatial layout, **G** shows every spread as a miniature mosaic page,
-preserving page breaks and panel sizes. Select a tile to jump there. The map reuses
-published thumbnails, showing numbered titles when images are unavailable,
-without building unvisited scenes. **D** switches to the band-based view
+preserving page breaks and relative panel positions. The map balances pages
+across rows, gives denser spreads more width and scrolls on small screens
+rather than shrinking the panels indefinitely. Select a tile to jump there.
+Tiles use published thumbnails and the preview headline and caption for
+accessible labels. Without a thumbnail, the map can show a ready image or
+simple SVG from the slide's preview alongside the numbered title. It never
+builds unvisited scenes to fill the map. **D** switches to the band-based view
 designer; **Esc** returns to the mosaic.
 
 For reviewed decks, install the [browser prerequisites](setup-verify.md#optional-screenshot-verification)

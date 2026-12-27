@@ -91,6 +91,7 @@ test("generated spreads navigate one story without starting the other scenes", a
   assert.ok(cells.reduce((sum, p) => sum + p.area, 0) > stage.width * stage.height * .78);
   await page.keyboard.press("g");
   const tiles = page.locator(".cr-smp-page > button");
+  assert.equal(await tiles.last().locator("svg.cr-smp-art path").count(), 1, "reuse the bibliography preview without a thumbnail");
   const spread = page.locator('.cr-smp-page:has([aria-current="true"])');
   assert.ok(await page.locator(".cr-smp-page").count() > 1);
   assert.equal(await spread.locator("button").count(), cells.length);
@@ -811,6 +812,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.keyboard.press("g");
     const mapImage = tab.locator(".cr-smp-mosaic picture img");
     await mapImage.waitFor();
+    assert.equal(await tab.getByRole("button", { name: /Go to slide .*: A clear idea/ }).count(), 1);
     await mapImage.evaluate(img => img.decode());
     const cached = await mapImage.elementHandle();
     assert.equal(await tab.locator("#subject").count(), 0);
