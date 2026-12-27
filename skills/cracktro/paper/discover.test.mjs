@@ -115,22 +115,25 @@ test("an explicit dump never substitutes the abstract for a missing PDF", async 
 });
 
 // Small, offline PDF with native text and vector paths, not page screenshots.
-function fixturePdf(streams) {
+function fixturePdf(streams, { toUnicode, zeroWidth } = {}) {
   const kids = streams.map((_, i) => `${5 + i * 2} 0 R`).join(" ");
   const panel = "0 0 140 45 re S 20 0 30 25 re f BT /F 10 Tf 60 10 Td (42%) Tj ET";
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     `<< /Type /Pages /Kids [${kids}] /Count ${streams.length} >>`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica${toUnicode ? ` /ToUnicode ${5 + 2 * streams.length} 0 R` : ""} >>`,
     `<< /Type /XObject /Subtype /Form /BBox [0 0 140 45] /Resources << /Font << /F 3 0 R >> >>
         /Length ${panel.length} >>\nstream\n${panel}\nendstream`,
     ...streams.flatMap((stream, i) => [
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300]
-          /Resources << /Font << /F 3 0 R >> /XObject << /Panel 4 0 R >> >>
+          /Resources << /Font << /F 3 0 R${zeroWidth ? ` /Z ${5 + 2 * streams.length + (toUnicode ? 1 : 0)} 0 R` : ""} >> /XObject << /Panel 4 0 R >> >>
           /Contents ${6 + i * 2} 0 R >>`,
       `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
     ]),
   ];
+  if (toUnicode) objects.push(`<< /Length ${toUnicode.length} >>\nstream\n${toUnicode}\nendstream`);
+  // A TeX-style overlay font whose "6" glyph advances by zero, drawn over "=" to make ≠.
+  if (zeroWidth) objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /CMSY10 /FirstChar 54 /LastChar 54 /Widths [0] >>");
   let pdf = "%PDF-1.4\n", offsets = "0000000000 65535 f \n";
   for (const [i, object] of objects.entries()) {
     offsets += `${String(pdf.length).padStart(10, "0")} 00000 n \n`;
@@ -138,6 +141,49 @@ function fixturePdf(streams) {
   }
   return Buffer.from(`${pdf}xref\n0 ${objects.length + 1}\n${offsets}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`);
 }
+
+test("dump flags a bad math glyph on an otherwise readable page without changing the native text", t => {
+  const dir = mkdtempSync(join(tmpdir(), "paper control "));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const input = join(dir, "input.pdf"), out = join(dir, "dump");
+  writeFileSync(input, fixturePdf(["~", "^"].map(symbol =>
+    `BT /F 8 Tf 20 250 Td (This paragraph contains enough readable native text to avoid the sparse text warning.) Tj
+     0 -25 Td (Exponent n${symbol}) Tj ET`),
+  { toUnicode: `begincmap
+   1 begincodespacerange <00> <FF> endcodespacerange
+   2 beginbfchar <7E> <000F> <5E> <03B5> endbfchar
+   endcmap` }));
+  const result = spawnSync(process.execPath, [
+    fileURLToPath(new URL("discover.mjs", import.meta.url)), input, "--dump", out,
+  ], { encoding: "utf8", env: { ...process.env, PATH: dir } });
+  if (result.stderr.includes("--dump requires the optional paper reader")) return t.skip(result.stderr.trim());
+  assert.equal(result.status, 0, result.stderr);
+  const [bad, good] = JSON.parse(readFileSync(JSON.parse(result.stdout).dump, "utf8")).pages;
+  assert.ok(readFileSync(join(out, bad.text), "utf8").includes("n\u000f"));
+  assert.match(bad.warnings.join(" "), /control characters.*verify visually.*No local Tesseract/);
+  assert.ok(readFileSync(join(out, good.text), "utf8").includes("n\u03b5"));
+  assert.deepEqual(good.warnings, []);
+});
+
+test("dump reports zero-width overlay glyphs that the text omits", t => {
+  const dir = mkdtempSync(join(tmpdir(), "paper overlay "));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const input = join(dir, "input.pdf"), out = join(dir, "dump");
+  const prose = "BT /F 8 Tf 20 250 Td (This paragraph contains enough readable native text to avoid the sparse text warning.) Tj ET";
+  writeFileSync(input, fixturePdf([
+    `${prose} BT /F 10 Tf 20 200 Td (p ) Tj /Z 10 Tf (6) Tj /F 10 Tf (= q) Tj ET`,
+    `${prose} BT /F 10 Tf 20 200 Td (p = q) Tj ET`,
+  ], { zeroWidth: true }));
+  const result = spawnSync(process.execPath, [
+    fileURLToPath(new URL("discover.mjs", import.meta.url)), input, "--dump", out,
+  ], { encoding: "utf8", env: { ...process.env, PATH: dir } });
+  if (result.stderr.includes("--dump requires the optional paper reader")) return t.skip(result.stderr.trim());
+  assert.equal(result.status, 0, result.stderr);
+  const [overlay, plain] = JSON.parse(readFileSync(JSON.parse(result.stdout).dump, "utf8")).pages;
+  assert.doesNotMatch(readFileSync(join(out, overlay.text), "utf8"), /6/);
+  assert.match(overlay.warnings.join(" "), /1 zero-width overlay glyph.*≠/);
+  assert.deepEqual(plain.warnings, []);
+});
 
 test("dump counts repeated PDF warnings on stderr without hiding distinct diagnostics or corrupting JSON", t => {
   const dir = mkdtempSync(join(tmpdir(), "paper warnings "));

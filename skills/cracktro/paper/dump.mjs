@@ -13,9 +13,12 @@ const assets = dirname(fileURLToPath(import.meta.resolve("pdfjs-dist/package.jso
 const number = (n, digits = 2) => String(n).padStart(digits, "0");
 
 function checkText(text, image, entry, root) {
-  if ((text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 60 && !/\(cid:\d+\)|\ufffd/.test(text)) return;
+  const hasControls = /[\p{Cc}--[\t\n\r]]/v.test(text);
+  if (!hasControls && (text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 60 && !/\(cid:\d+\)|\ufffd/.test(text)) return;
   const { warnings } = entry;
-  warnings.push("Sparse or undecodable native text; verify visually.");
+  warnings.push(hasControls
+    ? "Unexpected control characters in native text; verify visually."
+    : "Sparse or undecodable native text; verify visually.");
   const { error, status, signal, stdout, stderr } = spawnSync("tesseract", ["stdin", "stdout"], {
     input: image.toBuffer("image/png"), encoding: "utf8", timeout: 90000,
   });
