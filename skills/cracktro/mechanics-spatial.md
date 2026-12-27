@@ -156,8 +156,10 @@ spatial: {
   its first visible panel. Returning to the original spread restores the selection.
 - **Space** or **Enter** opens the highlighted panel without consuming a build.
   Click a panel or tab to it and activate it to open it directly. Once inside,
-  **Left/Right** run normal steps and slide navigation, staying zoomed in even
-  across spread boundaries. **Esc** zooms back out. If a slide or its viewer
+  the live slide fills the stage at the deck's native aspect ratio, without
+  a border or folio. **Left/Right** run normal steps and slide navigation,
+  staying zoomed in even across spread boundaries. **Esc** zooms smoothly
+  back out to the framed spread. If a slide or its viewer
   had focus, focus moves to the highlighted panel and follows page turns.
   **Shift+I** or **Whole spread** toggles zoom. Switching layouts alone keeps
   the current beat.
@@ -175,7 +177,9 @@ spatial: {
   Unspecified boxes still use automatic geometry. A slide's own `spatial`
   properties override its `panels[id]` settings.
 - `beats` maps existing [steps](mechanics-steps.md) (entry = 0) to the spread,
-  the panel or an anchor. Rectangles are `[left, top, width, height]` fractions
+  the full-stage panel or an anchor. Explicit spread and anchor beats keep
+  their camera framing; camera and spread PDF exports keep their print framing.
+  Rectangles are `[left, top, width, height]` fractions
   of the parent. Pair each close-up with a conventional reveal, label or
   operable detail. Keep comparisons together on a grid slide or restate both
   sides in a build. A shared picture must make sense in each individual view.
