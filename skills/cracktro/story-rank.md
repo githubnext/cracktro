@@ -1,5 +1,5 @@
 ---
-keywords: story rank, scoring rubric, signals, flags, step motion, chart motion, liveness, content denominator, finale
+keywords: story rank, scoring rubric, signals, flags, step motion, chart motion, --cr-tween, liveness, content denominator, finale
 ---
 
 # Story rank
@@ -99,9 +99,10 @@ just to suppress the flag.
 
 `stepMotion: { changed, moving }` counts changed steps and the subset with motion:
 
-- Running animation ≥200 ms changing geometry (transform, translate, scale, rotate, clip path,
+- Running or [runtime-sampled](animation-graph.md) animation ≥200 ms changing geometry (transform, translate, scale, rotate, clip path,
   stroke offset, offset distance, path data, position or size), or animating a CSS custom property
-  while element or descendant boxes move.
+  while element or descendant boxes move. For `--cr-tween`, the same visible paused effect
+  must advance through an intermediate frame. A frozen effect or jump to the end doesn't count.
 - Repeated DOM changes across post-click samples (`MutationObserver` ignores unchanged values).
 
 Colour or opacity fades, other non-geometric transitions and next-frame swaps don't count.
@@ -135,7 +136,7 @@ Every chart must pass inner motion. Declare the technique in `#### Visualization
 declare charts here. A moving trace alone does not establish a simulation. For a non-chart process
 sequence or card grid, describe its mechanism and animation without those chart tags.
 For canvas include visible DOM/SVG marks or annotations. During entrance or rehearsed steps,
-each chart needs a running, finite ≥200 ms animation of a marked descendant's transform,
+each chart needs a running or runtime-sampled, finite ≥200 ms animation of a marked descendant's transform,
 clip, opacity or stroke offset. For sampled graphs such as `CracktroViz.story`, use a finite
 `stepMs` of at least 200 ms. The extractor looks for geometry or opacity changes to the
 same visible mark in at least two samples of one step. Containers, slide entrances, unanimated steps and `tick()` alone
