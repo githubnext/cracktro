@@ -9,15 +9,15 @@ window.CracktroDeck.slide({
     .fork { width:100%; height:424px; display:block; fill:var(--ink); }
     .fork .number { font:800 68px ui-monospace,monospace; }
     .fork .exit { font-weight:730; font-size:42px; }
-    .fork .trace { stroke:var(--teal); stroke-width:15; stroke-linecap:round; fill:none; stroke-dasharray:1; --cr-tween:stroke-dashoffset .6s ease-out; }
-    .fork .landing { transform-box:fill-box; transform-origin:center; --cr-tween:transform .5s ease-out, opacity .4s; }
+    .fork .trace { stroke:var(--teal); stroke-width:15; stroke-linecap:round; fill:none; stroke-dasharray:1; transition:stroke-dashoffset .6s ease-out; }
+    .fork .landing { transform-box:fill-box; transform-origin:center; transition:transform .5s ease-out, opacity .4s; }
     .fork .tick { stroke:var(--rule); stroke-width:4; }
     .fork .lit { stroke:var(--amber); }
     .fork-answer { min-height:134px; display:grid; align-content:center; }
     .fork-answer strong { font-size:44px; color:var(--teal); }
     .fork-answer p { font-size:30px; }
-    :is(.still,.motion-off,.cr-still) .fork :is(.trace,.landing) { --cr-tween:none; }
-    @media (prefers-reduced-motion:reduce) { .fork :is(.trace,.landing) { --cr-tween:none; } }
+    :is(.still,.motion-off,.cr-still) .fork :is(.trace,.landing) { transition:none; }
+    @media (prefers-reduced-motion:reduce) { .fork :is(.trace,.landing) { transition:none; } }
   `,
   build:({ h,s,hbib,frame,stepper }) => {
     const frameMs = 10;
@@ -64,6 +64,9 @@ window.CracktroDeck.slide({
     };
     const reveal = button("Reveal exits",() => show(position,true));
     input.addEventListener("input",() => show(Number(input.value),true));
+    input.addEventListener("keydown",event => {
+      if (/^(Arrow|Home|End|Page)/.test(event.key)) event.stopPropagation();
+    });
     const math = window.CracktroDeck.explain({
       title:"Can this clock switch?",
       steps:() => {
@@ -100,7 +103,7 @@ window.CracktroDeck.slide({
         landing.style.opacity = active ? "1" : "0";
         landing.style.transform = active ? "scale(1)" : "scale(.65)";
         n.textContent = String(i<2 ? 1 : Math.min(p+1,size));
-        weight.textContent = entry ? "½ transition probability" : "Only legal move";
+        weight.textContent = !active ? "" : entry ? "½ transition probability" : "Only legal move";
       });
       const [title,detail] = final
         ? ["A beat opens a choice. It doesn’t pick a winner.","The grid changed too. Ballroom flexible continuity fell from 0.924 to 0.922. The gate alone wasn’t tested."]

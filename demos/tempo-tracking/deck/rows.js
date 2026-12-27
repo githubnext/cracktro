@@ -12,7 +12,7 @@ window.CracktroDeck.slide({
     .row-study .verdict { border-left:9px solid var(--amber); padding:12px 22px; font-size:36px; font-weight:690; }
     .row-study .row-art { display:block; width:100%; }
     .slide .s-rows-math { display:inline-flex; gap:10px; align-items:center; width:auto; height:auto; opacity:1; margin-left:auto; }
-    .active .row-art .slot { animation:slot-in .36s ease-out both paused; animation-delay:var(--delay); }
+    .active .row-art .slot { animation:slot-in .36s ease-out both; animation-delay:var(--delay); }
     @keyframes slot-in { from { transform:translateY(18px); opacity:.15; } }
     .cr-still .row-art .slot, html.motion-off .row-art .slot { animation:none; }
     @media (prefers-reduced-motion:reduce) { .active .row-art .slot { animation:none; } }

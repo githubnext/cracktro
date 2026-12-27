@@ -95,7 +95,7 @@ window.CracktroDeck.slide({
     const el = frame("Matched scores  /  Table 1","Find the one decline",
       "32 of 33 main scores rose. Compare the same dataset, tracker and test. Higher is better.",
       h("div",{},plot,story,h("div",{class:"pair-actions"},...buttons,math)),
-      h("span",{},hbib("krebs2015","Krebs et al. (2015)")," · Table 1 · Grid and transition rules changed together. We can’t credit the beat gate alone."));
+      h("span",{},hbib("krebs2015","Krebs et al. (2015)")," · Table 1 · (+) significant gain. Grid and transitions changed together. The gate alone wasn’t tested."));
     return { el,group:"audit",graph:{soundtrack:false},stepNav:true,
       notes:"What: Match the tracker, dataset and metric before comparing scores.\nWhy: Ballroom falls on flexible continuity even while strict continuity rises. The redesign bundled two changes.\nWhen: Ask which comparison reverses, interpret the Greek plus, then separate the auxiliary row before the new trace.",
       ...stepper(3,{el,onStep:show,describe:pairs.slice(1).map(p => p[5])}),

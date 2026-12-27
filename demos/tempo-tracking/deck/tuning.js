@@ -11,13 +11,13 @@ window.CracktroDeck.slide({
     .tuning-base { height:92px; justify-content:space-between; }
     .tuning-base .tuning-math { display:inline-flex; width:auto; height:auto; gap:12px; opacity:1; align-items:center; }
     .tuning-base p { font-weight:690; }
-    .tuning-sweep { --cr-tween:transform .85s cubic-bezier(.2,.65,.25,1); }
-    .tuning-cursor { --cr-tween:transform .85s linear; }
-    .tuning-height { --cr-tween:transform .85s var(--rise); }
-    .tuning-note { --cr-tween:opacity .6s ease-out; }
-    :is(.cr-still,.still,.motion-off) :is(.tuning-sweep,.tuning-cursor,.tuning-height,.tuning-note) { --cr-tween:none; }
+    .tuning-sweep { transition:transform .85s cubic-bezier(.2,.65,.25,1); }
+    .tuning-cursor { transition:transform .85s linear; }
+    .tuning-height { transition:transform .85s var(--rise); }
+    .tuning-note { transition:opacity .6s ease-out; }
+    :is(.cr-still,.still,.motion-off) :is(.tuning-sweep,.tuning-cursor,.tuning-height,.tuning-note) { transition:none; }
     @media (prefers-reduced-motion:reduce) {
-      :is(.tuning-sweep,.tuning-cursor,.tuning-height,.tuning-note) { --cr-tween:none; }
+      :is(.tuning-sweep,.tuning-cursor,.tuning-height,.tuning-note) { transition:none; }
     }
   `,
   build({h,s,hbib,stepper,frame,acronym}) {
@@ -96,6 +96,7 @@ window.CracktroDeck.slide({
         "With those penalties fixed, timing gains level off near 75 RNN tempo choices and 40 GMM choices. These are approximate regions, not exact winning counts.",
       ][stage]+" Krebs, Böck & Widmer (2015), pp. 75–76, §§3.1–3.3 and 4.1, Figs. 3–4."},
       {text:"Vertical position is Cemgil, higher for closer beat timing. The authors describe a Gaussian window around annotated beats, with standard deviation 40 milliseconds. They average credit for the nearest detected beats. This is not an exact-hit count."},
+      {text:"For example, a synthetic 40 ms timing error is one standard deviation. Its relative Gaussian credit is about 0.61. This illustrates one beat, not a score from the curves.",math:"exp(-0.5 * (40 / 40)^2) = 0.607"},
       {text:"Figure 3 changes λ, the unitless penalty for tempo changes. For 55–215 BPM, keep the number of tempos at the maximum each frame length permits: 82 for the 10 ms neural tracker and 41 for the 20 ms mixture tracker."},
       ...(stage>0?[{text:"Read the horizontal coordinate of each highest point using the maxima reported in §4.1. Figure 4 holds λ at 125 and 95 respectively and varies the number of tempos. The dashed curve ends at 41; it does not continue to 82."}]:[]),
       {text:"The curves are approximate redrawings, not digitized measurements. The printed axes have different ranges. The paper reports these sweeps on 1,139 tuning excerpts without uncertainty bars or raw series. No held-out optimum follows."},

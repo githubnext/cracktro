@@ -27,14 +27,14 @@
     .tempo button:disabled { cursor:default; color:var(--muted); border-color:var(--rule); background:var(--paper); }
     .tempo :is(input,select) { accent-color:var(--teal); font:inherit; }
     .tempo :focus-visible { outline:5px solid var(--amber); outline-offset:5px; }
-    .tempo-move { --cr-tween:transform .42s cubic-bezier(.2,.7,.25,1); }
-    .tempo.active .tempo-enter { animation:tempo-entry .46s ease-out both paused; }
+    .tempo-move { transition:transform .42s cubic-bezier(.2,.7,.25,1); }
+    .tempo.active .tempo-enter { animation:tempo-entry .46s ease-out both; }
     @keyframes tempo-entry { from { opacity:.25; transform:translateX(-24px); } to { opacity:1; transform:none; } }
     html.motion-off .tempo .tempo-enter, .tempo.cr-still .tempo-enter { animation:none; }
-    html.motion-off .tempo .tempo-move, .tempo.cr-still .tempo-move { --cr-tween:none; }
+    html.motion-off .tempo .tempo-move, .tempo.cr-still .tempo-move { transition:none; }
     @media (prefers-reduced-motion:reduce) {
       .tempo.active .tempo-enter { animation:none; }
-      .tempo .tempo-move { --cr-tween:none; }
+      .tempo .tempo-move { transition:none; }
     }
   `;
   const theme = {
@@ -59,7 +59,7 @@
     },
   };
   window.CracktroDeck.create({
-    width:1920, height:1080, frameAnimations:true, autoStep:false, scheme:"light",
+    width:1920, height:1080, autoStep:false, scheme:"light",
     css, sound:window.CracktroDeck.synth({ muted:false, soundtrack }),
     themes:{ intro:theme, trace:theme, score:theme, audit:theme, finale:theme },
     bands:{

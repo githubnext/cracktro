@@ -42,6 +42,9 @@
     ],
     "audit": [
       "krebs2015"
+    ],
+    "finale": [
+      "krebs2015"
     ]
   },
   "usages": {
