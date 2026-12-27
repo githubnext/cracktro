@@ -37,7 +37,7 @@
   ],
   "narrative": {
     "patterns": ["discovery", "transformation"],
-    "thesis": "Read the daily swing, not just a snapshot: peak minus trough summarizes size, while its distribution shows why one port cannot stand in for all links.",
+    "thesis": "Compare daily swings link by link: peak minus trough summarizes size, while its distribution shows why one port cannot stand in for all links.",
     "structure": "recognition",
     "techniques": ["juxtaposition", "specificity"],
     "limits": [
@@ -46,8 +46,8 @@
       "The core panel does not warrant a uniform one-point bound; neither figure establishes a workload or latency cause."
     ],
     "beats": [
-      {"assertion":"A weekend snapshot misses weekday peaks.","visual":"Original Friday-through-Tuesday inbound and outbound trace with weekend shading.","evidence":["E23"]},
-      {"assertion":"One gap measures swing size, not timing or a whole population.","visual":"A bracket connects the outbound extrema while matched-cutoff bars and the separate core reading reveal site and tier differences.","evidence":["E23","E24"]}
+      {"assertion":"A weekend snapshot misses weekday peaks.","visual":"Friday-through-Tuesday inbound and outbound trace with weekend shading, beside labelled comparison lanes for the reported week-long study.","evidence":["E23"]},
+      {"assertion":"One gap measures swing size, not timing or a whole population.","visual":"The bracket grows from trough to peak, then the approximate edge, aggregation and core readings fill the lanes in order.","evidence":["E23","E24"]}
     ]
   },
   "concepts": [

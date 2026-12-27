@@ -4,6 +4,18 @@ window.CracktroDeck.slide({
     .clock-chart { display:block; width:100%; height:540px; }
     .clock-controls { display:flex; align-items:center; gap:24px; padding-top:15px; }
     .clock-controls p { font-size:30px; font-weight:680; }
+    .active .clock-span {
+      transform-box:fill-box; transform-origin:bottom;
+      animation:clock-measure .4s ease-out both paused;
+    }
+    .active .clock-tier { animation:clock-reveal .3s ease-out var(--clock-delay) both paused; }
+    @keyframes clock-measure { from { transform:scaleY(.05); } to { transform:scaleY(1); } }
+    @keyframes clock-reveal { from { opacity:0; } to { opacity:1; } }
+    html.motion-off .clock-span, html.motion-off .clock-tier,
+    .cr-still .clock-span, .cr-still .clock-tier { animation:none; }
+    @media (prefers-reduced-motion:reduce) {
+      .active .clock-span, .active .clock-tier { animation:none; }
+    }
   `,
   build({ frame, chart, labels, linear, h, s, hbib, preview, stepper, button, showMath, teal, amber, muted, ink, rule }) {
     const text = labels(650, 28);
@@ -29,16 +41,18 @@ window.CracktroDeck.slide({
     const ruler = 336;
     const share = linear([0, 100], [0, ruler]).position;
     const bar = (top, value, label, color, minimum = false) => s("g", {},
-      text(1014,top,label,27),
-      line(1014,top+20,1014+ruler,top+20,rule,{ "stroke-width":8 }),
-      line(1014,top+20,1014+share(value),top+20,color,{ "stroke-width":8 }),
+      text(1320,top,label,25),
+      line(1320,top+20,1320+share(value),top+20,color,{ "stroke-width":8 }),
       minimum
-        ? s("path",{ d:`M${1010+share(value)} ${top+12} l8 8 -8 8`, stroke:color, fill:"none", "stroke-width":3 })
-        : s("circle",{ cx:1014+share(value), cy:top+20, r:6, fill:color }));
+        ? s("path",{ d:`M${1316+share(value)} ${top+12} l8 8 -8 8`, stroke:color, fill:"none", "stroke-width":3 })
+        : s("circle",{ cx:1320+share(value), cy:top+20, r:6, fill:color }));
+    const tier = (delay,...children) => s("g",{
+      class:"clock-tier", style:`--clock-delay:${delay}ms`, "data-cr-chart-mark":"",
+    },...children);
     const gap = peak - trough;
     const visual = chart(1664,540,{ class:"clock-chart" },
       text(0,38,"ONE CLOUD PORT · FRI–TUE · FIG. 14"),
-      text(0,76,"Utilization (%) · illustrative redraw (approx.)",26,muted),
+      text(0,76,"Utilization (%) · illustrative redraw, approx. from Fig. 14",26,muted),
       s("rect",{ x:x(1), y:105, width:x(3)-x(1), height:289, fill:rule, opacity:.23 }),
       ...[0,5,10].flatMap(v=>[
         text(82,y(v)+9,v,26,muted,"end"), line(left,y(v),left+width,y(v),rule),
@@ -50,7 +64,16 @@ window.CracktroDeck.slide({
       text(473,491,"Outbound",27),
       trace(inbound,teal), trace(outbound,amber,"11 8"), bracket,
       line(965,14,965,507,rule),
-      text(1014,38,"LINKS BY TIER · WEEK-LONG STUDY · FIG. 15"),
+      text(1014,38,"REPORTED STUDY WINDOW: ONE WEEK"),
+      text(1014,76,"Shares below are approximate readings from Fig. 15",24,muted),
+      text(1014,126,"Share at or below about 10 percentage points",27),
+      text(1014,184,"Edge sites",26),
+      text(1014,246,"PRV2 aggregation",26),
+      text(1014,308,"Cloud aggregation",26),
+      ...[184,246,308].map(top=>line(1320,top+20,1320+ruler,top+20,rule,{ "stroke-width":8 })),
+      line(1014,357,1656,357,rule),
+      text(1014,406,"Core sites",26),
+      text(1014,446,"At a 1-point gap",24,muted),
       comparison);
     const result = h("p",{ "aria-live":"polite" });
     const place = button("Place the bracket",()=>window.CracktroDeck.deck().step(1));
@@ -63,8 +86,8 @@ window.CracktroDeck.slide({
       { text:"At g = 1 point, several core curves are below the halfway line (15c); CLD4 and CLD5 are examples of broad variation. The gap does not retain time, duration or cause.", math:"F_core(1) < 50% for several plotted sites" },
     ] });
     preview(visual,"visual");
-    const el = frame("Dashboard / Time window","Read the daily swing, not just a snapshot",
-      "A cloud port dips over the weekend. Does the same swing hold across links?",
+    const el = frame("Dashboard / Time window","Compare daily swings link by link",
+      "A cloud port dips over the weekend. What changes when you compare many links?",
       [visual,h("div",{ class:"clock-controls" },place,result,math)],
       [hbib("benson2010","Benson, Akella & Maltz (2010)")," · §6.4 · Figs. 14–15"]);
     const guide = stepper(1,{ el, describe:[
@@ -76,28 +99,21 @@ window.CracktroDeck.slide({
       comparison.replaceChildren();
       if (done) {
         const bx = 922;
-        bracket.append(s("g",{ class:"dc-enter","data-cr-chart-mark":"" },
+        bracket.append(s("g",{},
           line(high,y(peak),bx,y(peak),amber,{ "stroke-dasharray":"5 7" }),
           line(low,y(trough),bx,y(trough),amber,{ "stroke-dasharray":"5 7" }),
-          s("path",{ d:`M${bx-13} ${y(peak)}H${bx}V${y(trough)}H${bx-13}`, stroke:amber, "stroke-width":5, fill:"none" }),
+          s("path",{ class:"clock-span","data-cr-chart-mark":"",
+            d:`M${bx-13} ${y(peak)}H${bx}V${y(trough)}H${bx-13}`, stroke:amber, "stroke-width":5, fill:"none" }),
           s("circle",{ cx:high,cy:y(peak),r:8,fill:amber }),
           s("circle",{ cx:low,cy:y(trough),r:8,fill:amber }),
-          text(0,534,`Outbound redraw: approx. ${peak}% peak − ${trough}% trough = ${gap} percentage points`,26,ink)));
+          text(0,534,`Outbound, approx. from Fig. 14: ${peak}% − ${trough}% = ${gap} percentage points`,26,ink)));
         comparison.append(
-          text(1014,91,"Share at or below about 10 percentage points",27,muted),
-          bar(155,80,"Edge sites · approx. 80% or more",teal,true),
-          bar(232,50,"Aggregation · PRV2 approx. 50%",amber),
-          bar(304,80,"Aggregation · cloud sites approx. 80% or more",teal,true),
-          line(1014,359,1646,359,rule),
-          text(1014,411,"Core swings vary by site",33),
-          text(1014,451,"At a 1-point gap, several sites are below half (approx.).",24,muted),
-          text(1014,487,"CLD4 and CLD5 have broad spreads.",26,muted));
-      } else {
-        comparison.append(text(1014,225,"Find a high and a low",42),
-          text(1014,280,"Follow the dashed outbound line.",32,muted),
-          text(1014,325,"Then compare gaps, not days.",32,muted));
+          tier(300,bar(184,80,"Approx. 80% or more",teal,true)),
+          tier(445,bar(246,50,"Approx. 50%",amber),bar(308,80,"Approx. 80% or more",teal,true)),
+          tier(590,text(1240,406,"Below half at several sites",27),
+            text(1240,446,"CLD4 and CLD5 vary widely.",24,muted)));
       }
-      result.textContent = done ? "A gap tells you how far utilization moved, not when or why." : "";
+      result.textContent = done ? "A gap tells you how far utilization moved, not when or why." : "Find a high and a low on the dashed line.";
       visual.setAttribute("aria-label",done
         ? `Approximate Fig. 14 outbound redraw: ${peak}% peak minus ${trough}% trough equals ${gap} percentage points. Fig. 15: at about ten points, roughly 80% or more of plotted edge and cloud aggregation links versus roughly 50% of PRV2 aggregation links. Core varies; at one point several site curves fall below half.`
         : "Approximate Fig. 14 redraw of one cloud port from Friday to Tuesday. Inbound is solid and outbound is dashed. Both dip over the weekend.");

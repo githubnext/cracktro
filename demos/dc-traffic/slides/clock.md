@@ -1,4 +1,4 @@
-### Read the daily swing, not just a snapshot {#clock}
+### Compare daily swings link by link {#clock}
 
 #### Notes
 
@@ -21,7 +21,7 @@ time window, port utilization, inbound, outbound, weekday, weekend, peak minus t
 
 #### Steps
 
-- Place the peak-to-trough bracket on the outbound trace and compare the weekly link gaps by tier.
+- Place the peak-to-trough bracket on the outbound trace, then watch the edge, aggregation, and core readings appear in order.
 
 #### Reading
 
