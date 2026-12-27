@@ -20,12 +20,12 @@
 // candidate not already shown on another slide and not listed in --skip (items, or workflow ids whose slides keep
 // their file excerpt, rejected on review).
 import { execFile } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve as resolvePath } from "node:path";
 import { parseArgs, promisify } from "node:util";
 import { pathToFileURL } from "node:url";
-import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
+import { findLayoutRoot, layoutSource, loadLayout } from "../build/layout.js";
 import createDebug from "../debug.mjs";
 import { repo as currentRepo, repoRoot } from "./repo.mjs";
 import { readTable } from "./table.mjs";
@@ -40,7 +40,7 @@ const apiFailure = error => {
 const sh = promisify(execFile);
 const layout = loadLayout(findLayoutRoot(process.cwd()) || repoRoot());
 const ROOT = pathToFileURL(`${layout.root}/`);
-const options = readLayout(readFileSync(join(layout.root, LAYOUT), "utf8"));
+const options = layoutSource(layout.root);
 // deck.js, then its slide files (deck/<id>.js) by name; each excerpt is rewritten in the file that holds it.
 const SLIDES = join(layout.deck, "deck");
 const DECKS = [join(layout.deck, "deck.js"), ...(existsSync(SLIDES) ? readdirSync(SLIDES).filter(f => f.endsWith(".js")).sort().map(f => join(SLIDES, f)) : [])];

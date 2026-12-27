@@ -1,5 +1,5 @@
 ---
-keywords: remake card, slide producer, rank refinement, card/finish.mjs, dossier, slide list, runtime contract, paper illustrations
+keywords: remake card, slide producer, rank refinement, card/finish.mjs, workspace preview, dossier, slide list, runtime contract, paper illustrations
 ---
 
 # One slide: producer card
@@ -111,7 +111,7 @@ Never copy sample facts, verdicts or scores.
 
 ## Render and verify
 
-From the checkout root, add `--shared` in shared checkouts:
+From the checkout root (workspace: the member directory), add `--shared` in shared checkouts:
 
 ```bash
 node "$SKILL_DIR/card/finish.mjs" "$SLIDE_ID" --story "$STORY_FILE"
@@ -123,8 +123,11 @@ Otherwise recorded voice → check disk (`voice.md`), rebuild changed clips
 (`tts/voice.mjs build --slides "$SLIDE_ID"`), run `node "$SKILL_DIR/tts/voice.mjs" check`.
 Never install voice for preview.
 
-**Distinct port per slide.** Omit the URL: verify owns its server. Manually use
-`node "$SKILL_DIR/serve.mjs" --port 0` (add `--room-port 0` with `--room`); use only
+**Distinct port per slide.** Omit the URL: verify owns its server. For a workspace,
+finish previews the assembled member and shared runtime; `--shared` only skips
+caption writes. For manual preview run `node "$SKILL_DIR/workspace.mjs" preview <member> --port 0`
+from the workspace root. Standalone: `node "$SKILL_DIR/serve.mjs" --port 0`
+(add `--room-port 0` with `--room`); use only
 its printed URL. Retry `EADDRINUSE` with `--port 0`; always stop only your server.
 Report counts, exits, skips, blockers, failing ids, first cause and temporary paths
 (`verify.json` includes `signals.records`).
