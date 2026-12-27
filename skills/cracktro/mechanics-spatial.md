@@ -33,6 +33,11 @@ startup dependencies such as locks and soundtrack declarations, localization,
 diagnostics, prebuilt `slides` arrays and older decks without routing metadata
 keep their usual construction path. Those decks still get spatial previews.
 
+For a score that varies by slide ID, register the layers in
+`synth({ soundtrack: { slides: { routes: { relay: { instrument: "mechanical", everyBars: .25 } } } } })`
+instead of returning them from `graphFor`. The score needs those layers at
+startup, before the slide's first visit. This keeps the slide builder lazy.
+
 Use `deck.list()` for navigation and stable IDs, not unvisited DOM. For legacy
 startup code that inspects all scenes or depends on builder order, set
 `presentation.preview: false` to keep eager builds; this doesn't disable spreads.
