@@ -73,11 +73,12 @@
     solo: { intro: "Opening", route: "Reaction pathway", tracing: "Tracer evidence", limits: "Perturbations", finale: "Takeaway" },
     last: "finale",
     captions: window.CracktroCaptions,
-    kit: ({ h, hbib }) => ({
-      lcFrame({ kicker, title, lead, visual, readout, source, heading = "h2" }) {
+    kit: ({ h, hbib, preview }) => ({
+      lcFrame({ kicker, title, lead, visual, focus = visual, readout, source, heading = "h2" }) {
+        preview(focus, "visual", [.04, .36, .92, .6]);
         return h("section", { class: "slide lc" },
           h("header", { class: "lc-header" },
-            h("p", { class: "lc-kicker kicker" }, kicker), h(heading, {}, title),
+            h("p", { class: "lc-kicker kicker" }, kicker), preview(h(heading, {}, title), "title", [.06, .05, .88, .27]),
             lead ? h("p", { class: "lc-lead" }, lead) : null),
           h("div", { class: "lc-stage" }, visual),
           readout ?? h("div", { "aria-hidden": "true" }),

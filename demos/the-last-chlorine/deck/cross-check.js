@@ -70,6 +70,7 @@ window.CracktroDeck.slide({
       lead: "A different bottle, VI-M6, received a mix of already labeled vinyl chloride and ethylene from the earlier experiment.",
       visual: h("div", { class: "lc-cross" }, graph,
         h("p", { class: "lc-cross-scope" }, h("span", {}, h("strong", {}, "dpm"), " = disintegrations per minute, a measure of radiocarbon activity."), loss)),
+      focus: graph,
       readout: readout.el,
       source: "Table 3 and Results, p. 2148",
     });
