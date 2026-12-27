@@ -13,7 +13,7 @@ window.CracktroDeck.slide({
     .lc-cross-eth { fill:var(--lc-cyan); }
     .lc-cross-vc { fill:var(--lc-amber); }
     .lc-cross-day { visibility:hidden; }
-    .lc-cross-day.shown { visibility:visible; }
+    .lc-cross-day.shown, .slide[data-cr-reframe] .lc-cross-day { visibility:visible; }
     .lc-cross-day.shown [data-cr-chart-mark] {
       transform-box:fill-box; transform-origin:center bottom; animation: lc-cross-grow 600ms ease-out both paused;
     }

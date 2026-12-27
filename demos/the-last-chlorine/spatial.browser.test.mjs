@@ -48,19 +48,37 @@ test("The Last Chlorine frames each heading and diagram and round-trips spreads"
   await page.goto(`${url}?layout=spatial#title`);
   await selected.waitFor();
   const ids = ["title", "last-gate", "vinyl-queue", "tracer", "cross-check", "donor", "methanogens", "finale"];
+  const gated = ".vq-content, .lc-tracer-sample, .lc-cross-day, .lc-donor-h2, .lc-donor-status, .lc-donor-measure, " +
+    ".lc-bes-record, .lc-bes-branches, .lc-bes-boundary";
   const seen = new Set();
   for (let turns = 0; turns < ids.length; turns++) {
-    const frames = await page.locator("[data-cr-frame]").evaluateAll(nodes => nodes.map(el => ({
+    const frames = await page.locator("[data-cr-frame]").evaluateAll((nodes, gated) => nodes.map(el => ({
       id: el.dataset.crFrame,
       title: !!el.querySelector('[data-cr-preview="title"][data-cr-part="title"]'),
       visual: !!el.querySelector('svg[data-cr-preview="visual"][data-cr-part="visual"], [data-cr-preview="visual"][data-cr-part="visual"] svg'),
-    })));
+      hidden: [...el.querySelectorAll(gated)].filter(node => {
+        const style = getComputedStyle(node);
+        return style.visibility !== "visible" || Number(style.opacity) < 1;
+      }).length,
+    })), gated);
     for (const frame of frames.filter(frame => ids.includes(frame.id))) {
       assert.ok(frame.title && frame.visual, `${frame.id} frames its heading and diagram`);
+      assert.equal(frame.hidden, 0, `${frame.id} previews its step-gated data`);
       seen.add(frame.id);
     }
     await key("ArrowRight");
   }
   assert.deepEqual([...seen].sort(), [...ids].sort());
+
+  await page.goto(`${url}?layout=spatial#cross-check`);
+  await selected.waitFor();
+  await key("Enter");
+  await panel.waitFor();
+  assert.deepEqual((await position()).steps, [0, 2], "opening a preview doesn't advance its build");
+  const days = page.locator(".stage > .slide.active .lc-cross-day");
+  await page.waitForFunction(() => !document.querySelector(".stage > .slide.active[data-cr-reframe]"));
+  assert.deepEqual(await days.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).visibility)), ["hidden", "hidden"]);
+  await key("ArrowRight");
+  assert.deepEqual(await days.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).visibility)), ["visible", "hidden"]);
   assert.deepEqual(errors, []);
 });
