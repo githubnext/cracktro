@@ -5892,16 +5892,16 @@
   .cr-bib-copy button { margin: .4em .6em 0 0; font: inherit; color: inherit; background: transparent;
     padding: .15em .45em; border: 1px solid currentColor; border-radius: .3em; }
   .cr-bib-copy textarea { width: 100%; font: inherit; padding: .4em; }
-  /* The automatic bibliography is an appendix: plain system type and neutral greys instead of the deck skin. */
-  .slide.cr-bib-auto { --cr-bib-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* The automatic bibliography is a built-in appendix, lightly skinned: the deck's type and band accent over calm,
+     readable greys; its band borrows the last authored band's colours without pattern, glow or drift. */
+  .slide.cr-bib-auto { --cr-bib-font: var(--sans); --cr-ref-ac: #3d444d;
     display: grid; grid-template-rows: auto minmax(0, 1fr); gap: ${H * .022}px;
     padding: ${H * .055}px ${W * .047}px ${H * .09}px; color: #d1d7e0; font-family: var(--cr-bib-font); text-align: start; }
   body.light .slide.cr-bib-auto { color: #25292e; }
   .slide.cr-bib-auto > header { display: flex; align-items: baseline; justify-content: space-between; gap: ${W * .016}px;
-    padding-bottom: ${H * .018}px; border-bottom: 1px solid #3d444d; }
-  body.light .slide.cr-bib-auto > header { border-color: #d1d9e0; }
+    padding-bottom: ${H * .018}px; border-bottom: 2px solid var(--cr-ref-ac); }
   .slide.cr-bib-auto > header h2 { margin: 0; color: inherit; background: none; -webkit-text-fill-color: currentColor; text-shadow: none;
-    font: 600 ${W * .026}px/1.2 var(--cr-bib-font); font-variation-settings: normal; letter-spacing: 0; text-transform: none; }
+    font: 600 ${W * .026}px/1.2 var(--display); font-variation-settings: normal; letter-spacing: 0; text-transform: none; }
   .slide.cr-bib-auto [data-bibliography-downloads] { font: 500 ${W * .012}px/1 var(--cr-bib-font); }
   .slide.cr-bib-auto [data-bibliography-index] { max-height: none; }
   .slide.cr-bib-auto .cr-bib-index { font: 400 ${W / 66}px/1.45 var(--cr-bib-font); }
@@ -7741,7 +7741,11 @@
     const GROUPS = [...new Set(slides.map(s => s.group))];
     /** @type {CracktroDeck.Row | undefined} */
     let referenceRow;
-    const NEUTRAL_BAND = { pattern: "none", glow: 0, drift: 0, fixed: ["base", "pal", "grid", "pattern", "glow", "drift", "accent", "ang", "cell", "blend"] };
+    /** @type {string | undefined} */
+    let referenceDonor;
+    // The built-in reference band borrows the last authored band's colours (and any skin over them) but stays calm.
+    const QUIET_BAND = { pattern: "none", glow: 0, drift: 0, red: false };
+    const quietBand = donor => ({ ...donor, ...QUIET_BAND, fixed: [...new Set([...(donor?.fixed || []), ...Object.keys(QUIET_BAND)])] });
     // Forced-light decks and skins stay light; a dark skin takes precedence over auto mode.
     /** @returns {"dark" | "light"} */
     const modeFor = (sk, prefLight = prefLightNow()) => {
@@ -7754,7 +7758,7 @@
     // Brand Grid's pure white, gridless background), which no skin changes. In light mode a band authored dark is
     // `derived`: autoLight(that dark theme) < config.lightThemes[g] < skin.light, its fixed keys again winning.
     const resolveTheme = (g, sk = SKINS[skin], mode = modeFor(sk)) => {
-      const base = referenceRow?.group === g ? { ...SCHEME_THEME, ...NEUTRAL_BAND } : { ...SCHEME_THEME, ...config.themes?.[g] };
+      const base = referenceRow?.group === g ? { ...SCHEME_THEME, ...quietBand(config.themes?.[referenceDonor]) } : { ...SCHEME_THEME, ...config.themes?.[g] };
       const kept = Object.fromEntries((base.fixed || []).map(k => [k, base[k]]));
       const own = { ...base, ...sk?.band, ...(base.light ? sk?.light : sk?.dark), ...sk?.bands?.[g], ...kept, light: !!base.light };
       if (mode === "dark" || own.light) return mode === "dark" && !own.light && colorVision !== "off" ? visionTheme(own, colorVision) : own;
@@ -8232,6 +8236,7 @@
         const name = needsBibliography && ontology ? "References" : title;
         let group = name;
         for (let k = 2; GROUPS.includes(group); k++) group = `${name} ${k}`;
+        referenceDonor = rows.at(-1)?.group;
         referenceRow = { group, items: [], start: slides.length, first: slides.length + 1 };
         rows.push(referenceRow);
         GROUPS.push(group);
@@ -8242,7 +8247,15 @@
       for (let k = 2; slides.some(s => s.id === id) || Object.hasOwn(publishedReading || {}, id); k++) id = `${base}-${k}`;
       const appendix = { id, group: referenceRow.group, band: rows.length - 1, step: 0, red: false, el };
       referenceRow.items.push(appendix);
+      paintReference(appendix);
       return slides.push(appendix) - 1;
+    }
+    // Built-in reference slides take only the band's accent and base colour, not the deck's slide styling. THEME is
+    // already resolved for the current mode, so light-dark() keeps derived light mode from mirroring it again.
+    function paintReference(s) {
+      const th = THEME[s.group], fixed = c => `light-dark(${c}, ${c})`;
+      s.el.style.setProperty("--cr-ref-ac", fixed(th.accent[0]));
+      s.el.style.setProperty("--cr-ref-bg", fixed(`rgb(${(th.base || DEFAULT_THEME.base).join(",")})`));
     }
     let autoBibliography = -1, selectedRef = "";
     if (needsBibliography) {
@@ -9221,6 +9234,7 @@
           r.header.el.style.setProperty("--bh2", c[2]);
         }
       for (const s of checkpointSlides) s.el.style.setProperty("--ck-ac", THEME[s.group].accent[0]);
+      if (referenceRow) referenceRow.items.forEach(paintReference);
       for (const s of slides) s.red = !!THEME[s.group].red;
       if (cur >= 0 && !redT) {
         if (slides[cur].red) paintWash(THEME[slides[cur].group]);
