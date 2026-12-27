@@ -9,7 +9,8 @@ window.CracktroDeck.slide({
     .ct-simulator-card span { color: #c9d1d9; font-size: 22px; line-height: 1.35; }
   `,
   build: ({ h, head, em }) => {
-    const card = (label, title, text, href) => h("a", { class: "ct-simulator-card", href },
+    const card = (label, title, text, href) => h("a", { class: "ct-simulator-card", href,
+      ...(["#feature-simulation", "#agents", "#dynamics"].includes(href) && { "data-cr-preview": "visual" }) },
       h("b", {}, label), h("strong", {}, title), h("span", {}, text));
     const el = h(
       "section",

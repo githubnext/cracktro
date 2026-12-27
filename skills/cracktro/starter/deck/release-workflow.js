@@ -50,7 +50,7 @@ window.CracktroDeck.slide({
         { class: "ct-rw" },
         h(
           "div",
-          { class: "ct-rw-yml" },
+          { class: "ct-rw-yml", "data-cr-preview": "visual" },
           h("div", { class: "ct-rw-name" }, h("code", {}, ".github/workflows/release.yml"), h("span", {}, "excerpt")),
           ln("1", h("b", {}, "on:"), " workflow_dispatch"),
           ln("1", "  bump: ", h("b", {}, "patch | minor | major")),

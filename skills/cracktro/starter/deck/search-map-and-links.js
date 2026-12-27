@@ -88,7 +88,7 @@ window.CracktroDeck.slide({
             card(
               "1 · Search",
               null,
-              h("div", { class: "ct-sml-q" }, kbd("/"), h("span", {}, "find any", h("i", {}))),
+              h("div", { class: "ct-sml-q", "data-cr-preview": "visual" }, kbd("/"), h("span", {}, "find any", h("i", {}))),
               h("div", { class: "ct-sml-hit" }, h("span", {}, "↵"), h("span", {}, h("mark", {}, "Find any"), " slide by name…")),
               h("p", { class: "ct-note" }, "Or ", kbd("Ctrl+K"), " ", kbd("⌘+K"), ". Matches headings, slide text and notes.")
             )
@@ -98,7 +98,7 @@ window.CracktroDeck.slide({
             card(
               "2 · Share",
               null,
-              h("div", { class: "ct-sml-q" }, kbd("S"), h("span", { class: "ct-sml-url" }, `?slide=${ID}`)),
+              h("div", { class: "ct-sml-q", "data-cr-preview": "visual" }, kbd("S"), h("span", { class: "ct-sml-url" }, `?slide=${ID}`)),
               h("p", { class: "ct-note" }, "The link names the slide. The address bar already reads ", h("code", {}, `#${ID}`), ".")
             )
           ),

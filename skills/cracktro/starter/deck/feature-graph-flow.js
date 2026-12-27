@@ -344,6 +344,7 @@
     /* reveal() states, re-styled for SVG groups: a stage not yet built is absent, the newest one is not lifted. */
     .${P} .cr-reveal-item { transform: none; outline: none; --cr-tween: opacity .45s ease; }
     .${P} .cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
+    .ct-gflow[data-cr-reframe] .${P} .cr-reveal-item.cr-reveal-future { opacity: 1; }
     .${P} .cr-reveal-item.cr-reveal-current { transform: none; outline: none; }
     /* Highlight stops (steps after the build): lit boxes and wires in the accent, the rest dimmed. */
     :is(.ct-gflow, .ct-gflow-screen):is([data-step="4"], [data-step="5"], [data-step="6"]) .${P} .cr-reveal-item:not(.cr-reveal-lit) { opacity: .16; }
@@ -351,8 +352,8 @@
     .${P} .cr-reveal-lit .${P}-s { stroke-width: 3; }
     @media (prefers-reduced-motion: reduce) { .${P} .cr-reveal-item { --cr-tween: none; } }
   `,
-    build: ({ h, s, head, em, reveal }) => {
-      const figure = drawing(s);
+    build: ({ h, s, head, em, reveal, preview }) => {
+      const figure = preview(drawing(s), "visual", undefined, [.09, .14, .47, .72]);
       // The SVG moves outside the slide on entry; keep the stage counts in the plot on the slide.
       const counts = h("span", { class: "ct-mark-enter", "data-cr-chart-mark": "" }, CAPTIONS[0]);
       const cap = h("p", { class: "ct-gflow-cap", "aria-live": "polite" }, counts);

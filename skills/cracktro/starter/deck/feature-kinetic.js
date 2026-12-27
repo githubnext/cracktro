@@ -56,6 +56,7 @@
     .ct-kn-wait { margin: auto; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     body.light .ct-kn-wait { color: #59636e; }
     .ct-kn-wait[hidden] { display: none; }
+    .ct-kn .kicker code { display: inline-block; margin-left: 16px; text-transform: none; }
   `,
     build: ({ h, head, em }) => {
       const wait = h("p", { class: "ct-kn-wait", role: "status" }, "Loading the scene…");
@@ -63,7 +64,8 @@
       const el = h(
         "section",
         { class: "slide ct features ct-kn" },
-        head("Features · kinetic code", ["Code that ", em("moves with the story")], "Each press types, links or focuses the next idea; the engine animates the change between beats."),
+        head([h("span", {}, "Features · kinetic code"), h("code", { "data-cr-preview": "visual" }, "triage.md → triage.lock.yml")],
+          ["Code that ", em("moves with the story")], "Each press types, links or focuses the next idea; the engine animates the change between beats."),
         stage
       );
       return {

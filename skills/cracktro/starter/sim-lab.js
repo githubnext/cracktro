@@ -46,7 +46,7 @@ const engineeringLab = (() => {
       const readings = trials.map(() => h("dl", {}));
       const el = section(
         h("main", {}, ...trials.map(({ label }, i) =>
-          h("article", {}, h("h2", {}, label), readings[i]))),
+          h("article", {}, h("h2", { "data-cr-preview": "visual" }, label), readings[i]))),
         h("footer", {}, h("div", {}, advance, rewind), status));
       let current;
       function lock(busy) {

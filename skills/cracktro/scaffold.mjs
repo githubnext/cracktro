@@ -39,7 +39,7 @@ import { parseArgs } from "node:util";
 import { createBuild } from "./build/index.js";
 import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
-import { inspectBands } from "./build/deck.js";
+import { inspectBands, syncPreviewRoutes } from "./build/deck.js";
 import { parseListElements, parseObjectLiteral, tokenizeWithSpans } from "./build/split.js";
 import { checkImages, renderImages } from "./build/images.js";
 import { checkpointsMode, enginesMode, findLayoutRoot, findWorkspace, LAYOUT, layoutSource, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
@@ -157,6 +157,8 @@ export const CORE_ENGINE = [
   "worker/expression.js",
   "worker/signals.js",
   "worker/tracks.js",
+  // Only spatial viewers and exports fetch this file.
+  "spatial.js",
   // PDF export (share dialog, PDF tab): loaded by runtime.js from beside it on first use.
   "pdf.js",
   // Diagnostic logging (window.CracktroDebug): loaded by runtime.js only when ?debug= or localStorage "debug" is set.
@@ -1494,7 +1496,8 @@ async function scaffold(plan, o, selected, release) {
       const ids = slideScriptIds(dir, existsSync(slidesFile) ? readSlideOrder(slidesFile) : []);
       const html = readFileSync(index, "utf8");
       const modules = optionalModules(deckSources(dir), selected);
-      const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir, runtime);
+      const scripts = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir, runtime);
+      const synced = syncPreviewRoutes(scripts, dir, ids.map(id => ({ id })));
       if (runtime === dir) {
         const page = modules.filter(name => pageModules.includes(name) || Object.hasOwn(visualizationModules, name));
         const loaded = [...html.matchAll(/<script\b[^>]*?\ssrc=["']\.\/([^"']+\.js)["']/gi)]
@@ -1536,7 +1539,7 @@ async function scaffold(plan, o, selected, release) {
       writeFileSync(file, generated);
       if (o.only === undefined && existsSync(index)) {
         const original = readFileSync(index, "utf8");
-        const synced = syncOntology(original, graph);
+        const synced = syncPreviewRoutes(syncOntology(original, graph), dir, slides);
         if (synced !== original) writeFileSync(index, synced);
       }
       if (o.only === undefined && (slides.some(slide => slide.bibliography) || existsSync(join(dir, "bibliography.csl.json")))) {
@@ -1651,7 +1654,7 @@ async function scaffold(plan, o, selected, release) {
     o.stickerId ?? (layout.url || relative(root, dir).split(sep).join("/")));
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncOntology(syncNoScript(syncCheckpointRoom(syncCheckpointsMeta(syncMeta(syncPeopleMeta(html, people), "engines", engines), checkpoints), checkpoints, prefix), dir), graph);
-  const withPageUrl = layout.url ? syncPageUrl(synced, layout.url) : synced;
+  const withPageUrl = syncPreviewRoutes(layout.url ? syncPageUrl(synced, layout.url) : synced, dir, slides);
   if (withPageUrl !== originalHtml) writeFileSync(index, withPageUrl);
   if (o.workspace) return { dir, runtime, modules };
   for (const warning of unloadedSlides(html, slideScriptIds(dir, order, { html }))) console.warn(`${relative(root, index)}: ${warning}`);

@@ -12,7 +12,7 @@ window.CracktroDeck.slide({
             h("p", {}, "Check the passages"),
             h("p", { id: "alce-evaluator" }, "The evaluator checks the cited passages together against the sentence.")))),
         h("div", { class: "ct-body" },
-          h("pre", { class: "ct-code" },
+          h("pre", { class: "ct-code", "data-cr-preview": "visual" },
             h("b", {}, "#### Bibliography"), "\n\n- ref: alce-code\n  role: implementation\n  locator: lines 355–376\n  display: inline\n  element: alce-evaluator"),
           h("footer", { class: "ct-note" }, "Open the inline citation for the code. Compare it with ", hbib("alce", "Gao et al. (2023)"), "."))));
     return {

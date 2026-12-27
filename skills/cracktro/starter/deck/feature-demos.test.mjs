@@ -13,7 +13,7 @@ test("demo directory preserves its links and lets scrolling keys reach the regio
       tag, attrs, children: children.flat(Infinity),
       addEventListener(type, handler) { this[type] = handler; },
     });
-    const slide = definition.build({ h: element, s: element, head: element, em: text => text });
+    const slide = definition.build({ h: element, s: element, head: element, em: text => text, preview: node => node });
     const map = slide.el.children[1], scroll = map.children[1], directory = scroll.children[0];
     const links = directory.children.map(item => item.children[0]);
     assert.equal(links.length, 17);

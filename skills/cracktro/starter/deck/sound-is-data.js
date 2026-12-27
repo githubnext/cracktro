@@ -33,9 +33,13 @@ window.CracktroDeck.slide({
     .ct-sd-svg .sw-you { fill: var(--ac); }
     .ct-sd-svg .rt-lg { fill: #f0f6fc; }
     .ct-sd-svg .cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
+    [data-cr-reframe] .ct-sd-svg .you { opacity: 1; }
+    [data-cr-reframe] .ct-sd-svg .mk { fill: var(--ac); }
+    [data-cr-reframe] .ct-sd-svg .ln { stroke: var(--ac); stroke-width: 10; }
+    [data-cr-reframe] .ct-sd-svg .hint { opacity: 0; }
     @media (prefers-reduced-motion: reduce) { .ct-sd-svg * { --cr-tween: none; } }
   `,
-  build: ({ h, s, SOUNDS, sound, head, em, steps }) => {
+  build: ({ h, s, SOUNDS, sound, head, em, steps, preview }) => {
     const state = h("b", {});
     const X = t => 120 + t * 433.33;
     const Y = f => 440 - 100 * Math.log2(f / 160);
@@ -142,7 +146,7 @@ window.CracktroDeck.slide({
         "div",
         { class: "ct-sd" },
         h("div", { class: "ct-sd-tab" }, h("span", {}, h("b", {}, "deck.js"), " · CracktroDeck.synth({ sounds })"), h("span", { class: "ct-sd-mute" }, "♪ ", state)),
-        svg
+        preview(svg, "visual", undefined, [0, 0, .56, 1])
       )
     );
     const PLAY = [[], ["chime"], ["chord"], ["sweep"], ["chime", "chord", "sweep"]];

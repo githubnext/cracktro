@@ -17,9 +17,9 @@ window.CracktroDeck.slide({
         "Two illustrations from Night Shift share the same frame size. Only one gets cropped."),
       h("div", { class: "ct-cols ct-images" },
         h("figure", {}, depot,
-          h("figcaption", {}, h("code", {}, "cover"), "A focal point keeps the red chute in view.")),
+          h("figcaption", {}, h("code", { "data-cr-preview": "visual" }, "cover"), "A focal point keeps the red chute in view.")),
         h("figure", {}, parcel,
-          h("figcaption", {}, h("code", {}, "contain"), "The whole parcel fits, with room on both sides."))));
+          h("figcaption", {}, h("code", { "data-cr-preview": "visual" }, "contain"), "The whole parcel fits, with room on both sides."))));
     return {
       id: "feature-images",
       group: "features",

@@ -26,6 +26,18 @@ test("PDF CLI renders every slide and preserves the last export on failure", asy
   assert.equal(resources?.length, 4);
   assert.equal(new Set(resources).size, 1, "all pages share both embedded fonts");
   assert.equal(document.match(/\/FontFile2 \d+ 0 R/g)?.length, 2);
+  for (const [format, count] of [["spreads", 3], ["camera", 4]]) {
+    const output = run("./pdf.mjs", "--format", format).trim();
+    assert.equal(output, join(cwd, `my talk/${format}.pdf`));
+    const result = readFileSync(output, "latin1");
+    assert.equal(Number(result.match(/\/Type \/Pages .*\/Count (\d+)/)?.[1]), count);
+    assert.notEqual(result, document);
+  }
+  const html = readFileSync(run("./pdf.mjs", "--format", "reading").trim(), "utf8");
+  assert.equal(html.match(/<article /g)?.length, 4);
+  assert.match(html, /PDF example/);
+  assert.doesNotMatch(html, /<script\b/i);
+  assert.deepEqual(readFileSync(pdf), bytes);
   rmSync(join(cwd, "my talk/fonts/MonaSansVF.pdf.json"));
   assert.throws(() => run("./pdf.mjs"), /could not embed MonaSans/);
   assert.deepEqual(readFileSync(pdf), bytes);

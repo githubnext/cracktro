@@ -85,7 +85,7 @@ window.CracktroDeck.slide({
           { class: "ct-pp-col" },
           h(
             "div",
-            { class: "ct-pp-box" },
+            { class: "ct-pp-box", "data-cr-preview": "visual" },
             h("div", { class: "ct-pp-name" }, h("code", {}, ".github/cracktro.md"), h("span", {}, "excerpt · example paths")),
             key("deck", "1", "docs/public/", seg("cracktro")),
             key("serve", "2", "docs/public"),

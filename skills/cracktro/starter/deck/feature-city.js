@@ -83,9 +83,10 @@
     .ct-city-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     body.light .ct-city-wait { color: #59636e; }
     .ct-city-wait[hidden] { display: none; }
+    .ct-city .kicker svg { width: 54px; height: 40px; margin-right: 16px; vertical-align: middle; }
     .ct-city-active .cr-dots { display: none; }
   `,
-    build: ({ h, head, em, steps }) => {
+    build: ({ h, s, head, em, steps }) => {
       const wait = h("p", { class: "ct-city-wait", role: "status" }, "Building the city…");
       const host = h("div", { class: "ct-city-host" }, wait);
       const beats = [
@@ -97,7 +98,19 @@
       ];
       const note = h("p", { class: "ct-city-note" }, beats.map((beat, i) =>
         h("span", { class: "ct-mark-enter", "data-cr-chart-mark": "", "data-s": String(i) }, ...beat)));
-      const header = head("Features · Repotown", ["Your repo is a ", em("city")]);
+      const town = state(0);
+      const skyline = s("svg", { viewBox: "0 0 112 84", fill: "none", stroke: "var(--ac)", "stroke-width": 2,
+        "aria-hidden": "true", "data-cr-preview": "visual" },
+        s("path", { d: "M4 54 56 28 108 54 56 80Z", fill: "var(--surface)" }),
+        town.features.map(({ id }, i) => {
+          const floors = town.pulls.filter(p => p.feature === id).length;
+          const h = 12 + floors * 10;
+          return s("g", { transform: `translate(${16 + i * 42} 50)` },
+            s("path", { d: `M0 0v-${h}l18-9 18 9v${h}l-18 9Z`, fill: "var(--surface)" }),
+            s("path", { d: `M0 -${h}l18 9 18-9M18 ${9 - h}V9` }),
+            Array.from({ length: floors }, (_, n) => s("path", { d: `M0 -${10 + 10 * n}l18 9 18-9` })));
+        }));
+      const header = head([skyline, h("span", {}, "Features · Repotown")], ["Your repo is a ", em("city")]);
       const cap = h("div", { class: "ct-city-cap" }, note);
       const board = h("div", { class: "ct-city-board", "data-cr-chart": "" }, host, cap);
       const el = h("section", { class: "slide ct features ct-city" }, board, header);

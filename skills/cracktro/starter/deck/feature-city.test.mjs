@@ -23,7 +23,7 @@ test("city slide hides its synthetic badge and navigation dots while active", ()
   runInNewContext(source, { window, document, URL, location: { href: "https://example.test/" }, addEventListener() {} });
 
   const slide = module.build({
-    h: element,
+    h: element, s: element,
     head: (...args) => element("header", {}, ...args),
     em: text => element("em", {}, text),
     steps: () => ({ steps: [], enter() {}, onNext() {}, onPrev() {} }),

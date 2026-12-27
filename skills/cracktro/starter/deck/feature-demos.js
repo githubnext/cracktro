@@ -21,7 +21,7 @@ window.CracktroDeck.slide({
     .ct-demo-directory .ct-demo-kind { grid-column: 2; color: #c9d1d9; font: 600 13px/1 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .4em; }
   `,
-  build({ h, s, head, em }) {
+  build({ h, s, head, em, preview }) {
     const demoBase = document.documentElement.dataset.cracktroDemoBase ?? "https://githubnext.github.io/cracktro/demos/";
     const art = (...shapes) => s("svg", {
       viewBox: "0 0 220 110", "aria-hidden": "true", focusable: "false",
@@ -30,7 +30,8 @@ window.CracktroDeck.slide({
     const path = d => s("path", { d });
     const stop = (href, kind, title, text, illustration, external = false) => h("li", {},
       h("a", { href, ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}) },
-        illustration, h("div", {}, h("strong", {}, title), h("p", {}, text)),
+        href === `${demoBase}attention/` || href === "#feature-city" ? preview(illustration, "visual") : illustration,
+        h("div", {}, h("strong", {}, title), h("p", {}, text)),
         h("span", { class: "ct-demo-kind" }, kind, h("b", { "aria-hidden": "true" }, external ? "↗" : "→"))));
     const directory = h("ul", { class: "ct-demo-directory" },
       stop(`${demoBase}the-last-chlorine/`, "NEW TAB", "The Last Chlorine",

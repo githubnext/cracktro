@@ -126,7 +126,10 @@ function literal(list, start) {
 
 /** Extract conventional band/tour literals and literal slide placements, without executing deck source. */
 export function parseDeckMetadata(source) {
-  const list = tokens(source);
+  return metadataFromTokens(tokens(source));
+}
+
+function metadataFromTokens(list) {
   const metadata = { bands: {}, solo: {}, tours: {}, groups: {}, links: Object.create(null), last: undefined };
   const placementKeys = ["group", "key", "under"];
   const stack = [];
@@ -185,6 +188,34 @@ export function parseDeckMetadata(source) {
     }
   }
   return metadata;
+}
+
+// A routing hint lets the stage place an unbuilt module. Keep the original
+// registration path for dynamic placement and features needed before entry.
+export function syncPreviewRoutes(html, deck, slides) {
+  const routes = [];
+  for (const { id } of slides) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) continue;
+    const file = join(deck, "deck", `${id}.js`);
+    if (!existsSync(file)) continue;
+    const list = tokens(readFileSync(file, "utf8"));
+    if (list.some((t, i) => {
+      const name = t.string ? t.value : t.text;
+      const next = list[i + 1]?.text;
+      if (["lock", "soundtrack", "definition", "spatial"].includes(name))
+        return next === ":" || (!t.string && [",", "}", "."].includes(next));
+      return ["group", "key", "under"].includes(name) && !t.string &&
+        ["{", ","].includes(list[i - 1]?.text) && [",", "}"].includes(next);
+    })) continue;
+    const { groups, links } = metadataFromTokens(list);
+    if (!Object.hasOwn(groups, id) || Object.values(links[id]).includes(UNKNOWN)) continue;
+    routes.push([id, { group: groups[id], ...links[id] }]);
+  }
+  const clean = html.replace(/\r?\n    <meta name="cracktro-preview-(?:routes|frames)" content="[^"]*">/g, "");
+  if (!routes.length) return clean;
+  const tag = `<meta name="cracktro-preview-routes" content="${encodeURIComponent(JSON.stringify(routes))}">`;
+  // Keep charset in the first 1024 bytes and the loader's first-paint CSS last.
+  return clean.replace(/<title\b[^>]*>[^<]*<\/title>/i, title => title + (html.includes("\r\n") ? "\r\n" : "\n") + "    " + tag);
 }
 
 // Tours with this many stops or fewer should list content slides, not bands with header slides (mechanics-ui.md §Tours).
@@ -312,9 +343,15 @@ export function inspectDeck(deck, slides, slidesFile = "slides.md") {
   if (existsSync(captionsFile)) {
     const payload = text => {
       const match = /(?:^|\n)\s*window\.CracktroCaptions\s*=\s*([\s\S]*?);?\s*$/.exec(text);
-      try { return match ? JSON.stringify(JSON.parse(match[1])) : null; } catch { return null; }
+      try { return match ? JSON.parse(match[1]) : null; } catch { return null; }
     };
-    if (payload(readFileSync(captionsFile, "utf8")) !== payload(renderCaptions(slides))) {
+    const source = payload(readFileSync(captionsFile, "utf8"));
+    const expected = payload(renderCaptions(slides));
+    // Pre-preview generators omitted composition hints. Still report
+    // changed or missing authored art, and partial refreshes of newer decks.
+    if (!slides.some(s => s.preview || source?.reading?.[s.id]?.preview))
+      for (const meta of Object.values(expected.reading)) delete meta.preview;
+    if (JSON.stringify(source) !== JSON.stringify(expected)) {
       warnings.push(`${captionsFile}: stale source captions.js differs from ${slidesFile}; build/dev captions are regenerated without changing source. Run scaffold.mjs --reading to refresh the source copy`);
     }
   }

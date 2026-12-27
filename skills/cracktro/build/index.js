@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { findLayoutRoot, LAYOUT, loadLayout, MEMBER, findWorkspace } from "./layout.js";
 import { injectSlideMetadata, loadSlides, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
-import { inspectDeck, inspectImageBundle } from "./deck.js";
+import { inspectDeck, inspectImageBundle, syncPreviewRoutes } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
 import { blockOntologySource, checkOntologyOutput, checkPublishedOntologyAssets, loadOntology, syncOntology } from "./ontology.js";
 import { loadLocalization } from "./localization-files.js";
@@ -148,7 +148,7 @@ export function createBuild(options = {}) {
     reported = new Set(warnings);
     const bibliography = aggregateBibliography(slides, diagnostics.order);
     const ontology = loadOntology(config.ontology, slides);
-    const page = injectSlideMetadata(syncNoScript(html, dir), slides, config.pageUrl, config.shortUrl);
+    const page = injectSlideMetadata(syncPreviewRoutes(syncNoScript(html, dir), config.deck, slides), slides, config.pageUrl, config.shortUrl);
     return { html: syncLocalization(syncOntology(page, ontology), localization), captions: renderCaptions(slides),
       slides, bibliography, ontology, localization, ...diagnostics, warnings };
   };

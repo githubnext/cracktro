@@ -37,6 +37,8 @@ window.CracktroDeck.slide({
     .ct-fd .ct-fd-card.cr-reveal-future { transform: translateY(14px) scale(.96); }
     .ct-fd .ct-fd-wire.cr-reveal-future .ln { stroke-dashoffset: var(--len); }
     .ct-fd .ct-fd-wire.cr-reveal-future .hd { opacity: 0; }
+    .ct-fd[data-cr-reframe] :is(.ct-fd-card, .ct-fd-wire).cr-reveal-future { opacity: 1; transform: none; }
+    .ct-fd[data-cr-reframe] .ct-fd-wire.cr-reveal-future .ln { stroke-dashoffset: 0; }
     .ct-fd .ct-fd-card.cr-reveal-current { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 18px 60px -16px var(--c); }
     @media (prefers-reduced-motion: reduce) {
       .ct-fd :is(.ct-fd-card, .ct-fd-lbl, .ct-fd-wire .ln, .ct-fd-wire .hd) { --cr-tween: none; }

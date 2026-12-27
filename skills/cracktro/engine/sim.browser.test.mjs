@@ -10,6 +10,7 @@ import { findChrome, launch } from "../perf/perf.mjs";
 const file = (/** @type {string} */ p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const FILES = new Map([
   ["/runtime.js", file("./runtime.js")],
+  ["/spatial.js", file("./spatial.js")],
   ["/sim.js", file("./sim.js")],
   ["/pipeline.js", file("./pipeline.js")],
   ["/knobs.js", file("./knobs.js")],
@@ -139,6 +140,19 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
       await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
       await until(() => document.querySelector(".sim-capacity-slot + [role=status]").textContent === "Only the fixed schedule queues.");
       assert.deepEqual(await state(), { slide: "sim-capacity", value: "4", summary: "Only the fixed schedule queues.", meters: [4, 0] });
+      assert.deepEqual(await evaluate(async () => {
+        const d = CracktroDeck.deck(), input = document.activeElement;
+        const queue = CracktroSim.find("sim-capacity/queue"), snapshot = queue.latest();
+        const visits = slideEvents.length, before = { ...workers };
+        for (let i = 0; i < 8; i++) {
+          await d.setLayout("spatial");
+          await d.setLayout("grid");
+        }
+        return [input === document.activeElement, queue === CracktroSim.find("sim-capacity/queue"),
+          JSON.stringify(snapshot) === JSON.stringify(queue.latest()), slideEvents.length - visits,
+          workers.created - before.created, workers.terminated - before.terminated];
+      }), [true, true, true, 0, 0, 0]);
+      assert.equal((await state()).value, "4");
       await send("Input.dispatchKeyEvent", { type: "keyDown", key: "End", code: "End", windowsVirtualKeyCode: 35 });
       await send("Input.dispatchKeyEvent", { type: "keyUp", key: "End", code: "End", windowsVirtualKeyCode: 35 });
       await until(() => document.querySelector(".sim-capacity-slot + [role=status]").textContent === "Neither schedule queues.");

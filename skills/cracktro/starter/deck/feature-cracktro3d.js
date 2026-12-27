@@ -16,7 +16,7 @@ window.CracktroDeck.slide({
       .ct-cubes .ct-cubes-reticle { display: none; }
     }
   `,
-  build({ h, s, steps }) {
+  build({ h, s, steps, preview }) {
     const colors = [[.38, 1, .77], [.34, .68, 1], [.77, .44, 1]];
     const cells = Array.from({ length: 9 }, (_, i) => [i % 3 - 1, Math.floor(i / 3) - 1]);
     const tint = (color, amount) => color.map(channel => channel + (1 - channel) * amount);
@@ -88,6 +88,8 @@ window.CracktroDeck.slide({
         return s("line", { x1: inner * Math.cos(a), y1: inner * Math.sin(a),
           x2: 366 * Math.cos(a), y2: 366 * Math.sin(a), opacity: i % 5 ? .17 : .43 });
       }),
+      ...cells.map(([x, y]) => s("rect", { x: x * 104 - 46, y: y * 104 - 46, width: 92, height: 92,
+        rx: 5, stroke: "#83f3cd", "stroke-width": 3, fill: "#83f3cd", "fill-opacity": x || y ? .19 : .54 })),
       ...Array.from({ length: 42 }, (_, i) =>
         s("circle", { cx: (i * 197 % 861) - 430, cy: (i * 317 % 801) - 400,
           r: i % 7 ? 1 : 2, fill: "currentColor", stroke: "none", opacity: i % 7 ? .24 : .55 })));
@@ -100,8 +102,9 @@ window.CracktroDeck.slide({
     const phase = h("div", { class: "ct-cubes-phase", "aria-hidden": "true" });
     const figure = h("div", { role: "img" });
     const el = h("section", { class: "slide ct features ct-cubes" },
-      reticle, h("div", { class: "ct-cubes-kicker" }, "Features · Cracktro3D"),
-      h("h2", {}, "How many", h("br", {}), "cubes?"), caption,
+      preview(reticle, "visual", [.41, .05, .58, .9], [.27, .25, .46, .50]),
+      h("div", { class: "ct-cubes-kicker" }, "Features · Cracktro3D"),
+      preview(h("h2", {}, "How many", h("br", {}), "cubes?"), "title", [.04, .15, .38, .70]), caption,
       h("code", {}, "graph: { scene3D: scene }"), figure, phase);
     const controls = steps(el, 2, {
       figure: { el: figure, labels }, describe: labels.slice(1),

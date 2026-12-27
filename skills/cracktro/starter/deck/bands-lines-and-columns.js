@@ -220,7 +220,7 @@ window.CracktroDeck.slide({
           { class: "ct-blc-rail" },
           h(
             "div",
-            { class: "ct-blc-legend" },
+            { class: "ct-blc-legend", "data-cr-preview": "visual" },
             h("span", {}, h("i", { class: "ct-blc-c me" }), "you are here"),
             h("span", {}, h("i", { class: "ct-blc-c hd" }), "band header"),
             h("span", {}, h("i", { class: "ct-blc-c" }), "slide"),
