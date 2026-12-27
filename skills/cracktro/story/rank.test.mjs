@@ -638,7 +638,7 @@ test("liveness requires inner animation in every declared or explicitly marked c
   const partial = check({ total: 2, animated: 1 });
   assert.equal(partial.live, 1);
   assert.equal(partial.pass, false);
-  assert.deepEqual(partial.chartFailures, [{ id: "chart", reason: "1/2 charts have qualifying inner motion" }]);
+  assert.deepEqual(partial.chartFailures, [{ id: "chart", reason: "1/2 charts have qualifying inner motion; animate a data-cr-chart-mark's transform, opacity, clip-path or stroke-dashoffset for at least 200 ms" }]);
   assert.equal(check({ total: 2, animated: 2 }).pass, true);
   assert.equal(check({ total: 2, animated: 2 }, { total: 1, animated: 0 }).pass, false);
 });
@@ -741,6 +741,11 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   const mismatch = [];
   assert.equal(await main(reportArgs, line => mismatch.push(line)), 1);
   assert.match(mismatch[0], /attached liveness output does not match/);
+  writeFileSync(livenessFile, JSON.stringify(summaryOutput[0].liveness));
+  const unrevised = [];
+  assert.equal(await main(reportArgs, line => unrevised.push(line)), 1);
+  assert.match(unrevised[0], new RegExp(`no revision; rerun liveness with --revision ${revision}`));
+  writeFileSync(livenessFile, JSON.stringify({ ...summaryOutput[0].liveness, live: 0, revision }));
   await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
     "--reviewers", "@reviewer-one", "--liveness", livenessFile], () => {}), /at least two independent reviewers/);
   await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",

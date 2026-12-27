@@ -136,7 +136,7 @@ export function chartFailure(record) {
   const motion = record.chartMotion;
   if (!motion) return declared ? "missing chart-motion evidence; re-extract from the live deck" : null;
   if (declared && motion.total === 0) return "no chart marked with data-cr-chart";
-  if (motion.animated !== motion.total) return `${motion.animated}/${motion.total} charts have qualifying inner motion`;
+  if (motion.animated !== motion.total) return `${motion.animated}/${motion.total} charts have qualifying inner motion; animate a data-cr-chart-mark's transform, opacity, clip-path or stroke-dashoffset for at least 200 ms`;
   return null;
 }
 
@@ -938,7 +938,9 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
           return 1;
         }
         if (!isDeepStrictEqual(attached, reportLiveness)) {
-          log("error: attached liveness output does not match this rank summary and audited revision");
+          log(attached?.revision === undefined
+            ? `error: attached liveness output has no revision; rerun liveness with --revision ${o.revision}`
+            : "error: attached liveness output does not match this rank summary and audited revision");
           return 1;
         }
       }

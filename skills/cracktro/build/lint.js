@@ -21,6 +21,8 @@ const RESERVED_RUNTIME_CLASSES = new Set([
   "progress", "dots", "drow", "arrows", "stp", "vnb", "tourp",
   "snd", "fzb", "smb", "mrb", "mrm", "ksb", "ccb", "vcb", "pwb", "wzb", "tmb", "drb", "ink-pad", "cr-toolbar", "cr-dock-action",
 ]);
+// generated band headers position `.bh-row`, `.bh-q`, `.bh-map`, ... absolutely
+const RESERVED_RUNTIME_PREFIXES = ["bh-"];
 const GLOBAL_DATA_ATTRS = new Set(["data-step", "data-band", "data-skin", "data-mode", "data-theme"]);
 const ENGINE_SCRIPTS = new Set([
   "runtime.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
@@ -839,7 +841,10 @@ function lintCssBlock(cssText, {
         else if (depth === 0 && /[\s>+~]/.test(c)) start = i + 1;
       }
       const subject = sel.slice(start).replace(/\([^)]*\)|\[[^\]]*\]/g, "");
-      const hit = [...subject.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map(m => m[1]).find(c => RESERVED_RUNTIME_CLASSES.has(c));
+      const hit = [...subject.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map(m => m[1])
+        .find(c => RESERVED_RUNTIME_CLASSES.has(c) ||
+          // theming the generated header under `.bh` is intended; an authored `.bh-row` elsewhere collides
+          (RESERVED_RUNTIME_PREFIXES.some(p => c.startsWith(p)) && !/\.bh(?![\w-])/.test(sel)));
       if (hit) {
         addFinding(findings, {
           rule: "css/reserved-runtime-class",

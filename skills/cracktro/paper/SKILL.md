@@ -72,10 +72,14 @@ draft-first path:
    passing browser check is not scientific review or certification.
    Then run Story Rank with two fresh reviewers on the plain URL. It is required
    and reported for a draft, and a failure doesn't block the preview. Spend up
-   to three refinement rounds on the lowest slides and the finale first, and
-   re-judge only changed slides. Adjudicate split scores against the rubric
+   to three refinement rounds on the lowest slides and the finale first. Draft
+   refinement is inline: the author edits, with no slide-producer children or
+   generation journal ([procedure](../story-rank-procedure.md#bounded-refinement)
+   steps 2 and 4 apply to assessment-ready runs). After each edit, rerun per-step
+   `verify/slide.mjs` and liveness. Then run `rank.mjs store` so the next round
+   re-judges only changed slides. Adjudicate split scores against the rubric
    and renders as in [Judge](../story-rank-procedure.md#3-judge), never by a
-   per-key minimum or average. Check
+   per-key minimum or average. Report the refinement as inline. Check
    overflow per step with `verify/slide.mjs`: `ci.mjs` checks initial frames only.
 
 For an assessment-ready deck (including promoting a draft), run the full

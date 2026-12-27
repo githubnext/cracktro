@@ -512,11 +512,13 @@ const css = \`
   .stage { display: grid; }
   .presenter .lab-stage, .stage-note, .notes-panel .lab-cell { color: red; }
   .lab .progress:hover { opacity: 1; }
+  .bh-row { display: grid; }
+  .bh .bh-head { color: red; }
 \`;
 window.CracktroDeck.create({ css });
 `);
   const hits = lintDeck(ws.root).findings.filter(f => f.rule === "css/reserved-runtime-class");
-  assert.deepEqual(hits.map(f => [f.line, f.message.match(/\.(\w+);/)[1]]), [[3, "stage"], [5, "progress"]]);
+  assert.deepEqual(hits.map(f => [f.line, f.message.match(/\.([\w-]+);/)[1]]), [[3, "stage"], [5, "progress"], [6, "bh-row"]]);
 });
 
 test("lintDeck validates slides.md speaker-note cues, illustrative parity, step counts, copy hygiene, and stubs", t => {
