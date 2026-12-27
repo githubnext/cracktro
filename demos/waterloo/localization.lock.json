@@ -5,7 +5,7 @@
       "sourceLocale": "en",
       "files": {
         "deck.js": {
-          "hash": "07846bcdaef3a413cac3a4e6d4ea28203005a5a21673294244e8634e2a9f14e4"
+          "hash": "5d186651e3d5ddba5749802354afa826bb542e7004c72e5cc651c6ef63abffea"
         },
         "deck/a-letter-in-numbers.js": {
           "hash": "8a86d309cd2d261f6e7d8aa01917d073596757f2cfa508d2d6854e2eb2872e2f"
@@ -38,7 +38,7 @@
           "hash": "c9789e491635a97001bdd5fcfcbb5555bee43786f2003d6aeb7cd8c471c88a17"
         },
         "deck/hour-by-hour.js": {
-          "hash": "7e47f1ef07f2d98986928e92e60e9d8449e46a1d3d8b11473ca5c115a43d3893"
+          "hash": "98a5df006935929f70b71d419af543325b663b9307b00fec52a66a3527ad6bc8"
         },
         "deck/la-butte-du-lion.js": {
           "hash": "5e9a8b888f35db412a4fd4fc398a5ad69398dd3cfa8ce60b27d0d07b43f718c2"
@@ -59,7 +59,7 @@
           "hash": "7678a435e9aa780b743682cdf815308e72c0abba15e56f7f9db5a04039cdd6af"
         },
         "deck/reach-and-rate.js": {
-          "hash": "71950b19df20ef905a6d93be64163ec5b16b3c17e6a06ca19a57d6a5059e69b4"
+          "hash": "89683f333fab21d36dfd9bb19c4535447453489b54759e719c81b9fff8fd6b8b"
         },
         "deck/read-the-drums.js": {
           "hash": "ceb7def7121d3551dd078403250ac729f49b4e8e0df405a06760c40ba81c8b70"
@@ -83,7 +83,7 @@
           "hash": "8dece1c089552135ddc3c2f09fa428573705ea1d7365d299ae03dac57984481f"
         },
         "deck/title.js": {
-          "hash": "7d441a1acbc6f5320c62ff976c82e025b603a8ffee2d74d0f7d4c237e2dabc65"
+          "hash": "fded2514a445fdcaa971841b3313bc80b7198ad519d79cbd7a6dedc6daa195ae"
         },
         "deck/two-battles-at-once.js": {
           "hash": "95c357a3f8153c1647e48f68bdaba36ce952247092af0c19df1fd123629c19bf"
@@ -107,7 +107,7 @@
           "hash": "99f262dfa452a806c05a7737d75bc12d049a8f00b1475e35616d10da323505a0"
         },
         "stage.js": {
-          "hash": "692fcc59a87c1d2941da73db0108da9e415d9a78b638f67f2773f0679c8ee302"
+          "hash": "bd9d2e1001a76ffb8a702cbc6e1b132996435ea58f3ec32be9d5713b6a25ab34"
         }
       },
       "messages": {
@@ -3147,7 +3147,7 @@
       "sourceLocale": "en",
       "files": {
         "deck.js": {
-          "hash": "07846bcdaef3a413cac3a4e6d4ea28203005a5a21673294244e8634e2a9f14e4"
+          "hash": "5d186651e3d5ddba5749802354afa826bb542e7004c72e5cc651c6ef63abffea"
         },
         "deck/a-letter-in-numbers.js": {
           "hash": "8a86d309cd2d261f6e7d8aa01917d073596757f2cfa508d2d6854e2eb2872e2f"
@@ -3180,7 +3180,7 @@
           "hash": "c9789e491635a97001bdd5fcfcbb5555bee43786f2003d6aeb7cd8c471c88a17"
         },
         "deck/hour-by-hour.js": {
-          "hash": "7e47f1ef07f2d98986928e92e60e9d8449e46a1d3d8b11473ca5c115a43d3893"
+          "hash": "98a5df006935929f70b71d419af543325b663b9307b00fec52a66a3527ad6bc8"
         },
         "deck/la-butte-du-lion.js": {
           "hash": "5e9a8b888f35db412a4fd4fc398a5ad69398dd3cfa8ce60b27d0d07b43f718c2"
@@ -3201,7 +3201,7 @@
           "hash": "7678a435e9aa780b743682cdf815308e72c0abba15e56f7f9db5a04039cdd6af"
         },
         "deck/reach-and-rate.js": {
-          "hash": "71950b19df20ef905a6d93be64163ec5b16b3c17e6a06ca19a57d6a5059e69b4"
+          "hash": "89683f333fab21d36dfd9bb19c4535447453489b54759e719c81b9fff8fd6b8b"
         },
         "deck/read-the-drums.js": {
           "hash": "ceb7def7121d3551dd078403250ac729f49b4e8e0df405a06760c40ba81c8b70"
@@ -3225,7 +3225,7 @@
           "hash": "8dece1c089552135ddc3c2f09fa428573705ea1d7365d299ae03dac57984481f"
         },
         "deck/title.js": {
-          "hash": "7d441a1acbc6f5320c62ff976c82e025b603a8ffee2d74d0f7d4c237e2dabc65"
+          "hash": "fded2514a445fdcaa971841b3313bc80b7198ad519d79cbd7a6dedc6daa195ae"
         },
         "deck/two-battles-at-once.js": {
           "hash": "95c357a3f8153c1647e48f68bdaba36ce952247092af0c19df1fd123629c19bf"
@@ -3249,7 +3249,7 @@
           "hash": "99f262dfa452a806c05a7737d75bc12d049a8f00b1475e35616d10da323505a0"
         },
         "stage.js": {
-          "hash": "692fcc59a87c1d2941da73db0108da9e415d9a78b638f67f2773f0679c8ee302"
+          "hash": "bd9d2e1001a76ffb8a702cbc6e1b132996435ea58f3ec32be9d5713b6a25ab34"
         }
       },
       "messages": {
