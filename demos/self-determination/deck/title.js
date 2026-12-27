@@ -4,7 +4,7 @@ window.CracktroDeck.slide({
   graph:{ soundtrack:{
     tickets:{ instrument:"pluck", motif:"double", beats:.5, everyBars:3, gain:.035, cutoff:900 },
   } },
-  build({ hbib, h, s, sdtFoot }) {
+  build({ hbib, h, s, preview, sdtFoot }) {
     const face = "M12 0H390Q402 0 402 12V247a14 14 0 0 0 0 28v14l-73 64H12Q0 353 0 341v-66a14 14 0 0 0 0-28V12Q0 0 12 0Z";
     const ticket = (x, { backing, paper, ink, label, heading, lines }) => s("g", { transform:`translate(${x} 26)`, "aria-hidden":"true" },
       s("path", { d:backing, transform:"translate(6 10)", fill:"var(--ink)", opacity:".14" }),
@@ -32,15 +32,15 @@ window.CracktroDeck.slide({
           h("header", {},
             h("h1", { style:"color:var(--green); font:700 33px/1.2 system-ui,sans-serif; letter-spacing:0" },
               "Self-determination theory"),
-            h("p", { class:"sdt-lead", style:"max-width:670px; margin-block:8px 15px; color:var(--ink); font:400 103px/.98 Georgia,serif; letter-spacing:-.055em" },
-              "A checkmark can’t tell you ", h("em", { style:"color:var(--rust)" }, "why.")),
+            preview(h("p", { class:"sdt-lead", style:"max-width:670px; margin-block:8px 15px; color:var(--ink); font:400 103px/.98 Georgia,serif; letter-spacing:-.055em" },
+              "A checkmark can’t tell you ", h("em", { style:"color:var(--rust)" }, "why.")), "title", [.06, .12, .4, .76]),
             h("p", {}, "Two coworkers finish the same shift checklist.")),
-          s("svg", { class:"sdt-cover-art", viewBox:"0 0 904 680", role:"img",
+          preview(s("svg", { class:"sdt-cover-art", viewBox:"0 0 904 680", role:"img",
             "aria-label":"Cutaway of two identical checked shift handover tickets. Under one is a notice warning against skipping the checklist. Under the other is a note to the next shift about what to double-check." },
             ticket(20, { backing:"M22 131H390V580L351 620H22Z", paper:"var(--warm)", ink:"var(--rust)",
               label:"SUPERVISOR NOTICE", heading:"Warning", lines:["Skip the checklist", "and get a warning."] }),
             ticket(478, { backing:"M22 131H390V620l-17 5-16-5-17 5-16-5-15 5-16-5H22Z", paper:"var(--soft)", ink:"var(--green)",
-              label:"HANDOVER NOTE", heading:"Next shift", lines:["Here’s what to", "double-check."] }))),
+              label:"HANDOVER NOTE", heading:"Next shift", lines:["Here’s what to", "double-check."] })), "visual", [.48, .06, .48, .88])),
         sdtFoot(h, ["An interactive reading of ", hbib("ryan-deci-2000", "Ryan & Deci"), " · January 2000"])),
       notes:"What: The cutaway pairs two identical completed tickets with a warning and a note to the next shift.\nWhy: The 2000 review distinguishes what people do from why they do it.\nWhen: Ask what you could infer if you could see only the checkmarks.",
     };

@@ -1046,8 +1046,9 @@ declare namespace CracktroDeck {
     localization?: boolean | { manifest?: string; picker?: boolean };
     /** Slides, or a factory receiving the services (extended by `kit`). Omit to build the `CracktroDeck.slide` modules in registration order. */
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
-    /** Supply a default graph only for slides without one. */
-    graphFor?(slide: Slide): Slide["graph"];
+    /** Supply a default graph only for slides without one. Set graphFor.soundtrack = false
+     * only if the callback never returns a soundtrack field, allowing lazy construction. */
+    graphFor?: ((slide: Slide) => Slide["graph"]) & { soundtrack?: boolean };
     /** Seek paused slide animations from applied graph frames, supplying a continuous loop by default. */
     frameAnimations?: boolean;
     /** Deck-wide helpers and data merged into the services passed to slide builders. */

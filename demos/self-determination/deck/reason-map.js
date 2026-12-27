@@ -46,7 +46,7 @@ window.CracktroDeck.slide({
     .sdt-room-b-key li.is-task { border-color:var(--green); background:var(--soft); }
     .sdt-room-b-extrinsic li { display:grid; grid-template-columns:160px 1fr; gap:14px; align-items:baseline; }
   `,
-  build({ hbib, h, s, stepper, sdtHead, sdtFoot }) {
+  build({ hbib, h, s, preview, stepper, sdtHead, sdtFoot }) {
     const cases = [
       ["Non-regulation", "I don’t see what the log will accomplish.",
         "Amotivation: there is little intent to do the task."],
@@ -146,7 +146,7 @@ window.CracktroDeck.slide({
     head.querySelector("h2").style.fontSize = "70px";
     const el = h("section", { class:"slide sdt" }, head,
       h("div", { class:"sdt-room-b-work" },
-        h("div", { class:"sdt-room-b-desk" }, art, log, resultQuote, taskQuote),
+        preview(h("div", { class:"sdt-room-b-desk" }, art, log, resultQuote, taskQuote), "visual"),
         h("div", { class:"sdt-room-b-key" },
           group("Amotivation", 0, 1),
           group("Extrinsic · for a separate result", 1, 5, "sdt-room-b-extrinsic"),

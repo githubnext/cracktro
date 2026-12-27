@@ -5,7 +5,7 @@ window.CracktroDeck.slide({
     .grid-feedback { height:82px; font-size:35px; font-weight:650; }
     .grid-controls { display:flex; align-items:center; gap:24px; }
   `,
-  build({ labels, h, s, hbib, frame, stepper, uid, url, showMath, chart, arrowHead, ink, muted, teal, amber }) {
+  build({ labels, h, s, hbib, preview, frame, stepper, uid, url, showMath, chart, arrowHead, ink, muted, teal, amber }) {
     const text = labels(650, 28, "middle");
     const x=i=>44+i*64, y=v=>241+(4-v)*81;
     const plot=s("g",{}), edges=s("g",{}), comparison=s("g",{});
@@ -77,6 +77,7 @@ window.CracktroDeck.slide({
       {text:`The three possible states at position ${landing()} are not BPM values. The selected rows illustrate the rule, not a count of all tempos.`},
       {text:"Fig. 1b and Eqs. 7, 9 instead allocate one position per frame. T is BPM and d is seconds per frame. Only arrival at a predicted beat allows every modeled tempo. The right sketch shows example edges, not measurements.",math:"M(T) = round(240/(T * d))"}
     ]});
+    preview(map, "visual");
     const el=frame("Trace   /   Two rules for one frame","The old clock could shift every frame",
       "Whiteley and colleagues introduced the bar pointer in 2006. The 2015 model changes its moves.",
       [map,feedback,h("div",{class:"grid-controls"},replay,wrap,reset,math)],

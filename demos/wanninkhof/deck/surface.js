@@ -12,7 +12,7 @@ window.CracktroDeck.slide({
     .surface-wind span { display: inline-block; width: 40%; }
     .surface-wind span + span { color: var(--lime); }
   `,
-  build({ hbib, h, slide, sea }) {
+  build({ hbib, h, slide, sea, preview }) {
     const descriptions = [
       "Air has higher CO₂ partial pressure than water. Where does the net CO₂ go?",
       "The cutaway shows net uptake by the ocean, from higher to lower partial pressure.",
@@ -24,13 +24,13 @@ window.CracktroDeck.slide({
     const wind = h("div", { class: "surface-wind" });
     const host = h("div", { class: "surface-view", role: "img" }, wind);
     const visual = h("div", { class: "surface-section" },
-      h("div", { class: "surface-copy" },
+      preview(h("div", { class: "surface-copy" },
         h("div", {}, h("b", {}, "AIR"), air),
-        h("div", {}, h("b", {}, "WATER"), water), outcome),
-      host);
+        h("div", {}, h("b", {}, "WATER"), water), outcome), "visual", [.05, .34, .9, .23], [0, .22, 1, .56]),
+      preview(host, "visual", [.04, .6, .92, .37]));
     const controls = slide({
       tag: "01 / Across the surface", title: "Wind sets speed, not direction.",
-      lead: "The CO₂ partial-pressure gap sets direction. Wind changes how much crosses the surface.", visual,
+      lead: "The CO₂ partial-pressure gap sets direction. Wind changes how much crosses the surface.", visual, preview: false,
       source: [hbib("wanninkhof-1992", "WANNINKHOF 1992"), " · APPENDIX EQS. A1–A2 · SCHEMATIC"],
       steps: descriptions.slice(1),
       onStep(n) {

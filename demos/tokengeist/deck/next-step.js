@@ -43,7 +43,7 @@ window.CracktroDeck.slide({
     .motion-off .ns-stage * { animation:none !important; --cr-tween:none !important; }
     @media (prefers-reduced-motion:reduce) { .ns-stage * { animation:none !important; --cr-tween:none !important; } }
   `,
-  build: ({ h, frame, stepper, uid, url }) => {
+  build: ({ h, frame, stepper, uid, url, preview }) => {
     const svg = (tag, attrs, ...kids) => {
       const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
       for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
@@ -116,7 +116,7 @@ window.CracktroDeck.slide({
     const status = h("p", { class: "tg-status", role: "status" });
     const el = frame(h, "04 / synthetic transfer challenge", "The trace finds the receipt that refutes it",
       "The answer now says 21 minutes. Assume the path still runs T6 → T5 → T3.",
-      stage, status);
+      preview(stage, "visual"), status);
     const lines = [
       "Before trusting “21 minutes”, which earlier turn would you open?",
       "The pointer passes T5 and lands on T3’s tool record: 12 minutes.",

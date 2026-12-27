@@ -113,7 +113,7 @@ window.CracktroDeck.slide({
     ]);
     return {
       ...slide({
-        tag: "03 / The evidence", title,
+        tag: "03 / The evidence", title, focus: [.27, 0, .73, 1],
         lead: "The global inventories and the field measurements test different parts of the model.", visual,
         source: [hbib("wanninkhof-1992", "WANNINKHOF (1992)"), " · INVENTORIES: P. 7376, Sc 660 · FIELD: FIG. 1 AND EQ. 3, SCALED TO Sc 600"],
         steps,

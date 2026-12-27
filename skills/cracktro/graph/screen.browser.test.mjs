@@ -119,7 +119,7 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
 
         // screen: 1 keeps step 0 in the slide, moves to the layer on step 1 and back on step 0.
         const a = deck();
-        const s = G.slide({ id: "s", layout: L, embed: true, screen: 1, story: [{}, { focus: "api" }, {}] });
+        const s = G.slide({ id: "s", layout: L, embed: true, screen: 1, release: true, story: [{}, { focus: "api" }, {}] });
         a.ss.appendChild(s.el);
         s.enter(1); await s.ready(); await frames(30);
         const inSlide = spots(s.viewer);
@@ -134,6 +134,12 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
           placeholder: !!s.el.querySelector("[data-cracktro-graph-screen]") };
         s.onNext(); s.leave();
         out.left = { layers: document.querySelectorAll(".cg-screen").length, inSlide: s.el.contains(s.viewer.el), pe: a.stage.style.pointerEvents + a.ss.style.pointerEvents };
+        a.stage.prepend(CracktroDeck.h("div", { class: "cr-spatial-mat" }), CracktroDeck.h("section", { class: "slide" }), CracktroDeck.h("section", { class: "slide" }));
+        const navigate = index => dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index } }));
+        navigate(1);
+        out.near = !!s.viewer;
+        navigate(0);
+        out.far = !!s.viewer;
         a.stage.remove();
 
         // screen: true keeps its opening: a viewer built in the layer is fitted to the whole window.
@@ -178,6 +184,8 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
     assert.deepEqual(r.into, { layer: true, placeholder: true, fills: true, kept: true }, "step n moves the viewer to the window-sized layer without moving the graph on screen");
     assert.deepEqual(r.back, { layers: 0, inSlide: true, kept: true, placeholder: false }, "stepping back before n returns the viewer to its slide where it was on screen");
     assert.deepEqual(r.left, { layers: 0, inSlide: true, pe: "" }, "leaving puts the viewer back and restores the stage");
+    assert.equal(r.near, true, "a spatial mat does not push a neighboring graph out of range");
+    assert.equal(r.far, false, "two slides away the viewer is released");
     assert.deepEqual(r.whole, { layer: true, fits: true }, "screen: true still opens fitted to the whole window");
     assert.deepEqual(r.home, { layer: true, matches: true }, "a screen: n viewer built in the layer opens on the in-slide framing");
     assert.equal(r.refit, true, "a viewer resting on its home re-fits on resize");

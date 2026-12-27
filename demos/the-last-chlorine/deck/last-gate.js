@@ -114,6 +114,7 @@ window.CracktroDeck.slide({
       lead: "Follow the same two carbon atoms from PCE to ethylene. Each gate replaces one chlorine with hydrogen.",
       visual: h("div", { class: "lg-visual" }, svg, h("div", { class: "lg-controls" },
         h("p", { class: "lg-hint" }, "Hydrogen not shown · Gate widths do not represent reaction speeds."), next)),
+      focus: svg,
       readout: readout.el,
       source: "p. 2148 · Results, dechlorination pathway",
     });

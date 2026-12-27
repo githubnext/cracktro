@@ -88,7 +88,7 @@ window.CracktroDeck.slide({
     const controls = [h("label", { for: "square-law-voltage" }, "Supply voltage"), slider, output, reset];
     update();
 
-    const scene = frame({
+    const { el, enter, onNext, onPrev, still, steps, stepNav } = frame({
       kicker: "SWITCHING ENERGY",
       title: "What if we halve the voltage?",
       lead: "Keep the load the same. Predict how much energy one transition uses at 2.5 V instead of 5 V.",
@@ -99,7 +99,7 @@ window.CracktroDeck.slide({
       onStep(n) { step = n; update(); },
     });
     return {
-      ...scene,
+      el, enter, onNext, onPrev, still, steps, stepNav,
       notes: "What: Hold capacitance fixed and ask for a prediction at the slider floor.\nWhy: The voltage ratio is squared, so half voltage leaves a quarter of the modeled switching energy.\nWhen: After moving the slider along the model curve, ask what lowering the supply does to timing.",
       group: "Mechanism",
     };

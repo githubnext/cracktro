@@ -358,13 +358,14 @@ window.WaterlooField = (() => {
   const previews = new WeakMap();
   const updatePreview = slide => {
     const host = slide.querySelector("[data-wl-scene-preview]");
-    if (host) previews.get(host)(slide.hasAttribute("data-cr-frame") && !slide.classList.contains("active"));
+    if (host) return previews.get(host)(slide.hasAttribute("data-cr-frame") && !slide.classList.contains("active"));
   };
   // Cold panels draw a single entrance frame, without mounting the presenter graph.
   const panels = new MutationObserver(changes => {
     for (const slide of new Set(changes.map(change => change.target))) updatePreview(slide);
   });
   panels.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["data-cr-frame"] });
+  document.addEventListener("cracktro:preview-capture", event => event.detail.waitUntil(updatePreview(event.target)));
   window.addEventListener("cracktro:slide", () => document.querySelectorAll("[data-cr-frame]").forEach(updatePreview));
 
   function scene({ host, layers, camera, light, disc, volumes = [], brush: Kind, statics, paint, paintAmbient,
@@ -463,9 +464,10 @@ window.WaterlooField = (() => {
           passes: compiled.options.passes.slice(0, compiled.options.passes.length - passes.length),
         });
         const instance = cold = { leave() { renderer.leave(); target.remove(); } };
-        renderer.enter().then(() => {
+        instance.ready = renderer.enter().then(() => {
           if (cold === instance) renderer.tick(0, { t: previewTime });
-        }).catch(error => {
+        });
+        instance.ready.catch(error => {
           if (cold === instance) {
             instance.leave();
             cold = undefined;
@@ -473,6 +475,7 @@ window.WaterlooField = (() => {
           }
         });
       }
+      return cold?.ready;
     });
     return { scene3D: { ...compiled.scene, options: compiled.options }, redraw() { revision++; } };
   }

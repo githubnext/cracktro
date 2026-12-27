@@ -91,12 +91,12 @@
       .still .cost-gate,.cost-still .cost-gate,.motion-off .cost-gate { --cr-tween:none; }
       @media (prefers-reduced-motion:reduce) { .cost-gate { --cr-tween:none; } }
     `,
-    build({ h, frame, stepper }) {
+    build({ h, frame, stepper, preview }) {
       const { chart, paint } = staircase();
       const readout = h("div", { class: "cost-readout", role: "status" });
       const el = frame(h, "Evidence atlas / trace budget", "Stop at the last useful hop",
         "Qwen / average attention · Edge F1 measures trace edges, not answer correctness.",
-        chart, h("div", { class: "cost-meta" },
+        preview(chart, "visual"), h("div", { class: "cost-meta" },
           h("span", {}, "Sampled maximum trace depths (hops)"),
           h("span", {}, h("a", { href: "./figures/figure-5.png", target: "_blank", rel: "noopener noreferrer" },
             "Fig. 5 (p. 17)"), " · Approximate readings; gates are guidance")),

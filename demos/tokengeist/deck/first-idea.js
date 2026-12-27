@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id: "first-idea", scope: true,
-  build: ({ h, frame, graph, stepper }) => {
+  build: ({ h, frame, graph, stepper, preview }) => {
     const diagram = graph("collapse");
     const readout = h("p", { class: "tg-status" });
     const lines = [
@@ -10,7 +10,7 @@ window.CracktroDeck.slide({
     ];
     const el = frame(h, "01 / synthetic transcript", "A restatement is not the source",
       "The agent says build 42 is within budget. A nearby summary repeats the answer, but where did the numbers come from?",
-      diagram.el, readout, h("p", { class: "tg-hint" }, "Right / Space to step · Arrows point backward · Orange dashed edge = recorded tool-call link"));
+      preview(diagram.el, "visual"), readout, h("p", { class: "tg-hint" }, "Right / Space to step · Arrows point backward · Orange dashed edge = recorded tool-call link"));
     return { group: "story", el,
       notes: "What: Compare flat and recursive tracing on a synthetic build transcript.\nWhy: A useful intermediate turn can hide the path to the sources.\nWhen: Let the audience predict before revealing the flat pass, then extend the trace.",
       ...stepper(2, { el, describe: lines.slice(1), onStep(i, total, { instant }) {

@@ -2633,7 +2633,9 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     // the deck is two or more slides away a WebGL viewer is released (o.release: true releases any viewer, false none).
     const distance = (i) => {
       const own = el.closest?.(".slide"), all = own?.parentElement?.children;
-      return all && typeof i === "number" ? Math.abs(Array.prototype.indexOf.call(all, own) - i) : -1;
+      if (!all || typeof i !== "number") return -1;
+      const index = Array.from(all).filter(node => !node.classList.contains("cr-spatial-mat")).indexOf(own);
+      return Math.abs(index - i);
     };
     root.addEventListener?.("cracktro:slide", (e) => {
       const d = distance(e.detail?.index);

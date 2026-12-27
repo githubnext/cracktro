@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id:"same-task",
   scope:true,
-  build({ h, s, stepper, sdtHead, sdtFoot, sdtReveal }) {
+  build({ h, s, preview, stepper, sdtHead, sdtFoot, sdtReveal }) {
     const type = "700 25px/1.2 ui-monospace,monospace";
     const check = (size, color = "#204b3c") => s("svg", {
       viewBox:"0 0 56 56", width:size, height:size, "aria-hidden":"true", style:{ flex:"none" },
@@ -87,14 +87,14 @@ window.CracktroDeck.slide({
     const el = h("section", { class:"slide sdt" },
       sdtHead(h, "The handover / Fictional example", "A checkmark can hide the reason",
         "Two coworkers complete the same required shift checklist."),
-      h("div", { class:"sdt-handover-board", style:{
+      preview(h("div", { class:"sdt-handover-board", style:{
         alignSelf:"center", display:"grid", gridTemplateColumns:"650px minmax(0,1fr)",
         height:"min(100%, 524px)", background:"#263f35",
         border:"8px solid #263f35", boxShadow:"0 12px 0 #204b3c25",
       } }, log,
         h("section", { style:panel },
           h("h3", { style:{ ...heading, paddingLeft:"54px", color:"#f9f4e5" } }, "Outside the supervisor’s view"),
-          warning.slot, note.slot)),
+          warning.slot, note.slot)), "visual"),
       sdtFoot(h, "The supervisor sees what they did, not why."));
     const slip = step => ({ instrument:"texture", gain:.038, cutoff:1600, pan:.25, cue:{ step } });
     return {

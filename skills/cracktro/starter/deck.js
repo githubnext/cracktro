@@ -448,14 +448,17 @@
     ...(window.CracktroDeck.skins.labpaper && { labpaper: window.CracktroDeck.skins.labpaper }),
     koka: window.CracktroDeck.skins.koka,
   };
+  /** @param {CracktroDeck.Slide} slide */
+  function graphFor(slide) {
+    if (!slide.tick && slide.el.querySelector(".cr-head > .kicker")) return entryGraph(slide.el);
+  }
+  graphFor.soundtrack = false;
   window.CracktroDeck.create({
     frameAnimations: true,
     width: W,
     height: H,
     css: css + engineeringLab.css + shaderPlateCSS,
-    graphFor(slide) {
-      if (!slide.tick && slide.el.querySelector(".cr-head > .kicker")) return entryGraph(slide.el);
-    },
+    graphFor,
     kit,
     themes: THEME,
     bands: BANDS,

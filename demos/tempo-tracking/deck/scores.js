@@ -11,7 +11,7 @@ window.CracktroDeck.slide({
     .pair-actions { display:flex; align-items:center; gap:12px; }
     .pair-story { min-height:96px; display:grid; align-content:center; font-size:32px; }
   `,
-  build:({ classLabels, h, s, hbib, frame, stepper, showMath, chart, button }) => {
+  build:({ classLabels, h, s, hbib, preview, frame, stepper, showMath, chart, button }) => {
     const pairs = [
       ["Ballroom","RNN 20 → 82","CMLt",830,854],
       ["Ballroom","RNN 20 → 82","AMLt",924,922],
@@ -103,6 +103,7 @@ window.CracktroDeck.slide({
         Greek strict CMLt 0.778 to 0.935. Plus means significant versus 0.778 by one-way ANOVA, p below .05.
         ${i===3 ? "Outside the 33: Hainsworth strict 0.803 to 0.791, versus 0.805 in the main run." : ""}`);
     }
+    preview(plot, "visual");
     const el = frame("Matched scores  /  Table 1","Only one of 33 main scores fell",
       "Each spike compares one score, original to proposed. Up means higher, not how much higher.",
       h("div",{},plot,story,h("div",{class:"pair-actions"},...buttons,math)),

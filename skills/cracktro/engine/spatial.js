@@ -237,17 +237,19 @@
     return items.map(p => ({ panel: p, x: x + p.x * scale, y: y + p.y * scale, size: p.size * scale }));
   }
 
+  const visual = ':is([data-cr-preview="visual"],[data-cr-preview=""])';
+  const loadingArt = el => [...el.querySelectorAll("img")].filter(img => !img.complete && img.closest(visual));
   const css = `@media screen {
     .stage[data-overview] ~ :is(.cr-dots, .cr-stp, .cr-arrows, .cr-vnb) { display: none !important; }
     .stage[data-layout="spatial"] { overflow: clip; isolation: isolate; }
-    .stage[data-layout="spatial"] > .slide:not([data-cr-frame]) { visibility: hidden !important; clip-path: inset(50%) !important; }
+    .stage[data-layout="spatial"] > .slide:not([data-cr-frame],.cr-bib-page) { visibility: hidden !important; clip-path: inset(50%) !important; }
     .stage > .slide[data-cr-frame] { visibility: inherit !important; clip-path: inset(0) !important;
       transform-origin: 0 0 !important; transform: var(--cr-shot, none) !important; transition: none !important; }
     [data-cr-frame]:not([data-cr-panel]) { pointer-events: none !important; }
     /* Window-sized viewers sit behind the stage. Keep only the live slide's overlays above them;
        the spread uses its own previews instead, without resizing or remounting the viewer. */
     :is(.cg-screen, .cr-repotown-backdrop):has(+ .stage[data-overview]) { visibility: hidden; }
-    :is(.cg-screen, .cr-repotown-backdrop) + .stage:not([data-overview]) > :is(.cr-spatial-mat, [data-cr-frame]:not([data-cr-panel])) {
+    :is(.cg-screen, .cr-repotown-backdrop) + .stage:not([data-overview]) > :is(.cr-spatial-mat, [data-cr-frame]:not([data-cr-panel],[data-cr-capture])) {
       visibility: hidden !important;
     }
     [data-cr-reframe] [data-cr-part] { transform-origin: 0 0 !important; transform-box: border-box !important;
@@ -258,7 +260,8 @@
       height: var(--cr-height) !important; overflow: visible !important; text-wrap: balance !important; }
     [data-cr-reframe] [data-cr-part="title"] .ch { opacity: 1 !important; transform: none !important; filter: none !important; }
     [data-cr-reframe] [data-cr-crop] { clip-path: var(--cr-crop) !important; }
-    [data-cr-reframe] :is([data-cr-detail],img,image,[data-ct-image]) { opacity: var(--cr-detail) !important; transition: none !important; }
+    [data-cr-reframe] [data-cr-detail],
+    [data-cr-reframe] :is(img,image,[data-ct-image]):not(${visual},${visual} *) { opacity: var(--cr-detail) !important; transition: none !important; }
     [data-cr-reframe] [data-cr-branch] { overflow: visible !important; background: transparent !important;
       border-color: transparent !important; box-shadow: none !important; }
     .cr-spatial-mat { position: absolute; inset: 0; pointer-events: none; transform-origin: 0 0;
@@ -343,7 +346,7 @@
       const sx = width / root.width, sy = height / root.height;
       const title = el.querySelector('[data-cr-preview="title"]') ?? el.querySelector("h1,h2,h3");
       const separate = node => !title || (!title.contains(node) && !node.contains(title));
-      let visuals = [...el.querySelectorAll('[data-cr-preview="visual"],[data-cr-preview=""]')];
+      let visuals = [...el.querySelectorAll(visual)];
       if (visuals.some(node => !separate(node) || visuals.some(v => v !== node && v.contains(node))))
         fail(`#${panel.id}: preview parts must not contain each other`);
       if (!visuals.length) {
@@ -467,9 +470,16 @@
       mat.dataset.folio = folio(p);
       stage.insertBefore(mat, el);
       el.dataset.crFrame = p.id;
-      const entry = { mat, panel: p, el, inert: el.inert };
+      const entry = { mat, panel: p, el, inert: el.inert, parts: [], branches: [], details: [] };
       mounted.set(p, entry);
-      Object.assign(entry, measure(el, p, ratio));
+      try {
+        // Return window-sized artwork to the slide before measuring, including for exports.
+        el.dispatchEvent(new Event("cracktro:spatial-frame"));
+        Object.assign(entry, measure(el, p, ratio));
+      } catch (error) {
+        drop(p);
+        throw error;
+      }
       return entry;
     }
     function drop(p) {
@@ -479,6 +489,7 @@
       delete entry.el.dataset.crPanel;
       delete entry.el.dataset.crFrame;
       entry.el.style.removeProperty("--cr-shot");
+      entry.el.dispatchEvent(new Event("cracktro:spatial-frame"));
       releasePreview(p.index);
       entry.mat.remove();
       mounted.delete(p);
@@ -490,11 +501,11 @@
       entry.el.style.setProperty("--cr-shot", transform);
       reframe(entry, sizeY / size, live);
     }
-    // Font and skin changes invalidate the measured text, not the camera path.
+    // Font, skin and intrinsic image size changes invalidate measurements, not the camera path.
     function refit() {
       for (const [p, entry] of mounted) {
         const { el, cell, position } = entry;
-        if (!el.getClientRects().length) continue;
+        if (!position || !el.getClientRects().length) continue;
         resetParts(entry);
         Object.assign(entry, measure(el, p, (cell.sizeY ?? cell.size) / cell.size));
         reframe(entry, position.sizeY / position.size, position.live);
@@ -574,6 +585,7 @@
       for (const [i, pose] of poses.entries()) {
         const p = pose.panel, cell = spread[i], ratio = (cell.sizeY ?? cell.size) / cell.size;
         const entry = mount(p, ratio);
+        if (!entry.position) for (const img of loadingArt(entry.el)) img.addEventListener("load", refit, { once: true });
         const to = { ...pose, sizeY: pose.sizeY ?? pose.size, live: Number(p === current && !overview) };
         const from = entry.position || shifted(to, 1);
         entry.mat.inert = !!to.live;
@@ -609,17 +621,36 @@
       style.remove();
     }
 
-    // picture() reads computed styles synchronously before embedding fonts.
-    // Restore the stage before yielding; exporting never enters a preview.
-    function previewPicture(lib, panel, ratio) {
+    // Keep the panel attached until its artwork and the capture are complete.
+    async function previewPicture(lib, panel, ratio) {
+      // Resolve intrinsic dimensions and srcset before measuring. Never leave
+      // a temporary panel on stage while waiting for the network.
+      const el = mounted.get(panel)?.el ?? previewElement(panel.index);
+      const loading = loadingArt(el);
+      if (loading.length) {
+        if (!mounted.has(panel)) releasePreview(panel.index);
+        await Promise.allSettled(loading.map(async img => {
+          if (img.loading !== "lazy") return img.decode();
+          img.loading = "eager";
+          try { await img.decode(); }
+          finally { img.loading = "lazy"; }
+        }));
+      }
       const existing = mounted.get(panel);
       const temporary = !style.isConnected;
       if (temporary) document.head.append(style);
       try {
         const entry = existing ?? mount(panel, ratio);
+        entry.el.dataset.crCapture = "";
         reframe(entry, ratio, 0);
-        return lib.picture(entry.el, { width, height, skip: node => node.matches("img,image") });
+        const artwork = [];
+        el.dispatchEvent(new CustomEvent("cracktro:preview-capture", {
+          bubbles: true, detail: { waitUntil: promise => artwork.push(promise) },
+        }));
+        await Promise.all(artwork);
+        return await lib.picture(entry.el, { width, height, skip: node => node.matches("img,image") && !node.closest(visual) });
       } finally {
+        delete el.dataset.crCapture;
         if (existing) reframe(existing, existing.position.sizeY / existing.position.size, existing.position.live);
         else if (mounted.has(panel)) drop(panel);
         if (temporary) style.remove();

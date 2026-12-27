@@ -179,16 +179,17 @@
   let hasAmbientElements = false;
   // Labels in these elements stay literal text even when they look like markup.
   const SVG_TEXT_TAGS = new Set(["text", "tspan", "textPath", "title", "desc", "style", "script"]);
-  // Cold previews build DOM, not subscriptions or image requests. Promotion
-  // runs these once, even if the same panel was browsed several times.
-  /** @type {(() => void)[] | undefined} */
+  // A cold panel needs only the artwork explicitly chosen for its preview.
+  // Promotion starts the remaining images and subscriptions once.
+  /** @typedef {{ start: () => void, image?: Element }} PreviewStart */
+  /** @type {PreviewStart[] | undefined} */
   let previewStarts;
   /** @template {HTMLElement | SVGElement} T @param {T} el */
   const populateElement = (el, attrs, kids, svg = false) => {
     for (const [k, v] of Object.entries(attrs)) {
       if (previewStarts && ((el.localName === "img" && (k === "src" || k === "srcset")) ||
           (el.localName === "image" && (k === "href" || k === "xlink:href")))) {
-        previewStarts.push(() => el.setAttribute(k, v));
+        previewStarts.push({ image: el, start: () => el.setAttribute(k, v) });
       }
       else if (k === "ambient") {
         if (v !== false) {
@@ -6485,7 +6486,7 @@
       motion();
       redraw();
     };
-    if (previewStarts) previewStarts.push(start);
+    if (previewStarts) previewStarts.push({ start });
     else start();
     return {
       el, redraw, start, stop,
@@ -6820,6 +6821,7 @@
     }
     return pending;
   }
+  const previewWarmers = new WeakMap();
   /** @type {CracktroDeck.API["lazyEngine"]} */
   function lazyEngine(id, options) {
     if (typeof id !== "string" || !Object.hasOwn(engineScripts, id)) throw new Error("CracktroDeck.lazyEngine: unknown engine");
@@ -6835,22 +6837,30 @@
     const mount = () => {
       inner ??= options.mount(base);
       if (prewarm) window.removeEventListener("cracktro:slide", approach);
+      previewWarmers.delete(el);
       wait.hidden = true;
       return inner;
     };
     async function approach(/** @type {Event} */ event) {
       const index = Array.from(el.parentElement?.children || []).filter(node => !node.classList?.contains("cr-spatial-mat")).indexOf(el);
       if (inner || index < 0 || Math.abs(index - /** @type {CustomEvent} */ (event).detail.index) !== 1) return;
+      await warm();
+    }
+    async function warm() {
       try {
         await load();
         if (prewarm === "mount" && !inner) await mount().prefetch?.();
         else window.removeEventListener("cracktro:slide", approach);
+        previewWarmers.delete(el);
       } catch (error) {
         // Speculative failures must not interrupt the current slide. Entry retries and reports failures in place.
         debugLog("cracktro:lazy")(id, error);
       }
     }
-    if (prewarm && !previewStarts) window.addEventListener("cracktro:slide", approach);
+    if (prewarm) {
+      if (previewStarts) previewWarmers.set(el, warm);
+      else window.addEventListener("cracktro:slide", approach);
+    }
     return {
       async enter(direction = 1) {
         const current = ++visit;
@@ -7657,15 +7667,18 @@
     const modules = config.slides ? [] : [...MODULES];
     const publishedReading = config.captions?.reading || window.CracktroReading;
     const routes = document.querySelector('meta[name="cracktro-preview-routes"]')?.getAttribute("content");
-    /** @type {Map<string, Pick<CracktroDeck.Slide, "group" | "key" | "under">>} */
-    const previewRoutes = new Map(routes && !localizationPending && !DIAGNOSE && config.presentation?.preview !== false
+    // Default graphs can supply startup soundtrack layers unless the callback rules them out.
+    const deferModules = config.presentation?.preview !== false && (!config.graphFor || config.graphFor.soundtrack === false);
+    /** @type {Map<string, Pick<CracktroDeck.Slide, "group" | "key" | "under"> & { prewarm?: boolean }>} */
+    const previewRoutes = new Map(routes && !localizationPending && !DIAGNOSE && !PRESENTER && deferModules
       ? JSON.parse(decodeURIComponent(routes)) : []);
     /** @type {Map<CracktroDeck.Slide, CracktroDeck.SlideModule>} */
     const pending = new Map();
     function registerModule(m) {
       const route = previewRoutes.get(m.id), meta = publishedReading?.[m.id];
       if (!route || !meta?.heading) return buildModules([m], kit)[0];
-      const shell = { id: m.id, ...route, el: h("section", { class: "slide", "data-cr-pending": m.id }, h("h2", {}, meta.heading)) };
+      const { prewarm, ...placement } = route;
+      const shell = { id: m.id, ...placement, el: h("section", { class: "slide", "data-cr-pending": m.id }, h("h2", {}, meta.heading)) };
       pending.set(shell, m);
       return shell;
     }
@@ -8065,9 +8078,9 @@
         s.el.append(b);
       }
     }
-    // Only a visible spread needs the DOM of an unvisited slide. Keep its graph,
+    // Search and visible spreads need the DOM of unvisited slides. Keep their graphs,
     // workers and lifecycle cold, and promote the very same nodes on selection.
-    /** @type {Map<CracktroDeck.Slide, { slide: CracktroDeck.Slide, shell: HTMLElement, starts: (() => void)[] }>} */
+    /** @type {Map<CracktroDeck.Slide, { slide: CracktroDeck.Slide, shell: HTMLElement, starts: PreviewStart[] }>} */
     const staged = new Map();
     function buildSlot(mod) {
       const [s] = buildModules([mod], kit);
@@ -8076,9 +8089,7 @@
         throw new Error(`CracktroDeck: stale preview route for #${mod.id}; regenerate with scaffold.mjs --reading`);
       return s;
     }
-    function previewElement(n) {
-      const slot = slides[n], mod = pending.get(slot);
-      if (!mod) return slot.el;
+    function draftFor(slot, mod) {
       if (!staged.has(slot)) {
         const previous = charIndex;
         previewStarts = [];
@@ -8091,7 +8102,18 @@
           previewStarts = undefined;
         }
       }
-      const { shell, slide } = staged.get(slot);
+      return staged.get(slot);
+    }
+    function previewElement(n) {
+      const slot = slides[n], mod = pending.get(slot);
+      if (!mod) return slot.el;
+      const draft = draftFor(slot, mod);
+      const { shell, slide } = draft;
+      draft.starts = draft.starts.filter(({ image, start }) => {
+        if (!image?.closest('[data-cr-preview="visual"],[data-cr-preview=""]')) return true;
+        start();
+        return false;
+      });
       if (slot.el === shell) {
         shell.replaceWith(slide.el);
         slot.el = slide.el;
@@ -8110,7 +8132,7 @@
       const draft = staged.get(slot);
       const s = draft?.slide ?? buildSlot(mod);
       s.el.removeAttribute("data-cr-pending");
-      for (const start of draft?.starts ?? []) start();
+      for (const { start } of draft?.starts ?? []) start();
       prepareGraph(s);
       if (typeof s.graph === "object" && s.graph.soundtrack !== undefined)
         throw new Error(`CracktroDeck: #${mod.id} needs its soundtrack at startup; set presentation.preview to false`);
@@ -8463,7 +8485,7 @@
     stage.dataset.layout = "grid";
     /** @returns {CracktroDeck.PresentationLayout} */
     const layout = () => projection === grid ? "grid" : "spatial";
-    const preferredLayout = () => layoutChoice ?? presentation.bands?.[slides[cur]?.group]?.defaultLayout ??
+    const preferredLayout = () => EMBED ? "grid" : layoutChoice ?? presentation.bands?.[slides[cur]?.group]?.defaultLayout ??
       presentation.defaultLayout ?? (supported("grid") ? "grid" : "spatial");
     const layoutBtn = h("button", {
       class: "cr-dock-action cr-layout", type: "button", title: "Switch between grid and spatial layouts (I)",
@@ -10225,6 +10247,16 @@
       // exporting: a PDF, capture or video is stepping through slides, which listeners such as the live room ignore
       const exporting = !restoring && Boolean(pdfBusy || capBusy || vidRun);
       refreshLiveSlide(n, exporting);
+      // A real visit, not a spread turn, can approach an unattached lazy engine.
+      if (!exporting && !EMBED && pending.size) for (const slot of [slides[n - 1], slides[n + 1]]) {
+        const mod = pending.get(slot);
+        if (!mod || !previewRoutes.get(mod.id)?.prewarm) continue;
+        try {
+          previewWarmers.get(draftFor(slot, mod).slide.el)?.();
+        } catch (error) {
+          debugLog("cracktro:lazy")(mod.id, error);
+        }
+      }
       window.dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index: n, id: slides[n].id || "", previous: prev, previousId: prev >= 0 ? slides[prev].id || "" : "", total: slides.length, exporting } }));
       if (cur === n) trackSlideProgress(n);
     }
@@ -11316,7 +11348,7 @@
       while (walk.nextNode()) out.push(walk.currentNode.nodeValue);
       return out.join(" ");
     };
-    const fzBuild = () => {
+    const fzParts = () => {
       let parts = [];
       for (const el of document.querySelectorAll('script[type="application/ld+json"]')) {
         try {
@@ -11324,14 +11356,22 @@
           if (d?.["@type"] === "PresentationDigitalDocument" && Array.isArray(d.hasPart)) parts = d.hasPart;
         } catch {}
       }
+      return parts;
+    };
+    // The generated checkpoint is not in the page metadata: index its own reading summary.
+    const fzPart = (parts, s, i) => s === checkpointSlide ? undefined :
+      parts.find(p => typeof p?.url === "string" && p.url.endsWith(`#${s.id}`)) || parts.find(p => p?.position === i + 1);
+    const fzSummary = (s, part) => fzNorm(locks.has(s) ? "" : s === checkpointSlide ? s.reading?.summary || "" :
+      part?.description || publishedReading?.[s.id]?.summary || "");
+    const fzBuild = () => {
+      const parts = fzParts();
       return slides.map((s, i) => {
-        // The generated checkpoint is not in the page metadata: index its own reading summary.
-        const generated = s === checkpointSlide,
-          part = generated ? undefined : parts.find(p => typeof p?.url === "string" && p.url.endsWith(`#${s.id}`)) || parts.find(p => p?.position === i + 1),
-          title = headingText(s) || part?.name || `Slide ${i + 1}`,
-          summary = fzNorm(locks.has(s) ? "" : generated ? s.reading?.summary || "" : part?.description || publishedReading?.[s.id]?.summary || ""),
+        const mod = pending.get(s), content = mod ? draftFor(s, mod).slide : s,
+          part = fzPart(parts, s, i),
+          title = headingText(content) || part?.name || `Slide ${i + 1}`,
+          summary = fzSummary(s, part),
           keywords = fzNorm(!locks.has(s) && typeof part?.keywords === "string" ? part.keywords : ""),
-          body = fzNorm(`${fzText(s.el)} ${s.notes || ""}`);
+          body = fzNorm(`${fzText(content.el)} ${content.notes || ""}`);
         return {
           n: i,
           band: BANDS[s.group]?.title || "",
@@ -11339,7 +11379,7 @@
           summary,
           keywords,
           body,
-          notes: fzNorm(s.notes || ""),
+          notes: fzNorm(content.notes || ""),
           lc: { title: title.toLowerCase(), keywords: keywords.toLowerCase(), summary: summary.toLowerCase(), body: body.toLowerCase() },
         };
       });
@@ -13928,13 +13968,22 @@
         return;
       }
       const format = shrFormat.value;
+      const t0 = performance.now();
+      const failed = e => {
+        console.warn("CracktroDeck: PDF export failed", e);
+        dbgExport("pdf export failed after %d ms: %s", Math.round(performance.now() - t0), e?.name || typeof e);
+        pdfSay(e?.name === "SecurityError" ? "This browser will not read back rendered slides; try Chrome, Edge or Firefox." : `PDF export failed: ${e?.message || e}`, true);
+      };
       if (format === "reading") {
-        const name = `${pdfStem()}.html`;
-        downloadDocument(readingDocument(pick.order), name);
-        pdfSay(`Downloaded ${name}.`);
+        try {
+          const name = `${pdfStem()}.html`;
+          downloadDocument(readingDocument(pick.order), name);
+          pdfSay(`Downloaded ${name}.`);
+        } catch (e) {
+          failed(e);
+        }
         return;
       }
-      const t0 = performance.now();
       const run = (pdfRun = { cancelled: false }),
         order = pick.order,
         name = `${pdfStem()}${format === "slides" ? "" : ` - ${format}`}.pdf`,
@@ -14038,9 +14087,7 @@
           big
         );
       } catch (e) {
-        console.warn("CracktroDeck: PDF export failed", e);
-        dbgExport("pdf export failed after %d ms: %s", Math.round(performance.now() - t0), e?.name || typeof e);
-        say(e?.name === "SecurityError" ? "This browser will not read back rendered slides; try Chrome, Edge or Firefox." : `PDF export failed: ${e?.message || e}`, true);
+        failed(e);
       } finally {
         out.width = out.height = 0;
         pdfStill = false;
@@ -14571,7 +14618,7 @@
       // The checkpoint has no captions or voice (checkpoints.md): no fallback lines to show or speak.
       if (s === checkpointSlide) return [];
       if (Array.isArray(lines) && lines.length) return lines;
-      const summary = (fzIndex ??= fzBuild())[i]?.summary;
+      const summary = fzIndex?.[i]?.summary ?? fzSummary(s, fzPart(fzParts(), s, i));
       return [`Now showing: ${headingText(s) || label(s)}.`, summary || (s.notes || "").split("\n")[0].replace(/^[A-Z][A-Za-z]{0,15}:\s+/, "")].filter(Boolean);
     };
     // deterministic pseudo-random bursts of 1-3 words, so a slide's airtime is known before it airs

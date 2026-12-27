@@ -54,7 +54,7 @@ window.CracktroDeck.slide({
       reveal(1, label(80, 532, "SHARE OF TRANSFER · WEIGHT BY u² AND RENORMALIZE", "lime")),
     ]);
     return { ...slide({
-      tag: "04 / Where the transfer happens", title,
+      tag: "04 / Where the transfer happens", title, focus: [0, 0, .64, 1],
       lead: "The same bins can show how often winds blow or how much transfer they contribute.", visual,
       source: ["MODEL, NOT OBSERVED WINDS · FIG. 5 RECONSTRUCTION · RAYLEIGH MEAN 7.4 m/s · ", hbib("wanninkhof-1992", "1992 EQS. 1, 3")],
       steps: ["Show the transfer-weighted distribution and the distinct historical climatological fit."],

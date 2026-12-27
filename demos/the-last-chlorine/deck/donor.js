@@ -77,6 +77,9 @@ window.CracktroDeck.slide({
     .lc-donor-result { opacity:0; --cr-tween:opacity .4s ease; }
     .lc-donor-h2.is-shown .lc-donor-result { opacity:1; }
     .lc-donor-result strong { color:var(--lc-amber); }
+    .slide[data-cr-reframe] .lc-donor-h2 { visibility:visible; }
+    .slide[data-cr-reframe] :is(.lc-donor-status, .lc-donor-measure, .lc-donor-result) { opacity:1; transform:none; }
+    .slide[data-cr-reframe] .lc-donor-mark { transform:none; }
   `,
   build({ h, s, stepper, lcFrame, lcReadout }) {
     const bubble = (cx, cy, movement = "lc-donor-bubble") => s("circle", {

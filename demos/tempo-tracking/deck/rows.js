@@ -14,7 +14,7 @@ window.CracktroDeck.slide({
     .active .row-art .slot { animation:slot-in .36s ease-out both paused; animation-delay:var(--delay); }
     @keyframes slot-in { from { transform:translateY(18px); opacity:.15; } }
   `,
-  build({ labels, rangeInput, h, s, frame, stepper, hbib, showMath, chart, clickMark, button, ink, teal, amber }) {
+  build({ labels, rangeInput, h, s, preview, frame, stepper, hbib, showMath, chart, clickMark, button, ink, teal, amber }) {
     const tempos = [120, 100], ms = 20;
     const slots = bpm => 60000 / (bpm * ms);
     const x = p => 282 + 38 * (p - 1);
@@ -79,6 +79,7 @@ window.CracktroDeck.slide({
         { text:"These counts do not establish which state can come next. We are comparing positions, not decoding an actual recording." },
       ],
     });
+    preview(art, "visual");
     const el = frame("Synthetic trace  /  Meter: four beats per bar", "Two clocks hear the same click",
       "A hidden state is a guess about both tempo and position. The first beat of a bar is the downbeat.",
       h("div", { class:"row-study" },

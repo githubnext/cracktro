@@ -1,5 +1,5 @@
 ---
-keywords: spatial layout, graphic novel, two-page spread, preview mode, CracktroDeck.preview, data-cr-preview, camera beats, setLayout, grid layout, panelsPerSpread
+keywords: spatial layout, graphic novel, two-page spread, preview mode, CracktroDeck.preview, data-cr-preview, camera beats, setLayout, preview-capture, panelsPerSpread
 ---
 
 # One story, two presentation layouts
@@ -32,11 +32,19 @@ turns don't visit slides, advance builds or mark lessons complete. Dynamic place
 startup dependencies such as locks and soundtrack declarations, localization,
 diagnostics, prebuilt `slides` arrays and older decks without routing metadata
 keep their usual construction path. Those decks still get spatial previews.
+Return placement fields directly on the slide. Unknown object spreads,
+computed keys and later placement mutations prevent safe deferral. Presenter
+windows build slides at startup for the next-slide preview. Opening search
+can build unvisited content to index body text and notes without entering scenes.
+Single-slide embeds always use grid, regardless of saved preferences.
 
 For a score that varies by slide ID, register the layers in
 `synth({ soundtrack: { slides: { routes: { relay: { instrument: "mechanical", everyBars: .25 } } } } })`
 instead of returning them from `graphFor`. The score needs those layers at
 startup, before the slide's first visit. This keeps the slide builder lazy.
+If you also use `graphFor`, the engine builds modules at startup by default.
+Set `graphFor.soundtrack = false` on the callback before `create()` only if
+it never returns a `soundtrack` field (even `soundtrack: false`).
 
 Use `deck.list()` for navigation and stable IDs, not unvisited DOM. For legacy
 startup code that inspects all scenes or depends on builder order, set
@@ -78,8 +86,20 @@ Omit both for automatic fitting, or use `data-cr-preview="title"` and
 `data-cr-preview="visual"` directly. Pick one title and one or more separate
 visuals, never ancestors of each other. Use elements present before `enter`,
 such as a diagram's SVG outline rather than a canvas painted only on entry.
+If the original illustration uses an HTML or SVG image, mark that visual
+or its container explicitly. The spread loads and exports that artwork
+without fetching unrelated images from the cold panel.
 The parts move and resize as the panel opens; supporting detail returns in
 the live slide. Check the headline and focal subject at actual spread size.
+
+If artwork lives outside the stage, listen on the slide for the synchronous
+`cracktro:spatial-frame` event. Move it back before measurement when
+`data-cr-frame` is present and restore it when the attribute is removed.
+For asynchronous artwork, handle `cracktro:preview-capture` on the slide
+and call `event.detail.waitUntil(readyPromise)` during dispatch. Spread
+export waits for the drawing and capture before releasing the panel.
+Do not enter the scene or advance builds to draw its preview. Lazy engine
+prewarming follows actual slide visits, not spread browsing.
 
 To override the generated hints, add a public [slide field](slides.md#format)
 after Visualization and before Bibliography, Evidence or Rank:

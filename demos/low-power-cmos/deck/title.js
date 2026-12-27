@@ -28,7 +28,7 @@ window.CracktroDeck.slide({
       label(1368, 425, "TIME →", "muted", "end"),
     ]);
 
-    const scene = frame({
+    const { el, enter, onNext, onPrev, still, steps, stepNav } = frame({
       cover: true,
       kicker: "Low-Power CMOS Digital Design",
       title: "Same Beat, Less Power",
@@ -37,7 +37,7 @@ window.CracktroDeck.slide({
       source: [hbib("chandrakasan-1992", "Anantha P. Chandrakasan, Samuel Sheng & Robert W. Brodersen"), " · IEEE JSSC · 1992"],
     });
     return {
-      ...scene,
+      el, enter, onNext, onPrev, still, steps, stepNav,
       group: "The question",
       notes: "What: Start at the right: both designs deliver results at the same rate after startup, not necessarily with the same latency.\nWhy: The two slower lanes might take turns to match one quick lane. This is a timing sketch, not a power measurement.\nWhen: Once the beat is clear, ask what lowering the voltage buys.",
     };

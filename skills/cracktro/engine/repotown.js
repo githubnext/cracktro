@@ -29,7 +29,7 @@
       .cr-repotown-backdrop + .stage:not([data-overview]) > .slide.active { pointer-events: none; }
       .cr-repotown-hidden:not([data-overview]), .cr-repotown-hidden:not([data-overview]) * { visibility: hidden !important; }
       .ccity-fs:has(.cr-repotown-zen-button) { background: var(--city-bg, #0d1117); }
-      .ccity.cr-repotown-zen :is(.ccity-head, .ccity-foot, .ccity-tip, .ccity-sr),
+      .ccity.cr-repotown-zen :is(.ccity-head, .ccity-foot, .ccity-tip),
       .ccity.cr-repotown-zen .ccity-bar > :not(.cr-repotown-zen-button, .ccity-full) { display: none; }
       .cr-repotown-zen .ccity-bar { margin-left: auto; }
       .cr-repotown-zen .ccity-info { position: absolute; clip-path: inset(50%); }

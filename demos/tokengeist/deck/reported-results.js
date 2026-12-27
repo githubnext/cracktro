@@ -28,7 +28,7 @@ window.CracktroDeck.slide({
     .result-scope b { display:block; color:#102d48; }
     .result-scope a { color:#155276; }
   `,
-  build: ({ h, frame, stepper }) => {
+  build: ({ h, frame, stepper, preview }) => {
     const plot = h("div", { class: "result-chart", "data-cr-chart": "", "aria-label": "Flat and recursive percentages on a shared scale" });
     const schematic = h("div", {});
     const status = h("p", { class: "tg-status", role: "status" });
@@ -81,7 +81,7 @@ window.CracktroDeck.slide({
       h("p", { class: "tg-axis" }, "Both tracks run from 0% to 100%."));
     const el = frame(h, "03 / reported by the authors", "Roots recovered, links still missing",
       "Two metrics, one matched-scorer comparison: reaching sources and recovering links.",
-      h("div", { class: "result-body" }, schematic, plot, status),
+      h("div", { class: "result-body" }, preview(schematic, "visual"), preview(plot, "visual"), status),
       h("div", { class: "result-scope" },
         h("p", {}, h("b", {}, "Same reader and scorer in both traces"), "Qwen2.5-7B-Instruct with average attention. A different model generated the transcript."),
         h("p", {}, h("b", {}, "One evaluation comparison"), "TauBench, 3,099 targets as printed · Mean of three runs · ",

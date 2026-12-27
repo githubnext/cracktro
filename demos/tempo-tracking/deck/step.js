@@ -9,7 +9,7 @@ window.CracktroDeck.slide({
     .fork-map { display:block; width:100%; height:482px; }
     .fork-answer { font-size:36px; font-weight:650; margin-bottom:23px; }
   `,
-  build({ labels, rangeInput, h, s, hbib, frame, stepper, uid, url, showMath, chart, clickMark, arrowHead, ink, teal, amber, muted }) {
+  build({ labels, rangeInput, h, s, hbib, preview, frame, stepper, uid, url, showMath, chart, clickMark, arrowHead, ink, teal, amber, muted }) {
     const text = labels(650, 30, "middle");
     const tempos=[120,100], length=Math.round(60/(tempos[0]*.020));
     const advance=(position,beat) => {
@@ -82,6 +82,7 @@ window.CracktroDeck.slide({
         {text:`The click at ${p} is ${observed ? "on" : "off"}. It belongs to the observation model (p. 73, §2.1.3), not the entry test. No winning path is inferred.`}
       ];
     }});
+    preview(map, "visual");
     const el=frame("Trace   /   Synthetic · 20 ms per frame","One more frame before the fork",
       "The diamond marks a sound. The numbered circles are positions the tracker can occupy.",
       [map,answer,h("div",{class:"fork-controls"},h("label",{},"Beat",beat),

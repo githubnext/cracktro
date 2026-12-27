@@ -83,7 +83,7 @@ window.CracktroDeck.slide({
       ]),
     ], "0 0 1440 470");
 
-    const scene = frame({
+    const { el, enter, onNext, onPrev, still, steps, stepNav } = frame({
       kicker: "ARCHITECTURE / 03",
       title: "Does lowering voltage always help?",
       lead, visual,
@@ -95,7 +95,7 @@ window.CracktroDeck.slide({
       },
     });
     return {
-      ...scene,
+      el, enter, onNext, onPrev, still, steps, stepNav,
       notes: "What: Ask for a prediction before revealing the two slopes. Only the parallel-only case turns back up between these voltages.\nWhy: Near threshold the gates take much longer to switch. Extra lanes can buy time, but the steering and routing that still switch at the full output rate can erode the savings. Noise margins and feedback impose separate limits. At 1.4 V Table III gives no filter power value: the seventh-order IIR has reached a recursive bottleneck.\nWhen: End the story with the design rule, not a universal voltage target.",
       group: "Architecture",
     };

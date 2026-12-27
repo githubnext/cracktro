@@ -10,7 +10,7 @@ window.CracktroDeck.slide({
     .active .weight-trace { animation:trace-peak 1.4s ease-out both paused; }
     @keyframes trace-peak { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
   `,
-  build({ labels, rangeInput, h, s, uid, url, hbib, frame, stepper, showMath, chart, arrowHead, linear, button, ink, muted, teal, amber, rule }) {
+  build({ labels, rangeInput, h, s, uid, url, hbib, preview, frame, stepper, showMath, chart, arrowHead, linear, button, ink, muted, teal, amber, rule }) {
     const text = labels(620, 28);
     const weight = (ratio,lambda) => Math.exp(-lambda*Math.abs(ratio-1));
     const position = text(119,247,"",42,ink,"middle");
@@ -74,6 +74,7 @@ window.CracktroDeck.slide({
         {text:"The separate Figure 2 curves use λ = 10, 25 and 100, not the slider. They all reach 1 at r = 1. Viterbi compares whole paths with audio evidence (Eq. 1, p. 73). This ideal calculation does not prune small weights or use reciprocal interval ratios."},
       ];
     }});
+    preview(watch, "visual"); preview(peak, "visual");
     const el = frame("Score  /  Beat entry","The penalty changes the odds, not the exits",
       "If we raise the penalty λ from 0 to 6, can the clock still slow to 100 BPM?",
       h("div",{},h("div",{class:"weight-plots"},watch,peak),

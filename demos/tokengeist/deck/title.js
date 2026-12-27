@@ -27,7 +27,7 @@ window.CracktroDeck.slide({
     @media (prefers-reduced-motion:reduce) { .tg-signal,.tg-ghost { animation:none; } }
     .motion-off .tg-signal,.motion-off .tg-ghost,.still .tg-signal,.still .tg-ghost { animation:none; }
   `,
-  build: ({ h, hbib, uid, url }) => {
+  build: ({ h, hbib, uid, url, preview }) => {
     const NS = "http://www.w3.org/2000/svg";
     const s = (tag, attrs = {}, ...kids) => {
       const node = document.createElementNS(NS, tag);
@@ -84,9 +84,9 @@ window.CracktroDeck.slide({
       notes: "What: Open on one synthetic agent answer whose sources are unknown.\nWhy: The answer’s direct signal can fade behind later turns that restate earlier facts.\nWhen: Ask which earlier turn they would open first before moving on.",
       el: h("section", { class: "slide tg tg-title" }, h("header", {},
         h("p", { class: "tg-kicker" }, "Tokengeist / multi-turn attribution / arXiv 2607.22610v2"),
-        h("h1", {}, "A close match can hide the source"),
+        preview(h("h1", {}, "A close match can hide the source"), "title"),
         h("p", { class: "tg-lead" }, "An agent answers after many turns. Which earlier turns actually supplied the claim?")),
-      stage, h("p", { class: "tg-hint" }, hbib("tokengeist-v2", "Jessica Tang · Shraddha Barke · Sharad Agarwal"), " / 19 Nov 2026 · synthetic transcript shown")),
+      preview(stage, "visual"), h("p", { class: "tg-hint" }, hbib("tokengeist-v2", "Jessica Tang · Shraddha Barke · Sharad Agarwal"), " / 19 Nov 2026 · synthetic transcript shown")),
     };
   },
 });

@@ -55,7 +55,7 @@ window.CracktroDeck.slide({
       ]),
     ]);
 
-    const scene = frame({
+    const { el, enter, onNext, onPrev, still, steps, stepNav } = frame({
       kicker: "TIMING COST",
       title: "Will lower voltage meet the deadline?",
       lead: "An 8-bit path has 25 ns to add, compare, and latch. Lower the supply without changing the path.",
@@ -65,7 +65,7 @@ window.CracktroDeck.slide({
       onStep(n) { visual.setAttribute("aria-label", descriptions[n]); },
     });
     return {
-      ...scene,
+      el, enter, onNext, onPrev, still, steps, stepNav,
       notes: "What: Compare the two ready traces against the same deadline.\nWhy: The 25 ns starting point is assumed; the roughly doubled delay at 2.9 V comes from Fig. 3 for the historical process.\nWhen: Distinguish the latency of a result from the rate of results, then ask what the circuit can change before we change the whole architecture.",
       group: "Mechanism",
     };

@@ -247,11 +247,13 @@
     if (card.graphic !== undefined) return graphic(card.graphic);
     return null;
   }
-  function scene({ h, hbib, frame, stepper }, { group, title, lead, notes, cards, hero, native = false }) {
+  function scene({ h, hbib, frame, stepper, preview }, { group, title, lead, notes, cards, hero, native = false }) {
     const copy = h("div", { class: "atlas-copy", role: "status" });
     const paper = h("figure", { class: "atlas-paper", ...(native ? {} : { "data-cr-chart": "" }) });
     const source = h("span");
     const layout = h("div", { class: native ? "atlas-layout atlas-native" : "atlas-layout" }, copy, paper);
+    // Frame the drawn summary so the paper figure stays deferred.
+    const heroBox = preview(h("div", { class: "atlas-hero" }), "visual");
     const el = frame(h, "Evidence atlas / reported paper figures", title, lead, layout,
       h("p", { class: "atlas-credit" }, hbib("tokengeist-v2", "Tang, Barke & Agarwal"), " · ", source,
         " · ", h("a", { href: "https://creativecommons.org/licenses/by/4.0/", target: "_blank", rel: "noopener noreferrer" }, "CC BY 4.0"),
@@ -262,9 +264,10 @@
       const scale = Math.min(824 / w, 530 / height);
       const zoom = h("button", { type: "button", "aria-pressed": "false" }, "Magnify focus");
       const summary = summaryView(h, card, hero);
+      heroBox.replaceChildren(...(summary ? [summary] : []));
       layout.classList.remove("atlas-zoomed");
       copy.replaceChildren(h("p", { class: "atlas-number" }, `Figure ${card.n} / ${i + 1} of ${cards.length}`),
-        h("h3", {}, card.heading), ...(summary ? [h("div", { class: "atlas-hero" }, summary)] : []), h("p", {}, card.read),
+        h("h3", {}, card.heading), ...(summary ? [heroBox] : []), h("p", {}, card.read),
         h("p", { class: "atlas-limit" }, card.limit),
         h("div", { class: "atlas-actions" }, zoom,
           h("a", { href: `./figures/figure-${card.n}.png`, target: "_blank", rel: "noopener noreferrer" }, `Open figure ${card.n} at full size`)));

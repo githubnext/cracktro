@@ -13,7 +13,7 @@ window.CracktroDeck.slide({
     .lc-cross-eth { fill:var(--lc-cyan); }
     .lc-cross-vc { fill:var(--lc-amber); }
     .lc-cross-day { visibility:hidden; }
-    .lc-cross-day.shown { visibility:visible; }
+    .lc-cross-day.shown, .slide[data-cr-reframe] .lc-cross-day { visibility:visible; }
     .lc-cross-day.shown [data-cr-chart-mark] {
       transform-box:fill-box; transform-origin:center bottom; animation: lc-cross-grow 600ms ease-out both paused;
     }
@@ -70,6 +70,7 @@ window.CracktroDeck.slide({
       lead: "A different bottle, VI-M6, received a mix of already labeled vinyl chloride and ethylene from the earlier experiment.",
       visual: h("div", { class: "lc-cross" }, graph,
         h("p", { class: "lc-cross-scope" }, h("span", {}, h("strong", {}, "dpm"), " = disintegrations per minute, a measure of radiocarbon activity."), loss)),
+      focus: graph,
       readout: readout.el,
       source: "Table 3 and Results, p. 2148",
     });

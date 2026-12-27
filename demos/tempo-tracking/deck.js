@@ -65,8 +65,10 @@
     themes:{ intro:theme, trace:theme, score:theme, audit:theme, finale:theme },
     solo:{ intro:"The click", trace:"Trace the clock", score:"Score the paths", audit:"Audit the evidence", finale:"Test a new clock" },
     captions:window.CracktroCaptions,
+    // Wide trace diagrams need half a spread each to stay legible.
+    spatial:{ bands:{ trace:{ panelsPerSpread:2 } } },
     type:{ sans:"system-ui, sans-serif", display:"system-ui, sans-serif", mono:"ui-monospace, monospace" },
-    kit:({ h, s, svgLabel }) => ({
+    kit:({ h, s, svgLabel, preview }) => ({
       ink:"var(--ink)", muted:"var(--muted)", teal:"var(--teal)", amber:"var(--amber)", rule:"var(--rule)",
       button:(label, onclick) => h("button", { type:"button", onclick }, label),
       showMath:config => {
@@ -92,7 +94,7 @@
         return (x,y,value,cls=defaultClass,anchor="start") => draw(x,y,value,{ class:cls,"text-anchor":anchor });
       },
       frame:(tag,title,lead,content,footer) => h("section",{ class:"slide tempo" },
-        h("p",{ class:"tempo-tag" },tag), h("h2",{},title), h("p",{ class:"tempo-lead" },lead),
+        h("p",{ class:"tempo-tag" },tag), preview(h("h2",{},title), "title"), h("p",{ class:"tempo-lead" },lead),
         h("div",{ class:"tempo-stage" },content), h("div",{ class:"tempo-foot" },footer)),
     }),
   });

@@ -215,6 +215,42 @@ test("generated spreads navigate one story without starting the other scenes", a
     await page.keyboard.press("Escape");
   });
 
+  await t.test("spreads capture visible content behind a viewer and unclipped references; reading errors reach the CLI", async t => {
+    const tab = await browser.newPage({ reducedMotion: "reduce" });
+    t.after(() => tab.close());
+    tab.setDefaultTimeout(8000);
+    await tab.goto(new URL("./bibliography.browser.fixture.html?layout=spatial#first", import.meta.url).href);
+    await tab.locator('[data-preview="first"]').click();
+    await tab.evaluate(() => {
+      const viewer = document.createElement("div");
+      viewer.className = "cg-screen";
+      document.querySelector(".stage").before(viewer);
+      window.captures = [];
+      const picture = CracktroPdf.picture;
+      CracktroPdf.picture = (el, opts) => {
+        if (el.matches(".cr-bib-page")) captures.push(["references", getComputedStyle(el).clipPath]);
+        if (el.matches("[data-cr-frame]:not([data-cr-panel])"))
+          captures.push(["neighbor", getComputedStyle(el.querySelector("h1")).visibility]);
+        return picture(el, opts);
+      };
+    });
+    await tab.keyboard.press("s");
+    const share = tab.locator("dialog.cr-shr");
+    await share.locator("input[value=pdf]").check();
+    await share.locator("#shr-format").selectOption("spreads");
+    await Promise.all([tab.waitForEvent("download"), share.getByRole("button", { name: "Download PDF" }).click()]);
+    assert.deepEqual(await tab.evaluate(() => captures), [["neighbor", "visible"], ["references", "none"]]);
+    assert.equal(await tab.locator("[data-cr-capture]").count(), 0);
+    await share.locator("#shr-format").selectOption("reading");
+    await tab.evaluate(() => { deck.slides[1].reading = { blocks: [{ type: "invalid" }] }; });
+    const [message] = await Promise.all([
+      tab.waitForEvent("console", msg => msg.text().includes("CracktroDeck: PDF export failed")),
+      share.getByRole("button", { name: "Download HTML" }).click(),
+    ]);
+    assert.match(message.text(), /unknown reading block/);
+    assert.match(await share.locator(".cr-shr-pdf-s").innerText(), /unknown reading block/);
+  });
+
   await t.test("window-sized viewers replace the spatial paper only while focused", async t => {
     for (const [id, selector] of [["feature-city", ".ccity[role=region]"], ["feature-graph", ".cg-screen .cg"]]) {
       const tab = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 455, height: 853 } });
@@ -262,6 +298,10 @@ test("generated spreads navigate one story without starting the other scenes", a
     assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [1, 4]);
     const issue = tab.locator('.ccity-sr [data-id="issue-34"]');
     assert.equal(await issue.getAttribute("aria-pressed"), "true");
+    await issue.focus();
+    assert.ok(await issue.evaluate(el => el === document.activeElement), "Zen keeps building buttons focusable");
+    assert.ok(await tab.getByRole("group", { name: "Buildings" }).isVisible());
+    await zen.focus();
     await tab.keyboard.press("z");
     assert.ok(await hud.isVisible() && !await title.isVisible());
     assert.ok(await canvas.evaluate(el => document.elementFromPoint(innerWidth / 2, innerHeight / 2) === el));
@@ -499,15 +539,85 @@ test("generated spreads navigate one story without starting the other scenes", a
   await mode(page, "grid");
   assert.equal(new URL(page.url()).hash, "#features");
 
+  await t.test("search, presenter, embeds and default graphs handle unvisited modules", async t => {
+    scaffold("registry", "--minimal", "--skin", "github");
+    const dir = join(root, "registry"), config = join(dir, "deck.js"), source = join(dir, "deck/first-idea.js");
+    writeFileSync(source, readFileSync(source, "utf8")
+      .replace("What: Your first idea.", "What: noteneedle.")
+      .replace("Replace this with the first point", "bodyneedle")
+      .replace("group: \"story\",", 'group: "story", enter() { window.entered = true; },'));
+    scaffold("registry", "--reading");
+    const { server, url } = await startPreview({ dir, serve: dir, port: 0 });
+    t.after(() => server.close());
+    const tab = await browser.newPage({ reducedMotion: "reduce" });
+    t.after(() => tab.close());
+    tab.setDefaultTimeout(5000);
+    tab.on("pageerror", error => errors.push(error.message));
+    await tab.goto(`${url}#your-story`);
+    await active(tab, "your-story");
+    const shell = tab.locator('.stage > [data-cr-pending="first-idea"]');
+    assert.equal(await shell.count(), 1);
+    await tab.keyboard.press("/");
+    for (const term of ["bodyneedle", "noteneedle"]) {
+      await tab.getByRole("combobox", { name: "Search slides" }).fill(term);
+      assert.match(await tab.getByRole("listbox", { name: "Matching slides" }).innerText(), /One clear idea/i);
+    }
+    assert.equal(await shell.locator("p").count(), 0);
+    assert.equal(await tab.evaluate(() => !!window.entered), false);
+    await tab.keyboard.press("Enter");
+    await active(tab, "first-idea");
+    assert.equal(await tab.evaluate(() => window.entered), true);
+    await tab.goto(`${url}?presenter=peer#your-story`);
+    await active(tab, "your-story");
+    assert.match(await tab.locator(".cr-prv-ns").textContent(), /bodyneedle/);
+
+    const original = readFileSync(config, "utf8");
+    writeFileSync(config, original.replace("CracktroDeck.create({", `CracktroDeck.create({
+      presentation: { preview: true, defaultLayout: "spatial" },
+      sound: false,
+      graphFor: s => s.id === "first-idea" ? { soundtrack: { bed: { instrument: "pad", notes: [50] } } } : undefined,`));
+    await tab.goto(`${url}?layout=grid#your-story`);
+    await active(tab, "your-story");
+    assert.equal(await shell.count(), 0);
+    await tab.evaluate(() => CracktroDeck.deck().go("first-idea"));
+    await active(tab, "first-idea");
+    await tab.evaluate(() => CracktroDeck.deck().setLayout("spatial"));
+    await mode(tab, "spatial");
+    await tab.goto(`${url}?embed=1&slide=first-idea`);
+    await active(tab, "first-idea");
+    assert.equal(await tab.evaluate(() => !!window.CracktroSpatial), false);
+    await mode(tab, "grid");
+  });
+
+  await t.test("approaching a cold city in grid loads its engine without entering it", async t => {
+    const tab = await browser.newPage({ reducedMotion: "reduce" });
+    t.after(() => tab.close());
+    tab.setDefaultTimeout(8000);
+    await tab.goto(`${url}#feature-graph-flow`);
+    await active(tab, "feature-graph-flow");
+    const city = tab.locator('[data-cr-pending="feature-city"]');
+    assert.equal(await city.count(), 1);
+    assert.equal(await tab.evaluate(() => !!window.CracktroRepotown), false);
+    await Promise.all([
+      tab.waitForRequest(r => r.url().endsWith("/repotown.js")),
+      tab.evaluate(() => CracktroDeck.deck().go("feature-tooltips")),
+    ]);
+    await active(tab, "feature-tooltips");
+    assert.equal(await city.count(), 1);
+    assert.equal(await tab.locator(".cr-repotown-backdrop").count(), 0);
+  });
+
   await t.test("focus and placement enlarge the real subject; browsing and promotion reuse its DOM", async t => {
     scaffold("art", "--minimal", "--skin", "github");
     const source = join(root, "art/deck/first-idea.js");
     const idea = readFileSync(source, "utf8");
-    writeFileSync(source, idea.replace("build: ({ h })", "build: ({ h, preview })")
+    writeFileSync(source, idea.replace("build: ({ h })", "build: ({ h, s, preview })")
       .replace('h("h2", {}, "One clear idea"),', `
         preview(h("h2", {}, "A long heading that wraps on the page"), "title", [.05, .04, .9, .30]),
         preview(h("div", { style: { width: "1200px", height: "240px" } },
-          h("div", { id: "subject", style: { width: "240px", height: "240px", background: "#ed20b0" } })),
+          h("div", { id: "subject", style: { width: "240px", height: "240px", background: "#ed20b0" } },
+            h("img", { src: "favicon.svg?art", width: 120, height: 120, alt: "" }),
+            s("svg", { width: 120, height: 120 }, s("image", { href: "favicon.svg?vector", width: 120, height: 120 })))),
           "visual", [.08, .38, .84, .58], [0, 0, .2, 1]),
         h("img", { src: "favicon.svg?cold", alt: "" }),`));
     scaffold("art", "--stage", "out", "--offline");
@@ -523,6 +633,40 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.goto(`${url}?layout=grid#your-story`);
     await mode(tab, "grid");
     assert.equal(await tab.locator("#subject").count(), 0);
+    await tab.evaluate(() => {
+      document.addEventListener("cracktro:preview-capture", event => {
+        const subject = event.target.querySelector("#subject");
+        if (!subject) return;
+        event.detail.waitUntil(new Promise(resolve => requestAnimationFrame(() => {
+          subject.dataset.ready = "yes";
+          resolve();
+        })));
+      });
+      document.addEventListener("cracktro:preview-capture", () => {
+        const picture = CracktroPdf.picture;
+        CracktroPdf.picture = async (el, options) => {
+          const subject = el.querySelector("#subject");
+          if (subject) {
+            await Promise.resolve();
+            window.capturedArt = [subject.dataset.ready, el.isConnected, el.hasAttribute("data-cr-frame")];
+          }
+          return picture(el, options);
+        };
+      }, { once: true });
+    });
+    await tab.keyboard.press("s");
+    const share = tab.locator("dialog.cr-shr");
+    await share.locator("input[value=pdf]").check();
+    await share.locator("#shr-format").selectOption("spreads");
+    await Promise.all([
+      tab.waitForRequest(r => r.resourceType() === "fetch" && r.url().endsWith("?art")),
+      tab.waitForRequest(r => r.resourceType() === "fetch" && r.url().endsWith("?vector")),
+      tab.waitForEvent("download", { timeout: 30000 }),
+      share.getByRole("button", { name: "Download PDF" }).click(),
+    ]);
+    await tab.keyboard.press("Escape");
+    assert.deepEqual(await tab.evaluate(() => window.capturedArt), ["yes", true, true]);
+    assert.equal(await tab.locator("#subject").count(), 0, "export restores the cold panel's routing shell");
     assert.deepEqual(await tab.evaluate(() => {
       const node = document.createElement("h2");
       const invalid = [
@@ -542,11 +686,15 @@ test("generated spreads navigate one story without starting the other scenes", a
     assert.ok(Math.abs(box.x + box.width / 2 - tile.x - tile.width / 2) < 1);
     assert.ok(Math.abs(box.y + box.height / 2 - tile.y - tile.height * .67) < 1);
     assert.equal(await tab.locator('[data-cr-pending="first-idea"] h2[data-cr-wrap]').count(), 1);
+    await tab.locator("#subject img").evaluate(img => img.decode());
+    assert.deepEqual(await tab.locator("#subject :is(img,image)").evaluateAll(nodes =>
+      nodes.map(node => [node.getAttribute("src") ?? node.getAttribute("href"), getComputedStyle(node).opacity])),
+      [["favicon.svg?art", "1"], ["favicon.svg?vector", "1"]]);
     await tab.keyboard.press("Shift+ArrowRight");
     assert.ok(await subject.evaluate(el => !el.isConnected));
     await tab.keyboard.press("ArrowLeft");
     assert.ok(await subject.evaluate(el => el === document.querySelector("#subject")));
-    assert.deepEqual(images, [], "a cold preview must not load an image");
+    assert.deepEqual(images, [], "a cold preview must not load unselected images");
     await Promise.all([tab.waitForRequest(r => r.url().endsWith("?cold")), tab.locator('[data-preview="first-idea"]').click()]);
     await active(tab, "first-idea");
     assert.equal(images.length, 1);
@@ -555,6 +703,53 @@ test("generated spreads navigate one story without starting the other scenes", a
     await mode(tab, "grid");
     assert.ok(await subject.evaluate(el => el === document.querySelector(".slide.active #subject") &&
       !el.closest("[data-cr-pending],[data-cr-part],[inert]") && getComputedStyle(el.parentElement).scale === "none"));
+  });
+  await t.test("the flow diagram follows the same build between the window and its spatial frame", async t => {
+    const tab = await browser.newPage({ reducedMotion: "reduce" });
+    t.after(() => tab.close());
+    tab.setDefaultTimeout(8000);
+    tab.on("pageerror", error => errors.push(error.message));
+    await tab.goto(`${url}?layout=spatial#feature-graph-flow`);
+    const preview = tab.locator('[data-preview="feature-graph-flow"]');
+    await preview.waitFor();
+    const figure = await tab.locator('.ct-gflow svg[data-cr-part="visual"]').elementHandle();
+    await preview.click();
+    await tab.keyboard.press("ArrowRight");
+    assert.ok(await figure.evaluate(el => el.closest('[data-cr-panel="feature-graph-flow"][data-step="1"]') &&
+      el.checkVisibility({ opacityProperty: true })));
+    await tab.keyboard.press("i");
+    await mode(tab, "grid");
+    assert.ok(await figure.evaluate(el => !!el.closest('.ct-gflow-screen[data-step="1"]')));
+    await tab.keyboard.press("i");
+    await mode(tab, "spatial");
+    await tab.keyboard.press("Escape");
+    await preview.waitFor();
+    assert.ok(await figure.evaluate(el => el.matches('[data-cr-reframe] [data-cr-part="visual"]') &&
+      getComputedStyle(el).scale !== "none" && el.checkVisibility({ opacityProperty: true })));
+    await tab.keyboard.press("ArrowRight");
+    await preview.waitFor({ state: "detached" });
+    assert.ok(!await figure.isVisible(), "the active flow must not leak behind another spread");
+    await tab.keyboard.press("ArrowLeft");
+    await preview.waitFor();
+    assert.ok(await figure.evaluate(el => el.matches('[data-cr-reframe] [data-cr-part="visual"]')));
+  });
+  await t.test("a rejected nested preview leaves grid cleanup and navigation usable", async t => {
+    const tab = await browser.newPage({ reducedMotion: "reduce" });
+    t.after(() => tab.close());
+    tab.setDefaultTimeout(8000);
+    tab.on("pageerror", error => errors.push(error.message));
+    await tab.goto(`${url}?layout=grid#steps-before-slides`);
+    await active(tab, "steps-before-slides");
+    await assert.rejects(tab.evaluate(() => {
+      const visual = document.querySelector('.slide.active [data-cr-preview="visual"]');
+      CracktroDeck.preview(visual.appendChild(document.createElement("span")), "visual");
+      return CracktroDeck.deck().setLayout("spatial");
+    }), /preview parts must not contain each other/);
+    assert.equal(await tab.locator('.slide.active[data-cr-frame]').count(), 0);
+    await tab.evaluate(() => CracktroDeck.deck().setLayout("grid"));
+    assert.equal(await tab.locator(".cr-spatial-mat, [data-cr-frame]").count(), 0);
+    await tab.keyboard.press("ArrowRight");
+    assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [1, 4]);
   });
   assert.deepEqual(errors, []);
 });

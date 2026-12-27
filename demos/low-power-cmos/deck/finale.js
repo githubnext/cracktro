@@ -30,7 +30,7 @@ window.CracktroDeck.slide({
       ]),
     ]);
 
-    const scene = frame({
+    const { el, enter, onNext, onPrev, still, steps, stepNav } = frame({
       kicker: "Same Beat, Less Power",
       title: "Keep the beat. Spend less per result.",
       lead: "Give each lane more time, then lower voltage only as far as timing allows.",
@@ -41,7 +41,7 @@ window.CracktroDeck.slide({
       ],
     });
     return {
-      ...scene,
+      el, enter, onNext, onPrev, still, steps, stepNav,
       group: "The design rule",
       notes: "What: The two lanes alternate, keeping the output rate fixed even though each lane gets more time.\nWhy: Extra time can pay for lower-voltage switching, but idle or added hardware can eat the savings.\nWhen: If duplicating a lane would strain area, consider a pipeline. Include register overhead and check latency, feedback and noise margins before choosing a supply.",
     };

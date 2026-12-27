@@ -13,6 +13,8 @@ Use the arrow keys to advance and reveal the builds. On **Do the gust and lull c
 
 At `#surface`, predict the net CO₂ direction, then advance to [open the water column](stories/surface.json). Advance again to swap the pressures, then once more to compare winds. Arrow widths are schematic, not measured ratios.
 
+Press **I** (or open `?layout=spatial#gust-lab`) to read the same slides as two-page spreads. **Enter** opens a panel and **Esc** zooms out, keeping your gust size and build. Browsing spreads leaves the 3D cutaway asleep; it starts only once `#surface` becomes the current slide.
+
 **Waterline** starts on the first click or keypress unless muted.
 Four glass notes alternate above and below a steady A on the cover.
 At `#gust-lab`, set **Gust size** to zero to hear the A alone. Raise it

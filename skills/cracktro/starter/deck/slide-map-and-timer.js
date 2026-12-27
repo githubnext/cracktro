@@ -202,6 +202,7 @@ window.CracktroDeck.slide({
       )
     );
     const st = steps(el, 4);
+    el.addEventListener("cracktro:spatial-frame", () => { if (!built) build(); }, { once: true });
     return {
       id: "slide-map-and-timer",
       group: "show",
