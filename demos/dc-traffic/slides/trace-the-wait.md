@@ -52,3 +52,13 @@ devices: direct-labels
 #### Evidence
 
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: bb98e35234ca
+rubric: 3
+ranked: 2026-12-27
+why: Two independent readings agree: synthetic queue and dependency spans align on one request clock, reported finding kept distinct, no-proof caveat lands; timeline familiar.
+fix: Make the returning egress gate more prominent beside the two aligned waits.

@@ -59,3 +59,13 @@ devices: predict-reveal, reference-line, direct-labels
 
 code: deck/clock.js
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: fe7273366561
+rubric: 3
+ranked: 2026-12-27
+why: Two independent readings agree: the dropped port marker fits bands in three tiers, so one swing can't identify its tier; the five-row ruler competes somewhat.
+fix: Simplify tier rows so the dropped marker and its three matches dominate.

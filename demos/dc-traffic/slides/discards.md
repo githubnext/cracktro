@@ -47,3 +47,13 @@ devices: direct-labels
 #### Evidence
 
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: dac3ea7e7ade
+rubric: 3
+ranked: 2026-12-27
+why: Two independent readings agree: open bound and edge needle stop short of the hot-interval guide; missing event join is named; dense side panel dilutes dial focus.
+fix: Trim side-panel copy so the dial and missing join dominate.
