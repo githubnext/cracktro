@@ -14,6 +14,23 @@ test("scan finds engines through the token stream, ignoring comments and strings
   assert.deepEqual(scanSource(source), { engines: ["animation-graph", "viz", "shaders"], svg: 0 });
   assert.deepEqual(scanSource(`return { graph: { soundtrack: false } };`).engines, []);
   assert.deepEqual(scanSource(`return { graph: { soundtrack: { press } }, sims: { a: { model } } };`).engines, ["sim"]);
+  for (const cad of ["cad: { parts }", "cad", "host, cad"])
+    assert.deepEqual(scanSource(`return { graph: { signals: { open: 400 }, scene3D: { ${cad} } } };`).engines, ["animation-graph", "3d", "cad"]);
+});
+
+test("scan finds a scene3D cad key in any property order, only at its own depth", () => {
+  const engines = scene => scanSource(`return { graph: { signals: { open: 400 }, scene3D: ${scene} } };`).engines;
+  for (const scene of [
+    "{ options: { maxRenderSize: 1024 }, cad: model }",
+    "{ host, options: { passes: [f({ a: 1 }), { b: 2 }] }, cad }",
+    '{ options: { a: "}", b: `} ${{ c: "}" }.c}` /* } */ }, "cad": model }',
+  ]) assert.deepEqual(engines(scene), ["animation-graph", "3d", "cad"], scene);
+  for (const scene of [
+    "{ options: { cad: 1 } }",
+    "{ objects: [a, cad], options: f(b, cad) }",
+    '{ objects, label: "cad", /* cad: model, */ host: cad }',
+    "{ objects: [] }, soundtrack: { cad: 1 }, cad: 1",
+  ]) assert.deepEqual(engines(scene), ["animation-graph", "3d"], scene);
 });
 
 test("scan counts kit SVG, createElementNS and Canvas call sites but not methods named s", () => {

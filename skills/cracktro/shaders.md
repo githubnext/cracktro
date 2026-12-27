@@ -176,6 +176,8 @@ other attributes, lighting or projection. Replace the map value with
 Use `#version 300 es` first in both files. See [relief](starter/deck/relief.js),
 [vertex](engine/assets/shaders/land.vert), [fragment](engine/assets/shaders/land.frag)
 and the [renderer ABI and reserved names](cracktro3d.md#custom-glsl-and-native-passes).
+To color a mechanical part, use a [CAD finish](cracktrocad.md#shader-finishes).
+It normalizes UV to the part and keeps its lighting visible.
 
 ## Adapt data, not code
 

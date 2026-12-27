@@ -53,6 +53,7 @@ carries the point. Record the rungs you tried in the dossier `engines`.
 | Network beyond ~40 nodes | `CracktroGraph.slide` with a tour | tour stop |
 | Code or algorithm change | `CracktroKinetic` `codeToTrace` or `beforeToAfter` | trace event |
 | Hidden interior, scale, path through space | `scene3D` recipe | camera beat |
+| Mechanical part, housing, blueprint, exploded assembly | [`scene3D: { cad }`](cracktrocad.md) | explosion, rotation, orbit |
 | Concept sketch, prediction, annotation | `CracktroSketch.scene`, `prediction`, `annotate` | stroke progress |
 
 Several engines share one graph, e.g.
@@ -81,7 +82,7 @@ Dossier field (from `story/dossier.mjs init`):
 ```
 
 IDs: `animation-graph`, `viz`, `plot`, `diagram`, `aw`, `icons`, `sim`,
-`dynamics`, `physics`, `sketch`, `3d`, `shaders`, `voxels`, `graph-viewer`,
+`dynamics`, `physics`, `sketch`, `3d`, `cad`, `shaders`, `voxels`, `graph-viewer`,
 `kinetic`, `treemap`. Data slides still record `visualization.engines` for the
 `CracktroViz` catalog.
 

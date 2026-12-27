@@ -27,7 +27,7 @@ const GLOBAL_DATA_ATTRS = new Set(["data-step", "data-band", "data-skin", "data-
 const ENGINE_SCRIPTS = new Set([
   "runtime.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
   "graph.js", "msagl.js", "ontology.js", "kinetic.js", "plot.js", "sim.js", "room.js", "quiz.js", "repotown.js", "treemap.js", "diagram.js",
-  "measurements.js", "cracktro3d.js", "art-direction.js", "voxels.js",
+  "measurements.js", "cracktro3d.js", "cracktrocad.js", "art-direction.js", "voxels.js",
   "viz.js", "sketch.js",
 ]);
 const FORMATTER_HINT = "format displayed numbers with CracktroMeasurements.format({ value, unit, digits }) from measurements.js (data-stories.md); for dates use Intl.DateTimeFormat or toLocaleDateString()";
