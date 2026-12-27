@@ -388,7 +388,7 @@ test("the starter directory opens staged demos in new tabs with working presente
   await replay.waitFor();
   assert.equal(new URL(dc.url()).pathname, dcUrl.pathname);
   await replay.click();
-  await dc.locator(".slide.active .load-result").getByText(/13/).waitFor();
+  await dc.locator(".slide.active .load-result").getByText(/one gate has already spilled/).waitFor();
   await dc.goto(new URL("#bibliography", dcUrl).href);
   await dc.locator('.slide.active a[href="https://pages.cs.wisc.edu/~tbenson/papers/imc192.pdf"]').first().waitFor();
   await dc.close();

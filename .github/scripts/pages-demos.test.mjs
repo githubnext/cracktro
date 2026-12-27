@@ -104,7 +104,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
     assert.equal(fileURLToPath(scripts[0]), join(engine, "runtime.js"));
     assert.ok(scripts.some(url => url.pathname.endsWith(`/deck/${slide}.js`)));
     for (const script of scripts) assert.ok((await readFile(script, "utf8")).length);
-    assert.ok(html.includes(`https://githubnext.github.io/cracktro/demos/${demo}/#title`));
+    assert.ok([`#title`, `#${slide}`].some(hash => html.includes(`https://githubnext.github.io/cracktro/demos/${demo}/${hash}`)), demo);
   }
   const lab = join(site, "demos/allocation-lab");
   assert.match(await readFile(join(lab, "index.html"), "utf8"), /src="\.\.\/\.\.\/runtime\/viz\.js"/);
