@@ -1,3 +1,7 @@
+---
+keywords: counterfactual twins, scenario comparison, matched views, clearance, common baseline, hybrid:counterfactual-twins
+---
+
 # Counterfactual twins · partition → align
 
 1. **Question.** Would raising the same loading arm clear the beam?
@@ -11,4 +15,4 @@
 9. **Reduced/export.** Q and reduced motion snap to paired poses. Export step 4, both signed clearances and the assumption of an unchanged load.
 10. **Why not flat?** The floor paths coincide, so planar motion cannot establish clearance. If the audience already knows the crossing, compare the signed gaps directly.
 
-[Graph contract](../../docs/storytelling/hybrid-2d-3d.md#one-presenter-graph) · `3d:hidden-depth-reveal, hybrid:counterfactual-twins`
+[Graph contract](README.md#one-presenter-graph) · `3d:hidden-depth-reveal, hybrid:counterfactual-twins`

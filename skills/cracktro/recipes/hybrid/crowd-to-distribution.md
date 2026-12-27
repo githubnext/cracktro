@@ -1,3 +1,7 @@
+---
+keywords: crowd to distribution, overlapping queues, population counts, floor bins, unit strips, hybrid:crowd-to-distribution
+---
+
 # Crowd to distribution · partition → compress
 
 1. **Question.** Which deck accounts for the apparent crowd at the exit?
@@ -11,4 +15,4 @@
 9. **Reduced/export.** Q and reduced motion snap between snapshots. Export step 4 with labelled counts, total and “Two thirds wait downstairs.”
 10. **Why not flat?** Coincident positions conceal two populations. If the question is just their proportions, show the unit strips immediately.
 
-[Graph contract](../../docs/storytelling/hybrid-2d-3d.md#one-presenter-graph) · `3d:data-diorama, hybrid:crowd-to-distribution`
+[Graph contract](README.md#one-presenter-graph) · `3d:data-diorama, hybrid:crowd-to-distribution`

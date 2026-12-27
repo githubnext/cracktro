@@ -1,3 +1,7 @@
+---
+keywords: pop-up mechanism, folding net, hinge animation, assembly sequence, numbered creases, hybrid:pop-up-mechanism
+---
+
 # Pop-up mechanism · fold → assemble → flatten
 
 1. **Question.** Why does closing the carton in the wrong order trap the tab?
@@ -11,4 +15,4 @@
 9. **Reduced/export.** Q and reduced motion snap to each fold. Export step 4: numbered net and “Insert T under S before closing the lid.”
 10. **Why not flat?** The two possible insertion sides share an outline. If only the fold order matters, use numbered arrows instead.
 
-[Graph contract](../../docs/storytelling/hybrid-2d-3d.md#one-presenter-graph) · `3d:exploded-assembly, hybrid:pop-up-mechanism`
+[Graph contract](README.md#one-presenter-graph) · `3d:exploded-assembly, hybrid:pop-up-mechanism`
