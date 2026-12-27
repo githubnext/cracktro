@@ -74,7 +74,7 @@
     undoPlacement: { always: true, gap: .12, events: [{ voice: "osc", type: "triangle", hz: 640, to: 350, dur: .11, vol: .037, dry: true }] },
   };
   deck.create({
-    skins: { ...deck.skins, academic: { ...deck.skins.academic, scheme: undefined } },
+    skins: { ...deck.skins, academic: { ...deck.skins.academic, scheme: undefined, sound: { ui: 0 } } },
     skin: "academic",
     scheme: "auto",
     tokens: {
