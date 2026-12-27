@@ -21,7 +21,7 @@ slow request, queue wait, dependency span, time-aligned telemetry, output port, 
 
 #### Steps
 
-- Queue depth rises and drains beside the dependency span on one request clock; the overlap is a clue, not proof.
+- Dashed queue-depth and dependency shapes fill the request clock: the rows you would capture, not measurements. Next: correlate their timing; a match is a clue, not proof.
 
 #### Reading
 
