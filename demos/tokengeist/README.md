@@ -38,5 +38,7 @@ prunes during traversal rather than building the entire candidate graph first.
 The benchmark values come from Table 2 of
 [Tang, Barke, and Agarwal, arXiv:2607.22610v2](https://arxiv.org/abs/2607.22610v2);
 they are reported results, not a reproduction. The evidence atlas covers the
-paper's 16 figures. See [figure attribution](figures/ATTRIBUTION.md) for
+paper's 16 figures. Choose **Show evidence** on the results slide to inspect
+Table 2, or on an atlas slide to open the original figures without overlays.
+See [figure attribution](figures/ATTRIBUTION.md) for
 licensing, crop disclosure, and PDF page numbers.
