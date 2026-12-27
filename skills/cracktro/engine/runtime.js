@@ -5905,7 +5905,7 @@
   .awd-av { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #8957e5; color: #fff; }
   /* Public sources use stage units on slides and native text sizes in the dialog, notes and reader. */
   .cr-bib-footer { position: absolute; z-index: 5; right: 7%; bottom: 7%; max-width: 72%;
-    display: flex; justify-content: end; gap: 12px; overflow-x: auto; }
+    display: flex; justify-content: safe end; gap: 12px; overflow-x: auto; }
   .cr-cite { color: light-dark(#425a78, #a5b8cc); background: light-dark(#fff, #151b23);
     padding: .18em .4em; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: .35em;
     font: 500 ${W * .011}px/1.2 var(--sans); white-space: nowrap; }
