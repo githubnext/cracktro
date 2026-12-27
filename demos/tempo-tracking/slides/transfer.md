@@ -1,4 +1,4 @@
-### Can the click change the clock? {#transfer}
+### The beat opens the fork, not the click {#transfer}
 
 #### Notes
 
@@ -6,26 +6,26 @@ illustrative
 
 #### Summary
 
-At 100 BPM with 10 ms frames, position 50 has one successor: 51 at 100 BPM. Position 60 opens two equally weighted exits. A beat permits a choice without predicting the winner or guaranteeing better tracking.
+The click helps score paths, but only a beat boundary opens a choice of tempo. On a synthetic 100 BPM clock with 10 ms frames, position 50 leads only to 51. Position 60 opens two equally weighted exits. The reported Ballroom decline rules out a universal gain from the combined redesign.
 
 #### Keywords
 
-beat entry, transfer, click, source row, legal successors, position, transition probability, counterexample
+beat boundary, transfer, click observation, source row, legal successors, position, transition probability, Ballroom counterexample
 
 #### Captions
 
 - Here’s that click again. We’re at 100 beats per minute, position 50. The frames are ten milliseconds now. Can we jump to 120?
 - Fifty frames make a beat at 120, but that’s the other row. Our beat lasts sixty frames. We have to go to 51 at 100.
-- Now we’re at sixty. With no penalty, which tempo comes next?
-- Both are legal at position one, with equal transition probabilities. We’d need the observations and the other path scores to choose between them.
+- Same click, but now we’re at sixty. With no penalty, which tempo comes next?
+- We’ve reached the beat boundary. Both tempos can start at one with equal transition probabilities. The click helps score the paths, but it can’t add one.
 - So how would you fix “the beat gate always improves tracking”?
-- Most scores rose under the combined redesign. Ballroom flexible continuity fell. The gate tells us when we can choose, not which path wins.
+- The paper reports a drop in Ballroom flexible continuity. The grid changed too. We know when the clock can switch, not whether tracking will improve.
 
 #### Steps
 
 - Reveal position 51 at 100 BPM. The click cannot add a switch.
 - Move to position 60 and predict again before revealing the exits.
-- Both candidates start at 1 with equal transition probabilities. Challenge the claim of universal improvement.
+- The beat boundary opens the fork. Both candidates start at 1 with equal transition probabilities. Challenge the claim of universal improvement.
 - Keep the fork visible and repair the claim using the Ballroom decline and the bundled redesign.
 
 #### Reading

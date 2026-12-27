@@ -13,6 +13,7 @@ window.CracktroDeck.slide({
     .fork .landing { transform-box:fill-box; transform-origin:center; --cr-tween:transform .5s ease-out, opacity .4s; }
     .fork .tick { stroke:var(--rule); stroke-width:4; }
     .fork .lit { stroke:var(--amber); }
+    .fork .boundary { fill:var(--amber); font-weight:750; }
     .fork-answer { min-height:134px; display:grid; align-content:center; }
     .fork-answer strong { font-size:44px; color:var(--teal); }
     .fork-answer p { font-size:30px; }
@@ -30,13 +31,13 @@ window.CracktroDeck.slide({
       s("path",{ d:`M0 -129v-${i%5===4 ? 27 : 14}`,class:"tick",transform:`rotate(${(i+1)*360/size})` }));
     const source = text(0,20,"50","number","middle");
     const hand = s("circle",{cx:0,cy:-114,r:10,fill:"var(--amber)",class:"tempo-move"});
-    const dial = s("g",{transform:"translate(226 207)"},...tick,
+    const dial = s("g",{transform:"translate(226 218)"},...tick,
       s("circle",{r:112,fill:"none",stroke:"var(--amber)","stroke-width":5}),hand,
       source,text(0,64,"100 BPM","","middle"));
     const routes = [
-      ["M383 207H673C856 207 810 97 998 97H1072",97,"Stay · 100 BPM"],
-      ["M383 207H673C856 207 810 317 998 317H1072",317,"Switch · 120 BPM"],
-      ["M383 207H1072",207,"Stay · 100 BPM"],
+      ["M383 218H675C810 218 840 100 998 100H1072",100,"Stay · 100 BPM"],
+      ["M383 218H675C810 218 840 336 998 336H1072",336,"Switch · 120 BPM"],
+      ["M383 218H1072",218,"Stay · 100 BPM"],
     ].map(([d,y,name]) => {
       const trace = s("path",{d,pathLength:1,class:"trace"});
       const n = text(1138,y+21,"1","number","middle");
@@ -48,12 +49,15 @@ window.CracktroDeck.slide({
       return {trace,landing,n,weight,exit,name};
     });
     const question = text(1070,242,"?","number","middle");
+    const boundary = text(675,100,"","boundary","middle");
+    const barline = s("path",{d:"M675 128V196M675 240V308",stroke:"var(--amber)","stroke-width":12});
     const art = s("svg",{class:"fork",viewBox:"0 0 1664 424",role:"img"},
+      s("path",{d:"M98 9l17 17 -17 17 -17 -17Z",fill:"var(--amber)"}),
+      text(132,37,"Click observed"),
       dial,text(226,408,"Source position","","middle"),
-      s("path",{ d:"M384 207H675",fill:"none",stroke:"var(--rule)","stroke-width":6,"stroke-dasharray":"10 12" }),
+      s("path",{ d:"M384 218H675",fill:"none",stroke:"var(--rule)","stroke-width":6,"stroke-dasharray":"10 12" }),
       ...routes.map(r => r.trace),
-      s("path",{d:"M675 173l34 34 -34 34 -34 -34Z",fill:"var(--paper)",stroke:"var(--amber)","stroke-width":8}),
-      text(675,132,"Click","","middle"),text(675,299,"Next frame","","middle"),
+      barline,boundary,text(675,362,"Next frame","","middle"),
       question,...routes.map(r => r.landing));
     const answer = h("div",{class:"fork-answer","aria-live":"polite"});
     const input = h("input",{type:"range",min:1,max:size,step:1,value:50,"aria-label":"Source position"});
@@ -82,7 +86,7 @@ window.CracktroDeck.slide({
             ...speeds.map(bpm => ({text:`${bpm} BPM, normalized over these two candidates only:`,math:`exp(-0 * abs(${bpm}/100 - 1)) / (1 + 1) = 0.5`})),
             { text:"Equal local weights don’t determine the winning path. That requires observations and the rest of the path scores." },
           ] : [{ text:"No beat entry yet. Advance one frame without changing tempo, even at zero penalty.",math:`${position} + 1 = ${position+1}` }]),
-          { text:"The structural rule is not a guarantee of better tracking. Table 1, p. 77: Ballroom AMLt fell from 0.924 to 0.922 under the combined redesign." },
+          { text:"Reported result, not a clock prediction (Table 1, p. 77): Ballroom AMLt fell from 0.924 to 0.922 under the combined redesign." },
         ];
       },
     });
@@ -98,6 +102,8 @@ window.CracktroDeck.slide({
       hand.style.transform = `rotate(${p*360/size}deg)`;
       tick.forEach((t,i) => t.classList.toggle("lit",i<p));
       question.style.visibility = visible ? "hidden" : "visible";
+      barline.style.visibility = visible && entry ? "visible" : "hidden";
+      boundary.textContent = !visible ? "" : entry ? "Beat boundary" : `${size-p} ${p===size-1 ? "frame" : "frames"} left in beat`;
       routes.forEach(({trace,landing,n,weight,exit,name},i) => {
         const active = visible && (entry ? i<2 : i===2);
         trace.style.strokeDashoffset = active ? "0" : "1";
@@ -109,19 +115,20 @@ window.CracktroDeck.slide({
         weight.textContent = !active ? "" : entry ? "½ transition probability" : "Only legal move";
       });
       const [title,detail] = final
-        ? ["A beat opens a choice. It doesn’t pick a winner.","The grid changed too. Ballroom flexible continuity fell from 0.924 to 0.922. The gate alone wasn’t tested."]
+        ? ["The click helps score the paths. It can’t add one.","Ballroom flexible continuity fell from 0.924 to 0.922. The grid and gate changed together."]
         : !visible
           ? [`After position ${p}, where can the clock go?`,"Name every legal tempo and position before revealing the next frame."]
           : entry
             ? ["Two equal exits. The path is still undecided.","Both restart at 1. Now fix this claim: “The beat gate always improves tracking.”"]
             : [`Only ${p+1} at 100 BPM. The click can’t open an exit.`,`${size} frames make a beat here. Position ${length(120)} ends the 120 BPM row, not this one.`];
-      answer.replaceChildren(h("div",{class:"tempo-enter"},h("strong",{},title),h("p",{},detail)));
-      art.setAttribute("aria-label",`100 BPM at ${p}. ${visible ? entry ? "Stay or switch to 120 BPM at position 1, equally weighted." : `Only ${p+1} at 100 BPM.` : "Predict the next state."}`);
+      answer.replaceChildren(h("div",{class:"tempo-enter"},h("strong",{},title),
+        h("p",{},...(final ? [h("b",{},"Reported · Table 1: ")] : []),detail)));
+      art.setAttribute("aria-label",`Click observed at position ${p}, 100 BPM. ${visible ? entry ? "Beat boundary. Stay or switch to 120 BPM at position 1, equally weighted." : `Only ${p+1} at 100 BPM.` : "Predict the next state."}`);
     }
-    const el = frame("New clock  /  Synthetic","Can the click change the clock?",
-      "10 ms per frame. Only 100 or 120 BPM. No penalty for switching. Which moves are legal?",
+    const el = frame("Finale  /  Predict the next frame","The beat opens the fork, not the click",
+      "SYNTHETIC clock: 10 ms per frame. Only 100 or 120 BPM. No penalty for switching.",
       h("div",{},controls,art,answer),
-      h("span",{},hbib("krebs2015","Krebs et al. (2015)")," · Fig. 1b, Eqs. 7–10, Table 1 · Check the row. Trace the exits. Then score the paths."));
+      h("span",{},hbib("krebs2015","Krebs et al. (2015)")," · Synthetic clock: Fig. 1b, Eqs. 7–10 · Reported scores: Table 1"));
     const cases = [[50,false],[50,true],[60,false],[60,true],[60,true,true]];
     return { el,group:"finale",graph:{soundtrack:false},stepNav:true,
       notes:"What: Predict the legal successors of a synthetic 100 BPM clock at positions 50 and 60.\nWhy: Permission depends on the source row. Equal transition probabilities don’t settle the best path, and one decline defeats a universal claim.\nWhen: Hold for both predictions. Leave the fork visible while the audience repairs the claim.",
