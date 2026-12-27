@@ -203,6 +203,31 @@ test("generated spreads navigate one story without starting the other scenes", a
     await page.keyboard.press("Escape");
   });
 
+  await t.test("window-sized viewers replace the spatial paper only while focused", async t => {
+    for (const [id, selector] of [["feature-city", ".ccity[role=region]"], ["feature-graph", ".cg-screen .cg"]]) {
+      const tab = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 455, height: 853 } });
+      t.after(() => tab.close());
+      tab.setDefaultTimeout(8000);
+      tab.on("pageerror", error => errors.push(error.message));
+      await tab.goto(`${url}?layout=spatial#${id}`);
+      const preview = tab.locator(`[data-preview="${id}"]`);
+      await preview.waitFor();
+      const viewer = await tab.locator(selector).elementHandle();
+      assert.ok(!await viewer.isVisible(), `${id} must not leak into the spread`);
+      assert.equal((await viewer.boundingBox()).width, 455, "the camera still measures the full viewport");
+      await preview.click();
+      await tab.locator(`[data-cr-panel="${id}"] .cr-head`).waitFor();
+      assert.equal(await tab.locator(".cr-spatial-mat:visible").count(), 0, `${id} should have no opaque paper`);
+      assert.ok(await viewer.evaluate(el => el.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2))),
+        `${id} must receive pointer input through the slide`);
+      await tab.getByRole("button", { name: "Whole spread" }).click();
+      await preview.waitFor();
+      assert.ok(!await viewer.isVisible());
+      await preview.click();
+      assert.ok(await viewer.isVisible(), "reopening uses the same viewer");
+    }
+  });
+
   await t.test("every panel slides through zoom, reversal and selection on a different page", async () => {
     const tab = await browser.newPage({ reducedMotion: "no-preference" });
     tab.on("pageerror", error => errors.push(error.message));

@@ -25,16 +25,9 @@
     const el = root.document.createElement(options.embed ? "div" : "section");
     el.className = options.embed ? "cr-repotown" : "slide cr-repotown";
     el.style.cssText = "position:relative;width:100%;height:100%;";
-    let active = false, destroyed = false, mounted = null, pending = null, error = null, layer = null, marker = null, stage = null, pointerEvents = "", playing = false, editing = false;
+    let active = false, destroyed = false, mounted = null, pending = null, error = null, layer = null, marker = null, stage = null, playing = false, editing = false;
     function conceal() {
-      if (!stage) return;
-      if (!root.document.getElementById("cr-repotown-css")) {
-        const style = root.document.createElement("style");
-        style.id = "cr-repotown-css";
-        style.textContent = ".cr-repotown-hidden,.cr-repotown-hidden *{visibility:hidden!important}";
-        root.document.head.appendChild(style);
-      }
-      stage.classList.toggle("cr-repotown-hidden", playing || editing);
+      if (stage) stage.classList.toggle("cr-repotown-hidden", playing || editing);
     }
     for (const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, event => {
       if (!active || (event.type === "keydown" && (["Tab", "Shift", "Control", "Alt", "Meta"].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey))) return;
@@ -44,23 +37,32 @@
     function toBackdrop() {
       stage = options.backdrop && el.closest(".stage");
       if (!stage || layer) return;
+      if (!root.document.getElementById("cr-repotown-css")) {
+        const style = root.document.createElement("style");
+        style.id = "cr-repotown-css";
+        style.textContent = `
+          .cr-repotown-backdrop + .stage:not([data-overview]),
+          .cr-repotown-backdrop + .stage:not([data-overview]) > .slide.active { pointer-events: none; }
+          .cr-repotown-hidden:not([data-overview]), .cr-repotown-hidden:not([data-overview]) * { visibility: hidden !important; }`;
+        root.document.head.appendChild(style);
+      }
       marker = root.document.createElement("div");
       marker.className = "cr-repotown-anchor";
       marker.style.cssText = el.style.cssText;
       el.before(marker);
       backdrops.set(marker, el);
       layer = root.document.createElement("div");
+      layer.className = "cr-repotown-backdrop";
+      if (stage.classList.contains("cracktro-stage-only")) layer.classList.add("cracktro-stage-only");
+      layer.inert = stage.inert;
       layer.style.cssText = "position:fixed;inset:0;";
       layer.appendChild(el);
       stage.before(layer);
-      pointerEvents = stage.style.pointerEvents;
-      stage.style.pointerEvents = "none";
     }
     function fromBackdrop() {
       if (!layer) return;
       marker.replaceWith(el);
       layer.remove();
-      stage.style.pointerEvents = pointerEvents;
       stage.classList.remove("cr-repotown-hidden");
       layer = marker = null;
       stage = null;

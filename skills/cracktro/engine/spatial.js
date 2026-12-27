@@ -241,9 +241,15 @@
     .stage[data-overview] ~ :is(.cr-dots, .cr-stp, .cr-arrows, .cr-vnb) { display: none !important; }
     .stage[data-layout="spatial"] { overflow: clip; isolation: isolate; }
     .stage[data-layout="spatial"] > .slide:not([data-cr-frame]) { visibility: hidden !important; clip-path: inset(50%) !important; }
-    .stage > .slide[data-cr-frame] { visibility: visible !important; clip-path: inset(0) !important;
+    .stage > .slide[data-cr-frame] { visibility: inherit !important; clip-path: inset(0) !important;
       transform-origin: 0 0 !important; transform: var(--cr-shot, none) !important; transition: none !important; }
     [data-cr-frame]:not([data-cr-panel]) { pointer-events: none !important; }
+    /* Window-sized viewers sit behind the stage. Keep only the live slide's overlays above them;
+       the spread uses its own previews instead, without resizing or remounting the viewer. */
+    :is(.cg-screen, .cr-repotown-backdrop):has(+ .stage[data-overview]) { visibility: hidden; }
+    :is(.cg-screen, .cr-repotown-backdrop) + .stage:not([data-overview]) > :is(.cr-spatial-mat, [data-cr-frame]:not([data-cr-panel])) {
+      visibility: hidden !important;
+    }
     [data-cr-reframe] [data-cr-part] { transform-origin: 0 0 !important; transform-box: border-box !important;
       translate: var(--cr-shift) !important; scale: var(--cr-scale) !important; transition: none !important; }
     [data-cr-reframe] :is([data-cr-part], [data-cr-branch]) { opacity: 1 !important; }
