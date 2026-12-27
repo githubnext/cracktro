@@ -146,7 +146,7 @@ Keep `$work` private outside repo and served tree. Queue **five independent**
 jobs (assessment first, max four concurrent), same pinned source and audience,
 no narrative. Isolate outputs in
 `$work/research/{paper,repository,data,literature,assessment}.json`; include
-`sourceDigest` (pinned paper SHA-256) and `summary` or `findings`. Assessment:
+`sourceDigest` (pinned paper SHA-256) and a `summary` string or non-empty `findings` array. Assessment:
 public formative material and opaque handle only; never save the sealed bank
 or share it with authors. Wait for literature before synthesis.
 
@@ -282,7 +282,11 @@ slides; never three quiet content slides in a row. Specify prediction, visible
 change, explanation and reduced-motion equivalent. Animate mechanisms,
 comparisons or counterexamples; headings, cards, text swaps, reveals and static
 charts alone don't count. Require [in-plot motion](../data-stories.md#4-step-and-animate)
-on **every** chart regardless of quota. Verify rendered
+on **every** chart regardless of quota. Each band with three or more non-frozen
+content slides needs one simulation, or a justified `still` from the
+[metaphor pass](../metaphors.md#metaphor-pass). In the band design, name the slide
+that owns that simulation and put the requirement in its producer brief; liveness
+otherwise fails only after integration and costs a producer round. Verify rendered
 [liveness](../story-rank.md#deck-liveness).
 
 ### Argument map
