@@ -57,6 +57,7 @@ window.CracktroDeck.slide({
     const map = h("div", {
       class: "ct-blc-map",
       role: "img",
+      "data-cr-preview": "visual",
       "aria-label": "A live map of this deck: one row per band, a themed header first, one square per slide and small squares for examples below their pattern. The right arrow threads along this band and wraps into the next band's header; the down arrow jumps straight to that header and the up arrow comes back to this slide; the down arrow alone visits every band from the top while the right arrow walks every slide.",
     });
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -234,6 +235,7 @@ window.CracktroDeck.slide({
       )
     );
     const st = steps(el, 4);
+    el.addEventListener("cracktro:spatial-frame", () => { if (!built) build(); }, { once: true });
     return {
       id: "bands-lines-and-columns",
       group: "move",

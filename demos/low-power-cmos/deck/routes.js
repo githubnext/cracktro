@@ -100,10 +100,10 @@ window.CracktroDeck.slide({
       label(892, 405, "AFTER STARTUP · FIRST RESULT CAN TAKE LONGER", "muted"),
     ], "0 0 1440 470");
 
-    const scene = frame({
+    const { el, enter, onNext, onPrev, still, steps, stepNav } = frame({
       kicker: "ARCHITECTURE / 01",
       title: "Keep one result per beat",
-      lead, visual,
+      lead, visual, focus: [0, 0, .58, 1],
       source: [hbib("chandrakasan-1992", "CHANDRAKASAN, SHENG & BRODERSEN (1992)"), " · FIGS. 7–9, PP. 480–481 · SCHEMATIC TIMING"],
       steps: descriptions.slice(1),
       onStep(n) {
@@ -112,7 +112,7 @@ window.CracktroDeck.slide({
       },
     });
     return {
-      ...scene,
+      el, enter, onNext, onPrev, still, steps, stepNav,
       notes: "What: Follow the sample numbers; each sample adds A and B, then compares the sum with its own C.\nWhy: Alternating independent samples lets each lane run at half rate. Splitting one path lets the adder and comparator overlap different samples; the latch also needs a matching delay on C. Equal output rate does not mean equal time from input to output.\nWhen: Once the output row is understood, ask what the added hardware buys on the next slide.",
       group: "Architecture",
     };

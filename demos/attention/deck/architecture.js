@@ -28,7 +28,7 @@ window.CracktroDeck.slide({
       .architecture-stage .current :is(.arch-shutter,.arch-lens,.arch-token) { animation:none; }
     }
   `,
-  build:({h,s,stepper,uid,url})=>{
+  build:({h,s,stepper,uid,url,preview})=>{
     const ink="var(--arch-ink)", blue="var(--arch-blue)", gold="var(--arch-gold)";
     const muted="var(--arch-muted)", paper="var(--arch-paper)";
     const text=(x,y,label,size,fill=ink,weight=700,attrs={})=>
@@ -85,8 +85,8 @@ window.CracktroDeck.slide({
     );
     const el=h("section",{class:"slide attention architecture-slide"},
       h("p",{class:"kicker"},"The architecture"),
-      h("h2",{},"The decoder sees the source, not the future"),
-      stage);
+      preview(h("h2",{},"The decoder sees the source, not the future"), "title", [.05, .05, .90, .28]),
+      preview(stage, "visual", [.04, .36, .92, .59], [.01, .05, .96, .85]));
     return {
       group:"mechanism",stepNav:true,el,
       ...stepper(3,{

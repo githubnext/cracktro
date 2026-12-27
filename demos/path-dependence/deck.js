@@ -67,10 +67,10 @@
       ],
     },
     captions: window.CracktroCaptions,
-    kit: ({ h }) => ({
+    kit: ({ h, preview }) => ({
       TITLE,
       frame: (tag, title, lead, content, footer) => h("section", { class: "slide pd" },
-        h("p", { class: "pd-kicker" }, tag), h("h2", {}, title), h("p", { class: "pd-lead" }, lead),
+        h("p", { class: "pd-kicker" }, tag), preview(h("h2", {}, title), "title"), h("p", { class: "pd-lead" }, lead),
         h("div", { class: "pd-stage" }, content), h("div", { class: "pd-foot" }, footer)),
     }),
   });

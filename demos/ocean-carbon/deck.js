@@ -55,7 +55,7 @@
     }
   `;
 
-  const kit = ({ h, hbib, s, stepper, sound }) => {
+  const kit = ({ h, hbib, s, stepper, sound, preview }) => {
     const text = (x, y, value, cls = "", anchor = "start") =>
       s("text", { x, y, class: cls, "text-anchor": anchor }, value);
     const label = (x, y, value, cls = "", anchor = "start") => text(x, y, value, `label ${cls}`, anchor);
@@ -72,8 +72,8 @@
     const frame = ({ id, tag, title, lead, graphic, controls, source, steps = [], onStep, group, cover = false }) => {
       const el = h("section", { class: `slide ocean${cover ? " cover" : ""}`, "data-slide-id": id },
         h("p", { class: "tag" }, tag),
-        h("header", {}, h(cover ? "h1" : "h2", {}, title), h("p", { class: "lead" }, lead)),
-        h("div", { class: "body" }, h("div", { class: "art" }, graphic), controls),
+        h("header", {}, preview(h(cover ? "h1" : "h2", {}, title), "title"), h("p", { class: "lead" }, lead)),
+        h("div", { class: "body" }, h("div", { class: "art" }, preview(graphic, "visual")), controls),
         h("p", { class: "source" }, hbib("duarte-2010", "Duarte 2010"), " · ", source));
       const layers = [...el.querySelectorAll(".show")];
       const state = stepper(steps.length, {

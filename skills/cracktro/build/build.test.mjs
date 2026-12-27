@@ -448,6 +448,10 @@ test("source-caption staleness compares generated data, not comments, formatting
   const source = f.put(`web/static/${PAGE}captions.js`, `// Different generator comment\r\nwindow.CracktroCaptions = ${JSON.stringify(data, null, 2)};\r\n`);
   await build.validate();
   assert.deepEqual(warnings, []);
+  for (const meta of Object.values(data.reading)) delete meta.preview;
+  writeFileSync(source, `window.CracktroCaptions = ${JSON.stringify(data)};\n`);
+  await build.validate();
+  assert.deepEqual(warnings, [], "existing decks without generated previews are still current");
   writeFileSync(f.slides, SLIDES.replace("The deck is a static page.", "The content changed."));
   await build.validate();
   assert.equal(warnings.length, 1);

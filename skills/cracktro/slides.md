@@ -1,5 +1,5 @@
 ---
-keywords: slide list, slides.md, split-slides, captions, stable ids, reading order, Reading blocks, validate-sources
+keywords: slide list, slides.md, split-slides, captions, stable ids, reading order, Reading blocks, validate-sources, Preview field
 ---
 
 # Cracktro slide list
@@ -67,6 +67,10 @@ narrative-pattern: accumulation
 techniques: unit-chart, small-multiples
 composition: sequential
 animation: progressive-reveal
+
+#### Preview
+
+{"motif":"split","headline":"Which requests get through?"}
 
 #### Bibliography
 
@@ -179,6 +183,9 @@ fix: Recipe or technique to apply, plus a new action title.
   use [visual-language.md](visual-language.md). Invalid enum errors list allowed values and offer
   a nearest-spelling hint when sufficiently close; synonyms are not accepted automatically.
 
+- **Preview** (optional, public): JSON object overriding the generated
+  [panel composition hints and accessible label](mechanics-spatial.md#design-a-spread).
+  No code, markup or extra story stops. Omit to derive it from the slide.
 - **Bibliography** (optional, public): cite `references/` beside slide list.
   Visible credits: `hbib(ref, label)` with cited ID. Runtime appends a built-in
   [bibliography](bibliography.md#bibliography-index) unless custom slide uses `index` alone; don't author or restyle it.
@@ -203,7 +210,8 @@ content and fewer than two caption turns.
   Build/dev refresh `cracktro/captions.js` (`window.CracktroCaptions`) in output only.
 - **Static:** After edits, run `node <skill-dir>/scaffold.mjs --reading` at host root
   (optional `--dir <deck>`). Validates whole list. Rewrites source `captions.js` or legacy
-  `reading.js`, never slides, HTML or `#### Reading`. Ordinary scaffold seeds missing captions only.
+  `reading.js` and refreshes generated preview routes in `index.html`, never
+  slides or `#### Reading`. Ordinary scaffold seeds missing captions only.
   Serialize writes. New modules: add `--sync-scripts`.
 - **One slide:** `--only <id>` refreshes captions, step descriptions and reading metadata.
   Missing script: creates single entry, warns on omissions. First preview, removal or reorder:

@@ -10,6 +10,18 @@ interface Window {
       { boxes: { id: string; x: number; y: number; width: number; height: number }[]; overflow: string[] };
   };
   CracktroReading?: CracktroDeck.ReadingIndex;
+  CracktroSpatial?: {
+    create(options: {
+      slides: CracktroDeck.Slide[]; width: number; height: number; stage: HTMLElement; toolbar: HTMLElement;
+      reading?: CracktroDeck.ReadingIndex; spatial?: CracktroDeck.SpatialConfig;
+      theme(group: string): CracktroDeck.Theme;
+      previewElement(index: number): HTMLElement;
+      releasePreview(index: number): void;
+      heading(slide: CracktroDeck.Slide): string;
+      locked(slide: CracktroDeck.Slide): boolean;
+      select(index: number): void;
+    }): CracktroDeck.SpatialBook;
+  };
   CracktroOntology?: (options: {
     el: HTMLElement;
     id: string;
@@ -216,6 +228,11 @@ declare namespace CracktroDeck {
   /** `steps[k - 1]` describes in-slide step k (slides.md `#### Steps`), announced when the step settles. */
   type ReadingIndex = Record<string, ReadingSlide & {
     heading: string; needsDetail?: boolean; captions?: string[]; steps?: string[];
+    preview?: {
+      motif: "burst" | "split" | "path" | "code" | "orbit" | "branch" | "wave";
+      headline?: string; caption?: string;
+      establishing?: boolean; interactive?: boolean; dense?: boolean;
+    };
     bibliography?: Citation[];
     /** Generated BibTeX entries keyed by the slide's cited reference IDs. */
     bibliographyBibtex?: Record<string, string>;
@@ -358,6 +375,8 @@ declare namespace CracktroDeck {
     el: HTMLElement & { _lt?: ReturnType<typeof setTimeout> };
     /** Stable `#id` link; defaults to a slug of the heading (set it to keep a link after renaming). */
     id?: string;
+    /** Optional geometry only. The same slide, hooks and builds play in both layouts. */
+    spatial?: SpatialPanel;
     /** Visit-scoped workers supplied by graph.sim or CracktroSim.attach. */
     sims?: Sim.Group;
     /** A number drives --progress from 0 to 1 in that many milliseconds. */
@@ -886,6 +905,7 @@ declare namespace CracktroDeck {
     kbd: API["kbd"];
     keys: API["keys"];
     head: API["head"];
+    preview: API["preview"];
     card: API["card"];
     definition: API["definition"];
     acronym: API["acronym"];
@@ -971,13 +991,64 @@ declare namespace CracktroDeck {
     onClick(context: { deck: Controller; button: HTMLButtonElement; mode: "show" | "kiosk" }): void;
   }
 
+  type PresentationLayout = "grid" | "spatial";
+  interface PresentationConfig {
+    defaultLayout?: PresentationLayout;
+    layouts?: readonly PresentationLayout[];
+    allowLayoutSwitch?: boolean;
+    /** Defer routed modules until preview or entry. Disable for builders with startup side effects. */
+    preview?: boolean;
+    /** Let the linked presenter also direct the audience window's framing. */
+    syncLayout?: boolean;
+    bands?: Record<string, { defaultLayout?: PresentationLayout }>;
+  }
+  interface SpatialPanel {
+    /** Begin a new scene at this slide, without inserting a story stop. */
+    breakBefore?: boolean;
+    /** Position in scene coordinates, in multiples of the design width/height. */
+    box?: readonly [x: number, y: number, scale: number];
+    /** Normalized rectangles relative to the panel or another named anchor. */
+    anchors?: Record<string, { rect: ImageRect; parent?: string }>;
+    /** Step number (0 = entry) to "panel", "spread" or a named anchor. No new navigation stops. */
+    beats?: Record<number, string>;
+  }
+  interface SpatialStyle {
+    camera?: "cinematic" | "cut";
+    /** Maximum frames across both halves of a scene (default 12). */
+    panelsPerSpread?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  }
+  interface SpatialConfig extends SpatialStyle {
+    recipe?: "graphic-novel";
+    composition?: "automatic" | "authored";
+    bands?: Record<string, SpatialStyle>;
+    panels?: Record<string, SpatialPanel>;
+  }
+  interface LayoutProjection {
+    show(id: string, step: number, overview: boolean, visible: (index: number) => boolean, immediate: boolean, browse: number): void;
+    frame(now: number, reduced: boolean): void;
+    busy(): boolean;
+    clear(): void;
+  }
+  interface SpatialBook extends LayoutProjection {
+    refit(): void;
+    first(id: string, visible: (index: number) => boolean): number;
+    adjacent(id: string, direction: number, visible: (index: number) => boolean): number;
+    beats(id: string): number[];
+    exportPages(format: "spreads" | "camera", frames: { id: string; step: number; jpeg?: Uint8Array; title: string }[],
+      out: HTMLCanvasElement, lib: NonNullable<Window["CracktroPdf"]>, run: { cancelled: boolean }):
+      Promise<{ jpeg: Uint8Array; width: number; height: number; title: string }[]>;
+  }
+
   interface Config {
+    presentation?: PresentationConfig;
+    spatial?: SpatialConfig;
     /** Auto-enabled by compiled localization resources. Use true for ./localization.json in an unbuilt preview. */
     localization?: boolean | { manifest?: string; picker?: boolean };
     /** Slides, or a factory receiving the services (extended by `kit`). Omit to build the `CracktroDeck.slide` modules in registration order. */
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
-    /** Supply a default graph only for slides without one. */
-    graphFor?(slide: Slide): Slide["graph"];
+    /** Supply a default graph only for slides without one. Set graphFor.soundtrack = false
+     * only if the callback never returns a soundtrack field, allowing lazy construction. */
+    graphFor?: ((slide: Slide) => Slide["graph"]) & { soundtrack?: boolean };
     /** Seek paused slide animations from applied graph frames, supplying a continuous loop by default. */
     frameAnimations?: boolean;
     /** Deck-wide helpers and data merged into the services passed to slide builders. */
@@ -1169,17 +1240,24 @@ declare namespace CracktroDeck {
      * Tooling that needs step 0 regardless of direction passes `restart: true`, which replays the forward initial entrance (also when already current).
      */
     go(target: string | number, options?: { restart?: boolean }): void;
+    /** Next/previous spread in a spatial overview, otherwise next/previous slide without steps. */
     next(): void;
     prev(): void;
     band(direction: number): void;
     current(): number;
+    /** Forward a keydown from a control that stops propagation. Never call from a slide's onKey. */
+    handleKey(event: KeyboardEvent): void;
+    /** Active stage projection. Reading view is independent. */
+    layout(): PresentationLayout;
+    /** Does not navigate, replay a build or recreate scenes. Waits for the lazy engine. */
+    setLayout(layout: PresentationLayout): Promise<PresentationLayout>;
     /** Read or change the local display mode. Embeds and the presenter window always use the stage. */
     setView(mode?: "stage" | "reading"): "stage" | "reading";
     /** Current slide/step and whether finite transitions have finished. Infinite animation and slide clocks are not frozen. */
     state(): SettledState;
     /** Resolve after loader removal, fonts, current-slide images, finite positive remaining() and finite slide/navigation-chrome animations finish, then two quiet frames. Default timeout 10000ms; rejects on timeout. Also dispatched on window as `cracktro:settled`, with this state in CustomEvent.detail. */
     whenSettled(options?: { timeout?: number }): Promise<SettledState>;
-    /** Like Right/Left: consume an in-slide step first, else move slides. Returns true only if a slide hook consumed the step. Unlike next()/prev(), this does not skip in-slide steps. */
+    /** Like Right/Left: page through a spatial overview, otherwise consume an in-slide step first, then move slides. Returns true only if a slide hook consumed the step. */
     step(direction?: number): boolean;
     /** Start a configured tour at its first slide, or show every slide again with `null`. */
     tour(name: string | null): void;
@@ -2044,6 +2122,9 @@ declare namespace CracktroDeck {
     keys(...keys: (Child | readonly Child[])[]): HTMLElement;
     /** A slide heading, `header.cr-head`: an optional `.kicker`, an `h2` title and an optional `p.cr-lede`. */
     head(kicker: Child, title: Child, lede?: Child): HTMLElement;
+    /** Reframe this node in a spread. rect places it in the panel; focus zooms into a visual.
+     * Both are [left, top, width, height] fractions of the panel and source element respectively. */
+    preview<T extends HTMLElement | SVGSVGElement>(element: T, role: "title" | "visual", rect?: ImageRect, focus?: ImageRect): T;
     /** A card, `div.cr-card`: an optional `.cr-card-label`, an optional `h3` title, then the body. */
     card(label: Child, title: Child, ...body: Child[]): HTMLElement;
     /** A dictionary entry slide (`section.slide.cr-def`) defining one term: headword, pronunciation, part of speech, numbered senses with examples, origin and see-also. Returns a complete slide marked `definition: true`; Story Rank exempts it when slides.md declares `slide-type: definition`. Throws on an invalid config. */

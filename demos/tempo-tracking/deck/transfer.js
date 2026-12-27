@@ -17,7 +17,7 @@ window.CracktroDeck.slide({
     .fork-answer strong { font-size:44px; color:var(--teal); }
     .fork-answer p { font-size:30px; }
   `,
-  build:({ classLabels, rangeInput, h, s, hbib, frame, stepper, showMath, button, clickMark }) => {
+  build:({ classLabels, rangeInput, h, s, hbib, preview, frame, stepper, showMath, button, clickMark }) => {
     const frameMs = 10;
     const speeds = [100,120];
     const length = bpm => Math.round(60000/(bpm*frameMs));
@@ -111,6 +111,7 @@ window.CracktroDeck.slide({
         h("p",{},...(final ? [h("b",{},"Reported · Table 1: ")] : []),detail)));
       art.setAttribute("aria-label",`Click observed at position ${p}, 100 BPM. ${visible ? entry ? "Beat boundary. Stay or switch to 120 BPM at position 1, equally weighted." : `Only ${p+1} at 100 BPM.` : "Predict the next state."}`);
     }
+    preview(art, "visual");
     const el = frame("Finale  /  Predict the next frame","The beat opens the fork, not the click",
       "SYNTHETIC clock: 10 ms per frame. Only 100 or 120 BPM. No penalty for switching.",
       h("div",{},controls,art,answer),

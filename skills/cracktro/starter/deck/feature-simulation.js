@@ -91,7 +91,7 @@
             h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Waiting for preparation"), prepQueue, h("small", {}, "jobs not yet started")),
             h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting for human review"), reviewQueue, h("small", {}, "jobs ready for review")),
             h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Merged"), merged, h("small", {}, "jobs completed so far")),
-            h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Review capacity · fixed"), reviewCapacity, h("small", {}, "jobs / hour")),
+            h("div", { class: "ct-sim-metric", "data-cr-preview": "visual" }, h("div", { class: "ct-demo-label" }, "Review capacity · fixed"), reviewCapacity, h("small", {}, "jobs / hour")),
             note
           )
         )

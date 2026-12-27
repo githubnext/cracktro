@@ -1,5 +1,5 @@
 ---
-keywords: slide files, bands, columns, stable ids, sync-scripts, starter slides, content loaders, deck.js, svgLabel, rangeInput
+keywords: slide files, bands, columns, stable ids, sync-scripts, content loaders, deck.js, deferred builds, svgLabel, rangeInput
 ---
 
 # Cracktro mechanics: slides, bands and ids
@@ -67,9 +67,10 @@ window.CracktroDeck.slide({
   `slides`. `kit({ h, ... })` returns shared helpers and data, merged into the
   services each `build` receives (`brand` above). `build` returns one slide with
   an `el`; its `id` defaults to the module's.
-- Slides build in registration (`<script>` tag) order, which is the source
-  order for bands and columns. Passing `create({ slides })` while modules are
-  registered throws.
+- Registration (`<script>` tag) order determines band and column order.
+  [Generated previews](mechanics-spatial.md#upgrade-an-existing-deck) can defer
+  `build` until first use. Don't rely on builder side effects in another slide.
+  Passing `create({ slides })` while modules are registered throws.
 - Registering an `id` twice, or returning a different `id` from `build`, throws.
 
 ## Shared diagram and control kit

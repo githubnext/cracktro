@@ -78,7 +78,7 @@ window.CracktroDeck.slide({
       ]),
     ]);
     return { ...slide({
-      tag: "06 / Check the instrument", title, lead, visual,
+      tag: "06 / Check the instrument", title, lead, visual, focus: [0, 0, .78, 1],
       source: [hbib("wanninkhof-1992", "WANNINKHOF (1992)"), ", P. 7375 · FIG. 3 AND SEPARATE MEASUREMENT-SITE COMPARISON"],
       steps: [descriptions[1]],
       onStep(n) {

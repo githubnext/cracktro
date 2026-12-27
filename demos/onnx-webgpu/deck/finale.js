@@ -98,7 +98,7 @@ window.CracktroDeck.slide({
     .finale.still *, .finale.cr-still *, .still .finale *, .motion-off .finale * { --cr-tween: none !important; }
     @media (prefers-reduced-motion: reduce) { .finale * { --cr-tween: none !important; } }
   `,
-  build({ h, s, stepper }) {
+  build({ h, s, stepper, preview }) {
     const prRoot = "https://github.com/microsoft/onnxruntime/pull/";
     const top = 146, tall = 50, gap = 20;
     const firstX = 540, firstW = 104;
@@ -162,8 +162,8 @@ window.CracktroDeck.slide({
       h("p", { class: "finale-baseline" }, "Measure the wait you meant to fix.  ", h("strong", {}, "Six PRs, six baselines: don’t add the gains.")));
     const el = h("section", { class: "slide factory finale" },
       h("p", { class: "factory-eyebrow" }, "Exit the factory / Read the reply"),
-      h("h2", {}, "Time the blank before token 1, then the gaps between tokens"),
-      chat,
+      preview(h("h2", {}, "Time the blank before token 1, then the gaps between tokens"), "title"),
+      preview(chat, "visual"),
       h("div", { class: "finale-legend" },
         lead("1", "Time to first token", "INCLUDES PREFILL · ONCE PER PROMPT"),
         lead("2", "Tokens per second", "ARRIVALS PER SECOND · DECODE"),
@@ -196,9 +196,6 @@ window.CracktroDeck.slide({
       },
     });
     return { group: "finale", ...navigation, el,
-      graph: { soundtrack: {
-        echo: { instrument: "bloom", motif: ["return", "feed"], beats: 1.5, everyBars: 4.5, gain: .065, cutoff: 850 },
-      } },
       notes: "What: Read the user's screen: a blank before the first token is time to first token; slow gaps between tokens set tokens per second.\nWhy: Accuracy, kernel time and user-visible waits are different measures, and each PR compares with its own baseline.\nWhen: After changing a kernel, rerun the same prompt and measure the gap you set out to fix." };
   },
 });

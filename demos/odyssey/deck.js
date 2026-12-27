@@ -94,7 +94,7 @@
     }
   `;
 
-  const kit = ({ h, s, stepper }) => {
+  const kit = ({ h, s, stepper, preview }) => {
     const text = (x, y, value, style = "", anchor = "start") =>
       s("text", { x, y, class: style, "text-anchor": anchor }, value);
     const mono = (x, y, value, anchor = "start", style = "") => text(x, y, value, `mono ${style}`, anchor);
@@ -111,8 +111,10 @@
     const see = (from, children, to = Infinity) => g(range(from, to), children);
     const frame = (tag, title, lead, visual, footer, steps = 0) => {
       const el = h("section", { class: "slide ody" },
-        h("p", { class: "ody-kicker" }, tag), h("h2", {}, title), h("p", { class: "ody-lead" }, lead),
+        h("p", { class: "ody-kicker" }, tag), preview(h("h2", {}, title), "title", [.06, .05, .88, .2]), h("p", { class: "ody-lead" }, lead),
         visual, h("p", { class: "ody-foot" }, footer));
+      // The spread enlarges the slide's SVG figure; wrappers also hold live-only layers.
+      preview(visual instanceof SVGSVGElement ? visual : visual.querySelector("svg.ody-art"), "visual", [.03, .3, .94, .66]);
       const layers = [...el.querySelectorAll(".ody-show")];
       const summaries = [...el.querySelectorAll("[data-ody-summary]")].map(node => [node, node.getAttribute("aria-label")]);
       const controller = stepper(steps, {

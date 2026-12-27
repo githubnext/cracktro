@@ -14,7 +14,7 @@ window.CracktroDeck.slide({
     .cover.active .pulse { animation:impact .8s ease-out both paused; transform-origin:550px 220px; }
     @keyframes impact { from { transform:scaleY(.08); } to { transform:scaleY(1); } }
   `,
-  build({ labels, h, s, hbib, stepper, showMath, chart, clickMark, ink, amber, teal }) {
+  build({ labels, h, s, hbib, stepper, preview, showMath, chart, clickMark, ink, amber, teal }) {
     const label = labels(720, 28, "middle");
     const trace = chart(810, 510, {class:"trace tempo-mono", "aria-label":"A loud click above position 24 of 25 at 120 beats per minute. The next frame is blank."},
       label(550, 36, "LOUD CLICK", 31, amber),
@@ -50,12 +50,12 @@ window.CracktroDeck.slide({
       choose(button.getAttribute("aria-pressed") === "true" ? null : button)));
     const el = h("section", { class:"slide tempo cover" },
       h("p", { class:"tempo-tag" }, "Synthetic trace  /  Beat 1 of 4"),
-      h("h1", {}, "An Efficient State-Space Model for Joint Tempo and Meter Tracking"),
+      preview(h("h1", {}, "An Efficient State-Space Model for Joint Tempo and Meter Tracking"), "title"),
       h("div", { class:"question" },
         h("p", {}, "The tracker guesses 120 beats per minute (BPM). It’s at position 24 of 25 in a beat."),
         h("strong", {}, "Can a loud click slow it to 100 BPM on the next frame?"),
         h("p", {}, "One frame is one observation step: here, 20 milliseconds.")),
-      trace, h("div", { class:"choices", role:"group", "aria-label":"Your prediction, select again to clear" }, ...choices),
+      preview(trace, "visual"), h("div", { class:"choices", role:"group", "aria-label":"Your prediction, select again to clear" }, ...choices),
       h("div", { class:"math-row" }, math),
       h("div", { class:"tempo-foot" }, hbib("krebs2015", "Florian Krebs, Sebastian Böck & Gerhard Widmer"), " · ISMIR 2015 · §2.1 and Eq. 7"));
     return {

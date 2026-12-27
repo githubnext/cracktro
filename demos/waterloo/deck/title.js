@@ -102,6 +102,7 @@
 
       const slide = diorama({
         id: "title", group: "intro", title: "Waterloo", live: true, first: REST * 1000,
+        previewFocus: [0, .06, 1, .83],
         alt: "Waterloo in chrome letters over blue, white and red bars. A gold-fringed French flag stands in front of a striped setting sun. Guns flash on the far ridge.",
         disc: { at: [0, .078, -1], size: .152 },
         beats: [{ light: "dusk", say: "", cam: { p: [0, 2.6, 22], t: [0, 7.2, -8], f: 40 } }],

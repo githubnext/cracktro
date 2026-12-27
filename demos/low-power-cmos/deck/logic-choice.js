@@ -68,7 +68,7 @@ window.CracktroDeck.slide({
       ]),
     ]);
 
-    const scene = frame({
+    const { el, enter, onNext, onPrev, still, steps, stepNav } = frame({
       kicker: "SWITCHING LOAD",
       title: "Switch fewer nodes, charge less",
       lead: "At the same voltage, the logic can waste fewer transitions or move less charge on each one.",
@@ -78,7 +78,7 @@ window.CracktroDeck.slide({
       onStep(n) { visual.setAttribute("aria-label", descriptions[n]); },
     });
     return {
-      ...scene,
+      el, enter, onNext, onPrev, still, steps, stepNav,
       notes: "What: Compare the two device counts, then follow a charging transition through the driver.\nWhy: Device count alone measures neither activity nor capacitance. Wider devices can help with a large stray load, but the tested adder favored minimum-size devices.\nWhen: Turn next to ways of meeting the output rate when local savings aren't enough.",
       group: "Mechanism",
     };

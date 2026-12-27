@@ -45,7 +45,7 @@ window.CracktroDeck.slide({
     .dc-result strong { flex:none; font:750 58px/1 ui-monospace,Menlo,monospace; }
     .dc-result span { font-size:35px; }
   `,
-  build({ h, s, stepper, cypHead, cypFoot }) {
+  build({ h, s, stepper, preview, cypHead, cypFoot }) {
     const paths = [
       "M397 100H1320",
       "M397 100H555C850 100 840 300 1135 300H1320",
@@ -75,7 +75,7 @@ window.CracktroDeck.slide({
     const consequence = h("span", {});
     const el = h("section", { class:"slide cyp" },
       cypHead(h, "Figure 2 · fictional test panel", "One detected variant can fit several star alleles."),
-      h("div", { class:"dc-stage" }, board, h("p", { class:"dc-result" }, call, consequence)),
+      preview(h("div", { class:"dc-stage" }, board, h("p", { class:"dc-result" }, call, consequence)), "visual"),
       cypFoot(h, "Figure 2 & core allele definitions · example only, not a full genotype"));
     return {
       group:"calling", el,

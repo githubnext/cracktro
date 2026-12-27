@@ -14,6 +14,7 @@ test("French result labels point away from each other", async () => {
     });
     const { el } = slide.build({
       h: node, s: node, hbib: () => node("a"),
+      preview: element => element,
       stepper: () => ({})
     });
     const texts = [];

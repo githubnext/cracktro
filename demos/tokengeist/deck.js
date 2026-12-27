@@ -59,9 +59,9 @@
       },
     };
   }
-  const frame = (h, kicker, title, lead, ...content) =>
+  const framer = preview => (h, kicker, title, lead, ...content) =>
     h("section", { class: "slide tg" }, h("header", {},
-      h("p", { class: "tg-kicker" }, kicker), h("h2", {}, title), h("p", { class: "tg-lead" }, lead)), ...content);
+      h("p", { class: "tg-kicker" }, kicker), preview(h("h2", {}, title), "title"), h("p", { class: "tg-lead" }, lead)), ...content);
   const css = `
     .tg { box-sizing:border-box; padding: 92px 126px 80px; color:#15283c; background:#fff;
       font: 400 35px/1.35 system-ui,sans-serif; }
@@ -108,6 +108,9 @@
     .tg-map strong { display:block; font-size:55px; }
     .tg-map .tg-change { font:700 72px/1 Georgia,serif; color:#9d4418; text-align:center; }
     @media (prefers-reduced-motion:reduce) { .tg-draw,.tg-mark { animation:none; } }
+    .tg[data-cr-frame]:not(.active) :is(.tg-draw,.tg-mark,.tg-signal,.tg-ghost,.tg-engine,.tg-run,.tg-gate,
+      .tl-grow,.tl-flow,.tl-draw,.result-ink,.ns-thread,.ns-lens,.ns-strike,.ns-stamp,
+      .atlas-focus,.atlas-gain span,.atlas-path,.atlas-bar-mark) { animation:none; }
     .motion-off .tg-draw,.motion-off .tg-mark { animation:none; }
   `;
   const theme = {
@@ -135,6 +138,8 @@
     themes: { intro: theme, story: theme, finale: theme, "atlas-method": theme, "atlas-results": theme },
     solo: { intro: "Tokengeist", "atlas-method": "Evidence atlas: method and benchmark", "atlas-results": "Evidence atlas: results and tuning" },
     last: "atlas-results", captions: window.CracktroCaptions,
-    kit: () => ({ graph, frame }),
+    // One wide story diagram per page instead of four narrow columns.
+    spatial: { bands: { story: { panelsPerSpread: 2 } } },
+    kit: ({ preview }) => ({ graph, frame: framer(preview) }),
   });
 })();

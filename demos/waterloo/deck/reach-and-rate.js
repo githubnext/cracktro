@@ -84,6 +84,7 @@ window.CracktroDeck.slide({
     const slide = diorama({
       id: "reach-and-rate", group: "trap", kicker: "Weapons of 1815", title: "Cannon fire farther than muskets",
       alt: "Five rows of weapons above one distance scale from 0 to 1,000 metres",
+      previewFocus: [.06, .16, .24, .48],
       first: 500, ms: 2400,
       foot: "Rough figures; sources differ. Solid bar: normal range. Striped: possible, less sure.",
       notes: [

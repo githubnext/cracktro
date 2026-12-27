@@ -17,7 +17,7 @@ window.CracktroDeck.slide({
     .cr-still .cover-stamp, html.motion-off .cover-stamp { animation:none !important; }
     @media (prefers-reduced-motion:reduce) { .gan-cover.active .cover-stamp { animation:none; } }
   `,
-  build({ hbib, h, s, stepper, uid, url, press }) {
+  build({ hbib, h, s, stepper, uid, url, press, preview }) {
     const panel = "var(--gan-panel)", bg = "var(--gan-bg)", rule = "var(--gan-rule)";
     const data = "var(--gan-data)", model = "var(--gan-model)", gold = "var(--gan-gold)";
     const text = (x, y, value, fill, size, extra = {}) => s("text", {
@@ -67,10 +67,10 @@ window.CracktroDeck.slide({
     const el = h("section", { class:"slide gan gan-cover" },
       h("div", { class:"cover-copy" },
         h("p", { class:"cover-edition" }, "THE PRINT LAB / PAPER STUDY"),
-        h("h1", { class:"cover-hook" }, "A convincing fake can still miss whole categories."),
+        preview(h("h1", { class:"cover-hook" }, "A convincing fake can still miss whole categories."), "title"),
         h("h2", { class:"cover-paper" }, "Generative Adversarial Nets"),
         h("p", { class:"cover-source" }, [hbib("goodfellow-2014", "Goodfellow et al."), " · arXiv:1406.2661v1 · 2014"])),
-      art);
+      preview(art, "visual"));
     return {
       el, group:"intro", ...stepper(0, { el }),
       graph: { soundtrack: { press } },

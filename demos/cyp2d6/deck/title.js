@@ -19,7 +19,7 @@ window.CracktroDeck.slide({
     @keyframes race-run { from { transform:translateX(0); } to { transform:translateX(var(--travel)); } }
     @keyframes race-trace { from { transform:scaleX(0); } to { transform:none; } }
   `,
-  build({ h, s, stepper, cypFoot }) {
+  build({ h, s, stepper, preview, cypFoot }) {
     const lanes = [
       ["Ultrarapid", "Fastest", 875, 520],
       ["Normal", "Reference", 620, 880],
@@ -52,8 +52,8 @@ window.CracktroDeck.slide({
     const cover = h("div", { class:"cyp-cover" },
       h("header", {},
         h("p", { class:"cyp-kicker" }, "PharmVar GeneFocus"),
-        h("h1", {}, h("i", {}, "CYP2D6"), " can change how fast you metabolize the same drug.")),
-      graphic);
+        preview(h("h1", {}, h("i", {}, "CYP2D6"), " can change how fast you metabolize the same drug."), "title")),
+      preview(graphic, "visual"));
     const el = h("section", { class:"slide cyp" }, cover,
       cypFoot(h, "Clin Pharmacol Ther 107(1) · 2020", "Nofziger, Turner et al.", "An interactive reading of "));
     return {

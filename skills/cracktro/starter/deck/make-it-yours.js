@@ -86,7 +86,7 @@ window.CracktroDeck.slide({
         "Peak: the prompt types in, Use the cracktro skill to replace the tutorial with a talk about your topic, and the blank slide takes your topic as its title.",
         "Release: rerunning the scaffold refreshes runtime.js and never overwrites deck.js or slides.md, so your talk stays while the engine updates.",
       ][Number(el.dataset.step)];
-    // Built on first entry from the running deck, so the rows follow whatever bands and slides this deck has.
+    // Build on first framing or entry from the running deck.
     const build = () => {
       const deck = window.CracktroDeck.deck?.();
       if (!deck || field.childElementCount) return;
@@ -114,6 +114,7 @@ window.CracktroDeck.slide({
     };
     const paint = () => talk.setAttribute("aria-label", aria());
     const st = steps(el, 3, { onStep: paint });
+    el.addEventListener("cracktro:spatial-frame", build, { once: true });
     return {
       id: "make-it-yours",
       group: "finale",

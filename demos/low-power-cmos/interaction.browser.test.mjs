@@ -31,6 +31,15 @@ test("the voltage lab works with presenter steps, keyboard controls, and Reading
   assert.equal(await status.innerText(), "5.0 V · 100% energy");
   await slider.press("ArrowLeft");
   assert.equal(await status.innerText(), "4.9 V · 96% energy");
+  await slider.blur();
+  await page.keyboard.press("i");
+  await page.locator('[data-cr-panel="square-law"]').waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator(".stage[data-overview]").waitFor();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("i");
+  await page.locator('.stage[data-layout="grid"]').waitFor();
+  assert.equal(await status.innerText(), "4.9 V · 96% energy");
   await slide.getByRole("button", { name: "Reset voltage" }).click();
   assert.equal(await status.innerText(), "2.5 V · 25% energy");
 
@@ -59,6 +68,10 @@ test("the final layout comparison keeps its design and voltage labels separate",
   await page.goto(`${preview.url}#silicon-receipt`);
   const slide = page.locator(".slide.active");
   await slide.getByText("Basic", { exact: true }).waitFor();
+  assert.equal(await page.locator('[data-cr-pending="routes"]').count(), 1);
+  const layers = await page.evaluate(() => CracktroDeck.deck().soundState().score.slides);
+  assert.equal(layers.routes.relay.instrument, "mechanical");
+  assert.deepEqual(layers["silicon-receipt"], layers.routes);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   const design = slide.getByText("Parallel + pipeline", { exact: true });

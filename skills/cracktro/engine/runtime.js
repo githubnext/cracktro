@@ -179,10 +179,19 @@
   let hasAmbientElements = false;
   // Labels in these elements stay literal text even when they look like markup.
   const SVG_TEXT_TAGS = new Set(["text", "tspan", "textPath", "title", "desc", "style", "script"]);
+  // A cold panel needs only the artwork explicitly chosen for its preview.
+  // Promotion starts the remaining images and subscriptions once.
+  /** @typedef {{ start: () => void, image?: Element }} PreviewStart */
+  /** @type {PreviewStart[] | undefined} */
+  let previewStarts;
   /** @template {HTMLElement | SVGElement} T @param {T} el */
   const populateElement = (el, attrs, kids, svg = false) => {
     for (const [k, v] of Object.entries(attrs)) {
-      if (k === "ambient") {
+      if (previewStarts && ((el.localName === "img" && (k === "src" || k === "srcset")) ||
+          (el.localName === "image" && (k === "href" || k === "xlink:href")))) {
+        previewStarts.push({ image: el, start: () => el.setAttribute(k, v) });
+      }
+      else if (k === "ambient") {
         if (v !== false) {
           hasAmbientElements = true;
           ambientObjects.set(el, v);
@@ -483,8 +492,26 @@
   // Slide parts: key caps, a slide heading and a labelled card. Runtime CSS styles them at zero specificity (:where).
   const kbd = key => h("kbd", { class: "cr-kbd" }, key);
   const keys = (...ks) => h("span", { class: "cr-keys" }, ks.flat(Infinity).map(kbd));
+  /** @template {HTMLElement | SVGSVGElement} T
+   * @param {T} el @param {"title" | "visual"} role @param {CracktroDeck.ImageRect} [rect]
+   * @param {CracktroDeck.ImageRect} [focus] @returns {T} */
+  function preview(el, role, rect, focus) {
+    if (!(el instanceof HTMLElement || el instanceof SVGSVGElement) || !["title", "visual"].includes(role))
+      throw new TypeError('CracktroDeck.preview: expected an HTML element or SVG root and "title" or "visual"');
+    if (role === "title" && focus !== undefined) throw new TypeError("CracktroDeck.preview: only visuals can have a focus");
+    for (const box of [rect, focus])
+      if (box !== undefined && (!Array.isArray(box) || box.length !== 4 || !Array.from(box).every(Number.isFinite) ||
+          box[0] < 0 || box[1] < 0 || box[2] <= 0 || box[3] <= 0 || box[0] + box[2] > 1 || box[1] + box[3] > 1))
+        throw new RangeError("CracktroDeck.preview: expected [left, top, width, height] inside the unit rectangle");
+    el.setAttribute("data-cr-preview", role);
+    if (rect) el.setAttribute("data-cr-preview-rect", rect.join(" "));
+    else el.removeAttribute("data-cr-preview-rect");
+    if (focus) el.setAttribute("data-cr-preview-focus", focus.join(" "));
+    else el.removeAttribute("data-cr-preview-focus");
+    return el;
+  }
   const head = (kicker, title, lede) =>
-    h("header", { class: "cr-head" }, kicker ? h("div", { class: "kicker" }, kicker) : null, h("h2", {}, title), lede ? h("p", { class: "cr-lede" }, lede) : null);
+    h("header", { class: "cr-head" }, kicker ? h("div", { class: "kicker" }, kicker) : null, h("h2", { "data-cr-preview": "title" }, title), lede ? h("p", { class: "cr-lede" }, lede) : null);
   const card = (label, title, ...body) =>
     h("div", { class: "cr-card" }, label ? h("div", { class: "cr-card-label" }, label) : null, title ? h("h3", {}, title) : null, ...body);
   const definitionHead = (term, meta, id) =>
@@ -5243,6 +5270,10 @@
   .cr-toolbar { --offset: calc(184px + var(--wz, 0px)); position: fixed; right: calc(var(--offset) + var(--sr)); bottom: calc(10px + var(--sb));
     z-index: 5; display: flex; gap: 6px; max-width: calc(100vw - var(--offset) - var(--sr) - var(--sl) - 12px); overflow-x: auto; scrollbar-width: none; }
   .cr-toolbar > button { position: static; flex: none; fill: currentColor; }
+  .cr-layout[aria-pressed="true"], .cr-overview[aria-pressed="true"] { color: var(--ui-hi); box-shadow: inset 0 -3px var(--ui-accent); }
+  .cr-toolbar > :is(.cr-layout, .cr-overview, .cr-page) svg { fill: none; }
+  .cr-toolbar > button[hidden] { display: none; }
+  .cr-page:disabled { opacity: .4; cursor: default; }
   .cr-toolbar > button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
   body:is(.lobby, .rec) .cr-toolbar, .cr-toolbar:empty,
   body:not(.kiosk) .cr-toolbar > [data-visibility="kiosk"], body.kiosk .cr-toolbar > [data-visibility="show"] { display: none; }
@@ -5364,6 +5395,8 @@
     background: #151b23; color: #c9d1d9; font: 600 13px/1 var(--mono); cursor: pointer; }
   .prv-ctl button:hover { color: #f0f6fc; border-color: #9198a1; }
   .prv-ctl button:disabled { opacity: .35; cursor: default; }
+  .prv-ctl .cr-dock-action { position: static; }
+  .prv-ctl button[hidden] { display: none; }
   .prv-ctl button[aria-pressed="true"] { color: var(--cr-ink); border-color: var(--cr-ink); box-shadow: inset 0 -3px var(--cr-ink); }
   .prv-ctl svg { width: 20px; height: 20px; display: block; flex: none; }
   .prv-ctl .gap { flex: 1; min-width: 4px; }
@@ -6453,7 +6486,8 @@
       motion();
       redraw();
     };
-    start();
+    if (previewStarts) previewStarts.push({ start });
+    else start();
     return {
       el, redraw, start, stop,
       step(n) { step = checkStep(n); redraw(); },
@@ -6787,6 +6821,7 @@
     }
     return pending;
   }
+  const previewWarmers = new WeakMap();
   /** @type {CracktroDeck.API["lazyEngine"]} */
   function lazyEngine(id, options) {
     if (typeof id !== "string" || !Object.hasOwn(engineScripts, id)) throw new Error("CracktroDeck.lazyEngine: unknown engine");
@@ -6802,22 +6837,30 @@
     const mount = () => {
       inner ??= options.mount(base);
       if (prewarm) window.removeEventListener("cracktro:slide", approach);
+      previewWarmers.delete(el);
       wait.hidden = true;
       return inner;
     };
     async function approach(/** @type {Event} */ event) {
-      const index = Array.from(el.parentElement?.children || []).indexOf(el);
+      const index = Array.from(el.parentElement?.children || []).filter(node => !node.classList?.contains("cr-spatial-mat")).indexOf(el);
       if (inner || index < 0 || Math.abs(index - /** @type {CustomEvent} */ (event).detail.index) !== 1) return;
+      await warm();
+    }
+    async function warm() {
       try {
         await load();
         if (prewarm === "mount" && !inner) await mount().prefetch?.();
         else window.removeEventListener("cracktro:slide", approach);
+        previewWarmers.delete(el);
       } catch (error) {
         // Speculative failures must not interrupt the current slide. Entry retries and reports failures in place.
         debugLog("cracktro:lazy")(id, error);
       }
     }
-    if (prewarm) window.addEventListener("cracktro:slide", approach);
+    if (prewarm) {
+      if (previewStarts) previewWarmers.set(el, warm);
+      else window.addEventListener("cracktro:slide", approach);
+    }
     return {
       async enter(direction = 1) {
         const current = ++visit;
@@ -7601,7 +7644,7 @@
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     const soundtrack = soundtracks.get(sfx);
     activeSound = sfx;
-    const services = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, acronym, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, preview, card, definition, acronym, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -7622,10 +7665,27 @@
     // config.kit adds the deck's shared helpers and data to the services each slide builder receives.
     const kit = config.kit ? { ...services, ...config.kit(services) } : services;
     const modules = config.slides ? [] : [...MODULES];
-    const authored = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : buildModules(modules, kit);
+    const publishedReading = config.captions?.reading || window.CracktroReading;
+    const routes = document.querySelector('meta[name="cracktro-preview-routes"]')?.getAttribute("content");
+    // Default graphs can supply startup soundtrack layers unless the callback rules them out.
+    const deferModules = config.presentation?.preview !== false && (!config.graphFor || config.graphFor.soundtrack === false);
+    /** @type {Map<string, Pick<CracktroDeck.Slide, "group" | "key" | "under"> & { prewarm?: boolean }>} */
+    const previewRoutes = new Map(routes && !localizationPending && !DIAGNOSE && !PRESENTER && deferModules
+      ? JSON.parse(decodeURIComponent(routes)) : []);
+    /** @type {Map<CracktroDeck.Slide, CracktroDeck.SlideModule>} */
+    const pending = new Map();
+    function registerModule(m) {
+      const route = previewRoutes.get(m.id), meta = publishedReading?.[m.id];
+      if (!route || !meta?.heading) return buildModules([m], kit)[0];
+      const { prewarm, ...placement } = route;
+      const shell = { id: m.id, ...placement, el: h("section", { class: "slide", "data-cr-pending": m.id }, h("h2", {}, meta.heading)) };
+      pending.set(shell, m);
+      return shell;
+    }
+    const authored = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : modules.map(registerModule);
     const ambientSlides = new Set();
     if ("loopFor" in config) throw new TypeError("CracktroDeck: loopFor was removed; use graphFor");
-    for (const slide of authored) {
+    function prepareGraph(slide) {
       rejectLegacyGraph(slide);
       const declaration = slide.graph === undefined ? config.graphFor?.(slide) : slide.graph;
       const spec = typeof declaration === "number" ? { signals: { progress: declaration } } : declaration === undefined ? {} : declaration;
@@ -7634,10 +7694,11 @@
       const layer = motionLayer(slide, spec.ambient);
       if (declaration !== undefined) slide.graph = spec;
       const effects = config.frameAnimations && location.protocol !== "file:" && (declaration !== undefined || !slide.tick);
-      if (!layer && !effects && !Object.keys(spec).some(key => key !== "soundtrack" && key !== "sim")) continue;
+      if (!layer && !effects && !Object.keys(spec).some(key => key !== "soundtrack" && key !== "sim")) return;
       ambientSlides.add(slide.el);
       attachGraph(slide, spec, layer, soundtrack, observations, views, effects);
     }
+    for (const slide of authored) if (!pending.has(slide)) prepareGraph(slide);
     const progressScope = DECK_STORE_SCOPE ? `@${STORE_SCOPE}` : location.pathname;
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${progressScope}:${name}`;
     const requiredTours = new Set();
@@ -7788,7 +7849,9 @@
     if (deckCssEl) document.head.append(deckCssEl);
     // Keep source colours as var() fallbacks before deriveLight rewrites them. Scoped variables switch palettes
     // reversibly without !important overriding colours that slide code subsequently animates.
-    const visionInline = slides.flatMap(s => [s.el, ...s.el.querySelectorAll("*")]).flatMap((el, i) => {
+    let visionId = 0;
+    const indexColors = root => [root, ...root.querySelectorAll("*")].flatMap(el => {
+      const i = visionId++;
       const style = /** @type {HTMLElement} */ (el).style;
       const declarations = colorProperties(style).flatMap(name => {
         const value = style.getPropertyValue(name);
@@ -7805,6 +7868,7 @@
       if (declarations.length) el.setAttribute("data-cr-vision", String(i));
       return declarations.length ? [{ i, declarations }] : [];
     });
+    const visionInline = slides.flatMap(s => pending.has(s) ? [] : indexColors(s.el));
     const visionCssEl = Object.assign(document.createElement("style"), { id: "cracktro-color-vision" });
     document.head.append(visionCssEl);
     const visionColors = new Map();
@@ -8001,8 +8065,95 @@
         .replace(/&/g, " and ")
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "");
-    const publishedReading = config.captions?.reading || window.CracktroReading;
     const ontology = readOntology();
+    function decorateSlide(s) {
+      if (PROTO[s.group]) s.el.append(h("div", { class: "proto", "aria-label": `Research prototype: ${PROTO[s.group]}` }, h("i"), h("b", {}, "Research prototype"), h("span", {}, PROTO[s.group])));
+      else if (s.experimental) s.el.append(h("div", { class: "xbadge", "aria-label": `Experimental: ${s.experimental}` }, "Experimental", h("span", {}, s.experimental)));
+      if (s.evidence) {
+        const b = evidence(s.evidence);
+        b.classList.add("cr-evb-slot");
+        b.removeAttribute("aria-label");
+        b.append("Evidence");
+        if (PROTO[s.group] || s.experimental) b.classList.add("cr-evb-low");
+        s.el.append(b);
+      }
+    }
+    // Search and visible spreads need the DOM of unvisited slides. Keep their graphs,
+    // workers and lifecycle cold, and promote the very same nodes on selection.
+    /** @type {Map<CracktroDeck.Slide, { slide: CracktroDeck.Slide, shell: HTMLElement, starts: PreviewStart[] }>} */
+    const staged = new Map();
+    function buildSlot(mod) {
+      const [s] = buildModules([mod], kit);
+      const route = previewRoutes.get(mod.id);
+      if (s.group !== route.group || s.key !== route.key || s.under !== route.under || s.lock !== undefined || s.spatial !== undefined)
+        throw new Error(`CracktroDeck: stale preview route for #${mod.id}; regenerate with scaffold.mjs --reading`);
+      return s;
+    }
+    function draftFor(slot, mod) {
+      if (!staged.has(slot)) {
+        const previous = charIndex;
+        previewStarts = [];
+        try {
+          const slide = buildSlot(mod);
+          staged.set(slot, { slide, shell: slot.el, starts: previewStarts });
+          slide.el.setAttribute("data-cr-pending", slot.id);
+        } finally {
+          charIndex = previous;
+          previewStarts = undefined;
+        }
+      }
+      return staged.get(slot);
+    }
+    function previewElement(n) {
+      const slot = slides[n], mod = pending.get(slot);
+      if (!mod) return slot.el;
+      const draft = draftFor(slot, mod);
+      const { shell, slide } = draft;
+      draft.starts = draft.starts.filter(({ image, start }) => {
+        if (!image?.closest('[data-cr-preview="visual"],[data-cr-preview=""]')) return true;
+        start();
+        return false;
+      });
+      if (slot.el === shell) {
+        shell.replaceWith(slide.el);
+        slot.el = slide.el;
+      }
+      return slot.el;
+    }
+    function releasePreview(n) {
+      const slot = slides[n], s = staged.get(slot);
+      if (!s) return;
+      slot.el.replaceWith(s.shell);
+      slot.el = s.shell;
+    }
+    function materialize(n) {
+      const slot = slides[n], mod = pending.get(slot);
+      if (!mod) return slot;
+      const draft = staged.get(slot);
+      const s = draft?.slide ?? buildSlot(mod);
+      s.el.removeAttribute("data-cr-pending");
+      for (const { start } of draft?.starts ?? []) start();
+      prepareGraph(s);
+      if (typeof s.graph === "object" && s.graph.soundtrack !== undefined)
+        throw new Error(`CracktroDeck: #${mod.id} needs its soundtrack at startup; set presentation.preview to false`);
+      const { id, group, under, step, band, red, kids, parent, ink, inkEl } = slot;
+      Object.assign(s, { id, group, under, step, band, red, kids, parent, ink, inkEl });
+      visionInline.push(...indexColors(s.el));
+      visionCss.clear();
+      if (lightCssEl && !config.themes?.[group]?.light) lightCssEl.append(deriveLight([], [s.el]));
+      decorateSlide(s);
+      if (inkEl) s.el.append(inkEl);
+      staged.delete(slot);
+      if (slot.el !== s.el) slot.el.replaceWith(s.el);
+      slides[n] = s;
+      const row = rows[band].items;
+      row[row.indexOf(slot)] = s;
+      if (parent) parent.kids[parent.kids.indexOf(slot)] = s;
+      for (const kid of kids ?? []) kid.parent = s;
+      pending.delete(slot);
+      fzIndex = null;
+      return s;
+    }
     // A slide's link id before collisions: its own `id`, else a slug of its heading, else of its group.
     const linkBase = (/** @type {CracktroDeck.Slide} */ s) => s.id || slug(headingText(s)) || slug(String(s.group)) || "slide";
     {
@@ -8076,13 +8227,13 @@
               h(
                 "div",
                 { class: "kicker" },
-                icon ? h("span", { class: "bh-ic", "aria-hidden": "true" }, deckIcon(icon)) : null,
-                `Part ${String(part).padStart(2, "0")} / ${String(parts.length).padStart(2, "0")}`,
+                icon ? h("span", { class: "bh-ic", "aria-hidden": "true", "data-cr-preview": "visual" }, deckIcon(icon)) : null,
+                h("span", {}, `Part ${String(part).padStart(2, "0")} / ${String(parts.length).padStart(2, "0")}`),
                 kicker ? h("span", { class: "bh-kt" }, kicker) : null
               ),
               h(
                 "h2",
-                {},
+                { "data-cr-preview": "title" },
                 title.split(/\s+/).flatMap((w, i) => (i ? [" ", letters(w, "l-grad")] : [letters(w, "l-grad")]))
               ),
               sub ? h("p", { class: "bh-sub" }, sub) : null,
@@ -8105,16 +8256,7 @@
           s.band = ri;
           s.step = i;
           s.red = !!THEME[s.group].red;
-          if (PROTO[s.group]) s.el.append(h("div", { class: "proto", "aria-label": `Research prototype: ${PROTO[s.group]}` }, h("i"), h("b", {}, "Research prototype"), h("span", {}, PROTO[s.group])));
-          else if (s.experimental) s.el.append(h("div", { class: "xbadge", "aria-label": `Experimental: ${s.experimental}` }, "Experimental", h("span", {}, s.experimental)));
-          if (s.evidence) {
-            const b = evidence(s.evidence);
-            b.classList.add("cr-evb-slot");
-            b.removeAttribute("aria-label");
-            b.append("Evidence");
-            if (PROTO[s.group] || s.experimental) b.classList.add("cr-evb-low");
-            s.el.append(b);
-          }
+          if (!pending.has(s)) decorateSlide(s);
           slides.push(s);
         });
       });
@@ -8323,6 +8465,180 @@
       { class: "stage" },
       slides.map(s => s.el)
     );
+    const presentation = config.presentation ?? {};
+    const layouts = presentation.layouts ?? ["grid", "spatial"];
+    /** @param {unknown} name @returns {name is CracktroDeck.PresentationLayout} */
+    const supported = name => (name === "grid" || name === "spatial") && layouts.includes(name);
+    if (!Array.isArray(layouts) || !layouts.length || !layouts.every(supported) || new Set(layouts).size !== layouts.length ||
+        (presentation.defaultLayout !== undefined && !supported(presentation.defaultLayout)) ||
+        Object.values(presentation.bands || {}).some(b => b.defaultLayout !== undefined && !supported(b.defaultLayout)))
+      throw new Error("CracktroDeck: invalid presentation layouts or defaultLayout");
+    const switchable = layouts.length > 1 && presentation.allowLayoutSwitch !== false;
+    const layoutKey = storeKey("aw-layout");
+    /** @type {CracktroDeck.LayoutProjection} */
+    const grid = { show() {}, clear() {}, frame() {}, busy: () => false };
+    /** @type {CracktroDeck.SpatialBook | undefined} */
+    let book;
+    /** @type {CracktroDeck.PresentationLayout | undefined} */
+    let layoutChoice;
+    let projection = grid, overview = false, browse = -1, loadingLayout = false, layoutRequest = 0, cameraStep = -1;
+    stage.dataset.layout = "grid";
+    /** @returns {CracktroDeck.PresentationLayout} */
+    const layout = () => projection === grid ? "grid" : "spatial";
+    const preferredLayout = () => EMBED ? "grid" : layoutChoice ?? presentation.bands?.[slides[cur]?.group]?.defaultLayout ??
+      presentation.defaultLayout ?? (supported("grid") ? "grid" : "spatial");
+    const layoutBtn = h("button", {
+      class: "cr-dock-action cr-layout", type: "button", title: "Switch between grid and spatial layouts (I)",
+      "aria-label": "Spatial layout", "aria-keyshortcuts": "I", "aria-pressed": "false",
+      onclick: e => { e.stopPropagation(); toggleLayout(); },
+    }, strokeIcon({ "aria-hidden": "true" }, path("M3 4h18v16H3zM14 4l-4 16M12 12h9")));
+    const overviewBtn = h("button", {
+      class: "cr-dock-action cr-overview", type: "button", title: "Show the whole spread (Shift+I)",
+      "aria-label": "Whole spread", "aria-keyshortcuts": "Shift+I", "aria-pressed": "false", hidden: true,
+      onclick: e => { e.stopPropagation(); changeZoom(); },
+    }, strokeIcon({ "aria-hidden": "true" }, path("M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6")));
+    const pageButtons = [-1, 1].map(direction => {
+      const label = direction < 0 ? "Previous spread" : "Next spread";
+      return h("button", {
+        class: "cr-dock-action cr-page", type: "button", title: label, "aria-label": label, hidden: true,
+        "aria-keyshortcuts": direction < 0 ? "ArrowLeft" : "ArrowRight Shift+ArrowRight",
+        onclick: () => turnPage(direction),
+      }, strokeIcon({ "aria-hidden": "true" }, path(direction < 0 ? "M12 5l-7 7 7 7M20 5l-7 7 7 7" : "M4 5l7 7-7 7M12 5l7 7-7 7")));
+    });
+    if (!EMBED && !PRESENTER) {
+      if (switchable) toolbar.prepend(layoutBtn);
+      if (supported("spatial")) toolbar.append(overviewBtn, ...pageButtons);
+    }
+    async function spatialBook() {
+      await loadEngineScript("spatial.js", "CracktroSpatial", RUNTIME_SRC || location.href);
+      return book ??= window.CracktroSpatial.create({
+        slides, stage, toolbar, width: W, height: H, reading: publishedReading, spatial: config.spatial,
+        theme: group => THEME[group],
+        heading: headingText, locked: s => locks.has(s),
+        select: focusPanel, previewElement, releasePreview,
+      });
+    }
+    const showingSpread = () => projection !== grid && overview;
+    const firstPanel = n => book.first(slides[n].id, vis);
+    function focusPanel(index, forward = false) {
+      if (lobby || pdfBusy || redT || rebuilding || index < 0 || !vis(index)) return;
+      if (index === cur) toggleOverview(false);
+      else go(index, { forward });
+    }
+    function changeZoom() {
+      if (!overview) toggleOverview(true);
+      else focusPanel(browse < 0 ? cur : firstPanel(browse), true);
+    }
+    function frameEntry(previous) {
+      // Once focused, crossing a scene boundary is still a pane-to-pane move.
+      if (previous >= 0 && projection !== grid && !overview) return;
+      const from = browse < 0 ? previous : browse;
+      browse = -1;
+      const introduce = !EMBED && !DIAGNOSE && !readingMode && !kiosk && !peerView && preferredLayout() === "spatial" &&
+        (!book || from < 0 || firstPanel(from) !== firstPanel(cur));
+      if (overview !== introduce) {
+        overview = introduce;
+        layoutControls();
+      }
+    }
+    function project(immediate = false, step = slideSteps()?.[0] ?? 0) {
+      if (projection === grid || cur < 0 || pdfBusy || readingMode) return;
+      cameraStep = step;
+      if (browse >= 0 && !vis(browse)) browse = -1;
+      projection.show(slides[cur].id, step, overview, vis, immediate || reducedMotion(), browse);
+      if (overview) pageButtons.forEach((button, i) => { button.disabled = adjacent(i ? 1 : -1) < 0; });
+    }
+    const adjacent = direction => book.adjacent(slides[browse < 0 ? cur : browse].id, direction, vis);
+    function turnPage(direction) {
+      if (projection === grid || !overview || pdfBusy) return;
+      const index = adjacent(direction);
+      if (index < 0) return;
+      browse = firstPanel(index) === firstPanel(cur) ? -1 : firstPanel(index);
+      project();
+      settlement.invalidate();
+      syncLayout();
+    }
+    function layoutControls() {
+      const spatial = projection !== grid;
+      layoutBtn.setAttribute("aria-pressed", String(spatial));
+      overviewBtn.hidden = !spatial;
+      overviewBtn.setAttribute("aria-pressed", String(overview));
+      overviewBtn.title = overview ? "Open panel (Space or Enter)" : "Show the whole spread (Esc)";
+      overviewBtn.setAttribute("aria-keyshortcuts", overview ? "Space Enter Shift+I" : "Escape Shift+I");
+      for (const button of pageButtons) button.hidden = !spatial || !overview;
+      layoutToolbar?.();
+    }
+    function projectStory() {
+      if (pdfBusy) {
+        if (stage.dataset.layout === "spatial") {
+          projection.clear();
+          stage.dataset.layout = "grid";
+        }
+        return;
+      }
+      if (preferredLayout() !== layout() || loadingLayout) {
+        if (!loadingLayout || preferredLayout() === "grid") void applyLayout().catch(reportLayoutError);
+      } else if (projection !== grid) {
+        stage.dataset.layout = "spatial";
+        project();
+      }
+    }
+    function reportLayoutError(error) {
+      console.error("CracktroDeck: presentation layout", error);
+      toast(`Could not switch layout: ${error.message}`);
+      dispatchEvent(new CustomEvent("cracktro:error", { detail: { error } }));
+    }
+    async function applyLayout() {
+      const request = ++layoutRequest, name = preferredLayout();
+      settlement.invalidate();
+      loadingLayout = name === "spatial" && !book;
+      try {
+        const next = name === "grid" ? grid : book ?? await spatialBook();
+        if (request !== layoutRequest) return layout();
+        if (projection !== next) projection.clear();
+        projection = next;
+        stage.dataset.layout = pdfBusy ? "grid" : name;
+        layoutControls();
+        project(true);
+        return name;
+      } catch (error) {
+        if (request === layoutRequest) layoutChoice = layout();
+        throw error;
+      } finally {
+        if (request === layoutRequest) loadingLayout = false;
+      }
+    }
+    /** @param {CracktroDeck.PresentationLayout} name */
+    async function setLayout(name, local = true) {
+      if (!supported(name)) throw new Error(`CracktroDeck: unsupported presentation layout "${name}"`);
+      if (!switchable && name !== preferredLayout()) throw new Error("CracktroDeck: layout switching is disabled");
+      layoutChoice = name;
+      const result = await applyLayout();
+      if (local && result === name && layoutChoice === name) {
+        if (!EMBED && !PRESENTER) saveReadPref(layoutKey, name);
+        const url = new URL(location.href);
+        if (url.searchParams.has("layout")) {
+          url.searchParams.set("layout", name);
+          history.replaceState(history.state, "", url);
+        }
+        syncLayout();
+      }
+      return result;
+    }
+    function toggleLayout() {
+      if (switchable) void setLayout(preferredLayout() === "grid" ? "spatial" : "grid").catch(reportLayoutError);
+    }
+    function toggleOverview(on = !overview, local = true, index = -1) {
+      overview = on;
+      browse = on ? index : -1;
+      layoutControls();
+      project();
+      settlement.invalidate();
+      if (local) syncLayout();
+    }
+    function syncLayout() {
+      if (PRESENTER && presentation.syncLayout) post({ t: "layout", layout: preferredLayout(), overview, n: browse });
+    }
     if (EMBED) {
       // an embedded slide takes no clicks, focus or keys: it is an illustration, not a deck
       stage.inert = true;
@@ -8393,6 +8709,7 @@
       const key = s ? `${cur}:${s[0]}/${s[1]}` : "";
       if (key === stpKey) return;
       stpKey = key;
+      if (projection !== grid && cameraStep !== (s?.[0] ?? 0) && book.beats(slides[cur].id).length) project(false, s?.[0] ?? 0);
       paintCitations(cur, s?.[0] || 0);
       const nav = !!(s && slides[cur]?.stepNav);
       document.body.classList.toggle("step-nav", nav);
@@ -8904,7 +9221,7 @@
     }
     // client pixels to stage units (the stage is a scaled W x H frame)
     const inkAt = e => {
-      const r = stage.getBoundingClientRect();
+      const r = (projection === grid ? stage : slides[cur].el).getBoundingClientRect();
       return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height];
     };
     function inkStart(e, tool) {
@@ -9193,6 +9510,7 @@
           row.style.setProperty("--bh-lift", `${Math.min(row.classList.contains("chapters") ? 145 : 70, Math.max(0, gap - 48))}px`);
         }
       }
+      book?.refit();
     };
     fitTiles();
     document.fonts?.ready.then(fitTiles);
@@ -9232,6 +9550,7 @@
         paintLight(THEME[slides[cur].group]);
       }
       onRestyle();
+      if (projection !== grid) project(true);
       if (MODE !== was) dispatchEvent(new CustomEvent("cracktro:scheme", { detail: { scheme: MODE } }));
     }
     let onRestyle = () => {};
@@ -9327,9 +9646,10 @@
     document.documentElement.style.setProperty("--wz", `${wizardWidth}px`);
     layoutToolbar = () => {
       if (PRESENTER || EMBED) return;
-      // Reserve half the window for the dots and step pips, and 550px for the built-in tools including Clear and Examples.
-      const toolsWidth = toolbar.querySelectorAll('button:not([data-visibility="kiosk"])').length * 40;
-      const separate = toolsWidth > 0 && innerWidth / 2 < 550 + wizardWidth + toolsWidth;
+      // The mosaic replaces the dots and pips. Keep the dock on one row when it fits.
+      const toolsWidth = toolbar.querySelectorAll('button:not([data-visibility="kiosk"], [hidden])').length * 40;
+      const available = showingSpread() && innerWidth > 900 ? innerWidth - 300 : innerWidth / 2;
+      const separate = toolsWidth > 0 && available < 550 + wizardWidth + toolsWidth;
       const extra = wizardWidth + (separate ? 0 : toolsWidth);
       toolbar.classList.toggle("separate", separate);
       document.documentElement.style.setProperty("--dock-extra", `${extra}px`);
@@ -9345,6 +9665,7 @@
       fitC = [innerWidth / 2, innerHeight / 2];
       ccF.style.transform = `scale(${s}) translate(-50%, -50%)`;
       paintStage(false);
+      if (showingSpread()) project(true);
       // Captions sit 72px above the stage bottom; a letterbox below the stage (in stage px) lets them move down, off
       // the slide when it fits three rows (~176px) plus 16px, easing to 24px from the window bottom.
       const below = Math.max(0, (innerHeight / s - H) / 2);
@@ -9458,6 +9779,10 @@
           if (!kiosk) return;
           // hold the slide while any dialog (search, map, a deck's own modal) is open
           if (document.querySelector("dialog[open], [aria-modal='true']")) return kioskArm();
+          if (showingSpread()) {
+            toggleOverview(false);
+            return kioskArm();
+          }
           const s = slides[cur];
           // play the slide's in-slide steps first, each once a timed slide's autoplay is over
           if (kioskStepsLeft()) {
@@ -9526,7 +9851,7 @@
       const n = slideSteps();
       if (n && n[0] >= n[1]) return;
       // wait, without giving up, while something else owns the slide or the viewer cannot see it
-      if (kiosk || lobby || readingMode || DIAGNOSE || (linked && !PRESENTER) || pdfBusy || capBusy || vidRun || rebuilding ||
+      if (kiosk || lobby || readingMode || showingSpread() || DIAGNOSE || (linked && !PRESENTER) || pdfBusy || capBusy || vidRun || rebuilding ||
           clockPin != null || redT || parked() || inkTool || zoomOn || tmr.open || document.hidden ||
           document.querySelector("dialog[open], [aria-modal='true']")) return autoStepArm(AUTO_MS);
       const r = s.remaining?.() || 0;
@@ -9772,8 +10097,8 @@
     };
     const settlement = createSettler(
       () => ({ index: cur, id: slides[cur]?.id || "", steps: slideSteps() }),
-      () => localizationPending || cur < 0 || !!document.getElementById("cracktro-loader") || document.fonts?.status === "loading" ||
-        (!readingMode && (!!redT || timedPending() ||
+      () => localizationPending || loadingLayout || projection.busy() || cur < 0 || !!document.getElementById("cracktro-loader") || document.fonts?.status === "loading" ||
+        (!readingMode && !(projection !== grid && overview) && (!!redT || timedPending() ||
           [...(slides[cur]?.el.querySelectorAll("img") || [])].some(img => !img.complete) ||
           [slides[cur]?.el, wash, progress, dots, stp].some(el => (el?.getAnimations?.({ subtree: true }) || []).some(a => !loopCapped.has(a) &&
             (a.pending || a.playState === "running") && Number.isFinite(a.effect?.getComputedTiming().endTime))))),
@@ -9797,7 +10122,7 @@
       dbgNav("go %d from %d%s", n, cur, restart ? " (restart)" : "");
       settlement.invalidate();
       navN++;
-      if (cur >= 0 && n > cur && slides[n].red && !slides[cur].red && !readingMode && !reducedMotion()) {
+      if (projection === grid && cur >= 0 && n > cur && slides[n].red && !slides[cur].red && !readingMode && !reducedMotion()) {
         paintWash(THEME[slides[n].group]);
         wash.classList.add("on", "cover");
         redT = setTimeout(() => {
@@ -9807,7 +10132,7 @@
         return;
       }
       // light <-> dark band: stage it so nothing overlaps; old slide fades out, then the background swaps, then the new slide enters
-      if (cur >= 0 && !!THEME[slides[n].group].light !== !!THEME[slides[cur].group].light && !readingMode && !reducedMotion()) {
+      if (projection === grid && cur >= 0 && !!THEME[slides[n].group].light !== !!THEME[slides[cur].group].light && !readingMode && !reducedMotion()) {
         const old = slides[cur].el;
         old.classList.add("fadeout");
         wash.style.transitionDuration = ".6s";
@@ -9835,6 +10160,7 @@
     }
     // siblings in a group push left (right going back); crossing into another group slides up (down going back)
     function show(n, covered, direction) {
+      materialize(n);
       const previousOffset = clockOff;
       const dir = direction ?? (cur >= 0 && n < cur ? -1 : 1);
       const prev = cur;
@@ -9890,6 +10216,7 @@
       el.classList.add("active");
       if (!isBibliography(n)) selectedRef = "";
       cur = n;
+      if (n !== prev && !pdfRun && !capBusy && !vidRun) frameEntry(prev);
       if (n !== goalKeep) goal = Math.max(0, posOf(n));
       goalKeep = -1;
       const r = resumed?.n === n ? resumed : null;
@@ -9920,6 +10247,16 @@
       // exporting: a PDF, capture or video is stepping through slides, which listeners such as the live room ignore
       const exporting = !restoring && Boolean(pdfBusy || capBusy || vidRun);
       refreshLiveSlide(n, exporting);
+      // A real visit, not a spread turn, can approach an unattached lazy engine.
+      if (!exporting && !EMBED && pending.size) for (const slot of [slides[n - 1], slides[n + 1]]) {
+        const mod = pending.get(slot);
+        if (!mod || !previewRoutes.get(mod.id)?.prewarm) continue;
+        try {
+          previewWarmers.get(draftFor(slot, mod).slide.el)?.();
+        } catch (error) {
+          debugLog("cracktro:lazy")(mod.id, error);
+        }
+      }
       window.dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index: n, id: slides[n].id || "", previous: prev, previousId: prev >= 0 ? slides[prev].id || "" : "", total: slides.length, exporting } }));
       if (cur === n) trackSlideProgress(n);
     }
@@ -9962,6 +10299,7 @@
     }
     // progress, dots, dock buttons, notes and hash for slide n (also refreshed when a tour starts or ends)
     function chrome(n) {
+      projectStory();
       const at = view ? view.order.indexOf(n) : n,
         len = view ? view.order.length : slides.length;
       progress.style.transform = `scaleX(${(at + 1) / len})`;
@@ -10079,13 +10417,15 @@
       vnb.replaceChildren(strokeIcon({ "stroke-width": 2.5 }, path(back ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7")), h("span", { class: "vnb-t" }, at ? `${at}/${N}` : N));
       vnb._nav = back ? () => go(slides.indexOf(col)) : () => vstep(1);
     }
-    // Cmd/Alt+Left/Right, the dock arrows and swipes always change slide; Right/Space/Enter and Left/Backspace
-    // run the slide's in-slide steps (onNext/onPrev) first and change slide only when none is left.
+    // At spread scale horizontal navigation only pages. In a pane or grid,
+    // Cmd/Alt+Left/Right, dock arrows and swipes bypass in-slide steps.
     const next = () => {
+        if (showingSpread()) return turnPage(1);
         const i = nextTop(cur);
         if (i != null) go(i);
       },
       prev = () => {
+        if (showingSpread()) return turnPage(-1);
         const i = prevTop(cur);
         if (i != null) go(i);
       },
@@ -10093,6 +10433,10 @@
       stepNext = held => stepSlide(1, held),
       stepPrev = held => stepSlide(-1, held);
     function stepSlide(direction, held, stayOnSlide = false) {
+      if (showingSpread()) {
+        turnPage(direction);
+        return false;
+      }
       if (parked() || redT) return false;
       autoStepStop();
       settlement.invalidate();
@@ -10116,7 +10460,9 @@
 
     let jumpBuf = "",
       jumpT = null;
-    addEventListener("keydown", e => {
+    addEventListener("keydown", handleKey);
+    /** @param {KeyboardEvent} e */
+    function handleKey(e) {
       if (EMBED || readingMode) return; // the reading view uses native keyboard scrolling and controls
       /** @type {any} */
       const target = e.target;
@@ -10165,7 +10511,13 @@
         return;
       }
       if ((e.key === "Enter" || e.key === " ") && target.closest?.("a, button, input, textarea, select, [contenteditable]")) return;
-      if (!parked() && slides[cur].onKey?.(e)) {
+      if ((e.key === "i" || e.key === "I") && (e.shiftKey ? projection !== grid : switchable) &&
+          !target.closest?.("input, textarea, select, [contenteditable]")) {
+        e.preventDefault();
+        if (!e.repeat) e.shiftKey ? changeZoom() : toggleLayout();
+        return;
+      }
+      if (!showingSpread() && !parked() && slides[cur].onKey?.(e)) {
         sfx.touch();
         e.preventDefault();
         post({ t: "key", n: cur, key: e.key, code: e.code, shiftKey: e.shiftKey });
@@ -10185,7 +10537,10 @@
         go(+typed - 1);
         return;
       }
-      if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
+      if (showingSpread() && (e.key === " " || e.key === "Enter")) {
+        e.preventDefault();
+        if (!e.repeat) changeZoom();
+      } else if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
         e.preventDefault();
         stepNext(e.repeat);
       } else if (e.key === "Backspace" || e.key === "ArrowLeft") {
@@ -10214,6 +10569,10 @@
         setKiosk(false);
       } else if (e.key === "n" || e.key === "N") toggleNotes();
       else if (e.key === "Escape" && notes.classList.contains("on")) toggleNotes();
+      else if (e.key === "Escape" && projection !== grid && !overview && !e.defaultPrevented) {
+        e.preventDefault();
+        toggleOverview(true);
+      }
       else if (e.key === "m" || e.key === "M") toggleSound();
       else if (e.key === "g" || e.key === "G") openMap();
       else if ((e.key === "w" || e.key === "W") && wizard && !e.repeat && !target.closest?.("input, textarea, select, [contenteditable]")) {
@@ -10238,7 +10597,7 @@
         e.preventDefault();
         /** @type {any} */ (document.activeElement).blur();
       }
-    });
+    }
     // Button feedback: a real click on a control plays sfx.ui (subtle; "on"/"off" for a toggle's new state) once its
     // handlers have run, unless the click already made a sound (a move's whoosh, a step, the mute toggle, a slide cue).
     const UI_SEL = 'button, summary, input[type="checkbox"], input[type="radio"], [role="button"], [role="switch"], [role="tab"], [role^="menuitem"], [role="option"]';
@@ -10354,7 +10713,10 @@
           const chapter = e.target instanceof Element && e.target.closest(".bh-chapter");
           if (chapter && chapter.scrollHeight > chapter.clientHeight) return;
           Math.abs(dy) > 50 && vstep(dy < 0 ? 1 : -1);
-        } else if (Math.abs(dx) > 50) dx < 0 ? next() : prev();
+        } else if (Math.abs(dx) > 50) {
+          if (showingSpread() && e.cancelable) e.preventDefault();
+          dx < 0 ? next() : prev();
+        }
       },
       { passive: false }
     );
@@ -10489,6 +10851,7 @@
       if (linked && n !== peerN && !pdfBusy && !vidRun) {
         peerN = n;
         post({ t: "go", n });
+        syncLayout();
       }
     }
     // called by setView for a tour or view started, left or resumed here (not a jump out of one, which go reproduces)
@@ -10529,11 +10892,13 @@
         evdDrop();
         if (cur >= 0) slides[cur].enter?.(1);
         post({ t: "here", n: cur, v: view?.key ?? null, ink: slides.map(s => (s.ink?.length ? inkOf(s) : null)) });
+        syncLayout();
       } else if (m.t === "here") {
         setLinked(true);
         if (Array.isArray(m.ink)) m.ink.forEach((shapes, i) => shapes && slides[i] && inkSet(slides[i], shapes));
         applyView(m.v);
         if (n >= 0) adopt(n);
+        syncLayout();
       } else if (!linked) return;
       else if (m.t === "bye") {
         inkLiveDrop();
@@ -10563,6 +10928,14 @@
           }
         );
       else if (m.t === "view") applyView(m.v);
+      else if (m.t === "layout" && !PRESENTER && presentation.syncLayout && switchable && supported(m.layout)) {
+        if (layout() === m.layout && !loadingLayout) toggleOverview(m.overview === true, false, n);
+        else {
+          overview = m.overview === true;
+          browse = overview ? n : -1;
+          void setLayout(m.layout, false).catch(reportLayoutError);
+        }
+      }
       else if (m.t === "ink" && n >= 0) inkSet(slides[n], m.shapes);
       else if (m.t === "inkd" && n >= 0) inkLiveShow(slides[n], m.shape);
       else if (m.t === "evd" && n >= 0) evdPeerMsg(n, m.i);
@@ -10692,6 +11065,8 @@
         pvBtn("Previous step (←)", "back", () => stepPrev()),
         pvBtn("Next step (→)", "step", () => stepNext()),
         pvLast,
+        ...(PRESENTER && switchable ? [layoutBtn] : []),
+        ...(PRESENTER && supported("spatial") ? [overviewBtn, ...pageButtons] : []),
         h("span", { class: "gap" }),
         pvBtn("Draw arrows (Ctrl+2)", "arrow", () => setInk(inkTool === "arrow" ? null : "arrow"), { "data-ink": "arrow", "aria-pressed": "false" }),
         pvBtn("Draw boxes", "box", () => setInk(inkTool === "box" ? null : "box"), { "data-ink": "box", "aria-pressed": "false" }),
@@ -10805,13 +11180,14 @@
       for (const p of head.includes("=") ? [head, ...rest] : rest) {
         const k = p.indexOf("="),
           key = p.slice(0, k);
-        if (k < 0 || (key !== "tour" && key !== "view" && key !== "skin" && key !== "concept" && key !== "ref" && !LAUNCH.includes(key))) continue;
+        if (k < 0 || (key !== "tour" && key !== "view" && key !== "skin" && key !== "layout" && key !== "concept" && key !== "ref" && !LAUNCH.includes(key))) continue;
         try {
           const value = decodeURIComponent(p.slice(k + 1));
           if (key === "tour") q.tour = value;
           else if (key === "concept") q.concept = value;
           else if (key === "ref") q.ref = value;
           else if (key === "skin") q.skin = value;
+          else if (key === "layout") q.layout = value;
           else if (key === "view") q.view = value;
           else {
             const enabled = !/^(0|off|false|no)$/i.test(value);
@@ -10866,6 +11242,10 @@
       if (rebuilding) return;
       // a link's skin applies like a launch option (an embed never changes the viewer's saved pick)
       if (q.skin) setSkin(q.skin, !EMBED);
+      if (supported(q.layout)) {
+        layoutChoice = q.layout;
+        if (cur >= 0) projectStory();
+      }
       let n = /^\d+$/.test(id) ? Math.max(0, Math.min(slides.length - 1, +id - 1)) : slides.findIndex(s => s.id === id);
       if (n < 0 || !vis(n)) n = firstVis();
       if (isBibliography(n)) {
@@ -10968,7 +11348,7 @@
       while (walk.nextNode()) out.push(walk.currentNode.nodeValue);
       return out.join(" ");
     };
-    const fzBuild = () => {
+    const fzParts = () => {
       let parts = [];
       for (const el of document.querySelectorAll('script[type="application/ld+json"]')) {
         try {
@@ -10976,14 +11356,22 @@
           if (d?.["@type"] === "PresentationDigitalDocument" && Array.isArray(d.hasPart)) parts = d.hasPart;
         } catch {}
       }
+      return parts;
+    };
+    // The generated checkpoint is not in the page metadata: index its own reading summary.
+    const fzPart = (parts, s, i) => s === checkpointSlide ? undefined :
+      parts.find(p => typeof p?.url === "string" && p.url.endsWith(`#${s.id}`)) || parts.find(p => p?.position === i + 1);
+    const fzSummary = (s, part) => fzNorm(locks.has(s) ? "" : s === checkpointSlide ? s.reading?.summary || "" :
+      part?.description || publishedReading?.[s.id]?.summary || "");
+    const fzBuild = () => {
+      const parts = fzParts();
       return slides.map((s, i) => {
-        // The generated checkpoint is not in the page metadata: index its own reading summary.
-        const generated = s === checkpointSlide,
-          part = generated ? undefined : parts.find(p => typeof p?.url === "string" && p.url.endsWith(`#${s.id}`)) || parts.find(p => p?.position === i + 1),
-          title = headingText(s) || part?.name || `Slide ${i + 1}`,
-          summary = fzNorm(locks.has(s) ? "" : generated ? s.reading?.summary || "" : part?.description || ""),
+        const mod = pending.get(s), content = mod ? draftFor(s, mod).slide : s,
+          part = fzPart(parts, s, i),
+          title = headingText(content) || part?.name || `Slide ${i + 1}`,
+          summary = fzSummary(s, part),
           keywords = fzNorm(!locks.has(s) && typeof part?.keywords === "string" ? part.keywords : ""),
-          body = fzNorm(`${fzText(s.el)} ${s.notes || ""}`);
+          body = fzNorm(`${fzText(content.el)} ${content.notes || ""}`);
         return {
           n: i,
           band: BANDS[s.group]?.title || "",
@@ -10991,7 +11379,7 @@
           summary,
           keywords,
           body,
-          notes: fzNorm(s.notes || ""),
+          notes: fzNorm(content.notes || ""),
           lc: { title: title.toLowerCase(), keywords: keywords.toLowerCase(), summary: summary.toLowerCase(), body: body.toLowerCase() },
         };
       });
@@ -12126,6 +12514,14 @@
     const WIZARD_KEYS = wizard ? [[["W"], `${wizard.title || "Wizard"}: choose your own workflow`]] : [];
     /** @type {Array<[string[], string]>} */
     const PRESENTER_KEYS = PRESENTER ? [[["H", "Shift+H"], "Presenter view: pause or resume the elapsed time, or reset it"]] : [];
+    /** @type {Array<[string[], string]>} */
+    const LAYOUT_KEYS = [];
+    if (switchable) LAYOUT_KEYS.push([["I"], "Switch between grid and spatial layouts"]);
+    if (supported("spatial")) LAYOUT_KEYS.push(
+      [["←", "→"], "Spatial overview: previous or next spread"],
+      [["Space", "Enter"], "Spatial overview: open the selected panel"],
+      [["Esc"], "Spatial panel: zoom out to the spread"],
+      [["Shift+I"], "Spatial: toggle zoom"]);
     /** @type {Array<[string, Array<[string[], string]>]>} */
     const KEYMAP = [
       [
@@ -12163,6 +12559,7 @@
           ...PRESENTER_KEYS,
           ...SOUND_KEYS,
           ...SKIN_KEYS,
+          ...LAYOUT_KEYS,
           [["Q"], "Animations including ambient motion on or off (also a link's motion=0)"],
           [["S"], "Share a link: kiosk, sound, tour, CC, voice"],
           [["X"], "Leave the tour or view, or forget the way back to it"],
@@ -12281,6 +12678,7 @@
       V: "voice",
       M: "sound",
       Q: "motion",
+      I: "layout",
       X: "leave",
       S: "share",
       Esc: "close",
@@ -13004,6 +13402,12 @@
         h("option", { value: "" }, "Default microphone")
       ),
       shrMicRow = h("label", { class: "shr-tl", for: "shr-mic" }, "Mic", shrMic),
+      shrFormat = h("select", { class: "shr-sel", id: "shr-format", onchange: () => shrPaint() },
+        h("option", { value: "slides" }, "Conventional slides (PDF)"),
+        h("option", { value: "spreads" }, "Graphic novel spreads (PDF)"),
+        h("option", { value: "camera" }, "Spatial camera views (PDF)"),
+        h("option", { value: "reading" }, "Static reading document (HTML)")),
+      shrFormatRow = h("label", { class: "shr-tl", for: "shr-format" }, "Format", shrFormat),
       shrPdfCount = h("b", {}),
       shrPdfWhat = h("span", {}),
       shrPdfNote = h("p", { class: "shr-tl shr-note" }, shrPdfCount, shrPdfWhat),
@@ -13042,6 +13446,7 @@
         shrEmbedNote,
         shrEmbedRow,
         shrPagesRow,
+        shrFormatRow,
         shrStepRow,
         shrVidOpts,
         shrMicRow,
@@ -13064,7 +13469,8 @@
         stickers = shrAsStickers.checked,
         out = pdf || vid,
         k = shrKiosk.input.checked;
-      shrHead.textContent = e ? "Embed a slide" : pdf ? "Download a PDF" : vid ? "Record a video" : stickers ? "Print stickers" : "Share a link";
+      const reading = pdf && shrFormat.value === "reading";
+      shrHead.textContent = e ? "Embed a slide" : reading ? "Download a reading document" : pdf ? "Download a PDF" : vid ? "Record a video" : stickers ? "Print stickers" : "Share a link";
       shrStickerRow.hidden = !stickers;
       shrStickerMsg.textContent = "";
       shrSlides.hidden = e || stickers;
@@ -13075,6 +13481,8 @@
       vidVoice.input.disabled = !REC;
       shrMicRow.hidden = !vid || !vidMic.input.checked;
       shrPdfBtn.hidden = !pdf;
+      shrFormatRow.hidden = !pdf;
+      shrPdfBtn.textContent = reading ? "Download HTML" : "Download PDF";
       shrPdfProg.hidden = !pdf || !pdfRun;
       shrVidOut.hidden = !vid || !vidOut || !!vidRun;
       // a result or error line belongs to the tab that wrote it
@@ -13090,6 +13498,9 @@
         shrPdfCount.textContent = err ? `${n} slide${n === 1 ? "" : "s"}` : `${order.length < n ? `${order.length} of ` : ""}${n} slide${n === 1 ? "" : "s"}`;
         shrPdfWhat.textContent = vid
           ? `play their steps in real time, ${vidLength(order || [])}, recorded from this tab by the browser: share this tab when it asks`
+          : reading ? "reading text, steps, sources and captions without scripts"
+          : shrFormat.value === "spreads" ? "one illustrated two-page spread per scene"
+          : shrFormat.value === "camera" ? "authored camera beats and each slide's final view"
           : order?.some(i => citations(i).length || isBibliography(i))
           ? "each at its last step, with references on additional pages as needed"
           : "each at its last step, rendered in this browser into one file that fits a LinkedIn document post";
@@ -13115,6 +13526,7 @@
       if (k) parts.push(`cc=${shrCc.input.checked ? 1 : 0}`);
       if (k && VOICE) parts.push(`voice=${shrVoice.input.checked ? 1 : 0}`);
       if (SKIN_NAMES.length > 1 && shrSkin.input.checked) parts.push(`skin=${encodeURIComponent(skin)}`);
+      if (layout() === "spatial" && !new URLSearchParams(location.search).has("layout")) parts.push("layout=spatial");
       shrLink.value = deepLink(parts);
       shrEmbed.value = embedCode(cur);
     }
@@ -13137,6 +13549,7 @@
       shrSkin.small.textContent = SKINS[skin]?.title || skin;
       shrSkin.input.checked = skin !== SKIN_DEFAULT;
       shrAsLink.checked = true;
+      shrFormat.value = "slides";
       pdfOff.clear();
       shrPickFind.value = "";
       pdfFilter();
@@ -13329,8 +13742,8 @@
     // frame is known to be final: "still" (the slide drew it), "steps" (no clock-driven drawing remains) or
     // "indeterminate" (a tick() without still(), or steps or autoplay that never ran out).
     /** @returns {Promise<"still" | "steps" | "indeterminate">} */
-    async function finishSlide(n) {
-      const s = slides[n];
+    async function finishSlide(n, beforeAdvance = null) {
+      const s = materialize(n);
       pdfStill = false;
       show(n, true, 1);
       if (n === autoOntology) {
@@ -13349,6 +13762,7 @@
       // Keep the original stall budget for uncounted or non-advancing hooks.
       while (taken < 120 + 3 * completed) {
         const r = s.remaining?.() || 0;
+        if (beforeAdvance && !(Number.isFinite(r) && r > 0)) await beforeAdvance();
         if (Number.isFinite(r) && r > 0) clockOff -= r + 50;
         else if (s.onNext?.()) {
           clockOff -= 4000;
@@ -13378,9 +13792,9 @@
       dbgExport("slide %s: final frame %s after %d advances (still %s)", s.id, final, taken, !!s.still);
       return final;
     }
-    async function preparePdfSlide(n) {
-      const s = slides[n];
-      if ((await finishSlide(n)) === "indeterminate" && !s.still) {
+    async function preparePdfSlide(n, beforeAdvance = null) {
+      const s = materialize(n);
+      if ((await finishSlide(n, beforeAdvance)) === "indeterminate" && !s.still) {
         dbgExport("slide %s: no still(), running its clock a minute ahead", s.id);
         clockOff -= 60000; // best effort: tick-driven builds run a minute ahead
         await pdfFrame();
@@ -13540,16 +13954,39 @@
           .slice(0, 120) || "slides"
       );
     };
+    function downloadDocument(blob, name) {
+      const url = URL.createObjectURL(blob), a = h("a", { href: url, download: name });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
     async function pdfExport() {
       const pick = pdfPick();
       if (pdfRun || !pick.order) {
         dbgExport("pdf export ignored: %s", pdfRun ? "one is already running" : pick.err);
         return;
       }
+      const format = shrFormat.value;
       const t0 = performance.now();
+      const failed = e => {
+        console.warn("CracktroDeck: PDF export failed", e);
+        dbgExport("pdf export failed after %d ms: %s", Math.round(performance.now() - t0), e?.name || typeof e);
+        pdfSay(e?.name === "SecurityError" ? "This browser will not read back rendered slides; try Chrome, Edge or Firefox." : `PDF export failed: ${e?.message || e}`, true);
+      };
+      if (format === "reading") {
+        try {
+          const name = `${pdfStem()}.html`;
+          downloadDocument(readingDocument(pick.order), name);
+          pdfSay(`Downloaded ${name}.`);
+        } catch (e) {
+          failed(e);
+        }
+        return;
+      }
       const run = (pdfRun = { cancelled: false }),
         order = pick.order,
-        name = `${pdfStem()}.pdf`,
+        name = `${pdfStem()}${format === "slides" ? "" : ` - ${format}`}.pdf`,
         back = cur,
         loud = config.sound && !sfx.muted,
         // one page canvas for the whole run: WebKit frees canvas memory lazily and fails a long deck otherwise
@@ -13560,12 +13997,14 @@
         shrPdfProg.setAttribute("aria-valuenow", String(Math.round(f * 100)));
       };
       shrPdfBtn.disabled = true;
+      shrFormat.disabled = true;
       shrPdfProg.hidden = false;
       bar(0);
       say("Loading the PDF generator…");
       dbgExport("pdf export: %d slides, from slide %d", order.length, back);
       try {
         const lib = await loadSlideRenderer();
+        const spatial = format === "slides" ? null : await spatialBook();
         say("Loading PDF fonts…");
         const fonts = await lib.pdfFonts();
         dbgExport("pdf export: renderer and fonts ready after %d ms", Math.round(performance.now() - t0));
@@ -13573,12 +14012,20 @@
           dbgExport("pdf export cancelled before rendering");
           return;
         }
-        if (kiosk) setKiosk(false);
-        setInk(null);
-        setZoom(false);
-        if (loud) setSound(false, true);
-        pdfBusy = true;
+        if (format !== "spreads") {
+          if (kiosk) setKiosk(false);
+          setInk(null);
+          setZoom(false);
+          if (loud) setSound(false, true);
+          pdfBusy = true;
+        }
         const pages = [];
+        const frames = [];
+        const flush = async () => {
+          if (!frames.length) return;
+          pages.push(...await spatial.exportPages(format, frames, out, lib, run));
+          frames.length = 0;
+        };
         const selection = order.some(n => citations(n).length) ? new Set(order) : null;
         let renderedIndex = false;
         for (const [i, n] of order.entries()) {
@@ -13588,18 +14035,38 @@
           }
           say(`Rendering slide ${i + 1} of ${order.length}: ${label(slides[n])}`);
           try {
-            if (n !== autoBibliography) await preparePdfSlide(n);
-            if (isBibliography(n) && slides[n].el.querySelector("[data-bibliography-index]")) {
+            if (format === "spreads" && !isBibliography(n)) {
+              frames.push({ id: slides[n].id, title: readHeading(slides[n]), step: 0 });
+              bar((i + 1) / order.length);
+              continue;
+            }
+            const slide = materialize(n), id = slide.id;
+            const beats = new Set(format === "camera" ? spatial.beats(id) : []);
+            const record = async () => {
+              const [step, total] = slideSteps() ?? [0, 0];
+              if (step >= total || !beats.delete(step) || run.cancelled) return;
+              await pdfSettle(slide.el);
+              await paintSlideFrame(lib, slide, out);
+              frames.push({ id, step, jpeg: await lib.jpeg(out), title: `${label(slide)} - ${step}` });
+            };
+            if (format !== "spreads" && n !== autoBibliography) await preparePdfSlide(n, beats.size ? record : null);
+            if (isBibliography(n) && (format === "spreads" || slide.el.querySelector("[data-bibliography-index]"))) {
               dbgExport("slide %s: bibliography index paged", slides[n].id);
+              await flush();
               pages.push(...await pdfReferences(lib, selection, out, run, n === autoBibliography ? undefined : slides[n]));
               renderedIndex = true;
-            } else pages.push(...await renderPdfPages(lib, slides[n], out, run));
+            } else {
+              const rendered = await renderPdfPages(lib, slide, out, run);
+              if (spatial) frames.push({ ...rendered[0], id, step: slideSteps()?.[0] ?? 0 });
+              else pages.push(...rendered);
+            }
           } catch (e) {
             if (e instanceof Error && e.name !== "SecurityError") e.message = `${label(slides[n])}: ${e.message}`;
             throw e;
           }
           bar((i + 1) / order.length);
         }
+        await flush();
         if (!run.cancelled && selection && !renderedIndex) {
           dbgExport("pdf export: appending references for %d cited slides", selection.size);
           say("Rendering references…");
@@ -13610,13 +14077,8 @@
           return;
         }
         say("Writing the PDF…");
-        const blob = lib.build(pages, { title: document.title || "", fonts }),
-          url = URL.createObjectURL(blob),
-          a = h("a", { href: url, download: name });
-        document.body.append(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        const blob = lib.build(pages, { title: document.title || "", fonts });
+        downloadDocument(blob, name);
         const big = pages.length > LINKEDIN.pages || blob.size > LINKEDIN.bytes;
         dbgExport("pdf export: %d pages, %d bytes in %d ms (over LinkedIn limits: %s)", pages.length, blob.size, Math.round(performance.now() - t0), big);
         say(
@@ -13625,9 +14087,7 @@
           big
         );
       } catch (e) {
-        console.warn("CracktroDeck: PDF export failed", e);
-        dbgExport("pdf export failed after %d ms: %s", Math.round(performance.now() - t0), e?.name || typeof e);
-        say(e?.name === "SecurityError" ? "This browser will not read back rendered slides; try Chrome, Edge or Firefox." : `PDF export failed: ${e?.message || e}`, true);
+        failed(e);
       } finally {
         out.width = out.height = 0;
         pdfStill = false;
@@ -13635,8 +14095,9 @@
           pdfBusy = false;
           if (back >= 0) show(back, true);
         }
-        if (loud) setSound(true, true);
+        if (loud && format !== "spreads") setSound(true, true);
         shrPdfBtn.disabled = false;
+        shrFormat.disabled = false;
         shrPdfProg.hidden = true;
         if (pdfRun === run) pdfRun = null;
         shrPdfMsg.dataset.pages = "";
@@ -14157,7 +14618,7 @@
       // The checkpoint has no captions or voice (checkpoints.md): no fallback lines to show or speak.
       if (s === checkpointSlide) return [];
       if (Array.isArray(lines) && lines.length) return lines;
-      const summary = (fzIndex ??= fzBuild())[i]?.summary;
+      const summary = fzIndex?.[i]?.summary ?? fzSummary(s, fzPart(fzParts(), s, i));
       return [`Now showing: ${headingText(s) || label(s)}.`, summary || (s.notes || "").split("\n")[0].replace(/^[A-Z][A-Za-z]{0,15}:\s+/, "")].filter(Boolean);
     };
     // deterministic pseudo-random bursts of 1-3 words, so a slide's airtime is known before it airs
@@ -14731,6 +15192,7 @@
         slides[cur]?.tick?.(clockPin ?? t - clockOff);
       if (!lobby && cur >= 0) capLoops(slides[cur].el, t);
       paintSteps();
+      if (projection !== grid) projection.frame(t, reducedMotion());
       if (PRESENTER) pvTick();
       settlement.frame();
     }
@@ -14804,6 +15266,48 @@
         );
       throw new Error("CracktroDeck: unknown reading block type");
     }
+    function readingContent(s) {
+      const meta = publishedReading?.[s.id];
+      return {
+        summary: s.reading?.summary || meta?.summary,
+        blocks: s.reading?.blocks || meta?.blocks || [],
+        captions: authoredCaptions(s.id) ?? [],
+        needsDetail: meta?.needsDetail,
+      };
+    }
+    function readingDocument(order) {
+      const doc = document.implementation.createHTMLDocument(document.title);
+      doc.documentElement.lang = document.documentElement.lang || "en";
+      doc.head.prepend(h("meta", { charset: "utf-8" }), h("meta", { name: "viewport", content: "width=device-width, initial-scale=1" }));
+      doc.head.append(h("style", {}, `body{max-width:70ch;margin:auto;padding:1em;font:1.15rem/1.6 system-ui;overflow-wrap:anywhere}
+        article{break-before:page}pre{white-space:pre-wrap}table{border-collapse:collapse}td,th{border:1px solid;padding:.4em}`));
+      const main = h("main", {}, h("h1", {}, document.title));
+      for (const n of order) {
+        const s = materialize(n);
+        if (locks.has(s)) {
+          main.append(h("article", {}, h("h2", {}, "Slide locked")));
+          continue;
+        }
+        const { summary, blocks, captions, needsDetail } = readingContent(s);
+        const steps = authoredSteps(s.id);
+        const article = h("article", { id: s.id }, h("h2", {}, readHeading(s)),
+          summary && h("p", {}, summary), blocks.map(readBlock),
+          steps?.length ? h("ol", {}, steps.map(text => h("li", {}, text))) : null,
+          captions.length ? h("section", {}, h("h3", {}, "Captions"), captions.map(text => h("p", {}, text))) : null);
+        if (isBibliography(n)) {
+          const refs = new Map(order.flatMap(i => citations(i).map(c => [c.ref, c])));
+          for (const c of refs.values()) article.append(sourceEntry(c, true, false));
+        } else if (n === autoOntology && ontology) {
+          for (const node of ontology.nodes) article.append(h("p", {}, [node.label, node.summary].filter(Boolean).join(": ")));
+        } else if (!blocks.length && (needsDetail || (!summary && !captions.length && !steps?.length))) {
+          article.append(h("p", {}, "A full reading version is not available for this slide."));
+        }
+        for (const c of citations(n)) article.append(sourceEntry(c, false, false), sourceUse(c));
+        main.append(article);
+      }
+      doc.body.append(main);
+      return new Blob([new XMLSerializer().serializeToString(doc)], { type: "text/html;charset=utf-8" });
+    }
     function readConcepts(n) {
       if (!ontology || autoOntology < 0 || !vis(autoOntology)) return [];
       if (n !== autoOntology) return ontology.nodes.filter(node => node.slides.includes(slides[n].id)).map(node =>
@@ -14845,16 +15349,12 @@
       }
       if (n === readCurrent) return;
       readCurrent = n;
-      const s = slides[n],
-        meta = publishedReading?.[s.id],
-        summary = s.reading?.summary || meta?.summary,
-        blocks = s.reading?.blocks || meta?.blocks || [],
-        captions = authoredCaptions(s.id) ?? [];
+      const s = slides[n], { summary, blocks, captions, needsDetail } = readingContent(s);
       readTitle.textContent = readHeading(s);
       readBlocks.replaceChildren(
         ...(summary ? [h("p", {}, summary)] : []),
         ...blocks.map(readBlock),
-        ...(!isBibliography(n) && n !== autoOntology && !blocks.length && (meta?.needsDetail || (!summary && !captions.length)) ? [h("p", {}, "A full reading version is not available for this slide.")] : []),
+        ...(!isBibliography(n) && n !== autoOntology && !blocks.length && (needsDetail || (!summary && !captions.length)) ? [h("p", {}, "A full reading version is not available for this slide.")] : []),
         ...readConcepts(n),
         ...(isBibliography(n) ? [bibliographyIndex()] : []),
         ...(citations(n).length ? [sourceList(n)] : []),
@@ -14881,6 +15381,7 @@
       if (on === readingMode) return mode;
       readingMode = on;
       if (on) {
+        projection.clear();
         clearStepAnnouncement();
         liveSlide.stop();
         if (lobby) closeLobby(false);
@@ -14924,6 +15425,11 @@
         if (readingNeedsEnter) replayEntrance();
         else clockOff += performance.now() - readingPaused;
         readingNeedsEnter = false;
+        // The hidden stage has no measurable bounds, including on a reading deep link.
+        if (projection !== grid) {
+          fitTiles();
+          project(true);
+        }
         sfx.techno(slides[cur]?.techno || 0);
         window.scrollTo(0, 0);
         if (focus) (accessibilityLauncher || smBtn).focus({ preventScroll: true });
@@ -14934,6 +15440,10 @@
     if (!EMBED && !PRESENTER && (displayParam(new URLSearchParams(location.search)) ?? readPref(READING_KEY)) === "reading") {
       setDisplayMode("reading");
     }
+    const urlLayout = new URLSearchParams(location.search).get("layout");
+    const savedLayout = switchable && readPref(layoutKey);
+    if (supported(urlLayout)) layoutChoice = urlLayout;
+    else if (supported(savedLayout)) layoutChoice = savedLayout;
     followHash();
     if (soundtrack && !DIAGNOSE) {
       if (!sfx.muted) {
@@ -15062,6 +15572,9 @@
       prev,
       band,
       current: () => cur,
+      handleKey,
+      layout,
+      setLayout: name => setLayout(name),
       setView: mode => setDisplayMode(mode, mode !== undefined, mode !== undefined),
       state: settlement.state,
       whenSettled: settlement.whenSettled,
@@ -15330,5 +15843,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, icons: semanticIcons, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, preview, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, icons: semanticIcons, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

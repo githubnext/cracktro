@@ -34,4 +34,16 @@ test("finale reveals stay within the active slide", async t => {
   assert.equal(await page.locator(".gan-diagnose-art .dg-fresh").evaluate(el => getComputedStyle(el).visibility), "hidden");
   const snapshot = await stage.ariaSnapshot();
   assert.doesNotMatch(snapshot, /PREDICT \/ SYNTHETIC TELEMETRY|TRAIN A FRESH D|02 \/ JUDGE TEST/);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`${url}?layout=spatial#reported-results`);
+  const ranks = page.locator(".slide.active .gan-results-art .rr-stage");
+  await ranks.first().waitFor();
+  assert.equal(await ranks.evaluateAll(rows => rows.every(row => getComputedStyle(row).visibility === "visible")), true);
+  await page.keyboard.press("Enter");
+  await ranks.first().waitFor({ state: "hidden" });
+  assert.equal(await ranks.evaluateAll(rows => rows.filter(row => row.hasAttribute("data-revealed")).length), 0);
+  await page.keyboard.press("ArrowRight");
+  await page.locator(".slide.active .rr-stage[data-revealed]").first().waitFor();
+  assert.equal(await page.locator(".slide.active .rr-stage[data-revealed]").count(), 2);
 });

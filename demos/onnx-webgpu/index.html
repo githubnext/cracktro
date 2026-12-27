@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inside the token factory · ONNX Runtime WebGPU</title>
+    <meta name="cracktro-preview-routes" content="%5B%5B%22title%22%2C%7B%22group%22%3A%22intro%22%7D%5D%2C%5B%22prefill-precision%22%2C%7B%22group%22%3A%22attention%22%7D%5D%2C%5B%22decode-attention%22%2C%7B%22group%22%3A%22attention%22%7D%5D%2C%5B%22chunked-default%22%2C%7B%22group%22%3A%22recurrence%22%7D%5D%2C%5B%22chunk-scan%22%2C%7B%22group%22%3A%22recurrence%22%7D%5D%2C%5B%22draft-topk%22%2C%7B%22group%22%3A%22draft%22%7D%5D%2C%5B%22int4-verification%22%2C%7B%22group%22%3A%22draft%22%7D%5D%2C%5B%22finale%22%2C%7B%22group%22%3A%22finale%22%7D%5D%5D">
   <meta name="description" content="Six ONNX Runtime WebGPU changes, from the first prompt token to batched draft verification.">
   <link rel="canonical" href="https://githubnext.github.io/cracktro/demos/onnx-webgpu/">
   <meta property="og:type" content="website">
@@ -50,6 +51,7 @@
   <script defer src="./deck/int4-verification.js"></script>
   <script defer src="./deck/finale.js"></script>
   <script defer src="./deck.js"></script>
+<template id="cracktro-ontology">{"nodes":[{"id":"inference","label":"WebGPU inference","type":"Process","domain":"ONNX Runtime","topic":"Generation","slides":["title","finale"],"refs":[]},{"id":"prefill","label":"Prefill","type":"Phase","domain":"Inference","topic":"Prompt processing","summary":"Read the prompt and prepare context for generation.","slides":["prefill-precision","chunked-default"],"refs":[]},{"id":"decode","label":"Decode","type":"Phase","domain":"Inference","topic":"Generation","summary":"Generate new tokens using the context prepared during prefill.","slides":["decode-attention","finale"],"refs":[]},{"id":"precision","label":"FP32 accumulation","type":"Technique","domain":"Kernels","topic":"Accuracy","slides":["prefill-precision"],"refs":[]},{"id":"chunks","label":"Chunked GatedDeltaNet","type":"Technique","domain":"Kernels","topic":"Prompt processing","slides":["chunked-default","chunk-scan"],"refs":[]},{"id":"cache","label":"KV cache","type":"Data","domain":"Inference","topic":"Memory reuse","slides":["decode-attention"],"refs":[]},{"id":"draft","label":"Draft TopK","type":"Technique","domain":"Kernels","topic":"Generation","slides":["draft-topk"],"refs":[]},{"id":"verify","label":"INT4 verification","type":"Technique","domain":"Kernels","topic":"Memory reuse","slides":["int4-verification"],"refs":[]}],"edges":[{"source":"inference","target":"prefill","label":"starts with"},{"source":"prefill","target":"precision","label":"can use"},{"source":"prefill","target":"chunks","label":"can use"},{"source":"prefill","target":"decode","label":"prepares context for"},{"source":"decode","target":"cache","label":"reads"},{"source":"decode","target":"draft","label":"can use"},{"source":"decode","target":"verify","label":"can use"}]}</template>
 </head>
 <body>
   <div id="cracktro-loader" role="status">

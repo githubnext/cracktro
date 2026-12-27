@@ -327,7 +327,7 @@
     id: "feature-graph-flow",
     css: `
     /* A small static flow (#feature-graph-flow) that fills the whole slide, like #feature-graph; the header and the
-       step caption float over it. No scrim: the deck's own background shows through. While the slide is active the
+       step caption float over it. No scrim: the deck's own background shows through. In grid the active slide's
        drawing moves to a window-sized layer under the stage (.ct-gflow-screen), so it fills the screen whatever the
        stage's letterboxing, like #feature-graph's screen option. */
     .ct.ct-gflow { padding: 64px 80px 72px; gap: 22px; }
@@ -335,6 +335,7 @@
     .ct-gflow-plot { position: absolute; inset: 0; }
     .ct-gflow-plot > .${P} { position: absolute; left: ${(1920 - FRAME.w) / 2}px; bottom: 56px; width: ${FRAME.w}px; height: ${FRAME.h}px; overflow: visible; font-family: var(--sans); }
     .ct-gflow-screen { position: fixed; inset: 0; pointer-events: none; }
+    .ct-gflow-screen:has(+ .stage[data-layout="spatial"]) { visibility: hidden; }
     .ct-gflow-screen > .${P} { position: absolute; overflow: visible; font-family: var(--sans); }
     .ct-gflow-cap { position: absolute; z-index: 1; left: 80px; right: 80px; bottom: 18px; margin: 0; color: #9198a1; font: 400 24px var(--sans); text-align: center; }
     /* Boxes and wires in the starter's flow-diagram style (.ct-flow-svg .node, .wire and text in deck.js). */
@@ -344,6 +345,7 @@
     /* reveal() states, re-styled for SVG groups: a stage not yet built is absent, the newest one is not lifted. */
     .${P} .cr-reveal-item { transform: none; outline: none; --cr-tween: opacity .45s ease; }
     .${P} .cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
+    .ct-gflow[data-cr-reframe] .${P} .cr-reveal-item.cr-reveal-future { opacity: 1; }
     .${P} .cr-reveal-item.cr-reveal-current { transform: none; outline: none; }
     /* Highlight stops (steps after the build): lit boxes and wires in the accent, the rest dimmed. */
     :is(.ct-gflow, .ct-gflow-screen):is([data-step="4"], [data-step="5"], [data-step="6"]) .${P} .cr-reveal-item:not(.cr-reveal-lit) { opacity: .16; }
@@ -351,8 +353,8 @@
     .${P} .cr-reveal-lit .${P}-s { stroke-width: 3; }
     @media (prefers-reduced-motion: reduce) { .${P} .cr-reveal-item { --cr-tween: none; } }
   `,
-    build: ({ h, s, head, em, reveal }) => {
-      const figure = drawing(s);
+    build: ({ h, s, head, em, reveal, preview }) => {
+      const figure = preview(drawing(s), "visual", undefined, [.09, .14, .47, .72]);
       // The SVG moves outside the slide on entry; keep the stage counts in the plot on the slide.
       const counts = h("span", { class: "ct-mark-enter", "data-cr-chart-mark": "" }, CAPTIONS[0]);
       const cap = h("p", { class: "ct-gflow-cap", "aria-live": "polite" }, counts);
@@ -385,13 +387,18 @@
         fit();
         addEventListener("resize", fit);
       };
-      const fromScreen = () => {
+      const toSlide = () => {
         if (!layer) return;
         removeEventListener("resize", fit);
         figure.removeAttribute("style");
         cap.before(figure);
         layer.remove();
         layer = null;
+      };
+      const syncFrame = () => el.hasAttribute("data-cr-frame") ? toSlide() : toScreen();
+      const fromScreen = () => {
+        el.removeEventListener("cracktro:spatial-frame", syncFrame);
+        toSlide();
       };
       const steps = reveal(el, STEPS, {
         onStep: (/** @type {number} */ i) => {
@@ -408,7 +415,8 @@
         ...steps,
         enter(/** @type {number} */ dir) {
           steps.enter(dir);
-          toScreen();
+          el.addEventListener("cracktro:spatial-frame", syncFrame);
+          syncFrame();
         },
         leave: fromScreen,
       };

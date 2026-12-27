@@ -100,7 +100,7 @@ window.CracktroDeck.slide({
     const flip = h("button", { type: "button", "aria-disabled": "true" }, "Replay each PR both ways");
     const bar = h("i", mark);
     const explanation = h("p", {});
-    const hero = h("article", { class: "ct-stat-hero", "data-engine": "causal" },
+    const hero = h("article", { class: "ct-stat-hero", "data-engine": "causal", "data-cr-preview": "visual" },
       h("small", {}, "Causal · the reversal"), h("h3", {}, questions[4][1]), readings[4],
       h("div", { class: "ct-stat-track", "data-cr-chart": "", "aria-hidden": "true" }, bar), explanation, flip);
     const advance = h("button", { type: "button", "aria-disabled": "true" }, "Next round");

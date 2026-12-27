@@ -8,6 +8,7 @@ social-image: https://githubnext.github.io/cracktro/demos/llguidance/og.png
 social-image-alt: From the prefix [12, a closing bracket earns bit 1 but an extra zero earns bit 0.
 audience: Regex and automata experts exploring grammar-constrained decoding.
 imageGeneration: off
+thumbnailGeneration: off
 ---
 
 # LLGuidance: One bit per token

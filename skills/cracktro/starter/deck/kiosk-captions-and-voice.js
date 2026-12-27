@@ -201,6 +201,7 @@ window.CracktroDeck.slide({
             {
               class: "ct-kc-mon",
               role: "img",
+              "data-cr-preview": "visual",
               "aria-label":
                 "A mock booth monitor. First the deck sits in a browser window waiting for the arrow key. K makes it fullscreen and a progress bar fills. With captions, roll-up captions appear in black boxes and the bar waits, full. V adds a voice waveform. P links a presenter window and the screen shows Held.",
             },

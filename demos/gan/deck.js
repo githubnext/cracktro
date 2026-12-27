@@ -81,13 +81,17 @@
       limits: ["Stress the game", "What if the samples look right but the mix is wrong?", "limits"],
       evidence: ["Audit the evidence", "What did the 2014 experiments actually show?", "evidence"],
     },
+    // Each wide print-room diagram needs a full page; pair a band header with one slide per spread.
+    spatial: { panelsPerSpread: 2 },
     captions: window.CracktroCaptions,
     type: { sans: "system-ui, sans-serif", mono: "ui-monospace, monospace", display: "system-ui, sans-serif" },
-    kit: ({ h }) => ({
+    kit: ({ h, preview }) => ({
       press, inks,
+      // Spreads enlarge the slide heading and its SVG; slides with a composite stage mark their own visual.
       frame: (tag, title, lead, content, footer) => h("section", { class: "slide gan" },
-        h("p", { class: "gan-kicker" }, tag), h("h2", {}, title), h("p", { class: "gan-lead" }, lead),
-        h("div", { class: "gan-stage" }, content), h("div", { class: "gan-foot" }, footer)),
+        h("p", { class: "gan-kicker" }, tag), preview(h("h2", {}, title), "title"), h("p", { class: "gan-lead" }, lead),
+        h("div", { class: "gan-stage" }, content instanceof SVGSVGElement ? preview(content, "visual") : content),
+        h("div", { class: "gan-foot" }, footer)),
     }),
   });
 })();

@@ -32,7 +32,7 @@ window.CracktroDeck.slide({
     @media (prefers-reduced-motion:reduce) { .tg-run,.tg-gate,.tg-engine { animation:none; } }
     .motion-off .tg-run,.motion-off .tg-gate,.motion-off .tg-engine,.still .tg-run,.still .tg-gate,.still .tg-engine { animation:none; }
   `,
-  build: ({ h, frame, stepper, uid }) => {
+  build: ({ h, frame, stepper, uid, preview }) => {
     const NS = "http://www.w3.org/2000/svg";
     const s = (tag, attrs = {}, ...kids) => {
       const node = document.createElementNS(NS, tag);
@@ -95,7 +95,7 @@ window.CracktroDeck.slide({
     const barrier = [farTrack, far1, far2, far3, far4, farLabel, gate, depthRule, lastHop, train, remainingTrack];
     const el = frame(h, "Story / read right to left", "Cut weak branches. Stop at the hop limit.",
       "The scorer stays fixed. Follow the arrows backward to see what stops the trace.",
-      rail, h("p", { class: "tg-hint" }, "Rail-map analogy, no measured values. User and system turns are origins."));
+      preview(rail, "visual"), h("p", { class: "tg-hint" }, "Rail-map analogy, no measured values. User and system turns are origins."));
     return { group: "story", header: true, el,
       notes: "What: Introduce the two rules the story band varies: the relative cutoff and the depth limit.\nWhy: The scorer stays fixed, so any difference comes from how far and how widely the trace follows it.\nWhen: Trace the map right to left, then ask which rule could keep a real origin out of reach.",
       ...stepper(2, { el, stillClass: "still", describe: ["Keep branches at or above alpha times the local strongest score.", "At the hop limit the train stops; earlier turns are not visited."],

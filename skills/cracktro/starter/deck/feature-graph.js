@@ -37,7 +37,7 @@
       const wait = h("p", { class: "ct-graph-wait", role: "status" }, "Loading the graph viewer…");
       const host = h("div", { class: "ct-graph-host" }, wait);
       const header = head("Features · graphs", ["Draw ", em("thousands"), " of nodes, live"]);
-      const counts = h("div", { class: "ct-graph-counts" },
+      const counts = h("div", { class: "ct-graph-counts", "data-cr-preview": "visual" },
         h("span", { class: "ct-mark-enter", "data-cr-chart-mark": "" }, "1,937 Go files"),
         h("span", { class: "ct-mark-enter", "data-cr-chart-mark": "", style: "--ct-delay: 120ms" }, "11,120 call dependencies"));
       const board = h("div", { class: "ct-graph-board", "data-cr-chart": "" }, host, counts);

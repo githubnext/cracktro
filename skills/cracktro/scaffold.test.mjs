@@ -2037,7 +2037,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const compare = (el, { sides, extra = [], onStep }) => reveal(el, sides.length + extra.length - 1, { onStep });
   const splitSlide = (content, visual) => h("section", { class: "slide" }, content, visual);
   const hbib = (ref, label = ref) => h("a", { "data-bibliography-refs": ref }, label);
-  const services = { h, hbib, s: h, letters: text => text, resetIndex: () => {}, reveal, compare, splitSlide, ...slideParts(h) };
+  const services = { h, hbib, s: h, letters: text => text, resetIndex: () => {}, reveal, compare, splitSlide, preview: el => el, ...slideParts(h) };
   const kit = { ...services, ...config.kit(services) };
   return modules.map(mod => mod.build(kit));
 }

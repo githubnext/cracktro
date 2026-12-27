@@ -7,8 +7,7 @@ No military or history background is needed.
 From the repository root, run:
 
 ```sh
-node .github/scripts/recompile-decks.mjs
-node skills/cracktro/serve.mjs --dir demos/waterloo --serve . --port 0
+node skills/cracktro/workspace.mjs preview demos/waterloo --port 0
 ```
 
 To check the slide sources against the runtime and the deck's local declarations:
@@ -20,6 +19,14 @@ npx --yes --package=typescript@7.1.2 node skills/cracktro/scaffold.mjs --root de
 Open the printed URL. **Right** or **Space** plays the next beat, **G** opens
 the slide map, **M** mutes the soundtrack and sound effects, and **Q** stops
 the motion. At 11:30 in `night-of-rain`, each gun gives a soft boom as it recoils.
+
+Waterloo opens in grid for new viewers. Press **I** or add `?layout=spatial`
+for two-page spreads. In a spread, **Left/Right** turn pages without advancing
+the story, **Enter** opens the highlighted panel, and **Esc** returns to the
+spread. The spreads reframe the same voxel scenery; cold panels show the opening
+shot, while the current slide keeps its build and controls when you reopen it.
+The longer chapters break at the overnight rain, the battlefield signals, and
+the cavalry charge.
 
 ## Historical images
 

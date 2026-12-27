@@ -141,7 +141,7 @@ window.CracktroDeck.slide({
     return { ...slide({
       tag: "02 / Make a prediction", title,
       lead,
-      visual: graphic, controls,
+      visual: graphic, controls, focus: [0, 0, .61, 1],
       source: ["SYNTHETIC · ", hbib("wanninkhof-1992", "1992 SHORT-TERM FIT (EQ. 3)"), " · SCHMIDT NUMBER 660 · NOT A FLUX MEASUREMENT"],
       steps: ["The wind changes cancel, but squaring makes the gust's gain longer than the lull's loss. Average the two equal intervals to get the surplus."],
       onStep(n, _, { instant }) {

@@ -27,7 +27,7 @@ const parseSlide = (/** @type {string} */ line) => {
 };
 // `#### <Field>` -> field name.
 const parseField = (/** @type {string} */ line) => (line.startsWith("#### ") ? line.slice(5).trimEnd() : undefined);
-const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Steps", "Reading", "Learning", "Visualization", "Bibliography", "Evidence", "Rank"];
+const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Steps", "Reading", "Learning", "Visualization", "Preview", "Bibliography", "Evidence", "Rank"];
 const REQUIRED = ["Summary", "Keywords", "Captions"];
 const NOTES = new Set(["illustrative"]);
 // A stable `#id` link anchor: lowercase kebab-case.
@@ -41,7 +41,8 @@ const FENCE = /^\s*(```|~~~)/;
  * @typedef {{ type: "text" | "code", text: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
  * @typedef {{ kind?: string, requirement?: string, completion?: string, teaches?: string[], assesses?: string[], requires?: string[] }} Learning
  * @typedef {{ ref: string, role: string, note?: string, claim?: string, locator?: string, step?: number, element?: string, evidence?: string, measurement?: string, display?: "inline" | "footer" | "historical", record?: ReturnType<typeof import("./bibliography.js").normalizeRecord> }} Citation
- * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, sourceFile?: string, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", learning?: Learning, visualization?: Visualization, bibliography?: Citation[], bibliographyIndex?: boolean, evidence?: Evidence, rank?: Rank }} Slide
+ * @typedef {{ headline?: string, caption?: string, motif?: string }} Preview
+ * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, sourceFile?: string, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", learning?: Learning, visualization?: Visualization, preview?: Preview, bibliography?: Citation[], bibliographyIndex?: boolean, evidence?: Evidence, rank?: Rank }} Slide
  * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `evidence` only with a `#### Evidence` field; `rank` only with a `#### Rank` field; `steps` only with a `#### Steps` field (`none` is an empty array).
  */
 
@@ -209,6 +210,17 @@ function parseDocument(text, source, parts = [], fragment = false) {
     if (learning) slide.learning = parseLearning(learning, fail, heading);
     const visual = fields.get("Visualization");
     if (visual) slide.visualization = parseVisualization(visual.lines, { fail, heading, index: visual.index });
+    if (fields.has("Preview")) {
+      let preview;
+      try { preview = JSON.parse(join("Preview")); }
+      catch { fail(at("Preview"), `Preview for "${heading}" must be a JSON object`); }
+      if (!preview || Array.isArray(preview) || typeof preview !== "object" || !Object.keys(preview).length ||
+          !Object.entries(preview).every(([key, value]) => typeof value === "string" && value.trim() &&
+            (key === "headline" ? value.length <= 64 : key === "caption" ? value.length <= 96 :
+                key === "motif" && ["burst", "split", "path", "code", "orbit", "branch", "wave"].includes(value))))
+        fail(at("Preview"), `invalid Preview for "${heading}": use headline (64 characters), caption (96) or motif (burst, split, path, code, orbit, branch, wave)`);
+      slide.preview = preview;
+    }
     const bibliography = fields.get("Bibliography");
     if (bibliography) parseBibliography(bibliography, slide, fail);
     const manifest = fields.get("Evidence");
@@ -638,6 +650,27 @@ export function renderCaptions(slides) {
   return `// Generated from the deck layout's slides.md by the docs build; do not edit.\nwindow.CracktroCaptions = ${serializeJsonLd({ scripts, ...(Object.keys(steps).length ? { steps } : {}), reading: readingData(slides) })};\n`;
 }
 
+/** @param {Slide} slide */
+function panelPreview(slide) {
+  const visual = slide.visualization;
+  const type = visual?.["slide-type"];
+  const intents = visual?.["analytical-intent"] ?? [];
+  const patterns = visual?.["narrative-pattern"] ?? [];
+  const comparison = intents.includes("comparison") || patterns.includes("contrast");
+  const establishing = type === "title" || type === "header" || patterns.includes("overview-to-detail");
+  const interactive = ["quiz", "exercise", "classroom-activity"].includes(slide.learning?.kind) ||
+    visual?.techniques?.some(t => t.includes("simulation")) || visual?.devices?.includes("predict-reveal");
+  const motif = slide.preview?.motif ?? (comparison ? "split" : type === "code" ? "code" :
+    intents[0] === "hierarchy" ? "branch" : intents[0] === "temporal" ? "wave" :
+    intents.includes("flow") || patterns.includes("journey") ? "path" :
+    interactive || type === "diagram" || type === "data" ? "orbit" : "burst");
+  return {
+    motif, ...slide.preview,
+    ...(establishing && { establishing: true }), ...(interactive && { interactive: true }),
+    ...((type === "data" || type === "code" || slide.summary.length > 420) && { dense: true }),
+  };
+}
+
 /** @param {Slide[]} slides */
 function readingData(slides, includeCaptions = false) {
   for (const slide of slides) for (const entry of slide.bibliography || []) {
@@ -647,6 +680,7 @@ function readingData(slides, includeCaptions = false) {
   return Object.fromEntries(slides.map(slide => [slide.id, {
     heading: slide.heading,
     summary: slide.summary.replace(/^Band header \([^)]*\):\s*/, ""),
+    preview: panelPreview(slide),
     ...(Array.isArray(slide.reading) ? { blocks: slide.reading } : {}),
     ...(slide.learning ? { learning: slide.learning } : {}),
     ...(slide.bibliography ? {

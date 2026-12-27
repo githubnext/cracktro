@@ -70,7 +70,7 @@ window.CracktroDeck.slide({
       now = fnv(lines.map((line, i) => (i === k ? line.slice(0, cut) + ins + line.slice(cut + del.length) : line)));
     const list = h(
       "ol",
-      { class: "ct-vo-lines" },
+      { class: "ct-vo-lines", "data-cr-preview": "visual" },
       ...lines.map((line, i) =>
         h(
           "li",

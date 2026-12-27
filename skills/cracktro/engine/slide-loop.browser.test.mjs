@@ -63,6 +63,16 @@ for (const transport of ["transfer", "sab"]) test(`slide-local graphs isolate na
   const pose = await page.evaluate(() => CracktroDeck.deck().inspectGraph());
   assert.equal(pose.signals["--reveal"], .5);
   assert.ok(pose.revision > initial.revision && pose.observationRevision > initial.observationRevision);
+  await page.keyboard.press("i");
+  await page.locator('.stage[data-layout="spatial"]').waitFor();
+  await page.locator(".cr-layout").click();
+  await page.locator('.stage[data-layout="grid"]').waitFor();
+  assert.deepEqual(page.workers(), [firstWorker]);
+  const restored = await page.evaluate(() => CracktroDeck.deck().inspectGraph());
+  assert.equal(restored.paused, true);
+  assert.equal(restored.time, pose.time);
+  assert.equal(restored.signals["--dial"], 42);
+  assert.equal(await page.locator(".first").getAttribute("data-left"), null);
   await page.evaluate(() => {
     const deck = CracktroDeck.deck();
     deck.controlGraph("seek", 0);

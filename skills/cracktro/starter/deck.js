@@ -238,23 +238,23 @@
   /** @satisfies {Record<string, CracktroDeck.BandTemplate>} */
   const BANDS = {
     features: {
-      title: "Slides can answer back", subtitle: "Watch an idea take shape, then try a scene that responds to you.", id: "features", kicker: "Features",
+      title: "Slides can answer back", subtitle: "Watch an idea take shape, then try a scene that responds to you.", id: "features", kicker: "Features", icon: "branch",
       chapters: [["feature-demos", "Browse the demos"], ["feature-stage", "Watch a system run"], ["feature-simulators", "Choose a simulation engine"], ["feature-data-story", "Look closer at the evidence"], ["feature-city", "Try a scene yourself"]],
     },
     build: {
-      title: "Prompt it, ship the folder", subtitle: "Start with a question, refine the slides, then publish the same deck you preview.", id: "build-with-the-skill", kicker: "Build with the skill",
+      title: "Prompt it, ship the folder", subtitle: "Start with a question, refine the slides, then publish the same deck you preview.", id: "build-with-the-skill", kicker: "Build with the skill", icon: "package",
       chapters: [["prompt-the-skill", "Ask for a story"], ["data-driven-augmentation", "Refine what the audience sees"], ["preview-and-publish", "Ship what you preview"]],
     },
     cite: {
-      title: "Follow a claim to its source", subtitle: "Trace a finding from the paper to the code that measures it.", id: "cite-sources", kicker: "Cite sources",
+      title: "Follow a claim to its source", subtitle: "Trace a finding from the paper to the code that measures it.", id: "cite-sources", kicker: "Cite sources", icon: "file",
       chapters: [["citation-research", "Read the finding"], ["citation-software", "Check the evaluator"]],
     },
     move: {
-      title: "Read, skip or jump", subtitle: "Walk the story with the arrows, or go straight to a slide by name.", id: "navigate", kicker: "Navigate",
+      title: "Read, skip or jump", subtitle: "Walk the story with the arrows, or go straight to a slide by name.", id: "navigate", kicker: "Navigate", icon: "globe",
       chapters: [["bands-lines-and-columns", "→  Follow the talk"], ["columns-hold-examples", "↓  Detour into examples"], ["search-map-and-links", "G  Jump by name"]],
     },
     show: {
-      title: "Present with or without a host", subtitle: "Let the deck run, jump and point live, or switch to a reading view.", id: "present", kicker: "Present",
+      title: "Present with or without a host", subtitle: "Let the deck run, jump and point live, or switch to a reading view.", id: "present", kicker: "Present", icon: "star",
       chapters: [["kiosk-captions-and-voice", "Unattended booth"], ["draw-and-zoom", "Live room"], ["accessibility-reading-and-voice", "At your own pace"]],
     },
   };
@@ -448,14 +448,17 @@
     ...(window.CracktroDeck.skins.labpaper && { labpaper: window.CracktroDeck.skins.labpaper }),
     koka: window.CracktroDeck.skins.koka,
   };
+  /** @param {CracktroDeck.Slide} slide */
+  function graphFor(slide) {
+    if (!slide.tick && slide.el.querySelector(".cr-head > .kicker")) return entryGraph(slide.el);
+  }
+  graphFor.soundtrack = false;
   window.CracktroDeck.create({
     frameAnimations: true,
     width: W,
     height: H,
     css: css + engineeringLab.css + shaderPlateCSS,
-    graphFor(slide) {
-      if (!slide.tick && slide.el.querySelector(".cr-head > .kicker")) return entryGraph(slide.el);
-    },
+    graphFor,
     kit,
     themes: THEME,
     bands: BANDS,

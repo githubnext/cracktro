@@ -15,6 +15,9 @@ window.CracktroDeck.slide({
     .ct-ly-svg .lead { fill: none; stroke: #6e7681; stroke-width: 2; stroke-dasharray: 3 6; }
     .ct-ly-svg .ring { fill: none; stroke: color-mix(in srgb, var(--ac) 50%, #30363d); stroke-width: 6; }
     .ct-ly-svg .ring.tok { stroke-dasharray: 16 10; }
+    [data-cr-reframe] .ct-ly-svg .cr-reveal-future { opacity: 1; }
+    [data-cr-reframe] .ct-ly-svg .ring { stroke: var(--ac); stroke-width: 10; }
+    [data-cr-reframe] .ct-ly-svg g text { opacity: var(--cr-detail); }
     .ct-ly-svg .core { fill: #0d2118; stroke: var(--ac); stroke-width: 3; }
     .ct-ly-svg .core-t { font: 700 26px var(--mono); fill: #bfffd1; }
     .ct-ly-svg .flash { fill: none; stroke: var(--ac); stroke-width: 14; opacity: 0; }
@@ -36,7 +39,7 @@ window.CracktroDeck.slide({
       :is([data-step="4"], [data-step="5"]) .ct-ly-svg .flash:is(.in, .tok, .run, .out) { animation: none; opacity: .5; }
     }
   `,
-  build: ({ h, s, keys, head, em, at, steps }) => {
+  build: ({ h, s, keys, head, em, at, steps, preview }) => {
     // Centre (820, 272); input and output are the two halves of the outer ring (r 232), the token limit is the inner ring (r 156).
     const inArc = "M795.8 41.3 A232 232 0 0 0 795.8 502.7";
     const outArc = "M844.2 41.3 A232 232 0 0 1 844.2 502.7";
@@ -87,7 +90,7 @@ window.CracktroDeck.slide({
         "div",
         { class: "ct-demo ct-ly-board" },
         h("div", { class: "ct-demo-label" }, "Illustrative · one run, three layers"),
-        svg,
+        preview(svg, "visual", undefined, [.335, 0, .33, 1]),
         at(5, h("p", { class: "ct-note ct-ly-note" }, keys("Q"), h("span", {}, "stops the motion; the labelled layers still tell the story.")))
       )
     );

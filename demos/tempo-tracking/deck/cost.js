@@ -10,7 +10,7 @@ window.CracktroDeck.slide({
     .budget .small { font:25px ui-monospace,monospace; fill:var(--muted); }
     .budget-answer { font-size:34px; font-weight:680; color:var(--teal); }
   `,
-  build: ({ classLabels, h, s, hbib, frame, stepper, showMath, chart, button }) => {
+  build: ({ classLabels, h, s, hbib, preview, frame, stepper, showMath, chart, button }) => {
     const rows = {
       RNN: [[20,11520,33280], [82,5617,8343]],
       GMM: [[18,133200,376800], [35,26716,41708]],
@@ -88,6 +88,7 @@ window.CracktroDeck.slide({
       art.setAttribute("aria-label",`${key}, ${k} frames. ${summary}`);
       result.replaceChildren(h("span",{class:"tempo-enter"},`About 1 check for every ${lanes} before: ${format((pair[0][2]-pair[1][2])*k)} fewer checks. That’s a count, not a stopwatch.`));
     }
+    preview(art, "visual");
     const el = frame("Search budget  /  Table 1","More tempos, fewer moves to check",
       "Each tick is a tempo choice. Why does the longer list need fewer strips of work?",
       h("div",{},controls,art,result),

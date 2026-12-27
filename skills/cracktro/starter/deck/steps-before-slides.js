@@ -23,6 +23,7 @@ window.CracktroDeck.slide({
     .ct-sbs-film .current .ct-sbs-f { border-color: var(--ac); box-shadow: 0 0 0 5px color-mix(in srgb, var(--ac) 30%, transparent); }
     .ct-sbs-film > div { --cr-tween: opacity .45s; }
     .ct-sbs-film .future { opacity: 0; }
+    .ct-sbs[data-cr-reframe] .ct-sbs-film > div.future { opacity: 1; }
     .ct-sbs-film .skipped .ct-sbs-f { border-style: dashed; background: transparent; opacity: .35; }
     .ct-sbs-trial { display: flex; align-items: center; gap: 16px; margin-top: 36px; font: 500 24px/1.4 var(--mono); }
     .ct-sbs-trial button { color: #f0f6fc; font: inherit; padding: 10px 16px; background: #151b23; border: 2px solid var(--ac); border-radius: 10px; cursor: pointer; }
@@ -58,6 +59,7 @@ window.CracktroDeck.slide({
       );
     const frame = f => h("div", {}, f, h("span", {}));
     const frames = [0, 1, 2].map(i => frame(mini(i)));
+    for (const frame of frames) frame.setAttribute("data-cr-preview", "visual");
     frames.push(frame(h("div", { class: "ct-sbs-f next" }, h("b", {}, "Next slide"))));
     const arrows = ["true", "true", "false"].map(answer => h("div", { class: "ct-sbs-go" }, kbd("→"), h("b", {}, answer)));
     const curve = s("path", { class: "ln", pathLength: 1 });

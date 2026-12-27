@@ -1,7 +1,10 @@
 // Agents propose, a person decides: work fans out to three agents, rejoins at a maintainer and ends with a decision (CSS in .ct-flow-*).
 window.CracktroDeck.slide({
   id: "feature-sound-and-skins",
-  build: ({ h, s, head, em, steps }) => {
+  css: `
+    [data-cr-reframe] .ct-flow-svg .cr-reveal-future { opacity: 1; }
+  `,
+  build: ({ h, s, head, em, steps, preview }) => {
     // CracktroDeck.aw draws agentic workflow nodes: engine discs (aw.agent) and mascot people (aw.maintainer).
     const { aw } = window.CracktroDeck;
     /** @type {{ y: number, engine: CracktroDeck.Engine, task: string, result: string, decision: string, back?: boolean }[]} */
@@ -71,7 +74,8 @@ window.CracktroDeck.slide({
       "section",
       { class: "slide ct features" },
       head("Features · animated flow", ["Agents propose, ", em("a person decides")], "An illustrative run; press → to follow the work."),
-      h("div", { class: "ct-demo ct-flow-board" }, h("div", { class: "ct-demo-label" }, "Illustrative · one scheduled run"), svg)
+      h("div", { class: "ct-demo ct-flow-board" }, h("div", { class: "ct-demo-label" }, "Illustrative · one scheduled run"),
+        preview(svg, "visual", undefined, [.20, 0, .48, 1]))
     );
     const paint = () => svg.setAttribute("aria-label", aria[Number(el.dataset.step)]);
     const st = steps(el, 4, { onStep: paint });

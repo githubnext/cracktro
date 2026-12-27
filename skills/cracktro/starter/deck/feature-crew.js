@@ -6,13 +6,14 @@ window.CracktroDeck.slide({
     .ct-crw [data-g], .ct-crw .cw-key { --cr-tween: filter .6s ease; }
     .ct-crw:is([data-step="0"]) [data-g="1"], .ct-crw:is([data-step="0"], [data-step="1"]) [data-g="2"], .ct-crw:not([data-step="3"]) .cw-key { filter: opacity(0) blur(6px); pointer-events: none; }
     .ct-crw[data-step="2"] [data-g="2"] .cw-host { box-shadow: 0 0 0 2px var(--ac), 0 0 26px -4px var(--ac); }
+    .ct-crw[data-cr-reframe] .cw-b[data-g="2"] { filter: none; transform: none !important; }
     .ct-crw-note { margin: 0; font: 600 30px/1.2 var(--sans); color: #c9d1d9; }
     .ct-crw-note b { color: var(--ac); font-weight: 700; }
     .ct-crw-note > span { display: none; }
     ${[0, 1, 2, 3].map(k => `.ct-crw[data-step="${k}"] .ct-crw-note > [data-s="${k}"]`).join(", ")} { display: inline; }
     @media (prefers-reduced-motion: reduce) { .ct-crw [data-g], .ct-crw .cw-key { --cr-tween: none; } }
   `,
-  build: ({ h, head, em, steps }) => {
+  build: ({ h, head, em, steps, preview }) => {
     const { aw } = window.CracktroDeck;
     const RING = { code: "#4493f8", docs: "#d2a8ff", reviews: "#ffa657" };
     /** @type {CracktroDeck.AwCrewGroup[]} */
@@ -43,6 +44,10 @@ window.CracktroDeck.slide({
       if (kid.classList.contains("cw-b")) bubbles.push({ el: kid, work: kid.style.getPropertyValue("--ring"), c: groups[g].color });
     }
     crew.el.setAttribute("role", "img");
+    const agents = crew.el.querySelectorAll('.cw-b[data-g="2"] .cw-face');
+    agents.forEach((face, i) => {
+      if (face instanceof HTMLElement) preview(face, "visual", [.035 + i * .32, .34, .29, .58]);
+    });
     const beats = [
       ["One maintainer: ", h("b", {}, "1 person"), "."],
       ["The community joins: ", h("b", {}, "2 people"), "."],

@@ -82,7 +82,7 @@ window.CracktroDeck.slide({
     html.motion-off .fl-root *, .fl-root.cr-still * { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
     @media (prefers-reduced-motion: reduce) { .fl-root * { animation: none !important; } }
   `,
-  build({ hbib, h, s, stepper, frame }) {
+  build({ preview, hbib, h, s, stepper, frame }) {
     const ret = "M1090 360 H1092 Q1110 360 1110 378 V452 Q1110 470 1092 470 H48 Q30 470 30 452 V372";
     const person = (x, y, cls = "fl-person") => s("g", { class: cls, transform: `translate(${x} ${y})` },
       s("circle", { cx: 0, cy: -16, r: 7 }), s("path", { d: "M-10 6 Q-10 -6 0 -6 Q10 -6 10 6 Z" }));
@@ -147,6 +147,7 @@ window.CracktroDeck.slide({
       "aria-label": "A CI road forks: a dashed new branch climbs to new CI; the old branch is a groove to the old CI with a cart in it and a return loop labelled each payoff feeds more use. Four payoffs appear one at a time, and each makes the groove deeper and darker, sinks the cart lower and lifts the new road further away: pipes bolted between teams, add-ons stacked on the old CI, practice polishing the groove smooth, and teams following a signpost to the old CI. Fog then veils the new road; the groove does not deepen and fog adds no loop." },
       ...scene, ...pays, fogG);
 
+    preview(svg, "visual");
     const el = frame("Self-reinforcing mechanisms · PDF pp. 10–13", "Four payoffs each wear the old CI\u2019s rut deeper",
       "Any one payoff feeds more use and digs the rut; they often combine (p. 12).",
       svg,

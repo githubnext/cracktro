@@ -68,6 +68,9 @@ window.CracktroDeck.slide({
       margin:16px 0 0; padding-top:12px; border-top:1px solid var(--lc-line);
       color:var(--lc-ink); font-size:22px; font-weight:700; line-height:1.22;
     }
+    .slide[data-cr-reframe] :is(.lc-bes-record, .lc-bes-branches, .lc-bes-boundary) { opacity:1; transform:none; }
+    .slide[data-cr-reframe] :is(.lc-bes-token, .lc-bes-gate) { transform:none; }
+    .slide[data-cr-reframe] .lc-bes-fork path { stroke-dashoffset:0; }
   `,
   build({ h, s, stepper, lcFrame, lcReadout }) {
     const signal = (label, stopped = false) => h("div", { class: "lc-bes-signal" },

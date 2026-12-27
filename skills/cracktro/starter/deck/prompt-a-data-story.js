@@ -139,7 +139,7 @@ window.CracktroDeck.slide({
           { class: "ct-pds-out" },
           h("div", { class: "ct-pds-name" }, h("span", { class: "ct-pds-tag" }, "TOPIC"), h("b", {}, "Run times"), h("small", {}, "names the data")),
           h("div", {},
-            h("div", { class: "ct-pds-bars", "data-cr-chart": "", "aria-hidden": "true" },
+            h("div", { class: "ct-pds-bars", "data-cr-chart": "", "data-cr-preview": "visual", "aria-hidden": "true" },
               runDurations.map((m, i) => h("span", { ...mark, "--ct-delay": `${i * 50}ms`, style: { height: `${(m / max) * 100}%` } }))),
             h("div", { class: "ct-pds-axis" }, "minutes per run")),
         ),

@@ -949,7 +949,7 @@
 .sky-scene.cr-still *, html.motion-off .sky-scene * {transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.sky-scene *{transition:none!important;animation:none!important}}
 `;
-  const kit = ({ h, s, stepper }) => {
+  const kit = ({ h, s, stepper, preview }) => {
     const el = (tag, key, attrs = {}) => h(tag, { ...attrs, "data-i18n": key }, copy[key]);
     const label = (y, key, cls = "", x = 380) => s("text", { x, y, class: cls, "data-i18n": key }, copy[key]);
     const glyph = (x, y, size, fill) =>
@@ -1207,19 +1207,19 @@
         "section",
         { class: "slide sky-scene", "data-story": id, "data-slide-id": id },
         h("div", { class: "sky-head" }, el("div", "subject", { class: "sky-logo" }), language),
-        h(
+        preview(h(
           "div",
           { class: "sky-art", role: "img", "data-i18n-aria-label": id + ".alt", "aria-label": copy[id + ".alt"] },
           drawing,
           id === "limits" ? h("div", { class: "sky-axis" }, el("span", "light"), el("span", "heavy")) : null,
           id === "warm" ? el("div", "schematic", { class: "sky-note" }) : null,
           id === "limits" ? el("div", "logscale", { class: "sky-note" }) : null,
-        ),
+        ), "visual", [0.04, 0.33, 0.92, 0.64]),
         h(
           "div",
           { class: "sky-copy" },
           h("div", { class: "sky-kicker" }, `0${index + 1}  /  `, el("span", id + ".tag")),
-          el(index ? "h2" : "h1", id + ".heading"),
+          preview(el(index ? "h2" : "h1", id + ".heading"), "title", [0.05, 0.04, 0.9, 0.27]),
           h("div", { class: "sky-prose", "aria-live": "polite" }, prompt, answer),
           proof(id),
           h("div", { class: "sky-nav" }, index ? previous : null, advance),

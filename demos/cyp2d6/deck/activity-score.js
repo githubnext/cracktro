@@ -13,7 +13,7 @@ window.CracktroDeck.slide({
     .as-note b { color:var(--verm-ink); }
     .as-live { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   `,
-  build({ h, s, stepper, cypHead, cypFoot, cypGlide }) {
+  build({ h, s, stepper, preview, cypHead, cypFoot, cypGlide }) {
     const alleles = [
       ["*1", 1, "normal"], ["*2", 1, "normal"], ["*1×2", 2, "duplicated normal"],
       ["*41", 0.5, "decreased"], ["*10", 0.25, "decreased"], ["*4", 0, "no function"], ["*5", 0, "deleted"],
@@ -93,7 +93,7 @@ window.CracktroDeck.slide({
         "Add the allele values; the sum picks the zone. Normal 1, decreased 0.25 or 0.5, none 0."),
       h("div", { class:"as-body" },
         h("div", { class:"as-pick" }, c1.el, c2.el),
-        ruler, note, status),
+        preview(ruler, "visual"), note, status),
       cypFoot(h, "Zones: PM AS = 0 · IM 0 < AS < 1.25 · NM 1.25 ≤ AS ≤ 2.25 · UM AS > 2.25 · CPIC–DPWG consensus"));
     const nav = stepper(1, { el,
       onStep(i) {

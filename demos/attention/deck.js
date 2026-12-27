@@ -72,6 +72,18 @@
       mechanism: ["The mechanism", "From a query to a weighted conversation", "mechanism"],
       evidence: ["The evidence", "A new architecture changes the balance", "evidence"]
     },
+    spatial: {
+      composition: "authored",
+      bands: { mechanism: { panelsPerSpread: 3 } },
+      panels: {
+        mechanism: { box: [0, 0, 1] },
+        bottleneck: { box: [1.055, 0, .48] },
+        attention: { box: [1.055, .52, .48] },
+        evidence: { box: [0, 0, 1] },
+        "wmt-results": { box: [1.055, 0, .48] },
+        tradeoffs: { box: [1.055, .52, .48] },
+      },
+    },
     last: "finale",
     type: {
       sans: '"Mona Sans", -apple-system, "Segoe UI", sans-serif',

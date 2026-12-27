@@ -55,7 +55,7 @@
       .cr-still .ul-art *, html.motion-off .ul-art * { --cr-tween: none !important; animation: none !important; }
       @media (prefers-reduced-motion: reduce) { .ul-art * { --cr-tween: none !important; animation: none !important; } }
     `,
-    build({ h, hbib, s, stepper, frame }) {
+    build({ preview, h, hbib, s, stepper, frame }) {
       const LETTERS = ["A", "B", "C", "D", "E"];
       const t = (x, y, label, size, cls = "", extra = {}) => s("text", { x, y, class: cls, style: `font-size:${size}px`, ...extra }, label);
       const pct = v => `${Math.round(v * 100)}%`;
@@ -315,6 +315,7 @@
         "An entrant E with three times the pick weight arrives at adopter 120 under strong feedback. It wins 0 percent of the 120 later adopters in all six seeds.",
         "Weak feedback, seed 7, with the entrant: nothing locks in, leader C ends at 27 percent, and E wins 20 percent of later adopters, 13 to 26 percent across six seeds. The strong-feedback trace stays ghosted on the same scale.",
       ];
+      preview(art, "visual");
       const el = frame("Synthetic experiment · urn lab", "Strong feedback: history, not quality, picks the winner",
         LEAD,
         h("div", { class: "ul-wrap" }, art, controls, result),

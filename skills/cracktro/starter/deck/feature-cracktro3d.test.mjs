@@ -20,7 +20,7 @@ test("the 3D showcase lights the turn, separates three readable grids, and rewin
       tag, attrs, children, setAttribute(name, value) { attrs[name] = value; },
     });
     const slide = module.build({
-      h: element, s: element,
+      h: element, s: element, preview: node => node,
       steps(el, count, { onStep }) { step = onStep; return {}; },
     });
     const { graph, tracks } = graphDocuments(slide.graph);

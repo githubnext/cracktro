@@ -17,7 +17,7 @@ window.CracktroDeck.slide({
     @keyframes ph-hit { from { transform:scale(0); } }
     .cr-still .ph-hit, .motion-off .ph-hit { animation:none; }
   `,
-  build({ h, s, stepper, cypHead, cypFoot, cypGlide, sample }) {
+  build({ h, s, stepper, preview, cypHead, cypFoot, cypGlide, sample }) {
     const L = 120, R = 800, YA = 130, YB = 270, NX = 690;
     const marks = [240, 380, 530];
     const mono = { "font-family":"ui-monospace,Menlo,monospace", "font-weight":700 };
@@ -63,7 +63,7 @@ window.CracktroDeck.slide({
     const el = h("section", { class:"slide cyp" },
       cypHead(h, "Figure 5 · phasing", "Only phasing tells *4 from a new allele.",
         "Short reads see four heterozygous SNVs, but not which copy holds the new one."),
-      h("div", { class:"ph-body" }, svg),
+      h("div", { class:"ph-body" }, preview(svg, "visual")),
       cypFoot(h, "Illustrative sample · the review requires experimental phasing for new allele definitions · Figure 5C"));
     const nav = stepper(2, { el,
       onStep(i) { cis.show(i >= 1); trans.show(i >= 2); },

@@ -29,6 +29,7 @@ function preparePreview(dir) {
   const { metadata, order } = inspectBands(dir, loadSlides(join(dir, "slides.md")));
   const arcs = {
     intro: "Introduce the deck and invite the audience to explore.",
+    title: "Introduce the deck and invite the audience to explore.",
     story: "Move from the chapter question to a worked example.",
     finale: "Turn the example into a next step for the audience.",
   };

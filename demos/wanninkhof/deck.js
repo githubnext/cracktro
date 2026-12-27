@@ -74,11 +74,13 @@
     @keyframes gust-lift { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes gust-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     .gust.cr-still :is(.draw,.reveal,.bar,.grow,.rotate-flow,.rotate-flow path) { animation: none; --cr-tween: none; }
+    /* Spread panels that aren't playing show finished ink; opening a panel replays its entry. */
+    .gust[data-cr-reframe]:not(.active, .leaving) :is(.draw,.reveal,.grow) { animation-delay: -60s; }
     @media (prefers-reduced-motion: reduce) {
       .gust :is(.draw,.reveal,.bar,.grow,.rotate-flow,.rotate-flow path) { animation: none; --cr-tween: none; }
     }
   `;
-  const kit = ({ h, s, stepper }) => {
+  const kit = ({ h, s, stepper, preview }) => {
     const text = (x, y, value, cls = "", anchor = "start") =>
       s("text", { x, y, class: cls, "text-anchor": anchor }, value);
     const label = (x, y, value, cls = "", anchor = "start") => text(x, y, value, `label ${cls}`, anchor);
@@ -108,10 +110,12 @@
       }).join("");
       return { x, y, axes, curve };
     };
-    const slide = ({ tag, title, lead, visual, controls, source, steps = [], onStep }) => {
+    // `focus` frames part of the visual in spatial panels; pass `preview: false` to annotate it yourself.
+    const slide = ({ tag, title, lead, visual, controls, source, steps = [], onStep, focus, preview: framed = true }) => {
+      if (framed) preview(visual, "visual", undefined, focus);
       const frame = frameArt(visual);
       const el = h("section", { class: "slide gust" },
-        h("p", { class: "tag" }, tag), h("div", {}, h("h2", {}, title), h("p", { class: "lead" }, lead)),
+        h("p", { class: "tag" }, tag), h("div", {}, preview(h("h2", {}, title), "title"), h("p", { class: "lead" }, lead)),
         controls ? h("div", { class: "lab" }, frame, controls) : frame, h("p", { class: "source" }, source));
       const layers = [...el.querySelectorAll(".show")];
       const ct = stepper(steps.length, {

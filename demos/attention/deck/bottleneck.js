@@ -25,7 +25,7 @@ window.CracktroDeck.slide({
     .still .bottleneck-slide .dependency, .motion-off .bottleneck-slide .dependency { animation:none; }
     @media (prefers-reduced-motion:reduce) { .bottleneck-slide .dependency { animation:none; } }
   `,
-  build: ({ h, s, stepper, uid, url }) => {
+  build: ({ h, s, stepper, uid, url, preview }) => {
     const blue = "#61dafb", gold = "#ffd166", white = "#edf8ff", muted = "#cbe0ea";
     const text = (x, y, value, size = 25, fill = white, weight = 600, anchor = "start") =>
       s("text", { x, y, fill, "font-size":size, "font-weight":weight, "text-anchor":anchor }, value);
@@ -80,9 +80,10 @@ window.CracktroDeck.slide({
     buttons.forEach((button, i) => button.addEventListener("click", () => { count = [4, 6][i]; paint(); }));
     const el = h("section", { class:"slide attention bottleneck-slide" },
       h("p", { class:"kicker" }, "Paths to context"),
-      h("h2", {}, "Recurrence serializes the path to context"),
+      preview(h("h2", {}, "Recurrence serializes the path to context"), "title", [.05, .05, .90, .28]),
       h("div", { class:"comparison-controls" }, h("span", {}, "Compare sequence lengths:"), ...buttons),
-      h("div", { class:"comparison-stage" }, stage));
+      h("div", { class:"comparison-stage" },
+        preview(stage, "visual", [.04, .36, .92, .59], [.23, .18, .75, .67])));
     paint();
     return {
       group:"mechanism", stepNav:true, el,

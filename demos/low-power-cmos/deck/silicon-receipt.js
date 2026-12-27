@@ -51,10 +51,10 @@ window.CracktroDeck.slide({
       chart("power", "POWER / BASIC", 918, 395, [0, .25, .5, .75, 1], 2, "mint"),
     ], "0 0 1440 470");
 
-    const scene = frame({
+    const { el, enter, onNext, onPrev, still, steps, stepNav } = frame({
       kicker: "ARCHITECTURE / 02",
       title: "What did lower voltage cost in area?",
-      lead, visual,
+      lead, visual, focus: [0, 0, .62, .62],
       source: [hbib("chandrakasan-1992", "TABLE II, P. 481"), " · 2 µm PROCESS · SAME THROUGHPUT · LAYOUT CALCULATIONS, NOT CHIP POWER MEASUREMENTS"],
       steps: descriptions.slice(1),
       onStep(n) {
@@ -63,7 +63,7 @@ window.CracktroDeck.slide({
       },
     });
     return {
-      ...scene,
+      el, enter, onNext, onPrev, still, steps, stepNav,
       notes: "What: Compare each layout with the 5 V baseline at the same throughput. These are layout-based calculations in a 2 µm process, not measured chip power.\nWhy: The two 2.9 V layouts separate the cost of the architecture from the voltage: pipeline costs 1.3× area versus 3.4× for parallel, while power is 0.39× versus 0.36×. The combined layout spends 3.7× area to reach 0.20× power at 2.0 V.\nWhen: Once the trade is clear, ask what happens if the voltage keeps falling.",
       group: "Architecture",
     };

@@ -43,6 +43,7 @@ test("calculator announces the computed score and phenotype after allele changes
     h: create,
     s: create,
     stepper: (_count, { onStep }) => ({ onStep }),
+    preview: node => node,
     cypHead: () => create("header"),
     cypFoot: () => create("footer"),
     cypGlide: () => {},

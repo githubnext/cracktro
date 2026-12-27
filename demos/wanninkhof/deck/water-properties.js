@@ -55,7 +55,7 @@ window.CracktroDeck.slide({
       ]),
     ]);
     return { ...slide({
-      tag: "08 / Transfer to another setting", title, lead, visual,
+      tag: "08 / Transfer to another setting", title, lead, visual, focus: [0, .08, .72, .84],
       source: [hbib("wanninkhof-1992", "WANNINKHOF 1992"), " · SYNTHETIC CASES · EQ. 3 · APPENDIX A1 (SCHMIDT) · A2 (SOLUBILITY)"],
       steps: ["Use the transfer velocity for your water type, then multiply by solubility and the CO₂ pressure gap. The gap’s sign sets direction."],
       onStep(n) {

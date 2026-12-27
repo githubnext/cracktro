@@ -23,7 +23,7 @@ window.CracktroDeck.slide({
       .finale-stage :is([data-beat].active, [data-beat].active [data-cr-chart-mark]) { animation:none; }
     }
   `,
-  build:({h,s,stepper,uid,url})=>{
+  build:({h,s,stepper,uid,url,preview})=>{
     const blue="#61dafb", gold="#ffd166", white="#edf8ff", muted="#cbe0ea";
     const text=(x,y,label,size=27,fill=white,weight=600,anchor="start")=>
       s("text",{x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":anchor},label);
@@ -65,8 +65,8 @@ window.CracktroDeck.slide({
         text(880,647,"your quality target within latency and memory limits.",25,white,700)));
     const el=h("section",{class:"slide attention finale-slide"},
       h("p",{class:"kicker"},"Transfer"),
-      h("h2",{},"Direct paths stay short; the pairwise grid grows"),
-      h("div",{class:"finale-stage"},stage));
+      preview(h("h2",{},"Direct paths stay short; the pairwise grid grows"), "title", [.05, .05, .90, .25]),
+      h("div",{class:"finale-stage"},preview(stage, "visual", [.04, .32, .92, .64])));
     const descriptions=[
       "The one-hop path stays fixed as the dense unmasked score grid adds forty-eight cells around the outlined original sixteen, for sixty-four possible pairs.",
       "Use the shortest context that meets your quality target within latency and memory limits."

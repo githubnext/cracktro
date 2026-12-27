@@ -24,7 +24,7 @@ window.CracktroDeck.slide({
       head("Cite sources · research", ["A citation can ", em("leave gaps")], "How often did the best models in the ALCE study lack complete citation support on ELI5?"),
       h("div", { class: "ct-cols" },
         h("div", { class: "ct-body" },
-          h("strong", { class: "ct-citation-stat" }, "50%"),
+          h("strong", { class: "ct-citation-stat", "data-cr-preview": "visual" }, "50%"),
           h("p", { class: "ct-citation-finding" }, "Half the time, the sources didn’t back up the whole answer."),
           h("p", { class: "ct-note" }, "Missing support doesn’t mean the answer was false.")),
         h("div", { class: "ct-body" },

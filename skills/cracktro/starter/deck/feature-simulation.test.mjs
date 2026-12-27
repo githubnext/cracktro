@@ -8,7 +8,7 @@ globalThis.window = { CracktroDeck: { slide(value) { definition = value; } } };
 await import("./feature-simulation.js");
 
 function starter(step = 0, withSim = true) {
-  let spec, panel;
+  let panel;
   const metrics = [], paths = [];
   const element = (tag, attrs = {}, ...children) => {
     const el = {
@@ -25,17 +25,16 @@ function starter(step = 0, withSim = true) {
   globalThis.document = { createElement: element, createElementNS: (_, tag) => element(tag) };
   window.CracktroSim = withSim ? {
     pipeline: CracktroSim.pipeline,
-    attach(slide, options) { spec = options; return slide; },
     async knobs() { return { ...kit, panel(options) { return panel = kit.panel(options); } }; },
   } : undefined;
   const slide = definition.build({
-    h: element, s: element, head: () => element("header"), em: text => text,
+    h: element, s: element, head: () => element("header"), em: text => text, entryGraph: () => ({}),
     steps: (el, _, { onStep }) => ({
       enter: onStep,
       onNext() { el.dataset.step = String(++step); onStep(); },
     }),
   });
-  return { slide, spec, metrics, paths, get panel() { return panel; } };
+  return { slide, spec: slide.graph?.sim, metrics, paths, get panel() { return panel; } };
 }
 
 async function run(t, step) {

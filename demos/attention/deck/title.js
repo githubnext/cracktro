@@ -21,7 +21,7 @@ window.CracktroDeck.slide({
     :is(.still,.cr-still,.motion-off) .title-race .race-path { animation:none; }
     @media (prefers-reduced-motion:reduce) { .title-race .race-path { animation:none; } }
   `,
-  build: ({ h, hbib, s, uid, url, TITLE }) => {
+  build: ({ h, hbib, s, uid, url, TITLE, preview }) => {
     const cyan = "#61dafb", gold = "#ffd166", ink = "#edf8ff";
     const text = (x, y, label, size, fill, anchor = "start") =>
       s("text", { x, y, fill, "font-size":size, "font-weight":750, "text-anchor":anchor }, label);
@@ -55,8 +55,8 @@ window.CracktroDeck.slide({
       notes:"What: Between two positions, self-attention replaces a relay of recurrent updates with one direct link.\nWhy: Crossing fewer intermediate positions does not mean the decoder writes all output tokens at once.\nWhen: Open with the shortcut, then ask what the recurrent model has to wait for.",
       el:h("section", { class:"slide attention att-title title-race" },
         h("p", { class:"kicker" }, "A Transformer paper walkthrough"),
-        h("h1", {}, "Self-attention skips the relay race"),
-        h("div", { class:"race-stage", "data-cr-chart":"" }, diagram),
+        preview(h("h1", {}, "Self-attention skips the relay race"), "title", [.06, .07, .88, .24]),
+        preview(h("div", { class:"race-stage", "data-cr-chart":"" }, diagram), "visual", [.04, .34, .92, .60]),
         h("p", { class:"paper" }, hbib("transformer-paper", TITLE), " · Vaswani et al. · NeurIPS 2017 · arXiv:1706.03762v7")),
     };
   },

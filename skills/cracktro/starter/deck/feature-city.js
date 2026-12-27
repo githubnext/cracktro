@@ -18,7 +18,8 @@
         { id: "issue-29", title: "Search ignores labels", state: "closed", labels: ["synthetic"] },
         { id: "issue-31", title: "Add a quick start", state: "open", assignee: "mona", labels: ["docs"] },
         { id: "issue-33", title: "Keyboard focus is lost after search", state: "open", labels: ["bug"] },
-        ...(step >= 1 ? [{ id: "issue-34", title: "Dark mode flickers on load", state: step === 4 ? "closed" : "open", assignee: step >= 2 ? "copilot" : undefined, labels: ["bug"] }] : []),
+        // The scripted "assigned" flow below owns the handoff. An engine assignee spawns a second coder that outlives a rewind.
+        ...(step >= 1 ? [{ id: "issue-34", title: "Dark mode flickers on load", state: step === 4 ? "closed" : "open", labels: ["bug"] }] : []),
       ],
       pulls: [
         { id: "pull-30", title: "Match labels in search", state: "merged", size: 120, checks: "success", review: "approved", author: "ducky", closes: "issue-29", feature: "feat-search", health: 88 },
@@ -83,9 +84,11 @@
     .ct-city-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     body.light .ct-city-wait { color: #59636e; }
     .ct-city-wait[hidden] { display: none; }
+    .ct-city .kicker svg { width: 54px; height: 40px; margin-right: 16px; vertical-align: middle; }
     .ct-city-active .cr-dots { display: none; }
+    body.light.ct-city-active .cr-repotown-backdrop { --city-bg: #f6f8fa; --city-fg: #1f2328; --ui-fg: #59636e; --ui-line: #d1d9e0; --ui-accent: #1a7f37; }
   `,
-    build: ({ h, head, em, steps }) => {
+    build: ({ h, s, head, em, steps }) => {
       const wait = h("p", { class: "ct-city-wait", role: "status" }, "Building the city…");
       const host = h("div", { class: "ct-city-host" }, wait);
       const beats = [
@@ -97,7 +100,19 @@
       ];
       const note = h("p", { class: "ct-city-note" }, beats.map((beat, i) =>
         h("span", { class: "ct-mark-enter", "data-cr-chart-mark": "", "data-s": String(i) }, ...beat)));
-      const header = head("Features · Repotown", ["Your repo is a ", em("city")]);
+      const town = state(0);
+      const skyline = s("svg", { viewBox: "0 0 112 84", fill: "none", stroke: "var(--ac)", "stroke-width": 2,
+        "aria-hidden": "true", "data-cr-preview": "visual" },
+        s("path", { d: "M4 54 56 28 108 54 56 80Z", fill: "var(--surface)" }),
+        town.features.map(({ id }, i) => {
+          const floors = town.pulls.filter(p => p.feature === id).length;
+          const h = 12 + floors * 10;
+          return s("g", { transform: `translate(${16 + i * 42} 50)` },
+            s("path", { d: `M0 0v-${h}l18-9 18 9v${h}l-18 9Z`, fill: "var(--surface)" }),
+            s("path", { d: `M0 -${h}l18 9 18-9M18 ${9 - h}V9` }),
+            Array.from({ length: floors }, (_, n) => s("path", { d: `M0 -${10 + 10 * n}l18 9 18-9` })));
+        }));
+      const header = head([skyline, h("span", {}, "Features · Repotown")], ["Your repo is a ", em("city")]);
       const cap = h("div", { class: "ct-city-cap" }, note);
       const board = h("div", { class: "ct-city-board", "data-cr-chart": "" }, host, cap);
       const el = h("section", { class: "slide ct features ct-city" }, board, header);
@@ -109,8 +124,9 @@
         if (!viewer) return;
         viewer.update(state(step));
         const id = FOCUS[step];
-        if (id) viewer.select(id);
-        else { viewer.select(null); viewer.fit(); }
+        viewer.select(id);
+        if (!id) viewer.fit();
+        else if (city.zen) viewer.focus(id);
       };
       const st = steps(el, STORY, { onStep: (/** @type {number} */ i) => active && show(i) });
       const enter = async () => {
@@ -118,8 +134,9 @@
           id: "feature-city",
           embed: true,
           backdrop: true,
-          // Fits keep the city clear of the floating header and step caption (both in the scaled slide).
-          inset: (/** @type {DOMRect} */ r) => ({ top: header.getBoundingClientRect().bottom - r.top + 12, bottom: r.bottom - cap.getBoundingClientRect().top + 12 }),
+          zen: true,
+          // Reserve the caption band even if the slide is still a small spread preview at mount.
+          inset: (/** @type {DOMRect} */ r) => ({ bottom: r.height * .2 }),
           title: "octo-org/hello-city (synthetic)",
           data: () => state(Number(el.dataset.step) || 0),
         });
@@ -146,7 +163,7 @@
         group: "features",
         key: "city",
         notes:
-          "What: A SYNTHETIC repository drawn as an isometric city by the pinned Repotown release: issues are zoned plots, features are buildings whose floors are their pull requests (a draft floor is a wireframe, a merged one is occupied, an unapproved one is blocked behind a barrier, and cracked walls and a red health bar over the building show low health), standalone pull requests are towers whose height follows the lines changed, Actions runs are factories, agentic workflows are agent factories marked with their engine, trigger and safe outputs, and the default branch is the central plaza. Every building carries the GitHub Octicon and state colour for what it is: green open, purple merged or closed as completed, red failing, gray draft. Mona (maintainer) and Ducky (contributor) walk between the lots they work on, and packets glide along the roads for each human or agent hand-off. Each step advances one story: Ducky files issue-34; a Copilot coding-agent factory picks it up and opens draft pull-35 as a floor of the Dark mode building; CI fails and the Claude CI doctor investigates; Mona approves and merges, the floor is occupied, the issue closes and Pages redeploys main. None of it is a real repository, person or run.\nWhy: Repository state is usually a stack of lists; as a city, the busy lots, the failures and who is working where read at a glance, and the same view can be fed from gh for a real repository.\nWhen: Press → for each step and ← to step back; once the city has focus, drag to pan, scroll or + and - to zoom, R rotates, 0 fits, click a building to select it (and open its editor where it has one), Ctrl/Cmd-click it for its details, and press f to show the city's own panels full screen. ⌘/Alt+→ skips to the next slide.",
+          "What: A SYNTHETIC repository drawn as an isometric city by the pinned Repotown release: issues are zoned plots, features are buildings whose floors are their pull requests (a draft floor is a wireframe, a merged one is occupied, an unapproved one is blocked behind a barrier, and cracked walls and a red health bar over the building show low health), standalone pull requests are towers whose height follows the lines changed, Actions runs are factories, agentic workflows are agent factories marked with their engine, trigger and safe outputs, and the default branch is the central plaza. Every building carries the GitHub Octicon and state colour for what it is: green open, purple merged or closed as completed, red failing, gray draft. Mona (maintainer) and Ducky (contributor) walk between the lots they work on, and packets glide along the roads for each human or agent hand-off. Each step advances one story: Ducky files issue-34; a Copilot coding-agent factory picks it up and opens draft pull-35 as a floor of the Dark mode building; CI fails and the Claude CI doctor investigates; Mona approves and merges, the floor is occupied, the issue closes and Pages redeploys main. None of it is a real repository, person or run.\nWhy: Repository state is usually a stack of lists; as a city, the busy lots, the failures and who is working where read at a glance, and the same view can be fed from gh for a real repository.\nWhen: Press → or ← to follow the story in Zen mode. Press Z or choose Exit Zen to explore, then Z to return. Drag to pan, scroll or + and - to zoom, R rotates, 0 fits, click a building to select it (and open its editor where it has one), Ctrl/Cmd-click it for its details, and press F with the city focused to toggle full screen. ⌘/Alt+→ skips to the next slide.",
         el,
         enter(/** @type {number | undefined} */ dir) {
           active = true;
@@ -162,6 +179,7 @@
         steps: st.steps,
         // The focused city keeps ←/→ for panning, so the deck dock shows step buttons.
         stepNav: true,
+        onKey: (/** @type {KeyboardEvent} */ event) => city?.onKey(event),
         onNext: st.onNext,
         onPrev: st.onPrev,
       };

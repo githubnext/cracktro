@@ -62,7 +62,7 @@ window.CracktroDeck.slide({
     .motion-off .tl-grow, .motion-off .tl-flow, .motion-off .tl-draw { animation:none; stroke-dasharray:none; }
     .motion-off .tl-link { stroke-dasharray:9 7; }
   `,
-  build: ({ h, uid, url, frame, stepper }) => {
+  build: ({ h, uid, url, frame, stepper, preview }) => {
     const NS = "http://www.w3.org/2000/svg";
     const svg = (tag, attrs = {}, ...kids) => {
       const node = document.createElementNS(NS, tag);
@@ -189,7 +189,7 @@ window.CracktroDeck.slide({
     rig.append(dragOverlay);
     const el = frame(h, "02 / synthetic trace lab", "Raise the cutoff. Lose a source.",
       "At four hops, how far can you raise the cutoff before the budget cap drops out?",
-      rig, h("div", { class: "tg-controls" },
+      preview(rig, "visual"), h("div", { class: "tg-controls" },
         h("label", {}, "Depth limit", depth), h("label", {}, "Relative cutoff α", threshold), reset),
       output, h("p", { class: "tg-hint" }, "Fixed illustrative scores. Drag the orange cutoff or use the select above."));
 

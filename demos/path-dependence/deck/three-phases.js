@@ -33,7 +33,7 @@ window.CracktroDeck.slide({
     .tp-def cite { display: block; margin-top: 14px; font: 650 22px/1.2 var(--mono); color: var(--pd-muted); font-style: normal; }
     .tp-x.cr-still .tp-wipe, .tp-x.cr-still .tp-pop { --cr-tween: none; }
   `,
-  build({ hbib, h, s, stepper, uid, url, frame }) {
+  build({ preview, hbib, h, s, stepper, uid, url, frame }) {
     const X0 = 96, CJ = 560, LI = 1200, XE = 1650, MID = 222;
     const text = (x, y, label, size, extra = {}) => s("text", { x, y, style: `font-size:${size}px`, ...extra }, label);
     const mono = (x, y, label, size, extra = {}) => text(x, y, label, size, { ...extra, class: `tp-mono ${extra.class || ""}` });
@@ -161,6 +161,7 @@ window.CracktroDeck.slide({
       h("cite", {}, ["Sydow, Schreyögg & Koch (2009)", ", PDF p. 8"]));
     const stage = h("div", { class: "tp-stage" }, svg, cards, def);
 
+    preview(svg, "visual", undefined, [0, 0, .42, 1]);
     const el = frame("Figure 1, redrawn", "Each wave of reinforcement shrinks the choices until only a corridor is left",
       "The band’s top-to-bottom width is the choice still open. It narrows over time.", stage,
       h("span", {}, ["Figure 1 redrawn · ", hbib("sydow-2009", "Sydow et al. 2009"), ", PDF pp. 3–8"]));

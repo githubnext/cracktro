@@ -91,6 +91,13 @@ test("a live quiz: audience window, presenter toolbar and a phone", { skip, time
     await phone.evaluate(`document.querySelectorAll(".choice")[2].click()`);
     await phone.until(`document.querySelectorAll(".choice")[2]?.getAttribute("aria-pressed") === "true"`, "the answer to stick");
     await operator.until(`document.querySelector(".crr-ops-status")?.textContent.includes("1/1 answered")`, "the toolbar count");
+    const activity = room.state().activity;
+    await audience.evaluate(`CracktroDeck.deck().setLayout("spatial")`);
+    assert.equal(await operator.evaluate(`CracktroDeck.deck().layout()`), "grid");
+    await audience.evaluate(`CracktroDeck.deck().setLayout("grid")`);
+    assert.equal(room.state().activity.phase, activity.phase);
+    assert.equal(await phone.evaluate(`document.querySelectorAll(".choice")[2].getAttribute("aria-pressed")`), "true");
+    assert.match(await operator.evaluate(`document.querySelector(".crr-ops-status").textContent`), /1\/1 answered/);
     await operator.evaluate(`document.querySelector('.crr-ops [data-action="reveal"]').click()`);
     await waitFor(() => room.state().activity?.phase === "revealed", "the reveal");
     await phone.until(`document.querySelector(".result")`, "the phone result");

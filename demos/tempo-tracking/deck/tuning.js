@@ -15,7 +15,7 @@ window.CracktroDeck.slide({
     .tuning-height { --cr-tween:transform .85s var(--rise); }
     .tuning-note { --cr-tween:opacity .35s ease-out .85s; }
   `,
-  build({ labels, h, s, hbib, stepper, frame, acronym, uid, url, showMath, chart, linear, teal, amber, ink, muted, rule }) {
+  build({ labels, h, s, hbib, preview, stepper, frame, acronym, uid, url, showMath, chart, linear, teal, amber, ink, muted, rule }) {
     const text = labels(620, 26);
     // Drawing coordinates relative to the printed axes; not a series of measured scores.
     const sweep = (count) => {
@@ -114,7 +114,7 @@ window.CracktroDeck.slide({
     const heading="Both scores peak before the strongest penalty";
     const el=frame("Score  /  Experiment 1",heading,
       "Higher Cemgil means closer beat timing. 1,139 tuning excerpts, not held-out tests.",
-      h("div",{},key,h("div",{class:"tuning-plots"},...plots.map(p=>p.panel)),h("div",{class:"tuning-base"},note,math)),
+      h("div",{},key,h("div",{class:"tuning-plots"},...plots.map(p=>preview(p.panel,"visual"))),h("div",{class:"tuning-base"},note,math)),
       [hbib("krebs2015","Krebs, Böck & Widmer (2015)")," · §4.1, Figs. 3–4 · Approximate redraws, different vertical scales · No error bars reported"]);
     return {el,group:"score",stepNav:true,...stepper(2,{el,
       describe:["Reveal the best reported penalties at maximum tempo counts.","Fix those penalties and inspect the authors’ estimates of leveling."],

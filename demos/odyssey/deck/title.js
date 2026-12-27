@@ -22,14 +22,14 @@ window.CracktroDeck.slide({
       signal: { instrument: "glass", motif: ["route", "echo"], everyBars: 3, gain: .023, cutoff: 1250 },
     },
   },
-  build({ h, art, mono, path, rect, disc, g, building, tower }) {
+  build({ h, preview, art, mono, path, rect, disc, g, building, tower }) {
     return { group: "The walk", el: h("section", { class: "slide ody ody-cover ody-shadow-cover" },
       h("div", {},
         h("p", { class: "ody-kicker" }, "Odyssey / A mobile systems field guide / 1997"),
-        h("h1", {}, "In the radio shadow, each app decides what to give up"),
+        preview(h("h1", {}, "In the radio shadow, each app decides what to give up"), "title", [.08, .05, .84, .3]),
         h("p", { class: "ody-lead" }, "One laptop, one fading link."),
         h("p", { class: "ody-stamp" }, "Agile Application-Aware Adaptation for Mobility")),
-      art("A laptop follows the route into the radio shadow behind a building. The activity trace on its screen flattens as the link weakens.",
+      preview(art("A laptop follows the route into the radio shadow behind a building. The activity trace on its screen flattens as the link weakens.",
         [rect(0, 12, 740, 670, "mint", 16),
           path("M16 354 452 136l272 138-436 218Z", "cream"),
           path("M25 540 472 304l249 128-442 223Z", "ink"),
@@ -48,6 +48,6 @@ window.CracktroDeck.slide({
             path("M416 367h24l10-17 17 36 17-44 17 48 10-23h34", "warm-line shadow-wave",
               { style: { strokeWidth: 6 } })),
           mono(44, 649, "01  /  THE WALK"), mono(482, 578, "RADIO SHADOW", "start", "warm-text")],
-        {}, "0 0 740 695")) };
+        {}, "0 0 740 695"), "visual", [.06, .38, .88, .58])) };
   },
 });

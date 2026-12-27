@@ -64,7 +64,8 @@
     @keyframes cmos-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
     @keyframes cmos-arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes cmos-width { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-    .cmos.cr-still :is(.draw,.reveal,.grow), .motion-off .cmos :is(.draw,.reveal,.grow) {
+    .cmos.cr-still :is(.draw,.reveal,.grow), .motion-off .cmos :is(.draw,.reveal,.grow),
+    .cmos[data-cr-frame]:not(.active) :is(.draw,.reveal,.grow) {
       animation: none; --cr-tween: none;
     }
     @media (prefers-reduced-motion: reduce) {
@@ -75,7 +76,7 @@
     }
   `;
 
-  const kit = ({ h, s, stepper }) => {
+  const kit = ({ h, s, stepper, preview }) => {
     const text = (x, y, value, cls = "", anchor = "start") =>
       s("text", { x, y, class: cls, "text-anchor": anchor }, value);
     const label = (x, y, value, cls = "", anchor = "start") => text(x, y, value, `label ${cls}`, anchor);
@@ -91,7 +92,9 @@
     const plot = (id, children) => s("g", { "data-cr-chart": id }, children);
     const plotMark = { "data-cr-chart-mark": "" };
 
-    const frame = ({ kicker, title, lead, visual, controls, source, steps = [], onStep, cover }) => {
+    // `focus` crops the spread thumbnail to the subject; the live slide stays whole.
+    const frame = ({ kicker, title, lead, visual, focus, controls, source, steps = [], onStep, cover }) => {
+      preview(visual, "visual", undefined, focus);
       const picture = h("div", { class: "art" }, visual);
       const controlRow = controls ? h("div", { class: "controls" }, controls) : null;
       for (const event of ["touchstart", "touchmove", "touchend"]) {
@@ -99,7 +102,7 @@
       }
       const el = h("section", { class: cover ? "slide cmos cmos-cover" : "slide cmos" },
         h("div", { class: "heading" }, h("p", { class: "kicker" }, kicker),
-          h(cover ? "h1" : "h2", {}, title), h("p", { class: "lead" }, lead)),
+          preview(h(cover ? "h1" : "h2", {}, title), "title"), h("p", { class: "lead" }, lead)),
         controlRow ? h("div", { class: "lab" }, picture, controlRow) : picture,
         h("p", { class: "source" }, source));
       const layers = [...el.querySelectorAll(".show")];
@@ -120,9 +123,11 @@
     return { h, s, frame, art, text, label, rect, line, dot, reveal, plot, plotMark };
   };
 
+  const relay = { relay: { instrument: "mechanical", everyBars: .25, gain: .014 } };
   const sound = window.CracktroDeck.synth({ muted: true, soundtrack: {
     // Clock gating: paired edges break into longer rests over a steady divided clock.
     seed: 1992, bpm: 124, key: "D", scale: "dorian",
+    slides: { routes: relay, "silicon-receipt": relay },
     motifs: {
       call: { degrees: [8, 5, null, 8, 5, null, 10, 9, null, null, 8, 5, null, null, 6, null] },
       answer: { degrees: [6, 9, null, 6, 9, null, 12, 10, null, null, 9, 6, null, 5, null, null] },
@@ -137,10 +142,6 @@
   } });
   window.CracktroDeck.create({
     frameAnimations: true,
-    graphFor({ id }) {
-      if (id === "routes" || id === "silicon-receipt")
-        return { soundtrack: { relay: { instrument: "mechanical", everyBars: .25, gain: .014 } } };
-    },
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,
     solo: { "The question": "The question", "The design rule": "The design rule" },
     last: "finale", captions: window.CracktroCaptions, css, kit, sound,

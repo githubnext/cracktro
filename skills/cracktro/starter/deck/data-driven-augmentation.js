@@ -40,6 +40,7 @@ window.CracktroDeck.slide({
     .ct-dd-slot.gone { visibility: hidden; }
     .ct-dd-face { display: grid; gap: 8px; align-content: start; --cr-tween: opacity .4s; }
     .ct-dd-slot:not(.drawn) > .ct-dd-face { opacity: 0; }
+    .ct-dd[data-cr-reframe] .ct-dd-slot > .ct-dd-face { opacity: 1; }
     .ct-dd-face h3 { margin: 4px 0 0; font: 700 34px/1.15 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
     .ct-dd-face p { margin: 0; font-size: 26px; line-height: 1.3; color: #c9d1d9; }
     .ct-dd-face .cr-keys { justify-self: start; }
@@ -85,7 +86,7 @@ window.CracktroDeck.slide({
       ...rows.map((row, i) =>
         h(
           "div",
-          { class: "ct-dd-slot", "data-lit": row.now ? "2" : "" },
+          { class: "ct-dd-slot", "data-lit": row.now ? "2" : "", ...(row.now && { "data-cr-preview": "visual" }) },
           h("span", { class: "ct-dd-n" }, String(i + 1)),
           h("div", { class: "ct-dd-face" }, keys(row.key), h("h3", {}, row.title), h("p", {}, row.now ? [x("0 1", row.does), x("2 3 4", row.now)] : row.does)),
           row.now ? x("2", h("em", { class: "ct-dd-stamp" }, "redrawn")) : null

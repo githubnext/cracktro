@@ -1,5 +1,5 @@
 ---
-keywords: deck mechanics, runtime API, slide contracts, navigation, lifecycle, runtime.d.ts
+keywords: deck mechanics, runtime API, slide contracts, navigation, lifecycle, runtime.d.ts, presentation layouts
 ---
 
 # Cracktro deck mechanics
@@ -13,6 +13,7 @@ Load matching contract only:
 |---|---|
 | Slide files and `--sync-scripts`, splitting `deck.js`, `scope`/`uid`, `CracktroDeck.load` content loaders, band order, `key`/`under` columns, stable ids, `BANDS` header template | [mechanics-slides.md](mechanics-slides.md) |
 | Keyboard/touch navigation, the `steps()` contract, `reveal`, `data-step`/`data-lit`, `stepper`, timed steps (`scenes.js`), `aw.history` wiring, `deck.step`/`go` | [mechanics-steps.md](mechanics-steps.md) |
+| Grid and spatial layouts, generated graphic novel previews, zoom, camera anchors and presenter framing | [mechanics-spatial.md](mechanics-spatial.md) |
 | Transitions and timing, `enter`/`leave`/`tick`/`still`, the slide clock, `animationLoops`, PDF/`capture` frames, reduced motion, shaders, workers, `lazyEngine`, `interactiveFrame` | [mechanics-lifecycle.md](mechanics-lifecycle.md) |
 | Coordinate motion, simulation, visuals and sound on a slide-local `graph`, from signals to layered operators | [animation-graph.md](animation-graph.md) |
 | Upgrade slide declarations, deck defaults and integrations to graph v2 | [animation-graph-v2.md](animation-graph-v2.md) |

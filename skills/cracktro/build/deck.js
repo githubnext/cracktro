@@ -78,7 +78,7 @@ function tokens(source) {
       while (/[a-z]/i.test(source[i] ?? "")) i++;
       out.push({ text: source.slice(start, i) });
     } else {
-      const word = /^[\w$]+/.exec(source.slice(i))?.[0] ?? c;
+      const word = /^(?:[\w$]+|\.\.\.|=>)/.exec(source.slice(i))?.[0] ?? c;
       out.push({ text: word });
       i += word.length;
     }
@@ -126,7 +126,10 @@ function literal(list, start) {
 
 /** Extract conventional band/tour literals and literal slide placements, without executing deck source. */
 export function parseDeckMetadata(source) {
-  const list = tokens(source);
+  return metadataFromTokens(tokens(source));
+}
+
+function metadataFromTokens(list) {
   const metadata = { bands: {}, solo: {}, tours: {}, groups: {}, links: Object.create(null), last: undefined };
   const placementKeys = ["group", "key", "under"];
   const stack = [];
@@ -146,7 +149,7 @@ export function parseDeckMetadata(source) {
     if (text === "{") {
       let before = i - 1;
       while (list[before]?.text === "(") before--;
-      const returned = list[before]?.text === "return" || (list[before]?.text === ">" && list[before - 1]?.text === "=");
+      const returned = ["return", "=>"].includes(list[before]?.text);
       stack.push({ ids: new Set(), direct: new Map(), nested: new Map(), returned, config: list[i - 1]?.text === "(" && list[i - 2]?.text === "create" });
     } else if (text === "}" && stack.length) {
       const entry = stack.pop();
@@ -185,6 +188,124 @@ export function parseDeckMetadata(source) {
     }
   }
   return metadata;
+}
+
+// Unlike band diagnostics, routing must identify the actual builder result.
+// Group delimiters so commas and spreads in child elements stay local.
+function previewRoute(list, id) {
+  const stack = [];
+  let module;
+  for (const [i, token] of list.entries()) {
+    if (["}", ")", "]"].includes(token.text)) {
+      if (!stack.length || (stack.at(-1) === module?.children && list[i + 1]?.text !== ")")) return;
+      stack.pop();
+      continue;
+    }
+    stack.at(-1)?.push(token);
+    if (["{", "(", "["].includes(token.text)) {
+      token.children = [];
+      stack.push(token.children);
+      if (token.text === "{" && list[i - 1]?.text === "(" && list[i - 2]?.text === "slide" &&
+          list[i - 3]?.text === "." && list[i - 4]?.text === "CracktroDeck") {
+        if (module) return;
+        module = token;
+      }
+    }
+  }
+  if (!module || stack.length) return;
+
+  const fields = object => {
+    const parts = [[]];
+    for (const token of object.children) {
+      if (token.text === ",") parts.push([]);
+      else parts.at(-1).push(token);
+    }
+    return parts.filter(part => part.length);
+  };
+  const name = token => token.string ? token.value : token.text;
+  const props = fields(module);
+  if (props.some(([key, next]) => (!key.string && !identifier.test(key.text)) ||
+      (next && ![":", "("].includes(next.text)))) return;
+  const builds = props.filter(([key]) => name(key) === "build");
+  const ids = props.filter(([key]) => name(key) === "id");
+  if (builds.length !== 1 || ids.length !== 1 || ids[0].length !== 3 || ids[0][2].value !== id) return;
+  const build = builds[0];
+  const method = build.length === 3 && build[1].text === "(";
+  const arrow = build.length === 5 && build[1].text === ":" && build[3].text === "=>";
+  if (!method && !arrow) return;
+  const params = build[method ? 1 : 2], body = build.at(-1);
+  let result = body;
+  if (body.text === "{") {
+    const statements = body.children;
+    const end = statements.length - (statements.at(-1)?.text === ";" ? 1 : 0);
+    if (statements[end - 2]?.text !== "return") return;
+    result = statements[end - 1];
+    // An earlier branch may return a completely different placement.
+    const returns = block => block.some((t, i) => t.text === "return" ||
+      (t.text === "{" && block[i - 1]?.text !== "=>" && returns(t.children)));
+    if (returns(statements.slice(0, end - 2))) return;
+  }
+  if (result.text === "(" && result.children.length === 1) result = result.children[0];
+  if (result.text !== "{") return;
+
+  // Only built-in controllers, taken directly from the kit, have a known
+  // placement-free shape. Before the spread, only allow the binding and
+  // the use itself; lifecycle methods can still use the controller later.
+  const kit = params.children?.[0];
+  function controller(expr) {
+    const prefix = list.slice(list.indexOf(params), list.indexOf(expr[0]) + 1);
+    const usedTwice = key => prefix.filter(t => t.text === key ||
+      (t.string && t.value === UNKNOWN && t.text.includes(key))).length === 2;
+    if (expr.length === 1 && body.text === "{" && usedTwice(expr[0].text)) {
+      const i = body.children.findIndex(t => t.text === expr[0].text);
+      if (body.children[i - 1]?.text !== "const" || body.children[i + 1]?.text !== "=" ||
+          body.children[i + 4]?.text !== ";") return false;
+      expr = body.children.slice(i + 2, i + 4);
+    }
+    const key = expr[0]?.text;
+    return expr.length === 2 && expr[1].text === "(" && ["stepper", "reveal", "compare"].includes(key) &&
+      kit?.text === "{" && fields(kit).some(part => part.length === 1 && part[0].text === key) && usedTwice(key);
+  }
+  const route = {};
+  for (const part of fields(result)) {
+    const [key, separator, value] = part;
+    if (key.text === "..." && controller(part.slice(1))) continue;
+    if ((!key.string && !identifier.test(key.text)) ||
+        ["__proto__", "lock", "soundtrack", "definition", "spatial"].includes(name(key))) return;
+    if (separator && ![":", "("].includes(separator.text)) return;
+    if (!["group", "key", "under"].includes(name(key))) continue;
+    if (part.length !== 3 || separator.text !== ":" || typeof value.value !== "string" || Object.hasOwn(route, name(key))) return;
+    route[name(key)] = value.value;
+  }
+  if (Object.hasOwn(route, "group")) return route;
+}
+
+// A routing hint lets the stage place an unbuilt module. Keep the original
+// registration path for dynamic placement and features needed before entry.
+export function syncPreviewRoutes(html, deck, slides) {
+  const routes = [];
+  for (const { id } of slides) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) continue;
+    const file = join(deck, "deck", `${id}.js`);
+    if (!existsSync(file)) continue;
+    const list = tokens(readFileSync(file, "utf8"));
+    if (list.some((t, i) => {
+      const name = t.string ? t.value : t.text;
+      const next = list[i + 1]?.text;
+      return ["lock", "soundtrack", "definition", "spatial"].includes(name) &&
+        (next === ":" || (!t.string && [",", "}", "."].includes(next)));
+    })) continue;
+    const route = previewRoute(list, id);
+    if (route) {
+      if (list.some(t => ["prewarm", "lazyEngine", "scene3D", "shader"].includes(t.text))) route.prewarm = true;
+      routes.push([id, route]);
+    }
+  }
+  const clean = html.replace(/\r?\n    <meta name="cracktro-preview-(?:routes|frames)" content="[^"]*">/g, "");
+  if (!routes.length) return clean;
+  const tag = `<meta name="cracktro-preview-routes" content="${encodeURIComponent(JSON.stringify(routes))}">`;
+  // Keep charset in the first 1024 bytes and the loader's first-paint CSS last.
+  return clean.replace(/<title\b[^>]*>[^<]*<\/title>/i, title => title + (html.includes("\r\n") ? "\r\n" : "\n") + "    " + tag);
 }
 
 // Tours with this many stops or fewer should list content slides, not bands with header slides (mechanics-ui.md §Tours).
@@ -312,9 +433,15 @@ export function inspectDeck(deck, slides, slidesFile = "slides.md") {
   if (existsSync(captionsFile)) {
     const payload = text => {
       const match = /(?:^|\n)\s*window\.CracktroCaptions\s*=\s*([\s\S]*?);?\s*$/.exec(text);
-      try { return match ? JSON.stringify(JSON.parse(match[1])) : null; } catch { return null; }
+      try { return match ? JSON.parse(match[1]) : null; } catch { return null; }
     };
-    if (payload(readFileSync(captionsFile, "utf8")) !== payload(renderCaptions(slides))) {
+    const source = payload(readFileSync(captionsFile, "utf8"));
+    const expected = payload(renderCaptions(slides));
+    // Pre-preview generators omitted composition hints. Still report
+    // changed or missing authored art, and partial refreshes of newer decks.
+    if (!slides.some(s => s.preview || source?.reading?.[s.id]?.preview))
+      for (const meta of Object.values(expected.reading)) delete meta.preview;
+    if (JSON.stringify(source) !== JSON.stringify(expected)) {
       warnings.push(`${captionsFile}: stale source captions.js differs from ${slidesFile}; build/dev captions are regenerated without changing source. Run scaffold.mjs --reading to refresh the source copy`);
     }
   }

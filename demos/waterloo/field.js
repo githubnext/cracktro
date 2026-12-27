@@ -355,8 +355,21 @@ window.WaterlooField = (() => {
   }
 
   const SKY = "sky";
+  const previews = new WeakMap();
+  const updatePreview = slide => {
+    const host = slide.querySelector("[data-wl-scene-preview]");
+    if (host) return previews.get(host)(slide.hasAttribute("data-cr-frame") && !slide.classList.contains("active"));
+  };
+  // Cold panels draw a single entrance frame, without mounting the presenter graph.
+  const panels = new MutationObserver(changes => {
+    for (const slide of new Set(changes.map(change => change.target))) updatePreview(slide);
+  });
+  panels.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["data-cr-frame"] });
+  document.addEventListener("cracktro:preview-capture", event => event.detail.waitUntil(updatePreview(event.target)));
+  window.addEventListener("cracktro:slide", () => document.querySelectorAll("[data-cr-frame]").forEach(updatePreview));
+
   function scene({ host, layers, camera, light, disc, volumes = [], brush: Kind, statics, paint, paintAmbient,
-    figures = false, live, draw, subject, pixel = 2 }) {
+    figures = false, live, draw, subject, pixel = 2, previewTime = 0, focus }) {
     // Terrain shares the scene's render target; medium caps even full-size scenes at 1280px.
     const details = statics ? landscape(Kind, layers, statics, volumes, pixel === 1 ? "high" : "medium") : new Map();
 
@@ -434,6 +447,36 @@ window.WaterlooField = (() => {
     } });
     const options = { host: screen, update, programs, antialias: false, snapshot: () => revision, passes };
     const compiled = volumes.length ? window.CracktroVoxels.compile({ scene: spec, volumes }, options) : { scene: spec, options };
+    window.CracktroDeck.preview(host, "visual", [.04, .34, .92, .62], focus);
+    host.setAttribute("data-wl-scene-preview", "");
+    let cold;
+    previews.set(host, shown => {
+      if (!shown) {
+        cold?.leave();
+        cold = undefined;
+      } else if (!cold) {
+        const target = document.createElement("div");
+        target.className = "wl-cold-world";
+        target.setAttribute("aria-hidden", "true");
+        host.prepend(target);
+        const renderer = window.Cracktro3D.slide(target, compiled.scene, {
+          ...compiled.options, host: target, maxRenderSize: 480,
+          passes: compiled.options.passes.slice(0, compiled.options.passes.length - passes.length),
+        });
+        const instance = cold = { leave() { renderer.leave(); target.remove(); } };
+        instance.ready = renderer.enter().then(() => {
+          if (cold === instance) renderer.tick(0, { t: previewTime });
+        });
+        instance.ready.catch(error => {
+          if (cold === instance) {
+            instance.leave();
+            cold = undefined;
+            console.warn("Waterloo: could not render spread artwork", error);
+          }
+        });
+      }
+      return cold?.ready;
+    });
     return { scene3D: { ...compiled.scene, options: compiled.options }, redraw() { revision++; } };
   }
 

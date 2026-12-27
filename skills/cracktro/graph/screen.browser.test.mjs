@@ -2,10 +2,15 @@
 // from step n, moves in and out keep the graph where it is on screen, `screen: true` still opens fitted to the window, a
 // `screen: n` viewer first built in the layer opens on the in-slide framing (its home), and a viewer resting on its home or fit re-fits on resize. Needs Chrome or Chromium.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { findChrome, launch } from "../perf/perf.mjs";
+import { startPreview } from "../serve.mjs";
+import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
 import { msagl, Graph } from "./layout.mjs";
 
 const file = (/** @type {string} */ p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -15,6 +20,60 @@ const FILES = new Map([["/runtime.js", file("../engine/runtime.js")], ["/graph.j
 const HTML = `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>
 <div id="r" style="position:absolute;left:0;top:0;width:300px;height:200px"></div>
 <script src="/runtime.js"></script><script src="/graph.js"></script>`;
+
+test("the tutorial graph owns full-screen navigation and returns to the same tour stop", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const root = mkdtempSync(join(tmpdir(), "cracktro-graph-")), dir = join(root, "talk");
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  execFileSync(process.execPath, [join(import.meta.dirname, "../scaffold.mjs"), "--root", root,
+    "--dir", "talk", "--title", "Graph navigation"], { stdio: "pipe" });
+  const { server, url } = await startPreview({ dir, serve: dir, port: 0 });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  for (const layout of ["grid", "spatial"]) await t.test(layout, async t => {
+    const page = await browser.newPage({ viewport: { width: 886, height: 974 }, reducedMotion: "reduce", hasTouch: true });
+    t.after(() => page.close());
+    page.setDefaultTimeout(8000);
+    const viewer = page.locator(".cg-screen .cg");
+    const camera = page.locator(".cg-trace > g");
+    const moved = old => camera.and(page.locator(`:not([transform="${old}"])`)).waitFor({ state: "attached" });
+    const position = () => page.evaluate(() => [location.hash, CracktroDeck.deck().state().steps]);
+    await page.goto(`${url}?layout=${layout}#feature-graph`);
+    if (layout === "spatial") await page.locator('[data-preview="feature-graph"]').click();
+    await viewer.waitFor();
+    await page.keyboard.press("ArrowRight");
+    const stop = await position();
+    assert.deepEqual(stop, ["#feature-graph", [1, 5]]);
+    await viewer.click();
+    await page.keyboard.press("f");
+    await page.locator(".cg-fs .cg").waitFor();
+    await page.keyboard.press("Tab");
+    await page.locator(".cg-find input:focus").waitFor();
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator(".cg-fs .cg:focus").count(), 1, "Tab wraps back from search to the graph");
+    const before = await camera.getAttribute("transform");
+    await page.keyboard.press("ArrowRight");
+    await moved(before);
+    const panned = await camera.getAttribute("transform");
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 500, y: 490 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 360, y: 490 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    assert.deepEqual(await position(), stop, "a touch pan is not a slide swipe");
+    await moved(panned);
+    const end = await camera.getAttribute("transform");
+    await page.keyboard.press("Escape");
+    await viewer.waitFor();
+    assert.equal(await camera.getAttribute("transform"), end);
+    assert.deepEqual(await position(), stop);
+    await page.keyboard.press("Alt+ArrowRight");
+    await page.waitForURL("**#feature-graph-flow");
+    assert.equal(await page.locator(".cg-screen").count(), 0);
+  });
+});
 
 const chrome = findChrome();
 test("a screen slide moves to the window-sized layer from its step, keeps the camera continuous and opens on the in-slide framing", {
@@ -60,7 +119,7 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
 
         // screen: 1 keeps step 0 in the slide, moves to the layer on step 1 and back on step 0.
         const a = deck();
-        const s = G.slide({ id: "s", layout: L, embed: true, screen: 1, story: [{}, { focus: "api" }, {}] });
+        const s = G.slide({ id: "s", layout: L, embed: true, screen: 1, release: true, story: [{}, { focus: "api" }, {}] });
         a.ss.appendChild(s.el);
         s.enter(1); await s.ready(); await frames(30);
         const inSlide = spots(s.viewer);
@@ -75,6 +134,12 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
           placeholder: !!s.el.querySelector("[data-cracktro-graph-screen]") };
         s.onNext(); s.leave();
         out.left = { layers: document.querySelectorAll(".cg-screen").length, inSlide: s.el.contains(s.viewer.el), pe: a.stage.style.pointerEvents + a.ss.style.pointerEvents };
+        a.stage.prepend(CracktroDeck.h("div", { class: "cr-spatial-mat" }), CracktroDeck.h("section", { class: "slide" }), CracktroDeck.h("section", { class: "slide" }));
+        const navigate = index => dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index } }));
+        navigate(1);
+        out.near = !!s.viewer;
+        navigate(0);
+        out.far = !!s.viewer;
         a.stage.remove();
 
         // screen: true keeps its opening: a viewer built in the layer is fitted to the whole window.
@@ -119,6 +184,8 @@ test("a screen slide moves to the window-sized layer from its step, keeps the ca
     assert.deepEqual(r.into, { layer: true, placeholder: true, fills: true, kept: true }, "step n moves the viewer to the window-sized layer without moving the graph on screen");
     assert.deepEqual(r.back, { layers: 0, inSlide: true, kept: true, placeholder: false }, "stepping back before n returns the viewer to its slide where it was on screen");
     assert.deepEqual(r.left, { layers: 0, inSlide: true, pe: "" }, "leaving puts the viewer back and restores the stage");
+    assert.equal(r.near, true, "a spatial mat does not push a neighboring graph out of range");
+    assert.equal(r.far, false, "two slides away the viewer is released");
     assert.deepEqual(r.whole, { layer: true, fits: true }, "screen: true still opens fitted to the whole window");
     assert.deepEqual(r.home, { layer: true, matches: true }, "a screen: n viewer built in the layer opens on the in-slide framing");
     assert.equal(r.refit, true, "a viewer resting on its home re-fits on resize");

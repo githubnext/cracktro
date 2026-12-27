@@ -31,14 +31,20 @@
     .ct-uas-host svg[aria-label^="Security controls"] > [data-lane] > text.mono { transform: translateY(9px); }
     .ct-uas-wait { margin: auto; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     .ct-uas-wait[hidden] { display: none; }
+    .ct-uas .kicker svg { width: 60px; height: 40px; vertical-align: middle; margin-right: 18px; }
   `,
-    build: ({ h, head, em }) => {
+    build: ({ h, s, head, em }) => {
       const wait = h("p", { class: "ct-uas-wait", role: "status" }, "Loading the replay engine…");
       const host = h("div", { class: "ct-uas-host" }, wait);
+      const branches = s("svg", { viewBox: "0 0 120 80", "aria-hidden": "true", "data-cr-preview": "visual" },
+        s("path", { d: "M12 40H26Q34 40 34 32V18Q34 10 42 10H60M26 40H110M26 40Q34 40 34 48V62Q34 70 42 70H60",
+          fill: "none", stroke: "var(--ac)", "stroke-width": 3 }),
+        [[12, 40], [60, 10], [60, 40], [60, 70], [110, 40]].map(([cx, cy], i) =>
+          s("circle", { cx, cy, r: 9, fill: i === 0 ? "var(--ac)" : "var(--surface)", stroke: "var(--ac)", "stroke-width": 3 })));
       const el = h(
         "section",
         { class: "slide ct features ct-uas" },
-        head("Features · recorded agent sessions", ["See ", em("inside"), " a multi-agent run"]),
+        head([branches, h("span", {}, "Features · recorded agent sessions")], ["See ", em("inside"), " a multi-agent run"]),
         h("div", { class: "ct-demo ct-uas-board" }, host)
       );
       const lazy = window.CracktroDeck.lazyEngine("uas", {

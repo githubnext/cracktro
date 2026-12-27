@@ -1,5 +1,5 @@
 ---
-keywords: graph viewer, toolbar, skins, full screen, SVG, WebGL, interaction
+keywords: graph viewer, graph navigation, toolbar, skins, full screen, fullscreen, SVG, WebGL, touch pan
 ---
 
 # Graph viewer, skins and tests
@@ -27,7 +27,8 @@ Shared rules: [graph.md](graph.md).
 
 - Toolbar: zoom −/+, Fit, full screen ⛶, node search (Enter cycles label/id matches, Escape clears), node-count and renderer label. Styled only with `--ui-line`, `--ui-bg`, `--ui-fg`, `--ui-hi`, `--ui-accent`. Fitted views start below it.
   - `controls: false` hides it. Slides hide it by default (the dock zooms, searches and goes full screen); `slide({ controls: true })` restores it.
-- Drag → pan. Wheel or macOS two-finger hover scroll → pointer zoom (up = in; no modifier/click;
+- Drag → pan. A touch drag pans the graph without swiping to another slide.
+  Wheel or macOS two-finger hover scroll → pointer zoom (up = in; no modifier/click;
   both renderers). Interrupt camera animation. Isolate deck scroll; leave toolbar/search scroll alone.
   Double-click → fit. Click → select node and neighbors.
 - Capture pointer on pan only. Release on button-up even outside page.
@@ -40,7 +41,10 @@ Shared rules: [graph.md](graph.md).
 - Same framing and step; exits on Escape, `f`, ⛶ or `fullscreen(false)`; leaving the slide or `destroy()` exits first.
 - Escape transformed stage: move viewer to `.cg-fs` on `<body>` (`role="dialog"`, `aria-modal`).
   Copy slide colors/fonts, opaque background. Native full screen → window fill fallback.
-- Trap keys. Move toolbar top-left without search box.
+- Tab and Shift+Tab cycle within the viewer, its enabled controls and node search.
+  After exiting, plain arrows still pan the focused graph. Use the dock to step,
+  or Cmd/Alt+Left/Right to skip to another slide.
+- Move toolbar top-left without search box.
 - Full screen and `screen`: re-read WebGL colors on resize (nodes, edges, palette, label halo).
   Theme changes apply next resize. `body.light` → light toolbar/search.
 
@@ -58,6 +62,8 @@ Shared rules: [graph.md](graph.md).
 - `inset` (`view` option, or `slide({ inset })` for embeds with their own title): `{ top, bottom }` screen px, or a function of the viewer's client rect. Bands stay drawable; the toolbar moves inside them; fits and stops frame the space between. Full screen ignores insets.
 - `slide({ screen: true })` → fixed window-sized `.cg-screen` between backdrop and stage
   (`data-graph` = slide id for scrim CSS). Stage/slide pass pointer events through.
+  In spatial layout, the spread hides this layer; opening the panel reveals the
+  same graph and camera beneath the slide's floating content.
   Leave → restore in-slide viewer for overviews, print, thumbnails. No stage → no-op.
 - `screen: n` → move from step/stop `n` onward (tour start `-1`). Back before `n` restores.
 - Fill layer with `--cg-bg`. Use `relocate(move)` to preserve camera position and zoom.
@@ -99,6 +105,6 @@ Browser tests use headless Chrome with SwiftShader WebGL and skip without Chrome
 | Test | Checks |
 |---|---|
 | `viewer.browser.test.mjs` | page never loads `msagl.js`; SVG and WebGL views; search; full-screen search (worker, options, highlight, key isolation); focus; 3,000-node MDS; cancellation; stale fallback; story steps; worker-compiled tours played along their route |
-| `screen.browser.test.mjs` | `screen: n` from step `n`; camera continuity in/out; `screen: true` fitted to window; home-view framing; re-fit on resize |
+| `screen.browser.test.mjs` | `screen: n` from step `n`; camera continuity in/out; `screen: true` fitted to window; home-view framing; re-fit on resize; full-screen keyboard and touch navigation in grid and spatial layouts |
 | `lazy.browser.test.mjs` | [Loading](graph-slide.md#loading) contract on the starter deck |
 | `graph.test.mjs`, `diagram.test.mjs` | Node: normalize, layout, keys, packing, pins, licenses, starter demo agreement |

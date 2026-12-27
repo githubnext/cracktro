@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { inspectDeck, parseDeckMetadata } from "./deck.js";
+import { inspectDeck, parseDeckMetadata, syncPreviewRoutes } from "./deck.js";
 import { loadSlides } from "./slides.js";
 import { fileURLToPath } from "node:url";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -85,6 +85,34 @@ test("direct slide/module ids take precedence over nested DOM/data ids and group
     });
   `);
   assert.deepEqual(parsed.groups, { opening: "intro", ending: "finale", result: "core" });
+});
+
+test("preview routes require a final literal placement on the returned slide", t => {
+  const dir = mkdtempSync(join(tmpdir(), "preview-routes-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "deck"));
+  const builders = {
+    direct: `build: ({ h }) => ({ group: "main", key: "a", el: h("section", { ...attrs }) })`,
+    stepped: `build({ stepper }) { return { group: "main", under: "a", ...stepper(2, { el }), el }; }`,
+    alias: `build({ reveal }) { const st = reveal(el, 2); return { group: "main", ...st, el, enter() { st.enter(); } }; }`,
+    spread: `build() { return { group: "main", ...placement, el }; }`,
+    before: `build() { return { ...placement, group: "main", el }; }`,
+    computed: `build() { return { group: "main", [field]: value, el }; }`,
+    changed: `build() { const slide = { id: "changed", group: "main", el }; slide.group = other; return slide; }`,
+    mutated: `build({ stepper }) { const st = stepper(1); st.under = other; return { group: "main", ...st, el }; }`,
+    fake: `build() { const stepper = () => placement; return { group: "main", ...stepper(), el }; }`,
+    branch: `build() { if (other) { return other; } return { group: "main", el }; }`,
+  };
+  const slides = Object.entries(builders).map(([id, build]) => {
+    writeFileSync(join(dir, "deck", `${id}.js`), `CracktroDeck.slide({ id: "${id}", ${build} });`);
+    return { id };
+  });
+  const html = syncPreviewRoutes("<title>Deck</title>", dir, slides);
+  assert.deepEqual(JSON.parse(decodeURIComponent(html.match(/content="([^"]+)"/)[1])), [
+    ["direct", { group: "main", key: "a" }],
+    ["stepped", { group: "main", under: "a" }],
+    ["alias", { group: "main" }],
+  ]);
 });
 
 test("warns when a short tour stops on band header slides", t => {

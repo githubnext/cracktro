@@ -26,7 +26,7 @@ window.CracktroDeck.slide({
     .still .attention-example :is(.att-stream,.att-query,.att-bar), .motion-off .attention-example :is(.att-stream,.att-query,.att-bar) { --cr-tween:none; }
     @media (prefers-reduced-motion:reduce) { .attention-example [data-beat], .attention-example .att-bar { animation:none !important; } .attention-example :is(.att-stream,.att-query,.att-bar) { --cr-tween:none; } }
   `,
-  build:({h,s,stepper,uid,url})=>{
+  build:({h,s,stepper,uid,url,preview})=>{
     const blue="#61dafb", gold="#ffd166", coral="#ff9a8f", white="#edf8ff", muted="#cbe0ea";
     const text=(x,y,label,size=27,fill=white,weight=600,anchor="start")=>
       s("text",{x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":anchor},label);
@@ -111,9 +111,9 @@ window.CracktroDeck.slide({
     paintQuery([1,0]);
     const el=h("section",{class:"slide attention attention-example"},
       h("p",{class:"kicker"},"The central operation"),
-      h("h2",{},"Softmax weights set each value’s share"),
+      preview(h("h2",{},"Softmax weights set each value’s share"), "title", [.05, .05, .90, .28]),
       h("div",{class:"att-controls"},h("span",{},"Try a query:"),...buttons),
-      h("div",{class:"att-stage"},stage));
+      h("div",{class:"att-stage"},preview(stage, "visual", [.04, .36, .92, .59], [.04, .19, .29, .60])));
     let previousStep=0;
     return {
       group:"mechanism",stepNav:true,el,

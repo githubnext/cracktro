@@ -17,7 +17,7 @@ two notes follow the generator shares, not the judge's scores. One
 disappears at mode collapse; the other fades out for the optimal judge's retest.
 
 Use **Right** and **Left** to move through steps, **G** for the map,
-**N** for notes, and **Q** to toggle motion. On **Balance the mix**, the
+**N** for notes, **I** for two-page spreads, and **Q** to toggle motion. On **Balance the mix**, the
 slider accepts arrow keys when focused. The final **Bibliography** links
 back to the slides and the paper.
 
