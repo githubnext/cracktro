@@ -45,9 +45,34 @@ devices: annotation
 
 - ref: tokengeist-v2
   role: attribution
-  claim: Paper figures 4, 8, 10 and 11 show where the recursive advantage is concentrated and how it varies.
-  locator: figure 4
-  note: PDF pages 8, 19 and 21. Artwork cropped from the CC BY 4.0 PDF; focus outlines added.
+  claim: Both dependency-type panels show greater separation for complex paths than for direct targets.
+  locator: page 8, Figure 4
+  chart: tokengeist-figure-4
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: The panels plot nonzero-score coverage by gold depth and turn distance, not recall.
+  locator: page 19, Figure 8
+  chart: tokengeist-figure-8
+  step: 1
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: Five scorers appear in each corpus; paired bars compare Edge F1.
+  locator: page 21, Figure 10
+  chart: tokengeist-figure-10
+  step: 2
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: Reported TauBench semantic source recall gain by gold depth.
+  locator: page 21, Figure 11
+  chart: tokengeist-figure-11
+  step: 3
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
   display: footer
 
 #### Rank

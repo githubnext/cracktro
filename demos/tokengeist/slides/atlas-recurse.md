@@ -44,9 +44,34 @@ devices: annotation
 
 - ref: tokengeist-v2
   role: attribution
-  claim: Paper figures 1, 2, 14 and 15 explain the role rules, recursion and pruning.
-  locator: figure 1
-  note: PDF pages 2, 5, 31 and 32. Artwork cropped from the CC BY 4.0 PDF; focus outlines added.
+  claim: The flat gray trace stops near the answer; the red trace reaches the eligibility decision, health reason and lookup chain.
+  locator: page 2, Figure 1
+  chart: tokengeist-figure-1
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: The upper panel routes user and system turns to leaves, tool results to the recorded call, and assistant turns to new scoring.
+  locator: page 5, Figure 2
+  chart: tokengeist-figure-2
+  step: 1
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: The left panel is a refund conversation.
+  locator: page 31, Figure 14
+  chart: tokengeist-figure-14
+  step: 2
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: Compare the upper full-context query with the lower succession of shorter queries, then the flat graph with the branched recursive graph.
+  locator: page 32, Figure 15
+  chart: tokengeist-figure-15
+  step: 3
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
   display: footer
 
 #### Rank

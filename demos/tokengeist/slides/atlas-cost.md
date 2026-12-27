@@ -42,10 +42,32 @@ devices: annotation
 #### Bibliography
 
 - ref: tokengeist-v2
+  role: data-source
+  claim: The chart shows approximate plot readings for average attention with Qwen on held-out data.
+  locator: page 17, Figure 5
+  chart: tokengeist-figure-5
+  note: Figure cropped from the CC BY 4.0 PDF. The staircases redraw approximate average-attention readings; gates are editorial overlays.
+  display: footer
+- ref: tokengeist-v2
   role: attribution
-  claim: Paper figures 5, 6, 7 and 9 document the tuning and segmentation experiments.
-  locator: figure 5
-  note: PDF pages 17 and 20. The paired staircases redraw the sampled average-attention readings from Figure 5; the moving gates are editorial overlays.
+  claim: Average attention changes little near the default cutoff of 0.85, while AttnTrace falls and AT2 slips.
+  locator: page 17, Figure 6
+  chart: tokengeist-figure-6
+  note: Figure cropped from the CC BY 4.0 PDF.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: The upper curves gain little from two to three branches while AttnTrace still gains.
+  locator: page 17, Figure 7
+  chart: tokengeist-figure-7
+  note: Figure cropped from the CC BY 4.0 PDF.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: The source plots Edge F1 and source recall in the top and bottom rows, with ConFETTI and TauBench in the columns.
+  locator: page 20, Figure 9
+  chart: tokengeist-figure-9
+  note: Figure cropped from the CC BY 4.0 PDF.
   display: footer
 
 #### Rank

@@ -178,7 +178,7 @@ export function parseBibliography(field, slide, fail) {
       continue;
     }
     const entry = entries.at(-1);
-    const pair = /^  (role|note|locator|claim|step|element|evidence|measurement|display):/.exec(text);
+    const pair = /^  (role|note|locator|claim|step|element|evidence|measurement|display|chart):/.exec(text);
     const rest = pair && text.slice(pair[0].length);
     if (!entry || !pair || !/^\s/.test(rest) || !rest.trim() || Object.hasOwn(entry, pair[1])) fail(index, "expected - ref: id or a unique indented Bibliography field");
     const key = pair[1], value = rest.trim();
@@ -188,7 +188,7 @@ export function parseBibliography(field, slide, fail) {
     }
     if (key === "display" && !["inline", "footer", "historical"].includes(value)) fail(index, "expected inline, footer or historical");
     if (key === "step" && (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(+value) || +value > slide.steps?.length)) fail(index, "invalid citation step");
-    if (["element", "measurement", "evidence"].includes(key) && !ID.test(value)) fail(index, `invalid citation ${key} id`);
+    if (["element", "measurement", "evidence", "chart"].includes(key) && !ID.test(value)) fail(index, `invalid citation ${key} id`);
     try {
       entry[key] = key === "step" ? Number(value) : publicText(value, key);
     } catch (error) {
@@ -205,6 +205,8 @@ export function parseBibliography(field, slide, fail) {
   for (const entry of entries) {
     if (!ROLES.has(entry.role)) fail(field.index, `${entry.ref}: missing or invalid bibliography role`);
     if (entry.display === "inline" && !entry.element) fail(field.index, "inline citation needs an element id");
+    if (entry.chart && (!entry.locator || !entry.note || entry.display === "historical"))
+      fail(field.index, "PDF chart needs a locator and rights note on a non-historical citation");
     if (entry.display === "historical" && (entry.role !== "attribution" || !entry.note || entry.step))
       fail(field.index, "historical image needs a slide-wide attribution and a rights note");
   }
@@ -217,8 +219,8 @@ export function resolveBibliography(slides, file) {
   for (const slide of slides) for (const entry of slide.bibliography || []) {
     entry.record = registry.get(entry.ref);
     if (!entry.record) throw new Error(`${slide.sourceFile || file}:${slide.line}: #${slide.id}: unresolved citation ${entry.ref}`);
-    if (entry.display === "historical" && (!entry.record.author || !entry.record.URL))
-      throw new Error(`#${slide.id}: historical image ${entry.ref} needs creator credit and a source URL`);
+    if ((entry.chart || entry.display === "historical") && (!entry.record.author || !entry.record.URL))
+      throw new Error(`#${slide.id}: ${entry.chart ? "PDF chart" : "historical image"} ${entry.ref} needs creator credit and a source URL`);
   }
   return slides;
 }

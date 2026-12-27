@@ -78,8 +78,10 @@ animation: staged-transition
 
 - ref: hoeneisen
   role: supporting
-  locator: pages 28–32
-  note: § 3, p. 28; Eq. (6), p. 31; Table 2, p. 32.
+  locator: page 32, Table 2
+  chart: hoeneisen-table-2
+  display: footer
+  note: Table cropped from the paper (CC BY 4.0). See also § 3, p. 28 and Eq. (6), p. 31.
   claim: The observational inputs are line-of-sight velocities of individual stars. Table 2 reports line-of-sight velocity spreads from 6.2 (Tucana) to 23.2 km/s (NGC 6822) for 13 Local Field dwarfs; Eq. (6) equates such a spread with the dark matter radial velocity within about a factor 2.
 
 #### Evidence
@@ -126,8 +128,10 @@ animation: staged-transition
 
 - ref: hoeneisen
   role: methodology
-  locator: page 28
-  note: Table 1 and Eq. (5), p. 28; fits in Figures 1–5, pp. 27–31.
+  locator: page 28, Table 1
+  chart: hoeneisen-table-1
+  display: footer
+  note: Table cropped from the paper (CC BY 4.0). See also Eq. (5), p. 28 and fits in Figures 1–5, pp. 27–31.
   claim: The analysis fits previously inferred dark matter density profiles with the hydrostatic Eq. (5). Table 1 shows dark matter dominating each galaxy; Draco has log M* = 5.78 and log M_h(r_max) = 8.5 (ratio about 500, our calculation).
 
 #### Evidence
@@ -224,8 +228,10 @@ animation: staged-transition
 
 - ref: hoeneisen
   role: data-source
-  locator: page 33
-  note: § 5 and Eq. (9), p. 33; Eq. (2), p. 26.
+  locator: page 33, Figure 6
+  chart: hoeneisen-fig-6
+  display: footer
+  note: Figure and discussion cropped from § 5 (CC BY 4.0). The text below the histogram reports 19 of 27. See Eqs. (2) and (9), pp. 26 and 33.
   claim: The paper reports 19 of 27 fitted values between 45 and 131 m/s before correction, and v_hrms(1) = (ηε/f)(88 ± 43) m/s.
 
 #### Evidence
@@ -274,8 +280,10 @@ animation: staged-transition
 
 - ref: hoeneisen
   role: data-source
-  locator: page 37
-  note: Figure A1 and Appendix A, Eqs. (12)–(13), p. 37.
+  locator: page 37, Appendix B
+  chart: hoeneisen-fig-a1
+  display: footer
+  note: Figure A1, both panels and caption cropped from Appendix B (CC BY 4.0). See also Appendix A, Eqs. (12)–(13), p. 37.
   claim: Fixing ρ_b(10 pc) at 8 × 10⁷ or 1 × 10¹⁰ M☉/kpc³ gives 118 ± 11 and 102 ± 8 m/s for Leo I, with statistical uncertainties.
 
 #### Evidence
@@ -327,9 +335,11 @@ animation: staged-transition
   claim: The inferred thermal relic mass, 0.94 ∓ 0.42 keV for f/(ηε) = 0.5, is below published lower bounds that reach ≈10 keV, though it may be consistent with reionization, dwarf counts and the smallest dwarf masses.
 - ref: liu-shan-zhang
   role: counterpoint
-  locator: figure 3
+  locator: page 4, Figure 3
+  chart: liu-fig-3
+  display: footer
   claim: Different observations give different lower limits on the mass of a warm dark matter particle.
-  note: The ≈10 keV minimum is the value Hoeneisen cites from this summary; the bounds vary by study and are not a universal cutoff.
+  note: Figure and caption cropped from ApJ 968, 79 (2024), DOI 10.3847/1538-4357/ad4ed8 (CC BY 4.0). The ≈10 keV minimum is the value Hoeneisen cites from this summary; the bounds vary by study and are not a universal cutoff.
 
 #### Evidence
 

@@ -138,6 +138,42 @@
     return poses;
   }
 
+  // Try balanced rows in reading order. Score the actual uncropped thumbnail
+  // area, not the page boxes: a tall panel can use extra width better than a cover.
+  function arrangePages(pages, width, height, aspect, gutter) {
+    const weights = pages.map(page => .45 + .55 * Math.sqrt(page.length / maxFrames));
+    // Keep the short edge around 180px before allowing vertical scrolling.
+    const minimum = Math.min(width, 180 * Math.max(1, aspect));
+    const maxCols = Math.min(pages.length, Math.max(1, Math.floor((width + gutter) / (minimum + gutter))));
+    let best, score = -1;
+    for (let cols = 1; cols <= maxCols; cols++) {
+      const rows = Math.ceil(pages.length / cols);
+      if (cols > 1 && Math.ceil(pages.length / (cols - 1)) === rows) continue;
+      const available = (height - gutter * (rows - 1)) / rows;
+      const rowHeight = Math.max(minimum / aspect, Math.min(available, width / cols / aspect * 1.4));
+      const boxes = [];
+      let area = 0;
+      for (let start = 0, r = 0; r < rows; r++) {
+        const end = start + Math.ceil((pages.length - start) / (rows - r));
+        const row = weights.slice(start, end);
+        const total = row.reduce((a, b) => a + b, 0);
+        const unit = (width - gutter * (end - start - 1)) / total;
+        const widths = row.map(w => Math.min(w * unit, rowHeight * aspect * 1.4));
+        let x = (width - widths.reduce((a, b) => a + b, 0) - gutter * (widths.length - 1)) / 2;
+        for (const w of widths) {
+          boxes.push({ x, y: r * (rowHeight + gutter), width: w, height: rowHeight });
+          for (const tile of pages[start]) area += Math.min(tile.width * w, tile.height * rowHeight * aspect) ** 2;
+          start++;
+          x += w + gutter;
+        }
+      }
+      const used = rows * rowHeight + (rows - 1) * gutter;
+      const value = area * Math.min(1, height / used) ** 2;
+      if (value > score) { best = boxes; score = value; }
+    }
+    return best;
+  }
+
   function automatic(items, portrait) {
     if (items.length === 1) return [[0, 0, 1]];
     if (items.length >= minFrames) {
@@ -623,6 +659,15 @@
         }
       }
     }
+    function mapPages() {
+      const pages = [];
+      for (const p of panels.values()) {
+        if (p !== p.spread.items[0]) continue;
+        pages.push(shot(p, 0, true, () => true).map(({ panel, x, y, size, sizeY = size }) =>
+          ({ index: panel.index, x, y, width: size, height: sizeY })));
+      }
+      return pages;
+    }
     function first(id, visible) {
       return panels.get(id).spread.items.find(p => visible(p.index))?.index ?? -1;
     }
@@ -863,7 +908,7 @@
       return pages;
     }
     const busy = () => !!motion;
-    return { show, clear, frame, busy, refit, first, adjacent, beats: id => [...panels.get(id).beats.keys()], exportPages };
+    return { show, clear, frame, busy, refit, mapPages, arrangePages, first, adjacent, beats: id => [...panels.get(id).beats.keys()], exportPages };
   }
-  return { compose, shot, create };
+  return { compose, shot, arrangePages, create };
 });

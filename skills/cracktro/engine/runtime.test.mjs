@@ -362,7 +362,7 @@ test("search and slide map jumps push a history entry and list notes cut at a wo
   const jump = source.slice(source.indexOf("    function jumpTo(n) {"), source.indexOf("    function openSearch() {"));
   assert.match(jump, /history\.pushState\(null, "", location\.href\);\n\s+go\(n\)/);
   assert.match(jump, /!EMBED/);
-  assert.match(source, /\(smp\.close\(\), jumpTo\(n\)\)/);
+  assert.match(source, /smp\.close\(\);\s+jumpTo\(n\);/);
   const line = source.slice(source.indexOf("    const fzLine ="), source.indexOf("    const fzKeys ="));
   const fzLine = new Function("fzMark", `${line} return fzLine;`)(t => [t]);
   const notes = `What: ${"word ".repeat(60)}`.trim();

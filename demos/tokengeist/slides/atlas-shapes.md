@@ -44,9 +44,34 @@ devices: annotation
 
 - ref: tokengeist-v2
   role: attribution
-  claim: Paper figures 3, 12, 13 and 16 describe dependency motifs, benchmark distributions and a gold error trace.
-  locator: figure 3
-  note: PDF pages 5, 23 and 33. Artwork cropped from the CC BY 4.0 PDF; focus outlines added.
+  claim: Follow the flight cancellation through the tool result and invocation to the user's hotel-only request.
+  locator: page 33, Figure 16
+  chart: tokengeist-figure-16
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: Direct, chain, multi-source and hallucination are distinct graph motifs.
+  locator: page 5, Figure 3
+  chart: tokengeist-figure-3
+  step: 1
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: About 92% of the 3,287 TauBench targets are chained and about 73% are multi-source.
+  locator: page 23, Figure 12
+  chart: tokengeist-figure-12
+  step: 2
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
+  display: footer
+- ref: tokengeist-v2
+  role: attribution
+  claim: Subtracting TauBench depth zero (about 3%) and one (about 5%) from 100% leaves about 92% beyond one hop.
+  locator: page 23, Figure 13
+  chart: tokengeist-figure-13
+  step: 3
+  note: Figure cropped from the CC BY 4.0 PDF. Focus marks are separate overlays.
   display: footer
 
 #### Rank

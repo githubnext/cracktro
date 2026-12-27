@@ -3067,6 +3067,31 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(await p.evaluate(() => CracktroDeck.release), null);
       assert.equal(await p.evaluate(() => document.querySelector(".cr-smp-bar .cr-smp-ver").textContent), "cracktro unversioned");
     });
+    await t.test("the slide map opens with Tours collapsed and no timer presets", async () => {
+      const p = await page("#first&tour=short");
+      const press = async (key, code, windowsVirtualKeyCode) => {
+        for (const type of ["keyDown", "keyUp"]) await p.send("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode });
+      };
+      const state = () => p.evaluate(() => {
+        const map = document.querySelector("dialog.cr-smp");
+        const tours = map.querySelector("details.cr-smp-tours");
+        return {
+          open: map.open,
+          tours: tours?.open,
+          timerPresets: !!map.querySelector('[aria-label="Break timer lengths"]'),
+        };
+      });
+      await press("g", "KeyG", 71);
+      assert.deepEqual(await state(), { open: true, tours: false, timerPresets: false });
+      await press("t", "KeyT", 84);
+      assert.equal((await state()).tours, true);
+      assert.equal(await p.evaluate(() => document.activeElement.querySelector("b")?.textContent), "short");
+      await press("Escape", "Escape", 27);
+      await press("g", "KeyG", 71);
+      assert.equal((await state()).tours, false);
+      await press("d", "KeyD", 68);
+      assert.equal(await p.evaluate(() => document.querySelector("dialog.cr-smp.design")?.open), true);
+    });
     await t.test("the slide map names and links the stamped release", async () => {
       const p = await page("stamped#first");
       assert.deepEqual(await p.evaluate(() => {

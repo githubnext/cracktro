@@ -214,6 +214,8 @@ declare namespace CracktroDeck {
     element?: string;
     evidence?: string;
     measurement?: string;
+    /** Authentic local asset ID for the original PDF chart shown by Show evidence. */
+    chart?: string;
     /** Historical: ref names an authentic image asset; element can name a second trigger button. */
     display?: "inline" | "footer" | "historical";
     record: {
@@ -1041,6 +1043,8 @@ declare namespace CracktroDeck {
   }
   interface SpatialBook extends LayoutProjection {
     refit(): void;
+    mapPages(): SpatialMapTile[][];
+    arrangePages(pages: SpatialMapTile[][], width: number, height: number, aspect: number, gutter: number): SpatialMapBox[];
     first(id: string, visible: (index: number) => boolean): number;
     adjacent(id: string, direction: number, visible: (index: number) => boolean): number;
     beats(id: string): number[];
@@ -1048,6 +1052,9 @@ declare namespace CracktroDeck {
       out: HTMLCanvasElement, lib: NonNullable<Window["CracktroPdf"]>, run: { cancelled: boolean }):
       Promise<{ jpeg: Uint8Array; width: number; height: number; title: string }[]>;
   }
+
+  interface SpatialMapBox { x: number; y: number; width: number; height: number }
+  interface SpatialMapTile extends SpatialMapBox { index: number }
 
   interface Config {
     presentation?: PresentationConfig;

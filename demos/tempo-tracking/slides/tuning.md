@@ -40,9 +40,19 @@ devices: predict-reveal, direct-labels, highlight
 
 - ref: krebs2015
   role: supporting
-  claim: Experiment 1 reports separate sweeps of the tempo penalty and number of tempos, measuring beat timing with Cemgil on 1,139 tuning excerpts.
-  locator: pages 75–76
-  note: Sections 3.1–3.3 and 4.1, Figures 3–4.
+  claim: Experiment 1 varies the tempo penalty at maximum tempo counts, measuring beat timing with Cemgil on 1,139 tuning excerpts.
+  locator: p. 76, Figure 3
+  chart: krebs2015-fig-3
+  step: 1
+  note: Original plot crop (CC BY 4.0). See §§3.1–3.3 and 4.1, pp. 75–76.
+  display: footer
+- ref: krebs2015
+  role: supporting
+  claim: With each tracker's best penalty fixed, the authors estimate gains level off near 75 tempos for RNN and 40 for GMM.
+  locator: p. 76, Figure 4
+  chart: krebs2015-fig-4
+  step: 2
+  note: Original plot crop (CC BY 4.0). The GMM sweep ends at 41 tempos. See §4.1.
   display: footer
 
 #### Evidence

@@ -78,6 +78,9 @@ const unregister = CracktroDeck.registerToolbarButton({
   tours covering whole bands. Build checks warn on a listed header id, or on
   `bands` that bring headers into a tour of 10 stops or fewer.
 - Jumping out of a tour parks its current slide; B resumes it, X forgets it.
+- The slide map opens with **Tours** collapsed. Expand it to choose a tour or
+  custom view, or press T to expand it and focus the current view. D opens
+  **Design a view** directly.
 - `engine` (`codex`, `claude`, `copilot`, `pi` or `agy`) fixes the agent type
   while the deck is open on the tour: `aw.pickEngine()` returns it in workflow
   and random modes and `aw.tourEngine()` reports it. Explicit engines (e.g.
@@ -97,7 +100,8 @@ Presentation and overlays:
 - N opens speaker notes (a slide without notes shows "No speaker notes for this slide.", as the
   presenter window does); Ctrl+1/2/3 give zoom, drawing and timer. Notes, the
   break timer and kiosk mode are also in the **More tools** menu; kiosk mode's
-  dock keeps its own timer and stop buttons. In a
+  dock keeps its own timer and stop buttons. Set the break length with the
+  arrow keys in the timer itself. In a
   `scheme: "auto"` deck the slide map bar has a switch labelled with the mode it
   turns on (Light mode or Dark mode).
 - Leaving zoom erases the arrows and boxes drawn while zoomed, as in ZoomIt.

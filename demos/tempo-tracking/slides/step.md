@@ -47,8 +47,9 @@ devices: direct-labels, highlight
 - ref: krebs2015
   role: supporting
   claim: In the proposed model only entry to a beat allows a new tempo. Observation evidence is separate from this transition constraint.
-  locator: section 2.3.3
-  note: Fig. 1b and Eqs. 7, 9, p. 74; observation model §2.1.3, p. 73. Synthetic two-tempo adaptation.
+  locator: p. 74, Figure 1b
+  chart: krebs2015-fig-1b
+  note: Original panel crop (CC BY 4.0). Synthetic two-tempo adaptation of §2.3.3, Eqs. 7, 9; observation model §2.1.3, p. 73.
   display: footer
 
 #### Evidence

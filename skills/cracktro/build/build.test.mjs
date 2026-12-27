@@ -241,6 +241,14 @@ test("parallel split-slide edits resolve one record offline; moving and removing
   assert.throws(() => checkBibliography(remaining, result.captions), /opening/);
 });
 
+test("PDF charts keep the paper reference separate from the approved screenshot", () => {
+  const source = `${SLIDES}\n#### Bibliography\n\n- ref: paper\n  role: supporting\n  chart: fig-2\n  locator: page 3, Figure 2\n  note: CC BY 4.0\n`;
+  assert.equal(parseSlides(source)[1].bibliography[0].chart, "fig-2");
+  assert.throws(() => parseSlides(source.replace("fig-2", "../figure.png")), /invalid citation chart id/);
+  for (const field of ["locator", "note"])
+    assert.throws(() => parseSlides(source.split(`  ${field}:`)[0]), /locator and rights note/);
+});
+
 test("historical plates need distinct slide-wide attributions with creator, source and rights", t => {
   const f = fixture(t);
   const plate = "- ref: engraving\n  role: attribution\n  display: historical\n  note: Public domain in the USA.\n";

@@ -1,5 +1,5 @@
 ---
-keywords: spatial layout, graphic novel, two-page spread, spatial preview quality, responsive thumbnails, CracktroDeck.preview, data-cr-preview, setLayout, preview-capture, panelsPerSpread
+keywords: spatial layout, slide map mosaic, two-page spread, spatial preview quality, responsive thumbnails, CracktroDeck.preview, data-cr-preview, setLayout, preview-capture, panelsPerSpread
 ---
 
 # One story, two presentation layouts
@@ -55,6 +55,16 @@ startup code that inspects all scenes or depends on builder order, set
 `presentation.preview: false` to keep eager builds; this doesn't disable spreads.
 
 ## Responsive thumbnails for large decks
+
+In spatial layout, **G** shows every spread as a miniature mosaic page,
+preserving page breaks and relative panel positions. The map balances pages
+across rows, gives denser spreads more width and scrolls on small screens
+rather than shrinking the panels indefinitely. Select a tile to jump there.
+Tiles use published thumbnails and the preview headline and caption for
+accessible labels. Without a thumbnail, the map can show a ready image or
+simple SVG from the slide's preview alongside the numbered title. It never
+builds unvisited scenes to fill the map. **D** switches to the band-based view
+designer; **Esc** returns to the mosaic.
 
 For reviewed decks, install the [browser prerequisites](setup-verify.md#optional-screenshot-verification)
 and add `--thumbnails` to the publishing build:

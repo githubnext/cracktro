@@ -5535,6 +5535,19 @@
   .smp[open] .smp-t { animation: smp-in .42s cubic-bezier(.2, .8, .2, 1) var(--d, 0ms) backwards; }
   .smp[open] .smp-l { animation: smp-hd .42s cubic-bezier(.2, .8, .2, 1) var(--d, 0ms) backwards; }
   .smp[open] .smp-kids { animation: smp-fade .42s ease-out var(--d, 0ms) backwards; }
+  .smp-mosaic { position: relative; flex: none; width: 100%; }
+  .smp-page { position: absolute; border-radius: 6px;
+    background: color-mix(in srgb, currentColor 8%, transparent); box-shadow: inset 0 0 0 1px #9198a155; }
+  .smp[open] .smp-mosaic .smp-t { position: absolute; min-height: 0;
+    padding: 0; border: 0; border-radius: 2px; overflow: hidden;
+    animation: none; justify-content: center; align-items: center; text-align: center; }
+  .smp-mosaic .smp-t span { margin: 18px 3px 2px; font-size: 11px; }
+  .smp-mosaic .smp-t > .smp-art { position: static; width: 85%; height: 55%; min-height: 0; color: var(--c); }
+  .smp-mosaic .smp-t:is(:hover,:focus-visible) { z-index: 2; outline: 2px solid currentColor; outline-offset: 1px; }
+  .smp-mosaic picture, .smp-mosaic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .smp-mosaic picture { background: inherit; }
+  .smp[open] .smp-mosaic .smp-t b { position: absolute; top: 3px; left: 3px; z-index: 1; padding: 3px;
+    background: #0d1117df; color: white; border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) { .smp[open] .smp-t, .smp[open] .smp-l, .smp[open] .smp-kids { animation: none; } }
   @media (max-width: 640px) { .smp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .smp-kids { grid-column: 1 / -1; } }
   body.light .smp { background: #f6f8faf5; color: #1f2328; }
@@ -5662,7 +5675,7 @@
   body.light .shr-pdf-s.err, body.light .shr-sticker-s.err { color: #bc4c00; }
   body.light .shr-pdf-p { background: #ffffff; border-color: #9ea7b3; }
   body.light .shr-pdf-p i { background: #0969da; }
-  /* --- break timer (Ctrl+3 or the slide map): ZoomIt-style full-screen countdown; the ring empties, then a dashed orange ring counts the overtime --- */
+  /* --- break timer: ZoomIt-style full-screen countdown; the ring empties, then a dashed orange ring counts the overtime --- */
   .tmr { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; --c: #4493f8;
     background: #0d1117eb; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #f0f6fc; font-family: var(--sans); z-index: 20; }
   .tmr[open] { display: flex; flex-direction: column; }
@@ -8147,16 +8160,16 @@
       }
       return staged.get(slot);
     }
-    function thumbnailFor(n, pixels) {
+    function thumbnailFor(n, pixels, className = "cr-spatial-thumbnail") {
       const slot = slides[n];
       if (locks.has(slot)) return;
       const variants = publishedReading?.[slot.id]?.preview?.thumbnail;
       if (pixels && Array.isArray(variants) && variants.length && variants.every(v =>
         typeof v?.src === "string" && /^(?:\.\/)?thumbnails\/\d+-\d+\.png$/.test(v.src) &&
         Number.isSafeInteger(v.width) && v.width > 0)) {
-        const sizes = `${Math.ceil(pixels)}px`;
+        const sizes = typeof pixels === "string" ? pixels : `${Math.ceil(pixels)}px`;
         const srcset = variants.map(v => `${v.src} ${v.width}w`).join(", ");
-        return h("picture", { class: "cr-spatial-thumbnail" },
+        return h("picture", { class: className },
           h("source", { sizes, srcset }),
           h("img", { loading: "lazy", decoding: "async", alt: "", sizes, src: variants[0].src }));
       }
@@ -11651,7 +11664,7 @@
     for (const t of ["touchstart", "touchend"]) fz.addEventListener(t, e => e.stopPropagation(), { passive: true });
 
     // ---------- timer ----------
-    // ZoomIt-style break timer: Ctrl+3 (ZoomIt's key), or a length in the slide map's Break timer row, opens a
+    // ZoomIt-style break timer: Ctrl+3 (ZoomIt's key) or the dock's timer control opens a
     // full-screen countdown over the blurred deck. ↑/→ (or wheel up) add a minute, ↓/← take one off, Space pauses,
     // R restarts, T turns the ticking off or on, Esc or Ctrl+3 closes. With sound on it ticks every second (the
     // talk's `sound.clock.tick`, scheduled on the audio clock so the beat is even) and rings at zero, then counts the
@@ -11659,7 +11672,6 @@
     // only while the timer is open. The last length and the tick choice are remembered.
     const TMR_TICK_KEY = storeKey("aw-timer-tick"),
       TMR_KEY = storeKey("aw-timer"),
-      TMR_PRESETS = [5, 10, 15, 20, 30],
       TMR_MIN = 60000,
       TMR_MAX = 99 * TMR_MIN;
     let tmrMin = 10,
@@ -11842,10 +11854,10 @@
       vt.finished.then(end, end);
     }
     // kiosk mode keeps running under the timer: its rotation holds while the dialog is open (see kioskArm)
-    function openTimer(min = tmrMin) {
+    function openTimer() {
       if (EMBED || lobby) return;
       for (const d of [fz, smp, shr]) if (d.open) d.close();
-      tmrStart(min);
+      tmrStart(tmrMin);
       // keys go to the dialog, not the first button, so Space pauses instead of pressing it
       const show = () => {
         if (!tmr.open) tmr.showModal();
@@ -12118,40 +12130,42 @@
     function bibliographyHref(refs) {
       return `#${slides[bibliographySlide].id}&ref=${encodeURIComponent(refs.join(","))}`;
     }
+    /** @param {CracktroDeck.Citation} cite */
+    function imageEvidence(cite) {
+      const { ref, record, element, chart } = cite;
+      const asset = imageAsset(chart || ref);
+      const { links, detail } = sourceInfo(cite);
+      if (asset.source !== "authentic" || (chart ? !cite.locator : cite.role !== "attribution") || !cite.note || !record.author?.length || !links.includes(record.URL))
+        throw new Error(`${chart ? "PDF chart" : "Historical image"} ${ref} requires an authentic asset, attribution, creator, rights note and source URL`);
+      return { asset, cite, detail, number: `[${sourceNumbers.get(ref)}]`, element };
+    }
+    function bindImageEvidence(trigger, items, index) {
+      const cfg = { historical: { items, index } };
+      trigger.classList.add("cr-historical-trigger");
+      trigger.setAttribute("aria-haspopup", "dialog");
+      evidenceCfg.set(trigger, cfg);
+      trigger.addEventListener("click", e => { e.stopPropagation(); evidenceShow(cfg, trigger); });
+    }
     /** @param {HTMLElement} root @param {CracktroDeck.Citation[]} citations */
     function historicalImage(root, citations) {
       const elements = citations.map(cite => cite.element).filter(Boolean);
       if (new Set(elements).size !== elements.length) throw new Error("Historical images must have distinct target elements");
-      const items = citations.map(cite => {
-        const { ref, record, element } = cite;
-        const asset = imageAsset(ref);
-        const { links, detail } = sourceInfo(cite);
-        if (asset.source !== "authentic" || cite.role !== "attribution" || !cite.note || !record.author?.length || !links.includes(record.URL))
-          throw new Error(`Historical image ${ref} requires an authentic asset, attribution, creator, rights note and source URL`);
-        const thumb = h("img", { src: asset.path, alt: asset.alt, "data-ct-image": ref });
-        return { thumb, cite, detail, number: `[${sourceNumbers.get(ref)}]`, element };
-      });
-      const { thumb, cite, number } = items[0];
+      const items = citations.map(imageEvidence);
+      const { asset, cite, number } = items[0];
       const { ref, record } = cite;
+      const thumb = h("img", { src: asset.path, alt: asset.alt, "data-ct-image": ref });
       const button = h("button", { type: "button" }, h("span", {}, items.length > 1 ? "Enlarge historical images" : "Enlarge historical image"), thumb,
         items.length > 1 ? h("span", { class: "cr-historical-count", "aria-hidden": "true" }, `1 / ${items.length}`) : null,
         strokeIcon({ "aria-hidden": "true" }, path("M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6")));
       const credit = hbib(ref, [h("span", {}, "Source"), ` ${number}`]);
       credit.title = record.title;
-      const bind = (trigger, index) => {
-        const cfg = { historical: { items, index } };
-        trigger.classList.add("cr-historical-trigger");
-        trigger.setAttribute("aria-haspopup", "dialog");
-        evidenceCfg.set(trigger, cfg);
-        trigger.addEventListener("click", e => { e.stopPropagation(); evidenceShow(cfg, trigger); });
-      };
-      bind(button, 0);
+      bindImageEvidence(button, items, 0);
       items.forEach(({ element, cite }, index) => {
         if (element) {
           const target = root.querySelector(`#${CSS.escape(element)}`);
           if (!(target instanceof HTMLButtonElement)) throw new Error(`Historical image ${cite.ref}: expected a button #${element}`);
           target.classList.add("cr-historical-target");
-          bind(target, index);
+          bindImageEvidence(target, items, index);
         }
       });
       root.append(h("figure", { class: "cr-historical" }, button, h("figcaption", {}, credit)));
@@ -12179,9 +12193,18 @@
           }
         }
         const refs = uses.filter(c => c.display === "inline" || c.display === "footer");
-        if (!refs.length) return;
+        const charts = uses.filter(c => c.chart);
+        if (!refs.length && !charts.length) return;
         footer = h("div", { class: "cr-bib-footer" });
         root.append(footer);
+        for (const cite of charts) {
+          const label = translateSource("Show evidence");
+          const button = h("button", { type: "button", class: "cr-cite", "data-step-citation": cite.step || 0,
+            "aria-label": `${label}: ${cite.locator}, ${cite.record.title}` },
+            charts.length > 1 ? `${label}: ${cite.locator}` : label);
+          bindImageEvidence(button, [imageEvidence(cite)], 0);
+          footer.append(button);
+        }
         const works = new Map();
         refs.forEach(c => {
           if (!works.has(c.ref)) works.set(c.ref, []);
@@ -12282,11 +12305,11 @@
         const next = h("button", { type: "button", onclick: () => { if (index < items.length - 1) show(index + 1); } }, translateSource("Next image"));
         function show(i) {
           index = i;
-          const { thumb, cite, detail, number } = items[index];
+          const { asset, cite, detail, number } = items[index];
           const title = translateSource(cite.record.title);
           heading.textContent = title === cite.record.title ? title : `${title} (${cite.record.title})`;
-          img.src = thumb.src;
-          img.alt = translateSource(thumb.alt);
+          img.src = asset.path;
+          img.alt = translateSource(asset.alt);
           const authors = cite.record.author?.map(author => author.literal).filter(Boolean) || [];
           const localizedDetail = authors.reduce((text, author) => text.replace(author, translateSource(author)), detail);
           description.replaceChildren(localizedDetail, h("div", {}, [cite.locator, translateSource(cite.note)].filter(Boolean).join(" · ")));
@@ -12570,33 +12593,18 @@
     if (accessibilityLauncher) document.body.append(accessibility);
 
     // ---------- slide map ----------
-    // G (or the dock's map button) opens a full-screen overview: per band a header (title and slide range) above a grid of tiles,
-    // one per slide, the current one ringed. Tiles fade in staggered by band and position (skipped under prefers-reduced-motion).
+    // Spatial mirrors each spread in miniature. Grid and view design group tiles by band.
     // Click or Enter opens a slide; Left/Right step in slide order, Up/Down move to the nearest tile on the line above/below.
     // A column (a pattern slide with `kids`) gets its own grid line: the pattern tile, then its examples behind a dotted rule.
     const smpBody = h("div", { class: "smp-body" });
     const smpHead = h("h2", { id: "smp-heading", class: "smp-h" }, "Slide map");
-    // Tours (very bottom of the map): every slide, each config.tours entry, the custom view in use, and "Design a view".
+    // Tours: every slide, each config.tours entry, the custom view in use, and "Design a view".
     // Design mode turns tiles into toggles and band headings into whole-band checkboxes; the bar below the map shows
     // the count, an optional title and the shareable link (?slide=<first slide>&view=<base64url { t, b, s }>).
     let smpDesign = false;
     const smpSel = new Set();
     const bandIdx = b => slides.flatMap((s, i) => (s.band === b ? [i] : []));
     const smpTourList = h("div", { class: "smp-tl", role: "group", "aria-label": "Tours" });
-    const smpTours = h(
-      "section",
-      { class: "smp-row smp-tours", "--c": "#4493f8", "aria-labelledby": "smp-tours-h" },
-      h("h3", { class: "smp-l", id: "smp-tours-h" }, "Tours", " ", h("small", {}, "filtered views of the deck, shareable by link")),
-      smpTourList
-    );
-    // Break timer (below the tours): one button per length starts the countdown; the remembered length is pressed.
-    const smpTimerList = h("div", { class: "smp-tl", role: "group", "aria-label": "Break timer lengths" });
-    const smpTimer = h(
-      "section",
-      { class: "smp-row smp-tmr", "--c": "#4493f8", "aria-labelledby": "smp-tmr-h" },
-      h("h3", { class: "smp-l", id: "smp-tmr-h" }, "Break timer", " ", h("small", {}, "a ZoomIt-style countdown over the deck (Ctrl+3)")),
-      smpTimerList
-    );
     // Keyboard manual (below the tours): a game-style controls screen, a full keyboard plus one card per group of
     // shortcuts. Each entry is [keys, action]; a key is a string whose "+" joins a chord ("Shift+Home").
     /** @type {Array<[string[], string]>} */
@@ -12676,7 +12684,7 @@
       [
         "Break timer",
         [
-          [["Ctrl+3"], "Break timer on or off (or pick a length in the slide map)"],
+          [["Ctrl+3"], "Break timer on or off"],
           [["↑", "↓"], "In the timer: a minute more or less (also → ←, or the wheel)"],
           [["Space"], "In the timer: pause or resume"],
           [["R"], "In the timer: restart"],
@@ -12691,8 +12699,7 @@
           [["↑", "↓"], "In the map: tile on the line above or below"],
           [["Home", "End"], "First or last tile"],
           [["Enter"], "Open the slide"],
-          [["T"], "Tours"],
-          [["B"], "Break timer lengths"],
+          [["T"], "Open Tours and focus the current view"],
           [["D"], "Design a view"],
           [["Esc", "G"], "Close the map"],
         ],
@@ -12965,6 +12972,7 @@
         h("summary", { class: "smp-l" }, title, " ", h("small", {}, hint)),
         content
       );
+    const smpTours = smpHelp("Tours", "filtered views of the deck, shareable by link", smpTourList, "smp-tours");
     const smpKeys = smpHelp(
       "Keyboard and touch", "every shortcut and touch gesture",
       h(
@@ -13051,8 +13059,10 @@
       }
       smp.classList.toggle("design", on);
       smpHead.textContent = on ? "Design a view: pick slides or whole bands" : "Slide map";
+      if (layout() === "spatial") smpBuild();
       smpPaint();
-      if (on) smpTiles[cur]?.focus({ preventScroll: true });
+      smpFit();
+      if (smp.open && (on || smpMosaic)) smpTiles[cur]?.focus();
     }
     // start (or, with null, leave) a view from the map; a new tour opens its first slide
     function smpUse(v, restart = true) {
@@ -13064,6 +13074,9 @@
       h("button", { class: "smp-tb", type: "button", "aria-pressed": String(pressed), title: `${text}: ${sub} (T to reach the tours, Tab, Enter)`, onclick: fn }, h("b", {}, text), h("span", {}, sub));
     function smpPaint() {
       smpTiles.forEach((t, i) => {
+        t.classList.toggle("on", i === cur);
+        if (i === cur) t.setAttribute("aria-current", "true");
+        else t.removeAttribute("aria-current");
         t.classList.toggle("out", !smpDesign && !vis(i));
         const off = smpDesign && pat(i) >= 0 && !smpSel.has(pat(i));
         t.classList.toggle("off", off);
@@ -13095,18 +13108,6 @@
           ),
         ].filter(Boolean)
       );
-      smpTimerList.replaceChildren(
-        ...[...new Set([...TMR_PRESETS, tmrMin])]
-          .sort((a, b) => a - b)
-          .map(m =>
-            h(
-              "button",
-              { class: "smp-tb", type: "button", "aria-pressed": String(m === tmrMin), title: `Start a ${m}-minute break timer (B to reach the timer, Tab, Enter)`, onclick: () => openTimer(m) },
-              h("b", {}, `${m} min`),
-              h("span", {}, `back at ${tmrWall(Date.now() + m * TMR_MIN)}`)
-            )
-          )
-      );
       if (!smpDesign) return;
       const spec = smpSpec(),
         first = slides.findIndex((s, i) => smpSel.has(i));
@@ -13114,7 +13115,7 @@
       smpLink.value = smpSel.size ? deepLink([`slide=${encodeURIComponent(slides[first].id)}`, `view=${b64e(spec)}`]) : "";
       smpApply.disabled = smpCopy.disabled = !smpSel.size;
     }
-    // Light/Dark mode switch for scheme "auto" decks (the break timer has its own dock button): it names the mode it
+    // Light/Dark mode switch for scheme "auto" decks: it names the mode it
     // switches to; a skin that forces a mode disables it.
     const smpScheme = SCHEME === "auto" ? h("button", { class: "fz-x smp-scheme", type: "button", onclick: () => setScheme(MODE === "light" ? "dark" : "light") }) : null;
     const paintScheme = () => {
@@ -13150,36 +13151,78 @@
       smpDBar
     );
     document.body.append(smp);
-    let smpTiles = null,
+    let smpTiles = null, smpMosaic = null, smpPages = null,
       smpSkin = null; // the skin the tiles were coloured with; a later open rebuilds them after a switch
+    // Reuse only ready artwork. Never construct a draft or move a live preview into the map.
+    function smpArt(s) {
+      if (locks.has(s)) return;
+      const root = staged.get(s)?.slide.el ?? s.el;
+      const visual = root.querySelector('[data-cr-preview="visual"],[data-cr-preview=""],[data-cr-part="visual"]');
+      if (!visual) return;
+      const image = visual.matches("img") ? visual : visual.querySelector("img");
+      if (image?.currentSrc && image.naturalWidth)
+        return h("img", { class: "smp-art", alt: "", decoding: "async", loading: "lazy", src: image.currentSrc });
+      const svg = visual.matches("svg") ? visual : visual.querySelector("svg");
+      const viewBox = svg?.getAttribute("viewBox");
+      if (!viewBox || svg.querySelector(":not(g,path,rect,circle,ellipse,line,polygon,polyline,text,tspan),[id],[tabindex]")) return;
+      const art = svgElement("svg", { class: "cr-smp-art", viewBox, "aria-hidden": "true" });
+      for (const attr of ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin"])
+        if (svg.hasAttribute(attr)) art.setAttribute(attr, svg.getAttribute(attr));
+      for (const child of svg.children) art.append(child.cloneNode(true));
+      return art;
+    }
     const smpBuild = () => {
-      smpTiles = [];
       smpSkin = skin;
+      const mosaic = layout() === "spatial" && !smpDesign;
+      smpTiles = slides.map((s, n) => {
+        const meta = mosaic && !locks.has(s) ? publishedReading?.[s.id] : null,
+          works = new Set(citations(n).map(c => c.ref)).size,
+          name = meta?.preview?.headline || label(s) || meta?.heading || rowName(s.group),
+          caption = meta?.preview?.caption,
+          destination = `Go to slide ${n + 1}: ${name}${works ? `, ${works} reference${works === 1 ? "" : "s"}` : ""}${caption ? `. ${caption}` : ""}`,
+          picture = mosaic && thumbnailFor(n, "auto, 320px", "smp-thumb");
+        if (picture) picture.querySelector("img").onerror = () => {
+          const art = smpArt(s);
+          if (art) picture.replaceWith(art);
+          else picture.remove();
+        };
+        return h(
+          "button",
+          {
+            class: `smp-t${mosaic ? "" : s.header ? " hd" : s.parent ? " sub" : ""}`,
+            type: "button",
+            "--c": THEME[s.group].accent[0],
+            "aria-label": destination,
+            title: `${destination} (arrows to move, Enter)`,
+            onclick: () => {
+              if (smpDesign) return smpPick([n], !smpSel.has(n));
+              smp.close();
+              jumpTo(n);
+              if (mosaic && showingSpread()) toggleOverview(false);
+            },
+          },
+          h("b", {}, String(n + 1).padStart(2, "0"), !mosaic && s.kids ? h("i", { title: `${s.kids.length} examples below` }, `↓${s.kids.length}`) : null),
+          h("span", {}, name, works ? ` [${works}]` : ""),
+          picture || (mosaic ? smpArt(s) : null)
+        );
+      });
+      smpPages = mosaic ? book.mapPages() : null;
+      smpMosaic = mosaic ? h("div", { class: "smp-mosaic" },
+        smpPages.map((page, i) => h("div", { class: "smp-page", role: "group", "aria-label": `Spread ${i + 1}` },
+          page.map(({ index, x, y, width, height }) => {
+            const tile = smpTiles[index];
+            Object.assign(tile.style, {
+              left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%`,
+            });
+            return tile;
+          })))) : null;
       smpBody.replaceChildren(
-        ...rows.map((r, b) => {
+        ...(smpMosaic ? [smpMosaic] : rows.map((r, b) => {
           const c = THEME[r.group].accent[0],
             band = slides.filter(s => s.band === slides[r.start].band),
             first = slides.indexOf(band[0]) + 1,
             last = slides.indexOf(band[band.length - 1]) + 1,
-            all = band.map(s => {
-              const n = slides.indexOf(s),
-                works = new Set(citations(n).map(c => c.ref)).size,
-                destination = `Go to slide ${n + 1}: ${label(s) || rowName(r.group)}${works ? `, ${works} reference${works === 1 ? "" : "s"}` : ""}`,
-                t = h(
-                  "button",
-                  {
-                    class: `smp-t${s.header ? " hd" : s.parent ? " sub" : ""}`,
-                    type: "button",
-                    "aria-label": destination,
-                    title: `${destination} (arrows to move, Enter)`,
-                    onclick: () => (smpDesign ? smpPick([n], !smpSel.has(n)) : (smp.close(), jumpTo(n))),
-                  },
-                  h("b", {}, String(n + 1).padStart(2, "0"), s.kids ? h("i", { title: `${s.kids.length} examples below` }, `↓${s.kids.length}`) : null),
-                  h("span", {}, label(s) || rowName(r.group), works ? ` [${works}]` : "")
-                );
-              smpTiles[n] = t;
-              return t;
-            });
+            all = band.map(s => smpTiles[slides.indexOf(s)]);
           // a column (pattern + its examples) takes its own grid line, the examples after the pattern tile
           const tiles = all.flatMap(t => {
             const s = slides[smpTiles.indexOf(t)];
@@ -13217,9 +13260,8 @@
             ),
             h("div", { class: "smp-tiles" }, tiles)
           );
-        }),
+        })),
         smpTours,
-        smpTimer,
         smpKeys,
         smpRoom
       );
@@ -13240,10 +13282,23 @@
       }
       return best;
     };
-    // a column spans its pattern plus examples, capped at the grid's track count, so short columns share a line with other tiles
     const smpFit = () => {
+      if (!smp.open) return;
+      if (smpMosaic) {
+        const style = getComputedStyle(smpBody), width = smpMosaic.clientWidth;
+        const height = smpBody.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        if (!width || height <= 0) return;
+        const boxes = book.arrangePages(smpPages, width, height, W / H, 12);
+        boxes.forEach(({ x, y, width, height }, i) => Object.assign(smpMosaic.children[i].style, {
+          left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`,
+        }));
+        const last = boxes.at(-1);
+        smpMosaic.style.height = `${last.y + last.height}px`;
+        return;
+      }
+      // Keep each pattern and its examples together, capped at the available tracks.
       const grid = smpBody.querySelector(".cr-smp-tiles");
-      if (!grid || !smp.open) return;
+      if (!grid) return;
       const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
       for (const c of smpBody.querySelectorAll(".cr-smp-col")) c.style.setProperty("--gc", `span ${Math.min(cols, +c.dataset.n)}`);
     };
@@ -13253,15 +13308,10 @@
     function openMap() {
       if (smp.open) return;
       if (fz.open) fz.close();
-      if (!smpTiles || smpSkin !== skin) smpBuild();
       if (smpDesign) smpDesignMode(false);
+      if (!smpTiles || smpSkin !== skin || !!smpMosaic !== (layout() === "spatial")) smpBuild();
       for (const help of smpBody.querySelectorAll("details.cr-smp-help[open]")) help.removeAttribute("open");
-      smpTiles.forEach((t, i) => {
-        t.classList.toggle("on", i === cur);
-        if (i === cur) t.setAttribute("aria-current", "true");
-        else t.removeAttribute("aria-current");
-        t.style.setProperty("--d", smpDelay(i));
-      });
+      if (!smpMosaic) smpTiles.forEach((t, i) => t.style.setProperty("--d", smpDelay(i)));
       // band headers enter with their first tile; a column's dotted rule with its first example
       for (const l of smpBody.querySelectorAll(".cr-smp-l[data-n]")) l.style.setProperty("--d", smpDelay(+l.dataset.n));
       for (const k of smpBody.querySelectorAll(".cr-smp-kids")) k.style.setProperty("--d", k.firstChild.style.getPropertyValue("--d"));
@@ -13270,9 +13320,11 @@
       smpFit();
       const t = smpTiles[cur];
       t?.focus({ preventScroll: true });
-      t?.scrollIntoView({ block: "center" });
+      if (smpMosaic && smpMosaic.offsetHeight <= smpBody.clientHeight) smpBody.scrollTop = 0;
+      else t?.scrollIntoView({ block: "center" });
     }
     smp.addEventListener("keydown", e => {
+      if (!smp.open) return; // Focus can still be on a tile until the queued close event.
       /** @type {any} */
       const target = e.target;
       if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "q" && !e.repeat && (!target.matches?.("input") || target.type === "checkbox")) {
@@ -13294,22 +13346,25 @@
         e.preventDefault();
         smpDesignMode(false);
         return;
-      } else if (/^[tdaclbTDACLB]$/.test(e.key) || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) {
-        // map shortcuts: T tours, B break timer, D design mode; in design mode A select all, C clear, L copy link, Ctrl+Enter apply
-        const k = e.key.toLowerCase(),
-          list = { t: smpTourList, b: smpTimerList }[k];
-        const btn = list
-          ? list.querySelector('[aria-pressed="true"]') || list.firstElementChild
+      } else if (/^[tdaclTDACL]$/.test(e.key) || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) {
+        // map shortcuts: T tours, D design mode; in design mode A select all, C clear, L copy link, Ctrl+Enter apply
+        const k = e.key.toLowerCase();
+        const btn = k === "t"
+          ? smpTourList.querySelector('[aria-pressed="true"]') || smpTourList.firstElementChild
           : k === "d"
             ? smpTourList.querySelector(".design")
             : smpDesign && { a: smpDBar.children[1], c: smpDBar.children[2], l: smpCopy, enter: smpApply }[k];
         if (!btn) return;
         e.preventDefault();
-        if (list) (btn.focus({ preventScroll: true }), btn.scrollIntoView({ block: "nearest" }));
-        else if (!btn.disabled) btn.click();
+        if (k === "t") {
+          smpTours.open = true;
+          btn.focus({ preventScroll: true });
+          btn.scrollIntoView({ block: "nearest" });
+        } else if (!btn.disabled) btn.click();
         return;
       } else if (e.key === "Escape" || e.key === "g" || e.key === "G") {
         e.preventDefault();
+        e.stopPropagation();
         smp.close();
         return;
       } else return;

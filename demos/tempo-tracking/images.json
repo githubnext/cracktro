@@ -1,0 +1,141 @@
+{
+  "assets": [
+    {
+      "id": "krebs2015-fig-1a",
+      "path": "assets/images/krebs2015-fig-1a.png",
+      "sha256": "f0832a7efe3cbd423e29340012d0b8b089f1b0b5e54ed91d782fe6f216b17111",
+      "source": "authentic",
+      "origin": "Florian Krebs, Sebastian Böck and Gerhard Widmer, ISMIR 2015, p. 74, Figure 1a. https://archives.ismir.net/ismir2015/paper/000239.pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and identify the crop.",
+      "references": [
+        "krebs2015"
+      ],
+      "width": 1200,
+      "height": 810,
+      "transformations": [
+        "Crop printed page 74 to Figure 1a and render at 360 dpi as PNG."
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "diff"
+      ],
+      "alt": "Original grid: from position 5 at speed 4, three arrows reach position 9 at speeds 3, 4 and 5."
+    },
+    {
+      "id": "krebs2015-fig-1b",
+      "path": "assets/images/krebs2015-fig-1b.png",
+      "sha256": "a954713c4aca85a94d85cc1e52a8ec306a6d5addd05c81d64da06cd8d91d20de",
+      "source": "authentic",
+      "origin": "Florian Krebs, Sebastian Böck and Gerhard Widmer, ISMIR 2015, p. 74, Figure 1b. https://archives.ismir.net/ismir2015/paper/000239.pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and identify the crop.",
+      "references": [
+        "krebs2015"
+      ],
+      "width": 1170,
+      "height": 810,
+      "transformations": [
+        "Crop printed page 74 to Figure 1b and render at 360 dpi as PNG."
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "rows",
+        "step",
+        "diff",
+        "transfer"
+      ],
+      "alt": "Proposed grid: rows have different numbers of positions. A horizontal move precedes a fan of tempo choices at the beat boundary."
+    },
+    {
+      "id": "krebs2015-fig-2",
+      "path": "assets/images/krebs2015-fig-2.png",
+      "sha256": "1ffa9b75bd68e9097db61c30819a1ea002a4348bd7d58a98a79bda89e823b351",
+      "source": "authentic",
+      "origin": "Florian Krebs, Sebastian Böck and Gerhard Widmer, ISMIR 2015, p. 75, Figure 2. https://archives.ismir.net/ismir2015/paper/000239.pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and identify the crop.",
+      "references": [
+        "krebs2015"
+      ],
+      "width": 1175,
+      "height": 1035,
+      "transformations": [
+        "Crop printed page 75 to Figure 2 and render at 360 dpi as PNG."
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "weights"
+      ],
+      "alt": "Tempo change curves peak at a ratio of one and narrow as lambda rises from 10 to 25 to 100."
+    },
+    {
+      "id": "krebs2015-fig-3",
+      "path": "assets/images/krebs2015-fig-3.png",
+      "sha256": "8231ed27011b48ba878acb455fb70d2bf78600a7d951a8cce297769123d09add",
+      "source": "authentic",
+      "origin": "Florian Krebs, Sebastian Böck and Gerhard Widmer, ISMIR 2015, p. 76, Figure 3. https://archives.ismir.net/ismir2015/paper/000239.pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and identify the crop.",
+      "references": [
+        "krebs2015"
+      ],
+      "width": 1175,
+      "height": 1035,
+      "transformations": [
+        "Crop printed page 76 to Figure 3 and render at 360 dpi as PNG."
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "tuning"
+      ],
+      "alt": "Cemgil scores rise sharply and then decline as lambda increases. The solid RNN curve stays above the dashed GMM curve."
+    },
+    {
+      "id": "krebs2015-fig-4",
+      "path": "assets/images/krebs2015-fig-4.png",
+      "sha256": "631ef73e2cc693246c1f32abb48ece4a42449a92e0de7d11397ba5c794f76cfb",
+      "source": "authentic",
+      "origin": "Florian Krebs, Sebastian Böck and Gerhard Widmer, ISMIR 2015, p. 76, Figure 4. https://archives.ismir.net/ismir2015/paper/000239.pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and identify the crop.",
+      "references": [
+        "krebs2015"
+      ],
+      "width": 1175,
+      "height": 1040,
+      "transformations": [
+        "Crop printed page 76 to Figure 4 and render at 360 dpi as PNG."
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "tuning"
+      ],
+      "alt": "Cemgil scores generally rise with tempo count. The dashed GMM curve stops at 41 states; the solid RNN curve continues to 82."
+    },
+    {
+      "id": "krebs2015-table-1",
+      "path": "assets/images/krebs2015-table-1.png",
+      "sha256": "7b54d319f39a1a60c29205a3aa04421cc73770cce96798f64b973710de527b8a",
+      "source": "authentic",
+      "origin": "Florian Krebs, Sebastian Böck and Gerhard Widmer, ISMIR 2015, p. 77, Table 1. https://archives.ismir.net/ismir2015/paper/000239.pdf",
+      "rights": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Credit the authors and identify the crop.",
+      "references": [
+        "krebs2015"
+      ],
+      "width": 2385,
+      "height": 1900,
+      "transformations": [
+        "Crop printed page 77 to Table 1 and render at 360 dpi as PNG."
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "cost",
+        "scores",
+        "transfer"
+      ],
+      "alt": "Table 1 compares tracking scores, states and transitions across six datasets. The proposed 82-tempo RNN reduces transitions from 33,280 to 8,343 while Ballroom AMLt falls from 0.924 to 0.922."
+    }
+  ]
+}

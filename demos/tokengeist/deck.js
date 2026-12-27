@@ -90,6 +90,8 @@
     .tg-controls label { display:flex; align-items:center; gap:13px; font-size:26px; font-weight:700; }
     .tg select,.tg button { font:inherit; font-size:25px; color:#153853; background:#f0f7fa; border:2px solid #47708f;
       border-radius:9px; padding:10px 18px; cursor:pointer; }
+    .tg .cr-bib-footer { max-width:86%; }
+    .tg .cr-bib-footer .cr-cite { font-size:20px; padding:6px 8px; }
     .tg :focus-visible { outline:5px solid #9d4418; outline-offset:4px; }
     .tg-chart { margin: 60px 0 38px; }
     .tg-comparison { display:grid; grid-template-columns:285px 1fr; gap:25px; align-items:center; min-height:130px; }
