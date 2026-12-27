@@ -263,6 +263,8 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
     if (filtered.errors.length || (strict && filtered.warnings.length)) summary.ok = false;
   } else {
     dbg("lint skipped: %s", !lint ? "--no-lint" : "no layout");
+    // a silent skip hid slides/step-count-sync until ci in a paper draft trial
+    if (lint) summary.lintSkipped = `no layout at or above ${root}; pass --root <layout root> to lint Steps counts and CSS`;
   }
 
   let preview = null;
@@ -384,6 +386,7 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
     await mkdir(dirname(options.jsonFile), { recursive: true });
     await writeFile(options.jsonFile, JSON.stringify(summary, null, 2) + "\n");
   }
+  if (summary.lintSkipped && !options.json) log(`lint: skipped, ${summary.lintSkipped}`);
   if (options.brief) {
     for (const line of briefLines(summary, verifiedIds, strict)) log(line);
   } else if (!options.json) {

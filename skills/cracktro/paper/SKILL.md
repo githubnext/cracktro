@@ -54,7 +54,12 @@ draft-first path:
    never a bare `<input type=range>`: deck keys steal its arrow keys and no gate catches it.
    Defer the five research handoffs, pitch competition and sealed assessment;
    don't create self-authored stand-ins for independent work. Don't use
-   `paper/check.mjs` or `paper/finish.mjs` as draft gates.
+   `paper/check.mjs` or `paper/finish.mjs` as draft gates, or `story/check.mjs`:
+   it needs story dossiers, which a draft doesn't create.
+   After authoring, before any browser check, run `build/cli.mjs --lint` from the
+   layout root, or `verify/slide.mjs --root <layout root>`. Elsewhere, `slide.mjs`
+   reports `lint: skipped`. Lint is the only check for a
+   [Steps count](../mechanics-steps.md#stepper) mismatch before `ci.mjs`.
 3. Check claim-to-source fidelity. In `#### Bibliography`, use structured
    locators such as `locator: page 8, table 4`. Put a named section in
    `note: Section "Predicting antisocial behavior".` rather than appending it
@@ -89,7 +94,10 @@ draft-first path:
    against the rubric and renders as in [Judge](../story-rank-procedure.md#3-judge).
    Never take the lower reviewer score per criterion, and never average: when a
    render doesn't settle a split, get a third reading. Keep the best version of
-   each slide. If a refined slide scores below its previous best, restore its
+   each slide. Memorability 0 or 1 ([boringness](../story-rank.md#rubric-03-each) 2–3)
+   caps a slide at 79 whatever its other scores. Check `rank total`
+   before choosing a fix. A capped slide needs new marks, a new reveal or a new
+   audience action, not a new title or wording. If a refined slide scores below its previous best, restore its
    `deck/<id>.js` and Markdown from the best commit rather than storing the regression.
    Then run `rank.mjs store` so the next round re-judges only changed slides.
    Report the refinement as inline. Check
