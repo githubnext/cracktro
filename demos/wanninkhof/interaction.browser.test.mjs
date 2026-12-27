@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { workspace } from "../../skills/cracktro/workspace.mjs";
 import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
 
-test("the gust-lab surplus stays inside its result card at the slider maximum", async t => {
+test("gust-lab compares a local sketch, exports the example and fits the maximum surplus", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -17,7 +17,25 @@ test("the gust-lab surplus stays inside its result card at the slider maximum", 
   await page.goto(`${preview.url}#gust-lab`);
 
   const slide = page.locator(".slide.active");
-  const slider = slide.getByRole("slider");
+  const slider = slide.getByRole("slider", { name: /Gust size/ });
+  const plot = slide.getByRole("slider", { name: "Predict average transfer velocity" });
+  await plot.press("ArrowUp");
+  await slide.getByText("Yours: 11.41 cm/h", { exact: true }).waitFor();
+  await slide.getByRole("button", { name: "Commit prediction" }).click();
+  assert.equal(await plot.count(), 0);
+  assert.equal(await slide.locator("[data-result]").getAttribute("d"), "");
+  await slide.getByRole("button", { name: "Revise prediction" }).click();
+  await plot.press("ArrowDown");
+  await page.getByRole("button", { name: "Next step" }).click();
+  await slide.getByText("Model 4.96 cm/h higher.", { exact: true }).waitFor();
+  await slide.getByText("16.12 cm/h across both intervals", { exact: true }).waitFor();
+  assert.ok((await slide.locator("[data-gap]").boundingBox()).height > 0);
+  await page.getByRole("button", { name: "Previous step" }).click();
+  await slide.getByText("Yours: 11.16 cm/h", { exact: true }).waitFor();
+  const capture = await page.evaluate(() => window.CracktroDeck.deck().capture("gust-lab", { image: false }));
+  assert.match(capture.text, /Example: 11\.16 cm\/h/);
+  assert.doesNotMatch(capture.text, /Yours:/);
+  await slide.getByText("Yours: 11.16 cm/h", { exact: true }).waitFor();
   await slider.focus();
   await slider.press("End");
   assert.equal(await slider.inputValue(), "6");

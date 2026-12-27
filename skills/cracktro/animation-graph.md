@@ -93,6 +93,11 @@ Don't poll CSS or feed presentation values back to a model.
 
 ### Choose the outputs
 
+- **[Sketch](sketch.md):** `sketch: { host: svg, shapes, annotations }` takes
+  a dedicated SVG, or supply an array of outputs with distinct hosts.
+  Bind `progress: "--draw"` to a cue, a `StepRise` track or an observed
+  fraction. Annotations can follow a mark by ID. Keep plot coordinates
+  exact; use `morph` to settle a conjecture onto the measured series.
 - **[Ambient](ambient.md):** `ambient: "hover"` sets the default for 3D
   objects and `h`/`s` elements marked `{ id: uid("bot"), ambient: true }`.
   Override a part with `ambient: { type: "vibrate", bind: { weight: "--load" } }`.

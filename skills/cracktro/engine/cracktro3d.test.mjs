@@ -104,6 +104,40 @@ test("icon planes inherit transforms, visibility and bound color without changin
     assert.throws(() => scene.add({ id: "bad", ...spec }), /bad: .*icon/);
 });
 
+test("exploded local anchors and illustration controls seek with their parent and camera", () => {
+  const scene = new Scene({
+    camera: { type: "orthographic", height: 4, position: [0,0,5], bind: { "position.x": "--orbit" } },
+    materials: { pencil: { illustration: { brush: "graphite", hatch: "crosshatch" } } },
+    objects: [{ id: "assembly", rotation: [0,0,Math.PI/2], children: [
+      { id: "axle", material: "pencil", position: [0,1,0], scale: [2,1,1], explode: [2,0,0],
+        bind: { explosion: "--open", "illustration.mode": "--mode", "illustration.hidden": "--xray" } },
+      { id: "washer", material: "pencil" },
+    ] }],
+  });
+  const renderer = Object.create(Renderer.prototype);
+  Object.assign(renderer, { scene, camera: scene.camera, canvas: { clientWidth: 200, clientHeight: 100 } });
+  const sample = { values: { "--open": .5, "--mode": 1.5, "--xray": .25 } };
+  const anchor = () => renderer.anchor("axle", [.25,0,0]);
+  scene.sample(2, sample);
+  const point = anchor();
+  close(point[0], 75);
+  close(point[1], 12.5);
+  const axle = scene.nodes.get("axle");
+  assert.equal(axle.illustration.mode, 1.5);
+  assert.equal(axle.illustration.hidden, .25);
+  assert.equal(scene.nodes.get("washer").illustration.mode, 1);
+  scene.sample(2, { values: { "--orbit": 5 } });
+  assert.notDeepEqual(anchor(), point);
+  assert.equal(axle.illustration.mode, 1);
+  assert.equal(axle.illustration.hidden, 0);
+  assert.equal(axle.position[0], 0);
+  scene.sample(2, sample);
+  assert.deepEqual(anchor(), point);
+  scene.nodes.get("assembly").visible = 0;
+  scene.sample(2, sample);
+  assert.equal(anchor(), null);
+});
+
 test("real track and expression samples bind without carrying state across seeks", () => {
   const { graph, tracks } = graphDocuments({
     signals: { move: "track:x", pulse: "cos(t)", lit: "t" },
@@ -162,6 +196,12 @@ test("validate scene data before drawing and diagnose the offending resource", (
     [{ geometries: { bad: { positions: triangle, indices: [0,,2] } } }, /bad.indices/],
     [{ materials: { bad: { uniforms: { u: NaN } } } }, /bad.uniforms.u/],
     [{ materials: { bad: { fragment: "void main() {}" } } }, /unknown field fragment/],
+    [{ materials: { bad: { illustration: { brush: "random" } } } }, /bad.illustration/],
+    [{ materials: { bad: { illustration: { density: 0 } } } }, /bad.illustration/],
+    [{ materials: { bad: { illustration: {}, blend: true } } }, /opaque/],
+    [{ materials: { pen: { illustration: {} } }, objects: [{ id: "x", material: "pen", geometry: "points" }] }, /x: .*triangle/],
+    [{ objects: [{ id: "x", explode: [1,2] }] }, /x.explode/],
+    [{ objects: [{ id: "x", bind: { "illustration.mode": "--mode" } }] }, /invalid binding/],
     [{ pass: { draw() {} } }, /unknown field pass/],
   ]) assert.throws(() => new Scene(spec), error);
 });

@@ -1,5 +1,5 @@
 ---
-keywords: Cracktro3D, graph.scene3D, WebGL2, scene, meshes, camera, motion binding, simulation, icon billboards, icon textures
+keywords: Cracktro3D, graph.scene3D, WebGL2, meshes, camera, motion binding, simulation, icon billboards, technical illustration, hatching
 ---
 
 # Cracktro3D
@@ -64,6 +64,53 @@ local/world composition, stable instanced variation and material modulation.
 | `geometries` | `{ path: { mode: "lines", positions: [0,0,0, 1,2,3] } }`. Flat XYZ triples; optional matching `normals`, zero-based `indices`. Modes: `triangles` (default), `lines` (pairs), `points`. |
 | `material` | `lit` (default with normals), `unlit` or a key in `materials`. Scene `light` points toward the light. Object `color` overrides material: `#rrggbb` or RGB floats 0–1. |
 | `materials` | `{ glass: { program: "lit", color: "#3388ff", opacity: .5 } }`. `depth` on; `cull`, `blend` off. Opacity below 1 enables blending. Draw opaque first, then translucent far to near. No sorting or blended depth writes. |
+
+## Technical illustration
+
+Use one mesh for construction lines, a pencil drawing and the shaded result.
+[The Invisible Machine](sketch/examples/machine.js) shares the same gear
+profile and part IDs with a flat sketch. Project paired anchors for dashed
+construction lines between mating parts. Open `sketch/examples/index.html#machine` over
+HTTP, press Right to tilt and Right again to separate the bearing. Left
+reassembles it. Keep the explanation in HTML even without WebGL.
+
+```js
+const scene = {
+  materials: {
+    drawing: { color: "#86aac2", illustration: {
+      brush: "graphite", hatch: "crosshatch", density: 12, hidden: .2,
+      silhouette: 3, crease: 1.2, angle: 35, paper: "#faf8f0", stroke: "#162e43",
+    } },
+  },
+  objects: [{ id: "cap", geometry: "cylinder", material: "drawing",
+    explode: [0, 2, 0], bind: { explosion: "--lift", "illustration.mode": "--finish" } }],
+  options: { pass: { after(ctx, frame) {
+    const point = ctx.anchor("cap", [0, .5, 0]); // host CSS pixels or null
+    // Place the label here, after the graph pose and camera have been sampled.
+  } } },
+};
+```
+
+- `mode`: 0 triangle wireframe, 1 sketch (default), 2 shaded; intermediate
+  values blend. Use `graph` signals or `options.update`, never a second loop.
+  `brush`: `graphite` or `ink`. `hatch`: `none`, `hatch` (default) or
+  `crosshatch`. Positive `density` sets cycles per object unit, before scale.
+  Hatching and grain stay on the surface when the camera moves.
+- `silhouette` and `crease` are widths in render pixels (0 to omit); `angle`
+  is the minimum fold in degrees between object-space face normals. Use
+  consistent winding. Split vertices at the same position share edges.
+  `hidden` (0–1, default 0, bindable as `illustration.hidden`) adds dashed
+  occluded strokes in a second depth-tested pass. Omit it for busy assemblies.
+- Use opaque, depth-writing `lit` or `unlit` triangles, not icons or custom
+  programs. Illustrated geometry caches expanded triangle corners with
+  neighbouring face planes; changing `geometry.version` rebuilds them. Prefer
+  modest static meshes. Ordinary materials need neither this buffer nor shader.
+- Any node or group can `explode`: multiply its offset in parent coordinates
+  by `explosion` (default 0) without mutating `position`. `ctx.anchor(id, local)`
+  transforms the local point (default origin) through that same pose; returns
+  null for absent, hidden or depth-clipped nodes. It does not test occlusion.
+  For a sketch annotation, return `{ host: ctx.canvas, point: ctx.anchor(id) }`
+  from its target callback and render it in `after`.
 
 ## Spatial icons
 
