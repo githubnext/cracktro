@@ -10,6 +10,7 @@ import { RANK_FLOOR, boringness } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
 import { chartFailure, runtimeIntegration } from "../story/rank.mjs";
 import { defaultPaths, load } from "../story/check.mjs";
+import { engineGate, scanSource } from "../story/engines.mjs";
 import { verifySlide } from "../verify/slide.mjs";
 
 const usage = "Usage: node <skill-dir>/card/finish.mjs <id> [--story FILE] [--scores FILE] [--shared]";
@@ -48,7 +49,7 @@ function storyFile(root, id, file) {
   if (matches.length !== 1) {
     throw new Error(errors[0] ?? `Expected one dossier for #${id} in ${paths.join(", ")}, found ${matches.length}`);
   }
-  return matches[0].where.replace(/#\d+$/, "");
+  return { file: matches[0].where.replace(/#\d+$/, ""), story: matches[0].story };
 }
 
 let step = "usage";
@@ -86,9 +87,19 @@ Check one local slide and save both themes, diagnostics and signals under the te
   step = "story-check";
   const slide = loadSlides(slides).find(slide => slide.id === id);
   if (!slide) throw new Error(`Unknown slide #${id} in ${path(slides)}`);
-  const story = storyFile(root, id, values.story);
+  const dossier = storyFile(root, id, values.story);
+  const story = dossier?.file;
   const check = run([tool("story/check.mjs"), "--deck", deck, "--slides", slides, "--no-rank", ...(story ? [story] : [])]);
   console.log(`PASS story-check: no rank gate; ${check.stdout.split("\n").at(-1)}${check.stderr ? `; ${line(check.stderr)}` : ""}`);
+
+  step = "engines";
+  if (slide.frozen) console.log("SKIP engines: frozen slide");
+  else if (js !== slideJs) console.log("SKIP engines: no per-slide script");
+  else {
+    const gate = engineGate(scanSource(readFileSync(js, "utf8")), dossier?.story?.engines);
+    if (!gate.ok) throw new Error(`#${id}: ${gate.message}`);
+    console.log(`PASS engines: ${gate.message}`);
+  }
 
   step = "evidence";
   checkEvidence();

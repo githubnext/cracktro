@@ -223,6 +223,7 @@ export const OPTIONAL_ENGINE = {
   causal: { files: ["causal.js"], uses: ["CracktroSim.causal", "causal.js"], needs: ["sim"] },
   statistics: { files: [], uses: [], needs: ["monte-carlo", "population", "inference", "bayes", "regression", "causal"] },
   pde1d: { files: ["pde1d.js"], uses: ["CracktroSim.pde1d", "pde1d.js"], needs: ["sim"] },
+  variational: { files: ["variational.js"], uses: ["CracktroSim.variational", "variational.js"], needs: ["sim"] },
   physics2d: { files: ["physics2d.js"], uses: ["CracktroPhysics2D", "physics2d.js"], needs: ["sim"] },
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
