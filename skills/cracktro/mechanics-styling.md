@@ -43,7 +43,8 @@ const code = CracktroDeck.ansi([
 
 Some runtime chrome uses unprefixed classes. Do not reuse these for authored
 elements or target them with broad overrides (common collisions, not an
-exhaustive list or a styling API):
+exhaustive list or a styling API). Lint rule `css/reserved-runtime-class`
+rejects deck or slide CSS whose selector subject is one of them:
 
 | Runtime feature | Reserved classes |
 | --- | --- |

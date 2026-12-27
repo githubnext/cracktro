@@ -116,7 +116,9 @@ settling (up to 2.5 s). Never extract exported stills or PDF frames.
 
 Require scores **and** `rank --summary` → `liveness.pass`. Full nonempty extract in presentation
 order. ≥50% non-frozen content live; no three quiet slides running. Titles, headers and
-definitions neither count nor break runs. A non-frozen finale classified as a
+definitions neither count nor break runs. The first slide is the title unless its
+Visualization declares a chart, `slide-type: data` or a live simulation; then it is
+content. A non-frozen finale classified as a
 content slide counts in the denominator and can extend a quiet run. For example,
 two content slides and a content finale require at least two live slides.
 

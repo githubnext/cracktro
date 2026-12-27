@@ -505,6 +505,20 @@ deck.create({
   assert.deepEqual(lintDeck(ws.root).warnings.filter(f => f.rule === "css/slide-canvas-theme"), []);
 });
 
+test("lintDeck rejects deck CSS that restyles a reserved runtime class", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck.js", `
+const css = \`
+  .stage { display: grid; }
+  .presenter .lab-stage, .stage-note, .notes-panel .lab-cell { color: red; }
+  .lab .progress:hover { opacity: 1; }
+\`;
+window.CracktroDeck.create({ css });
+`);
+  const hits = lintDeck(ws.root).findings.filter(f => f.rule === "css/reserved-runtime-class");
+  assert.deepEqual(hits.map(f => [f.line, f.message.match(/\.(\w+);/)[1]]), [[3, "stage"], [5, "progress"]]);
+});
+
 test("lintDeck validates slides.md speaker-note cues, illustrative parity, step counts, copy hygiene, and stubs", t => {
   const ws = makeWorkspace(t);
   ws.write("deck/deck.js", `CracktroDeck.create({});`);

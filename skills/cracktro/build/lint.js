@@ -14,6 +14,13 @@ const DOM_BUILDERS = new Set(["h", "s", "evidence"]);
 const AW_DOM_BUILDERS = new Set(["svg", "arrows", "box", "wire", "agent", "badge", "edges", "lanes", "who", "crew"]);
 const SVG_DEF_TAGS = new Set(["marker", "clipPath", "linearGradient", "radialGradient", "pattern", "filter", "mask", "symbol"]);
 const GLOBAL_ONLY_CLASSES = new Set(["slide", "active", "still", "light", "kiosk", "pdf", "motion-off"]);
+// Runtime chrome classes (mechanics-styling.md#reserved-runtime-css-classes): an authored rule whose
+// subject is one of these restyles the runtime itself, e.g. `.stage{display:grid}` breaks every slide.
+const RESERVED_RUNTIME_CLASSES = new Set([
+  "proto", "xbadge", "stage", "wash", "notes", "cc", "skt", "lby", "evd",
+  "progress", "dots", "drow", "arrows", "stp", "vnb", "tourp",
+  "snd", "fzb", "smb", "mrb", "mrm", "ksb", "ccb", "vcb", "pwb", "wzb", "tmb", "drb", "ink-pad", "cr-toolbar", "cr-dock-action",
+]);
 const GLOBAL_DATA_ATTRS = new Set(["data-step", "data-band", "data-skin", "data-mode", "data-theme"]);
 const ENGINE_SCRIPTS = new Set([
   "runtime.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
@@ -822,6 +829,27 @@ function lintCssBlock(cssText, {
     const decls = parseDeclarations(rule.body);
     const selectors = splitSelectors(rule.selector);
 
+    for (const sel of selectors) {
+      // the subject compound: text after the last combinator outside brackets and parentheses
+      let depth = 0, start = 0;
+      for (let i = 0; i < sel.length; i++) {
+        const c = sel[i];
+        if (c === "(" || c === "[") depth++;
+        else if (c === ")" || c === "]") depth = Math.max(0, depth - 1);
+        else if (depth === 0 && /[\s>+~]/.test(c)) start = i + 1;
+      }
+      const subject = sel.slice(start).replace(/\([^)]*\)|\[[^\]]*\]/g, "");
+      const hit = [...subject.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map(m => m[1]).find(c => RESERVED_RUNTIME_CLASSES.has(c));
+      if (hit) {
+        addFinding(findings, {
+          rule: "css/reserved-runtime-class",
+          file,
+          line,
+          slideId,
+          message: `selector "${sel}" styles the runtime's .${hit}; rename your class with a deck or slide prefix (mechanics-styling.md#reserved-runtime-css-classes)`,
+        });
+      }
+    }
     // 1. Scoped per-slide selectors (satisfied automatically when CracktroDeck.slide sets scope: true)
     if (isPerSlide && !autoScoped && !selectors.every(hasScopedClassOrId)) {
       const bare = selectors.find(s => !hasScopedClassOrId(s));

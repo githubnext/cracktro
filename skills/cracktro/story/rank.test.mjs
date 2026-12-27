@@ -168,6 +168,8 @@ test("signals join slides.md fields and mark the title and band headers", () => 
     [false, false, false, true]
   );
   assert.deepEqual(missing, ["gone"]);
+  const opener = [{ ...slides[0], visualization: { techniques: ["bar-chart"] } }, ...slides.slice(1)];
+  assert.equal(signals([rec({ id: "title", index: 0 })], opener).records[0].kind, "slide");
   const scoped = signals([rec({ id: "title", index: 0 }), rec(), rec({ id: "ice" })], slides, "", { ids: ["s"] });
   assert.deepEqual(scoped.records.map(r => r.id), ["s"]);
   assert.equal(scoped.records[0].kind, "slide");

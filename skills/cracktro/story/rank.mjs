@@ -429,7 +429,12 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
     const slide = byId.get(r.id);
     if (r.definition && slide && !isDefinition(slide))
       throw new Error(`${r.id}: CracktroDeck.definition slide needs "slide-type: definition" in its #### Visualization field`);
-    const kind = r.header ? "header" : isDefinition(slide) ? "definition" : r.id === slides[0]?.id ? "title" : "slide";
+    // the first slide is the title only when it declares no content: a draft that opens on a chart, data or
+    // simulation (paper identity in the kicker) counts that slide toward liveness and the 85+ share
+    const visual = slide?.visualization;
+    const opener = r.id === slides[0]?.id && !(activity(r, visual).simulation ||
+      visual?.["slide-type"] === "data" || visual?.techniques?.some(t => CHART_TECHNIQUES.has(t)));
+    const kind = r.header ? "header" : isDefinition(slide) ? "definition" : opener ? "title" : "slide";
     const record = {
       id: r.id,
       heading: r.heading,
