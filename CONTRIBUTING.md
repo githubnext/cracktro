@@ -90,6 +90,13 @@ When adding a Pages demo, keep its layout URL and social-image
 metadata aligned with the source `index.html` canonical link, JSON-LD URL and card
 tags. The Pages metadata test checks this source contract before validating staged
 output.
+Gallery demos are held to a stricter gate than consumer decks: run
+`node skills/cracktro/build/cli.mjs --lint-animations --strict` from the demo
+folder before committing. The fast suite fails on any `deck/animation-clock`
+warning there, which `card/finish.mjs` and the paper workflow gates don't check.
+Run `node skills/cracktro/verify/ci.mjs --serve` from a clean checkout of the
+committed revision too, so missing engine tags such as `../../demo/sim.js` fail
+before the push.
 Declare additional public evidence or assets in an in-place demo's `publish:`
 list. If any demo fails to stage, the job stops before uploading the site and
 the last complete publication remains available.
