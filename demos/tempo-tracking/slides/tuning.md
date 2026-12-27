@@ -1,4 +1,4 @@
-### Both scores peak before the strongest penalty {#tuning}
+### Where does beat timing peak? {#tuning}
 
 #### Summary
 
