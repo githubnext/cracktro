@@ -18,6 +18,19 @@ function factorySound() {
   });
   return window.CracktroDeck.synth({ muted: false, soundtrack: {
     seed: 64, bpm: 104, key: "E", scale: "dorian",
+    slides: {
+      title: {
+        motor: { instrument: "drone", notes: [52], gain: .032,
+          bind: { pan: { source: "--factory-output", range: [-.25, .25] } } },
+        belt: { instrument: "bass", motif: "belt", beats: .5, transpose: -12, gain: .017 },
+        feed: { instrument: "bloom", motif: ["feed", "turn", "feed", "return"], everyBars: 3, gain: .08, cutoff: 1100 },
+      },
+      "int4-verification": false,
+      "draft-topk": false,
+      finale: {
+        echo: { instrument: "bloom", motif: ["return", "feed"], beats: 1.5, everyBars: 4.5, gain: .065, cutoff: 850 },
+      },
+    },
     motifs: {
       feed: { degrees: [8, 12, 10, null, 8, 12, 10, null, 9, null, 8, null] },
       turn: { degrees: [8, 12, 10, null, 9, null, 13, 12, null, 10, 9, null] },
@@ -33,6 +46,7 @@ function factorySound() {
 
 window.CracktroDeck.create({
   frameAnimations: true,
+  captions: window.CracktroCaptions,
   sound: factorySound(),
   animationLoops: 1,
   solo: { intro: "The token factory", attention: "Attention", recurrence: "GatedDeltaNet", draft: "Speculative decoding", finale: "Field notes" },
@@ -221,7 +235,7 @@ window.CracktroDeck.create({
       return {
         el,
         describe: comparison?.describe,
-        graph: comparison ? { soundtrack: false } : revealGraph,
+        graph: comparison ? {} : revealGraph,
         enter(dir) { controller.enter(dir); show(controller.current()); },
         onNext() { if (!controller.onNext()) return false; show(controller.current()); return true; },
         onPrev() { if (!controller.onPrev()) return false; show(controller.current()); return true; },

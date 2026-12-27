@@ -29,6 +29,11 @@ test("finale marks the reply endpoint only after token arrivals", async t => {
 
   await page.goto(`${preview.url}#finale`);
   await page.evaluate(() => CracktroDeck.deck().whenSettled({ timeout: 10000 }));
+  assert.equal(await page.locator('[data-cr-pending="title"]').count(), 1);
+  const score = await page.evaluate(() => CracktroDeck.deck().soundState().score.slides);
+  assert.equal(score.title.motor.instrument, "drone");
+  assert.equal(score["int4-verification"], false);
+  assert.equal(score["draft-topk"], false);
 
   const slide = page.locator(".finale");
   const marker = slide.locator(".finale-terminal");
