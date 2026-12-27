@@ -12,6 +12,11 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Generated decks may now defer `build()` until first use. Integrations that
+  inspect every `deck.slides[i].el` on startup should use `deck.list()` for
+  metadata and inspect the actual scene after navigation, or set
+  `presentation: { preview: false }` to keep eager builds. Refresh runtime
+  files and [regenerate previews](mechanics-spatial.md#upgrade-an-existing-deck).
 - `checkpoints: on` now generates one deck-wide review after the authored slides,
   not a quiz at each band end. Replace `#checkpoint-<band>` links and old room
   activity IDs with `checkpoint` (`checkpoint-2`, etc. if taken), and stop

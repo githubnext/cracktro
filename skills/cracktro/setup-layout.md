@@ -200,7 +200,7 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
 | `--scheme light\|dark\|auto` | `auto` follows viewer preference. The tutorial starts in `github` (`night` for `dark`). New minimal and light skeletons use a [project-name fallback](theme-skins.md#choosing-a-skin). |
 | `--skin NAME` | Built-in skin for a new `--minimal` or `--scheme light` deck instead of the fallback (e.g. `academic` for a research talk). Rejects unknown names before writing. |
 | `--title TEXT` | New deck title. Default: the layout's `social-title`, else the repository name. |
-| `--reading [--only <id>]` | Refresh source captions/metadata for static preview; use the full run after citation edits to refresh bibliography exports ([slide metadata](slides.md#format)) |
+| `--reading [--only <id>]` | Refresh source captions and [slide metadata](slides.md#format). Use the full run to refresh bibliography exports and [spatial preview](mechanics-spatial.md#design-a-spread) routing. |
 | `--sync-scripts` | Sync slide script tags in `<slides>` order, skip [unused starter copies](mechanics-slides.md#slide-files), and add tags for detected or `--with` page modules. A local runtime gets missing page modules and dependencies, plus any explicitly loaded engine scripts and their dependencies (including optional modules such as graph); existing files are never overwritten, and an authored `scenes.js` remains authored. This is not an engine refresh. |
 | `--stage <out-dir>` | Validate and build existing sources without starter content into a new path; source files untouched. No separate `--validate-sources` needed. For a handwritten index, include the [required metadata hooks](setup-build.md#required-metadata-hooks). |
 

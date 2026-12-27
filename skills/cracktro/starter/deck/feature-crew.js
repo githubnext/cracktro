@@ -45,7 +45,9 @@ window.CracktroDeck.slide({
     }
     crew.el.setAttribute("role", "img");
     const agents = crew.el.querySelectorAll('.cw-b[data-g="2"] .cw-face');
-    agents.forEach((face, i) => preview(face, "visual", [.035 + i * .32, .34, .29, .58]));
+    agents.forEach((face, i) => {
+      if (face instanceof HTMLElement) preview(face, "visual", [.035 + i * .32, .34, .29, .58]);
+    });
     const beats = [
       ["One maintainer: ", h("b", {}, "1 person"), "."],
       ["The community joins: ", h("b", {}, "2 people"), "."],

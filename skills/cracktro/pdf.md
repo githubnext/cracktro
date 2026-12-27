@@ -1,5 +1,5 @@
 ---
-keywords: PDF export, LinkedIn carousel, print, static document, JavaScript disabled, PixCut S1, transparent PNG, sticker sheet, BrenCut
+keywords: PDF export, LinkedIn carousel, print, static document, JavaScript disabled, PixCut S1, transparent PNG, sticker sheet, BrenCut, spread export
 ---
 
 # PDF exports and LinkedIn carousels
@@ -9,7 +9,7 @@ destination, format and accessibility requirements. Reuse suitable decks.
 
 ## What the exporter produces
 
-- The Share dialog's PDF exporter makes one **static image page** per selected
+- By default the Share dialog's PDF exporter makes one **static image page** per selected
   slide, in deck order: steps advanced, `still()` frame when supplied, one
   bookmark per page, PDF title from the HTML document title.
 - The [bibliography](bibliography.md) is laid out like a paper's reference
@@ -66,12 +66,17 @@ node .agents/skills/cracktro/pdf.mjs
 
 # Standalone deck
 node .agents/skills/cracktro/pdf.mjs --dir path/to/deck
+
+# Alternative exports from the same story
+node .agents/skills/cracktro/pdf.mjs --format spreads
+node .agents/skills/cracktro/pdf.mjs --format camera
+node .agents/skills/cracktro/pdf.mjs --format reading
 ```
 
 - Use actual skill path. Shared assets above parent? Add `--serve path/to/site-root`.
 - CLI: temporary preview, Share **All slides** exporter. Requires Playwright and Chromium
-  or `CHROME_PATH` pointing to Chrome. Replaces `slides.pdf` beside `index.html` only
-  on success. HTML untouched. Manual full-deck export also works.
+  or `CHROME_PATH` pointing to Chrome. Replaces only the selected output beside
+  `index.html` on success. Manual full-deck export also works.
 - **View slides (PDF)** appears only with file present. Direct source hosting:
   rerun `scaffold.mjs` after adding/removing PDF. Updates original notice, preserves custom notices.
 - Slide edits: re-export. Build never generates PDF.
@@ -83,8 +88,15 @@ node .agents/skills/cracktro/pdf.mjs --dir path/to/deck
 2. **S** (Share) → **PDF**. Upper **Slides**: **All slides**, **Tour** or active **This view**.
 3. Lower picker: clear filters before **None**/**All** (matches only). Select slides
    or **Current**. Check count. Upper selector changes or reopening reset selection.
-4. **Download PDF**. Wait for confirmation and file. Closing cancels.
+4. Choose **Format**, then **Download PDF** or **Download HTML**. Wait for confirmation and file. Closing cancels.
    Save at requested destination. Commit only if asked.
+
+| Format | CLI output | Contents |
+|---|---|---|
+| Conventional slides (default) | `slides.pdf` | Final slide builds regardless of viewer layout. |
+| Graphic novel spreads | `spreads.pdf` | One two-page [illustrated spread](mechanics-spatial.md#design-a-spread) per PDF page. Long bands split at the same scene boundaries as the viewer, without playing the slides. |
+| Spatial camera views | `camera.pdf` | Authored build shots and each final view, with illustrated neighbors. |
+| Static reading document | `reading.html` | Script-free headings, summaries, reading blocks, authored steps, captions and sources. Check for missing reading equivalents. |
 
 - The picker never reorders. For a reusable subset: **G** → **Design a view**
   → select slides/bands → **Apply view** → export **This view**. An example in

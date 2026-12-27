@@ -107,7 +107,19 @@ test("generated spreads navigate one story without starting the other scenes", a
   assert.equal(await page.locator(".cr-spatial-mat, [data-cr-panel], [data-cr-part], [data-cr-reframe]").count(), 0);
 
   await t.test("arrows retain zoom across scene boundaries; Space, Enter and Escape change it without consuming builds", async () => {
-    await page.goto(`${url}?layout=spatial#feature-stage`);
+    // The spread can appear before the deck's web fonts replace fallback glyphs.
+    const fonts = Promise.withResolvers();
+    await page.route("**/fonts/*.woff*", async route => {
+      await fonts.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto(`${url}?layout=spatial#feature-stage`, { waitUntil: "domcontentloaded" });
+      await page.locator('[data-preview="feature-stage"][aria-current="true"]').waitFor();
+    } finally {
+      fonts.resolve();
+      await page.unrouteAll({ behavior: "wait" });
+    }
     await mode(page, "spatial");
     const wide = page.locator(".stage[data-overview]");
     const panel = page.locator("[data-cr-panel]");
@@ -351,6 +363,16 @@ test("generated spreads navigate one story without starting the other scenes", a
     between(spread, zoom, await boxes());
     assert.equal(await tab.locator(".cr-spatial-preview").count(), spread.length - 1);
     await tab.close();
+  });
+
+  await t.test("a reading deep link waits for the visible stage to measure its spread", async () => {
+    await page.goto(`${url}?view=reading&layout=spatial#feature-stage`);
+    await page.waitForFunction(() => window.CracktroDeck?.deck()?.layout() === "spatial");
+    assert.equal(await page.locator("[data-cr-frame]").count(), 0);
+    await page.evaluate(() => CracktroDeck.deck().setView("stage"));
+    await page.keyboard.press("Escape");
+    await page.locator('[data-preview="feature-stage"][aria-current="true"]').waitFor();
+    await checkTitles();
   });
 
   await page.goto(`${url}?slide=features&layout=spatial`);

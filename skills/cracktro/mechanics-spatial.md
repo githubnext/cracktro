@@ -1,0 +1,167 @@
+---
+keywords: spatial layout, graphic novel, two-page spread, preview mode, CracktroDeck.preview, data-cr-preview, camera beats, setLayout, grid layout, panelsPerSpread
+---
+
+# One story, two presentation layouts
+
+Write the bands, slides, builds, reading equivalents and interactions once.
+Grid is the default. Spatial projects the same IDs into illustrated spreads
+and frames the same live scene. The text-only reading view is independent:
+`?view=reading&layout=spatial#<id>` waits to lay out panels until the reader
+switches to the stage.
+
+## Upgrade an existing deck
+
+1. Refresh the engine with the [normal upgrade](update.md) (shared runtime:
+   [workspace upgrade](workspaces.md#upgrade-and-rollback)). Ship `spatial.js`
+   beside `runtime.js`. Only spatial viewing and spatial exports fetch it.
+   No slide edits or extra script tags.
+2. From the consumer root run `node <skill-dir>/scaffold.mjs --reading` or
+   use the integrated build. Generation derives layout hints from the slide
+   metadata and records which modules can be built on demand. Use a full run
+   after placement changes; `--only <id>` updates one slide's metadata.
+3. Open `?layout=spatial#<id>` to see the spread. Press **Space** or **Enter**
+   to open that specific panel. Compare `?layout=grid#<id>`.
+
+Scripts still register in order. In both layouts the generated index can place
+modules with literal `group`, `key` and `under` before running their builders.
+The runtime builds elements for the visible spread, briefly keeping the
+outgoing spread on stage. A cold panel doesn't start its graph or enter its
+scene. The runtime reuses those elements on selection and on return. Page
+turns don't visit slides, advance builds or mark lessons complete. Dynamic placement,
+startup dependencies such as locks and soundtrack declarations, localization,
+diagnostics, prebuilt `slides` arrays and older decks without routing metadata
+keep their usual construction path. Those decks still get spatial previews.
+
+Use `deck.list()` for navigation and stable IDs, not unvisited DOM. For legacy
+startup code that inspects all scenes or depends on builder order, set
+`presentation.preview: false` to keep eager builds; this doesn't disable spreads.
+
+## Design a spread
+
+Treat each band as one illustrated scene when it fits. A scene opens as a
+flat two-page spread: read down the left page, then down the right. Keep
+important subjects clear of the center gutter. A single frame can fill the whole spread.
+The automatic layout fits **up to twelve frames per spread**, six per page.
+Full pages mix rows of two or three panels, with wider cells for dense subjects.
+On narrow panels, keep headlines short enough to read in three lines.
+It balances longer bands over multiple spreads in story order and prefers
+to keep examples with their parent. A band header counts as a frame; a build
+doesn't. The next band always starts a new spread.
+
+Before coding the scene, decide what reads **from far away**: a familiar
+shape from the slide, a direction of travel, one short line. Band boundaries,
+order, comparison, density, interaction, aspect and theme inform the layout.
+Check the page as a whole. Avoid a row of miniature dashboards. Don't put a
+conclusion only in an illustration.
+
+The spread enlarges the real heading and dominant visual, not an image of
+the slide. `head()` marks its title automatically. Otherwise the runtime looks
+for a heading and a large figure, chart, SVG, canvas or content block. For a
+more deliberate composition, annotate existing elements in `build` with the
+kit's `preview` helper (also `CracktroDeck.preview`):
+
+```js
+preview(title, "title", [.05, .04, .90, .28]);
+preview(diagram, "visual", [.04, .35, .92, .61], [.25, 0, .5, 1]);
+```
+
+Both calls return the original node. The optional third argument places it in
+the panel; the fourth zooms into a region of the visual (here the middle half).
+Both use `[left, top, width, height]` fractions of their respective boxes.
+Omit both for automatic fitting, or use `data-cr-preview="title"` and
+`data-cr-preview="visual"` directly. Pick one title and one or more separate
+visuals, never ancestors of each other. Use elements present before `enter`,
+such as a diagram's SVG outline rather than a canvas painted only on entry.
+The parts move and resize as the panel opens; supporting detail returns in
+the live slide. Check the headline and focal subject at actual spread size.
+
+To override the generated hints, add a public [slide field](slides.md#format)
+after Visualization and before Bibliography, Evidence or Rank:
+
+```markdown
+#### Preview
+
+{"headline":"Where does work wait?","caption":"One reviewer, three queues","motif":"path"}
+```
+
+Use one or more keys. `headline` (64 characters) and `caption` (96) label
+the panel button for assistive technology; the visible title remains the
+slide's own heading. `motif` suggests a composition: `burst`, `split`, `path`,
+`code`, `orbit`, `branch` or `wave`. For example, `split` favors side-by-side
+visuals when there is room. Keep necessary details in the slide and its Reading
+blocks, not just in the arrangement.
+
+## Direct the camera
+
+Optional `CracktroDeck.create` options, using an existing group and slide ID:
+
+```js
+presentation: {
+  layouts: ["grid", "spatial"], defaultLayout: "grid", allowLayoutSwitch: true,
+  bands: { review: { defaultLayout: "spatial" } }
+},
+spatial: {
+  recipe: "graphic-novel", composition: "automatic", camera: "cinematic",
+  bands: { review: { panelsPerSpread: 6 } },
+  panels: {
+    queue: {
+      breakBefore: true,
+      anchors: {
+        diagram: { rect: [.1, .2, .8, .7] },
+        bottleneck: { parent: "diagram", rect: [.5, 0, .5, 1] }
+      },
+      beats: { 0: "spread", 1: "bottleneck", 2: "panel" }
+    }
+  }
+}
+```
+
+- Use **I** or **Spatial layout** to switch; `await deck.setLayout("spatial")`
+  and `deck.layout()` are the controller equivalents. URL choice overrides
+  the saved viewer choice, then band and deck defaults. Keep both layouts
+  enabled. `allowLayoutSwitch: false` hides switching for fixed displays.
+- A spatial deep link opens on the **whole spread**, highlighting the linked
+  panel. **Left/Right**, horizontal swipes and the double chevrons browse
+  spreads without changing the slide, build or URL. Another spread highlights
+  its first visible panel. Returning to the original spread restores the selection.
+- **Space** or **Enter** opens the highlighted panel without consuming a build.
+  Click a panel or tab to it and activate it to open it directly. Once inside,
+  **Left/Right** run normal steps and slide navigation, staying zoomed in even
+  across spread boundaries. **Esc** zooms back out. **Shift+I** or **Whole
+  spread** toggles zoom. Switching layouts alone keeps the current beat.
+- `camera: "cinematic"` pulls back slightly between neighbors, pans, then
+  eases into the next panel. Longer moves get more time, up to 2.4 seconds;
+  changing rows doesn't zoom all the way out. Keep ordinary builds still unless a
+  detail needs a new frame. `camera: "cut"`, **Q** off and reduced motion
+  skip the glide.
+- To make a scene smaller, set `panelsPerSpread` (1–12, both pages combined)
+  on `spatial` or an individual band. Use `breakBefore: true` to begin a
+  spread at a particular slide. These boundaries also apply to deep links,
+  filtered views and spread exports. Band overrides also accept `camera`.
+  For `composition: "authored"` supply non-overlapping `box: [x, y, scale]`
+  in design-frame widths and heights, e.g. `[0, 0, 1]` and `[1.05, .25, .75]`.
+  Unspecified boxes still use automatic geometry. A slide's own `spatial`
+  properties override its `panels[id]` settings.
+- `beats` maps existing [steps](mechanics-steps.md) (entry = 0) to the spread,
+  the panel or an anchor. Rectangles are `[left, top, width, height]` fractions
+  of the parent. Pair each close-up with a conventional reveal, label or
+  operable detail. Keep comparisons together on a grid slide or restate both
+  sides in a build. A shared picture must make sense in each individual view.
+- Presenter and audience normally choose layouts independently. Set
+  `presentation.syncLayout: true` to send framing and page turns from the
+  linked presenter window too. Room activities follow the story, not the camera.
+
+## Validate both layouts
+
+Try the unmodified tutorial in grid at `#steps-before-slides`: advance one step, press
+**I**, **Esc**, **Right**, **Left**, **Enter**, then **I**. The same step, hash,
+inputs, narration and simulation must survive. Open `?layout=spatial#feature-sound-and-skins`:
+the first spread should highlight that frame. Press **Space** to open it and
+**Right** for its first build. Zoom out and browse the rest of Features without
+visiting every slide.
+Check both pages and the central gutter. Zoom out from a close-up and check
+that the selected frame shows its original illustration. Reverse the zoom
+mid-flight, select another panel, open its deep link in grid, and repeat with reduced
+motion. Check keyboard focus, a narrow viewport, every authored anchor,
+the reading equivalent and the [four export formats](pdf.md#export).

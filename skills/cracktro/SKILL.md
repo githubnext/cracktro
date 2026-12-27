@@ -3,7 +3,7 @@ name: cracktro
 description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
 license: MIT
 metadata:
-    keywords: Cracktro, talk deck, workspaces, authoring, creative direction, GitHub Pages, slide creation, verification, Story Rank, final handoff
+    keywords: Cracktro, talk deck, workspaces, authoring, creative direction, GitHub Pages, spatial layout, verification, Story Rank, final handoff
 ---
 
 # Cracktro talk deck
@@ -43,6 +43,11 @@ Regenerate exports from the reviewed revision after fixes.
 
 ## Design before handoff
 
+- Author one coherent story first. Keep every comparison, reveal and interaction usable
+  in grid. Design [two-page spreads](mechanics-spatial.md) from those same slide
+  IDs during generation. Use `preview()` to enlarge the existing title and
+  dominant graphic, not a screenshot. Check scene breaks and both layouts;
+  never fork a second storyboard.
 - Plan/review: [Adventure Design](adventure.md). Fill stage with mechanism.
   Bottleneck: parcels piling against tiny gate, not KPI cards.
 - Data concepts: screen [visualization engines](visualization-engines.md) before
@@ -229,6 +234,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `default-deck.md` | Repository talk gates; `default-deck-*`: context, inventory, evidence, arc, theme, synth, slides, review. |
 | `paper/SKILL.md` · `playtest/SKILL.md` · `optimize/SKILL.md` | Scientific storytelling · blind browser sessions · controlled narrative experiments. |
 | `update.md` | Deck edits, upgrades. |
+| [Spatial layout](mechanics-spatial.md) | Graphic novel previews, camera beats, grid round trips and spread exports. |
 | `setup.md` | `setup-*`: **install** pin, SAML · **discover** docs, preview · **layout** `.github/cracktro.md`, scaffold, favicon · **publish** Pages · **build** host build, bundle · **verify** smoke, overflow. |
 | `storytelling.md` | `story-*`: **intent** · **evidence** · **craft** · **delight** · **review** · **dossier** storage, `check.mjs`. |
 | `survey-design.md` | Entry/exit questions, predictions, votes, reveals. |
@@ -311,6 +317,9 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
   node <skill-dir>/serve.mjs --port 0
   ```
 
+- **Both layouts:** switch with **I** mid-build, zoom out with **Esc**, reopen with **Enter**,
+  switch back. Verify the same step, input, audio and hash. Check the full spread
+  at thumbnail size and inspect the [reduced-motion path](mechanics-spatial.md#validate-both-layouts).
 - **Publish:** disable JS, reload build. Expect landing page, not loader.
   **View slides (PDF)** only with `slides.pdf` beside `index.html`. Open; verify current slides.
 - **[ZIP](verify/smoke.md#standalone-archive-handoff) if requested:** test fresh extraction in recipient launch mode.

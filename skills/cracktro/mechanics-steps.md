@@ -1,5 +1,5 @@
 ---
-keywords: navigation, keyboard, touch, steps, reveal, stepper, data-step, timed steps
+keywords: navigation, keyboard, touch, steps, reveal, stepper, data-step, timed steps, Shift+I
 ---
 
 # Cracktro mechanics: navigation and steps
@@ -18,6 +18,9 @@ Part of [Cracktro deck mechanics](mechanics.md).
 | Shift+Home | First slide of the band. |
 | Digits then Enter | Jump by position (prefer search or stable hashes for durable references). |
 | G, two-finger pinch in | Open the map (browser-zoomed pages keep native pinch). |
+| I | Switch [grid and spatial layouts](mechanics-spatial.md) without leaving the current slide or build. |
+| Left/Right or horizontal swipe on a spatial spread | Browse previous/next spreads without entering a panel or advancing the story. Inside a panel, normal step and slide navigation stays zoomed in, even across spreads. |
+| Space/Enter on a spread, Esc in a panel | Open the highlighted panel without consuming a build, or zoom out to its spread. Click a panel to open it directly. Shift+I toggles zoom. |
 | Tap on touch | Next step without leaving the slide. |
 
 Header and map tiles jump explicitly; canvas clicks do not advance. Notes,
@@ -47,7 +50,7 @@ dialogs and form fields keep native gestures.
   content stops it until the slide is entered again. Set `autoStep` in
   `CracktroDeck.create` to change the interval (ms, minimum 500) or `false` to
   turn it off; `autostep=<ms>` in the URL overrides it. It waits while a
-  dialog, ink, zoom, the timer or a hidden tab is active, and is off under
+  dialog, ink, zoom, a whole spread, the timer or a hidden tab is active, and is off under
   automation (`navigator.webdriver`) unless the URL asks for it. Kiosk and
   embed modes keep their own stepping. Steps that must wait for the
   presenter (quiz answers) need their own guard, or the deck sets
@@ -254,9 +257,10 @@ slides.push({
   paints a count grid up to a date without consuming presses; sync it from the
   owning slide or `history`'s `onProgress`.
 
-Controller: `CracktroDeck.deck().step(direction = 1)` runs step-then-navigate
-and returns `true` only when a hook consumed the step. `next()`/`prev()` skip
-in-slide steps. `go(index, { restart: true })` replays forward `enter(1)`, even
+Controller: `CracktroDeck.deck().step(direction = 1)` follows Right/Left
+and returns `true` only when a slide hook consumed the step. `next()`/`prev()`
+skip in-slide steps. On a whole spread all three browse spreads instead.
+`go(index, { restart: true })` replays forward `enter(1)`, even
 on the current slide or moving backwards; plain `go(index)` keeps
 direction-dependent entry. Kiosk mode wrapping from the last slide to the first
 also enters forward, so the first slide's steps replay from `0`.

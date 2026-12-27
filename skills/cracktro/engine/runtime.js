@@ -8502,10 +8502,10 @@
       }
     }
     function project(immediate = false, step = slideSteps()?.[0] ?? 0) {
-      if (projection === grid || cur < 0 || pdfBusy) return;
+      if (projection === grid || cur < 0 || pdfBusy || readingMode) return;
       cameraStep = step;
       if (browse >= 0 && !vis(browse)) browse = -1;
-      projection.show(slides[cur].id, step, overview, vis, immediate || readingMode || reducedMotion(), browse);
+      projection.show(slides[cur].id, step, overview, vis, immediate || reducedMotion(), browse);
       if (overview) pageButtons.forEach((button, i) => { button.disabled = adjacent(i ? 1 : -1) < 0; });
     }
     const adjacent = direction => book.adjacent(slides[browse < 0 ? cur : browse].id, direction, vis);
@@ -9470,6 +9470,7 @@
           row.style.setProperty("--bh-lift", `${Math.min(row.classList.contains("chapters") ? 145 : 70, Math.max(0, gap - 48))}px`);
         }
       }
+      book?.refit();
     };
     fitTiles();
     document.fonts?.ready.then(fitTiles);
@@ -14990,7 +14991,6 @@
     function frame(t) {
       requestAnimationFrame(frame);
       if (readingMode) {
-        if (projection !== grid) projection.frame(t, true);
         settlement.frame();
         return;
       }
@@ -15314,6 +15314,7 @@
       if (on === readingMode) return mode;
       readingMode = on;
       if (on) {
+        projection.clear();
         clearStepAnnouncement();
         liveSlide.stop();
         if (lobby) closeLobby(false);
@@ -15357,6 +15358,11 @@
         if (readingNeedsEnter) replayEntrance();
         else clockOff += performance.now() - readingPaused;
         readingNeedsEnter = false;
+        // The hidden stage has no measurable bounds, including on a reading deep link.
+        if (projection !== grid) {
+          fitTiles();
+          project(true);
+        }
         sfx.techno(slides[cur]?.techno || 0);
         window.scrollTo(0, 0);
         if (focus) (accessibilityLauncher || smBtn).focus({ preventScroll: true });

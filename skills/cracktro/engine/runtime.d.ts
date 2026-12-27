@@ -1028,6 +1028,7 @@ declare namespace CracktroDeck {
     clear(): void;
   }
   interface SpatialBook extends LayoutProjection {
+    refit(): void;
     first(id: string, visible: (index: number) => boolean): number;
     adjacent(id: string, direction: number, visible: (index: number) => boolean): number;
     beats(id: string): number[];

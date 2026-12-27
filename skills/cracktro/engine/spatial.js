@@ -490,6 +490,16 @@
       entry.el.style.setProperty("--cr-shot", transform);
       reframe(entry, sizeY / size, live);
     }
+    // Font and skin changes invalidate the measured text, not the camera path.
+    function refit() {
+      for (const [p, entry] of mounted) {
+        const { el, cell, position } = entry;
+        if (!el.getClientRects().length) continue;
+        resetParts(entry);
+        Object.assign(entry, measure(el, p, (cell.sizeY ?? cell.size) / cell.size));
+        reframe(entry, position.sizeY / position.size, position.live);
+      }
+    }
     const mix = (a, b, k) => a + (b - a) * k;
     function frame(now, reduced) {
       if (!motion) return;
@@ -668,7 +678,7 @@
       return pages;
     }
     const busy = () => !!motion;
-    return { show, clear, frame, busy, first, adjacent, beats: id => [...panels.get(id).beats.keys()], exportPages };
+    return { show, clear, frame, busy, refit, first, adjacent, beats: id => [...panels.get(id).beats.keys()], exportPages };
   }
   return { compose, shot, create };
 });

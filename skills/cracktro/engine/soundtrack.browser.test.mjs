@@ -109,6 +109,12 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   await page.waitForFunction(() => starts.length >= 2);
   await page.keyboard.press("v");
   await page.waitForFunction(() => window.clip && targets.includes(.025 * .12));
+  assert.deepEqual(await page.evaluate(async () => {
+    const context = kit.ac, ended = clip.onended;
+    await controller.setLayout("spatial");
+    await controller.setLayout("grid");
+    return [kit.ac === context, clip.onended === ended];
+  }), [true, true], "switching layouts keeps the live synth and current narration playback");
   await page.evaluate(() => { targets.length = 0; clip.onended(); });
   await page.waitForFunction(() => targets.includes(.025));
   await page.keyboard.press("v");
