@@ -125,7 +125,7 @@ window.CracktroDeck.create({
       .factory[data-beat="2"] .factory-bar { animation: none; }
     }
   `,
-  kit: ({ h, s, stepper }) => {
+  kit: ({ h, s, stepper, preview }) => {
     const node = (x, y, w, h, cls = "cell") => s("rect", { x, y, width: w, height: h, rx: 12, class: cls });
     const wire = (d, cls = "wire") => s("path", { d, class: cls, ...(cls === "wire" ? { pathLength: 1 } : {}) });
     const flow = (d, phase = "entry") => s("path", { d, class: "wire", pathLength: 1, "data-flow": phase });
@@ -192,12 +192,13 @@ window.CracktroDeck.create({
           h("p", { class: "factory-metaphor" }, h("span", { class: "factory-key" }, "On the factory floor"), analogy)),
         h("div", {}, h("h3", {}, "Measured result"), h("strong", {}, metric), h("p", {}, context)),
       ];
-      const art = h("figure", { class: "factory-diagram" }, diagram, h("figcaption", {}, diagramLabel));
+      // Spreads enlarge the scene heading and its machine diagram; supporting copy returns in the live slide.
+      const art = preview(h("figure", { class: "factory-diagram" }, diagram, h("figcaption", {}, diagramLabel)), "visual");
       const visual = proof ? h("div", { class: "factory-proof" }, art, proof) : art;
       const cue = h("span", { class: "factory-meta" });
       const el = h("section", { class: "slide factory" },
         h("p", { class: "factory-eyebrow" }, `${index} / 06   ·   ${topic}`),
-        h("h2", {}, title),
+        preview(h("h2", {}, title), "title"),
         h("p", { class: "factory-lede" }, lead),
         h("div", { class: "factory-main" },
           visual,
