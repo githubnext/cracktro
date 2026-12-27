@@ -2,7 +2,7 @@
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
 metadata:
-    keywords: Paper2Cracktro, arXiv, academic paper, synthesis, assessment readiness, source fidelity, bibliography, liveness, CracktroDeck.explain, citation locators
+    keywords: Paper2Cracktro, arXiv, academic paper, synthesis --synthesis-digest, assessment readiness, source fidelity, bibliography, liveness, CracktroDeck.explain, citation locators
 ---
 
 # Paper2Cracktro
@@ -142,6 +142,17 @@ Save both with `sourceDigest`:
 - `$work/figure-inventory.json`: `figures` with `id` and `panels`; each panel
   needs `id`, dossier `evidence` IDs and `takeaway` (comparison, mechanism
   or exception). For `figures: []`, explain in `noFiguresReason`.
+
+Pass the coordinator's pinned paper SHA-256 as `$sourceDigest`, not a digest
+copied from a report being checked. Validate the four science reports, dossier
+and panel links without reading assessment, story selection or figure plan:
+
+```sh
+node <skill-dir>/paper/check.mjs --synthesis-digest "$sourceDigest" "$work"
+```
+
+`paper synthesis check: ready` is not production clearance. For a deck, the
+coordinator must still run the full `--source` gate after story selection.
 
 ## 3. Compete on story, not truth
 

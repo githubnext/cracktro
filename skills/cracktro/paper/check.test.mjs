@@ -84,6 +84,35 @@ test("the gate accepts complete pinned phases and requires every figure panel to
   assert.deepEqual(checkPaperPhases({ sourceFile: source, workDir }), []);
 });
 
+test("synthesis validates only the four science reports, argument and panel links against a trusted pin", t => {
+  const { source, workDir } = fixture(t);
+  writeReadyPhases(workDir);
+  for (const file of ["research/assessment.json", "story-selection.json", "figure-plan.json"]) {
+    writeFileSync(join(workDir, file), "not for synthesis");
+  }
+  const check = (pin = digest, ...args) => spawnSync(process.execPath,
+    [join(here, "check.mjs"), "--synthesis-digest", pin, ...args, workDir], { encoding: "utf8" });
+  const ready = check();
+  assert.equal(ready.status, 0, ready.stderr);
+  assert.match(ready.stdout, /paper synthesis check: ready/);
+  assert.equal(checkPaperPhases({ sourceFile: source, workDir }).length, 3);
+  assert.match(check(digest, "--source", source).stderr, /Usage:/);
+  assert.match(check("invalid").stderr, /pinned SHA-256/);
+
+  writeFileSync(join(workDir, "research/data.json"), JSON.stringify({ sourceDigest: "b".repeat(64), summary: "Review" }));
+  rmSync(join(workDir, "research/literature.json"));
+  const inventory = join(workDir, "figure-inventory.json");
+  const report = JSON.parse(readFileSync(inventory, "utf8"));
+  report.figures[0].panels[0].evidence = ["unknown"];
+  writeFileSync(inventory, JSON.stringify(report));
+  const blocked = check();
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /data research: sourceDigest does not match/);
+  assert.match(blocked.stderr, /missing literature research/);
+  assert.match(blocked.stderr, /fig-1\/a needs dossier evidence IDs/);
+  assert.doesNotMatch(blocked.stderr, /assessment|story selection|figure-to-slide plan/);
+});
+
 test("malformed figure panels block the CLI without reaching figure-plan validation", t => {
   const { root, source, workDir } = fixture(t);
   writeReadyPhases(workDir);

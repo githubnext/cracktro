@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { checkArgument } from "./coordinate.mjs";
 import { isMain } from "../is-main.mjs";
 
-const researchRoles = ["paper", "repository", "data", "literature", "assessment"];
+const scienceRoles = ["paper", "repository", "data", "literature"];
 const sha256 = /^[a-f\d]{64}$/i;
 const text = value => typeof value === "string" && value.trim().length > 0;
 const uniqueIds = rows => Array.isArray(rows) && rows.every(row => text(row?.id)) &&
@@ -154,17 +154,8 @@ function checkFigurePlan(plan, figures, digest, errors) {
   }
 }
 
-export function checkPaperPhases({ sourceFile, workDir }) {
-  const errors = [];
-  if (!sourceFile || !workDir) return ["usage: provide --source and a work directory"];
-
-  const source = readJson(resolve(sourceFile), "pinned source", errors);
-  const digest = pinnedDigest(source);
-  if (source && !digest) errors.push(`pinned source ${sourceFile}: no valid PDF/document SHA-256`);
-
-  const root = resolve(workDir);
-  if (!digest) return errors;
-  for (const role of researchRoles) {
+function checkSynthesis(root, digest, errors) {
+  for (const role of scienceRoles) {
     checkResearch(readJson(join(root, "research", `${role}.json`), `${role} research`, errors),
       `${role} research`, digest, errors);
   }
@@ -181,8 +172,23 @@ export function checkPaperPhases({ sourceFile, workDir }) {
     }
   }
 
-  const figures = checkFigures(readJson(join(root, "figure-inventory.json"), "figure inventory", errors),
+  return checkFigures(readJson(join(root, "figure-inventory.json"), "figure inventory", errors),
     evidenceIds, digest, errors);
+}
+
+export function checkPaperPhases({ sourceFile, workDir }) {
+  const errors = [];
+  if (!sourceFile || !workDir) return ["usage: provide --source and a work directory"];
+
+  const source = readJson(resolve(sourceFile), "pinned source", errors);
+  const digest = pinnedDigest(source);
+  if (source && !digest) errors.push(`pinned source ${sourceFile}: no valid PDF/document SHA-256`);
+  if (!digest) return errors;
+
+  const root = resolve(workDir);
+  const figures = checkSynthesis(root, digest, errors);
+  checkResearch(readJson(join(root, "research", "assessment.json"), "assessment research", errors),
+    "assessment research", digest, errors);
   checkSelection(readJson(join(root, "story-selection.json"), "story selection", errors), digest, errors);
   checkFigurePlan(readJson(join(root, "figure-plan.json"), "figure-to-slide plan", errors),
     figures, digest, errors);
@@ -195,24 +201,43 @@ function main(argv) {
     ({ values, positionals } = parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { source: { type: "string" }, help: { type: "boolean", short: "h" } },
+      options: {
+        source: { type: "string" },
+        "synthesis-digest": { type: "string" },
+        help: { type: "boolean", short: "h" },
+      },
     }));
   } catch (error) {
     console.error(`error: ${error.message}`);
     return 1;
   }
+  const usage = "Usage: node <skill-dir>/paper/check.mjs (--source <discovery.json|index.json> | --synthesis-digest <sha256>) <work-dir>";
   if (values.help) {
-    console.log("Usage: node <skill-dir>/paper/check.mjs --source <discovery.json|index.json> <work-dir>");
-    console.log("Checks the pinned-source research, dossier, figure inventory, story selection, and figure plan before production.");
+    console.log(usage);
+    console.log("--source checks all phases before production. --synthesis-digest checks only the four science reports, dossier and figure inventory.");
     return 0;
   }
-  if (positionals.length !== 1 || !values.source) {
-    console.error("error: usage: node <skill-dir>/paper/check.mjs --source <discovery.json|index.json> <work-dir>");
+  const digest = values["synthesis-digest"];
+  const synthesisOnly = digest !== undefined;
+  if (positionals.length !== 1 || (synthesisOnly ? values.source !== undefined : !values.source)) {
+    console.error(`error: ${usage}`);
     return 1;
   }
-  const errors = checkPaperPhases({ sourceFile: values.source, workDir: positionals[0] });
+  const [workDir] = positionals;
+  let errors;
+  if (synthesisOnly) {
+    if (!sha256.test(digest)) {
+      console.error("error: --synthesis-digest requires a pinned SHA-256");
+      return 1;
+    }
+    errors = [];
+    checkSynthesis(resolve(workDir), digest.toLowerCase(), errors);
+  } else {
+    errors = checkPaperPhases({ sourceFile: values.source, workDir });
+  }
   for (const error of errors) console.error(`error: ${error}`);
-  console.log(`paper phase check: ${errors.length ? "blocked" : "ready"} (${errors.length} error(s))`);
+  const scope = synthesisOnly ? "synthesis" : "phase";
+  console.log(`paper ${scope} check: ${errors.length ? "blocked" : "ready"} (${errors.length} error(s))`);
   return errors.length ? 1 : 0;
 }
 
