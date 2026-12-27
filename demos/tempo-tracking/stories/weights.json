@@ -1,0 +1,59 @@
+{
+  "id":"weights",
+  "workflows":["score"],
+  "status":"illustrative",
+  "spatial":{"candidate":false,"reason":"The two successors and shared baseline need no depth, assembly, environment, scale change or camera move. A spatial fork would distort the comparison."},
+  "intent":{
+    "source":"prompt","provenance":["slides/weights.md","Krebs, Böck and Widmer (2015), pp. 73–75"],
+    "problem":"A developer mistakes a low score for an illegal move.",
+    "outcome":"Predict both destinations and distinguish relative weights from the best path.",
+    "mechanism":"Apply the beat gate, exponentiate the relative tempo change penalty, then normalize only legal exits.",
+    "beneficiaries":"Developers tracing their first beat tracker at a boundary.",
+    "success":["Keep both arrows at λ = 6 but reject switching at position 24 even at λ = 0."],
+    "questions":["Does a stronger preference remove the slower exit?"],
+    "evolution":[{"when":"2026-12-26","change":"Separated the two-speed watch from Figure 2 so the toy slider cannot be misread as paper settings."}]
+  },
+  "evidence":[
+    {"id":"gate","level":"mechanism","claim":"Only beat entry permits switching; weight peaks at unchanged tempo for positive λ.","source":"Krebs et al. (2015), pp. 74–75, Eqs. 9–10, Fig. 2"},
+    {"id":"switch","level":"outcome","claim":"At 120 to 100 BPM, λ = 6 yields synthetic weight 0.367879 and normalized share 0.268941 against staying.","source":"deck/weights.js, weight and paint; constructed two-speed case"}
+  ],
+  "narrative":{
+    "patterns":["transformation"],"thesis":"A stronger tempo penalty changes the odds of legal moves without removing an exit in the ideal model.",
+    "structure":"recognition","techniques":["juxtaposition","specificity","callback"],
+    "limits":["Two synthetic tempos with relative BPM, no pruning. The Viterbi winner also depends on observations."],
+    "beats":[
+      {"assertion":"At beat entry the two moves start equally weighted when λ is zero.","visual":"Two equal bars follow the watch; the separate paper curves share one peak.","evidence":["gate"]},
+      {"assertion":"At λ = 6 both moves remain possible.","visual":"The lower bar shrinks while the two arrowheads hold still.","evidence":["switch"]},
+      {"assertion":"A frame earlier the gate is closed regardless of penalty.","visual":"Position 24 replaces 25 and only the continuation arrow remains.","evidence":["gate"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"Split stream","metaphor":"river delta","mechanics":"Split a stream into two channels by normalized weight, risking an implication of random sampling.",
+      "scores":{"intent":2,"mapping":2,"evidence":2,"surprise":3,"comprehension":1,"originality":3,"feasibility":2},
+      "visual":{"techniques":["sankey"],"composition":"single","animation":"morph","scores":{"perception":2,"accuracy":2,"memorability":3,"accessibility":2,"originality":3,"performance":2}}},
+    {"stars":7,"selected":true,"name":"Watch the fork","metaphor":"debugger watch","mechanics":"Step across the beat gate independently of a penalty slider and watch the two bar lengths.",
+      "rationale":"Unlike a table, fixed arrowheads show unchanged permission while the bar moves. A separate function plot keeps the paper settings distinct.",
+      "scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},
+      "visual":{"techniques":["bar-chart","function-plot","flow-diagram"],"composition":"juxtaposed","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":3,"accessibility":2,"originality":2,"performance":3}}},
+    {"stars":5,"name":"Transition register","metaphor":"none","mechanics":"Tabulate both positions and each permitted probability, sacrificing the live width change.",
+      "scores":{"intent":3,"mapping":2,"evidence":3,"surprise":1,"comprehension":2,"originality":1,"feasibility":3},
+      "visual":{"techniques":["table"],"composition":"single","animation":"progressive-reveal","scores":{"perception":2,"accuracy":3,"memorability":1,"accessibility":3,"originality":1,"performance":3}}}
+  ],
+  "metaphor":{"world":"debugger watch","mapping":[
+    {"source":"instruction pointer","target":"frame within the beat"},{"source":"next instruction branches","target":"permitted tempo successors"},{"source":"watched values","target":"weights and normalized transition probabilities"}],
+    "mechanics":["interaction: change the penalty independently of the selected frame","animation: shrink the switch bar without moving its arrow"]},
+  "layout":"Router / hub fan-out: tempo watch",
+  "interaction":"Step to λ = 6 and back one frame. Use the keyboard slider, position buttons and reset. Show the math reads the current case.",
+  "band":{"id":"score","role":"Separate permission from preference before testing whether sharper preferences improve timing."},
+  "reconsider":["Recompute if tempo units, candidate count or numerical pruning change."],
+  "visualization":{
+    "takeaway":"Only the gate changes eligibility; the penalty ranks legal moves.",
+    "audience":"Developers who can follow a program counter and count a beat.",
+    "data":"Two synthetic destinations, λ 0–6, weights on a zero-to-one scale. Separate computed curves for λ 10, 25 and 100.",
+    "intent":["sensitivity","comparison"],"patterns":["contrast","reveal"],
+    "engines":{"considered":["flow","math","plot"],"reason":"Flow channels encode mass as width. Direct SVG separates two constant arrows from changing bars and plots the exact exponential without a measured dataset."},
+    "inventory":"The prior grid traces legal moves. Here length adds weight. The next slide replaces calculations with reported tuning curves."
+  },
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},
+    "tests":{"removal":"Without position 24 the viewer cannot distinguish a closed gate from a weak preference.","substitution":"Inverting the BPM ratio would change the illustrated 0.367879 result.","causality":"The slider changes a formula, not a measured tracking result.","diversity":"A moving bar and stationary branch distinguish this from adjacent plots.","encoding":"Both bars start at zero and use identical units. Only the switch length changes with λ."}}
+}

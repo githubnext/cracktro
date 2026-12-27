@@ -1,0 +1,41 @@
+{
+  "id":"step","workflows":["trace"],"status":"illustrative",
+  "spatial":{"candidate":false,"reason":"Eligibility depends on integer adjacency and beat entry. Coplanar labeled edges keep simultaneous choices visible without occlusion."},
+  "intent":{
+    "source":"prompt","provenance":[".github/cracktro.md","Krebs et al. (2015), p. 74"],
+    "problem":"Listeners may treat an observed click as permission to change tempo.",
+    "outcome":"Predict every legal tempo and position on either side of a beat.",
+    "mechanism":"Compute a beat-local successor set, varying position and click independently.",
+    "beneficiaries":"Developers tracing the tracker one frame at a time.",
+    "success":["Predict one destination from 24 and two from 25, even with no click."],
+    "questions":["Is a sound a transition trigger?","Must the destination be a downbeat?"],
+    "evolution":[{"when":"2026-12-26","change":"Added source and beat selectors to test the boundary case."}]
+  },
+  "evidence":[
+    {"id":"E3","level":"mechanism","claim":"One position per frame makes beat length tempo dependent.","source":"krebs2015 p. 74, Eq. 7"},
+    {"id":"E4","level":"mechanism","claim":"Any beat entry permits all modeled tempos.","source":"krebs2015 p. 74, Fig. 1b and Eq. 9"},
+    {"id":"E12","level":"outcome","claim":"For these two synthetic tempos, 24 has one exit and 25 has two.","source":"deck/step.js: advance; 20 ms, 120 and 100 BPM"}
+  ],
+  "narrative":{
+    "patterns":["discovery"],"thesis":"A predicted beat, not an observed click, opens the tempo choice.",
+    "structure":"recognition","techniques":["callback","specificity"],
+    "limits":["Synthetic two-tempo example, no decoding or measured performance."],
+    "beats":[
+      {"assertion":"Position 24 is inside the beat.","visual":"A diamond marks an optional click under the source circle.","evidence":["E3","E12"]},
+      {"assertion":"The destination is still in the beat.","visual":"One teal arrow reaches 25 at 120 BPM.","evidence":["E4","E12"]},
+      {"assertion":"Both tempos can enter beat two.","visual":"Two simultaneous arrows land at 1, labeled stay and switch.","evidence":["E4","E12"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"Twin executions","metaphor":"parallel debuggers","mechanics":"Run separate traces for silence and sound.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":2,"originality":2,"feasibility":2},"visual":{"techniques":["small-multiples"],"composition":"juxtaposed","animation":"playhead","scores":{"perception":2,"accuracy":3,"memorability":2,"accessibility":2,"originality":2,"performance":2}}},
+    {"stars":9,"selected":true,"name":"Single-step fork","metaphor":"debugger","mechanics":"Toggle an observation and advance the execution cursor up to a branch.","rationale":"One aligned trace makes unchanged exits easier to verify than two shrunken parallel traces.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},"visual":{"techniques":["flow-diagram"],"composition":"single","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":3,"accessibility":3,"originality":2,"performance":3}}},
+    {"stars":5,"name":"Successor list","metaphor":"none","mechanics":"Append rows for each reachable pair.","scores":{"intent":3,"mapping":2,"evidence":3,"surprise":1,"comprehension":2,"originality":1,"feasibility":3},"visual":{"techniques":["table"],"composition":"single","animation":"progressive-reveal","scores":{"perception":2,"accuracy":3,"memorability":1,"accessibility":3,"originality":1,"performance":3}}}
+  ],
+  "metaphor":{"world":"debugger","mapping":[{"source":"cursor","target":"last unambiguous state"},{"source":"single step","target":"one audio frame"},{"source":"branch targets","target":"legal successors"}],"mechanics":["interaction: edit source and observation independently","animation: cursor advances to the last unique state"]},
+  "layout":"Router / hub fan-out: two-tempo fork",
+  "interaction":"Toggle the click, choose position and beat, then advance one frame or reset.",
+  "band":{"id":"trace","role":"Resolve the opening click before comparing the old graph."},
+  "reconsider":["Revisit if beat lengths stop dividing the bar exactly."],
+  "visualization":{"takeaway":"One continuation becomes two on entry to beat two.","audience":"Developers who can tap a beat.","data":"Synthetic 20 ms frames; source positions 1–25 and two possible tempos.","intent":["intervention","flow"],"patterns":["reveal"],"engines":{"considered":["dynamics","flow"],"reason":"A local discrete successor calculation enumerates both outcomes without sampling one trajectory. Explicit SVG keeps the source fixed when the click changes."},"inventory":"The previous slide counts slots; this one traces just the reachable edges before the old lattice."},
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":3,"metaphor":3,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},"tests":{"removal":"Without the fork the click remains unexplained.","substitution":"A generic tree cannot test the 25-frame boundary.","causality":"The click never enters the transition calculation.","diversity":"A branching trace replaces the full slot rows.","encoding":"Circle numbers are positions and arrow count is choice count, not probability."}}
+}

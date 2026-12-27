@@ -1,0 +1,41 @@
+{
+  "id":"scores","workflows":["audit"],"status":"measured",
+  "spatial":{"candidate":false,"reason":"Count all 33 directions in one flat line without occlusion. Exact magnitudes need printed pairs, not depth or a changing viewpoint."},
+  "intent":{
+    "source":"prompt","provenance":[".github/cracktro.md","refresh/scores.md"],
+    "problem":"A high count of rising scores can be mistaken for a universal or significant gain.",
+    "outcome":"Match cells and identify a counterexample without pooling auxiliary rows.",
+    "mechanism":"Draw a pulse for each comparison, invite a prediction and expand the lone downward pulse into two matched Ballroom scores.",
+    "beneficiaries":"Developers interpreting benchmark comparisons.",
+    "success":["Identify Ballroom AMLt as the main decline and explain the Greek significance marker."],
+    "questions":["Does every continuity score rise?","What changed besides the gate?"],
+    "evolution":[{"when":"2026-12-26","change":"Isolated the 55-tempo comparison and checked Table 1 markers against the page image."},{"when":"2026-12-26","change":"Replaced overlapping endpoints with signed Ballroom changes and named the original Greek baseline."},{"when":"2026-12-26","change":"Rank round 2: replaced signed bars and comparison browsing with one 33-spike pulse train. Predict the reversed test before opening the exact pair."}]
+  },
+  "evidence":[
+    {"id":"E10","level":"outcome","claim":"Most available main cells rise; Greek CMLt has a printed plus.","value":"32 of 33; Greek 0.778 to 0.935","window":"2015 evaluation on six datasets","snapshot":"2026-12-26","source":"krebs2015 Table 1 and caption, p. 77; refresh/scores.md"},
+    {"id":"E11","level":"outcome","claim":"Ballroom AMLt falls. Auxiliary Hainsworth CMLt falls too.","value":"0.924 to 0.922; auxiliary 0.803 to 0.791","window":"2015 RNN comparisons","snapshot":"2026-12-26","source":"krebs2015 §3.2 and Table 1, pp. 75, 77"},
+    {"id":"setup","level":"context","claim":"The authors changed the grid and transition model together.","source":"krebs2015 §4.2, pp. 76–77"}
+  ],
+  "narrative":{
+    "patterns":["discovery","trade-off"],"thesis":"Ballroom flexible continuity fell even though strict continuity rose.","structure":"reversal","techniques":["juxtaposition","specificity"],
+    "limits":["No isolated effect of the gate, no inference of equivalence and no significance count."],
+    "beats":[
+      {"assertion":"Only one of 33 main scores fell.","visual":"One continuous line draws 32 upward spikes and one downward spike in table order.","evidence":["E10","E11"]},
+      {"assertion":"Strict and flexible continuity disagree on Ballroom.","visual":"After a prediction, the downward spike opens into the exact Ballroom pair and signed point changes.","evidence":["E10","E11"]},
+      {"assertion":"The Greek gain has an explicit test marker.","visual":"The printed plus beside 0.935 points back to the original Greek score of 0.778.","evidence":["E10"]},
+      {"assertion":"The extra 55-tempo run is not part of the main tally.","visual":"A shaded aside outside the plot contrasts the extra run with the main 82-tempo score.","evidence":["E11","setup"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"Evidence mosaic","metaphor":"tile wall","mechanics":"Flip all 33 cells to inspect directions.","scores":{"intent":2,"mapping":3,"evidence":2,"surprise":3,"comprehension":2,"originality":3,"feasibility":2},"visual":{"techniques":["heatmap"],"composition":"single","animation":"progressive-reveal","scores":{"perception":2,"accuracy":2,"memorability":3,"accessibility":1,"originality":3,"performance":3}}},
+    {"stars":9,"name":"The reversing pair","metaphor":"none","mechanics":"Browse two signed bars growing away from zero and inspect changes at their tips. Move the Greek test and auxiliary comparison off the axis.","scores":{"intent":2,"mapping":3,"evidence":3,"surprise":1,"comprehension":3,"originality":1,"feasibility":3},"visual":{"techniques":["bar-chart","big-number"],"composition":"panels","animation":"progressive-reveal","scores":{"perception":3,"accuracy":3,"memorability":1,"accessibility":3,"originality":1,"performance":3}}},
+    {"stars":7,"name":"The inverted pulse","metaphor":"pulse train","mechanics":"Find the dip in a line of 33 spikes. Predict the test before the dip expands to reveal both Ballroom changes.","selected":true,"rationale":"Unlike the signed bars this preserves the whole denominator at a glance. Unlike the mosaic the lone dip breaks a rhythm without relying on color. Printing both fractions restores magnitude.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":3,"comprehension":3,"originality":3,"feasibility":3},"visual":{"techniques":["unit-chart"],"composition":"single","animation":"progressive-reveal","scores":{"perception":3,"accuracy":3,"memorability":3,"accessibility":3,"originality":3,"performance":3}}},
+    {"stars":5,"name":"Two slopes","metaphor":"hill climb","mechanics":"Connect two columns of scores in matching rows.","scores":{"intent":2,"mapping":2,"evidence":2,"surprise":2,"comprehension":2,"originality":1,"feasibility":3},"visual":{"techniques":["slope-chart"],"composition":"panels","animation":"staged-transition","scores":{"perception":2,"accuracy":2,"memorability":2,"accessibility":2,"originality":1,"performance":3}}}
+  ],
+  "metaphor":{"world":"pulse train","mapping":[{"source":"matched comparison","target":"one spike"},{"source":"higher proposed score","target":"upward pulse"},{"source":"lower proposed score","target":"inverted pulse"}],"mechanics":["animation: trace the train in table order","visualization: identical heights isolate direction","evidence: expand the dip into the matched pair"]},"layout":"custom: inverted pulse with a prediction below the trace",
+  "interaction":"Predict strict or flexible with a button or advance to reveal the answer. Interpret the Greek marker and inspect the separate auxiliary comparison. Reset hides the answer.",
+  "band":{"id":"audit","role":"Challenge a blanket claim before asking the viewer to repair it."},
+  "reconsider":["Recount available cells if the edition, metric set or main tempo settings change."],
+  "visualization":{"takeaway":"The one main decline appears when Ballroom allows other beat levels.","audience":"Developers reading a regression comparison.","data":"All 33 main directions, selected continuity fractions from 2015, original to proposed, plus a separate auxiliary run.","intent":["comparison","uncertainty"],"patterns":["anomaly","contrast"],"engines":{"considered":["matrix","plot"],"reason":"Use SVG to draw contiguous equal pulses and open the reversed mark in place without folding auxiliary results into the plot."},"inventory":"One inverted pulse follows volume comparisons and anticipates a new clock trace."},
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":3,"metaphor":3,"delight":2,"visual":3,"originality":3,"honesty":3,"coherence":3},"tests":{"removal":"Without the exception the final claim repair lacks evidence.","substitution":"A win count hides which row reversed.","causality":"The gate is not isolated.","diversity":"Pulse direction replaces the preceding comparison of absolute sizes.","encoding":"One spike per main score in table order; only the fourth points down. Height is constant, not magnitude. Printed pairs supply exact changes."}}
+}
