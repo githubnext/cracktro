@@ -16,7 +16,8 @@ test("demo directory preserves its links and lets scrolling keys reach the regio
     const slide = definition.build({ h: element, s: element, head: element, em: text => text });
     const map = slide.el.children[1], scroll = map.children[1], directory = scroll.children[0];
     const links = directory.children.map(item => item.children[0]);
-    assert.equal(links.length, 16);
+    assert.equal(links.length, 17);
+    assert.ok(links.some(link => link.attrs.href === "/gallery/allocation-lab/" && link.attrs.target === "_blank"));
     assert.ok(links.some(link => link.attrs.href === "/gallery/llguidance/" && link.attrs.target === "_blank"));
     assert.equal(links[0].attrs.href, "/gallery/the-last-chlorine/");
     assert.equal(links[0].attrs.rel, "noopener noreferrer");
@@ -45,7 +46,7 @@ test("demo directory fits and remains accessible as it grows", async t => {
   await page.goto(new URL("../../engine/feature-demos.browser.fixture.html#feature-demos", import.meta.url).href);
   const scroll = page.getByRole("region", { name: "Demo directory" });
   const links = scroll.locator("a");
-  assert.equal(await links.count(), 16);
+  assert.equal(await links.count(), 17);
   const initial = await scroll.evaluate(el => ({
     clientHeight: el.clientHeight, scrollHeight: el.scrollHeight,
     columns: getComputedStyle(el.firstElementChild).gridTemplateColumns.split(" ").length,

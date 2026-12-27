@@ -350,6 +350,20 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     assert.equal(await reloadedMeter.evaluate(level => level()), undefined);
   });
 
+  await t.test("Allocation Lab starts muted and plays on request", async () => {
+    const url = `http://127.0.0.1:${server.address().port}/demos/allocation-lab/#rotate-bundles`;
+    await withDeckPage({ url, browser }, async page => {
+      const button = await speakerButton(page, false);
+      const meter = await soundtrackMeter(page);
+      await page.getByRole("button", { name: "Rotate bundles" }).click();
+      assert.equal(await meter.evaluate(level => level()), undefined);
+      await button.click();
+      await page.waitForFunction(level => level() > -65, meter);
+      await page.keyboard.press("m");
+      await page.waitForFunction(level => level() < -100, meter);
+    });
+  });
+
   await demo("attention", "multi-head", async ({ page, meter, quiet }) => {
     await page.waitForFunction(level => level(110) > -70 && level(165) > -70, meter);
     await page.evaluate(() => CracktroDeck.deck().go("attention"));

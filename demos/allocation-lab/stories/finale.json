@@ -1,0 +1,153 @@
+{
+  "id": "finale",
+  "workflows": [
+    "envy-cycle-allocation"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "Planar paths, exact values and pairwise comparisons are sufficient. Depth would hide crossings or introduce a false third variable."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "Lipton et al., EC 2004, Theorem 2.1, printed pp. 126–127"
+    ],
+    "problem": "Can an item worth one on its own add three in context?",
+    "outcome": "A safe recipient protects the global marginal cap, not the singleton value or the smallest achievable gap.",
+    "mechanism": "Complete a complementary pair in one tray but not the other.",
+    "beneficiaries": "Algorithms-literate students new to fair division",
+    "success": [
+      "Try both eligible moves and explain why the worse one still satisfies the cap."
+    ],
+    "questions": [
+      "Can an item worth one on its own add three in context?"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-26",
+        "change": "Selected the mechanism-plus-transfer arc after independent editorial comparison."
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "paper-method",
+      "level": "mechanism",
+      "claim": "A safe recipient protects the global marginal cap, not the singleton value or the smallest achievable gap.",
+      "source": "Lipton et al., EC 2004, Theorem 2.1, printed pp. 126–127"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "breakthrough"
+    ],
+    "thesis": "A safe recipient protects the global marginal cap, not the singleton value or the smallest achievable gap.",
+    "structure": "recognition",
+    "techniques": [
+      "juxtaposition",
+      "specificity"
+    ],
+    "limits": [
+      "The constructed valuation is monotone, not additive; eligibility does not select an optimum."
+    ],
+    "beats": [
+      {
+        "assertion": "Can an item worth one on its own add three in context?",
+        "visual": "Opening frame shows the inputs and the decision before its result.",
+        "evidence": [
+          "paper-method"
+        ]
+      },
+      {
+        "assertion": "A safe recipient protects the global marginal cap, not the singleton value or the smallest achievable gap.",
+        "visual": "A cable fills a physical slot to complete a kit and visibly change the gap.",
+        "evidence": [
+          "paper-method"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Written derivation",
+      "metaphor": "proof margin",
+      "mechanics": "State the definitions and calculate the result for finale.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Allocation lab",
+      "selected": true,
+      "metaphor": "none",
+      "mechanics": "A cable fills a physical slot to complete a kit and visibly change the gap.",
+      "rationale": "Keeps each entity and value attached to its role; no projection or metaphor has to be decoded before trying the action.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 3,
+        "feasibility": 3
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Physical staged performance",
+      "metaphor": "game table",
+      "mechanics": "Stage the decision with players and props, then record why the action in finale works.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "none"
+  },
+  "layout": "Physical metaphor on canvas",
+  "interaction": "Try both eligible moves and explain why the worse one still satisfies the cap.",
+  "band": {
+    "id": "finale",
+    "role": "bookend"
+  },
+  "reconsider": [
+    "Reopen on a change to the source assumptions: The constructed valuation is monotone, not additive; eligibility does not select an optimum."
+  ],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 2,
+      "mechanism": 2,
+      "grounding": 2,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 2,
+      "coherence": 2
+    },
+    "tests": {
+      "removal": "Retained: removing this scene would remove the chance to answer Can an item worth one on its own add three in context?",
+      "substitution": "Retained: visual serves a specific rule, not generic topic coverage. Complete a complementary pair in one tray but not the other.",
+      "causality": "No observational or causal inference. The constructed valuation is monotone, not additive; eligibility does not select an optimum."
+    }
+  }
+}

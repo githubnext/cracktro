@@ -7,17 +7,17 @@ window.CracktroDeck.slide({
     .ct-demo-map { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
     .ct-demo-hint { margin: 0; color: #c9d1d9; font: 500 18px/1.2 var(--mono); }
     .ct-demo-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; touch-action: pan-y; padding: 4px 12px 4px 4px; }
-    .ct-demo-directory { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start; list-style: none; }
+    .ct-demo-directory { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; align-content: start; list-style: none; }
     .ct-demo-directory a {
-      display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 2px 8px;
-      padding: 3px 10px; border: 1px solid #536280; border-radius: 16px;
+      display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 1px 6px;
+      padding: 2px 6px; border: 1px solid #536280; border-radius: 16px;
       background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 68px; height: 100%; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: -3px; }
-    .ct-demo-directory svg { width: 56px; height: 40px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 23px; line-height: 1.1; }
-    .ct-demo-directory p { margin: 3px 0 0; color: #c9d1d9; font-size: 18px; line-height: 1.2; }
+    .ct-demo-directory svg { width: 48px; height: 40px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 21px; line-height: 1.1; }
+    .ct-demo-directory p { margin: 3px 0 0; color: #c9d1d9; font-size: 17px; line-height: 1.2; }
     .ct-demo-directory .ct-demo-kind { grid-column: 2; color: #c9d1d9; font: 600 13px/1 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .4em; }
   `,
@@ -43,6 +43,9 @@ window.CracktroDeck.slide({
         "Trace why a grammar allows ] but rejects ]0 before the model samples a token.",
         art(path("M18 55h72l54-32h39M90 55l54 32h39M181 77l20 20m0-20-20 20"),
           s("circle", { cx: 191, cy: 23, r: 12 }), s("circle", { cx: 191, cy: 23, r: 18 })), true),
+      stop(`${demoBase}allocation-lab/`, "NEW TAB", "Allocation Lab",
+        "Rotate bundles to reduce envy, then decide who gets the next good.",
+        art(path("M88 14h44v24H88zM24 72h44v24H24zM152 72h44v24h-44zM64 23Q36 34 42 60l-9-9m9 9 7-12M80 85h60l-10-9m10 9-10 9M178 60Q184 34 150 23l7 12m-7-12 13-5")), true),
       stop(`${demoBase}attention/`, "NEW TAB", "Attention is all you need",
         "Follow the Transformer from recurrence and self-attention to multi-head attention.",
         art(path("M26 76 59 43m135-19-33 33M59 43l102 14m-102-14-20 48m122-34 20 38M59 43l33-18m69 32 33-18M92 25l69 50m-69-50L59 43m102-18-69 50"),

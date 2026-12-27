@@ -1,0 +1,153 @@
+{
+  "id": "choose-the-score",
+  "workflows": [
+    "envy-cycle-allocation"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "Planar paths, exact values and pairwise comparisons are sufficient. Depth would hide crossings or introduce a false third variable."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "Lipton et al., EC 2004, section 3, printed pp. 127–130"
+    ],
+    "problem": "Can the gap and ratio choose different winners on the same goods?",
+    "outcome": "The smallest absolute gap and the smallest ratio can prefer different allocations.",
+    "mechanism": "Switch score rules without changing the underlying profiles.",
+    "beneficiaries": "Algorithms-literate students new to fair division",
+    "success": [
+      "Predict and compare both metric winners before reading the assumptions."
+    ],
+    "questions": [
+      "Can the gap and ratio choose different winners on the same goods?"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-26",
+        "change": "Selected the mechanism-plus-transfer arc after independent editorial comparison."
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "paper-method",
+      "level": "mechanism",
+      "claim": "The smallest absolute gap and the smallest ratio can prefer different allocations.",
+      "source": "Lipton et al., EC 2004, section 3, printed pp. 127–130"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "trade-off"
+    ],
+    "thesis": "The smallest absolute gap and the smallest ratio can prefer different allocations.",
+    "structure": "reversal",
+    "techniques": [
+      "juxtaposition",
+      "specificity"
+    ],
+    "limits": [
+      "Positive loads in the example; the ratio approximation requires identical additive values."
+    ],
+    "beats": [
+      {
+        "assertion": "Can the gap and ratio choose different winners on the same goods?",
+        "visual": "Opening frame shows the inputs and the decision before its result.",
+        "evidence": [
+          "paper-method"
+        ]
+      },
+      {
+        "assertion": "The smallest absolute gap and the smallest ratio can prefer different allocations.",
+        "visual": "The numerical comparison reverses while the underlying loads stay fixed.",
+        "evidence": [
+          "paper-method"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Written derivation",
+      "metaphor": "proof margin",
+      "mechanics": "State the definitions and calculate the result for choose-the-score.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Allocation lab",
+      "selected": true,
+      "metaphor": "none",
+      "mechanics": "The numerical comparison reverses while the underlying loads stay fixed.",
+      "rationale": "Keeps each entity and value attached to its role; no projection or metaphor has to be decoded before trying the action.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 3,
+        "feasibility": 3
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Physical staged performance",
+      "metaphor": "game table",
+      "mechanics": "Stage the decision with players and props, then record why the action in choose-the-score works.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "none"
+  },
+  "layout": "Side-by-side race / strike-out",
+  "interaction": "Predict and compare both metric winners before reading the assumptions.",
+  "band": {
+    "id": "objectives",
+    "role": "argument"
+  },
+  "reconsider": [
+    "Reopen on a change to the source assumptions: Positive loads in the example; the ratio approximation requires identical additive values."
+  ],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 2,
+      "mechanism": 2,
+      "grounding": 2,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 2,
+      "coherence": 2
+    },
+    "tests": {
+      "removal": "Retained: removing this scene would remove the chance to answer Can the gap and ratio choose different winners on the same goods?",
+      "substitution": "Retained: visual serves a specific rule, not generic topic coverage. Switch score rules without changing the underlying profiles.",
+      "causality": "No observational or causal inference. Positive loads in the example; the ratio approximation requires identical additive values."
+    }
+  }
+}

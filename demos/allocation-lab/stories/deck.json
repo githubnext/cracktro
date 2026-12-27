@@ -1,0 +1,11 @@
+{
+  "thesis": "Cycle repair and a safe next recipient bound the worst envy without optimizing it.",
+  "bands": [
+    {"id":"title","solo":true,"slides":["title"],"arc":"One prize moves, but the worst gap cannot disappear."},
+    {"id":"diagnosis","slides":["draw-envy","rotate-bundles"],"arc":"Read a strict comparison from its speaker, then use a cyclic chain of preferences to rotate the actual bundles."},
+    {"id":"allocation","slides":["pick-unenvied","repeat-and-bound"],"arc":"Predict who can safely receive a new item, then repeat the invariant and count the work."},
+    {"id":"objectives","slides":["choose-the-score"],"arc":"Compare two rival positive load profiles; switching the metric reverses the winner."},
+    {"id":"incentives","slides":["try-a-misreport","ignore-reports"],"arc":"Watch the reported boundary shift and then remove the report from the decision, changing the guarantee."},
+    {"id":"finale","solo":true,"slides":["finale"],"arc":"Choose a tray for a cable and distinguish the contextual cap from the best possible local move."}
+  ]
+}

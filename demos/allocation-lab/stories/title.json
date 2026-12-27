@@ -1,0 +1,153 @@
+{
+  "id": "title",
+  "workflows": [
+    "envy-cycle-allocation"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "Planar paths, exact values and pairwise comparisons are sufficient. Depth would hide crossings or introduce a false third variable."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "Lipton et al., EC 2004, section 2, printed p. 126"
+    ],
+    "problem": "Why can the envy gap survive a trade?",
+    "outcome": "Moving an indivisible object can change who envies whom without improving the worst gap.",
+    "mechanism": "Show the two possible allocations of a single prize.",
+    "beneficiaries": "Algorithms-literate students new to fair division",
+    "success": [
+      "Move the prize again and predict which person envies the other."
+    ],
+    "questions": [
+      "Why can the envy gap survive a trade?"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-26",
+        "change": "Selected the mechanism-plus-transfer arc after independent editorial comparison."
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "paper-method",
+      "level": "mechanism",
+      "claim": "Moving an indivisible object can change who envies whom without improving the worst gap.",
+      "source": "Lipton et al., EC 2004, section 2, printed p. 126"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "discovery"
+    ],
+    "thesis": "Moving an indivisible object can change who envies whom without improving the worst gap.",
+    "structure": "tension",
+    "techniques": [
+      "juxtaposition",
+      "specificity"
+    ],
+    "limits": [
+      "A single fictional good does not generalize to a population."
+    ],
+    "beats": [
+      {
+        "assertion": "Why can the envy gap survive a trade?",
+        "visual": "Opening frame shows the inputs and the decision before its result.",
+        "evidence": [
+          "paper-method"
+        ]
+      },
+      {
+        "assertion": "Moving an indivisible object can change who envies whom without improving the worst gap.",
+        "visual": "The prize slides between two trays; the reverse arrow replaces the first.",
+        "evidence": [
+          "paper-method"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Written derivation",
+      "metaphor": "proof margin",
+      "mechanics": "State the definitions and calculate the result for title.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Allocation lab",
+      "selected": true,
+      "metaphor": "none",
+      "mechanics": "The prize slides between two trays; the reverse arrow replaces the first.",
+      "rationale": "Keeps each entity and value attached to its role; no projection or metaphor has to be decoded before trying the action.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 3,
+        "feasibility": 3
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Physical staged performance",
+      "metaphor": "game table",
+      "mechanics": "Stage the decision with players and props, then record why the action in title works.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "none"
+  },
+  "layout": "Physical metaphor on canvas",
+  "interaction": "Move the prize again and predict which person envies the other.",
+  "band": {
+    "id": "title",
+    "role": "bookend"
+  },
+  "reconsider": [
+    "Reopen on a change to the source assumptions: A single fictional good does not generalize to a population."
+  ],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 2,
+      "mechanism": 2,
+      "grounding": 2,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 2,
+      "coherence": 2
+    },
+    "tests": {
+      "removal": "Retained: removing this scene would remove the chance to answer Why can the envy gap survive a trade?",
+      "substitution": "Retained: visual serves a specific rule, not generic topic coverage. Show the two possible allocations of a single prize.",
+      "causality": "No observational or causal inference. A single fictional good does not generalize to a population."
+    }
+  }
+}

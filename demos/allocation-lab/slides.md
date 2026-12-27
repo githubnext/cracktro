@@ -1,0 +1,10 @@
+<!-- cracktro:slides -->
+- [title](slides/title.md)
+- [draw-envy](slides/draw-envy.md)
+- [rotate-bundles](slides/rotate-bundles.md)
+- [pick-unenvied](slides/pick-unenvied.md)
+- [repeat-and-bound](slides/repeat-and-bound.md)
+- [choose-the-score](slides/choose-the-score.md)
+- [try-a-misreport](slides/try-a-misreport.md)
+- [ignore-reports](slides/ignore-reports.md)
+- [finale](slides/finale.md)

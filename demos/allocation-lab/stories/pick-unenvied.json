@@ -1,0 +1,153 @@
+{
+  "id": "pick-unenvied",
+  "workflows": [
+    "envy-cycle-allocation"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "Planar paths, exact values and pairwise comparisons are sufficient. Depth would hide crossings or introduce a false third variable."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "Lipton et al., EC 2004, Theorem 2.1 proof, printed p. 127"
+    ],
+    "problem": "Which player can receive one more good without breaking the one-good cap?",
+    "outcome": "Giving a good to a player with no incoming envy begins from a zero gap.",
+    "mechanism": "Use the arrow target to distinguish the envied holder from the eligible recipient.",
+    "beneficiaries": "Algorithms-literate students new to fair division",
+    "success": [
+      "Test both candidate trays, then use Back to restore the partial allocation."
+    ],
+    "questions": [
+      "Which player can receive one more good without breaking the one-good cap?"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-26",
+        "change": "Selected the mechanism-plus-transfer arc after independent editorial comparison."
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "paper-method",
+      "level": "mechanism",
+      "claim": "Giving a good to a player with no incoming envy begins from a zero gap.",
+      "source": "Lipton et al., EC 2004, Theorem 2.1 proof, printed p. 127"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "trade-off"
+    ],
+    "thesis": "Giving a good to a player with no incoming envy begins from a zero gap.",
+    "structure": "tension",
+    "techniques": [
+      "juxtaposition",
+      "specificity"
+    ],
+    "limits": [
+      "The unit-load illustration is additive; the proof only needs monotonicity."
+    ],
+    "beats": [
+      {
+        "assertion": "Which player can receive one more good without breaking the one-good cap?",
+        "visual": "Opening frame shows the inputs and the decision before its result.",
+        "evidence": [
+          "paper-method"
+        ]
+      },
+      {
+        "assertion": "Giving a good to a player with no incoming envy begins from a zero gap.",
+        "visual": "A tile lands in either the envied or unenvied tray, making its gap visible.",
+        "evidence": [
+          "paper-method"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Written derivation",
+      "metaphor": "proof margin",
+      "mechanics": "State the definitions and calculate the result for pick-unenvied.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Allocation lab",
+      "selected": true,
+      "metaphor": "none",
+      "mechanics": "A tile lands in either the envied or unenvied tray, making its gap visible.",
+      "rationale": "Keeps each entity and value attached to its role; no projection or metaphor has to be decoded before trying the action.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 3,
+        "feasibility": 3
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Physical staged performance",
+      "metaphor": "game table",
+      "mechanics": "Stage the decision with players and props, then record why the action in pick-unenvied works.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "none"
+  },
+  "layout": "Router / hub fan-out",
+  "interaction": "Test both candidate trays, then use Back to restore the partial allocation.",
+  "band": {
+    "id": "allocation",
+    "role": "argument"
+  },
+  "reconsider": [
+    "Reopen on a change to the source assumptions: The unit-load illustration is additive; the proof only needs monotonicity."
+  ],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 2,
+      "mechanism": 2,
+      "grounding": 2,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 2,
+      "coherence": 2
+    },
+    "tests": {
+      "removal": "Retained: removing this scene would remove the chance to answer Which player can receive one more good without breaking the one-good cap?",
+      "substitution": "Retained: visual serves a specific rule, not generic topic coverage. Use the arrow target to distinguish the envied holder from the eligible recipient.",
+      "causality": "No observational or causal inference. The unit-load illustration is additive; the proof only needs monotonicity."
+    }
+  }
+}
