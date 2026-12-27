@@ -2,91 +2,98 @@ window.CracktroDeck.slide({
   id: "trace-the-wait",
   scope: true,
   css: `
-    .wait-board { display:grid; grid-template-rows:387px auto 1fr; gap:16px; height:100%; }
+    .wait-board { display:grid; grid-template-rows:476px auto auto; gap:14px; height:100%; }
     .wait-trace { width:100%; height:100%; display:block; }
-    .wait-pick { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
-    .wait-pick button { text-align:left; display:grid; gap:4px; align-content:start; border-color:var(--rule); }
+    .wait-pick { display:flex; align-items:center; gap:14px; font-size:27px; color:var(--muted); }
+    .wait-pick button { min-height:52px; padding:6px 18px; font-size:26px; border-color:var(--rule); }
     .wait-pick button[aria-pressed=true] { border-color:var(--teal); }
-    .wait-pick small { font-size:24px; font-weight:500; color:inherit; }
-    .wait-answer { border-left:6px solid var(--teal); padding:4px 20px; font-size:29px; }
-    .wait-answer strong { font-size:34px; }
-    .wait-probe { --cr-tween:opacity .36s ease-out, stroke-dashoffset .5s ease-out; }
+    .wait-answer { font-size:28px; color:var(--muted); }
+    .wait-answer strong { color:var(--ink); margin-right:12px; }
+    .wait-trace .grow { transform-box:fill-box; --cr-tween:transform .9s cubic-bezier(.3,.7,.3,1), opacity .4s; }
+    .wait-trace .rise { transform-origin:50% 100%; }
+    .wait-trace .span { transform-origin:0 50%; }
+    .wait-trace .sweep { --cr-tween:transform 1.3s linear, opacity .3s; }
+    .wait-trace .fade { --cr-tween:opacity .6s ease-out; }
   `,
   build({ frame, h, s, hbib, chart, labels, button, preview, stepper }) {
-    const text = labels(690, 33);
-    const centered = (x, y, value, size, fill) => text(x, y, value, size, fill, "middle");
-    const line = (d, stroke, width, attrs = {}) =>
-      s("path", { d, fill:"none", stroke, "stroke-width":width, ...attrs });
-    const probe = (d, color) => line(d, color, 9, {
-      pathLength:1, "stroke-dasharray":1, "stroke-dashoffset":1,
-      class:"wait-probe cr-motion", "data-cr-chart-mark":"",
-    });
-    const queue = probe("M520 283H762L800 264H1320L1358 283H1494", "var(--teal)");
-    const dependency = probe("M1144 324H1494", "var(--amber)");
-    const probes = s("g", { class:"wait-probe cr-motion", "data-cr-chart-mark":"" },
-      s("rect", { x:1144, y:249, width:176, height:97, fill:"var(--rule)", opacity:.4 }),
-      line("M1144 249V346M1320 249V346", "var(--muted)", 2, { "stroke-dasharray":"5 7" }),
-      queue, dependency,
-      text(96, 284, "Outgoing-port queue depth", 30, "var(--teal)"),
-      text(96, 334, "Dependency span", 30, "var(--amber)"),
-      centered(1232, 381, "Possible overlap", 30));
+    const text = labels(690, 30);
+    const line = (d, stroke, width, attrs = {}) => s("path", { d, fill:"none", stroke, "stroke-width":width, ...attrs });
+    const mark = (tag, attrs, ...kids) => s(tag, { "data-cr-chart-mark":"", ...attrs }, ...kids);
+    const x0 = 340, x1 = 1620;
 
-    const art = chart(1664, 387, { class:"wait-trace" },
-      s("rect", { x:0, y:3, width:286, height:51, rx:8, fill:"none", stroke:"var(--rule)", "stroke-width":2 }),
-      centered(143, 37, "QUIET DASHBOARD", 23, "var(--muted)"),
-      text(1664, 37, "SYNTHETIC REQUEST / NOT TO SCALE", 23, "var(--muted)", "end"),
-      centered(520, 112, "Possible output-queue wait", 32, "var(--teal)"),
-      centered(1144, 112, "Possible dependency wait", 32, "var(--amber)"),
-      line("M96 169H344M696 169H968M1320 169H1568", "var(--ink)", 5),
-      line("M344 169H696", "var(--teal)", 9, { "stroke-dasharray":"18 13" }),
-      line("M968 169H1320", "var(--amber)", 9, { "stroke-dasharray":"18 13" }),
-      line("M472 194V143H568V194", "var(--teal)", 8),
-      s("rect", { x:502, y:158, width:36, height:22, rx:3, fill:"var(--teal)" }),
-      s("path", { d:"M1144 146L1167 169L1144 192L1121 169Z", fill:"var(--paper)", stroke:"var(--amber)", "stroke-width":6 }),
-      s("circle", { cx:96, cy:169, r:8, fill:"var(--ink)" }),
-      line("M1547 155L1568 169L1547 183", "var(--ink)", 5),
-      text(96, 228, "Request starts", 28),
-      text(1568, 228, "Response", 28, "var(--ink)", "end"),
-      probes);
+    const queue = mark("path", { class:"grow rise cr-motion", fill:"var(--teal)", "fill-opacity":.85,
+      d:"M760 286C850 286 890 196 980 196C1070 196 1110 286 1180 286Z" });
+    const dependency = mark("rect", { class:"grow span cr-motion", x:960, y:334, width:400, height:34, rx:6, fill:"var(--amber)" });
+    const overlap = mark("g", { class:"fade cr-motion" },
+      s("rect", { x:960, y:176, width:220, height:206, fill:"var(--ink)", "fill-opacity":.12 }),
+      line("M960 176V382M1180 176V382", "var(--ink)", 2, { "stroke-dasharray":"6 7" }),
+      text(1070, 168, "Possible overlap", 26, "var(--ink)", "middle"));
+    const cursor = mark("g", { class:"sweep cr-motion" },
+      line(`M${x0} 92V412`, "var(--muted)", 3, { "stroke-dasharray":"4 6" }),
+      s("circle", { cx:x0, cy:412, r:9, fill:"var(--ink)" }));
+    const queueGap = text(780, 262, "", 26, "var(--muted)");
+    const depGap = text(780, 360, "", 26, "var(--muted)");
 
-    const choices = [
-      ["Dashboard rollup", "Average link use + tail latency"],
-      ["Request + output + dependency", "Align the trace, queue and span"],
-      ["Switch counters only", "Discards + link utilization"],
-    ];
+    const art = chart(1664, 476, { class:"wait-trace" },
+      s("rect", { x:0, y:2, width:470, height:46, rx:8, fill:"none", stroke:"var(--rule)", "stroke-width":2 }),
+      text(235, 34, "Quiet dashboard: average link use is low", 22, "var(--muted)", "middle"),
+      text(1664, 34, "SYNTHETIC REQUEST · NOT TO SCALE", 22, "var(--muted)", "end"),
+      text(0, 128, "Slow request", 30),
+      line(`M${x0} 118H760M1360 118H${x1 - 20}`, "var(--ink)", 5),
+      line("M760 118H1360", "var(--ink)", 11, { "stroke-dasharray":"20 12" }),
+      s("circle", { cx:x0, cy:118, r:9, fill:"var(--ink)" }),
+      line(`M${x1 - 24} 104L${x1} 118L${x1 - 24} 132`, "var(--ink)", 5),
+      text(1060, 88, "slow stretch", 26, "var(--muted)", "middle"),
+      line("M0 196V232H24M48 232H72V196", "var(--teal)", 6),
+      s("rect", { x:28, y:214, width:16, height:12, fill:"var(--teal)" }),
+      text(84, 226, "Output-queue depth", 30, "var(--teal)"),
+      text(84, 260, "at the actual egress port", 24, "var(--muted)"),
+      line(`M${x0} 286H${x1}`, "var(--rule)", 3),
+      text(0, 360, "Dependency span", 30, "var(--amber)"),
+      line(`M${x0} 351H${x1}`, "var(--rule)", 3),
+      line(`M${x0} 412H${x1}`, "var(--ink)", 3),
+      ...Array.from({ length:11 }, (_, i) => line(`M${x0 + i * 128} 404V420`, "var(--ink)", 3)),
+      text(0, 420, "Request clock", 30),
+      text(980, 456, "one shared time axis for all three rows", 24, "var(--muted)", "middle"),
+      overlap, queue, dependency, queueGap, depGap, cursor);
+
+    const choices = ["Dashboard rollup", "Switch counters", "Request + queue + dependency"];
     const verdicts = [
-      ["The averages hide this request.", "The rollup cannot place either wait on the request timeline."],
-      ["Put both suspects on the same clock.", "Queue buildup and a long dependency call can overlap. Timing is a clue, not proof."],
-      ["The switch sees only one side.", "Discard counters cannot tell you whether the dependency was slow."],
+      ["Averages hide this request.", "No row lands on the request clock."],
+      ["Only one side is visible.", "Discard counts carry no request time; the dependency is unchecked."],
+      ["Both waits can overlap.", "Timing is a clue, not proof of cause."],
     ];
+    const gaps = [["not on this clock", "not captured"], ["counts, no request time", "not captured"]];
     const heading = h("strong");
-    const detail = h("p");
-    const answer = h("div", { class:"wait-answer", "aria-live":"polite" }, heading, detail);
-    const buttons = choices.map(([label, hint], index) => {
-      const control = button(label, () => show(index));
-      control.append(h("small", {}, hint));
-      return control;
-    });
+    const detail = h("span");
+    const answer = h("p", { class:"wait-answer", "aria-live":"polite" }, heading, detail);
+    const buttons = choices.map((label, index) => button(label, () => show(index)));
     function show(index) {
-      const aligned = index === 1;
+      const aligned = index === 2;
       buttons.forEach((control, i) => control.setAttribute("aria-pressed", String(i === index)));
-      probes.style.opacity = aligned ? "1" : "0";
-      [queue, dependency].forEach(mark => { mark.style.strokeDashoffset = aligned ? "0" : "1"; });
+      queue.style.transform = aligned ? "scaleY(1)" : "scaleY(0)";
+      dependency.style.transform = aligned ? "scaleX(1)" : "scaleX(0)";
+      overlap.style.opacity = aligned ? "1" : "0";
+      cursor.style.transform = aligned ? `translateX(${x1 - x0}px)` : "translateX(0px)";
+      cursor.style.opacity = aligned ? "0" : "1";
+      [queueGap.textContent, depGap.textContent] = aligned ? ["", ""] : gaps[index] ?? ["?", "?"];
       [heading.textContent, detail.textContent] = verdicts[index] ??
-        ["Which telemetry would separate the waits?", "Pick the bundle you would ask for on call."];
-      art.setAttribute("aria-label", `A synthetic request timeline marks a possible wait at an output gate and a possible dependency wait.${aligned ? " The queue and dependency checks share a clock; the shaded interval shows where the two could overlap." : ""}`);
+        ["Which bundle would you ask for?", "Pick one to fill the rows."];
+      art.setAttribute("aria-label", aligned
+        ? "Synthetic request clock: output-queue depth rises and drains while the dependency span starts; the two overlap during the slow stretch."
+        : "Synthetic slow request on a clock, with empty rows for output-queue depth and the dependency span.");
     }
 
     preview(art, "visual");
-    const el = frame("Finale / Diagnose the slow request", "Trace the wait, not the average",
-      "In the study, links with low average use still recorded discards.",
-      h("div", { class:"wait-board" }, art, h("div", { class:"wait-pick" }, ...buttons), answer),
-      h("span", {}, hbib("benson2010", "Benson, Akella & Maltz"), " · Discards and link use · Fig. 12"));
+    const el = frame("Finale / Diagnose the slow request", "Keep both suspects on the clock",
+      "Quiet averages did not rule out discards in the study.",
+      h("div", { class:"wait-board" }, art, h("div", { class:"wait-pick" }, "Ask for:", ...buttons), answer),
+      h("span", {}, hbib("benson2010", "Benson, Akella & Maltz"), " · discards on links under 30% average use (core, agg.) · Fig. 12"));
     return {
       el, group:"finale", stepNav:true,
-      notes:"What: Revisit the opening output gate on a synthetic slow request and choose a telemetry bundle.\nWhy: The paper found discards on links with low average use but cannot locate either wait on this request.\nWhen: Pause for a choice, then align the actual egress queue and dependency span; both can contribute.",
-      ...stepper(1, { el, onStep: step => show(step ? 1 : -1),
-        describe:["Align the actual output queue and dependency span to the slow request; timing supports a hypothesis, not proof."] }),
+      notes:"What: Fill a synthetic slow request's clock with output-queue depth and the dependency span.\nWhy: The study found discards on links with low average use, but cannot say which wait slowed this request.\nWhen: Pause for a pick, then let the queue rise and drain beside the dependency span; both can contribute.",
+      ...stepper(1, { el, onStep: step => show(step ? 2 : -1),
+        describe:["Queue depth rises and drains beside the dependency span on one request clock; the overlap is a clue, not proof."] }),
     };
   },
 });

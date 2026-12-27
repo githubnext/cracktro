@@ -43,7 +43,7 @@
   ],
   "narrative": {
     "patterns": ["discovery"],
-    "thesis": "Trace the wait, not the average: align the actual outgoing queue and the dependency span with the slow request.",
+    "thesis": "Keep both suspects on the clock: put the actual egress queue depth and the dependency span on the slow request's own timeline.",
     "structure": "recognition",
     "techniques": ["callback", "juxtaposition", "specificity"],
     "limits": [
@@ -59,7 +59,7 @@
       },
       {
         "assertion": "Put both candidate waits on the same request clock.",
-        "visual": "The correct bundle reveals two signal strips beneath the request with a shared time window shaded where the inferred waits could overlap.",
+        "visual": "Picking the right bundle sweeps the request clock: queue depth rises and drains while the dependency span grows, and the shared stretch is shaded as possible overlap.",
         "evidence": ["E22", "synthetic-request"]
       }
     ]
@@ -70,7 +70,7 @@
       "selected": true,
       "name": "Incident replay with the returning output gate",
       "metaphor": "incident replay",
-      "mechanics": "A single trace with two dashed hypotheses gains overlapping instrument strips when the audience chooses the discriminating bundle.",
+      "mechanics": "A single trace with two dashed hypotheses gains an animated queue-depth curve and dependency bar on the same clock when the audience chooses the discriminating bundle.",
       "rationale": "Unlike the comparison lanes, one trace makes the two waits visibly belong to the same request and gives the opening gate a meaningful callback without implying real observations.",
       "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 3, "feasibility": 3},
       "visual": {
@@ -106,11 +106,11 @@
     "mapping": [
       {"source": "opening output gate", "target": "directional egress port and queue"},
       {"source": "dashed wait interval", "target": "unconfirmed location of latency"},
-      {"source": "paired taps on one clock", "target": "queue depth and dependency span time-aligned to the request"}
+      {"source": "rows sharing one clock axis", "target": "queue depth and dependency span time-aligned to the request"}
     ],
-    "mechanics": ["revelation: draw the instrument strips only for the time-aligned bundle", "interaction: choose which telemetry to ask for on call"]
+    "mechanics": ["revelation: grow the queue curve and dependency bar only for the time-aligned bundle", "interaction: choose which telemetry to ask for on call"]
   },
-  "layout": "custom: trace with two aligned instrument taps",
+  "layout": "custom: shared-clock incident timeline",
   "interaction": "Choose a telemetry bundle and get a specific reason; presenter Next reveals the discriminating bundle without audience input.",
   "band": {"id": "finale", "role": "Transfer the opening quiet-average puzzle to diagnosis of a slow request."},
   "reconsider": ["Reopen the observational limit only if synchronized request, dependency and actual egress queue evidence becomes available."],
@@ -133,7 +133,7 @@
     "tests": {
       "removal": "Pass: without the dependency check a matched queue cannot discriminate the two suspects.",
       "substitution": "Pass: the actual output gate and its local queue are necessary; another aggregate health metric cannot replace them.",
-      "causality": "Pass: dashed hypotheses stay dashed after the taps appear; no synthetic timing is attributed to the paper.",
+      "causality": "Pass: dashed hypotheses stay dashed after the rows fill; no synthetic timing is attributed to the paper.",
       "diversity": "Pass: diagnostic trace after dashboard evidence rather than another comparison of network tiers.",
       "encoding": "Pass: shared horizontal time provides alignment without suggesting quantitative duration; the illustration is labeled not to scale."
     }

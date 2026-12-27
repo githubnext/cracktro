@@ -1,4 +1,4 @@
-### Trace the wait, not the average {#trace-the-wait}
+### Keep both suspects on the clock {#trace-the-wait}
 
 #### Notes
 
@@ -6,7 +6,7 @@ illustrative
 
 #### Summary
 
-Benson, Akella and Maltz observed discards on links with low average utilization. A quiet dashboard does not clear a request's network path. Align fine-grained queue depth at the actual outgoing port with the request trace and dependency span. The waits can coexist, and temporal alignment is a clue, not proof of cause.
+Benson, Akella and Maltz found discards on core and aggregation links averaging under 30% utilization, so a quiet dashboard does not clear a request's network path. Put output-queue depth at the actual egress port and the dependency span on the slow request's own clock. Both waits can overlap; timing is a clue, not proof of cause.
 
 #### Keywords
 
@@ -15,13 +15,13 @@ slow request, queue wait, dependency span, time-aligned telemetry, output port, 
 #### Captions
 
 - You're on call. A request stalls, but the dashboard looks quiet. What would you ask for before you clear the network?
-- Start with that request's clock. Find the port that sent its packets and check the queue in that direction. Then check how long the dependency took.
-- What if both line up with the slowdown?
-- Keep both suspects. This study tells you not to rule out the network from the average; it doesn't tell you what stalled this request.
+- Ask for rows on that request's clock: queue depth at the port that sent its packets, and how long the dependency call took.
+- And if the queue builds while the dependency is still running?
+- Keep both suspects. The study says a quiet average can't rule out the network; it can't tell you what stalled this request.
 
 #### Steps
 
-- Align the actual output queue and dependency span to the slow request; timing supports a hypothesis, not proof.
+- Queue depth rises and drains beside the dependency span on one request clock; the overlap is a clue, not proof.
 
 #### Reading
 
