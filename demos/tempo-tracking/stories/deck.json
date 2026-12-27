@@ -1,0 +1,11 @@
+{
+  "thesis": "A predicted beat opens the tempo choice. An observed click only changes the evidence.",
+  "motifs": ["debugger watch"],
+  "bands": [
+    {"id":"intro","solo":true,"arc":"Pause at a click one frame before the fork.","slides":["title"]},
+    {"id":"trace","arc":"Count positions and step across the first legal fork before comparing the old grid.","slides":["rows","step","diff"]},
+    {"id":"score","arc":"Narrow the preference and test whether sharper always predicts better tracking.","slides":["weights","tuning"]},
+    {"id":"audit","arc":"Count transitions and find a score reversal.","slides":["cost","scores"]},
+    {"id":"finale","solo":true,"arc":"Apply the rule to an unseen clock.","slides":["transfer"]}
+  ]
+}

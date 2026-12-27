@@ -1,0 +1,39 @@
+{
+  "id":"cost","workflows":["audit"],"status":"measured",
+  "spatial":{"candidate":false,"reason":"The evidence is two count pairs at a common duration. No interior, population, spatial path, viewpoint shift or depth cue clarifies the exact length comparison."},
+  "intent":{
+    "source":"prompt","provenance":[".github/cracktro.md","refresh/cost.md"],
+    "problem":"Tempo count alone looks like a proxy for decoder cost.",
+    "outcome":"Budget backpointers and transition checks separately.",
+    "mechanism":"Multiply reported graph sizes by the same frame count across both models.",
+    "beneficiaries":"Developers sizing a beat or bar decoder.",
+    "success":["Double both counts without predicting a timing ratio."],
+    "questions":["Does the model with more tempos need more move checks?"],
+    "evolution":[{"when":"2026-12-26","change":"Split memory IDs and search checks, holding each scale fixed when K changes."}]
+  },
+  "evidence":[
+    {"id":"E8","level":"mechanism","claim":"Per frame the decoder stores a predecessor per state and examines each transition.","source":"krebs2015 §2.4, pp. 74–75"},
+    {"id":"graphs","level":"outcome","claim":"The larger tempo sets have fewer reported transitions.","value":"RNN 33,280 to 8,343; GMM 376,800 to 41,708","window":"2015 main model pairs","snapshot":"2026-12-26","source":"krebs2015 Table 1, p. 77; refresh/cost.md"},
+    {"id":"E9","level":"context","claim":"Storage in bytes also depends on ID width.","source":"krebs2015 §4.2, p. 77"}
+  ],
+  "narrative":{
+    "patterns":["irony","trade-off"],"thesis":"Both proposed graphs offer more tempos while checking fewer moves per frame.","structure":"reversal","techniques":["juxtaposition","specificity"],
+    "limits":["Counts exclude feature and observation costs; they do not measure time or bytes."],
+    "beats":[
+      {"assertion":"82 tempos use fewer transitions than 20.","visual":"Larger tempo number beside the shorter proposed bars.","evidence":["graphs"]},
+      {"assertion":"Twice the frames means twice the IDs and checks.","visual":"Grow all four bars on their original scales.","evidence":["E8"]},
+      {"assertion":"The bar tracker also has a smaller proposed graph, not a guaranteed timing ratio.","visual":"Swap the pair, relabel both axes and double the window again.","evidence":["graphs","E9"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"Graph avalanche","metaphor":"snowfield","mechanics":"Reveal all edges as a swarm of flakes.","scores":{"intent":2,"mapping":2,"evidence":2,"surprise":3,"comprehension":1,"originality":3,"feasibility":1},"visual":{"techniques":["unit-chart"],"composition":"panels","animation":"progressive-reveal","scores":{"perception":1,"accuracy":1,"memorability":3,"accessibility":1,"originality":3,"performance":1}}},
+    {"stars":9,"name":"Double the window","metaphor":"none","mechanics":"Paired bars on two independent zero scales recompute from common K.","selected":true,"rationale":"Bars show doubling immediately, unlike a numeric table, and preserve exact totals without an unreadable crowd.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},"visual":{"techniques":["bar-chart","custom:live-simulation"],"composition":"juxtaposed","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":2,"performance":3}}},
+    {"stars":5,"name":"Counter dump","metaphor":"debugger","mechanics":"Update a table of storage and operation totals.","scores":{"intent":2,"mapping":3,"evidence":3,"surprise":1,"comprehension":2,"originality":1,"feasibility":3},"visual":{"techniques":["table"],"composition":"single","animation":"progressive-reveal","scores":{"perception":2,"accuracy":3,"memorability":1,"accessibility":2,"originality":1,"performance":3}}}
+  ],
+  "metaphor":{"world":"none"},"layout":"Measured chart that animates into evidence: two frame budgets",
+  "interaction":"Select either tracker and frame count independently. Reset returns to the RNN at 100 frames.",
+  "band":{"id":"audit","role":"Separate graph size from measured performance."},
+  "reconsider":["Recheck the ratios and denominators if graph counts or decoding algorithm change."],
+  "visualization":{"takeaway":"More tempo choices can coexist with fewer checks.","audience":"Developers familiar with beats but new to tracking.","data":"Two reported graph pairs, two integer budget totals at 100 or 200 frames.","intent":["comparison","sensitivity"],"patterns":["contrast","transformation"],"engines":{"considered":["plot","dynamics"],"reason":"No integration or curve fitting. Direct SVG binds totals and two separately scaled bar pairs to one discrete multiplier."},"inventory":"Between tuning curves and matched-score dumbbells, length from zero encodes work."},
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},"tests":{"removal":"Without edge counts a tempo-count shortcut goes unchallenged.","substitution":"Elapsed time would include work outside this budget.","causality":"No wall-clock improvement inferred.","diversity":"Two length scales instead of adjacent curves and dots.","encoding":"Both scales start at zero and hold for both K settings."}}
+}

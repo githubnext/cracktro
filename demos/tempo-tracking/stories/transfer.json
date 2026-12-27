@@ -1,0 +1,42 @@
+{
+  "id":"transfer","workflows":["audit"],"status":"illustrative",
+  "spatial":{"candidate":true,"recipe":"spatial-process","camera-purpose":"Follow a click into a branching route.","reason":"The split matters, but a moving camera hides one legal exit. Keep the source and both destinations on a single plane."},
+  "intent":{
+    "source":"prompt","provenance":[".github/cracktro.md","krebs2015 §2.3 and Table 1"],
+    "problem":"A listener may treat the faster row’s endpoint or a click as permission to switch.",
+    "outcome":"Predict an unseen successor set and qualify a performance claim.",
+    "mechanism":"Compare the current index to the source length, then normalize legal weights at entry.",
+    "beneficiaries":"Developers tracing a new clock without the original example.",
+    "success":["Predict 51 at 100 from 50, both starts from 60, and reject universal improvement."],
+    "questions":["Which row ends here?","Do equal exits pick a winner?"],
+    "evolution":[{"when":"2026-12-26","change":"Reversed the opening tempo and halved frame duration for the final challenge."}]
+  },
+  "evidence":[
+    {"id":"E3","level":"mechanism","claim":"A one-beat cycle spans 60 or 50 frames in this synthetic case.","source":"krebs2015 Eqs. 7–8; deck/transfer.js"},
+    {"id":"E4","level":"mechanism","claim":"Only beat entry permits a switch.","source":"krebs2015 Eq. 9, p. 74"},
+    {"id":"E5","level":"mechanism","claim":"Zero penalty gives equal relative weights at entry.","source":"krebs2015 Eq. 10, p. 74"},
+    {"id":"E10","level":"context","claim":"The main experiment changed grid and transitions together.","source":"krebs2015 §4.2"},
+    {"id":"E11","level":"outcome","claim":"Ballroom flexible continuity fell in the main pair.","source":"krebs2015 Table 1, p. 77; refresh/scores.md"}
+  ],
+  "narrative":{
+    "patterns":["discovery"],"thesis":"A beat opens a choice without determining the winning path.","structure":"recognition","techniques":["callback","motif"],
+    "limits":["Synthetic beat-local clock before pruning; no observed path or measured winner."],
+    "beats":[
+      {"assertion":"Position 50 does not finish this row.","visual":"One line crosses the click and lands at 51.","evidence":["E3","E4"]},
+      {"assertion":"At 60 both starts are equally weighted.","visual":"The hand completes its turn and one line splits into two.","evidence":["E4","E5"]},
+      {"assertion":"The redesign did not improve every score.","visual":"Keep the fork visible above the Ballroom counterexample.","evidence":["E10","E11"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"Tunnel split","metaphor":"underground junction","mechanics":"Fly a pulse down a 3D tunnel with two exits.","scores":{"intent":2,"mapping":2,"evidence":2,"surprise":3,"comprehension":1,"originality":3,"feasibility":1},"visual":{"techniques":["3d:spatial-process"],"composition":"single","animation":"staged-transition","scores":{"perception":1,"accuracy":2,"memorability":3,"accessibility":1,"originality":3,"performance":1}}},
+    {"stars":9,"name":"One turn, two exits","metaphor":"clock junction","mechanics":"Close the numbered dial at the last tick, then split the same click into two possible continuations.","selected":true,"rationale":"Unlike the fly-through, the fork keeps both alternatives visible. Unlike a table, it brings the interrupted pulse back to life.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":3,"comprehension":3,"originality":3,"feasibility":3},"visual":{"techniques":["flow-diagram","custom:live-simulation"],"composition":"single","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":3,"accessibility":3,"originality":3,"performance":3}}},
+    {"stars":5,"name":"Return values","metaphor":"debugger","mechanics":"Print a list of successors after a step.","scores":{"intent":3,"mapping":2,"evidence":3,"surprise":1,"comprehension":3,"originality":1,"feasibility":3},"visual":{"techniques":["table"],"composition":"sequential","animation":"progressive-reveal","scores":{"perception":2,"accuracy":3,"memorability":1,"accessibility":3,"originality":1,"performance":3}}}
+  ],
+  "metaphor":{"world":"clock junction","mapping":[{"source":"dial tick","target":"position in the source beat"},{"source":"full turn","target":"beat boundary"},{"source":"fork arm","target":"legal successor"}],"mechanics":["interaction: set the clock to an arbitrary source position","animation: draw only the branches permitted at that position"]},
+  "layout":"Router / hub fan-out: source clock and exits",
+  "interaction":"Move the position control from 1 to 60. Reset hides the answer at 50. Show the math follows the current dial.",
+  "band":{"id":"finale","role":"Resolve the opening click and test the limits of the redesign."},
+  "reconsider":["Recalculate both row lengths and weights if tempo set, frame spacing or penalty changes."],
+  "visualization":{"takeaway":"Check the source row before scoring exits.","audience":"Developers who can trace one frame at a time.","data":"Synthetic source position, two candidate tempos, zero penalty, 10 ms frames.","intent":["flow","intervention"],"patterns":["reveal","journey"],"engines":{"considered":["flow","dynamics"],"reason":"This is a single deterministic branch test, not a numerical trajectory. Direct SVG keeps the click aligned with both possible paths."},"inventory":"A clock and split replace the preceding reported score pairs and echo the opening observation."},
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":3,"metaphor":3,"delight":3,"visual":3,"originality":2,"honesty":3,"coherence":3},"tests":{"removal":"Without the unfamiliar clock, recall could pass for transfer.","substitution":"The old 25-frame trace would disclose the answer.","causality":"A legal move is neither a winning path nor a measured benefit.","diversity":"A single split replaces quantitative comparison.","encoding":"The sixty ticks belong to the source row; both equal-weight arms use the same stroke."}}
+}
