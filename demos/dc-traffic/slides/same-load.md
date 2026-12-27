@@ -54,3 +54,13 @@ devices: direct-labels, highlight
 #### Evidence
 
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 2fbb6a00eecc
+rubric: 3
+ranked: 2026-12-27
+why: Median of three readings: clear finding and replay; voice and evidence split resolved by the third reading.
+fix: Simplify replay copy so the queue fill is the focal point.

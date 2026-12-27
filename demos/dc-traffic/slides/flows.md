@@ -53,3 +53,13 @@ devices: direct-labels
 #### Evidence
 
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 760f7eb076b2
+rubric: 3
+ranked: 2026-12-27
+why: Median of three: staged counting questions teach size vs lifetime; final state is crowded.
+fix: Reveal one counting question at a time; land on a compact contrast.

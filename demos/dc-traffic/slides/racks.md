@@ -47,3 +47,13 @@ devices: direct-labels
 #### Evidence
 
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 27d44f4c9d42
+rubric: 3
+ranked: 2026-12-27
+why: Median of three: rack-boundary bars make the reversal instant; measurement basis not visible.
+fix: State the percentage basis and period on the bars.

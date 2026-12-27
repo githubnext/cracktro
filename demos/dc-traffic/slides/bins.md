@@ -55,3 +55,13 @@ devices: direct-labels, evidence-drill
 #### Evidence
 
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: b56346982ef1
+rubric: 3
+ranked: 2026-12-27
+why: Median of three: same synthetic stream at two bin widths; regrouping could animate more visibly.
+fix: Animate packet marks regrouping into wider bins.

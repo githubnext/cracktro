@@ -53,3 +53,13 @@ devices: direct-labels, predict-reveal, evidence-drill
 #### Evidence
 
 docs: bibliography.csl.json
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 6b05530aa024
+rubric: 3
+ranked: 2026-12-27
+why: Median of three: coverage matrix plus topology makes the coverage limit legible; memorability split resolved by third reading.
+fix: Make the single-site overlap the focal point.

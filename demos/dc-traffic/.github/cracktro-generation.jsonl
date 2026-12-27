@@ -5,3 +5,6 @@
 {"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"production","status":"started"}
 {"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"production","status":"passed"}
 {"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"integration","status":"passed"}
+{"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"verification","status":"passed","revision":"9a0d851bd85e2173cd998a2b0071a4c36e895a9f"}
+{"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"rank","status":"incomplete","reason":"gate-miss","revision":"9a0d851bd85e2173cd998a2b0071a4c36e895a9f","round":0,"rank":{"min":62.1,"ranked":10,"targetRequired":8,"liveness":true,"slides":[{"position":6,"score":64.4,"criteria":["floor","target"]},{"position":7,"score":75.8,"criteria":["target"]},{"position":9,"score":72.7,"criteria":["target"]},{"position":10,"score":84.9,"criteria":["finale","target"]}]}}
+{"version":1,"run":"86713d44-5c90-4255-a476-03535876eff6","phase":"rank","round":1,"status":"started","rank":{"slides":[{"position":6,"approach":"remake"},{"position":7,"approach":"targeted"},{"position":9,"approach":"targeted"},{"position":10,"approach":"targeted"}]}}
