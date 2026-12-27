@@ -210,6 +210,21 @@ test("compiled Dreamer reads run metadata without exposing authenticated Actions
   assert.match(lock, /https:\/\/api\.github\.com\/repos\/\$\{REPOSITORY\}\/actions\/runs\?status=completed/);
 });
 
+test("Dreamer skips integrity-filtered overlap checks without masking read failures", () => {
+  const lock = readFileSync(new URL("../workflows/cracktro-factory-dreamer.lock.yml", import.meta.url), "utf8");
+  const policy = JSON.parse(lock.match(/^\s+GH_AW_PI_TOOL_POLICY: '(.+)'$/m)[1]);
+  const prompt = readFileSync(new URL("../workflows/cracktro-factory-dreamer.md", import.meta.url), "utf8");
+  assert.match(lock, /author_file\\":\\"\.github\/workflows\/cracktro-factory-dreamer\.md/);
+  assert.equal(policy.bash, false);
+  assert.equal(policy.edit, false);
+  assert.match(lock, /^\s+GH_AW_GITHUB_MIN_INTEGRITY: 'approved'$/m);
+  assert.match(prompt, /explicitly filters overlap evidence under its integrity policy,\s+use `noop` and state that manual review is needed/);
+  assert.match(prompt, /stop without creating an\s+issue or claiming the proposal is nonduplicate/);
+  assert.match(prompt, /Do not retrieve filtered\s+evidence through another tool/);
+  assert.match(prompt, /An empty response alone is not an integrity\s+denial/);
+  assert.match(prompt, /Use `report_incomplete` for genuine tool failures or otherwise\s+unavailable overlap evidence/);
+});
+
 function memoryBranches(lock) {
   return [...lock.matchAll(/^\s+BRANCH_NAME: (.+)$/gm)].map(([, value]) =>
     value.startsWith('"') ? JSON.parse(value) : value);

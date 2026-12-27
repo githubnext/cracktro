@@ -481,6 +481,8 @@ and run existing tests or syntax checks, but cannot create probes. The Dreamer
 runs only in public repositories; a runner step obtains a bounded sample from
 the anonymous public Actions API. The agent can check past improvement issues
 but does not get workflow logs, authenticated Actions reads, or shell access.
+If GitHub MCP explicitly filters overlap evidence, the Dreamer skips the
+proposal and requests manual review rather than bypassing the integrity policy.
 Neither starts implementation. A repository writer can authorize consideration
 of a specific issue with the `cracktro:implement` label. Create it and the
 optional pause label if missing:
