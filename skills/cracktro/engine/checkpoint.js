@@ -1,6 +1,5 @@
-// CracktroCheckpoint: automatic checkpoint slides (checkpoints.md). With `checkpoints: on` in the layout, the runtime
-// plans one checkpoint at the end of each band by which both concepts of an ontology relationship have been taught
-// (planCheckpoints in runtime.js) and loads this file when the viewer reaches one:
+// CracktroCheckpoint: deck-wide ontology review (checkpoints.md). The runtime loads this file when the viewer reaches
+// the optional checkpoint:
 //
 //   CracktroCheckpoint.questions(graph, plan, rand)   multiple-choice and fill-in-the-blank questions for one checkpoint
 //   CracktroCheckpoint.session(count)                 a round: score, streak, and missed questions that come back
@@ -18,8 +17,8 @@
     summary.split(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).join("___");
 
   // One question per planned relationship, alternating a choice of the target concept with a blank for the verb, then
-  // one per concept of this band that has a summary. Wrong answers are never true in the ontology; concepts come only
-  // from those taught so far. Above LIMIT a seeded sample keeps the order.
+  // one per concept with a summary. Wrong answers are never true in the ontology. Above LIMIT a seeded sample keeps
+  // the order.
   function questions(graph, plan, rand) {
     const byId = new Map(graph.nodes.map(node => [node.id, node]));
     const shuffle = list => {
@@ -120,9 +119,8 @@
     }, services, isLive);
   }
 
-  // The deck's theme: no backdrop of its own, so the band's background shows through; type from the deck's families
-  // (--sans, --display, --mono, --wdth); the band accent (--ck-ac, set by the runtime like a band header's --bh) marks
-  // the kicker, hover, focus and next button; answer cards use the deck's --surface.
+  // Inherit the deck's backdrop and type families. The checkpoint row's --ck-ac marks the kicker, hover, focus
+  // and next button; answer cards use the deck's --surface.
   const CSS = `
 .cr-checkpoint .ck{--ink:#f0f6fc;--line:#8191a5;--hit:var(--ck-ac);--card:color-mix(in srgb,var(--surface) 88%,transparent);
   --good:#3fb950;--bad:#ff7b72;

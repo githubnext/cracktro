@@ -344,8 +344,8 @@ Don't add a slide or Markdown entry. Open via map or `#ontology&concept=citation
 - Select with `[` / `]` or **Inspect concept** for related slides and references;
   Escape clears. Reading view includes concept backlinks and directed relationship descriptions.
 
-With `checkpoints: on`, the same snapshot also generates band-end [checkpoints](checkpoints.md)
-that quiz the viewer on its relationships.
+With `checkpoints: on`, the same snapshot also generates a deck-wide
+[checkpoint](checkpoints.md) that quizzes the viewer on its concepts and relationships.
 
 ## Optional citation review
 
