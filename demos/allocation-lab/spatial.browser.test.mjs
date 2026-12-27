@@ -27,6 +27,7 @@ test("Allocation Lab illustrates cold spreads and preserves a live allocation ac
 
   await page.goto(`${url}#pick-unenvied`);
   await page.locator('.stage[data-layout="grid"] .slide.active .pick-board').waitFor();
+  assert.equal(await stage.locator(".lab-board-preview").count(), 0);
   await slide.getByRole("button", { name: "Give to B" }).click();
   const chosen = await position();
   assert.deepEqual(chosen, ["pick-unenvied", [1, 1], "#pick-unenvied"]);
@@ -63,7 +64,7 @@ test("Allocation Lab illustrates cold spreads and preserves a live allocation ac
   assert.equal(await rotated.locator('h2[data-cr-part="title"]').textContent(), "Rotate the bundles, not the people");
   await stage.locator('[data-preview="rotate-bundles"]').click();
   await slide.locator('.lab-board > svg:not(.lab-board-preview) [data-viz-id="maximum"]').waitFor();
-  assert.equal(await slide.locator(".lab-board-preview").isVisible(), false);
+  assert.equal(await slide.locator('[data-viz-id="maximum"]').count(), 1);
   await press("ArrowRight");
   await page.waitForFunction(() => document.querySelector('.slide.active .lab-board > svg:not(.lab-board-preview) [data-viz-id="maximum"]')?.textContent === "2");
   assert.deepEqual(await position(), ["rotate-bundles", [1, 1], "#rotate-bundles"]);

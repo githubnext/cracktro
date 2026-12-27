@@ -27,8 +27,6 @@
     .lab-frame .lab-visual > svg { display: block; width: 100%; max-height: 100%; overflow: visible; }
     .lab-frame .lab-visual svg { font-family: var(--sans); }
     .lab-board svg { display: block; }
-    .lab-board > .lab-board-preview { display: none; }
-    .lab-frame[data-cr-reframe] .lab-board > .lab-board-preview:only-child { display: block; }
     .lab-board text { font: 750 32px var(--sans); }
     .lab-board [data-viz-group="mono"] { font: 650 22px var(--mono); letter-spacing: .045em; }
     .lab-board rect { rx: 14px; fill: var(--lab-paper); stroke: var(--lab-rule); stroke-width: 2; }
@@ -160,13 +158,7 @@
         };
       },
       frame({ id, kicker, title, lead, visual, previewScene, previewFocus, detail, source, synthetic }) {
-        if (previewScene) {
-          const opening = window.CracktroViz.svg(previewScene);
-          opening.classList.add("lab-board-preview");
-          opening.setAttribute("aria-hidden", "true");
-          visual.append(opening);
-        }
-        return h("section", { class: "slide lab-frame" },
+        const slide = h("section", { class: "slide lab-frame" },
           h("header", { class: "lab-head" },
             h("div", { class: "lab-kicker" }, h("span", { class: "lab-wordmark" }, "ALLOCATION LAB"), ` / ${kicker}`),
             preview(h(id === "title" ? "h1" : "h2", {}, title), "title", [.05, .05, .90, .24])),
@@ -178,6 +170,24 @@
           h("footer", { class: "lab-footer" },
             h("span", {}, hbib("lipton-2004", "Lipton et al. · EC 2004"), source ? ` / ${source}` : ""),
             h("span", { class: synthetic ? "lab-tag" : "" }, synthetic ? "SYNTHETIC EXAMPLE" : "THEORETICAL RESULT")));
+        if (previewScene) {
+          let opening;
+          const observer = new MutationObserver(() => {
+            if (!slide.hasAttribute("data-cr-frame") || slide.classList.contains("active") ||
+                visual.querySelector(":scope > svg:not(.lab-board-preview)")) {
+              opening?.remove();
+              opening = undefined;
+            } else if (!opening) {
+              opening = window.CracktroViz.svg(previewScene);
+              opening.classList.add("lab-board-preview");
+              opening.setAttribute("aria-hidden", "true");
+              visual.append(opening);
+            }
+          });
+          observer.observe(slide, { attributeFilter: ["data-cr-frame", "class"] });
+          observer.observe(visual, { childList: true });
+        }
+        return slide;
       },
       mathButton(title, steps) {
         const control = deck.explain({ title, steps });
