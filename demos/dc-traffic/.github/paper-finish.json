@@ -1,11 +1,11 @@
 {
-  "revision": "0336e6529dd402a26a245b3dd3e8c9ef21a568fc",
+  "revision": "dc29bdab4e3be72362068231d8cdced5d1f5560e",
   "author": "pelikhan",
   "reviewers": [
     "agent:rank-r4-j@86713d44-5c90-4255-a476-03535876eff6",
     "agent:rank-r4-k@86713d44-5c90-4255-a476-03535876eff6"
   ],
-  "inputFingerprint": "8c5206ca72dd8a10e9977f5fa2d83cfbc365e13ef36f406769d80629f77560c9",
+  "inputFingerprint": "c9208b64543d0433cc0cfa33e5e3f092e4ed7750257cc2059f0a0f4a192f4e6d",
   "ranked": 10,
   "min": 86.4,
   "median": 89.4,
@@ -50,7 +50,7 @@
     "inertBands": [],
     "complete": true,
     "pass": true,
-    "revision": "0336e6529dd402a26a245b3dd3e8c9ef21a568fc"
+    "revision": "dc29bdab4e3be72362068231d8cdced5d1f5560e"
   },
   "errors": [],
   "finale": {
