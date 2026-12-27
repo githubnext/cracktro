@@ -56,10 +56,10 @@ docs: bibliography.csl.json
 
 #### Rank
 
-total: 86.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: 760f7eb076b2
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 0141586beb9a
 rubric: 3
 ranked: 2026-12-27
-why: Median of three: staged counting questions teach size vs lifetime; final state is crowded.
-fix: Reveal one counting question at a time; land on a compact contrast.
+why: Two independent readings agree: clear sequence separates active flows, starts, packet sizes and duration; synthetic marks and source limits explicit; persistent readouts temper focus.
+fix: Enlarge the final time bracket and reduce persistent readout competition.
