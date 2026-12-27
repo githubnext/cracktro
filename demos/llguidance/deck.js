@@ -90,7 +90,32 @@
     }
   `;
 
-  const kit = ({ h, s, reveal }) => {
+  // Crop to the panel's focal subject; opening it restores the full diagram.
+  const previewFocus = {
+    "crossing-cuts": [0, 0, .66, .91], // Token cut through the number
+    "indexed-derivatives": [.15, 0, .77, 1], // Delimiters, shared residual, separate scans
+    "derivative-lab": [0, 0, .49, 1], // Both tag tracks, starting at epsilon
+    "nullable-number": [.04, .15, .51, .82], // The number stops inside an open list
+    "compressed-columns": [.27, 0, .55, .98], // Digit arrows converge on one column
+    "transition-miss": [.17, 0, .44, .89], // Cache slot and first derivation
+    "comma-overread": [.13, .07, .57, .82], // Same comma moves down to the retry row
+    "earley-closure": [.22, 0, .54, .95], // Dot and empty-tail arc
+    "contextual-lexer": [.31, 0, .52, 1], // Before and after the comma
+    "four-byte-token": [.35, 0, .65, .78], // Staircase up through the delimiter scans
+    "dead-branches": [.48, 0, .52, 1], // Both failed paths meet at the empty quotient
+    "measured-replay": [.64, 0, .36, .67], // Set counts, XOR, six probes, and EOS
+    "complement-domain": [.55, .32, .45, .68], // UTF-8 gate blocks the malformed suffix
+    "completion-chain": [.38, 0, .62, .93], // Completion arrows look back across columns
+    "canonical-mask": [.06, 0, .64, .96], // Two one-byte IDs versus the combined token
+    "shared-edges": [0, 0, .68, 1], // Reused byte edges from the prefix
+    "flat-walk": [.48, .13, .52, .82], // Jump across the comma's three slots
+    "dense-slices": [.18, 0, .68, 1], // Slice punch and existing bits
+    "prefix-containment": [.55, 0, .45, .98], // The length cutoff and its witness
+    "slice-tree": [0, 0, .64, 1], // Nested contours and the overlapping whitespace slice
+    "slice-descent": [.25, .12, .48, .75], // Certified child and the next remainder
+    "stop-reasons": [.45, 0, .55, 1], // EOS returns a value; other stops do not
+  };
+  const kit = ({ h, s, reveal, preview }) => {
     const icon = (width, height, ...nodes) => s("svg", {
       width, height, viewBox: `0 0 ${width} ${height}`, fill: "none", "aria-hidden": "true",
     }, nodes);
@@ -175,6 +200,9 @@
       const heading = h(group === "intro" ? "h1" : "h2", { class: "ll-title" }, data.title);
       const units = Array.from(data.title, c => /[ ilI.,:!'|]/.test(c) ? .3 : /[MW@%]/.test(c) ? .95 : /[A-Z]/.test(c) ? .71 : .565);
       heading.style.fontSize = `${Math.min(group === "story" ? 103 : 128, 1600 / units.reduce((a, b) => a + b, 0))}px`;
+      preview(heading, "title", [.055, .045, .89, .32]);
+      preview(lab ? lab.el.querySelector(".ll-figure") : visual, "visual",
+        [.035, .39, .93, .55], previewFocus[data.id]);
       const takeaway = h("span", {}, data.take);
       const el = h("section", { class: `slide ll ll-${group}` },
         h("header", { class: "ll-meta" },
@@ -230,6 +258,20 @@
   const fonts = new URL("fonts/", document.querySelector('script[src$="/runtime.js"]').src);
   window.CracktroDeck.create({
     frameAnimations: true,
+    presentation: { layouts: ["grid", "spatial"], defaultLayout: "grid" },
+    spatial: {
+      panels: {
+        "nullable-number": { breakBefore: true },
+        "earley-closure": { breakBefore: true },
+        "measured-replay": { breakBefore: true },
+        "unbounded-obligations": { breakBefore: true },
+        "shared-edges": { breakBefore: true },
+        "dense-slices": { breakBefore: true },
+        "slice-tree": { breakBefore: true },
+        "maskbench": { breakBefore: true },
+        "forced-boundary": { breakBefore: true },
+      },
+    },
     scheme: "light",
     skins: { science: { ...window.CracktroDeck.skins.science, sound: { volume: .8, ui: 0 } } },
     skin: "science",
