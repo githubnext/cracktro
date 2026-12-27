@@ -1,249 +1,141 @@
 {
   "id": "trace-the-wait",
-  "workflows": [
-    "primary-workflow"
-  ],
+  "workflows": ["primary-workflow"],
   "status": "illustrative",
   "spatial": {
     "candidate": false,
-    "reason": "TODO: run the six spatial checks and explain the choice of medium"
+    "reason": "No hidden assembly, physical depth, felt scale, spatial population or viewpoint question. The relevant path is a logical request timeline, not a physical topology; projected depth would make shared timing harder to read."
   },
   "engines": {
-    "considered": [
-      "animation-graph",
-      "viz"
-    ],
-    "reason": "TODO: name the runtime engines that compute, paint or time this slide (engine-first.md); justify any remaining hand-drawn SVG or Canvas"
+    "considered": ["animation-graph", "viz", "diagram"],
+    "reason": "The stepper and runtime frame tweens own reveal time. No samples need computing and no layout engine is needed for a fixed illustrative axis. The gate callback and two dashed intervals are original vector marks built with the deck chart and label helpers."
   },
   "intent": {
-    "source": "inferred",
-    "provenance": [
-      "slides.md",
-      "repository sources"
-    ],
-    "problem": "TODO: state the specific operational problem the audience faces",
-    "outcome": "TODO: state the concrete outcome the audience gets",
-    "mechanism": "TODO: explain how the mechanism works under the hood",
-    "beneficiaries": "TODO: name who benefits and when",
-    "success": [
-      "TODO: measurable or observable success criterion"
-    ],
-    "questions": [
-      "TODO: question the slide's evidence must answer"
-    ],
-    "evolution": [
-      {
-        "when": "2026-12-27",
-        "change": "Initial story dossier scaffolded"
-      }
-    ]
+    "source": "prompt",
+    "provenance": ["Finale production brief", "Benson, Akella and Maltz, IMC 2010, sections 3.1 and 6.3.2, Figure 12"],
+    "problem": "On-call developers may clear the network when an aggregate dashboard looks quiet during a slow request.",
+    "outcome": "Choose telemetry that can distinguish a path-local queue wait from an application dependency wait without treating coincidence as proof.",
+    "mechanism": "Align fine-grained depth at the request's actual outgoing port and direction with the request trace and downstream dependency span.",
+    "beneficiaries": "Software developers diagnosing a slow service with incomplete network telemetry.",
+    "success": ["Select the request, output queue and dependency bundle over either rolled-up or switch-only signals.", "Keep both hypotheses when both waits line up."],
+    "questions": ["What must line up in time and on which path to distinguish the candidate waits?"],
+    "evolution": [{"when": "2026-12-27", "change": "Replaced scaffold with a synthetic request timeline that recalls the opening output gate and tests the on-call transfer."}]
   },
   "evidence": [
     {
-      "id": "ev-mechanism",
-      "level": "mechanism",
-      "claim": "TODO: mechanism claim backed by code or configuration",
-      "source": "TODO: path/to/source:line"
+      "id": "E21",
+      "level": "outcome",
+      "claim": "The authors reported discards on links with low average utilization; the measurements did not identify a slow service dependency or a particular request's queue.",
+      "source": "Benson, Akella and Maltz (IMC 2010), section 6.3.2 and Figure 12, PDF pp. 10–11; discard collection scope in section 3.1."
     },
     {
-      "id": "ev-outcome",
-      "level": "outcome",
-      "claim": "TODO: observed activity or outcome claim",
-      "source": "TODO: query, command, or fixture path"
+      "id": "E22",
+      "level": "context",
+      "claim": "Momentary bursts were proposed as an explanation. The paper does not join the burst, queue, discard and request events on one path and clock.",
+      "source": "Benson, Akella and Maltz (IMC 2010), sections 3.1, 5 and 6.3.2; Figures 6 and 12."
+    },
+    {
+      "id": "synthetic-request",
+      "level": "mechanism",
+      "claim": "The stylized request shows candidate positions to instrument, not measured waits or fixed ordering.",
+      "source": "demos/dc-traffic/deck/trace-the-wait.js"
     }
   ],
   "narrative": {
-    "patterns": [
-      "transformation"
-    ],
-    "thesis": "TODO: active-verb assertion under 220 characters without unsupported causal claims",
+    "patterns": ["discovery"],
+    "thesis": "Trace the wait, not the average: align the actual outgoing queue and the dependency span with the slow request.",
     "structure": "recognition",
-    "techniques": [
-      "juxtaposition",
-      "specificity"
-    ],
+    "techniques": ["callback", "juxtaposition", "specificity"],
     "limits": [
-      "TODO: name scope boundary, uncertainty, or failure case"
+      "Figure 12 reports link utilization for links with discards, not loss probabilities or request timings.",
+      "There is no demonstrated same-link, same-time join for the burst and discard observations.",
+      "A dependency may itself wait on a network; rival waits can coexist, and temporal alignment is not causal attribution."
     ],
     "beats": [
       {
-        "assertion": "TODO: beat 1 setup assertion",
-        "visual": "TODO: what appears or highlights on stage at step 0",
-        "evidence": [
-          "ev-mechanism"
-        ]
+        "assertion": "A quiet average cannot clear a request's network path.",
+        "visual": "The opening output gate returns on a synthetic incident timeline next to a second candidate wait.",
+        "evidence": ["E21", "synthetic-request"]
       },
       {
-        "assertion": "TODO: beat 2 resolution assertion",
-        "visual": "TODO: what changes on stage at step 1",
-        "evidence": [
-          "ev-outcome"
-        ]
+        "assertion": "Put both candidate waits on the same request clock.",
+        "visual": "The correct bundle reveals two signal strips beneath the request with a shared time window shaded where the inferred waits could overlap.",
+        "evidence": ["E22", "synthetic-request"]
       }
     ]
   },
   "concepts": [
     {
-      "stars": 5,
-      "name": "Direct inspection board",
-      "metaphor": "workshop bench",
-      "mechanics": "Side-by-side comparison stepping from raw input to verified output",
-      "scores": {
-        "intent": 2,
-        "mapping": 2,
-        "evidence": 2,
-        "surprise": 2,
-        "comprehension": 2,
-        "originality": 2,
-        "feasibility": 2
-      },
-      "visual": {
-        "techniques": [
-          "flow-diagram"
-        ],
-        "composition": "juxtaposed",
-        "animation": "progressive-reveal",
-        "scores": {
-          "perception": 2,
-          "accuracy": 2,
-          "memorability": 2,
-          "accessibility": 2,
-          "originality": 2,
-          "performance": 2
-        }
-      }
-    },
-    {
-      "stars": 7,
+      "stars": 11,
       "selected": true,
-      "name": "Instrumented control loop",
-      "metaphor": "flight recorder",
-      "mechanics": "Stepped trace highlighting each gate as evidence locks in",
-      "rationale": "Balances immediate legibility with memorable state transitions without obscuring the data.",
-      "scores": {
-        "intent": 3,
-        "mapping": 3,
-        "evidence": 3,
-        "surprise": 3,
-        "comprehension": 3,
-        "originality": 3,
-        "feasibility": 3
-      },
+      "name": "Incident replay with the returning output gate",
+      "metaphor": "incident replay",
+      "mechanics": "A single trace with two dashed hypotheses gains overlapping instrument strips when the audience chooses the discriminating bundle.",
+      "rationale": "Unlike the comparison lanes, one trace makes the two waits visibly belong to the same request and gives the opening gate a meaningful callback without implying real observations.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 3, "feasibility": 3},
       "visual": {
-        "techniques": [
-          "timeline",
-          "big-number"
-        ],
-        "composition": "single",
-        "animation": "staged-transition",
-        "scores": {
-          "perception": 3,
-          "accuracy": 3,
-          "memorability": 3,
-          "accessibility": 3,
-          "originality": 3,
-          "performance": 3
-        }
+        "techniques": ["timeline"], "composition": "single", "animation": "staged-transition",
+        "scores": {"perception": 3, "accuracy": 3, "memorability": 3, "accessibility": 3, "originality": 3, "performance": 3}
       }
     },
     {
       "stars": 9,
-      "name": "Switchyard dispatch",
-      "metaphor": "rail switchyard",
-      "mechanics": "Animated routing of items across tracks into verified vs quarantined sidings",
-      "scores": {
-        "intent": 2,
-        "mapping": 2,
-        "evidence": 2,
-        "surprise": 2,
-        "comprehension": 2,
-        "originality": 2,
-        "feasibility": 2
-      },
+      "name": "Service wiring inspection",
+      "metaphor": "continuity tester",
+      "mechanics": "Probe ports on a service graph; matched instrumentation would complete the path.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 2, "surprise": 3, "comprehension": 2, "originality": 3, "feasibility": 2},
       "visual": {
-        "techniques": [
-          "sankey"
-        ],
-        "composition": "panels",
-        "animation": "morph",
-        "scores": {
-          "perception": 2,
-          "accuracy": 2,
-          "memorability": 2,
-          "accessibility": 2,
-          "originality": 2,
-          "performance": 2
-        }
+        "techniques": ["network-graph"], "composition": "single", "animation": "progressive-reveal",
+        "scores": {"perception": 2, "accuracy": 2, "memorability": 3, "accessibility": 2, "originality": 3, "performance": 2}
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Aligned incident strips",
+      "metaphor": "light table",
+      "mechanics": "Lay the request, queue and dependency strips on the same time base.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 2, "surprise": 2, "comprehension": 2, "originality": 2, "feasibility": 3},
+      "visual": {
+        "techniques": ["swimlane"], "composition": "single", "animation": "progressive-reveal",
+        "scores": {"perception": 3, "accuracy": 2, "memorability": 2, "accessibility": 3, "originality": 2, "performance": 3}
       }
     }
   ],
   "metaphor": {
-    "world": "flight recorder",
+    "world": "incident replay",
     "mapping": [
-      {
-        "source": "black-box channel",
-        "target": "workflow execution trace"
-      },
-      {
-        "source": "threshold marker",
-        "target": "policy check boundary"
-      },
-      {
-        "source": "locked frame",
-        "target": "verified output artifact"
-      }
+      {"source": "opening output gate", "target": "directional egress port and queue"},
+      {"source": "dashed wait interval", "target": "unconfirmed location of latency"},
+      {"source": "paired taps on one clock", "target": "queue depth and dependency span time-aligned to the request"}
     ],
-    "mechanics": [
-      "revelation: each step advances one recorded event and locks its badge",
-      "composition: focal trace sits beside the quantified outcome callout"
-    ]
+    "mechanics": ["revelation: draw the instrument strips only for the time-aligned bundle", "interaction: choose which telemetry to ask for on call"]
   },
-  "layout": "Code ↔ consequence split: stepped trace",
-  "interaction": "After the final step, clicking any stage marker focuses its evidence detail.",
-  "band": "finale",
-  "reconsider": [
-    "Reopen if the underlying workflow steps or measured outcome window changes."
-  ],
+  "layout": "custom: trace with two aligned instrument taps",
+  "interaction": "Choose a telemetry bundle and get a specific reason; presenter Next reveals the discriminating bundle without audience input.",
+  "band": {"id": "finale", "role": "Transfer the opening quiet-average puzzle to diagnosis of a slow request."},
+  "reconsider": ["Reopen the observational limit only if synchronized request, dependency and actual egress queue evidence becomes available."],
   "visualization": {
-    "takeaway": "TODO: the one sentence a viewer should remember",
-    "audience": "TODO: who reads this slide and what they already know",
-    "data": "TODO: data shape, fields, scale, and window",
-    "intent": [
-      "flow",
-      "temporal"
-    ],
-    "patterns": [
-      "reveal"
-    ],
+    "takeaway": "Measure both waits on the slow request's clock; the average does not settle either.",
+    "audience": "Developers who already understand packets, racks and averages.",
+    "data": "Schematic request, two unmeasured candidate intervals and categorical choices; no duration or magnitude encoded.",
+    "intent": ["temporal", "uncertainty"],
+    "patterns": ["reveal"],
     "engines": {
-      "considered": [
-        "flow"
-      ],
-      "reason": "TODO: compare relevant engine candidates with a direct reading"
+      "considered": ["flow"],
+      "reason": "Routing a flow graph would imply topology rather than alignment on a clock; the chart wrapper and SVG labels fit fixed schematic positions."
     },
-    "inventory": "TODO: note neighboring slides' visual techniques so the band stays diverse"
+    "inventory": "After the preceding slide's link-discard evidence, change to a single request timeline and reuse the opening gate."
   },
   "review": {
     "stage": "plan",
     "reviewer": "self",
-    "scores": {
-      "intent": 2,
-      "mechanism": 2,
-      "grounding": 2,
-      "significance": 2,
-      "metaphor": 2,
-      "delight": 2,
-      "visual": 2,
-      "originality": 2,
-      "honesty": 2,
-      "coherence": 2
-    },
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 3, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
     "tests": {
-      "removal": "PASS (placeholder): replace after reviewing real beats",
-      "substitution": "PASS (placeholder): replace after verifying specificity to this workflow",
-      "causality": "PASS (placeholder): replace after verifying no unsupported causal claims",
-      "diversity": "PASS (placeholder): replace after checking band visual inventory",
-      "encoding": "PASS (placeholder): replace after checking marks match data scale"
+      "removal": "Pass: without the dependency check a matched queue cannot discriminate the two suspects.",
+      "substitution": "Pass: the actual output gate and its local queue are necessary; another aggregate health metric cannot replace them.",
+      "causality": "Pass: dashed hypotheses stay dashed after the taps appear; no synthetic timing is attributed to the paper.",
+      "diversity": "Pass: diagnostic trace after dashboard evidence rather than another comparison of network tiers.",
+      "encoding": "Pass: shared horizontal time provides alignment without suggesting quantitative duration; the illustration is labeled not to scale."
     }
   }
 }
