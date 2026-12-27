@@ -12,7 +12,9 @@ node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/low-power-cmos --serve . --port 0
 ```
 
-Use the arrow keys to advance and reveal comparisons. Tab to the voltage slider
+Press **I** to switch layouts. In spatial mode, **Esc** shows the spread,
+the arrows browse spreads, and **Enter** opens the selected panel.
+Use the arrow keys inside a panel to advance and reveal comparisons. Tab to the voltage slider
 and use its arrow keys to adjust the voltage. The deck starts muted; press **M**
 for its original score, *Tick Budget*. The Reading view includes a text
 equivalent for each diagram. The [evidence ledger](refresh/chandrakasan-paper.md)

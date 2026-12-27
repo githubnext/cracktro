@@ -123,9 +123,11 @@
     return { h, s, frame, art, text, label, rect, line, dot, reveal, plot, plotMark };
   };
 
+  const relay = { relay: { instrument: "mechanical", everyBars: .25, gain: .014 } };
   const sound = window.CracktroDeck.synth({ muted: true, soundtrack: {
     // Clock gating: paired edges break into longer rests over a steady divided clock.
     seed: 1992, bpm: 124, key: "D", scale: "dorian",
+    slides: { routes: relay, "silicon-receipt": relay },
     motifs: {
       call: { degrees: [8, 5, null, 8, 5, null, 10, 9, null, null, 8, 5, null, null, 6, null] },
       answer: { degrees: [6, 9, null, 6, 9, null, 12, 10, null, null, 9, 6, null, 5, null, null] },
@@ -140,13 +142,7 @@
   } });
   window.CracktroDeck.create({
     frameAnimations: true,
-    graphFor({ id }) {
-      if (id === "routes" || id === "silicon-receipt")
-        return { soundtrack: { relay: { instrument: "mechanical", everyBars: .25, gain: .014 } } };
-    },
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,
-    // Two slides add soundtrack layers in graphFor, so build every slide at startup.
-    presentation: { preview: false },
     solo: { "The question": "The question", "The design rule": "The design rule" },
     last: "finale", captions: window.CracktroCaptions, css, kit, sound,
   });
