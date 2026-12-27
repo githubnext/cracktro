@@ -31,6 +31,8 @@
       .multi-head-slide .head-project { justify-self:end; text-align:center; }
       .multi-head-slide .head-project strong { display:block; font-size:31px; }
       .multi-head-slide [data-head-beat]:not(.active), .multi-head-slide:not([data-ready]) :is(.heads,.head-join) { visibility:hidden; }
+      .multi-head-slide[data-cr-reframe]:not([data-ready]) .heads { visibility:visible; }
+      .multi-head-slide[data-cr-reframe]:not([data-ready]) .head-track { visibility:hidden; }
       .multi-head-slide [data-head-beat].active { animation: head-in 650ms ease-out both paused; }
       .multi-head-slide .head-strip.active { animation: head-join 650ms ease-out both paused; --offset:-54px; }
       .multi-head-slide .head-strip.second.active { --offset:54px; }
@@ -45,7 +47,7 @@
         .multi-head-slide .head-weight { --cr-tween:none; }
       }
     `,
-    build:({ h, stepper, uid }) => {
+    build:({ h, stepper, uid, preview }) => {
       const words = ["Robots", "carry", "crates"];
       const buttons = words.map(word => h("button", { type:"button", "aria-pressed":"false", disabled:true }, word));
       const rows = [1, 2].map(number => {
@@ -66,10 +68,10 @@
       const beat = (n, className, ...children) => h("div", { class:className, "data-head-beat":n }, ...children);
       const el = h("section", { class:"slide attention multi-head-slide" },
         h("p", { class:"kicker" }, "SYNTHETIC EXAMPLE  /  TWO HEADS, ONE SENTENCE"),
-        h("h2", {}, "Each head reads the sentence for something different"),
+        preview(h("h2", {}, "Each head reads the sentence for something different"), "title", [.05, .05, .90, .28]),
         h("div", { class:"head-controls", role:"group", "aria-labelledby":uid("choose") },
           h("span", { id:uid("choose") }, "Choose a query word:"), ...buttons),
-        h("div", { class:"heads" }, ...rows.map(row => row.el)),
+        preview(h("div", { class:"heads" }, ...rows.map(row => row.el)), "visual", [.04, .36, .92, .59]),
         status,
         h("div", { class:"head-join" },
           beat(1, "", h("strong", {}, "CONCATENATE"), h("div", {}, "Keep both outputs")),

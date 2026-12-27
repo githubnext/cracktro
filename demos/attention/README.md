@@ -17,3 +17,8 @@ keypress unless muted. Press **M** or click the speaker to toggle it.
 Use the right and left arrow keys to advance and reverse slide steps. Use
 Alt+arrow to move directly between slides. The bibliography links to the
 paper edition used by the deck.
+
+Grid is the default. Press **I** to switch to spatial view without losing
+your current step. Press **Esc** for the spread, use **←/→** to browse
+spreads, then press **Enter** to open the highlighted panel. Open
+`?layout=spatial#attention` from the deck URL to start on the mechanism spread.

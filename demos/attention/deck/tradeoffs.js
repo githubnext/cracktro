@@ -18,7 +18,7 @@ window.CracktroDeck.slide({
     :is(.still,.cr-still,.motion-off) .trade-stage .active :is(.trade-curve,.trade-reveal) { animation:none; }
     @media (prefers-reduced-motion:reduce) { .trade-stage .active :is(.trade-curve,.trade-reveal) { animation:none; } }
   `,
-  build:({h,hbib,s,stepper})=>{
+  build:({h,hbib,s,stepper,preview})=>{
     const ink="#edf8ff", muted="#cbe0ea", blue="#61dafb", gold="#ffd166", grid="#658da1";
     const text=(x,y,label,size=27,fill=ink,weight=600,anchor="start")=>
       s("text",{x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":anchor},label);
@@ -65,8 +65,8 @@ window.CracktroDeck.slide({
         text(1270,541,"and maximum path length",23,muted))));
     const el=h("section",{class:"slide attention trade-slide"},
       h("p",{class:"kicker"},"The cost of direct paths"),
-      h("h2",{},"Long sequences cost attention more work"),
-      h("div",{class:"trade-stage"},stage,
+      preview(h("h2",{},"Long sequences cost attention more work"), "title", [.05, .05, .90, .28]),
+      h("div",{class:"trade-stage"},preview(stage, "visual", [.04, .36, .92, .59], [.02, .03, .70, .84]),
         h("footer",{},hbib("transformer-paper","Vaswani et al. (2017)"),
           ", Table 1 and §4 · Scaling terms only; the crossover is not a measured runtime threshold.")));
     return {
