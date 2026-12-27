@@ -9,20 +9,51 @@ import { launchBrowser, loadPlaywright, soundtrackMeter } from "../../skills/cra
 import { workspace } from "../../skills/cracktro/workspace.mjs";
 import { stagePages } from "./pages-demos.mjs";
 
-async function roundTripSpread(page, id) {
+async function roundTripSpread(page, id, part = "visual") {
   const position = () => page.evaluate(() => [location.hash, CracktroDeck.deck().state().steps]);
   const before = await position();
   await page.keyboard.press("i");
   await page.locator(`[data-cr-panel="${id}"]`).waitFor();
   await page.keyboard.press("Escape");
   const frame = page.locator(`[data-cr-frame="${id}"]`);
-  await frame.locator('[data-cr-part="visual"]').first().waitFor();
+  await frame.locator(`[data-cr-part="${part}"]`).first().waitFor();
   await page.keyboard.press("Enter");
   await page.locator(`[data-cr-panel="${id}"]`).waitFor();
   await page.keyboard.press("i");
   await page.locator('.stage[data-layout="grid"]').waitFor();
   assert.deepEqual(await position(), before);
 }
+
+test("every published deck reuses its opening slide across repeated layout changes", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const site = await mkdtemp(join(tmpdir(), "cracktro-pages-spreads-"));
+  t.after(() => rm(site, { recursive: true, force: true }));
+  await stagePages(site);
+  const { server, url } = await startPreview({ dir: site, serve: site, port: 0 });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  for await (const path of glob(["demo/index.html", "demos/*/index.html"], { cwd: site })) {
+    await t.test(path, async t => {
+      const page = await browser.newPage({ reducedMotion: "reduce" });
+      t.after(() => page.close());
+      page.setDefaultTimeout(7500);
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.goto(url + path.replaceAll("\\", "/"));
+      const slide = await page.locator('.stage[data-layout="grid"] .slide.active').elementHandle();
+      const id = await page.evaluate(() => CracktroDeck.deck().state().id);
+      for (let i = 0; i < 2; i++) {
+        await roundTripSpread(page, id, "title");
+        assert.ok(await slide.evaluate(el => el.isConnected && el.classList.contains("active")));
+        assert.equal(await page.locator("[data-cr-frame]").count(), 0);
+      }
+      assert.deepEqual(errors, []);
+    });
+  }
+});
 
 test("the gallery skin controls the turning grid and respects reduced motion without JavaScript", async t => {
   let chromium;
