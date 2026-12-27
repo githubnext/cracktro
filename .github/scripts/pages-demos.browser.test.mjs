@@ -9,6 +9,21 @@ import { launchBrowser, loadPlaywright, soundtrackMeter } from "../../skills/cra
 import { workspace } from "../../skills/cracktro/workspace.mjs";
 import { stagePages } from "./pages-demos.mjs";
 
+async function roundTripSpread(page, id) {
+  const position = () => page.evaluate(() => [location.hash, CracktroDeck.deck().state().steps]);
+  const before = await position();
+  await page.keyboard.press("i");
+  await page.locator(`[data-cr-panel="${id}"]`).waitFor();
+  await page.keyboard.press("Escape");
+  const frame = page.locator(`[data-cr-frame="${id}"]`);
+  await frame.locator('[data-cr-part="visual"]').first().waitFor();
+  await page.keyboard.press("Enter");
+  await page.locator(`[data-cr-panel="${id}"]`).waitFor();
+  await page.keyboard.press("i");
+  await page.locator('.stage[data-layout="grid"]').waitFor();
+  assert.deepEqual(await position(), before);
+}
+
 test("the gallery skin controls the turning grid and respects reduced motion without JavaScript", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
@@ -277,6 +292,7 @@ test("the starter directory opens staged demos in new tabs with working presente
   assert.match(await values.innerText(), /20 demand.*10 biomass.*10 respiration/);
   const low = carbonLab.getByRole("button", { name: "10%", exact: true });
   await low.press("Space");
+  await roundTripSpread(carbon, "carbon-lab");
   assert.equal(await low.getAttribute("aria-pressed"), "true");
   assert.match(await values.innerText(), /100 demand.*10 biomass.*90 respiration/);
   await carbon.goto(new URL("#bibliography", carbonUrl).href);
@@ -465,7 +481,7 @@ test("Wanninkhof reveals the tank pair and distinguishes lake siting from tracer
   }
 });
 
-test("the CYP2D6 finale keeps the takeaway out of the slide heading", async t => {
+test("CYP2D6 preserves custom allele choices across layouts and keeps the finale takeaway out of the heading", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -477,6 +493,12 @@ test("the CYP2D6 finale keeps the takeaway out of the slide heading", async t =>
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
   page.setDefaultTimeout(5000);
+  await page.goto(`${url}#activity-score`);
+  const allele = page.getByRole("combobox", { name: "Allele 1" });
+  await allele.selectOption("*41");
+  await allele.blur();
+  await roundTripSpread(page, "activity-score");
+  assert.equal(await allele.inputValue(), "*41");
   await page.goto(`${url}#finale`);
   const slide = page.locator(".slide.active.cyp");
   const heading = "Every * has a footnote.";
