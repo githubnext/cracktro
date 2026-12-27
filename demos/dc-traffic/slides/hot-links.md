@@ -1,4 +1,4 @@
-### Count hot intervals, then count hot links {#hot-links}
+### A small hot-link share can still include your output {#hot-links}
 
 #### Notes
 
@@ -6,7 +6,7 @@ illustrative
 
 #### Summary
 
-Follow one link across intervals to measure persistence; freeze one interval and count across links to measure prevalence. A tier snapshot and either share can hide the output in trouble.
+Follow one link across intervals to measure persistence; freeze one interval and count across links to measure prevalence. A small share of simultaneously hot links cannot clear the output on a slow request's path.
 
 #### Keywords
 
@@ -14,14 +14,14 @@ hot-spot links, persistence, prevalence, utilization, five-minute intervals, cor
 
 #### Captions
 
-- The core looks busy. Is the same output busy every time?
-- Read along one link to see how often it crosses the threshold. That row tells you nothing about how many other links are hot with it.
-- Freeze one interval instead. What are we dividing by now?
-- All the links seen in that interval. A small share can still include your output. Check its counters during the slowdown before ruling out the network.
+- Watch the row. Are we counting links yet?
+- Not yet. We're tallying the times a single output crossed the threshold. Other outputs could be quiet during those same spells.
+- What changes if we stop at one instant?
+- Now each output gets one vote. Start with the one that actually handled the request, and check its queue and discard counters before drawing a conclusion.
 
 #### Steps
 
-- Freeze interval D. Count hot links together, not how long any link stays hot.
+- Freeze interval D. Scan down the links: link C is the only one hot in this interval.
 
 #### Reading
 
