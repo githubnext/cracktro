@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -10,6 +11,36 @@ import { deflateSync } from "node:zlib";
 import { discover } from "./discover.mjs";
 
 const sha = "abcdef0123".repeat(4);
+
+test("paper downloads use the configured HTTPS proxy", async t => {
+  const tunnels = [];
+  const proxy = createServer();
+  proxy.on("connect", (request, socket) => {
+    tunnels.push(request.url);
+    socket.end("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n");
+  });
+  await new Promise((resolve, reject) => {
+    proxy.once("error", reject);
+    proxy.listen(0, "127.0.0.1", resolve);
+  });
+
+  const previous = { HTTPS_PROXY: process.env.HTTPS_PROXY, https_proxy: process.env.https_proxy };
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    return new Promise(resolve => proxy.close(resolve));
+  });
+
+  for (const key of Object.keys(previous)) {
+    delete process.env.HTTPS_PROXY;
+    delete process.env.https_proxy;
+    process.env[key] = `http://127.0.0.1:${proxy.address().port}`;
+    await assert.rejects(discover("https://arxiv.org/pdf/1706.03762v1", { resolve: false }));
+  }
+  assert.deepEqual(tunnels, ["arxiv.org:443", "arxiv.org:443"]);
+});
 
 test("pins the latest submission before scanning both the abstract and PDF", async () => {
   const requests = [];

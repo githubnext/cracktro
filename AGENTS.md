@@ -32,4 +32,6 @@ The `cracktro` skill isn't registered in this checkout (no `skill` tool entry): 
 ## Pull requests
 
 - Before draft: fetch and merge `origin/main`, resolve conflicts, test, push merged branch.
-- Every PR: attach at least one relevant screenshot. UI: real browser.
+- PRs that add or change slides must attach at least one screenshot of the slides,
+  captured in a real browser. Do not substitute screenshots of PR dialogs or other
+  GitHub UI.
