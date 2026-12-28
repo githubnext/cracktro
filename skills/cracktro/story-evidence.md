@@ -4,7 +4,9 @@ keywords: story evidence, mining, intent, ledger, facts, claims
 
 # Story stage 2: mine evidence selected by intent
 
-`intent.questions[]` → dossier `evidence[]`. Use public data only (`content-rules.md`).
+`intent.questions[]` → dossier `evidence[]`. Use public data by default
+(`content-rules.md`); private ADX evidence requires the access and audience
+checks in [adx-dashboard.md](adx-dashboard.md).
 Record every measurement query in `refresh/<slug>.md` (`data-refresh.md`); drop nonreproducible figures.
 
 | Evidence | Guide |
@@ -37,7 +39,7 @@ Record every measurement query in `refresh/<slug>.md` (`data-refresh.md`); drop 
 | Structure | package manifests and lock files, imports, `CODEOWNERS`, workflow `uses:` and hand-off edges | dependency, call or ownership networks for a graph slide (`graph.md`) |
 | Artifacts | generated files, reports, discussions | discovery, specificity |
 | Azure DevOps (ado-aw) | `ado-aw list`/`audit`, `az devops invoke` (GET) per `ado-pipelines.md` | runs, gate/approval/detection outcomes, attributed PRs and work items |
-| Azure Data Explorer (Kusto) | `adx/dashboard.mjs` + read-only Kusto MCP per `adx-dashboard.md` | reproduced, derived or literal tile aggregates with bound filters, UTC windows and rule-change hashes |
+| Azure Data Explorer (Kusto) | [ADX dashboard and refresh](adx-dashboard.md), read-only Kusto MCP | validated aggregates with explicit grain, filters, UTC windows and query provenance; literal tiles are not live evidence |
 | Microsoft 365 (Work IQ) | Check the consuming checkout and use approved aggregate-only reads per [workiq.md](workiq.md) | cleared, non-sensitive aggregates only; never store PII or raw evidence, or treat ranked hits as counts |
 
 - Caps: search 1,000; tasks 500. Window by date, batch, cache JSON. CAO → approved aggregates and coverage metadata only.

@@ -22,7 +22,7 @@
   "queries": [
     { "id": "q-base-window", "dataSource": { "kind": "parameter", "parameterId": "param-source" }, "text": "StormEvents\n| where StartTime >= _startTime and StartTime < _endTime", "usedVariables": ["_startTime", "_endTime"] },
     { "id": "q-base-typed", "dataSource": { "kind": "parameter", "parameterId": "param-source" }, "text": "WindowStorms\n| where EventType in (_eventTypes)", "usedVariables": ["WindowStorms", "_eventTypes"] },
-    { "id": "q-by-type", "dataSource": { "kind": "inline", "dataSourceId": "ds-samples" }, "text": "TypedStorms\n| summarize Events = count() by EventType\n| order by EventType asc", "usedVariables": ["TypedStorms"] },
+    { "id": "q-by-type", "dataSource": { "kind": "inline", "dataSourceId": "ds-samples" }, "text": "TypedStorms\n| summarize Events = count() by EventType\n| order by EventType asc\n| take 10", "usedVariables": ["TypedStorms"] },
     { "id": "q-targets", "dataSource": { "kind": "parameter", "parameterId": "param-source" }, "text": "datatable(EventType: string, Target: long)\n[\n  \"Hail\", 10,\n  \"Thunderstorm Wind\", 100\n]", "usedVariables": [] }
   ],
   "tiles": [

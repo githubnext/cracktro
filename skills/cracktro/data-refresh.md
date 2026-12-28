@@ -12,6 +12,7 @@ Require a plan per measured slide. Load only the current plan; check `## Story` 
 | Show evidence excerpts (not measured data): add, check, re-pin | [refresh/evidence.md](refresh/evidence.md) |
 | Cite a dataset or method alongside its reproducible measurement | [Bibliography](bibliography.md); keep the refresh plan and check the cited version when refreshing |
 | Proving derived figures | [lean.md](lean.md) and "Formalize refresh math in Lean" below |
+| ADX/Kusto snapshots and query intent | [adx-refresh.md](adx-refresh.md): compose offline, query via MCP, validate the batch before replacing the snapshot |
 
 ## Log downloads and scratch
 
@@ -35,7 +36,7 @@ gh aw logs <workflow> --repo "$REPO" -c 10 --json \
 - Put `refresh/` beside layout `slides` (e.g. `.github/cracktro/refresh/<slug>.md`), never inside skill
   (`gh skill update` overwrites). Source shared helpers from installed skill.
 - Optional `refresh/<slug>.sh` or `.mjs`: read-only gh/git/jq; Azure DevOps → only approved `az`/`ado-aw`
-  (`ado-pipelines.md` §2); ADX → `adx/dashboard.mjs`, Kusto via MCP (`adx-dashboard.md` §8).
+  (`ado-pipelines.md` §2); ADX → offline compose/validate/build only, Kusto via MCP ([ADX refresh](adx-refresh.md)).
   No secrets. Print JSON; run once to reproduce baseline.
 - [Work IQ](workiq.md#5-snapshots-and-refresh): manual snapshots, confirmed private/internal checkout only.
   Save only cleared non-sensitive aggregates and provenance. Never write PII, private/sensitive data or raw
