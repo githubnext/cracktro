@@ -1,17 +1,17 @@
-### The announcement came after the test period {#scope-window}
+### The test period ended before November {#scope-window}
 
 #### Summary
 
-Match the service, region and dates in the report to your use before relying on its opinion or tests.
+GitHub’s December 2024 announcement described an April–September period. A November change needs a report that covers November.
 
 #### Keywords
 
-GitHub Enterprise Cloud, European Union, Copilot Business, Copilot Enterprise, carve-outs, exclusions, bridge letter, exceptions
+GitHub Enterprise Cloud, European Union, Copilot Business, Copilot Enterprise, test period, publication date, carve-outs, exclusions, bridge letter, exceptions
 
 #### Captions
 
 - GitHub posted in December. Would that cover a change from November?
-- The period ended in September. Publication happened later, and the post only describes those historical reports.
+- The blue band ends on September 30. The December announcement describes those historical reports. It adds no testing for November.
 - Can management fill the gap with a letter?
 - Management can describe intervening changes. For independent testing of November, ask for a report that includes November.
 
@@ -30,6 +30,18 @@ GitHub Enterprise Cloud, European Union, Copilot Business, Copilot Enterprise, c
 #### Visualization
 
 slide-type: concept
-techniques: custom:period-comparison
-composition: juxtaposed
+techniques: timeline
+composition: single
 animation: progressive-reveal
+devices: direct-labels, reference-line
+
+#### Rank
+
+total: 77.3
+scores: thesis 3, arc 3, focus 2, encoding 1, evidence 3, voice 3, memorability 1
+fingerprint: 717b1d0ad61f
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The historical source and bridge-letter limit are clear, but two text cards strand the announcement date in the corner and encode neither the November gap nor the order of all three dates.
+fix: Timeline — “September coverage leaves November outside”: draw an April–September band, a November commit in the gap and a December announcement pin that cannot stretch the band.

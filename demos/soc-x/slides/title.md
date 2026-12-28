@@ -30,3 +30,14 @@ slide-type: title
 techniques: illustration
 composition: single
 animation: staged-transition
+
+#### Rank
+
+total: 82.5
+scores: thesis 2, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: c0cb0f3a4c55
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The crossed folders give SOC-x a recognizable silhouette and the question gives engineers a reason to listen, but the X does not yet distinguish an audit from a push record.
+fix: Illustration — “Look in the repository for who pushed”: pull a commit slip out beside the SOC folder, leaving the actor field absent from the report.

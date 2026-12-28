@@ -6,16 +6,16 @@ illustrative
 
 #### Summary
 
-A late approval can be a test exception without determining the service auditor’s opinion on the system.
+In this alternate version of change #418, approval arrives seven minutes after deployment. One exception in three tests does not determine the auditor’s opinion.
 
 #### Keywords
 
-SOC 2 Type 2, CC8, change management, sampling, population, operating effectiveness, deviation, materiality, compensating controls
+SOC 2 Type 2, CC8, change management, sampling, population, operating effectiveness, late approval, deviation, materiality, compensating controls
 
 #### Captions
 
-- The build has an independent approval. Before I mark it as reviewed, what am I missing?
-- Check the order. This team requires approval before release, and the first decision arrived seven minutes too late.
+- Suppose build B went live at 10:02. Before I mark this alternate version of change #418 as reviewed, what am I missing?
+- Find the first independent approval of that build. Here it lands at 10:09, seven minutes past the cutoff.
 - Does one miss mean the auditor had to change the opinion?
 - The auditor considers how serious and widespread the problem is and what other controls worked. Read the opinion separately from the test results.
 
@@ -36,6 +36,18 @@ SOC 2 Type 2, CC8, change management, sampling, population, operating effectiven
 #### Visualization
 
 slide-type: guide
-techniques: custom:paired-records
+techniques: custom:approval-cutoff-timeline
 composition: sequential
 animation: progressive-reveal
+continuity: Hold deployment at 10:02 and mark the seven one-minute intervals to approval on the same clock. Keep the gap visible when reporting the sample result.
+
+#### Rank
+
+total: 79
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: b83b67c258ea
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The reveal lets the audience judge a late approval without generalizing from one sample, but identical cards leave the audience to calculate the interval and remember this is an alternate #418.
+fix: Timeline — “Approval came seven minutes too late”: mark the 10:02 deployment as a cutoff and land the 10:09 approval beyond it on a clearly labeled alternate release path.

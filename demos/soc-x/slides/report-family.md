@@ -1,4 +1,4 @@
-### Who needs the report? {#report-family}
+### The numbers aren’t levels {#report-family}
 
 #### Summary
 
@@ -6,7 +6,7 @@ Choose SOC 1 for financial reporting controls, SOC 2 for detailed vendor review 
 
 #### Keywords
 
-restricted use, public distribution, payroll provider, security diligence, Trust Services Criteria, auditor opinion
+report selection, restricted use, public distribution, payroll provider, financial reporting, security diligence, Trust Services Criteria, auditor opinion
 
 #### Captions
 
@@ -17,8 +17,8 @@ restricted use, public distribution, payroll provider, security diligence, Trust
 
 #### Steps
 
-- The SOC 2 row highlights the security reviewer’s request for details about controls at the provider.
-- The SOC 3 row highlights the general reader’s request for a shareable opinion without detailed controls.
+- The route moves from the finance ledger to the security reviewer. Request SOC 2 for details about controls at the provider.
+- The route moves to the public announcement. SOC 3 offers a shareable opinion without detailed controls, not a higher tier.
 
 #### Reading
 
@@ -30,6 +30,18 @@ restricted use, public distribution, payroll provider, security diligence, Trust
 #### Visualization
 
 slide-type: guide
-techniques: table
+techniques: tree-diagram, illustration
 composition: single
 animation: staged-transition
+devices: highlight
+
+#### Rank
+
+total: 79
+scores: thesis 2, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: 4b804fa99518
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: An easy lookup with sourced report names, not unlabeled measurements; the familiar highlighted table leaves the important non-ranking distinction to the speaker.
+fix: Flow diagram — “Choose the report by the question, not the number”: route three requests from one desk to a ledger, a control test and a public notice.

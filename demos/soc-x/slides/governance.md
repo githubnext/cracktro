@@ -1,4 +1,4 @@
-### Who owns the approval rule? {#governance}
+### Can an urgent fix slip past review? {#governance}
 
 #### Notes
 
@@ -6,16 +6,16 @@ illustrative
 
 #### Summary
 
-The first common criteria groups connect accountability, communication and risk assessment to monitoring and the controls a team chooses.
+The release owner communicates the rule, assesses the risk of an urgent bypass and follows a missed review through a fix and a retest of that same route.
 
 #### Keywords
 
-CC1, CC2, CC3, CC4, CC5, control environment, information and communication, monitoring activities, control activities, self-approval
+CC1, CC2, CC3, CC4, CC5, control environment, information and communication, risk assessment, monitoring activities, control activities, self-approval, urgent release, retest
 
 #### Captions
 
 - I can show you a setting that blocks me from approving my own work. What else would you ask for?
-- Who owns that setting? If an urgent release follows another path, did someone consider whether the same risk exists there?
+- Who owns the rule and tells reviewers about it? Now follow the upper route. An urgent release can go around the second reviewer.
 - We found a gap last month and closed the ticket. Does that help?
 - It gives us a lead. Show the follow-up test where someone tried the same path and the service stopped the release.
 
@@ -36,7 +36,18 @@ CC1, CC2, CC3, CC4, CC5, control environment, information and communication, mon
 #### Visualization
 
 slide-type: guide
-techniques: table
+techniques: custom:approval-bypass-loop
 composition: single
 animation: staged-transition
-continuity: Keep the category lookup format while switching to control ownership and evidence.
+continuity: Keep the routine route fixed as the urgent bypass opens, monitoring sends the release back for a retest and the new control blocks self-approval.
+
+#### Rank
+
+total: 62.1
+scores: thesis 2, arc 2, focus 2, encoding 1, evidence 3, voice 3, memorability 0
+fingerprint: abfa210f00c9
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: Another full five-row criteria table, initially highlighting two rows, buries the urgent release that could evade review and never shows how a retest closes that gap.
+fix: Flow diagram — “Retest the urgent path that skipped review”: split normal and urgent releases around the approval gate, then show the owner closing the gap and replaying the failed route.

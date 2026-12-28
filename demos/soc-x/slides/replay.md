@@ -1,4 +1,4 @@
-### Rewind to the morning of the push {#replay}
+### Export Git events before they expire {#replay}
 
 #### Notes
 
@@ -10,12 +10,12 @@ An early Git events export and a saved push notification can connect the pushing
 
 #### Keywords
 
-enterprise audit log, Git client, webhook, archive, streaming, change evidence, attribution
+enterprise audit log, Git client, webhook, Git events export, archive, streaming, change evidence, attribution
 
 #### Captions
 
 - Suppose we could go back to the morning the code arrived. What would you keep?
-- Save the push notification with its branch and resulting commit. Export Git events too, while the pushing account is still visible in the log.
+- Save the push notification and export Git events. Match the account, repository and event time across both records to connect Kite to that revision.
 - Would that export include a merge I made in the browser?
 - No. Test your actual workflow, including web and automated changes. Keep another source for actions the export omits.
 
@@ -36,6 +36,18 @@ enterprise audit log, Git client, webhook, archive, streaming, change evidence, 
 #### Visualization
 
 slide-type: guide
-techniques: table
+techniques: flow-diagram
 composition: sequential
 animation: progressive-reveal
+devices: direct-labels, predict-reveal
+
+#### Rank
+
+total: 77.3
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: 51ba1a66872a
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The table orders the captures and qualifies export coverage, but the account, event time and revision are buried in sentences rather than visibly joined across the saved records.
+fix: Flow diagram — “Capture the push before it expires”: converge the delivery and export on matching account, repository and event time, then carry the revision into the day-eight review.

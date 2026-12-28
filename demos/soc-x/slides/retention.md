@@ -36,3 +36,14 @@ narrative-pattern: contrast, reveal
 techniques: bar-chart
 composition: single
 animation: progressive-reveal
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 069bd22e72f5
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The tiny Git bar against two long spans is striking and sourced, but comparing against 183 days squeezes the crucial one-day miss into about two pixels; no qualifying inner chart motion was detected.
+fix: Bar chart — “Day eight is too late for Git events”: grow the marks on the shared scale, then enlarge days zero through eight so the probe visibly overshoots the seven-day bar.

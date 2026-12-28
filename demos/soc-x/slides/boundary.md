@@ -1,4 +1,4 @@
-### Whose controls did the auditor test? {#boundary}
+### Did the auditor test the host’s door controls? {#boundary}
 
 #### Notes
 
@@ -6,18 +6,18 @@ illustrative
 
 #### Summary
 
-Match the customer promise to the system description, management’s assertion and the auditor’s opinion before relying on a provider or its host.
+Naming a host in the system description does not put its controls in scope. Check the method, then compare management’s assertion with the auditor’s opinion.
 
 #### Keywords
 
-SOC 2 Type 2, service commitments, system requirements, DC 200, subservice organization, carve-out, inclusive method, complementary user entity controls
+SOC 2 Type 2, service commitments, system requirements, DC 200, subservice organization, carve-out, inclusive method, complementary user entity controls, physical access
 
 #### Captions
 
 - Our release service rents servers. If the report mentions the host, did anyone check who can walk into the server room?
-- Look for the method beside the hosting service. Under a carve-out, we need separate evidence about the host’s door controls.
+- Under a carve-out, the examination stops at the handoff. The inclusive method brings the host’s relevant controls inside. Check which method the report names.
 - But the release provider still has work to do, right?
-- Yes. Find how it monitors the host. Then compare what management claims with what the independent auditor actually concluded.
+- Yes. Find how it monitors the host. With a carve-out, seek separate evidence about the door. Compare management’s claim with the auditor’s actual opinion.
 
 #### Steps
 
@@ -38,6 +38,18 @@ SOC 2 Type 2, service commitments, system requirements, DC 200, subservice organ
 #### Visualization
 
 slide-type: guide
-techniques: custom:report-index
-composition: juxtaposed
+techniques: custom:examination-perimeter
+composition: single
 animation: staged-transition
+continuity: The build crosses the same threshold in both methods. Only the inclusive examination extends to the host’s relevant controls.
+
+#### Rank
+
+total: 62.1
+scores: thesis 2, arc 2, focus 2, encoding 1, evidence 3, voice 3, memorability 0
+fingerprint: 9c9a90b91ed9
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The server-room example is concrete in speech, but five interchangeable menu panes never show the host crossing the examination boundary; the carve-out answer disappears before the opinion.
+fix: Illustration — “A named host can sit outside the audit”: draw the release service and rented server room, then move the audit perimeter between carve-out and inclusive views.

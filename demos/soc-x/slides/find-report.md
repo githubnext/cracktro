@@ -1,4 +1,4 @@
-### Find the report behind the claim {#find-report}
+### Open SOC 2 Type 2 and read the opinion {#find-report}
 
 #### Summary
 
@@ -6,12 +6,12 @@ For a GitHub Enterprise Cloud security review, obtain the applicable SOC 2 Type 
 
 #### Keywords
 
-organization settings, compliance, GitHub Enterprise Trust Center, restricted use, SOC 1, qualifications
+organization settings, compliance, GitHub Enterprise Trust Center, restricted use, SOC 1, SOC 2 Type 2, auditor’s opinion, qualifications
 
 #### Captions
 
 - My vendor file has a link to a public announcement. Can I close the security review?
-- Follow it to the report instead. An authorized colleague can also look under Compliance in the organization’s settings.
+- Get the report instead. In your organization’s settings, open Compliance. Ask an authorized owner if you can’t access the reports.
 - Both downloads say Type 2. Does that mean both passed?
 - That label tells you about testing over time. Choose SOC 2 for security and read what the auditor actually concluded.
 
@@ -31,6 +31,18 @@ organization settings, compliance, GitHub Enterprise Trust Center, restricted us
 #### Visualization
 
 slide-type: guide
-techniques: custom:document-index
-composition: juxtaposed
+techniques: flow-diagram, illustration
+composition: sequential
 animation: staged-transition
+devices: highlight, direct-labels
+
+#### Rank
+
+total: 78.8
+scores: thesis 3, arc 3, focus 3, encoding 1, evidence 3, voice 3, memorability 0
+fingerprint: 5ccc8b547e63
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The access fallback and warning about Type 2 are useful, but a generic numbered menu replaces the path and the two similar download choices with successive paragraphs.
+fix: Flow diagram — “Open SOC 2 Type 2 and read the opinion”: trace Settings → Compliance through a fork between the two report names to a magnified opinion with scope and dates.

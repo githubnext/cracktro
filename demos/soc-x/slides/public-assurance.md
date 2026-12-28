@@ -10,7 +10,7 @@ A SOC 3 opinion addresses management’s assertion about control effectiveness f
 
 #### Keywords
 
-general use, service commitment, system boundary, Trust Services Criteria, security, independent auditor, hosted vault, local copies
+general use, service commitment, system boundary, Trust Services Criteria, security, independent auditor, hosted vault, desktop app, local copies
 
 #### Captions
 
@@ -21,7 +21,7 @@ general use, service commitment, system boundary, Trust Services Criteria, secur
 
 #### Steps
 
-- The system boundary appears. The hosted vault and sign-in service are in scope, but the desktop app and local copies are not.
+- A copy lands on the laptop beyond the report boundary. Hosted storage and sign-in are in scope, but the desktop app and local copies are not.
 - Management asserts that the controls were effective from January through June under the applicable security criteria, without making an uptime claim.
 - The independent auditor gives an opinion on whether the assertion is fairly stated in all material respects. It cannot extend the boundary or period.
 
@@ -36,7 +36,18 @@ general use, service commitment, system boundary, Trust Services Criteria, secur
 #### Visualization
 
 slide-type: guide
-techniques: custom:report-excerpt
-composition: sequential
+techniques: illustration, custom:system-perimeter
+composition: juxtaposed
 animation: staged-transition
-devices: highlight, predict-reveal
+devices: predict-reveal, highlight
+
+#### Rank
+
+total: 59.1
+scores: thesis 2, arc 2, focus 2, encoding 1, evidence 3, voice 2, memorability 0
+fingerprint: 9a881927a75f
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The reusable index swaps out the hosted-only answer for abstract opinion language, so neither the vault nor the laptop remains visible when the audience needs to distinguish them.
+fix: Illustration — “The opinion stops at the hosted vault”: move a copy onto a laptop beyond a labeled security perimeter while the dated opinion stays attached to the vault.

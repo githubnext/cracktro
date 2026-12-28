@@ -1,4 +1,4 @@
-### The review answers half the question {#change-record}
+### Finch approved it. Who pushed it? {#change-record}
 
 #### Notes
 
@@ -6,17 +6,17 @@ illustrative
 
 #### Summary
 
-A dated approval can identify the reviewer of a particular revision but cannot identify the account that pushed it.
+Finch’s approval matches the pull request head at merge. It identifies the reviewer but not the account that pushed the code.
 
 #### Keywords
 
-pull request, commit ID, head revision, stale approval, dismissal, reviewer eligibility, Git push
+pull request, commit ID, head revision, stale approval, dismissal, reviewer eligibility, Git push, Finch
 
 #### Captions
 
 - The pull request says approved. Can I give the reviewer’s name now?
 - First compare the reviewed revision with the branch tip at merge. A later push could have changed the code.
-- They match, and the approval still stands. Who sent the code?
+- Both IDs match, and Finch’s approval still stands. Who sent the code?
 - We can’t tell from this review. Someone can push a commit that another person wrote.
 
 #### Steps
@@ -35,6 +35,18 @@ pull request, commit ID, head revision, stale approval, dismissal, reviewer elig
 #### Visualization
 
 slide-type: guide
-techniques: custom:record-inspection
+techniques: illustration
 composition: juxtaposed
 animation: staged-transition
+devices: direct-labels, predict-reveal
+
+#### Rank
+
+total: 78.8
+scores: thesis 3, arc 3, focus 3, encoding 1, evidence 3, voice 3, memorability 0
+fingerprint: a7e0d7df25af
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The orange menu makes a novice remember the reviewed ID across panes instead of comparing both IDs, then removes Finch and the revision entirely from the unresolved hold.
+fix: Illustration — “Finch approved this revision, but who pushed it?”: line up the review stamp with the branch-tip ID on one commit and leave a conspicuous empty pusher field.

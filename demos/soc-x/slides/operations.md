@@ -6,18 +6,18 @@ illustrative
 
 #### Summary
 
-An access grant shows who could deploy, but checking approval requires matching the reviewer’s decision to the build that shipped.
+The access grant and deployment alert cannot establish approval. Match the review and tests to the deployed revision, then check timing. Examine host recovery separately.
 
 #### Keywords
 
-CC6, CC7, CC8, CC9, logical and physical access, system operations, change management, risk mitigation, incident response, vendor risk
+CC6, CC7, CC8, CC9, logical and physical access, system operations, change management, risk mitigation, incident response, vendor risk, revision match
 
 #### Captions
 
 - The engineer was on the release team, and the monitoring system saw the deployment. Can we close the review?
-- We know the engineer had permission and the system noticed an event. Neither record tells us which revision a reviewer accepted.
+- The badge opens the gate. The alert records activity. Neither tells us whether a reviewer approved build B.
 - What if the developer pushed another commit after review?
-- Trace the deployed build back to its source. Check whether the decision still covered that revision under the policy in force at the time.
+- Match the review to the revision that shipped. Check the decision time too. A host recovery drill answers a different question: could service resume after disruption?
 
 #### Steps
 
@@ -36,6 +36,18 @@ CC6, CC7, CC8, CC9, logical and physical access, system operations, change manag
 #### Visualization
 
 slide-type: guide
-techniques: custom:evidence-index
-composition: juxtaposed
+techniques: custom:revision-interlock
+composition: single
 animation: staged-transition
+continuity: Only the review fits the deployed build. The match stays visible while the host appears beneath it.
+
+#### Rank
+
+total: 65.2
+scores: thesis 3, arc 2, focus 2, encoding 1, evidence 3, voice 2, memorability 0
+fingerprint: 0dc66a7789c9
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The title draws a sharp distinction, but the stock index replaces rather than compares evidence and ends on host recovery just as the narration asks about the reviewed revision.
+fix: Illustration — “Only the review ties approval to this build”: try fitting an access badge, an alert and a signed revision into a build-shaped slot; keep the host dependency separate.

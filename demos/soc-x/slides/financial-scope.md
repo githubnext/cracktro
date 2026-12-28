@@ -1,4 +1,4 @@
-### Payroll reaches the ledger {#financial-scope}
+### Two matching totals, one bad rate {#financial-scope}
 
 #### Notes
 
@@ -10,7 +10,7 @@ A SOC 1 report examines provider controls relevant to a customer’s internal co
 
 #### Keywords
 
-ICFR, service organization, user entity, payroll register, wage expense, control objectives, management assertion, restricted use, service auditor
+ICFR, service organization, user entity, pay rate approval, payroll register, wage expense, reconciliation, control objectives, management assertion, restricted use, service auditor
 
 #### Captions
 
@@ -21,9 +21,9 @@ ICFR, service organization, user entity, payroll register, wage expense, control
 
 #### Steps
 
-- The provider’s payroll register is highlighted. Find payroll processing and its control objectives in the system description.
-- The customer’s ledger is highlighted. Both totals can include the same unauthorized raise, so check the customer’s approval record.
-- The focus returns to the provider. Compare management’s written assertion about the system and control design with the independent auditor’s opinion.
+- Follow the pay raise into the provider’s payroll register. Find payroll processing and its control objectives in the system description.
+- The raise lacks approval, but both books still show $48,600. Check the customer’s approval record.
+- Compare management’s written assertion about the system and control design with the independent auditor’s opinion.
 
 #### Reading
 
@@ -37,7 +37,18 @@ ICFR, service organization, user entity, payroll register, wage expense, control
 #### Visualization
 
 slide-type: concept
-techniques: custom:matched-records
-composition: juxtaposed
+techniques: flow-diagram, big-number
+composition: sequential
 animation: staged-transition
 devices: predict-reveal, highlight
+
+#### Rank
+
+total: 71.2
+scores: thesis 2, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: 5e3378dcbece
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The matched amounts show reconciliation, but the two generic cards omit the shared bad input and the final highlight points to a register while the prompt asks about two unseen statements.
+fix: Flow diagram — “An unapproved rate can reach both books”: send a visibly unsigned rate through the payroll register into the ledger, retaining the same amount at each stop.

@@ -1,9 +1,13 @@
 (() => {
   const TITLE = "SOC-x";
+  const palette = {
+    paper: "#f6f3eb", ink: "#12283d", white: "#fffdf8",
+    blue: "#005fb4", amber: "#955000", paleBlue: "#deedfc", paleGold: "#ffedc6",
+  };
   const css = `
     .slide.sx {
-      --paper:#f6f3eb; --ink:#12283d; --muted:#455667; --rule:#b8bdb9; --surface:#fffdf8;
-      --azure:#005fb4; --amber:#955000; --tone:var(--ink); --tint:#e6e9e9;
+      --paper:${palette.paper}; --ink:${palette.ink}; --muted:#455667; --surface:${palette.white};
+      --azure:${palette.blue}; --amber:${palette.amber}; --tone:var(--ink); --tint:#e6e9e9;
       padding:54px 100px 148px; box-sizing:border-box; color:var(--ink); background:var(--paper);
       display:grid; grid-template-rows:44px 166px 460px 122px 38px; font:450 32px/1.25 var(--sans);
     }
@@ -11,8 +15,8 @@
     .sx :is(h1,h2,p,figure) { margin:0; color:inherit; }
     .sx a { color:var(--azure); text-underline-offset:.18em; text-decoration-thickness:2px; }
     .sx a:focus-visible { outline:4px solid currentColor; outline-offset:5px; }
-    .sx .sx-provider { --tone:var(--azure); --tint:#deedfc; }
-    .sx .sx-local { --tone:var(--amber); --tint:#ffedc6; }
+    .sx .sx-provider { --tone:var(--azure); --tint:${palette.paleBlue}; }
+    .sx .sx-local { --tone:var(--amber); --tint:${palette.paleGold}; }
     .sx-mast,.sx-label,.sx-cite,.sx-seal { font:650 23px/1.3 var(--mono); }
     .sx-mast { display:flex; align-items:flex-start; gap:26px; letter-spacing:.07em; text-transform:uppercase; }
     .sx-mast::before { content:""; width:52px; height:27px; transform:skew(-28deg); margin:0 4px 0 7px;
@@ -23,64 +27,45 @@
     .sx h2.sx-long { font-size:66px; }
     .sx .sx-lead { font-size:34px; color:var(--muted); }
     .sx-art { position:relative; min-width:0; min-height:0; }
-    .sx-label { color:var(--tone); letter-spacing:.035em; text-transform:uppercase; }
-    .sx-name { display:block; font:720 58px/1.1 var(--sans); letter-spacing:-.035em; text-wrap:balance; }
-    .sx .sx-detail { font-size:34px; line-height:1.3; }
-    .sx-item { background:var(--surface); --cr-tween:background-color .25s ease, transform .3s ease; }
-    .sx-item[aria-current="step"] { background:var(--tint); box-shadow:inset 10px 0 var(--tone); }
-    .sx-art [data-wait] { visibility:hidden; }
+    .sx-scene { display:block; width:100%; height:100%; font-family:var(--sans); }
+    .sx-paint { animation:sx-ink .48s ease-out both paused; }
+    @keyframes sx-ink {
+      from { opacity:.55; transform:translateY(12px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+    .sx[data-cr-frame][data-cr-reframe] .sx-paint:has(> .sx-focus) > :not(.sx-focus) { display:none; }
     .sx-note { display:flex; align-items:center; gap:24px; font-size:35px; font-weight:620; text-wrap:pretty; }
     .sx-note:not(:empty)::before { content:"↳"; color:var(--tone); font:700 52px/1 var(--mono); }
     .sx-note span { animation:sx-print .32s ease-out both paused; }
     @keyframes sx-print { from { opacity:.25; transform:translateX(-14px); } }
     .sx-cite { display:flex; gap:36px; font-size:21px; align-items:center; }
 
-    .sx-table { width:100%; height:100%; table-layout:fixed; border-collapse:collapse; text-align:left; }
-    .sx-table :is(th,td) { border-bottom:2px solid var(--rule); padding:7px 26px; }
-    .sx-table thead th { background:var(--ink); color:var(--surface); height:55px; }
-    .sx-table thead th:first-child { width:22%; }
-    .sx-table thead th:nth-child(2) { width:33%; }
-    .sx-table tbody th { color:var(--tone); font-size:34px; }
-    .sx-table td { font-size:30px; }
-    .sx-table td:first-of-type { font-weight:650; }
-
-    .sx-spotlight { display:grid; grid-template-columns:36% 1fr; gap:32px; }
-    .sx-index { display:grid; grid-auto-rows:1fr; }
-    .sx-index .sx-item { display:flex; align-items:center; gap:24px; padding:0 28px; border-bottom:2px solid var(--rule); font-weight:620; }
-    .sx-index .sx-item[aria-current="step"] { transform:translateX(12px); }
-    .sx-excerpt { display:grid; gap:24px; padding:48px 58px; align-content:center;
-      background:var(--tint); border-left:12px solid var(--tone); }
-    .sx-excerpt .sx-name { color:var(--tone); font:700 70px/1.08 var(--display); }
-
-    .sx-records,.sx-finale { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:32px; }
-    .sx-record { display:grid; grid-template-rows:auto 1fr auto; padding:38px 42px 44px;
-      border-top:14px solid var(--tone); box-shadow:0 6px 0 #12283d18; }
-    .sx-record .sx-label { border-bottom:2px dashed var(--rule); padding-bottom:22px; }
-    .sx-record .sx-name { align-self:center; color:var(--tone); }
-    .sx-record[aria-current="step"] { transform:translateY(-12px); }
-    .sx-joined { gap:200px; }
-    .sx-join { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
-    .sx-join::before { content:""; position:absolute; width:200px; border-top:5px solid var(--ink); }
-    .sx-seal { position:relative; padding:17px; border:5px double currentColor; background:var(--surface); }
-    .sx-finale .sx-record { border-top-width:24px; }
-    .sx-finale .sx-seal { color:var(--surface); background:var(--ink); transform:rotate(-6deg); }
-    .sx-finale .sx-join { animation:sx-stamp .48s ease-out both paused; }
-    @keyframes sx-stamp { from { opacity:.1; transform:scale(1.24); } }
-
     .sx-scale { display:grid; grid-auto-rows:1fr; padding:54px 0 28px;
       border-block:2px solid var(--ink); background:var(--surface); }
-    .sx-track { display:grid; grid-template-columns:30% 53% 17%; align-items:center; }
+    .sx-label { color:var(--tone); letter-spacing:.035em; text-transform:uppercase; }
+    .sx-track { display:grid; grid-template-columns:30% 53% 17%; align-items:center;
+      background:var(--surface); --cr-tween:background-color .25s ease; }
+    .sx-track[aria-current="step"] { background:var(--tint); box-shadow:inset 10px 0 var(--tone); }
+    .sx-track[data-wait] { visibility:hidden; }
     .sx-track > div:first-child { padding:0 28px; }
-    .sx-track .sx-name { font-size:36px; line-height:1.18; }
+    .sx-name { font:720 36px/1.18 var(--sans); letter-spacing:-.035em; text-wrap:balance; }
     .sx-track .sx-detail { font:600 25px/1.3 var(--mono); padding-left:32px; color:var(--tone); }
     .sx-rail { position:relative; height:38px; background:#dfe3e3; }
-    .sx-fill { position:absolute; height:100%; background:var(--tone); }
-    .sx-point { transform:translate(-50%) rotate(45deg); width:38px; }
+    .sx-fill { position:absolute; height:100%; background:var(--tone); transform:scaleY(.72);
+      --cr-tween:transform .48s ease-in-out; }
+    .sx-point { translate:-50% 0; rotate:45deg; aspect-ratio:1; transform:scale(.72); }
+    .sx-track[aria-current="step"] .sx-fill { transform:scale(1); }
     .sx-axis,.sx-guide { position:absolute; left:30%; right:17%; top:14px; display:flex; justify-content:space-between; }
     .sx-guide { top:56px; bottom:22px; }
     .sx-needle { position:absolute; inset:0 auto 0 0; border-left:4px dashed var(--ink);
       filter:drop-shadow(2px 0 var(--surface)); --cr-tween:left .46s ease-in-out; }
     .sx-needle:not(:empty) { padding-left:14px; white-space:nowrap; font:650 23px/1.1 var(--mono); }
+    .sx[data-cr-reframe] .sx-scale { padding:0; background:none; border:0; }
+    .sx[data-cr-reframe] :is(.sx-axis,.sx-guide,.sx-track > div:first-child,.sx-seal) { display:none; }
+    .sx[data-cr-reframe] .sx-track { grid-template-columns:40% 18%; justify-content:center; background:none; box-shadow:none; }
+    .sx[data-cr-reframe] .sx-rail { height:76px; }
+    .sx[data-cr-reframe] .sx-fill { transform:none; }
+    .sx[data-cr-reframe] .sx-detail { font-size:44px; }
 
     .sx.sx-cover { grid-template:44px 680px 110px 44px / 1.16fr 1fr; }
     .sx-cover :is(.sx-mast,.sx-note,.sx-cite) { grid-column:1/-1; }
@@ -96,41 +81,64 @@
     .sx-cross { display:grid; place-items:center; }
     .sx-cross::before,.sx-cross::after { content:""; grid-area:1/1; width:78px; height:368px; transform:rotate(40deg); background:var(--surface); }
     .sx-cross::after { transform:rotate(-40deg); background:#f5b53e; }
-    .sx-dossier .sx-seal { position:absolute; bottom:28px; right:30px; background:var(--azure); }
+    .sx-seal { position:absolute; bottom:28px; right:30px; padding:17px; border:5px double currentColor; background:var(--azure); }
     @keyframes sx-file { from { transform:translate(-24px,-18px) rotate(-7deg); } }
     .sx[data-cr-frame]:not(.active) .cr-motion, .motion-off .sx .cr-motion { animation:none; --cr-tween:none; }
   `;
 
-  function kit({ h, stepper, preview }) {
+  function kit({ h, s, stepper, preview }) {
     const div = (cls, ...kids) => h("div", { class: cls }, kids);
     const label = text => h("span", { class: "sx-label" }, text);
-    const copy = row => [h("strong", { class: "sx-name" }, row.title), h("p", { class: "sx-detail" }, row.detail)];
     const tone = row => `sx-${row.tone || "ink"}`;
 
-    function caseFile({ kind = "table", kicker, title, lead, ref, rows = [], columns, join, axis,
-      states = [{}], sources = [], visual, focus, onStep }) {
+    function drawScene(svg, scene, i) {
+      const layer = s("g", { class: "sx-paint cr-motion" });
+      let parent = layer;
+      const add = (tag, attrs, ...kids) => parent.append(s(tag, attrs, ...kids));
+      scene({
+        i, ...palette,
+        box: (x, y, width, height, fill, rx = 0) => add("rect", { x, y, width, height, fill, rx }),
+        line: (x1, y1, x2, y2, stroke, width = 5, dashed = false) =>
+          add("line", { x1, y1, x2, y2, stroke, "stroke-width": width, "stroke-dasharray": dashed ? "14 10" : "none" }),
+        text: (x, y, value, size = 40, fill = palette.ink, anchor = "middle", weight = 700) =>
+          add("text", { x, y, fill, "font-size": size, "text-anchor": anchor, "font-weight": weight }, String(value)),
+        dot: (cx, cy, r, fill) => add("circle", { cx, cy, r, fill }),
+        path: (d, fill, stroke = "none", width = 0) => add("path", { d, fill, stroke, "stroke-width": width }),
+        focus(draw) {
+          const before = parent;
+          parent = s("g", { class: "sx-focus" });
+          before.append(parent);
+          draw();
+          parent = before;
+        },
+      });
+      svg.replaceChildren(layer);
+    }
+
+    // preview() accepts SVG roots, not groups. Measure the emblem only when mounted.
+    function frameScene(svg) {
+      const emblem = svg.querySelector(".sx-paint > .sx-focus:only-of-type");
+      if (!emblem) return preview(svg, "visual");
+      const { x, y, width, height } = emblem.getBBox();
+      const left = Math.max(0, x - 24) / 1720, top = Math.max(0, y - 24) / 460;
+      const right = Math.min(1, (x + width + 24) / 1720), bottom = Math.min(1, (y + height + 24) / 460);
+      preview(svg, "visual", undefined, [left, top, right - left, bottom - top]);
+    }
+
+    function caseFile({ kind, kicker, title, lead, ref, rows = [], axis, scene, sceneLabel,
+      states = [{}], sources = [] }) {
       const cover = kind === "cover";
       const items = [];
-      const item = (tag, row, cls, ...kids) => {
-        const node = h(tag, { class: `sx-item cr-motion ${tone(row)} ${cls}` }, kids);
-        items.push(node);
-        return node;
-      };
-      let excerpt, needle, seal;
+      let svg, needle;
       const art = div("sx-art");
-      if (visual) {
-        art.append(visual);
+      if (scene) {
+        svg = s("svg", { class: "sx-scene", viewBox: "0 0 1720 460", role: "img", "aria-label": sceneLabel || title });
+        art.append(preview(svg, "visual"));
       } else if (cover) {
+        art.setAttribute("role", "img");
+        art.setAttribute("aria-label", `Blue case folder marked X over an amber folder. ${ref || TITLE}`);
         art.append(div("sx-dossier"), div("sx-dossier cr-motion", div("sx-cross"), ref ? div("sx-seal", ref) : null));
-      } else if (kind === "table") {
-        art.append(h("table", { class: "sx-table" },
-          h("thead", {}, h("tr", {}, columns.map(text => h("th", { scope: "col", class: "sx-label" }, text)))),
-          h("tbody", {}, rows.map(r => item("tr", r, "", h("th", { scope: "row" }, r.label),
-            h("td", {}, r.title), h("td", {}, r.detail))))));
-      } else if (kind === "spotlight") {
-        art.classList.add("sx-spotlight");
-        excerpt = div("sx-excerpt");
-        art.append(div("sx-index", rows.map((r, i) => item("div", r, "", label(`0${i + 1}`), r.label))), excerpt);
+        preview(art, "visual", undefined, [.05, .01, .9, .98]);
       } else if (kind === "timeline" || kind === "bars") {
         const bars = kind === "bars";
         const max = bars ? Math.max(...rows.map(r => r.days)) : 100;
@@ -140,21 +148,16 @@
         for (const r of rows) {
           const start = bars ? 0 : r.start;
           const end = bars ? r.days : r.end ?? start;
-          const fill = h("div", { class: `sx-fill${end === start ? " sx-point" : ""}`, "data-cr-chart-mark": "",
+          const fill = h("div", { class: `sx-fill cr-motion${end === start ? " sx-point" : ""}`, "data-cr-chart-mark": "",
             style: { left: `${100 * start / max}%`, width: end === start ? "" : `${100 * (end - start) / max}%` } });
-          art.append(item("div", r, "sx-track", div("", label(r.label), div("sx-name", r.title)),
-            div("sx-rail", fill), div("sx-detail", bars ? `${r.days} days` : r.detail)));
+          const track = div(`sx-track cr-motion ${tone(r)}`, div("", label(r.label), div("sx-name", r.title)),
+            div("sx-rail", fill), div("sx-detail", bars ? `${r.days} days` : r.detail));
+          items.push(track);
+          art.append(track);
         }
         needle = div("sx-needle cr-motion");
         art.append(div("sx-guide", needle));
-      } else {
-        art.classList.add(kind === "finale" ? "sx-finale" : "sx-records");
-        art.append(...rows.map(r => item("article", r, "sx-record", label(r.label), copy(r))));
-        if (join) {
-          art.classList.add("sx-joined");
-          seal = div("sx-join cr-motion", div("sx-seal", join));
-          art.append(seal);
-        }
+        preview(art, "visual", undefined, [.18, 0, .64, 1]);
       }
 
       const heading = h(cover ? "h1" : "h2", {}, title);
@@ -163,34 +166,32 @@
       const el = h("section", { class: `slide sx${cover ? " sx-cover" : ""}` },
         div("sx-mast", h("span", {}, kicker), h("span", {}, cover ? "" : ref || TITLE)),
         div("sx-head", preview(heading, "title"), lead ? h("p", { class: "sx-lead" }, lead) : null),
-        preview(art, "visual", undefined, focus), note, cite);
+        art, note, cite);
+      if (svg) el.addEventListener("cracktro:spatial-frame", () => {
+        if (el.hasAttribute("data-cr-frame")) frameScene(svg);
+      });
 
-      function paint(i, total, meta) {
+      function paint(i) {
         const state = states[i];
-        const picks = [state.pick ?? (excerpt ? 0 : [])].flat();
+        if (svg) drawScene(svg, scene, i);
+        const picks = [state.pick ?? []].flat();
         items.forEach((node, index) => {
           node.setAttribute("aria-current", picks.includes(index) ? "step" : "false");
           node.toggleAttribute("data-wait", i < (rows[index].from || 0));
         });
         const selected = rows[picks[0]];
-        if (excerpt) {
-          excerpt.className = `sx-excerpt ${tone(selected)}`;
-          excerpt.replaceChildren(...copy(selected));
-        }
         if (needle) {
           needle.hidden = state.mark == null;
           needle.style.left = `${state.mark || 0}%`;
           needle.textContent = state.markLabel || "";
         }
-        seal?.toggleAttribute("data-wait", rows.some(row => i < row.from));
         note.className = `sx-note ${tone(selected || {})}`;
         note.replaceChildren(...(state.note ? [h("span", { class: "cr-motion" }, state.note)] : []));
         cite.replaceChildren(...(state.sources ?? sources).map(([text, href]) =>
           h("a", { href, target: "_blank", rel: "noopener noreferrer" }, text, " ↗")));
-        onStep?.(i, state, meta);
       }
       if (states.length === 1) {
-        paint(0, 0, { instant: true });
+        paint(0);
         return { el };
       }
       return { el, stepNav: true, ...stepper(states.length - 1, { el, onStep: paint }) };

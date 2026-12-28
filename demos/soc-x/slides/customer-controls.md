@@ -1,23 +1,23 @@
-### Who required the second pair of eyes? {#customer-controls}
+### A required pull request can skip approval {#customer-controls}
 
 #### Summary
 
-Map each applicable customer responsibility to an owner, then test the local rule and its bypasses.
+Requiring a pull request can still allow zero approvals. Check the minimum and who can bypass it under the rule in force at merge.
 
 #### Keywords
 
-complementary user entity controls, CUECs, GitHub rulesets, protected branches, review dismissal, minimum approvals
+complementary user entity controls, CUECs, GitHub rulesets, protected branches, bypass permissions, minimum approvals
 
 #### Captions
 
 - Does a GitHub report tell me whether our team required an independent reviewer?
 - Look for what the report assumes customers do. Then ask the repository owner how your team meets the applicable responsibilities.
 - Our branch requires a pull request. Isn’t that enough?
-- You can require a pull request without an approving review. Check the approval count and who could skip it, including apps.
+- At zero required approvals, the gate stays open. Raise the minimum to one, then check which roles, teams or apps can go around it.
 
 #### Steps
 
-- A local branch rule illustrates why the reviewer must check the approval count as well as the pull request requirement.
+- Raising the local minimum from zero approvals to one blocks an unreviewed pull request from merging through the normal path.
 - The bypass list identifies eligible roles, teams and apps. Separate evidence establishes whether a bypass occurred.
 
 #### Reading
@@ -31,6 +31,18 @@ complementary user entity controls, CUECs, GitHub rulesets, protected branches, 
 #### Visualization
 
 slide-type: guide
-techniques: table
+techniques: flow-diagram, illustration
 composition: single
 animation: staged-transition
+devices: direct-labels, predict-reveal
+
+#### Rank
+
+total: 77.3
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: d8632f9645f3
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: Color separates the report from local choices, but two identically labeled table rows conceal the practical surprise that a required pull request can allow zero approvals.
+fix: Flow diagram — “Requiring a pull request need not require approval”: send a change through a zero-approval gate, then raise the minimum and expose the separate bypass route.

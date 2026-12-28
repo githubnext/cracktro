@@ -38,3 +38,14 @@ slide-type: diagram
 techniques: timeline
 composition: juxtaposed
 animation: playhead
+
+#### Rank
+
+total: 90.9
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 13ec23c13355
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The diamond versus the full January strip makes design versus operation legible, and the last probe separates coverage from sampling; the extract detects step motion but no qualifying inner chart motion.
+fix: Timeline — “A period does not prove a push was tested”: grow the Type 2 mark across January and move a date-labeled probe to the 25th, leaving the tested status unknown.

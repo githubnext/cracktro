@@ -1,4 +1,4 @@
-### Eight days later {#day-eight}
+### One change, two records to find {#day-eight}
 
 #### Notes
 
@@ -10,7 +10,7 @@ Identifying who pushed a change and who approved it takes separate evidence tied
 
 #### Keywords
 
-GitHub, change #418, day eight, pull request review, commit author, account identity, production release
+GitHub, change #418, day eight, push event, pull request review, commit author, account identity, production release, stale approval
 
 #### Captions
 
@@ -21,8 +21,8 @@ GitHub, change #418, day eight, pull request review, commit author, account iden
 
 #### Steps
 
-- The push question comes into focus. The author on the commit may differ from the account that pushed it.
-- The approval question comes into focus. Check whether a later push changed the revision after review.
+- Follow the push branch from change #418. The author on the commit may differ from the account that pushed it.
+- An approval appears on an earlier revision. If someone pushed again, check whether the reviewer approved what shipped.
 
 #### Reading
 
@@ -35,6 +35,18 @@ GitHub, change #418, day eight, pull request review, commit author, account iden
 #### Visualization
 
 slide-type: concept
-techniques: custom:paired-records
-composition: juxtaposed
+techniques: flow-diagram, timeline
+composition: single
 animation: staged-transition
+devices: predict-reveal, highlight
+
+#### Rank
+
+total: 79
+scores: thesis 2, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: bd7345636144
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The author-versus-pusher and stale-review questions set up a real investigation, but alternating highlights on twin question cards never show what could have changed.
+fix: Timeline — “A push and an approval need separate proof”: draw a branch with an approval stamped on one commit, then extend the branch past the stamp to day eight.

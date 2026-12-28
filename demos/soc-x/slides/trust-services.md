@@ -1,4 +1,4 @@
-### Which promise are you relying on? {#trust-services}
+### Which promises does the opinion cover? {#trust-services}
 
 #### Notes
 
@@ -6,16 +6,16 @@ illustrative
 
 #### Summary
 
-Security provides the common criteria, while the report’s scope determines which additional Trust Services categories the auditor examined.
+The common criteria address Security across all categories. Look for each additional category in the opinion: an available service can still lose an authorized request.
 
 #### Keywords
 
-SOC 2, availability, processing integrity, confidentiality, privacy, personal information, service commitments
+SOC 2, Trust Services Criteria, Security, Availability, Processing integrity, Confidentiality, Privacy, personal information, service commitments
 
 #### Captions
 
 - I can reach the service, and it recognizes my account. Where did my release go?
-- Compare accepted requests with completed releases. A missing request points to a processing question even if the service stayed up.
+- The clock tells us about availability. Look at the missing release in the middle. That raises a processing integrity question. Check whether the opinion covers both.
 - And if the deployment history includes my email, is a permission check enough?
 - It tells us who can look. We still need to know why the service collected your address and how long it keeps it.
 
@@ -37,6 +37,18 @@ SOC 2, availability, processing integrity, confidentiality, privacy, personal in
 #### Visualization
 
 slide-type: concept
-techniques: table
-composition: sequential
+techniques: custom:shared-security-foundation
+composition: juxtaposed
 animation: progressive-reveal
+continuity: The security foundation stays fixed as four release-service examples acquire their category names.
+
+#### Rank
+
+total: 77.3
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: 73ae860342e3
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The missing request and retained email usefully separate neighboring categories, but filling five equal rows makes security look like one more optional choice.
+fix: Small multiples — “Check which promises the opinion includes”: keep a common security gate visible across four release-service scenes, each showing a different additional promise.

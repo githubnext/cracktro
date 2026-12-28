@@ -6,7 +6,7 @@ SOC 3 provides general-use assurance but omits the detailed tests and results th
 
 #### Keywords
 
-distribution, restricted use, intended users, vendor review, change approval, sample exceptions, assurance level
+distribution, restricted use, intended users, vendor review, change approval, sample exceptions, assurance level, detailed test results
 
 #### Captions
 
@@ -17,8 +17,8 @@ distribution, restricted use, intended users, vendor review, change approval, sa
 
 #### Steps
 
-- The restricted SOC 2 Type 2 report is highlighted. It contains detailed tests and results that SOC 3 omits.
-- A third record appears. To identify the approver for a specific change, look up the change identifier, reviewer and time in the approval system.
+- The restricted SOC 2 Type 2 report opens to show the detailed controls, tests and results that SOC 3 omits.
+- An approval receipt appears outside both reports. To identify the approver, look up the change identifier, reviewer and time in the approval system.
 
 #### Reading
 
@@ -31,7 +31,18 @@ distribution, restricted use, intended users, vendor review, change approval, sa
 #### Visualization
 
 slide-type: concept
-techniques: custom:evidence-routing
+techniques: illustration, custom:report-cutaway
 composition: juxtaposed
 animation: progressive-reveal
 devices: predict-reveal, highlight
+
+#### Rank
+
+total: 79
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: 4715b9b2c2ca
+review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+rubric: 3
+ranked: 2026-12-28
+why: The title and captions prevent a dangerous inference from silence, but the stock three-card row gives a local approval the same visual status as two auditor reports.
+fix: Illustration — “SOC 3 leaves out the test results”: fan open two reports to show the test pages present only in SOC 2 Type 2, with the repository receipt outside both.
