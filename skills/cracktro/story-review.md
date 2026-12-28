@@ -43,10 +43,8 @@ Use an independent Editor for `storytelling.md` stage 8 and refreshes rerunning 
 - **Causality**: "because", "led to", "prevented", "saved" require `impact` with `attribution`;
   causal comparisons also need [design justification](statistical-validity.md#what-would-have-happened-instead).
   Otherwise use "after" or remove. Check implied causes too ("so", "as", "since", "once").
-- **Statistical claims**: check [findings](statistical-validity.md#record-the-decision)
-  even for text-only recommendations. Does the headline survive plausible
-  alternatives? If not, show the condition or competing results beside it.
-  A rubric score cannot override a contradiction or missing support.
+- **[Statistical claims](statistical-validity.md#record-the-decision)**, including text-only advice:
+  fragile → show competing results; contradicted or unsupported → withhold regardless of score.
 - **Level check**: never promote activity to outcome or outcome to impact.
 - **Representativeness**: one artifact → label latest/typical/exceptional; selection rule in notes.
 - **Silent read**: steps alone convey thesis without sound or interaction.

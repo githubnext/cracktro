@@ -13,7 +13,6 @@ Require a plan per measured slide. Load only the current plan; check `## Story` 
 | Cite a dataset or method alongside its reproducible measurement | [Bibliography](bibliography.md); keep the refresh plan and check the cited version when refreshing |
 | Proving derived figures | [lean.md](lean.md) and "Formalize refresh math in Lean" below |
 | Analytical queries, including SQL and KQL | [Query intent](adx/query-intent.md): contracts, lineage, synthetic fixtures, mutations and metamorphic tests within source permissions. [CAO](cao-mining.md): named queries only. |
-| Material claims from any source | [Statistical review on refresh](#statistical-review-on-refresh): scope, assumptions and decision changes |
 | ADX/Kusto snapshots | [ADX refresh](adx-refresh.md): compose offline, query via MCP, validate the batch before replacing the snapshot |
 
 ## Log downloads and scratch
@@ -75,7 +74,7 @@ gh aw logs <workflow> --repo "$REPO" -c 10 --json \
   Before reading analytical queries, write one [measurement contract](adx/query-intent.md#first-read)
   per active ID or reference a shared contract. Include diagnostics and controls.
   Keep original intent, rule IDs, provenance and open choices separate from commands and results.
-  [Classify claims and plan applicable checks](#statistical-review-on-refresh) before results.
+  [Classify material claims](#statistical-review-on-refresh) before results.
 - `## 5. Update steps`: numbers, the slide's window label, speaker notes (disclose synthetic data only when
   visualized), the slide's Exception bullet in `content-rules.md`, baselines in the companion Lean file.
 - `## 6. Validation`: `node --check`, a preview screenshot, the content rules, `lean <slide-id>.lean` plus the
@@ -107,28 +106,21 @@ gh aw logs <workflow> --repo "$REPO" -c 10 --json \
 
 ## Statistical review on refresh
 
-Extend existing evidence by claim ID; link shared details rather than copying
-them. For an exact observation a scope and coverage note can suffice.
+Link by claim ID. Exact census count: scope and coverage suffice.
 
-- **§4:** [Claim type and estimand](statistical-validity.md#classify-before-selecting-checks),
-  target, units, baseline, generalization, primary specification and any
-  prespecified alternatives, decision threshold and search family.
-- **§6:** For the current snapshot, record observed population, losses and
-  missingness, observation and independent-unit counts, estimate and applicable
-  uncertainty. Link alternatives, influential groups/assumptions, material
-  counterexamples, [findings and supported wording](statistical-validity.md#record-the-decision).
-- **§7 and Story `reconsider` where present:** state what would change the
-  interpretation. Check for sign reversal, practical threshold crossing, material
-  composition shift, uncertainty too wide for the claim, a changed driving
-  assumption, a contradictory subgroup, or instrumentation or sampling changes.
+- **§4:** [Claim type, estimand, population, units, baseline, scope](statistical-validity.md#classify-before-selecting-checks).
+  Prespecify relevant alternatives, primary analysis, decision threshold and search family.
+- **§6:** Observed population, losses/missingness, observations vs independent
+  units, estimate and uncertainty, alternatives, drivers, counterexamples,
+  [verdicts and supported wording](statistical-validity.md#record-the-decision).
+- **§7 / Story `reconsider`:** sign reversal, threshold crossing, mix shift,
+  excessive uncertainty, changed key assumption, contradictory subgroup,
+  instrumentation or sampling change.
 
-On new data rerun applicable checks before replacing the snapshot. A trigger
-invalidates dependent findings even with identical query text. Follow the
-[existing invalidation rules](adx/query-intent.md#evidence-on-refresh);
-reassess headlines, charts, annotations, recommendations, captions and speaker
-notes together with the ledger. Resolve contradictions or withhold the affected
-claim; keep the last approved snapshot if required validation fails. Live
-overlays never replace reviewed evidence.
+Recheck §6 on fresh data. Trigger → [invalidate dependent findings](adx/query-intent.md#evidence-on-refresh)
+even if query unchanged. Recheck headlines, charts, annotations, recommendations,
+captions, notes and ledger before snapshot replacement. Required validation
+fails → keep last approved snapshot.
 
 ## Choose snapshot or live at design time
 

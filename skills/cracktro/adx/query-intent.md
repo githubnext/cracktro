@@ -78,9 +78,8 @@ Never promote assumptions to requirements.
 | Consumer | Ordered output names and types, order consumed, derived calculations and how to read the result |
 | Evidence | Labelled inputs, independently expected complete rows, applicable result relations, distinguishing mutation, runnable command, assumptions still unverified |
 
-For material claims, [classify the intended inference](../statistical-validity.md#classify-before-selecting-checks)
-here. Distinguish observation grain from independent units. Plan consequential
-alternatives before results; give new query variants their own IDs and checks.
+[Classify material claims](../statistical-validity.md#classify-before-selecting-checks).
+Separate grain from independent units. Prespecify alternatives; give each new analysis query its own ID and contract.
 
 Inventory standalone queries, dashboard views, adaptations, reconciliations and diagnostics, even
 without a slide citation. Compare IDs with contracts, final queries, mutations
@@ -221,8 +220,7 @@ final composition revision. In §6 record or link, per ID:
 - Final supported claim or withheld use, remaining assumptions and limitations,
   affected consumers and any change from the proposed claim.
 
-Link shared [statistical findings](../data-refresh.md#statistical-review-on-refresh)
-by claim ID. Passing all four checks does not establish generalizability.
+Link [statistical findings](../data-refresh.md#statistical-review-on-refresh) by claim ID.
 
 Keep sensitive details only where the source policy permits. On refresh,
 invalidate affected findings and rerun the relevant checks for material changes

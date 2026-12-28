@@ -4,207 +4,161 @@ keywords: statistical validity, analytical robustness, selection bias, Simpson's
 
 # What conclusion survives the evidence?
 
-Correct rows can still tell the wrong story. [Both workloads got worse](statistical-examples.md#a-simpsons-paradox)
-even though the pooled success rate rose. Review **each material claim**, not
-every number. Use the table to load only the checks the design and stakes need.
-No new service, simulator, score or evidence file required.
+[Success rose overall, fell in both workloads](statistical-examples.md#a-simpsons-paradox).
+Review material claims only. Combine applicable rows; scale effort to stakes.
 
 ## Classify before selecting checks
 
-Extend the [measurement contract](adx/query-intent.md#one-contract-per-active-id)
-before looking at results. Reuse its IDs, definitions and provenance. For a
-paper or imported dataset use the same questions in the existing claim record;
-for analysis only, use the permitted report. Disclose prior exposure to results.
-
-Record **claim type(s), target population, observation unit, independent
-sampling or assignment unit and why, estimand** (the quantity sought, including
-weights and horizon), **baseline and scope of generalization**. Distinguish
-what happened from what to do about it. State what difference would matter
-and to whom. Mark unknowns; don't invent a sampling design.
+[Contract first](adx/query-intent.md#first-read). Per claim ID, record:
+`type | target population | observation unit | independent sampling/assignment unit + why | estimand (weights, horizon) | baseline | generalization limits`.
+Papers/imports: use existing claim record. Analysis only: permitted report.
+Flag unknowns and prior exposure to results.
 
 | Claim | Risk → check |
 |---|---|
-| Descriptive observation | Complete census of the stated frame → verify coverage and scope, then stop. No automatic inference. |
-| Population estimate | Unseen members → [selection and bounds](#who-could-be-observed), [design-aware uncertainty](#how-large-and-how-uncertain). |
-| Group comparison | Unequal mix or repeat exposure → [stratify](#what-changed-within-groups) and [check dependence](#dependence-and-precision). |
-| Temporal trend | Changing windows or composition → [align periods and cohorts](#time-and-prediction). |
-| Association | Common causes or influential cases → examine stratified relationships, residuals and [influence](#which-choices-matter). |
-| Prediction | Leakage or drift → [future holdout, baseline and prediction uncertainty](#time-and-prediction). |
-| Causal effect | Nonrandom assignment → [identify the effect](#what-would-have-happened-instead) or report association. |
-| Counterfactual | Unobserved alternative → separate identification from a conditional scenario; vary its assumptions. |
-| Decision or recommendation | Wrong action near a boundary → compare costs, benefits and plausible effects against a justified threshold; [stress-test](#which-choices-matter) the decision. |
+| Descriptive observation | Exact census count → verify coverage and scope. No inference needed. |
+| Population estimate | Undercoverage → [selection, bounds](#who-could-be-observed), [uncertainty](#how-large-and-how-uncertain). |
+| Group comparison | Mix shifts, repeats → [stratify](#what-changed-within-groups), [check dependence](#dependence-and-precision). |
+| Temporal trend | Drift → [align periods and cohorts](#time-and-prediction). |
+| Association | Common causes, outliers → compare strata, residuals and [influence](#which-choices-matter). |
+| Prediction | Leakage → [holdout matching deployment](#time-and-prediction), baseline, prediction interval. |
+| Causal effect | Confounding → [justify identification](#what-would-have-happened-instead) or report association. |
+| Counterfactual | Unobserved alternative → separate identified effect from model scenario. |
+| Decision or recommendation | Borderline benefit → justify threshold against costs; [stress-test action](#which-choices-matter). |
 
-Combine applicable rows. For consequential findings plan the primary analysis,
-[sensitivity checks](#which-choices-matter) and [search limits](#how-was-this-finding-selected) now. For
-queries, keep these out of [blind reconstruction](adx/intent-validation.md#reverse-translation).
-After the existing checks, compare **actual observations** with the assumptions
-before approving copy. A fixture proves neither representativeness nor stability.
+Plan [specifications](#which-choices-matter) and [search limits](#how-was-this-finding-selected)
+before results. Withhold from [blind reconstruction](adx/intent-validation.md#reverse-translation).
+Test assumptions against observations, not fixtures.
 
-Stay within source permissions for every variant. [ADX and SQL](adx/query-intent.md#before-execution):
-authorized bounded read-only requests only; respect ADX demo-only restrictions
-in public repositories. [CAO](cao-mining.md): named queries only. Respect
-[GitHub mining](github-usage-mining.md) caps, paper and dataset licenses,
-suppression and privacy rules. Don't reconstruct hidden cells by differencing,
-or expose private rows, small groups or identifiers in reports or controls.
-Unavailable detail stays unverified.
+Every variant: [authorized bounded read-only access](adx/query-intent.md#before-execution).
+ADX in public repos: demo only. [CAO](cao-mining.md): named queries only.
+Honor [GitHub caps](github-usage-mining.md), licenses and suppression rules.
+No hidden-cell reconstruction by differencing. No sensitive rows, small groups
+or identifiers in reports or controls.
 
 ## Who could be observed?
 
-Trace **target → observable → recorded → eligible → analyzed population**.
-For each transition give the inclusion mechanism, counts in the same units,
-loss and reason by group/period where possible. Mark unknown losses explicitly.
-Compare retained and lost groups on available pre-existing characteristics.
+**Target → observable → recorded → eligible → analyzed population.**
+Per transition: inclusion rule, counts and losses by group/period, reason
+or unknown. Compare retained vs lost on pre-existing traits.
 
-- Who opts in? Check selection, self-selection, survivorship, nonresponse
-  and missing-not-at-random outcomes. Do inactive or deleted entities disappear?
-  Can prolific entities enter repeatedly or get more opportunities to succeed?
-- Who enters late (left truncation), or hasn't finished by cutoff (right
-  censoring)? Check incomplete retention windows, reporting and ingestion lag,
-  instrumentation or collection-policy changes and population turnover.
-- **Unavailable is not negative.** Separate a recorded failure from no signal
-  and no opportunity. For known eligible binary outcomes bound missing cases
-  both ways; justify any tighter assumptions. Don't count unfinished cases as
-  failures by default. If transport to the target is unsupported, name the
-  narrower population visibly. See [surviving repositories](statistical-examples.md#b-survivorship-bias).
+- Selection: opt-in, [survivorship](statistical-examples.md#b-survivorship-bias),
+  nonresponse, missing-not-at-random outcomes, deleted/inactive entities,
+  repeat entries, unequal opportunities, turnover.
+- Timing: left truncation, right censoring, incomplete retention windows,
+  reporting/ingestion lag, instrumentation or collection-policy changes.
+- Missing ≠ failed ≠ no opportunity. Known eligible binary outcomes:
+  bound missing cases both ways; justify tighter bounds. Can't generalize?
+  Name the narrower population on slide.
 
 ## What changed within groups?
 
-For a material aggregate comparison, name plausible drivers of **both**
-exposure and outcome: repository, organization, team, workload, language,
-maturity, task complexity, project size or period. Check support in each
-cell. Avoid conditioning on colliders or post-treatment variables; finer
-breakdowns aren't automatically less biased.
+Stratify on plausible drivers of **both** exposure and outcome: repository,
+organization, team, workload, language, maturity, complexity, size, period.
+Avoid colliders and post-treatment adjustment. Sparse cells? Flag them.
+Absent rate ≠ zero.
 
-Compare pooled totals with within-group estimates and group shares. Where
-meaningful, apply the **same justified reference shares** to each period's
-group rates and sum. Compare observation vs equal-group weights and matched
-or stable cohorts. Show the change at fixed mix alongside the pooled change;
-with baseline shares, the remainder reflects reweighting at final rates.
-Flag reversals (Simpson's paradox), attenuation, sparse or absent cells and
-mix-driven gains. Don't impute an absent rate as zero. Keep the original
-estimand; label a typical group or common mix as a different question.
+Compare pooled vs within-group rates and shares. With common support,
+standardize to one justified mix. With baseline shares, pooled change minus fixed-mix
+change gives the mix contribution at final rates. Flag attenuation or
+reversal (Simpson's paradox). Compare equal-group vs observation weights,
+matched or stable cohorts. Label changed estimands; don't replace the original.
 
 ## Dependence and precision
 
-Report **observations and independent units**, by arm where relevant.
-Jobs share runs, runs share repositories, PRs share developers, users repeat,
-windows overlap and incidents hit many workloads. Identify nesting, crossed
-clusters, pairs and temporal autocorrelation. Count at the level of independent
-variation relevant to the claim; cluster count isn't automatically effective
-sample size. Millions of events can be [pseudoreplication](statistical-examples.md#c-pseudoreplication).
+Report **observations and independent units** per arm. Check jobs → runs →
+repositories, PRs per developer, repeated users, shared incidents, overlapping
+windows and autocorrelation. [Event count](statistical-examples.md#c-pseudoreplication)
+and cluster count needn't equal effective sample size.
 
-Analyze paired changes together. If justified, aggregate to independent units
-(check weighting), use cluster-aware errors, resample whole independent
-clusters or contiguous time blocks of justified length, or fit a supported
-hierarchical model. Preserve the design through transformations and resampling.
-If independence, sufficient replication or a suitable method is missing,
-restrict the finding to description. No universal minimum sample size.
+Preserve pairs. Match design: aggregate to independent units (check weights),
+cluster-aware errors, whole-cluster bootstrap, contiguous block bootstrap
+(justify length) or hierarchical model. Insufficient replication or dependence
+unaccounted for → descriptive only. No universal minimum n.
 
 ## How large and how uncertain?
 
-For inference give the effect, units, interval type, level, method and
-assumptions. Choose a confidence or credible interval for the contrast, not
-just separate arm intervals. Show absolute and relative effects where useful:
-20% to 30% is +10 percentage points (risk difference), +50% relative
-(risk ratio 1.5). Avoid ratios over zero. For tails, compare like quantiles.
-For a future observation use prediction uncertainty.
+Inference: effect + confidence or credible interval **for the contrast**,
+units, level, method, assumptions. 20% → 30%: risk difference +10 percentage
+points (pp), relative change +50%, risk ratio 1.5. Tails: compare like quantiles.
 
-Separate sampling variability from measurement error, model uncertainty,
-Monte Carlo error, numerical or query approximation and systematic bias.
-More draws reduce simulation noise, not selection bias. Propagate joint
-uncertainty through derived quantities (e.g. recompute the entire ratio in
-each paired resample), rounding, chart bounds and decisions.
+Separate sampling, measurement, model, Monte Carlo and approximation errors
+from systematic bias. Preserve covariance through derivations (recompute
+ratios per paired resample); carry bounds into charts and decisions.
 
-Compare the interval with the minimum practically important effect. A
-detectable shift may be immaterial. Don't use an automatic p-value cutoff
-or read non-rejection as equivalence. Prespecify and justify margins:
-equivalence needs evidence inside both bounds (e.g. two one-sided tests);
-non-inferiority needs the appropriate one-sided bound excluding unacceptable
-harm. If meaningful harm and benefit remain plausible, say so.
+Compare interval to minimum practical effect, not an automatic p-value cutoff.
+Detectable ≠ useful. Non-rejection ≠ equivalence. Justify margins up front:
+equivalence needs both bounds met (e.g. two one-sided tests); non-inferiority
+needs a one-sided bound excluding unacceptable harm.
 
 ## Which choices matter?
 
-For consequential findings run a bounded multiverse analysis. **Before
-inspecting alternative results**, fix a primary specification and a small
-set of defensible alternatives. Choose the forks likely to change the
-action, their plausible limits and what
-counts as a small change. Include interactions only when jointly credible;
-don't cross incompatible assumptions or stop at a favorable answer.
+Consequential finding → bounded multiverse. **Before inspecting alternatives**,
+fix primary specification, plausible ranges and smallest meaningful increments.
+Run all chosen variants. Combine only compatible assumptions.
 
-- Consider window length/alignment, baseline, cohort maturity, eligibility,
-  deduplication, missing values, outliers, aggregation, weighting, dominant
-  entities, thresholds, lags and model specification.
-- For influence, measure contributor concentration; leave out each group or
-  period in turn or use jackknife influence. Compare mean, median, trimmed
-  estimates, quantiles, tails and robust scale (e.g. median absolute deviation).
-  For fitted models inspect leverage **and** deletion influence. Does the
-  enterprise gain disappear without one repository? Keep legitimate extremes
-  in view; justify removal, trimming or winsorization and show the original.
-- For **each** specification including the primary, record:
-  `change + rationale | same estimand or nearby question | population n / independent n | effect + applicable uncertainty | direction | decision and change`.
-  Keep changed targets separate from the same-estimand range.
+- Forks: window length/alignment, baseline, cohort maturity, eligibility,
+  deduplication, missingness, outliers, aggregation, weights, dominant
+  contributors, thresholds, lags, model.
+- Influence: contributor concentration, leave-one-group/period-out, jackknife,
+  mean vs median, trimmed estimates, quantiles, tails, median absolute deviation.
+  Fitted models: leverage **and** deletion influence. Preserve legitimate
+  extremes; justify removal, trimming or winsorization and show originals.
 
-Report the range, reversals, practical threshold crossings and which groups
-or assumptions drive them. Find the [smallest reasonable change](statistical-examples.md#d-sensitivity-reversal)
-that flips the headline or action, or state the tested limits within which
-none did. A specification range isn't a confidence interval; the fraction
-favorable isn't a probability of correctness.
+Per specification, including primary:
+`change + rationale | same estimand or nearby question | population n / independent n | effect + applicable uncertainty | direction | decision change`.
+
+Report same-estimand range, reversals, threshold crossings, drivers and
+[smallest change that flips the action](statistical-examples.md#d-sensitivity-reversal)
+or tested limits if none. Range ≠ confidence interval. Fraction favorable
+≠ probability of correctness.
 
 ## How was this finding selected?
 
-Record the search family across agents, retries and adaptive query refinements:
-metrics, repositories, cohorts, windows, thresholds, segmentations, models
-and candidate headlines tried. Include material negative and contradictory
-findings. Unknown search history limits confirmation.
+Log search across agents, retries and adaptive queries: metrics, repositories,
+cohorts, windows, thresholds, segments, models, headlines. Include material
+negative and contradictory results. Unknown search history limits confirmation.
 
-Separate exploration from prespecified primary outcomes. Freeze the chosen
-analysis before untouched validation or independent replication. For planned
-families choose family-wise error control when even one false positive matters,
-or false discovery rate control for screening, checking dependence assumptions.
-Repeated looks need a justified sequential design, not repeated fixed-sample
-tests. An exploratory winner isn't confirmed by rerunning it on the same data.
+Prespecify primary outcomes. Exploratory winner → freeze analysis before
+untouched holdout or independent replication. One false positive costly →
+family-wise error control. Screening → false discovery rate control. Check
+dependence assumptions. Repeated looks → sequential design.
 
 ## What would have happened instead?
 
-For explanations or interventions specify treatment versions, comparator,
-outcome, timing, target causal effect and assignment mechanism. Sketch the
-data-generating process where helpful: `difficulty → adoption`, `difficulty →
-failure`, `adoption → review → failure`. Identify confounders, mediators,
-colliders, selection, spillovers and interference. Justify identification
-for **this design**: e.g. randomization at the right unit and follow-up, or
-consistency, conditional exchangeability and overlap for adjustment. For
-difference-in-differences justify parallel untreated trends, not just similar
-pre-trends.
+Specify treatment, comparator, outcome, timing, target effect and assignment.
+Map confounders (`adoption ← difficulty → failure`), mediators, colliders,
+selection, spillovers and interference.
 
-Challenge reverse causality, regression to the mean, concurrent interventions,
-seasonality, workload changes, differential adoption and population turnover.
-Where applicable check placebo dates/outcomes, negative controls, pre-intervention
-trends and alternative comparison groups. Passing diagnostics doesn't prove
-identification. Without it, [downgrade to association](statistical-examples.md#e-unsupported-causality).
-Label simulated counterfactuals **conditional on** the stated mechanisms,
-inputs and shared-noise assumptions, not empirical intervention effects.
+Justify identification: randomization unit and follow-up; adjustment requires
+consistency, conditional exchangeability and overlap; difference-in-differences
+requires parallel untreated trends, not just similar pre-trends.
+
+Rivals: reverse causality, regression to mean, concurrent interventions,
+seasonality, workload changes, differential adoption, turnover. Probe placebo
+dates/outcomes, negative controls, pre-trends and alternative comparators.
+No identification → [association only](statistical-examples.md#e-unsupported-causality).
+Simulated counterfactuals: state mechanisms, inputs and shared-noise assumptions;
+label scenarios, not empirical effects.
 
 ## Time and prediction
 
-Compare complete periods with equivalent follow-up and calendar exposure.
-Check seasonality, holidays, partial periods, reporting lag, structural breaks,
-instrumentation, autocorrelation and population or baseline drift. Separate
-regimes when measures stop being comparable.
+Align follow-up and calendar exposure. Check seasonality, partial periods,
+reporting lag, structural breaks, instrumentation, autocorrelation and
+population/baseline drift. Split incomparable regimes.
 
-For forecasts specify issue time, horizon and loss. Validate chronologically;
-where feasible roll the origin forward and refit using only information
-available then, including preprocessing and labels. Guard against leakage
-from overlapping outcomes and revised data. Compare out-of-sample errors
-at each horizon against a justified simple baseline (last value or same
-season). Show prediction intervals and check coverage where possible. Name
-extrapolation beyond observed conditions. Historical fit isn't predictive skill.
+Hold out the deployment unit (e.g. whole repositories for unseen repositories).
+Forecasts: validate chronologically, preferably rolling origin. At each cutoff
+refit preprocessing and model using only then-available data and labels.
+Check leakage from overlapping outcomes and revisions. Compare holdout loss
+per horizon against a justified baseline (last value or same season). Report
+prediction intervals, coverage where estimable and extrapolation limits.
 
 ## Record the decision
 
-In [refresh §6](data-refresh.md) reference §4 and the snapshot. For **population
-validity, uncertainty, sensitivity and causal justification separately**,
-give a finding with evidence or `N/A` with reason. Record the resulting
-interpretation, not a composite score:
+[Refresh §6](data-refresh.md#statistical-review-on-refresh): cite §4 and snapshot.
+Rate **population validity, uncertainty, sensitivity and causal justification
+separately** with evidence or `N/A` + reason. No composite score.
 
 | Finding | Publication decision |
 |---|---|
@@ -214,39 +168,32 @@ interpretation, not a composite score:
 | Contradicted | Block the affected claim and correct its consumers. |
 | Unverified | Analysis unavailable or not run; name the gap, withhold dependent assertions. |
 
-Keep independently supported descriptions when stronger claims fail. For
-example: `A / population: both periods complete; sampling uncertainty: N/A
-(census); sensitivity: pooled +30 pp vs fixed mix −10 pp; causality: N/A
-(descriptive); within-workload gain contradicted; show mix; revisit on
-workload reclassification`. Carry the decision through
-[editorial review](story-review.md), not just a footnote.
+Preserve valid descriptions. [Example A](statistical-examples.md#a-simpsons-paradox):
+`complete census; sampling N/A; pooled +30 pp supported; fixed mix −10 pp;
+within-workload gain contradicted; causality N/A (description); show mix;
+revisit on workload reclassification`.
 
 ## Show the turning point
 
-Put qualifications that change the takeaway **beside the claim**, including
-in static and reading views. Not only in notes, hover or a later step.
-Use [plot](visualizations/plot.md#uncertainty-and-grouping) for supplied
-confidence or prediction bands, distributions and shared-scale small multiples
-of stratified outcomes and cohort composition. Label what the bounds cover.
-Plot ordered sensitivity curves against a decision line, or rank specifications
-as points keyed to assumptions. Show deletion effects as influence diagnostics.
-[Decision](visualizations/decision.md#alternative-one-way-sensitivity) compares
-one-at-a-time scenario endpoints, not confidence limits or interactions.
+Decision-changing caveat **beside the claim**, including static and reading views.
 
-When useful let readers change the baseline, exclude the largest repository,
-hold cohort mix fixed or vary missing outcomes to find the tipping point.
-Show the assumption, denominator, effect and revised recommendation together.
-Start at the primary result, permit reset and keep the reversal visible without
-interaction. Prefer a few reviewed alternatives to a simulator for routine review.
+- [Plot](visualizations/plot.md#uncertainty-and-grouping): supplied confidence
+  or prediction bands, distributions, shared-scale small multiples by cohort
+  with mix shares. Label bounds.
+- Sensitivity curve + decision line; specification curve keyed to assumptions;
+  deletion effects by group. [Decision](visualizations/decision.md#alternative-one-way-sensitivity):
+  one-factor endpoints, not confidence limits or interactions.
+- Controls: switch baseline, drop largest repository, fix mix or vary missing
+  outcomes. Update denominator, effect and recommendation together. Reset to
+  primary; show reversal without interaction.
 
 ## Optional simulation
 
-Use [existing workers](simulator-statistics.md) only when the model fits.
-Follow the [shared lifecycle](sim/statistical-architecture.md): reviewed model
-files, data-only inputs, fixed seed, bounded batches and steps, deadlines,
-`cancel()` and close on exit. Record permitted config, seed, version, completed
-step and `state.report`; verify replay with `reset` or `seek`. Don't use
-partial runs or treat synthetic trials as new observed units.
+Prefer reviewed alternatives for routine checks. [Workers](simulator-statistics.md):
+[shared lifecycle](sim/statistical-architecture.md), reviewed model files,
+data-only inputs, bounded batches/steps, deadlines, `cancel()` and close on exit.
+Log permitted config, fixed seed, version, completed step and `state.report`;
+replay via `reset` or `seek`. No partial runs. Trials ≠ observed units.
 
 | Worker | Good use and limit |
 |---|---|

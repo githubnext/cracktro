@@ -21,9 +21,8 @@ Record every measurement query in `refresh/<slug>.md` (`data-refresh.md`); drop 
 ## Select, then collect
 
 - `intent.questions[]` → 2–6 specific signals (review acceptance, hand-off latency).
-- [Classify material claims](statistical-validity.md#classify-before-selecting-checks)
-  before selecting checks. For analytical queries [record the contract first](adx/query-intent.md#first-read),
-  then reuse authorized `refresh/<slug>.md` baselines, `inventory.json` and `.cracktro-work/raw/`.
+- Analysis: [contract](adx/query-intent.md#first-read) and [claim type](statistical-validity.md#classify-before-selecting-checks)
+  before reusing authorized `refresh/<slug>.md` baselines, `inventory.json` or `.cracktro-work/raw/`.
 
 | Source | Command (read-only) | Use for |
 |---|---|---|
@@ -69,9 +68,8 @@ Record every measurement query in `refresh/<slug>.md` (`data-refresh.md`); drop 
 
 - **Required:** `id`, `level`, `claim`, `source`. Counts → `window`, `snapshot`.
   Small n, cap, fuzzy filter or partial attribution → `uncertainty`.
-- Use the interpretation supported in [refresh §6](data-refresh.md#statistical-review-on-refresh).
-  Carry material sensitivity into `uncertainty` and `narrative.limits`; attribution
-  alone doesn't identify a causal effect.
+- [Refresh §6](data-refresh.md#statistical-review-on-refresh) → `claim`;
+  material sensitivity → `uncertainty` and `narrative.limits`.
 - **No results:** query in `source`, `"value": "unknown"` (never 0), window and qualifying criteria.
 - **Derived:** totals/rates cite `derived_from: [ids]` and span input windows. Prove formula and arithmetic in Lean (not source counts); check proof and reconcile claim, statement and code (`lean.md` "Review intent, Lean and code"). Optional `proof`: filename.
 - **Agent-declared:** mark `report_incomplete`, noop messages and other self-reports in `uncertainty`. Before claiming a crash classify with `gh run view <run> -R "$REPO" --log-failed` or `gh aw audit`.

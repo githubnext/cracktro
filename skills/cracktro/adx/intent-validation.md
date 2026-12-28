@@ -92,10 +92,8 @@ similarity proves equivalence. [Contradictions block claims](query-intent.md#dec
 | Calculations → visualization | Check marks, labels, units, legends and annotations per view. Estimate ≠ exact count. |
 | Visualization → narrative | Headline, captions, speaker notes, narration: per-repo ≠ org-wide; association ≠ causation; trend ≠ forecast. |
 
-After matching intent, [review statistical validity](../statistical-validity.md)
-at the claim level. A correct answer to the pooled question can hide
-[declines in every workload](../statistical-examples.md#a-simpsons-paradox).
-Keep the query verdict separate from the publication decision.
+After intent matches, [review the claim separately](../statistical-validity.md):
+a verified pooled gain can hide [declines in every workload](../statistical-examples.md#a-simpsons-paradox).
 
 ## Reviewer prompt
 
@@ -109,8 +107,7 @@ Use **after** reconstruction and comparison, before publication:
 > 5. What alternative denominator could reverse the conclusion?
 > 6. What is the smallest counterexample to the stated claim?
 > 7. Is the final headline stronger than the available evidence?
-> 8. Which plausible mix, missing outcomes or dependence could change the decision?
->    Check the relevant evidence, not just hypothetical objections.
+> 8. Which mix, missing outcomes or dependence could flip the decision?
 >
 > Cite specific discrepancies, evidence and counterexamples. Report gaps.
 > Confidence, consensus and plausible results don't count as evidence.

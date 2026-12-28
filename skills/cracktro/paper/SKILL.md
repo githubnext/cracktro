@@ -16,11 +16,9 @@ Deck → pin audience prerequisites, one observable transfer goal, publication
 rights, scope, [budget](../optimize/SKILL.md) before dispatch.
 Private artifacts outside served tree. Return handles/blockers.
 
-For draft and full talks, [review material statistical claims](../statistical-validity.md)
-in the existing claim map. Cite methods and results for sampling, independent
-units, uncertainty and applicable sensitivity or identification checks.
-Separate what the authors report from what the design supports. Unavailable
-analyses stay unverified; a synthetic illustration isn't replication.
+Claim map: separate reported results from [supported inferences](../statistical-validity.md).
+Cite sampling, independent units, uncertainty, sensitivity and identification
+where relevant. Unavailable checks → unverified.
 
 Choose the scope before scaffolding. **Short playable draft:** when the user
 asks for a minimal preview rather than an assessment-ready deck, use this

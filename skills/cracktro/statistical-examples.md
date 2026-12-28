@@ -4,19 +4,13 @@ keywords: statistical examples, workflow success, Simpson's paradox, survivorshi
 
 # Five headlines to challenge
 
-**Synthetic only.** These are invented counts and specified models, not
-empirical evidence about GitHub. Apply the [claim review](statistical-validity.md)
-to the question above each calculation. From the repository root, replay
-the tables offline with `node --test skills/cracktro/statistical-validity.test.mjs`.
-The test uses Node's in-memory SQLite for A and direct calculations for B–E.
+**Synthetic [claim reviews](statistical-validity.md), not telemetry.**
+Offline replay: `node --test skills/cracktro/statistical-validity.test.mjs`.
 
 ## A: Simpson's paradox
 
-Did the share of successful workflow executions rise across all recorded
-traffic? Contract `traffic`: two complete periods, one observation per
-execution, no missing outcomes. Count each equally, including
-retries. The two workloads are exhaustive and disjoint. Compare After with
-Before, not future reliability or a typical workload.
+Contract `traffic`: did pooled workflow success rise? Two complete periods,
+disjoint workloads, no missing outcomes. Equal weight per execution, retries included.
 
 | Period | Workload | Successes | Total |
 |---|---|---:|---:|
@@ -25,22 +19,15 @@ Before, not future reliability or a typical workload.
 | After | Easy | 72 | 90 |
 | After | Hard | 3 | 10 |
 
-**Independent expectations.** Before: 9 + 36 = 45 of 100; After: 72 + 3 =
-75 of 100. Summing counts weights executions equally. Giving each workload
-half the weight instead gives (90 + 40)/2 = 65% and (80 + 30)/2 = 55%.
-These are different questions.
+**Expected:** 9 + 36 = 45 of 100 → 72 + 3 = 75 of 100.
+Equal workload weights answer a different question:
+(90 + 40)/2 = 65% → (80 + 30)/2 = 55%.
 
-**Why the original passes.** The fixture stores the four disjoint cells
-above. The [test](statistical-validity.test.mjs) prepares the complete
-read-only SQLite query against that local schema. Reconstruction: group by
-period, sum successes and totals separately, return both periods, no filters
-or joins. That covers every requested observation with no extras. The output
-feeds a percentage with a positive denominator. Compare full rows; substituting
-successes for the denominator gives 45/45 and 75/75, caught. Doubling the
-traffic in every cell doubles both counts without moving either rate.
-The question, contract, query, arithmetic and literal headline **“Overall
-workflow success rose from 45% to 75%”** agree. This is a worked intent
-comparison, not a claim of independent blind review.
+**[SQLite fixture](statistical-validity.test.mjs), in memory.** Reconstruction
+(self-review): sum successes and totals by period, no joins or filters.
+All executions counted once. Full rows match. Denominator mutation caught
+(45/45, 75/75). Double each cell → counts double, rates unchanged.
+Intent and arithmetic pass: **“Overall workflow success rose from 45% to 75%.”**
 
 Optional [Lean](lean.md) replay of the original headline (`lean --stdin`):
 
@@ -58,37 +45,32 @@ theorem traffic :
   decide
 ```
 
-**Why change it anyway?** Easy traffic grew from 10% to 90%. At the original
-mix, After would be 10% × 80% + 90% × 30% = 35%: a 10 percentage point
-decline within workloads offset by 40 points from mix. No sampling interval
-is needed for this census. A within-workload gain is **contradicted**, not
-just uncertain. Keep the pooled result but lead with **“Overall success rose
-45% → 75% as work shifted to Easy; both workloads fell 10 points.”** Show
-Easy 90% → 80% and Hard 40% → 30% alongside the traffic shares.
+**Within-workload improvement contradicted.** Easy 90% → 80%, Hard 40% → 30%.
+At original mix: 10% × 80% + 90% × 30% = 35%. Within −10 percentage
+points (pp), mix +40 pp. Easy share rose from 10% to 90%.
+
+**Rewrite:** “Overall success rose from 45% to 75% as work shifted to Easy.
+Both workloads fell 10 points.”
 
 ## B: Survivorship bias
 
-Did the original six repositories improve? One scheduled binary check per
-repository per period. The two that failed
-initially stop reporting; their next outcomes exist but are unavailable.
+One binary check per repository per period. Both failing repositories stop
+reporting; their next checks ran but outcomes are unknown.
 
 | Cohort | Repositories | Before passes | After passes |
 |---|---:|---:|---:|
 | Still reporting | 4 | 4 | 3 |
 | Lost | 2 | 0 | ? |
 
-Changing denominators gives 4/6 → 3/4 (66.7% → 75%). The same four survivors
-fell from 4/4 to 3/4. For the original cohort, the two missing checks can
-contribute zero, one or two passes: 3/6 to 5/6 (50%–83.3%), including no
-change at 4/6. These are bounds, not confidence limits or imputed failures.
+Observed: 4/6 → 3/4 (66.7% → 75%). Survivors: 4/4 → 3/4.
+Original six: 0–2 missing passes → 3/6 to 5/6 (50%–83.3%), including
+no change at 4/6. Bounds, not confidence limits.
+
 **“Survivors declined; the original cohort's direction is inconclusive.”**
-Revisit when the missing outcomes arrive.
 
 ## C: Pseudoreplication
 
-How much would the observed success rate vary across repeated samples?
-In this model each independent repository draws one fair binary outcome.
-All executions in that repository share it. One realization:
+One independent fair coin toss per repository. All its executions share the result.
 
 | Repository | Successes | Executions |
 |---|---:|---:|
@@ -97,22 +79,17 @@ All executions in that repository share it. One realization:
 | East | 0 | 100 |
 | West | 0 | 100 |
 
-For 200/400 successes, treating 400 rows as independent suggests a
-standard error of 0.5/√400 = 0.025. With four independent draws it is
-0.5/√4 = 0.25. Check by enumerating the 16 equally likely repository
-outcomes: success counts 0 through 4 have multiplicities 1, 4, 6, 4, 1.
-Duplicating executions doesn't narrow that distribution. **“Half of four
-repositories passed”**, not a precise fleet estimate from 400 independent
-trials. This tenfold error is model-specific, not a general adjustment.
+200/400 successes. Naive standard error: 0.5/√400 = 0.025. Actual under
+this model: 0.5/√4 = 0.25. Enumerate 16 equally likely outcomes: 0–4
+passing repositories occur 1, 4, 6, 4, 1 times. Repeating rows changes none.
+
+**“Half of four repositories passed.”**
 
 ## D: Sensitivity reversal
 
-Defer investigation only if this week's success rate beats the usual
-pre-change rate by at least 3 percentage points (an
-invented operational tolerance). Before comparing results, choose the most
-recent full week for recency, then extend one full week at a time through
-the three comparable weeks since instrumentation changed. Assume a stable
-underlying baseline; if not, report separate historical comparisons.
+Rule: defer investigation only for a gain ≥3 pp. Week 0 = latest complete
+week. Prespecify week 1 for recency; extend by whole weeks back to the
+instrumentation change. Assume stable baseline; otherwise compare distinct windows.
 
 | Weeks ago | Successes | Total |
 |---|---:|---:|
@@ -121,16 +98,15 @@ underlying baseline; if not, report separate historical comparisons.
 | 2 | 66 | 100 |
 | 3 | 78 | 100 |
 
-Against 60/100 the gain is +5 points: defer. Against 126/200 = 63% it's
-+2: investigate. Against 204/300 = 68% it's −3: investigate. **One extra
-week** is the smallest allowed change that flips the action; two flip the
-sign. **“The gain clears our threshold only against last week.”** These
-are exact window contrasts, not uncertainty bounds for a future week.
+- Week 1: 60/100 → +5 pp. Defer.
+- Weeks 1–2: 126/200 = 63% → +2 pp. Investigate.
+- Weeks 1–3: 204/300 = 68% → −3 pp. Investigate.
+
+**“One extra baseline week flips the decision; two reverse the gain.”**
 
 ## E: Unsupported causality
 
-Does policy adoption reduce team success? Each team contributes one
-check. Workload difficulty was measured before adoption.
+One check per team. Difficulty measured before policy adoption.
 
 | Policy | Workload | Successes | Teams |
 |---|---|---:|---:|
@@ -139,11 +115,9 @@ check. Workload difficulty was measured before adoption.
 | Not adopted | Easy | 72 | 80 |
 | Not adopted | Hard | 8 | 20 |
 
-Adoption is 80% among Hard teams but 20% among Easy. Adopters succeed
-50/100 versus 80/100 for non-adopters. Yet both groups succeed at 90%
-on Easy and 40% on Hard, or 65% at equal mix. `Difficulty → adoption` and
-`difficulty → success` can explain the gap with no policy effect. Unmeasured
-staffing differences could also mask benefit or harm. No random assignment
-or justification that difficulty alone suffices. **“Adopters had harder
-work and lower pooled success; the policy effect is unverified.”** Neither
-the pooled gap nor equal conditional rates establish the causal effect.
+Adoption: Hard 80%, Easy 20%. Success: adopters 50/100 vs others 80/100.
+Both groups: Easy 90%, Hard 40%, equal mix 65%.
+`Adoption ← difficulty → success` explains the gap without a policy effect.
+Unmeasured staffing could mask benefit or harm.
+
+**“Adopters had harder work and lower pooled success; the policy effect is unverified.”**

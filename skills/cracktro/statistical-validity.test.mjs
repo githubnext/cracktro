@@ -66,7 +66,9 @@ test("C: repeating each repository outcome 100 times leaves the sampling spread 
 });
 
 test("D: extending the baseline by one week changes the decision before the sign reverses", () => {
-  const [[, now, n], ...weeks] = table("D").map(row => row.map(Number));
+  const periods = table("D").map(row => row.map(Number)).sort(([a], [b]) => a - b);
+  assert.deepEqual(periods.map(([week]) => week), [0, 1, 2, 3]);
+  const [[, now, n], ...weeks] = periods;
   let successes = 0, total = 0;
   const gains = weeks.map(([, passed, runs]) => {
     successes += passed;
