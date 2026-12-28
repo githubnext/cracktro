@@ -361,7 +361,8 @@ const CracktroSpatial = (function () {
     .cr-spatial-mat:empty::before { content: attr(data-folio); position: absolute; bottom: 100%; left: 0;
       background: var(--stroke); color: var(--paper); padding: .1em .52em; font: 800 var(--folio)/1 var(--mono, monospace); }
     .cr-spatial-mat:has(.cr-spatial-preview) { box-shadow: 0 0 0 5px color-mix(in srgb, var(--stroke) 25%, var(--paper)); }
-    .cr-spatial-mat:has([aria-current="true"]) { box-shadow: 0 0 0 9px var(--stroke); }
+    .cr-spatial-mat:has([aria-current="true"]) {
+      box-shadow: 0 0 0 5px var(--paper), 0 0 0 19px var(--stroke), 0 0 0 23px var(--paper); }
     .cr-spatial-preview { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0;
       border: 0; cursor: pointer; pointer-events: auto; overflow: hidden; background: transparent; }
     .cr-spatial-preview:is(:hover,:focus-visible)::after { content: ""; position: absolute; inset: 0;
@@ -731,7 +732,7 @@ const CracktroSpatial = (function () {
       const tracking = !cut && !overview && !stage.hasAttribute("data-overview") &&
         (active !== next || next.beats.has(step));
       // A hidden viewer can still receive the next key before the browser blurs it.
-      const followFocus = overview && (!stage.hasAttribute("data-overview") || active?.spread !== next.spread) &&
+      const followFocus = overview && (!stage.hasAttribute("data-overview") || active !== next) &&
         (stage.contains(document.activeElement) || stage.previousElementSibling?.matches(":is(.cg-screen, .cr-repotown-backdrop):focus-within"));
       stage.toggleAttribute("data-overview", overview);
       const owner = slides[current.index].el;
@@ -750,6 +751,7 @@ const CracktroSpatial = (function () {
           entry.el.inert = true;
           delete entry.el.dataset.crPanel;
           entry.mat.inert = true;
+          entry.mat.firstChild?.setAttribute("aria-current", "false");
           paths.set(p, { from: entry.position, to: { ...shifted(entry.cell, -1), sizeY: entry.cell.sizeY ?? entry.cell.size, live: 0 }, leaving: true });
         }
       }

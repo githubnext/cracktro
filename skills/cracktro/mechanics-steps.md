@@ -10,8 +10,8 @@ Part of [Cracktro deck mechanics](mechanics.md).
 
 | Input | Effect |
 |---|---|
-| Cmd+Left/Right (macOS), Alt+Left/Right (Windows/Linux), horizontal swipe, dock previous/next | Change slides without running steps. |
-| Right/Space/Enter, Left/Backspace | Call `onNext`/`onPrev` first; `true` consumes the key, otherwise navigate. Left/Right follow the main line, skipping column examples. |
+| Cmd+Left/Right (macOS), Alt+Left/Right (Windows/Linux), dock previous/next, horizontal swipe in grid | Change slides without running steps. On a spatial overview, modified arrows turn spreads. |
+| Space/Enter, Backspace in a live slide; Right/Left in grid | Call `onNext`/`onPrev` first; `true` consumes the key, otherwise navigate along the main line, skipping column examples. |
 | Up/Down | Walk a column's head and examples; outside a column or past its ends, change bands. Down lands at the next band's start; Up keeps the main-line position, clamped to the shorter band. |
 | PageUp/PageDown, Shift+Up/Down | Change bands. |
 | U | Return from an example to its head. |
@@ -19,7 +19,7 @@ Part of [Cracktro deck mechanics](mechanics.md).
 | Digits then Enter | Jump by position (prefer search or stable hashes for durable references). |
 | G, two-finger pinch in | Open the map (browser-zoomed pages keep native pinch). |
 | I | Switch [grid and spatial layouts](mechanics-spatial.md) without leaving the current slide or build. |
-| Left/Right or horizontal swipe on a spatial spread | Browse previous/next spreads without entering a panel or advancing the story. Inside a panel, normal step and slide navigation stays zoomed in, even across spreads. |
+| Left/Right or horizontal swipe in spatial layout | Zoom out to the full spread and move the cursor one visible slide without advancing the story. Shift+Left/Right turns a whole spread. |
 | Space/Enter on a spread, Esc in a panel | Open the highlighted panel without consuming a build, or zoom out to its spread. Click a panel to open it directly. Shift+I toggles zoom. |
 | Tap on touch | Next step without leaving the slide. |
 
@@ -268,7 +268,7 @@ Controls that stop keydown propagation can pass a deck shortcut to
 forward events that already bubble to the window or call this from a slide's
 `onKey`, which is itself part of the deck's key handler.
 
-Controller: `CracktroDeck.deck().step(direction = 1)` follows Right/Left
+Controller: `CracktroDeck.deck().step(direction = 1)` follows grid Right/Left
 and returns `true` only when a slide hook consumed the step. `next()`/`prev()`
 skip in-slide steps. On a whole spread all three browse spreads instead.
 `go(index, { restart: true })` replays forward `enter(1)`, even

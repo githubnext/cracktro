@@ -43,7 +43,7 @@ test("finale reveals stay within the active slide", async t => {
   await page.keyboard.press("Enter");
   await ranks.first().waitFor({ state: "hidden" });
   assert.equal(await ranks.evaluateAll(rows => rows.filter(row => row.hasAttribute("data-revealed")).length), 0);
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
   await page.locator(".slide.active .rr-stage[data-revealed]").first().waitFor();
   assert.equal(await page.locator(".slide.active .rr-stage[data-revealed]").count(), 2);
 });
