@@ -1107,6 +1107,41 @@ test("receiver keeps names inside its folder and decodes data URLs", async () =>
   assert.equal(decode('[{"id":"s"}]'), '[{"id":"s"}]');
 });
 
+test("receiver refuses cross-site and DNS-rebinding writes", async t => {
+  const { allowedRequest, serve } = await import("./receive.mjs");
+  assert.equal(allowedRequest({ host: "127.0.0.1:4330" }), true);
+  assert.equal(allowedRequest({ host: "localhost:4330", origin: "http://localhost:5173" }), true);
+  assert.equal(allowedRequest({ host: "127.0.0.1:4330", origin: "https://evil.example" }), false);
+  assert.equal(allowedRequest({ host: "127.0.0.1:4330", origin: "null" }), false);
+  assert.equal(allowedRequest({ host: "127.0.0.1:4330", origin: "http://localhost.evil.example" }), false);
+  assert.equal(allowedRequest({ host: "rebind.evil.example:4330", origin: "http://rebind.evil.example:4330" }), false);
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-recv-"));
+  const server = serve(dir, 0, { log() {} });
+  t.after(() => {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  await new Promise(resolve => server.once("listening", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const send = (name, origin) => fetch(`${base}/${name}`, { method: "POST", body: "x", headers: origin ? { Origin: origin } : {} });
+  // fetch() treats Origin as a forbidden header and drops it, so exercise the Origin gate with a raw request.
+  const http = await import("node:http");
+  const raw = (name, origin) =>
+    new Promise((resolve, reject) => {
+      const req = http.request(`${base}/${name}`, { method: "POST", headers: { Origin: origin } }, res => {
+        res.resume();
+        res.on("end", () => resolve(res.statusCode));
+      });
+      req.on("error", reject);
+      req.end("x");
+    });
+  assert.equal(await raw("evil.json", "https://evil.example"), 403);
+  assert.equal(existsSync(join(dir, "evil.json")), false);
+  assert.equal(await raw("ok.json", "http://localhost:5173"), 200);
+  assert.equal((await send("plain.json")).status, 200);
+  assert.equal(readFileSync(join(dir, "plain.json"), "utf8"), "x");
+});
+
 test("a split deck's source has one block per deck/<id>.js slide file", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
