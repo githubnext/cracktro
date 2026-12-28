@@ -48,6 +48,9 @@ Use an independent Editor for `storytelling.md` stage 8 and refreshes rerunning 
 
 Data slides (dossier has `visualization`) add, per `visual-language.md` §9:
 
+- **Analytical claims**: compare each step, headline and speaker notes with
+  the supported claim in refresh §6. Use the [reviewer prompt](adx/intent-validation.md#reviewer-prompt)
+  after reconstruction. Block contradictions, even if the arithmetic passes.
 - **Encoding**: fit intent (position/length before area/angle/colour). Flag truncated bars,
   radius-scaled areas, dual axes, 3D, means without spread, unlabelled synthetic numbers,
   missing baseline/target/n/period/source. Require purposeful motion (context, attention, data)

@@ -1,5 +1,5 @@
 ---
-keywords: synthetic micro-databases, labelled fixtures, local SQL, datatable, mutation testing, metamorphic testing, property-based testing, counterexample shrinking
+keywords: synthetic micro-databases, labelled fixtures, local SQL, datatable, mutation testing, metamorphic testing, property-based testing, counterexample shrinking, contrastive fixtures, definition mutation
 ---
 
 # Test query behavior with synthetic inputs
@@ -52,7 +52,31 @@ rejects it and how the answer differs. A compiler error or text diff doesn't
 count. If it survives, find a distinguishing input or explain equivalence
 under the constraints and choose another mutation.
 
-### Example: SQLite in memory
+## Contrastive fixtures
+
+**Definition mutation:** same rows, change one rule. Label both answers
+before opening the query. Both can be correct for different questions.
+Still run the **implementation mutation**: change query, keep contract
+and expected rows fixed.
+
+One window, one logical run per workflow. Repo A: X fails then passes on
+retry; Y passes. Repo B: Z passes.
+
+| Nearby question | Expected answer | Distinguishing observation |
+|---|---|---|
+| How many workflows failed at least once? | 1 | X contributes once; no denominator |
+| What fraction of executions failed? | 1/4 | Both attempts of X count |
+| What fraction of workflows experienced failure? | 1/3 | Collapse X but retain its earlier failure |
+| What fraction of logical runs eventually failed? | 0/3 | X recovered |
+| What fraction of repositories experienced failure? | 1/2 | X and Y share A |
+
+Which question does the query answer? Cite the deciding operator.
+If ordinary data hides the difference, amplify it: append X's retry
+to the three initial attempts. Ever-failed workflows stay at 1; execution
+failure rate falls from 1/3 to 1/4. Link this [metamorphic pair](#metamorphic-relations)
+to the requirement, as in [StormEvents](query-intent.md#public-stormevents-exercise).
+
+## Example: SQLite in memory
 
 For the [mean-reading contract](query-intent.md#static-batch-manifest), only
 `0` and `4` qualify. Expect one real `Mean` of `2.0`. Run this SQL example

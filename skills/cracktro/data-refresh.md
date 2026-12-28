@@ -73,13 +73,15 @@ gh aw logs <workflow> --repo "$REPO" -c 10 --json \
   For ADX, keep sensitive commands and inputs in an authorized private runbook.
   Before reading analytical queries, write one [measurement contract](adx/query-intent.md#first-read)
   per active ID or reference a shared contract. Include diagnostics and controls.
+  Keep original intent, rule IDs, provenance and open choices separate from commands and results.
 - `## 5. Update steps`: numbers, the slide's window label, speaker notes (disclose synthetic data only when
   visualized), the slide's Exception bullet in `content-rules.md`, baselines in the companion Lean file.
 - `## 6. Validation`: `node --check`, a preview screenshot, the content rules, `lean <slide-id>.lean` plus the
   intent/math review.
   Reconcile active IDs and link [per-query evidence](adx/query-intent.md#evidence-on-refresh).
-  Invalidate affected findings when queries, schema assumptions, metrics or
-  material transforms change. List blocked tiles outside tested counts.
+  Include the reconstruction, discrepancies, distinguishing fixtures, supported
+  claim and limits. Recheck affected dependencies from question to narrative,
+  even for wording-only changes that alter meaning. List blocked tiles outside tested counts.
 - `## 7. Pitfalls`: result caps (gh search stops at 1,000), fuzzy title search (filter with `startswith`), any number
   that doesn't reproduce and why.
 - `## Lean`: formulas, thresholds or derived figures only. Give `.lean` path and

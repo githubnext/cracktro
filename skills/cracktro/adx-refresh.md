@@ -13,7 +13,8 @@ last approved snapshot; never silently substitute cached, literal or synthetic d
 
 - [Record the contract first](adx/query-intent.md#first-read), separately
   from reading KQL or prior results. Include each active ID, even diagnostics,
-  adaptations and reconciliation queries.
+  adaptations and reconciliation queries. Preserve the original question,
+  requirement sources and [ambiguity decisions](adx/intent-validation.md#resolve-material-ambiguity).
 - Inventory every required query by stable, non-sensitive ID. Map each measured
   slide claim to its query IDs; include reconciliation queries. Mark optional,
   blocked and literal queries separately from the required live batch.
@@ -123,7 +124,9 @@ blocked and manually inspect the query without claiming parser validation.
    If rules change, diff in private; recompute the baseline or retain the
    previous rule as a separately labeled series.
    Reconcile IDs and [review evidence dependencies](adx/query-intent.md#evidence-on-refresh).
-   Trace population and grain on the final queries. Run [labelled fixtures,
+   [Freeze reconstruction](adx/intent-validation.md#reverse-translation)
+   before checking omissions and extras. Trace
+   population and grain on the final queries. Run [labelled fixtures,
    same-shape mutations and applicable metamorphic relations](adx/query-fixtures.md).
    Mutate only read-only query text, never production. Test database creation
    and fixture loads require an isolated local-only deployment.
@@ -146,6 +149,7 @@ blocked and manually inspect the query without claiming parser validation.
 4. **Replace:** Use a deck-local offline transform to match exactly one result
    to each required query ID and expected composed revision/window. Validate
    types, keys, coverage, caps and reconciliation before writing anything.
+   [Trace aggregates through calculations, chart and claim](adx/intent-validation.md#trace-the-claim).
    Write the reviewed aggregate snapshot atomically only after the whole required
    batch passes. Update dates, slide copy, notes and provenance together.
 

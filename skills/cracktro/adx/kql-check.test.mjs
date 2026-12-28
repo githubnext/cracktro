@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { compose } from "./dashboard.mjs";
@@ -116,6 +117,50 @@ const hail = { StartTime: "2007-01-01", EventType: "Hail" };
 const wind = { StartTime: "2007-01-02", EventType: "Thunderstorm Wind" };
 const flood = { StartTime: "2007-01-03", EventType: "Flood" };
 const atEnd = { StartTime: "2007-02-01", EventType: "Hail" };
+
+test("StormEvents F1 separates four definitions even when a rival passes its own controls", t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec("CREATE TABLE StormEvents (StartTime TEXT, EventType TEXT, State TEXT) STRICT");
+  const insert = db.prepare("INSERT INTO StormEvents VALUES (?, ?, 'A')");
+  const add = row => insert.run(row.StartTime, row.EventType);
+  const january = `WITH events AS (
+    SELECT * FROM StormEvents WHERE StartTime >= '2007-01-01' AND StartTime < '2007-02-01'
+  )`;
+  function counts(sql) {
+    const statement = db.prepare(`${january} ${sql}`);
+    statement.setReturnArrays(true);
+    return statement.all();
+  }
+  const selected = () => counts(`SELECT count(*) FILTER (WHERE EventType = 'Hail'), count(*)
+    FROM events WHERE EventType IN ('Hail', 'Thunderstorm Wind')`);
+  const all = () => counts("SELECT count(*) FILTER (WHERE EventType = 'Hail'), count(*) FROM events");
+  const days = () => counts(`SELECT count(DISTINCT date(StartTime)) FILTER (WHERE EventType = 'Hail'),
+    31 FROM events`);
+  const states = () => counts(`SELECT count(DISTINCT State) FILTER (WHERE EventType = 'Hail'),
+    count(DISTINCT State) FROM events`);
+  const { kql } = storms().queries[0];
+  add(hail);
+  add(wind);
+  assert.deepEqual(selected(), [[1, 2]]);
+  assert.deepEqual(all(), selected());
+
+  add(flood);
+  assert.deepEqual(selected(), [[1, 2]]);
+  assert.deepEqual(all(), [[1, 3]]);
+  assert.deepEqual(days(), [[1, 31]]);
+  assert.deepEqual(states(), [[1, 1]]);
+
+  const measured = stormRows(kql, [hail, wind, flood]).map(({ HailEvents, Eligible }) => [HailEvents, Eligible]);
+  assert.deepEqual(measured, selected());
+  assert.notDeepEqual(measured, all(), "the selected-event result cannot support an all-events headline");
+
+  add(hail);
+  assert.deepEqual(selected(), [[2, 3]]);
+  assert.deepEqual(all(), [[2, 4]]);
+  assert.deepEqual(days(), [[1, 31]]);
+  assert.deepEqual(states(), [[1, 1]]);
+});
 
 test("StormEvents behavior distinguishes a well-typed denominator mutation", () => {
   const { queries: [{ kql }], mutations: [{ before, after }] } = storms();
