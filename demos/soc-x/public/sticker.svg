@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" width="520" height="520">
+  <title>SOC-x case file</title>
+  <circle cx="260" cy="260" r="250" fill="#12283d"/>
+  <circle cx="260" cy="260" r="230" fill="#f6f3eb"/>
+  <g transform="rotate(-6 260 260)">
+    <path fill="#005fb4" d="M105 120h110l24 24h176v206H105z"/>
+    <path stroke="#fffdf8" stroke-width="46" d="m198 318 124-144"/>
+    <path stroke="#f5b53e" stroke-width="46" d="m198 174 124 144"/>
+  </g>
+  <text x="260" y="428" fill="#12283d" font-family="Georgia,serif" font-weight="bold" text-anchor="middle" font-size="68">SOC-x</text>
+</svg>

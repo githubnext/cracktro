@@ -1,0 +1,23 @@
+# SOC-x
+
+<!-- cracktro:slides -->
+- [title](slides/title.md)
+- [day-eight](slides/day-eight.md)
+- [report-family](slides/report-family.md)
+- [time-lens](slides/time-lens.md)
+- [financial-scope](slides/financial-scope.md)
+- [payroll-test](slides/payroll-test.md)
+- [boundary](slides/boundary.md)
+- [trust-services](slides/trust-services.md)
+- [governance](slides/governance.md)
+- [operations](slides/operations.md)
+- [exception](slides/exception.md)
+- [public-assurance](slides/public-assurance.md)
+- [public-report](slides/public-report.md)
+- [find-report](slides/find-report.md)
+- [scope-window](slides/scope-window.md)
+- [customer-controls](slides/customer-controls.md)
+- [change-record](slides/change-record.md)
+- [retention](slides/retention.md)
+- [replay](slides/replay.md)
+- [finale](slides/finale.md)

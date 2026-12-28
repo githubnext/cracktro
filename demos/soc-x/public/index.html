@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="cracktro-people" content="mascots">
+    <meta name="cracktro-engines" content="workflow">
+    <title>SOC-x</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <meta name="description" content="Read SOC 1, 2 and 3 reports, then test what GitHub's SOC 2 evidence can tell you about a change to production.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="SOC-x">
+    <meta property="og:description" content="What can GitHub's SOC 2 report prove about a change to production?">
+    <meta name="twitter:title" content="SOC-x">
+    <meta name="twitter:description" content="What can GitHub's SOC 2 report prove about a change to production?">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:image" content="https://githubnext.github.io/cracktro/demos/soc-x/og.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="SOC-x beside a blue case folder marked with an X. Can GitHub’s SOC 2 report tell you who pushed a change?">
+    <meta name="twitter:image" content="https://githubnext.github.io/cracktro/demos/soc-x/og.png">
+    <meta name="twitter:image:alt" content="SOC-x beside a blue case folder marked with an X. Can GitHub’s SOC 2 report tell you who pushed a change?">
+    <link rel="canonical" href="https://githubnext.github.io/cracktro/demos/soc-x/">
+    <meta property="og:url" content="https://githubnext.github.io/cracktro/demos/soc-x/">
+    <meta name="twitter:url" content="https://githubnext.github.io/cracktro/demos/soc-x/">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"PresentationDigitalDocument","name":"SOC-x","description":"Read SOC 1, 2 and 3 reports, then test what GitHub's SOC 2 evidence can tell you about a change to production.","inLanguage":"en","url":"https://githubnext.github.io/cracktro/demos/soc-x/","hasPart":[]}</script>
+    <!-- Loader: painted from this inline HTML and CSS before deferred scripts run (system fonts, optional cover, transform-only
+      animation); runtime.js fades it out after the deck's first frame. Theme it with the --ld-* variables below (each
+      skin's are saved by the runtime in localStorage aw-loader and applied by the inline script) and configure it with
+      create({ loader }). -->
+    <style>
+      html { background: #f6f3eb; }
+      #cracktro-loader {
+        --ld-bg: #f6f3eb; --ld-fg: #12283d; --ld-muted: #455667; --ld-accent: #005fb4; --ld-track: #edaa31;
+        --ld-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+        --ld-fade: 0.4s;
+        position: fixed; inset: 0; z-index: 2147483646; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 24px; padding: 24px; box-sizing: border-box; text-align: center;
+        background: var(--ld-bg); color: var(--ld-fg); font: 16px/1.4 var(--ld-font); transition: opacity var(--ld-fade) ease;
+        pointer-events: none;
+      }
+      #cracktro-loader p { margin: 0; }
+      #cracktro-loader .ld-bar { position: relative; width: min(320px, 60vw); height: 4px; overflow: hidden; border-radius: 2px; background: var(--ld-track); }
+      #cracktro-loader .ld-bar i { position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--ld-accent); animation: ld-run 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+      #cracktro-loader .ld-note { color: var(--ld-muted); font-size: 14px; }
+      #cracktro-loader .ld-error { display: none; color: var(--ld-muted); }
+      #cracktro-loader a { color: var(--ld-accent); }
+      #cracktro-loader[data-state="error"] .ld-bar, #cracktro-loader[data-state="error"] .ld-note { display: none; }
+      #cracktro-loader[data-state="error"] { pointer-events: auto; }
+      #cracktro-loader[data-state="error"] .ld-error { display: block; }
+      #cracktro-loader[data-state="done"] { opacity: 0; pointer-events: none; }
+      #cracktro-loader[data-motion="off"] .ld-bar i { animation: none; width: 100%; opacity: 0.5; }
+      @media (prefers-reduced-motion: reduce) { #cracktro-loader .ld-bar i { animation: none; width: 100%; opacity: 0.5; } }
+      @keyframes ld-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    </style>
+    <noscript><style>#cracktro-loader { display: none; }</style></noscript>
+    <style>
+      html[data-scheme="light"] { color-scheme: light; }
+    </style>
+    <script type="module">
+      (function () {
+        var s = "light";
+        var data = document.documentElement?.dataset;
+        if (!data?.cracktroStorageScope && /^(?:localhost|127(?:\.\d+){3}|\[::1\])$/i.test(location.hostname)) {
+          var identity = location.pathname.replace(/\/index\.html$/, "/") + "\n" + document.title, hash = 2166136261;
+          for (var c of identity) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
+          data.cracktroStorageScope = "local/" + (hash >>> 0).toString(16);
+        }
+        var r = data?.cracktroStorageScope ? "/" + data.cracktroStorageScope + "/" : location.pathname.replace(/[^/]*$/, "");
+        var q = function (n) { return r && r !== "/" ? n + "@" + r : n; };
+        try {
+          var m = localStorage.getItem(q("aw-loader-" + s));
+          if (m) localStorage.setItem(q("aw-loader"), m);
+        } catch (e) {}
+        document.documentElement.dataset.scheme = s;
+      })();
+    </script>
+  </head>
+  <body>
+    <!-- AGENT GUIDE
+      Talk content: deck.js (shared styles, themes, sound and the slide kit) and deck/<id>.js (one slide each, loaded
+      by the tags below in slide order). The slides.md index (or the layout's slides path) links to slides/<id>.md.
+      Update code and Markdown together; preserve stable slide ids. Runtime and fonts are refreshed by scaffold.mjs.
+      The docs build fills the slide index below and JSON-LD hasPart from the canonical slide list.
+
+      Keyboard (outside dialogs and text fields):
+      Right / Space / Enter: next step, then slide. Left / Backspace: previous step, then slide.
+      Meta+Right/Left or Alt+Right/Left: change slide, skipping steps.
+      Up/Down: column or band navigation. Shift+Up/Down and PageUp/PageDown: change band. U: parent slide.
+      Home / End: first / last slide. Shift+Home: start of band. Digits then Enter: jump by number.
+      / or Ctrl+K / Meta+K: search. G: slide map. S: share and export. N: notes. F: fullscreen.
+      K: kiosk. C: captions. V: voice. P: presenter window (kiosk only).
+      M: sound. Q: motion. T / Shift+T: next / previous skin (when available).
+      X: exit filtered view. B: return to tour after a jump (when available).
+      Ctrl+1: zoom (+/- adjusts). Ctrl+2: draw. Ctrl+3: break timer.
+      In draw mode: R/G/B/O/Y/P selects ink, Ctrl+Z undoes, E erases.
+      Ctrl+drag: box. Ctrl+Shift+drag: arrow. Escape: dismiss active tool, notes or kiosk.
+      In the slide map, use its keyboard manual for map-specific shortcuts.
+
+      @slide-index-begin
+      @slide-index-end
+    -->
+    <noscript>
+      <main style="position:fixed; inset:0; overflow:auto; display:grid; color-scheme:light dark; background:Canvas; color:CanvasText; font:1.125rem/1.6 system-ui,sans-serif">
+        <div style="margin:auto; padding:clamp(1rem,6vw,4rem); max-width:44rem; min-width:0; overflow-wrap:anywhere">
+          <h1 style="margin:0; font-size:clamp(2rem,6vw,4rem); line-height:1.1">SOC-x</h1>
+          <p>Enable JavaScript and reload this page to view the interactive presentation.</p>
+          <!-- cracktro-pdf -->
+        </div>
+      </main>
+    </noscript>
+    <div id="cracktro-loader" role="status" aria-live="polite">
+      <img class="ld-thumbnail" src="./og.png" alt="SOC-x" data-cracktro-loader-thumbnail decoding="async" style="width:min(90vw,1200px,125vh);height:auto;max-height:66vh;object-fit:contain;border-radius:12px">
+      <div class="ld-bar"><i></i></div>
+      <p class="ld-note">Opening the file…</p>
+      <p class="ld-error">The talk could not start. Reload the page to try again.</p>
+    </div>
+    <script type="module">
+      (function () {
+        var l = document.getElementById("cracktro-loader");
+        var p = function (k) {
+          var v = new URLSearchParams(location.hash.slice(1)).get(k);
+          return v != null ? v : new URLSearchParams(location.search).get(k);
+        };
+        var data = document.documentElement?.dataset;
+        if (!data?.cracktroStorageScope && /^(?:localhost|127(?:\.\d+){3}|\[::1\])$/i.test(location.hostname)) {
+          var identity = location.pathname.replace(/\/index\.html$/, "/") + "\n" + document.title, hash = 2166136261;
+          for (var c of identity) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
+          data.cracktroStorageScope = "local/" + (hash >>> 0).toString(16);
+        }
+        var r = data?.cracktroStorageScope ? "/" + data.cracktroStorageScope + "/" : location.pathname.replace(/[^/]*$/, "");
+        var q = function (n) { return r && r !== "/" ? n + "@" + r : n; };
+        try {
+          var m = JSON.parse(localStorage.getItem(q("aw-loader")) || "null"), s = m && m.skins;
+          var t = (s && (s[p("skin")] || s[localStorage.getItem(q("aw-skin"))] || s[m.default])) || {};
+          for (var k in t) if (/^--ld-[\w-]+$/.test(k)) l.style.setProperty(k, String(t[k]));
+          var mo = p("motion");
+          if (mo != null ? /^(0|off|false|no)$/i.test(mo) : localStorage.getItem(q("aw-motion")) === "off") l.dataset.motion = "off";
+        } catch (e) {}
+        addEventListener("load", function () {
+          var d = window.CracktroDeck;
+          if (l.isConnected && !(d && d.deck && d.deck())) l.dataset.state = "error";
+        });
+      })();
+    </script>
+    <script type="module" src="../../../demo/runtime.js"></script>
+    <script type="module" src="./captions.js"></script>
+    <script type="module" src="./deck/title.js"></script>
+    <script type="module" src="./deck/day-eight.js"></script>
+    <script type="module" src="./deck/report-family.js"></script>
+    <script type="module" src="./deck/time-lens.js"></script>
+    <script type="module" src="./deck/financial-scope.js"></script>
+    <script type="module" src="./deck/payroll-test.js"></script>
+    <script type="module" src="./deck/boundary.js"></script>
+    <script type="module" src="./deck/trust-services.js"></script>
+    <script type="module" src="./deck/governance.js"></script>
+    <script type="module" src="./deck/operations.js"></script>
+    <script type="module" src="./deck/exception.js"></script>
+    <script type="module" src="./deck/public-assurance.js"></script>
+    <script type="module" src="./deck/public-report.js"></script>
+    <script type="module" src="./deck/find-report.js"></script>
+    <script type="module" src="./deck/scope-window.js"></script>
+    <script type="module" src="./deck/customer-controls.js"></script>
+    <script type="module" src="./deck/change-record.js"></script>
+    <script type="module" src="./deck/retention.js"></script>
+    <script type="module" src="./deck/replay.js"></script>
+    <script type="module" src="./deck/finale.js"></script>
+    <script type="module" src="./deck.js"></script>
+  </body>
+</html>
