@@ -91,10 +91,12 @@ Regenerate exports from the reviewed revision after fixes.
   Build never renders it.
 - **Analysis only** ([CAO](cao-mining.md), [GitHub issues and PRs](github-usage-mining.md),
   Work IQ): findings only. Skip deck setup.
-- **ADX/Kusto**: check [access](adx-dashboard.md#1-tools-and-access) first.
-  Write [query intent contracts](adx/query-intent.md) before inspecting KQL;
-  use [dashboard composition](adx-dashboard.md) and [refresh](adx-refresh.md) before claiming results.
-  Public repo: [refuse non-demo data](adx-dashboard.md#1-tools-and-access).
+- **Analytical queries**: check source access first. Write [measurement contracts](adx/query-intent.md)
+  before inspecting queries; trace lineage and test final compositions with fixtures,
+  mutations and metamorphic relations where supported. Never mutate production;
+  test databases require a local-only deployment. CAO: named queries only.
+  **ADX/Kusto**: [access and composition](adx-dashboard.md#1-tools-and-access) (public repo:
+  refuse non-demo data), then [refresh](adx-refresh.md) before claiming results.
 - **Work IQ**: [check repo](workiq.md) **before any Work IQ call**. Refuse unless private/internal.
   HBI: never save PII, private data or raw results, even temporarily. Decks: cleared aggregates only.
 - **Simulation changes**: read [simulator.md](simulator.md) before model selection or coding.

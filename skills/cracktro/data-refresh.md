@@ -12,7 +12,8 @@ Require a plan per measured slide. Load only the current plan; check `## Story` 
 | Show evidence excerpts (not measured data): add, check, re-pin | [refresh/evidence.md](refresh/evidence.md) |
 | Cite a dataset or method alongside its reproducible measurement | [Bibliography](bibliography.md); keep the refresh plan and check the cited version when refreshing |
 | Proving derived figures | [lean.md](lean.md) and "Formalize refresh math in Lean" below |
-| ADX/Kusto snapshots and query intent | [Measurement contracts](adx/query-intent.md) first; [refresh](adx-refresh.md): compose offline, query via MCP, validate the batch before replacing the snapshot |
+| Analytical queries, including SQL and KQL | [Query intent](adx/query-intent.md): contracts, lineage, synthetic fixtures, mutations and metamorphic tests within source permissions. [CAO](cao-mining.md): named queries only. |
+| ADX/Kusto snapshots | [ADX refresh](adx-refresh.md): compose offline, query via MCP, validate the batch before replacing the snapshot |
 
 ## Log downloads and scratch
 
@@ -27,6 +28,9 @@ gh aw logs <workflow> --repo "$REPO" -c 10 --json \
 - Bound workflow, count, dates. Limit `--artifacts` where supported; no `--no-download`.
 - Record reproducible query + validated aggregate; delete only disposable run folders/reports.
 - Never commit raw logs or expose private content on a public slide.
+- Never mutate production databases. Apply source permissions to each read-only
+  query variant. [Test database creation and fixture loads](adx/query-fixtures.md)
+  require an isolated, local-only deployment.
 
 ## Convention (required for any new or changed data slide)
 
@@ -67,16 +71,15 @@ gh aw logs <workflow> --repo "$REPO" -c 10 --json \
 - `## 3. Sources`
 - `## 4. Queries`: exact copy-paste commands with filters, output shape, and current values as baseline.
   For ADX, keep sensitive commands and inputs in an authorized private runbook.
-  Before reading KQL, write one [measurement contract](adx/query-intent.md) per active
-  query or reference a shared contract by stable ID: claim/consumer, columns and units,
-  population/window, grain/joins, denominator, independent expected rows, mutation,
-  check command and unresolved assumptions. Include diagnostics and controls.
+  Before reading analytical queries, write one [measurement contract](adx/query-intent.md#one-contract-per-active-id)
+  per active ID or reference a shared contract. Include diagnostics and controls.
 - `## 5. Update steps`: numbers, the slide's window label, speaker notes (disclose synthetic data only when
   visualized), the slide's Exception bullet in `content-rules.md`, baselines in the companion Lean file.
 - `## 6. Validation`: `node --check`, a preview screenshot, the content rules, `lean <slide-id>.lean` plus the
   intent/math review.
-  For ADX, reconcile active IDs and record composition, static, behavioral and
-  arithmetic/live outcomes separately. List blocked tiles outside tested counts.
+  Reconcile active IDs and link [per-query evidence](adx/query-intent.md#evidence-on-refresh).
+  Invalidate affected findings when queries, schema assumptions, metrics or
+  material transforms change. List blocked tiles outside tested counts.
 - `## 7. Pitfalls`: result caps (gh search stops at 1,000), fuzzy title search (filter with `startswith`), any number
   that doesn't reproduce and why.
 - `## Lean`: formulas, thresholds or derived figures only. Give `.lean` path and
