@@ -1,5 +1,5 @@
 /// <reference path="./viz.d.ts" />
-export = CracktroPlot;
+export default CracktroPlot;
 declare namespace CracktroPlot {
   type Pair = readonly [number, number];
   type Key = string | number;

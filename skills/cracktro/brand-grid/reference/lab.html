@@ -41,12 +41,12 @@
     </form>
     <div id="wrap"><div class="stage" id="stage"></div></div>
     <pre id="out"></pre>
-    <script>
+    <script type="module">
       // A stand-in for the deck runtime's clock and reduced-motion switch, so the lab is deterministic and scriptable.
       window.CracktroDeck = { now: () => performance.now(), reducedMotion: () => document.getElementById("reduced").checked };
     </script>
-    <script src="../../engine/brand-grid.js"></script>
-    <script>
+    <script type="module" src="../../engine/brand-grid.js"></script>
+    <script type="module">
       (() => {
         const BG = window.CracktroBrandGrid;
         const POOL = BG.synthetic(5000, { seed: 42 });

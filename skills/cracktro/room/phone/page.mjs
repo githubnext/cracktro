@@ -6,7 +6,7 @@
 // with the same shownLeft() as the server, so no ticks are sent.
 import { SHAPES, shownLeft } from "../activity.mjs";
 
-import roomTransport from "../transport.cjs";
+import roomTransport from "../transport.mjs";
 
 export const HTML = `<!doctype html>
 <html lang="en">
@@ -21,7 +21,7 @@ export const HTML = `<!doctype html>
 <body>
 <main id="app" aria-live="polite"><p class="muted">Loading…</p></main>
 <noscript><p>This page needs JavaScript to join the room.</p></noscript>
-<script src="/phone.js"></script>
+<script type="module" src="/phone.js"></script>
 </body>
 </html>
 `;

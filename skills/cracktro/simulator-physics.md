@@ -12,7 +12,7 @@ worker loads the model. Add `physics2d.js` to the page only for
 [math and proof references](#pairing-physics-with-lean-and-mathml).
 
 ```js
-const model = new URL("../physics2d.js", document.currentScript.src).href;
+const model = new URL("../physics2d.js", import.meta.url).href;
 const config = {
   width: 640, height: 360, gravityY: 400, restitution: 0.8,
   bodies: [

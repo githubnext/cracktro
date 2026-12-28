@@ -27,7 +27,7 @@ const TYPES = { js: "text/javascript", json: "application/json", jpg: "image/jpe
 const GRAPHISH = /^\/(graph\.js|msagl\.js|assets\/graph\/)/;
 const HTML = `<!doctype html><meta charset="utf-8">
 <div id="cracktro-loader">Loading</div>
-<script>
+<script type="module">
 window.errors = []; addEventListener("error", e => errors.push(e.message));
 // Count WebGL contexts and workers from the first script on.
 window.__gl = [];
@@ -45,10 +45,10 @@ window.__workers = 0;
 const W = window.Worker;
 window.Worker = function (...a) { __workers++; return new W(...a); };
 </script>
-<script defer src="/runtime.js"></script>
-<script defer src="/plot.js"></script>
-${[...FILES.keys()].filter(p => p.startsWith("/starter/")).map(p => `<script defer src="${p}"></script>`).join("\n")}
-<script defer src="/starter.js"></script>`;
+<script type="module" src="/runtime.js"></script>
+<script type="module" src="/plot.js"></script>
+${[...FILES.keys()].filter(p => p.startsWith("/starter/")).map(p => `<script type="module" src="${p}"></script>`).join("\n")}
+<script type="module" src="/starter.js"></script>`;
 
 const chrome = findChrome();
 test("graph slides load nothing with the deck, prefetch from a neighbour, build WebGL on entry and release it far away", {

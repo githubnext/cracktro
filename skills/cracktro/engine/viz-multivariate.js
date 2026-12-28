@@ -1,9 +1,10 @@
 // Portable profiles, scatterplot matrices and star glyphs. See visualizations/multivariate.md.
-(() => {
+import V from "./viz.js";
+import P from "./viz-plot.js";
+
+const engine = (() => {
   "use strict";
 
-  const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
-  const P = typeof module === "object" && module.exports ? require("./viz-plot.js") : vizModules.plot;
   const MAX_MARKS = 50_000;
 
   function project(axis, value, range) {
@@ -204,6 +205,7 @@
   }
 
   const api = { layout, project, invert };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else vizModules.multivariate = api;
+  return api;
 })();
+
+export default engine;

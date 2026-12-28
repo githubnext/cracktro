@@ -1,11 +1,13 @@
 // Data-only plane curves and Euclidean constructions. See visualizations/math.md.
-/** @import * as MathLayout from "./viz-math.js" */
-(() => {
+/** @import MathLayout from "./viz-math.js" */
+import V from "./viz.js";
+import contours from "./viz-contours.js";
+import Plot from "./viz-plot.js";
+
+const engine = (() => {
   "use strict";
 
-  const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
-  const contours = typeof module === "object" && module.exports ? require("./viz-contours.js") : vizModules.contours;
-  const { linear } = typeof module === "object" && module.exports ? require("./viz-plot.js") : vizModules.plot;
+  const { linear } = Plot;
   const unary = { neg: x => -x, abs: Math.abs, sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos,
     tan: Math.tan, exp: Math.exp, log: Math.log };
   const binary = { "+": (x, y) => x + y, "-": (x, y) => x - y, "*": (x, y) => x * y,
@@ -323,6 +325,8 @@
     return { width, height, xDomain, yDomain, summary, marks, results };
   }
 
-  if (typeof module === "object" && module.exports) module.exports = { layout };
-  else vizModules.math = { layout };
+  return { layout };
 })();
+
+export default engine;
+export const { layout } = engine;

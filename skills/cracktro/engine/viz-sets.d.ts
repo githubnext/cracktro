@@ -1,5 +1,5 @@
 /// <reference path="./viz.d.ts" />
-export = CracktroSets;
+export default CracktroSets;
 
 declare namespace CracktroSets {
   type Member = string | number;

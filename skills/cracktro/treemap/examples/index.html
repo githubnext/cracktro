@@ -15,9 +15,9 @@
     <a href="gh-aw.html" style="color:inherit">Real github/gh-aw Go folder demo</a></p>
 </header>
 <main id="map"></main>
-<script src="../../engine/runtime.js"></script>
-<script src="../../engine/treemap.js"></script>
-<script>
+<script type="module" src="../../engine/runtime.js"></script>
+<script type="module" src="../../engine/treemap.js"></script>
+<script type="module">
   const data = Array.from({ length: 8 }, (_, tree) => ({
     id: `tree-${tree}`, label: `Forest ${tree + 1}`,
     children: Array.from({ length: 40 }, (_, branch) => ({

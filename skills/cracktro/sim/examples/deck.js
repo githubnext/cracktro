@@ -1,6 +1,6 @@
 // The worker owns motion; the slide draws only the positions it receives.
 (() => {
-  const model = new URL("../../engine/physics2d.js", document.currentScript.src).href;
+  const model = new URL("../../engine/physics2d.js", import.meta.url).href;
   const width = 1000, height = 420;
   const css = `
     .lab { padding: 62px 90px; background: #07181e; color: #f3f7ef; font: 28px/1.4 system-ui, sans-serif; }

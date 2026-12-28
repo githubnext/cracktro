@@ -247,7 +247,7 @@ test("laboratory: real layout workers, sampled motion, accessible stills and pix
   for (const method of ["constructor", "layout", "linear"])
     await assert.rejects(page.evaluate(m => CracktroViz.transform("plot", m, []), method), /Unknown visualization transform/);
   for (const name of ["plot", "sim", "phase", "phase-models", "phase-analysis", "phase-render", "phase-playback"])
-    await page.addScriptTag({ url: `/engine/${name}.js` });
+    await page.addScriptTag({ type: "module", url: `/engine/${name}.js` });
   assert.deepEqual(await page.evaluate(async () => {
     const D = CracktroDynamics;
     D.models.damped.rate = () => { throw new Error("Main-thread model evaluation"); };
@@ -268,7 +268,7 @@ test("laboratory: real layout workers, sampled motion, accessible stills and pix
   await page.waitForFunction(() => !document.querySelector(".lab [aria-busy]"));
   assert.equal(page.workers().filter(w => w.url().endsWith("/viz-worker.js")).length, 0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.addScriptTag({ url: "/story/rank-extract.js" });
+  await page.addScriptTag({ type: "module", url: "/story/rank-extract.js" });
   const [flow] = await page.evaluate(() => CracktroRank.extract({ only: ["flow"] }));
   assert.deepEqual(flow.chartMotion, { total: 1, animated: 1 }, "sampled Viz steps pass the chart motion gate");
   assert.deepEqual(errors, []);
@@ -279,7 +279,7 @@ test("worker stories resume parked steps and capture all 64 states", { timeout: 
   if (!session) return;
   const { page, errors, root } = session;
   await page.route(`${root}/steps`, route => route.fulfill({ contentType: "text/html",
-    body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script><script src="/engine/viz.js"></script>' }));
+    body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script type="module" src="/engine/runtime.js"></script><script type="module" src="/engine/viz.js"></script>' }));
   await page.goto(`${root}/steps`);
   await page.evaluate(() => {
     const { create, h } = CracktroDeck;

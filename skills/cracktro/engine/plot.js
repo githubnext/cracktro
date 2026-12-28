@@ -34,6 +34,7 @@
     return { position, reference, ticks };
   }
 
-  if (typeof module === "object" && module.exports) module.exports = { linear };
-  else globalThis.CracktroPlot = { linear };
+  globalThis.CracktroPlot = { linear };
 })();
+
+export default globalThis.CracktroPlot;

@@ -21,7 +21,7 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   const url = `http://127.0.0.1:${server.address().port}/study`;
   await page.route("**/study*", route => route.fulfill({ contentType: "text/html",
-    body: '<!doctype html><meta charset="utf-8"><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script>' }));
+    body: '<!doctype html><meta charset="utf-8"><link rel="icon" href="/starter/favicon.svg"><body><script type="module" src="/engine/runtime.js"></script>' }));
   async function open(query = "", scoreButton = false, music) {
     await page.goto(url + query);
     await page.evaluate(({ scoreButton, music }) => {
@@ -286,7 +286,11 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
     const dir = mkdtempSync(join(tmpdir(), "cracktro-file-score-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const file = join(dir, "index.html");
-    writeFileSync(file, `<!doctype html><body><script src="${new URL("./runtime.js", import.meta.url)}"></script>`);
+    // A file: document cannot fetch a sibling module. Serve only the engine from the fixture server.
+    const runtime = new URL("/engine/runtime.js", url).href;
+    await page.route(runtime, async route => route.fulfill({ response: await route.fetch(),
+      headers: { "Content-Type": "text/javascript", "Access-Control-Allow-Origin": "null" } }));
+    writeFileSync(file, `<!doctype html><body><script type="module" src="${runtime}"></script>`);
     for (const muted of [true, false]) {
       await page.goto(pathToFileURL(file).href);
       await page.evaluate(muted => {

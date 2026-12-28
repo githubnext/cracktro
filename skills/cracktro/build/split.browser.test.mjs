@@ -17,7 +17,7 @@ test("split module shell waits for the runtime and sees every slide registration
   mkdirSync(join(root, "engine"), { recursive: true });
   writeFileSync(join(root, "index.html"), `<!doctype html>
 <html><body>
-  <script defer src="./engine/runtime.js"></script>
+  <script type="module" src="./engine/runtime.js"></script>
   <script type="module" src="./deck.js"></script>
 </body></html>
 `);

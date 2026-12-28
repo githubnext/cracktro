@@ -15,11 +15,7 @@
 // The room server owns timing: the deck only receives timer parameters and the elapsed time at each state change and
 // derives the countdown with shownLeft, a verbatim copy of room/activity.mjs (room/activity.test.mjs checks they agree).
 // Answers are data: text and names only ever reach the DOM as text, colours must be #rrggbb and icons are author files.
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroQuiz = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+const CracktroQuiz = (function (root) {
   "use strict";
   const doc = root.document;
 
@@ -740,4 +736,7 @@
   }
 
   return Object.freeze({ IDENTITIES, SHAPE_PATHS, TIMER, realMs, shownLeft, points, slide, vote, leaderboard, synth, soundtrack, mountQuestion });
-});
+})(globalThis);
+
+globalThis.CracktroQuiz = CracktroQuiz;
+export default CracktroQuiz;

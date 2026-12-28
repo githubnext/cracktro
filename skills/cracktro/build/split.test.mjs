@@ -382,7 +382,7 @@ test("splitDeck preserves slide registration order even when metadata differs", 
 test("splitDeck keeps classic script scheduling and defers registrations before a module shell", t => {
   const ws = makeWorkspace(t);
   const cases = [
-    { name: "module", tag: '<script type="module" src="./deck.js"></script>', deferred: true },
+    { name: "module", tag: '<script type="module" src="./deck.js"></script>', deferred: false },
     { name: "deferred-classic", tag: '<script defer src="./deck.js"></script>', deferred: true },
     { name: "sync-classic", tag: '<script src="./deck.js"></script>', deferred: false },
     { name: "data-type-classic", tag: '<script data-type="module" src="./deck.js"></script>', deferred: false },
@@ -400,6 +400,7 @@ test("splitDeck keeps classic script scheduling and defers registrations before 
     const html = readFileSync(join(dir, "index.html"), "utf8");
     const registrations = [...html.matchAll(/<script\b[^>]*src=["']\.\/deck\/(first|second)\.js["'][^>]*><\/script>/g)];
     assert.deepEqual(registrations.map(match => match[1]), ["first", "second"]);
+    for (const [script] of registrations) assert.equal(script.includes(' type="module"'), name === "module");
     assert.deepEqual(registrations.map(([tagText]) => /\bdefer\b/i.test(tagText)), [deferred, deferred]);
     assert.equal(splitDeck(dir).changed, false, "a second split is a no-op");
   }

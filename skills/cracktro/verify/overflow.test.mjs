@@ -35,8 +35,8 @@ test("overflow help and argument errors need no browser package", async () => {
 
 const runtime = readFileSync(new URL("../engine/runtime.js", import.meta.url), "utf8");
 const fixture = `<!doctype html><meta charset="utf-8"><body>
-<script>window.errors=[];addEventListener("error",event=>errors.push(event.message));</script>
-<script src="/runtime.js"></script>
+<script type="module">window.errors=[];addEventListener("error",event=>errors.push(event.message));</script>
+<script type="module" src="/runtime.js"></script>
 <template id="slides">
 <section class="slide">
   <div id="fit" style="position:absolute;left:1860px;top:80px;width:60px;height:40px;background:black">Fits</div>
@@ -125,7 +125,7 @@ const fixture = `<!doctype html><meta charset="utf-8"><body>
   <div style="position:absolute;left:600px;top:300px;width:200px;height:60px;background:#eee;overflow:hidden;white-space:nowrap">Clipped instead of bleeding</div>
   <div data-cracktro-bleed="ignore" style="position:absolute;left:600px;top:500px;width:100px;height:40px;background:#eee;white-space:nowrap">Intentional spill effect</div>
 </section></template>
-<script>
+<script type="module">
 const [fit,bad,build,overlap,bleed]=document.getElementById("slides").content.children;
 let step=0;
 let overlapStep=0;

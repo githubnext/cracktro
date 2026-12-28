@@ -1,5 +1,5 @@
 ---
-keywords: breaking changes, migration, compatibility, release notes, upgrade, Pages URLs
+keywords: breaking changes, migration, compatibility, release notes, upgrade, Pages URLs, ESM
 ---
 
 # Cracktro breaking changes
@@ -11,6 +11,13 @@ short migration bullet per incompatible public change under `Unreleased`.
 The Release workflow files those bullets under the new tag.
 
 ## Unreleased
+
+- JavaScript now uses ES modules. Refresh the runtime and run `scaffold.mjs --sync-scripts`.
+  Use `<script type="module" src="..."></script>` for custom scripts in dependency order,
+  replace `document.currentScript.src` with `import.meta.url`, and explicitly export/import
+  shared bindings or register them on `globalThis`. Serve over HTTP(S), not `file://`.
+  Node integrations should use default imports for engine APIs and `room/transport.mjs`;
+  run `reflection/audit.mjs` instead of `reflection/audit.js`.
 
 ## v0.13.2
 

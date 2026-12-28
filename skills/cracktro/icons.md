@@ -22,7 +22,7 @@ an isolated agent with MCP and safe outputs, and incident response.
 The [hybrid walkthrough](cracktro3d.md#spatial-icons) follows a write in 2D and 3D.
 
 For agent discovery without a browser, use [catalog.json](icons/catalog.json)
-or `node -p 'require("./icons/registry.js").search("deployment")'`.
+or `node --input-type=module -e 'import icons from "./icons/registry.js"; console.log(icons.search("deployment"))'`.
 Namespaces: `git`, `ci`, `cd`, `infra`, `data`, `security`, `observability`,
 `cloud`, `dev`, `agent`, `aw`, `people`. Each entry has an ID, description,
 keywords, aliases, optional symbolic fallback and a key into `assets`.

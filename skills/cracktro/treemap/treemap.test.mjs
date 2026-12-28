@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 import { ENGINE } from "../scaffold.mjs";
 import { readFileSync } from "node:fs";
 import { fromTree } from "./gh-aw-go.mjs";
 
-const T = createRequire(import.meta.url)("../engine/treemap.js");
+import T from "../engine/treemap.js";
 const box = { x: 0, y: 0, w: 1000, h: 600 };
 
 test("nested forests aggregate leaf weights, preserve data and leave input untouched", () => {

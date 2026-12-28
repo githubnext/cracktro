@@ -1,6 +1,6 @@
 /// <reference path="./viz.d.ts" />
 
-export = CracktroFlow;
+export default CracktroFlow;
 declare namespace CracktroFlow {
   type Kind = "sankey" | "alluvial" | "parallel-sets" | "chord";
   interface Link {

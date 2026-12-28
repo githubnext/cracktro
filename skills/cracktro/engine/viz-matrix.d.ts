@@ -1,5 +1,5 @@
 /// <reference path="./viz.d.ts" />
-export = CracktroMatrix;
+export default CracktroMatrix;
 
 declare namespace CracktroMatrix {
   type Kind = "matrix" | "adjacency" | "dependency" | "correlation" | "distance";

@@ -1,11 +1,7 @@
 // Deck lifecycle adapter. Game implementation and participant controls come from the pinned RepoTown release.
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroRepotown = api;
-})(globalThis, function (root) {
+export function createAdapter(root) {
   "use strict";
-  const script = root.document?.currentScript?.src;
+  const script = import.meta.url;
   const backdrops = new WeakMap();
   let loading = null;
   function load() {
@@ -176,4 +172,6 @@
       return Array.from(within.querySelectorAll(".cr-repotown-anchor"), marker => backdrops.get(marker)).filter(Boolean);
     },
   };
-});
+}
+
+export default globalThis.CracktroRepotown = createAdapter(globalThis);

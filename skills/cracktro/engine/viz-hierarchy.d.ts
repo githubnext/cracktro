@@ -1,5 +1,5 @@
 /// <reference path="./viz.d.ts" />
-export = CracktroHierarchy;
+export default CracktroHierarchy;
 
 declare namespace CracktroHierarchy {
   type View = "treemap" | "icicle" | "sunburst" | "pack" | "radial";

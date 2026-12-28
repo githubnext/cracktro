@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { runInNewContext } from "node:vm";
+import { createKnobs } from "./knobs.js";
 import { CracktroSim, nodeWorker } from "../sim.mjs";
 
-const SRC = readFileSync(fileURLToPath(new URL("knobs.js", import.meta.url)), "utf8");
 const until = async (/** @type {() => any} */ fn, ms = 3000) => {
   const end = Date.now() + ms;
   while (!fn()) {
@@ -60,8 +58,7 @@ const load = () => {
     console, performance, queueMicrotask,
     document: { head, createElement: (/** @type {string} */ t) => new Element(t), createElementNS: (/** @type {string} */ _ns, /** @type {string} */ t) => new Element(t) },
   };
-  runInNewContext(SRC, ctx, { filename: "knobs.js" });
-  return { K: ctx.CracktroKnobs, head, ctx };
+  return { K: createKnobs(ctx), head, ctx };
 };
 const key = (/** @type {any} */ el, /** @type {string} */ k) => el.fire("keydown", { key: k });
 

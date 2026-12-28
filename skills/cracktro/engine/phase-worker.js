@@ -1,6 +1,10 @@
 // Batch work has no wall clock, WatchState queue or model-file input.
 "use strict";
-importScripts("sim.js", "phase.js", "phase-models.js", "phase-analysis.js", "phase-observations.js");
+import "./sim.js";
+import "./phase.js";
+import "./phase-models.js";
+import "./phase-analysis.js";
+import "./phase-observations.js";
 {
   const D = globalThis.CracktroDynamics;
   const report = (progress, preview) => postMessage({ progress, preview });

@@ -1,10 +1,6 @@
 // Geometry in design-frame units. Both the live stage and the PDF compositor
 // use these shots; neither advances the story.
-(function (root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroSpatial = api;
-})(globalThis, function () {
+const CracktroSpatial = (function () {
   "use strict";
   const fail = message => { throw new Error(`CracktroDeck.spatial: ${message}`); };
   const gap = .055;
@@ -932,4 +928,7 @@
     return { show, clear, frame, busy, refit, mapPages, arrangePages, first, adjacent, beats: id => [...panels.get(id).beats.keys()], exportPages };
   }
   return { compose, shot, arrangePages, create };
-});
+})();
+
+globalThis.CracktroSpatial = CracktroSpatial;
+export default CracktroSpatial;

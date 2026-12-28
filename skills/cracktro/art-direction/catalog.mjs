@@ -1,7 +1,7 @@
-import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-const { registry } = createRequire(import.meta.url)("../engine/art-direction.js");
+import engine from "../engine/art-direction.js";
+const { registry } = engine;
 
 export function catalog() {
   const table = (title, columns, rows) => `## ${title}\n\n| ${columns.join(" | ")} |\n|${" --- |".repeat(columns.length)}\n` +

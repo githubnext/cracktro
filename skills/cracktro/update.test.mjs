@@ -19,7 +19,7 @@ function assertCurrent(dir, file) {
 }
 
 test("runtime refresh completes a standalone deck without rewriting authored files", t => {
-  const html = '<script src="./runtime.js"></script><script src="./sim.js"></script>';
+  const html = '<script type="module" src="./runtime.js"></script><script type="module" src="./sim.js"></script>';
   const dir = fixture(t, html);
   writeFileSync(join(dir, "runtime.js"), "stale");
   writeFileSync(join(dir, "captions.js"), "keep captions");
@@ -39,7 +39,7 @@ test("runtime refresh completes a standalone deck without rewriting authored fil
 });
 
 test("shared decks keep sharing core files unless they already have a local mirror", t => {
-  const dir = fixture(t, '<script src="../shared/runtime.js"></script><script src="./sim.js"></script>');
+  const dir = fixture(t, '<script type="module" src="../shared/runtime.js"></script><script type="module" src="./sim.js"></script>');
   writeFileSync(join(dir, "sim.js"), "stale");
   assert.deepEqual(updateRuntime(dir, { sharedRuntime: true }), ["sim.js"]);
   assertCurrent(dir, "sim.js");
@@ -53,7 +53,7 @@ test("shared decks keep sharing core files unless they already have a local mirr
 });
 
 test("runtime refresh preserves authored viz.js and only upgrades a managed host", t => {
-  const dir = fixture(t, '<script src="./runtime.js"></script><script src="./viz.js"></script><script src="./deck/viz.js"></script>');
+  const dir = fixture(t, '<script type="module" src="./runtime.js"></script><script type="module" src="./viz.js"></script><script type="module" src="./deck/viz.js"></script>');
   const host = join(dir, "viz.js"), helper = "window.drawLocalChart = () => {};";
   writeFileSync(host, helper);
   mkdirSync(join(dir, "deck"));
@@ -76,7 +76,7 @@ test("runtime refresh preserves authored viz.js and only upgrades a managed host
 });
 
 test("an authored sketch.js is not a request to install the drawing engine", t => {
-  const dir = fixture(t, '<script src="./runtime.js"></script><script src="./sketch.js"></script>');
+  const dir = fixture(t, '<script type="module" src="./runtime.js"></script><script type="module" src="./sketch.js"></script>');
   const host = join(dir, "sketch.js");
   writeFileSync(host, "// local illustration");
   updateRuntime(dir);
@@ -90,7 +90,7 @@ test("an authored sketch.js is not a request to install the drawing engine", t =
 });
 
 test("a symlinked runtime destination fails before any runtime files are written", t => {
-  const dir = fixture(t, '<script src="./runtime.js"></script>');
+  const dir = fixture(t, '<script type="module" src="./runtime.js"></script>');
   writeFileSync(join(dir, "runtime.js"), "stale");
   const elsewhere = fixture(t, "not a runtime destination");
   try {

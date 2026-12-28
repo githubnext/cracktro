@@ -1,12 +1,12 @@
 /// <reference path="./runtime.d.ts" />
 // Illustrative fixed-step motion with frictionless, equal-mass circles. See simulator.md.
-// A CracktroSim model in a worker; the same core is usable directly in Node or a classic script.
+// A CracktroSim model in a worker; the same module is usable directly in Node or a browser.
 (() => {
   "use strict";
 
-  /** @type {typeof globalThis & { importScripts?: Function, CracktroSim?: CracktroDeck.Sim.API, CracktroPhysics2D?: CracktroDeck.Physics2D.API }} */
+  /** @type {typeof globalThis & { postMessage?: Function, CracktroSim?: CracktroDeck.Sim.API, CracktroPhysics2D?: CracktroDeck.Physics2D.API }} */
   const root = globalThis;
-  const sim = typeof root.document === "undefined" && typeof root.importScripts === "function" && root.CracktroSim;
+  const sim = typeof root.document === "undefined" && typeof root.postMessage === "function" && root.CracktroSim;
 
   // Generated from sim/Physics2D.lean; see simulator.md.
   const dt = (1 / 60);
@@ -210,8 +210,7 @@
   }
 
   const api = { createWorld, step, clearance, laws };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroPhysics2D = api;
+  root.CracktroPhysics2D = api;
 
   if (sim) sim.simulator({
     service: "cracktro.physics.v1.Physics2D",
@@ -254,3 +253,5 @@
     },
   });
 })();
+
+export default globalThis.CracktroPhysics2D;

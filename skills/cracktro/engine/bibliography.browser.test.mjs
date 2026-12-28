@@ -1,3 +1,4 @@
+import { fixtureURL } from "../perf/perf.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -47,7 +48,7 @@ test("credit lint catches shared targets and overlapping text, ignoring hidden c
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  await page.goto(new URL("./bibliography.browser.fixture.html?sourceLine&credit&noIndex&collision#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?sourceLine&credit&noIndex&collision#first")).href);
   await page.locator(".active .cr-bib-credit").first().waitFor();
   await page.addStyleTag({ content: `.slide.active footer:first-of-type, .slide.active h1 {
     position: absolute; top: 100px; left: 100px; margin: 0; font: 32px sans-serif;
@@ -77,7 +78,7 @@ test("bibliography links select an exact work and allow returning to the full li
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  const url = new URL("./bibliography.browser.fixture.html?many&noIndex#bibliography&ref=work-1", import.meta.url);
+  const url = (await fixtureURL(t, "engine/bibliography.browser.fixture.html?many&noIndex#bibliography&ref=work-1"));
   await page.goto(url.href);
   const visible = page.locator(".slide.active .cr-bib-item:visible");
   assert.deepEqual(await visible.locator("strong").allTextContents(), ["[1] Reference 1"]);
@@ -89,7 +90,7 @@ test("bibliography links select an exact work and allow returning to the full li
   assert.equal(await visible.count(), 21);
   assert.equal(new URL(page.url()).hash, "#bibliography");
 
-  await page.goto(new URL("./bibliography.browser.fixture.html?credit&noIndex&collision#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?credit&noIndex&collision#first")).href);
   const credit = page.getByRole("link", { name: "Chen (2026)" });
   assert.equal(await credit.getAttribute("href"), "#bibliography-2&ref=paper");
   assert.equal(await page.locator(".active .cr-bib-footer .cr-cite").count(), 0);
@@ -105,7 +106,7 @@ test("PDF chart evidence follows the reveal and opens the original beside an aut
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  await page.goto(new URL("./bibliography.browser.fixture.html?pdfChart&credit#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?pdfChart&credit#first")).href);
   const slide = page.locator(".slide.active");
   await slide.locator(".cr-bib-credit").waitFor();
   const button = slide.getByRole("button", { name: /Show evidence: page 3, Figure 2/ });
@@ -129,7 +130,7 @@ test("an overflowing citation footer keeps the first chart evidence button reach
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  await page.goto(new URL("./bibliography.browser.fixture.html?pdfChart#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?pdfChart#first")).href);
   await page.addStyleTag({ content: ".cr-bib-footer { max-width: 220px; }" });
   await page.keyboard.press("ArrowRight");
   const footer = page.locator(".slide.active .cr-bib-footer");
@@ -146,7 +147,7 @@ test("historical spotlights share a modal, restore focus and link to the exact b
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  await page.goto(new URL("./bibliography.browser.fixture.html?historical&noIndex&collision#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?historical&noIndex&collision#first")).href);
   const slide = page.locator(".slide.active");
   const thumb = slide.getByRole("button", { name: /Enlarge historical image.*Example portrait/ });
   const subject = slide.getByRole("button", { name: "View sitter" });
@@ -189,7 +190,7 @@ test("historical galleries navigate credited images without leaving the dialog",
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  await page.goto(new URL("./bibliography.browser.fixture.html?historical&gallery&noIndex#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?historical&gallery&noIndex#first")).href);
   const trigger = page.getByRole("button", { name: /Enlarge historical image/ });
   await trigger.click();
   const dialog = page.getByRole("dialog");
@@ -219,7 +220,7 @@ test("Escape closes a historical image dialog while preserving fullscreen", asyn
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  await page.goto(new URL("./bibliography.browser.fixture.html?historical&noIndex#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?historical&noIndex#first")).href);
   await page.keyboard.press("f");
   assert.equal(await page.evaluate(() => !!document.fullscreenElement), true);
   const trigger = page.getByRole("button", { name: /Enlarge historical image.*Example portrait/ });
@@ -246,7 +247,7 @@ test("authored source lines replace only matching automatic footer citations", a
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  const url = new URL("./bibliography.browser.fixture.html?sourceLine#first", import.meta.url);
+  const url = (await fixtureURL(t, "engine/bibliography.browser.fixture.html?sourceLine#first"));
   await page.goto(url.href);
   const slide = page.locator(".slide.active");
   assert.equal(await slide.locator("[data-bibliography-refs]").innerText(),
@@ -275,7 +276,7 @@ test("repeated displayed uses share a marker while retaining their details and e
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  await page.goto(new URL("./bibliography.browser.fixture.html?duplicates#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?duplicates#first")).href);
   const footer = page.locator(".active .cr-bib-footer .cr-cite");
   await footer.waitFor();
   assert.equal(await footer.count(), 1);
@@ -293,7 +294,7 @@ test("repeated displayed uses share a marker while retaining their details and e
   await page.keyboard.press("ArrowLeft");
   assert.equal(await footer.isVisible(), true);
 
-  await page.goto(new URL("./bibliography.browser.fixture.html?duplicatesInline#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?duplicatesInline#first")).href);
   const inline = page.locator("#chart .cr-cite");
   assert.equal(await inline.count(), 1);
   assert.equal(await inline.isVisible(), false);
@@ -312,7 +313,7 @@ test("inline and footer citation chips shrink with slide text across viewport si
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 960, height: 600 }, reducedMotion: "reduce" });
-  await page.goto(new URL("./bibliography.browser.fixture.html#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html#first")).href);
   const slide = page.locator(".slide.active");
   const footer = slide.locator(".cr-bib-footer .cr-cite");
   const inline = slide.locator("#chart .cr-cite");
@@ -345,7 +346,7 @@ test("citation chips remain opaque over slide graphics in both themes and citati
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
-  await page.goto(new URL("./bibliography.browser.fixture.html?diagnose&surfaces#first", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?diagnose&surfaces#first")).href);
   await page.locator(".cr-bib-footer .cr-cite").waitFor();
   const transparent = await page.addStyleTag({ content: ".cr-cite { background: transparent !important; }" });
   const exposed = await page.evaluate(async () =>
@@ -376,7 +377,7 @@ test("PDF renders a paper bibliography with whole entries across numbered pages"
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 650, height: 800 }, reducedMotion: "reduce", colorScheme: "dark" });
-  const url = new URL("./bibliography.browser.fixture.html?many#first", import.meta.url);
+  const url = (await fixtureURL(t, "engine/bibliography.browser.fixture.html?many#first"));
   await page.goto(url.href);
   // Capture what was actually sent to the rasterizer, in PDF page order.
   await page.evaluate(() => {
@@ -430,7 +431,7 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   page.setDefaultTimeout(15000);
-  const url = new URL("./bibliography.browser.fixture.html", import.meta.url).href;
+  const url = (await fixtureURL(t, "engine/bibliography.browser.fixture.html")).href;
   await page.goto(url);
   const footer = page.locator(".active .cr-bib-footer a");
   assert.match(await footer.innerText(), /Chen, 2026/);

@@ -2,17 +2,15 @@
 // increasing size, plus a check that worker-side parsing does not block the main thread. Bounds are generous (CI
 // machines vary); the measured numbers are reported as test diagnostics (`node --test --test-reporter=spec`).
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { CracktroSim, nodeWorker } from "../sim.mjs";
 import { large } from "./synthetic.mjs";
 import { fakeElement, markup } from "./fake-dom.mjs";
 
-const require = createRequire(import.meta.url);
-const UAS = require("../engine/uas.js");
-const X = require("../engine/uas-explorer.js");
-require("../engine/uas-modules.js");
+import UAS from "../engine/uas.js";
+import X from "../engine/uas-explorer.js";
+import "../engine/uas-modules.js";
 
 const SIZES = [{ agents: 4, calls: 50 }, { agents: 12, calls: 200 }, { agents: 24, calls: 400 }];
 const time = (/** @type {() => any} */ fn, n = 1) => { const t = performance.now(); for (let k = 0; k < n; k++) fn(); return (performance.now() - t) / n; };

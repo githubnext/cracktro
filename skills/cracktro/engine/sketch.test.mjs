@@ -10,7 +10,7 @@ test("only sketch decks receive the module and its dependencies, before the deck
   const files = engineFiles(source);
   assert.ok(files.includes("sketch-geometry.js") && files.includes("sketch-prediction.js"));
   assert.ok(!files.includes("cracktro3d.js") && !files.includes("diagram.js"));
-  const html = '<script defer src="./runtime.js"></script>\n<script defer src="./deck.js"></script>';
+  const html = '<script type="module" src="./runtime.js"></script>\n<script type="module" src="./deck.js"></script>';
   const once = syncOptionalScripts(html, ["sketch"]);
   assert.equal(syncOptionalScripts(once, ["sketch"]), once);
   assert.match(once, /type="module" src="\.\/sketch.js".*?\n.*deck.js/);

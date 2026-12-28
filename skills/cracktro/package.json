@@ -1,6 +1,7 @@
 {
   "name": "cracktro-browser-tools",
   "private": true,
+  "type": "module",
   "scripts": {
     "engine:migrate": "node engine/migrate.mjs",
     "engine:validate": "node engine/validate.mjs"

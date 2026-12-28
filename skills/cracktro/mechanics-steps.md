@@ -202,7 +202,7 @@ build: ({ h, stepper }) => {
 ```
 
 **Timed steps.** Overlapping cues → load
-`<script defer src="./scenes.js"></script>` between `runtime.js` and slide
+`<script type="module" src="./scenes.js"></script>` between `runtime.js` and slide
 scripts. Rerun scaffold (detects script or `CracktroScenes`; explicit:
 `--with scenes`). Ordinary reveals → `reveal`.
 

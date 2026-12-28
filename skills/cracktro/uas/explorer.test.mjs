@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { fakeElement, markup } from "./fake-dom.mjs";
 
-const require = createRequire(import.meta.url);
-const UAS = require("../engine/uas.js");
-const X = require("../engine/uas-explorer.js");
-require("../engine/uas-modules.js");
+import UAS from "../engine/uas.js";
+import X from "../engine/uas-explorer.js";
+import "../engine/uas-modules.js";
 
 const here = (/** @type {string} */ p) => fileURLToPath(new URL(p, import.meta.url));
 const read = (/** @type {string} */ f) => readFileSync(here("./recordings/" + f), "utf8");

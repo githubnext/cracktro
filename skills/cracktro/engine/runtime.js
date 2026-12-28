@@ -1,10 +1,10 @@
 /// <reference path="./runtime.d.ts" />
 // Cracktro deck runtime: a reusable, content-free engine for full-screen slide decks.
-// Classic script (no build, works from file://); load it before the deck script that calls CracktroDeck.create(config).
+// ES module (no build); load it before the deck script that calls CracktroDeck.create(config).
 // It owns the stage, band headers, dock chrome, navigation, URL hash, search, slide map and animated background.
 (() => {
-  // this script's URL, readable only while it runs: lazily loaded engine files (pdf.js) sit beside it
-  const RUNTIME_SRC = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src || "";
+  // lazily loaded engine files (pdf.js) sit beside it
+  const RUNTIME_SRC = import.meta.url;
   // Release identity: the release bundle and the scaffold (from installer metadata) stamp this line; null is unversioned.
   const RELEASE = /** @type {CracktroDeck.Release | null} */ (null); // cracktro-release
   // Local previews can reuse a URL for different checkouts. Published decks share a Pages
@@ -101,6 +101,7 @@
   const debugLoad = () => {
     debugQueue = [];
     const s = document.createElement("script");
+    s.type = "module";
     s.src = new URL("debug.js", RUNTIME_SRC || location.href).href;
     s.async = true;
     s.onload = s.onerror = () => {
@@ -2571,7 +2572,7 @@
   };
   // People are only mascots: mona (maintainer), ducky (community contributor) and the RepoTown residents (portraits
   // vendored from githubnext/repotown, MIT). Roles default to mona or ducky; unassigned people rotate through all of them.
-  const runtimePath = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src || "";
+  const runtimePath = RUNTIME_SRC;
   const assetBase = runtimePath.replace(/[^/]*$/, "").replace(/^\.\//, "");
   /** @type {Record<CracktroDeck.Mascot, string>} */
   const AW_MASCOT_NAMES = { mona: "Mona", ducky: "Ducky", waypoint: "Waypoint", tusk: "Professor Tusk", pip: "Pip", patch: "Patch", beacon: "Beacon", howl: "Howl" };
@@ -6758,7 +6759,7 @@
         loading = Promise.resolve();
         return loading;
       }
-      loading = loadEngineScript("animation.js", "CracktroAnimation", RUNTIME_SRC, "module").then(() => {
+      loading = loadEngineScript("animation.js", "CracktroAnimation", RUNTIME_SRC).then(() => {
         if (current !== visit || failure) return;
         scheduler = Reflect.get(window, "CracktroAnimation")(slide.el, spec, {
           reducedMotion, animationLoops, onError: report, frameAnimations, steps: slide.steps?.bind(slide),
@@ -6881,7 +6882,7 @@
       if (!active) throw new DOMException(`Slide worker ${name} is inactive`, "InvalidStateError");
       if (!worker) {
         // The bootstrap imports the authored workers/<name>.js relative to itself.
-        const current = new Worker(new URL("slide-worker.js", location.href), { name });
+        const current = new Worker(new URL("slide-worker.js", location.href), { type: "module", name });
         worker = current;
         addEventListener("pagehide", unload);
         current.onerror = event => {
@@ -6923,14 +6924,14 @@
   };
   /** @type {Map<string, Promise<void>>} */
   const engineLoads = new Map();
-  function loadEngineScript(file, name, base, type = "text/javascript") {
+  function loadEngineScript(file, name, base) {
     const ready = () => Reflect.get(window, name);
     if (ready()) return Promise.resolve();
     let pending = engineLoads.get(file);
     if (!pending) {
       pending = new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.type = type;
+        script.type = "module";
         script.src = new URL(file, base).href;
         script.onload = () => ready() ? resolve(undefined) : reject(new Error(`${file} did not register ${name}`));
         script.onerror = () => reject(new Error(`could not load ${file}`));
@@ -6948,7 +6949,7 @@
     const base = new URL(".", RUNTIME_SRC || location.href).href;
     const load = async () => {
       for (const [file, name] of engineScripts[id])
-        if (!Reflect.get(window, name)) await loadEngineScript(file, name, base, ["3d", "cad", "shader"].includes(id) ? "module" : undefined);
+        if (!Reflect.get(window, name)) await loadEngineScript(file, name, base);
     };
     /** @type {ReturnType<CracktroDeck.LazyEngineOptions["mount"]> | undefined} */
     let inner;
@@ -7259,7 +7260,7 @@
     if (MODULES.some(m => m.id === mod.id)) throw new Error(`CracktroDeck.slide: #${mod.id} is registered twice`);
     MODULES.push(mod);
     if (DIAGNOSE) {
-      const src = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src;
+      const src = Array.from(document.scripts).find(script => script.src.split(/[?#]/)[0].endsWith(`/deck/${mod.id}.js`))?.src;
       if (src) diagModules.set(mod.id, src);
     }
   }
@@ -13870,7 +13871,7 @@
       (pdfLib ??= new Promise((ok, no) => {
         if (window.CracktroPdf) return ok(window.CracktroPdf);
         dbgPdf("loading pdf.js");
-        const s = h("script", { src: new URL("pdf.js", RUNTIME_SRC || location.href).href, async: true });
+        const s = h("script", { type: "module", src: new URL("pdf.js", RUNTIME_SRC).href, async: true });
         s.onload = () => (window.CracktroPdf ? ok(window.CracktroPdf) : no(new Error("pdf.js did not define CracktroPdf")));
         s.onerror = () => no(new Error("could not load pdf.js"));
         document.head.append(s);
@@ -15724,7 +15725,7 @@
       if (location.protocol === "file:" && !Reflect.get(window, "CracktroSoundtrack")) {
         console.info("CracktroDeck: serve over HTTP(S) to play the soundtrack; local files keep synth effects only.");
       } else {
-        loadEngineScript("soundtrack.js", "CracktroSoundtrack", RUNTIME_SRC, "module").then(() => {
+        loadEngineScript("soundtrack.js", "CracktroSoundtrack", RUNTIME_SRC).then(() => {
           const player = Reflect.get(window, "CracktroSoundtrack")(soundtrack.spec, soundtrack.kit, read);
           soundtrack.player = player;
           if (cur >= 0) player.enter(slides[cur], now() / 1000);
@@ -15760,7 +15761,7 @@
     const sourceCaptions = Object.fromEntries(Object.entries(CAP.scripts ?? {}).map(([id, lines]) => [id, [...lines]]));
     /** @type {Promise<CracktroDeck.LocalizationController | null>} */
     const localization = localizationPending
-      ? loadEngineScript("localization.js", "CracktroLocalization", RUNTIME_SRC || location.href, "module").then(() => window.CracktroLocalization.mountLocalization({
+      ? loadEngineScript("localization.js", "CracktroLocalization", RUNTIME_SRC).then(() => window.CracktroLocalization.mountLocalization({
         source: localizationMeta ? JSON.parse(decodeURIComponent(localizationMeta)) : localizationOptions.manifest ?? "./localization.json",
         root: stage, storageKey: storeKey("aw-language"), picker: !EMBED && !PRESENTER && localizationOptions.picker !== false,
         renderLetters: text => { resetIndex(); return letters(text); },
@@ -15921,6 +15922,7 @@
       if (/** @type {any} */ (window).CracktroDiagnose) return Promise.resolve(ready());
       return new Promise((resolve, reject) => {
         const s = document.createElement("script");
+        s.type = "module";
         s.src = new URL("diagnose.js", RUNTIME_SRC || location.href).href;
         s.onload = () => (/** @type {any} */ (window).CracktroDiagnose ? resolve(ready()) : reject(new Error("CracktroDeck: diagnose.js did not load")));
         s.onerror = () => reject(new Error(`CracktroDeck: could not load ${s.src}`));

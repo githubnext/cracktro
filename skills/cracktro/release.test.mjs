@@ -4,7 +4,6 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { Script } from "node:vm";
 import { BREAKING_CHANGES_FILE, cutBreakingChanges, describeRelease, installedRelease, runtimeRelease, skillRelease, stampRuntime } from "./release.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -38,7 +37,7 @@ test("the runtime source is unversioned and stamps exactly once", () => {
   assert.equal(runtimeRelease(RUNTIME), null);
   const stamped = stampRuntime(RUNTIME, "v1.2.3");
   assert.deepEqual(runtimeRelease(stamped), { repo: "githubnext/cracktro", tag: "v1.2.3" });
-  assert.doesNotThrow(() => new Script(stamped), "stamped runtime.js stays valid JavaScript");
+  execFileSync(process.execPath, ["--check", "--input-type=module"], { input: stamped });
   assert.equal(stamped.length - RUNTIME.length, JSON.stringify({ repo: "githubnext/cracktro", tag: "v1.2.3" }).length - 4);
   assert.throws(() => stampRuntime(stamped, "v1.2.4"), /no unstamped cracktro-release marker/);
   assert.throws(() => stampRuntime(RUNTIME, "main"), /vMAJOR\.MINOR\.PATCH/);
@@ -50,7 +49,8 @@ test("scaffolding from a tagged install stamps the deck runtime; a checkout copi
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   execFileSync("git", ["init", "--quiet", dir]);
   const skill = join(dir, ".agents/skills/cracktro");
-  for (const path of ["scaffold.mjs", "release.mjs", "debug.mjs", "is-main.mjs", "build", "engine", "starter", "refresh/repo.mjs"]) {
+  for (const path of ["package.json", "scaffold.mjs", "release.mjs", "debug.mjs", "is-main.mjs", "build", "engine", "starter", "refresh/repo.mjs",
+    "icons", "lsp/typescript.mjs", "thumbnails.mjs", "serve.mjs", "verify/shoot.mjs", "room", "repotown/participant.mjs", "edit/reorder.mjs", "live-data.mjs"]) {
     cpSync(join(SKILL, path), join(skill, path), { recursive: true, filter: source => source !== join(SKILL, "build/fixtures") });
   }
   writeFileSync(join(skill, "SKILL.md"), installed("refs/tags/v0.1.10"));

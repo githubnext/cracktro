@@ -195,7 +195,7 @@ const phaseScripts = [...phaseCore, "phase-observations", "phase-render", "phase
 const contours = ["viz-contours.js", "viz-contours.d.ts"];
 const visualizationHelpers = {
   plot: [], matrix: [], field: contours,
-  dynamics: ["viz-plot.js", ...contours, ...phaseCore.map(name => `${name}.js`)],
+  dynamics: ["viz-plot.js", "sim.js", ...contours, ...phaseCore.map(name => `${name}.js`)],
   flow: [], hierarchy: [], multivariate: ["viz-plot.js"], sets: [],
   math: ["viz-plot.js", ...contours], decision: ["viz-plot.js", ...contours],
 };
@@ -476,7 +476,7 @@ export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro
       <p class="ld-note">Loading the talk…</p>
       <p class="ld-error">The talk could not start.${home ? ` <a href="${esc(home)}">Read the documentation instead.</a>` : " Reload the page to try again."}</p>
     </div>
-    <script>
+    <script type="module">
       (function () {
         var l = document.getElementById("cracktro-loader");
         var p = function (k) {
@@ -525,7 +525,7 @@ export function syncStorageScope(html, scope) {
 }
 
 // One deferred tag per slide file (deck/<id>.js), in slide order; they register before deck.js calls create().
-export const slideScripts = ids => ids.map(id => `    <script defer src="./deck/${esc(id)}.js"></script>\n`).join("");
+export const slideScripts = ids => ids.map(id => `    <script type="module" src="./deck/${esc(id)}.js"></script>\n`).join("");
 
 // Starter schemes: the author picks one. Only "auto" follows the viewer's prefers-color-scheme (a dark deck whose light
 // mode the runtime derives); "dark" and "light" never switch.
@@ -544,7 +544,7 @@ export const loaderAuto = String.raw`    <style>
       html[data-scheme="dark"] { color-scheme: dark; }
       html[data-scheme="light"] #cracktro-loader { --ld-bg: #f6f8fa; --ld-fg: #1f2328; --ld-muted: #59636e; --ld-accent: #1a7f37; --ld-track: #1f232826; }
     </style>
-    <script>
+    <script type="module">
       (function () {
         var s = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
         ${loaderStorageKey}
@@ -652,14 +652,14 @@ ${scheme === "dark" ? "" : `${scheme === "light" ? loaderLight : loaderAuto}
     -->
     ${noScriptLanding(esc(title))}
 ${loaderBody(title)}
-    <script defer src="./runtime.js"></script>
-${sim ? `    <script defer src="./sim.js"></script>
-` : ""}${plot ? `    <script defer src="./plot.js"></script>
-` : ""}${measurements ? `    <script defer src="./measurements.js"></script>
-` : ""}    <script defer src="./captions.js"></script>
-${voice ? `    <script defer src="./voice/index.js"></script>
-` : ""}${images ? `    <script defer src="./images.js"></script>
-` : ""}${slideScripts(slides)}    <script defer src="./deck.js"></script>
+    <script type="module" src="./runtime.js"></script>
+${sim ? `    <script type="module" src="./sim.js"></script>
+` : ""}${plot ? `    <script type="module" src="./plot.js"></script>
+` : ""}${measurements ? `    <script type="module" src="./measurements.js"></script>
+` : ""}    <script type="module" src="./captions.js"></script>
+${voice ? `    <script type="module" src="./voice/index.js"></script>
+` : ""}${images ? `    <script type="module" src="./images.js"></script>
+` : ""}${slideScripts(slides)}    <script type="module" src="./deck.js"></script>
   </body>
 </html>
 `;
@@ -679,12 +679,12 @@ export const syncCheckpointsMeta = (html, mode) => mode === "on" ? syncMeta(html
 
 // Room must read the presenter token before deck.js starts navigation. Keep an authored room tag untouched.
 export function syncCheckpointRoom(html, mode, prefix = "./") {
-  const auto = /[ \t]*<script defer data-cracktro-checkpoint-room src="[^"]*"><\/script>\r?\n?/;
+  const auto = /[ \t]*<script type="module" data-cracktro-checkpoint-room src="[^"]*"><\/script>\r?\n?/;
   if (mode !== "on") return html.replace(auto, "");
   html = html.replace(auto, "");
   if (/<script\b[^>]*\ssrc=["'][^"']*\/room\.js["']/i.test(html)) return html;
   return html.replace(/(<script\b[^>]*\ssrc=["'][^"']*\/runtime\.js["'][^>]*><\/script>)(\r?\n?)([ \t]*)/i,
-    (_, runtime, nl, indent) => `${runtime}${nl || "\n"}${indent}<script defer data-cracktro-checkpoint-room src="${prefix || "./"}room.js"></script>${nl || "\n"}${indent}`);
+    (_, runtime, nl, indent) => `${runtime}${nl || "\n"}${indent}<script type="module" data-cracktro-checkpoint-room src="${prefix || "./"}room.js"></script>${nl || "\n"}${indent}`);
 }
 
 // Tutorial by default; starter/minimal/ supplies a title, one band and content slide, and a finale; starter/light/ is
@@ -852,7 +852,7 @@ export const loadedSlideIds = html => [...html.matchAll(/<script\b[^>]*\bsrc="\.
 export const unloadedSlides = (html, ids) => {
   const tagged = loadedSlideIds(html);
   return [
-    ...ids.filter(id => !tagged.includes(id)).map(id => `deck/${id}.js is not loaded; add <script defer src="./deck/${id}.js"></script> before deck.js`),
+    ...ids.filter(id => !tagged.includes(id)).map(id => `deck/${id}.js is not loaded; add <script type="module" src="./deck/${id}.js"></script> before deck.js`),
     ...tagged.filter(id => !ids.includes(id)).map(id => `loads deck/${id}.js, which does not exist`),
   ];
 };
@@ -861,10 +861,10 @@ export const unloadedSlides = (html, ids) => {
 export const syncSlideScripts = (html, ids) => {
   const cleaned = html.replace(/^[ \t]*<script\b[^>]*\bsrc="\.\/deck\/[^"]+\.js"[^>]*><\/script>\r?\n?/gm, "");
   const anchor = /^([ \t]*)(<script\b[^>]*\bsrc="\.\/deck\.js"[^>]*><\/script>)(\r?\n|$)/m;
-  if (!anchor.test(cleaned)) throw new Error('cracktro: index.html has no <script src="./deck.js"> tag');
+  if (!anchor.test(cleaned)) throw new Error('cracktro: index.html has no <script type="module" src="./deck.js"> tag');
   return cleaned.replace(anchor, (_, indent, deckTag, nl) => {
     const lineEnd = nl || "\n";
-    const scripts = ids.map(id => `${indent}<script defer src="./deck/${esc(id)}.js"></script>${lineEnd}`).join("");
+    const scripts = ids.map(id => `${indent}<script type="module" src="./deck/${esc(id)}.js"></script>${lineEnd}`).join("");
     return `${scripts}${indent}${deckTag}${nl}`;
   });
 };
@@ -902,7 +902,7 @@ export const syncOptionalScripts = (html, modules = [], prefix = "./") => {
   if (!anchor) throw new Error('cracktro: index.html has no runtime.js or deck.js script tag for optional modules');
   const lineStart = html.lastIndexOf("\n", anchor.index - 1) + 1;
   const indent = /^[ \t]*/.exec(html.slice(lineStart, anchor.index))[0];
-  const tagsFor = names => names.map(name => `${indent}<script ${["voxels", "sketch"].includes(name) ? 'type="module"' : "defer"} src="${prefix}${name}.js"></script>`).join(lineEnding);
+  const tagsFor = names => names.map(name => `${indent}<script type="module" src="${prefix}${name}.js"></script>`).join(lineEnding);
   const afterCore = script("phase").test(html) ? missing.filter(name => phaseScripts.includes(name)) : [];
   const tags = tagsFor(missing.filter(name => !afterCore.includes(name)));
   if (tags) {
@@ -914,6 +914,14 @@ export const syncOptionalScripts = (html, modules = [], prefix = "./") => {
 };
 
 function syncEngineScripts(html, modules, prefix, dir, runtime) {
+  const current = scriptPrefix(html) ?? "./";
+  html = html.replace(/<script\b[^>]*?\ssrc=(["'])([^"']+)\1[^>]*>/gi, (tag, quote, src) => {
+    const engine = src.startsWith(current) && ENGINE.includes(src.slice(current.length));
+    if (!engine && !/^\.\/(?:deck|captions|images|voice\/index)\.js$/.test(src)) return tag;
+    const classic = tag.replace(/\stype\s*=\s*(["'])(?:text|application)\/javascript\1/i, "");
+    if (/\stype\s*=/i.test(classic)) return tag;
+    return classic.replace(/\sdefer\b/i, "").replace(/^<script/i, '<script type="module"');
+  });
   for (const name of ["viz", "sketch"]) if (modules.includes(name)) requireEngineHost(runtime, `${name}.js`);
   if (!prefix) return syncOptionalScripts(html, modules);
   return syncOptionalScripts(relocateRuntime(html, prefix, dir), modules, prefix);

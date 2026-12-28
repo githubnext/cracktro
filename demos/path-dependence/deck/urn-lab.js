@@ -1,5 +1,5 @@
 (() => {
-  const model = new URL("../sim/urn.js", document.currentScript.src).href;
+  const model = new URL("../sim/urn.js", import.meta.url).href;
   const ALPHA = { weak: 0.6, linear: 1, strong: 2 };
   const SEEDS = [1, 2, 3, 7, 10, 12];
   const N = 240, ENTRY = 120, RUN_MS = 3000;

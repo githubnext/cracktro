@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// Load the real classic script, stubbing only the DOM used before create().
+// Load the runtime module, stubbing only the DOM used before create().
 const element = tag => ({
   tag, children: [], style: {},
   setAttribute(name, value) { this[name] = value; },

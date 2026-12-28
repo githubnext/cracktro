@@ -1,10 +1,11 @@
 /// <reference path="./phase.d.ts" />
 // Fixed output times, independent of the presentation clock and adaptive substeps.
+import Sim from "./sim.js";
+
 (() => {
   "use strict";
-  const D = globalThis.CracktroDynamics ??= {};
-  const base = globalThis.document?.currentScript?.src;
-  const sim = () => globalThis.CracktroSim ?? require("./sim.js");
+  const D = /** @type {typeof globalThis & { CracktroDynamics?: Partial<CracktroPhase.API> }} */ (globalThis).CracktroDynamics ??= {};
+  const base = import.meta.url;
   function check(ok, message) {
     if (!ok) throw new RangeError(`CracktroDynamics: ${message}`);
   }
@@ -119,7 +120,7 @@
     check(Number.isFinite(start) && Number.isFinite(start + steps * dt), "invalid time domain");
     check(discrete ? method === "map" && dt === 1 : ["euler", "rk4", "adaptive"].includes(method), "invalid integration method or map interval");
     check(discrete || !m.stochastic, "random increments require a discrete transition");
-    const random = sim().prng(seed);
+    const random = Sim.prng(seed);
     let p = parameters(m, options.parameters), x = state(m, options.initial ?? m.initial, limit).slice();
     count(axes.length, 3, "projection dimension");
     const project = axes.map(name => {
@@ -173,10 +174,12 @@
   }
 
   // A separate worker per request makes cancellation immediate even inside a stiff solve.
-  function compute(job, { signal, progress } = {}) {
+  /** @param {CracktroPhase.JobOptions} [options] */
+  function compute(job, options = {}) {
+    const { signal, progress } = options;
     return new Promise((resolve, reject) => {
       signal?.throwIfAborted();
-      const worker = new Worker(new URL("phase-worker.js", base));
+      const worker = new Worker(new URL("phase-worker.js", base), { type: "module" });
       function finish(fn, value) {
         worker.terminate();
         signal?.removeEventListener("abort", abort);
@@ -197,13 +200,15 @@
       catch (error) { finish(reject, error); }
     });
   }
-  function simulator(name, { parameters = {}, initial, method, dt, seed = 0 } = {}) {
+  /** @param {CracktroPhase.Options} [options] */
+  function simulator(name, options = {}) {
+    const { parameters = {}, initial, method, dt, seed = 0 } = options;
     check(typeof name === "string", "simulator requires a registered model name");
     model(name);
     return { model: base ? new URL("phase-sim.js", base).href : "phase-sim.js", seed,
       config: { name, initial, method, dt, parameters: Object.entries(parameters).map(([name, value]) => ({ name, value })) } };
   }
-  Object.assign(D, { run, branch, compute, simulator });
-  D.numeric = { check, positive, count, vector, model, parameters, state, reached };
-  if (!globalThis.document) D.numeric.rk4 = rk4;
+  const numeric = { check, positive, count, vector, model, parameters, state, reached };
+  if (!globalThis.document) numeric.rk4 = rk4;
+  Object.assign(D, { run, branch, compute, simulator, numeric });
 })();

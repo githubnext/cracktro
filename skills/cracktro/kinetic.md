@@ -15,9 +15,9 @@ Reference `CracktroKinetic` or `kinetic.js`, or scaffold with `--with kinetic`.
 Load `kinetic.js` in `index.html` after `runtime.js` and before slide scripts:
 
 ```html
-<script defer src="./runtime.js"></script>
-<script defer src="./kinetic.js"></script>
-<script defer src="./deck/compile-story.js"></script>
+<script type="module" src="./runtime.js"></script>
+<script type="module" src="./kinetic.js"></script>
+<script type="module" src="./deck/compile-story.js"></script>
 ```
 
 A whole slide in one call:

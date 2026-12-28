@@ -19,8 +19,8 @@ const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
 const html = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
 <div id="cracktro-loader">Loading</div>
-<script>window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));window.warns=[];window.frameEvents=[];window.frameDisposals=[];const warn=console.warn;console.warn=(...a)=>{warns.push(a.join(" "));warn(...a)};</script>
-<script>
+<script type="module">window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));window.warns=[];window.frameEvents=[];window.frameDisposals=[];const warn=console.warn;console.warn=(...a)=>{warns.push(a.join(" "));warn(...a)};</script>
+<script type="module">
 const mockWebMcp = new URLSearchParams(location.search).get("webmcp");
 if (mockWebMcp) {
   window.webMcpTools = new Map();
@@ -34,10 +34,11 @@ if (mockWebMcp) {
   });
 }
 </script>
-<script src="/runtime.js"></script><script>
+<script type="module" src="/runtime.js"></script><script type="module">
 const {h,s,aw,evidence}=CracktroDeck;
-let step=0,until=0;
-const first={
+window.step=0;
+let until=0;
+const first=window.first={
   id:"first",group:"dark",el:h("section",{class:"slide fixture"},
     h("h1",{},location.search.includes("band=")?"A long slide heading tells you what the slide demonstrates":"Fixture"),
     h("div",{class:"kicker",style:{color:"var(--ink)"}},"Generic topic"),h("div",{class:"dots"},"Deck dots"),
@@ -328,9 +329,9 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     if (req.url.startsWith("/mona-fixture/")) return res.setHeader("Content-Type", "text/html"), res.end(`<!doctype html>
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <body>
-      <script>window.errors=[];addEventListener("error",e=>errors.push(e.message));</script>
-      <script src="/mona-engine/runtime.js"></script>
-      <script>
+      <script type="module">window.errors=[];addEventListener("error",e=>errors.push(e.message));</script>
+      <script type="module" src="/mona-engine/runtime.js"></script>
+      <script type="module">
         const { github } = CracktroDeck.skins;
         CracktroDeck.slide({ id: "opening", build: () => github.slideTemplates.mona({
           group: "intro", kicker: "Engineering", title: "Build a better loop",
@@ -345,9 +346,9 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <body>
-      <script>window.errors=[];addEventListener("error",e=>errors.push(e.message));</script>
-      <script src="/mona-engine/runtime.js"></script>
-      <script>
+      <script type="module">window.errors=[];addEventListener("error",e=>errors.push(e.message));</script>
+      <script type="module" src="/mona-engine/runtime.js"></script>
+      <script type="module">
         const { dracula } = CracktroDeck.skins;
         const E = String.fromCharCode(27), K = E + "[35m", R = E + "[0m";
         CracktroDeck.slide({ id: "tour", build: () => dracula.slideTemplates.codeTour({
@@ -364,7 +365,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     if (req.url === "/frame-child.html" || req.url === "/frame-child.html?slow") {
       res.setHeader("Content-Type", "text/html");
       const body = `<!doctype html><meta charset="utf-8"><input id="autofocus" autofocus>
-        <script>
+        <script type="module">
           let visible=true;
           window.counter=0;
           window.step=0;
@@ -385,10 +386,10 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     res.setHeader("Content-Type", script ? "text/javascript" : "text/html");
     res.end(script || (req.url.startsWith("/tutorial?") ? `<!doctype html><meta charset="utf-8">
       <div id="cracktro-loader">Loading</div>
-      <script>window.errors=[];addEventListener("error",e=>errors.push(e.message));</script>
-      <script defer src="/runtime.js"></script>
-      ${[...starter.keys()].slice(1).map(path => `<script defer src="${path}"></script>`).join("\n")}
-      <script defer src="/starter.js"></script>` : html));
+      <script type="module">window.errors=[];addEventListener("error",e=>errors.push(e.message));</script>
+      <script type="module" src="/runtime.js"></script>
+      ${[...starter.keys()].slice(1).map(path => `<script type="module" src="${path}"></script>`).join("\n")}
+      <script type="module" src="/starter.js"></script>` : html));
   });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const browser = launch(workspace);
@@ -489,11 +490,11 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       mkdirSync(join(dir, "deck"), { recursive: true });
       const ids = ["one", "two", "three", "last"];
       const index = join(dir, "index.html");
-      const tags = ids.map(id => `<script defer src="./deck/${id}.js"></script>`).join("\n");
+      const tags = ids.map(id => `<script type="module" src="./deck/${id}.js"></script>`).join("\n");
       const original = `<!doctype html><html><head><title>Organizer</title></head><body>
-<script defer src="./runtime.js"></script>
+<script type="module" src="./runtime.js"></script>
 ${tags}
-<script defer src="./deck.js"></script>
+<script type="module" src="./deck.js"></script>
 </body></html>`;
       writeFileSync(index, original);
       writeFileSync(join(dir, "runtime.js"), runtime);
@@ -2647,6 +2648,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       const [path] = await Promise.all([downloaded, p.evaluate(async () => {
         await new Promise((done, reject) => {
           const script = document.createElement("script");
+          script.type = "module";
           script.src = "/pdf.js"; script.onload = done; script.onerror = reject;
           document.head.append(script);
         });
@@ -2749,6 +2751,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       const result = await p.evaluate(async () => {
         await new Promise((done, reject) => {
           const script = document.createElement("script");
+          script.type = "module";
           script.src = "/pdf.js"; script.onload = done; script.onerror = reject;
           document.head.append(script);
         });

@@ -24,7 +24,7 @@ node .agents/skills/cracktro/scaffold.mjs --with repotown
   or `repotown.js`, not titles. Indirect reference → `--with repotown`.
   Serve copied adapter, modules, worker, assets, license, manifest and room client locally.
   Never download executable code from GitHub/CDN at runtime.
-- In `index.html` load `runtime.js`, then `<script defer src="./repotown.js"></script>`, then deferred slide scripts, then `deck.js`.
+- In `index.html` load `runtime.js`, then `<script type="module" src="./repotown.js"></script>`, then deferred slide scripts, then `deck.js`.
 
 Save as `deck/ci-tour.js`:
 

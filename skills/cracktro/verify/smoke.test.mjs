@@ -66,10 +66,10 @@ test("@browser smoke exercises real static runtime hash links and detects browse
     }
     const mode = new URL(req.url, "http://localhost").searchParams.get("mode");
     res.setHeader("Content-Type", "text/html");
-    res.end(`<!doctype html><link rel="icon" href="data:,"><body><script src="/runtime.js"></script>
+    res.end(`<!doctype html><link rel="icon" href="data:,"><body><script type="module" src="/runtime.js"></script>
 <template id="art"><svg><rect width="10" height="10"/><foreignObject width="10" height="10"><div><custom-label>Label</custom-label><unknownhtml>HTML</unknownhtml></div></foreignObject></svg></template>
-${mode === "exception" ? '<script src="./deck/title.js"></script>' : ""}
-<script>
+${mode === "exception" ? '<script type="module" src="./deck/title.js"></script>' : ""}
+<script type="module">
 ${mode === "console" ? 'console.error("startup console failure");' : ""}
 const { h } = CracktroDeck;
 const svg = document.getElementById("art").content.firstElementChild;

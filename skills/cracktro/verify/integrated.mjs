@@ -285,7 +285,7 @@ export function integratedHTML(html, pageURL, { ids, post, timeout }) {
   runnerScript.searchParams.set("post", post);
   runnerScript.searchParams.set("timeout", String(timeout));
   const tags = [rankScript, runnerScript.href]
-    .map(src => `<script src="${src.replaceAll("&", "&amp;")}"></script>`)
+    .map(src => `<script type="module" src="${src.replaceAll("&", "&amp;")}"></script>`)
     .join("");
   const closingBody = /<\/body\s*>/i.exec(html);
   return closingBody

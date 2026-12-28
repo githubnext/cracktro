@@ -1,7 +1,8 @@
 // Portable matrix, dendrogram and directed-network endpoints. See visualizations/matrix.md.
-(() => {
+import V from "./viz.js";
+
+const engine = (() => {
   "use strict";
-  const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
   const MAX_AXIS = 1024, MAX_CELLS = 16384, MAX_CLUSTER = 128;
 
   function axis(ids, length, name) {
@@ -348,6 +349,7 @@
     return scene;
   }
 
-  if (typeof module === "object" && module.exports) module.exports = { layout };
-  else vizModules.matrix = { layout };
+  return { layout };
 })();
+
+export default engine;

@@ -70,8 +70,8 @@ Load `room.js` after `runtime.js`. `scaffold.mjs` copies it when the deck mentio
 `--with room`:
 
 ```html
-<script src="./runtime.js"></script>
-<script src="./room.js"></script>
+<script type="module" src="./runtime.js"></script>
+<script type="module" src="./room.js"></script>
 ```
 
 No room → `room.js` idle, no UI (static export, Pages, PDF, `serve.mjs` without `--room`).

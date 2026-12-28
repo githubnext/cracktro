@@ -54,7 +54,7 @@ export async function bench(argv = process.argv.slice(2), log = console.log) {
     sizes.push({ file: basename(f), bytes: statSync(f).size, gzip: gzipSync(body, { level: 9 }).length });
   });
   const gz = new Map([...files].map(([k, v]) => [k, gzipSync(v, { level: 9 })]));
-  const html = `<!doctype html><meta charset="utf-8"><div id="v" style="width:1600px;height:900px"></div><script src="/runtime.js"></script><script src="/graph.js"></script>`;
+  const html = `<!doctype html><meta charset="utf-8"><div id="v" style="width:1600px;height:900px"></div><script type="module" src="/runtime.js"></script><script type="module" src="/graph.js"></script>`;
   const server = createServer((req, res) => {
     const url = String(req.url).split("?")[0], body = gz.get(url);
     if (!body) { res.setHeader("Content-Type", "text/html"); res.end(html); return; }

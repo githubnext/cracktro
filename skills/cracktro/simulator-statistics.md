@@ -21,7 +21,7 @@ node "$SKILL_DIR/serve.mjs" --dir talk --port 0
 - `statistics` → six workers + host, no lab slides. Subsets: `--with population,inference`
   or `--with monte-carlo,inference`.
 - Refresh detects `CracktroSim.population(...)`. Aliases/dynamic factories → keep `--with`, even in staging.
-- Existing pages: add `<script defer src="./sim.js"></script>` between `runtime.js`
+- Existing pages: add `<script type="module" src="./sim.js"></script>` between `runtime.js`
   and slide scripts. New pages include it. Never load workers as page scripts.
 
 ### Run a model

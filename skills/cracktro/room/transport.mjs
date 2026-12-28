@@ -122,4 +122,4 @@ async function roomTransport(url, token, signal, request = globalThis.fetch, Soc
   return { ok: true, status: 200, body, post };
 }
 
-module.exports = roomTransport;
+export default roomTransport;

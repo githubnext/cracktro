@@ -20,22 +20,11 @@ import { isMain } from "../is-main.mjs";
 // Input: { nodes?: [...], edges: [...], directed?: boolean } or an edge list [[source, target, label?], ...].
 // Labels are sized with a 0.6em-per-character estimate; pass node w/h in the input for exact boxes.
 import { readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
-import vm from "node:vm";
+import Graph from "../engine/graph.js";
+import core from "../engine/msagl.js";
 
-const require = createRequire(import.meta.url);
-const ENGINE = new URL("../engine/", import.meta.url);
-export const Graph = require(fileURLToPath(new URL("graph.js", ENGINE)));
-
-let cached = null;
-/** The vendored msagl namespace, evaluated in an isolated vm context (it is a classic IIFE defining `msagl`). */
-export function msagl() {
-  if (cached) return cached;
-  const ctx = vm.createContext({ console: { log() {}, warn() {}, error() {}, time() {}, timeEnd() {} } });
-  vm.runInContext(`${readFileSync(new URL("msagl.js", ENGINE), "utf8")}\n;this.msagl = msagl;`, ctx, { filename: "engine/msagl.js" });
-  return (cached = ctx.msagl);
-}
+export { Graph };
+export const msagl = () => core;
 
 /** Reads a layout or graph file: packed bytes are detected by their magic, anything else is parsed as JSON. */
 export const readLayout = (path) => Graph.decodeLayout(readFileSync(path));

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findChrome, launch } from "../perf/perf.mjs";
+import { findChrome, fixtureURL, launch } from "../perf/perf.mjs";
 
 const chrome = findChrome();
 test("@browser the playback strip matches the static history after seeking, finishing and replaying", {
   skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)",
-}, async () => {
+}, async t => {
   const browser = launch(chrome, []);
   try {
     const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
@@ -15,7 +15,7 @@ test("@browser the playback strip matches the static history after seeking, fini
     const loaded = new Promise(resolve => browser.on(event => {
       if (event.sessionId === sessionId && event.method === "Page.loadEventFired") resolve();
     }));
-    await send("Page.navigate", { url: new URL("demo.html", import.meta.url).href });
+    await send("Page.navigate", { url: (await fixtureURL(t, "temporal-charts/demo.html")).href });
     await loaded;
     const { result, exceptionDetails } = await send("Runtime.evaluate", {
       expression: `(async () => {

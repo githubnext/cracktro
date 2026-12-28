@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 import Viz from "../engine/viz.js";
 import studies from "./examples/studies.mjs";
 
-const require = createRequire(import.meta.url);
-const engines = new Map(Viz.engines.map(id => [id, require(`../engine/viz-${id}.js`)]));
+const engines = new Map(await Promise.all(Viz.engines.map(async id => [id, (await import(`../engine/viz-${id}.js`)).default])));
 const catalog = new URL("../visualization-engines.md", import.meta.url);
 
 test("the catalog's JSON inputs compute portable scenes; all guides and references resolve locally or cite publications", () => {

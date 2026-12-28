@@ -1,12 +1,8 @@
-/* Hierarchical, canvas-based treemaps. Browser: CracktroTreemap; Node: require().
+/* Hierarchical, canvas-based treemaps. Browser: CracktroTreemap; Node: ESM.
  * Layout and normalization are dependency-free; the viewer uses CracktroDeck.h.
  * See treemap.md for input, navigation, lifecycle and scaling limits.
  */
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroTreemap = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+const CracktroTreemap = (function (root) {
   "use strict";
 
   const PALETTE = ["#0072b2", "#a85800", "#007f5c", "#975583", "#176d91", "#b74700", "#655b00", "#666666"];
@@ -581,4 +577,7 @@
   }
 
   return { normalize, tiles, view, slide };
-});
+})(globalThis);
+
+globalThis.CracktroTreemap = CracktroTreemap;
+export default CracktroTreemap;

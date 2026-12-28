@@ -32,7 +32,7 @@ test("engine/graph.js never loads code from the network and never runs MSAGL on 
   assert.doesNotMatch(src, /https?:\/\/(?!www\.w3\.org)/, "no remote URLs");
   assert.doesNotMatch(src, /\.innerHTML\s*=|outerHTML/);
   assert.doesNotMatch(src, /createElement\((?!"canvas"\)\?\.getContext)/, "UI DOM is built with CracktroDeck.h / .s (only an offscreen measuring canvas is created directly)");
-  assert.match(src, /new root\.Worker\(workerUrl\(\), \{ name: LAYOUT_WORKER \}\)/);
+  assert.match(src, /new root\.Worker\(workerUrl\(\), \{ type: "module", name: LAYOUT_WORKER \}\)/);
   assert.doesNotMatch(src, /\bBlob\b|createObjectURL|new Function|\beval\(|data:text\/javascript/, "workers are graph.js itself, never inline source");
 });
 
@@ -332,24 +332,23 @@ test("node search ranks labels with the slide search's fuzzy matcher", async () 
   assert.ok(performance.now() - t0 < 1500, "50,000 labels rank well within a second");
 });
 
-test("graph.js workers import only the vendored MSAGL beside graph.js, and the name picks the role", () => {
-  const scope = (/** @type {string} */ name, /** @type {any} */ importScripts) => {
+test("graph.js workers import only the vendored MSAGL beside graph.js, and the name picks the role", async () => {
+  const scope = (/** @type {string} */ name) => {
     /** @type {any} */
     const s = { name, location: { href: "http://h/engine/graph.js" }, posted: [], imported: [], onmessage: null };
-    s.importScripts = (/** @type {string} */ url) => { s.imported.push(url); importScripts?.(s); };
     s.postMessage = (/** @type {any} */ m) => s.posted.push(m);
     return s;
   };
-  const lay = scope("cracktro-graph", (/** @type {any} */ s) => { s.msagl = msagl(); });
+  const lay = scope("cracktro-graph");
   Graph.workerMain(lay);
-  assert.deepEqual(lay.imported, ["http://h/engine/msagl.js"]);
-  lay.onmessage({ data: { g: Graph.normalize({ edges: [["a", "b"]] }), o: {} } });
+  await lay.onmessage({ data: { g: Graph.normalize({ edges: [["a", "b"]] }), o: {} } });
   assert.equal(lay.posted[0].ok.format, Graph.FORMAT, "the layout worker lays out with MSAGL");
-  const broken = scope("cracktro-graph", () => { throw new Error("404"); });
-  Graph.workerMain(broken);
+  const broken = scope("cracktro-graph");
+  Graph.workerMain(broken, async () => { throw new Error("404"); });
+  await broken.onmessage({});
   assert.deepEqual(broken.posted, [{ boot: "404" }]);
   const search = scope("cracktro-graph-search");
-  Graph.workerMain(search);
+  Graph.workerMain(search, () => { search.imported.push("msagl"); });
   search.onmessage({ data: { fields: [["copilot agent", null], ["graph", null]] } });
   search.onmessage({ data: { seq: 1, q: "graph", limit: 8 } });
   assert.deepEqual(search.posted[0].r.hits.map((/** @type {any} */ h) => h.i), [1]);

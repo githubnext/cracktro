@@ -1,5 +1,5 @@
 /// <reference path="./viz.d.ts" />
-export = CracktroContours;
+export default CracktroContours;
 declare namespace CracktroContours {
   type Grid = readonly (readonly number[])[];
   function segments(values: Grid, level: number): [CracktroViz.Point, CracktroViz.Point][];

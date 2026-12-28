@@ -29,8 +29,8 @@ function fixture(t, { includeB = true, staleCaptions = false } = {}) {
   writeFileSync(join(deck, "deck.js"), "// shared deck\n");
   if (staleCaptions) writeFileSync(join(deck, "captions.js"), "window.CracktroCaptions = {};\n");
   writeFileSync(join(deck, "index.html"), [
-    ...ids.map(id => `<script defer src="./deck/${id}.js"></script>`),
-    '<script defer src="./deck.js"></script>',
+    ...ids.map(id => `<script type="module" src="./deck/${id}.js"></script>`),
+    '<script type="module" src="./deck.js"></script>',
   ].join("\n"));
   writeFileSync(join(deck, "deck", "a.js"), "// A\n");
   if (includeB) writeFileSync(join(deck, "deck", "b.js"), "// B\n");
@@ -90,7 +90,7 @@ test("stale generated captions prevent a verified status", t => {
 test("duplicate slide registrations are flagged instead of treated as integrated", t => {
   const f = fixture(t);
   const index = join(f.deck, "index.html");
-  writeFileSync(index, `${readFileSync(index, "utf8")}\n<script defer src="./deck/a.js"></script>`);
+  writeFileSync(index, `${readFileSync(index, "utf8")}\n<script type="module" src="./deck/a.js"></script>`);
   const result = reconcileHandoff(handoff(), { ...f, head: sha(1), dirty: false });
   assert.match(result.warnings.join("\n"), /duplicate registration for deck\/a\.js/);
   assert.equal(result.plannedSlides.find(item => item.id === "a").state, "partially-integrated");

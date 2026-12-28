@@ -69,7 +69,7 @@ export async function extractURL({ url, ids = [], timeout = 10000, chromium, bro
       throw error;
     }
     if (checkHooks) await checkStepHooks(page, ids);
-    await page.addScriptTag({ path: fileURLToPath(new URL("./rank-extract.js", import.meta.url)) });
+    await page.addScriptTag({ type: "module", path: fileURLToPath(new URL("./rank-extract.js", import.meta.url)) });
     const only = ids.length ? [...new Set(ids)] : null;
     const records = only
       ? await page.evaluate(only => window.CracktroRank.extract({ only }), only)

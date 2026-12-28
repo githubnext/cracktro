@@ -1407,12 +1407,11 @@ function updateIndexHtmlScripts(html, { deckJsSlides = [], splitModules = new Ma
       if (deckAnchor.test(updated)) {
         updated = updated.replace(deckAnchor, (_, indent, fullDeckTag, preAttrs, quote, dotSlash = "", nl) => {
           const lineEnd = nl || "\n";
-          const hasDefer = /\bdefer\b/i.test(fullDeckTag) ||
-            /\stype\s*=\s*(?:"module"|'module'|module)(?=\s|>)/i.test(fullDeckTag);
-          const deferAttr = hasDefer ? " defer" : "";
+          const module = /\stype\s*=\s*(?:"module"|'module'|module)(?=\s|>)/i.test(fullDeckTag);
+          const scheduling = module ? ' type="module"' : /\bdefer\b/i.test(fullDeckTag) ? " defer" : "";
           const prefix = dotSlash ? "./deck/" : "deck/";
           const injected = orderedIds
-            .map(id => `${indent}<script${deferAttr} src=${quote}${prefix}${id}.js${quote}></script>${lineEnd}`)
+            .map(id => `${indent}<script${scheduling} src=${quote}${prefix}${id}.js${quote}></script>${lineEnd}`)
             .join("");
           return `${injected}${indent}${fullDeckTag}${nl}`;
         });

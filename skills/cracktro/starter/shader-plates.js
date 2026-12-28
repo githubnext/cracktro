@@ -10,7 +10,8 @@ function shaderPlate(h, number, medium, title, accent, text, description, legend
   return { el, host, reading };
 }
 
-const shaderPlateCSS = `
+globalThis.shaderPlate = shaderPlate;
+globalThis.shaderPlateCSS = `
   .plate { --paper:#081723; --ink:#f4f6f0; --sub:#bfd2de; --rule:#365063; --mint:#54efd2; --gold:#ffca80;
     background:var(--paper); color:var(--ink); font:36px/1.42 system-ui,sans-serif; overflow:hidden; }
   body.light .plate { --paper:#f3f8f7; --ink:#0b2232; --sub:#344f62; --rule:#9ab4bf;

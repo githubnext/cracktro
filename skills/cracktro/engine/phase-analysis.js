@@ -1,7 +1,10 @@
 // Geometry stays in model coordinates. No classification from pixels or from an observed drift.
+import sim from "./sim.js";
+import "./phase.js";
+
 (() => {
   "use strict";
-  const D = globalThis.CracktroDynamics;
+  const D = /** @type {CracktroPhase.API & { numeric: Record<string, Function> }} */ (CracktroDynamics);
   const { check, count, positive, model, parameters, vector, state, reached } = D.numeric;
   const norm = x => Math.hypot(...x);
   const difference = (a, b) => a.map((v, i) => v - b[i]);
@@ -315,7 +318,6 @@
     count(runs, 1024, "ensemble size");
     check(!starts || starts.length === runs, "supply one start per run");
     batch(runs, options);
-    const sim = globalThis.CracktroSim ?? require("./sim.js");
     const random = sim.prng(count(seed, 0xffffffff, "seed", 0));
     for (const d of Object.values(draws)) sim.validateDistribution(d);
     return Array.from({ length: runs }, (_, i) => {

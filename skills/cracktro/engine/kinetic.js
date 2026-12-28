@@ -13,13 +13,9 @@
  * CracktroDeck.reducedMotion() decides motion, and scene.slide() returns the standard slide hooks (enter, leave,
  * onNext, onPrev, steps, describe, remaining, still) so the deck owns navigation, step indicators and announcements.
  *
- * Browser: window.CracktroKinetic (classic script). Node: require() for the pure parts in tests.
+ * Browser: window.CracktroKinetic (ES module). Node: ESM for the pure parts in tests.
  */
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroKinetic = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+const CracktroKinetic = (function (root) {
   "use strict";
 
   // ---------- easing and timing ----------
@@ -995,4 +991,7 @@
     code, text, trace, diagram, resolve, presets, ...presets,
     scene, slide, injectCss, CSS,
   };
-});
+})(globalThis);
+
+globalThis.CracktroKinetic = CracktroKinetic;
+export default CracktroKinetic;

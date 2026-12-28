@@ -6,11 +6,7 @@
 //   CracktroCheckpoint.mount(options)                 the slide's interactive view (browser only)
 //
 // Questions are data: ontology labels only ever reach the DOM as text. Nothing is stored; a reload starts over.
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroCheckpoint = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+const CracktroCheckpoint = (function (root) {
   "use strict";
   const LIMIT = 6, OPTIONS = 4;
   const ICONS = ["tag", "comment", "repo", "discussion", "tasklist", "globe", "package", "star"];
@@ -269,4 +265,7 @@ body.light .cr-checkpoint .ck{color-scheme:light;--ink:#1f2328;--line:#596979;--
   }
 
   return Object.freeze({ LIMIT, questions, session, mount, mountRoom });
-});
+})(globalThis);
+
+globalThis.CracktroCheckpoint = CracktroCheckpoint;
+export default CracktroCheckpoint;

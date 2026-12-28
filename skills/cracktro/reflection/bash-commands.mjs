@@ -15,7 +15,7 @@ const scripts = new Set(`addons.mjs bibliography.mjs build/cli.mjs card/finish.m
   scaffold.mjs serve.mjs split-deck.mjs split-slides.mjs story/check.mjs story/dossier.mjs story/handoff.mjs
   story/merge-slides.mjs story/rank.mjs story/receive.mjs verify/arrows.mjs verify/ci.mjs verify/diagnose.mjs
   verify/gallery.mjs verify/images.mjs verify/overflow.mjs verify/shoot.mjs verify/slide.mjs verify/smoke.mjs
-  verify/social-card.mjs verify/social.mjs verify/walk.mjs tts/voice.mjs reflection/audit.js reflection/digest.mjs`.split(/\s+/));
+  verify/social-card.mjs verify/social.mjs verify/walk.mjs tts/voice.mjs reflection/audit.mjs reflection/digest.mjs`.split(/\s+/));
 
 function label(words) {
   let i = 0;
@@ -94,4 +94,4 @@ function bashCommands(command) {
   return counts;
 }
 
-module.exports = { bashCommands };
+export { bashCommands };

@@ -1,8 +1,9 @@
 // Exact memberships, intersection closures and small circular arrangements. See visualizations/sets.md.
-/** @import * as CracktroSets from "./viz-sets.js" */
-(() => {
+/** @import CracktroSets from "./viz-sets.js" */
+import V from "./viz.js";
+
+const engine = (() => {
   "use strict";
-  const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
 
   function compare(a, b) {
     if (typeof a !== typeof b) return typeof a === "number" ? -1 : 1;
@@ -445,6 +446,7 @@
   }
 
   const api = { intersection, intersections, layout };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else vizModules.sets = api;
+  return api;
 })();
+
+export default engine;

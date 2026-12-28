@@ -1,6 +1,6 @@
 // Numeric scales and portable geometry. See visualizations/plot.md.
-/** @import * as Plot from "./viz-plot.js" */
-(() => {
+/** @import Plot from "./viz-plot.js" */
+const engine = (() => {
   "use strict";
 
   function finite(value) {
@@ -533,6 +533,7 @@
   const api = { linear, log, symlog, power, temporal, ordinal, categorical, band, point, sequential, diverging,
     domain, axis, cartesian, polar, scale, coordinates, bin, group, stack, facet, quantile, ecdf, kde,
     dot, line, area, rectangle, interval, placeLabels, layout };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else vizModules.plot = api;
+  return api;
 })();
+
+export default engine;

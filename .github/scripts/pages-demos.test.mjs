@@ -100,7 +100,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   for (const [demo, slide] of [["allocation-lab", "repeat-and-bound"], ["attention", "title"], ["cyp2d6", "core-alleles"], ["dark-matter", "pattern"], ["dc-traffic", "same-load"], ["gan", "balance-the-mix"], ["llguidance", "derivative-lab"], ["low-power-cmos", "square-law"], ["ocean-carbon", "carbon-lab"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["tempo-tracking", "title"], ["the-last-chlorine", "title"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"], ["waterloo", "the-hill-is-a-trap"]]) {
     const index = pathToFileURL(join(site, "demos", demo, "index.html"));
     const html = await readFile(index, "utf8");
-    const scripts = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(([, src]) => new URL(src, index));
+    const scripts = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map(([, src]) => new URL(src, index));
     assert.equal(fileURLToPath(scripts[0]), join(engine, "runtime.js"));
     assert.ok(scripts.some(url => url.pathname.endsWith(`/deck/${slide}.js`)));
     for (const script of scripts) assert.ok((await readFile(script, "utf8")).length);

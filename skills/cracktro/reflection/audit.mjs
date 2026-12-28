@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Local Copilot accounting. Never execute recorded commands or print their contents.
-const { createHash } = require("node:crypto");
-const { existsSync, lstatSync, readdirSync, realpathSync } = require("node:fs");
-const { open } = require("node:fs/promises");
-const { join, resolve } = require("node:path");
-const { parseArgs } = require("node:util");
-const { childSessionId, isoTime, resultText, stateDir } = require("./digest.mjs");
-const { bashCommands } = require("./bash-commands.js");
+import { createHash } from "node:crypto";
+import { existsSync, lstatSync, readdirSync, realpathSync } from "node:fs";
+import { open } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { isMain } from "../is-main.mjs";
+import { childSessionId, isoTime, resultText, stateDir } from "./digest.mjs";
+import { bashCommands } from "./bash-commands.mjs";
 
-const usage = `Usage: node audit.js <session-id|session-dir>... [--state-dir DIR] [--cutoff ISO-8601]
+const usage = `Usage: node audit.mjs <session-id|session-dir>... [--state-dir DIR] [--cutoff ISO-8601]
   --discover     match remote child IDs by first message in same-repository local logs
   --no-children  only audit the specified logs (embedded agents are always included)
   --labels       include private session and agent task names
@@ -425,5 +426,5 @@ async function main() {
   }
 }
 
-module.exports = { audit };
-if (require.main === module) main();
+export { audit };
+if (isMain(import.meta.url)) main();

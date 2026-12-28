@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const source = /** @type {HTMLScriptElement | null} */ (globalThis.document?.currentScript)?.src;
+  const source = import.meta.url;
   const engines = Object.freeze(["plot", "matrix", "field", "dynamics", "flow", "hierarchy", "multivariate", "sets", "math", "decision"]);
   const coords = {
     circle: ["x", "y", "r"], rect: ["x", "y", "width", "height"], line: ["x1", "y1", "x2", "y2"],
@@ -245,7 +245,7 @@
     if (!engines.includes(engine)) throw new TypeError(`Unknown visualization engine ${engine}`);
     signal?.throwIfAborted();
     if (!source) throw new Error("CracktroViz: use layout() outside a browser; serve viz.js over HTTP(S) for workers");
-    const worker = new Worker(new URL("viz-worker.js", source), { name: `cracktro-viz:${engine}` });
+    const worker = new Worker(new URL("viz-worker.js", source), { type: "module", name: `cracktro-viz:${engine}` });
     let stop;
     try {
       return await new Promise((resolve, reject) => {
@@ -389,6 +389,7 @@
   }
 
   const api = { engines, size, id, finite, integer, validate, interpolate, select, hitTest, svg, compute, transform, mount, update, story };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else globalThis.CracktroViz = api;
+  globalThis.CracktroViz = api;
 })();
+
+export default globalThis.CracktroViz;

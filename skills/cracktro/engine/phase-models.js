@@ -1,7 +1,7 @@
 // Equations and units only. See dynamics/models.md for conventions and examples.
 (() => {
   "use strict";
-  const D = globalThis.CracktroDynamics ??= {};
+  const D = /** @type {typeof globalThis & { CracktroDynamics?: Record<string, unknown> }} */ (globalThis).CracktroDynamics ??= {};
   const variable = (name, unit = "1", domain) => domain ? { name, unit, domain } : { name, unit };
   const stock = (name, unit) => variable(name, unit, [0, Number.MAX_VALUE]);
   const param = (value, lo, hi, unit = "1") => ({ value, unit, domain: [lo, hi] });

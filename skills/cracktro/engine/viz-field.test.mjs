@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 import viz from "./viz.js";
 import field from "./viz-field.js";
 
-const { Scene } = createRequire(import.meta.url)("./cracktro3d.js");
+import { Scene } from "./cracktro3d.js";
 const near = (a, b, tol = 1e-12) => assert.ok(Math.abs(a - b) < tol, `${a} != ${b}`);
 const constant = v => ({ vectors: [[v, v], [v, v]] });
 const plane = { x: [0, 2, 8], y: [-1, 3, 9], values: [[0, 2, 8], [0, 2, 8], [0, 2, 8]] };

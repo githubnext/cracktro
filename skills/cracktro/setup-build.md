@@ -192,7 +192,7 @@ No top-level folder; unpack directly into layout `deck` (paths match a scaffolde
 | `pde1d.js` | Declarative one-dimensional PDE worker model (`CracktroSim.pde1d`, `--with pde1d` includes `sim`); no page script tag. See [1D PDEs](simulator-pde.md#declarative-1d-pdes) |
 | `physics2d.js` | Optional fixed-step 2D physics model for `sim.js` workers; see [2D physics](simulator-physics.md#2d-physics) |
 | `knobs.js` | Hardware-style simulator controls (`window.CracktroKnobs`), loaded by `CracktroSim.knobs()` from beside `sim.js`; see `simulator.md` |
-| `kinetic.js` | Kinetic code-storytelling scenes (`window.CracktroKinetic`); loaded by a `<script defer src="./kinetic.js">` tag after `runtime.js` in decks that use it; see `kinetic.md` |
+| `kinetic.js` | Kinetic code-storytelling scenes (`window.CracktroKinetic`); loaded by a `<script type="module" src="./kinetic.js">` tag after `runtime.js` in decks that use it; see `kinetic.md` |
 | `plot.js` | Optional [CSS and SVG plot coordinates](data-story-apis.md#shared-coordinates-for-css-and-svg) (`window.CracktroPlot`, `--with plot`); load before slide scripts |
 | `sketch.js`, `sketch-*.js` | [Computational sketches](sketch.md): `CracktroSketch`, `graph.sketch` or `--with sketch`. Rename any authored `sketch.js` before installing the host. Load only `sketch.js` as a module after the runtime and before deferred slides. |
 | `viz.js`, `viz-worker.js`, `viz-*.js` | [Visualization engines](visualization-engines.md). Literal `CracktroViz.story`/`compute`/`transform`/`mount` and `graph.viz` select Web Worker modules. Load only `viz.js` on the page. Rename any authored `viz.js` before installing the host at the same path. Force indirect choices with `--with viz-plot,viz-matrix` etc.; `--with dynamics` remains the stock simulator. |
@@ -203,7 +203,7 @@ No top-level folder; unpack directly into layout `deck` (paths match a scaffolde
 | `cracktrocad.js`, `cracktrocad.d.ts` | [Parametric CAD models](cracktrocad.md) for `scene3D: { cad }`. Loads on entry, includes `3d` and the Sketch annotation files. Detected: `cad` with `scene3D`, `CracktroCAD`. Force: `--with cad`. |
 | `voxels.js`, `voxel-*.js`, `assets/voxels/` | [Sparse voxel volumes](voxels.md). `--with voxels` includes `3d`, the worker and shader files. Detected: `CracktroVoxels`, `voxels.js`, `visual: "voxels"`. Load only `voxels.js` as a module after `runtime.js` and before deferred slides. |
 | `art-direction.js`, `art-direction.d.ts` | [Role-first compiler](art-direction.md). Detected: `CracktroArt`, `art-direction.js`. For volume marks use `--with art-direction,voxels`. |
-| `room.js` | Live room presence pill and join dialog (`window.CracktroRoom`); loaded by a `<script src="./room.js">` tag after `runtime.js`, idle unless `serve.mjs --room` opened the deck; see `room.md` |
+| `room.js` | Live room presence pill and join dialog (`window.CracktroRoom`); loaded by a `<script type="module" src="./room.js">` tag after `runtime.js`, idle unless `serve.mjs --room` opened the deck; see `room.md` |
 | `uas.js`, `uas-explorer.js`, `uas-modules.js` | UAS parser and replay model, explorer and built-in views; loaded by `#feature-uas-explorer` on entry; see `uas-explorer.md` |
 | `graph.js`, `msagl.js`, `msagl-LICENSE.txt` | Graph viewer (`window.CracktroGraph`) and the vendored MSAGL layout engine its dedicated worker imports; loaded only by a slide that shows a graph; see `graph.md` |
 | `assets/uas/` | The synthetic recording that slide replays |

@@ -5,8 +5,7 @@ keywords: debugging, logging, DEBUG, namespaces, CracktroDebug, diagnostics
 # Debug logging
 
 Use the built-in [`debug`](https://www.npmjs.com/package/debug)-style logger:
-`engine/debug.js` for classic scripts (`window.CracktroDebug`, including `file://`)
-or Node, `debug.mjs` for Node ESM.
+`engine/debug.js` for browser modules (`window.CracktroDebug`), `debug.mjs` for Node.
 
 ```js
 // Node (skills/cracktro/*.mjs and subfolders)

@@ -63,6 +63,13 @@ const MIME = {
   ".ttf": "font/ttf",
 };
 
+// Module scripts need an HTTP origin even for local browser fixtures.
+export async function fixtureURL(t, path) {
+  const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
+  t.after(() => server.close());
+  return new URL(path, `http://127.0.0.1:${server.address().port}/`);
+}
+
 export function serve(root) {
   const server = createServer((req, res) => {
     let p;

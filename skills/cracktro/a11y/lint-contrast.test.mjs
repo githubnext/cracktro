@@ -146,7 +146,7 @@ test("@browser lint measures dim text over a flat stage canvas without guessing 
 <canvas class="cr-bg cracktro-stage-only" width="8" height="8" style="visibility: visible"></canvas>
 <canvas class="cr-gridc cracktro-stage-only" width="8" height="8"></canvas>
 <section class="active"><div class="preview"><span id="label">Test cases by app</span></div></section>
-<script>
+<script type="module">
   const bg = document.querySelector(".cr-bg").getContext("2d");
   bg.fillStyle = "#e8ecea";
   bg.fillRect(0, 0, 8, 8);
@@ -221,7 +221,7 @@ test("@browser built-in contrast checks normal and large text, and does not gues
   <div id="opacity-wrap"><p id="opaque-background">Behind group opacity</p></div>
   <p hidden>Hidden text</p>
 </section>
-<script>
+<script type="module">
   const deck = {
     slides: [{ id: "sample", el: document.querySelector("section") }],
     list: () => [{ id: "sample", index: 0 }],

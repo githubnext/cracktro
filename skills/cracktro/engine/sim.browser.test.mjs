@@ -22,7 +22,7 @@ const FILES = new Map([
   ["/sim/sky.js", file("../sim/sky.js")],
 ]);
 const HTML = `<!doctype html><meta charset="utf-8"><div id="cracktro-loader">Loading</div>
-<script>
+<script type="module">
 window.errors = []; addEventListener("error", e => errors.push(e.message));
 window.slideEvents = []; addEventListener("cracktro:slide", e => slideEvents.push(e.detail));
 // Count real workers: every one created must be terminated once its slide is left.
@@ -31,14 +31,14 @@ const W = Worker, terminate = W.prototype.terminate;
 window.Worker = class extends W { constructor(...a) { super(...a); workers.created++; } };
 W.prototype.terminate = function () { workers.terminated++; return terminate.call(this); };
 </script>
-<script src="/runtime.js"></script><script src="/sim.js"></script><script src="/sim/example.js"></script>
-<script>
+<script type="module" src="/runtime.js"></script><script type="module" src="/sim.js"></script><script type="module" src="/sim/example.js"></script>
+<script type="module">
 CracktroDeck.slide({ id: "simulator-parent", build: ({ h }) => ({
   group: "features", key: "simulators", el: h("section", { class: "slide" }, h("h1", {}, "Simulators")),
 }) });
 </script>
-<script src="/deck/feature-simulation.js"></script>
-<script>
+<script type="module" src="/deck/feature-simulation.js"></script>
+<script type="module">
 CracktroDeck.slide({ id: "start", build: ({ h }) => ({ group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Start")) }) });
 CracktroDeck.create({ width: 1600, height: 900,
   kit: ({ h, reveal }) => ({ em: text => h("em", {}, text), steps: reveal, entryGraph: () => undefined }),
@@ -51,7 +51,7 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
   timeout: 120000,
 }, async t => {
   const server = createServer((req, res) => {
-    const body = FILES.get(String(req.url));
+    const body = FILES.get(new URL(req.url, "http://localhost").pathname);
     res.setHeader("Content-Type", body ? "text/javascript" : "text/html");
     // Workers start only from same-origin files: a blob:, data: or inline worker would be blocked here.
     if (!body) res.setHeader("Content-Security-Policy", "worker-src 'self'");

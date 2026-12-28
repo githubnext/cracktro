@@ -14,7 +14,7 @@ test("aw.history draws timed events to scale in hours and leaves dated ones in d
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.route("**/history", route => route.fulfill({ contentType: "text/html",
-    body: '<!doctype html><meta charset="utf-8"><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script>' }));
+    body: '<!doctype html><meta charset="utf-8"><link rel="icon" href="/starter/favicon.svg"><body><script type="module" src="/engine/runtime.js"></script>' }));
   await page.goto(`http://127.0.0.1:${server.address().port}/history`);
   const draw = (dates, options = {}) => page.evaluate(({ dates, options }) => {
     const seen = [];

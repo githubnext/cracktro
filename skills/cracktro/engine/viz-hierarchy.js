@@ -1,8 +1,9 @@
 // Portable tree partitions, tilings and packings. See visualizations/hierarchy.md.
-/** @import * as CracktroHierarchy from "./viz-hierarchy.js" */
-(() => {
+/** @import CracktroHierarchy from "./viz-hierarchy.js" */
+import V from "./viz.js";
+
+const engine = (() => {
   "use strict";
-  const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
   const LIMIT = 2048, TAU = 2 * Math.PI, GOLDEN = (Math.sqrt(5) - 1) / 2;
   const colors = ["#2285bd", "#d77727", "#269787", "#9463bb", "#bd5379", "#789c38"];
   const titles = { treemap: "Treemap", icicle: "Icicle", sunburst: "Sunburst", pack: "Circle packing", radial: "Radial tree" };
@@ -270,6 +271,7 @@
   }
 
   const api = { partition: config => prepare(config).result, layout };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else vizModules.hierarchy = api;
+  return api;
 })();
+
+export default engine;

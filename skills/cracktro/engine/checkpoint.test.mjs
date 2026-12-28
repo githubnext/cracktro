@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 
-const { LIMIT, questions, session } = createRequire(import.meta.url)("./checkpoint.js");
+import engine from "./checkpoint.js";
+const { LIMIT, questions, session } = engine;
 
 // mulberry32, as CracktroDeck.aw.rand.
 const rand = seed => {

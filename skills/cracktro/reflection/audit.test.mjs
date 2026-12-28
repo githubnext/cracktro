@@ -5,10 +5,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { audit } from "./audit.js";
-import { bashCommands } from "./bash-commands.js";
+import { audit } from "./audit.mjs";
+import { bashCommands } from "./bash-commands.mjs";
 
-const script = fileURLToPath(new URL("./audit.js", import.meta.url));
+const script = fileURLToPath(new URL("./audit.mjs", import.meta.url));
 const app = "11111111-1111-4111-8111-111111111111";
 const local = "22222222222222222222222222222222";
 const event = (second, type, data, agentId) => ({

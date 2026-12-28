@@ -1,5 +1,5 @@
 (() => {
-  const gallery = new URL("../", document.currentScript.src);
+  const gallery = new URL("../", import.meta.url);
   window.CracktroDeck.registerToolbarButton({
     id: "cracktro-gallery", label: "Browse all presentations", placement: "menu",
     // a house, so the globe stays the language control

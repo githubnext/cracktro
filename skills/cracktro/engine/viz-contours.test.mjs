@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createRequire } from "node:module";
-const { segments, fill } = createRequire(import.meta.url)("./viz-contours.js");
+import engine from "./viz-contours.js";
+const { segments, fill } = engine;
 
 function area(polygons) {
   return polygons.reduce((sum, ring) => sum + ring.reduce((a, [x, y], i) => {

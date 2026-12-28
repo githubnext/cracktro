@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 import { graphDocuments } from "../../engine/animation.js";
 import { createRuntime } from "../../engine/worker/runtime.js";
 
-const { Scene } = createRequire(import.meta.url)("../../engine/cracktro3d.js");
+import { Scene } from "../../engine/cracktro3d.js";
 
 test("the 3D showcase lights the turn, separates three readable grids, and rewinds", async () => {
   let module;

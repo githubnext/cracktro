@@ -8,14 +8,10 @@
  * instant of it, validate() checks sampled frames (intermediate animation states, not only endpoints) and slide() draws
  * the very same frames, so what the validator accepted is what the audience sees. No timers, no dependencies.
  *
- * Browser: window.CracktroBrandGrid (classic script, load after runtime.js). Node: require()/import for tests and tools.
+ * Browser: window.CracktroBrandGrid (ES module, load after runtime.js). Node: ESM for tests and tools.
  * Types: CracktroDeck.BrandGrid in runtime.d.ts. Authoring guide: .github/skills/cracktro/brand-grid.md.
  */
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroBrandGrid = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+const CracktroBrandGrid = (function (root) {
   "use strict";
 
   // ---------- modes ----------
@@ -1540,4 +1536,7 @@
     easing,
     _internal: { fitHeight, minBox, clearOf, gridFor, checkFrame },
   };
-});
+})(globalThis);
+
+globalThis.CracktroBrandGrid = CracktroBrandGrid;
+export default CracktroBrandGrid;

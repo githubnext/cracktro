@@ -1,3 +1,4 @@
+import { fixtureURL } from "../../perf/perf.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -16,7 +17,7 @@ test("replay records the discovery cue and rejects a divisor that changes the sc
   try { await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
   for (const variant of ["baseline", "guided"]) {
-    const url = new URL(`./index.html?variant=${variant}`, import.meta.url).href;
+    const url = (await fixtureURL(t, `paper/fixture/index.html?variant=${variant}`)).href;
     const actions = JSON.parse(await readFile(new URL(`./${variant}.json`, import.meta.url), "utf8"));
     const [before, after] = await explore({ url }, ({ step }) => actions[step]);
     assert.equal(before.view.includes('button "Scale logits by 1/4"'), variant === "guided");
@@ -40,7 +41,7 @@ test("both labels switch between the same two attention calculations", async t =
   const page = await browser.newPage({ reducedMotion: "reduce" });
   page.setDefaultTimeout(5000);
   for (const guided of [false, true]) {
-    const url = new URL("./index.html", import.meta.url);
+    const url = (await fixtureURL(t, "paper/fixture/index.html"));
     if (guided) url.searchParams.set("variant", "guided");
     await page.goto(url.href);
     const slide = page.locator(".slide.active");
