@@ -37,7 +37,7 @@ test("compose binds typed parameters and inlines base queries in dependency orde
   assert.match(csl, /let _eventTypes = dynamic\(\["Hail", "Thunderstorm Wind"\]\);/);
   assert.match(csl, /let _startTime = datetime\(2007-01-01T00:00:00Z\);/);
   assert.ok(csl.indexOf("let WindowStorms") < csl.indexOf("let TypedStorms"));
-  assert.ok(csl.trimEnd().endsWith("| order by EventType asc"));
+  assert.ok(csl.trimEnd().endsWith("| order by EventType asc\n| take 10"));
   assert.throws(() => compose(fixture, "tile-by-type"), /bind _startTime, _endTime, _eventTypes/);
   assert.throws(() => compose(fixture, "tile-by-type", { bind: { ...january, _startTime: ["last week"] } }), /ISO UTC datetime/);
   assert.match(compose(fixture, "tile-by-type", { bind: { ...january, _eventTypes: ['a"b'] } }).csl, /dynamic\(\["a\\"b"\]\)/);
