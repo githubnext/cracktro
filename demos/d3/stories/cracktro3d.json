@@ -1,0 +1,73 @@
+{
+  "id": "cracktro3d",
+  "workflows": ["keyed-document-join"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "With two cards aligned along the line of sight, the nearer card hides the checked card. A flat plan would expose both cards at once and replace the occlusion with an annotation.",
+    "recipe": "hidden-depth-reveal",
+    "camera-purpose": "Move from face-on to oblique so the viewer sees the checked B emerge from behind C without either card moving.",
+    "beats": ["Anchor with the visible C", "Move the camera to separate the silhouettes", "Hold on the checkmark attached to B"],
+    "description": "Face-on, C hides B. From the side, the same checked B is visible behind C. Neither card moved.",
+    "still": "Step 1: both cards are visible with the checkmark on B, alongside the HTML identity readout."
+  },
+  "engines": {
+    "considered": ["animation-graph", "3d"],
+    "reason": "Cracktro3D supplies orthographic projection and actual depth testing. The animation graph sets the only clock and changes only the viewpoint."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["User request to showcase Cracktro3D", "The checked B from the D3 join lab"],
+    "problem": "An element that's no longer visible can look like one that was removed.",
+    "outcome": "Viewers can distinguish camera occlusion from object removal.",
+    "mechanism": "Two stable scene IDs keep their positions as a presenter step changes camera coordinates.",
+    "beneficiaries": "Web developers choosing how to render and track identity across views.",
+    "success": ["The front shot hides B; the second shot holds on both cards and the unchanged check."],
+    "questions": ["Did B disappear, or did the viewpoint hide it?"],
+    "evolution": [{"when": "2026-12-28", "change": "Add a standalone Cracktro3D showcase before the D3 finale."}]
+  },
+  "evidence": [
+    {"id": "scene", "level": "mechanism", "claim": "The step changes camera.position only; B and its check use the same parent object in both views.", "source": "demos/d3/public/deck/cracktro3d.js"}
+  ],
+  "narrative": {
+    "patterns": ["discovery"],
+    "thesis": "Move the camera to reveal the same checked card; absence on screen does not mean absence from the scene.",
+    "structure": "recognition",
+    "techniques": ["callback", "juxtaposition"],
+    "limits": ["This synthetic model illustrates occlusion, not a D3 rendering feature or a paper result."],
+    "beats": [
+      {"assertion": "From in front, only C is visible.", "visual": "C sits on a fixed base with B directly behind it.", "evidence": ["scene"]},
+      {"assertion": "B never left.", "visual": "Changing the viewing angle makes both cards and B's check visible.", "evidence": ["scene"]}
+    ]
+  },
+  "concepts": [
+    {"stars": 5, "name": "Plan view", "metaphor": "workbench plan", "mechanics": "Draw both cards and a line of sight from above.", "scores": {"intent": 3, "mapping": 2, "evidence": 2, "surprise": 1, "comprehension": 3, "originality": 1, "feasibility": 3}},
+    {"stars": 7, "name": "Inspection camera", "metaphor": "inspection bay", "mechanics": "Move from a view that actually hides B to one where its check is visible.", "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 3, "comprehension": 3, "originality": 2, "feasibility": 3}, "selected": true, "rationale": "Hiding B in plain sight makes removing it a plausible interpretation. Changing just one input, the camera position, resolves the ambiguity.", "visual": {"techniques": ["3d:hidden-depth-reveal"], "composition": "single", "animation": "staged-transition", "scores": {"perception": 3, "accuracy": 3, "memorability": 3, "accessibility": 3, "originality": 2, "performance": 3}}},
+    {"stars": 9, "name": "Split inspection window", "metaphor": "stereo viewer", "mechanics": "Compare fixed face-on and oblique views in two panels.", "scores": {"intent": 2, "mapping": 3, "evidence": 3, "surprise": 1, "comprehension": 3, "originality": 2, "feasibility": 2}}
+  ],
+  "metaphor": {
+    "world": "inspection bay",
+    "mapping": [
+      {"source": "Letter stamped on a card", "target": "Stable scene identity"},
+      {"source": "Stamped check on a physical card", "target": "Local state that belongs to B"},
+      {"source": "Face-on sight line", "target": "Projection can hide a present object"}
+    ],
+    "mechanics": ["revelation: change only the viewing angle to expose B", "composition: keep the same physical rail in both views as a landmark"]
+  },
+  "layout": "Physical metaphor on canvas: inspection bay with an HTML view readout",
+  "interaction": "Right changes the viewpoint; Left returns to the occluded view.",
+  "band": {"id": "spatial-reveal", "role": "Apply the deck's identity idea to a reversible camera reveal before the final live join."},
+  "reconsider": ["Recheck occlusion and the held pose if the dimensions or camera path change."],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 2, "metaphor": 3, "delight": 2, "visual": 3, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "PASS: Without the camera move, the front view supplies no evidence that B is still present.",
+      "substitution": "PASS: The checked B is a callback to the exact record used in the preceding lab.",
+      "causality": "PASS: Both cards stay fixed; the viewpoint is the only input that changes.",
+      "diversity": "PASS: The standalone band uses actual occlusion rather than repeating the DOM list.",
+      "encoding": "PASS: This represents membership and visibility, not quantities or apparent area."
+    }
+  }
+}

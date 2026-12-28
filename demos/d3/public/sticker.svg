@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 276 174" role="img" aria-label="D3 document lab: a checked node follows its record">
+  <rect x="6" y="6" width="264" height="162" rx="26" fill="#fffdf7" stroke="#142936" stroke-width="10"/>
+  <path d="M65 100c52 0 58-44 122-44" fill="none" stroke="#145845" stroke-width="8" stroke-linecap="round"/>
+  <g fill="#f4d2bf" stroke="#9c3a24" stroke-width="4"><rect x="30" y="48" width="55" height="28" rx="7"/><rect x="30" y="83" width="55" height="34" rx="7"/><rect x="173" y="94" width="68" height="23" rx="7"/></g>
+  <rect x="172" y="33" width="69" height="45" rx="9" fill="#c7e8d3" stroke="#145845" stroke-width="5"/>
+  <path d="m192 55 10 10 18-20" fill="none" stroke="#145845" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="137" y="145" font-family="system-ui,sans-serif" font-size="22" font-weight="750" fill="#142936" text-anchor="middle">D3 / DOCUMENT LAB</text>
+</svg>

@@ -1,0 +1,11 @@
+{
+  "id": "d3-project",
+  "type": "software",
+  "title": "D3.js",
+  "author": [{"literal": "D3 contributors"}],
+  "version": "7.9.2",
+  "archive": "GitHub",
+  "archive_location": "db118c93a429e82b83f091dbaa18fd0a82c06130",
+  "issued": {"date-parts": [[2026, 11, 3]]},
+  "URL": "https://github.com/d3/d3/tree/db118c93a429e82b83f091dbaa18fd0a82c06130"
+}

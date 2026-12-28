@@ -1,0 +1,17 @@
+{
+  "id": "d3-paper",
+  "type": "article-journal",
+  "title": "D3: Data-Driven Documents",
+  "author": [
+    {"family": "Bostock", "given": "Michael"},
+    {"family": "Ogievetsky", "given": "Vadim"},
+    {"family": "Heer", "given": "Jeffrey"}
+  ],
+  "container-title": "IEEE Transactions on Visualization and Computer Graphics",
+  "volume": "17",
+  "issue": "12",
+  "page": "2301–2309",
+  "issued": {"date-parts": [[2011, 12]]},
+  "DOI": "10.1109/TVCG.2011.185",
+  "URL": "https://idl.uw.edu/papers/d3"
+}

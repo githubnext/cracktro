@@ -1,5 +1,5 @@
 ---
-keywords: visualization engines, CracktroViz.story, hand-authored scenes, chart selection, portable geometry, SVG marks, layout worker, semantic selection, graph.viz, visualization laboratory
+keywords: visualization engines, CracktroViz.story, chart selection, portable geometry, SVG marks, layout worker, graph.viz, D3, CracktroD3, keyed DOM joins
 ---
 
 # Visualization engine catalog
@@ -10,6 +10,11 @@ or rejected them in `visualization.engines.reason`. For example, consider
 `["flow", "hierarchy"]` for a build queue: a ribbon can show a merge, but
 one tree cannot give the same job two parents. If the audience only needs the
 failure rate, show the fraction instead. Record visible techniques separately.
+
+To write a chart as D3 code, use [CracktroD3](d3.md) (below the table). When
+native DOM elements must keep their identity across steps, see the
+[deck-local D3 join example](https://github.com/githubnext/cracktro/tree/main/demos/d3#where-d3-fits-in-cracktro):
+a pinned selection module on one slide-owned host while Cracktro controls playback.
 
 ## Select a computation
 

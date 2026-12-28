@@ -1,0 +1,11 @@
+{
+  "thesis": "Match elements by stable keys when local state belongs to the item, not the slot.",
+  "bands": [
+    {"id":"title","solo":true,"slides":["title"],"arc":"Ask where the checked element goes after a sort."},
+    {"id":"identity","slides":["inspect","join"],"arc":"Distinguish record, slot and node, then observe the same sort under two identity rules."},
+    {"id":"mechanism","slides":["replace","compose"],"arc":"Replace one record without growing the list to expose the join, then separate geometry and document operations."},
+    {"id":"benchmark","slides":["performance"],"arc":"Contrast startup and frame rate in the original benchmark; state the limits."},
+    {"id":"spatial-reveal","solo":true,"slides":["cracktro3d"],"arc":"Start with one visible card, then turn the camera to reveal the unchanged checked card behind it."},
+    {"id":"finale","solo":true,"slides":["finale"],"arc":"Keep one checked node through a new sort and replacement."}
+  ]
+}
