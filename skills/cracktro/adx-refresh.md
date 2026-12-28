@@ -11,8 +11,9 @@ last approved snapshot; never silently substitute cached, literal or synthetic d
 
 ## Freeze the measurement before querying
 
-- Write [one measurement contract per active ID](adx/query-intent.md) before
-  inspecting KQL. Include diagnostics, adaptations and reconciliation queries.
+- [Record the contract first](adx/query-intent.md#first-read), separately
+  from reading KQL or prior results. Include each active ID, even diagnostics,
+  adaptations and reconciliation queries.
 - Inventory every required query by stable, non-sensitive ID. Map each measured
   slide claim to its query IDs; include reconciliation queries. Mark optional,
   blocked and literal queries separately from the required live batch.
@@ -121,8 +122,15 @@ blocked and manually inspect the query without claiming parser validation.
    and the exact sent query (or its hash) including bindings and adaptations.
    If rules change, diff in private; recompute the baseline or retain the
    previous rule as a separately labeled series.
-   Reconcile IDs and run the static and behavioral checks on these final queries.
-2. **Query:** Submit reviewed, bounded requests via Kusto MCP. A success message
+   Reconcile IDs and [review evidence dependencies](adx/query-intent.md#evidence-on-refresh).
+   Trace population and grain on the final queries. Run [labelled fixtures,
+   same-shape mutations and applicable metamorphic relations](adx/query-fixtures.md).
+   Mutate only read-only query text, never production. Test database creation
+   and fixture loads require an isolated local-only deployment.
+   A semantic contradiction blocks the claim, even with a clean manifest.
+2. **Query:** Apply the [read-only checks](adx-dashboard.md#4-run-read-only-bounded-kql)
+   to each final request before Kusto MCP submission. If the target or absence
+   of side effects is uncertain, stop without submitting. A success message
    without a dataset, timeout, truncation, or partial error is **unverified**.
    Record the outcome without exposing the payload. For a slow or oversized
    query, filter early and split into independently bounded facets using the
@@ -155,7 +163,8 @@ Follow [the slide refresh convention](data-refresh.md). For ADX use
 `None (not a workflow) | n/a | Dashboard tile <title> | <signal>` when not mining
 specific workflows. Record shareable dashboard/page/tile titles, resolver
 command, query IDs/status, UTC window and lag, filters, rule hash, expected
-shape and baseline. Refer to the authorized runbook for sensitive inputs.
+shape and baseline. Link the [per-query findings and coverage limits](adx/query-intent.md#evidence-on-refresh)
+from validation. Refer to the authorized runbook for sensitive inputs.
 
 If asked to show KQL on slides, use a reviewed, non-executable excerpt or
 redacted template labeled with its omissions and linked to the query ID. Remove

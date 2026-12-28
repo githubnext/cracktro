@@ -1,12 +1,15 @@
 ---
 name: cracktro
-description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
+description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. For KQL or SQL analysis, record the measurement contract before opening candidate queries. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
 license: MIT
 metadata:
     keywords: Cracktro, talk deck, workspaces, authoring, creative direction, GitHub Pages, spatial layout, verification, Story Rank, final handoff
 ---
 
 # Cracktro talk deck
+
+**Analytical queries, including reviews:** keep candidate queries, dashboards
+and results out of the first read batch. [Record the contract first](adx/query-intent.md#first-read).
 
 [Pick role](#start-here). Load [one guide](#routing-load-one-file-per-task).
 Find candidates from the skill directory: `rg -il -g '*.md' '^ *keywords:.*(screen reader|contrast)' .`
@@ -91,10 +94,11 @@ Regenerate exports from the reviewed revision after fixes.
   Build never renders it.
 - **Analysis only** ([CAO](cao-mining.md), [GitHub issues and PRs](github-usage-mining.md),
   Work IQ): findings only. Skip deck setup.
-- **ADX/Kusto**: check [access](adx-dashboard.md#1-tools-and-access) first.
-  Write [query intent contracts](adx/query-intent.md) before inspecting KQL;
-  use [dashboard composition](adx-dashboard.md) and [refresh](adx-refresh.md) before claiming results.
-  Public repo: [refuse non-demo data](adx-dashboard.md#1-tools-and-access).
+- **Analytical queries**: check source access first. Trace lineage and test final compositions with fixtures,
+  mutations and metamorphic relations where supported. Never mutate production;
+  test databases require a local-only deployment. CAO: named queries only.
+  **ADX/Kusto**: [access and composition](adx-dashboard.md#1-tools-and-access) (public repo:
+  refuse non-demo data), then [refresh](adx-refresh.md) before claiming results.
 - **Work IQ**: [check repo](workiq.md) **before any Work IQ call**. Refuse unless private/internal.
   HBI: never save PII, private data or raw results, even temporarily. Decks: cleared aggregates only.
 - **Simulation changes**: read [simulator.md](simulator.md) before model selection or coding.

@@ -112,22 +112,53 @@ TypedStorms
   return [{ HailEvents: sum("Hail"), Eligible: sum(match[1]) }];
 }
 
+const hail = { StartTime: "2007-01-01", EventType: "Hail" };
+const wind = { StartTime: "2007-01-02", EventType: "Thunderstorm Wind" };
+const flood = { StartTime: "2007-01-03", EventType: "Flood" };
+const atEnd = { StartTime: "2007-02-01", EventType: "Hail" };
+
 test("StormEvents behavior distinguishes a well-typed denominator mutation", () => {
   const { queries: [{ kql }], mutations: [{ before, after }] } = storms();
   const labelled = [
-    ["2006-12-31", "Hail", "outside"], ["2007-01-01", "Hail", "numerator"],
-    ["2007-01-02", "Thunderstorm Wind", "other"], ["2007-01-02", "Thunderstorm Wind", "other"],
-    ["2007-01-03", "Flood", "outside"], ["2007-02-01", "Hail", "outside"],
+    [{ ...hail, StartTime: "2006-12-31" }, "outside"], [hail, "numerator"],
+    [wind, "other"], [wind, "other"], [flood, "outside"], [atEnd, "outside"],
   ];
   const expected = [{
-    HailEvents: labelled.filter(([, , label]) => label === "numerator").length,
-    Eligible: labelled.filter(([, , label]) => label !== "outside").length,
+    HailEvents: labelled.filter(([, label]) => label === "numerator").length,
+    Eligible: labelled.filter(([, label]) => label !== "outside").length,
   }];
-  const rows = labelled.map(([StartTime, EventType]) => ({ StartTime, EventType }));
+  const rows = labelled.map(([row]) => row);
   assert.deepEqual(stormRows(kql, rows), expected);
   const changed = stormRows(kql.replace(before, after), rows);
   assert.deepEqual(changed, [{ HailEvents: 1, Eligible: 1 }]);
   assert.notDeepEqual(changed, expected);
+});
+
+test("StormEvents totals ignore input order, excluded types and the exclusive end", () => {
+  const { kql } = storms().queries[0];
+  const rows = [hail, wind, wind];
+  const baseline = stormRows(kql, rows);
+  assert.deepEqual(stormRows(kql, rows.toReversed()), baseline);
+  assert.deepEqual(stormRows(kql, [...rows, flood]), baseline);
+  assert.deepEqual(stormRows(kql, [...rows, atEnd]), baseline);
+});
+
+test("adding one eligible wind event exposes the wrong denominator even from empty input", () => {
+  const { queries: [{ kql }], mutations: [{ before, after }] } = storms();
+  const mutant = kql.replace(before, after);
+  function windDelta(query, rows) {
+    const [base] = stormRows(query, rows);
+    const [next] = stormRows(query, [...rows, wind]);
+    return { HailEvents: next.HailEvents - base.HailEvents, Eligible: next.Eligible - base.Eligible };
+  }
+
+  for (const rows of [[hail, wind, wind], [hail], []]) {
+    assert.deepEqual(windDelta(kql, rows), { HailEvents: 0, Eligible: 1 });
+    assert.deepEqual(windDelta(mutant, rows), { HailEvents: 0, Eligible: 0 });
+  }
+  assert.deepEqual(stormRows(kql, []), [{ HailEvents: 0, Eligible: 0 }]);
+  assert.deepEqual(stormRows(kql, [wind]), [{ HailEvents: 0, Eligible: 1 }]);
+  assert.deepEqual(stormRows(mutant, [wind]), [{ HailEvents: 0, Eligible: 0 }]);
 });
 
 test("StormEvents static contracts reject type and structural errors, not the wrong denominator", optional, t => {
@@ -146,6 +177,12 @@ test("StormEvents static contracts reject type and structural errors, not the wr
     if (status !== 2) return JSON.parse(result.stdout).failures;
   };
   assert.deepEqual(run(() => {}, 0), []);
+  // Apply the full baseline tree checks to the wrong query, not just mutation binding.
+  assert.deepEqual(run(({ queries, mutations }) => {
+    const { before, after } = mutations[0];
+    queries[0].kql = queries[0].kql.replace(before, after);
+    mutations[0] = { id: queries[0].id, before: after, after: before };
+  }, 0), []);
   const typeErrors = run(({ queries }) => {
     queries[0].kql = queries[0].kql.replace("StartTime >=", "startofday(EventType) >=");
   }, 1);
