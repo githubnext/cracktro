@@ -90,3 +90,25 @@ test("hexadecimal paints accept RGB or RGBA in short or long form only", () => {
       assert.throws(() => V.validate(scene({ ...a, [key]: value })), /Invalid SVG paint/);
   }
 });
+
+test("mark windows, enter and exit poses, counting text and color mixes shape a single step", () => {
+  const from = scene({ ...c, fill: "#000000" }, { kind: "text", id: "n", x: 0, y: 0, text: "$1,000" }, { ...a, id: "gone" });
+  const to = {
+    ...scene({ ...c, x: 30, fill: "#ffffff", window: [0.5, 1] }, { kind: "text", id: "n", x: 0, y: 0, text: "$3,000", count: true },
+      { ...a, id: "new", r: 8, enter: { r: 0, opacity: 0 } }),
+    exits: [{ ...a, id: "gone", y: 50 }],
+  };
+  V.validate(to);
+  const at = t => Object.fromEntries(V.interpolate(from, to, t).marks.map(m => [m.id, m]));
+  assert.equal(at(0.25).c.x, 10, "a windowed mark waits for its slice of the step");
+  assert.equal(at(0.75).c.x, 20);
+  assert.equal(at(0.75).c.fill, "rgb(128, 128, 128)");
+  assert.equal(at(0.5).n.text, "$2,000");
+  assert.equal(at(0.5).new.r, 4);
+  assert.equal(at(0.5).new.opacity, 0.5);
+  assert.equal(at(0.5).gone.y, 30, "an exit moves to its pose instead of fading in place");
+  for (const bad of [{ ...c, window: [0.6, 0.4] }, { ...c, enter: { text: "x" } }, { ...c, fillOpacity: 2 }, { ...c, dash: "4 x" },
+    { ...c, count: true }, { ...c, rotate: 5 }])
+    assert.throws(() => V.validate(scene(bad)), /Invalid|window|Expected/);
+  assert.throws(() => V.validate({ ...scene(c), exits: [c] }), /exit/);
+});

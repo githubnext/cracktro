@@ -261,6 +261,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | [Sketch storytelling](sketch-storytelling.md) | Explore thumbnails, storyboard a drawing or invite a prediction. [Sketch API](sketch.md) · [examples](sketch/examples/index.html). |
 | [engine-first.md](engine-first.md) | Pick runtime engines before drawing: story job → engine, paper figures, dossier `engines`, `story/engines.mjs`. |
 | `visualization-engines.md` | `CracktroViz` catalog, layouts, Plot statistics, worker and graph bindings, interactive lab. |
+| [d3.md](d3.md) | D3 v7-style code (`data(rows, d => d.id).join()`, scales, axes, shapes, transitions) via `CracktroD3.story`; join keys become mark ids. |
 | [animation-graph.md](animation-graph.md) | Coordinate motion, simulations, shaders, 3D and sound via `graph`: signals, tracks, beats, CSS/MSAGL sync, stills. |
 | [animation-graph-v2.md](animation-graph-v2.md) | Animation Graph v2 migration playbook: dry run, convert slides and integrations, verify parity, roll back. |
 | `ambient.md` | Hold motion [recipes](ambient/catalog.md): HTML/SVG, Canvas, 3D, simulations, shaders. |

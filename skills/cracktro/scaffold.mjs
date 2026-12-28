@@ -242,6 +242,8 @@ export const OPTIONAL_ENGINE = {
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
   viz: { files: ["viz.js", "viz-worker.js"], uses: ["viz.js"] },
   ...visualizationModules,
+  // D3-shaped authoring compiled to Viz scenes (d3.md). Code use only: prose that names CracktroD3 copies nothing.
+  d3: { files: ["cracktro-d3.js", "cracktro-d3.d.ts"], uses: ["cracktro-d3.js"], needs: ["viz"] },
   phase: { files: [...phaseScripts.map(name => `${name}.js`), "phase-sim.js", "phase-worker.js",
     "phase.d.ts", "phase-observations.d.ts", "phase-render.d.ts"],
     uses: ["CracktroDynamics", ...phaseScripts.map(name => `${name}.js`), "phase-sim.js"], needs: ["sim", "plot"] },
@@ -327,6 +329,16 @@ function detectVisualizations(sources, add) {
   });
 }
 
+// Only a member access (`CracktroD3.story`, `CracktroD3?.compile`) in deck code counts; HTML and comments don't.
+function detectD3(sources, add) {
+  if (!/\bCracktroD3\b/.test(sources)) return;
+  const tokens = tokenizeWithSpans(sources.replace(/^\s*<[\s\S]*?<\/html\s*>/i, ""));
+  tokens.forEach((token, i) => {
+    for (const inner of token.expressions ?? []) detectD3(inner, add);
+    if (token.text === "CracktroD3" && [".", "?."].includes(tokens[i + 1]?.text)) add("d3");
+  });
+}
+
 // Optional module names a deck uses: those its sources mention plus `selected`, with their dependencies.
 export function optionalModules(sources = "", selected = []) {
   const unknown = selected.filter(name => !Object.hasOwn(OPTIONAL_ENGINE, name));
@@ -339,6 +351,7 @@ export function optionalModules(sources = "", selected = []) {
   };
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
   detectVisualizations(sources, add);
+  detectD3(sources, add);
   if (/\bvisual["']?\s*:\s*["']voxels["']/.test(sources)) add("voxels");
   if (/\bscene3D\b/.test(sources) && /\bcad["']?\s*:|[{,]\s*cad\s*[,}]/.test(sources)) add("cad");
   if (/\bgraph\b/.test(sources)) {
@@ -360,7 +373,7 @@ export function copyOntologyAssets(dir) {
   copyRuntime(dir, ["ontology"], { optionalOnly: true });
 }
 
-const pageModules = ["sim", "plot", "phase", "viz", "measurements", "art-direction", "voxels", "diagram", "sketch"];
+const pageModules = ["sim", "plot", "phase", "viz", "d3", "measurements", "art-direction", "voxels", "diagram", "sketch"];
 const scriptPrefix = html => /<script\b[^>]*?\ssrc=["'](\.\.?\/(?:[^"']+\/)?)runtime\.js["']/i.exec(html)?.[1];
 
 // These page script names can also belong to authored helpers.
@@ -892,7 +905,7 @@ export const syncOptionalScripts = (html, modules = [], prefix = "./") => {
   const base = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const script = name => new RegExp(`<script\\b[^>]*\\ssrc=["']${base}${name}\\.js["'][^>]*>\\s*<\\/script\\s*>`, "i");
   const missing = pageModules.filter(name => modules.includes(name))
-    .flatMap(name => name === "phase" ? phaseScripts : [name]).filter(name => !script(name).test(html));
+    .flatMap(name => name === "phase" ? phaseScripts : name === "d3" ? ["cracktro-d3"] : [name]).filter(name => !script(name).test(html));
   if (!missing.length) return html;
 
   const lineEnding = html.includes("\r\n") ? "\r\n" : "\n";

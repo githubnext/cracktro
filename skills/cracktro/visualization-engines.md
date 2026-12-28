@@ -29,6 +29,10 @@ references. Limits bound work, **not** the number of legible marks on a slide.
 | [math](visualizations/math.md) | How does a transformation change a curve? Expression tuples or geometric primitives. | Apply a map, show slope or signed area. Sampling can miss poles or small loops. | Adaptive bisection to depth 8; implicit grids up to 128 cells per side. |
 | [decision](visualizations/decision.md) | What trade-off survives? Two objectives, sampled response, factors or recorded iterates. | Remove dominated alternatives, impose a constraint, recheck. Not an optimizer or a significance test. | Sort up to 2,048 options in `O(n log n)`; scan up to 4,096 surface samples. |
 
+To author a chart as D3 code instead of an engine config, use
+[CracktroD3](d3.md): keyed `data()` joins, scales, axes and transitions compile to
+the same scenes, and each join key becomes the mark id that Viz morphs.
+
 These synthetic **inputs** are independent. Pass one value to its engine;
 the dictionary is not a deck manifest.
 
