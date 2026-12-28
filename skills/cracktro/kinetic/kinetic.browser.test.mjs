@@ -66,6 +66,30 @@ async function attach(browser, server, width, height, query, close) {
   return { evaluate, call, close };
 }
 
+test("kinetic retains line identity but retokenizes unchanged lines after a multiline edit", { skip: !chrome && "no Chrome/Chromium found" }, async () => {
+  const { call, close } = await open(1600, 900);
+  try {
+    const result = await call(`async () => {
+      const scene = CracktroKinetic.scene({
+        panels: { source: CracktroKinetic.code({ language: "lean4", src: ["-- header", "def x := 2"] }) },
+        beats: [{}, { source: { src: ["/- header", "def x := 2"] } }],
+      });
+      scene.mount(document.body);
+      const types = [], keys = [];
+      for (const i of [0, 1, 0]) {
+        scene.seek(i);
+        await K.deck().whenSettled();
+        const line = scene.el.querySelector('[data-line="2"]');
+        keys.push(line.dataset.key);
+        types.push(line.querySelector("[data-cr-token]").dataset.crToken);
+      }
+      return { types, keys };
+    }`);
+    assert.equal(new Set(result.keys).size, 1);
+    assert.deepEqual(result.types, ["keyword.lean", "comment.lean", "keyword.lean"]);
+  } finally { await close(); }
+});
+
 test("kinetic demo scenes step, interrupt, rewind, replay and clean up", { skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)", timeout: 180000 }, async () => {
   const { evaluate, call, close } = await open(1600, 900);
   try {

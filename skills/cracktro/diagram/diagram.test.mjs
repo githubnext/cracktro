@@ -86,7 +86,7 @@ test("schema and family errors stop compilation and include a located repair", (
 });
 
 test("nodes and edges retain inline or shared evidence and HTTPS links across layouts", () => {
-  const ev = examples[0].evidence.limit, url = "https://example.org/docs?q=a&b=2#section";
+  const ev = { ...examples[0].evidence.limit, kind: "code", language: "yaml" }, url = "https://example.org/docs?q=a&b=2#section";
   const spec = { ...base, alternate: { direction: "TB" }, bind: { layout: "--move" }, evidence: { rule: ev },
     nodes: [{ id: "a", evidence: ev }, { id: "b", url }],
     edges: [{ id: "ab", from: "a", to: "b", evidence: "rule" }, { id: "ba", from: "b", to: "a", url }] };

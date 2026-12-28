@@ -52,6 +52,25 @@ test("evidence ignores ANSI highlighting codes when comparing lines with the sou
   assert.match(result.stdout, /1 passed, 0 failed, 1 checked/);
 });
 
+test("pinned code after a deck grammar is checked and re-pinned without rewriting the grammar or language", t => {
+  const f = fixture(t);
+  const file = join(f.root, "public", "talk", "deck.js");
+  const grammar = `CracktroDeck.registerGrammar("claims", { tokenizer: { root: [[/"/, 'string']] } });`;
+  writeFileSync(file, `${grammar}
+CracktroDeck.evidence({ kind: "code", language: "claims", title: "Claim",
+  first: 1, mark: [1], lines: ["A reproducible claim."], href: "${f.href}" });`);
+  assert.match(f.run().stdout, /1 passed, 0 failed, 1 checked/);
+  writeFileSync(join(f.root, "source.md"), "Intro\nA reproducible claim.\n");
+  f.git("add", "source.md");
+  f.git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-m", "move");
+  const result = f.run("repin", "HEAD");
+  assert.equal(result.status, 0, result.stderr);
+  const updated = readFileSync(file, "utf8");
+  assert.ok(updated.startsWith(grammar));
+  assert.match(updated, /language: "claims"/);
+  assert.match(updated, /#L2-L2/);
+});
+
 test("evidence reports a dynamic run without losing other checks or misclassifying snapshots", t => {
   const f = fixture(t);
   const deck = join(f.root, "public", "talk", "deck.js");

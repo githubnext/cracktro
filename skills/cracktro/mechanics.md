@@ -18,6 +18,6 @@ Load matching contract only:
 | Coordinate motion, simulation, visuals and sound on a slide-local `graph`, from signals to layered operators | [animation-graph.md](animation-graph.md) |
 | Upgrade slide declarations, deck defaults and integrations to graph v2 | [animation-graph-v2.md](animation-graph-v2.md) |
 | HTML card `connect`ors, `aw.icon` names, SVG builders, `aw.lanes`/`edges`/`process`/`cues` | [mechanics-diagrams.md](mechanics-diagrams.md) |
-| ANSI code highlighting (`CracktroDeck.ansi`), reserved runtime CSS classes, CSS layout pitfalls, `THEME`, skins, `synth` and audio buses | [mechanics-styling.md](mechanics-styling.md) |
+| Monarch snippets, custom grammars and ANSI code highlighting, reserved runtime CSS classes, CSS layout pitfalls, `THEME`, skins, `synth` and audio buses | [mechanics-styling.md](mechanics-styling.md) |
 | Toolbar buttons, accessibility settings and reading view, tours, presentation/overlays, evidence `kind`s, slide locks, `forceDesktop`/`viewport` | [mechanics-ui.md](mechanics-ui.md) |
 | WebMCP tools, `whenSettled`/settled state, `verify/shoot.mjs` screenshots | [mechanics-automation.md](mechanics-automation.md) |

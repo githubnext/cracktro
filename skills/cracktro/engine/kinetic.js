@@ -9,7 +9,7 @@
  * motion simply skips the animations. Each beat is choreographed in four phases built with the timeline helpers
  * (seq / par / stagger): exit, layout, enter, connect.
  *
- * Reused Cracktro infrastructure: CracktroDeck.ansi highlights code (agents colour code with ANSI SGR escapes),
+ * Reused Cracktro infrastructure: CracktroDeck.ansi highlights code (Monarch language or ANSI SGR escapes),
  * CracktroDeck.reducedMotion() decides motion, and scene.slide() returns the standard slide hooks (enter, leave,
  * onNext, onPrev, steps, describe, remaining, still) so the deck owns navigation, step indicators and announcements.
  *
@@ -371,16 +371,16 @@
     };
   }
   // One file morphing from its old to its new version, the changed lines marked; optional side-by-side comparison.
-  function beforeToAfter({ label, title, before, after, say: s, compare = false }) {
+  function beforeToAfter({ label, title, language, before, after, say: s, compare = false }) {
     const a = splitLines(before), b = splitLines(after);
     const added = diffLines(a.map(strip), b.map(strip)).filter(o => o.op === "add").map(o => o.b + 1);
     const beats = [
       { layout: "file", ...say(`Before: ${title || "the original"}.`) },
       { file: { src: b, mark: added.join(",") || "none" }, ...say(s || `After: ${added.length} line${added.length === 1 ? "" : "s"} changed.`) },
     ];
-    const panels = { file: code({ title, src: a }) };
+    const panels = { file: code({ title, language, src: a }) };
     if (compare) {
-      panels.old = code({ title: `${title || "file"} (before)`, src: a });
+      panels.old = code({ title: `${title || "file"} (before)`, language, src: a });
       beats.push({ layout: ["old", "file"], ...say("Side by side.") });
     }
     return { label, panels, beats };
@@ -480,11 +480,10 @@
     d.head.appendChild(st);
   }
   const TRACE_KIND = { ok: "#3fb950", info: "#4493f8", warn: "#d29922", err: "#f85149", tool: "#bc8cff", agent: "#39c5cf" };
-  // Highlighted line contents: the runtime's ansi() parses SGR escapes with state carried across lines.
-  function codeRuns(src) {
+  function codeRuns(src, language) {
     const ansi = root.CracktroDeck && root.CracktroDeck.ansi;
     if (!ansi) return src.map(l => [strip(l) || " "]);
-    const pre = ansi(src.length ? src : [""]);
+    const pre = ansi(src.length ? src : [""], { language });
     return [...pre.children].map(l => [...l.childNodes]);
   }
   const offsetIn = (el, top) => {
@@ -562,13 +561,15 @@
     function syncList(pid, st) {
       const v = views[pid], spec = specs[pid];
       const list = spec.kind === "code" ? st.src : st.items;
-      const runs = spec.kind === "code" ? codeRuns(st.src) : null;
+      // A changed earlier line can open a multiline token over otherwise unchanged lines.
+      const runs = spec.kind === "code" && v.src !== st.src ? codeRuns(st.src, spec.language) : null;
+      v.src = st.src;
       const keep = new Set(st.keys);
       for (const [k, line] of v.lines) if (!keep.has(k)) (line.remove(), v.lines.delete(k));
       const show = parseRange(st.show, list.length), focus = parseRange(st.focus, list.length), mark = parseRange(st.mark, list.length);
       st.keys.forEach((k, i) => {
         let line = v.lines.get(k);
-        const sig = spec.kind === "code" ? list[i] : itemKey(spec.kind, list[i]);
+        const sig = spec.kind === "code" ? st.src : itemKey(spec.kind, list[i]);
         if (!line) (line = mk(spec.kind === "code" ? "span" : "li", "kn-l", { "data-key": k })), v.lines.set(k, line);
         if (line.sig !== sig) {
           line.sig = sig;
@@ -939,7 +940,11 @@
         if (said.length) blocks.push({ type: "text", text: said.join(" ") });
         for (const pid of ids) {
           const ps = last.panels[pid];
-          if (specs[pid].kind === "code") blocks.push({ type: "code", text: `${ps.title || specs[pid].title || pid}\n${ps.src.join("\n")}` });
+          if (specs[pid].kind === "code") {
+            const { language } = specs[pid], title = ps.title || specs[pid].title || pid;
+            if (language) blocks.push({ type: "text", text: title }, { type: "code", language, text: ps.src.join("\n") });
+            else blocks.push({ type: "code", text: `${title}\n${ps.src.join("\n")}` });
+          }
           else if (specs[pid].kind !== "diagram") blocks.push({ type: "text", text: `${ps.title || pid}: ${ps.items.map(x => (x.t ? `${x.t} ` : "") + x.text).join("; ")}` });
         }
         return { summary: config.label || said[0] || "", blocks };

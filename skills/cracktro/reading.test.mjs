@@ -25,7 +25,8 @@ test("reading metadata flags missing equivalents and publishes the same caption 
   assert.deepEqual(missingReading(parseSlides(source(""))).map(s => s.id), ["example"]);
   assert.throws(() => parseSlides(source('[{"type":"table","caption":"Runs","columns":["A"],"rows":[[1,2]]}]')), /slides\.md:9: invalid Reading/);
   const code = "<script>\n<SCRIPT>\ncommand";
-  const slides = parseSlides(source(JSON.stringify([{ type: "code", text: code }])));
+  assert.throws(() => parseSlides(source('[{"type":"code","language":"../bad","text":"x"}]')), /invalid Reading/);
+  const slides = parseSlides(source(JSON.stringify([{ type: "code", text: code, language: "js" }])));
   slides[0].search = { title: "Rendered title", body: code, notes: "Speaker notes" };
   assert.deepEqual(missingReading(slides), []);
   const window = {};
@@ -39,6 +40,7 @@ test("reading metadata flags missing equivalents and publishes the same caption 
   assert.equal(JSON.stringify(captions), '["First.","Second."]');
   assert.equal(JSON.stringify(captions), JSON.stringify(window.CracktroCaptions.scripts.example));
   assert.equal(reading.blocks[0].text, code);
+  assert.equal(reading.blocks[0].language, "js");
   assert.deepEqual({ ...reading.search }, slides[0].search);
   assert.equal(JSON.stringify(reading), JSON.stringify(window.CracktroCaptions.reading.example));
 });

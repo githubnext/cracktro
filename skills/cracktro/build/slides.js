@@ -38,7 +38,7 @@ const FENCE = /^\s*(```|~~~)/;
  * @typedef {import("./visualization.js").Visualization} Visualization
  * @typedef {import("./rank.js").Rank} Rank
  * @typedef {import("./staleness.js").Evidence} Evidence
- * @typedef {{ type: "text" | "code", text: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
+ * @typedef {{ type: "text", text: string } | { type: "code", text: string, language?: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
  * @typedef {{ kind?: string, requirement?: string, completion?: string, teaches?: string[], assesses?: string[], requires?: string[] }} Learning
  * @typedef {{ ref: string, role: string, note?: string, claim?: string, locator?: string, step?: number, element?: string, evidence?: string, measurement?: string, chart?: string, display?: "inline" | "footer" | "historical", record?: ReturnType<typeof import("./bibliography.js").normalizeRecord> }} Citation
  * @typedef {{ headline?: string, caption?: string, motif?: string, thumbnail?: { src: string, width: number }[] }} Preview
@@ -286,7 +286,8 @@ function parseLearning(field, fail, heading) {
 const nonempty = value => typeof value === "string" && !!value.trim();
 function readingBlock(block) {
   if (!block || typeof block !== "object") return false;
-  if (block.type === "text" || block.type === "code") return nonempty(block.text);
+  if (block.type === "text") return nonempty(block.text);
+  if (block.type === "code") return nonempty(block.text) && (block.language == null || nonempty(block.language) && /^[a-z][a-z0-9_-]*$/i.test(block.language));
   return block.type === "table" && nonempty(block.caption) &&
     Array.isArray(block.columns) && block.columns.length > 0 && block.columns.every(nonempty) &&
     Array.isArray(block.rows) && block.rows.length > 0 &&

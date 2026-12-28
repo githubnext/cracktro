@@ -281,7 +281,11 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   splitFixture.set("/sticker.svg", {
     type: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="520"><circle cx="260" cy="260" r="240" fill="#42bafe"/></svg>',
   });
+  const definitions = [];
   const workerScripts = new Map([
+    ["/syntax-worker.js", readFileSync(new URL("./syntax-worker.js", import.meta.url), "utf8")
+      .replace(/https:\/\/raw\.githubusercontent\.com\/microsoft\/monaco-editor\/\w+\/src\/languages\/definitions/, "/definitions")],
+    ["/monarch-vendor.js", readFileSync(new URL("./monarch-vendor.js", import.meta.url), "utf8")],
     ["/slide-worker.js", readFileSync(new URL("./slide-worker.js", import.meta.url), "utf8")],
     ["/workers/traffic.js", `
       let t, previous;
@@ -307,6 +311,12 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       });`],
   ]);
   const server = createServer((req, res) => {
+    if (req.url.startsWith("/definitions/")) {
+      const first = !definitions.includes(req.url);
+      definitions.push(req.url);
+      if (first && req.url === "/definitions/python/python.ts") return res.writeHead(404).end();
+      return res.end("export const language = { tokenizer: { root: [[/select|def/, 'keyword']] } };");
+    }
     if (workerScripts.has(req.url)) return res.setHeader("Content-Type", "text/javascript"), res.end(workerScripts.get(req.url));
     const splitFile = splitFixture.get(req.url);
     if (splitFile) return res.setHeader("Content-Type", splitFile.type), res.end(splitFile.body);
@@ -2987,6 +2997,105 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.ok(keyboard.focused, "Tab reaches the scroll region");
       assert.equal(keyboard.top, frame.overflow, "End reaches the end of the explanation");
       assert.equal(keyboard.closeTop, before.closeTop);
+    });
+    await t.test("Monarch enhances snippets, evidence and reading blocks without replacing literal source or line marks", async () => {
+      const p = await page("highlight/?motion=0", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck(), host = document.querySelector(".fixture");
+        const workers = [];
+        window.Worker = class extends Worker {
+          constructor(url, options) {
+            super(url, options);
+            workers.push([url.pathname, options.type]);
+          }
+        };
+        CracktroDeck.registerGrammar("demo", { tokenizer: {
+          root: [[/BEGIN/, "keyword", "@body"]], body: [[/END/, "keyword", "@pop"], [/.+/, "string"]],
+        } });
+        const lines = ["BEGIN", "<img src=x>", "END"];
+        const cfg = { kind: "code", language: "demo", file: "demo.src", first: 8, lines, mark: [9],
+          href: `https://github.com/acme/demo/blob/${"a".repeat(40)}/demo.src?plain=1#L8-L10` };
+        const b = host.appendChild(CracktroDeck.evidence({ ...cfg, title: "Source" }));
+        const cold = !workers.length;
+        const pre = host.appendChild(CracktroDeck.snippet(lines, { language: "demo", first: 8, mark: [9], label: "Snippet" }));
+        const marked = pre.querySelector("mark");
+        const immediate = marked.textContent;
+        b.click();
+        await deck.whenSettled();
+        const read = el => [...el.querySelectorAll("[data-cr-token]")].map(n => [n.dataset.crToken, n.textContent]);
+        const dialog = document.querySelector("dialog.cr-evd");
+        const evidence = read(dialog), line = dialog.querySelector("mark").dataset.line;
+        const color = el => getComputedStyle(el.querySelector("[data-cr-token]")).color;
+        const styled = color(dialog) === color(pre) && color(pre) !== getComputedStyle(pre).color;
+        dialog.querySelector(".cr-fz-x").click();
+        const generated = CracktroDeck.evidence({ kind: "issue", title: "Item", href: "https://github.com/acme/demo/issues/5",
+          first: 1, lines: ["**result**"], source: cfg });
+        host.append(generated);
+        generated.click();
+        await deck.whenSettled();
+        const nested = read(dialog.querySelector(".cr-evd-gen")), markdown = dialog.querySelector("strong").textContent;
+        dialog.querySelector(".cr-fz-x").click();
+        const sql = host.appendChild(CracktroDeck.snippet("select", { language: "SQL" }));
+        deck.slides[deck.current()].reading = { blocks: [{ type: "code", language: "sql", text: "select\n\nselect" }] };
+        deck.setView("reading");
+        await deck.whenSettled();
+        const reader = document.querySelector(".cracktro-reader code");
+        deck.setView("stage");
+        return { cold, immediate, styled, evidence, nested, markdown, line, snippet: read(pre),
+          stable: pre.querySelector("mark") === marked && !pre.querySelector("img"),
+          sql: read(sql), workers, reader: read(reader), text: reader.textContent, errors };
+      });
+      assert.equal(result.cold, true);
+      assert.equal(result.immediate, "9<img src=x>");
+      assert.equal(result.stable, true);
+      assert.equal(result.styled, true);
+      assert.equal(result.line, "9");
+      assert.deepEqual(result.snippet, [["keyword.demo", "BEGIN"], ["string.demo", "<img src=x>"], ["keyword.demo", "END"]]);
+      assert.deepEqual(result.evidence, result.snippet);
+      assert.deepEqual(result.nested, result.snippet);
+      assert.equal(result.markdown, "result");
+      assert.deepEqual(result.workers, [["/syntax-worker.js", "module"]]);
+      assert.deepEqual(definitions.filter(url => url.endsWith("/sql.ts")), ["/definitions/sql/sql.ts"]);
+      assert.deepEqual(result.sql, [["keyword.sql", "select"]]);
+      assert.deepEqual(result.reader, [...result.sql, ...result.sql]);
+      assert.equal(result.text, "select\n\nselect");
+      assert.deepEqual(result.errors, []);
+    });
+    await t.test("blocked workers leave even local grammars plain; a later worker can retry", async () => {
+      const p = await page("highlight/?motion=0", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const { snippet, deck } = CracktroDeck;
+        const Worker = window.Worker;
+        window.Worker = class { constructor() { throw new Error("worker blocked"); } };
+        const plain = snippet("def example", { language: "lean" });
+        await deck().whenSettled();
+        window.Worker = Worker;
+        const retry = snippet("def example", { language: "lean" });
+        await deck().whenSettled();
+        return { text: plain.textContent, plain: !plain.querySelector("[data-cr-token]"),
+          warned: warns.some(w => w.includes("worker blocked")), token: retry.querySelector("[data-cr-token]")?.dataset.crToken };
+      });
+      assert.deepEqual(result, { text: "def example", plain: true, warned: true, token: "keyword.lean" });
+    });
+    await t.test("missing grammar keeps readable source and can retry; ANSI needs no download", async () => {
+      const p = await page("highlight/?motion=0", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const { snippet, deck } = CracktroDeck;
+        let workers = 0;
+        window.Worker = class extends Worker {
+          constructor(...args) { super(...args); workers++; }
+        };
+        const ansi = snippet("\x1b[32mdef\x1b[0m", { language: "py" });
+        const cold = !workers;
+        const plain = snippet("def <literal>", { language: "python" });
+        await deck().whenSettled();
+        const retry = snippet("def", { language: "py" });
+        await deck().whenSettled();
+        return { workers, cold, ansi: ansi.textContent, plain: plain.textContent, token: retry.querySelector("[data-cr-token]")?.dataset.crToken,
+          warned: warns.some(w => w.includes("cannot highlight python") && w.includes("404")) };
+      });
+      assert.deepEqual(result, { workers: 1, cold: true, ansi: "def", plain: "def <literal>", token: "keyword.python", warned: true });
+      assert.equal(definitions.filter(url => url.endsWith("/python.ts")).length, 2);
     });
     await t.test("slide-level evidence is a visible labeled corner button", async () => {
       const p = await page("?motion=0#red", 1280, 720);

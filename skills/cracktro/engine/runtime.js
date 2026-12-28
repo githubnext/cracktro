@@ -468,12 +468,103 @@
       const cls = [f && "cr-ansi-fg", b && "cr-ansi-bg", bold && "cr-ansi-b", dim && "cr-ansi-d", italic && "cr-ansi-i", underline && "cr-ansi-u", strike && "cr-ansi-s"].filter(Boolean);
       return cls.length ? h("span", { class: cls.join(" "), ...(f && { "--f": f }), ...(b && { "--b": b }) }, text) : text;
     });
+  const languageAliases = new Map([
+    ["js", "javascript"], ["mjs", "javascript"], ["cjs", "javascript"], ["ts", "typescript"],
+    ["py", "python"], ["kusto", "kql"], ["lean4", "lean"],
+  ]);
+  const languageId = language => {
+    if (typeof language !== "string" || !/^[a-z][a-z0-9_-]*$/i.test(language))
+      throw new TypeError("CracktroDeck: expected a language ID, not a URL or path");
+    const id = language.toLowerCase();
+    return languageAliases.get(id) ?? id;
+  };
+  /** @type {Map<string, CracktroDeck.MonarchGrammar | undefined>} */
+  const grammars = new Map();
+  /** @type {CracktroDeck.API["registerGrammar"]} */
+  function registerGrammar(language, grammar) {
+    const id = languageId(language);
+    if (grammars.has(id)) throw new Error(`CracktroDeck: language ${id} already registered or in use`);
+    if (!grammar?.tokenizer || !Object.values(grammar.tokenizer).length || !Object.values(grammar.tokenizer).every(Array.isArray))
+      throw new TypeError(`CracktroDeck: expected a Monarch tokenizer for ${id}`);
+    grammars.set(id, structuredClone(grammar));
+  }
+  const tokenColors = new Map(Object.entries({
+    keyword: 9, string: 10, number: 12, comment: 7, type: 13, constant: 12, predefined: 14, function: 13,
+    variable: 11, regexp: 14, operator: 9, tag: 10, attribute: 12, annotation: 11, metatag: 9,
+  }));
+  /** @typedef {{ text: string, token: string }[][]} SyntaxLines */
+  /** @type {Map<number, {resolve: (runs: SyntaxLines) => void, reject: (error: Error) => void, timer: number}>} */
+  const syntaxJobs = new Map();
+  /** @type {Worker | undefined} */
+  let syntaxWorker;
+  let syntaxJob = 0;
+  /** @returns {Promise<SyntaxLines>} */
+  function tokenizeSource(id, lines) {
+    return new Promise((resolve, reject) => {
+      if (!syntaxWorker) {
+        const worker = new Worker(new URL("syntax-worker.js", RUNTIME_SRC || location.href), { type: "module", name: "cracktro-syntax" });
+        syntaxWorker = worker;
+        worker.onmessage = ({ data: { job, result, error } }) => {
+          const pending = syntaxJobs.get(job);
+          if (!pending) return;
+          clearTimeout(pending.timer);
+          syntaxJobs.delete(job);
+          if (error) pending.reject(new Error(error));
+          else pending.resolve(result);
+        };
+        worker.onerror = e => {
+          e.preventDefault();
+          if (syntaxWorker === worker) stopSyntaxWorker(new Error(e.message || "Unable to load syntax-worker.js"));
+        };
+        worker.onmessageerror = () => {
+          if (syntaxWorker === worker) stopSyntaxWorker(new Error("Invalid syntax worker reply"));
+        };
+      }
+      const job = ++syntaxJob;
+      if (!grammars.has(id)) grammars.set(id, undefined);
+      syntaxWorker.postMessage({ job, id, lines, grammar: grammars.get(id) });
+      // A pathological deck regex must not stall captures or later requests forever.
+      const timer = window.setTimeout(() => stopSyntaxWorker(new Error(`Highlighting ${id} timed out`)), 8000);
+      syntaxJobs.set(job, { resolve, reject, timer });
+    });
+  }
+  function stopSyntaxWorker(error) {
+    syntaxWorker?.terminate();
+    syntaxWorker = undefined;
+    for (const { reject, timer } of syntaxJobs.values()) {
+      clearTimeout(timer);
+      reject(error);
+    }
+    syntaxJobs.clear();
+  }
+  // Render verbatim text immediately. Only the contents of these spans change when
+  // Monarch arrives, preserving line identity, focus, marks and the reader's newlines.
+  function codeLines(src, language) {
+    if (language == null) return ansiParse(src).map(ansiRuns);
+    const id = languageId(language);
+    const text = Array.isArray(src) ? src.join("\n") : src;
+    if (text.includes("\x1b")) return ansiParse(text).map(ansiRuns);
+    const lines = text.split(/\r?\n/);
+    const targets = lines.map(line => h("span", { "data-cr-language": id, "data-i18n-ignore": "" }, line));
+    tokenizeSource(id, lines).then(result => {
+      result.forEach((runs, i) => {
+        targets[i].replaceChildren(...runs.map(({ text, token }) => {
+          if (!token) return text;
+          const kind = token.split(".")[0], color = tokenColors.get(kind);
+          return h("span", { "data-cr-token": token, ...(color != null && {
+            class: kind === "comment" ? "cr-ansi-fg cr-ansi-i" : "cr-ansi-fg", "--f": ansiVar(color),
+          }) }, text);
+        }));
+      });
+    }).catch(error => console.warn(`CracktroDeck: showing plain text; cannot highlight ${id}`, error));
+    return targets.map((target, i) => lines[i] ? [target] : []);
+  }
   /** @param {string | readonly string[]} src @param {CracktroDeck.AnsiOptions} [options] */
   const ansi = (src, options = {}) => {
     if (typeof src !== "string" && !(Array.isArray(src) && src.every(l => typeof l === "string"))) throw new Error("CracktroDeck.ansi: src must be a string or an array of strings");
     const { first, mark = [], label } = options ?? {};
     if (first != null && (!Number.isInteger(first) || first < 1)) throw new Error("CracktroDeck.ansi: first must be a 1-based line number");
-    const lines = ansiParse(src),
+    const lines = codeLines(src, options?.language),
       l0 = first ?? 1,
       last = l0 + lines.length - 1;
     if (!Array.isArray(mark) || mark.some(n => !Number.isInteger(n) || n < l0 || n > last)) throw new Error(`CracktroDeck.ansi: mark lines must lie in ${l0}-${last}`);
@@ -483,11 +574,12 @@
       lines.map((runs, i) => {
         const n = l0 + i,
           on = mark.includes(n);
-        return h(on ? "mark" : "span", { class: "cr-ansi-l", "data-line": n }, first != null ? h("span", { class: "cr-ansi-n", "aria-hidden": "true" }, String(n)) : null, runs.length ? ansiRuns(runs) : " ");
+        return h(on ? "mark" : "span", { class: "cr-ansi-l", "data-line": n }, first != null ? h("span", { class: "cr-ansi-n", "aria-hidden": "true" }, String(n)) : null, runs.length ? runs : " ");
       })
     );
   };
   ansi.strip = ansiStrip;
+  const snippet = ansi;
 
   // Slide parts: key caps, a slide heading and a labelled card. Runtime CSS styles them at zero specificity (:where).
   const kbd = key => h("kbd", { class: "cr-kbd" }, key);
@@ -831,14 +923,15 @@
   };
 
   // Show evidence: evidence(cfg) returns a button a slide places where its demo makes a claim. It opens a modal panel
-  // with an excerpt bundled in the deck (no network request) while the slide's clock and CSS animations hold still;
-  // Esc or Close returns focus to the button and the demo resumes from the same point. A file excerpt (YAML or Markdown)
+  // with a bundled excerpt (only its optional grammar may load remotely) while the slide's clock and CSS animations hold still;
+  // Esc or Close returns focus to the button and the demo resumes from the same point. A file excerpt (code, YAML or Markdown)
   // must link to its exact lines at a pinned commit: a blob permalink with a full SHA, ?plain=1 (code view, so Markdown
   // files show line numbers instead of rendering) and a matching #L<first>-L<last> anchor. A generated-item excerpt
   // (issue, pull request or comment a workflow posted) quotes lines of its body (numbered from 1), renders them as
   // light Markdown, links the item itself, may state its `outcome` (closed as completed, merged, resolved) and may
   // nest the workflow `source` excerpt that produced it.
   const EVIDENCE_KINDS = {
+    code: "Source code",
     yaml: "YAML excerpt",
     markdown: "Markdown excerpt",
     issue: "Generated issue",
@@ -849,7 +942,7 @@
     diff: "Pull request diff",
     run: "Recorded run",
   };
-  const EVIDENCE_FILE_KINDS = new Set(["yaml", "markdown"]);
+  const EVIDENCE_FILE_KINDS = new Set(["code", "yaml", "markdown"]);
   const EVIDENCE_PIN = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/blob\/([0-9a-f]{40})\/[^#?\s]+\?plain=1#L(\d+)(?:-L(\d+))?$/;
   // Generated items link the item itself: issue /issues/<n>; pull /pull/<n>; comment (issue or pull request conversation)
   // /issues|pull/<n>#issuecomment-<id>; review (pull request review comment) /pull/<n>#discussion_r<id>; discussion
@@ -906,6 +999,10 @@
     };
     if (!EVIDENCE_KINDS[kind]) fail(`unknown kind "${kind}" (${Object.keys(EVIDENCE_KINDS).join(", ")})`);
     if (!title) fail("title is required");
+    if (cfg.language != null) {
+      if (EVIDENCE_ITEM[kind]) fail("generated items render as Markdown; set language on source instead");
+      languageId(cfg.language);
+    }
     if (!Array.isArray(lines) || !lines.length || lines.some(l => typeof l !== "string")) fail("lines must be a non-empty array of strings");
     if (!Number.isInteger(first) || first < 1) fail("first must be the 1-based line number of the first excerpt line");
     const last = first + lines.length - 1;
@@ -921,6 +1018,7 @@
     if (outcome != null && (typeof outcome !== "string" || !outcome || !EVIDENCE_ITEM[kind])) fail("outcome is a short status string for generated items only");
     if (source) {
       if (!EVIDENCE_ITEM[kind]) fail(`source is only for generated items (${Object.keys(EVIDENCE_ITEM).join(", ")})`);
+      if (source.language != null) languageId(source.language);
       const { lines: sl, first: sf, mark: sm = [] } = source;
       if (!Array.isArray(sl) || !sl.length || sl.some(l => typeof l !== "string") || !Number.isInteger(sf) || sf < 1) fail("source needs lines and a 1-based first line");
       if (sm.some(n => !Number.isInteger(n) || n < sf || n > sf + sl.length - 1)) fail(`source mark lines must lie in ${sf}-${sf + sl.length - 1}`);
@@ -3047,11 +3145,11 @@
   }
 
   /** @param {CracktroDeck.DraculaCodeTourOptions} options @returns {CracktroDeck.Slide} */
-  function draculaCodeTour({ title, kicker, file, code, first = 1, stops, ...meta }) {
+  function draculaCodeTour({ title, kicker, file, code, language, first = 1, stops, ...meta }) {
     const name = "CracktroDeck.skins.dracula.slideTemplates.codeTour";
     if (!title) throw new Error(`${name}: title is required`);
     if (!Array.isArray(stops) || !stops.length) throw new Error(`${name}: stops must be a non-empty array`);
-    const pre = ansi(code, { first, label: file ? `${file} source` : "Source code" });
+    const pre = snippet(code, { first, language, label: file ? `${file} source` : "Source code" });
     pre.classList.add("dr-tour-code");
     const lines = /** @type {HTMLElement[]} */ ([...pre.querySelectorAll(".cr-ansi-l")]);
     const last = first + lines.length - 1;
@@ -3088,7 +3186,7 @@
     const editor = draculaFrame({ kind: "editor", title: file, content: pre });
     return {
       reading: { summary: title, blocks: [
-        { type: "code", text: Array.isArray(code) ? code.join("\n") : String(code) },
+        { type: "code", language, text: Array.isArray(code) ? code.join("\n") : String(code) },
         { type: "text", text: stops.map((stop, i) => `${i + 1}. ${span(stop.lines)}: ${stop.note}`).join("\n") },
       ] },
       ...meta,
@@ -7684,7 +7782,7 @@
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     const soundtrack = soundtracks.get(sfx);
     activeSound = sfx;
-    const services = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, preview, card, definition, acronym, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, preview, card, definition, acronym, splitSlide, snippet, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -10181,7 +10279,7 @@
     };
     const settlement = createSettler(
       () => ({ index: cur, id: slides[cur]?.id || "", steps: slideSteps() }),
-      () => localizationPending || loadingLayout || projection.busy() || cur < 0 || !!document.getElementById("cracktro-loader") || document.fonts?.status === "loading" ||
+      () => syntaxJobs.size > 0 || localizationPending || loadingLayout || projection.busy() || cur < 0 || !!document.getElementById("cracktro-loader") || document.fonts?.status === "loading" ||
         (!readingMode && !(projection !== grid && overview) && (!!redT || timedPending() ||
           [...(slides[cur]?.el.querySelectorAll("img") || [])].some(img => !img.complete) ||
           [slides[cur]?.el, wash, progress, dots, stp].some(el => (el?.getAnimations?.({ subtree: true }) || []).some(a => !loopCapped.has(a) &&
@@ -12437,7 +12535,7 @@
     function evdEvidence(cfg, close) {
       // Title and notes follow the active language; excerpt lines stay verbatim because they quote the source.
       const tr = translateSource;
-      const { kind, file, lines, first, mark = [], href, outcome, source } = cfg,
+      const { kind, file, lines, first, href, outcome, source } = cfg,
         title = tr(cfg.title),
         note = cfg.note && tr(cfg.note);
       const span = (a, b) => (a === b ? `line ${a}` : `lines ${a}–${b}`),
@@ -12446,17 +12544,18 @@
         item = EVIDENCE_ITEM[kind],
         num = item?.[0].exec(href)?.[1];
       // numbered excerpt lines; marked lines become <mark>; md renders a generated item's body as light Markdown
-      const excerpt = (ls, l0, marks, label, md) =>
-        h(
+      const excerpt = ({ lines: ls, first: l0, mark: marks = [], language }, label, md) => {
+        const runs = md ? [] : codeLines(ls, language);
+        return h(
           "pre",
           { class: md ? "evd-code evd-md" : "evd-code", tabIndex: 0, "aria-label": `${label}, ${span(l0, l0 + ls.length - 1)}${marks.length ? `; highlighted: ${marks.join(", ")}` : ""}` },
-          // code lines may carry ANSI SGR colours an agent wrote (see ansi); SGR state flows from line to line
-          ((runs) => ls.map((text, i) => {
+          ls.map((text, i) => {
             const n = l0 + i,
               on = marks.includes(n);
-            return h(on ? "mark" : "span", { class: "evd-l", "data-line": n }, h("span", { class: "evd-n" }, String(n)), h("span", { class: "evd-m", "aria-hidden": "true" }, on ? "▶" : ""), md ? evdMd(ansiStrip(text)) : runs[i]?.length ? h("span", {}, ansiRuns(runs[i])) : " ");
-          }))(md ? [] : ansiParse(ls))
+            return h(on ? "mark" : "span", { class: "evd-l", "data-line": n }, h("span", { class: "evd-n" }, String(n)), h("span", { class: "evd-m", "aria-hidden": "true" }, on ? "▶" : ""), md ? evdMd(ansiStrip(text)) : runs[i]?.length ? h("span", {}, runs[i]) : " ");
+          })
         );
+      };
       const pinLink = (src, l0, l1) => {
         const pin = EVIDENCE_PIN.exec(src);
         return h("a", { class: "evd-src", href: src, target: "_blank", rel: "noopener noreferrer" }, pin ? `View ${span(l0, l1)} at commit ${pin[1].slice(0, 7)} ↗` : "View the source ↗");
@@ -12469,7 +12568,7 @@
           h("div", { class: "evd-bar" }, h("p", { class: "evd-k" }, `Evidence · ${EVIDENCE_KINDS[kind]}`), close),
           h("h2", { class: "evd-t", id: "evd-t" }, title),
           file || outcome ? h("p", { class: "evd-f" }, outcome ? h("span", { class: "evd-o" }, `✓ ${outcome}`) : null, file ? `${file} · ${range}` : null) : null,
-          excerpt(lines, first, mark, EVIDENCE_KINDS[kind], !!item),
+          excerpt(cfg, EVIDENCE_KINDS[kind], !!item),
           note ? h("p", { class: "evd-note" }, note) : null,
           item
             ? h("a", { class: "evd-src", href, target: "_blank", rel: "noopener noreferrer" }, `Open ${item[1]} #${num} ↗`)
@@ -12479,7 +12578,7 @@
                 "section",
                 { class: "evd-gen", "aria-label": "Generated by" },
                 h("p", { class: "evd-f" }, `Generated by · ${source.file ? `${source.file} · ` : ""}${span(source.first, srcLast)}`),
-                excerpt(source.lines, source.first, source.mark || [], EVIDENCE_KINDS[source.kind] || "Workflow source", false),
+                excerpt(source, EVIDENCE_KINDS[source.kind] || "Workflow source", false),
                 source.note ? h("p", { class: "evd-note" }, tr(source.note)) : null,
                 pinLink(source.href, source.first, srcLast)
               )
@@ -15405,7 +15504,7 @@
     /** @param {CracktroDeck.ReadingBlock} block */
     function readBlock(block) {
       if (block.type === "text") return h("p", {}, block.text);
-      if (block.type === "code") return h("pre", {}, h("code", {}, ansiParse(block.text).flatMap((runs, i) => (i ? ["\n", ...ansiRuns(runs)] : ansiRuns(runs)))));
+      if (block.type === "code") return h("pre", {}, h("code", {}, codeLines(block.text, block.language).flatMap((runs, i) => i ? ["\n", ...runs] : runs)));
       if (block.type === "table")
         return h("table", {},
           h("caption", {}, block.caption),
@@ -15995,5 +16094,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, preview, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, icons: semanticIcons, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, preview, card, definition, acronym, splitSlide, image, ansi, snippet, registerGrammar, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, icons: semanticIcons, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

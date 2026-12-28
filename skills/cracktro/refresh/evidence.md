@@ -1,7 +1,7 @@
 ---
 name: cracktro-refresh-evidence
 description: Add, check, re-pin or mine the cracktro Show evidence excerpts (bundled workflow source, or the generated issue, PR, comment, review comment or discussion a workflow posted that led to an outcome) and keep their links reproducible.
-keywords: Show evidence, excerpts, source panel, re-pin, workflow links, mining, --measurement, table snapshots
+keywords: Show evidence, excerpts, source panel, code evidence, syntax highlighting, re-pin, workflow links, mining, --measurement, table snapshots
 ---
 
 # Show evidence excerpts
@@ -29,11 +29,15 @@ Require `evidence.mjs` regeneration for files and generated items.
 - Source: a public file supporting the claim, allowed by the host's content policy and tests. The checker accepts
   pinned GitHub file links and imposes no gh-aw directory or extension allowlist. Never expose private content or
   personal information.
-- `kind: yaml` for frontmatter, config and lock-file lines; `markdown` for prompt, agent-instruction or docs prose.
-  Both need the pinned code-view `href`:
+- `kind: "code"` for source files, `"yaml"` for frontmatter, config and lock-file lines,
+  `"markdown"` for prompt, agent-instruction or docs prose. All need the pinned code-view `href`:
   `https://github.com/<owner>/<repo>/blob/<40-hex>/<path>?plain=1#L<first>-L<last>` (`?plain=1` opens code view; the
   runtime requires this format).
 - `run` and `diff` are bundled snapshots with an HTTPS source link; the checker doesn't compare them to the source.
+- For [Monarch highlighting](../mechanics-styling.md#agentic-source-highlighting), add a literal
+  `language` to a file excerpt, snapshot or nested `source`, e.g. `kind: "code", language: "typescript"`.
+  Keep `lines` verbatim. Only the grammar is loaded on demand; the excerpt stays bundled.
+  Register custom grammars in `deck.js`, outside evidence literals. Generated item bodies remain Markdown.
 - Excerpt: 3-10 **verbatim** contiguous lines (generated items may quote 1-2 long paragraph lines); no edits, elisions
   or reindenting.
 - `mark`: 1-4 absolute line numbers carrying the point; `note`: one sentence on what they do.

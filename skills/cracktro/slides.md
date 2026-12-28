@@ -132,6 +132,8 @@ fix: Recipe or technique to apply, plus a new action title.
   ]
   ```
 
+  Code blocks accept an optional [Monarch `language`](mechanics-styling.md#agentic-source-highlighting),
+  e.g. `{"type":"code","language":"sql","text":"SELECT count(*) FROM runs"}`.
   Build flags missing equivalents for classified data, diagram, code and non-decorative
   animated slides. Check completeness and unclassified slides manually against rendered stage.
 - **Learning** (optional, public): tutorials only. Lowercase values:

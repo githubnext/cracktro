@@ -160,6 +160,8 @@ export const CORE_ENGINE = [
   "worker/tracks.js",
   // Only spatial viewers and exports fetch this file.
   "spatial.js",
+  // Loaded only for language-tagged source listings.
+  "syntax-worker.js", "monarch-vendor.js",
   // PDF export (share dialog, PDF tab): loaded by runtime.js from beside it on first use.
   "pdf.js",
   // Diagnostic logging (window.CracktroDebug): loaded by runtime.js only when ?debug= or localStorage "debug" is set.

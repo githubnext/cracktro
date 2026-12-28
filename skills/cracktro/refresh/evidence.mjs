@@ -26,6 +26,7 @@ import { join, relative, resolve as resolvePath } from "node:path";
 import { parseArgs, promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { findLayoutRoot, layoutSource, loadLayout } from "../build/layout.js";
+import { tokenizeJS } from "../build/lint.js";
 import createDebug from "../debug.mjs";
 import { repo as currentRepo, repoRoot } from "./repo.mjs";
 import { readTable } from "./table.mjs";
@@ -47,7 +48,7 @@ const DECKS = [join(layout.deck, "deck.js"), ...(existsSync(SLIDES) ? readdirSyn
 const SPEC = options.tests ? pathToFileURL(resolvePath(layout.root, options.tests)) : null;
 const PIN = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/blob\/([0-9a-f]{40})\/([^#?\s]+)\?plain=1#L(\d+)(?:-L(\d+))?$/;
 // Keep in step with the runtime's evidence kinds. Snapshots have source links, not comparable pins.
-const FILE = new Set(["yaml", "markdown"]);
+const FILE = new Set(["code", "yaml", "markdown"]);
 const SNAPSHOT = new Set(["run", "diff"]);
 const GH = String.raw`^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/`;
 // Generated-item kinds: href pattern (owner, repo, number, optional comment id); keep in step with runtime.js EVIDENCE_ITEM.
@@ -87,34 +88,11 @@ const literalEnd = (src, open) => {
 };
 
 const maskNonCode = src => {
-  const chars = src.split("");
-  for (let i = 0; i < chars.length; i++) {
-    const c = chars[i];
-    if (c === '"' || c === "'" || c === "`") {
-      const quote = c;
-      chars[i] = " ";
-      for (i++; i < chars.length; i++) {
-        if (chars[i] === "\n") continue;
-        const current = chars[i];
-        chars[i] = " ";
-        if (current === "\\") {
-          if (i + 1 < chars.length && chars[i + 1] !== "\n") chars[++i] = " ";
-        } else if (current === quote) break;
-      }
-    } else if (c === "/" && chars[i + 1] === "/") {
-      for (; i < chars.length && chars[i] !== "\n"; i++) chars[i] = " ";
-    } else if (c === "/" && chars[i + 1] === "*") {
-      chars[i] = " ";
-      chars[++i] = " ";
-      for (; i < chars.length; i++) {
-        if (chars[i] === "*" && chars[i + 1] === "/") {
-          chars[i] = " ";
-          chars[++i] = " ";
-          break;
-        }
-        if (chars[i] !== "\n") chars[i] = " ";
-      }
-    }
+  // A quote or comment marker inside a grammar regex must not hide later excerpts.
+  const chars = src.replace(/[^\n]/g, " ").split("");
+  for (const token of tokenizeJS(src)) {
+    if (token.string || token.regex) continue;
+    for (let i = 0; i < token.text.length; i++) chars[token.offset + i] = token.text[i];
   }
   return chars.join("");
 };
@@ -307,6 +285,8 @@ const excerptError = cfg => {
   if (!Array.isArray(cfg.lines) || !cfg.lines.length || cfg.lines.some(line => typeof line !== "string") ||
     !Number.isInteger(cfg.first) || cfg.first < 1) return "excerpt needs lines and a 1-based first line";
   if (cfg.file != null && typeof cfg.file !== "string") return "file must be a string";
+  if (cfg.language != null && (typeof cfg.language !== "string" || !/^[a-z][a-z0-9_-]*$/i.test(cfg.language) || Object.hasOwn(ITEM, cfg.kind)))
+    return "language must be a language ID on a file excerpt or snapshot";
   if (cfg.mark != null && (!Array.isArray(cfg.mark) || cfg.mark.some(n => !Number.isInteger(n)))) return "mark must be an array of line numbers";
 };
 
@@ -676,7 +656,7 @@ if (mode === "check") {
   }
   for (const [c, best] of apply ? picks.reverse() : []) {
     const { cfg } = c;
-    const src = { kind: cfg.kind, file: cfg.file, first: cfg.first, lines: cfg.lines, ...(cfg.mark && { mark: cfg.mark }), ...(cfg.note && { note: cfg.note }), href: cfg.href };
+    const src = { kind: cfg.kind, ...(cfg.language && { language: cfg.language }), file: cfg.file, first: cfg.first, lines: cfg.lines, ...(cfg.mark && { mark: cfg.mark }), ...(cfg.note && { note: cfg.note }), href: cfg.href };
     // Keep the replaced literal's indentation: `i` is its property indent, `o` its closing brace's.
     const i = /\n([ \t]*)\S/.exec(c.text)?.[1] ?? "  ",
       o = /\n([ \t]*)\}$/.exec(c.text)?.[1] ?? "",
