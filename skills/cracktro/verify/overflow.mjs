@@ -6,6 +6,9 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { withDeckPage, walkSlides } from "./shoot.mjs";
 import { inspectImages } from "./images.mjs";
+import createDebug from "../debug.mjs";
+
+const dbg = createDebug("cracktro:overflow");
 
 export const HELP = `Usage: node <skill-dir>/verify/overflow.mjs <url> [ids] [options]
 
@@ -424,7 +427,10 @@ export function formatOverflowDetail(kind, f, tolerance) {
 export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 1000, tolerance = 1, log = console.log } = {}) {
   if (!Number.isFinite(tolerance) || tolerance < 0) throw new Error("tolerance must be a finite nonnegative number.");
   const report = { slides: slides.length, frames: 0, tolerance, findings: [], overlaps: [], bleeds: [], images: [] };
+  dbg("checking %d slides (tolerance %s, timeout %dms, max-steps %d)", slides.length, tolerance, timeout, maxSteps);
+  const checkStarted = Date.now();
   report.frames = await walkSlides(page, slides, { timeout, maxSteps, async visit({ slide, step }) {
+    const frameStarted = Date.now();
     await page.evaluate(async timeout => {
       let timer;
       try {
@@ -436,9 +442,15 @@ export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 
           new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Timed out waiting for slide fonts/images.")), timeout); }),
         ]);
       } finally { clearTimeout(timer); }
-    }, timeout);
+    }, timeout).catch(error => {
+      dbg("slide %s step %d: fonts/images not ready after %dms: %s", slide.id, step, Date.now() - frameStarted, error.name);
+      throw error;
+    });
+    const settled = Date.now();
     const result = await page.evaluate(inspectOverflow, { tolerance });
     const images = await page.evaluate(inspectImages);
+    dbg("slide %s step %d: fonts/images ready in %dms, inspected in %dms: %d overflow, %d overlap, %d bleed, %d image",
+      slide.id, step, settled - frameStarted, Date.now() - settled, result.findings.length, result.overlaps.length, result.bleeds?.length || 0, images.length);
     for (const image of images) {
       report.images.push({ slide: slide.id, index: slide.index, step, ...image });
       log(`IMAGE ${slide.id} step ${step}: ${formatOverflowDetail("IMAGE", image, tolerance)}`);
@@ -457,13 +469,16 @@ export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 
     }
     if (!result.findings.length && !result.overlaps.length && !result.bleeds?.length && !images.length) log(`OK ${slide.id} step ${step}`);
   } });
+  dbg("checked %d frames over %d slides in %dms", report.frames, report.slides, Date.now() - checkStarted);
   log(`${report.findings.length || report.overlaps.length || report.bleeds.length || report.images.length ? "FAIL" : "PASS"}: ${report.findings.length} overflow finding(s), ${report.overlaps.length} text overlap finding(s), ${report.bleeds.length} text bleed finding(s), ${report.images.length} image finding(s), ${report.frames} frame(s), ${report.slides} slide(s); overflow tolerance ${tolerance} stage px`);
   return report;
 }
 
 export async function verifyOverflow({ timeout = 10000, maxSteps = 1000, tolerance = 1, json, log = console.log, ...options }) {
+  dbg("verifying overflow: %d requested ids, JSON report %s", options.ids?.length || 0, json ? "requested" : "off");
   const report = await withDeckPage({ ...options, timeout }, (page, slides) => checkOverflow(page, slides, { timeout, maxSteps, tolerance, log }));
   if (json) {
+    dbg("writing JSON report to %s", resolve(json));
     await mkdir(dirname(resolve(json)), { recursive: true });
     await writeFile(json, JSON.stringify(report, null, 2) + "\n");
   }
@@ -473,11 +488,14 @@ export async function verifyOverflow({ timeout = 10000, maxSteps = 1000, toleran
 export async function run(args = process.argv.slice(2), log = console.log, { chromium } = {}) {
   const options = parseCLI(args);
   if (options.help) { log(HELP); return 0; }
+  dbg(() => ["opening %s%s", new URL(options.url).host, new URL(options.url).pathname]);
   const report = await verifyOverflow({ ...options, chromium, log });
-  return report.findings.length || report.overlaps.length || report.bleeds?.length || report.images.length ? 1 : 0;
+  const code = report.findings.length || report.overlaps.length || report.bleeds?.length || report.images.length ? 1 : 0;
+  dbg("exit code %d", code);
+  return code;
 }
 
 if (isMain(import.meta.url)) {
   try { process.exitCode = await run(); }
-  catch (error) { console.error(`cracktro overflow: ${error.message}`); process.exitCode = 2; }
+  catch (error) { dbg("aborted: %s", error.name); console.error(`cracktro overflow: ${error.message}`); process.exitCode = 2; }
 }
