@@ -18,6 +18,10 @@ The Release workflow files those bullets under the new tag.
   shared bindings or register them on `globalThis`. Serve over HTTP(S), not `file://`.
   Node integrations should use default imports for engine APIs and `room/transport.mjs`;
   run `reflection/audit.mjs` instead of `reflection/audit.js`.
+  Workspace builds now publish the shared runtime under `runtime/esm/` instead of
+  `runtime/`. Rebuild the workspace, update custom code or tests that hardcode
+  published engine URLs, and run `scaffold.mjs --sync-scripts` for authored
+  indexes that still reference the previous workspace runtime.
 
 ## v0.13.2
 

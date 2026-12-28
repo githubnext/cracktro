@@ -1,5 +1,5 @@
 ---
-keywords: workspaces, multiple presentations, workspace.mjs, Cracktro.md, shared runtime, refresh thumbnails, gallery routes, GitHub Pages, migration, upgrade
+keywords: workspaces, multiple presentations, workspace.mjs, Cracktro.md, shared runtime, refresh thumbnails, browser cache, GitHub Pages, migration, upgrade
 ---
 
 # One repository, independent presentations
@@ -186,6 +186,10 @@ restores the validated page cache, builds and uploads **only** the complete
 `--url` overrides workspace `url`; explicit member `url` wins and must match
 authored JSON-LD. Without a base, local builds use `http://localhost/`.
 Relative runtime and asset links work under a Pages project prefix.
+The build stages the shared ES modules, lazy engines, workers and assets
+under `runtime/esm/`, separate from the former classic-script URLs.
+If a tab opened before the upgrade reports that a viewer did not register,
+reload the page without cache to pick up the new links.
 
 Every build rediscovers members and recomputes the optional engine union.
 Content hashes include the release, engine bytes, layout, deck, slides,

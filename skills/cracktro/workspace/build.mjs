@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { registryFiles } from "../build/bibliography.js";
-import { ONTOLOGY, WORKSPACE, WORKSPACE_OUTPUT as OUTPUT } from "../build/layout.js";
+import { ONTOLOGY, WORKSPACE, WORKSPACE_OUTPUT as OUTPUT, WORKSPACE_RUNTIME } from "../build/layout.js";
 import { loadSlides, slideSourceFiles } from "../build/slides.js";
 import {
   copyRuntime, deckSources, ENGINE, engineSource, loadedSlideIds, optionalModules, runtimePrefix, scaffoldMember,
@@ -68,13 +68,13 @@ function checkScripts(paths, checked) {
 async function seed(root, talk, selected, config) {
   const { layout } = talk;
   await scaffoldMember(talk.root, {
-    ...layout, serve: relative(talk.root, root) || ".", runtime: relative(talk.root, join(root, config.runtime ?? `${OUTPUT}/site/runtime`)),
+    ...layout, serve: relative(talk.root, root) || ".", runtime: relative(talk.root, join(root, config.runtime ?? `${OUTPUT}/site/${WORKSPACE_RUNTIME}`)),
     "social-description": layout.description || layout["social-description"],
   }, talk.title, selected, talk.id);
 }
 
 async function buildMember(context, talk) {
-  const { root, config, site, shared, previous, platform, checked, scaffold, url } = context;
+  const { root, config, site, runtime, shared, previous, platform, checked, scaffold, url } = context;
   const { layout, page } = talk;
   const destination = join(site, page);
   const pageUrl = layout.url || new URL(page ? `${page}/` : "./", url).href;
@@ -133,7 +133,7 @@ async function buildMember(context, talk) {
   const allowed = new Set(["deck", "deck.js", "favicon.svg", "og.png", "sticker.svg", "sticker.png", "slides.md", "resources", ...extra]);
   const result = await stageDeck({
     root: talk.root, layout, dir: deck, slidesFile, pageUrl, selected, page: "/", stickerId: talk.id,
-    stageRoot: root, stageDir: destination, sharedRuntime: join(site, "runtime"),
+    stageRoot: root, stageDir: destination, sharedRuntime: runtime,
     include(path) {
       if (path === deck) return true;
       const name = slash(relative(deck, path));
@@ -174,15 +174,16 @@ export async function assemble({ root, config, shared, talks, release, url, scaf
   if (previous.size) files(output);
   const temp = mkdtempSync(join(root, ".cracktro-stage-"));
   const site = join(temp, "site");
+  const runtime = join(site, WORKSPACE_RUNTIME);
   const rebuilt = [];
   try {
-    const platform = hash(JSON.stringify([config.release, release.treeSha, hash(readFileSync(import.meta.filename)),
+    const platform = hash(JSON.stringify([config.release, release.treeSha, WORKSPACE_RUNTIME, hash(readFileSync(import.meta.filename)),
       hash(readFileSync(new URL("../scaffold.mjs", import.meta.url))),
       thumbnails && ["../thumbnails.mjs", "../verify/shoot.mjs", "../build/slides.js", "../build/deck.js",
         "../icons/catalog.json", "../icons/registry.js", "../icons/bundle.mjs", "../package-lock.json"]
         .map(file => hash(readFileSync(new URL(file, import.meta.url)))),
       ENGINE.map(file => hash(readFileSync(engineSource(file))))]));
-    const context = { root, config, site, shared, previous, platform, checked: new Set(), scaffold, scratch: [], thumbnails, check,
+    const context = { root, config, site, runtime, shared, previous, platform, checked: new Set(), scaffold, scratch: [], thumbnails, check,
       url: (url || config.url || "http://localhost/").replace(/\/?$/, "/") };
     const entries = [];
     const captures = [], outdated = [];
@@ -215,13 +216,13 @@ export async function assemble({ root, config, shared, talks, release, url, scaf
     for (const dir of [shared, ...talks.map(talk => join(site, talk.page, "resources"))]) {
       if (existsSync(dir)) for (const path of files(dir)) if (path.endsWith(".js")) sources.push(read(path));
     }
-    copyRuntime(join(site, "runtime"), [...modules], { release, sources: sources.join("\n") });
+    copyRuntime(runtime, [...modules], { release, sources: sources.join("\n") });
     for (const { page } of talks) {
       const dir = join(site, page);
       const scripts = scriptSources(read(join(dir, "index.html")));
-      const runtime = runtimePrefix(dir, join(site, "runtime")) + "runtime.js";
+      const runtimeSrc = runtimePrefix(dir, runtime) + "runtime.js";
       const engines = scripts.filter(src => /(?:^|\/)runtime\.js(?:[?#]|$)/.test(src));
-      if (engines.length !== 1 || engines[0] !== runtime) throw new Error(`${page}: expected exactly one shared runtime`);
+      if (engines.length !== 1 || engines[0] !== runtimeSrc) throw new Error(`${page}: expected exactly one shared runtime`);
       for (const src of scripts) {
         const path = scriptPath(dir, src);
         if (!inside(site, path) || !existsSync(path)) throw new Error(`${page}: missing staged script ${src}`);

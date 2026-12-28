@@ -12,6 +12,8 @@ export const ONTOLOGY = ".github/cracktro-ontology.json";
 export const WORKSPACE = "cracktro.workspace.json";
 export const MEMBER = "Cracktro.md";
 export const WORKSPACE_OUTPUT = ".cracktro-output";
+// A cached classic runtime must never receive the ES module build at its old URLs.
+export const WORKSPACE_RUNTIME = "runtime/esm";
 
 // `key: value` lines; quote values containing `#` to distinguish them from a trailing comment.
 export const readLayout = text => {
@@ -53,7 +55,7 @@ export function layoutSource(root) {
   const layout = readLayout(readFileSync(join(root, marker ? MEMBER : LAYOUT), "utf8"));
   if (!workspace) return layout;
   const config = JSON.parse(readFileSync(join(workspace, WORKSPACE), "utf8"));
-  const runtime = join(workspace, config.runtime ?? `${WORKSPACE_OUTPUT}/site/runtime`);
+  const runtime = join(workspace, config.runtime ?? `${WORKSPACE_OUTPUT}/site/${WORKSPACE_RUNTIME}`);
   return {
     ...(marker && { deck: "public", slides: "slides.md" }), ...layout,
     release: config.release,

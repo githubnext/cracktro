@@ -68,7 +68,7 @@ recompile command above first; layouts inherit the `demo/` authoring runtime.
 Pages builds the engine and demos from the same `main` checkout without a
 release pin. Installed workspaces still require an immutable release tag.
 Pages serves the gallery at `/`, the tutorial at `/demo/` and one
-runtime at `/runtime/` under the project prefix.
+ES-module runtime at `/runtime/esm/` under the project prefix.
 
 The CI workflow runs the fast suite on pull requests and pushes to `main`.
 The separate Performance workflow runs the performance suite only on pushes to

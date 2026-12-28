@@ -53,7 +53,7 @@ test("marker-only discovery stops at boundaries; one pin, workflow and job survi
   const layout = loadLayout(path("talks/red"));
   assert.equal(layout.deck, path("talks/red/public"));
   assert.equal(layout.release, "v1.2.3");
-  assert.equal(layout.runtime, path(".cracktro-output/site/runtime"));
+  assert.equal(layout.runtime, path(".cracktro-output/site/runtime/esm"));
   assert.throws(() => updateRuntime(layout.deck), /workspace\.mjs upgrade/);
   assert.ok(!existsSync(path("talks/red/public/runtime.js")));
   assert.deepEqual(readdirSync(path(".github/workflows")), ["cracktro-pages.yml"]);
@@ -125,8 +125,8 @@ test("marker-only talks under narrowed roots retain ontology and shared checkpoi
   const html = site("talks/one/index.html");
   assert.match(html, /<template id="cracktro-ontology">.*"first-idea"/);
   assert.match(html, /<meta name="cracktro-checkpoints" content="on">/);
-  assert.match(html, /data-cracktro-checkpoint-room src="\.\.\/\.\.\/runtime\/room\.js"/);
-  for (const file of ["room.js", "checkpoint.js", "quiz.js"]) assert.ok(existsSync(path(`.cracktro-output/site/runtime/${file}`)), file);
+  assert.match(html, /data-cracktro-checkpoint-room src="\.\.\/\.\.\/runtime\/esm\/room\.js"/);
+  for (const file of ["room.js", "checkpoint.js", "quiz.js"]) assert.ok(existsSync(path(`.cracktro-output/site/runtime/esm/${file}`)), file);
   assert.ok(!existsSync(path("talks/one/public")));
 });
 
@@ -143,7 +143,7 @@ test("incremental deployment reuses complete pages, honors overrides and removes
   assert.match(site("index.html"), /href="\.\/talks\/a\/"[\s\S]*&lt;A&gt;[\s\S]*<span>test/);
   assert.doesNotMatch(site("index.html"), /Private listing/);
   assert.match(site("talks/a/index.html"), /https:\/\/org\.github\.io\/project\/talks\/a\//);
-  assert.match(site("talks/a/index.html"), /\.\.\/\.\.\/runtime\/runtime.js[\s\S]*\.\.\/\.\.\/shared\/theme.css[\s\S]*shared\/kit.js[\s\S]*\.\/deck\.js/);
+  assert.match(site("talks/a/index.html"), /\.\.\/\.\.\/runtime\/esm\/runtime\.js[\s\S]*\.\.\/\.\.\/shared\/theme.css[\s\S]*shared\/kit.js[\s\S]*\.\/deck\.js/);
   assert.match(site("b/index.html"), /href="\.\/resources\/theme.css"/);
   const sticker = site("talks/a/sticker.svg");
   assert.notEqual(sticker, site("b/sticker.svg"));
@@ -180,7 +180,7 @@ test("a root talk keeps its URL, nested gallery and single custom publisher acro
   await run("scaffold");
   const original = read("public/index.html");
   assert.match(site("talks/gallery/index.html"), /<base href="\.\.\/\.\.\/">[\s\S]*href="\.\/"[\s\S]*href="\.\/talks\/one\/"/);
-  assert.match(site("index.html"), /src="\.\/runtime\/runtime.js"/);
+  assert.match(site("index.html"), /src="\.\/runtime\/esm\/runtime\.js"/);
   rmSync(path("talks/one/Cracktro.md"));
   assert.deepEqual((await run("build")).rebuilt, []);
   assert.ok(!existsSync(path(".cracktro-output/site/talks/one")));
@@ -217,7 +217,7 @@ test("the three-talk example previews one or all with the same shared skin, kit 
         assert.equal((await fetch(new URL(`/${name}/runtime.js`, preview.url))).status, 404);
       }
       assert.match(await get("/shared/gallery.js"), /registerToolbarButton/);
-      assert.equal(runtimeRelease(await get("/runtime/runtime.js")).tag, release);
+      assert.equal(runtimeRelease(await get("/runtime/esm/runtime.js")).tag, release);
       if (member.length) assert.equal((await fetch(new URL("/aurora/", preview.url))).status, 404);
     } finally {
       await new Promise(resolve => preview.server.close(resolve));
@@ -238,11 +238,11 @@ test("failed builds and upgrades leave the previous site and pin intact; upgrade
   await assert.rejects(invoke("v2.0.0", "upgrade"), /last:.*--check/);
   assert.equal(JSON.parse(read(WORKSPACE)).release, "v1.2.3");
   assert.equal(site("index.html"), before);
-  assert.equal(runtimeRelease(site("runtime/runtime.js")).tag, "v1.2.3");
+  assert.equal(runtimeRelease(site("runtime/esm/runtime.js")).tag, "v1.2.3");
   write("last/public/deck.js", original);
   assert.deepEqual((await invoke("v2.0.0", "upgrade")).rebuilt, ["first", "last"]);
   assert.equal(JSON.parse(read(WORKSPACE)).release, "v2.0.0");
-  assert.equal(runtimeRelease(site("runtime/runtime.js")).tag, "v2.0.0");
+  assert.equal(runtimeRelease(site("runtime/esm/runtime.js")).tag, "v2.0.0");
   assert.match(site("index.html"), /changed/);
 });
 
@@ -284,7 +284,7 @@ test("standalone staging still works; migration preserves layout URLs, consolida
   assert.deepEqual(readdirSync(path(".github/workflows")), ["cracktro-pages.yml"]);
   assert.doesNotMatch(read(".github/cracktro.md"), /^release:/m);
   assert.ok(!existsSync(join(dir, "runtime.js")));
-  assert.match(site("talk/index.html"), /src="\.\.\/runtime\/runtime\.js"/);
+  assert.match(site("talk/index.html"), /src="\.\.\/runtime\/esm\/runtime\.js"/);
   assert.match(site("index.html"), /href="\.\/talk\/"/);
 });
 

@@ -24,6 +24,42 @@ async function roundTripSpread(page, id, part = "visual") {
   assert.deepEqual(await position(), before);
 }
 
+test("the Pages tutorial ignores stale classic runtime URLs when opening lazy engines", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const temp = await mkdtemp(join(tmpdir(), "cracktro-pages-engine-cache-"));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  await stagePages(join(temp, "cracktro"));
+  const server = await serve(temp);
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const tab = await browser.newPage({ reducedMotion: "reduce" });
+  const base = `http://127.0.0.1:${server.address().port}/cracktro/`;
+  tab.setDefaultTimeout(10000);
+  const stale = [], errors = [];
+  tab.on("pageerror", error => errors.push(error.message));
+  // Simulate a cache serving old bytes at the classic runtime URLs.
+  await tab.route(/\/runtime\/[^/]+\.js(?:\?|$)/, route => {
+    stale.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ contentType: "application/javascript", body: "/* cached classic script */" });
+  });
+  await tab.goto(`${base}demo/#feature-city`);
+  assert.deepEqual(stale, [], "the tutorial must not request the cached classic runtime");
+  await tab.locator(".ccity[role=region]").waitFor();
+  await tab.keyboard.press("ArrowRight");
+  assert.equal(await tab.locator('.ccity-sr [data-id="issue-34"]').getAttribute("aria-pressed"), "true");
+  await tab.goto(`${base}demo/#feature-graph`);
+  await tab.locator(".cg-screen .cg").waitFor();
+  await tab.goto(`${base}demo/#feature-kinetic`);
+  await tab.locator(".slide.active .kn").waitFor();
+  await tab.keyboard.press("ArrowRight");
+  await tab.waitForFunction(() => window.CracktroDeck.deck().state().steps[0] === 1);
+  assert.deepEqual(stale, [], "lazy engines must not request cached classic scripts");
+  assert.deepEqual(errors, []);
+});
+
 test("every published deck reuses its opening slide across repeated layout changes", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
@@ -142,7 +178,7 @@ test("the starter directory opens staged demos in new tabs with working presente
   const page = await context.newPage();
   page.setDefaultTimeout(7500);
   const [checkpoint] = await Promise.all([
-    page.waitForResponse(`${url}runtime/checkpoint.js`),
+    page.waitForResponse(`${url}runtime/esm/checkpoint.js`),
     page.goto(`${starterUrl}#checkpoint`),
   ]);
   assert.ok(checkpoint.ok());

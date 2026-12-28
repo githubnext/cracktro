@@ -51,7 +51,7 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   assert.ok(jsonLd);
   assert.equal(JSON.parse(jsonLd[1]).url, demoLayout.url);
   await stagePages(site);
-  checkOntologyAssets(join(site, "runtime"));
+  checkOntologyAssets(join(site, "runtime/esm"));
   const gallery = await readFile(join(site, "index.html"), "utf8");
   assert.match(gallery, /<h1>Cracktro gallery<\/h1>/);
   assert.match(gallery, /<a class="gallery-github" href="https:\/\/github\.com\/githubnext\/cracktro"/);
@@ -61,8 +61,8 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   assert.match(starter, /<meta name="cracktro-checkpoints" content="on">/);
   assert.match(starter, /data-cracktro-demo-base="\.\.\/demos\/"/);
   assert.match(starter, /<link rel="canonical" href="https:\/\/githubnext\.github\.io\/cracktro\/demo\/">/);
-  assert.equal(runtimeRelease(await readFile(join(site, "runtime/runtime.js"), "utf8")), null);
-  assert.ok(existsSync(join(site, "runtime/checkpoint.js")));
+  assert.equal(runtimeRelease(await readFile(join(site, "runtime/esm/runtime.js"), "utf8")), null);
+  assert.ok(existsSync(join(site, "runtime/esm/checkpoint.js")));
   const cards = [];
   for (const path of ["demo/", "demos/allocation-lab/", "demos/attention/", "demos/cyp2d6/", "demos/dark-matter/", "demos/dc-traffic/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/tempo-tracking/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
@@ -95,8 +95,12 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-demos-"));
   t.after(() => rm(site, { recursive: true, force: true }));
   await stagePages(site);
-  const engine = join(site, "runtime");
+  const engine = join(site, "runtime/esm");
   await assert.rejects(access(join(site, "runtime.js")), { code: "ENOENT" });
+  for (const file of ["runtime.js", "repotown.js", "graph.js", "kinetic.js"]) {
+    await access(join(engine, file));
+    await assert.rejects(access(join(site, "runtime", file)), { code: "ENOENT" });
+  }
   for (const [demo, slide] of [["allocation-lab", "repeat-and-bound"], ["attention", "title"], ["cyp2d6", "core-alleles"], ["dark-matter", "pattern"], ["dc-traffic", "same-load"], ["gan", "balance-the-mix"], ["llguidance", "derivative-lab"], ["low-power-cmos", "square-law"], ["ocean-carbon", "carbon-lab"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["tempo-tracking", "title"], ["the-last-chlorine", "title"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"], ["waterloo", "the-hill-is-a-trap"]]) {
     const index = pathToFileURL(join(site, "demos", demo, "index.html"));
     const html = await readFile(index, "utf8");
@@ -107,14 +111,14 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
     assert.ok([`#title`, `#${slide}`].some(hash => html.includes(`https://githubnext.github.io/cracktro/demos/${demo}/${hash}`)), demo);
   }
   const lab = join(site, "demos/allocation-lab");
-  assert.match(await readFile(join(lab, "index.html"), "utf8"), /src="\.\.\/\.\.\/runtime\/viz\.js"/);
+  assert.match(await readFile(join(lab, "index.html"), "utf8"), /src="\.\.\/\.\.\/runtime\/esm\/viz\.js"/);
   assert.match(await readFile(join(lab, "bibliography.csl.json"), "utf8"), /10\.1145\/988772\.988792/);
   for (const name of ["stories", "slides", "viz.js", "runtime.js"])
     await assert.rejects(access(join(lab, name)), { code: "ENOENT" });
   assert.equal(await readFile(join(site, "demos/llguidance/replay.py"), "utf8"),
     await readFile(new URL("../../demos/llguidance/replay.py", import.meta.url), "utf8"));
   const waterloo = await readFile(join(site, "demos/waterloo/index.html"), "utf8");
-  assert.match(waterloo, /type="module" src="\.\.\/\.\.\/runtime\/voxels\.js"/);
+  assert.match(waterloo, /type="module" src="\.\.\/\.\.\/runtime\/esm\/voxels\.js"/);
   assert.match(waterloo, /src="\.\/scenes\.js"/);
   assert.match(waterloo, /src="\.\/images\.js"/);
   const plates = checkImages(join(site, "demos/waterloo"));
@@ -154,7 +158,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   await assert.rejects(access(join(pathDemo, "fonts")), { code: "ENOENT" });
   await assert.rejects(access(join(pathDemo, "assets/avatars")), { code: "ENOENT" });
   await access(join(engine, "knobs.js"));
-  assert.match(await readFile(join(pathDemo, "index.html"), "utf8"), /src="\.\.\/\.\.\/runtime\/sim\.js"/);
+  assert.match(await readFile(join(pathDemo, "index.html"), "utf8"), /src="\.\.\/\.\.\/runtime\/esm\/sim\.js"/);
   const sdt = join(site, "demos", "self-determination");
   assert.match(await readFile(join(sdt, "bibliography.bib"), "utf8"), /10\.1037\/0003-066X\.55\.1\.68/i);
   assert.match(await readFile(join(sdt, "slides", "reason-map.md"), "utf8"), /locator: figure 1/);

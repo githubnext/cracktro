@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { findWorkspace, MEMBER, WORKSPACE, WORKSPACE_OUTPUT as OUTPUT } from "./build/layout.js";
+import { findWorkspace, MEMBER, WORKSPACE, WORKSPACE_OUTPUT as OUTPUT, WORKSPACE_RUNTIME } from "./build/layout.js";
 import { isMain } from "./is-main.mjs";
 import { installedRelease, RELEASE_TAG } from "./release.mjs";
 import { cleanRuntimeCopies, relocateRuntime, runtimePrefix } from "./scaffold.mjs";
@@ -66,7 +66,7 @@ function publisher(root, retire, workflow) {
 }
 
 function adopt(root, talks, config) {
-  const runtime = join(root, config.runtime ?? `${OUTPUT}/site/runtime`);
+  const runtime = join(root, config.runtime ?? `${OUTPUT}/site/${WORKSPACE_RUNTIME}`);
   for (const talk of talks.filter(t => t.legacy)) {
     const updated = talk.text.replace(/^---\r?\n[\s\S]*?\r?\n---/, header =>
       header.replace(/^(?:release|version|runtime):[^\n]*\n/gm, ""));
