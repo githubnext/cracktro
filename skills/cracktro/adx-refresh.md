@@ -1,5 +1,5 @@
 ---
-keywords: Kusto refresh, KQL intent, ADX snapshot, query manifest, result validation, query evidence
+keywords: Kusto refresh, KQL parsing, Kusto.Language, KQL schema, KQL intent, ADX snapshot, query manifest, result validation, query evidence
 ---
 
 # Refresh and verify ADX evidence
@@ -11,40 +11,106 @@ last approved snapshot; never silently substitute cached, literal or synthetic d
 
 ## Freeze the measurement before querying
 
+- Write [one measurement contract per active ID](adx/query-intent.md) before
+  inspecting KQL. Include diagnostics, adaptations and reconciliation queries.
 - Inventory every required query by stable, non-sensitive ID. Map each measured
   slide claim to its query IDs; include reconciliation queries. Mark optional,
   blocked and literal queries separately from the required live batch.
-- Record the source/variant (dashboard reproduction or adaptation), time field,
-  UTC `[start, end)` window, as-of time, and ingestion lag. Freeze one refresh
+- Record the source/variant (standalone, dashboard reproduction or adaptation).
+  For time-based measures, record the time field, UTC `[start, end)` window,
+  as-of time and ingestion lag. Freeze one refresh
   clock for the batch and derive each window explicitly. Use the requested lag
   and history depth, not a universal default. Check actual source coverage.
   Exclude, clamp or label partial buckets, including ones whose label predates
   the window. Keep different source, window and population families separate.
-- Record input and output grain, identity/deduplication, eligibility and
-  exclusions (staff, test accounts, skip/cancel outcomes), join keys and
-  cardinality, null/zero policy, units, estimator, tie-breaking, and the
-  denominator for each rate. A plan, runner label, or account-name match is
-  not proof of execution location, environment, or company identity.
+- Record input and output grain, deduplication, eligibility and exclusions,
+  join keys and cardinality, null/zero policy, units, estimator, tie-breaking
+  and the denominator for each rate. Do not infer identity, membership or
+  provenance from a display label alone.
 - For a derived query, preserve the source, filters and window unless testing
   a stated change. Cite the original tile, clarify what changed, and use
   “derived from the tile,” not “the dashboard shows.”
 
 ## Check query intent separately from slide math
 
-Use a runnable independent reference calculation on synthetic fixtures for
-nontrivial KQL. Compare it with the **final composed query**, including shared
-bases, bindings, joins and appended filters. Where the final KQL cannot be
-executed against fixtures, check its inspected clauses and label the uncovered
-semantics; a duplicated reference calculation is not a KQL execution.
+Parse the **final composed KQL** after binding and inlining bases, and repeat
+after any change, including appended filters. Run the [four separate checks](adx/query-intent.md#four-separate-checks).
+The offline checker below
+uses Microsoft's [Kusto.Language](https://github.com/microsoft/Kusto-Query-Language/tree/master/src/Kusto.Language)
+(`Microsoft.Azure.Kusto.Language`): `KustoCode.Parse` checks syntax and
+`ParseAndAnalyze` checks names and types against supplied schemas. See the
+[upstream examples](https://github.com/microsoft/Kusto-Query-Language/blob/master/src/Kusto.Language/readme.md)
+to inspect the syntax tree or construct more complete `GlobalState` definitions.
+Resolve syntax errors before submitting a query.
 
-For a multi-query deck, check that every active query has a contract and no stale
-contract is left over. Demonstrate that an incorrect query changes expected
-results (e.g. duplicate join matches, same entity in multiple groups, start/end
-boundary, distinct vs. event count, skip exclusion, tied timestamps, missing
-cohort cells). Reconcile matching grain and denominator; summed group distincts
-can double-count and may be estimates, not just a rounding difference. Use
-[Lean](lean.md) for display formulas and rounding, not as proof of KQL behavior.
-Report fixture coverage, live checks and unverified assumptions separately.
+### Offline KQL checker
+
+Requires .NET SDK 8 or later and the pinned NuGet package. Review and approve
+the package and its license before restoring it. Build once during setup; the
+checker itself only reads the local files and does not connect to ADX:
+
+```sh
+dotnet build <skill-dir>/adx/kql-check/KqlCheck.csproj -c Release
+dotnet <skill-dir>/adx/kql-check/bin/Release/net8.0/KqlCheck.dll \
+  .cracktro-work/adx/query.kql --schema .cracktro-work/adx/schema.json
+```
+
+Use `query.kql` for the final standalone query or save exactly the `csl`
+string from a composed request in ignored scratch. For the JSON emitted
+by `dashboard.mjs kql`, for example:
+
+```sh
+jq -ej '.csl | select(type == "string")' .cracktro-work/adx/tile.query.json \
+  > .cracktro-work/adx/query.kql
+```
+
+Supply the default database name and a `tables` map from each table name to
+its column names and KQL scalar types. Use the exact spelling and case seen
+by the query, without KQL quoting in the JSON keys. Declare every referenced
+source column, including join keys; the binder infers aliases and computed
+columns. For `*` projections, supply the complete input schema. For example:
+
+```json
+{
+  "database": "Synthetic",
+  "tables": {
+    "Measurements": { "CategoryId": "long", "Reading": "real" },
+    "Categories": { "CategoryId": "long", "Enabled": "bool" }
+  }
+}
+```
+
+Column types: `bool`, `int`, `long`, `real`, `decimal`, `datetime`, `timespan`,
+`guid`, `string`, `dynamic`. Supply reviewed, current definitions, not guessed
+ones. The checker supports one database's tables, not custom functions,
+additional databases or clusters; unresolved dependencies are not validated.
+Dynamic property names cannot generally be checked from this schema. Use the
+library with a fuller `GlobalState` for those cases, or mark them unverified.
+Omit `--schema` for syntax **only**, not field-name validation.
+
+The JSON output identifies `mode` and diagnostics by code, severity, and
+character offset/length without echoing query text or names. Exit `0` means no
+error diagnostics, `1` means error diagnostics, and `2` means input or
+analysis failed. A clean result covers only the supplied schemas and the
+library's analysis; it does not prove live validity or query intent.
+
+For contracts, use [batch manifest mode](adx/query-intent.md#static-batch-manifest)
+to check resolved references, output shape and mutations. To exercise the
+checker with public synthetic fixtures after building it:
+
+```sh
+CRACKTRO_KQL_CHECK_TEST=1 node --test <skill-dir>/adx/kql-check.test.mjs
+```
+
+Parsing does not run KQL or establish read-only behavior, table access,
+correct results or permission to publish. Inspect the complete tree, including
+shared views, nested expressions and cross-cluster references, against the
+[safe-query rules](adx-dashboard.md#4-run-read-only-bounded-kql); do not
+treat a parser, a regex or `dashboard.mjs` heuristics as a security boundary.
+Keep query text, schemas and diagnostics in private scratch; never send them
+to an online parser or paste them into public artifacts. If an approved parser
+or needed schemas are unavailable, report the syntax or semantic check as
+blocked and manually inspect the query without claiming parser validation.
 
 ## Compose, query, validate, replace
 
@@ -55,6 +121,7 @@ Report fixture coverage, live checks and unverified assumptions separately.
    and the exact sent query (or its hash) including bindings and adaptations.
    If rules change, diff in private; recompute the baseline or retain the
    previous rule as a separately labeled series.
+   Reconcile IDs and run the static and behavioral checks on these final queries.
 2. **Query:** Submit reviewed, bounded requests via Kusto MCP. A success message
    without a dataset, timeout, truncation, or partial error is **unverified**.
    Record the outcome without exposing the payload. For a slow or oversized
