@@ -11,6 +11,29 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SAFE = /^[\w.-]+$/;
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
+export const MAX_BODY = 64 * 1024 * 1024;
+
+/** @param {string | undefined} host a Host header value @returns {boolean} true for a loopback host name (any port) */
+function loopbackHost(host) {
+  return typeof host === "string" && LOOPBACK.has(host.replace(/:\d+$/, "").toLowerCase());
+}
+
+/**
+ * Gate a request so only the local deck page can write: the Host must be loopback (defeats DNS rebinding) and any
+ * Origin must be a loopback http(s) origin (defeats other web pages POSTing here; `null` origins are refused too).
+ * @param {{ host?: string, origin?: string }} headers @returns {boolean}
+ */
+export function allowedRequest({ host, origin }) {
+  if (!loopbackHost(host)) return false;
+  if (origin === undefined) return true;
+  try {
+    const u = new URL(origin);
+    return (u.protocol === "http:" || u.protocol === "https:") && loopbackHost(u.host);
+  } catch {
+    return false;
+  }
+}
 
 /** @param {string} url @returns {string | null} a plain file name, or null for anything that could escape the dir */
 export function fileName(url) {
@@ -33,7 +56,12 @@ export function serve(dir, port = 4330, { log = console.log } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   return http
     .createServer((req, res) => {
-      res.setHeader("Access-Control-Allow-Origin", "*");
+      if (!allowedRequest({ host: req.headers.host, origin: req.headers.origin })) {
+        res.statusCode = 403;
+        return res.end("forbidden origin");
+      }
+      if (req.headers.origin) res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+      res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Headers", "*");
       if (req.method !== "POST") return res.end("ok");
       const name = fileName(req.url || "");
@@ -42,8 +70,19 @@ export function serve(dir, port = 4330, { log = console.log } = {}) {
         return res.end("bad file name");
       }
       const parts = [];
-      req.on("data", c => parts.push(c));
+      let size = 0;
+      req.on("data", c => {
+        size += c.length;
+        if (size > MAX_BODY) {
+          res.statusCode = 413;
+          res.end("too large");
+          req.destroy();
+          return;
+        }
+        parts.push(c);
+      });
       req.on("end", () => {
+        if (size > MAX_BODY) return;
         fs.writeFileSync(path.join(dir, name), decode(Buffer.concat(parts).toString("utf8")));
         log(`saved ${name}`);
         res.end(`saved ${name}`);
