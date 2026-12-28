@@ -91,8 +91,9 @@ Regenerate exports from the reviewed revision after fixes.
   Build never renders it.
 - **Analysis only** ([CAO](cao-mining.md), [GitHub issues and PRs](github-usage-mining.md),
   Work IQ): findings only. Skip deck setup.
-- **ADX/Kusto**: read [adx-dashboard.md](adx-dashboard.md) before story selection.
-  Public repo: [refuse](adx-dashboard.md#1-tools-and-access).
+- **ADX/Kusto**: read [adx-dashboard.md](adx-dashboard.md) before story selection
+  and [adx-refresh.md](adx-refresh.md) for query intent, refresh and slide evidence.
+  Public repo: [refuse non-demo data](adx-dashboard.md#1-tools-and-access).
 - **Work IQ**: [check repo](workiq.md) **before any Work IQ call**. Refuse unless private/internal.
   HBI: never save PII, private data or raw results, even temporarily. Decks: cleared aggregates only.
 - **Simulation changes**: read [simulator.md](simulator.md) before model selection or coding.
@@ -293,7 +294,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `cao-mining.md` | CAO campaigns, failures, AI Credits. Analysis-only reports skip deck layout and authoring. |
 | `github-actions.md` | GitHub Actions CI/CD decks. |
 | `gh-aw-data.md` · `gh-aw-experiments.md` | gh-aw run/cost data · experiments in flight. |
-| `ado-pipelines.md` · `adx-dashboard.md` · `workiq.md` | Azure DevOps ado-aw · ADX/Kusto · Microsoft 365. |
+| `ado-pipelines.md` · `adx-dashboard.md` · `adx-refresh.md` · `workiq.md` | Azure DevOps ado-aw · ADX/Kusto access and refresh · Microsoft 365. |
 | `repo-analysis.md` · `git-history-visualization.md` | Repository analysis · Git heatmaps. |
 | `refresh/evidence.md` · `refresh/README.md` · `staleness.md` | Show excerpts · refresh paths · staleness. |
 | `temporal-charts/research.md` · `trace-exploration.md` | Playback vs history · recorded traces. |
