@@ -6,6 +6,9 @@ Behavior change: add regression test, update guide. Public API or contract break
 include deck/integration migration in [breaking-changes.md](skills/cracktro/breaking-changes.md) now.
 The `cracktro` skill isn't registered in this checkout (no `skill` tool entry): read
 [skills/cracktro/SKILL.md](skills/cracktro/SKILL.md) directly, and say so in child kickoffs.
+For analytical query authoring or review, keep candidate files and results out of
+the first read batch. [Record the contract first](skills/cracktro/adx/query-intent.md#first-read).
+Include that ordering in query-review kickoffs.
 
 ## Runtime
 

@@ -11,8 +11,9 @@ last approved snapshot; never silently substitute cached, literal or synthetic d
 
 ## Freeze the measurement before querying
 
-- Write [one measurement contract per active ID](adx/query-intent.md) before
-  inspecting KQL. Include diagnostics, adaptations and reconciliation queries.
+- [Record the contract first](adx/query-intent.md#first-read), separately
+  from reading KQL or prior results. Include each active ID, even diagnostics,
+  adaptations and reconciliation queries.
 - Inventory every required query by stable, non-sensitive ID. Map each measured
   slide claim to its query IDs; include reconciliation queries. Mark optional,
   blocked and literal queries separately from the required live batch.

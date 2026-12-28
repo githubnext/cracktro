@@ -71,7 +71,7 @@ gh aw logs <workflow> --repo "$REPO" -c 10 --json \
 - `## 3. Sources`
 - `## 4. Queries`: exact copy-paste commands with filters, output shape, and current values as baseline.
   For ADX, keep sensitive commands and inputs in an authorized private runbook.
-  Before reading analytical queries, write one [measurement contract](adx/query-intent.md#one-contract-per-active-id)
+  Before reading analytical queries, write one [measurement contract](adx/query-intent.md#first-read)
   per active ID or reference a shared contract. Include diagnostics and controls.
 - `## 5. Update steps`: numbers, the slide's window label, speaker notes (disclose synthetic data only when
   visualized), the slide's Exception bullet in `content-rules.md`, baselines in the companion Lean file.

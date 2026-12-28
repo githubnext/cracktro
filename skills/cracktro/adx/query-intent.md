@@ -4,9 +4,25 @@ keywords: ADX query intent, KQL verification, measurement contract, AST lineage,
 
 # Does the query measure the claim?
 
-Write the contract **before reading the implementation**. A valid query can
-feed the right columns to a correct formula while measuring the wrong population.
-Use the question to predict results and relationships; no golden query needed.
+## First read
+
+**Write the contract before reading or writing the implementation.** This
+includes reviews of an existing query, even when the request names its path.
+
+1. Check source access and privacy rules. In the first read batch use only
+   instructions, the question, independent definitions and reviewed schema.
+   Do not open, search or preview candidate queries, builders, dashboard
+   exports or results in parallel with these inputs.
+2. Record the [contract](#one-contract-per-active-id) and independently
+   expected rows for a distinguishing example in the plan or permitted
+   private evidence. For analysis without storage, state a shareable version
+   **before** the next tool call. No golden query needed.
+3. Only then open the candidate in a separate batch. In a delegated review,
+   put this ordering in the kickoff; give the reviewer the question and
+   schema, not the query text. If the implementation was already visible
+   (e.g. pasted inline), disclose that the review was not blind. Ground the
+   contract in independent requirements and flag any missing definitions
+   rather than inferring intent from the query.
 
 ## Before execution
 
@@ -32,8 +48,7 @@ remains named, read-only queries only: no raw SQL, custom queries or injected
 fixtures. Check exposed contracts and downstream transforms; mark inaccessible
 internals unverified.
 
-Start with the question, not a particular database layout. Map each concept
-to the relevant tables, columns, types and keys in the reviewed schema.
+Map each concept to the relevant tables, columns, types and keys in the reviewed schema.
 Do not assume a timestamp, identity, status column, dashboard or even a join.
 For standalone KQL, use the final query text directly; for dashboard queries,
 first resolve the [bindings and base views](../adx-dashboard.md#3-bind-parameters-and-the-time-window).

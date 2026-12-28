@@ -213,6 +213,15 @@ test("isolated kickoffs require an exact startup preflight and fail closed", () 
   assert.match(coordinator, /no shared checkout may be updated/);
 });
 
+test("query review routes to the contract before general file discovery", () => {
+  const skill = readFileSync(join(SKILL, "SKILL.md"), "utf8");
+  assert.match(skill, /^description: .*contract before opening candidate queries/m);
+  const intro = skill.split("[Pick role]")[0];
+  assert.match(intro, /first read batch.*\(adx\/query-intent\.md#first-read\)/s);
+  const guide = readFileSync(join(SKILL, "adx/query-intent.md"), "utf8");
+  assert.match(guide, /## First read.*expected rows.*open the candidate in a separate batch/s);
+});
+
 test("the router table sends analysis-only GitHub and CAO mining past deck setup", () => {
   const router = new URL("./SKILL.md", import.meta.url);
   const skill = readFileSync(router, "utf8");
