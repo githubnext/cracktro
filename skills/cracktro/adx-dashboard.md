@@ -19,7 +19,7 @@ Layout and gates: [SKILL.md](SKILL.md); refresh plans:
 
 - **Private repositories only.** Before export read or KQL, run `gh repo view --json visibility --jq .visibility`. Public/unconfirmed (missing remote, `gh` signed out) → stop; request private/internal repo. Never copy export/results into public checkout.
 - `adx/dashboard.mjs kql` fails closed; MCP doesn't. Enforce manually for every custom/derived query (§5). No `$REPO`, `GH_REPO`, directory or fork bypass.
-- Sole exception: Microsoft public demo clusters (`help`, `samples`), no `cluster("…")` pointing elsewhere. Always apply §7; private repo may publish public Pages.
+- Sole exception: Microsoft public demo clusters (`help`, `samples`), no `cluster("…")` pointing elsewhere. Always apply §7.
 - Search MCP tools for `listKustoResultsPost` or `cluster`, `db`, `csl` (app/org connectors may omit `~/.copilot/mcp-config.json`). Missing → request connection. Never install client, use `az` or borrow REST token.
 - `cluster` = `clusterUri` (e.g. `https://help.kusto.windows.net/`) or public alias (`help`), never dashboard URL/UUID. `db` = `database`.
 - `{"value":[ …rows… ]}` → column keys, ISO UTC datetimes. `{"value":[]}` ≠ verified zero (§5).
@@ -110,6 +110,7 @@ On every refresh, recompose each tile and compare `textSha256` with the plan bas
 - Default `Data delivery: snapshot`. Bundle reviewed aggregates only; work offline. [Live mode](data-refresh.md) requires reviewed server-side miner + credentials outside MCP. Never live `datatable`.
 - Verified = reproduced, tile-checked, dated. Label screenshots, `datatable` literals and blocked tiles unverified.
 - Each slide: shareable dashboard/page/tile titles, UTC window, filters, replay date, reproduced/derived/literal. Never infer month.
+- [Privately published GitHub Pages](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/about-privately-published-github-pages-sites) on GitHub Enterprise Cloud count as private deck hosting: only people with repository read access can view the site. Private or internal repository visibility alone does not prove site visibility. Before publishing ADX aggregates without public-use approval, confirm **Settings → Pages** shows **Private**; if public or unverified, keep the deck unpublished or use `SYNTHETIC` data.
 - No explicit user approval for public use → private deck or `SYNTHETIC` only. Aggregation ≠ permission. Never commit/publish raw export, sensitive KQL, cluster URIs, database names, data source/dashboard/query/request IDs, raw rows or error dumps. Use ignored scratch or plan-referenced authorized private runbook.
 
 ## 8. Refresh plans for ADX slides
