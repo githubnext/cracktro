@@ -13209,13 +13209,7 @@
       smpPages = mosaic ? book.mapPages() : null;
       smpMosaic = mosaic ? h("div", { class: "smp-mosaic" },
         smpPages.map((page, i) => h("div", { class: "smp-page", role: "group", "aria-label": `Spread ${i + 1}` },
-          page.map(({ index, x, y, width, height }) => {
-            const tile = smpTiles[index];
-            Object.assign(tile.style, {
-              left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%`,
-            });
-            return tile;
-          })))) : null;
+          page.map(({ index }) => smpTiles[index])))) : null;
       smpBody.replaceChildren(
         ...(smpMosaic ? [smpMosaic] : rows.map((r, b) => {
           const c = THEME[r.group].accent[0],
@@ -13289,11 +13283,17 @@
         const height = smpBody.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
         if (!width || height <= 0) return;
         const boxes = book.arrangePages(smpPages, width, height, W / H, 12);
-        boxes.forEach(({ x, y, width, height }, i) => Object.assign(smpMosaic.children[i].style, {
+        const place = (el, { x, y, width, height }) => Object.assign(el.style, {
           left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`,
-        }));
-        const last = boxes.at(-1);
-        smpMosaic.style.height = `${last.y + last.height}px`;
+        });
+        let bottom = 0;
+        boxes.forEach((box, i) => {
+          const page = smpMosaic.children[i];
+          place(page, box);
+          box.tiles.forEach((tile, j) => place(page.children[j], tile));
+          bottom = Math.max(bottom, box.y + box.height);
+        });
+        smpMosaic.style.height = `${bottom}px`;
         return;
       }
       // Keep each pattern and its examples together, capped at the available tracks.

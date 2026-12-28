@@ -171,7 +171,28 @@
       const value = area * Math.min(1, height / used) ** 2;
       if (value > score) { best = boxes; score = value; }
     }
-    return best;
+    let row = -1, top = 0, rowHeight = 0;
+    return best.map((box, i) => {
+      if (box.y !== row) {
+        if (row >= 0) top += rowHeight + gutter;
+        row = box.y;
+        rowHeight = 0;
+      }
+      const page = pages[i];
+      // Below this height at least one thumbnail would start losing width.
+      const height = Math.min(box.height, box.width / aspect * Math.max(...page.map(tile => tile.width / tile.height)));
+      rowHeight = Math.max(rowHeight, height);
+      const tiles = page.map(tile => {
+        const w = tile.width * box.width, h = tile.height * height;
+        const width = Math.min(w, h * aspect), fittedHeight = width / aspect;
+        return {
+          x: tile.x * box.width + (w - width) / 2,
+          y: tile.y * height + (h - fittedHeight) / 2,
+          width, height: fittedHeight,
+        };
+      });
+      return { ...box, y: top, height, tiles };
+    });
   }
 
   function automatic(items, portrait) {

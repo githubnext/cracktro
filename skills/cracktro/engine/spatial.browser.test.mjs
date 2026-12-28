@@ -814,6 +814,19 @@ test("generated spreads navigate one story without starting the other scenes", a
     await mapImage.waitFor();
     assert.equal(await tab.getByRole("button", { name: /Go to slide .*: A clear idea/ }).count(), 1);
     await mapImage.evaluate(img => img.decode());
+    const checkMapAspect = () => mapImage.evaluate(img => {
+      const tile = img.closest("button").getBoundingClientRect();
+      const stage = document.querySelector(".stage").getBoundingClientRect();
+      return Math.abs(tile.width - tile.height * stage.width / stage.height) < 1;
+    });
+    assert.ok(await checkMapAspect(), "the map tile fits the slide rather than keeping a tall spread slot");
+    const viewport = tab.viewportSize();
+    const beforeResize = (await mapImage.boundingBox()).width;
+    await tab.setViewportSize({ width: 700, height: 900 });
+    await tab.waitForFunction(width =>
+      Math.abs(document.querySelector(".cr-smp-mosaic picture img").getBoundingClientRect().width - width) > 1, beforeResize);
+    assert.ok(await checkMapAspect(), "the tile keeps the slide aspect after resizing the map");
+    await tab.setViewportSize(viewport);
     const cached = await mapImage.elementHandle();
     assert.equal(await tab.locator("#subject").count(), 0);
     await tab.keyboard.press("g");

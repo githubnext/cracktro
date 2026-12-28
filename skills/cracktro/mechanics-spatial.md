@@ -60,6 +60,8 @@ In spatial layout, **G** shows every spread as a miniature mosaic page,
 preserving page breaks and relative panel positions. The map balances pages
 across rows, gives denser spreads more width and scrolls on small screens
 rather than shrinking the panels indefinitely. Select a tile to jump there.
+The map trims excess page height and fits tiles to the deck's aspect ratio.
+Thumbnails stay uncropped, even when the presentation uses tall panel slots.
 Tiles use published thumbnails and the preview headline and caption for
 accessible labels. Without a thumbnail, the map can show a ready image or
 simple SVG from the slide's preview alongside the numbered title. It never

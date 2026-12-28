@@ -1044,7 +1044,7 @@ declare namespace CracktroDeck {
   interface SpatialBook extends LayoutProjection {
     refit(): void;
     mapPages(): SpatialMapTile[][];
-    arrangePages(pages: SpatialMapTile[][], width: number, height: number, aspect: number, gutter: number): SpatialMapBox[];
+    arrangePages(pages: SpatialMapTile[][], width: number, height: number, aspect: number, gutter: number): SpatialMapPage[];
     first(id: string, visible: (index: number) => boolean): number;
     adjacent(id: string, direction: number, visible: (index: number) => boolean): number;
     beats(id: string): number[];
@@ -1054,6 +1054,7 @@ declare namespace CracktroDeck {
   }
 
   interface SpatialMapBox { x: number; y: number; width: number; height: number }
+  interface SpatialMapPage extends SpatialMapBox { tiles: SpatialMapBox[] }
   interface SpatialMapTile extends SpatialMapBox { index: number }
 
   interface Config {
