@@ -94,9 +94,11 @@ totals or as zero. A blocked required source blocks the claim.
    complete rows to independent expectations. Detect at least one well-typed,
    same-shape query mutation per ID. Test applicable [metamorphic relations](query-fixtures.md#metamorphic-relations)
    by transforming inputs to the unchanged final query. Shrink failures.
-   If permitted execution is unavailable, mark it **unverified**. A bounded
-   offline model of the actual clauses is separate evidence, not execution;
-   reject unmodelled variants.
+   Either approved fixture execution or a bounded offline model of the actual
+   clauses can satisfy this check. Reject unmodelled variants and report the
+   model's bounds. If neither method covers a case, mark its behavior
+   **unverified**. Report engine execution separately as **unverified** when
+   only the model ran.
 4. **Arithmetic and runtime.** Use [Lean](../lean.md) for derived formulas
    under explicit assumptions. Even pure counts need checks 1–3. Follow
    the source's read-only refresh rules for live evidence. For [ADX batches](../adx-refresh.md#compose-query-validate-replace),
@@ -194,7 +196,7 @@ revision. In §6 record or link, per ID:
 - Lineage and grain findings, schema and key assumptions, unresolved paths.
 - Fixture purposes and expected vs actual rows, relations exercised and
   outcomes, mutations detected or missed, minimized counterexamples.
-- Replay command, checker and execution mechanism (engine vs bounded model),
+- Replay command, checker and behavioral method (engine vs bounded model),
   coverage limits, unsupported semantics and separate outcomes for the four checks.
 
 Keep sensitive details only where the source policy permits. On refresh,

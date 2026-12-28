@@ -90,7 +90,7 @@ a predicted change where possible and keep the labelled checks.
 | Add events outside the window | No change unless history informs eligibility, lookbacks or state. |
 | Add an unrelated group | Existing independent groups stay equal; global ranks, top-N and shares may change. |
 | Rename identities bijectively | Only corresponding labels change. Rename all references; exclude label-based selection or tie-breaking. |
-| Replicate all eligible observations with fresh event IDs | Row counts scale and pooled ratios stay fixed if weights replicate too. Distinct people do not scale when person IDs repeat. |
+| Replicate all eligible observations equally with fresh event IDs | Row counts scale and defined pooled ratios stay fixed if every copy, including the original, survives selection with the original multiplicity, contribution and weight. A top-N limit can discard copies. Distinct people do not scale when person IDs repeat. |
 | Add one eligible success | Failure rate cannot rise for a positive base denominator and unchanged existing contributions. |
 | Add one eligible failure | Under the same conditions the failure rate cannot fall. |
 | Split disjoint populations | Additive measures sum to the whole. Overlapping identities break distinct-count addition; recombine weighted means via weighted sums and total weights, not by adding means. |
