@@ -167,8 +167,8 @@
       const meta = list[i];
       if (run) run.at = i;
       if (only && !only.includes(meta.id)) continue;
-      const s = deck.slides[i];
-      if (s.el.classList?.contains("cr-bib-auto")) continue;
+      const cls = deck.slides[i].el.classList;
+      if (cls?.contains("cr-bib-auto") || cls?.contains("cr-ontology")) continue;
       // go(i) does nothing on the current slide and a backward jump runs enter(-1), which lands on the last step:
       // arrive from i - 1 so step 0 is recorded; slide 0 has no predecessor, so it is re-entered forwards in place
       const reenter = i === 0 && deck.current() >= 0;
@@ -180,6 +180,8 @@
         deck.go(i);
         await wait(50);
       }
+      // A preview-route deck builds deferred slides on arrival: read the slide only after go(i) replaced the shell.
+      const s = deck.slides[i];
       if (reenter && deck.current() === 0 && typeof s.enter === "function") s.enter(1);
       // Sample before settling: a short in-slide build may already be over at capture.
       const charts = new Map();

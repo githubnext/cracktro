@@ -1,0 +1,10 @@
+{
+  "thesis": "An average can hide where or when traffic concentrates. The study observed discards on lightly utilized links, but did not show that a burst caused them or that either slowed a request.",
+  "motifs": ["auditor's inset: one row of output gates under a fixed average badge"],
+  "bands": [
+    {"id":"intro","solo":true,"arc":"Same average, different queue: predict which gate spills.","slides":["same-load"]},
+    {"id":"template","arc":"Check what each instrument saw, then test whether one traffic template fits every site, rack and time scale.","slides":["instruments","flows","racks","bins"]},
+    {"id":"dashboard","arc":"Flip hot-link denominators, zoom to the day, route pooled load to one output, then look where discards occur.","slides":["hot-links","clock","route","discards"]},
+    {"id":"finale","solo":true,"arc":"Trace the wait, not the average: choose the telemetry that separates rival causes.","slides":["trace-the-wait"]}
+  ]
+}

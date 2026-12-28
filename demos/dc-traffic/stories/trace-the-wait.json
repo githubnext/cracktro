@@ -1,0 +1,141 @@
+{
+  "id": "trace-the-wait",
+  "workflows": ["primary-workflow"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "No hidden assembly, physical depth, felt scale, spatial population or viewpoint question. The relevant path is a logical request timeline, not a physical topology; projected depth would make shared timing harder to read."
+  },
+  "engines": {
+    "considered": ["animation-graph", "viz", "diagram"],
+    "reason": "The stepper and runtime frame tweens own reveal time. No samples need computing and no layout engine is needed for a fixed illustrative axis. The gate callback and two dashed intervals are original vector marks built with the deck chart and label helpers."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["Finale production brief", "Benson, Akella and Maltz, IMC 2010, sections 3.1 and 6.3.2, Figure 12"],
+    "problem": "On-call developers may clear the network when an aggregate dashboard looks quiet during a slow request.",
+    "outcome": "Choose telemetry that can distinguish a path-local queue wait from an application dependency wait without treating coincidence as proof.",
+    "mechanism": "Align fine-grained depth at the request's actual outgoing port and direction with the request trace and downstream dependency span.",
+    "beneficiaries": "Software developers diagnosing a slow service with incomplete network telemetry.",
+    "success": ["Select the request, output queue and dependency bundle over either rolled-up or switch-only signals.", "Keep both hypotheses when both waits line up."],
+    "questions": ["What must line up in time and on which path to distinguish the candidate waits?"],
+    "evolution": [{"when": "2026-12-27", "change": "Replaced scaffold with a synthetic request timeline that recalls the opening output gate and tests the on-call transfer."}]
+  },
+  "evidence": [
+    {
+      "id": "E21",
+      "level": "outcome",
+      "claim": "The authors reported discards on links with low average utilization; the measurements did not identify a slow service dependency or a particular request's queue.",
+      "source": "Benson, Akella and Maltz (IMC 2010), section 6.3.2 and Figure 12, PDF pp. 10–11; discard collection scope in section 3.1."
+    },
+    {
+      "id": "E22",
+      "level": "context",
+      "claim": "Momentary bursts were proposed as an explanation. The paper does not join the burst, queue, discard and request events on one path and clock.",
+      "source": "Benson, Akella and Maltz (IMC 2010), sections 3.1, 5 and 6.3.2; Figures 6 and 12."
+    },
+    {
+      "id": "synthetic-request",
+      "level": "mechanism",
+      "claim": "The stylized request shows candidate positions to instrument, not measured waits or fixed ordering.",
+      "source": "demos/dc-traffic/deck/trace-the-wait.js"
+    }
+  ],
+  "narrative": {
+    "patterns": ["discovery"],
+    "thesis": "Keep both suspects on the clock: put the actual egress queue depth and the dependency span on the slow request's own timeline.",
+    "structure": "recognition",
+    "techniques": ["callback", "juxtaposition", "specificity"],
+    "limits": [
+      "Figure 12 reports link utilization for links with discards, not loss probabilities or request timings.",
+      "There is no demonstrated same-link, same-time join for the burst and discard observations.",
+      "A dependency may itself wait on a network; rival waits can coexist, and temporal alignment is not causal attribution."
+    ],
+    "beats": [
+      {
+        "assertion": "A quiet average cannot clear a request's network path.",
+        "visual": "The opening output gate returns on a synthetic incident timeline next to a second candidate wait.",
+        "evidence": ["E21", "synthetic-request"]
+      },
+      {
+        "assertion": "Put both candidate waits on the same request clock.",
+        "visual": "Picking the right bundle sweeps the request clock: queue depth rises and drains while the dependency span grows, and the shared stretch is shaded as possible overlap.",
+        "evidence": ["E22", "synthetic-request"]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 11,
+      "selected": true,
+      "name": "Incident replay with the returning output gate",
+      "metaphor": "incident replay",
+      "mechanics": "A single trace with two dashed hypotheses gains an animated queue-depth curve and dependency bar on the same clock when the audience chooses the discriminating bundle.",
+      "rationale": "Unlike the comparison lanes, one trace makes the two waits visibly belong to the same request and gives the opening gate a meaningful callback without implying real observations.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 3, "feasibility": 3},
+      "visual": {
+        "techniques": ["timeline"], "composition": "single", "animation": "staged-transition",
+        "scores": {"perception": 3, "accuracy": 3, "memorability": 3, "accessibility": 3, "originality": 3, "performance": 3}
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Service wiring inspection",
+      "metaphor": "continuity tester",
+      "mechanics": "Probe ports on a service graph; matched instrumentation would complete the path.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 2, "surprise": 3, "comprehension": 2, "originality": 3, "feasibility": 2},
+      "visual": {
+        "techniques": ["network-graph"], "composition": "single", "animation": "progressive-reveal",
+        "scores": {"perception": 2, "accuracy": 2, "memorability": 3, "accessibility": 2, "originality": 3, "performance": 2}
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Aligned incident strips",
+      "metaphor": "light table",
+      "mechanics": "Lay the request, queue and dependency strips on the same time base.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 2, "surprise": 2, "comprehension": 2, "originality": 2, "feasibility": 3},
+      "visual": {
+        "techniques": ["swimlane"], "composition": "single", "animation": "progressive-reveal",
+        "scores": {"perception": 3, "accuracy": 2, "memorability": 2, "accessibility": 3, "originality": 2, "performance": 3}
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "incident replay",
+    "mapping": [
+      {"source": "opening output gate", "target": "directional egress port and queue"},
+      {"source": "dashed wait interval", "target": "unconfirmed location of latency"},
+      {"source": "rows sharing one clock axis", "target": "queue depth and dependency span time-aligned to the request"}
+    ],
+    "mechanics": ["revelation: grow the queue curve and dependency bar only for the time-aligned bundle", "interaction: choose which telemetry to ask for on call"]
+  },
+  "layout": "custom: shared-clock incident timeline",
+  "interaction": "Choose a telemetry bundle and get a specific reason; presenter Next reveals the discriminating bundle without audience input.",
+  "band": {"id": "finale", "role": "Transfer the opening quiet-average puzzle to diagnosis of a slow request."},
+  "reconsider": ["Reopen the observational limit only if synchronized request, dependency and actual egress queue evidence becomes available."],
+  "visualization": {
+    "takeaway": "Measure both waits on the slow request's clock; the average does not settle either.",
+    "audience": "Developers who already understand packets, racks and averages.",
+    "data": "Schematic request, two unmeasured candidate intervals and categorical choices; no duration or magnitude encoded.",
+    "intent": ["temporal", "uncertainty"],
+    "patterns": ["reveal"],
+    "engines": {
+      "considered": ["flow"],
+      "reason": "Routing a flow graph would imply topology rather than alignment on a clock; the chart wrapper and SVG labels fit fixed schematic positions."
+    },
+    "inventory": "After the preceding slide's link-discard evidence, change to a single request timeline and reuse the opening gate."
+  },
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 3, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "Pass: without the dependency check a matched queue cannot discriminate the two suspects.",
+      "substitution": "Pass: the actual output gate and its local queue are necessary; another aggregate health metric cannot replace them.",
+      "causality": "Pass: dashed hypotheses stay dashed after the rows fill; no synthetic timing is attributed to the paper.",
+      "diversity": "Pass: diagnostic trace after dashboard evidence rather than another comparison of network tiers.",
+      "encoding": "Pass: shared horizontal time provides alignment without suggesting quantitative duration; the illustration is labeled not to scale."
+    }
+  }
+}

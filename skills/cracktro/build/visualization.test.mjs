@@ -106,6 +106,9 @@ test("unknown visualization enums retain allowed values and suggest only close u
   assert.throws(() => parse("narrative-pattern: overview_to_detail"), /did you mean "overview-to-detail"\?/);
   assert.throws(() => parse("compositon: single"), /unknown Visualization key "compositon".*did you mean "composition"\?/);
   assert.throws(() => parse("slide-type: Data"), /did you mean "data"\?/);
+  assert.throws(() => parse("engines: viz", "techniques: bar-chrat, grouped-bar"),
+    /unknown Visualization key "engines".*; unknown techniques "bar-chrat".*; unknown techniques "grouped-bar"/,
+    "one run lists every unknown key and value");
   assert.throws(() => visualizationMode("editroial"), /is not one of analytical, editorial, experimental; did you mean "editorial"\?/);
   assert.throws(() => visualInventory([], { mode: "analytcal" }), /did you mean "analytical"\?/);
   assert.doesNotMatch(vocabularyError("techniques", "setup"), /did you mean/, "do not invent semantic equivalences");

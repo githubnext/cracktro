@@ -1,0 +1,103 @@
+{
+  "id": "flows",
+  "workflows": ["primary-workflow"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "No hidden depth, interior, spatial population or camera reveal. Distance along one ruler gives elapsed time or packet size; perspective would make it harder to compare positions."
+  },
+  "engines": {
+    "considered": ["plot", "viz", "diagram", "animation-graph"],
+    "reason": "Use the kit's CracktroPlot scale for reported packet-size locations, svgLabel for the labels and runtime stepper and motion for deterministic reveals. The trace is a semantic schematic, not data to fit with Viz or a topology to route with Diagram."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["Round 9 producer brief: C3, C4, C5, C15 and E5–E9, E27", "references/benson2010.json"],
+    "problem": "A developer can mistake short gaps for long-lived flows, or small flows for fast requests.",
+    "outcome": "Choose elapsed time rather than bytes to test flow lifetime, and keep flow duration separate from request delay.",
+    "mechanism": "Reuse a packet trace to count overlaps, compare first-packet timestamps, sum packet bytes and measure first-to-last duration. Change the denominator to packets for packet sizes.",
+    "beneficiaries": "Software developers deciding what telemetry to use when investigating a slow service.",
+    "success": ["Choose time per flow and explain why bytes cannot answer the question.", "Name what the ruler counts instead of treating starts, flows and packets as interchangeable."],
+    "questions": ["What exactly did the flow trace measure?", "Does a small flow necessarily finish quickly?"],
+    "evolution": [{"when": "2026-12-27", "change": "Replaced the stub with a packet ruler and an axis choice."}]
+  },
+  "evidence": [
+    {"id": "ev-active", "level": "outcome", "claim": "Each sampled switch had fewer than 10,000 active flows in each one-second bin with a 60-second inactivity rule.", "source": "Benson et al. (2010), PDF p. 6, section 5.1 and Figure 3(a)"},
+    {"id": "ev-gap", "level": "outcome", "claim": "Section 5.1 reports 2–13% of gaps below 10 microseconds, at the capture resolution. This is not a directly measured rate.", "source": "Benson et al. (2010), PDF p. 6, section 5.1 and Figure 3(b)"},
+    {"id": "ev-size", "level": "outcome", "claim": "About 80% of flows were below 10 KB by count; the cumulative distribution does not establish byte share.", "source": "Benson et al. (2010), PDF pp. 6–7, section 5.1 and Figure 4(a)"},
+    {"id": "ev-duration", "level": "outcome", "claim": "About 80% of flows lasted under 11 seconds at most traced sites, with distributions differing by switch.", "source": "Benson et al. (2010), PDF pp. 6–7, section 5.1 and Figure 4(b)"},
+    {"id": "ev-packets", "level": "outcome", "claim": "Packet sizes cluster around 200 B and 1,400 B by packet count; the graph does not identify packet roles.", "source": "Benson et al. (2010), PDF pp. 6–7, section 5.1 and Figure 5"},
+    {"id": "ev-controller", "level": "mechanism", "claim": "The reactive controller arithmetic assumes concurrent sustained starts across 100 switches and does not measure controller load or a typical request penalty.", "source": "Benson et al. (2010), PDF p. 13, section 7.2; compare section 5.1 and Figures 3–4"}
+  ],
+  "narrative": {
+    "patterns": ["transformation"],
+    "thesis": "Measure the time from first to last packet to test flow duration; small byte counts and short gaps between starts tell different stories.",
+    "structure": "recognition",
+    "techniques": ["juxtaposition", "specificity"],
+    "limits": [
+      "No cloud traces in this subset; the packet timeline is illustrative and not a replay of the source data.",
+      "Section 7.2 miscites the active-flow panel, reports 2–20% rather than section 5.1's 2–13% and does not establish a typical 100 ms duration. Use section 5.1 and Figures 3–4.",
+      "A flow lifetime does not establish request latency; a packet size does not establish packet type."
+    ],
+    "beats": [
+      {"assertion": "Counting active flows is not measuring how quickly new flows start.", "visual": "Packet rows cross a shaded bin while a short bracket connects consecutive starts.", "evidence": ["ev-active", "ev-gap"]},
+      {"assertion": "A packet is a different observation from a flow.", "visual": "Switch the ruler to byte-sized packet clusters. Positions locate the reported rises without assigning their heights.", "evidence": ["ev-packets"]},
+      {"assertion": "Summing bytes measures size, not elapsed time.", "visual": "One flow returns to focus; choose the axis that tests lifetime.", "evidence": ["ev-size"]},
+      {"assertion": "First-to-last packet time gives duration, not a request timer.", "visual": "Keep the trace and redraw the bracket as elapsed time. Both Figure 4 findings remain visible.", "evidence": ["ev-size", "ev-duration", "ev-controller"]}
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 11,
+      "name": "Packet stack fly-through",
+      "metaphor": "none",
+      "mechanics": "Fly through a stack of packet rows and rotate from bytes to time.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 2, "surprise": 3, "comprehension": 1, "originality": 3, "feasibility": 1},
+      "visual": {"techniques": ["timeline"], "composition": "single", "animation": "staged-transition", "scores": {"perception": 1, "accuracy": 2, "memorability": 3, "accessibility": 1, "originality": 3, "performance": 2}}
+    },
+    {
+      "stars": 7,
+      "name": "CDF threshold pair",
+      "metaphor": "none",
+      "mechanics": "Compare paper size and duration distributions side by side, with separate threshold annotations.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 2},
+      "visual": {"techniques": ["line-chart"], "composition": "juxtaposed", "animation": "staged-transition", "scores": {"perception": 2, "accuracy": 3, "memorability": 1, "accessibility": 2, "originality": 1, "performance": 3}}
+    },
+    {
+      "stars": 5,
+      "selected": true,
+      "name": "Packet-to-flow ruler",
+      "metaphor": "none",
+      "mechanics": "Keep one focal ruler and retarget it from active flows and starts to packet sizes and the flow-size versus duration question.",
+      "rationale": "Same packet marks make the choice between adding sizes and subtracting times tangible. The CDF pair asks the audience to decode two curves before naming the denominator and a fly-through adds depth without evidence.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3},
+      "visual": {"techniques": ["timeline", "custom:threshold-ruler"], "composition": "single", "animation": "staged-transition", "scores": {"perception": 3, "accuracy": 3, "memorability": 2, "accessibility": 3, "originality": 2, "performance": 3}}
+    }
+  ],
+  "metaphor": {"world": "none"},
+  "layout": "custom: one packet-to-flow ruler with persistent source readouts",
+  "interaction": "Choose bytes or elapsed time to test how long a flow stays around. The time choice reveals duration, and Next also reveals it without requiring a button press.",
+  "band": {"id": "template", "role": "After instrument coverage, audit the flow and packet denominators before testing whether a cloud template transfers to another rack."},
+  "reconsider": ["A better-resolved flow trace changes what can be said about the shortest start gaps.", "Readers mistake synthetic marks for a replay or call flow duration request latency."],
+  "visualization": {
+    "takeaway": "Measure elapsed time to test duration. Bytes, active counts, gaps and packet size describe different observations.",
+    "audience": "Software developers who already know packets, racks and averages, but not trace measurement.",
+    "data": "One schematic packet trace and reported threshold summaries for sampled switches. No raw observations, pooled distribution, digitized curve or browser inference.",
+    "intent": ["comparison"],
+    "patterns": ["reveal", "contrast"],
+    "engines": {"considered": ["plot", "flow"], "reason": "Use Plot's linear scale for bytes. The isolated reported clusters do not support charting a fitted distribution; there are no transfer weights to map with a flow layout."},
+    "inventory": "The preceding slide marks instrument coverage; the following slide examines rack destination share. This changes denominators on a single ruler instead of drawing a site matrix or rack share comparison."
+  },
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 2, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "Removing the shared packet marks leaves the thresholds intact but hides why the size and time operations on one flow differ.",
+      "substitution": "A generic chart would hide whether each mark is a packet, a flow, a start gap or a fixed window.",
+      "causality": "No claim attributes queueing or service latency to flow size, lifetime or the controller scenario.",
+      "diversity": "One packet-level ruler with a denominator switch complements the adjoining instrument and rack comparisons.",
+      "encoding": "Use positions only for packet-size locations and schematic times, never for unverified distribution heights or byte share."
+    }
+  }
+}

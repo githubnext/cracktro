@@ -116,7 +116,9 @@ settling (up to 2.5 s). Never extract exported stills or PDF frames.
 
 Require scores **and** `rank --summary` → `liveness.pass`. Full nonempty extract in presentation
 order. ≥50% non-frozen content live; no three quiet slides running. Titles, headers and
-definitions neither count nor break runs. A non-frozen finale classified as a
+definitions neither count nor break runs. The first slide is the title unless its
+Visualization declares a chart, `slide-type: data` or a live simulation; then it is
+content. A non-frozen finale classified as a
 content slide counts in the denominator and can extend a quiet run. For example,
 two content slides and a content finale require at least two live slides.
 
@@ -140,7 +142,9 @@ each chart needs a running or runtime-sampled, finite ≥200 ms animation of a m
 clip, opacity or stroke offset. For sampled graphs such as `CracktroViz.story`, use a finite
 `stepMs` of at least 200 ms. The extractor looks for geometry or opacity changes to the
 same visible mark in at least two samples of one step. Containers, slide entrances, unanimated steps and `tick()` alone
-don't count. Check `chartFailures` for missing, static or partial motion. Verify explanatory
+don't count. Attribute writes from `tick()` (such as SVG `x1` or a clip width) are sampled only
+with a graph `stepMs` of at least 200 ms; otherwise use a CSS transition or Web Animation on the mark.
+Check `chartFailures` for missing, static or partial motion. Verify explanatory
 motion and complete reduced-motion plots.
 
 Count per category per slide; `live` = simulation or animation, counted once:

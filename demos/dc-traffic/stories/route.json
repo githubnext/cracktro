@@ -1,0 +1,288 @@
+{
+  "id": "route",
+  "workflows": [
+    "primary-workflow"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "No hidden depth, interior, surface distribution, or useful viewpoint shift. The meaningful path is a planar fan-out; aligned rates and a common gate boundary make the small excess easier to compare than a 3D scene."
+  },
+  "engines": {
+    "considered": [
+      "animation-graph",
+      "viz",
+      "diagram"
+    ],
+    "reason": "A seeded discrete-time queue simulation runs in the slide on the runtime slide clock (tick) and stepper; shared chart and svgLabel helpers paint fixed lane geometry. A CracktroSim worker model would need a separate model file and the sim runtime script, outside this slide's ownership; fixed endpoints keep output identity stable, which automatic layout would not."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "slides/route.md",
+      "deck/route.js",
+      "Benson et al., section 7.1 and Figure 16"
+    ],
+    "problem": "A developer sees spare pooled network capacity during a slow request and rules out an overloaded output.",
+    "outcome": "Check which output served the request and compare offered load with service there.",
+    "mechanism": "Replay the same seeded packet arrivals (mean 12/ms) against four outputs serving 10/ms with 40-packet buffers, first round-robin, then all to one output, and count offered, carried, dropped and queued packets.",
+    "beneficiaries": "Software developers diagnosing a slow service with aggregate traffic counters.",
+    "success": [
+      "Explain why changing only the assignment grows backlog at A while the pooled share is unchanged.",
+      "Separate a modeled pooled demand ratio from an individual path measurement."
+    ],
+    "questions": [
+      "Can all offered traffic use all nominal capacity?",
+      "Which output should you inspect first?"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-27",
+        "change": "Replaced placeholder with the fixed-demand routing contrast and a separate source comparison."
+      },
+      {
+        "when": "2026-12-27",
+        "change": "Made the four-lane mechanism a live seeded packet simulation with buffer drops for the band liveness gate."
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "ev-split",
+      "level": "mechanism",
+      "claim": "Seed 2010, 200 ms: split round-robin, 2,464 offered packets are all carried with 0 dropped; the pooled mean stays 30%.",
+      "source": "deck/route.js simulation, Dossier experiment S2"
+    },
+    {
+      "id": "ev-assigned",
+      "level": "mechanism",
+      "claim": "Same arrivals all to A: 2,000 carried, 434 dropped, 30 queued; B, C and D idle.",
+      "source": "deck/route.js simulation, Dossier experiment S2"
+    },
+    {
+      "id": "ev-ratios",
+      "level": "mechanism",
+      "claim": "The largest pair, PRV2, shows modeled demand at approximately 25% of installed versus 7% of ideal-full bisection capacity. These are not per-link utilizations.",
+      "source": "Benson et al., PDF p. 12, section 7.1 and Figure 16"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "transformation"
+    ],
+    "thesis": "Check the output that carries the traffic: unused capacity elsewhere cannot serve an output that is already overloaded.",
+    "structure": "recognition",
+    "techniques": [
+      "juxtaposition",
+      "specificity"
+    ],
+    "limits": [
+      "Synthetic discrete-time queues with fixed service, a 40-packet buffer and no transport feedback; counts are not loss rates, latency or a reconstruction of the paper's data.",
+      "Figure 16 assumes nominal core capacity is pooled and server traffic leaves its rack. The time statistic is unspecified and the ratios do not measure individual paths."
+    ],
+    "beats": [
+      {
+        "assertion": "The pooled number doesn't locate an overload.",
+        "visual": "An invariant badge and one unassigned gate open the question.",
+        "evidence": [
+          "ev-split"
+        ]
+      },
+      {
+        "assertion": "When packets split evenly, every output keeps up and nothing drops.",
+        "visual": "The gate expands to four lanes; the seeded run counts offered and carried packets with empty queues.",
+        "evidence": [
+          "ev-split"
+        ]
+      },
+      {
+        "assertion": "When the same arrivals all reach A, its buffer fills and drops packets; the pooled share does not move.",
+        "visual": "A's stream thickens, its queue bar fills and fluctuates near the buffer, and drops accumulate while three idle outputs stay visible. A separate text comparison names the paper's modeled ratios.",
+        "evidence": [
+          "ev-assigned",
+          "ev-ratios"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 11,
+      "name": "Stacked rack corridors",
+      "metaphor": "loading bays",
+      "mechanics": "Track a stream through a cutaway into one of four loading bays, with excess forming a visible queue.",
+      "scores": {
+        "intent": 3,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 1,
+        "originality": 3,
+        "feasibility": 1
+      },
+      "visual": {
+        "techniques": [
+          "flow-diagram"
+        ],
+        "composition": "panels",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 1,
+          "accuracy": 2,
+          "memorability": 3,
+          "accessibility": 1,
+          "originality": 3,
+          "performance": 1
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "One gate backs up",
+      "metaphor": "dispatch gates",
+      "selected": true,
+      "mechanics": "Split or reassign the same visible stream, then read the excess at a fixed service gate.",
+      "rationale": "Unlike two independent panels, the same badge and same gate visibly survive reassignment. A planar fan-out keeps the idle outputs and the location of the overload in view.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 2,
+        "comprehension": 3,
+        "originality": 2,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "flow-diagram",
+          "custom:live-simulation"
+        ],
+        "composition": "single",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 2,
+          "accessibility": 3,
+          "originality": 2,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Aligned utilization bars",
+      "metaphor": "none",
+      "mechanics": "Compare four per-output demand bars against a shared service marker.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 2,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "bar-chart"
+        ],
+        "composition": "juxtaposed",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "dispatch gates",
+    "mapping": [
+      {
+        "source": "Incoming stream",
+        "target": "Constant offered traffic"
+      },
+      {
+        "source": "Gate",
+        "target": "One output with fixed service"
+      },
+      {
+        "source": "Backup at the gate",
+        "target": "Positive local backlog growth"
+      }
+    ],
+    "mechanics": [
+      "interaction: change which gates receive the same traffic",
+      "revelation: expose the idle alternatives alongside the backed-up gate"
+    ]
+  },
+  "layout": "custom: invariant badge with four gated lanes",
+  "interaction": "Switch from an even split to output A using the same assignment control or a presenter advance; compare A against the idle outputs.",
+  "band": {
+    "id": "dashboard",
+    "role": "mechanism"
+  },
+  "reconsider": [
+    "Revisit the paper comparison if the source's aggregation or denominator definitions are independently clarified."
+  ],
+  "visualization": {
+    "takeaway": "When routes constrain traffic, spare capacity elsewhere does not stop a local queue from growing.",
+    "audience": "Software developers familiar with packets, racks, and averages.",
+    "data": "A seeded per-ms packet simulation (200 ms, four lanes) with offered, carried, dropped and queued counts for two assignments of the same arrivals. Separate approximate graph readings compare two modeled capacity denominators for PRV2.",
+    "intent": [
+      "flow"
+    ],
+    "patterns": [
+      "reveal"
+    ],
+    "engines": {
+      "considered": [
+        "flow"
+      ],
+      "reason": "The fixed endpoints keep output identity stable while flow widths change. Both a dynamic layout and a comparative bar chart would hide the reassignment path."
+    },
+    "inventory": "The clock slide concerns time variation; the following discards slide concerns measured observations. This slide isolates output assignment at fixed total demand."
+  },
+  "layoutReview": [
+    {
+      "role": "Diagram scaffold and labels",
+      "feature": "chart and labels",
+      "status": "reused",
+      "reason": "Shared kit wraps the chart and delegates repeated text styling to svgLabel."
+    },
+    {
+      "role": "Gated routing geometry",
+      "feature": "CracktroDiagram",
+      "status": "custom",
+      "reason": "Fixed shared origin and destinations, proportional offered-flow strokes, and live queue bars inside a buffer outline at each gate are needed across assignments."
+    }
+  ],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 3,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "tests": {
+      "removal": "Without the even split, the audience cannot isolate assignment from demand or capacity.",
+      "substitution": "A time profile cannot replace this view: the comparison varies destination while keeping rates fixed.",
+      "causality": "Only the constructed assignments demonstrate queue growth. The paper comparison does not attribute any observed backlog or latency.",
+      "diversity": "This fan-out exposes spatial concentration between time variation and discard observations.",
+      "encoding": "Offered strokes are proportional to mean lane rates; queue bars are proportional to queued packets within a dashed 40-packet buffer. Direct labels show offered → carried and drops, distinguishing idle from loaded outputs."
+    }
+  }
+}

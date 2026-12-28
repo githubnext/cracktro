@@ -16,8 +16,8 @@ window.CracktroDeck.slide({
     .ct-rv-stg > .t { width: 64%; height: 16px; border-radius: 5px; background: #6e7681; }
     .ct-rv-stg .fig { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 10px; }
     .ct-rv-stg .fig i { height: 230px; border: 1px solid #30363d; border-radius: 10px; background: #151b23; }
-    .ct-rv-stg .cc { --gw: #3d444d; justify-self: center; width: 60%; height: 22px; margin-top: 10px; padding: 0 10px; border: 1px solid #30363d; border-radius: 6px; background: #151b23; font-size: 10px; line-height: 20px; white-space: nowrap; overflow: hidden; }
-    .ct-rv-stg .cc > i, .ct-rv-blk > i { display: inline-block; height: .55em; margin-right: .35em; border-radius: .3em; background: var(--gw); vertical-align: middle; }
+    .ct-rv-stg .ct-rv-cc { --gw: #3d444d; justify-self: center; width: 60%; height: 22px; margin-top: 10px; padding: 0 10px; border: 1px solid #30363d; border-radius: 6px; background: #151b23; font-size: 10px; line-height: 20px; white-space: nowrap; overflow: hidden; }
+    .ct-rv-stg .ct-rv-cc > i, .ct-rv-blk > i { display: inline-block; height: .55em; margin-right: .35em; border-radius: .3em; background: var(--gw); vertical-align: middle; }
     .slide.active.ct-rv:is([data-step="0"], [data-step="1"]) .ct-rv-stg .fig i { animation: ct-rv-breathe 1.6s ease-in-out infinite alternate paused; }
     .slide.active.ct-rv:is([data-step="0"], [data-step="1"]) .ct-rv-stg .fig i:last-child { animation-delay: .8s; }
     @keyframes ct-rv-breathe { to { border-color: #6e7681; background: #262c36; transform: translateY(-8px); } }
@@ -70,7 +70,7 @@ window.CracktroDeck.slide({
     const blk = (tag, cls, n, from, land) => h("div", { class: `ct-rv-blk ${cls}`, style: `--land:${land}s` }, h("span", { class: "tag" }, tag), ...words(n, from));
     const title = h("i", { class: "t" });
     const fig = h("div", { class: "fig" }, h("i", {}), h("i", {}));
-    const cc = h("div", { class: "cc" }, ...words(8, 2));
+    const cc = h("div", { class: "ct-rv-cc" }, ...words(8, 2));
     const heading = blk("heading", "hd", 4, 1, 0.75);
     const drawing = blk("drawing in words", "rd", 9, 5, 0.9);
     const captions = blk("captions", "", 9, 2, 1.05);

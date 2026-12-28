@@ -21,23 +21,45 @@ asks for a minimal preview rather than an assessment-ready deck, use this
 draft-first path:
 
 1. Pin and inspect the paper (§1). Keep one transfer goal, a small slide cap
-   and a private claim → source locator → slide map. Mark synthetic examples
+   and a private claim → source locator → slide map. The cap counts authored
+   slides; the runtime's automatic Bibliography and Ontology slides are extra. Mark synthetic examples
    visibly and record important exclusions. Don't turn uncertain claims into
-   facts or omit evidence that reverses the takeaway.
+   facts or omit evidence that reverses the takeaway. Record every text-versus-figure
+   or text-versus-table conflict in the map (both locators and both values).
+   Build the finale on an uncontested claim. On a slide that uses a contested value,
+   show the figure-backed reading and name the text's claim as a visible caveat
+   with its locator. Fresh reviewers otherwise attack a different side of the
+   conflict each round, and the slide never converges. In the Story Rank inputs,
+   give reviewers the recorded conflict as data.
 2. Write one compact arc and storyboard the interactions before scaffolding.
    Name each slide's engines first ([engine-first](../engine-first.md)).
    Scaffold with `--minimal --scheme light --skin academic` (or `science`, see
    below) and `--title "<paper title>"` unless the layout sets `social-title`.
    Replace the [starter slides](../setup-layout.md#scaffold) and sync scripts.
+   [Story Rank](../story-rank.md) scores every authored slide, starters included:
+   a text-only title or band header fails boringness. Drop the starter title
+   and put the paper identity (authors · venue · year) in the first content
+   slide's kicker. Skip the band header unless it carries a mechanism visual.
+   Give every kept slide, the finale especially, an action title and one
+   mechanism visual. Storyboard the finale against the 90/100
+   [finale gate](../story-rank-procedure.md#finale-gate): one takeaway made
+   visible, not a menu of choices.
    Storyboard chart motion now: use `data-cr-chart` and `data-cr-chart-mark`
    with a finite transition of at least 200 ms, such as `transform: scaleX(...)`
-   for a bar or `stroke-dashoffset` for a line. Animating `width` or setting
-   SVG `x2`/`y2` alone does not satisfy the [chart gate](../story-rank.md#deck-liveness).
+   for a bar or `stroke-dashoffset` for a line. Animating `width`, or setting
+   SVG `x2`/`y2` or clip attributes from `tick()`, does not satisfy the [chart gate](../story-rank.md#deck-liveness).
    For a key-driven chart, spread [the stepper](../mechanics-steps.md#stepper)
    or implement all four hooks: `enter(dir)`, `onNext()`, `onPrev()` and `steps()`.
+   Build sliders with [`rangeInput`](../mechanics-slides.md#shared-diagram-and-control-kit),
+   never a bare `<input type=range>`: deck keys steal its arrow keys and no gate catches it.
    Defer the five research handoffs, pitch competition and sealed assessment;
    don't create self-authored stand-ins for independent work. Don't use
-   `paper/check.mjs` or `paper/finish.mjs` as draft gates.
+   `paper/check.mjs` or `paper/finish.mjs` as draft gates, or `story/check.mjs`:
+   it needs story dossiers, which a draft doesn't create.
+   After authoring, before any browser check, run `build/cli.mjs --lint` from the
+   layout root, or `verify/slide.mjs --root <layout root>`. Elsewhere, `slide.mjs`
+   reports `lint: skipped`. Lint is the only check for a
+   [Steps count](../mechanics-steps.md#stepper) mismatch before `ci.mjs`.
 3. Check claim-to-source fidelity. In `#### Bibliography`, use structured
    locators such as `locator: page 8, table 4`. Put a named section in
    `note: Section "Predicting antisocial behavior".` rather than appending it
@@ -51,14 +73,38 @@ draft-first path:
    a justified `still` from the [metaphor pass](../metaphors.md#metaphor-pass).
    If a simulation would invent distributions or imply a causal mechanism
    the paper didn't establish, record why and what interaction is lost.
-   Keep that pass outside the served tree and pass it as `--metaphors FILE`
-   to `rank.mjs liveness`. A shorter band or a justified `still` exempts only
+   Keep that pass outside the served tree (not `.cracktro-work/` when the deck
+   serves its root) and pass it as `--metaphors FILE` to both `rank.mjs liveness`
+   and `rank.mjs rank --summary`. A shorter band or a justified `still` exempts only
    the band simulation, not chart motion or the deck-wide 50% live threshold.
    A non-frozen action finale counts as content: two story slides plus a finale
    need two live slides, not one. Document a [short band arc](../setup-layout.md#scaffold)
    separately for static lint.
    Report missing review evidence and failed or unrun gates separately. A
    passing browser check is not scientific review or certification.
+   Then run Story Rank with two fresh reviewers on the plain URL. It is required
+   and reported for a draft, and a failure doesn't block the preview. Spend up
+   to three refinement rounds on the lowest slides and the finale first. Draft
+   refinement is inline: the author edits, with no slide-producer children or
+   generation journal ([procedure](../story-rank-procedure.md#bounded-refinement)
+   steps 2 and 4 apply to assessment-ready runs). After each edit, rerun per-step
+   `verify/slide.mjs` and liveness. Before re-ranking, step through each edited
+   slide and check that every step's caption names only marks visible at that step:
+   no gate catches a caption one step ahead of its visuals. Adjudicate split scores
+   against the rubric and renders as in [Judge](../story-rank-procedure.md#3-judge).
+   Never take the lower reviewer score per criterion, and never average: when a
+   render doesn't settle a split, get a third reading. Keep the best version of
+   each slide. Memorability 0 or 1 ([boringness](../story-rank.md#rubric-03-each) 2–3)
+   caps a slide at 79 whatever its other scores. Check `rank total`
+   before choosing a fix. A capped slide needs new marks, a new reveal or a new
+   audience action, not a new title or wording. If a refined slide scores below its previous best, restore its
+   `deck/<id>.js` and Markdown from the best commit rather than storing the regression.
+   Also restore any shared `deck.js` helper or CSS the round changed for it. The
+   Rank fingerprint covers only the slide module and its Markdown, so a restored
+   slide reuses its cached score even when it renders with a different shared helper.
+   Then run `rank.mjs store` so the next round re-judges only changed slides.
+   Report the refinement as inline. Check
+   overflow per step with `verify/slide.mjs`: `ci.mjs` checks initial frames only.
 
 For an assessment-ready deck (including promoting a draft), run the full
 workflow below on the same pinned source and obtain independent review. Run
@@ -100,7 +146,7 @@ Keep `$work` private outside repo and served tree. Queue **five independent**
 jobs (assessment first, max four concurrent), same pinned source and audience,
 no narrative. Isolate outputs in
 `$work/research/{paper,repository,data,literature,assessment}.json`; include
-`sourceDigest` (pinned paper SHA-256) and `summary` or `findings`. Assessment:
+`sourceDigest` (pinned paper SHA-256) and a `summary` string or non-empty `findings` array. Assessment:
 public formative material and opaque handle only; never save the sealed bank
 or share it with authors. Wait for literature before synthesis.
 
@@ -236,7 +282,11 @@ slides; never three quiet content slides in a row. Specify prediction, visible
 change, explanation and reduced-motion equivalent. Animate mechanisms,
 comparisons or counterexamples; headings, cards, text swaps, reveals and static
 charts alone don't count. Require [in-plot motion](../data-stories.md#4-step-and-animate)
-on **every** chart regardless of quota. Verify rendered
+on **every** chart regardless of quota. Each band with three or more non-frozen
+content slides needs one simulation, or a justified `still` from the
+[metaphor pass](../metaphors.md#metaphor-pass). In the band design, name the slide
+that owns that simulation and put the requirement in its producer brief; liveness
+otherwise fails only after integration and costs a producer round. Verify rendered
 [liveness](../story-rank.md#deck-liveness).
 
 ### Argument map

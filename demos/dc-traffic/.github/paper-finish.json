@@ -1,0 +1,61 @@
+{
+  "revision": "dc29bdab4e3be72362068231d8cdced5d1f5560e",
+  "author": "pelikhan",
+  "reviewers": [
+    "agent:rank-r4-j@86713d44-5c90-4255-a476-03535876eff6",
+    "agent:rank-r4-k@86713d44-5c90-4255-a476-03535876eff6"
+  ],
+  "inputFingerprint": "c9208b64543d0433cc0cfa33e5e3f092e4ed7750257cc2059f0a0f4a192f4e6d",
+  "ranked": 10,
+  "min": 86.4,
+  "median": 89.4,
+  "below": [],
+  "belowTarget": [],
+  "targetCount": 10,
+  "targetRequired": 8,
+  "targetShare": 1,
+  "distributionPass": true,
+  "boringnessFailures": [],
+  "missing": [],
+  "liveness": {
+    "content": 10,
+    "simulations": 2,
+    "animations": 10,
+    "data": 9,
+    "live": 10,
+    "longestQuiet": [],
+    "chartFailures": [],
+    "bands": [
+      {
+        "id": "intro",
+        "content": 1,
+        "simulations": 0
+      },
+      {
+        "id": "template",
+        "content": 4,
+        "simulations": 1
+      },
+      {
+        "id": "dashboard",
+        "content": 4,
+        "simulations": 1
+      },
+      {
+        "id": "finale",
+        "content": 1,
+        "simulations": 0
+      }
+    ],
+    "inertBands": [],
+    "complete": true,
+    "pass": true,
+    "revision": "dc29bdab4e3be72362068231d8cdced5d1f5560e"
+  },
+  "errors": [],
+  "finale": {
+    "id": "trace-the-wait",
+    "score": 97
+  },
+  "pass": true
+}

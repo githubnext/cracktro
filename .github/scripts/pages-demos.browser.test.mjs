@@ -381,6 +381,18 @@ test("the starter directory opens staged demos in new tabs with working presente
   await tempo.locator('.slide.active a[href="https://archives.ismir.net/ismir2015/paper/000239.pdf"]').first().waitFor();
   await tempo.close();
 
+  const dcCard = page.locator(".slide.active").getByRole("link", { name: /Data centers in the wild/ });
+  const [dc] = await Promise.all([page.waitForEvent("popup"), dcCard.click()]);
+  const dcUrl = new URL("demos/dc-traffic/", url);
+  const replay = dc.locator(".slide.active").getByRole("button", { name: "Replay both" });
+  await replay.waitFor();
+  assert.equal(new URL(dc.url()).pathname, dcUrl.pathname);
+  await replay.click();
+  await dc.locator(".slide.active .load-result").getByText(/one gate has already spilled/).waitFor();
+  await dc.goto(new URL("#bibliography", dcUrl).href);
+  await dc.locator('.slide.active a[href="https://pages.cs.wisc.edu/~tbenson/papers/imc192.pdf"]').first().waitFor();
+  await dc.close();
+
   const cmosCard = page.locator(".slide.active").getByRole("link", { name: /Same Beat, Less Power/ });
   const directory = page.locator(".slide.active .ct-demo-directory");
   assert.equal(await cmosCard.getAttribute("href"), "../demos/low-power-cmos/");

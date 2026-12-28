@@ -1436,6 +1436,20 @@ test("shared runtime cleanup does not follow a symlink into another deck", t => 
   assert.ok(existsSync(join(outside, "index.js")));
 });
 
+test("sync-scripts never tags a worker simulator model as a page script", t => {
+  const root = fixture(t);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: site/talk\nserve: site\nruntime: site\n---\n");
+  const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, ...args], { cwd: root });
+  run("--minimal", "--title", "Models", "--with", "sim");
+  writeFileSync(join(root, "site/talk/deck/lab-model.js"), "CracktroSim.simulator({ service: \"x.v1.Lab\" });\n");
+  writeFileSync(join(root, "site/talk/deck/helper.js"), "window.labHelper = 1;\n");
+  run("--sync-scripts");
+  const html = readFileSync(join(root, "site/talk/index.html"), "utf8");
+  assert.doesNotMatch(html, /deck\/lab-model\.js/);
+  assert.match(html, /src="\.\/deck\/helper\.js"/, "authored helpers still load");
+});
+
 test("staging a shared deck restores local engine links without changing the source", t => {
   const root = fixture(t);
   mkdirSync(join(root, ".github"));

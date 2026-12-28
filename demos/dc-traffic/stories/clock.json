@@ -1,0 +1,249 @@
+{
+  "id": "clock",
+  "workflows": [
+    "primary-workflow"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "No hidden depth, assembly, felt scale, physical route, spatial population or viewpoint reveal. Time and share comparisons need flat axes."
+  },
+  "engines": {
+    "considered": [
+      "animation-graph",
+      "viz",
+      "plot"
+    ],
+    "reason": "Use kit chart and labels, Plot linear scales, and runtime steps and mark motion. The original SVG bracket ties two times and levels to one span, not a standard series."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "clock slide brief",
+      "Benson, Akella & Maltz, IMC 2010, section 6.4"
+    ],
+    "problem": "A brief utilization snapshot can miss recurring changes and says little about swings at other links.",
+    "outcome": "Match the comparison window to the slow-service symptom before investigating a specific output.",
+    "mechanism": "Subtract per-link trough utilization from peak utilization, then compare the distribution of those gaps within tiers and sites.",
+    "beneficiaries": "Software developers triaging service latency who understand averages but do not work on network measurements.",
+    "success": [
+      "Identify the peak and trough on the outbound trace, explain the percentage-point unit, and distinguish the illustrated port from the weekly link population."
+    ],
+    "questions": [
+      "What does one moment miss?",
+      "What is lost when each link's history becomes one gap?"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-27",
+        "change": "Replaced a blanket tier assertion with the port bracket and tier-specific comparisons."
+      },
+      {
+        "when": "2026-12-27",
+        "change": "Concept reset: prediction ruler replaces trace-plus-tier panels."
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "E23",
+      "level": "context",
+      "claim": "The five-day inbound/outbound example shows recurring weekday peaks and a weekend dip at one unnamed cloud port.",
+      "source": "benson2010, section 6.4, PDF pp. 10–11, Figure 14"
+    },
+    {
+      "id": "E24",
+      "level": "mechanism",
+      "claim": "The plotted per-link peak-to-trough distributions differ by tier and site. Figure 15a is the edge comparison, 15b shows the PRV2 aggregation exception, and 15c shows heterogeneous core behavior.",
+      "source": "benson2010, section 6.4, PDF pp. 11–12, Figure 15(a–c)"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "discovery",
+      "irony"
+    ],
+    "thesis": "One port's ≈6-point daily swing fits middle-half bands in edge, aggregation and core alike, so one port's gap cannot stand for a tier.",
+    "structure": "recognition",
+    "techniques": [
+      "juxtaposition",
+      "specificity"
+    ],
+    "limits": [
+      "Fig. 14 is one cloud port over five plotted days with no stated tier; Fig. 15 covers the week-long study.",
+      "Bands are approximate 25th–75th percentile readings of Fig. 15 curves, with no raw trace reanalysis.",
+      "No uniform core bound and no workload or latency cause is asserted."
+    ],
+    "beats": [
+      {
+        "assertion": "One port's peak minus trough is about 6 percentage points, and its tier is unknown.",
+        "visual": "Fig. 14 outbound sparkline with peak and trough guides above an empty gap ruler; the audience picks a tier.",
+        "evidence": [
+          "E23"
+        ]
+      },
+      {
+        "assertion": "That swing sits inside some tier bands and outside others, so it cannot speak for a tier.",
+        "visual": "The swing drops onto the log ruler as a marker; middle-half bands grow per tier and site and are labelled inside or outside.",
+        "evidence": [
+          "E23",
+          "E24"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 11,
+      "name": "Tier guess ruler",
+      "metaphor": "none",
+      "mechanics": "Audience predicts a tier for one port's swing; the swing drops onto a log ruler of per-tier middle-half bands.",
+      "selected": true,
+      "rationale": "Unlike the previous trace-plus-tier pair, one shared gap axis puts the port and the populations on the same scale and turns the reveal into a checked prediction.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 3,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "interval-plot",
+          "sparkline"
+        ],
+        "composition": "superposed",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 3,
+          "accuracy": 2,
+          "memorability": 3,
+          "accessibility": 3,
+          "originality": 3,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "The gap bracket",
+      "metaphor": "none",
+      "mechanics": "Place a bracket over the trace's vertical difference and read shares at a common gap threshold alongside it.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 2,
+        "comprehension": 3,
+        "originality": 2,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "line-chart",
+          "bar-chart"
+        ],
+        "composition": "juxtaposed",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 2,
+          "accessibility": 3,
+          "originality": 2,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 5,
+      "name": "Tier digest",
+      "metaphor": "none",
+      "mechanics": "Read a three-row evidence table after seeing an isolated port sparkline.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 2,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "table",
+          "sparkline"
+        ],
+        "composition": "sequential",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 2,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "none"
+  },
+  "layout": "custom: prediction ruler with a dropped marker over per-tier bands",
+  "interaction": "Pick Edge, Aggregation or Core (or advance once); the port's swing drops onto the ruler and the bands reveal which tiers contain it.",
+  "band": {
+    "id": "dashboard",
+    "role": "Distinguish a port's time series from a distribution of link gaps."
+  },
+  "reconsider": [
+    "Round 2 concept reset: replaced 'The gap bracket' (Fig. 14 line chart beside a Fig. 15 share-at-10-points chart, bracket action) with 'Tier guess ruler' (shared log gap axis, predict-then-drop action).",
+    "Revisit the bands if raw traces or per-site percentiles become available."
+  ],
+  "visualization": {
+    "takeaway": "One port's ≈6-point swing fits edge, PRV2 aggregation and CLD4 core bands alike, so a single gap cannot represent its tier.",
+    "audience": "Software developers who know packets, racks and averages.",
+    "data": "Approximate Fig. 14 outbound sparkline readings and approximate 25th/75th percentile gap readings for five site-tier rows of Fig. 15.",
+    "intent": [
+      "distribution",
+      "comparison"
+    ],
+    "patterns": [
+      "reveal",
+      "contextualization"
+    ],
+    "engines": {
+      "considered": [
+        "plot",
+        "math"
+      ],
+      "reason": "Plot-style log positioning on one shared axis keeps the port and populations comparable; reconstructing full CDFs would imply readings not needed for the claim."
+    },
+    "inventory": "The preceding hot-link slide addresses frequency and simultaneous share; this slide keeps clock time and gap size distinct before the next slide's routing example."
+  },
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 3,
+      "significance": 3,
+      "metaphor": 2,
+      "delight": 3,
+      "visual": 3,
+      "originality": 3,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "tests": {
+      "removal": "Without the ruler, the port's 6 points has no population to compare against.",
+      "substitution": "An isolated snapshot cannot show the recurring pattern or establish the endpoints.",
+      "causality": "No workload-cause or service-latency effect is asserted.",
+      "diversity": "Previous concept was juxtaposed line and bar charts; now a single superposed interval ruler with a prediction.",
+      "encoding": "Log position for gaps spanning four decades; band length is an approximate interquartile range; inside/outside labels, not colour alone."
+    }
+  }
+}

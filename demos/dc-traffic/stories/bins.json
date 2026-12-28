@@ -1,0 +1,90 @@
+{
+  "id": "bins",
+  "workflows": ["primary-workflow"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "No hidden depth, assembly, physical scale, traveled path, spatial population or viewpoint change. Time alignment and exact table lookup are clearer in 2D."
+  },
+  "engines": {
+    "considered": ["animation-graph", "viz", "sim"],
+    "reason": "A worker calculates a seeded synthetic packet stream. Graph lifecycle and the shared stepper, chart, scale and labels coordinate two real binnings of the same timestamps."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["slides/bins.md", "Benson, Akella & Maltz (2010), section 5.2"],
+    "problem": "A coarse view or a dominant application's fit can be mistaken for a complete switch traffic model.",
+    "outcome": "Inspect timing at more than one resolution and distinguish burst evidence from overflow evidence.",
+    "mechanism": "Stream synthetic packets during sampled Pareto ON periods only. Re-bin the same timestamp stream without restarting it; compare the result to the independent PRV2 observation.",
+    "beneficiaries": "Software developers diagnosing a slow service despite quiet aggregate network telemetry.",
+    "success": ["Identify the busy/quiet pattern in both bin views without calling bin width burst length or inferring overflow.", "Explain why the dominant application cannot stand in for aggregate traffic."],
+    "questions": ["What survives the coarser view?", "Which fit labels change when the packet grouping changes?"],
+    "evolution": [{"when":"2026-12-27","change":"Replaced the scaffold with a reversible trace comparison; then replaced the schematic trace with a seeded simulator and moved fit tables to Reading."}]
+  },
+  "evidence": [
+    {"id":"ev-trace","level":"mechanism","claim":"Both 15 ms and 100 ms packet-count bins show alternating activity in the same illustrated PRV2 switch trace; neither measures burst duration or overflow.","source":"Benson et al. (2010), PDF pp. 6–7, section 5.2, Fig. 6(a–b)"},
+    {"id":"ev-errors","level":"outcome","claim":"Lognormal has the lowest printed error in each panel; the ON-duration leaders are close, the error formula is unspecified and the printed scales conflict.","source":"Benson et al. (2010), PDF p. 8, Fig. 7(a–c)"},
+    {"id":"ev-winners","level":"outcome","claim":"Matching the metric headings, at least one reported winner changes for five of seven switches between the aggregate and dominant-application fits. This is a label comparison, not significance testing.","source":"Benson et al. (2010), PDF pp. 7–8, Tables 4–5"}
+  ],
+  "narrative": {
+    "patterns": ["transformation"],
+    "thesis": "Busy and quiet spells survive coarser bins in one PRV2 example. That does not prove overflow or make any one fit a universal traffic model.",
+    "structure": "recognition",
+    "techniques": ["juxtaposition", "specificity"],
+    "limits": [
+      "The synthetic stream has a finite display window, no queue and no calibrated parameters. It does not replay or fit Fig. 6.",
+      "The Fig. 7 panel cohorts are unclear and the printed units conflict; fit comparisons are within panel only.",
+      "Neither a change in winner nor the available trace connects a queue overflow to a slow request."
+    ],
+    "beats": [
+      {"assertion":"Fine bins reveal recurring quiet gaps between busy stretches.","visual":"A seeded ON/OFF source streams timestamped packets into the 15 ms bins; the ON rail shows exactly when it emits.","evidence":["ev-trace"]},
+      {"assertion":"Wider bins preserve the busy/quiet pattern without changing any arrival timestamps.","visual":"A wipe scans the 100 ms bins into the same strip. The separate observed PRV2 comparison stays on stage; the fit tables move to Reading.","evidence":["ev-trace","ev-errors","ev-winners"]}
+    ]
+  },
+  "concepts": [
+    {
+      "stars":11,"name":"Optical loupe","metaphor":"workshop bench",
+      "mechanics":"Move a loupe across the strip to inspect narrow bins while the rest stays coarse.",
+      "scores":{"intent":2,"mapping":1,"evidence":2,"surprise":3,"comprehension":1,"originality":3,"feasibility":2},
+      "visual":{"techniques":["timeline"],"composition":"single","animation":"morph","scores":{"perception":2,"accuracy":1,"memorability":3,"accessibility":2,"originality":3,"performance":2}}
+    },
+    {
+      "stars":9,"name":"Live packet strip","selected":true,"metaphor":"none",
+      "mechanics":"Watch synthetic timestamps stream along the strip, then advance once to group the same packets into wider bins.",
+      "rationale":"Separates packet arrivals from the observation method on one shared clock. Unlike the loupe, it shows exactly what the wider bins combine.",
+      "scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},
+      "visual":{"techniques":["timeline","custom:live-simulation"],"composition":"single","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":2,"performance":3}}
+    },
+    {
+      "stars":7,"name":"Twin time strips","metaphor":"none",
+      "mechanics":"Reveal the wider-bin strip directly below a fixed narrow-bin strip.",
+      "scores":{"intent":2,"mapping":3,"evidence":3,"surprise":1,"comprehension":3,"originality":1,"feasibility":3},
+      "visual":{"techniques":["timeline"],"composition":"juxtaposed","animation":"progressive-reveal","scores":{"perception":3,"accuracy":3,"memorability":1,"accessibility":3,"originality":1,"performance":3}}
+    }
+  ],
+  "metaphor":{"world":"none","mapping":[],"mechanics":[]},
+  "layout":"custom: aligned packet and bin strip",
+  "interaction":"Switch the displayed view from 15 ms to 100 ms or back using the same state as presenter navigation.",
+  "band":{"id":"template","role":"Test whether observed packet timing and fit families support a generic switch model."},
+  "reconsider":["Revisit if the original PRV2 trace and verified timing or fit details become available."],
+  "visualization": {
+    "takeaway":"Rebin the same trace and see what survives before choosing a traffic model.",
+    "audience":"Software developers familiar with packets, racks and averages but new to network measurement.",
+    "data":"Seeded timestamped packet arrivals and ON bounds from an illustrative model. One reported PRV2 observation on the slide, with source fit values and families in Reading.",
+    "intent":["temporal","comparison"],
+    "patterns":["transformation","overview-to-detail"],
+    "engines":{"considered":["plot","matrix"],"reason":"A shared plot scale compares live synthetic counts; a matrix of reported family names belongs in Reading, not on the mechanism strip."},
+    "inventory":"The prior slide changes which rack is in view; this slide keeps the trace fixed and changes time resolution before the next slide changes link denominators."
+  },
+  "review": {
+    "stage":"plan","reviewer":"self",
+    "scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},
+    "tests":{
+      "removal":"Without the swap, the claim that quiet gaps survive a change in resolution would be assertion only.",
+      "substitution":"Generic high and low traffic would lose the single-switch comparison and misrepresent the named fit families.",
+      "causality":"Explicitly separates packet counts, fitting, overflow and service latency.",
+      "diversity":"Changes time resolution, not the rack identity or the link denominator.",
+      "encoding":"Shared time and packet-count scales preserve the actual synthetic arrival totals across widths. The observed comparison does not claim unrecovered counts."
+    }
+  }
+}

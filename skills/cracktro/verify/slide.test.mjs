@@ -68,6 +68,8 @@ test("brief output isolates slides and themes and reports only a failing first c
     "b pref=dark FAIL lint=- overflow=0 diagnose=1/1 flags=skip first=clipped at b@1+52: h1",
   ]);
   assert.match(briefLines(summary, ["a"], true)[1], /dark FAIL .*first=a.js:3: warning: \[notes #a\] missing cue$/);
+  summary.signals.records.push({ id: "b", flags: [], final: "steps", chartMotion: { total: 1, animated: 0 } });
+  assert.match(briefLines(summary, ["b"], false)[0], /^b pref=light FAIL .*first=chart: 0\/1 charts have qualifying inner motion; animate/);
 });
 
 async function fixture(t, flags = []) {

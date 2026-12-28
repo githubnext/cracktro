@@ -45,7 +45,7 @@ function checkResearch(artifact, phase, digest, errors) {
   if (!artifact) return;
   checkPin(artifact, phase, digest, errors);
   if (!text(artifact.summary) && !(Array.isArray(artifact.findings) && artifact.findings.length)) {
-    errors.push(`${phase}: report needs a summary or findings`);
+    errors.push(`${phase}: report needs a summary string or a non-empty findings array`);
   }
 }
 

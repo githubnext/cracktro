@@ -43,11 +43,13 @@ const code = CracktroDeck.ansi([
 
 Some runtime chrome uses unprefixed classes. Do not reuse these for authored
 elements or target them with broad overrides (common collisions, not an
-exhaustive list or a styling API):
+exhaustive list or a styling API). Lint rule `css/reserved-runtime-class`
+rejects deck or slide CSS whose selector subject is one of them:
 
 | Runtime feature | Reserved classes |
 | --- | --- |
 | Slide badges | `.proto` (research prototype), `.xbadge` (experimental) |
+| Band headers | every `bh-*` class (`.bh-row`, `.bh-q`, `.bh-map`, ...): don't use `bh-` as a slide prefix, even for an id like `bisection-headroom` |
 | Stage and overlays | `.stage`, `.wash`, `.notes`, `.cc` (captions), `.skt` (status toast), `.lby` (lobby), `.evd` (evidence dialog) |
 | Navigation and status | `.progress`, `.dots`, `.drow`, `.arrows`, `.stp` (step indicator), `.vnb` (examples button), `.tourp` |
 | Dock controls | `.snd` (sound), `.fzb`, `.smb`, `.mrb` (more tools), `.mrm` (its menu), `.ksb`, `.ccb`, `.vcb`, `.pwb`, `.wzb`, `.tmb`, `.drb`, `.ink-pad`, `.cr-toolbar`, `.cr-dock-action` |

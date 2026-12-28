@@ -1,0 +1,107 @@
+{
+  "id": "discards",
+  "workflows": ["primary-workflow"],
+  "band": {"id":"dashboard","role":"Challenge the busy-link assumption before choosing diagnostic evidence."},
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "Angle encodes a percentage, not a spatial population, hidden interior, physical path or scale, or viewpoint change. A flat dial carries the bound and comparison."
+  },
+  "engines": {
+    "considered": ["plot", "animation-graph", "viz"],
+    "reason": "Use the kit's chart and svgLabel wrappers, CracktroPlot.linear to map utilization to angle, and the deck's stepper and frame animation. The open-ended bound arc, approximate edge needle, and distinct interval overlay require local SVG geometry rather than a numeric series."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["slides/discards.md", "Benson, Akella & Maltz (2010), section 6.3.2, Figures 11 and 12"],
+    "problem": "A developer with a slow request may clear a quiet link or chase the largest discard count without measuring what happened on the request's path.",
+    "outcome": "Predict the edge comparison, read the tier-level results against the hot-interval reference, then identify the missing event-level evidence.",
+    "mechanism": "Compare bounds and an approximate upper observation across tiers for links with discards; discard magnitude is a different measurement, and neither measurement joins events to paths or requests.",
+    "beneficiaries": "Software developers triaging slow requests from average-utilization dashboards.",
+    "success": ["Distinguish the open core and aggregation bound from the approximate edge comparison, and name the missing discard-to-queue or discard-to-request join."],
+    "questions": ["Which evidence tests whether discards require a high average load?", "What observation would separate transient congestion from another cause of a slow request?"],
+    "evolution": [
+      {"when":"2026-12-27","change":"Built the metric-choice evidence board with a missing-join boundary, then added a shared utilization axis."},
+      {"when":"2026-12-27","change":"After the targeted refinement failed to beat its independent baseline, replaced the table and metric choice with a single dial and an edge-tier prediction."}
+    ]
+  },
+  "evidence": [
+    {"id":"ev-cohort","level":"context","claim":"The authors collected counters for at least 10 days per site; only cloud and private sites had reported packet-discard counts.","source":"references/benson2010.json; PDF p. 3, section 3.1"},
+    {"id":"ev-hot","level":"context","claim":"The 70% hotspot threshold applies to sampled intervals, not link averages.","source":"references/benson2010.json; PDF p. 9, section 6.3"},
+    {"id":"ev-size","level":"activity","claim":"Aggregation has the longest plotted magnitude tail, notably CLD4; Figure 11 labels bits and no conversion from packet counts is documented.","source":"references/benson2010.json; PDF pp. 3, 10, section 3.1 and Figure 11(a–c)"},
+    {"id":"ev-load","level":"outcome","claim":"Authors report discard-bearing core and aggregation links below 30% average utilization, while edge links reached about 60%.","source":"references/benson2010.json; PDF pp. 10–11, section 6.3.2 and Figure 12(a–c)"},
+    {"id":"ev-join","level":"mechanism","claim":"A short overload is plausible but the paper does not match a discard to a burst, output queue or request.","source":"references/benson2010.json; PDF pp. 3, 7, 10–11, sections 3.1 and 6.3.2, Figure 6"}
+  ],
+  "narrative": {
+    "patterns": ["discovery", "unfinished"],
+    "thesis": "Discards appeared on core and aggregation links below 30% average load; that counterexample does not place a discard on the slow request's path.",
+    "structure": "recognition",
+    "techniques": ["juxtaposition", "specificity"],
+    "limits": ["Reported figures do not join a discard to a burst, queue or request or give per-packet loss probability."],
+    "beats": [
+      {"assertion":"An empty dial asks whether the edge comparison reaches the paper's hot-interval reference.","visual":"The fixed semicircle labels 0–100% and shades the 70% reference; the missing event-level link remains visible at right.","evidence":["ev-cohort","ev-hot","ev-join"]},
+      {"assertion":"The reported averages do not identify when or why a discard happened.","visual":"The teal arc traces up to the open core and aggregation bound; the edge needle swings to the approximate edge high, short of the hot-interval zone.","evidence":["ev-load","ev-hot","ev-join","ev-size"]}
+    ]
+  },
+  "concepts": [
+    {
+      "stars":11,"name":"Broken dispatch chain","metaphor":"dispatch desk",
+      "mechanics":"Relay a case from an average dashboard to a discard ledger, then stop it at an empty request-evidence slot.",
+      "scores":{"intent":3,"mapping":2,"evidence":2,"surprise":3,"comprehension":2,"originality":3,"feasibility":2},
+      "visual":{"techniques":["flow-diagram"],"composition":"sequential","animation":"staged-transition","scores":{"perception":2,"accuracy":2,"memorability":3,"accessibility":2,"originality":3,"performance":2}}
+    },
+    {
+      "stars":9,"name":"Choose an audit column","metaphor":"evidence board",
+      "mechanics":"Commit to a metric; reveal the reported average-load ranges next to qualitative discard magnitude and leave unmeasured fields unfilled.",
+      "rationale":"Previous production concept. The table juxtaposed metrics but hid the central comparison until reveal, and the bars read as unclear endpoints.",
+      "scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3},
+      "visual":{"techniques":["interval-plot","table"],"composition":"single","animation":"progressive-reveal","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":2,"performance":3}}
+    },
+    {
+      "stars":11,"selected":true,"name":"Put the edge on the dial","metaphor":"dashboard gauge",
+      "mechanics":"Predict which side of the marked hot-interval reference the edge comparison lands on. Trace the shared core/aggregation bound and swing the edge needle into place; there is no event trace to reveal.",
+      "rationale":"A single dial makes the counterexample a visible gap to the reference, not a lookup across rows. Different marks distinguish a shared upper bound and an approximate comparison.",
+      "scores":{"intent":3,"mapping":3,"evidence":3,"surprise":3,"comprehension":3,"originality":3,"feasibility":3},
+      "visual":{"techniques":["custom:utilization-dial"],"composition":"single","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":3,"accessibility":3,"originality":3,"performance":3}}
+    },
+    {
+      "stars":5,"name":"Tier annotations","metaphor":"none",
+      "mechanics":"Read three tier notes and then a static source caveat.",
+      "scores":{"intent":2,"mapping":2,"evidence":3,"surprise":1,"comprehension":2,"originality":1,"feasibility":3},
+      "visual":{"techniques":["table"],"composition":"single","animation":"none","scores":{"perception":2,"accuracy":3,"memorability":1,"accessibility":3,"originality":1,"performance":3}}
+    }
+  ],
+  "metaphor": {
+    "world":"dashboard gauge",
+    "mapping":[
+      {"source":"teal arc with open end","target":"reported range constraint for core and aggregation links with discards, not individual observations"},
+      {"source":"single edge needle","target":"approximate upper edge comparison, not an edge-tier mean"},
+      {"source":"amber guide","target":"paper's hot-interval threshold shown as a reference, not a discard criterion"}
+    ],
+    "mechanics":["interaction: predict the edge comparison relative to the hot-interval guide","revelation: sweep the bound arc and land the needle while the no-join boundary stays visible"]
+  },
+  "layout":"Measured chart that animates into evidence",
+  "interaction":"Predict whether the edge comparison reaches 70%. Either choice reveals the arc and needle with prediction-specific feedback; Next also reveals the evidence and Back restores the dial prompt.",
+  "reconsider":["Reopen if matched event-level measurements or clarified discard units become available."],
+  "visualization": {
+    "takeaway":"Quiet average load did not rule out discards, and it does not tell you what delayed a request.",
+    "audience":"Developers who know packets, racks and averages but not the paper's network measurements.",
+    "data":"Reported tier-level utilization bounds and approximate edge comparison, alongside qualitative relative discard-magnitude tails; no individual events or synthesized observations.",
+    "intent":["comparison","uncertainty"],
+    "patterns":["reveal","contrast"],
+    "engines":{"considered":["plot","matrix"],"reason":"Use Plot to map capacity percentage to dial angle. A matrix would obscure the gap to the reference and make bounds look like values in cells."},
+    "inventory":"The previous slide routes identical offered load through a constrained output; this slide replaces simulation with reported evidence; the next slide asks what to measure for attribution."
+  },
+  "review": {
+    "stage":"plan",
+    "reviewer":"self",
+    "scores":{"intent":3,"mechanism":2,"grounding":3,"significance":3,"metaphor":2,"delight":2,"visual":3,"originality":2,"honesty":3,"coherence":3},
+    "tests":{
+      "removal":"Without the open arc, the core and aggregation counterexample loses its quantitative boundary; without the missing-evidence text, the dial can be mistaken for a diagnosis.",
+      "substitution":"A generic discard total cannot replace site-scoped averages on links with discards.",
+      "causality":"Only a link-level association is claimed; the event-level linkage is marked missing.",
+      "diversity":"An edge prediction on one radial dial contrasts with the preceding route intervention and the next timed request trace.",
+      "encoding":"An open arc encodes the shared upper bound, a needle the approximate edge comparison, and a separate amber sector the interval threshold; none depicts event timing."
+    }
+  }
+}

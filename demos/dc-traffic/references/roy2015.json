@@ -1,0 +1,38 @@
+{
+  "DOI": "10.1145/2785956.2787472",
+  "URL": "https://conferences.sigcomm.org/sigcomm/2015/pdf/papers/p123.pdf",
+  "author": [
+    {
+      "family": "Roy",
+      "given": "Arjun"
+    },
+    {
+      "family": "Zeng",
+      "given": "Hongyi"
+    },
+    {
+      "family": "Bagga",
+      "given": "Jasmeet"
+    },
+    {
+      "family": "Porter",
+      "given": "George"
+    },
+    {
+      "family": "Snoeren",
+      "given": "Alex C."
+    }
+  ],
+  "container-title": "Proceedings of the 2015 ACM Conference on Special Interest Group on Data Communication (SIGCOMM '15)",
+  "id": "roy2015",
+  "issued": {
+    "date-parts": [
+      [
+        2015
+      ]
+    ]
+  },
+  "publisher": "ACM",
+  "title": "Inside the Social Network's (Datacenter) Network",
+  "type": "paper-conference"
+}

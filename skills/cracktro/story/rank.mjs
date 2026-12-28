@@ -136,7 +136,7 @@ export function chartFailure(record) {
   const motion = record.chartMotion;
   if (!motion) return declared ? "missing chart-motion evidence; re-extract from the live deck" : null;
   if (declared && motion.total === 0) return "no chart marked with data-cr-chart";
-  if (motion.animated !== motion.total) return `${motion.animated}/${motion.total} charts have qualifying inner motion`;
+  if (motion.animated !== motion.total) return `${motion.animated}/${motion.total} charts have qualifying inner motion; animate a data-cr-chart-mark's transform, opacity, clip-path or stroke-dashoffset for at least 200 ms`;
   return null;
 }
 
@@ -224,7 +224,7 @@ export function extractErrors(extract, slides) {
     for (const { id, heading } of extract) {
       const expected = headings.get(id);
       if (expected !== undefined && heading !== expected)
-        errors.push(`${id}: rendered heading ${JSON.stringify(heading)} does not match Markdown heading ${JSON.stringify(expected)}; align them and re-extract`);
+        errors.push(`${id}: rendered heading ${JSON.stringify(heading)} does not match Markdown heading ${JSON.stringify(expected)}; align them, run scaffold.mjs --reading to refresh captions, then re-extract`);
     }
   }
   return errors;
@@ -429,7 +429,12 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
     const slide = byId.get(r.id);
     if (r.definition && slide && !isDefinition(slide))
       throw new Error(`${r.id}: CracktroDeck.definition slide needs "slide-type: definition" in its #### Visualization field`);
-    const kind = r.header ? "header" : isDefinition(slide) ? "definition" : r.id === slides[0]?.id ? "title" : "slide";
+    // the first slide is the title only when it declares no content: a draft that opens on a chart, data or
+    // simulation (paper identity in the kicker) counts that slide toward liveness and the 85+ share
+    const visual = slide?.visualization;
+    const opener = r.id === slides[0]?.id && !(activity(r, visual).simulation ||
+      visual?.["slide-type"] === "data" || visual?.techniques?.some(t => CHART_TECHNIQUES.has(t)));
+    const kind = r.header ? "header" : isDefinition(slide) ? "definition" : opener ? "title" : "slide";
     const record = {
       id: r.id,
       heading: r.heading,
@@ -933,7 +938,9 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
           return 1;
         }
         if (!isDeepStrictEqual(attached, reportLiveness)) {
-          log("error: attached liveness output does not match this rank summary and audited revision");
+          log(attached?.revision === undefined
+            ? `error: attached liveness output has no revision; rerun liveness with --revision ${o.revision}`
+            : "error: attached liveness output does not match this rank summary and audited revision");
           return 1;
         }
       }

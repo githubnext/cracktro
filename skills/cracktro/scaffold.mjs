@@ -823,6 +823,8 @@ function slideScriptIds(dir, order, { html, warn = console.warn } = {}) {
     if (loaded.includes(id)) return true;
     const file = `deck/${id}.js`;
     const source = readFileSync(join(dir, file), "utf8");
+    // A worker model (`CracktroSim.simulator`) loads by URL from its slide, never as a page script.
+    if (/\bCracktroSim\.simulator\s*\(/.test(source) && !/\bCracktroDeck\.slide\s*\(/.test(source)) return false;
     for (const folder of ["minimal", "light", ""]) {
       const template = join(STARTER, folder, file);
       if (!existsSync(template) || source !== starterSlideSource(template)) continue;

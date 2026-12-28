@@ -1,0 +1,99 @@
+{
+  "id": "same-load",
+  "band": {"id":"intro","role":"opening prediction"},
+  "workflows": ["primary-workflow"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "No hidden depth, assembly, physical scale, spatial population or viewpoint change. The path matters only as a flat sequence: arrivals, buffer, output and overflow."
+  },
+  "engines": {
+    "considered": ["plot", "viz", "diagram", "sim", "animation-graph"],
+    "reason": "The shared Plot linear scales align time and rate. The fixed-rate envelope is closed-form, so there is no worker. The shared stepper advances both gates together. Two fixed lanes and an occupancy mark need no routed layout or separate animation clock."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["slides.md", "Dossier C17/E35, synthetic experiment S1", "Benson, Akella & Maltz (2010), section 6.3.2, Figure 12"],
+    "problem": "A developer with a slow service may clear the network based on one quiet average.",
+    "outcome": "Predict an overflow from arrival timing and distinguish what was offered from what was carried.",
+    "mechanism": "Identical fixed-rate outputs receive equal volume. Only the short rush exceeds instantaneous service; its finite queue fills and the remainder is dropped.",
+    "beneficiaries": "Software developers triaging anomalous latency with coarse utilization dashboards.",
+    "success": ["Predict which gate spills before replay.", "Explain how both can get the same offered load while carrying different loads.", "Separate synthetic mechanism from the observational paper."],
+    "questions": ["Can a quiet average rule out transient local congestion?", "Which output drops traffic with the same offered volume and service rate?"],
+    "evolution": [{"when":"2026-12-27","change":"Replace the opening stub with paired synthetic gate replay and a full-window accounting."}]
+  },
+  "evidence": [
+    {"id":"ev-model","level":"mechanism","claim":"Both synthetic gates get 20 units over 100 ms, can serve 1 unit/ms and can queue 2 units. The rush offers 4 units/ms for 5 ms.","source":"Dossier experiment S1 (E35); deck/same-load.js"},
+    {"id":"ev-replay","level":"outcome","claim":"At the end of the rush, 2 units are queued and 13 are dropped. At the end of the window, the steady gate drops 0 and carries 20%; the rush gate drops 13 and carries 7%.","source":"Synthetic arithmetic in deck/same-load.js, Show the math"},
+    {"id":"ev-context","level":"mechanism","claim":"The paper examines utilization on links with discards; it does not measure either synthetic gate.","source":"Benson, Akella & Maltz (2010), section 6.3.2, Figure 12"}
+  ],
+  "narrative": {
+    "patterns": ["transformation"],
+    "thesis": "Look past the offered average: a short rush can fill and overflow a local queue even when steady arrivals of equal volume never wait.",
+    "structure": "recognition",
+    "techniques": ["juxtaposition", "specificity"],
+    "limits": ["Synthetic fluid traffic, fixed-rate service, initially empty queues and no transport feedback. No packet or latency scale is fitted.", "The replay does not reproduce or explain the paper's discards and cannot diagnose a real request."],
+    "beats": [
+      {"assertion":"Both gates receive the same offered load over the full window.","visual":"Two directly labeled arrival strips and empty queues share one offered-load badge.","evidence":["ev-model"]},
+      {"assertion":"Only the short rush fills the queue and drops traffic.","visual":"Advance the synchronized cursors to the end of the rush and reveal the full buffer and overflow branch.","evidence":["ev-model","ev-replay"]},
+      {"assertion":"Equal offered load does not imply equal carried load.","visual":"Advance to the full window, empty both queue marks and lock both drop and carried readouts.","evidence":["ev-replay","ev-context"]}
+    ]
+  },
+  "concepts": [
+    {
+      "stars":11,
+      "name":"Paired output gates",
+      "selected":true,
+      "metaphor":"traffic gates",
+      "mechanics":"Paired arrival strips feed identical finite queues with a labeled overflow branch and a common replay head.",
+      "rationale":"Unlike an accounting board, the branch shows where the missing units went; unlike three-dimensional tanks, both time and occupancy stay aligned and readable.",
+      "scores":{"intent":3,"mapping":3,"evidence":3,"surprise":3,"comprehension":3,"originality":2,"feasibility":3},
+      "visual":{"techniques":["flow-diagram","timeline"],"composition":"juxtaposed","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":3,"accessibility":3,"originality":2,"performance":3}}
+    },
+    {
+      "stars":7,
+      "name":"Paired accounting strips",
+      "metaphor":"ledger",
+      "mechanics":"Aligned stacks split the same offered volume into served and dropped units.",
+      "scores":{"intent":2,"mapping":2,"evidence":3,"surprise":2,"comprehension":3,"originality":1,"feasibility":3},
+      "visual":{"techniques":["stacked-bar"],"composition":"juxtaposed","animation":"progressive-reveal","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":1,"performance":3}}
+    },
+    {
+      "stars":5,
+      "name":"Overflow tanks",
+      "metaphor":"waterworks",
+      "mechanics":"Paired tanks and a side spill tray illustrate the balance of inflow, outflow and storage.",
+      "scores":{"intent":2,"mapping":2,"evidence":2,"surprise":2,"comprehension":2,"originality":2,"feasibility":2},
+      "visual":{"techniques":["unit-chart"],"composition":"juxtaposed","animation":"staged-transition","scores":{"perception":2,"accuracy":2,"memorability":2,"accessibility":2,"originality":2,"performance":2}}
+    }
+  ],
+  "metaphor": {
+    "world":"traffic gates",
+    "mapping":[{"source":"incoming lane","target":"offered arrivals"},{"source":"waiting bay","target":"finite buffer"},{"source":"matched gates","target":"fixed service rate"},{"source":"spill branch","target":"discarded arrivals"}],
+    "mechanics":["animation: synchronized cursors carry both lanes through the same time window","revelation: the filled queue exposes the spill branch before final accounting"]
+  },
+  "layout":"custom: paired-gate replay",
+  "interaction":"Predict the spill, then use Replay both and Finish replay (or Next) to test that prediction.",
+  "reconsider":["Reopen the arithmetic and timing if the window, service rate, or queue assumptions change."],
+  "visualization": {
+    "takeaway":"A fixed offered average can hide a local burst and its drops.",
+    "audience":"Software developers familiar with packets, racks and averages.",
+    "data":"Two deterministic constant-then-idle arrival profiles, one 100 ms window, rate in units/ms, queue and drops in units, carried average as percent of gate capacity.",
+    "intent":["comparison","temporal"],
+    "patterns":["reveal"],
+    "engines":{"considered":["plot","flow"],"reason":"Shared linear plot scales preserve rates and times; the straight queue path has no routing ambiguity and benefits from an explicitly positioned spill branch."},
+    "inventory":"Intro uses paired time strips and direct gate comparisons; the next slide maps which instrument can see each tier instead of replaying a queue."
+  },
+  "review":{
+    "stage":"plan",
+    "reviewer":"self",
+    "scores":{"intent":3,"mechanism":3,"grounding":3,"significance":3,"metaphor":3,"delight":2,"visual":3,"originality":2,"honesty":3,"coherence":3},
+    "tests":{
+      "removal":"Removing the replay loses the distinction between fullness at the burst end and an empty queue at the window end.",
+      "substitution":"A generic bar pair would hide the capacity, time denominator and discard branch.",
+      "causality":"Only the synthetic model makes a controlled causal comparison; the citation supports the observational context, not the replay.",
+      "diversity":"Paired timing and occupancy precede an instrument-coverage map.",
+      "encoding":"Shared linear time and rate scales; two equal queue cells; outcome values are directly labeled and not encoded by color alone."
+    }
+  }
+}

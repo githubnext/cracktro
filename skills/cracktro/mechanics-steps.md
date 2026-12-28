@@ -167,6 +167,12 @@ build: ({ h, reveal }) => {
   callback, or an array starting at the first press, `describe[0]`).
 - `onStep(step, total, meta)` runs after every change (construction,
   `enter`/`reset`, next, prev, `still`); use it instead of re-wrapping hooks.
+  The construction call runs inside `stepper(...)`: build every element
+  `onStep` touches first, or a later `const el` throws a temporal-dead-zone error.
+- `#### Steps` lists one item per advance, matching the declared total:
+  `stepper(2)`, `reveal(el, 2)` or `steps: () => [i, 2]` each need two items.
+  State 0 is the opening frame and gets no item. Lint `slides/step-count-sync`
+  checks the count. Smoke, walk, overflow and liveness pass a mismatch.
 
 ```js
 const el = h("section", { class: "slide fig" },

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Network Traffic Characteristics of Data Centers in the Wild</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <style>
+      body { margin:0; background:#f8f7f2; }
+      svg { display:block; width:1200px; height:630px; fill:#14232f; }
+      .title { font:780 62px system-ui,sans-serif; letter-spacing:-1.4px; }
+      .label { font:700 24px ui-monospace,monospace; letter-spacing:2px; fill:#00695f; }
+      .badge { font:760 30px ui-monospace,monospace; }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 1200 630" role="img" aria-label="Two output gates show the same 20% average; one queue overflows while the other stays empty.">
+      <text x="60" y="84" class="label">IMC 2010</text>
+      <text class="title" x="56" y="190">Network Traffic</text>
+      <text class="title" x="56" y="264">Characteristics of</text>
+      <text class="title" x="56" y="338">Data Centers</text>
+      <text class="title" x="56" y="412">in the Wild</text>
+      <text x="60" y="560" class="label">BENSON, AKELLA &amp; MALTZ</text>
+      <g transform="translate(700 60)">
+        <rect x="0" y="0" width="450" height="510" rx="18" fill="#fff" stroke="#c2ccd2" stroke-width="3"/>
+        <rect x="140" y="26" width="170" height="54" rx="27" fill="#14232f"/>
+        <text x="225" y="63" class="badge" text-anchor="middle" fill="#f8f7f2">avg 20%</text>
+        <g fill="#00695f">
+          <rect x="40" y="150" width="22" height="22" rx="4"/><rect x="100" y="150" width="22" height="22" rx="4"/><rect x="160" y="150" width="22" height="22" rx="4"/><rect x="220" y="150" width="22" height="22" rx="4"/>
+        </g>
+        <rect x="300" y="120" width="110" height="82" rx="8" fill="none" stroke="#00695f" stroke-width="6"/>
+        <rect x="312" y="176" width="86" height="16" fill="#00695f"/>
+        <text x="355" y="236" class="label" text-anchor="middle">no drops</text>
+        <g fill="#a3410a">
+          <rect x="196" y="330" width="22" height="22" rx="4"/><rect x="222" y="330" width="22" height="22" rx="4"/><rect x="248" y="330" width="22" height="22" rx="4"/><rect x="274" y="330" width="22" height="22" rx="4"/>
+        </g>
+        <rect x="300" y="300" width="110" height="82" rx="8" fill="#a3410a" stroke="#a3410a" stroke-width="6"/>
+        <g fill="#a3410a"><rect x="330" y="410" width="20" height="20" rx="4" transform="rotate(25 340 420)"/><rect x="368" y="430" width="20" height="20" rx="4" transform="rotate(-20 378 440)"/></g>
+        <text x="225" y="490" class="label" text-anchor="middle" fill="#a3410a">same average, spills</text>
+      </g>
+    </svg>
+  </body>
+</html>

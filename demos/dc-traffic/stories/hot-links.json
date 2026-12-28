@@ -1,0 +1,97 @@
+{
+  "id": "hot-links",
+  "workflows": ["primary-workflow"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "No hidden depth, assembly, depth scale, spatial paths, geographic population or viewpoint change is needed. Link identity and time are categorical axes, not physical coordinates."
+  },
+  "engines": {
+    "considered": ["viz", "plot", "animation-graph"],
+    "reason": "Shared chart and svgLabel draw a fixed binary grid; no derived layout or statistical plot is needed. The runtime graph samples the row cue and StepRise column scan; a single sampled position drives both the cursor and the tally."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["Round 9 hot-links producer brief", "Benson, Akella & Maltz (2010), PDF pp. 9–11"],
+    "problem": "A tier-level reading does not identify the output to inspect when a service slows.",
+    "outcome": "Separate tier utilization, one link's hot-interval frequency, and concurrent hot-link share.",
+    "mechanism": "Sweep a scanner across a fixed link or down a fixed interval, tallying only the hot marks it passes.",
+    "beneficiaries": "Software developers deciding what network telemetry to request during a slowdown.",
+    "success": ["Name the denominator of each data view and identify the link and interval to inspect next."],
+    "questions": ["Does a quiet fleet or busy core name the troubled output?"],
+    "evolution": [
+      { "when": "2026-12-27", "change": "Shaped the row/column flip around the evidence and qualified the reported percentages." },
+      { "when": "2026-12-27", "change": "Moved study detail to Show the math and Reading; made the denominator visible as the scanner crosses samples." }
+    ]
+  },
+  "evidence": [
+    { "id": "E16", "level": "context", "claim": "One selected five-minute snapshot shows mostly light edge utilization, relatively busier PRV2 aggregation among plotted sites, and a stronger CLD4 core tail.", "source": "Benson et al. (2010), PDF p. 9, §6.2, Fig. 9(a–c)" },
+    { "id": "E17", "level": "mechanism", "claim": "Per-link persistence counts sampled intervals at or above 70% utilization. Fig. 10 compares the distribution of those per-link shares by site and tier.", "source": "Benson et al. (2010), PDF pp. 9–10, §§6.3–6.3.1, Fig. 10(a–c)" },
+    { "id": "E18", "level": "outcome", "claim": "In approximately one day of five-minute intervals, CLD1 rarely exceeds zero and peaks at approximately 0.2% core links hot together; CLD2 is often a few percent, and CLD5 peaks below 25%.", "source": "Benson et al. (2010), PDF p. 11, Fig. 13 (three different y-axis scales)" },
+    { "id": "E19", "level": "context", "claim": "The plotted CLD1 unit is a fraction despite the printed prose percentage; the plotted CLD5 share cannot establish which distinct links were ever hot.", "source": "Benson et al. (2010), PDF p. 10, §6.3.1 versus p. 11, Fig. 13" }
+  ],
+  "narrative": {
+    "patterns": ["discovery"],
+    "thesis": "A small concurrent hot-link share can still include the output on your slow request's path.",
+    "structure": "recognition",
+    "techniques": ["juxtaposition", "specificity"],
+    "limits": [
+      "Figure 9 is a selected snapshot with incomplete site coverage, not a persistence series.",
+      "The synthetic grid is not a trace reconstruction. The threshold does not establish loss, latency or reachable spare paths.",
+      "Figure 13 gives concurrent shares, not distinct hot links, and its CLD2 gap is unexplained."
+    ],
+    "beats": [
+      { "assertion": "A selected snapshot compares utilization, while a single link's history gives persistence.", "visual": "The scanner crosses link B, tallying four hot intervals out of six. The comparison note anchors persistence to Figure 10(c); Show the math explains the Figure 9 snapshot.", "evidence": ["E16", "E17"] },
+      { "assertion": "Freezing time changes the denominator to observed links, not intervals.", "visual": "The scanner runs down interval D, incrementing only at link C. The settled frame keeps both denominators and the plotted CLD5 limit on concurrent prevalence.", "evidence": ["E18", "E19"] }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 11, "name": "Packet-room replay", "metaphor": "replay booth",
+      "mechanics": "Scrub a continuous series of per-link traces before freezing one interval across tiers.",
+      "scores": { "intent": 2, "mapping": 2, "evidence": 1, "surprise": 3, "comprehension": 2, "originality": 3, "feasibility": 2 },
+      "visual": { "techniques": ["line-chart"], "composition": "panels", "animation": "playhead", "scores": { "perception": 2, "accuracy": 1, "memorability": 3, "accessibility": 2, "originality": 3, "performance": 2 } }
+    },
+    {
+      "stars": 9, "selected": true, "name": "Orthogonal inspection", "metaphor": "none",
+      "mechanics": "Use a scanner on a countable matrix with separate, directly labeled row and column tallies.",
+      "rationale": "The same cells support both counts, preserving sample identity where a pair of bars would conceal the denominator change.",
+      "scores": { "intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3 },
+      "visual": { "techniques": ["membership-matrix"], "composition": "single", "animation": "staged-transition", "scores": { "perception": 3, "accuracy": 3, "memorability": 2, "accessibility": 3, "originality": 2, "performance": 3 } }
+    },
+    {
+      "stars": 5, "name": "Two fraction rulers", "metaphor": "measuring tape",
+      "mechanics": "Compare lengths of two synthetic numerator/denominator bars and attach paper scope under each.",
+      "scores": { "intent": 2, "mapping": 2, "evidence": 2, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3 },
+      "visual": { "techniques": ["bar-chart"], "composition": "juxtaposed", "animation": "progressive-reveal", "scores": { "perception": 3, "accuracy": 2, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3 } }
+    }
+  ],
+  "metaphor": { "world": "none" },
+  "layout": "custom: Orthogonal inspection board",
+  "interaction": "Freeze interval D with the button or Next, then watch the scanner count down the links. The same button or Back restores the link's completed row count.",
+  "band": { "id": "dashboard", "role": "Open the dashboard audit by separating two hot-link denominators before zooming out to daily variation." },
+  "reconsider": ["Reopen the site comparisons if the plot units or sampled link populations are verified from trace-level material."],
+  "visualization": {
+    "takeaway": "One frequently hot link and few simultaneously hot links are compatible observations.",
+    "audience": "Developers who know packets, racks and averages but not network measurement.",
+    "data": "One synthetic binary link × interval grid, plus explicitly separated evidence for a five-minute tier snapshot, per-link frequency distributions and an about-day core share series.",
+    "intent": ["comparison", "part-to-whole"],
+    "patterns": ["contrast"],
+    "engines": {
+      "considered": ["matrix", "plot"],
+      "reason": "Reject dependency/intersection matrix layouts and a statistical plot: rows, columns and counts are literal teaching inputs. Use kit helpers for the matrix and the animation graph for the scanner."
+    },
+    "inventory": "The previous slide rebins a time trace; the next zooms out to daily variation. This slide freezes time and follows one identity without introducing another series."
+  },
+  "review": {
+    "stage": "plan", "reviewer": "self",
+    "scores": { "intent": 3, "mechanism": 3, "grounding": 3, "significance": 3, "metaphor": 2, "delight": 2, "visual": 3, "originality": 2, "honesty": 3, "coherence": 3 },
+    "tests": {
+      "removal": "The matrix is necessary to see both denominator populations against the same observations.",
+      "substitution": "A utilization graph alone cannot show which categories the two denominators count.",
+      "causality": "Threshold crossings, congestion and latency are not equated; no routing outcome is inferred.",
+      "diversity": "This categorical grid contrasts with the neighboring time-based views.",
+      "encoding": "Dots and dashes identify the binary rule without color; counted dots get a ring as the scanner passes them, and both denominators remain visible in the last frame."
+    }
+  }
+}

@@ -121,6 +121,11 @@ Include titles and band headers. [Boringness](story-rank.md#rubric-03-each) abov
 2. Allow **at most three refinement rounds per generation run after the baseline** across all slides
    and gates. Count every dispatched batch, including targeted fixes, remakes and failed attempts.
    Integrate accepted changes, extract the full deck and obtain independent review before another round.
+   Re-judge only slides whose extract fingerprint changed: after adjudicating a round, run
+   `rank.mjs store` so `signals` marks unchanged slides `cached` and `rank` merges their scores.
+   Without `store`, `signals` lists every slide on `judge:` again.
+   Fresh reviewers can differ by 15+ points on an unchanged slide: that is noise,
+   not a regression, and re-judging it spends review without improving the deck.
    Each refined slide is **slide-producer work**: brief it with the [role template](child-sessions-roles.md#brief-template)
    (preload `remake-card.md` alone, not `optimize/SKILL.md`) and require its
    `card/finish.mjs <id> [--shared]` result, including chart motion, before integration.
