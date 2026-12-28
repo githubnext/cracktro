@@ -100,8 +100,7 @@ if enterprise SAML blocks access.
 
 ## Playable demos
 
-Open the [demo directory](https://githubnext.github.io/cracktro/demo/#feature-demos)
-or pick a slide below. Use the arrow keys to advance, **G** for the slide map,
+Pick a demo below. Use the arrow keys to advance, **G** for the slide map,
 **M** for sound and **Q** for motion.
 
 | [![A closing bracket earns bit 1 but an extra zero earns bit 0.](demos/llguidance/og.png)](https://githubnext.github.io/cracktro/demos/llguidance/) |

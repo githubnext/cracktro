@@ -12,6 +12,13 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- The starter tutorial no longer includes the `feature-demos` directory slide.
+  In an existing starter deck, remove `feature-demos` from `slides.md`, its
+  chapter in `deck.js`, and any `#feature-demos` links. `scaffold.mjs
+  --sync-scripts` does not delete the unlisted slide files; remove them after
+  reviewing the deck. Replace deep links with a direct demo URL or a remaining
+  slide ID.
+
 - JavaScript now uses ES modules. Refresh the runtime and run `scaffold.mjs --sync-scripts`.
   Use `<script type="module" src="..."></script>` for custom scripts in dependency order,
   replace `document.currentScript.src` with `import.meta.url`, and explicitly export/import
