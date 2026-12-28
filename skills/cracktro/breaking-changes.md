@@ -12,6 +12,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.15.2
+
 - Deck-local Brand Grid is an ES module. Load it with
   `<script type="module" src="./brand-grid.js"></script>` after the runtime.
   Workspace validation reports a classic tag for the shipped ESM engine; run
