@@ -1,5 +1,5 @@
 ---
-keywords: visualization engines, CracktroViz.story, hand-authored scenes, chart selection, portable geometry, SVG marks, layout worker, semantic selection, graph.viz, visualization laboratory
+keywords: visualization engines, CracktroViz.story, chart selection, portable geometry, SVG marks, layout worker, graph.viz, D3, CracktroD3, keyed DOM joins
 ---
 
 # Visualization engine catalog
@@ -10,6 +10,11 @@ or rejected them in `visualization.engines.reason`. For example, consider
 `["flow", "hierarchy"]` for a build queue: a ribbon can show a merge, but
 one tree cannot give the same job two parents. If the audience only needs the
 failure rate, show the fraction instead. Record visible techniques separately.
+
+To write a chart as D3 code, use [CracktroD3](d3.md) (below the table). When
+native DOM elements must keep their identity across steps, see the
+[deck-local D3 join example](https://github.com/githubnext/cracktro/tree/main/demos/d3#where-d3-fits-in-cracktro):
+a pinned selection module on one slide-owned host while Cracktro controls playback.
 
 ## Select a computation
 
@@ -28,6 +33,10 @@ references. Limits bound work, **not** the number of legible marks on a slide.
 | [sets](visualizations/sets.md) | Who meets several requirements? Member IDs per set. | Show membership before exact intersections. Read counts, not schematic circle areas. | Index observed memberships (up to 50,000); exhaustive lattice limited to 8 sets, circles to 3. |
 | [math](visualizations/math.md) | How does a transformation change a curve? Expression tuples or geometric primitives. | Apply a map, show slope or signed area. Sampling can miss poles or small loops. | Adaptive bisection to depth 8; implicit grids up to 128 cells per side. |
 | [decision](visualizations/decision.md) | What trade-off survives? Two objectives, sampled response, factors or recorded iterates. | Remove dominated alternatives, impose a constraint, recheck. Not an optimizer or a significance test. | Sort up to 2,048 options in `O(n log n)`; scan up to 4,096 surface samples. |
+
+To author a chart as D3 code instead of an engine config, use
+[CracktroD3](d3.md): keyed `data()` joins, scales, axes and transitions compile to
+the same scenes, and each join key becomes the mark id that Viz morphs.
 
 These synthetic **inputs** are independent. Pass one value to its engine;
 the dictionary is not a deck manifest.

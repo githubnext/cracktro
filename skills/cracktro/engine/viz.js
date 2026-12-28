@@ -35,8 +35,16 @@
         throw new RangeError(`Invalid point for ${id}`);
   }
 
+  const unit = new Set(["opacity", "fillOpacity", "strokeOpacity"]);
+  const poseKeys = new Set(["x", "y", "r", "width", "height", "x1", "y1", "x2", "y2", "points", "rx", "rotate",
+    "fill", "stroke", "strokeWidth", "fontSize", "opacity", "fillOpacity", "strokeOpacity"]);
+  const styleText = {
+    dash: /^\d+(?:\.\d+)?(?:[ ,]+\d+(?:\.\d+)?)*$/, fontFamily: /^[\w ,'"-]{1,120}$/,
+    lineCap: /^(?:butt|round|square)$/, lineJoin: /^(?:miter|round|bevel)$/,
+    className: /^-?[_a-zA-Z][\w-]*(?: -?[_a-zA-Z][\w-]*)*$/,
+  };
   function validate(scene) {
-    const { width, height, summary, marks } = scene;
+    const { width, height, summary, marks, exits } = scene;
     if (!(width > 0 && height > 0 && Number.isFinite(width) && Number.isFinite(height)) ||
         typeof summary !== "string" || !summary.trim() || !Array.isArray(marks))
       throw new TypeError("CracktroViz: expected dimensions, a summary and marks");
@@ -45,11 +53,43 @@
       if (!m || typeof m.id !== "string" || !m.id || ids.has(m.id))
         throw new TypeError(`CracktroViz: missing or duplicate mark id ${m?.id}`);
       ids.add(m.id);
+      checkMark(m);
+      if (m.enter !== undefined) {
+        if (!m.enter || typeof m.enter !== "object" || Array.isArray(m.enter) || !Object.keys(m.enter).every(key => poseKeys.has(key)))
+          throw new TypeError(`Invalid ${m.id}.enter pose`);
+        checkMark({ ...m, ...m.enter });
+      }
+    }
+    if (exits !== undefined) {
+      // Exit poses are destinations for marks that leave on the step into this scene; they are never painted settled.
+      if (!Array.isArray(exits)) throw new TypeError("CracktroViz: exits must be an array of marks");
+      const gone = new Set();
+      for (const m of exits) {
+        if (!m || typeof m.id !== "string" || !m.id || gone.has(m.id) || ids.has(m.id))
+          throw new TypeError(`CracktroViz: invalid exit pose ${m?.id}`);
+        gone.add(m.id);
+        checkMark(m);
+      }
+    }
+    return scene;
+  }
+  function checkMark(m) {
+    {
       if (!Object.hasOwn(coords, m.kind)) throw new TypeError(`Unknown mark kind ${m.kind}`);
       for (const key of coords[m.kind]) finite(m[key], `${m.id}.${key}`);
-      for (const key of ["r", "width", "height", "strokeWidth", "fontSize", "opacity"])
-        if (m[key] !== undefined && (finite(m[key], key) < 0 || key === "opacity" && m[key] > 1))
+      for (const key of ["r", "width", "height", "strokeWidth", "fontSize", "opacity", "rx", "fillOpacity", "strokeOpacity"])
+        if (m[key] !== undefined && (finite(m[key], key) < 0 || unit.has(key) && m[key] > 1))
           throw new RangeError(`Invalid ${m.id}.${key}`);
+      for (const [key, pattern] of Object.entries(styleText))
+        if (m[key] !== undefined && (typeof m[key] !== "string" || !pattern.test(m[key]))) throw new TypeError(`Invalid ${m.id}.${key}`);
+      if (m.fontWeight !== undefined && !(m.fontWeight === "normal" || m.fontWeight === "bold" ||
+          Number.isInteger(m.fontWeight) && m.fontWeight >= 1 && m.fontWeight <= 1000))
+        throw new TypeError(`Invalid ${m.id}.fontWeight`);
+      if (m.rotate !== undefined && (m.kind !== "text" || !Number.isFinite(m.rotate))) throw new TypeError(`Invalid ${m.id}.rotate`);
+      if (m.count !== undefined && (m.kind !== "text" || typeof m.count !== "boolean")) throw new TypeError(`Invalid ${m.id}.count`);
+      if (m.window !== undefined && (!Array.isArray(m.window) || m.window.length !== 2 || !m.window.every(Number.isFinite) ||
+          !(m.window[0] >= 0 && m.window[0] < m.window[1] && m.window[1] <= 1)))
+        throw new RangeError(`Expected ${m.id}.window as [start, end] within [0, 1]`);
       if (m.kind === "polygon" || m.kind === "polyline") checkPoints(m.points, m.kind === "polygon" ? 3 : 2, m.id);
       if (m.via !== undefined) {
         if (!["circle", "text", "rect"].includes(m.kind) || m.angles !== undefined)
@@ -71,30 +111,55 @@
           (typeof paint !== "string" || !/^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|[a-z]+|(?:rgb|hsl)a?\([0-9.,% /+-]+\)|var\(--[\w-]+\))$/i.test(paint)))
         throw new TypeError(`Invalid SVG paint for ${m.id}`);
     }
-    return scene;
   }
 
   const clamp = t => Math.max(0, Math.min(1, finite(t, "progress")));
+  const paintRgb = paint => {
+    const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(paint ?? "")?.[1];
+    if (hex) return (hex.length === 3 ? [...hex].map(c => c + c) : hex.match(/../g)).map(c => parseInt(c, 16));
+    const rgb = /^rgb\(\s*(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)\s*\)$/i.exec(paint ?? "");
+    return rgb ? rgb.slice(1).map(Number) : undefined;
+  };
+  const counted = text => /^(\D*?)(-?\d[\d,]*(?:\.\d+)?)(\D*)$/.exec(text);
+  const styleDefaults = { rx: 0, strokeWidth: 1, fontSize: 14, fillOpacity: 1, strokeOpacity: 1, rotate: 0 };
   function interpolate(from, to, progress) {
     const t = clamp(progress);
     if (t === 0) return from;
     if (t === 1) return to;
     const mix = (a, b, at = t) => a * (1 - at) + b * at;
     const fade = (m, alpha) => ({ ...m, opacity: (m.opacity ?? 1) * alpha });
+    // A mark's window is the part of this step during which it moves.
+    const local = m => m?.window ? clamp((t - m.window[0]) / (m.window[1] - m.window[0])) : t;
     const width = mix(from.width, to.width), height = mix(from.height, to.height);
-    function tween(a, b) {
-      if (!a) return route(fade(b, t), a, b);
-      const m = t < .5 ? a : b;
+    function tween(a, b, s = local(b)) {
+      if (!a && b.enter) a = { ...b, ...b.enter };
+      if (!a) return route(fade(b, s), a, b, s);
+      const m = s < .5 ? a : b;
       if (a.kind !== b.kind || a.topology !== b.topology || a.points?.length !== b.points?.length ||
           !!a.angles !== !!b.angles || !!a.pointIds !== !!b.pointIds)
-        return fade(m, Math.abs(2 * t - 1));
-      const current = { ...m, opacity: mix(a.opacity ?? 1, b.opacity ?? 1) };
-      for (const key of coords[b.kind]) current[key] = mix(a[key], b[key]);
-      if (b.via) return route(current, a, b);
+        return fade(m, Math.abs(2 * s - 1));
+      const current = { ...m, opacity: mix(a.opacity ?? 1, b.opacity ?? 1, s) };
+      for (const key of coords[b.kind]) current[key] = mix(a[key], b[key], s);
+      for (const [key, value] of Object.entries(styleDefaults))
+        if (a[key] !== undefined || b[key] !== undefined) current[key] = mix(a[key] ?? value, b[key] ?? value, s);
+      for (const key of ["fill", "stroke"]) {
+        const p = paintRgb(a[key]), q = paintRgb(b[key]);
+        if (p && q) current[key] = `rgb(${p.map((c, i) => Math.round(mix(c, q[i], s))).join(", ")})`;
+      }
+      if (b.count) {
+        const p = counted(a.text), q = counted(b.text);
+        if (p && q && p[1] === q[1] && p[3] === q[3]) {
+          const digits = Math.max(...[p[2], q[2]].map(n => n.split(".")[1]?.length ?? 0));
+          const n = mix(Number(p[2].replaceAll(",", "")), Number(q[2].replaceAll(",", "")), s);
+          const grouped = p[2].includes(",") || q[2].includes(",");
+          current.text = p[1] + n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: grouped }) + q[3];
+        }
+      }
+      if (b.via) return route(current, a, b, s);
       if (a.angles) {
-        current.angles = a.angles.map((angle, i) => mix(angle, b.angles[i]));
+        current.angles = a.angles.map((angle, i) => mix(angle, b.angles[i], s));
         const polar = ([x, y], [u, v], angle) => {
-          const r = mix(Math.hypot(x - from.width / 2, y - from.height / 2), Math.hypot(u - to.width / 2, v - to.height / 2));
+          const r = mix(Math.hypot(x - from.width / 2, y - from.height / 2), Math.hypot(u - to.width / 2, v - to.height / 2), s);
           return [width / 2 + r * Math.cos(angle), height / 2 + r * Math.sin(angle)];
         };
         if (a.points) current.points = a.points.map((p, i) => polar(p, b.points[i], current.angles[i]));
@@ -102,20 +167,20 @@
       } else if (a.points) {
         const other = m === a ? b : a;
         const indices = other.pointIds && new Map(other.pointIds.map((key, i) => [key, i]));
-        if (indices && !m.pointIds.every(key => indices.has(key))) return fade(m, Math.abs(2 * t - 1));
+        if (indices && !m.pointIds.every(key => indices.has(key))) return fade(m, Math.abs(2 * s - 1));
         current.points = m.points.map((p, i) => {
           const q = other.points[indices ? indices.get(m.pointIds[i]) : i];
           const [start, end] = m === a ? [p, q] : [q, p];
-          return [mix(start[0], end[0]), mix(start[1], end[1])];
+          return [mix(start[0], end[0], s), mix(start[1], end[1], s)];
         });
       }
       return current;
     }
-    function route(current, a, b) {
+    function route(current, a, b, s) {
       if (!b.via) return current;
       const path = [...b.via, [b.x, b.y]];
       if (a) path.unshift([a.x, a.y]);
-      const pos = t * (path.length - 1), i = Math.floor(pos);
+      const pos = s * (path.length - 1), i = Math.min(Math.floor(pos), path.length - 2);
       const [x, y] = path[i], [u, v] = path[i + 1];
       current.x = mix(x, u, pos - i);
       current.y = mix(y, v, pos - i);
@@ -124,11 +189,14 @@
     // Preserve target order, inserting exits before the next surviving source layer.
     const prior = new Map(from.marks.map((m, i) => [m.id, i]));
     const retained = new Set(to.marks.map(m => m.id)), marks = [];
+    const poses = new Map((to.exits ?? []).map(m => [m.id, m]));
     let cursor = 0;
     function exitsBefore(index) {
       while (cursor < index) {
         const m = from.marks[cursor++];
-        if (!retained.has(m.id)) marks.push(fade(m, 1 - t));
+        if (retained.has(m.id)) continue;
+        const pose = poses.get(m.id);
+        marks.push(pose ? tween(m, pose) : fade(m, 1 - t));
       }
     }
     for (const b of to.marks) {
@@ -182,13 +250,14 @@
   }
 
   const element = name => document.createElementNS("http://www.w3.org/2000/svg", name);
-  function painter() {
-    const root = element("svg");
+  // An adopted root (a build-time poster) keeps its marks; draws then update them in place.
+  function painter(root = element("svg")) {
     root.setAttribute("role", "img");
     root.setAttribute("data-cr-chart", "");
     root.setAttribute("width", "100%");
     root.setAttribute("height", "100%");
     const nodes = new Map();
+    for (const node of root.children) if (node.hasAttribute("data-viz-id")) nodes.set(node.getAttribute("data-viz-id"), node);
     function draw({ width, height, summary, marks }) {
       root.setAttribute("viewBox", `0 0 ${width} ${height}`);
       root.setAttribute("aria-label", summary);
@@ -215,13 +284,23 @@
           attr("dominant-baseline", "central");
           attr("text-anchor", m.anchor ?? "start");
           attr("font-size", m.fontSize ?? 14);
+          attr("font-weight", m.fontWeight);
+          attr("font-family", m.fontFamily);
+          attr("transform", m.rotate ? `rotate(${m.rotate} ${m.x} ${m.y})` : undefined);
           if (node.textContent !== m.text) node.textContent = m.text;
         }
+        if (m.kind === "rect") attr("rx", m.rx);
         const open = m.kind === "line" || m.kind === "polyline";
         attr("fill", m.fill ?? (open ? "none" : "currentColor"));
         attr("stroke", m.stroke ?? (open ? "currentColor" : "none"));
         attr("stroke-width", m.strokeWidth);
+        attr("stroke-dasharray", m.dash);
+        attr("stroke-linecap", m.lineCap);
+        attr("stroke-linejoin", m.lineJoin);
+        attr("fill-opacity", m.fillOpacity);
+        attr("stroke-opacity", m.strokeOpacity);
         attr("opacity", m.opacity);
+        attr("class", m.className);
         attr("data-viz-group", m.group);
         attr("data-viz-label", m.label);
       }
@@ -329,14 +408,17 @@
       job?.abort();
       host.removeAttribute("aria-busy");
       active.delete(host);
-      view?.root.remove();
+      // A poster is the slide's build-time baseline: restore it rather than leaving an empty host.
+      if (view?.root.hasAttribute("data-cr-poster") && scenes) view.draw(scenes[0]);
+      else view?.root.remove();
       view = layouts = job = pending = frame = last = failure = undefined;
     }
     function resume() {
       leave();
       active.set(host, load);
-      view = painter();
-      host.append(view.root);
+      const poster = [...host.children].find(node => node.localName === "svg" && node.hasAttribute("data-cr-poster"));
+      view = painter(poster);
+      if (!poster) host.append(view.root);
       if (scenes) layouts = scenes;
       else return load(states);
     }

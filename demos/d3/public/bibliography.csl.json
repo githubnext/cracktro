@@ -1,0 +1,85 @@
+[
+  {
+    "DOI": "10.1109/tvcg.2011.185",
+    "URL": "https://idl.uw.edu/papers/d3",
+    "author": [
+      {
+        "family": "Bostock",
+        "given": "Michael"
+      },
+      {
+        "family": "Ogievetsky",
+        "given": "Vadim"
+      },
+      {
+        "family": "Heer",
+        "given": "Jeffrey"
+      }
+    ],
+    "container-title": "IEEE Transactions on Visualization and Computer Graphics",
+    "id": "d3-paper",
+    "issue": "12",
+    "issued": {
+      "date-parts": [
+        [
+          2011,
+          12
+        ]
+      ]
+    },
+    "page": "2301–2309",
+    "title": "D3: Data-Driven Documents",
+    "type": "article-journal",
+    "volume": "17"
+  },
+  {
+    "URL": "https://github.com/d3/d3-selection/tree/ec6aa4a8eaa7d52eeb7a085190ebccdfc12a14b1",
+    "archive": "GitHub",
+    "archive_location": "ec6aa4a8eaa7d52eeb7a085190ebccdfc12a14b1",
+    "author": [
+      {
+        "family": "Bostock",
+        "given": "Mike"
+      },
+      {
+        "literal": "D3 contributors"
+      }
+    ],
+    "id": "d3-selection",
+    "issued": {
+      "date-parts": [
+        [
+          2026,
+          11,
+          3
+        ]
+      ]
+    },
+    "title": "D3 selection",
+    "type": "software",
+    "version": "3.0.1"
+  },
+  {
+    "URL": "https://github.com/d3/d3/tree/db118c93a429e82b83f091dbaa18fd0a82c06130",
+    "archive": "GitHub",
+    "archive_location": "db118c93a429e82b83f091dbaa18fd0a82c06130",
+    "author": [
+      {
+        "literal": "D3 contributors"
+      }
+    ],
+    "id": "d3-project",
+    "issued": {
+      "date-parts": [
+        [
+          2026,
+          11,
+          3
+        ]
+      ]
+    },
+    "title": "D3.js",
+    "type": "software",
+    "version": "7.9.2"
+  }
+]

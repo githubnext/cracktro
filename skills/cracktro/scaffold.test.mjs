@@ -1778,6 +1778,26 @@ test("visualization bindings copy requested layouts but keep worker-only scripts
   assert.ok(existsSync(join(deck, "viz-field.js")) && existsSync(join(deck, "viz-contours.js")));
 });
 
+test("CracktroD3 is copied and loaded after viz.js only when deck code calls it", t => {
+  for (const prose of ["<html><title>CracktroD3.story</title></html>\nconst a = 1;", "// CracktroD3.story({ host })", 'h("p", {}, "CracktroD3.story")'])
+    assert.deepEqual(optionalModules(prose), [], prose);
+  for (const code of ["return { el, ...CracktroD3.story({ host, states, draw }) };", "CracktroD3?.compile(options)", "`${CracktroD3.compile(o)}`"])
+    assert.deepEqual(optionalModules(code), ["viz", "d3"], code);
+  assert.deepEqual(optionalModules("", ["d3"]), ["viz", "d3"]);
+  const dir = fixture(t), deck = join(dir, "talk");
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--minimal", ...args], { cwd: dir });
+  run();
+  writeFileSync(join(deck, "deck.js"), "// A later slide may try CracktroD3.story.");
+  run("--sync-scripts");
+  assert.ok(!existsSync(join(deck, "cracktro-d3.js")) && !existsSync(join(deck, "viz.js")));
+  writeFileSync(join(deck, "deck.js"), "CracktroDeck.slide({ id: 'q', build: ({ s }) => ({ ...CracktroD3.story({ host: s('svg'), states, draw }) }) });");
+  run("--sync-scripts");
+  for (const file of ["cracktro-d3.js", "cracktro-d3.d.ts", "viz.js", "viz-worker.js"])
+    assert.deepEqual(readFileSync(join(deck, file)), readFileSync(join(ENGINE_DIR, file)));
+  assert.ok(!existsSync(join(deck, "viz-plot.js")));
+  assert.match(readFileSync(join(deck, "index.html"), "utf8"), /runtime\.js[\s\S]*src="\.\/viz\.js"[\s\S]*src="\.\/cracktro-d3\.js"[\s\S]*deck\/title\.js/);
+});
+
 test("a shared visualization stages with its own worker dependencies, not the owner's other layouts", t => {
   const root = fixture(t), shared = join(root, "shared"), deck = join(root, "talk");
   for (const [dir, layout] of [[root, "deck: talk\nserve: .\nruntime: shared\nurl: https://example.org/talk/"], [shared, "deck: ."]]) {
@@ -1985,7 +2005,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
   const layouts = CracktroViz.engines.map(name => `viz-${name}`);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "variational", "physics2d", "kinetic", "3d", "cad", "voxels", "art-direction", "plot", "phase", ...layouts, "scenes", "shaders", "treemap", "diagram", "sketch", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "variational", "physics2d", "kinetic", "3d", "cad", "voxels", "art-direction", "plot", "phase", ...layouts, "d3", "scenes", "shaders", "treemap", "diagram", "sketch", "measurements", "repotown", "graph", "ontology", "checkpoint", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {

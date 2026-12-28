@@ -42,6 +42,7 @@ carries the point. Record the rungs you tried in the dossier `engines`.
 | Story job | Engine and call | What steps or the graph advance |
 |---|---|---|
 | Distribution, spread, density, uncertainty | `CracktroViz.story("plot", { el, host, states })` | bins → split → observations |
+| Keyed ranking, rescaling axis, line, stack or treemap written as D3 | [`CracktroD3.story({ el, host, states, draw })`](d3.md) | state; keyed marks morph, enter and exit |
 | Optimization path, iterates, trade-off front | `CracktroViz` `decision` (recorded iterates) or `dynamics` | iterate or seed |
 | Objective surface, posterior, potential | `CracktroViz` `field` contours; `math` curves | contour levels, overlay |
 | Equation or derivation | `CracktroDeck.math`, [`CracktroDeck.explain`](simulator-slides.md#showing-the-math-behind-a-live-number) | derivation step |
