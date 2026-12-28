@@ -3060,6 +3060,58 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(result.text, "select\n\nselect");
       assert.deepEqual(result.errors, []);
     });
+    await t.test("reading HTML matches live Monarch and ANSI runs without scripts or a worker at viewing time", async () => {
+      const p = await page("highlight/?motion=0", 1280, 720);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        deck.slides[deck.current()].reading = { blocks: [
+          { type: "code", language: "lean", text: "def x := 1\n\n-- <literal> & text" },
+          { type: "code", language: "lean", text: "\x1b[1;32mdef\x1b[0m" },
+        ] };
+        const inspect = root => [...root.querySelectorAll("pre code")].map(code => ({
+          text: code.textContent,
+          runs: [...code.querySelectorAll(".cr-ansi-fg")].map(span => {
+            const style = getComputedStyle(span);
+            return [span.dataset.crToken || "ansi", span.textContent, style.color, style.fontStyle, style.fontWeight];
+          }),
+        }));
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+        const dialog = document.querySelector("dialog.cr-shr");
+        dialog.querySelector('input[value="pdf"]').click();
+        const format = dialog.querySelector("#shr-format");
+        format.value = "reading";
+        format.dispatchEvent(new Event("change"));
+        const button = [...dialog.querySelectorAll("button")].find(b => b.textContent === "Download HTML");
+        let url;
+        document.addEventListener("click", e => {
+          if (e.target.download) {
+            e.preventDefault();
+            url = e.target.href;
+          }
+        });
+        button.click();
+        while (button.disabled) await new Promise(requestAnimationFrame);
+        if (!url) throw new Error(dialog.innerText);
+        dialog.close();
+        const frame = document.createElement("iframe");
+        const loaded = new Promise(resolve => { frame.onload = resolve; });
+        frame.src = url;
+        document.body.append(frame);
+        await loaded;
+        const doc = frame.contentDocument;
+        deck.setView("reading");
+        await deck.whenSettled();
+        const reader = document.querySelector(".cracktro-reader");
+        reader.dataset.palette = "light";
+        await Promise.all(reader.getAnimations({ subtree: true }).map(animation => animation.finished));
+        return { live: inspect(reader), exported: inspect(doc), scripts: doc.scripts.length, errors };
+      });
+      assert.deepEqual(result.errors, []);
+      assert.equal(result.scripts, 0);
+      assert.deepEqual(result.live.map(b => b.text), ["def x := 1\n\n-- <literal> & text", "def"]);
+      assert.deepEqual(result.live.flatMap(b => b.runs.map(r => r[0])), ["keyword.lean", "operator.lean", "number.lean", "comment.lean", "ansi"]);
+      assert.deepEqual(result.exported, result.live);
+    });
     await t.test("blocked workers leave even local grammars plain; a later worker can retry", async () => {
       const p = await page("highlight/?motion=0", 1280, 720);
       const result = await p.evaluate(async () => {

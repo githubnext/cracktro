@@ -71,6 +71,32 @@ CracktroDeck.evidence({ kind: "code", language: "claims", title: "Claim",
   assert.match(updated, /#L2-L2/);
 });
 
+test("repin changes only parsed fields, not identical-looking code in standalone or nested excerpts",
+  { skip: process.platform === "win32" && "stub uses POSIX sh" }, t => {
+  const f = fixture(t);
+  const file = join(f.root, "public", "talk", "deck.js");
+  const line = "const link = { href: 'docs', first: 7, mark: [7] };";
+  const excerpt = (n, href) => `{ kind: "code", title: "Link", language: "js",
+    lines: [${JSON.stringify(line)}], /* first: 42 */ "first": ${n}, mark: [${n}], 'href': "${href}" }`;
+  const deck = (n, href, issueLine) => `CracktroDeck.evidence(${excerpt(n, href)});
+CracktroDeck.evidence({ kind: "issue", title: "Issue", source: ${excerpt(n, href)},
+  lines: ["first: 9, mark: [9]"], first: ${issueLine}, mark: [${issueLine}], href: "https://github.com/example/project/issues/1" });`;
+  writeFileSync(file, deck(1, f.href, 1));
+  writeFileSync(join(f.root, "source.md"), `Intro\n${line}\n`);
+  f.git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-am", "move");
+  const href = `https://github.com/example/project/blob/${f.git("rev-parse", "HEAD")}/source.md?plain=1#L2-L2`;
+  writeFileSync(join(f.root, "gh"), `#!/bin/sh
+printf '%s\\n' Intro More 'first: 9, mark: [9]'
+`, { mode: 0o755 });
+  f.env.PATH = `${f.root}:${f.env.PATH}`;
+  const result = f.run("repin", "HEAD", "--json");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).map(r => r.status), ["repinned", "repinned"]);
+  assert.equal(readFileSync(file, "utf8"), deck(2, href, 3));
+  const check = f.run("check");
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+});
+
 test("evidence reports a dynamic run without losing other checks or misclassifying snapshots", t => {
   const f = fixture(t);
   const deck = join(f.root, "public", "talk", "deck.js");

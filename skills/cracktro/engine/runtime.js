@@ -539,14 +539,15 @@
   }
   // Render verbatim text immediately. Only the contents of these spans change when
   // Monarch arrives, preserving line identity, focus, marks and the reader's newlines.
-  function codeLines(src, language) {
+  /** @param {Promise<void>[]} [pending] */
+  function codeLines(src, language, pending) {
     if (language == null) return ansiParse(src).map(ansiRuns);
     const id = languageId(language);
     const text = Array.isArray(src) ? src.join("\n") : src;
     if (text.includes("\x1b")) return ansiParse(text).map(ansiRuns);
     const lines = text.split(/\r?\n/);
     const targets = lines.map(line => h("span", { "data-cr-language": id, "data-i18n-ignore": "" }, line));
-    tokenizeSource(id, lines).then(result => {
+    const painted = tokenizeSource(id, lines).then(result => {
       result.forEach((runs, i) => {
         targets[i].replaceChildren(...runs.map(({ text, token }) => {
           if (!token) return text;
@@ -557,6 +558,7 @@
         }));
       });
     }).catch(error => console.warn(`CracktroDeck: showing plain text; cannot highlight ${id}`, error));
+    pending?.push(painted);
     return targets.map((target, i) => lines[i] ? [target] : []);
   }
   /** @param {string | readonly string[]} src @param {CracktroDeck.AnsiOptions} [options] */
@@ -4950,6 +4952,18 @@
   if (motionOff) paintMotionCss();
 
   // ---------- runtime styles ----------
+  const ansiRunCss = `
+    :where(.cr-ansi-fg) { color: var(--f); }
+    :where(.cr-ansi-bg) { background: var(--b); }
+    :where(.cr-ansi-b) { font-weight: 700; }
+    :where(.cr-ansi-d) { opacity: .6; }
+    :where(.cr-ansi-i) { font-style: italic; }
+    :where(.cr-ansi-u) { text-decoration: underline; }
+    :where(.cr-ansi-s) { text-decoration: line-through; }
+    :where(.cr-ansi-u.cr-ansi-s) { text-decoration: underline line-through; }`;
+  const lightAnsiPalette = `--cr-ansi-0: #24292f; --cr-ansi-1: #cf222e; --cr-ansi-2: #116329; --cr-ansi-3: #4d2d00; --cr-ansi-4: #0969da;
+    --cr-ansi-5: #8250df; --cr-ansi-6: #1b7c83; --cr-ansi-7: #57606a; --cr-ansi-8: #57606a; --cr-ansi-9: #a40e26; --cr-ansi-10: #1a7f37; --cr-ansi-11: #633c01;
+    --cr-ansi-12: #0550ae; --cr-ansi-13: #6639ba; --cr-ansi-14: #1b7c83; --cr-ansi-15: #24292f; --cr-ansi-fgd: var(--read-fg); --cr-ansi-bgd: var(--read-bg);`;
   const runtimeCss = (W, H) => chromeSelector(`
     .cr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .cr-compare { display: grid; grid-template-columns: repeat(var(--cr-compare-count), minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
@@ -4986,14 +5000,7 @@
     :where(.cr-ansi-l) { display: block; padding: 0 1.4ch; white-space: pre; border-left: 6px solid transparent; }
     :where(mark.cr-ansi-l) { background: #4493f829; border-left-color: #4493f8; color: inherit; }
     :where(.cr-ansi-n) { display: inline-block; min-width: 3ch; margin-right: 1.5ch; text-align: right; color: #6e7681; user-select: none; }
-    :where(.cr-ansi-fg) { color: var(--f); }
-    :where(.cr-ansi-bg) { background: var(--b); }
-    :where(.cr-ansi-b) { font-weight: 700; }
-    :where(.cr-ansi-d) { opacity: .6; }
-    :where(.cr-ansi-i) { font-style: italic; }
-    :where(.cr-ansi-u) { text-decoration: underline; }
-    :where(.cr-ansi-s) { text-decoration: line-through; }
-    :where(.cr-ansi-u.cr-ansi-s) { text-decoration: underline line-through; }
+    ${ansiRunCss}
     /* definition(): a dictionary entry; headword, pronunciation and part of speech, numbered senses, origin and cross-references */
     :where(.cr-def) { --cr-def-ac: color-mix(in srgb, var(--ac, #79c0ff) 72%, currentColor); display: grid; align-content: center; padding: 80px 220px; }
     :where(.cr-def-entry) { display: grid; gap: 34px; max-width: 1480px; }
@@ -5097,9 +5104,7 @@
   .ct-a11y-state { margin-inline-start: .5em; padding: .1em .3em; border: 1px solid; border-radius: .25em; }
   .cracktro-reader pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75em; border: 1px solid; }
   /* ANSI colours an agent wrote into a code block, tuned for the light reading palette */
-  .cracktro-reader:not([data-palette="dark"]) { --cr-ansi-0: #24292f; --cr-ansi-1: #cf222e; --cr-ansi-2: #116329; --cr-ansi-3: #4d2d00; --cr-ansi-4: #0969da;
-    --cr-ansi-5: #8250df; --cr-ansi-6: #1b7c83; --cr-ansi-7: #57606a; --cr-ansi-8: #57606a; --cr-ansi-9: #a40e26; --cr-ansi-10: #1a7f37; --cr-ansi-11: #633c01;
-    --cr-ansi-12: #0550ae; --cr-ansi-13: #6639ba; --cr-ansi-14: #1b7c83; --cr-ansi-15: #24292f; --cr-ansi-fgd: var(--read-fg); --cr-ansi-bgd: var(--read-bg); }
+  .cracktro-reader:not([data-palette="dark"]) { ${lightAnsiPalette} }
   .cracktro-reader[data-palette="dark"] { --cr-ansi-fgd: var(--read-fg); --cr-ansi-bgd: var(--read-bg); }
   .cracktro-reader table { table-layout: fixed; inline-size: 100%; border-collapse: collapse; }
   .cracktro-reader caption { text-align: start; font-weight: 700; }
@@ -13730,7 +13735,7 @@
       shrPdfBtn.hidden = !pdf;
       shrFormatRow.hidden = !pdf;
       shrPdfBtn.textContent = reading ? "Download HTML" : "Download PDF";
-      shrPdfProg.hidden = !pdf || !pdfRun;
+      shrPdfProg.hidden = !pdf || reading || !pdfRun;
       shrVidOut.hidden = !vid || !vidOut || !!vidRun;
       // a result or error line belongs to the tab that wrote it
       const mode = pdf ? "pdf" : vid ? "video" : "";
@@ -14221,23 +14226,14 @@
         dbgExport("pdf export failed after %d ms: %s", Math.round(performance.now() - t0), e?.name || typeof e);
         pdfSay(e?.name === "SecurityError" ? "This browser will not read back rendered slides; try Chrome, Edge or Firefox." : `PDF export failed: ${e?.message || e}`, true);
       };
-      if (format === "reading") {
-        try {
-          const name = `${pdfStem()}.html`;
-          downloadDocument(readingDocument(pick.order), name);
-          pdfSay(`Downloaded ${name}.`);
-        } catch (e) {
-          failed(e);
-        }
-        return;
-      }
       const run = (pdfRun = { cancelled: false }),
         order = pick.order,
-        name = `${pdfStem()}${format === "slides" ? "" : ` - ${format}`}.pdf`,
+        reading = format === "reading",
+        name = reading ? `${pdfStem()}.html` : `${pdfStem()}${format === "slides" ? "" : ` - ${format}`}.pdf`,
         back = cur,
-        loud = config.sound && !sfx.muted,
+        loud = !reading && config.sound && !sfx.muted,
         // one page canvas for the whole run: WebKit frees canvas memory lazily and fails a long deck otherwise
-        out = h("canvas", { width: W, height: H });
+        out = reading ? null : h("canvas", { width: W, height: H });
       const say = pdfSay;
       const bar = f => {
         shrPdfBar.style.width = `${(f * 100).toFixed(1)}%`;
@@ -14245,11 +14241,19 @@
       };
       shrPdfBtn.disabled = true;
       shrFormat.disabled = true;
-      shrPdfProg.hidden = false;
-      bar(0);
-      say("Loading the PDF generator…");
-      dbgExport("pdf export: %d slides, from slide %d", order.length, back);
       try {
+        if (reading) {
+          say("Preparing the reading document…");
+          const blob = await readingDocument(order);
+          if (run.cancelled) return;
+          downloadDocument(blob, name);
+          say(`Downloaded ${name}.`);
+          return;
+        }
+        shrPdfProg.hidden = false;
+        bar(0);
+        say("Loading the PDF generator…");
+        dbgExport("pdf export: %d slides, from slide %d", order.length, back);
         const lib = await loadSlideRenderer();
         const spatial = format === "slides" ? null : await spatialBook();
         say("Loading PDF fonts…");
@@ -14336,7 +14340,7 @@
       } catch (e) {
         failed(e);
       } finally {
-        out.width = out.height = 0;
+        if (out) out.width = out.height = 0;
         pdfStill = false;
         if (pdfBusy) {
           pdfBusy = false;
@@ -15501,10 +15505,11 @@
       go(n);
       readTitle.focus();
     }
-    /** @param {CracktroDeck.ReadingBlock} block */
-    function readBlock(block) {
+    /** @param {CracktroDeck.ReadingBlock} block
+     * @param {Promise<void>[]} [pending] */
+    function readBlock(block, pending) {
       if (block.type === "text") return h("p", {}, block.text);
-      if (block.type === "code") return h("pre", {}, h("code", {}, codeLines(block.text, block.language).flatMap((runs, i) => i ? ["\n", ...runs] : runs)));
+      if (block.type === "code") return h("pre", {}, h("code", {}, codeLines(block.text, block.language, pending).flatMap((runs, i) => i ? ["\n", ...runs] : runs)));
       if (block.type === "table")
         return h("table", {},
           h("caption", {}, block.caption),
@@ -15522,12 +15527,14 @@
         needsDetail: meta?.needsDetail,
       };
     }
-    function readingDocument(order) {
+    async function readingDocument(order) {
+      const pending = [];
       const doc = document.implementation.createHTMLDocument(document.title);
       doc.documentElement.lang = document.documentElement.lang || "en";
       doc.head.prepend(h("meta", { charset: "utf-8" }), h("meta", { name: "viewport", content: "width=device-width, initial-scale=1" }));
       doc.head.append(h("style", {}, `body{max-width:70ch;margin:auto;padding:1em;font:1.15rem/1.6 system-ui;overflow-wrap:anywhere}
-        article{break-before:page}pre{white-space:pre-wrap}table{border-collapse:collapse}td,th{border:1px solid;padding:.4em}`));
+        article{break-before:page}pre{white-space:pre-wrap}table{border-collapse:collapse}td,th{border:1px solid;padding:.4em}
+        :root { --read-fg: #161616; --read-bg: #fff; ${lightAnsiPalette} } ${ansiRunCss}`));
       const main = h("main", {}, h("h1", {}, document.title));
       for (const n of order) {
         const s = materialize(n);
@@ -15538,7 +15545,7 @@
         const { summary, blocks, captions, needsDetail } = readingContent(s);
         const steps = authoredSteps(s.id);
         const article = h("article", { id: s.id }, h("h2", {}, readHeading(s)),
-          summary && h("p", {}, summary), blocks.map(readBlock),
+          summary && h("p", {}, summary), blocks.map(block => readBlock(block, pending)),
           steps?.length ? h("ol", {}, steps.map(text => h("li", {}, text))) : null,
           captions.length ? h("section", {}, h("h3", {}, "Captions"), captions.map(text => h("p", {}, text))) : null);
         if (isBibliography(n)) {
@@ -15553,6 +15560,7 @@
         main.append(article);
       }
       doc.body.append(main);
+      await Promise.all(pending);
       return new Blob([new XMLSerializer().serializeToString(doc)], { type: "text/html;charset=utf-8" });
     }
     function readConcepts(n) {
@@ -15600,7 +15608,7 @@
       readTitle.textContent = readHeading(s);
       readBlocks.replaceChildren(
         ...(summary ? [h("p", {}, summary)] : []),
-        ...blocks.map(readBlock),
+        ...blocks.map(block => readBlock(block)),
         ...(!isBibliography(n) && n !== autoOntology && !blocks.length && (needsDetail || (!summary && !captions.length)) ? [h("p", {}, "A full reading version is not available for this slide.")] : []),
         ...readConcepts(n),
         ...(isBibliography(n) ? [bibliographyIndex()] : []),

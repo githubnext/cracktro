@@ -191,7 +191,8 @@ function compile(id, grammar) {
       else runs.push({ text, token });
       pos += text.length;
     }
-    while (pos < line.length) {
+    // Monarch evaluates a blank line once, e.g. /^$/ can close a block.
+    do {
       const state = stack.at(-1), rest = line.slice(pos), before = pos;
       let match;
       for (const rule of rules(Object.hasOwn(tokenizer, state) ? state : state.split(".")[0])) {
@@ -205,10 +206,10 @@ function compile(id, grammar) {
         } else emit(match[0], rule.action, match, rule.next);
         break;
       }
-      if (!match) emit(rest[0], fallback, [rest[0]]);
+      if (!match && rest) emit(rest[0], fallback, [rest[0]]);
       if (pos !== before) retries = 0;
       else if (++retries > 32) throw new Error(`Monarch rule made no progress in ${id}`);
-    }
+    } while (pos < line.length);
     return runs;
   }
   rules(start);

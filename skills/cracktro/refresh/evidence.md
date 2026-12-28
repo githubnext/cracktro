@@ -113,8 +113,9 @@ node "$SKILL_DIR/refresh/evidence.mjs" repin origin/main   # or any ref / SHA
 node "$SKILL_DIR/refresh/evidence.mjs"                     # confirm all ok
 ```
 
-- Finds each excerpt verbatim at the new commit, shifts `first` and `mark`, and rewrites `href` in `deck.js` and the
-  layout `tests` file. Snapshots are untouched.
+- Finds each excerpt verbatim at the new commit, shifts `first` and `mark`, and updates the file `href` and
+  matching links in the layout `tests` file. It updates nested `source` fields independently and never
+  rewrites property names or values inside quoted `lines`. Snapshots are untouched.
 - Any failure → exits nonzero writing nothing; resolve and rerun.
 - A source retrieval failure is `unverifiable`, not `missing`; restore access and retry.
 - `stale`: lines changed upstream; update `lines`/`mark`/`note` (step 2.2) and repin. `missing`: file renamed or

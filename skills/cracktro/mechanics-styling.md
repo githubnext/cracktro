@@ -58,7 +58,11 @@ CracktroDeck.registerGrammar("routing", {
 const route = CracktroDeck.snippet("send 42 via queue", { language: "routing" });
 ```
 
-Monarch state carries across lines, not across listings. Spans expose
+Monarch state carries across lines, not across listings. An empty line runs
+the rules once, so `^$` can open or close a state without emitting text.
+The static reading HTML export waits for highlighting and includes the
+light palette and styled runs. It needs no scripts or network to view.
+Spans expose
 `data-cr-token` (e.g. `keyword.routing`); use standard token families like
 `keyword`, `string`, `number`, `type`, `operator` and `comment` for the
 theme palette. Custom token names can be styled with scoped CSS.
