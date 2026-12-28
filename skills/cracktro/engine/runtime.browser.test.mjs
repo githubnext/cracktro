@@ -285,7 +285,6 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   const workerScripts = new Map([
     ["/syntax-worker.js", readFileSync(new URL("./syntax-worker.js", import.meta.url), "utf8")
       .replace(/https:\/\/raw\.githubusercontent\.com\/microsoft\/monaco-editor\/\w+\/src\/languages\/definitions/, "/definitions")],
-    ["/monarch-vendor.js", readFileSync(new URL("./monarch-vendor.js", import.meta.url), "utf8")],
     ["/slide-worker.js", readFileSync(new URL("./slide-worker.js", import.meta.url), "utf8")],
     ["/workers/traffic.js", `
       let t, previous;

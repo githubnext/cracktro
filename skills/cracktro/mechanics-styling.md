@@ -23,16 +23,19 @@ const query = CracktroDeck.snippet([
 
 - Use `javascript` (`js`, `mjs`, `cjs`), `typescript` (`ts`), `python` (`py`),
   `sql`, `kql` (`kusto`) or `lean` (`lean4`). IDs are case-insensitive.
-- On first use a shared Web Worker loads Monaco's Monarch lexer and fetches the requested
+- On first use a shared Web Worker fetches the requested
   [language definition](https://github.com/microsoft/monaco-editor/tree/main/src/languages/definitions)
   from `raw.githubusercontent.com` at the revision pinned in `engine/syntax-worker.js`.
   JavaScript shares TypeScript's tokenizer. KQL and Lean aren't in that directory;
   their grammars ship locally. Only the language ID goes into the URL, never the
   excerpt. The worker parses, compiles and tokenizes; the page renders text spans.
   Serve the deck over HTTP(S) and allow same-origin module workers.
-- Other Monaco directory IDs (e.g. `rust`, `go`, `yaml`) work when `<id>/<id>.ts`
-  exports a literal `language` object. Cracktro parses data, not executable
-  TypeScript. Computed definitions and embedded-language services aren't loaded.
+- Cracktro implements a small, dependency-free subset of Monarch, not the editor.
+  Use ordered regex rules, `include`, named regexes and word lists, `cases`,
+  capture-group actions, `@brackets` and state transitions (`next`, `@push`,
+  `@pop`, `@popall`). Other Monaco IDs (e.g. `rust`, `go`, `yaml`) work when
+  `<id>/<id>.ts` exports a literal `language` object using supported rules.
+  Computed TypeScript definitions and embedded languages aren't supported.
   On failure the source stays readable and the console explains why.
   Wait for `CracktroDeck.deck().whenSettled()` before captures.
 - For an offline or custom language, register a reviewed

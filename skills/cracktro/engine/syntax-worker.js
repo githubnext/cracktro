@@ -1,5 +1,3 @@
-import { compile, MonarchTokenizer, parseExpressionAt } from "./monarch-vendor.js";
-
 // Only data crosses the network. Never import a remote module or run its TypeScript.
 const definitions = "https://raw.githubusercontent.com/microsoft/monaco-editor/0418f2436ebd5e7af507e42d78d060091d3d8b80/src/languages/definitions";
 const downloads = new Map();
@@ -7,20 +5,57 @@ const downloads = new Map();
 function languageLiteral(source, tsLanguage) {
   const start = /^export\s+const\s+language\s*(?::\s*languages\.IMonarchLanguage\s*)?=\s*(?:<languages\.IMonarchLanguage>\s*)?(?=\{)/m.exec(source);
   if (!start) throw new Error("Expected a literal Monaco language export");
-  const read = node => {
-    if (node.type === "Literal") return node.value;
-    if (node.type === "ArrayExpression") return node.elements.map(read);
-    if (node.type === "ObjectExpression") return Object.fromEntries(node.properties.map(p => {
-      if (p.type !== "Property" || p.computed || p.shorthand || p.method || p.kind !== "init")
-        throw new Error("Expected a literal grammar property");
-      return [p.key.name ?? p.key.value, read(p.value)];
-    }));
-    // The JavaScript definition reuses TypeScript's tokenizer, operators and regexes.
-    if (tsLanguage && node.type === "MemberExpression" && !node.computed && node.object.name === "tsLanguage" &&
-        Object.hasOwn(tsLanguage, node.property.name)) return tsLanguage[node.property.name];
-    throw new Error(`Unsupported expression in Monaco language: ${node.type}`);
+  let pos = start.index + start[0].length;
+  const take = pattern => {
+    const match = pattern.exec(source.slice(pos));
+    if (match) pos += match[0].length;
+    return match;
   };
-  return read(parseExpressionAt(source, start.index + start[0].length, { ecmaVersion: "latest" }));
+  const skip = () => take(/^(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/);
+  const fail = () => { throw new Error(`Unsupported expression in Monaco language at offset ${pos}`); };
+  const string = () => {
+    const quoted = take(/^(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/);
+    if (!quoted) fail();
+    return quoted[0].slice(1, -1).replace(/\\(u[\da-f]{4}|x[\da-f]{2}|.)/gi, (_, e) =>
+      e.length > 1 ? String.fromCharCode(parseInt(e.slice(1), 16)) :
+        ({ n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", 0: "\0" })[e] ?? e);
+  };
+  function read() {
+    skip();
+    const c = source[pos];
+    if (c === "'" || c === '"') return string();
+    if (c === "[" || c === "{") {
+      const array = c === "[", close = array ? "]" : "}", result = array ? [] : Object.create(null);
+      pos++;
+      for (skip(); source[pos] !== close; skip()) {
+        if (array) result.push(read());
+        else {
+          const key = take(/^[\w$]+/)?.[0] ?? string();
+          skip();
+          if (source[pos++] !== ":") fail();
+          result[key] = read();
+        }
+        skip();
+        if (source[pos] === ",") pos++;
+        else if (source[pos] !== close) fail();
+      }
+      pos++;
+      return result;
+    }
+    // A slash inside a character class does not end a regex literal.
+    const regex = take(/^\/((?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\[\n])+)\/([a-z]*)/);
+    if (regex) return new RegExp(regex[1], regex[2]);
+    const scalar = take(/^(?:true|false|null|-?\d+(?:\.\d+)?)/);
+    if (scalar) return JSON.parse(scalar[0]);
+    // JavaScript reuses TypeScript's tokenizer, operators and regexes.
+    const ref = take(/^tsLanguage\.(\w+)/);
+    if (ref && tsLanguage && Object.hasOwn(tsLanguage, ref[1])) return tsLanguage[ref[1]];
+    fail();
+  }
+  const grammar = read();
+  skip();
+  if (pos < source.length && source[pos] !== ";") fail();
+  return grammar;
 }
 
 function download(id) {
@@ -72,28 +107,120 @@ const lean = {
   },
 };
 
+// Small Monarch subset for source listings. Compile rules once, not once per line.
+function compile(id, grammar) {
+  const { tokenizer, defaultToken = "source", tokenPostfix = `.${id}`, ignoreCase, unicode } = grammar;
+  const start = grammar.start ?? Object.keys(tokenizer)[0];
+  const fold = word => ignoreCase ? word.toLowerCase() : word;
+  const brackets = new Map();
+  for (const pair of grammar.brackets ?? [
+    ["{", "}", "delimiter.curly"], ["[", "]", "delimiter.square"],
+    ["(", ")", "delimiter.parenthesis"], ["<", ">", "delimiter.angle"],
+  ]) {
+    const [open, close, token] = Array.isArray(pair) ? pair : [pair.open, pair.close, pair.token];
+    brackets.set(open, token);
+    brackets.set(close, token);
+  }
+  function expand(pattern, path = []) {
+    const source = pattern instanceof RegExp ? pattern.source : pattern;
+    if (typeof source !== "string") throw new Error(`Expected a regex in ${id}: ${path.join(" -> ")}`);
+    return source.replace(/@@|@(\w+)/g, (_, name) => {
+      if (!name) return "@";
+      if (path.includes(name)) throw new Error(`Recursive Monarch pattern: ${name}`);
+      return `(?:${expand(grammar[name], [...path, name])})`;
+    });
+  }
+  function guard(key) {
+    if (key === "@default") return () => true;
+    if (key === "@eos") return (_, m) => m[0].length === m.input.length;
+    if (key.startsWith("@")) {
+      const list = grammar[key.slice(1)];
+      if (!Array.isArray(list)) throw new Error(`Expected a Monarch word list: ${key}`);
+      const words = new Set(list.map(fold));
+      return text => words.has(fold(text));
+    }
+    const equality = /^\$(\d+)==\$S(\d+)$/.exec(key);
+    if (equality) return (_, m, state) => m[equality[1]] === state.split(".")[+equality[2] - 1];
+    const pattern = new RegExp(`^(?:${key})$`, ignoreCase ? "i" : "");
+    return text => pattern.test(text);
+  }
+  function action(spec) {
+    if (typeof spec === "string") return { token: spec };
+    if (Array.isArray(spec)) return spec.map(action);
+    if (spec.cases) return { cases: Object.entries(spec.cases).map(([key, value]) => [guard(key), action(value)]) };
+    if (typeof spec.token !== "string" || spec.nextEmbedded || spec.goBack)
+      throw new Error(`Unsupported Monarch action in ${id}`);
+    return spec;
+  }
+  const states = new Map();
+  function rules(name, path = []) {
+    if (states.has(name)) return states.get(name);
+    if (!Array.isArray(tokenizer[name]) || path.includes(name)) throw new Error(`Invalid Monarch state: ${name}`);
+    const list = tokenizer[name].flatMap(rule => {
+      if (rule.include) return rules(rule.include.replace(/^@/, ""), [...path, name]);
+      const [pattern, spec, next] = Array.isArray(rule) ? rule : [rule.regex, rule.action];
+      const flags = (ignoreCase || pattern.ignoreCase ? "i" : "") + (unicode || pattern.unicode ? "u" : "");
+      const source = expand(pattern);
+      return { regex: new RegExp(`^(?:${source})`, flags), bol: source.startsWith("^"), action: action(spec), next };
+    });
+    states.set(name, list);
+    return list;
+  }
+  const fallback = { token: defaultToken };
+  function tokenizeLine(line, stack) {
+    const runs = [];
+    let pos = 0, retries = 0;
+    function emit(text, spec, match, next) {
+      const state = stack.at(-1);
+      const substitute = value => value.replace(/\$(\d+)/g, (_, n) => match[n] ?? "");
+      while (spec.cases) spec = spec.cases.find(([test]) => test(text, match, state))?.[1] ?? fallback;
+      next ??= spec.next;
+      if (next === "@popall") stack.length = 1;
+      else if (next === "@pop") { if (stack.length > 1) stack.pop(); }
+      else if (next === "@push") stack.push(state);
+      else if (next) stack.push(substitute(next.replace(/^@/, "")));
+      if (spec.switchTo) stack[stack.length - 1] = substitute(spec.switchTo.replace(/^@/, ""));
+      if (!text) return;
+      if (spec.token === "@rematch") {
+        if (text !== match[0]) throw new Error(`Cannot rematch a partial capture in ${id}`);
+        return;
+      }
+      const kind = spec.token === "@brackets" ? brackets.get(text) ?? defaultToken : substitute(spec.token);
+      const token = kind ? kind + tokenPostfix : "";
+      if (runs.at(-1)?.token === token) runs.at(-1).text += text;
+      else runs.push({ text, token });
+      pos += text.length;
+    }
+    while (pos < line.length) {
+      const state = stack.at(-1), rest = line.slice(pos), before = pos;
+      let match;
+      for (const rule of rules(Object.hasOwn(tokenizer, state) ? state : state.split(".")[0])) {
+        if (rule.bol && pos) continue;
+        match = rule.regex.exec(rest);
+        if (!match) continue;
+        if (Array.isArray(rule.action)) {
+          if (match.length !== rule.action.length + 1 || match.slice(1).join("") !== match[0])
+            throw new Error(`Monarch captures must cover the match in ${id}`);
+          rule.action.forEach((part, i) => emit(match[i + 1], part, match));
+        } else emit(match[0], rule.action, match, rule.next);
+        break;
+      }
+      if (!match) emit(rest[0], fallback, [rest[0]]);
+      if (pos !== before) retries = 0;
+      else if (++retries > 32) throw new Error(`Monarch rule made no progress in ${id}`);
+    }
+    return runs;
+  }
+  rules(start);
+  return lines => {
+    const stack = [start];
+    return lines.map(line => tokenizeLine(line, stack));
+  };
+}
+
 export async function loadGrammar(id, custom) {
   if (typeof id !== "string" || !/^[a-z][a-z0-9_-]*$/.test(id)) throw new Error("Invalid language ID");
-  const grammar = custom ?? (id === "kql" ? kql : id === "lean" ? lean : await download(id));
-  // Monarch annotates its input during compilation. Do not mutate shared definitions.
-  const lexer = compile(id, structuredClone(grammar));
-  const languages = {
-    getLanguageIdByLanguageName: () => null, getLanguageIdByMimeType: () => null, isRegisteredLanguageId: () => false,
-  };
-  const tokenizer = new MonarchTokenizer(languages, null, id, lexer, {
-    getValue: () => 20000,
-    onDidChangeConfiguration: () => ({ dispose() {} }),
-  });
-  return lines => {
-    let state = tokenizer.getInitialState();
-    return lines.map(line => {
-      const result = tokenizer.tokenize(line, true, state);
-      state = result.endState;
-      return result.tokens.map(({ offset, type }, i, tokens) => ({
-        text: line.slice(offset, tokens[i + 1]?.offset), token: type,
-      }));
-    });
-  };
+  return compile(id, custom ?? (id === "kql" ? kql : id === "lean" ? lean : await download(id)));
 }
 
 if (typeof self !== "undefined" && typeof document === "undefined") {

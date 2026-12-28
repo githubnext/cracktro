@@ -813,7 +813,7 @@ declare namespace CracktroDeck {
     schedule(events: SynthEvent[], t: number): void;
   }
 
-  /** Monaco IMonarchLanguage data. Named attributes may hold word lists or regular expressions. */
+  /** Monarch subset for listings: regex rules, includes, cases, groups and state transitions. Named attributes may hold word lists or regular expressions. */
   interface MonarchGrammar {
     tokenizer: Record<string, readonly unknown[]>;
     defaultToken?: string;
