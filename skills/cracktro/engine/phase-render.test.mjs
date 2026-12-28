@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 import "./phase-render.js";
 
-const { Scene } = createRequire(import.meta.url)("./cracktro3d.js");
+import { Scene } from "./cracktro3d.js";
+import art from "./art-direction.js";
 const R = globalThis.CracktroDynamics.render;
 const trace = { id: "orbit", kind: "continuous", samples: Array.from({ length: 5 }, (_, i) =>
   ({ t: i, x: [i, i*i, -1], y: [i, i*i] })) };
@@ -180,7 +180,7 @@ test("aggregate keys support fan-in and fan-out and reject contradictory corresp
 });
 
 test("binding uses art tokens and the existing graph for forward, back and native endpoints", t => {
-  globalThis.CracktroArt = createRequire(import.meta.url)("./art-direction.js");
+  globalThis.CracktroArt = art;
   t.after(() => { delete globalThis.CracktroArt; });
   const host = { dataset: {} }, calls = [];
   const family = "data-topographic";

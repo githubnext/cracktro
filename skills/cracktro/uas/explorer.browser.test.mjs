@@ -15,8 +15,8 @@ const FILES = new Map([
   ["/fan.jsonl", file("./recordings/synthetic-fan-out.jsonl")],
 ]);
 const HTML = `<!doctype html><meta charset="utf-8"><div id="host" style="width:1400px;height:800px"></div>
-<script>window.requestAnimationFrame = () => 1; window.cancelAnimationFrame = () => {};</script>
-<script src="/sim.js"></script><script src="/uas.js"></script><script src="/uas-explorer.js"></script><script src="/uas-modules.js"></script>`;
+<script type="module">window.requestAnimationFrame = () => 1; window.cancelAnimationFrame = () => {};</script>
+<script type="module" src="/sim.js"></script><script type="module" src="/uas.js"></script><script type="module" src="/uas-explorer.js"></script><script type="module" src="/uas-modules.js"></script>`;
 
 const chrome = findChrome();
 test("the explorer paints without animation frames, hides configured controls, opens details on demand, goes full screen, and a slide restores its captured link", {
@@ -24,8 +24,9 @@ test("the explorer paints without animation frames, hides configured controls, o
   timeout: 60000,
 }, async () => {
   const server = createServer((req, res) => {
-    const body = FILES.get(String(req.url));
-    res.setHeader("Content-Type", body ? (String(req.url).endsWith(".js") ? "text/javascript" : "text/plain") : "text/html");
+    const path = new URL(req.url, "http://localhost").pathname;
+    const body = FILES.get(path);
+    res.setHeader("Content-Type", body ? (path.endsWith(".js") ? "text/javascript" : "text/plain") : "text/html");
     res.end(body ?? HTML);
   });
   await new Promise(done => server.listen(0, "127.0.0.1", () => done(undefined)));

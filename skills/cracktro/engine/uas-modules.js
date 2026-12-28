@@ -1,15 +1,12 @@
 // Built-in UAS explorer modules: composable timeline tracks and the views that consume the shared replay state.
 // Every module is registered through CracktroUASExplorer.register(); none is known to the explorer core or the
 // replay engine, so a new module is one more register() call (see ../uas-explorer-modules.md, "Writing a module").
-// Load order: sim.js, uas.js, uas-explorer.js, then this file. Node: require("./uas-modules.js").
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroUASModules = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+// Load order: sim.js, uas.js, uas-explorer.js, then this file. Node: import "./uas-modules.js".
+import X from "./uas-explorer.js";
+
+const CracktroUASModules = (function (root) {
   "use strict";
   /** @type {any} */
-  const X = typeof module === "object" && module.exports ? require("./uas-explorer.js") : root.CracktroUASExplorer;
   if (!X) throw new Error("engine/uas-modules.js needs engine/uas-explorer.js (window.CracktroUASExplorer) loaded first");
   const { fmt, clamp, scale, shape, detailed, playhead, prov, ref, itemRef, treemap, packRows, PALETTE } = X;
   // Rendering builds DOM nodes, never markup: E (HTML) and S (SVG) describe nodes, fill() creates them in the pane.
@@ -1169,4 +1166,7 @@
   }
   registerAll();
   return { TRACKS, VIEWS, track, view, registerAll, helpers: { barList, stack, tiles, item, glyphAt, missingAt, svgEl, axis, binBars } };
-});
+})(globalThis);
+
+globalThis.CracktroUASModules = CracktroUASModules;
+export default CracktroUASModules;

@@ -126,7 +126,7 @@ CracktroDeck.slide({
 - `embed: true` returns a bare `div`; forward its `enter`, `leave`, `destroy` hooks.
 - `formatValue(value, node)`, `valueLabel`, `leafLabel` customize status and tooltip (e.g. bytes, "Go file bytes", "Go files").
 - Viewer methods: `focus(id)` (`null` = Forest), `up()`, `home()`, `back()`, `forward()`, `fit()`, `zoom(factor)`, `find(query, limit = 50)` (normalized nodes with `data`), `fullscreen(boolean)`, `isFullscreen()`, `current()`, `camera()` (copy of `{ x, y, k }`), `stats()` (`{ nodes, drawn }`), `cancel()` (settle motion), `destroy()`. `model` (`nodes`, `byId`) is read-only.
-- `normalize(input)` and `tiles(node, box, options)` work via Node `require()` without a DOM.
+- `import treemap from "./engine/treemap.js"` in Node to use `normalize(input)` and `tiles(node, box, options)` without a DOM.
 
 ## Massive hierarchies
 

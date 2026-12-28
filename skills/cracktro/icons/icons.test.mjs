@@ -7,6 +7,7 @@ import { copyEngineFiles } from "../scaffold.mjs";
 import { Graph, msagl } from "../graph/layout.mjs";
 import { normalize } from "./refresh.mjs";
 import { iconBundle } from "./bundle.mjs";
+import catalog from "./catalog.json" with { type: "json" };
 import icons from "./registry.js";
 
 test("discovery canonicalizes aliases, searches descriptions and suggests nearby ids", () => {
@@ -29,6 +30,17 @@ test("refresh reconstructs only geometry, never XML attributes or external paint
   assert.throws(() => normalize('<path fill="url(remote)" d="M1 1h1"/>'), /Invalid paint/);
   assert.throws(() => normalize('<script/>'), /Unsupported SVG/);
   assert.throws(() => normalize('<path fill="#fff" d="not-a-path"/>'), /Invalid icon path/);
+});
+
+test("bundled source notices round-trip without literal script delimiters or line separators", t => {
+  const notice = "Example </script>\u2028A & B\u2029";
+  const original = catalog.sources.lucide.notice;
+  t.after(() => { catalog.sources.lucide.notice = original; });
+  catalog.sources.lucide.notice = notice;
+  const bundle = iconBundle('"ci.runner"');
+  assert.doesNotMatch(bundle, /<\/script>|[\u2028\u2029]/i);
+  const [, data] = bundle.match(/\)\((\{.*\}), legacy, grids\);/);
+  assert.equal(JSON.parse(data).sources.lucide.notice, notice);
 });
 
 test("shared runtime selects only referenced assets and packs in stable order", t => {

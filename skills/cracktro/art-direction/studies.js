@@ -78,6 +78,7 @@
     accessibility: { conclusion, redundantCues: ["direct-label", "shape", "count"] },
     export: { stage: (s.staging ?? s.hybrid.phases).at(-1).id, ambient: "neutral" }, budget: "standard",
   }));
-  if (typeof module === "object" && module.exports) module.exports = studies;
-  else root.artStudies = studies;
+  root.artStudies = studies;
 })(globalThis);
+
+export default globalThis.artStudies;

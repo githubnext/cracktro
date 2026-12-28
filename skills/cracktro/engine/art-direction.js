@@ -1,9 +1,5 @@
 /* Optional authoring pass. Only the existing graph and scene adapter own a visit. */
-(function (root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroArt = api;
-})(globalThis, function () {
+const CracktroArt = (function () {
   "use strict";
 
   // Default visual, detail allowance, minimum projected pixels for full detail.
@@ -582,4 +578,7 @@
     return Object.assign(model, { graph, tokens, poses, sample, bind, report });
   }
   return { registry, check, readable, debug, sameness, compile, lod };
-});
+})();
+
+globalThis.CracktroArt = CracktroArt;
+export default CracktroArt;

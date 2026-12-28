@@ -80,5 +80,5 @@ flowchart LR
 - Worker unavailable → `create` fails `UNAVAILABLE`. Never run model on main thread.
 - `model`: separate same-origin `.js` file only. No inline code. Function, cross-origin,
   `blob:`, `data:` or non-`.js` URL → `create` fails `INVALID_ARGUMENT`.
-- Start `new Worker(<sim.js URL>)`. Worker rechecks first-frame model URL before
-  `importScripts`. No string-built code. CSP: `worker-src 'self'`, no `blob:`.
+- Start `sim.js` as a module worker. It rechecks the same-origin model URL from
+  the worker URL before import. RPC messages cannot select code. CSP: `worker-src 'self'`, no `blob:`.

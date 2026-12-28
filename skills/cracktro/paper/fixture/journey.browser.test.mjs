@@ -1,3 +1,4 @@
+import { fixtureURL } from "../../perf/perf.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { launchBrowser, loadPlaywright } from "../../verify/shoot.mjs";
@@ -10,7 +11,7 @@ test("all four journeys preserve both scientific contrasts with keyboard and red
   t.after(() => browser.close());
   const invalid = await browser.newPage();
   const error = invalid.waitForEvent("pageerror", { timeout: 4000 });
-  await invalid.goto(new URL("journey.html?condition=d", import.meta.url).href);
+  await invalid.goto((await fixtureURL(t, "paper/fixture/journey.html?condition=d")).href);
   assert.match((await error).message, /Expected journey condition/);
   await invalid.close();
   const pairs = [["6.000", "2.144"], ["2.144", "4.152"], ["9.856", "7.848"],
@@ -21,7 +22,7 @@ test("all four journeys preserve both scientific contrasts with keyboard and red
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     const start = performance.now();
-    await page.goto(new URL(`journey.html?condition=${condition}`, import.meta.url).href);
+    await page.goto((await fixtureURL(t, `paper/fixture/journey.html?condition=${condition}`)).href);
     let actions = 0;
     for (const [i, pair] of pairs.entries()) {
       const slide = page.locator(".slide.active .lab");

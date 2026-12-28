@@ -19,7 +19,7 @@ const PRE = Graph.layoutSync(msagl(), SMALL, { direction: "LR" });
 const FILES = new Map([["/runtime.js", file("../engine/runtime.js")], ["/graph.js", file("../engine/graph.js")]]);
 const HTML = `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>
 <div id="r" style="position:absolute;left:0;top:0;width:300px;height:200px"></div>
-<script src="/runtime.js"></script><script src="/graph.js"></script>`;
+<script type="module" src="/runtime.js"></script><script type="module" src="/graph.js"></script>`;
 
 test("the tutorial graph owns full-screen navigation and returns to the same tour stop", async t => {
   let chromium;

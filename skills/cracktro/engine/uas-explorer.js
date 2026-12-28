@@ -15,17 +15,13 @@
  *   slide()     a Cracktro slide whose replay worker starts on enter and is closed on leave (CracktroSim.attach).
  * Nothing here re-executes an agent or invents telemetry: views render what engine/uas.js reports, with provenance.
  *
- * Browser: window.CracktroUASExplorer (classic script, after runtime.js, sim.js and uas.js). Node: require() for tests.
+ * Browser: window.CracktroUASExplorer (ES module, after runtime.js, sim.js and uas.js). Node: ESM for tests.
  * Guide: uas-explorer.md. Types: CracktroDeck.UASExplorer in runtime.d.ts.
  */
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroUASExplorer = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+const CracktroUASExplorer = (function (root) {
   "use strict";
 
-  const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
+  const SELF_URL = import.meta.url;
   const noop = () => {};
 
   // ---------- helpers ----------
@@ -1486,4 +1482,7 @@
     stepPatch, findSession, resolveStory,
     localEngine, simEngine, Explorer, mount, inspector, slide, create, injectCss,
   };
-});
+})(globalThis);
+
+globalThis.CracktroUASExplorer = CracktroUASExplorer;
+export default CracktroUASExplorer;

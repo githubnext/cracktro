@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import api from "../engine/repotown/repotown.js";
 import test from "node:test";
-import { runInNewContext } from "node:vm";
+import { createAdapter } from "../engine/repotown.js";
 import { checkLatestRelease, digest, OUT, RELEASE, RESIDENTS_COMMIT, verifyArchive } from "./vendor.mjs";
 import { engineFiles, optionalModules } from "../scaffold.mjs";
 
@@ -82,14 +82,12 @@ async function fixture({ released = true } = {}) {
   const root = {
     CracktroRoom: room,
     document: {
-      currentScript: { src: "https://example.test/talk/repotown.js" },
       createElement: element,
       head: { appendChild(el) { scripts.push(el); } },
     },
     ...(released ? { RepoTown: api } : {}),
   };
-  runInNewContext(await readFile(new URL("../engine/repotown.js", import.meta.url), "utf8"), { globalThis: root, URL });
-  return { root, adapter: root.CracktroRepotown, mounts, scripts, api, room, get closed() { return closed; } };
+  return { root, adapter: createAdapter(root), mounts, scripts, api, room, get closed() { return closed; } };
 }
 
 test("slide lifecycle shares room identity and releases only game resources on leave and re-entry", async () => {
@@ -117,7 +115,7 @@ test("late release loading never mounts an inactive slide and reports retryable 
   const slide = f.adapter.slide({ id: "game", data: {} });
   const pending = slide.enter();
   assert.equal(f.scripts[0].type, "module");
-  assert.equal(f.scripts[0].src, "https://example.test/talk/repotown/load.js");
+  assert.equal(f.scripts[0].src, new URL("../engine/repotown/load.js", import.meta.url).href);
   slide.leave();
   f.root.RepoTown = f.api;
   f.scripts[0].onload();

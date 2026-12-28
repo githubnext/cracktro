@@ -1,5 +1,5 @@
 (() => {
-  const model = new URL("bins-model.js", document.currentScript.src).href;
+  const model = new URL("bins-model.js", import.meta.url).href;
   const seed = 2010;
   const windowMs = 2400;
   const sampleMs = 50;

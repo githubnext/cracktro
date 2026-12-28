@@ -22,7 +22,7 @@ test("deck panels rehydrate independently and serve only the generated deck", as
     await rm(dir, { recursive: true });
   });
   await assert.rejects(panel.open(ctx), { code: "missing_deck" });
-  await writeFile(join(dir, "index.html"), '<script src="./deck/title.js"></script><script src="./deck/feature-statistics.js"></script>');
+  await writeFile(join(dir, "index.html"), '<script type="module" src="./deck/title.js"></script><script type="module" src="./deck/feature-statistics.js"></script>');
   await writeFile(join(dir, "sim.js"), "// runtime");
   await assert.rejects(panel.open({ ...ctx, input: { slide: "missing" } }), { code: "unknown_slide" });
   const [first, second] = await Promise.all([panel.open(ctx), panel.open({ ...ctx, reason: "rehydrate" })]);

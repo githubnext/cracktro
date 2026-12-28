@@ -18,7 +18,7 @@ enter and closed on leave; the slide's own
 
 ```js
 (() => {
-  const model = new URL("../sim/work-queue.js", document.currentScript.src).href;
+  const model = new URL("../sim/work-queue.js", import.meta.url).href;
   window.CracktroDeck.slide({
     id: "queue",
     build({ h }) {

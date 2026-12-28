@@ -49,7 +49,7 @@ Precompute for visual quality across `graph/layout.mjs`, `graph/diagram.mjs` and
 
 ## Precomputed layouts
 
-Precompute by default; mandatory on `file://`. One file, no worker or `msagl.js`.
+Precompute by default. One file, no worker or `msagl.js`. Serve the deck over HTTP(S).
 
 ```sh
 node <skill-dir>/graph/layout.mjs graphs/deps.json --out <deck>/assets/graphs/deps.layout.cgl --direction LR

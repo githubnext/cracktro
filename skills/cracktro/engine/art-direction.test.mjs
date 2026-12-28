@@ -19,7 +19,7 @@ test("optional page compiler does not pull in the spatial renderer or change cla
   assert.ok(!engineFiles(source).includes("cracktro3d.js"));
   assert.ok(engineFiles(source).includes("art-direction.d.ts"));
   assert.ok(engineFiles("", ["art-direction"]).includes("art-direction.js"));
-  const html = '<script defer src="./runtime.js"></script>\n<script defer src="./deck.js"></script>';
+  const html = '<script type="module" src="./runtime.js"></script>\n<script type="module" src="./deck.js"></script>';
   const once = syncOptionalScripts(html, ["art-direction"]);
   assert.equal(syncOptionalScripts(once, ["art-direction"]), once);
   assert.ok(once.indexOf("art-direction.js") > 0 && once.indexOf("art-direction.js") < once.indexOf("deck.js"));

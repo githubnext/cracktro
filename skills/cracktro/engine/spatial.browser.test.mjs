@@ -1,3 +1,4 @@
+import { fixtureURL } from "../perf/perf.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -248,7 +249,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     const tab = await browser.newPage({ reducedMotion: "reduce" });
     t.after(() => tab.close());
     tab.setDefaultTimeout(8000);
-    await tab.goto(new URL("./bibliography.browser.fixture.html?layout=spatial#first", import.meta.url).href);
+    await tab.goto((await fixtureURL(t, "engine/bibliography.browser.fixture.html?layout=spatial#first")).href);
     await tab.locator('[data-preview="first"]').click();
     await tab.evaluate(() => {
       const viewer = document.createElement("div");

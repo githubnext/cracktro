@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
@@ -23,7 +22,7 @@ import { createSlidesFile, injectSlideMetadata, loadSlides, missingReading, pars
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
-const { Scene } = createRequire(import.meta.url)("./engine/cracktro3d.js");
+import { Scene } from "./engine/cracktro3d.js";
 const statistics = ["population", "inference", "bayes", "regression", "causal"];
 
 test("CLI help works without a repository or deck and writes nothing", t => {
@@ -498,7 +497,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   execFileSync("node", ["--check", join(dir, "deck/deck.js")]);
   for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
-  const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
+  const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script type="module" src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", "images.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
   assert.equal(ids.length, 56);
   const shaders = slides.findIndex(s => s.id === "feature-shaders");
@@ -592,7 +591,7 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
     `<meta property="og:url" content="${escapedUrl}">`,
     `<meta name="twitter:url" content="${escapedUrl}">`,
   ]) assert.ok(html.includes(tag), tag);
-  const scripts = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(match => match[1]);
+  const scripts = [...html.matchAll(/<script type="module" src="([^"]+)"><\/script>/g)].map(match => match[1]);
   assert.equal(scripts[0], "./runtime.js");
   assert.equal(scripts[1], "./sim.js");
   assert.equal(scripts[2], "./plot.js");
@@ -718,9 +717,9 @@ test("slide files load in slide-list order and unloaded files are reported", () 
   assert.deepEqual(orderSlideFiles(["zeta", "make-it-yours", "title", "alpha"], md), ["title", "make-it-yours", "alpha", "zeta"]);
   assert.deepEqual(orderSlideFiles(["b", "a"]), ["a", "b"]);
   const html = starterIndex("Order", undefined, undefined, "", ["title", "gone"]);
-  assert.match(html, /src="\.\/deck\/title\.js"><\/script>\n    <script defer src="\.\/deck\/gone\.js"><\/script>\n    <script defer src="\.\/deck\.js"/);
+  assert.match(html, /src="\.\/deck\/title\.js"><\/script>\n    <script type="module" src="\.\/deck\/gone\.js"><\/script>\n    <script type="module" src="\.\/deck\.js"/);
   assert.deepEqual(unloadedSlides(html, ["title", "new-one"]), [
-    'deck/new-one.js is not loaded; add <script defer src="./deck/new-one.js"></script> before deck.js',
+    'deck/new-one.js is not loaded; add <script type="module" src="./deck/new-one.js"></script> before deck.js',
     "loads deck/gone.js, which does not exist",
   ]);
   assert.deepEqual(unloadedSlides(starterIndex("Order"), []), []);
@@ -773,7 +772,7 @@ test("minimal starter has a title, one generated band, content and finale in per
   assert.doesNotMatch(deck, /feature-stage|gh skill install|const TOURS/);
   assert.match(
     read("index.html"),
-    /src="\.\/deck\/title\.js"><\/script>\n    <script defer src="\.\/deck\/first-idea\.js"><\/script>\n    <script defer src="\.\/deck\/next-step\.js"><\/script>\n    <script defer src="\.\/deck\.js"/,
+    /src="\.\/deck\/title\.js"><\/script>\n    <script type="module" src="\.\/deck\/first-idea\.js"><\/script>\n    <script type="module" src="\.\/deck\/next-step\.js"><\/script>\n    <script type="module" src="\.\/deck\.js"/,
   );
   assert.deepEqual(parseSlides(starterSlides("Small talk", true)).map(slide => slide.id), slides.map(slide => slide.id));
   assert.equal(read("captions.js"), renderCaptions(slides));
@@ -888,11 +887,12 @@ test("the default tutorial uses the GitHub skin and preserves explicit dark mode
   assert.equal(documentElement.dataset.scheme, "light");
 });
 
-// The generated loader blocks hold exactly one bare <script>; slicing avoids a regex HTML filter.
+// The generated loader blocks hold exactly one inline module.
 function inlineScript(html) {
-  const start = html.indexOf("<script>") + "<script>".length;
+  const tag = '<script type="module">';
+  const start = html.indexOf(tag) + tag.length;
   const end = html.indexOf("</script>", start);
-  assert.ok(start >= "<script>".length && end > start, "one inline <script> block");
+  assert.ok(start >= tag.length && end > start, "one inline module");
   return html.slice(start, end);
 }
 
@@ -1159,7 +1159,7 @@ ${steps}#### Reading
 `;
     const source = slide("a", "Original A") + slide("b", "Original B");
     if (legacy) {
-      writeFileSync(join(dir, "talk/index.html"), '<script defer src="./reading.js"></script>');
+      writeFileSync(join(dir, "talk/index.html"), '<script type="module" src="./reading.js"></script>');
       writeFileSync(file, source);
     } else createSlidesFile(file, source);
     const original = loadSlides(file);
@@ -1404,7 +1404,7 @@ test("runtime-only refreshes slide imports and their dependencies without replac
   mkdirSync(join(root, ".github"));
   writeFileSync(join(root, LAYOUT), "---\ndeck: gallery\nserve: .\nruntime: starter\n---\n");
   mkdirSync(join(dir, "deck"), { recursive: true });
-  const html = '<script src="../starter/runtime.js"></script><script src="./deck/title.js"></script>';
+  const html = '<script type="module" src="../starter/runtime.js"></script><script type="module" src="./deck/title.js"></script>';
   writeFileSync(join(dir, "index.html"), html);
   writeFileSync(join(dir, "scenes.js"), "// authored helper");
   writeFileSync(join(dir, "deck/title.js"), "import('../shaders.js'); import('../scenes.js');");
@@ -1425,7 +1425,7 @@ test("shared runtime cleanup does not follow a symlink into another deck", t => 
   writeFileSync(join(root, LAYOUT), "---\ndeck: gallery\nserve: .\nruntime: starter\n---\n");
   const dir = join(root, "gallery");
   mkdirSync(dir);
-  writeFileSync(join(dir, "index.html"), '<script src="../starter/runtime.js"></script>');
+  writeFileSync(join(dir, "index.html"), '<script type="module" src="../starter/runtime.js"></script>');
   const outside = join(root, "other-worker");
   mkdirSync(outside);
   writeFileSync(join(outside, "index.js"), readFileSync(join(ENGINE_DIR, "worker/index.js")));
@@ -1460,8 +1460,8 @@ test("staging a shared deck restores local engine links without changing the sou
   const index = join(root, "site/talk/index.html");
   writeFileSync(join(root, "site/talk/scenes.js"), "// authored scene");
   writeFileSync(join(root, "site/talk/viz.js"), "// authored chart");
-  const source = readFileSync(index, "utf8").replace('<script defer src="../sim.js"></script>',
-    '$&\n    <script defer src="./scenes.js"></script>\n    <script defer src="./viz.js"></script>');
+  const source = readFileSync(index, "utf8").replace('<script type="module" src="../sim.js"></script>',
+    '$&\n    <script type="module" src="./scenes.js"></script>\n    <script type="module" src="./viz.js"></script>');
   writeFileSync(index, source);
   assert.equal(source.match(/src="\.\.\/sim\.js"/g)?.length, 1);
   assert.ok(!existsSync(join(root, "site/talk/sim.js")));
@@ -1492,8 +1492,8 @@ test("explicit engine tags migrate to the shared runtime while authored scripts 
   const run = () => execFileSync(process.execPath, [SCAFFOLD, "--root", root, "--root", owner, "--minimal"], { cwd: root });
   run();
   const index = join(dir, "index.html");
-  const tags = ["kinetic", "room", "scenes", "viz"].map(name => `<script defer src="./${name}.js"></script>`).join("\n");
-  writeFileSync(index, readFileSync(index, "utf8").replace('<script defer src="./runtime.js"></script>', `$&\n${tags}`));
+  const tags = ["kinetic", "room", "scenes", "viz"].map(name => `<script type="module" src="./${name}.js"></script>`).join("\n");
+  writeFileSync(index, readFileSync(index, "utf8").replace('<script type="module" src="./runtime.js"></script>', `$&\n${tags}`));
   writeFileSync(join(dir, "kinetic.js"), "// stale engine");
   writeFileSync(join(dir, "scenes.js"), "// authored scene");
   writeFileSync(join(dir, "viz.js"), "// authored chart");
@@ -1564,7 +1564,7 @@ test("scaffold copies a voice track kept outside the deck and loads it from the 
   const run = (...args) => execFileSync("node", [SCAFFOLD, "--title", "T", ...args], { cwd: dir, encoding: "utf8", stdio: "pipe" });
   assert.match(run(), /talk\/voice\/ \(2 files from recordings\/talk\)/);
   assert.deepEqual(readdirSync(join(dir, "talk/voice")).sort(), ["index.js", "title.webm"]);
-  const scripts = [...readFileSync(join(dir, "talk/index.html"), "utf8").matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]);
+  const scripts = [...readFileSync(join(dir, "talk/index.html"), "utf8").matchAll(/<script type="module" src="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(scripts.slice(0, 6), ["./runtime.js", "./sim.js", "./plot.js", "./measurements.js", "./captions.js", "./voice/index.js"]);
   assert.doesNotMatch(run(), /talk\/voice\//, "unchanged clips are not rewritten");
   writeFileSync(join(track, "title.webm"), "new clip");
@@ -1692,8 +1692,8 @@ test("deck pages paint the first-paint loader before deferred scripts", t => {
   for (const html of [starter, page]) {
     const at = html.indexOf('<div id="cracktro-loader"');
     assert.ok(at > 0 && html.includes(loaderHead), "loader markup and styles");
-    assert.ok(at < html.indexOf("<script defer src="), "loader comes before the scripts");
-    assert.doesNotMatch(html, /<script src=/, "classic scripts must be deferred so the loader paints first");
+    assert.ok(at < html.indexOf('<script type="module" src='), "loader comes before the scripts");
+    assert.doesNotMatch(html, /<script\b(?! type="module")[^>]*\ssrc=/, "every external script must be a module");
   }
   assert.ok(starter.includes(loaderBody("My <talk>")));
   const title = /<p class="ld-title">([^<]*)<\/p>/.exec(page)[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
@@ -1766,9 +1766,9 @@ test("visualization bindings copy requested layouts but keep worker-only scripts
   writeFileSync(join(deck, "deck.js"), `CracktroViz.story("dynamics", { host, states });`);
   run("--sync-scripts");
   for (const file of ["viz.js", "viz-worker.js", "viz-plot.js", "viz-dynamics.js", "viz-dynamics.d.ts",
-    "phase.js", "phase-models.js", "phase-analysis.js"])
+    "phase.js", "phase-models.js", "phase-analysis.js", "sim.js"])
     assert.deepEqual(readFileSync(join(deck, file)), readFileSync(join(ENGINE_DIR, file)));
-  for (const file of ["viz-field.js", "viz-matrix.js", "sim.js", "dynamics.js", "phase-worker.js", "phase-render.js"])
+  for (const file of ["viz-field.js", "viz-matrix.js", "dynamics.js", "phase-worker.js", "phase-render.js"])
     assert.ok(!existsSync(join(deck, file)));
   assert.match(page(), /runtime\.js[\s\S]*src="\.\/viz\.js"[\s\S]*deck\/title\.js/);
   run("--with", CracktroViz.engines.map(id => `viz-${id}`).join(","));
@@ -1843,7 +1843,7 @@ test("phase portraits install separately from stock-flow dynamics and never run 
   for (const file of ["phase-sim.js", "phase-worker.js", "phase-render.js", "phase-observations.js", "phase.d.ts"])
     assert.deepEqual(readFileSync(join(dir, "talk", file)), readFileSync(join(ENGINE_DIR, file)));
   const index = join(dir, "talk/index.html");
-  writeFileSync(index, page.replace(/<script defer src="\.\/phase-[^"]+\.js"><\/script>/g, ""));
+  writeFileSync(index, page.replace(/<script type="module" src="\.\/phase-[^"]+\.js"><\/script>/g, ""));
   run("--sync-scripts");
   assert.match(readFileSync(index, "utf8"), /phase\.js[\s\S]*phase-analysis\.js[\s\S]*phase-playback\.js[\s\S]*deck\.js/);
 });
@@ -1918,10 +1918,10 @@ test("scaffold copies optional engine modules and demo assets only when the deck
 
 test("optionalModules detects globals and file names and adds dependencies", () => {
   assert.deepEqual(optionalModules(""), []);
-  assert.deepEqual(optionalModules('<script src="./codegraph.js"></script> CracktroSimulator mysim.js'), []);
+  assert.deepEqual(optionalModules('<script type="module" src="./codegraph.js"></script> CracktroSimulator mysim.js'), []);
   assert.deepEqual(optionalModules(`CracktroDeck.lazyEngine("graph", {})`), ["graph"]);
   assert.deepEqual(optionalModules(`CracktroDeck.lazyEngine( 'uas', {})`), ["sim", "uas"]);
-  assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
+  assert.deepEqual(optionalModules('<script type="module" src="./sim.js"></script>'), ["sim"]);
   assert.deepEqual(optionalModules("CracktroSim.pde1d({})"), ["sim", "pde1d"]);
   assert.deepEqual(optionalModules("CracktroSim.variational({})"), ["sim", "variational"]);
   assert.deepEqual(optionalModules("CracktroSim.pipeline({})"), ["sim", "pipeline"]);
@@ -1964,15 +1964,15 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   }
   assert.deepEqual(optionalModules("CracktroPlot.linear([0, 16])"), ["plot"]);
   assert.deepEqual(optionalModules("CracktroScenes.create([])"), ["scenes"]);
-  assert.deepEqual(engineFiles('<script defer src="./scenes.js"></script>'), [...CORE_ENGINE, "scenes.js"]);
+  assert.deepEqual(engineFiles('<script type="module" src="./scenes.js"></script>'), [...CORE_ENGINE, "scenes.js"]);
   assert.deepEqual(engineFiles("window.CracktroMeasurements"), [...CORE_ENGINE, "measurements.js"]);
-  assert.deepEqual(optionalModules('<script defer src="./measurements.js"></script>'), ["measurements"]);
+  assert.deepEqual(optionalModules('<script type="module" src="./measurements.js"></script>'), ["measurements"]);
   assert.deepEqual(optionalModules("CracktroRepotown.slide({})"), ["avatars", "repotown", "room"]);
   assert.deepEqual(optionalModules('<title>RepoTown</title> h("div", {}, "Welcome to RepoTown. Start here.")'), []);
   for (const source of ["RepoTown.mount(el)", "window.RepoTown", "RepoTown['games']", "RepoTown?.mount(el)"]) {
     assert.deepEqual(optionalModules(source), ["avatars", "repotown", "room"]);
   }
-  assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["avatars", "room"]);
+  assert.deepEqual(optionalModules('<script type="module" src="./room.js"></script> CracktroRoom.on(update)'), ["avatars", "room"]);
   assert.deepEqual(optionalModules("CracktroQuiz.slide({})"), ["avatars", "room", "quiz"]);
   for (const source of ["aw.developer({ id: 'd', x: 0, y: 0 })", "CracktroDeck.aw.crew({ groups })", "aw.who(p, 0)", '{ id: "m", mascot: "mona" }', "history({ events: [{ who: p }] })"])
     assert.deepEqual(engineFiles(source), [...CORE_ENGINE, ...["mona", "ducky", "waypoint", "tusk", "pip", "patch", "beacon", "howl"].map(m => `assets/avatars/${m}.jpg`)], source);
@@ -2595,7 +2595,7 @@ test("--modular splits minimal and light skeletons into deck/<id>.js modules", t
     const files = readdirSync(join(dir, "talk/deck")).sort();
     assert.deepEqual(files, ["first-idea.js", "next-step.js", "title.js"]);
     const html = readFileSync(join(dir, "talk/index.html"), "utf8");
-    const slideSrcs = [...html.matchAll(/<script defer src="(\.\/deck\/[^"]+)"><\/script>/g)].map(m => m[1]);
+    const slideSrcs = [...html.matchAll(/<script type="module" src="(\.\/deck\/[^"]+)"><\/script>/g)].map(m => m[1]);
     assert.deepEqual(slideSrcs, ["./deck/title.js", "./deck/first-idea.js", "./deck/next-step.js"]);
     assert.deepEqual(unloadedSlides(html, ["title", "first-idea", "next-step"]), []);
 
@@ -2659,7 +2659,7 @@ test("checkpoints: on ships the room client and lazy quiz; off removes the gener
   execFileSync(process.execPath, [SCAFFOLD, "--minimal", "--title", "Concepts"], { cwd: root });
   const source = readFileSync(join(dir, "index.html"), "utf8");
   assert.match(source, /<meta name="cracktro-checkpoints" content="on">/);
-  assert.match(source, /runtime\.js"><\/script>\s*<script defer data-cracktro-checkpoint-room src="\.\/room\.js">/);
+  assert.match(source, /runtime\.js"><\/script>\s*<script type="module" data-cracktro-checkpoint-room src="\.\/room\.js">/);
   assert.doesNotMatch(source, /<script[^>]+src="\.\/quiz\.js"/);
   assert.deepEqual(readFileSync(join(dir, "checkpoint.js")), readFileSync(join(ENGINE_DIR, "checkpoint.js")));
   const { stagedDeck, html } = await stageDeck({ root, dir, slidesFile: join(dir, "slides.md"), stageDir: "out" });
@@ -2889,8 +2889,8 @@ test("--sync-scripts rewrites slide script tags in slides.md order and combines 
   const original = readSlidesMarkdown(slidesPath);
   writeSlidesMarkdown(slidesPath, original.replace("{#first-idea}", "{#middle-point}").replace("Replace this with the first point", "Updated middle caption"), original);
   const indexPath = join(dir, "talk/index.html");
-  writeFileSync(indexPath, readFileSync(indexPath, "utf8").replace('    <script defer src="./deck/first-idea.js"></script>',
-    '$&\n    <script defer src="./deck/stale.js"></script>'));
+  writeFileSync(indexPath, readFileSync(indexPath, "utf8").replace('    <script type="module" src="./deck/first-idea.js"></script>',
+    '$&\n    <script type="module" src="./deck/stale.js"></script>'));
 
   const staged = spawnSync(process.execPath, [SCAFFOLD, "--stage", "out", "--sync-scripts", "--with", "measurements"], { cwd: dir, encoding: "utf8" });
   assert.equal(staged.status, 0, staged.stderr);
@@ -2901,7 +2901,7 @@ test("--sync-scripts rewrites slide script tags in slides.md order and combines 
   const res = spawnSync("node", [SCAFFOLD, "--sync-scripts", "--reading"], { cwd: dir, encoding: "utf8" });
   assert.equal(res.status, 0, res.stderr);
   const html = readFileSync(indexPath, "utf8");
-  const scripts = [...html.matchAll(/<script defer src="(\.\/deck\/[^"]+)"><\/script>/g)].map(m => m[1]);
+  const scripts = [...html.matchAll(/<script type="module" src="(\.\/deck\/[^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(scripts, ["./deck/title.js", "./deck/middle-point.js", "./deck/next-step.js"]);
   assert.match(res.stderr, /first-idea\.js.*starter/);
   assert.deepEqual(readFileSync(unused), starter);
@@ -2945,9 +2945,9 @@ test("--sync-scripts copies explicitly loaded engine modules and dependencies wi
   execFileSync(process.execPath, [SCAFFOLD, "--dir", "talk", "--minimal", "--title", "Explicit engine"], { cwd: root });
   const dir = join(root, "talk");
   const index = join(dir, "index.html");
-  writeFileSync(index, readFileSync(index, "utf8").replace(
+  writeFileSync(index, readFileSync(index, "utf8").replaceAll('type="module" src=', 'defer src=').replace(
     "</head>",
-    '  <script defer src="./kinetic.js"></script>\n  <script defer src="./scenes.js"></script>\n  <script defer src="./graph.js"></script>\n</head>',
+    '  <script type="text/javascript" src="./kinetic.js"></script>\n  <script type="module" src="./scenes.js"></script>\n  <script src="./graph.js"></script>\n</head>',
   ));
   const authoredScenes = "// authored scenes module\n";
   writeFileSync(join(dir, "scenes.js"), authoredScenes);
@@ -2956,6 +2956,9 @@ test("--sync-scripts copies explicitly loaded engine modules and dependencies wi
     cwd: root, encoding: "utf8",
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  const synced = readFileSync(index, "utf8");
+  assert.doesNotMatch(synced, /<script(?! type="module")[^>]*\ssrc=/);
+  assert.match(synced, /<script type="module" src="\.\/kinetic\.js">/);
   assert.deepEqual(readFileSync(join(dir, "kinetic.js")), readFileSync(join(ENGINE_DIR, "kinetic.js")));
   for (const file of ["graph.js", "msagl.js", "msagl-LICENSE.txt"]) {
     assert.deepEqual(readFileSync(join(dir, file)), readFileSync(join(ENGINE_DIR, file)), file);

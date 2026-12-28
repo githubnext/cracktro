@@ -1,5 +1,5 @@
 /// <reference path="./runtime.d.ts" />
-export = CracktroViz;
+export default CracktroViz;
 declare global {
 /** Data shared by the optional visualization engines, in SVG viewBox units. */
 namespace CracktroViz {

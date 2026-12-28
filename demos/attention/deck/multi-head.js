@@ -1,5 +1,5 @@
 (() => {
-  const model = new URL("multi-head-model.js", document.currentScript.src).href;
+  const model = new URL("multi-head-model.js", import.meta.url).href;
   window.CracktroDeck.slide({
     id:"multi-head",
     scope:true,

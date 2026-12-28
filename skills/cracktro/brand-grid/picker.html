@@ -65,13 +65,13 @@
       <h2>Slide config</h2>
       <pre id="snippet"></pre>
     </main>
-    <script>
+    <script type="module">
       window.CracktroDeck = { now: () => performance.now(), reducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches };
     </script>
-    <script src="../engine/brand-grid.js"></script>
-    <script src="simple-icons-index.js"></script>
-    <script src="registry.js"></script>
-    <script>
+    <script type="module" src="../engine/brand-grid.js"></script>
+    <script type="module" src="simple-icons-index.js"></script>
+    <script type="module" src="registry.js"></script>
+    <script type="module">
       (() => {
         const BG = window.CracktroBrandGrid;
         const $ = id => document.getElementById(id);

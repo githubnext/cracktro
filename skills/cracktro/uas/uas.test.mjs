@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { CracktroSim, nodeWorker } from "../sim.mjs";
@@ -9,8 +8,7 @@ import { findSecrets, sanitizeJsonl } from "./sanitize.mjs";
 import { FIXTURES, damaged, fanOut } from "./synthetic.mjs";
 import { mergeManifest, prepare, readLog } from "../refresh/uas-recordings.mjs";
 
-const require = createRequire(import.meta.url);
-const UAS = require("../engine/uas.js");
+import UAS from "../engine/uas.js";
 const here = (/** @type {string} */ p) => fileURLToPath(new URL(p, import.meta.url));
 const REC = here("./recordings/");
 const read = (/** @type {string} */ f) => readFileSync(REC + f, "utf8");

@@ -1,6 +1,7 @@
 {
   "name": "cracktro-paper-reader",
   "private": true,
+  "type": "module",
   "dependencies": {
     "@napi-rs/canvas": "1.0.13",
     "pdfjs-dist": "6.5.438"

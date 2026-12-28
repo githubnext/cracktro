@@ -40,7 +40,7 @@ node "$SKILL_DIR/serve.mjs" --dir talk --port 0
 - **Examples**: [sim/example.js](sim/example.js) registers five teaching slides. Run
   `node --test "$SKILL_DIR/engine/sim.browser.test.mjs"` with Chrome, or copy `sim/example.js`
   plus `capacity.js`, `sky.js`, `handshake.js`, `monte-carlo.js` into `talk/sim/` and, for this
-  preview only, add `<script defer src="./sim/example.js"></script>` before `deck.js` in
+  preview only, add `<script type="module" src="./sim/example.js"></script>` before `deck.js` in
   `talk/index.html`. In a real deck adapt one registration into `deck/<id>.js` and resolve its
   worker URL [at script load](simulator-slides.md#consuming-a-simulator-from-a-slide).
 - **Engineering**: press Down from `#feature-simulation`, or serve the

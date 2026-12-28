@@ -8,7 +8,6 @@ globalThis.location = new URL("https://example.test/deck/");
 globalThis.matchMedia = () => ({ matches: false });
 globalThis.MutationObserver = class { observe() {} };
 globalThis.document = {
-  currentScript: { src: "https://example.test/engine/runtime.js" },
   createElement: () => Object.assign(new EventTarget(), { setAttribute() {}, append() {} }),
   head: { appendChild: script => scripts.push(script) },
 };
@@ -17,7 +16,8 @@ const { lazyEngine } = window.CracktroDeck;
 const options = mount => ({ el: {}, wait: {}, steps: 3, mount, error: message => `Unavailable: ${message}` });
 function register(file, name) {
   const script = scripts.shift();
-  assert.equal(script.src, `https://example.test/engine/${file}`);
+  assert.equal(script.src, new URL(file, import.meta.url).href);
+  assert.equal(script.type, "module");
   window[name] = {};
   script.onload();
 }
@@ -91,7 +91,7 @@ test("concurrent visits share one script, skip departed visits, and forward only
   assert.equal(scripts.length, 1);
   register("kinetic.js", "CracktroKinetic");
   await Promise.all([first, second, departed]);
-  assert.deepEqual(calls, ["https://example.test/engine/", ["enter", -1]]);
+  assert.deepEqual(calls, [new URL(".", import.meta.url).href, ["enter", -1]]);
   assert.deepEqual(slide.steps(), [1, 3]);
   assert.equal(slide.onNext(), true);
   assert.equal(slide.onPrev(), true);

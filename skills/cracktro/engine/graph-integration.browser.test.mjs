@@ -62,7 +62,7 @@ test("one graph shares accepted state across the DOM, GPUs, and first-interactio
   assert.deepEqual(errors, []);
 
   await page.route(`${root}/study`, route => route.fulfill({ contentType: "text/html",
-    body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script><script src="/engine/sim.js"></script>' }));
+    body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script type="module" src="/engine/runtime.js"></script><script type="module" src="/engine/sim.js"></script>' }));
   await t.test("a native snapshot sees the timeline pose on the same tick and the final still pose", async () => {
     await page.goto(`${root}/study`);
     await page.evaluate(() => {

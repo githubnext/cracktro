@@ -30,11 +30,11 @@ const MEDIA = { nodes: [{ id: "mona", label: "Mona", image: "/avatar.svg" }, { i
 const HTML = `<!doctype html><meta charset="utf-8">
 <div id="a" style="width:900px;height:600px"></div><div id="b" style="width:900px;height:600px"></div><div id="c" style="width:900px;height:600px"></div><div id="d" style="width:900px;height:400px"></div><div id="t" style="width:900px;height:600px"></div><div id="m" style="width:600px;height:400px"></div><div id="n" style="width:600px;height:400px"></div><div id="q" style="width:600px;height:400px"></div><div id="cs" style="width:600px;height:400px"></div><div id="cw" style="width:600px;height:400px"></div>
 <style>#q { color: #fff; background: #000; } body.light #q { color: #000; background: #fff; }</style>
-<script>
+<script type="module">
 // Count main-thread MSAGL: the page must never define it.
 Object.defineProperty(window, "msagl", { set() { window.__msaglOnPage = true; }, get() { return undefined; }, configurable: true });
 </script>
-<script src="/runtime.js"></script><script src="/shared/graph.js"></script>`;
+<script type="module" src="/runtime.js"></script><script type="module" src="/shared/graph.js"></script>`;
 
 const chrome = findChrome();
 test("the graph viewer lays out in a worker, renders SVG and WebGL with CracktroDeck.h, searches, and reuses only fresh precomputed layouts", {

@@ -26,12 +26,12 @@ const files = new Map([
     }`]],
   ["/deck/bad.frag", ["text/plain", "not a shader"]],
   ["/deck/lifecycle.html", ["text/html", `<!doctype html><meta charset="utf-8">
-    <script defer src="./runtime.js"></script>
-    <script defer src="./plot.js"></script>
-    <script defer src="./measurements.js"></script>
-    <script defer src="./images.js"></script>
-    ${slides.map(([id]) => `<script defer src="./deck/${id}.js"></script>`).join("\n")}
-    <script defer src="./starter.js"></script>`]],
+    <script type="module" src="./runtime.js"></script>
+    <script type="module" src="./plot.js"></script>
+    <script type="module" src="./measurements.js"></script>
+    <script type="module" src="./images.js"></script>
+    ${slides.map(([id]) => `<script type="module" src="./deck/${id}.js"></script>`).join("\n")}
+    <script type="module" src="./starter.js"></script>`]],
   ["/deck/runtime.js", ["text/javascript", readFileSync(new URL("./runtime.js", import.meta.url))]],
   ["/deck/plot.js", ["text/javascript", readFileSync(new URL("./plot.js", import.meta.url))]],
   ["/deck/measurements.js", ["text/javascript", readFileSync(new URL("./measurements.js", import.meta.url))]],

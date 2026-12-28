@@ -83,8 +83,8 @@ test("CLI lists literal columns and batches moves with a read-only dry run", t =
     throw new Error("never execute deck source");
     CracktroDeck.create({ bands: BANDS, last: "close" });
   `);
-  const scripts = files.map(id => `<script defer src="./deck/${id}.js"></script>\n`).join("");
-  const originalIndex = html + scripts + '<script defer src="./deck.js"></script>\n';
+  const scripts = files.map(id => `<script type="module" src="./deck/${id}.js"></script>\n`).join("");
+  const originalIndex = html + scripts + '<script type="module" src="./deck.js"></script>\n';
   writeFileSync(index, originalIndex);
   writeFileSync(markdown, doc(["core-header", ...files]));
   const cli = fileURLToPath(new URL("./cli.mjs", import.meta.url));

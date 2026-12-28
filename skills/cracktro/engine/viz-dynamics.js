@@ -1,17 +1,16 @@
 /// <reference path="./phase.d.ts" />
 // Autonomous planar systems and recorded stock histories. See visualizations/dynamics.md.
-/** @import * as DynamicsLayout from "./viz-dynamics.js" */
-(() => {
-  "use strict";
-  const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
-  const Plot = typeof module === "object" && module.exports ? require("./viz-plot.js") : vizModules.plot;
-  const Contours = typeof module === "object" && module.exports ? require("./viz-contours.js") : vizModules.contours;
+/** @import DynamicsLayout from "./viz-dynamics.js" */
+import V from "./viz.js";
+import Plot from "./viz-plot.js";
+import Contours from "./viz-contours.js";
+import "./phase.js";
+import "./phase-models.js";
+import "./phase-analysis.js";
 
-  if (typeof module === "object" && "require" in module && typeof module.require === "function") {
-    module.require("./phase.js");
-    module.require("./phase-models.js");
-    module.require("./phase-analysis.js");
-  }
+const engine = (() => {
+  "use strict";
+
   // Private worker primitives are not part of the page's phase API.
   const D = /** @type {CracktroPhase.API & { numeric: {
    * parameters(model: CracktroPhase.Model, overrides: CracktroPhase.Parameters): CracktroPhase.Parameters;
@@ -451,6 +450,7 @@
   }
 
   const api = { layout };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else vizModules.dynamics = api;
+  return api;
 })();
+
+export default engine;

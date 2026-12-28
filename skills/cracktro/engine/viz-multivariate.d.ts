@@ -1,6 +1,6 @@
 /// <reference path="./viz.d.ts" />
 
-export = CracktroMultivariate;
+export default CracktroMultivariate;
 declare namespace CracktroMultivariate {
   type Interval = readonly [number, number];
   interface Axis {

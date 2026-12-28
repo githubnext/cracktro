@@ -1,5 +1,5 @@
 // Marching squares shared by field, phase, implicit and decision plots.
-(() => {
+const engine = (() => {
   "use strict";
 
   function march(values, level, filled) {
@@ -101,6 +101,7 @@
     // Node, edge and cell addresses stay fixed as a crossing moves within one edge.
     address: point => point.map(v => Math.floor(v) + Math.ceil(v)),
   };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else vizModules.contours = api;
+  return api;
 })();
+
+export default engine;

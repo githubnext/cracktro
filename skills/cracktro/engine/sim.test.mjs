@@ -23,7 +23,7 @@ const tracked = (/** @type {any} */ model) => {
 };
 const allExited = (/** @type {any[]} */ ws) => until(() => ws.every(w => w.exited));
 
-test("simulators run only from model files: function models, foreign URLs and code frames are refused", () => {
+test("simulators run only from model files: function models, foreign URLs and code frames are refused", async () => {
   const invalid = (/** @type {any} */ e) => e.codeName === "INVALID_ARGUMENT";
   assert.throws(() => CracktroSim.create({ name: "inline", model: () => {} }), invalid);
   assert.throws(() => nodeWorker(/** @type {any} */ (() => {})), /inline function models are refused/);
@@ -33,25 +33,25 @@ test("simulators run only from model files: function models, foreign URLs and co
   assert.equal(modelFile("../deck/queue.js?v=2", base), "https://deck.example/deck/queue.js?v=2");
   for (const bad of ["https://evil.example/q.js", "data:text/javascript,1", "blob:https://deck.example/1", "../deck/q.html", "javascript:1"])
     assert.throws(() => modelFile(bad, base), invalid, bad);
-  // The worker side imports nothing until its first frame names a same-origin .js file.
-  const boot = (/** @type {any} */ data) => {
-    const posted = /** @type {string[]} */ ([]), imported = /** @type {string[]} */ ([]);
-    /** @type {any} */
-    let on = null;
-    workerBoot({
-      location: { href: base }, postMessage: (/** @type {string} */ m) => posted.push(m), importScripts: (/** @type {string} */ f) => imported.push(f),
-      addEventListener: (/** @type {string} */ _t, /** @type {any} */ fn) => { on = fn; }, removeEventListener: () => { on = null; },
-    });
-    on({ data });
-    return { posted, imported, listening: !!on };
-  };
-  const frame = (/** @type {any} */ m) => JSON.stringify({ cs: 1, ...m });
-  assert.deepEqual(boot(frame({ k: "load", file: "https://deck.example/sim/q.js" })), { posted: [], imported: ["https://deck.example/sim/q.js"], listening: false });
-  for (const data of [frame({ k: "load", file: "https://evil.example/q.js" }), frame({ k: "call", id: 1 }), "importScripts('x.js')"]) {
-    const r = boot(data);
-    assert.deepEqual(r.imported, [], data);
-    assert.match(r.posted[0], /"k":"fatal"/);
-  }
+  const posted = [], imported = [], received = [];
+  const scope = Object.assign(new EventTarget(), {
+    location: new URL(base), postMessage: m => posted.push(m),
+  });
+  scope.location.searchParams.set("model", "https://evil.example/q.js");
+  await workerBoot(scope, file => imported.push(file));
+  assert.deepEqual(imported, []);
+  assert.match(posted[0], /"k":"fatal"/);
+  scope.location.searchParams.set("model", "../sim/q.js");
+  const boot = workerBoot(scope, async file => {
+    imported.push(file);
+    await Promise.resolve();
+    scope.addEventListener("message", e => received.push(e.data));
+  });
+  const messages = ['{"cs":1,"k":"load","file":"/other.js"}', "initialize"];
+  for (const data of messages) scope.dispatchEvent(new MessageEvent("message", { data }));
+  await boot;
+  assert.deepEqual(imported, ["https://deck.example/sim/q.js"]);
+  assert.deepEqual(received, messages);
 });
 
 test("sim.proto is the generated contract", () => {

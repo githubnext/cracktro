@@ -1,21 +1,16 @@
 // Node entry for Cracktro micro-simulators: the same engine/sim.js API plus a worker_threads adapter, so simulator
 // models and slide-side code can be tested without a browser. Simulation code still runs only in a worker, and only
-// from files (sim-worker.cjs loads engine/sim.js and the model file).
+// from files (sim-worker.mjs loads engine/sim.js and the model file).
 //
 //   import { CracktroSim, nodeWorker } from "./sim.mjs";
 //   const sim = CracktroSim.create({ name: "queue", worker: nodeWorker("sim/work-queue.js"), config: { ... } });
-import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 
-const require = createRequire(import.meta.url);
-const SIM_JS = fileURLToPath(new URL("./engine/sim.js", import.meta.url));
+export { default as CracktroSim } from "./engine/sim.js";
 
-/** @type {any} */
-export const CracktroSim = require(SIM_JS);
-
-const WORKER = fileURLToPath(new URL("./sim-worker.cjs", import.meta.url));
+const WORKER = fileURLToPath(new URL("./sim-worker.mjs", import.meta.url));
 
 /**
  * Returns a `worker` factory for CracktroSim.create(): each call spawns a fresh worker thread running `model`, a
@@ -28,7 +23,7 @@ export function nodeWorker(model) {
     throw new TypeError("nodeWorker(model) needs a simulator .js file path or file: URL; inline function models are refused");
   const file = String(model).startsWith("file:") ? fileURLToPath(model) : resolve(String(model));
   if (!file.endsWith(".js")) throw new TypeError(`nodeWorker(model) needs a .js file, not ${file}`);
-  const workerData = { sim: SIM_JS, file };
+  const workerData = { file };
   return () => {
     const w = new Worker(WORKER, { workerData });
     /** @type {Map<Function, Function>} */

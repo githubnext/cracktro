@@ -15,22 +15,18 @@
  * Only MSAGL's layout core (@msagl/core) is vendored; its renderers and viewers are not used.
  * MSAGL is always vendored beside this file (engine/msagl.js, written by graph/vendor.mjs); never load it from a CDN.
  *
- * Browser: window.CracktroGraph (classic script). Node: require() for tests and graph/layout.mjs.
- * Workers are this file itself, started with new Worker(<graph.js URL>, { name }); the name picks the role (workerMain).
+ * Browser: window.CracktroGraph (ES module). Node: ESM for tests and graph/layout.mjs.
+ * Workers are this file itself, started with new Worker(<graph.js URL>, { type: "module", name }); the name picks the role (workerMain).
  * Never a blob:, data: or inline worker source: Cracktro runs only code shipped as files.
  */
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroGraph = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+const CracktroGraph = (function (root) {
   "use strict";
 
   const FORMAT = "cracktro-graph-layout";
   const FORMAT_VERSION = 1;
   // Must match MSAGL_VERSION in graph/vendor.mjs (graph.test.mjs checks it against engine/msagl.js).
   const MSAGL_VERSION = "1.1.28";
-  const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
+  const SELF_URL = import.meta.url;
   // MSAGL's own guidance: layered (Sugiyama) layout stops scaling past ~2000 nodes or ~4000 edges.
   const LAYERED_MAX = { nodes: 2000, edges: 4000 };
   // Above this many nodes + edges the viewer switches to WebGL when renderer is "auto".
@@ -327,7 +323,7 @@
   }
 
   /**
-   * Lays out a graph with MSAGL. `M` is the msagl namespace (window.msagl / worker global / vm export).
+   * Lays out a graph with MSAGL. `M` is the vendored module's default export.
    * Options: algorithm (auto|layered|mds|force), routing (auto|sugiyama|spline|bundled|straight|rectilinear|none,
    * or a name in M.EdgeRoutingMode),
    * direction (TB|LR|BT|RL, layered only), nodeSep, layerSep, shape (default node shape), fontSize, padding, measure,
@@ -1052,12 +1048,13 @@
    * Worker side of graph.js, chosen by the worker's name. The layout worker imports the vendored MSAGL from beside this
    * file and answers one layout or tour request; the search worker keeps a label index and answers searchRank queries.
    */
-  function workerMain(scope) {
+  function workerMain(scope, load = () => import("./msagl.js")) {
     if (scope.name === LAYOUT_WORKER) {
-      try { scope.importScripts(new URL("msagl.js", scope.location.href).href); }
-      catch (e) { scope.postMessage({ boot: String(e && e.message || e) }); return; }
-      scope.onmessage = (e) => {
-        try { const d = e.data; scope.postMessage({ ok: d.op === "tour" ? tourSync(scope.msagl, d.l, d.s) : layoutSync(scope.msagl, d.g, d.o) }); }
+      scope.onmessage = async (e) => {
+        let core;
+        try { core = (await load()).default; }
+        catch (err) { scope.postMessage({ boot: String(err?.message || err) }); return; }
+        try { const d = e.data; scope.postMessage({ ok: d.op === "tour" ? tourSync(core, d.l, d.s) : layoutSync(core, d.g, d.o) }); }
         catch (err) { scope.postMessage({ error: String(err && err.message || err) }); }
       };
     } else if (scope.name === SEARCH_WORKER) {
@@ -1094,7 +1091,7 @@
     return new Promise((resolve, reject) => {
       if (signal?.aborted) return reject(abortError());
       let w;
-      try { w = new root.Worker(workerUrl(), { name: LAYOUT_WORKER }); }
+      try { w = new root.Worker(workerUrl(), { type: "module", name: LAYOUT_WORKER }); }
       catch (err) { return reject(new Error(`${name}: cannot start the worker: ${err.message}`)); }
       const done = () => { w.terminate(); signal?.removeEventListener?.("abort", abort); };
       const abort = () => { done(); reject(abortError()); };
@@ -1378,7 +1375,7 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
     const start = () => {
       if (w || failed) return w;
       if (typeof root.Worker !== "function") { failed = true; return null; }
-      try { w = new root.Worker(workerUrl(), { name: SEARCH_WORKER }); } catch { fail(); return null; }
+      try { w = new root.Worker(workerUrl(), { type: "module", name: SEARCH_WORKER }); } catch { fail(); return null; }
       w.onerror = (e) => { e.preventDefault?.(); fail(); };
       w.onmessage = (e) => {
         const { seq: s, r } = e.data || {};
@@ -2737,4 +2734,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     layoutSync, routeFixedSync, layout, workerMain, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
     arrowPoints, view, slide, screenLayer, injectCss, searchRank, fuzzyBounds, fuzzyScore, nodeSearch, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
   };
-});
+})(globalThis);
+
+globalThis.CracktroGraph = CracktroGraph;
+export default CracktroGraph;

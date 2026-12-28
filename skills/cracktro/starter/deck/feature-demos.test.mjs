@@ -1,3 +1,4 @@
+import { fixtureURL } from "../../perf/perf.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { launchBrowser, loadPlaywright } from "../../verify/shoot.mjs";
@@ -45,7 +46,7 @@ test("demo directory fits and remains accessible as it grows", async t => {
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
-  await page.goto(new URL("../../engine/feature-demos.browser.fixture.html#feature-demos", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/feature-demos.browser.fixture.html#feature-demos")).href);
   const scroll = page.getByRole("region", { name: "Demo directory" });
   const links = scroll.locator("a");
   assert.equal(await links.count(), 19);

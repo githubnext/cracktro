@@ -40,3 +40,4 @@ const shaderPlateCSS = `
   .plate-2 .plot { width:740px; height:740px; right:190px; top:174px; }
   .plate-3 .plot { width:1100px; right:36px; border:0; }
 `;
+Object.assign(globalThis, { shaderPlate, shaderPlateCSS });

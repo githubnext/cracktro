@@ -19,7 +19,7 @@ test("sketch output follows graph visits, not a second clock", { timeout: 45000 
   page.setDefaultTimeout(6000);
   const root = `http://127.0.0.1:${server.address().port}`;
   await page.route(`${root}/study`, route => route.fulfill({ contentType: "text/html",
-    body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script><script type="module" src="/engine/sketch.js"></script>' }));
+    body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script type="module" src="/engine/runtime.js"></script><script type="module" src="/engine/sketch.js"></script>' }));
   await page.goto(`${root}/study`);
   await page.evaluate(() => {
     const { h, s, create } = CracktroDeck;

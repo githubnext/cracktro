@@ -1,4 +1,4 @@
-// Cracktro story-rank extractor: runs inside a loaded cracktro deck page (classic script, no dependencies).
+// Cracktro story-rank extractor: runs inside a loaded cracktro deck page (ES module, no dependencies).
 // Walks every slide through all its in-slide steps and records what the audience sees: heading, step count,
 // visible text at the first step and at the runtime's final frame (controller.capture, the frame PDF export draws),
 // visual mark counts, evidence/illustrative cues and step motion (steps that changed the slide and those that moved;

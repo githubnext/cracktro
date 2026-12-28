@@ -1,10 +1,11 @@
 // Two-objective decisions, sampled responses and one-way sensitivity. See visualizations/decision.md.
-/** @import * as Decision from "./viz-decision.js" */
-(() => {
+/** @import Decision from "./viz-decision.js" */
+import V from "./viz.js";
+import Plot from "./viz-plot.js";
+import Contours from "./viz-contours.js";
+
+const engine = (() => {
   "use strict";
-  const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
-  const Plot = typeof module === "object" && module.exports ? require("./viz-plot.js") : vizModules.plot;
-  const Contours = typeof module === "object" && module.exports ? require("./viz-contours.js") : vizModules.contours;
   const ink = "currentColor", blue = "#0072b2", orange = "#e69f00";
   /** @type {Decision.Config["goals"]} */
   const defaultGoals = ["min", "max"];
@@ -331,6 +332,7 @@
   }
 
   const api = { layout };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else vizModules.decision = api;
+  return api;
 })();
+
+export default engine;

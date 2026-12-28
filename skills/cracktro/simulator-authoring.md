@@ -19,7 +19,7 @@ the [reference models](dynamics/models.md) before writing new equations.
 Call `CracktroSim.simulator(def)` once in a classic worker script (host-injected
 `CracktroSim`, no imports). Save beside the slide or under `assets/`. Resolve
 from the slide script **at file load**, not in `build` or `enter`:
-`new URL("../assets/sim/queue.js", document.currentScript.src).href`. Start from
+`new URL("../assets/sim/queue.js", import.meta.url).href`. Start from
 [a working worker](sim/work-queue.js); this is a schema sketch, not its scheduling rules:
 
 ```js
@@ -64,7 +64,7 @@ CracktroSim.simulator({
   `bytes`, a message name, an enum name, or `google.protobuf.Any`. Labels `repeated` or
   `optional`; no maps (use a repeated message). Unknown fields and wrong types are rejected both
   ways with `INVALID_ARGUMENT`.
-- Models are classic scripts loaded with `importScripts`; ES module workers are not supported.
+- Models are `.js` ES modules loaded in dedicated module workers. Register with `CracktroSim.simulator()` at module scope.
 
 ### Reader inputs
 

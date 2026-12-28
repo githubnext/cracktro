@@ -63,7 +63,7 @@ array. Each request owns a worker, so batch rows or points rather than
 starting one job per mark. Use the guides' `await` examples in an async
 hook, not `build()` or a frame callback. On the page, only bind controls,
 sample transitions, select and paint returned geometry. In Node, tests and
-offline preparation can call `require("./engine/viz-matrix.js").layout(config)`
+offline preparation can use `import matrix from "./engine/viz-matrix.js"` and call `matrix.layout(config)`
 or the corresponding engine directly. Keep configurations plain data: finite
 numbers, strings, booleans, arrays, records and explicitly supported nulls.
 No scripts, function values, URLs for models or imports, clock or live DOM.

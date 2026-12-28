@@ -8,7 +8,7 @@ import { ACTIVITIES, ACTIVITY_ID, ACTIVITY_LIMITS } from "./activity.mjs";
 import { CSS, HTML, JS } from "./phone/page.mjs";
 import { encodeQR, qrPath } from "./qr.mjs";
 import { acceptSocket } from "./socket.mjs";
-import roomTransport from "./transport.cjs";
+import roomTransport from "./transport.mjs";
 
 export const LIMITS = Object.freeze({
   body: 1024, commandBody: 8192, activities: 200, slideTitle: 120,

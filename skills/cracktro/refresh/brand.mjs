@@ -228,7 +228,7 @@ function sniffImages(files) {
     const page = join(dir, "index.html");
     copyFileSync(new URL("./brand-image.js", import.meta.url), join(dir, "brand-image.js"));
     writeFileSync(page, `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self'">
-      <script src="brand-image.js" defer></script><body>${images.join("")}<output></output>`);
+      <script type="module" src="brand-image.js"></script><body>${images.join("")}<output></output>`);
     const dom = execFileSync(chrome, [
       "--headless", "--no-first-run", "--disable-background-networking", "--disable-extensions",
       ...TEST_STORAGE_ARGS,

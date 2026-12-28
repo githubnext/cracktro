@@ -1,5 +1,5 @@
 (() => {
-  const params = new URL(document.currentScript.src).searchParams;
+  const params = new URL(import.meta.url).searchParams;
   const ids = JSON.parse(params.get("ids") || "[]");
   const post = params.get("post");
   const timeout = Number(params.get("timeout"));

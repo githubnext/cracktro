@@ -1,5 +1,5 @@
 /// <reference path="./viz.d.ts" />
-export = CracktroDecision;
+export default CracktroDecision;
 declare namespace CracktroDecision {
   type Pair = Readonly<CracktroViz.Point>;
   type Goal = "min" | "max";

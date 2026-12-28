@@ -1,9 +1,8 @@
 // Pure parts of engine/kinetic.js: timelines, ranges, line identity, layout, anchors, routing, beat resolution, presets.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 
-const K = createRequire(import.meta.url)("../engine/kinetic.js");
+import K from "../engine/kinetic.js";
 
 test("timelines compile seq, par and stagger to absolute starts", () => {
   const a = K.wait(100), b = K.wait(200), c = K.wait(50);

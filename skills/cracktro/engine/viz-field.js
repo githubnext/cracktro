@@ -1,10 +1,11 @@
 // Rectilinear fields in data coordinates. See visualizations/field.md.
-/** @import * as CracktroField from "./viz-field.js" */
-(() => {
+/** @import CracktroField from "./viz-field.js" */
+import V from "./viz.js";
+import C from "./viz-contours.js";
+
+const engine = (() => {
   "use strict";
 
-  const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
-  const C = typeof module === "object" && module.exports ? require("./viz-contours.js") : vizModules.contours;
   const LIMIT = 65536;
 
   /** @returns {CracktroViz.Point} */
@@ -437,6 +438,7 @@
   }
 
   const api = { layout, sample, advect, heightField, fromPde1d, fromPhysics2d };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else vizModules.field = api;
+  return api;
 })();
+
+export default engine;

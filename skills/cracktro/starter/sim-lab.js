@@ -114,3 +114,4 @@ const engineeringLab = (() => {
   }
   return { css, kit };
 })();
+Object.assign(globalThis, { engineeringLab });

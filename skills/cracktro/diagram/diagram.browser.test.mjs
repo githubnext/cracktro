@@ -63,6 +63,7 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
     for (const file of ["engine/uas.js", "engine/uas-explorer.js", ...(axe ? ["axe.min.js"] : [])])
       await run(`new Promise((resolve,reject) => {
         const script = document.createElement("script");
+        if ("${file}" !== "axe.min.js") script.type = "module";
         script.src = "/${file}"; script.onload = () => resolve(true); script.onerror = () => reject(Error(script.src));
         document.head.appendChild(script);
       })`);

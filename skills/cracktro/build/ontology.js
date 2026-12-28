@@ -71,7 +71,7 @@ export function syncOntology(html, graph) {
 // Check the vendored bundle offline, including its provenance header.
 export const ontologyPin = {
   version: "1.1.28",
-  sha256: "4d5d570840c9e07f2e43cf80d4da43ffe112930326d6399b9e63381380dead9f",
+  sha256: "0cd59b62638572e8095bce510380e89be11d0b4e7700366b01a4e6a3a1e878ec",
 };
 
 // Host dev servers may otherwise serve the authoring file through their static fallback.

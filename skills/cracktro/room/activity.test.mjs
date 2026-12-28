@@ -3,7 +3,6 @@
 // resets and repeated or stale commands, late joins and reconnects, what participants may see, 64 participants
 // answering at once, and that engine/quiz.js and the phone page count down exactly like the server.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { startPreview } from "../serve.mjs";
@@ -12,7 +11,7 @@ import { JS as PHONE_JS } from "./phone/page.mjs";
 import { startRoom } from "./server.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const quizEngine = createRequire(import.meta.url)("../engine/quiz.js");
+import quizEngine from "../engine/quiz.js";
 
 const QUIZ = { type: "quiz", id: "q1", question: "Which?", answers: ["A", "B", "C", "D"], correct: 1, seconds: 20 };
 

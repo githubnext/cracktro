@@ -56,10 +56,10 @@ Copilot cost/efficiency → last deck event inclusive. Local table first; detail
 
 ```sh
 mkdir -p "$W"
-node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z
-node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z --json > "$W/audit.json"
-node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z --tools --csv > "$W/tools.csv"
-node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z --bash --csv > "$W/commands.csv"
+node <skill-dir>/reflection/audit.mjs <session-id> --cutoff 2026-12-21T01:50:00Z
+node <skill-dir>/reflection/audit.mjs <session-id> --cutoff 2026-12-21T01:50:00Z --json > "$W/audit.mjson"
+node <skill-dir>/reflection/audit.mjs <session-id> --cutoff 2026-12-21T01:50:00Z --tools --csv > "$W/tools.csv"
+node <skill-dir>/reflection/audit.mjs <session-id> --cutoff 2026-12-21T01:50:00Z --bash --csv > "$W/commands.csv"
 ```
 
 - Local IDs/directories. `--state-dir DIR` → alternate root. `--no-children`

@@ -9,7 +9,7 @@ import { request } from "node:http";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { startPreview } from "../serve.mjs";
-import roomTransport from "./transport.cjs";
+import roomTransport from "./transport.mjs";
 import { CODE, LIMITS, createRoom, normalizeCode, normalizeLogin, startRoom } from "./server.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -208,7 +208,7 @@ test("the room server and everything it imports never touch the file system", as
     const base = `http://localhost:${live.server.address().port}`;
     const page = await fetch(`${base}/`);
     assert.match(page.headers.get("content-type"), /^text\/html/);
-    assert.match(await page.text(), /<script src="\/phone\.js"><\/script>/);
+    assert.match(await page.text(), /<script type="module" src="\/phone\.js"><\/script>/);
     const script = await (await fetch(`${base}/phone.js`)).text();
     assert.doesNotThrow(() => new Function(script), "the phone script parses");
     // the shared countdown helper (room/activity.mjs) is inlined as source before the page's own function

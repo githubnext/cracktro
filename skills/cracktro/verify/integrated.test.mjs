@@ -20,8 +20,8 @@ test("integrated browser bootstrap loads reviewed external scripts with data-onl
   });
   const expectedHTML = [
     "<html><body>",
-    '<script src="https://example.test/.well-known/cracktro/rank-extract.js"></script>',
-    `<script src="${runner.href.replaceAll("&", "&amp;")}"></script>`,
+    '<script type="module" src="https://example.test/.well-known/cracktro/rank-extract.js"></script>',
+    `<script type="module" src="${runner.href.replaceAll("&", "&amp;")}"></script>`,
     "</body></html>",
   ].join("");
   assert.equal(html, expectedHTML);

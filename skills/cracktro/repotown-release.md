@@ -11,7 +11,7 @@ Authoring guide: [repotown.md](repotown.md).
 - Asset: [`repotown-runtime-v0.0.2.tar.gz`](https://github.com/githubnext/repotown/releases/tag/v0.0.2), SHA-256 `647ef26a2c2a0735784d14dec350124f5e7428a62643313e613a32f3769582e7`.
 - `repotown/vendor.mjs` verifies it **before extraction or loading release code**, copies the browser entry (`public/engine/city.js` → `repotown/repotown.js`), modules and fictional item page, and emits the release's phone assets.
 - The resident overlay reads the avatar roster and portraits from the pinned upstream `main` commit (`RESIDENTS_COMMIT`). It updates the embedded avatar registry, display names and synthetic issue-assignment picker without running code from `main` or importing the standalone crew demo and its newer playbooks.
-- `repotown/load.js` bridges the default export to `window.RepoTown` for classic scripts. Phone asset paths, a back link and participant storage-key bridging are host integration. Both pins and all per-file hashes are recorded in `engine/repotown/release.json`; the MIT license ships alongside.
+- `repotown/load.js` bridges the default export to `window.RepoTown` for deck modules. Phone asset paths, a back link and participant storage-key bridging are host integration. Both pins and all per-file hashes are recorded in `engine/repotown/release.json`; the MIT license ships alongside.
 
 ```sh
 # Report whether the pin matches the latest published upstream runtime without changing files:

@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const RUNTIME = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
+const runtime = new URL("./engine/runtime.js", import.meta.url);
+// The isolated WebAudio context has no module loader.
+const RUNTIME = readFileSync(runtime, "utf8").replace("import.meta.url", JSON.stringify(runtime.href));
 
 // Load runtime.js in a bare context with a WebAudio mock that logs every node call in creation order.
 const load = (stored = {}, pathname = "/", { hostname = "example.org", title = "", dataset = {} } = {}) => {
@@ -53,7 +55,7 @@ const load = (stored = {}, pathname = "/", { hostname = "example.org", title = "
     location: { hash: "", search: "", pathname, hostname },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
-    document: { title, currentScript: null, documentElement: { dataset }, createElement: any },
+    document: { title, documentElement: { dataset }, createElement: any },
     navigator: {},
     URLSearchParams,
     URL,

@@ -1,7 +1,7 @@
 /* global CracktroDeck, study */
 // Illustrative M/M/3 queue. Only the worker determines arrivals, completions and occupancy.
 (() => {
-  const model = new URL("../../../sim/work-queue.js", document.currentScript.src).href;
+  const model = new URL("../../../sim/work-queue.js", import.meta.url).href;
   CracktroDeck.slide({
     id: "backlog",
     build({ h }) {

@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 import { graphDocuments } from "./animation.js";
 import { createRuntime } from "./worker/runtime.js";
 
-const { Scene, Renderer } = createRequire(import.meta.url)("./cracktro3d.js");
+import { Scene, Renderer } from "./cracktro3d.js";
 const close = (x, y) => assert.ok(Math.abs(x-y) < 1e-5, `${x} != ${y}`);
 
 function passCanvas(events) {

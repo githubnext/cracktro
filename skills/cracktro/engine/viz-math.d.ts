@@ -1,5 +1,5 @@
 /// <reference path="./viz.d.ts" />
-export = CracktroMath;
+export default CracktroMath;
 
 declare namespace CracktroMath {
   type Point = Readonly<CracktroViz.Point>;

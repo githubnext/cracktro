@@ -229,8 +229,7 @@ test("a city server in the presenter's Web Worker serves participants over the r
     };
     await until(() => evaluate(`CracktroRoom.status() === "live"`), "the room to go live");
     // The presenter page hosts the server in a Web Worker and serves room participants over the "city" pipe.
-    await evaluate(`new Promise((resolve, reject) => { const s = document.createElement("script"); s.src = "../../engine/repotown.js";
-      s.onload = resolve; s.onerror = reject; document.head.append(s); })`);
+    await evaluate(`import("../../engine/repotown.js").then(() => true)`);
     await evaluate(`(async () => {
       const RepoTown = await CracktroRepotown.load();
       window.server = RepoTown.spawn({ data: { name: "octo-org/room", issues: [{ id: "i1" }] } });

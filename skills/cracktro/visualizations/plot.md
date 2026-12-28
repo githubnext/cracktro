@@ -5,7 +5,7 @@ keywords: CracktroPlot, scales and axes, histogram, violin plot, beeswarm, ridge
 # Plot samples, intervals and distributions with CracktroPlot
 
 The page's `plot.js` still supplies only [linear rendering coordinates](../data-story-apis.md).
-For offline analysis in Node, `require("./engine/viz-plot.js")` exposes
+For offline analysis in Node, `import plot from "./engine/viz-plot.js"` exposes
 the [worker algorithms](../engine/viz-plot.d.ts). For a deck use the
 [shared adapter](../visualization-engines.md): `CracktroViz.compute("plot", config)`
 calculates in a worker and `CracktroViz.story("plot", { el, host, states })`

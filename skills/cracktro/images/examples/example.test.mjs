@@ -7,7 +7,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("the example renders exactly the registered images in each scene, retaining the stepped frame", async () => {
   const manifest = JSON.parse(read("images.json"));
-  const scripts = [...read("index.html").matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
+  const scripts = [...read("index.html").matchAll(/<script type="module" src="([^"]+)"/g)].map(m => m[1]);
   const calls = {};
   const slides = [];
   globalThis.window = { CracktroDeck: {

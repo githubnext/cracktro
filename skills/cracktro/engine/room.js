@@ -13,11 +13,7 @@
 // The audience window reports each slide change (op "slide") so phones follow the talk, activity(config) shows a live
 // quiz, vote or leaderboard on phones (see "Activities"), and the presenter window alone gets the operator toolbar
 // for the current activity's commands; the projected audience window and phones never show it.
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroRoom = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+const CracktroRoom = (function (root) {
   "use strict";
   const API = "/.cracktro/room/api/";
   const TOKEN_KEY = "cracktro.room.host";
@@ -29,7 +25,7 @@
   const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
   const SVG = "http://www.w3.org/2000/svg";
   const AVATARS = "https://avatars.githubusercontent.com/";
-  const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
+  const SELF_URL = import.meta.url;
   const MASCOTS = ["mona", "ducky"];
   const doc = root.document;
 
@@ -753,4 +749,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     /** True while the join dialog is open in this window. */
     joinOpen: () => !!dialog?.open,
   };
-});
+})(globalThis);
+
+globalThis.CracktroRoom = CracktroRoom;
+export default CracktroRoom;

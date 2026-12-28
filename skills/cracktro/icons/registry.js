@@ -1,8 +1,8 @@
 // The same path model drives standalone diagrams, the deck DOM and canvas textures.
-(function (create) {
-  if (typeof module === "object" && module.exports) module.exports = create(require("./catalog.json"));
-  else window.CracktroIconRegistry = (legacy, grids) => create(/* selected catalog */ null, legacy, grids);
-})(function create({ icons, assets, sources }, legacy = {}, grids = {}) {
+import catalog from "./catalog.json" with { type: "json" };
+export default create(catalog);
+
+function create({ icons, assets, sources }, legacy = {}, grids = {}) {
   const index = new Map();
   const entries = [...icons];
   for (const [id, paths] of Object.entries(legacy)) {
@@ -119,4 +119,4 @@
   }
   return Object.freeze({ resolve, describe, list, search, tree, svg, draw, notices,
     paths: name => assets[describe(name).asset].layers.map(layer => layer.d) });
-});
+}

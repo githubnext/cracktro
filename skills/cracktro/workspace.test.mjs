@@ -252,7 +252,7 @@ test("validation checks local sidecar scripts and only publishes visible evidenc
   await run("add", "talk");
   write("talk/Cracktro.md", "---\npublish: slides, chart.js\n---\n# Chart");
   const index = "talk/public/index.html";
-  write(index, read(index).replace('<script defer src="./deck.js">', '<script defer src="./chart.js"></script>$&'));
+  write(index, read(index).replace('<script type="module" src="./deck.js">', '<script type="module" src="./chart.js"></script>$&'));
   write("talk/public/chart.js", "const incomplete =");
   await assert.rejects(run("validate"), /talk:.*--check.*chart\.js/);
   write("talk/public/chart.js", "window.chart = {};");

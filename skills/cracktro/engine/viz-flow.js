@@ -1,9 +1,10 @@
 // Weighted, directed ribbons. Geometry only; see visualizations/flow.md.
-/** @import * as CracktroFlow from "./viz-flow.js" */
-(() => {
+/** @import CracktroFlow from "./viz-flow.js" */
+import V from "./viz.js";
+
+const engine = (() => {
   "use strict";
 
-  const V = typeof module === "object" && module.exports ? require("./viz.js") : globalThis.CracktroViz;
   const COLORS = ["#0072b2", "#a04c00", "#007052", "#874e77", "#6352a0", "#a63c3a"];
   const KINDS = { sankey: "Sankey", alluvial: "Alluvial", "parallel-sets": "Parallel sets", chord: "Chord" };
   const MAX_STAGES = 16, MAX_RIBBONS = 1024;
@@ -419,6 +420,7 @@
   }
 
   const api = { layout };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else vizModules.flow = api;
+  return api;
 })();
+
+export default engine;

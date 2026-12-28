@@ -1,26 +1,20 @@
 // Only built-in files. Never turn a message field into a URL or executable code.
-const scope = /** @type {typeof self & { importScripts(...files: string[]): void }} */ (self);
-scope.importScripts("viz.js");
-// Classic engine scripts register here, never on the presentation window.
-/** @type {Partial<CracktroViz.Engines> & { contours?: typeof import("./viz-contours.js") }} */
-const vizModules = {};
-function load(engine) {
+import Viz from "./viz.js";
+
+async function load(engine) {
   switch (engine) {
-    case "plot": scope.importScripts("viz-plot.js"); break;
-    case "matrix": scope.importScripts("viz-matrix.js"); break;
-    case "field": scope.importScripts("viz-contours.js", "viz-field.js"); break;
-    case "dynamics":
-      scope.importScripts("viz-plot.js", "viz-contours.js", "phase.js", "phase-models.js", "phase-analysis.js", "viz-dynamics.js");
-      break;
-    case "flow": scope.importScripts("viz-flow.js"); break;
-    case "hierarchy": scope.importScripts("viz-hierarchy.js"); break;
-    case "multivariate": scope.importScripts("viz-plot.js", "viz-multivariate.js"); break;
-    case "sets": scope.importScripts("viz-sets.js"); break;
-    case "math": scope.importScripts("viz-plot.js", "viz-contours.js", "viz-math.js"); break;
-    case "decision": scope.importScripts("viz-plot.js", "viz-contours.js", "viz-decision.js"); break;
+    case "plot": return (await import("./viz-plot.js")).default;
+    case "matrix": return (await import("./viz-matrix.js")).default;
+    case "field": return (await import("./viz-field.js")).default;
+    case "dynamics": return (await import("./viz-dynamics.js")).default;
+    case "flow": return (await import("./viz-flow.js")).default;
+    case "hierarchy": return (await import("./viz-hierarchy.js")).default;
+    case "multivariate": return (await import("./viz-multivariate.js")).default;
+    case "sets": return (await import("./viz-sets.js")).default;
+    case "math": return (await import("./viz-math.js")).default;
+    case "decision": return (await import("./viz-decision.js")).default;
     default: throw new TypeError("Unknown visualization engine");
   }
-  return vizModules[engine];
 }
 
 const transforms = {
@@ -30,14 +24,14 @@ const transforms = {
   hierarchy: ["partition"], multivariate: ["project", "invert"], sets: ["intersection", "intersections"],
 };
 
-function compute({ engine, states, config, method, args }) {
-  const api = load(engine);
+async function compute({ engine, states, config, method, args }) {
+  const api = await load(engine);
   if (method !== undefined) {
     if (!transforms[engine]?.includes(method) || !Array.isArray(args))
       throw new TypeError(`Unknown visualization transform ${method}`);
     return api[method](...args);
   }
-  const layout = input => self.CracktroViz.validate(api.layout(input));
+  const layout = input => Viz.validate(api.layout(input));
   if (!states) return layout(config);
   let budget = 50000;
   return states.map(input => {
@@ -47,9 +41,9 @@ function compute({ engine, states, config, method, args }) {
   });
 }
 
-self.onmessage = ({ data }) => {
+self.onmessage = async ({ data }) => {
   try {
-    self.postMessage({ result: compute(data) });
+    self.postMessage({ result: await compute(data) });
   } catch (error) {
     self.postMessage({ error: `${data.engine}: ${error.message}` });
   }

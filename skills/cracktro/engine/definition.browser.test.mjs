@@ -1,3 +1,4 @@
+import { fixtureURL } from "../perf/perf.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
@@ -9,7 +10,7 @@ test("definition renders a dictionary entry, marks the slide for Story Rank and 
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  await page.goto(new URL("./definition.browser.fixture.html#cracktro", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/definition.browser.fixture.html#cracktro")).href);
   const slide = page.locator(".slide.active.cr-def");
   await slide.waitFor();
   assert.deepEqual(await page.evaluate(() => window.definitionErrors.map(m => m.replace(/^CracktroDeck\.definition: /, ""))), [
@@ -42,7 +43,7 @@ test("acronym opens an inline definition without moving the deck and returns foc
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce", hasTouch: true });
-  await page.goto(new URL("./definition.browser.fixture.html#intro", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/definition.browser.fixture.html#intro")).href);
   const slide = page.locator(".slide.active").filter({ has: page.getByRole("heading", { name: "Intro" }) });
   const trigger = slide.getByRole("button", { name: "CI", exact: true });
   const dialog = page.getByRole("dialog", { name: "CI Continuous integration" });
@@ -83,7 +84,7 @@ test("acronym highlight and dialog follow skin tokens and leave evidence unchang
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   const page = await browser.newPage({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.goto(new URL("./definition.browser.fixture.html#intro", import.meta.url).href);
+  await page.goto((await fixtureURL(t, "engine/definition.browser.fixture.html#intro")).href);
   const trigger = page.getByRole("button", { name: "CI", exact: true });
   const dialog = page.getByRole("dialog", { name: "CI Continuous integration" });
   const palette = locator => locator.evaluate(el => {

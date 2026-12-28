@@ -49,7 +49,7 @@ function linkResources(html, resources, prefix) {
   const tags = resources.map(({ name, own, asset }) => {
     const url = (own ? "./resources/" : prefix) + name;
     const key = `data-cracktro-resource="${name}"`;
-    if (!asset && name.endsWith(".js")) return `<script defer ${key} src="${url}"></script>`;
+    if (!asset && name.endsWith(".js")) return `<script type="module" ${key} src="${url}"></script>`;
     return `<link ${key} rel="${!asset && name.endsWith(".css") ? "stylesheet" : "cracktro-asset"}" href="${url}">`;
   });
   const anchor = /<script\b[^>]*\ssrc=["']\.\/deck(?:\/[^"']+)?\.js["']/i;

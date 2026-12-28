@@ -66,7 +66,7 @@ installation or publisher settings.
   copies and empty directories. Review unverifiable files manually. Unchanged files stay untouched.
   Prefer runtime-relative URLs.
   Literal imports and worker model URLs that resolve beside the deck (for example,
-  `import("./animation.js")` in `deck.js` or `new URL("../physics2d.js", document.currentScript.src)`
+  `import("./animation.js")` in `deck.js` or `new URL("../physics2d.js", import.meta.url)`
   in a slide) still need local files. Scaffold maintains those dependencies without rewriting slide code.
   Decks with a `workers/` directory keep the small `slide-worker.js` bootstrap beside it so
   `registerWorker` always loads that deck's own code.

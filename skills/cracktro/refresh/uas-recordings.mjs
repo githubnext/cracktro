@@ -11,7 +11,6 @@ import { isMain } from "../is-main.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +19,7 @@ import createDebug from "../debug.mjs";
 import { SANITIZER_VERSION, findSecrets, sanitizeJsonl } from "../uas/sanitize.mjs";
 
 const dbg = createDebug("cracktro:uas");
-const UAS = createRequire(import.meta.url)("../engine/uas.js");
+import UAS from "../engine/uas.js";
 const SKILL = fileURLToPath(new URL("..", import.meta.url));
 export const DEFAULT_OUT = join(SKILL, "uas", "recordings");
 export const MANIFEST_FORMAT = "cracktro.uas.recordings/v1";

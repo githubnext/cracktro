@@ -15,20 +15,15 @@
  * Every measurement carries its provenance: values are `recorded`, `derived` (computed only from recorded values),
  * `estimate` or `unavailable`; bytes, characters and tokens are never mixed. Nothing here invents a causal edge.
  *
- * Browser: window.CracktroUAS (classic script). Inside a simulator worker it registers its replay model on load.
- * Node: require()/import for tests and tools. Types: CracktroDeck.UAS in runtime.d.ts. Guide: uas-explorer.md.
+ * Browser: window.CracktroUAS (ES module). Inside a simulator worker it registers its replay model on load.
+ * Node: ESM for tests and tools. Types: CracktroDeck.UAS in runtime.d.ts. Guide: uas-explorer.md.
  */
-(function (root, factory) {
-  const api = factory(root);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.CracktroUAS = api;
-  api.autoRegister(root);
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+const CracktroUAS = (function (root) {
   "use strict";
 
   const SPEC_VERSION = "2.19.2";
   // Where this script was loaded from (window side), used as the default replay model URL.
-  const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
+  const SELF_URL = import.meta.url;
   const FORMAT_VERSION = 1;
   // The UAS event map (unified_session.d.ts UnifiedSessionEventMap). Other types are native passthrough records.
   const EVENT_MAP = new Set(("agent.execution agy.checkpoint assistant.message assistant.message_update assistant.reasoning " +
@@ -1159,7 +1154,7 @@
    * as the model script registers the replay model. Elsewhere it does nothing.
    */
   function autoRegister(scope) {
-    if (!scope || typeof scope.document !== "undefined" || typeof scope.importScripts !== "function") return null;
+    if (!scope || typeof scope.document !== "undefined" || typeof scope.postMessage !== "function") return null;
     if (scope.CracktroSim && typeof scope.CracktroSim.simulator === "function") return scope.CracktroSim.simulator(simDef());
     return null;
   }
@@ -1181,4 +1176,8 @@
     SPEC_VERSION, FORMAT_VERSION, EVENT_MAP, NATIVE_TYPES, CATEGORIES, categorize, toMs, usage, size,
     parse, build, query, stateAt, inspect, structure, descendants, simDef, autoRegister, connect, SELF_URL,
   };
-});
+})(globalThis);
+
+globalThis.CracktroUAS = CracktroUAS;
+CracktroUAS.autoRegister(globalThis);
+export default CracktroUAS;

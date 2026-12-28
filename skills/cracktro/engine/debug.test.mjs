@@ -8,7 +8,7 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("./debug.js", import.meta.url), "utf8");
 
-// A fresh copy of debug.js in its own global, as a browser classic script (no module, no process) or Node CommonJS.
+// Exercise global registration in isolated browser-like and Node-like contexts.
 const load = ({ env = {}, search = "", storage = {}, node = true } = {}) => {
   const out = [];
   const context = { URLSearchParams, performance, console: { debug: (...a) => out.push(a), error: (...a) => out.push(a) } };

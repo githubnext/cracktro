@@ -787,7 +787,7 @@ test("Vite adapter uses resolved root/publicDir/base/outDir and runs before publ
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /<head>\n<script type="module" src="\/project\/@vite\/client"><\/script>/);
-  assert.match(html, /<script defer src="\.\/captions.js"><\/script>/);
+  assert.match(html, /<script type="module" src="\.\/captions.js"><\/script>/);
   assert.match(html, /#opening  A portable opening/);
   const captionResponse = await fetch(`${base}/project/${PAGE}captions.js`);
   assert.doesNotMatch(await captionResponse.text(), /@vite\/client/);

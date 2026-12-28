@@ -1,10 +1,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { serializeJsonLd } from "../build/slides.js";
 import { isMain } from "../is-main.mjs";
+import catalog from "./catalog.json" with { type: "json" };
 import registry from "./registry.js";
 
 const read = name => readFileSync(new URL(name, import.meta.url), "utf8");
-const catalog = JSON.parse(read("catalog.json"));
-const template = read("registry.js");
+const template = registryFactory();
+function registryFactory() {
+  const source = read("registry.js");
+  return source.slice(source.indexOf("function create("));
+}
 
 // Use literal ids anywhere in reviewed source, including emitted diagram tuples.
 // Dynamic lookups declare their namespace with a `cracktro-icons: ci` comment.
@@ -34,7 +39,7 @@ export function iconBundle(source) {
     const collection = asset.split(":")[0];
     sources[collection] = catalog.sources[collection];
   }
-  return template.replace("/* selected catalog */ null", () => JSON.stringify({ icons, assets, sources })) + "\n";
+  return `window.CracktroIconRegistry = (legacy, grids) => (${template})(${serializeJsonLd({ icons, assets, sources })}, legacy, grids);\n`;
 }
 
 if (isMain(import.meta.url)) {

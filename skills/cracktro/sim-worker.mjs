@@ -1,6 +1,8 @@
 // Node worker thread for sim.mjs nodeWorker(): emulates the DedicatedWorkerGlobalScope pieces simulators use
 // (no `document`), loads engine/sim.js and then the simulator model file. It runs only files, never code strings.
-const { parentPort, workerData } = require("node:worker_threads");
+import { parentPort, workerData } from "node:worker_threads";
+import { pathToFileURL } from "node:url";
+import "./engine/sim.js";
 const listeners = new Map();
 globalThis.self = globalThis;
 globalThis.postMessage = data => parentPort.postMessage(data);
@@ -22,6 +24,4 @@ globalThis.removeEventListener = (type, fn) => {
   else process.off(type === "error" ? "uncaughtException" : "unhandledRejection", wrap);
 };
 // Model files are loaded with the module loader, not evaluated from text; they only use the CracktroSim global.
-globalThis.importScripts = (...files) => { for (const f of files) require(f); };
-globalThis.CracktroSim = require(workerData.sim);
-importScripts(workerData.file);
+await import(pathToFileURL(workerData.file).href);

@@ -601,8 +601,8 @@ test("edit mode saves a whole staged layout, only for current same-origin JSON p
   writeFileSync(join(deck, "slides.md"), `# Slides\n\n${["one", "two", "three"].map(section).join("\n")}`);
   mkdirSync(join(deck, "deck"));
   for (const id of ["one", "two", "three"]) writeFileSync(join(deck, "deck", `${id}.js`), `// ${id}`);
-  const tags = ids => ids.map(id => `<script defer src="./deck/${id}.js"></script>\n`).join("");
-  const index = `<head>\n</head>\n<body>\n${tags(["one", "two", "three"])}<script defer src="./deck.js"></script>\n</body>\n`;
+  const tags = ids => ids.map(id => `<script type="module" src="./deck/${id}.js"></script>\n`).join("");
+  const index = `<head>\n</head>\n<body>\n${tags(["one", "two", "three"])}<script type="module" src="./deck.js"></script>\n</body>\n`;
   writeFileSync(join(deck, "index.html"), index);
   const plain = await preview(t, { cwd });
   assert.doesNotMatch((await get(plain.url, "/talk/")).body, /cracktro\/edit/);

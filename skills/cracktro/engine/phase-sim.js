@@ -1,10 +1,8 @@
+import "./phase.js";
+import "./phase-models.js";
 // A logical CracktroSim step is one output sample. State.time is in model units.
 (() => {
   "use strict";
-  if (typeof module === "object") {
-    require("./phase.js");
-    require("./phase-models.js");
-  } else importScripts("phase.js", "phase-models.js");
   const { CracktroDynamics: D, CracktroSim: sim } = globalThis;
   function sample(s, steps, overrides = {}) {
     try {

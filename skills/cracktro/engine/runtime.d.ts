@@ -2981,7 +2981,7 @@ declare namespace CracktroDeck.Sim {
   interface CreateOptions {
     name?: string;
     slide?: string;
-    /** URL of a same-origin `.js` model file, loaded in the worker with importScripts. Functions and blob:, data: or cross-origin URLs are refused. */
+    /** URL of a same-origin `.js` ES module imported by the worker. Functions and blob:, data: or cross-origin URLs are refused. */
     model?: string;
     /** Custom worker factory (CSP-restricted pages, tests); still a worker, never the main thread. */
     worker?: () => any;

@@ -322,7 +322,8 @@ for (const layout of [
     const installed = join(root, ".agents/skills/cracktro");
     mkdirSync(join(installed, "refresh"), { recursive: true });
     mkdirSync(join(root, ".github"), { recursive: true });
-    for (const path of ["scaffold.mjs", "release.mjs", "debug.mjs", "is-main.mjs", "build", "engine", "icons", "lsp/typescript.mjs", "starter", "refresh/repo.mjs"]) {
+    for (const path of ["package.json", "scaffold.mjs", "release.mjs", "debug.mjs", "is-main.mjs", "build", "engine", "starter", "refresh/repo.mjs",
+      "icons", "lsp/typescript.mjs", "thumbnails.mjs", "serve.mjs", "verify/shoot.mjs", "room", "repotown/participant.mjs", "edit/reorder.mjs", "live-data.mjs"]) {
       cpSync(join(SKILL, path), join(installed, path), {
         recursive: true,
         filter: source => source !== join(SKILL, "build/fixtures"),
@@ -354,7 +355,7 @@ for (const layout of [
     const metadata = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.equal(metadata.url, url);
     assert.ok(metadata.hasPart.length > 0, "published metadata includes the slide inventory");
-    for (const [, asset] of html.matchAll(/<script defer src="\.\/([^"]+)"/g)) {
+    for (const [, asset] of html.matchAll(/<script type="module" src="\.\/([^"]+)"/g)) {
       assert.ok(existsSync(join(published, asset)), `published script exists: ${asset}`);
     }
     assert.equal(readFileSync(join(deck, "index.html"), "utf8"), sourceIndex, "metadata enhancement does not rewrite source HTML");

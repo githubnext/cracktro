@@ -31,7 +31,7 @@ Use `engine/graph.js` (`window.CracktroGraph`) for interactive networks up to te
 - MSAGL layout only. Never load `@msagl/renderer-svg`, `@msagl/renderer-webgl`, MSAGL viewer or deck.gl.
 - Use `.cgl` plus `CracktroGraph` for viewer, toolbar, skins and interaction. No custom formats/viewers.
 - Ship vendored `engine/msagl.js` beside `graph.js`; never load graph libraries from CDNs or package managers at runtime. Scaffold detects `CracktroGraph` or `graph.js`, or use `--with graph`.
-- `CracktroGraph.layout()` starts `new Worker(<graph.js URL>, { name: "cracktro-graph" })` to import adjacent `msagl.js` (`worker-src 'self'`). No Blob, inline source or main-thread fallback. Precompute where workers can't start (e.g. `file://`).
+- `CracktroGraph.layout()` starts `new Worker(<graph.js URL>, { type: "module", name: "cracktro-graph" })` to import adjacent `msagl.js` (`worker-src 'self'`). No Blob, inline source or main-thread fallback. Precompute where workers can't start.
 - [Precompute](graph-layout.md#precomputed-layouts) all build-time graphs; keep `graph` beside `precomputed` for staleness checks. Reserve live layout for runtime creation or edits: timing and results can vary.
 - Always pass `routing: "bundled"`. Directed → [layered](graph-layout.md#choosing-layout-and-routing).
 - Keep groups to 8 or fewer.
@@ -41,7 +41,7 @@ Use `engine/graph.js` (`window.CracktroGraph`) for interactive networks up to te
 
 | File | Role |
 |---|---|
-| `engine/graph.js` | `CracktroGraph`: normalize, layout (worker), keys, viewer, skins, slide. Classic script; also `require()`-able in Node. |
+| `engine/graph.js` | `CracktroGraph`: normalize, layout (worker), keys, viewer, skins, slide. Default ES module export in Node and browsers. |
 | `engine/msagl.js`, `engine/msagl-LICENSE.txt` | Generated `@msagl/core` IIFE (global `msagl`; first line records provenance) and MIT licenses. |
 | `graph/vendor.mjs` | Reproducible rebuild of `msagl.js` from pins; `--check` verifies it. |
 | `graph/layout.mjs` | Offline precompute CLI (`.cgl` / JSON, `--check`, re-encode). |

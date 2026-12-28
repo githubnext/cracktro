@@ -9,7 +9,6 @@ import { isMain } from "../is-main.mjs";
 //   import { fanOut, damaged, large } from "./synthetic.mjs"   (tests and benchmarks)
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -281,7 +280,7 @@ export const ENGINE_ASSETS = fileURLToPath(new URL("../engine/assets/uas", impor
 export async function main(argv = process.argv.slice(2)) {
   const { values } = parseArgs({ args: argv, options: { out: { type: "string", default: DEFAULT_OUT } } });
   const out = resolve(values.out);
-  const UAS = createRequire(import.meta.url)("../engine/uas.js");
+  const UAS = (await import("../engine/uas.js")).default;
   const { mergeManifest } = await import("../refresh/uas-recordings.mjs");
   mkdirSync(out, { recursive: true });
   const entries = FIXTURES.map(f => {

@@ -1,5 +1,5 @@
 /// <reference path="./viz.d.ts" />
-export = CracktroDynamicsLayout;
+export default CracktroDynamicsLayout;
 
 declare namespace CracktroDynamicsLayout {
   type Point = Readonly<CracktroViz.Point>;

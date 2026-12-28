@@ -3,7 +3,7 @@
 // models (handshake.js, monte-carlo.js, capacity.js, sky.js). Visuals are deliberately plain DOM: the point is the wiring.
 // Each graph declares its simulators, so they start when the slide enters and stop when it is left.
 (() => {
-  const here = /** @type {HTMLScriptElement} */ (document.currentScript).src;
+  const here = import.meta.url;
   const model = (/** @type {string} */ file) => new URL(file, here).href;
 
   // Built-in pipeline; → injects a burst of work through a domain RPC.

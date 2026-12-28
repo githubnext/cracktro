@@ -1,5 +1,5 @@
 ---
-keywords: slide files, bands, columns, stable ids, sync-scripts, content loaders, deck.js, deferred builds, svgLabel, rangeInput
+keywords: slide files, bands, columns, stable ids, sync-scripts, content loaders, deck.js, ES modules, svgLabel, rangeInput
 ---
 
 # Cracktro mechanics: slides, bands and ids
@@ -8,7 +8,10 @@ Part of [Cracktro deck mechanics](mechanics.md).
 
 ## Slide files
 
-Each slide file registers one slide module before `deck.js` runs:
+Load `.js` files with `<script type="module" src="..."></script>` in order:
+runtime, optional engines and data, slide files, then `deck.js`. Modules defer
+automatically. Use `import.meta.url` for sibling assets; top-level bindings
+are local to the module. Each slide file registers one slide before `deck.js` runs:
 
 ```js
 // deck/title.js
@@ -27,7 +30,7 @@ window.CracktroDeck.slide({
   not `null` or a class string in the second slot. `s` is the SVG builder:
   `build: ({ h, s }) => h("figure", {}, s("svg", { viewBox: "0 0 100 40" }, s("rect", { width: 10, height: 40 })))`.
   `h("svg", ...)` creates an HTML element in the wrong namespace, and no `svg` service exists.
-- `index.html` loads `runtime.js`, then one `<script defer src="./deck/<id>.js">`
+- `index.html` loads `runtime.js`, then one `<script type="module" src="./deck/<id>.js">`
   per slide in slide-list order, then `deck.js`. A file the page does not load
   is not in the deck; the scaffold warns about unloaded files and tags naming
   missing files.
