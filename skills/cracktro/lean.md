@@ -17,7 +17,10 @@ figures in [Lean 4](https://lean-lang.org/).
 - **Evidence**: tooltip/Show evidence `math`, ledger `derived_from` (`story-evidence.md`),
   plan (`data-refresh.md`) totals, shares, medians, growth, rates, deltas.
   Prove formula + baseline (9 of 12 is 75%; share stays in 0–100%).
-- Pure query counts → skip. Lean checks math, not data.
+- Skip Lean for pure query counts, **not** the [query intent checks](adx/query-intent.md).
+  Verify population, grouping and deduplication even for a count. Lean proves
+  formulas under stated assumptions, not that KQL selected the claimed rows
+  or supplied the right denominator.
 - Refresh → recheck theorems and wording
   (`data-refresh.md` "Formalize refresh math in Lean").
 

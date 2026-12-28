@@ -227,6 +227,7 @@ node <skill-dir>/story/receive.mjs --dir "$TMPDIR/rank" --port <rx>          # r
 ```
 
 - `<rx>`: free local port (default 4330). Serve only locally shareable files.
+- The receiver accepts only loopback `Host` headers and loopback (or absent) `Origin`; load the deck from `http://127.0.0.1` or `http://localhost` (not `file://`). Bodies are capped at 64 MiB.
 - Dedicated ranking tab: `?motion=1`; remove overriding `motion=` hash.
 - **Full motion (mandatory):** require `CracktroDeck.deck().motionState().reduced` `false` for [step motion](story-rank.md#step-motion).
   - `source: "deck"`: reload with `?motion=1`.
