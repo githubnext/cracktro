@@ -8,16 +8,20 @@ const story = ["title", "one", "two", "end"].map((id, i) =>
   Object.freeze({ id, group: i < 3 ? "main" : "end", band: i < 3 ? 0 : 1 }));
 const all = () => true;
 
+const mapPage = (count, aspect) => {
+  const panels = compose(Array.from({ length: count }, (_, i) => ({ id: `s${i}`, band: 0 })), {}, aspect);
+  return shot(panels.get("s0"), 0, true, all)
+    .map(({ x, y, size, sizeY = size }) => ({ x, y, width: size, height: sizeY }));
+};
+
 test("slide map balances seven spreads, favors dense pages and scrolls on narrow screens", () => {
-  const pages = [1, 11, 11, 11, 11, 10, 7].map(count => {
-    const panels = compose(Array.from({ length: count }, (_, i) => ({ id: `s${i}`, band: 0 })));
-    return shot(panels.get("s0"), 0, true, all).map(({ size, sizeY = size }) => ({ width: size, height: sizeY }));
-  });
+  const pages = [1, 11, 11, 11, 11, 10, 7].map(count => mapPage(count, 16 / 9));
   const desktop = spatial.arrangePages(pages, 1552, 900, 16 / 9, 12);
-  assert.deepEqual(Object.values(Object.groupBy(desktop, b => b.y)).map(row => row.length), [3, 2, 2]);
+  const rows = Object.values(Object.groupBy(desktop, b => b.y));
+  assert.deepEqual(rows.map(row => row.length), [3, 2, 2]);
   assert.ok(desktop[0].width < desktop[1].width);
-  const area = desktop.reduce((sum, b) => sum + b.width * b.height, 0);
-  assert.ok(area > .9 * 1552 * 900, "avoid an empty corner on the last row");
+  for (const row of rows)
+    assert.ok(row.at(-1).x + row.at(-1).width - row[0].x > .9 * 1552, "avoid an empty corner on the last row");
   for (const [w, h] of [[1232, 620], [350, 660]]) {
     const boxes = spatial.arrangePages(pages, w, h, 16 / 9, 12);
     assert.equal(boxes.length, pages.length);
@@ -28,6 +32,24 @@ test("slide map balances seven spreads, favors dense pages and scrolls on narrow
     }
     assert.equal(boxes.at(-1).y + boxes.at(-1).height > h, w === 350);
   }
+});
+
+test("slide map removes letterboxing and compacts rows without shrinking width-limited thumbnails", () => {
+  const aspect = 16 / 9, gutter = 12;
+  const pages = [mapPage(5, aspect), mapPage(5, aspect)];
+  const boxes = spatial.arrangePages(pages, 1816, 1480, aspect, gutter);
+  assert.equal(boxes[1].y, boxes[0].height + gutter);
+  assert.ok(boxes[1].y + boxes[1].height < 1100, "the two tall thumbnail rows fit in less vertical space");
+  for (const [i, box] of boxes.entries()) for (const [j, tile] of box.tiles.entries()) {
+    assert.ok(Math.abs(tile.width / tile.height - aspect) < 1e-9);
+    assert.ok(Math.abs(tile.width - pages[i][j].width * box.width) < 1e-9, "keep the full thumbnail width");
+    assert.ok(tile.x >= 0 && tile.y >= 0 && tile.x + tile.width <= box.width && tile.y + tile.height <= box.height);
+    assert.ok(box.tiles.slice(0, j).every(p =>
+      p.x + p.width <= tile.x || tile.x + tile.width <= p.x ||
+      p.y + p.height <= tile.y || tile.y + tile.height <= p.y));
+  }
+  const portrait = spatial.arrangePages([mapPage(5, 9 / 16)], 390, 760, 9 / 16, gutter);
+  assert.ok(portrait[0].tiles.every(tile => Math.abs(tile.width / tile.height - 9 / 16) < 1e-9));
 });
 
 test("automatic spreads are deterministic and retain the design aspect and story order", () => {
