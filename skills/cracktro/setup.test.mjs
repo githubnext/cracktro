@@ -235,6 +235,20 @@ test("query reconstruction stays separate from the contract and publication revi
   assert.match(read("playtest/SKILL.md"), /after.*blind visits and grading.*intent-validation\.md#trace-the-claim/);
 });
 
+test("statistical review reaches claim planning and publication without priming blind reviewers", () => {
+  const read = file => readFileSync(join(SKILL, file), "utf8");
+  for (const file of ["SKILL.md", "adx/query-intent.md", "adx/intent-validation.md", "data-refresh.md",
+    "story-evidence.md", "story-review.md", "paper/SKILL.md", "data-stories.md", "playtest/SKILL.md"]) {
+    const route = read(file).match(/\]\(((?:\.\.\/)?statistical-validity\.md)(?:#[^)]+)?\)/);
+    assert.ok(route, file);
+    assert.ok(existsSync(new URL(route[1], new URL(file, import.meta.url))), file);
+  }
+  const intent = read("adx/intent-validation.md");
+  assert.ok(intent.indexOf("statistical-validity.md") > intent.indexOf("## Compare both directions"));
+  const playtest = read("playtest/SKILL.md");
+  assert.ok(playtest.indexOf("statistical-validity.md") > playtest.indexOf("blind visits and grading"));
+});
+
 test("the router table sends analysis-only GitHub and CAO mining past deck setup", () => {
   const router = new URL("./SKILL.md", import.meta.url);
   const skill = readFileSync(router, "utf8");

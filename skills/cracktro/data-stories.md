@@ -85,7 +85,9 @@ Temporal charts: [research summary and offline demo](temporal-charts/research.md
 - Synthetic inputs → `SYNTHETIC` every step. Beside measurements → distinct outlined/dashed marks.
 - Conceptual mechanism numbers → no label.
 - Label reference line + origin (budget, limit, previous period, human time; Cleveland & McGill 1984; Correll et al. 2020).
-- Show variance: run strip, quantile dotplot or hypothetical outcome loop over bare mean/error bars (Hullman et al. 2015; Kay et al. 2016; Padilla et al. 2021). Claimed difference → mono test/result footnote ("Mann–Whitney, p = 0.22: no shift").
+- Show variation: run strip, quantile dotplot or hypothetical outcome loop over bare mean/error bars (Hullman et al. 2015; Kay et al. 2016; Padilla et al. 2021). Distinguish spread from uncertainty in the effect. A non-significant test doesn't establish no shift.
+- [Show reversals](statistical-validity.md#show-the-turning-point) beside the claim:
+  fixed vs actual mix, baseline that flips the decision. No click required.
 - Framing = claim (Hullman & Diakopoulos 2011). Keep full dataset grey; disclose selected windows (Pandey et al. 2015; Cairo 2019).
 - Contextualize large numbers via ratio, rank or units ("≈ 3× last quarter", "one run every 4 minutes"; Barrio et al. 2016).
 

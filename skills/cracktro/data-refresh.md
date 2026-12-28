@@ -74,14 +74,16 @@ gh aw logs <workflow> --repo "$REPO" -c 10 --json \
   Before reading analytical queries, write one [measurement contract](adx/query-intent.md#first-read)
   per active ID or reference a shared contract. Include diagnostics and controls.
   Keep original intent, rule IDs, provenance and open choices separate from commands and results.
+  [Classify material claims](#statistical-review-on-refresh) before results.
 - `## 5. Update steps`: numbers, the slide's window label, speaker notes (disclose synthetic data only when
   visualized), the slide's Exception bullet in `content-rules.md`, baselines in the companion Lean file.
 - `## 6. Validation`: `node --check`, a preview screenshot, the content rules, `lean <slide-id>.lean` plus the
   intent/math review.
   Reconcile active IDs and link [per-query evidence](adx/query-intent.md#evidence-on-refresh).
   Include the reconstruction, discrepancies, distinguishing fixtures, supported
-  claim and limits. Recheck affected dependencies from question to narrative,
-  even for wording-only changes that alter meaning. List blocked tiles outside tested counts.
+  claim, [statistical findings](#statistical-review-on-refresh) and limits.
+  Recheck affected dependencies from question to narrative, even for wording-only
+  changes that alter meaning. List blocked tiles outside tested counts.
 - `## 7. Pitfalls`: result caps (gh search stops at 1,000), fuzzy title search (filter with `startswith`), any number
   that doesn't reproduce and why.
 - `## Lean`: formulas, thresholds or derived figures only. Give `.lean` path and
@@ -101,6 +103,24 @@ gh aw logs <workflow> --repo "$REPO" -c 10 --json \
 - Prove derived math on add/refresh. Report unchecked proofs as unverified.
 - `deck.js` `repoWidget(id, name, stars, cls)`: live only over https. Refresh `stars` default via
   `gh api repositories/<id> --jq .stargazers_count`; date Exception bullet.
+
+## Statistical review on refresh
+
+Link by claim ID. Exact census count: scope and coverage suffice.
+
+- **§4:** [Claim type, estimand, population, units, baseline, scope](statistical-validity.md#classify-before-selecting-checks).
+  Prespecify relevant alternatives, primary analysis, decision threshold and search family.
+- **§6:** Observed population, losses/missingness, observations vs independent
+  units, estimate and uncertainty, alternatives, drivers, counterexamples,
+  [verdicts and supported wording](statistical-validity.md#record-the-decision).
+- **§7 / Story `reconsider`:** sign reversal, threshold crossing, mix shift,
+  excessive uncertainty, changed key assumption, contradictory subgroup,
+  instrumentation or sampling change.
+
+Recheck §6 on fresh data. Trigger → [invalidate dependent findings](adx/query-intent.md#evidence-on-refresh)
+even if query unchanged. Recheck headlines, charts, annotations, recommendations,
+captions, notes and ledger before snapshot replacement. Required validation
+fails → keep last approved snapshot.
 
 ## Choose snapshot or live at design time
 

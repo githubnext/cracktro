@@ -315,8 +315,9 @@ Field conventions to keep when authoring for this skin (see
   error bars, and state in the caption whether bars are SD, SEM or 95% CI and
   the n per group. Survival uses Kaplan–Meier steps with censor ticks and a
   numbers-at-risk row; effect sizes use a forest plot with a line of no effect.
-- **Significance:** bracket plus asterisks (`*` p < 0.05, `**` p < 0.01,
-  `***` p < 0.001, `ns`), with the test named in the caption.
+- **Significance:** show the effect and [uncertainty](statistical-validity.md#how-large-and-how-uncertain).
+  If reproducing a paper's asterisks, explain its cutoffs, test and multiplicity
+  adjustment in the caption. `ns` does not mean equivalent.
 - **Micrographs and gels:** a labelled scale bar, never a magnification alone.
 - **Chemistry:** quote element symbols so they stay upright, e.g.
   `CracktroDeck.math('"CO"_2 + "H"_2"O" -> "H"_2"CO"_3')`; type ⇌ directly for
