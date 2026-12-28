@@ -246,6 +246,24 @@ test("failed builds and upgrades leave the previous site and pin intact; upgrade
   assert.match(site("index.html"), /changed/);
 });
 
+test("workspace validation and upgrade reject the shipped ESM Brand Grid in a classic script tag", async t => {
+  const { path, read, write, run, invoke } = consumer(t);
+  await run("init");
+  write("talk/Cracktro.md", "# Talk");
+  await run("scaffold");
+  write("talk/public/brand-grid.js", readFileSync(new URL("./engine/brand-grid.js", import.meta.url)));
+  const index = "talk/public/index.html";
+  write(index, read(index).replace(
+    '<script type="module" src="./deck.js">',
+    '<script defer src="./brand-grid.js"></script>\n    <script type="module" src="./deck.js">',
+  ));
+
+  await assert.rejects(run("validate"), /talk\/public\/index\.html:.*brand-grid\.js.*type="module"/);
+  await assert.rejects(invoke("v2.0.0", "upgrade"), /talk\/public\/index\.html:.*brand-grid\.js.*type="module"/);
+  assert.equal(JSON.parse(read("cracktro.workspace.json")).release, "v1.2.3");
+  assert.match(read(index), /<script defer src="\.\/brand-grid\.js"><\/script>/);
+});
+
 test("validation checks local sidecar scripts and only publishes visible evidence files", async t => {
   const { path, run, read, write, site } = consumer(t);
   await run("init");

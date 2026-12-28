@@ -12,6 +12,12 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Deck-local Brand Grid is an ES module. Load it with
+  `<script type="module" src="./brand-grid.js"></script>` after the runtime.
+  Workspace validation reports a classic tag for the shipped ESM engine; run
+  `node <skill-dir>/brand-grid/upgrade.mjs --write <deck-dir>` to update matching
+  tags. Custom Brand Grid engines and unrelated classic scripts are unchanged.
+
 ## v0.15.0
 
 - The starter tutorial no longer includes the `feature-demos` directory slide.

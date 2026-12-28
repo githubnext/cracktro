@@ -1,5 +1,5 @@
 ---
-keywords: brand grid, customer logos, compliance, turnover, CracktroBrandGrid
+keywords: brand grid, customer logos, compliance, turnover, CracktroBrandGrid, ESM migration, classic script, upgrade codemod
 ---
 
 # Brand Grid
@@ -25,7 +25,23 @@ Paths use gh-aw's layout; elsewhere replace `.github/skills/` with the installed
 node .github/skills/cracktro/brand-grid/catalog.mjs install --dir docs/public/cracktro   # <deck>
 ```
 
-`install` copies `brand-grid.js`, `simple-icons-index.js` (upstream index), `brand-registry.js` (compiled registry) and, unless `--no-font`, `brand-fonts/SimpleIcons.woff2` with its licence and disclaimer. Load the scripts after `runtime.js`, before `deck.js`. The font is fetched only when a slide showing an upstream glyph is entered.
+`install` copies `brand-grid.js`, `simple-icons-index.js` (upstream index), `brand-registry.js` (compiled registry) and, unless `--no-font`, `brand-fonts/SimpleIcons.woff2` with its licence and disclaimer. Load the Brand Grid as an ES module after `runtime.js` and before `deck.js`; its script tag must use `type="module"`. The font is fetched only when a slide showing an upstream glyph is entered.
+
+```html
+<script type="module" src="./brand-grid.js"></script>
+```
+
+During upgrades, workspace validation flags a classic tag only when it points to
+the shipped ESM `brand-grid.js`; custom Brand Grid implementations and unrelated
+classic scripts are left alone. To inspect or migrate a deck directly:
+
+```sh
+node <skill-dir>/brand-grid/upgrade.mjs <deck-dir>          # lint, no writes
+node <skill-dir>/brand-grid/upgrade.mjs --write <deck-dir>  # add type="module"
+```
+
+The codemod updates only matching script tags in `<deck-dir>/index.html`. See
+[workspace upgrade](workspaces.md#upgrade-and-rollback) for validation behavior.
 
 ```js
 // deck.js: a header-less solo row on a pure white band, the concept-slide template (concept-style.md)
