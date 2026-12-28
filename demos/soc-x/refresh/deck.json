@@ -1,0 +1,14 @@
+{
+  "thesis": "GitHub's report describes a service. To show who approved a particular change, join your own dated records.",
+  "bands": [
+    {"id":"cover","solo":true,"arc":"Open a case file about assurance on GitHub.","slides":["title"]},
+    {"id":"question","solo":true,"arc":"A reviewer needs both a push and an approval eight days later.","slides":["day-eight"]},
+    {"id":"reports","arc":"Route three requests by audience, then distinguish a date from a period.","slides":["report-family","time-lens"]},
+    {"id":"soc-1","arc":"Follow payroll into financial reporting and test an objective against its evidence.","slides":["financial-scope","payroll-test"]},
+    {"id":"soc-2","arc":"Define the system and its promises, turn the criteria into controls, then interpret a test result.","slides":["boundary","trust-services","governance","operations","exception"]},
+    {"id":"soc-3","arc":"Examine the public assertion and opinion, then ask when to request restricted detail.","slides":["public-assurance","public-report"]},
+    {"id":"github","arc":"Obtain the right report, date the public scope and assign local responsibilities.","slides":["find-report","scope-window","customer-controls"]},
+    {"id":"trail","arc":"Match the review to the change, discover a gap in retention and preserve evidence before it expires.","slides":["change-record","retention","replay"]},
+    {"id":"close","solo":true,"arc":"Join the two records without confusing them.","slides":["finale"]}
+  ]
+}

@@ -463,6 +463,15 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     assert.equal(await button.getAttribute("aria-pressed"), "true");
   }, ["evidence"]);
 
+  await demo("soc-x", "retention", async ({ page, meter, mute, slides }) => {
+    const bands = new Set(slides.map(s => s.group).filter(group => group?.startsWith("soc-")));
+    assert.deepEqual([...bands], ["soc-1", "soc-2", "soc-3"]);
+    await page.keyboard.press("ArrowRight");
+    await page.locator(".sx-needle", { hasText: "Day 8" }).waitFor();
+    await page.waitForFunction(level => level() > -80, meter);
+    await mute();
+  }, [], "demos/soc-x/public");
+
   await demo("tokengeist", "trace-lab", async ({ page, meter, button, quiet }) => {
     const check = (build, cap) => page.waitForFunction(({ level, build, cap }) => level(330) > -68 &&
       (build ? level(220) > -68 : level(220) < -85) &&
