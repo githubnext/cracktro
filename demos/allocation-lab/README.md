@@ -15,7 +15,7 @@ node skills/cracktro/workspace.mjs preview demos/allocation-lab --port 0
 Open the printed URL. Use the arrow keys to step forward and back, **M** to
 enable sound and **Q** to toggle motion. Grid is the default. Press **I** to
 switch layouts, **Esc** to zoom out to the illustrated spread, and **Enter**
-to open the highlighted slide. In the spread, the arrow keys turn pages
+to open the highlighted slide. In spatial mode, **Left/Right** zoom out and select slides
 without advancing any reveal. The diagrams show the same opening scenes used
 by the live slides.
 

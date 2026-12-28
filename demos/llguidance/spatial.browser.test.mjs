@@ -37,16 +37,16 @@ test("LLGuidance's live spreads preserve the story and its active build", async 
   await key("Escape");
   assert.equal(await panel.count(), 0, "reduced motion returns directly to the spread");
   assert.equal(await selected.getAttribute("data-preview"), build.id);
-  await key("ArrowRight");
+  await key("Shift+ArrowRight");
   assert.equal(await selected.getAttribute("data-preview"), "earley-closure");
-  await key("ArrowLeft");
+  await key("Shift+ArrowLeft");
   assert.equal(await selected.getAttribute("data-preview"), build.id);
   await key("Enter");
   assert.deepEqual(await position(), build);
   assert.deepEqual(await revealed(), lit);
-  await key("ArrowRight");
+  await key("Space");
   assert.deepEqual((await position()).steps, [2, 4]);
-  await key("ArrowLeft");
+  await key("Backspace");
   await key("i");
   await mode("grid");
   assert.deepEqual(await position(), build);
@@ -85,7 +85,7 @@ test("LLGuidance's live spreads preserve the story and its active build", async 
     for (const frame of frames)
       assert.ok(frame.fits && frame.titleSize >= 24 && frame.liveArt, JSON.stringify(frame));
     start += count;
-    if (start < slides.length) await key("ArrowRight");
+    if (start < slides.length) await key("Shift+ArrowRight");
   }
   assert.equal(start, slides.length);
   assert.equal((await position()).hash, "#title", "page turns do not visit slides");

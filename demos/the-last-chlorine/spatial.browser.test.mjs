@@ -25,7 +25,7 @@ test("The Last Chlorine frames each heading and diagram and round-trips spreads"
 
   await page.goto(`${url}#last-gate`);
   await mode("grid");
-  await key("ArrowRight");
+  await key("Shift+ArrowRight");
   const build = await position();
   assert.equal(build.id, "last-gate");
   assert.equal(build.steps[0], 1);
@@ -78,7 +78,7 @@ test("The Last Chlorine frames each heading and diagram and round-trips spreads"
   const days = page.locator(".stage > .slide.active .lc-cross-day");
   await page.waitForFunction(() => !document.querySelector(".stage > .slide.active[data-cr-reframe]"));
   assert.deepEqual(await days.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).visibility)), ["hidden", "hidden"]);
-  await key("ArrowRight");
+  await key("Space");
   assert.deepEqual(await days.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).visibility)), ["visible", "hidden"]);
   assert.deepEqual(errors, []);
 });

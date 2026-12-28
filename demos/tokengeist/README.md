@@ -13,7 +13,7 @@ node skills/cracktro/serve.mjs --dir demos/tokengeist --serve . --port 0
 ```
 
 Open the printed URL. Press **Right** or **Space** to advance. Press **I** to switch
-to spatial spreads: **Esc** shows the whole spread, the arrows browse spreads,
+to spatial spreads: **Esc** shows the whole spread, **Left/Right** zoom out and select slides,
 and **Enter** opens the selected panel. Jump to
 `#trace-lab`, `#reported-results`, or `#bibliography`. Open `#ontology&concept=trace`
 to explore how the synthetic claim relates to its sources. The deck shares the

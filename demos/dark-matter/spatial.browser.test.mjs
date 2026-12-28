@@ -40,10 +40,10 @@ test("Dark matter frames headings and art in spreads and keeps the revealed step
   await gravity.locator('h2[data-cr-part="title"]').waitFor();
   assert.equal(await gravity.locator('h2[data-cr-part="title"]').textContent(), "The stars alone can’t explain the pull");
   assert.equal(await gravity.locator('.sky-art[data-cr-part="visual"]').getAttribute("role"), "img");
-  await press("ArrowRight");
+  await press("Shift+ArrowRight");
   await stage.locator('[data-preview="pattern"][aria-current="true"]').waitFor();
   assert.deepEqual(await position(), revealed);
-  await press("ArrowLeft");
+  await press("Shift+ArrowLeft");
   await stage.locator('[data-preview="stars"][aria-current="true"]').waitFor();
   await press("Enter");
   await page.locator(".stage:not([data-overview]) [data-cr-panel]").waitFor();

@@ -56,9 +56,9 @@ test("Attention spreads reframe the same live steps and query", async t => {
   await stage.locator('[data-cr-panel="attention"]').waitFor();
   assert.deepEqual(await state(), start);
   assert.equal(await alternate.getAttribute("aria-pressed"), "true");
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
   assert.deepEqual(await state(), ["attention", [2, 5], "#attention"]);
-  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Backspace");
   await page.keyboard.press("i");
   await page.locator('.stage[data-layout="grid"]').waitFor();
   assert.deepEqual(await state(), start);

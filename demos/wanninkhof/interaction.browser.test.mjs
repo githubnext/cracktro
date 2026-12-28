@@ -69,7 +69,7 @@ test("cold spatial panels show finished ink without starting the surface scene",
   t.after(() => page.close());
   await page.goto(`${preview.url}?layout=spatial#title`);
   await page.locator('.stage[data-layout="spatial"]').waitFor();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Shift+ArrowRight");
   await page.locator(".slide[data-cr-frame='surface'] [data-cr-part='visual']").first().waitFor();
   assert.equal(await page.locator(".surface-view canvas").count(), 0, "browsing spreads must not start the 3D scene");
 

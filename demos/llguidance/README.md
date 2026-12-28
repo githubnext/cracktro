@@ -4,7 +4,7 @@ This 40-slide talk follows a single token from regex derivatives through Earley 
 
 From the repository root, run `node skills/cracktro/workspace.mjs preview demos/llguidance --port 0` and open the printed URL. Grid is the default. Press **I** to switch layouts, or open the [spatial spread for the lexer](https://githubnext.github.io/cracktro/demos/llguidance/?layout=spatial#nullable-number).
 
-In the spread, use **Left/Right** to browse scenes, **Enter** to open the selected panel, and **Esc** to return to the spread. Inside a panel, the arrows advance or rewind the original builds and slides. The spread shows a close crop of the existing diagrams; opening a panel restores the full diagram and its controls. Select Show evidence on measured slides to inspect the observations. The `slides/` directory contains the narration in `slides.md` order.
+In spatial layout, use **Left/Right** to zoom out and browse slides, **Enter** to open the selected panel, and **Esc** to return to the spread. Inside a panel, **Space** advances and **Backspace** rewinds the original builds and slides. The spread shows a close crop of the existing diagrams; opening a panel restores the full diagram and its controls. Select Show evidence on measured slides to inspect the observations. The `slides/` directory contains the narration in `slides.md` order.
 
 ## Presenter route
 
