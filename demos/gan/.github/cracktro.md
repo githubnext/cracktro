@@ -25,5 +25,6 @@ accessible through examples. Audience and prerequisites are editorial assumption
 
 ## Preview
 
-This paper demo uses its own layout. The starter's demo directory links to it,
-and the standalone copy can also be opened locally.
+This paper demo uses its own layout. The
+[project README](https://github.com/githubnext/cracktro#playable-demos) links
+to it, and the standalone copy can also be opened locally.
