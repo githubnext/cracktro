@@ -83,11 +83,11 @@ test("Allocation Lab illustrates cold spreads and preserves a live allocation ac
   assert.equal(await repeat.locator(".lab-board > svg").count(), 1, "the cold graph has not started");
   const previews = () => stage.locator("[data-preview]").evaluateAll(nodes => nodes.map(node => node.dataset.preview));
   assert.deepEqual(await previews(), ["title", "draw-envy", "rotate-bundles", "pick-unenvied", "repeat-and-bound"]);
-  await press("ArrowRight");
+  await press("Shift+ArrowRight");
   await stage.locator('[data-preview="choose-the-score"]').waitFor();
   assert.deepEqual(await previews(), ["choose-the-score", "try-a-misreport", "ignore-reports", "finale", "bibliography"]);
   assert.deepEqual(await position(), chosen);
-  await press("ArrowLeft");
+  await press("Shift+ArrowLeft");
   await stage.locator('[data-preview="pick-unenvied"][aria-current="true"]').waitFor();
   await press("Enter");
   await page.locator(".stage:not([data-overview]) [data-cr-panel]").waitFor();
@@ -105,7 +105,7 @@ test("Allocation Lab illustrates cold spreads and preserves a live allocation ac
   await stage.locator('[data-preview="rotate-bundles"]').click();
   await slide.locator('.lab-board > svg:not(.lab-board-preview) [data-viz-id="maximum"]').waitFor();
   assert.equal(await slide.locator('[data-viz-id="maximum"]').count(), 1);
-  await press("ArrowRight");
+  await press("Space");
   await page.waitForFunction(() => document.querySelector('.slide.active .lab-board > svg:not(.lab-board-preview) [data-viz-id="maximum"]')?.textContent === "2");
   assert.deepEqual(await position(), ["rotate-bundles", [1, 1], "#rotate-bundles"]);
   assert.deepEqual(errors, []);

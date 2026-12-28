@@ -8689,7 +8689,7 @@
       const label = direction < 0 ? "Previous spread" : "Next spread";
       return h("button", {
         class: "cr-dock-action cr-page", type: "button", title: label, "aria-label": label, hidden: true,
-        "aria-keyshortcuts": direction < 0 ? "ArrowLeft" : "ArrowRight Shift+ArrowRight",
+        "aria-keyshortcuts": direction < 0 ? "Shift+ArrowLeft" : "Shift+ArrowRight",
         onclick: () => turnPage(direction),
       }, strokeIcon({ "aria-hidden": "true" }, path(direction < 0 ? "M12 5l-7 7 7 7M20 5l-7 7 7 7" : "M4 5l7 7-7 7M12 5l7 7-7 7")));
     });
@@ -8707,6 +8707,7 @@
       });
     }
     const showingSpread = () => projection !== grid && overview;
+    const selectedPanel = () => browse < 0 ? cur : browse;
     const firstPanel = n => book.first(slides[n].id, vis);
     function focusPanel(index, forward = false) {
       if (lobby || pdfBusy || redT || rebuilding || index < 0 || !vis(index)) return;
@@ -8715,7 +8716,7 @@
     }
     function changeZoom() {
       if (!overview) toggleOverview(true);
-      else focusPanel(browse < 0 ? cur : firstPanel(browse), true);
+      else focusPanel(selectedPanel(), true);
     }
     function frameEntry(previous) {
       // Once focused, crossing a scene boundary is still a pane-to-pane move.
@@ -8736,15 +8737,28 @@
       projection.show(slides[cur].id, step, overview, vis, immediate || reducedMotion(), browse);
       if (overview) pageButtons.forEach((button, i) => { button.disabled = adjacent(i ? 1 : -1) < 0; });
     }
-    const adjacent = direction => book.adjacent(slides[browse < 0 ? cur : browse].id, direction, vis);
+    const adjacent = direction => book.adjacent(slides[selectedPanel()].id, direction, vis);
+    function pointAt(index) {
+      if (!overview || index !== selectedPanel()) toggleOverview(true, true, index === cur ? -1 : index);
+    }
+    stage.addEventListener("focusin", e => {
+      const target = e.target;
+      if (showingSpread() && target instanceof HTMLElement && target.matches('.cr-spatial-preview[aria-current="false"]:focus-visible')) {
+        pointAt(slides.findIndex(s => s.id === target.dataset.preview));
+      }
+    });
+    function moveCursor(direction) {
+      if (pdfBusy || redT || rebuilding) return;
+      const from = selectedPanel();
+      const index = view ? view.order[view.order.indexOf(from) + direction] : from + direction;
+      pointAt(slides[index] ? index : from);
+    }
     function turnPage(direction) {
-      if (projection === grid || !overview || pdfBusy) return;
+      if (projection === grid || pdfBusy) return;
       const index = adjacent(direction);
-      if (index < 0) return;
-      browse = firstPanel(index) === firstPanel(cur) ? -1 : firstPanel(index);
-      project();
-      settlement.invalidate();
-      syncLayout();
+      if (index < 0) return pointAt(selectedPanel());
+      const first = firstPanel(index);
+      pointAt(first === firstPanel(cur) ? cur : first);
     }
     function layoutControls() {
       const spatial = projection !== grid;
@@ -8817,9 +8831,10 @@
       if (switchable) void setLayout(preferredLayout() === "grid" ? "spatial" : "grid").catch(reportLayoutError);
     }
     function toggleOverview(on = !overview, local = true, index = -1) {
+      const changed = overview !== on;
       overview = on;
       browse = on ? index : -1;
-      layoutControls();
+      if (changed) layoutControls();
       project();
       settlement.invalidate();
       if (local) syncLayout();
@@ -8876,8 +8891,8 @@
     const bandNextBtn = arrowBtn("Next band", "PgDn or Shift+↓", "PageDown Shift+ArrowDown", "M18 5v14M6 6l7 6-7 6", () => band(1));
     // In-slide step buttons, shown for a slide with stepNav: true (its content keeps ←/→ once focused, e.g. a graph):
     // the same steps as ← and →, disabled at either end so they never change slide.
-    const stepPrevBtn = arrowBtn("Previous step", "←", "ArrowLeft", "M16 6L7 12l9 6z", () => stepPrev());
-    const stepNextBtn = arrowBtn("Next step", "→", "ArrowRight", "M8 6l9 6-9 6z", () => stepNext());
+    const stepPrevBtn = arrowBtn("Previous step", "Backspace", "Backspace", "M16 6L7 12l9 6z", () => stepPrev());
+    const stepNextBtn = arrowBtn("Next step", "Space", "Space Enter", "M8 6l9 6-9 6z", () => stepNext());
     stepPrevBtn.hidden = stepNextBtn.hidden = true;
     const arrows = h("div", { class: "arrows" }, lineStartBtn, bandPrevBtn, prevBtn, stepPrevBtn, stepNextBtn, nextBtn, bandNextBtn);
     // In-slide step indicator: a slide's optional steps() returns [done, total], the → presses it consumes from its
@@ -8894,7 +8909,7 @@
     }
     function paintSteps() {
       const s = lobby ? null : slideSteps();
-      const key = s ? `${cur}:${s[0]}/${s[1]}` : "";
+      const key = s ? `${layout()}:${cur}:${s[0]}/${s[1]}` : "";
       if (key === stpKey) return;
       stpKey = key;
       if (projection !== grid && cameraStep !== (s?.[0] ?? 0) && book.beats(slides[cur].id).length) project(false, s?.[0] ?? 0);
@@ -8906,7 +8921,8 @@
       stepNextBtn.disabled = !s || s[0] >= s[1];
       stp.classList.toggle("on", !!s);
       stp.classList.toggle("end", !!s && s[0] >= s[1]);
-      stpText = !s ? "" : s[0] >= s[1] ? `Last step shown (${s[1]} of ${s[1]}) · → next slide` : `Step ${s[0]} of ${s[1]} shown · → runs the next step`;
+      const advance = projection === grid ? "→" : "Space";
+      stpText = !s ? "" : s[0] >= s[1] ? `Last step shown (${s[1]} of ${s[1]}) · ${advance} next slide` : `Step ${s[0]} of ${s[1]} shown · ${advance} runs the next step`;
       if (!s) {
         stp.replaceChildren();
         stp.removeAttribute("aria-label");
@@ -10606,8 +10622,7 @@
       vnb.replaceChildren(strokeIcon({ "stroke-width": 2.5 }, path(back ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7")), h("span", { class: "vnb-t" }, at ? `${at}/${N}` : N));
       vnb._nav = back ? () => go(slides.indexOf(col)) : () => vstep(1);
     }
-    // At spread scale horizontal navigation only pages. In a pane or grid,
-    // Cmd/Alt+Left/Right, dock arrows and swipes bypass in-slide steps.
+    // Explicit slide skips page through an overview, bypassing steps in a panel or grid.
     const next = () => {
         if (showingSpread()) return turnPage(1);
         const i = nextTop(cur);
@@ -10699,7 +10714,8 @@
         openSearch();
         return;
       }
-      if ((e.key === "Enter" || e.key === " ") && target.closest?.("a, button, input, textarea, select, [contenteditable]")) return;
+      if ((e.key === "Enter" || e.key === " ") && target.closest?.("a, button, input, textarea, select, [contenteditable]") &&
+          !(showingSpread() && target.matches('.cr-spatial-preview[aria-current="true"]'))) return;
       if ((e.key === "i" || e.key === "I") && (e.shiftKey ? projection !== grid : switchable) &&
           !target.closest?.("input, textarea, select, [contenteditable]")) {
         e.preventDefault();
@@ -10726,7 +10742,12 @@
         go(+typed - 1);
         return;
       }
-      if (showingSpread() && (e.key === " " || e.key === "Enter")) {
+      if (projection !== grid && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        if (target.closest?.("input, textarea, select, [contenteditable]")) return;
+        e.preventDefault();
+        (e.shiftKey ? turnPage : moveCursor)(e.key === "ArrowRight" ? 1 : -1);
+        stage.querySelector('.cr-spatial-preview[aria-current="true"]')?.focus({ preventScroll: true });
+      } else if (showingSpread() && (e.key === " " || e.key === "Enter")) {
         e.preventDefault();
         if (!e.repeat) changeZoom();
       } else if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") {
@@ -10903,8 +10924,10 @@
           if (chapter && chapter.scrollHeight > chapter.clientHeight) return;
           Math.abs(dy) > 50 && vstep(dy < 0 ? 1 : -1);
         } else if (Math.abs(dx) > 50) {
-          if (showingSpread() && e.cancelable) e.preventDefault();
-          dx < 0 ? next() : prev();
+          if (projection !== grid) {
+            if (e.cancelable) e.preventDefault();
+            moveCursor(dx < 0 ? 1 : -1);
+          } else dx < 0 ? next() : prev();
         }
       },
       { passive: false }
@@ -11251,8 +11274,8 @@
         "div",
         { class: "prv-ctl", role: "toolbar", "aria-label": "Slide controls" },
         pvFirst,
-        pvBtn("Previous step (←)", "back", () => stepPrev()),
-        pvBtn("Next step (→)", "step", () => stepNext()),
+        pvBtn("Previous step (Backspace)", "back", () => stepPrev()),
+        pvBtn("Next step (Space)", "step", () => stepNext()),
         pvLast,
         ...(PRESENTER && switchable ? [layoutBtn] : []),
         ...(PRESENTER && supported("spatial") ? [overviewBtn, ...pageButtons] : []),
@@ -12724,7 +12747,8 @@
     const LAYOUT_KEYS = [];
     if (switchable) LAYOUT_KEYS.push([["I"], "Switch between grid and spatial layouts"]);
     if (supported("spatial")) LAYOUT_KEYS.push(
-      [["←", "→"], "Spatial overview: previous or next spread"],
+      [["←", "→"], "Spatial: zoom out and select the previous or next slide"],
+      [["Shift+←", "Shift+→"], "Spatial: previous or next spread"],
       [["Space", "Enter"], "Spatial overview: open the selected panel"],
       [["Esc"], "Spatial panel: zoom out to the spread"],
       [["Shift+I"], "Spatial: toggle zoom"]);

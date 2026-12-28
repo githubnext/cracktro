@@ -110,7 +110,7 @@ test("generated spreads navigate one story without starting the other scenes", a
   await page.keyboard.press("Escape");
   await page.locator('.cr-smp-mosaic [aria-current="true"]:focus').waitFor();
   await page.keyboard.press("g");
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Shift+ArrowRight");
   await current.waitFor({ state: "detached" });
   assert.deepEqual(await previews(), [...await bandIds(page, "present"), "make-it-yours", "bibliography"]);
   assert.equal(await pending(), cold, "turning illustrated pages never visits slides");
@@ -135,7 +135,7 @@ test("generated spreads navigate one story without starting the other scenes", a
   await active(page, "bibliography");
   assert.equal(await page.locator("[data-preview]").count(), 0, "a map jump opens the slide, not its spread");
 
-  await t.test("arrows retain zoom across scene boundaries; Space, Enter and Escape change it without consuming builds", async () => {
+  await t.test("arrows explore visible panels without visiting them; Enter and Space open the cursor", async () => {
     // The spread can appear before the deck's web fonts replace fallback glyphs.
     const fonts = Promise.withResolvers();
     await page.route("**/fonts/*.woff*", async route => {
@@ -152,6 +152,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     await mode(page, "spatial");
     const wide = page.locator(".stage[data-overview]");
     const panel = page.locator("[data-cr-panel]");
+    const cursor = page.locator('[data-preview][aria-current="true"]');
     await wide.waitFor();
     assert.equal(new URL(page.url()).hash, "#feature-stage");
     const features = await bandIds(page, "features");
@@ -165,7 +166,7 @@ test("generated spreads navigate one story without starting the other scenes", a
       assert.ok(ids.length > 0 && ids.length <= 12);
       await checkTitles();
       read.push(...ids);
-      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Shift+ArrowRight");
       assert.equal(await panel.count(), 0);
     }
     assert.deepEqual(page.workers(), workers);
@@ -176,7 +177,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     assert.equal(await pending(), cold);
     await page.keyboard.press("Escape");
     assert.equal(await panel.count(), 0, "Escape never zooms in");
-    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+ArrowLeft");
     assert.deepEqual(await previews(), first);
     for (const [width, height] of [[640, 360], [1280, 720]]) {
       await page.setViewportSize({ width, height });
@@ -191,42 +192,81 @@ test("generated spreads navigate one story without starting the other scenes", a
     assert.equal(await panel.getAttribute("data-cr-panel"), "feature-stage");
     assert.equal(await page.locator("[data-cr-frame]").count(), 1, "focused cuts omit offscreen panels");
     assert.deepEqual(await position(), start, "zoom in on the selected deep link without navigating");
-    for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await cursor.getAttribute("data-preview"), "feature-sound-and-skins");
+    assert.ok(await cursor.evaluate(el => el === document.activeElement));
+    assert.deepEqual(await previews(), first);
+    assert.deepEqual(await position(), start);
+    await page.keyboard.press("Enter");
     const entry = await position();
     assert.equal(entry[0], "feature-sound-and-skins");
     assert.deepEqual(entry[1], [0, 4]);
-    assert.equal(await panel.getAttribute("data-cr-panel"), entry[0], "stay close within the same spread");
-    await page.keyboard.press("ArrowRight");
+    assert.equal(await panel.getAttribute("data-cr-panel"), entry[0]);
+    await page.keyboard.press("Space");
     assert.deepEqual((await position())[1], [1, 4]);
-    await page.keyboard.press("Escape");
+    await page.keyboard.press("ArrowLeft");
     await wide.waitFor();
-    await page.keyboard.press("Enter");
+    assert.equal(await cursor.getAttribute("data-preview"), "feature-stage");
+    assert.deepEqual((await position())[1], [1, 4], "Left does not rewind a build");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Space");
     assert.equal(await panel.getAttribute("data-cr-panel"), entry[0]);
     assert.deepEqual((await position())[1], [1, 4], "reopening preserves the current build");
     await page.keyboard.press("Escape");
     await page.locator(`[data-preview="${first.at(-1)}"]`).click();
-    await page.keyboard.press("Alt+ArrowRight");
+    const last = await position();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await cursor.getAttribute("data-preview"), features[first.length]);
+    assert.deepEqual(await position(), last);
+    await page.keyboard.press("Enter");
     const next = await position();
     assert.equal(next[0], features[first.length]);
-    assert.equal(await panel.getAttribute("data-cr-panel"), next[0], "the next spread stays focused");
-    await page.keyboard.press("ArrowLeft");
-    assert.equal(await panel.getAttribute("data-cr-panel"), first.at(-1), "back across the boundary stays focused");
-    await page.keyboard.press("ArrowRight");
     assert.equal(await panel.getAttribute("data-cr-panel"), next[0]);
-    await page.keyboard.press("Escape");
     const unbuilt = await pending();
-    await wide.waitFor();
     await page.keyboard.press("ArrowLeft");
+    await wide.waitFor();
     assert.deepEqual(await previews(), first);
+    assert.equal(await cursor.getAttribute("data-preview"), first.at(-1));
     assert.deepEqual(await position(), next);
     assert.equal(await pending(), unbuilt);
     await page.keyboard.press("Enter");
-    assert.equal(await panel.getAttribute("data-cr-panel"), first[0], "enter the first visible pane of a browsed spread");
+    assert.equal(await panel.getAttribute("data-cr-panel"), first.at(-1), "open the exact panel, not the spread's first");
     await page.keyboard.press("Escape");
     const target = first.at(-1);
     await page.locator(`[data-preview="${target}"]`).click();
     assert.equal(await panel.getAttribute("data-cr-panel"), target);
     assert.equal(new URL(page.url()).hash, `#${target}`);
+  });
+
+  await t.test("the cursor respects filtered views, deck edges, Tab focus and horizontal swipes", async t => {
+    const tab = await browser.newPage({ reducedMotion: "reduce", hasTouch: true });
+    t.after(() => tab.close());
+    const ids = ["features", "feature-sound-and-skins", "feature-data-story"];
+    const view = Buffer.from(JSON.stringify({ s: ids })).toString("base64url");
+    await tab.goto(`${url}?layout=spatial#features&view=${view}`);
+    const cursor = tab.locator('[data-preview][aria-current="true"]');
+    await cursor.waitFor();
+    await tab.keyboard.press("Enter");
+    await tab.keyboard.press("ArrowLeft");
+    assert.equal(await cursor.getAttribute("data-preview"), ids[0], "even the first slide zooms out");
+    await tab.keyboard.press("Tab");
+    assert.equal(await cursor.getAttribute("data-preview"), ids[1]);
+    await tab.keyboard.press("ArrowRight");
+    await tab.keyboard.press("ArrowRight");
+    assert.equal(await cursor.getAttribute("data-preview"), ids[2], "no wrap or hidden slides");
+    await tab.keyboard.press("Enter");
+    await tab.locator("[data-cr-panel]").evaluate(el => {
+      for (const [type, clientX] of [["touchstart", 100], ["touchend", 300]]) {
+        const point = new Touch({ identifier: 1, target: el, clientX, clientY: 100 });
+        el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true,
+          touches: type === "touchstart" ? [point] : [], changedTouches: [point] }));
+      }
+    });
+    assert.equal(await cursor.getAttribute("data-preview"), ids[1]);
+    await active(tab, ids[2]);
+    await tab.keyboard.press("Space");
+    await active(tab, ids[1]);
+    assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [0, 4]);
   });
 
   await t.test("the spread export prints two facing pages per selected scene without visiting slides", async () => {
@@ -337,7 +377,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     await zen.waitFor();
     assert.equal(await zen.getAttribute("aria-pressed"), "true");
     assert.ok(!await hud.isVisible() && await title.isVisible());
-    await tab.keyboard.press("ArrowRight");
+    await tab.keyboard.press("Space");
     assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [1, 4]);
     const issue = tab.locator('.ccity-sr [data-id="issue-34"]');
     assert.equal(await issue.getAttribute("aria-pressed"), "true");
@@ -384,8 +424,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     assert.equal(await zen.getAttribute("aria-pressed"), "true", "Enter reopens the panel rather than activating the hidden Zen control");
     assert.ok(await canvas.evaluate(el => el === document.querySelector(".ccity-gl")));
     assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [1, 4]);
-    await zen.focus();
-    for (const [key, steps] of [["ArrowRight", [2, 3, 4]], ["ArrowLeft", [3, 2, 1, 0]]]) {
+    for (const [key, steps] of [["Space", [2, 3, 4]], ["Backspace", [3, 2, 1, 0]]]) {
       for (const step of steps) {
         await tab.keyboard.press(key);
         assert.deepEqual(await tab.evaluate(() => CracktroDeck.deck().state().steps), [step, 4]);
@@ -518,11 +557,12 @@ test("generated spreads navigate one story without starting the other scenes", a
     await tab.clock.runFor(760);
     await fullStage("features");
     between(mid, reverse, close);
-    await tab.getByRole("button", { name: "Whole spread" }).evaluate(button => button.click());
+    await tab.keyboard.press("ArrowRight");
     assert.deepEqual(await boxes(), close);
     await tab.clock.runFor(1000);
     between(close, mid, await boxes());
-    assert.equal(await selected.getAttribute("data-preview"), "features");
+    assert.equal(await selected.getAttribute("data-preview"), "feature-stage");
+    assert.deepEqual(await boxes(), opening, "Right settles on the full spread, not a two-panel pan");
     assert.notEqual(await scale(hero), midHero);
     assert.notEqual(await scale(title), midTitle);
     assert.ok(await hero.evaluate(el => el.isConnected && el.checkVisibility({ opacityProperty: true })));
@@ -532,6 +572,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     const coldId = await cold.getAttribute("data-cr-pending");
     await tab.keyboard.press("Shift+ArrowRight");
     await tab.clock.runFor(150);
+    assert.equal(await selected.count(), 1, "only the incoming spread has a cursor");
     assert.ok(await cold.evaluate(el => el.isConnected), "outgoing artwork participates in the turn");
     await tab.keyboard.press("Shift+ArrowRight");
     assert.ok(await cold.evaluate(el => !el.isConnected), "interrupting a turn drops the older spread");
@@ -787,7 +828,7 @@ test("generated spreads navigate one story without starting the other scenes", a
       [["favicon.svg?art", "1"], ["favicon.svg?vector", "1"]]);
     await tab.keyboard.press("Shift+ArrowRight");
     assert.ok(await subject.evaluate(el => !el.isConnected));
-    await tab.keyboard.press("ArrowLeft");
+    await tab.keyboard.press("Shift+ArrowLeft");
     assert.ok(await subject.evaluate(el => el !== document.querySelector("#subject")), "a dropped cold draft is rebuilt");
     const restored = await tab.locator("#subject").elementHandle();
     assert.deepEqual(images, [], "a cold preview must not load unselected images");
@@ -890,7 +931,7 @@ test("generated spreads navigate one story without starting the other scenes", a
     await preview.waitFor();
     const figure = await tab.locator('.ct-gflow svg[data-cr-part="visual"]').elementHandle();
     await preview.click();
-    await tab.keyboard.press("ArrowRight");
+    await tab.keyboard.press("Space");
     assert.ok(await figure.evaluate(el => el.closest('[data-cr-panel="feature-graph-flow"][data-step="1"]') &&
       el.checkVisibility({ opacityProperty: true })));
     await tab.keyboard.press("i");
@@ -902,10 +943,10 @@ test("generated spreads navigate one story without starting the other scenes", a
     await preview.waitFor();
     assert.ok(await figure.evaluate(el => el.matches('[data-cr-reframe] [data-cr-part="visual"]') &&
       getComputedStyle(el).scale !== "none" && el.checkVisibility({ opacityProperty: true })));
-    await tab.keyboard.press("ArrowRight");
+    await tab.keyboard.press("Shift+ArrowRight");
     await preview.waitFor({ state: "detached" });
     assert.ok(!await figure.isVisible(), "the active flow must not leak behind another spread");
-    await tab.keyboard.press("ArrowLeft");
+    await tab.keyboard.press("Shift+ArrowLeft");
     await preview.waitFor();
     assert.ok(await figure.evaluate(el => el.matches('[data-cr-reframe] [data-cr-part="visual"]')));
   });

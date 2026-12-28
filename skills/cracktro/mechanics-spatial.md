@@ -1,5 +1,5 @@
 ---
-keywords: spatial layout, slide map mosaic, two-page spread, spatial preview quality, responsive thumbnails, CracktroDeck.preview, data-cr-preview, setLayout, preview-capture, panelsPerSpread
+keywords: spatial layout, slide map mosaic, slide cursor, two-page spread, spatial preview quality, responsive thumbnails, CracktroDeck.preview, setLayout, preview-capture, panelsPerSpread
 ---
 
 # One story, two presentation layouts
@@ -195,20 +195,22 @@ spatial: {
   and `deck.layout()` are the controller equivalents. URL choice overrides
   the saved viewer choice, then band and deck defaults. Keep both layouts
   enabled. `allowLayoutSwitch: false` hides switching for fixed displays.
-- A spatial deep link opens on the **whole spread**, highlighting the linked
-  panel. **Left/Right**, horizontal swipes and the double chevrons browse
-  spreads without changing the slide, build or URL. Another spread highlights
-  its first visible panel. Returning to the original spread restores the selection.
+- A spatial deep link opens on the **whole spread** with the cursor on the
+  linked panel. **Left/Right** and horizontal swipes zoom all the way out and
+  move the cursor one visible slide in story order, crossing spreads as needed.
+  At either end the cursor stays put. Browsing leaves the live slide, build
+  and URL unchanged. **Shift+Left/Right** or the double chevrons turn a whole
+  spread, selecting its first visible panel or the live slide on its own spread.
 - **Space** or **Enter** opens the highlighted panel without consuming a build.
   Click a panel or tab to it and activate it to open it directly. Once inside,
   the live slide fills the stage at the deck's native aspect ratio, without
-  a border or folio. **Left/Right** run normal steps and slide navigation,
-  staying zoomed in even across spread boundaries. **Esc** zooms smoothly
-  back out to the framed spread. If a slide or its viewer
-  had focus, focus moves to the highlighted panel and follows page turns.
+  a border or folio. Use **Space/Enter** to advance and **Backspace** to
+  rewind. **Esc** zooms out without moving the cursor. Keyboard focus
+  follows the cursor; **Tab** can also select another panel.
   **Shift+I** or **Whole spread** toggles zoom. Switching layouts alone keeps
   the current beat.
-- `camera: "cinematic"` pulls back slightly between neighbors, pans, then
+- For direct slide skips (**Cmd/Alt+Left/Right** inside a panel),
+  `camera: "cinematic"` pulls back slightly between neighbors, pans, then
   eases into the next panel. Longer moves get more time, up to 2.4 seconds;
   changing rows doesn't zoom all the way out. Keep ordinary builds still unless a
   detail needs a new frame. `camera: "cut"`, **Q** off and reduced motion
@@ -254,8 +256,8 @@ Try the unmodified tutorial in grid at `#steps-before-slides`: advance one step,
 **I**, **Esc**, **Right**, **Left**, **Enter**, then **I**. The same step, hash,
 inputs, narration and simulation must survive. Open `?layout=spatial#feature-sound-and-skins`:
 the first spread should highlight that frame. Press **Space** to open it and
-**Right** for its first build. Zoom out and browse the rest of Features without
-visiting every slide.
+**Space** again for its first build. Press **Right** to see the full spread
+with the next slide highlighted. Press **Left**, then **Enter** to resume the build.
 Check both pages and the central gutter. Zoom out from a close-up and check
 that the selected frame shows its original illustration. Reverse the zoom
 mid-flight, select another panel, open its deep link in grid, and repeat with reduced

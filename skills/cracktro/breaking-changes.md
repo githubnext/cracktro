@@ -12,6 +12,12 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- In [spatial layout](mechanics-spatial.md#direct-the-camera), Left/Right and
+  horizontal swipes now zoom out and select one visible slide. Update key
+  bindings and walkthroughs to use Shift+Left/Right for whole spreads,
+  Enter or Space to open the selection, and Space/Backspace for live steps.
+  Grid and controller navigation are unchanged.
+
 ## v0.15.2
 
 - Deck-local Brand Grid is an ES module. Load it with

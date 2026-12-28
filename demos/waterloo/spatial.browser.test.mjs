@@ -49,22 +49,22 @@ test("Waterloo spreads draw the original dioramas without advancing the story", 
   assert.equal(await current.locator(".wl-cold-world").count(), 0);
   assert.equal(await stage.locator("[data-cr-panel]").count(), 0, "reduced motion returns to the spread immediately");
 
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Shift+ArrowRight");
   const drummer = stage.locator('[data-cr-frame="read-the-drums"] .wl-cold-world[data-rendered]');
   await drummer.waitFor();
   assert.deepEqual(await frames(), ["rally-to-the-flag", "beat-the-charge", "read-the-drums", "ride-the-order", "a-letter-in-numbers"]);
   assert.equal(await stage.locator("[data-cr-frame].wl-sixty-paces .wl-cold-world").count(), 0);
   assert.deepEqual(await position(), active);
 
-  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Shift+ArrowLeft");
   await stage.locator(`[data-preview="${id}"][aria-current="true"]`).waitFor();
   await page.keyboard.press("Enter");
   await current.locator(".wl-world[data-rendered]").waitFor();
   assert.equal(await current.getAttribute("data-cr-panel"), id);
   assert.deepEqual(await position(), active);
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
   assert.equal((await position()).steps[0], 2);
-  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Backspace");
   assert.deepEqual(await position(), active);
   await page.keyboard.press("i");
   await page.locator('.stage[data-layout="grid"]').waitFor();
@@ -89,19 +89,22 @@ test("Waterloo spreads draw the original dioramas without advancing the story", 
   assert.equal(headings.length, 4);
   assert.match(headings[1].text, /Corse.*Elbe/);
   assert.ok(headings.every(heading => heading.fits), JSON.stringify(headings));
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Shift+ArrowRight");
   await stage.locator('[data-preview="night-of-rain"]').waitFor();
-  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Shift+ArrowLeft");
   await stage.locator('[data-preview="the-road"][aria-current="true"]').waitFor();
   await page.keyboard.press("Enter");
   await stage.locator('[data-cr-panel="the-road"]').waitFor();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
   await stage.locator(".wl-before-elba.active").waitFor();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
   await stage.locator(".wl-flight-of-the-eagle.active").waitFor();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
   const frenchBuild = await position();
   assert.equal(frenchBuild.steps[0], 1);
+  await page.keyboard.press("ArrowRight");
+  await page.locator(".stage[data-overview]").waitFor();
+  assert.deepEqual(await position(), frenchBuild);
 
   // Tear down panels immediately after switching, while cold artwork is still being mounted.
   const abandoned = await page.evaluate(async () => {
