@@ -12,6 +12,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.13.2
+
 - The slide map no longer has break timer presets or a B shortcut for them.
   Open the timer with Ctrl+3 or **More tools → Break timer**, then adjust the
   length with the arrow keys. Open **Tours** or press T before selecting a
