@@ -1,5 +1,5 @@
 // The tutorial and the standalone lab use the same experiment controls.
-globalThis.engineeringLab = (() => {
+const engineeringLab = (() => {
   const css = `
     .ct-lab { background: #0c1829; color: #f5f7fc; padding: 64px 90px; font: 28px/1.4 var(--sans); }
     .ct-lab header, .ct-lab footer { display: flex; align-items: center; justify-content: space-between; }
@@ -114,3 +114,4 @@ globalThis.engineeringLab = (() => {
   }
   return { css, kit };
 })();
+Object.assign(globalThis, { engineeringLab });
