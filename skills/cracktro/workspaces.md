@@ -1,5 +1,5 @@
 ---
-keywords: workspaces, multiple presentations, workspace.mjs, Cracktro.md, shared runtime, refresh thumbnails, gallery routes, GitHub Pages, migration, upgrade
+keywords: workspaces, workspace.mjs, Cracktro.md, shared runtime, gallery routes, GitHub Pages, migration, upgrade, Brand Grid, ESM script
 ---
 
 # One repository, independent presentations
@@ -197,6 +197,11 @@ local scripts referenced by the page, staged script paths and the existing
 deck/metadata compiler. They do not
 replace browser checks of custom JavaScript. A failure before deployment
 leaves the previous Pages deployment in place.
+Validation and upgrade also flag the shipped ESM Brand Grid when its deck-local
+`brand-grid.js` is still loaded by a classic script tag. Use
+`node <skill-dir>/brand-grid/upgrade.mjs --write <member-deck-dir>` to add
+`type="module"` to those tags, then rerun validation. Custom Brand Grid files
+and unrelated scripts are not rewritten.
 
 ## Migrate
 
