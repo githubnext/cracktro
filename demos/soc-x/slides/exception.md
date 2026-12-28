@@ -43,11 +43,9 @@ continuity: Hold deployment at 10:02 and mark the seven one-minute intervals to 
 
 #### Rank
 
-total: 100
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: 1c088b2ac63f
-review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 6804d89b2f0a
 rubric: 3
 ranked: 2026-12-28
-why: The empty approval time becomes seven conspicuous intervals on the wrong side of deployment. The synthetic sample, nine untested releases and dialogue keep a failed test distinct from the auditor’s opinion.
-fix: Timeline: replace the final standalone “No” with a direct label under “Approval arrived seven minutes too late.”
+why: The fixed deployment cutoff and seven one-minute intervals let viewers judge the approval before seeing the verdict. The synthetic case keeps nine untested releases visible and separates one exception from the auditor's opinion.

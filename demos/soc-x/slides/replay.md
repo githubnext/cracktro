@@ -43,11 +43,9 @@ devices: direct-labels, predict-reveal
 
 #### Rank
 
-total: 92.4
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 1090d5f75a69
-review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
+total: 90.9
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: aa9b39ce55f5
 rubric: 3
 ranked: 2026-12-28
-why: Two records converge on Kite, repository and event time, reversing the opening fork. The export exclusions matter. On the last hold, the lookup date immediately above the file can be mistaken for the approval time below it.
-fix: Flow diagram: retain “Archive lookup” above the 18 June timestamp under “Save the push and match it to the exported event.”
+why: Two paths converge on Kite and the archived revision resolves the opening mystery. The browser-merge question adds a practical limit, but the final frame loses the archive lookup label, so June 18 can look like Finch's approval date.

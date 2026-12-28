@@ -44,11 +44,9 @@ devices: predict-reveal, highlight
 
 #### Rank
 
-total: 100
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
-fingerprint: ce1ef449d03b
-review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
+total: 95.5
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: a072e37c4f97
 rubric: 3
 ranked: 2026-12-28
-why: One blank signature amid 24 signed slips expands into run 17. The equal amounts and empty line let the viewer discover the exception without inferring an overpayment.
-fix: Unit chart: keep the signed count beside the enlarged exception through the last hold under “Run 17 balances but lacks a sign-off.”
+why: One blank signature among 24 signed slips expands into equal dollar amounts over an empty line. The synthetic sample makes the exception tangible without claiming overpayment; the last step repeats the ledger instruction in two places.

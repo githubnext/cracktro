@@ -42,11 +42,9 @@ devices: predict-reveal, highlight
 
 #### Rank
 
-total: 97
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 7512cd9f3c8e
-review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
+total: 93.9
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: d813e86bf9e6
 rubric: 3
 ranked: 2026-12-28
-why: The fork from #418 to two unknown accounts makes the evidence problem immediate. The earlier approval introduces a second trap: the reviewed code may differ from what shipped.
-fix: Flow diagram: distinguish the pull request number from its changing head on the fork under “Trace the push and the approval to the shipped revision.”
+why: The fork from #418 to two unknown people makes the separate records easy to recall. The earlier approval mark exposes the revision trap, though the dialogue largely repeats the prompts.

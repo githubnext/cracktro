@@ -39,9 +39,7 @@ devices: highlight
 
 total: 90.9
 scores: thesis 3, arc 2, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: f9520495cc6b
-review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
+fingerprint: 71ffbc18ac2b
 rubric: 3
 ranked: 2026-12-28
-why: Equal branches refute a ranking: the numbers are sourced report names, not measurements. Switching to GitHub in the middle of a one-payroll-provider example briefly breaks the premise.
-fix: Tree diagram: keep all three requests about payroll, including access to payroll data, under “Choose the report by the reader’s question.”
+why: Three equal branches, not a ladder, show why the reader's question determines the report. The cited numbers are report names, not measurements. Switching to GitHub mid-example muddies the promise of one payroll provider.

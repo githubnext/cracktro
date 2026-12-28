@@ -37,11 +37,9 @@ devices: direct-labels, reference-line
 
 #### Rank
 
-total: 97
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 85836eae5595
-review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
+total: 93.9
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: a07e7c121ed9
 rubric: 3
 ranked: 2026-12-28
-why: The November marker lands unmistakably in the gap between September’s hard stop and the December post. The visible 2024 citation, service names and bridge-letter limit qualify the historical dates.
-fix: Timeline: tag the November marker as the example change under “A December announcement does not cover November.”
+why: The November ring falls unmistakably between the blue testing band and the December publication flag. The dated GitHub citation and historical label qualify the dates; the narration mostly restates the visible gap and remedy.
