@@ -56,6 +56,8 @@ test("the Pages tutorial ignores stale classic runtime URLs when opening lazy en
   await tab.locator(".slide.active .kn").waitFor();
   await tab.keyboard.press("ArrowRight");
   await tab.waitForFunction(() => window.CracktroDeck.deck().state().steps[0] === 1);
+  await tab.goto(`${base}demo/#checkpoint`);
+  await tab.locator(".slide.active .ck-q").waitFor();
   assert.deepEqual(stale, [], "lazy engines must not request cached classic scripts");
   assert.deepEqual(errors, []);
 });

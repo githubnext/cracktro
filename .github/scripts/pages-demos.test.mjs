@@ -97,7 +97,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   await stagePages(site);
   const engine = join(site, "runtime/esm");
   await assert.rejects(access(join(site, "runtime.js")), { code: "ENOENT" });
-  for (const file of ["runtime.js", "repotown.js", "graph.js", "kinetic.js"]) {
+  for (const file of ["runtime.js", "repotown.js", "graph.js", "kinetic.js", "checkpoint.js"]) {
     await access(join(engine, file));
     await assert.rejects(access(join(site, "runtime", file)), { code: "ENOENT" });
   }
