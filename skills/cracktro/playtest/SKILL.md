@@ -102,6 +102,8 @@ For an authored deck, **after** blind visits and grading, give Editors the
 observations and [creative acceptance criteria](../creative-direction.md#review-the-complete-experience).
 Compare the complete route with `.github/cracktro.md` and the storyboard;
 never prime testers with intended discoveries or the ending.
+Editors: compare unaided readings to the [supported claim](../adx/intent-validation.md#trace-the-claim).
+Flag denominator, scope or certainty drift. Reader agreement isn't verification.
 
 ## Optional human study
 

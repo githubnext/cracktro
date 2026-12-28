@@ -222,6 +222,19 @@ test("query review routes to the contract before general file discovery", () => 
   assert.match(guide, /## First read.*expected rows.*open the candidate in a separate batch/s);
 });
 
+test("query reconstruction stays separate from the contract and publication review", () => {
+  const read = file => readFileSync(join(SKILL, file), "utf8").replace(/\s+/g, " ");
+  const guide = read("adx/intent-validation.md");
+  const reverse = guide.split("## Reverse translation ")[1].split("## Compare both directions")[0];
+  assert.match(reverse, /isolated reviewer session.*Withhold original question, contract, generator rationale, expected conclusion/);
+  assert.match(reverse, /Single-agent fallback.*before reopening the contract.*weaker independence/);
+  assert.match(guide, /Freeze reconstruction .*before.*revealing intent.*Coverage:.*Extras:/);
+  for (const file of ["adx/query-intent.md", "adx-refresh.md", "adx-dashboard.md"])
+    assert.match(read(file), /intent-validation\.md#reverse-translation/, file);
+  assert.match(read("story-review.md"), /intent-validation\.md#reviewer-prompt.*after reconstruction/);
+  assert.match(read("playtest/SKILL.md"), /after.*blind visits and grading.*intent-validation\.md#trace-the-claim/);
+});
+
 test("the router table sends analysis-only GitHub and CAO mining past deck setup", () => {
   const router = new URL("./SKILL.md", import.meta.url);
   const skill = readFileSync(router, "utf8");

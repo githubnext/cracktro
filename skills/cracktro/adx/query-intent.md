@@ -13,8 +13,8 @@ includes reviews of an existing query, even when the request names its path.
    instructions, the question, independent definitions and reviewed schema.
    Do not open, search or preview candidate queries, builders, dashboard
    exports or results in parallel with these inputs.
-2. Record the [contract](#one-contract-per-active-id) and independently
-   expected rows for a distinguishing example in the plan or permitted
+2. Record the [contract](#one-contract-per-active-id), [competing interpretations](intent-validation.md#resolve-material-ambiguity)
+   and independently expected rows for a distinguishing example in the plan or permitted
    private evidence. For analysis without storage, state a shareable version
    **before** the next tool call. No golden query needed.
 3. Only then open the candidate in a separate batch. In a delegated review,
@@ -22,7 +22,8 @@ includes reviews of an existing query, even when the request names its path.
    schema, not the query text. If the implementation was already visible
    (e.g. pasted inline), disclose that the review was not blind. Ground the
    contract in independent requirements and flag any missing definitions
-   rather than inferring intent from the query.
+   rather than inferring intent from the query. Keep this brief out of the
+   later [blind reconstruction](intent-validation.md#reverse-translation).
 
 ## Before execution
 
@@ -59,16 +60,22 @@ of filters or counts. Do not copy a production query and merely rename its table
 
 ## One contract per active ID
 
-Start from the questions, slide copy and diagnostic needs. Put the contract
-in the [refresh plan](../data-refresh.md) or reference a shared one by ID.
-Fill every row; explain inapplicable fields.
+Record or link in the [refresh plan](../data-refresh.md). Explain N/A rows.
+Per material rule: stable ID across lineage, fixtures and claims + provenance:
+**explicit** (request/clarification), **authoritative** (definition/version),
+**derived** (parent IDs and reasoning), **assumed** (agent choice and impact)
+or **unresolved** (alternatives and deciding evidence). Split mixed rules.
+Never promote assumptions to requirements.
 
 | Field | Specify independently |
 |---|---|
-| Claim and consumer | Question, slide or diagnostic, ordered output names and types, units, exact vs estimated values, order consumed |
-| Population | Inclusion, exclusions, unmatched rows and nulls. For time-based measures: which clock, UTC `[start, end)`, lag and partial periods |
-| Grain | What counts once, group and join keys, multiplicity, deduplication, ties, ranking and limits |
-| Numerator and denominator | Which eligible rows or groups contribute to each, excluded states, absent vs explicit zero cells, weighting and why pooling is valid |
+| Purpose | Original question, intended decision, proposed slide claim or diagnostic use, supported interpretation and limits |
+| Metric | Definition, business meaning and units. Required precision, exact vs estimated, acceptable approximation error and why |
+| Population and comparison | Target and comparison populations, inclusion, exclusions, unmatched rows and nulls, baseline period/value and comparability |
+| Time | Event or other clock, zone, UTC `[start, end)`, reference instant, lag, completeness and partial periods |
+| Grain | Unit of observation, dimensions, output grain, group and join keys, multiplicity, deduplication, ties, ranking and limits |
+| Numerator and denominator | Eligibility for each, excluded states, absent vs explicit zero cells, aggregation, weighting and why pooling is valid |
+| Consumer | Ordered output names and types, order consumed, derived calculations and how to read the result |
 | Evidence | Labelled inputs, independently expected complete rows, applicable result relations, distinguishing mutation, runnable command, assumptions still unverified |
 
 Inventory standalone queries, dashboard views, adaptations, reconciliations and diagnostics, even
@@ -80,19 +87,24 @@ totals or as zero. A blocked required source blocks the claim.
 
 ## Four separate checks
 
+Apply [intent validation](intent-validation.md) throughout. A wrong contract can pass its own tests.
+
 1. **Composition.** Replay the real builders, bindings, base views, exclusions
    and suffixes. Check exactly the query to be sent. Record any reconstructed
    inputs and the uncovered differences. A tile hash omits adaptations; even
    an exact match only proves identity, not intent. Keep exports, sensitive
    KQL, schemas, identities, diagnostics and connection details out of public
    artifacts. Use ignored, unserved scratch or an authorized private runbook.
+   Freeze the final composition for [reverse translation](intent-validation.md#reverse-translation).
 2. **Static analysis.** For KQL run the [Kusto.Language checker](#static-batch-manifest)
    wherever supported against a reviewed, closed schema. Check diagnostics,
    bindings and output types. [Trace the effective paths](#trace-population-and-grain)
-   against the contract. Parsing and binding never prove intent.
+   against the contract. [Compare both directions](intent-validation.md#compare-both-directions)
+   after reconstruction. Parsing and binding never prove intent.
 3. **Behavior.** Use [synthetic micro-databases](query-fixtures.md) to compare
    complete rows to independent expectations. Detect at least one well-typed,
-   same-shape query mutation per ID. Test applicable [metamorphic relations](query-fixtures.md#metamorphic-relations)
+   same-shape query mutation per ID. [Contrast nearby definitions](query-fixtures.md#contrastive-fixtures)
+   for consequential measures. Test applicable [metamorphic relations](query-fixtures.md#metamorphic-relations)
    by transforming inputs to the unchanged final query. Shrink failures.
    Either approved fixture execution or a bounded offline model of the actual
    clauses can satisfy this check. Reject unmodelled variants and report the
@@ -100,7 +112,8 @@ totals or as zero. A blocked required source blocks the claim.
    **unverified**. Report engine execution separately as **unverified** when
    only the model ran.
 4. **Arithmetic and runtime.** Use [Lean](../lean.md) for derived formulas
-   under explicit assumptions. Even pure counts need checks 1–3. Follow
+   under explicit assumptions. Separately [trace the claim](intent-validation.md#trace-the-claim)
+   through the actual result and its consumers. Even pure counts need checks 1–3. Follow
    the source's read-only refresh rules for live evidence. For [ADX batches](../adx-refresh.md#compose-query-validate-replace),
    only approved matching live tile results are **reproduced**;
    reconciled adaptations are **derived**. Report each unavailable check as
@@ -190,20 +203,27 @@ KQL execution or permission to query.
 ## Evidence on refresh
 
 Use the existing [refresh plan](../data-refresh.md), not a second manifest.
-In §4 link the stable, non-sensitive ID to the contract and final composition
-revision. In §6 record or link, per ID:
+In §4 link the stable, non-sensitive ID to the original intent, requirement
+provenance, resolved and unresolved ambiguities (decision and source), and
+final composition revision. In §6 record or link, per ID:
 
+- Frozen reconstruction, independence limits and [requirement table](intent-validation.md#compare-both-directions)
+  linking discrepancies to distinguishing fixtures.
 - Lineage and grain findings, schema and key assumptions, unresolved paths.
 - Fixture purposes and expected vs actual rows, relations exercised and
   outcomes, mutations detected or missed, minimized counterexamples.
 - Replay command, checker and behavioral method (engine vs bounded model),
   coverage limits, unsupported semantics and separate outcomes for the four checks.
+- Final supported claim or withheld use, remaining assumptions and limitations,
+  affected consumers and any change from the proposed claim.
 
 Keep sensitive details only where the source policy permits. On refresh,
-invalidate affected findings and rerun the relevant checks when composition
-(including bindings), schema assumptions, metric definition or material
-downstream transforms change. Reuse fixtures, expectations and evidence only
-where their dependencies still hold. Recheck the current composition and
+invalidate affected findings and rerun the relevant checks for material changes
+to the question, metric definition, population, composition (including bindings),
+schema assumptions, downstream calculation, visualization or narrative claim.
+Headline-only change: recheck claim, reuse unaffected fixtures. Denominator
+change: revisit every dependent comparison. Reuse evidence only while its
+assumptions hold. Recheck the current composition and
 validate each new batch; past fixture results never verify fresh data.
 
 ## Decide discrepancies explicitly
@@ -221,16 +241,46 @@ implementation. These synthetic cases illustrate the options:
 | Latest event determines outcome | Equal timestamps let `arg_max` select different outcomes. | **Withhold** until a justified secondary key or explicit tie policy resolves both input orders. |
 | Count each entity's events once | Two ranked labels each match the same entity; its events appear twice. | **Fix the query**: deduplicate at entity grain before joining events, then reconcile to a control. |
 
-Recheck affected claims after a decision. In consumer workspaces, link the
+Narrowing? Record original → supported claim, reason and limits. Recheck
+every affected consumer; don't mark the original satisfied. Link the
 checks from the host and member layouts and [upgrade the workspace](../workspaces.md)
 to a reviewed release; do not patch the installed skill.
 
 ## Public StormEvents exercise
 
-**Contract `hail-share`.** Return the two exact counts needed for January
-2007's hail share among hail and thunderstorm wind events. Count every
-eligible observation once, including identical rows. One output row,
-`HailEvents:long, Eligible:long`; zero eligible means no defined share.
+**Synthetic brief:** “How common was hail in January 2007?” Event mix,
+days or states? If event mix, should adding a flood lower the share?
+
+**Resolved contract `hail-share`**, before composition:
+
+- `R1` **explicit** (invented clarification): “Show hail's share of hail
+  and thunderstorm wind reports on one slide. No comparison.”
+- `R2` **authoritative** (synthetic reporting definition v1): one event per
+  row, including duplicates. `StartTime` in `[2007-01-01, 2007-02-01)` UTC.
+- `R3` **derived** from R1–R2: hail / both types, equal event weights.
+  One exact row `HailEvents:long, Eligible:long`; zero eligible → undefined share.
+- `A1` **assumed** for fixture only: complete reporting. Otherwise missing
+  dates needn't be idle.
+
+**Minimal F1**, state A, midnight UTC: Jan 1 Hail, Jan 2 Thunderstorm Wind,
+Jan 3 Flood. Label before execution. [Four SQLite queries](kql-check.test.mjs)
+all return valid integer pairs:
+
+| Fraction sought | Count hail-bearing units | Denominator | Expected pair |
+|---|---|---|---|
+| Selected events that are hail | Hail rows | Hail and wind rows | (1, 2) |
+| All events that are hail | Hail rows | All rows including flood | (1, 3) |
+| Days containing hail | Distinct UTC dates with hail | All 31 complete calendar days, not just event days | (1, 31) |
+| States experiencing hail | Distinct states with hail | Distinct states with any event, not a roster of all states | (1, 1) |
+
+Remove hail → all zero. Remove wind → selected ties states. Remove flood →
+event definitions agree. Hail + flood alone separates those two (1/1 vs 1/2).
+Duplicate hail → 2/3 selected, 2/4 overall; days and states unchanged.
+
+**Blind reconstruction** (illustrative, before revealing R1–R3):
+“Of January UTC starts filtered to hail and thunderstorm wind, what share
+were hail? Each row counts once. Pooled type counts tell us event mix,
+not days, states, risk or reporting completeness.”
 
 **Lineage of the composed `tile-by-type` plus suffix:**
 
@@ -240,6 +290,28 @@ eligible observation once, including identical rows. One output row,
 | `TypedStorms` | Same grain; `EventType:string` in the two bound types. Both filters reach the counted rows. No join or deduplication. |
 | `count() by EventType` → sort → `take 10` | One row per observed type. At most two, so the cap cannot drop a group. |
 | `extend Hail` → ungrouped `summarize` → `take 1` | Per type, `Hail` is `Events` for hail, else zero. `HailEvents ← sum(Hail)` counts hail observations; `Eligible ← sum(Events)` pools **all** surviving event counts, not groups. One row even for empty input (both sums zero). |
+
+**After unblinding**, compare tile and rivals:
+
+| Requirement | Intended meaning | Observed meaning | Evidence | Verdict |
+|---|---|---|---|---|
+| R1 | Selected event mix | One pooled share | Type counts summed before division | satisfied |
+| R2 | January starts, once per event | Half-open UTC window, no loss from cap | `WindowStorms`; at most two types before `take 10` | satisfied |
+| R3 | Hail over both types | One hail, two eligible | `TypedStorms` and sums; F1 (1, 2) | satisfied |
+| R3, all-events rival | Select two types | No type restriction | Flood enters denominator; F1 (1, 3) | missing |
+| X1, state rival | Equal event weights | One vote per observed state | Distinct state collapses all three rows; F1 (1, 1) | additional |
+
+**Wrong contract.** “All events” passes its own checks: flood changes
+(1, 2) to (1, 3) as predicted. Even its mutation test passes: adding the
+two-type restriction gives (1, 2), correctly rejected *under that contract*.
+But R1 requires (1, 2) unchanged. Fix the reading and tests before the code.
+
+**Right query, wrong headline.** Chart: 1/2 = 50%, passes R1–R3. Block
+“Half of January's events were hail”: flood makes that 1/3. Headline:
+**“Hail made up half the selected reports (1 hail, 1 thunderstorm wind).”**
+Label synthetic January 2007 UTC; match legend and notes.
+
+### Implementation regression
 
 **Label before running.** Dates below denote UTC midnight. The labels, not
 the query, give one numerator and three eligible observations: `[(1, 3)]`.
@@ -278,15 +350,17 @@ dotnet build skills/cracktro/adx/kql-check/KqlCheck.csproj -c Release
 CRACKTRO_KQL_CHECK_TEST=1 node --test skills/cracktro/adx/kql-check.test.mjs
 ```
 
-Node models only this fixed pipeline, ISO dates and small counts with the
-two denominator choices. It skips the two .NET checks without opt-in. Require
-no skips for the full exercise. Neither path executes KQL or verifies live data.
+Node executes the four F1 interpretations in local in-memory SQLite and
+compares the selected counts to the bounded KQL model. The model covers only
+this fixed pipeline, ISO dates and small counts with the two denominator
+choices. Node skips the two .NET checks without opt-in. Require no skips for
+the full exercise. Neither path executes KQL or verifies live data.
 
 ## Sources and how to use them
 
 - [Microsoft, Kusto.Language semantic analysis](https://learn.microsoft.com/en-us/kusto/api/netfx/kusto-language-parse-queries): inspect bound symbols, not just tokens.
 - [Buneman, Khanna & Tan, *Why and Where* (2001)](https://doi.org/10.1007/3-540-44503-X_20): separate why rows exist from where values originate.
-- [Zhong et al., *Semantic Evaluation for Text-to-SQL with Distilled Test Suites* (2020)](https://arxiv.org/abs/2010.02840): use several discriminating databases; here contract labels replace a reference query.
+- [Intent validation research](intent-validation.md#research-behind-the-procedure): ambiguity, explanations, discriminating test suites and independent review.
 - [*X-Data: Generating Test Data for Killing SQL Mutants* (2010)](https://ieeexplore.ieee.org/document/5447862/): choose rows that expose plausible wrong joins or filters.
 - [Chen, Cheung & Yiu, *Metamorphic Testing* (1998)](https://arxiv.org/abs/2002.12543): derive follow-up inputs from required result relationships.
 - [Claessen & Hughes, *QuickCheck* (2000)](https://doi.org/10.1145/357766.351266): express properties and generate inputs satisfying their preconditions.

@@ -32,6 +32,10 @@ the next relevant checkpoint, update the contract and rebrief only affected
 work. Never infer permission to spend, transmit, publish or use restricted
 material. Omit the restricted action, record the limitation and continue safely.
 
+Research: [contract before query](adx/query-intent.md#first-read).
+[Material ambiguity](adx/intent-validation.md#resolve-material-ambiguity):
+interactive → clarify; autopilot → qualify or withhold.
+
 ## Research, then interview
 
 1. **Find the surprise.** Before asking creative questions, use the

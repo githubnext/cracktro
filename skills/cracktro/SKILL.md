@@ -10,6 +10,7 @@ metadata:
 
 **Analytical queries, including reviews:** keep candidate queries, dashboards
 and results out of the first read batch. [Record the contract first](adx/query-intent.md#first-read).
+After composition: [blind reconstruction](adx/intent-validation.md#reverse-translation) → compare request and claim.
 
 [Pick role](#start-here). Load [one guide](#routing-load-one-file-per-task).
 Find candidates from the skill directory: `rg -il -g '*.md' '^ *keywords:.*(screen reader|contrast)' .`
