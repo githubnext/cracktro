@@ -37,11 +37,11 @@ devices: highlight
 
 #### Rank
 
-total: 79
-scores: thesis 2, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: 4b804fa99518
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 90.9
+scores: thesis 3, arc 2, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: f9520495cc6b
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: An easy lookup with sourced report names, not unlabeled measurements; the familiar highlighted table leaves the important non-ranking distinction to the speaker.
-fix: Flow diagram — “Choose the report by the question, not the number”: route three requests from one desk to a ledger, a control test and a public notice.
+why: Equal branches refute a ranking: the numbers are sourced report names, not measurements. Switching to GitHub in the middle of a one-payroll-provider example briefly breaks the premise.
+fix: Tree diagram: keep all three requests about payroll, including access to payroll data, under “Choose the report by the reader’s question.”

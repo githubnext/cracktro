@@ -43,11 +43,11 @@ continuity: Only the review fits the deployed build. The match stays visible whi
 
 #### Rank
 
-total: 65.2
-scores: thesis 3, arc 2, focus 2, encoding 1, evidence 3, voice 2, memorability 0
-fingerprint: 0dc66a7789c9
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 89.4
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: 9a4bf7af5f0d
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The title draws a sharp distinction, but the stock index replaces rather than compares evidence and ends on host recovery just as the narration asks about the reviewed revision.
-fix: Illustration — “Only the review ties approval to this build”: try fitting an access badge, an alert and a signed revision into a build-shaped slot; keep the host dependency separate.
+why: Only the reviewed B fits the notch in deployed B; the badge and alert cannot fill it. The host recovery drill introduces a second problem just as the approval question resolves.
+fix: Juxtaposition: visually separate the recovery check from the interlocked B pieces under “Match approval to the build, not the access grant.”

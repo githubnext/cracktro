@@ -44,11 +44,11 @@ devices: predict-reveal, highlight
 
 #### Rank
 
-total: 79
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: f07c72c319c8
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 100
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: ce1ef449d03b
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The sample and limits are explicit, but a prose table makes run 17 just another row and the last highlight leaves the missing signature behind.
-fix: Small multiples — “All 25 totals match, but run 17 lacks a signature”: show 25 reconciled payroll slips and enlarge the one empty sign-off line.
+why: One blank signature amid 24 signed slips expands into run 17. The equal amounts and empty line let the viewer discover the exception without inferring an overpayment.
+fix: Unit chart: keep the signed count beside the enlarged exception through the last hold under “Run 17 balances but lacks a sign-off.”

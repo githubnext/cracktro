@@ -45,11 +45,11 @@ continuity: The build crosses the same threshold in both methods. Only the inclu
 
 #### Rank
 
-total: 62.1
-scores: thesis 2, arc 2, focus 2, encoding 1, evidence 3, voice 3, memorability 0
-fingerprint: 9c9a90b91ed9
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 80.3
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 9a10242cd585
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The server-room example is concrete in speech, but five interchangeable menu panes never show the host crossing the examination boundary; the carve-out answer disappears before the opinion.
-fix: Illustration — “A named host can sit outside the audit”: draw the release service and rented server room, then move the audit perimeter between carve-out and inclusive views.
+why: The door makes the host’s role tangible, but the adjacent outlines look like separate territories rather than nested alternatives. The last two steps add customer assumptions and opinion language to an unchanged perimeter.
+fix: Progressive reveal: expand one examination outline from the service to the host’s door under “Naming the host doesn’t put its controls in scope.”

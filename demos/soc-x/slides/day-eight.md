@@ -42,11 +42,11 @@ devices: predict-reveal, highlight
 
 #### Rank
 
-total: 79
-scores: thesis 2, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: bd7345636144
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 7512cd9f3c8e
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The author-versus-pusher and stale-review questions set up a real investigation, but alternating highlights on twin question cards never show what could have changed.
-fix: Timeline — “A push and an approval need separate proof”: draw a branch with an approval stamped on one commit, then extend the branch past the stamp to day eight.
+why: The fork from #418 to two unknown accounts makes the evidence problem immediate. The earlier approval introduces a second trap: the reviewed code may differ from what shipped.
+fix: Flow diagram: distinguish the pull request number from its changing head on the fork under “Trace the push and the approval to the shipped revision.”

@@ -38,11 +38,11 @@ devices: direct-labels, predict-reveal
 
 #### Rank
 
-total: 77.3
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: d8632f9645f3
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 100
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: deb72d0dd089
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: Color separates the report from local choices, but two identically labeled table rows conceal the practical surprise that a required pull request can allow zero approvals.
-fix: Flow diagram — “Requiring a pull request need not require approval”: send a change through a zero-approval gate, then raise the minimum and expose the separate bypass route.
+why: The unobstructed path, barrier across it and bypass over it let engineers predict three outcomes. The minimum is a local rule setting, not a measured rate or a requirement attributed to the report.
+fix: Flow diagram: put the bypass permission check on the detour under “Check the approval minimum and who can bypass it.”

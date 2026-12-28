@@ -10,13 +10,14 @@ window.CracktroDeck.slide({
       title: "One change, two records to find",
       lead: "Eight days after we shipped change #418 to production, a reviewer calls.",
       sceneLabel: "Change #418 branches into two questions. The push event identifies the account; the pull request review identifies the approver. A later push could leave the approval on an earlier revision.",
-      scene({ i, line, text, dot, path, focus, ink, amber, paleGold, white }) {
+      scene({ i, line, text, dot, path, focus, mark, ink, amber, paleGold, white }) {
         focus(() => {
           line(35, 230, 530, 230, ink, 18);
           for (const [index, y] of [120, 340].entries()) {
             const active = !i || i === index + 1;
             const color = active ? amber : ink;
-            path(`M520 230 H675 C795 230 735 ${y} 860 ${y} H960`, "none", color, active ? 18 : 7);
+            const branch = path(`M520 230 H675 C795 230 735 ${y} 860 ${y} H960`, "none", color, active ? 18 : 7);
+            if (active) mark(branch);
             dot(1000, y, 92, color);
             dot(1000, y, 83, active ? paleGold : white);
             dot(1000, y - 24, 36, color);

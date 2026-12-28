@@ -21,24 +21,24 @@ window.CracktroDeck.slide({
           if (i) box(live, 175, approved - live, 137, paleGold);
           line(22, 312, 1656, 312, ink, 8);
           path("M1652 293 L1698 312 L1652 331 Z", ink);
-          line(live, 149, live, 342, blue, 11);
+          line(live, 162, live, 342, blue, 11);
           dot(live, 312, 19, blue);
-          text(live, 134, "10:02", 86, blue);
+          text(live, 146, "10:02", 69, blue);
           if (i) {
             for (let n = 1; n < 7; n++) {
               const x = live + n * minute;
               line(x, 296, x, 332, ink, 6);
             }
-            line(approved, 149, approved, 342, amber, 11);
+            line(approved, 162, approved, 342, amber, 11);
             dot(approved, 312, 19, amber);
-            text(approved, 134, "10:09", 86, amber);
+            text(approved, 146, "10:09", 69, amber);
             text((live + approved) / 2, 273, "7 minutes late", 97, amber);
           } else {
             text(1076, 264, "First approval: ?", 79, ink);
           }
         });
-        text(234, 236, "Approval belongs", 39, blue);
-        text(234, 281, "before this line", 39, blue);
+        text(234, 222, "Approval belongs", 37, blue);
+        text(234, 282, "before this line", 37, blue);
         if (i === 2) {
           text(36, 417, "CC8 · 1 exception in 3 tested", 48, amber, "start");
           text(1690, 417, "The other 9 releases remain untested.", 37, ink, "end");

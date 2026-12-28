@@ -40,11 +40,11 @@ continuity: A single commit seal joins Kite’s push to Finch’s approval and a
 
 #### Rank
 
-total: 79
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 1
-fingerprint: b63ddd04bb82
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 100
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: 074df5145876
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: Kite and Finch answer the opening questions in order and the commit join is correct, but the same paired cards used for payroll dominate the still; the tiny tilted hash is the only visual clue to the payoff.
-fix: Illustration — “Bind the push and approval to one commit”: lock the two torn evidence slips together around a large shared repository-and-commit seal, keeping the actor names and times on either side.
+why: The commit seal physically joins the two dated records and answers both opening questions at a glance. The still lets the audience compare the times while the dialogue supplies the fourteen-minute interval.
+fix: Illustration: preserve the single seal and name both acts in the title, “Keep the push and approval for the same commit.”

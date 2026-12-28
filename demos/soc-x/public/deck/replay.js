@@ -25,18 +25,18 @@ window.CracktroDeck.slide({
           path("M1281 205 l45 25 -45 25 Z", i === 2 ? amber : ink);
           dot(916, 230, 208, i ? amber : ink);
           dot(916, 230, 194, paleGold);
-          text(916, i ? 230 : 268, i ? "Kite" : "?", i ? 90 : 112, amber);
+          text(916, i ? 215 : 247, i ? "Kite" : "?", i ? 77 : 112, amber);
           path("M1333 120 H1608 L1690 202 V358 H1333 Z", i === 2 ? amber : ink);
           path("M1608 120 V202 H1690 Z", paleGold);
           text(1510, 280, i === 2 ? "a61e9c2" : "Day 8", 65, white);
         });
-        text(49, 177, "09:12 · Git client push", 38, ink, "start");
-        text(49, 226, "fix-tax → a61e9c2", 42, amber, "start");
+        text(49, 168, "09:12 · Git client push", 38, ink, "start");
+        text(49, 235, "fix-tax → a61e9c2", 42, amber, "start");
         if (i) {
           text(49, 427, "10:00 · Export saved", 38, ink, "start");
-          text(916, 117, "BOTH RECORDS", 29, amber);
-          text(916, 292, "checkout", 47);
-          text(916, 353, "09:12", 49);
+          text(916, 112, "BOTH RECORDS", 29, amber);
+          text(916, 298, "checkout", 44);
+          text(916, 366, "09:12", 43);
         } else {
           text(916, 331, "Push account", 35);
         }

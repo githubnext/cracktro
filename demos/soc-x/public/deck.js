@@ -33,6 +33,10 @@
       from { opacity:.55; transform:translateY(12px); }
       to { opacity:1; transform:translateY(0); }
     }
+    .sx-scene [data-cr-chart-mark] { animation:sx-reveal .46s ease-out both paused; }
+    .sx-scene path[data-cr-chart-mark] { stroke-dasharray:1; animation:sx-trace .46s ease-out both paused; }
+    @keyframes sx-reveal { from { opacity:.12; } to { opacity:1; } }
+    @keyframes sx-trace { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     .sx[data-cr-frame][data-cr-reframe] .sx-paint:has(> .sx-focus) > :not(.sx-focus) { display:none; }
     .sx-note { display:flex; align-items:center; gap:24px; font-size:35px; font-weight:620; text-wrap:pretty; }
     .sx-note:not(:empty)::before { content:"↳"; color:var(--tone); font:700 52px/1 var(--mono); }
@@ -94,9 +98,19 @@
     function drawScene(svg, scene, i) {
       const layer = s("g", { class: "sx-paint cr-motion" });
       let parent = layer;
-      const add = (tag, attrs, ...kids) => parent.append(s(tag, attrs, ...kids));
+      const add = (tag, attrs, ...kids) => {
+        const node = s(tag, attrs, ...kids);
+        parent.append(node);
+        return node;
+      };
       scene({
         i, ...palette,
+        mark(node) {
+          svg.setAttribute("data-cr-chart", "");
+          node.setAttribute("data-cr-chart-mark", "");
+          node.classList.add("cr-motion");
+          if (node.localName === "path") node.setAttribute("pathLength", "1");
+        },
         box: (x, y, width, height, fill, rx = 0) => add("rect", { x, y, width, height, fill, rx }),
         line: (x1, y1, x2, y2, stroke, width = 5, dashed = false) =>
           add("line", { x1, y1, x2, y2, stroke, "stroke-width": width, "stroke-dasharray": dashed ? "14 10" : "none" }),

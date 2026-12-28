@@ -42,11 +42,11 @@ devices: direct-labels, predict-reveal
 
 #### Rank
 
-total: 78.8
-scores: thesis 3, arc 3, focus 3, encoding 1, evidence 3, voice 3, memorability 0
-fingerprint: a7e0d7df25af
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: db4cb0d61046
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The orange menu makes a novice remember the reviewed ID across panes instead of comparing both IDs, then removes Finch and the revision entirely from the unresolved hold.
-fix: Illustration — “Finch approved this revision, but who pushed it?”: line up the review stamp with the branch-tip ID on one commit and leave a conspicuous empty pusher field.
+why: Matching revision labels settle Finch’s half of the opening question while the unknown silhouette persists. The full-ID instruction guards against taking the short synthetic labels literally.
+fix: Juxtaposition: keep the full-ID reminder on the final hold under “The reviewed revision matches; the pusher is still unknown.”

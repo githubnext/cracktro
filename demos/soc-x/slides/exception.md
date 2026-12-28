@@ -43,11 +43,11 @@ continuity: Hold deployment at 10:02 and mark the seven one-minute intervals to 
 
 #### Rank
 
-total: 79
-scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: b83b67c258ea
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 100
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: 1c088b2ac63f
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The reveal lets the audience judge a late approval without generalizing from one sample, but identical cards leave the audience to calculate the interval and remember this is an alternate #418.
-fix: Timeline — “Approval came seven minutes too late”: mark the 10:02 deployment as a cutoff and land the 10:09 approval beyond it on a clearly labeled alternate release path.
+why: The empty approval time becomes seven conspicuous intervals on the wrong side of deployment. The synthetic sample, nine untested releases and dialogue keep a failed test distinct from the auditor’s opinion.
+fix: Timeline: replace the final standalone “No” with a direct label under “Approval arrived seven minutes too late.”

@@ -10,11 +10,12 @@ window.CracktroDeck.slide({
       title: "The test period ended before November",
       lead: "Which services and dates did GitHub’s December announcement name?",
       sceneLabel: "GitHub Enterprise Cloud on github.com and in the EU, plus Copilot Business and Enterprise. The April 1–September 30, 2024 period excludes November, even though the announcement came December 6.",
-      scene({ i, box, line, text, dot, path, focus, ink, blue, amber, paper, paleGold, white }) {
+      scene({ i, box, line, text, dot, path, focus, mark, ink, blue, amber, paper, paleGold, white }) {
         focus(() => {
           line(62, 224, 1660, 224, ink, 7, true);
           box(62, 121, 1020, 206, blue);
-          for (const x of [62, 1082]) line(x, 87, x, 354, blue, 11);
+          line(62, 87, 62, 354, blue, 11);
+          mark(line(1082, 87, 1082, 354, blue, 11));
           text(62, 64, "1 Apr", 49, blue, "start");
           text(1082, 64, "30 Sep", 49, blue, "end");
           for (let x = 232; x < 1082; x += 170) line(x, 304, x, 327, white, 6);
@@ -23,9 +24,9 @@ window.CracktroDeck.slide({
           text(1567, 80, "6 Dec", 45, white);
           dot(1450, 224, 16, ink);
           if (i) {
-            box(1252, 127, 170, 194, paleGold);
-            line(1252, 224, 1422, 224, amber, 12);
-            dot(1337, 224, 49, amber);
+            mark(box(1252, 127, 170, 194, paleGold));
+            mark(line(1252, 224, 1422, 224, amber, 12));
+            mark(dot(1337, 224, 49, amber));
             dot(1337, 224, 31, paper);
             text(1337, 379, "November", 53, amber);
           }
@@ -35,7 +36,7 @@ window.CracktroDeck.slide({
         text(1477, 157, "Posted", 35, ink, "start");
         text(1167, 286, "Oct", 34, ink);
         if (i) {
-          text(1337, 434, "Change outside the period", 38, amber);
+          text(1337, 444, "Change outside the period", 38, amber);
           text(62, 421, "Ask for a report that covers November.", 44, ink, "start");
         }
       },

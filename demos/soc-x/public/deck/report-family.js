@@ -9,18 +9,19 @@ window.CracktroDeck.slide({
       title: "The numbers aren’t levels",
       lead: "One payroll provider, three requests. Choose the report by the reader’s question.",
       sceneLabel: "Three parallel routes from one provider: SOC 1 for finance and its auditors, SOC 2 for a security reviewer who needs control details, and SOC 3 for a general reader who needs a shareable opinion.",
-      scene({ i, box, line, text, dot, path, focus, ink, blue, paleBlue, white }) {
+      scene({ i, box, line, text, dot, path, focus, mark, ink, blue, paleBlue, white }) {
         const routes = [285, 860, 1435];
         focus(() => {
           routes.forEach((x, index) => {
             const active = index === i;
             const color = active ? blue : ink;
-            path(`M860 48 Q${x} 48 ${x} 109`, "none", color, active ? 15 : 5);
+            const route = path(`M860 48 Q${x} 48 ${x} 109`, "none", color, active ? 15 : 5);
             if (active) {
+              mark(route);
               path(`M${x - 23} 94 h46 l-23 29 Z`, blue);
-              dot(x, 216, 91, paleBlue);
+              mark(dot(x, 216, 91, paleBlue));
             }
-            text(x, 350, `SOC ${index + 1}`, 64, color);
+            text(x, 332, `SOC ${index + 1}`, 52, color);
           });
           box(684, 7, 352, 80, blue, 40);
           text(860, 60, "One provider", 39, white);
@@ -45,8 +46,8 @@ window.CracktroDeck.slide({
           for (const y of [162, 210, 258]) line(1502, 210 + (y - 210) / 2, 1540, y, broadcast, 12);
         });
         ["Finance and its auditors", "Security reviewer", "General public"].forEach((reader, index) => {
-          text(routes[index], 402, reader, 40);
-          text(routes[index], 446, ["Payroll in the accounts", "Access controls in detail", "Shareable opinion"][index], 34, blue, "middle", 550);
+          text(routes[index], 391, reader, 36);
+          text(routes[index], 445, ["Payroll in the accounts", "Access controls in detail", "Shareable opinion"][index], 32, blue, "middle", 550);
         });
       },
       states: [

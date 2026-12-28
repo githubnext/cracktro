@@ -10,7 +10,7 @@ window.CracktroDeck.slide({
       title: "Matching totals don’t prove review",
       lead: "Did the processor check the payroll against the customer’s approved batch before releasing it?",
       sceneLabel: "The processor must reconcile each approved batch to the register and sign before release. In 25 sampled runs all totals agree. Run 17 has matching $48,600 amounts but an empty sign-off line, not proof of an overpayment.",
-      scene({ i, box, line, text, dot, path, focus, ink, blue, amber, paleBlue, paleGold, white }) {
+      scene({ i, box, line, text, dot, path, focus, mark, ink, blue, amber, paleBlue, paleGold, white }) {
         const result = i >= 2;
         const accent = result ? amber : blue;
         if (!i) {
@@ -22,11 +22,11 @@ window.CracktroDeck.slide({
             });
             path("M204 172 l47 49 87 -100", "none", amber, 24);
             for (const y of [153, 199]) line(799, y, 921, y, blue, 22);
-            path("M1375 220 q72 -153 83 -109 t-42 97 q66 -72 56 -17 t57 -16", "none", blue, 13);
+            mark(path("M1375 220 q72 -153 83 -109 t-42 97 q66 -72 56 -17 t57 -16", "none", blue, 13));
             line(1375, 242, 1523, 242, blue, 7);
-            text(271, 383, "Approve", 62, amber);
-            text(860, 383, "Reconcile", 62, blue);
-            text(1449, 383, "Sign", 62, blue);
+            text(271, 377, "Approve", 60, amber);
+            text(860, 377, "Reconcile", 60, blue);
+            text(1449, 377, "Sign", 60, blue);
           });
           text(271, 440, "Customer’s rates and batch", 36);
           text(860, 440, "Resolve any differences", 36);
@@ -46,17 +46,17 @@ window.CracktroDeck.slide({
             box(x + 5, y + 5, 117, 55, missing ? paleGold : white, 3);
             for (const offset of [24, 40]) line(x + 15, y + offset, x + 49, y + offset, blue, 8);
             if (result) line(x + 62, y + 46, x + 111, y + 46, missing ? amber : ink, 4);
-            else box(x + 62, y + 14, 49, 37, paleBlue, 4);
-            if (result && !missing) path(`M${x + 62} ${y + 39} q28 -50 20 -7 t26 -10`, "none", blue, 6);
+            else mark(box(x + 62, y + 14, 49, 37, paleBlue, 4));
+            if (result && !missing) mark(path(`M${x + 62} ${y + 39} q28 -50 20 -7 t26 -10`, "none", blue, 6));
           }
           box(815, 32, 879, 394, accent, 12);
           box(822, 112, 865, 307, result ? white : paleBlue);
           text(1254, 89, result ? "Run 17" : "25 sampled runs", 51, white);
-          text(1254, 242, result ? "$48,600 = $48,600" : "Totals match", 72, ink);
+          text(1254, 249, result ? "$48,600 = $48,600" : "Totals match", 65, ink);
           line(1170, 341, 1623, 341, accent, 6, true);
         });
-        text(1075, 167, "Approved batch", 33, amber);
-        text(1434, 167, "Payroll register", 33, blue);
+        text(1075, 155, "Approved batch", 31, amber);
+        text(1434, 155, "Payroll register", 31, blue);
         text(869, 333, "Reviewer", 44, ink, "start");
         text(1395, 321, result ? "No sign-off" : "Signed in time?", 41, accent);
         const followUp = i === 3 ? "Check rate approvals and the ledger." : "All 25 totals match.";

@@ -43,11 +43,11 @@ continuity: Keep the routine route fixed as the urgent bypass opens, monitoring 
 
 #### Rank
 
-total: 62.1
-scores: thesis 2, arc 2, focus 2, encoding 1, evidence 3, voice 3, memorability 0
-fingerprint: abfa210f00c9
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 95.5
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: 7818120aa9a4
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: Another full five-row criteria table, initially highlighting two rows, buries the urgent release that could evade review and never shows how a retest closes that gap.
-fix: Flow diagram — “Retest the urgent path that skipped review”: split normal and urgent releases around the approval gate, then show the owner closing the gap and replaying the failed route.
+why: The urgent route arches over review, loops back for a retest and hits a stop. That shape makes the difference between closing a ticket and proving a fix visible, despite the dense opening pair of criteria.
+fix: Flow diagram: pin owner and notice to the review checkpoint rather than two explanatory lines under “Retest the route that skipped review.”

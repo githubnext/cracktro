@@ -43,11 +43,11 @@ devices: direct-labels, predict-reveal
 
 #### Rank
 
-total: 77.3
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: 51ba1a66872a
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 1090d5f75a69
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The table orders the captures and qualifies export coverage, but the account, event time and revision are buried in sentences rather than visibly joined across the saved records.
-fix: Flow diagram — “Capture the push before it expires”: converge the delivery and export on matching account, repository and event time, then carry the revision into the day-eight review.
+why: Two records converge on Kite, repository and event time, reversing the opening fork. The export exclusions matter. On the last hold, the lookup date immediately above the file can be mistaken for the approval time below it.
+fix: Flow diagram: retain “Archive lookup” above the 18 June timestamp under “Save the push and match it to the exported event.”

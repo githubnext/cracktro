@@ -44,11 +44,11 @@ devices: predict-reveal, highlight
 
 #### Rank
 
-total: 71.2
-scores: thesis 2, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: 5e3378dcbece
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 86.4
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 43dcac538ba3
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The matched amounts show reconciliation, but the two generic cards omit the shared bad input and the final highlight points to a register while the prompt asks about two unseen statements.
-fix: Flow diagram — “An unapproved rate can reach both books”: send a visibly unsigned rate through the payroll register into the ledger, retaining the same amount at each stop.
+why: The rejected raise tag beside two identical synthetic totals explains exactly how reconciliation can miss a bad input. The last step changes to assertion versus opinion without showing either document.
+fix: Flow diagram: finish on the missing authorization at the input tag under “Matching totals can hide an unauthorized raise.”

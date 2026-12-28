@@ -38,11 +38,11 @@ devices: predict-reveal, highlight
 
 #### Rank
 
-total: 79
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: 4715b9b2c2ca
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 1ac9565e0b16
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The title and captions prevent a dangerous inference from silence, but the stock three-card row gives a local approval the same visual status as two auditor reports.
-fix: Illustration — “SOC 3 leaves out the test results”: fan open two reports to show the test pages present only in SOC 2 Type 2, with the repository receipt outside both.
+why: Opening the restricted stack exposes a test section absent from the public one. A separate receipt then shows where to look for one approval. The numbers are sourced report and type names.
+fix: Juxtaposition: align the two report cutaways at the missing test section under “Ask for SOC 2 Type 2 to see the tests.”

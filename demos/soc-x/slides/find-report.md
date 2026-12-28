@@ -38,11 +38,11 @@ devices: highlight, direct-labels
 
 #### Rank
 
-total: 78.8
-scores: thesis 3, arc 3, focus 3, encoding 1, evidence 3, voice 3, memorability 0
-fingerprint: 5ccc8b547e63
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 90.9
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 334d91b9ab2d
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The access fallback and warning about Type 2 are useful, but a generic numbered menu replaces the path and the two similar download choices with successive paragraphs.
-fix: Flow diagram — “Open SOC 2 Type 2 and read the opinion”: trace Settings → Compliance through a fork between the two report names to a magnified opinion with scope and dates.
+why: The fork from Compliance to two Type 2 documents makes the security choice practical. The lens lists useful checks but floats apart from the selected document instead of magnifying its opinion.
+fix: Flow diagram: draw the selected document into the lens under “Read the SOC 2 opinion before accepting the report.”

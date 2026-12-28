@@ -44,11 +44,11 @@ continuity: The security foundation stays fixed as four release-service examples
 
 #### Rank
 
-total: 77.3
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: 73ae860342e3
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 86.4
+scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: d675686af1f4
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The missing request and retained email usefully separate neighboring categories, but filling five equal rows makes security look like one more optional choice.
-fix: Small multiples — “Check which promises the opinion includes”: keep a common security gate visible across four release-service scenes, each showing a different additional promise.
+why: The security foundation and missing release distinguish availability from processing integrity. At first the question above the icons and a different question below them compete for attention.
+fix: Progressive reveal: pair one scenario question at a time with its category on the foundation under “Check which promises the opinion actually covers.”

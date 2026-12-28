@@ -37,11 +37,11 @@ devices: direct-labels, reference-line
 
 #### Rank
 
-total: 77.3
-scores: thesis 3, arc 3, focus 2, encoding 1, evidence 3, voice 3, memorability 1
-fingerprint: 717b1d0ad61f
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 85836eae5595
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The historical source and bridge-letter limit are clear, but two text cards strand the announcement date in the corner and encode neither the November gap nor the order of all three dates.
-fix: Timeline — “September coverage leaves November outside”: draw an April–September band, a November commit in the gap and a December announcement pin that cannot stretch the band.
+why: The November marker lands unmistakably in the gap between September’s hard stop and the December post. The visible 2024 citation, service names and bridge-letter limit qualify the historical dates.
+fix: Timeline: tag the November marker as the example change under “A December announcement does not cover November.”

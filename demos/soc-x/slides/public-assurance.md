@@ -43,11 +43,11 @@ devices: predict-reveal, highlight
 
 #### Rank
 
-total: 59.1
-scores: thesis 2, arc 2, focus 2, encoding 1, evidence 3, voice 2, memorability 0
-fingerprint: 9a881927a75f
-review: e060c84b-5f02-4edf-9da1-8269bfff0acb
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 32f54fff8b2e
+review: 7f1fce96-7df4-4e31-b0d4-6ada455632bf
 rubric: 3
 ranked: 2026-12-28
-why: The reusable index swaps out the hosted-only answer for abstract opinion language, so neither the vault nor the laptop remains visible when the audience needs to distinguish them.
-fix: Illustration — “The opinion stops at the hosted vault”: move a copy onto a laptop beyond a labeled security perimeter while the dated opinion stays attached to the vault.
+why: The document reappears on the laptop but the shaded perimeter stays at the vault. The assertion and opinion steps qualify the same service, period and security promise.
+fix: Illustration: label the dashed edge as the system boundary under “The opinion stops at the vault, not wherever the file goes.”
