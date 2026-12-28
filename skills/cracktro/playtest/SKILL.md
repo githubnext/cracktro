@@ -104,6 +104,10 @@ Compare the complete route with `.github/cracktro.md` and the storyboard;
 never prime testers with intended discoveries or the ending.
 Editors: compare unaided readings to the [supported claim](../adx/intent-validation.md#trace-the-claim).
 Flag denominator, scope or certainty drift. Reader agreement isn't verification.
+Compare readers' conclusions with the [statistical findings](../statistical-validity.md#record-the-decision).
+Did a pooled gain imply every cohort improved, or a scenario imply causation?
+If a decision-changing condition was missed, fix the visible story and retest
+without prompting readers with the caveat.
 
 ## Optional human study
 

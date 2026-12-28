@@ -29,7 +29,7 @@ Use an independent Editor for `storytelling.md` stage 8 and refreshes rerunning 
 | `delight` | Delight | Name memorable image. Even quiet scenes need distinctive composition |
 | `visual` | Visual semantics | Informative animation and encoding fit analytical intent (`data-stories.md`, `visual-language.md`) |
 | `originality` | Originality | Distinct in deck and visualization inventories or documented continuity |
-| `honesty` | Intellectual honesty | Failures, limits, uncertainty, counterevidence on slide or in notes |
+| `honesty` | Intellectual honesty | Failures, limits, uncertainty and counterevidence that change the takeaway visible on slide |
 | `coherence` | Deck coherence | Advances band arc and deck thesis |
 
 ## Tests
@@ -41,7 +41,12 @@ Use an independent Editor for `storytelling.md` stage 8 and refreshes rerunning 
 - **Metaphor substitution**: fits unrelated workflows unchanged → stage 6. For shared mechanisms highlight differences or record a deliberate band motif in `deck.json`.
 - **Simulation**: lever → visible model result, not scripted animation. Separate assumptions/results from observations.
 - **Causality**: "because", "led to", "prevented", "saved" require `impact` with `attribution`;
-  else use "after" or remove. Check implied causes too ("so", "as", "since", "once").
+  causal comparisons also need [design justification](statistical-validity.md#what-would-have-happened-instead).
+  Otherwise use "after" or remove. Check implied causes too ("so", "as", "since", "once").
+- **Statistical claims**: check [findings](statistical-validity.md#record-the-decision)
+  even for text-only recommendations. Does the headline survive plausible
+  alternatives? If not, show the condition or competing results beside it.
+  A rubric score cannot override a contradiction or missing support.
 - **Level check**: never promote activity to outcome or outcome to impact.
 - **Representativeness**: one artifact → label latest/typical/exceptional; selection rule in notes.
 - **Silent read**: steps alone convey thesis without sound or interaction.
