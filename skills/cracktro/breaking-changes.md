@@ -12,6 +12,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.15.0
+
 - The starter tutorial no longer includes the `feature-demos` directory slide.
   In an existing starter deck, remove `feature-demos` from `slides.md`, its
   chapter in `deck.js`, and any `#feature-demos` links. `scaffold.mjs
