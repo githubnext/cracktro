@@ -1,5 +1,5 @@
 ---
-keywords: synthetic micro-databases, labelled fixtures, local SQL, datatable, mutation testing, metamorphic testing, property-based testing, counterexample shrinking, contrastive fixtures, definition mutation
+keywords: synthetic micro-databases, labelled fixtures, local SQL, datatable, mutation testing, metamorphic testing, offline KQL model, modelKql, counterexample shrinking, contrastive fixtures
 ---
 
 # Test query behavior with synthetic inputs
@@ -51,6 +51,58 @@ well-typed, same-output-shape semantic mutation per query. Show which fixture
 rejects it and how the answer differs. A compiler error or text diff doesn't
 count. If it survives, find a distinguishing input or explain equivalence
 under the constraints and choose another mutation.
+
+## Offline KQL model
+
+For small invented tables, use [modelKql](kql-model.mjs) from a Node test.
+Pass the **final** query text, the [static checker's schema](../adx-refresh.md#offline-kql-checker)
+and a map of table names to rows. Do not translate the filters into JavaScript.
+For example, use `schema` and the `mean-reading` query from the
+[manifest example](query-intent.md#static-batch-manifest):
+
+```js
+import assert from "node:assert/strict";
+import { modelKql } from "./kql-model.mjs";
+
+const fixtures = {
+  Measurements: [
+    { CategoryId: 1, Reading: 0 }, { CategoryId: 1, Reading: 4 },
+    { CategoryId: 1, Reading: -1 }, { CategoryId: 2, Reading: 8 },
+  ],
+  Categories: [{ CategoryId: 1, Enabled: true }, { CategoryId: 2, Enabled: false }],
+};
+const { rows, trace } = modelKql(kql, schema, fixtures);
+assert.deepEqual(rows, [{ Mean: 2 }]);
+assert.deepEqual(trace.joins, [{ kind: "inner", key: "CategoryId" }]);
+assert.deepEqual(modelKql(kql.replace(">= 0.0", "> 0.0"), schema, fixtures).rows, [{ Mean: 4 }]);
+```
+
+Keep expected rows, mutations and policy assertions in the consuming test.
+`trace` lists aggregate names, joins and numeric `take` limits in parse order,
+including view definitions. It can expose a changed cap that didn't affect
+the fixture. It does not prove which branches contributed. Compare unordered
+outputs as multisets; do not rely on tie order.
+
+- Supply all and only the declared columns per row, with non-null `bool`,
+  `string`, safe-integer `long`, finite `real` or `datetime` values. Use
+  `YYYY-MM-DD` (midnight UTC) or UTC timestamps with seconds, up to three
+  fractional digits and `Z`. Datetimes return as ISO UTC with milliseconds.
+- Use simple identifiers, literal `let` bindings, zero-argument `view ()`
+  definitions, `where` with `and`, same-type comparisons, string `in` a
+  `dynamic` string array, and `extend New = iff(predicate, yes, no)`.
+  Use double-quoted strings. No general arithmetic, nulls or estimates.
+- `join kind=inner (pipeline) on Key` preserves all matches and returns
+  the right key as `Key1`. Other name collisions are rejected. `summarize`
+  supports named `count()`, `sum(column)` and `avg(column)` measures with
+  at most one `by` column. Empty ungrouped averages are unsupported.
+- `order by Key asc` or `desc` takes one numeric, datetime or printable
+  ASCII key. A positive `take` that drops rows requires an explicit sort
+  in that pipeline and no tie at the cutoff.
+
+Unsupported syntax or an invalid fixture throws, even on an empty input.
+Report uncovered cases as **unverified**; don't simplify a query to make it
+pass. This is bounded behavioral evidence, not Kusto execution. Run the
+static checker separately. See the [executable examples](kql-check.test.mjs).
 
 ## Contrastive fixtures
 
