@@ -1,9 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { serializeJsonLd } from "../build/slides.js";
 import { isMain } from "../is-main.mjs";
+import catalog from "./catalog.json" with { type: "json" };
 import registry from "./registry.js";
 
 const read = name => readFileSync(new URL(name, import.meta.url), "utf8");
-const catalog = JSON.parse(read("catalog.json"));
 const template = registryFactory();
 function registryFactory() {
   const source = read("registry.js");
@@ -38,7 +39,7 @@ export function iconBundle(source) {
     const collection = asset.split(":")[0];
     sources[collection] = catalog.sources[collection];
   }
-  return `window.CracktroIconRegistry = (legacy, grids) => (${template})(${JSON.stringify({ icons, assets, sources })}, legacy, grids);\n`;
+  return `window.CracktroIconRegistry = (legacy, grids) => (${template})(${serializeJsonLd({ icons, assets, sources })}, legacy, grids);\n`;
 }
 
 if (isMain(import.meta.url)) {

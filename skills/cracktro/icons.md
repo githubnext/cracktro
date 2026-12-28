@@ -69,6 +69,8 @@ source comment, e.g. `// cracktro-icons: security`, or list individual IDs
 in deck code. Reserve `// cracktro-icons: all` for galleries.
 For a source-only page run `node icons/bundle.mjs marks.js ci.runner dev.docker`
 and load `marks.js` before `engine/runtime.js`. No runtime icon downloads.
+The bundle escapes markup and line separators in catalog data without
+changing the attribution text.
 
 The optional `cloud.aws`, `cloud.azure` and `cloud.gcp` namespaces map
 compute, storage and Kubernetes services to neutral symbols. They do **not**
