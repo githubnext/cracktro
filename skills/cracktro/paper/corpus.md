@@ -39,6 +39,8 @@ Other URLs scan **that document only**; link PDFs directly. Apply
 [bibliography](../bibliography.md) network restrictions (no credentials,
 query, fragment, private hosts or nonstandard ports). Limit: 32 MiB per paper
 document. No downloaded code is run.
+Downloads use `HTTPS_PROXY` (or `https_proxy`) when configured, as in
+restricted CI; without a proxy, direct requests retain the public-IPv4 check.
 
 Save stdout JSON privately: `input`, `source`, optional bibliography `record`,
 `documents` (location, detected format and SHA-256 of original bytes),

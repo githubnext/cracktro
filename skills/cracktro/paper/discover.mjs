@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, mkdirSync, writeFileSync } from "node:fs";
-import { get } from "node:https";
+import { Agent, get } from "node:https";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -24,13 +24,21 @@ async function read(stream) {
   return Buffer.concat(chunks);
 }
 
+function requestOptions() {
+  const httpsProxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+  if (httpsProxy) {
+    return { agent: new Agent({ proxyEnv: { HTTPS_PROXY: httpsProxy } }) };
+  }
+  return { agent: false, family: 4, lookup: publicLookup };
+}
+
 // Bibliography metadata requests decode UTF-8 and cap at 1 MiB. Papers
 // need the original bytes, but use the same URL and socket address checks.
 async function download(location, hops = 4) {
   const url = publicURL(location);
   const response = await new Promise((resolve, reject) => {
     get(url, {
-      agent: false, family: 4, lookup: publicLookup, signal: AbortSignal.timeout(30000),
+      ...requestOptions(), signal: AbortSignal.timeout(30000),
       headers: { "User-Agent": "Cracktro-Paper/1.0" },
     }, resolve).once("error", reject);
   });
