@@ -413,7 +413,7 @@ test("full --reading refreshes citation metadata and exports after script sync a
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(56 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(55 slides\), deck\/slides\.md/);
   assert.match(readFileSync(join(dir, "deck/README.md"), "utf8"), /deck\/feature-animation-graph\.js/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
   assert.deepEqual(missingReading(slides), []);
@@ -425,8 +425,9 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
     slides.slice(1, 7).map(slide => slide.id),
-    ["features", "feature-demos", "feature-stage", "feature-sound-and-skins", "feature-interaction", "feature-uas-explorer"]
+    ["features", "feature-stage", "feature-sound-and-skins", "feature-interaction", "feature-uas-explorer", "feature-data-story"]
   );
+  assert.ok(!slides.some(slide => slide.id === "feature-demos"));
   const shared = readFileSync(join(dir, "deck/deck.js"), "utf8");
   const ids = readdirSync(join(dir, "deck/deck")).map(file => file.replace(/\.js$/, ""));
   const deck = [shared, ...slides.filter(s => ids.includes(s.id)).map(s => readFileSync(join(dir, "deck/deck", `${s.id}.js`), "utf8"))].join("\n");
@@ -499,7 +500,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script type="module" src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", "images.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 56);
+  assert.equal(ids.length, 55);
   const shaders = slides.findIndex(s => s.id === "feature-shaders");
   assert.deepEqual(slides.slice(shaders + 1, shaders + 5).map(s => s.id), ["flow", "field", "relief", "build-with-the-skill"]);
   for (const stage of ["land.vert", "land.frag"]) assert.ok(existsSync(join(dir, "deck/assets/shaders", stage)));

@@ -30,11 +30,7 @@ and add `--published <deck-dir>` to also check the generated export files.
 Script sync and source validation do not regenerate bibliography exports.
 
 <!-- tutorial-only -->
-## Try the interactive examples
-
-On **Features · demo directory**, browse the gallery and scroll
-within it to reach additional talks. Tab through the links to open a demo or
-jump to an example in this deck.
+## Follow a source
 
 In **Cite sources**, follow the Gao et al. credit to the bibliography. To
 link your own source, cite its record in the slide's `#### Bibliography`
