@@ -24,7 +24,9 @@ batches and slide evidence: [ADX refresh](adx-refresh.md); public copy: [content
 - `cluster` = `clusterUri` (e.g. `https://help.kusto.windows.net/`) or public alias (`help`), never dashboard URL/UUID. `db` = `database`.
 - `{"value":[ …rows… ]}` → column keys, ISO UTC datetimes. Empty `value` or a success message without a dataset ≠ verified zero. See [result validation](adx-refresh.md#compose-query-validate-replace).
 - Errors: read only `ErrorCode`, `ErrorReason`, `ErrorMessage` (`SEM0100` unknown table, `SEM0056` access denied). Never paste dumps into deck, plan, issue or PR: cluster/database/query/request IDs leak.
-- Probe tile `cluster`/`db` via `print Connected = true`, then run the actual bounded aggregate. Viewing ≠ access; probe excludes table permissions, other `database("…")`, `cluster("…")` and function dependencies. `SEM0056`/`Forbidden` → report **blocked (access denied)** separately; request access or a reviewed result (not a live reproduction). No identity change, dependency workaround or source swap.
+- Confirm the authorized tile `cluster`/`db` before probing via `print Connected = true`.
+  Apply [§4](#4-run-read-only-bounded-kql) before running the actual aggregate.
+  Viewing ≠ access; probe excludes table permissions, other `database("…")`, `cluster("…")` and function dependencies. `SEM0056`/`Forbidden` → report **blocked (access denied)** separately; request access or a reviewed result (not a live reproduction). No identity change, dependency workaround or source swap.
 
 ## 2. Read `dashboard.json`
 
@@ -71,7 +73,7 @@ node <skill-dir>/adx/dashboard.mjs kql .cracktro-work/adx/dashboard.json --tile 
   > .cracktro-work/adx/<tileId>.query.json
 ```
 
-Pass `cluster`, `database`, `csl` unchanged to MCP `cluster`, `db`, `csl`. Composer:
+Compose offline. Do not submit the result until it passes §4.
 
 - Typed `let`: ranges → fixed UTC `datetime(...)`; repeated `--bind` → `dynamic([...])`; escape strings, never interpolate free text.
 - Inline bases dependency-first: `let <Name> = view () { … };`. Reject cycles, unbound variables, queryless tiles, management commands.
@@ -92,8 +94,11 @@ query mutation may change the read-only calculation, not stored data or
 schema. Apply the same rules to every variant. Create databases and load
 fixtures [only on an isolated local deployment](adx/query-fixtures.md), never via MCP.
 
-- Never send a line starting with `.` (`.show`, `.set`, `.append`, `.drop` …). No `externaldata`, `evaluate http_request`, writing/fetching plugins, or unapproved cross-cluster reads.
+- [Confirm the target and review the entire request](adx/query-intent.md#before-execution).
+  Reject management commands anywhere in the request (`.show`, `.set`, `.append`, `.drop` …).
+  No `externaldata`, `evaluate http_request`, writing/fetching plugins, or unapproved cross-cluster reads.
 - Filter early, project needed columns, `summarize … by` bounded categories or time bins, end with explicit `take`/`top` (≤ 1,000 rows). Never pull raw events, people, emails, IDs or free text.
+- Only then pass the reviewed `cluster`, `database`, `csl` unchanged to MCP `cluster`, `db`, `csl`.
 - Check column names/types, units, counts, window, ordering, truncation; compare with the tile under the same filters.
 - Report each tile as **reproduced**, **mismatch** (with difference), **blocked** (with error code if available), **unverified** (no valid result) or **literal** (`datatable` replay).
 
@@ -145,7 +150,7 @@ node <skill-dir>/adx/dashboard.mjs kql <skill-dir>/adx/storm-events.dashboard.js
 ```
 
 - Public `help`/`Samples` fixture: v93 fragment, inline/parameter sources, two chained bases, multi-select, `datatable`, Markdown.
-- Composed `cluster`, `database`, `csl` → MCP. Expect **Hail 4, Thunderstorm Wind 92** (StormEvents, `[2007-01-01, 2007-02-01)` UTC).
+- For an authorized live comparison, apply §4 to each request before MCP. Expect **Hail 4, Thunderstorm Wind 92** (StormEvents, `[2007-01-01, 2007-02-01)` UTC).
 - Replace the tile's final aggregate with `summarize Events = count() by Week = startofweek(StartTime), EventType | take 20` → reconcile Hail 3 + 1, Thunderstorm Wind 84 + 8. First bucket `2006-12-31` predates window.
 - Covers joins, binding, MCP, private-cluster guard (public/unknown → reject, private → compose), not private access.
 - Separately run the [offline StormEvents exercise](adx/query-intent.md#public-stormevents-exercise).

@@ -127,7 +127,9 @@ blocked and manually inspect the query without claiming parser validation.
    Mutate only read-only query text, never production. Test database creation
    and fixture loads require an isolated local-only deployment.
    A semantic contradiction blocks the claim, even with a clean manifest.
-2. **Query:** Submit reviewed, bounded requests via Kusto MCP. A success message
+2. **Query:** Apply the [read-only checks](adx-dashboard.md#4-run-read-only-bounded-kql)
+   to each final request before Kusto MCP submission. If the target or absence
+   of side effects is uncertain, stop without submitting. A success message
    without a dataset, timeout, truncation, or partial error is **unverified**.
    Record the outcome without exposing the payload. For a slow or oversized
    query, filter early and split into independently bounded facets using the

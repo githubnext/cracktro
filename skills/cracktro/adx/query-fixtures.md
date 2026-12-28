@@ -8,11 +8,13 @@ Use for [query intent check 3](query-intent.md#four-separate-checks). Start
 from the independent contract. **Never mutate production.** Prefer a disposable
 local engine. Database, table or other object creation and fixture loads
 **require an isolated, local-only deployment** with invented data, no production
-credentials, remote sources or network exposure. Verify the target first;
-if unsure, do not create or load anything.
+credentials, remote sources or network exposure. Use a fresh in-memory
+database or verify the actual disposable instance before setup, loading
+and cleanup. A local client or `localhost` port may forward to production.
+Never inherit a live connection string. If unsure, stop without writing.
 
-On existing authorized sources, run only reviewed, bounded, read-only queries,
-including mutations of query text. Inline literals in a read-only
+On existing authorized sources, [check every variant before execution](query-intent.md#before-execution).
+Only bounded, read-only queries are allowed. Inline literals in a read-only
 query do not create a database. No remote setup, writes, temporary tables or
 cleanup. Follow source restrictions for every variant; [CAO](../cao-mining.md)
 allows named queries only, never raw SQL or custom variants.

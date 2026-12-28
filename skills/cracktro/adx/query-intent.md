@@ -8,14 +8,21 @@ Write the contract **before reading the implementation**. A valid query can
 feed the right columns to a correct formula while measuring the wrong population.
 Use the question to predict results and relationships; no golden query needed.
 
-**Mutate query text, never a production database.** You may run a reviewed,
-bounded, read-only variant against an existing authorized source under the
-same access and privacy rules as the original. Never write data, run DDL,
-create temporary objects, load fixtures or change settings there, even inside
-a transaction you intend to roll back. **Database creation and fixture loads
-require an isolated, local-only deployment.** A local client connected to a
-remote server does not qualify. Use [invented inputs](query-fixtures.md), not
-production copies.
+## Before execution
+
+**Mutate query text, never a production database.** Before running the
+original or **any** variant, confirm the effective target and review the
+entire composed request for side effects, including nested statements,
+functions and plugins. A `SELECT` prefix, successful binding or planned
+rollback is not a safeguard. If the target, authorization or read-only
+behavior is uncertain, **do not execute**. Mark execution unverified.
+
+- Existing sources: only authorized, bounded, read-only queries, including
+  reviewed mutations. Prefer an enforced read-only connection. No writes,
+  DDL, temporary objects, fixture loads, settings changes or cleanup.
+- [Fixture setup and teardown](query-fixtures.md): create databases and load
+  invented data only on a verified, isolated local-only deployment. Never
+  use a production copy or fall back to a configured live connection.
 
 Apply the source's access and privacy rules first. For [ADX](../adx-dashboard.md#1-tools-and-access)
 use the checker below. For authorized SQL or other analytical pipelines use
