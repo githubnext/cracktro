@@ -32,6 +32,13 @@
         {"status": "dismissed", "where": "build/localization.js:~110 lazy-group regex from authored messages (ReDoS, author-controlled)"}
       ],
       "outcome": "noop; no PR"
+    },
+    {
+      "date": "2026-12-29",
+      "areas": ["story/receive.mjs (re-found: 12-27 fix never landed; no PR existed)"],
+      "commit": "e9ba2c8 on security/receive-loopback-origin-check",
+      "findings": [{"status": "confirmed", "where": "story/receive.mjs:34-50", "category": "loopback POST server with ACAO * / no Host+Origin check, unbounded body; fixed with allowedRequest + 64 MiB cap + test in story/rank.test.mjs + doc line in story-rank-procedure.md"}],
+      "outcome": "PR opened"
     }
   ],
   "notes": "Run14: bash allowlist blocks cd/&&/;/heredoc/git stash/cp/fetch (cannot merge origin/main); use edit/write tools for file changes; git checkout FILE reverts edits. Do not grep engine/msagl.js (minified). Use grep -rnF / [(] not \\(. Remaining ideas: runtime.js markdown/inline renderers, paper/discover.mjs ReDoS (low, unfixed). Chrome tests unavailable; test.sh fast has 2 env failures (build/lint.test.mjs cli lint, --allow-net). Only merged [security] PRs: 221, 279."
