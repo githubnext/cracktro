@@ -9,6 +9,13 @@
   ],
   "entries": [
     {
+      "date_utc": "2026-12-28",
+      "range": "138a0fc..76bc124f (about 40 commits under skills/cracktro; partial review, last_reviewed_commit not advanced)",
+      "classified": ["none: #774 slide-map controls, checked against slide-map-and-timer md and js (Ctrl+3, arrows, T, D all still accurate; B presets were never named in the starter)", "missing candidate: #746 makes GitHub Pages the default publish target; preview-and-publish says docs site generically, not stale, so a wording pass is possible later", "not yet reviewed: #784 Monaco highlight, #783 ADX refresh, #779 story/receive hardening, #778 private Pages doc, #777/#773 spatial map thumbnails, #766 spatial memory"],
+      "slides_touched": [],
+      "outcome": "noop; partial review, repo memory reviewed commit kept at 138a0fc"
+    },
+    {
       "date_utc": "2026-12-25",
       "range": "b0bdbe9..138a0fc (about 30 commits under skills/cracktro)",
       "classified": [
