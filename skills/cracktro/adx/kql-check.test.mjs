@@ -7,6 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { compose } from "./dashboard.mjs";
+import { modelKql } from "./kql-model.mjs";
 
 const checker = fileURLToPath(new URL("./kql-check/bin/Release/net8.0/KqlCheck.dll", import.meta.url));
 const enabled = process.env.CRACKTRO_KQL_CHECK_TEST === "1";
@@ -85,38 +86,76 @@ function storms() {
   };
 }
 
-// Model only this bounded pipeline. Reject any change outside the exercised denominator.
 function stormRows(kql, rows) {
-  const prefix = `let _endTime = datetime(2007-02-01T00:00:00Z);
-let _eventTypes = dynamic(["Hail", "Thunderstorm Wind"]);
-let _startTime = datetime(2007-01-01T00:00:00Z);
-let WindowStorms = view () { StormEvents
-| where StartTime >= _startTime and StartTime < _endTime };
-let TypedStorms = view () { WindowStorms
-| where EventType in (_eventTypes) };
-TypedStorms
-| summarize Events = count() by EventType
-| order by EventType asc
-| take 10
-| extend Hail = iff(EventType == "Hail", Events, 0)
-| summarize HailEvents = sum(Hail), Eligible = sum(`;
-  assert.ok(kql.startsWith(prefix), "unmodelled StormEvents pipeline");
-  const match = /^(Events|Hail)\)\n\| take 1$/u.exec(kql.slice(prefix.length));
-  assert.ok(match, "unmodelled StormEvents denominator");
-  const groups = new Map();
-  for (const { StartTime, EventType } of rows) {
-    if (StartTime < "2007-01-01" || StartTime >= "2007-02-01" || !["Hail", "Thunderstorm Wind"].includes(EventType)) continue;
-    groups.set(EventType, (groups.get(EventType) ?? 0) + 1);
-  }
-  const counts = [...groups].map(([type, Events]) => ({ Events, Hail: type === "Hail" ? Events : 0 }));
-  const sum = column => counts.reduce((total, row) => total + row[column], 0);
-  return [{ HailEvents: sum("Hail"), Eligible: sum(match[1]) }];
+  return modelKql(kql, schemaData, { StormEvents: rows }).rows;
 }
 
 const hail = { StartTime: "2007-01-01", EventType: "Hail" };
 const wind = { StartTime: "2007-01-02", EventType: "Thunderstorm Wind" };
 const flood = { StartTime: "2007-01-03", EventType: "Flood" };
 const atEnd = { StartTime: "2007-02-01", EventType: "Hail" };
+
+test("the model follows composed bounds, membership and limits instead of hard-coded fixture rules", () => {
+  const { kql } = storms().queries[0];
+  const events = [hail, wind, flood, atEnd];
+  const { trace } = modelKql(kql, schemaData, { StormEvents: events });
+  assert.deepEqual(trace, { joins: [], aggregates: ["count", "sum", "sum"], limits: [10, 1] });
+  assert.deepEqual(stormRows(kql.replace("< _endTime", "<= _endTime"), events), [{ HailEvents: 2, Eligible: 3 }]);
+  assert.deepEqual(stormRows(kql.replace("Thunderstorm Wind", "Flood"), [hail, wind]), [{ HailEvents: 1, Eligible: 1 }]);
+  assert.deepEqual(stormRows(kql.replace("take 10", "take 1"), [wind, hail]), [{ HailEvents: 1, Eligible: 1 }]);
+});
+
+test("mean-reading fixture detects dropping zero and preserves inner join multiplicity", () => {
+  const schema = { tables: {
+    Measurements: { CategoryId: "long", Reading: "real" },
+    Categories: { CategoryId: "long", Enabled: "bool" },
+  } };
+  const fixtures = {
+    Measurements: [
+      { CategoryId: 1, Reading: 0 }, { CategoryId: 1, Reading: 4 }, { CategoryId: 1, Reading: -1 },
+      { CategoryId: 2, Reading: 8 }, { CategoryId: 3, Reading: 10 },
+    ],
+    Categories: [{ CategoryId: 1, Enabled: true }, { CategoryId: 2, Enabled: false }],
+  };
+  const joined = "Measurements | where Reading >= 0.0 | join kind=inner (Categories | where Enabled) on CategoryId";
+  const kql = `${joined} | summarize Mean = avg(Reading) | take 1`;
+  assert.deepEqual(modelKql(kql, schema, fixtures), {
+    rows: [{ Mean: 2 }], trace: { joins: [{ kind: "inner", key: "CategoryId" }], aggregates: ["avg"], limits: [1] },
+  });
+  assert.deepEqual(modelKql(kql.replace(">=", ">"), schema, fixtures).rows, [{ Mean: 4 }]);
+  fixtures.Categories.push({ CategoryId: 1, Enabled: true });
+  assert.deepEqual(modelKql(`${joined} | summarize N = count() by CategoryId1`, schema, fixtures).rows,
+    [{ CategoryId1: 1, N: 4 }]);
+  assert.throws(() => modelKql(kql, schema, { ...fixtures, Categories: [] }), /empty average/);
+  assert.throws(() => modelKql("Measurements | join kind=inner (Measurements) on CategoryId", schema, fixtures),
+    /ambiguous join columns/);
+});
+
+test("typed fixtures normalize equivalent UTC instants and reject unsafe totals", () => {
+  const schema = { tables: { Events: { At: "datetime", Units: "long" } } };
+  const query = "Events | summarize Total = sum(Units) by At";
+  const run = (...Events) => modelKql(query, schema, { Events }).rows;
+  const first = { At: "2024-02-29", Units: 1 };
+  const second = { At: "2024-02-29T00:00:00.0Z", Units: 2 };
+  assert.deepEqual(run(first, second), [{ At: "2024-02-29T00:00:00.000Z", Total: 3 }]);
+  assert.throws(() => run({ ...first, Units: "1" }), /non-null long/);
+  assert.throws(() => run(first, { ...second, Units: Number.MAX_SAFE_INTEGER }), /non-null long/);
+});
+
+test("unsupported KQL and invalid types fail even without matching rows", () => {
+  const run = (query, rows = []) => modelKql(`StormEvents | ${query}`, schemaData, { StormEvents: rows });
+  assert.throws(() => run("where EventType == 1"), /comparison types/);
+  assert.throws(() => run("summarize Total = sum(Missing)"), /unknown column/);
+  assert.throws(() => run("summarize N = dcount(EventType)"), /unsupported aggregate/);
+  assert.throws(() => run("where EventType == \"Other\" | extend X = iff(true, 1 / 2, 0)", [hail]), /expected ,/);
+  assert.throws(() => run("where EventType == \"Other\" | project X = mystery(EventType)", [hail]), /unsupported operator/);
+  assert.throws(() => run("take 1; StormEvents"), /unsupported syntax/);
+  assert.throws(() => run("take 1", [hail, wind]), /ambiguous take/);
+  assert.throws(() => run("order by StartTime asc | take 1", [hail, { ...wind, StartTime: hail.StartTime }]), /ambiguous take/);
+  for (const StartTime of ["2007-02-29", "2007-01-01T00:00:00", null, 0]) {
+    assert.throws(() => run("where false", [{ ...hail, StartTime }]), /UTC datetime/);
+  }
+});
 
 test("StormEvents F1 separates four definitions even when a rival passes its own controls", t => {
   const db = new DatabaseSync(":memory:");

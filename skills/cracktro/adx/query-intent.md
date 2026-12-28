@@ -106,8 +106,8 @@ Apply [intent validation](intent-validation.md) throughout. A wrong contract can
    same-shape query mutation per ID. [Contrast nearby definitions](query-fixtures.md#contrastive-fixtures)
    for consequential measures. Test applicable [metamorphic relations](query-fixtures.md#metamorphic-relations)
    by transforming inputs to the unchanged final query. Shrink failures.
-   Either approved fixture execution or a bounded offline model of the actual
-   clauses can satisfy this check. Reject unmodelled variants and report the
+   Either approved fixture execution or a [bounded offline model](query-fixtures.md#offline-kql-model)
+   of the actual clauses can satisfy this check. Reject unmodelled variants and report the
    model's bounds. If neither method covers a case, mark its behavior
    **unverified**. Report engine execution separately as **unverified** when
    only the model ran.
@@ -351,9 +351,10 @@ CRACKTRO_KQL_CHECK_TEST=1 node --test skills/cracktro/adx/kql-check.test.mjs
 ```
 
 Node executes the four F1 interpretations in local in-memory SQLite and
-compares the selected counts to the bounded KQL model. The model covers only
-this fixed pipeline, ISO dates and small counts with the two denominator
-choices. Node skips the two .NET checks without opt-in. Require no skips for
+compares the selected counts to the [offline KQL model](query-fixtures.md#offline-kql-model).
+The model reads the composed bindings, views and operators for both denominator
+choices. The same tests exercise the `mean-reading` join and mutation above.
+Node skips the two .NET checks without opt-in. Require no skips for
 the full exercise. Neither path executes KQL or verifies live data.
 
 ## Sources and how to use them
