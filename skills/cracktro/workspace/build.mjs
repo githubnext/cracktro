@@ -5,6 +5,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { registryFiles } from "../build/bibliography.js";
 import { ONTOLOGY, WORKSPACE, WORKSPACE_OUTPUT as OUTPUT } from "../build/layout.js";
 import { loadSlides, slideSourceFiles } from "../build/slides.js";
+import { classicBrandGridScripts } from "../brand-grid/upgrade.mjs";
 import {
   copyRuntime, deckSources, ENGINE, engineSource, loadedSlideIds, optionalModules, runtimePrefix, scaffoldMember,
   slideFiles, stageDeck, syncLoaderThumbnail, unloadedSlides, validateDeckSources,
@@ -123,6 +124,11 @@ async function buildMember(context, talk) {
   }
   const { deck, slidesFile } = talk;
   const index = read(join(deck, "index.html"));
+  const legacyBrandGrid = classicBrandGridScripts(deck, index);
+  if (legacyBrandGrid.length) {
+    const { line, src } = legacyBrandGrid[0];
+    throw new Error(`${slash(relative(root, join(deck, "index.html")))}:${line}: ${src} is the shipped ESM Brand Grid loaded as a classic script; change it to <script type="module" src="${src}"></script> or run node <skill-dir>/brand-grid/upgrade.mjs --write <deck-dir>`);
+  }
   const ids = new Set([...loadedSlideIds(index), ...loadSlides(slidesFile).map(slide => slide.id)]);
   const missing = unloadedSlides(index, slideFiles(deck).filter(id => ids.has(id)));
   if (missing.length) throw new Error(missing.join("; "));
