@@ -968,7 +968,7 @@
         const user = [...sl.querySelectorAll("*")].find(n => { const bg = style(n).backgroundImage; return bg.includes(e.name) || n.getAttribute("src") === name; });
         if (user) add({ kind: "missing-asset", severity: "error", element: eid(user), url: name, status: e.responseStatus, source: site(user) });
       }
-      // source code shown in one colour: ask for agent-written ANSI highlighting (CracktroDeck.ansi)
+      // Source code shown in one colour, excluding line numbers.
       if (settled) for (const el of sl.querySelectorAll("pre, code")) {
         if (el.localName === "code" && el.parentElement?.closest("pre")) continue;
         if (!vis.get(el)?.visible || ignored(el, "highlight")) continue;
@@ -985,7 +985,7 @@
           first ||= n.textContent.trim();
           colors.add(style(p).color);
         }
-        if (colors.size === 1) add({ kind: "unhighlighted-code", severity: "warning", element: eid(el), text: first.slice(0, 40), lines, source: site(el), hint: 'colour the code with ANSI SGR escapes and render it with CracktroDeck.ansi (mechanics-styling.md "Agentic source highlighting"); mark non-code text data-cracktro-highlight="ignore"' });
+        if (colors.size === 1) add({ kind: "unhighlighted-code", severity: "warning", element: eid(el), text: first.slice(0, 40), lines, source: site(el), hint: 'use CracktroDeck.snippet(source, { language }) or ANSI SGR escapes with CracktroDeck.ansi (mechanics-styling.md "Agentic source highlighting"); mark non-code text data-cracktro-highlight="ignore"' });
       }
       // runtime exceptions
       for (const e of bridge.errors) if (e.kind !== "resource") add({ kind: "runtime-error", severity: "error", message: String(e.message).slice(0, 200), ...(e.source && { source: rel(e.source) }) });

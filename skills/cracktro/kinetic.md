@@ -1,5 +1,5 @@
 ---
-keywords: kinetic, code storytelling, choreography, FLIP, line diff, seek, playback
+keywords: kinetic, code storytelling, choreography, FLIP, line diff, seek, playback, animated snippets
 ---
 
 # Kinetic code storytelling
@@ -45,8 +45,9 @@ K.slide({
   `flex: 1; min-height: 0`.
 - Lazy loading: a slide may load `kinetic.js` on demand and report a constant step count until then
   (`starter/deck/feature-kinetic.js`).
-- Colour code with ANSI SGR escapes as in `CracktroDeck.ansi` (`\x1b[36m` keys, `\x1b[90m` comments, end `\x1b[0m`). Line keys,
-  diffs and anchors compare the stripped text.
+- Set `language` on `K.code` or `K.beforeToAfter` for [Monarch highlighting](mechanics-styling.md#agentic-source-highlighting),
+  e.g. `K.code({ title: "main.py", language: "python", src })`. Alternatively use ANSI SGR escapes
+  as in `CracktroDeck.ansi`. Line keys, diffs and anchors compare the stripped text.
 
 ## Scene
 

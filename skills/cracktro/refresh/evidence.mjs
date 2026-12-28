@@ -26,6 +26,7 @@ import { join, relative, resolve as resolvePath } from "node:path";
 import { parseArgs, promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { findLayoutRoot, layoutSource, loadLayout } from "../build/layout.js";
+import { tokenizeJS } from "../build/lint.js";
 import createDebug from "../debug.mjs";
 import { repo as currentRepo, repoRoot } from "./repo.mjs";
 import { readTable } from "./table.mjs";
@@ -47,7 +48,7 @@ const DECKS = [join(layout.deck, "deck.js"), ...(existsSync(SLIDES) ? readdirSyn
 const SPEC = options.tests ? pathToFileURL(resolvePath(layout.root, options.tests)) : null;
 const PIN = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/blob\/([0-9a-f]{40})\/([^#?\s]+)\?plain=1#L(\d+)(?:-L(\d+))?$/;
 // Keep in step with the runtime's evidence kinds. Snapshots have source links, not comparable pins.
-const FILE = new Set(["yaml", "markdown"]);
+const FILE = new Set(["code", "yaml", "markdown"]);
 const SNAPSHOT = new Set(["run", "diff"]);
 const GH = String.raw`^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/`;
 // Generated-item kinds: href pattern (owner, repo, number, optional comment id); keep in step with runtime.js EVIDENCE_ITEM.
@@ -87,34 +88,11 @@ const literalEnd = (src, open) => {
 };
 
 const maskNonCode = src => {
-  const chars = src.split("");
-  for (let i = 0; i < chars.length; i++) {
-    const c = chars[i];
-    if (c === '"' || c === "'" || c === "`") {
-      const quote = c;
-      chars[i] = " ";
-      for (i++; i < chars.length; i++) {
-        if (chars[i] === "\n") continue;
-        const current = chars[i];
-        chars[i] = " ";
-        if (current === "\\") {
-          if (i + 1 < chars.length && chars[i + 1] !== "\n") chars[++i] = " ";
-        } else if (current === quote) break;
-      }
-    } else if (c === "/" && chars[i + 1] === "/") {
-      for (; i < chars.length && chars[i] !== "\n"; i++) chars[i] = " ";
-    } else if (c === "/" && chars[i + 1] === "*") {
-      chars[i] = " ";
-      chars[++i] = " ";
-      for (; i < chars.length; i++) {
-        if (chars[i] === "*" && chars[i + 1] === "/") {
-          chars[i] = " ";
-          chars[++i] = " ";
-          break;
-        }
-        if (chars[i] !== "\n") chars[i] = " ";
-      }
-    }
+  // A quote or comment marker inside a grammar regex must not hide later excerpts.
+  const chars = src.replace(/[^\n]/g, " ").split("");
+  for (const token of tokenizeJS(src)) {
+    if (token.string || token.regex) continue;
+    for (let i = 0; i < token.text.length; i++) chars[token.offset + i] = token.text[i];
   }
   return chars.join("");
 };
@@ -222,7 +200,8 @@ const filePin = cfg => {
 // comments and trailing commas. Deck text is never executed (no eval or Function); anything else throws.
 const ESCAPES = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", 0: "\0" };
 const parseLiteral = text => {
-  let i = 0, sourceRange;
+  let i = 0;
+  const ranges = new Map();
   const fail = (why, field) => {
     throw new LiteralError(`evidence literal is not plain data (${why}${field ? ` in ${field}` : ""}); use only strings, numbers, booleans, null, arrays and objects`, i);
   };
@@ -265,6 +244,7 @@ const parseLiteral = text => {
     if (c === "[" || c === "{") {
       const close = c === "[" ? "]" : "}";
       const items = c === "[" ? [] : {};
+      if (c === "{") ranges.set(items, new Map());
       i++;
       for (skip(); text[i] !== close; skip()) {
         if (i >= text.length) fail("unterminated literal", field);
@@ -282,7 +262,7 @@ const parseLiteral = text => {
           skip();
           const start = i;
           const v = value(entry);
-          if (!field && key === "source") sourceRange = [start, i];
+          if (key === "first" || key === "mark" || key === "href") ranges.get(items).set(key, [start, i]);
           if (key !== "__proto__") items[key] = v;
         }
         skip();
@@ -300,13 +280,15 @@ const parseLiteral = text => {
   const result = value();
   skip();
   if (i < text.length) fail("trailing code");
-  return { cfg: result, sourceRange };
+  return { cfg: result, ranges };
 };
 
 const excerptError = cfg => {
   if (!Array.isArray(cfg.lines) || !cfg.lines.length || cfg.lines.some(line => typeof line !== "string") ||
     !Number.isInteger(cfg.first) || cfg.first < 1) return "excerpt needs lines and a 1-based first line";
   if (cfg.file != null && typeof cfg.file !== "string") return "file must be a string";
+  if (cfg.language != null && (typeof cfg.language !== "string" || !/^[a-z][a-z0-9_-]*$/i.test(cfg.language) || Object.hasOwn(ITEM, cfg.kind)))
+    return "language must be a language ID on a file excerpt or snapshot";
   if (cfg.mark != null && (!Array.isArray(cfg.mark) || cfg.mark.some(n => !Number.isInteger(n)))) return "mark must be an array of line numbers";
 };
 
@@ -321,17 +303,17 @@ const findConfigs = (src, deckFile) => {
     const start = m.index + m[0].length;
     const diagnostic = (status, note, offset = start) => ({ status, note, deckLine: location(offset) });
     if (code[start] !== "{") return diagnostic("unverifiable", "unparsed evidence reference; evidence configs must be inline object literals", m.index);
-    let end, text, cfg, sourceRange;
+    let end, text, cfg, ranges;
     try {
       end = literalEnd(src, start);
       text = src.slice(start, end);
-      ({ cfg, sourceRange } = parseLiteral(text));
+      ({ cfg, ranges } = parseLiteral(text));
     } catch (error) {
       if (!(error instanceof LiteralError)) throw error;
       return diagnostic("unverifiable", error.message, end === undefined ? error.offset : start + error.offset);
     }
     const line = location(start);
-    const entry = { start, end, text, cfg, deckFile, line, call: m[0].startsWith("CracktroDeck") };
+    const entry = { start, end, text, cfg, ranges, deckFile, line, call: m[0].startsWith("CracktroDeck") };
     const title = typeof cfg.title === "string" ? cfg.title : undefined;
     const href = typeof cfg.href === "string" ? cfg.href : undefined;
     const result = (status, note) => ({ ...diagnostic(status, note), title, href });
@@ -353,7 +335,7 @@ const findConfigs = (src, deckFile) => {
         if (!pin) return result("invalid-pin", `source href is not a pinned ?plain=1 blob permalink: ${typeof cfg.source.href === "string" ? cfg.source.href : "(not a string)"}`);
         const error = excerptError(cfg.source);
         if (error) return result("invalid-config", `source: ${error}`);
-        source = { ...pin, range: sourceRange };
+        source = pin;
       }
       return { ...entry, owner, repo, number, id: id || "", item: cfg.kind, source };
     }
@@ -515,15 +497,6 @@ const locate = (lines, src, near) => {
   if (src) for (let i = 0; i + lines.length <= src.length; i++) if (lines.every((l, k) => src[i + k] === plain(l)) && (!best || Math.abs(i + 1 - near) < Math.abs(best - near))) best = i + 1;
   return best;
 };
-// Rewrites the first `first:`, `mark:` and (when given) `href:` of an evidence literal.
-const rewrite = (text, cfg, first, href) => {
-  const shift = first - cfg.first;
-  let out = text.replace(/(\bfirst:\s*)\d+/, `$1${first}`);
-  if (href) out = out.replace(/(\bhref:\s*)(["'])[^"']*\2/, `$1"${href}"`);
-  if (cfg.mark) out = out.replace(/(\bmark:\s*)\[[^\]]*\]/, `$1[${cfg.mark.map(x => x + shift).join(", ")}]`);
-  return out;
-};
-
 // Measurements can be aggregates: check their input pins, not the derived values.
 async function checkMeasurement(file) {
   const entry = { deckLine: file, title: "Measurement" };
@@ -569,8 +542,7 @@ if (mode === "check") {
 } else if (discoveryFailed) {
   report.push(...discovered.filter(c => c.status));
 } else if (mode === "repin") {
-  // Re-pins a file excerpt at `ref`; returns { text, href, status } or null when its lines are gone.
-  const repinFile = async (text, cfg, pin) => {
+  const repinFile = async (cfg, pin) => {
     let sha;
     try {
       sha = await resolve(`${pin.owner}/${pin.repo}`, ref);
@@ -586,18 +558,27 @@ if (mode === "check") {
     const first = locate(cfg.lines, src, cfg.first);
     if (!first) return { status: src ? "stale" : "missing", note: `excerpt not found verbatim in ${pin.path} at ${sha.slice(0, 7)}; old pin kept` };
     const href = `https://github.com/${pin.owner}/${pin.repo}/blob/${sha}/${pin.path}?plain=1#L${first}-L${first + cfg.lines.length - 1}`;
-    return { text: rewrite(text, cfg, first, href), href, shift: first - cfg.first };
+    return { first, href };
   };
   // Rewrite from the end so earlier offsets stay valid.
   for (const c of [...configs].reverse()) {
     const { cfg, item, source, number } = c;
-    let text = c.text,
-      status = "unchanged",
-      note;
+    let status = "unchanged", note;
+    // All offsets refer to the original literal, including the nested source.
+    const edits = [];
+    const update = (excerpt, first, href) => {
+      const set = (key, value) => edits.push([...c.ranges.get(excerpt).get(key), value]);
+      const shift = first - excerpt.first;
+      if (shift) {
+        set("first", String(first));
+        if (excerpt.mark) set("mark", `[${excerpt.mark.map(x => x + shift).join(", ")}]`);
+      }
+      if (href && href !== excerpt.href) {
+        set("href", JSON.stringify(href));
+        spec = spec.replaceAll(excerpt.href, () => href);
+      }
+    };
     if (item) {
-      // Mask the nested source so the outer rewrite cannot touch its fields, then re-pin the source on its own.
-      const [s0, s1] = source ? source.range : [text.length, text.length],
-        inner = text.slice(s0, s1);
       let body;
       try {
         body = await itemBody(c);
@@ -606,32 +587,21 @@ if (mode === "check") {
         continue;
       }
       const first = locate(cfg.lines, body, cfg.first);
-      let outer = text.slice(0, s0) + "\u0000" + text.slice(s1);
-      if (first) outer = rewrite(outer, cfg, first);
+      if (first) update(cfg, first);
       else (status = "stale"), (note = `excerpt not found verbatim in ${cfg.kind} #${number}; old lines kept`);
-      if (first && first !== cfg.first) status = "repinned";
-      let newInner = inner;
-      if (source) {
-        const r = await repinFile(inner, cfg.source, source);
-        if (r.text) {
-          newInner = r.text;
-          if (r.href !== cfg.source.href) {
-            spec = spec.replaceAll(cfg.source.href, r.href);
-            if (status === "unchanged") status = "repinned";
-          }
-        } else (status = r.status), (note = `source ${r.note}`);
-      }
-      text = outer.replace("\u0000", () => newInner);
-    } else {
-      const r = await repinFile(text, cfg, c);
-      if (!r.text) {
-        report.unshift({ deckLine: c.line, title: cfg.title, status: r.status, note: r.note });
-        continue;
-      }
-      text = r.text;
-      spec = spec.replaceAll(cfg.href, r.href);
-      if (r.href !== cfg.href || r.shift) status = "repinned";
     }
+    if (!item || source) {
+      const excerpt = item ? cfg.source : cfg;
+      const r = await repinFile(excerpt, source ?? c);
+      if (r.status) {
+        status = r.status;
+        note = source ? `source ${r.note}` : r.note;
+      } else update(excerpt, r.first, r.href);
+    }
+    if (edits.length && status === "unchanged") status = "repinned";
+    let text = c.text;
+    for (const [start, end, value] of edits.sort((a, b) => b[0] - a[0]))
+      text = text.slice(0, start) + value + text.slice(end);
     splice(c, text);
     report.unshift({ deckLine: c.line, title: cfg.title, status, href: cfg.href, ...(note && { note }) });
   }
@@ -676,7 +646,7 @@ if (mode === "check") {
   }
   for (const [c, best] of apply ? picks.reverse() : []) {
     const { cfg } = c;
-    const src = { kind: cfg.kind, file: cfg.file, first: cfg.first, lines: cfg.lines, ...(cfg.mark && { mark: cfg.mark }), ...(cfg.note && { note: cfg.note }), href: cfg.href };
+    const src = { kind: cfg.kind, ...(cfg.language && { language: cfg.language }), file: cfg.file, first: cfg.first, lines: cfg.lines, ...(cfg.mark && { mark: cfg.mark }), ...(cfg.note && { note: cfg.note }), href: cfg.href };
     // Keep the replaced literal's indentation: `i` is its property indent, `o` its closing brace's.
     const i = /\n([ \t]*)\S/.exec(c.text)?.[1] ?? "  ",
       o = /\n([ \t]*)\}$/.exec(c.text)?.[1] ?? "",

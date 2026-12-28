@@ -1,5 +1,5 @@
 ---
-keywords: CSS, styling, syntax highlighting, themes, legibility, audio isolation
+keywords: CSS, styling, syntax highlighting, Monarch, Monaco, snippets, registerGrammar, themes, legibility, audio isolation
 ---
 
 # Cracktro mechanics: code, CSS, themes and sound
@@ -8,8 +8,68 @@ Part of [Cracktro deck mechanics](mechanics.md).
 
 ## Agentic source highlighting
 
-Write ANSI SGR escapes into code and render with `CracktroDeck.ansi`;
-there's no built-in syntax highlighter:
+Give `CracktroDeck.snippet` a string or an array of verbatim lines and a
+`language`. Use the same ID for [evidence](refresh/evidence.md), a reading
+block (`{ type: "code", language, text }`), a Dracula `codeTour` or a
+[kinetic code panel](kinetic.md). No editor widget or deck-side imports.
+
+```js
+const query = CracktroDeck.snippet([
+  "Events",
+  "| where Timestamp > ago(1d)",
+  "| summarize count() by Region",
+], { language: "kql", first: 12, mark: [14], label: "Events by region" });
+```
+
+- Use `javascript` (`js`, `mjs`, `cjs`), `typescript` (`ts`), `python` (`py`),
+  `sql`, `kql` (`kusto`) or `lean` (`lean4`). IDs are case-insensitive.
+- On first use a shared Web Worker fetches the requested
+  [language definition](https://github.com/microsoft/monaco-editor/tree/main/src/languages/definitions)
+  from `raw.githubusercontent.com` at the revision pinned in `engine/syntax-worker.js`.
+  JavaScript shares TypeScript's tokenizer. KQL and Lean aren't in that directory;
+  their grammars ship locally. Only the language ID goes into the URL, never the
+  excerpt. The worker parses, compiles and tokenizes; the page renders text spans.
+  Serve the deck over HTTP(S) and allow same-origin module workers.
+- Cracktro implements a small, dependency-free subset of Monarch, not the editor.
+  Use ordered regex rules, `include`, named regexes and word lists, `cases`,
+  capture-group actions, `@brackets` and state transitions (`next`, `@push`,
+  `@pop`, `@popall`). Other Monaco IDs (e.g. `rust`, `go`, `yaml`) work when
+  `<id>/<id>.ts` exports a literal `language` object using supported rules.
+  Computed TypeScript definitions and embedded languages aren't supported.
+  On failure the source stays readable and the console explains why.
+  Wait for `CracktroDeck.deck().whenSettled()` before captures.
+- For an offline or custom language, register a reviewed
+  [Monarch grammar](https://microsoft.github.io/monaco-editor/monarch.html) once
+  in `deck.js` before creating slides, not in a repeatedly called `build`.
+  Registration before first use takes precedence over fetching. Use data only:
+  no callbacks, remote scripts, participant-supplied rules or URLs.
+
+```js
+CracktroDeck.registerGrammar("routing", {
+  keywords: ["send", "via"],
+  tokenizer: {
+    root: [
+      [/#.*/, "comment"],
+      [/[a-z]+/, { cases: { "@keywords": "keyword", "@default": "identifier" } }],
+      [/\d+/, "number"],
+    ],
+  },
+});
+const route = CracktroDeck.snippet("send 42 via queue", { language: "routing" });
+```
+
+Monarch state carries across lines, not across listings. An empty line runs
+the rules once, so `^$` can open or close a state without emitting text.
+The static reading HTML export waits for highlighting and includes the
+light palette and styled runs. It needs no scripts or network to view.
+Spans expose
+`data-cr-token` (e.g. `keyword.routing`); use standard token families like
+`keyword`, `string`, `number`, `type`, `operator` and `comment` for the
+theme palette. Custom token names can be styled with scoped CSS.
+
+**Manual ANSI.** `CracktroDeck.ansi` accepts the same options. Omit `language`
+for plain text or write ANSI SGR escapes to choose the colours yourself.
+Escapes take precedence over `language` for the whole listing:
 
 ```js
 const R = "\x1b[0m", K = "\x1b[38;5;203m", S = "\x1b[32m", C = "\x1b[2;3m";

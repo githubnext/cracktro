@@ -39,13 +39,14 @@ const identifier = new RegExp(idPattern);
 const idOk = x => text(x) && identifier.test(x);
 const interval = x => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite) && x[1] > x[0];
 const icons = "copilot claude codex pi agy tag comment pr issue repo discussion tasklist stopwatch merge person calendar key lock repoLocked github globe package xCircle shieldCheck file star branch check".split(" ");
-const evidenceKinds = "yaml markdown issue pull comment review discussion diff run".split(" ");
+const evidenceKinds = "code yaml markdown issue pull comment review discussion diff run".split(" ");
 const itemPaths = {
   issue: /^issues\/\d+$/, pull: /^pull\/\d+$/, comment: /^(issues|pull)\/\d+#issuecomment-\d+$/,
   review: /^pull\/\d+#discussion_r\d+$/, discussion: /^discussions\/\d+(#discussioncomment-\d+)?$/,
 };
 function excerpt(ev) {
   return object(ev) && Array.isArray(ev.lines) && ev.lines.length && ev.lines.every(x => typeof x === "string") &&
+    (ev.language == null || !itemPaths[ev.kind] && text(ev.language) && /^[a-z][a-z0-9_-]*$/i.test(ev.language)) &&
     Number.isInteger(ev.first) && ev.first > 0 && text(ev.href) && ev.href.startsWith("https://") && URL.canParse(ev.href) &&
     (ev.mark === undefined || Array.isArray(ev.mark) && ev.mark.every(n => Number.isInteger(n) && n >= ev.first && n < ev.first + ev.lines.length));
 }
@@ -173,7 +174,7 @@ export function normalize(input) {
       return;
     }
     const item = itemPaths[ev.kind];
-    if (["yaml", "markdown"].includes(ev.kind) && !pinned(ev) || ev.source != null && (!item || !pinned(ev.source)))
+    if (["code", "yaml", "markdown"].includes(ev.kind) && !pinned(ev) || ev.source != null && (!item || !pinned(ev.source)))
       fail("evidence", path, "Source does not match pinned lines", "Use a full commit permalink with ?plain=1#Lfirst-Llast");
     if (item && !item.test(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(.+)$/.exec(ev.href)?.[1]) ||
         ev.outcome != null && (!item || !text(ev.outcome)))

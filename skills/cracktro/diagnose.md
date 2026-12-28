@@ -138,7 +138,7 @@ and `hint`.
 | `flicker` | An element is visible, disappears between consecutive sub-steps, then returns. `visibleAt`, `firstSeen` and `reappears` give the addresses. | Error. |
 | `missing-asset` | An image failed to load, or the slide's network request returned 4xx/5xx. | Error. |
 | `runtime-error` | An uncaught exception or rejected promise. Captured from page start only with `?diagnose`. | Error. |
-| `unhighlighted-code` | A visible `pre`, or multi-line `code`, with at least two lines renders all its text in one colour (line-number gutters excluded). Colour it with ANSI SGR escapes and `CracktroDeck.ansi` (`mechanics-styling.md` "Agentic source highlighting"). `lines` gives the line count. | Warning, settled only. |
+| `unhighlighted-code` | A visible `pre`, or multi-line `code`, with at least two lines renders all its text in one colour (line-number gutters excluded). Use [`CracktroDeck.snippet(source, { language })` or ANSI escapes](mechanics-styling.md#agentic-source-highlighting). `lines` gives the line count. | Warning, settled only. |
 | `a11y` | `rule` is one of `image-alt`, `name`, `img-name`, `contrast`, `undescribed-change`, or any axe rule. | Per rule; axe `minor` is a warning. |
 
 - `a11y` / `contrast` warns on settled text below 4.5:1 (3:1 for text at

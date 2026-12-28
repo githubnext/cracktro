@@ -27,8 +27,8 @@ Reference slides, prefixes and helpers named in these files come from the **gh-a
 - Read it: `docs/public/cracktro/deck.js` and the per-slide `docs/public/cracktro/deck/<id>.js` files in https://github.com/github/gh-aw (slide list `docs/src/cracktro/slides.md`). Grep for the `// <Title>:` comment or the anchor in backticks; never read the file whole.
 - Runtime (exists in every deck, from `runtime.js`): `h`, `letters`, `resetIndex`, `font`, `evidence`, slide
   parts `kbd`, `keys`, `head`, `card` (`.cr-kbd`, `.cr-keys`, `header.cr-head` with `.kicker`/`h2`/`.cr-lede`,
-  `.cr-card` with `.cr-card-label`/`h3`; zero-specificity default styles, so deck CSS overrides them), the ANSI
-  code panel `ansi` (`pre.cr-ansi`, `mechanics-styling.md` "Agentic source highlighting"), the dictionary-entry slide
+  `.cr-card` with `.cr-card-label`/`h3`; zero-specificity default styles, so deck CSS overrides them), the
+  [Monarch `snippet` or manual `ansi` panel](mechanics-styling.md#agentic-source-highlighting), the dictionary-entry slide
   `definition` (`section.cr-def`, `mechanics-slides.md` "Definition slides"), `CracktroDeck.now()`,
   `CracktroDeck.reducedMotion()` and the agentic workflow kit `CracktroDeck.aw` (engines, Octicons, flow
   nodes, processes, concept slides, base `fm-`/`cn-` CSS).

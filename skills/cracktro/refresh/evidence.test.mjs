@@ -52,6 +52,51 @@ test("evidence ignores ANSI highlighting codes when comparing lines with the sou
   assert.match(result.stdout, /1 passed, 0 failed, 1 checked/);
 });
 
+test("pinned code after a deck grammar is checked and re-pinned without rewriting the grammar or language", t => {
+  const f = fixture(t);
+  const file = join(f.root, "public", "talk", "deck.js");
+  const grammar = `CracktroDeck.registerGrammar("claims", { tokenizer: { root: [[/"/, 'string']] } });`;
+  writeFileSync(file, `${grammar}
+CracktroDeck.evidence({ kind: "code", language: "claims", title: "Claim",
+  first: 1, mark: [1], lines: ["A reproducible claim."], href: "${f.href}" });`);
+  assert.match(f.run().stdout, /1 passed, 0 failed, 1 checked/);
+  writeFileSync(join(f.root, "source.md"), "Intro\nA reproducible claim.\n");
+  f.git("add", "source.md");
+  f.git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-m", "move");
+  const result = f.run("repin", "HEAD");
+  assert.equal(result.status, 0, result.stderr);
+  const updated = readFileSync(file, "utf8");
+  assert.ok(updated.startsWith(grammar));
+  assert.match(updated, /language: "claims"/);
+  assert.match(updated, /#L2-L2/);
+});
+
+test("repin changes only parsed fields, not identical-looking code in standalone or nested excerpts",
+  { skip: process.platform === "win32" && "stub uses POSIX sh" }, t => {
+  const f = fixture(t);
+  const file = join(f.root, "public", "talk", "deck.js");
+  const line = "const link = { href: 'docs', first: 7, mark: [7] };";
+  const excerpt = (n, href) => `{ kind: "code", title: "Link", language: "js",
+    lines: [${JSON.stringify(line)}], /* first: 42 */ "first": ${n}, mark: [${n}], 'href': "${href}" }`;
+  const deck = (n, href, issueLine) => `CracktroDeck.evidence(${excerpt(n, href)});
+CracktroDeck.evidence({ kind: "issue", title: "Issue", source: ${excerpt(n, href)},
+  lines: ["first: 9, mark: [9]"], first: ${issueLine}, mark: [${issueLine}], href: "https://github.com/example/project/issues/1" });`;
+  writeFileSync(file, deck(1, f.href, 1));
+  writeFileSync(join(f.root, "source.md"), `Intro\n${line}\n`);
+  f.git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-am", "move");
+  const href = `https://github.com/example/project/blob/${f.git("rev-parse", "HEAD")}/source.md?plain=1#L2-L2`;
+  writeFileSync(join(f.root, "gh"), `#!/bin/sh
+printf '%s\\n' Intro More 'first: 9, mark: [9]'
+`, { mode: 0o755 });
+  f.env.PATH = `${f.root}:${f.env.PATH}`;
+  const result = f.run("repin", "HEAD", "--json");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).map(r => r.status), ["repinned", "repinned"]);
+  assert.equal(readFileSync(file, "utf8"), deck(2, href, 3));
+  const check = f.run("check");
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+});
+
 test("evidence reports a dynamic run without losing other checks or misclassifying snapshots", t => {
   const f = fixture(t);
   const deck = join(f.root, "public", "talk", "deck.js");
