@@ -28,13 +28,16 @@ repositories. Describe activity; don't score performance.
 4. **Interpret.** Up to five findings; strongest first, with counts and
    denominators. Strongest = largest well-supported contrast: prefer related
    activities moving apart (authoring up, reviewing down) or a concentration
-   shift over one metric's change. Compare absolute and relative change; skip
-   any comparison below 15 per group and keep those series as grey context.
-   If a hero candidate has a series under 15, drop it from the title and use
-   the next-strongest contrast. No moving-apart pair? Prefer a concentration
-   (one series' share in its top repos or kinds of work) when half-year
-   changes are small; lead with a single-series change only if it clears the
-   threshold and is clearly larger than the rest.
+   shift over one metric's change. Compare absolute and relative change.
+   A two-period comparison needs at least 15 in each period; below that, keep
+   the series as grey context. With three or more complete periods, a small
+   bucket (e.g. 12 of 86) may be shown and described literally ("rose each
+   quarter from 12 to 31") without inferential claims.
+   If a two-period hero candidate has a series under 15, drop it from the
+   title and use the next-strongest contrast. No moving-apart pair? Prefer a
+   concentration (one series' share in its top repos or kinds of work) when
+   half-year changes are small; lead with a single-series change only if it
+   clears the threshold and is clearly larger than the rest.
    Two buckets are a before/after, not a trend; with more, check every bucket
    and flag partial periods. Authored and reviewed PRs can overlap
    (self-reviews), so never add, subtract, divide or share them as one total;
@@ -87,7 +90,11 @@ repositories. Describe activity; don't score performance.
    for a pattern"). Hero: separate directly labelled unit rows per metric,
    with no periods, deltas, connectors, ratios or combined total. No callouts.
    If the small counts could identify the contributor, suppress the visual and
-   say why. Render marks and labels from cleared aggregates in code; inspect
+   say why. **Missing data:** a series with an unavailable bucket gets no
+   delta, connector, ratio or zero; label that bucket "unavailable" on the
+   chart, keep the series out of the title's finding, and name the gap in
+   the kicker, not only the footer. Render marks and labels from cleared
+   aggregates in code; inspect
    the render against the data. Check that someone who sees only the title and
    hero chart gets the main point.
    For a Cracktro deck, follow [story evidence](story-evidence.md) and deck
