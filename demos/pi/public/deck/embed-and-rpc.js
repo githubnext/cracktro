@@ -2,41 +2,102 @@ window.CracktroDeck.slide({
   id: "embed-and-rpc",
   scope: true,
   css: `
-    .pi-embed-rpc { gap: 20px; }
-    .pi-embed-rpc .routes { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-    .pi-embed-rpc .route { padding: 22px 26px; border: 2px solid var(--pi-rule); border-radius: 10px; background: var(--surface); }
-    .pi-embed-rpc .label { color: var(--pi-secondary); font: 700 20px/1.2 var(--sans); letter-spacing: .03em; }
-    .pi-embed-rpc h3 { margin: 8px 0 16px; font: 700 34px/1.15 var(--sans); }
-    .pi-embed-rpc .flow { color: var(--pi-return); font: 700 27px/1.3 var(--sans); }
-    .pi-embed-rpc .route p { margin: 15px 0 0; font: 400 25px/1.3 var(--sans); }
-    .pi-embed-rpc code { font: 600 22px/1.3 var(--mono); }
-    .pi-embed-rpc .lifecycle { padding: 18px 24px; border-left: 6px solid var(--pi-return); background: var(--surface); font: 400 25px/1.35 var(--sans); }
-    .pi-embed-rpc .lifecycle strong { color: var(--pi-return); }
-    .pi-embed-rpc .foot { color: var(--pi-secondary); font: 400 21px/1.25 var(--sans); }
+    .slide.pi-slide { gap: 26px; }
+    .slide .prompt { max-width: none; font: 450 40px/1.2 var(--sans); }
+    .prompt .pi-label { margin-right: 28px; }
+    .comparison.pi-record {
+      grid-template-columns: 590px 1fr; gap: 0 36px; padding: 28px 44px 36px;
+      align-items: center;
+    }
+    .axis, .span { display: flex; align-items: center; justify-content: space-between; }
+    .axis { color: var(--pi-secondary); font: 550 30px/1.3 var(--sans); }
+    .choice, .track { border-top: 2px solid var(--pi-rule); margin-top: 18px; padding-top: 18px; align-self: start; }
+    .choice h3 { margin: 0 0 10px; font: 700 40px/1.2 var(--sans); }
+    .chosen { color: var(--pi-return); }
+    .choice code { display: block; font: 500 31px/1.3 var(--mono); }
+    .track { display: grid; gap: 18px; }
+    .span {
+      position: relative; isolation: isolate; min-height: 92px; padding: 0 26px;
+      font: 600 35px/1.2 var(--sans);
+    }
+    .span code { font: 600 34px/1.2 var(--mono); }
+    .range { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; color: var(--pi-return); }
+    .duration { fill: currentColor; fill-opacity: .16; }
+    .wait .duration { fill: none; stroke: currentColor; stroke-width: 4; stroke-dasharray: 10 6; }
+    .cli { color: var(--surface); background: var(--pi-return); }
+    .rpc { display: grid; grid-template-columns: 250px 1fr; gap: 20px; align-items: center; }
+    .reply { justify-content: center; }
+    .branch { padding-left: 26px; color: var(--pi-secondary); font: 500 34px/1.2 var(--sans); }
+    .slide .takeaway { max-width: none; font: 600 40px/1.28 var(--sans); }
   `,
-  build: ({ h }) => ({
-    group: "extensibility",
-    notes: "What: Embed Pi in-process with its SDK or communicate with a Pi subprocess using RPC JSONL records.\nWhy: SDK sessions persist by default, while RPC clients must correlate command responses and handle events and extension UI dialogs. Neither interface guarantees isolation or successful execution.\nWhen: Use the SDK for direct TypeScript integration; use RPC for a language-independent subprocess. Subscribe before prompting; a handled RPC prompt starts no run, so do not wait for agent_settled.",
-    el: h("section", { class: "slide pi-slide pi-embed-rpc" },
-      h("h2", {}, "Choose the boundary you own"),
-      h("div", { class: "routes", role: "group", "aria-label": "In-process SDK and subprocess RPC data flows" },
-        h("div", { class: "route" },
-          h("div", { class: "label" }, "SDK · IN PROCESS"),
-          h("h3", {}, "Host ↔ Pi session"),
-          h("div", { class: "flow" }, "Create → subscribe → prompt → dispose"),
-          h("p", {}, h("code", {}, "createAgentSession()"), " → ", h("code", {}, "session.subscribe()"), " → ", h("code", {}, "await session.prompt()"), " → ", h("code", {}, "session.dispose()")),
-          h("p", {}, "Persistent by default; use ", h("code", {}, "SessionManager.inMemory()"), " for no session files."),
-          h("p", {}, "Built-in MCP, codemode and tool-search extensions are not auto-loaded.")),
-        h("div", { class: "route" },
-          h("div", { class: "label" }, "RPC · SUBPROCESS"),
-          h("h3", {}, "Client ↔ Pi process"),
-          h("div", { class: "flow" }, "stdin commands → Pi → stdout records"),
-          h("p", {}, "JSONL: correlate command responses by ID; session events generally have no command ID."),
-          h("p", {}, "Extension UI dialogs expect a matching client response; notifications do not."),
-          h("p", {}, "Read stdout continuously and honor stream backpressure."))),
-      h("div", { class: "lifecycle" },
-        h("strong", {}, "RPC lifecycle: "), "prompt response = accepted, queued or handled ≠ run complete. ",
-        h("code", {}, "agent_end"), " ends one run; ", h("code", {}, "agent_settled"), " means no automatic continuation."),
-      h("p", { class: "foot" }, "A handled prompt starts no run: do not wait for agent_settled. Neither path promises isolation or successful execution.")),
-  }),
+  build: ({ h, s, acronym, stepper }) => {
+    const steps = [
+      "One job, one event stream. Leave engine.driver unset to use the CLI.",
+      "Need direct TypeScript access? The SDK waits for the run, including retries.",
+      "RPC can acknowledge before completion. Wait only for an active run.",
+    ];
+    const status = h("p", { class: "takeaway", role: "status" });
+    const range = () => {
+      const mark = s("g", { transform: "scale(0 1)", "data-cr-chart-mark": "" },
+        s("rect", { class: "duration", x: 2, y: 2, width: "calc(100% - 4px)", height: "calc(100% - 4px)" }),
+        s("rect", { x: "100%", transform: "translate(-9 0)", width: 9, height: "100%", fill: "currentColor" }));
+      return {
+        el: s("svg", { class: "range", "aria-hidden": "true" }, mark),
+        draw: fraction => mark.setAttribute("transform", `scale(${fraction} 1)`),
+      };
+    };
+    const sdk = range(), started = range(), wait = range(), handled = range();
+    const el = h("section", { class: "slide pi-slide" },
+      h("h2", {}, "Choose what your host waits for"),
+      h("p", { class: "prompt" }, h("span", { class: "pi-label" }, "Example prompt"),
+        "“Read both labels. Explain why matching ‘Submit’ failed.”"),
+      h("div", { class: "comparison pi-record", role: "group", "aria-label": "Three alternative gh-aw hosts for one prompt. Timing is illustrative.", "data-cr-chart": "prompt-lifetime" },
+        h("span", { class: "pi-label" }, "gh-aw · choose one"),
+        h("div", { class: "axis" }, h("span", {}, "Prompt"), h("span", {}, "Pi reads both labels"), h("span", {}, "Run finishes")),
+        h("div", { class: "choice" },
+          h("h3", { class: "chosen" }, "CLI · chosen for this issue"),
+          h("code", {}, "pi --print --mode json")),
+        h("div", { class: "track" },
+          h("div", { class: "span cli" }, "Stream JSONL events", h("span", {}, "Exit"))),
+        h("div", { class: "choice" },
+          h("h3", {}, acronym({ term: "SDK", expansion: "Software development kit", text: "Call Pi directly from TypeScript." }), " · in process"),
+          h("code", {}, "pi_agent_core_driver.cjs")),
+        h("div", { class: "track" },
+          h("div", { class: "span" }, sdk.el, h("code", {}, "await session.prompt()"), h("span", {}, "Dispose"))),
+        h("div", { class: "choice" },
+          h("h3", {}, acronym({ term: "RPC", expansion: "Remote procedure call", text: "Send commands to a headless Pi subprocess." }), " · subprocess"),
+          h("code", {}, "pi_rpc_driver.cjs"),
+          h("p", { class: "pi-note" }, "JSONL commands and events")),
+        h("div", { class: "track", role: "group", "aria-label": "Two possible responses to a JSONL prompt command" },
+          h("div", { class: "rpc" },
+            h("div", { class: "span reply" }, started.el, h("code", {}, "started")),
+            h("div", { class: "span wait" }, wait.el, h("code", {}, "waitForIdle()"), h("span", {}, "Stop"))),
+          h("div", { class: "rpc" },
+            h("div", { class: "span reply" }, handled.el, h("code", {}, "handled")),
+            h("span", { class: "branch" }, "No run. Skip the wait.")))),
+      status);
+    return {
+      group: "extensibility", el,
+      notes: "What: This illustrative issue uses gh-aw’s ordinary CLI, not either engine.driver. Plain pi --print gives final text; --mode json gives events. The two driver filenames are alternatives, not subsequent stages.\nWhy: The SDK driver subscribes, binds managed extensions including MCP, awaits the prompt and disposes. The RPC driver listens before startup. It waits only if the prompt was not handled and agent_settled has not already arrived, then stops the child.\nWhen: Use CLI for one job, SDK for direct TypeScript access or RPC for two-way JSONL control of a subprocess. No choice grants GitHub writes or proves a reply was posted.",
+      ...stepper(2, {
+        el, describe: steps.slice(1),
+        onStep(step) { status.textContent = steps[step]; },
+      }),
+      graph: {
+        operators: { lifetimes: { op: "StepRise", params: { count: 2 } } },
+        tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
+          reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 1000, value: 1 }],
+        } },
+        stepMs: 1000, stillMs: 0,
+        render({ values }) {
+          sdk.draw(values["--reveal-1"]);
+          const rpc = values["--reveal-2"];
+          const acknowledgement = Math.min(1, rpc * 4);
+          started.draw(acknowledgement);
+          handled.draw(acknowledgement);
+          wait.draw(Math.max(0, (rpc * 4 - 1) / 3));
+        },
+      },
+    };
+  },
 });

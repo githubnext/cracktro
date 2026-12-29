@@ -82,7 +82,8 @@
       "the-return-arrow",
       "steer-the-run",
       "whose-permissions",
-      "providers-and-mcp"
+      "providers-and-mcp",
+      "embed-and-rpc"
     ]
   }
 }
