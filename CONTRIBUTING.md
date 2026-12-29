@@ -584,6 +584,10 @@ its previous draft PR is open; drafts expire after seven days. Each run
 replays the same arXiv paper in three fresh consumer fixtures. Each generation
 subagent journals friction for a separate reflection subagent, and the next
 generation sees the fixes that passed the regression and loop checks.
+The browser readiness probe uses the workflow's explicitly approved loopback
+URL. If changing the preview port, update the server command, probe URL, and
+Copilot URL permission together. Do not broaden network access or bypass a
+denied probe.
 
 The workflow proposes at most one cumulative draft PR for reusable skill
 changes. A clean run records a no-op; a blocked round reports incomplete

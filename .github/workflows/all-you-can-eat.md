@@ -15,6 +15,9 @@ permissions:
   contents: read
   pull-requests: read
   copilot-requests: write
+engine:
+  id: copilot
+  args: ["--allow-url=http://127.0.0.1:4329/"]
 model-routing: false
 timeout-minutes: 90
 network:
@@ -111,8 +114,12 @@ using the supplied Cracktro source. Follow the runtime safety rules and
 review deck code before opening it.
 
 Set `PLAYWRIGHT_BROWSERS_PATH=/tmp/gh-aw/cracktro-browsers` for Cracktro's
-browser verifiers. Serve only the consumer deck with `serve.mjs --port 0`;
-use the printed loopback URL, check readiness with a bounded `curl`, then run the documented
+browser verifiers. Serve only the consumer deck with `serve.mjs --port 4329`.
+Each round reuses this port after the previous server stops, so Copilot can
+authorize the exact readiness URL noninteractively. Use the printed
+`http://127.0.0.1:4329/` URL and check readiness with a standalone
+`curl --fail --silent --show-error --connect-timeout 2 --max-time 5 --retry 3 --retry-connrefused --retry-max-time 15 --output /dev/null http://127.0.0.1:4329/`.
+Do not override proxy settings or retry a permission denial. Then run the documented
 browser smoke, overflow, controls and full-motion checks with the installed
 Cracktro verifiers. Keep browser evidence in the round scratch directory and
 stop only your server, even on failure. A functioning deck does
