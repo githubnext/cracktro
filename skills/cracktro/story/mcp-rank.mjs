@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { randomBytes } from "node:crypto";
-import { createServer } from "node:http";
+import { createServer, request } from "node:http";
 import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
+import { buffer } from "node:stream/consumers";
 import { parseArgs } from "node:util";
 import { isMain } from "../is-main.mjs";
 import { loadSlides } from "../build/slides.js";
@@ -99,8 +100,11 @@ export async function startBridge({ url, slides, ids, out, timeout, checkHooks =
         res.writeHead(403).end("forbidden origin");
         return;
       }
+      if (!req.url.startsWith("/") || req.url.startsWith("//") || req.url.startsWith("/\\")) {
+        res.writeHead(400).end("invalid path"); return;
+      }
       const path = new URL(req.url, origin);
-      if (path.origin !== origin) { res.writeHead(400).end("invalid path"); return; }
+      if (path.origin !== origin || path.pathname.startsWith("//")) { res.writeHead(400).end("invalid path"); return; }
       if (req.method === "POST") {
         if (req.headers.origin !== origin || writing) {
           res.writeHead(403).end("forbidden request"); return;
@@ -178,19 +182,26 @@ export async function startBridge({ url, slides, ids, out, timeout, checkHooks =
         res.end(req.method === "HEAD" ? undefined : scripts.get(path.pathname));
         return;
       }
-      const upstream = new URL(path.pathname + path.search, url.origin);
-      if (upstream.origin !== url.origin) { res.writeHead(400).end("invalid upstream"); return; }
-      const response = await fetch(upstream, { method: req.method, redirect: "manual" });
-      if (response.status >= 300 && response.status < 400) throw new Error("Preview redirects are not supported.");
-      const contentType = response.headers.get("content-type") || "application/octet-stream";
+      // Only the configured preview selects the connection. Never resolve a request target as a URL.
+      const response = await new Promise((resolve, reject) => {
+        request(url.origin, { method: req.method, path: path.pathname + path.search }, resolve)
+          .on("error", reject).end();
+      });
+      const { statusCode } = response;
+      if (statusCode >= 300 && statusCode < 400) {
+        response.destroy();
+        throw new Error("Preview redirects are not supported.");
+      }
+      const contentType = response.headers["content-type"] || "application/octet-stream";
       const headers = { "content-type": contentType, "cache-control": "no-store" };
-      if (req.method === "HEAD") { res.writeHead(response.status, headers).end(); return; }
-      let body = Buffer.from(await response.arrayBuffer());
+      let body = await buffer(response);
+      if (req.method === "HEAD") { res.writeHead(statusCode, headers).end(); return; }
       if (path.pathname === url.pathname) {
-        if (!response.ok || !contentType.includes("text/html")) throw new Error(`Preview returned HTTP ${response.status} (${contentType}).`);
+        if (statusCode < 200 || statusCode >= 300 || !contentType.includes("text/html"))
+          throw new Error(`Preview returned HTTP ${statusCode} (${contentType}).`);
         body = Buffer.from(bootstrap(body.toString("utf8"), ids, token, timeout, { extractOnly, checkHooks }));
       }
-      res.writeHead(response.status, headers).end(body);
+      res.writeHead(statusCode, headers).end(body);
     } catch (error) {
       if (!res.headersSent) res.writeHead(500);
       res.end("rank bridge failed");

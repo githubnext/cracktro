@@ -222,6 +222,8 @@ local browsers as a sandbox fallback.
 | `playwright` | Local default: Playwright Node API with Chromium (see [setup](setup-verify.md#optional-screenshot-verification)). |
 
 The first three use a reviewed loopback HTTP preview and external engine files.
+Give the bridge the final preview URL, including any trailing slash. It forwards
+only local paths and queries to that fixed preview host and port, never redirects.
 Use a light color scheme, device scale 1 and full motion. Never expose the bridge
 URL, paste script text into a driver or substitute screenshots for records.
 MCP is an agent handoff, not a shell invocation: if it cannot reach loopback,

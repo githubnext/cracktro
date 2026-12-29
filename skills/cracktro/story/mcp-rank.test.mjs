@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
+import { createServer, request } from "node:http";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -72,11 +72,11 @@ test("browser runner posts the reviewed extractor and capture results with the C
   }
 });
 
-async function preview(t) {
+async function preview(t, handler) {
   const dir = await mkdtemp(join(tmpdir(), "mcp-rank-"));
-  const upstream = createServer((req, res) => {
+  const upstream = createServer(handler ?? ((req, res) => {
     res.writeHead(200, { "content-type": "text/html" }).end("<head><script src=\"deck.js\"></script></head>");
-  });
+  }));
   await new Promise(resolve => upstream.listen(0, "127.0.0.1", resolve));
   t.after(() => new Promise(resolve => upstream.close(resolve)));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -103,6 +103,44 @@ async function fixture(t) {
   const bridge = await startBridge(options, { log: () => {} });
   return { bridge, out: options.out, ...await receiver(bridge.url) };
 }
+
+test("Rank bridge only forwards origin-form asset paths to the configured preview", async t => {
+  const seen = [];
+  const options = await preview(t, (req, res) => {
+    seen.push([req.headers.host, req.method, req.url]);
+    res.writeHead(200, { "content-type": "text/javascript" }).end("export {};");
+  });
+  const bridge = await startBridge(options);
+  const closed = assert.rejects(bridge.done, /closed before extraction/);
+  t.after(() => { bridge.close(); return closed; });
+  const { origin, host } = new URL(bridge.url);
+  for (const path of [`${origin}/deck.js`, `//${host}/deck.js`, "/folder/..//deck.js"]) {
+    const status = await new Promise((resolve, reject) => {
+      request(origin, { path }, res => {
+        res.resume();
+        resolve(res.statusCode);
+      }).on("error", reject).end();
+    });
+    assert.equal(status, 400, path);
+  }
+  const asset = "/runtime/deck.js?v=1%202";
+  assert.equal(await (await fetch(origin + asset)).text(), "export {};");
+  assert.equal((await fetch(origin + asset, { method: "HEAD" })).headers.get("content-type"), "text/javascript");
+  assert.deepEqual(seen, [[options.url.host, "GET", asset], [options.url.host, "HEAD", asset]]);
+});
+
+test("Rank bridge rejects preview redirects without following them", async t => {
+  const seen = [];
+  const options = await preview(t, (req, res) => {
+    seen.push(req.url);
+    res.writeHead(302, { location: "/elsewhere" }).end();
+  });
+  const bridge = await startBridge(options);
+  const failure = assert.rejects(bridge.done, /Preview redirects/);
+  assert.equal((await fetch(bridge.url)).status, 500);
+  await failure;
+  assert.deepEqual(seen, ["/?motion=1"]);
+});
 
 test("Rank MCP sends handoff to stderr and returns raw records without waiting for JPEGs", async t => {
   const { url } = await preview(t);
