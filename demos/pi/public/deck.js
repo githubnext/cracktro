@@ -43,6 +43,16 @@
       .pi-return, .pi-return * { animation: none; transition: none; }
     }
   `;
+  const TOURS = {
+    "gh-aw": {
+      title: "Headless Pi: from issue to reply",
+      summary: "Follow one GitHub Actions run, then compare the CLI, SDK and RPC drivers.",
+      slides: [
+        "how-pi-works", "before-the-call", "who-edits", "the-return-arrow",
+        "steer-the-run", "whose-permissions", "providers-and-mcp", "embed-and-rpc", "what-changed",
+      ],
+    },
+  };
   const skins = {
     "two-records": {
       title: "Two Records",
@@ -97,6 +107,7 @@
     width: 1920,
     height: 1080,
     css,
+    tours: TOURS,
     // Title and finale groups have no band headers.
     bands: {
       product: ["Two matches. Zero changes.", "A rejected tool result can shape the next model request", "product"],

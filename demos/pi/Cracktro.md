@@ -38,6 +38,10 @@ Bands / storyboard:
 
 ## Worked example: why did the login edit fail?
 
+For the short version, open `#how-pi-works&tour=gh-aw` or choose **Headless Pi:
+from issue to reply** in the slide map. The full talk adds the local matching
+example, branch history and an extended look at writing Pi extensions.
+
 The issue reports two fields, `login: "Submit"` and `signup: "Submit"`. The task
 is to **explain** the failed edit, not to try it again. This is an illustrative
 fragment of the workflow's Markdown frontmatter, not a deployed workflow:
