@@ -12,6 +12,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.16.2
+
 - Generated metadata sources now use `captions.json`, `reading.json` and
   `voice/index.json`; `images.json` remains the image source. Run
   `node <skill-dir>/migrate-data.mjs --dir <deck> --write` and, for an external
