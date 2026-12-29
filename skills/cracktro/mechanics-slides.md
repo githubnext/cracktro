@@ -1,5 +1,5 @@
 ---
-keywords: slide files, bands, columns, stable ids, sync-scripts, content loaders, deck.js, ES modules, svgLabel, rangeInput
+keywords: slide files, band headers, columns, stable ids, sync-scripts, content loaders, deck.js, ES modules, svgLabel, rangeInput
 ---
 
 # Cracktro mechanics: slides, bands and ids
@@ -280,9 +280,10 @@ const BANDS = {
 
 - Tuples and objects may be mixed. Unknown keys, an empty `title`, non-string
   text fields or an unknown icon name throw at `create`.
-- The header uses the band theme's colours. The title (with long subtitles and
-  questions) shrinks, to 45% at most, to fit above the tiles; keep titles short
-  anyway.
+- The header uses the band theme's colours. The runtime fits the title, subtitle
+  and question above the tiles even with motion off. The title can shrink to 45% of
+  its original size; keep it short. Its accessible name is the full title,
+  even when the letters animate separately.
 - Speaker notes say "Why:" followed by the subtitle and question.
 - Tiles show main-line slide headings (not kickers). A column head shows its
   example count; examples get no tiles. The miniature band map uses the
