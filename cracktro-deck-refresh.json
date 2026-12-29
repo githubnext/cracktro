@@ -1,26 +1,39 @@
 {
-  "last_reviewed_commit": "138a0fc",
-  "notes": "Compact history. Environment-blocked tests (Chrome Crashpad SIGABRT, sandbox awf-lib CA read denials, node --allow-net on Node 24) are not starter failures. Bash allowlist refuses pipes, compound commands, heredocs and some multi-command lines (gh pr list worked alone); run one simple command at a time. The read tool works for files.",
+  "last_reviewed_commit": "2acabb21",
+  "notes": "Compact history. Environment-blocked tests (Chrome Crashpad SIGABRT, sandbox awf-lib CA read denials, node --allow-net on Node 24) are not starter failures. Bash allowlist refuses pipes, compound commands, heredocs, git grep and some multi-command lines; run one simple command at a time. The read tool works for files, and the memory file must be read with the read tool.",
   "open_items": [
     "auto-step (fe712fa #500, 10 s autoplay of untouched slides) is not described in steps-before-slides or kiosk notes; consider a wording pass",
     "side-by-side comparisons (45ec641 #497) and reference merge (4f47eb0 #498) not re-checked against the starter",
     "More tools dock menu (c41f1b5 #720) moved Speaker notes, Language, Break timer, Bibliography, Share and Kiosk into a menu; starter has no slide naming the menu. Candidate missing item for present.md or make-it-yours; starter keys (N, Ctrl+3, S, K, G) still work",
-    "live-room dot voting (#322) and deck toolbar buttons (#325) have no starter slide"
+    "live-room dot voting (#322) and deck toolbar buttons (#325) have no starter slide",
+    "GitHub Pages default publish target (44ac2323 #746): preview-and-publish says docs site generically; wording pass possible",
+    "ESM standardization (1aa41edd #788, breaking-changes entry): starter has no script-tag or currentScript guidance, so no stale text found; starter/shader-plates.js and sim-lab.js now publish globalThis bindings"
   ],
   "entries": [
     {
+      "date_utc": "2026-12-29",
+      "range": "138a0fc..2acabb21 (about 45 commits under skills/cracktro)",
+      "classified": [
+        "none: #788 ESM standardization (no starter slide or README text names script tags, defer or currentScript; starter helper globals added only)",
+        "none: #789 demo directory slide removed by the starter itself; no remaining feature-demos references in starter or SKILL.md",
+        "none: #746 GitHub Pages default, #774 slide-map controls, #797 spatial cursor, #784 Monaco, #783/#779 ADX and story hardening, #778 private Pages doc, #802 paper title slides, #799 D3 deck",
+        "missing candidates carried forward: More tools menu, Pages default wording, auto-step wording"
+      ],
+      "slides_touched": [],
+      "outcome": "noop; no stale starter content found; last_reviewed_commit advanced to 2acabb21"
+    },
+    {
       "date_utc": "2026-12-28",
       "range": "138a0fc..76bc124f (about 40 commits under skills/cracktro; partial review, last_reviewed_commit not advanced)",
-      "classified": ["none: #774 slide-map controls, checked against slide-map-and-timer md and js (Ctrl+3, arrows, T, D all still accurate; B presets were never named in the starter)", "missing candidate: #746 makes GitHub Pages the default publish target; preview-and-publish says docs site generically, not stale, so a wording pass is possible later", "not yet reviewed: #784 Monaco highlight, #783 ADX refresh, #779 story/receive hardening, #778 private Pages doc, #777/#773 spatial map thumbnails, #766 spatial memory"],
+      "classified": ["none: #774 slide-map controls, checked against slide-map-and-timer md and js (Ctrl+3, arrows, T, D all still accurate; B presets were never named in the starter)", "missing candidate: #746 makes GitHub Pages the default publish target; preview-and-publish says docs site generically, not stale, so a wording pass is possible later"],
       "slides_touched": [],
-      "outcome": "noop; partial review, repo memory reviewed commit kept at 138a0fc"
+      "outcome": "noop; partial review"
     },
     {
       "date_utc": "2026-12-25",
       "range": "b0bdbe9..138a0fc (about 30 commits under skills/cracktro)",
       "classified": [
         "none: #720 More tools menu moves secondary dock buttons, but starter cites only keys and the draw/dock controls that remain; no stale claim found",
-        "none: #723 empty speaker-notes message, #716 simulation announcements, #717 gallery GitHub link, #715 localization screenshots, #713/#712/#714 agent and CI guidance",
         "missing candidate, not done: More tools menu, deferred to a later run"
       ],
       "slides_touched": [],
@@ -29,7 +42,7 @@
     {
       "date_utc": "2026-12-24",
       "range": "3ccb56d..b0bdbe9 (about 40 commits under skills/cracktro)",
-      "classified": ["none: soundtrack engine, opt-in scores, dock speaker (#590) and default-on sound (#587) already reflected in starter README and sound-is-data wording (M toggles sound); tambour drum, aw.history, Cracktro3D routing and demo gallery commits are demo or internal", "open: starter has no slide for the dock speaker or opt-in score; not added, low value for one run"],
+      "classified": ["none: soundtrack engine, opt-in scores, dock speaker (#590) and default-on sound (#587) already reflected in starter README and sound-is-data wording (M toggles sound)", "open: starter has no slide for the dock speaker or opt-in score; not added, low value for one run"],
       "slides_touched": [],
       "outcome": "noop; last_reviewed_commit advanced to b0bdbe9"
     },
@@ -37,8 +50,7 @@
       "date_utc": "2026-12-23",
       "range": "5a558cf..3ccb56d (about 25 commits under skills/cracktro)",
       "classified": [
-        "stale: feature-statistics Visualization animation was custom:manual-advance but rounds loop every 500 ms unless reduced motion; changed to outcome-loop (resolves earlier open item)",
-        "candidate, not done: auto-step (#500) default behaviour",
+        "stale: feature-statistics Visualization animation was custom:manual-advance but rounds loop every 500 ms unless reduced motion; changed to outcome-loop",
         "none: #506 band layout, #499 social previews, #504 definition slides, #509, #511 and #508 skins, #510/#496 demos, #507 UAS logging, #513 workflow upgrade"
       ],
       "slides_touched": ["feature-statistics"],
@@ -57,11 +69,6 @@
       "classified": ["missing: feature-images Made by AI badge; fixed by wording only"],
       "slides_touched": ["feature-images"],
       "outcome": "draft PR; last_reviewed_commit advanced to e1d61dd"
-    },
-    {
-      "date_utc": "2026-12-20",
-      "range": "4019df4..0d0e7ac",
-      "outcome": "noop; last_reviewed_commit advanced to 0d0e7ac"
     },
     {
       "date_utc": "2026-12-19",
