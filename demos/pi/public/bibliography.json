@@ -53,7 +53,8 @@
       "gh-aw-source"
     ],
     "finale": [
-      "pi-source"
+      "pi-source",
+      "gh-aw-source"
     ]
   },
   "usages": {
@@ -83,7 +84,8 @@
       "steer-the-run",
       "whose-permissions",
       "providers-and-mcp",
-      "embed-and-rpc"
+      "embed-and-rpc",
+      "what-changed"
     ]
   }
 }
