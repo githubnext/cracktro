@@ -36,6 +36,60 @@ Bands / storyboard:
 - Acceptance: Viewers can choose print, JSON, SDK or RPC for a host; trace gh-aw's Pi launch and tool loop; interpret a stream without mistaking completion for publication; explain what durable history restores; and identify which component may post the comment.
 - Production: Validate the source-backed story, create the visual direction and shell, then author one slide per child task in strict sequence. Refresh slide metadata after each merged slide, run source/story checks, and attempt rendered/browser verification. Report any missing evidence or blocked browser gates; never invent Rank scores or measurements.
 
+## Worked example: why did the login edit fail?
+
+The issue reports two fields, `login: "Submit"` and `signup: "Submit"`. The task
+is to **explain** the failed edit, not to try it again. This is an illustrative
+fragment of the workflow's Markdown frontmatter, not a deployed workflow:
+
+```yaml
+on:
+  issues:
+    types: [opened]
+engine: pi
+model: copilot/auto
+tools:
+  edit: false
+  bash: false
+  cli-proxy: false
+safe-outputs:
+  add-comment:
+    target: triggering
+    max: 1
+```
+
+The Markdown body supplies the task: *Read the two labels. Explain why matching
+just the text was ambiguous. Propose one reply on this issue; don't edit files.*
+The [workflow author](https://github.com/github/gh-aw/blob/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8/docs/src/content/docs/engines/pi.md#L18-L43)
+chooses triggers, inference access, read permissions and tools before compiling
+the Markdown into an Actions lock file. `engine` selects the harness; `model`
+selects inference. The example omits provider setup and job permissions.
+
+1. **Start the process.** On the ordinary ephemeral CLI path, gh-aw pipes
+   `user.txt` to `pi --print --mode json --no-session --no-approve` and appends
+   system instructions separately. This is an abbreviated command: the
+   [launcher](https://github.com/github/gh-aw/blob/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8/pkg/workflow/pi_engine.go#L613-L630)
+   also loads managed extensions, including tool policy and MCP. One invocation
+   can contain many model turns. `--no-session` does not erase in-run context.
+2. **Read the evidence.** A model might ask Pi to read the labels. Match
+   `tool_execution_start` to `tool_execution_end` by `toolCallId`, then inspect
+   `isError` and the result. Both labels say “Submit”, so `Submit` alone cannot
+   identify the login line. Here the agent needs only a read, not the edit tool.
+   Pi's [JSON protocol](https://github.com/earendil-works/pi/blob/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/coding-agent/docs/json.md#L13-L48)
+   reserves stdout for records. The gh-aw launcher combines stderr with stdout
+   for its log, so its [parser](https://github.com/github/gh-aw/blob/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8/actions/setup/js/parse_pi_log.cjs#L46-L65)
+   also accounts for diagnostics, malformed records and process exit.
+3. **Propose a reply.** “Both labels say Submit. Match the login field as well
+   as its value.” A model response containing those words is not a GitHub
+   comment. The `add_comment` tool records a request. Its
+   [`output_id`](https://github.com/github/gh-aw/blob/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8/.github/aw/safe-outputs.md#L32-L35)
+   identifies that request, not a published comment.
+4. **Check the effect.** A [separate job](https://github.com/github/gh-aw/blob/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8/docs/src/content/docs/reference/safe-outputs.md#L8-L14)
+   handles permitted requests. The workflow fixes the destination and caps it
+   at one comment. Check the writer's result, not `agent_end`, to establish
+   whether the reply appeared. A later run restoring conversation history
+   must still check for prior effects before repeating work.
+
 ## Deployment
 
 Unpublished local workspace member. No public URL or deployment target is authorized.
