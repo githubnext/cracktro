@@ -74,6 +74,16 @@ async function seed(root, talk, selected, config) {
   }, talk.title, selected, talk.id);
 }
 
+export function memberInputs(talk) {
+  const tutorial = talk.layout.starter === "tutorial";
+  const inputs = new Set([talk.file, ...(tutorial ? [] : files(talk.deck)), ...(talk.voice ? files(talk.voice) : [])]);
+  if (!tutorial && existsSync(talk.slidesFile)) {
+    for (const path of [...slideSourceFiles(talk.slidesFile), ...registryFiles(talk.slidesFile)]) inputs.add(path);
+  }
+  if (talk.layout.ontology === "on" && existsSync(join(talk.root, ONTOLOGY))) inputs.add(join(talk.root, ONTOLOGY));
+  return inputs;
+}
+
 async function buildMember(context, talk) {
   const { root, config, site, shared, previous, platform, checked, scaffold, url } = context;
   const { layout, page } = talk;
@@ -88,11 +98,7 @@ async function buildMember(context, talk) {
   const temporary = tutorial || (fresh && !scaffold);
   if (!fresh) validateDeckSources(talk.root, talk.deck, talk.slidesFile);
   if (scaffold && fresh && !tutorial) await seed(root, talk, selected, config);
-  const inputs = new Set([talk.file, ...(tutorial ? [] : files(talk.deck)), ...(talk.voice ? files(talk.voice) : [])]);
-  if (!tutorial && existsSync(talk.slidesFile)) {
-    for (const path of [...slideSourceFiles(talk.slidesFile), ...registryFiles(talk.slidesFile)]) inputs.add(path);
-  }
-  if (layout.ontology === "on" && existsSync(join(talk.root, ONTOLOGY))) inputs.add(join(talk.root, ONTOLOGY));
+  const inputs = memberInputs(talk);
   for (const file of inputs) local(root, relative(root, file));
   const dependencies = resources.map(({ name, asset, own, file }) => [name, asset, own, hash(readFileSync(file))]);
   const starter = join(import.meta.dirname, "../starter");

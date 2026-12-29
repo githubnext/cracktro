@@ -2060,8 +2060,15 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
     });
 
     await t.test("a band template renders its context as the band's title slide and fits it above the tiles", async () => {
-      const p = await page("?band=1&motion=off", 1600, 900);
-      await p.evaluate(() => document.fonts.ready);
+      const p = await page("?band=1&motion=off#first", 1600, 900);
+      await p.evaluate(async () => {
+        await document.fonts.ready;
+        const deck = CracktroDeck.deck();
+        deck.go("dark-band");
+        await deck.whenSettled();
+      });
+      const { nodes } = await p.send("Accessibility.getFullAXTree");
+      assert.ok(nodes.some(n => n.role.value === "heading" && n.name?.value === "Agents behind a remarkably careful boundary"));
       const r = await p.evaluate(() => {
         const deck = CracktroDeck.deck(), list = deck.list();
         const el = deck.slides[list.find(s => s.id === "dark-band").index].el, head = el.querySelector(".bh-head"), h2 = head.querySelector("h2");

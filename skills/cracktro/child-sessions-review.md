@@ -1,5 +1,5 @@
 ---
-keywords: visual review, child sessions, screenshots, integrated verification, revision
+keywords: visual review, child sessions, screenshots, integrated verification, revision, Playwright MCP, --browser, workspace member, requiredActivity, simulation checks
 ---
 
 # Child sessions: visual review and integrated verification
@@ -64,21 +64,46 @@ first actionable failure and log path, and exact artifact paths verified readabl
 gates and stores ranks. For inaccessible revisions or artifacts use a same-worktree read-only subagent
 or report the missing prerequisite or artifact.
 
-`verify/integrated.mjs` context JSON (checks run shell-free from repo root):
+`verify/integrated.mjs` context JSON (checks run shell-free from the selected layout root):
 
 ```json
 {
   "audience": "The intended audience",
   "previewInstructions": "How the host preview is provided",
   "policyDecisions": ["Applicable decisions"],
+  "requiredActivity": { "trace": "animation", "queue": "simulation" },
   "checks": [
     { "name": "consumer-ci", "argv": ["node", "checks/ci.mjs"] }
   ]
 }
 ```
 
+For assigned live beats, copy `requiredActivity` from the brief **before** seeing the render.
+Map only the slides doing the work, not every slide in a band. `animation` requires
+[Rank motion](story-rank.md#deck-liveness); `simulation` requires a runtime `slide.sims`,
+not a moving diagram or a `custom:live-simulation` label. Omit intentional stills.
+Unknown or frozen IDs block verification. Each `--ids` run checks covered assignments
+in `manifest.activity`; return misses to the producer now, not at full-deck Rank.
+Still inspect the mechanism: change one input, watch the consequence, then go Back.
+For example, narrowing a search should remove the unmatched path and leave the file
+unchanged. A moving highlight alone cannot demonstrate that rule.
+
 Pass `--sha <full-sha> --serve --context <json-file>` plus `--ids <changed-ids>` or
 `--all` (initial rank, all non-frozen slides). Keep context outside the worktree.
+For a workspace, pass `--root <member-directory>` (for example `--root demos/pi`),
+not the gallery root. The verifier assembles a fresh member preview without reusing
+cached pages and checks the workspace configuration, member inputs and shared files
+against the same revision. Verification blocks `starter: tutorial` members because
+preview generates fresh slides and deck sources instead of using the checkout.
+Keep [metadata sources](deck-files.md) in JSON; the preview generates the browser
+scripts. Changes to the metadata serializer invalidate prior captures, as do
+changes to `build/index.js` or `starter/` for workspaces.
+Resolve check commands relative to that member.
+In the GitHub sandbox use `--browser mcp` only. Run attached in the background,
+resize a dedicated Playwright MCP tab to 1280×720 and navigate to the printed URL.
+Wait for the verifier's exit and check browser errors. Local drivers:
+[`playwright`, `playwright-cli`, `chrome`](story-rank-procedure.md#1-extract).
+The driver and full Chromium build must match for extensions.
 Mutable `--url` previews are blocked. Optional `--metaphors <file>`: validated pass for
 approved still-band liveness exemptions. Use only reviewed external engine scripts,
 never driver-supplied JavaScript.

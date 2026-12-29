@@ -20,14 +20,19 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
-import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
+import { deckSource, findLayoutRoot, findWorkspace, LAYOUT, loadLayout, WORKSPACE } from "../build/layout.js";
 import { loadSlides, slideSourceFiles } from "../build/slides.js";
 import { registryFiles } from "../build/bibliography.js";
 import { checkImages } from "../build/images.js";
-import { extractErrors, liveness, rankingURL, signals } from "../story/rank.mjs";
+import { activity, extractErrors, liveness, rankingURL, signals } from "../story/rank.mjs";
+import { captureRank, rankBrowser } from "../story/rank-browser.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
 import { decode as decodeReceivedBody, fileName } from "../story/receive.mjs";
 import { startPreview } from "../serve.mjs";
+import { ENGINE, engineSource } from "../scaffold.mjs";
+import { workspace } from "../workspace.mjs";
+import { memberInputs } from "../workspace/build.mjs";
+import { discover, files as workspaceFiles, slash } from "../workspace/discover.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
 
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
@@ -61,19 +66,23 @@ previewInstructions, policyDecisions, and required deterministic checks:
     "audience": "The intended audience",
     "previewInstructions": "Host-specific preview notes",
     "policyDecisions": ["Relevant decisions"],
+    "requiredActivity": { "trace": "animation", "queue": "simulation" },
     "checks": [
       { "name": "consumer-ci", "argv": ["node", "checks/ci.mjs"] }
     ]
   }
 
-Checks run sequentially from the repository root without a shell. Use only
+Optional requiredActivity maps slide IDs to Rank animation or runtime simulation
+requirements, checked as each slide is extracted (including partial runs).
+Checks run sequentially from the layout root without a shell. Use only
 trusted check programs. Output goes to the private bundle, never the worktree.
 
-  --root <dir>       Repository root (default: nearest layout root)
+  --root <dir>       Standalone layout or workspace member (default: nearest layout root)
   --sha <sha>        Full 40- or 64-character commit SHA
   --ids <ids>        Comma-separated changed slide IDs
   --all              Extract and capture every non-frozen slide
   --serve            Start an ephemeral local layout preview
+  --browser <driver> playwright (local default), playwright-cli, chrome or mcp (GitHub sandbox default)
   --url <url>        Unsupported for revision-bound verification; use --serve
   --context <file>   JSON reviewer context and required check commands
   --metaphors <file> Validated metaphor pass for deck liveness
@@ -109,6 +118,7 @@ export function parseCLI(args) {
       ids: { type: "string" },
       all: { type: "boolean" },
       serve: { type: "boolean" },
+      browser: { type: "string" },
       url: { type: "string" },
       context: { type: "string" },
       metaphors: { type: "string" },
@@ -140,6 +150,7 @@ export function parseCLI(args) {
     ids,
     all: !!values.all,
     serve: !!values.serve,
+    driver: rankBrowser(values.browser),
     url,
     contextFile: resolve(values.context),
     metaphorsFile: values.metaphors ? resolve(values.metaphors) : null,
@@ -158,6 +169,11 @@ function validateContext(value) {
   if (value.policyDecisions !== undefined &&
       (!Array.isArray(value.policyDecisions) || value.policyDecisions.some(item => typeof item !== "string"))) {
     throw new Error("Context policyDecisions must be an array of strings.");
+  }
+  const { requiredActivity = {} } = value;
+  if (!requiredActivity || typeof requiredActivity !== "object" || Array.isArray(requiredActivity) ||
+      Object.values(requiredActivity).some(kind => kind !== "animation" && kind !== "simulation")) {
+    throw new Error('Context requiredActivity must map slide IDs to "animation" or "simulation".');
   }
   if (!Array.isArray(value.checks) || value.checks.length === 0) throw new Error("Context needs at least one required check.");
   const names = new Set();
@@ -189,6 +205,7 @@ function validateContext(value) {
     audience: value.audience.trim(),
     previewInstructions: value.previewInstructions.trim(),
     policyDecisions: value.policyDecisions ?? [],
+    requiredActivity: new Map(Object.entries(requiredActivity)),
     checks: value.checks.map(({ name, argv }) => ({ name, argv })),
   };
 }
@@ -333,15 +350,25 @@ async function writeAtomically(path, contents) {
   }
 }
 
-async function captureEvidence({ root, url, ids, outDir, timeout }) {
+async function captureEvidence({ root, url, ids, outDir, timeout, driver, notify }) {
   let preview = null;
   let browser = null;
   let page = null;
   const errors = [];
   try {
     if (!url) {
-      preview = await startPreview({ cwd: root, port: 0, log: () => {} });
+      const host = findWorkspace(root);
+      preview = host
+        ? await workspace(["preview", relative(host, root) || ".", "--root", host, "--port", "0"], undefined, { freshPreview: true })
+        : await startPreview({ cwd: root, port: 0, log: () => {} });
       url = preview.url;
+    }
+    const captureDir = join(outDir, "capture-attempts", randomUUID());
+    if (driver !== "playwright") {
+      const evidence = await captureRank(driver, { url, ids, out: captureDir, timeout }, notify);
+      if (!/^\d+\.\d+\.\d+\.\d+$/.test(evidence.browserVersion ?? ""))
+        throw new Error("Rank requires the full Chromium browser build for revision-bound evidence.");
+      return evidence;
     }
     const chromium = await loadPlaywright(root);
     browser = await launchBrowser(chromium);
@@ -354,7 +381,6 @@ async function captureEvidence({ root, url, ids, outDir, timeout }) {
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     page.setDefaultTimeout(timeout);
-    const captureDir = join(outDir, "capture-attempts", randomUUID());
     await mkdir(captureDir, { recursive: true, mode: 0o700 });
     const scriptSources = new Map([
       [RANK_SCRIPT_PATH, new URL("../story/rank-extract.js", import.meta.url)],
@@ -469,13 +495,20 @@ async function exists(path) {
   try { await access(path); return true; } catch { return false; }
 }
 
-async function layoutFingerprint(root, layout, {
-  sha,
-  gitRoot,
-  verifyRevisionInput,
-}) {
+async function layoutInputs(layout) {
+  const host = findWorkspace(layout.root);
+  if (host) {
+    const config = join(host, WORKSPACE);
+    const { shared, talks } = discover(host, JSON.parse(await readFile(config, "utf8")));
+    const member = talks.find(talk => talk.root === layout.root);
+    if (!member) throw new Error(`Unknown workspace member: ${layout.root}`);
+    if (member.layout.starter === "tutorial") {
+      throw new Error("Cannot verify a starter: tutorial workspace member: preview generates fresh slides and deck sources outside the checkout.");
+    }
+    return [config, ...memberInputs(member), ...workspaceFiles(shared)];
+  }
   const files = [
-    join(layout.root, ".github/cracktro.md"),
+    join(layout.root, LAYOUT),
     ...slideSourceFiles(layout.slides),
     ...registryFiles(layout.slides),
   ];
@@ -483,7 +516,6 @@ async function layoutFingerprint(root, layout, {
     ".github", ".agents", ".copilot", ".vscode", "node_modules",
     ".cracktro-work", ".cracktro", "coverage", "dist", "build", "out", ".cache", ".vite", ".next",
   ]);
-  const resolvedGitRoot = await realpath(gitRoot);
   const visit = async dir => {
     for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
       if (entry.name === ".git" ||
@@ -495,6 +527,12 @@ async function layoutFingerprint(root, layout, {
     }
   };
   await visit(layout.deck);
+  return files;
+}
+
+async function layoutFingerprint(root, layout, { sha, gitRoot, verifyRevisionInput }) {
+  const resolvedGitRoot = await realpath(gitRoot);
+  const files = await layoutInputs(layout);
   const digest = createHash("sha256");
   for (const path of [...new Set(files)].sort()) {
     const repoPath = relative(resolvedGitRoot, await realpath(path)).split(sep).join("/");
@@ -512,15 +550,25 @@ async function layoutFingerprint(root, layout, {
   return digest.digest("hex");
 }
 
-async function verificationSourcesFingerprint(fs) {
+async function verificationSourcesFingerprint(fs, root) {
   const sources = [
     ["entrypoint", new URL("../is-main.mjs", import.meta.url)],
     ["verifier", new URL("./integrated.mjs", import.meta.url)],
     ["runner", new URL("./integrated-runner.js", import.meta.url)],
+    ["rank-browser", new URL("../story/rank-browser.mjs", import.meta.url)],
+    ["rank-input", new URL("../story/rank-input.mjs", import.meta.url)],
+    ["rank-bridge", new URL("../story/mcp-rank.mjs", import.meta.url)],
+    ["rank-bridge-runner", new URL("../story/mcp-rank-runner.js", import.meta.url)],
+    ["rank-errors", new URL("../story/rank-errors.js", import.meta.url)],
+    ["step-hooks", new URL("./step-hooks.js", import.meta.url)],
+    ["chrome-driver", new URL("../perf/perf.mjs", import.meta.url)],
     ["extractor", new URL("../story/rank-extract.js", import.meta.url)],
     ["browser-driver", new URL("./shoot.mjs", import.meta.url)],
     ["debug", new URL("../debug.mjs", import.meta.url)],
     ["layout-loader", new URL("../build/layout.js", import.meta.url)],
+    ["metadata-serializer", new URL("../build/data.js", import.meta.url)],
+    ["deck-metadata", new URL("../build/deck.js", import.meta.url)],
+    ["placement", new URL("../build/placement.js", import.meta.url)],
     ["slide-loader", new URL("../build/slides.js", import.meta.url)],
     ["reference-registry", new URL("../build/bibliography.js", import.meta.url)],
     ["bibtex", new URL("../build/bibtex.js", import.meta.url)],
@@ -537,6 +585,18 @@ async function verificationSourcesFingerprint(fs) {
     ["receiver", new URL("../story/receive.mjs", import.meta.url)],
     ["preview-server", new URL("../serve.mjs", import.meta.url)],
   ];
+  if (findWorkspace(root)) {
+    const skill = join(import.meta.dirname, "..");
+    sources.push(
+      ["workspace", new URL("../workspace.mjs", import.meta.url)],
+      ["workspace-build", new URL("../workspace/build.mjs", import.meta.url)],
+      ["workspace-discovery", new URL("../workspace/discover.mjs", import.meta.url)],
+      ["scaffold", new URL("../scaffold.mjs", import.meta.url)],
+      ["compiler", new URL("../build/index.js", import.meta.url)],
+      ...workspaceFiles(join(skill, "starter")).map(path => [slash(relative(skill, path)), path]),
+      ...ENGINE.map(name => [`runtime/${name}`, engineSource(name)]),
+    );
+  }
   const digest = createHash("sha256");
   for (const [name, path] of sources) {
     digest.update(name);
@@ -596,6 +656,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     metaphorsFile = null,
     outDir = join(tmpdir(), "cracktro-integrated", sha),
     extend = false,
+    driver = rankBrowser(),
     timeout = 60000,
   } = options;
   const fs = deps.fs ?? { readFile, writeFile, mkdir, chmod, stat, access };
@@ -683,10 +744,18 @@ export async function runIntegratedVerification(options, deps = {}) {
       throw new Error(`HEAD does not match requested revision: expected ${sha}, got ${initial.head}.`);
     }
     if (initial.status) throw new Error("Repository worktree is not clean; verification inputs may be dirty.");
-    preflightPassed = true;
     layout = (deps.loadLayout ?? loadLayout)(root);
+    const layoutHash = await layoutFingerprint(root, layout, {
+      sha,
+      gitRoot: checkoutRoot,
+      verifyRevisionInput,
+    });
+    preflightPassed = true;
     slides = (deps.loadSlides ?? loadSlides)(layout.slides);
     const byId = new Map(slides.map(slide => [slide.id, slide]));
+    for (const id of context.requiredActivity.keys()) {
+      if (!byId.has(id) || byId.get(id).frozen) throw new Error(`Context requiredActivity names unknown or frozen slide "${id}".`);
+    }
     let ids = all
       ? slides.filter(slide => !slide.frozen).map(slide => slide.id)
       : requestedIds;
@@ -696,8 +765,9 @@ export async function runIntegratedVerification(options, deps = {}) {
     if (unknown.length) throw new Error(`Unknown slide ID(s): ${unknown.join(", ")}.`);
     manifest.coverage.requested = [...ids];
 
-    sourcesHash = await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs);
+    sourcesHash = await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs, root);
     const settings = {
+      driver: rankBrowser(driver),
       viewport: [1280, 720],
       deviceScaleFactor: 1,
       colorScheme: "light",
@@ -710,11 +780,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     const currentInputs = {
       sha,
       root: resolve(root),
-      layoutHash: await layoutFingerprint(root, layout, {
-        sha,
-        gitRoot: checkoutRoot,
-        verifyRevisionInput,
-      }),
+      layoutHash,
       contextHash,
       metaphorsHash,
       previewMode: serve ? "serve" : "url",
@@ -793,7 +859,8 @@ export async function runIntegratedVerification(options, deps = {}) {
     }
 
     const capture = deps.captureEvidence ?? captureEvidence;
-    const evidence = await capture({ root, url, ids, outDir: workingDir, timeout });
+    const scope = driver === "playwright" ? ids : slides.filter(slide => ids.includes(slide.id)).map(slide => slide.id);
+    const evidence = await capture({ root, url, ids: scope, outDir: workingDir, timeout, driver, notify: deps.notify });
     manifest.browser = { status: "passed", mode: "full-motion" };
     manifest.rendering = { ...currentInputs.settings, browserVersion: evidence.browserVersion };
     const records = evidence.records;
@@ -844,6 +911,20 @@ export async function runIntegratedVerification(options, deps = {}) {
       }
     }
     const orderedRankedRecords = sortRecords(rankedRecords, slides);
+    if (context.requiredActivity.size) {
+      manifest.activity = [];
+      for (const record of orderedRankedRecords) {
+        const required = context.requiredActivity.get(record.id);
+        if (!required) continue;
+        // A simulation assignment needs a runtime model, not just a Visualization label.
+        const met = required === "simulation" ? record.simulation === true : activity(record).animation;
+        manifest.activity.push({ id: record.id, required, status: met ? "passed" : "failed" });
+        if (!met) {
+          const reason = required === "simulation" ? "runtime simulation (slide.sims)" : "Rank animation (steps alone do not count)";
+          addFailure(`#${record.id}: missing required ${reason}.`, "failed");
+        }
+      }
+    }
     const pulse = (deps.liveness ?? liveness)(orderedRankedRecords, slides, metaphors);
     const allRankable = slides.filter(slide => !slide.frozen).every(slide => manifest.coverage.extracted.includes(slide.id));
     manifest.liveness = {
@@ -921,7 +1002,7 @@ export async function runIntegratedVerification(options, deps = {}) {
       if (metaphorsFile && hash(await fs.readFile(metaphorsFile)) !== manifest.inputs?.metaphorsHash) {
         addFailure("Metaphor pass changed during the run.");
       }
-      if (sourcesHash !== await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs)) {
+      if (sourcesHash !== await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs, root)) {
         addFailure("Installed integrated verifier sources changed during verification.");
       }
       if (layout && await layoutFingerprint(root, layout, {

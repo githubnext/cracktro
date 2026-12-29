@@ -1,0 +1,91 @@
+{
+  "records": [
+    {
+      "URL": "https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb",
+      "accessed": {
+        "date-parts": [
+          [
+            2026,
+            12,
+            29
+          ]
+        ]
+      },
+      "archive": "GitHub",
+      "archive_location": "d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb",
+      "id": "pi-source",
+      "title": "Pi",
+      "type": "software"
+    },
+    {
+      "URL": "https://github.com/github/gh-aw/tree/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8",
+      "accessed": {
+        "date-parts": [
+          [
+            2026,
+            12,
+            29
+          ]
+        ]
+      },
+      "archive": "GitHub",
+      "archive_location": "1fddaf7d74d08f31f881b3ab8f2d012cc15badf8",
+      "id": "gh-aw-source",
+      "title": "GitHub Agentic Workflows (gh-aw)",
+      "type": "software"
+    }
+  ],
+  "bands": {
+    "title": [
+      "pi-source",
+      "gh-aw-source"
+    ],
+    "product": [
+      "pi-source",
+      "gh-aw-source"
+    ],
+    "control": [
+      "pi-source",
+      "gh-aw-source"
+    ],
+    "extensibility": [
+      "pi-source",
+      "gh-aw-source"
+    ],
+    "finale": [
+      "pi-source",
+      "gh-aw-source"
+    ]
+  },
+  "usages": {
+    "pi-source": [
+      "how-pi-works",
+      "product",
+      "two-matches",
+      "who-edits",
+      "the-return-arrow",
+      "control",
+      "steer-the-run",
+      "which-history",
+      "whose-permissions",
+      "extensibility",
+      "extension-lifecycle",
+      "custom-tools",
+      "skills-and-packages",
+      "providers-and-mcp",
+      "embed-and-rpc",
+      "what-changed"
+    ],
+    "gh-aw-source": [
+      "how-pi-works",
+      "before-the-call",
+      "who-edits",
+      "the-return-arrow",
+      "steer-the-run",
+      "whose-permissions",
+      "providers-and-mcp",
+      "embed-and-rpc",
+      "what-changed"
+    ]
+  }
+}

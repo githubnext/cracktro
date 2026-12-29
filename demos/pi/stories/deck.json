@@ -1,0 +1,32 @@
+{
+  "thesis": "Pi runs the model and tools without a terminal. GitHub Agentic Workflows supplies the job, constrains its capabilities and checks proposed GitHub changes separately.",
+  "bands": [
+    {
+      "id": "title",
+      "solo": true,
+      "arc": "Who can answer a GitHub issue when nobody is at the terminal?",
+      "slides": ["how-pi-works"]
+    },
+    {
+      "id": "product",
+      "arc": "Use two matching labels to motivate an issue investigation. Trace the compiled job into Pi, then follow a tool result into the next request and the host's event stream.",
+      "slides": ["two-matches", "before-the-call", "who-edits", "the-return-arrow"]
+    },
+    {
+      "id": "control",
+      "arc": "Match Pi tool events by toolCallId in gh-aw's Unified Agent Session (UAS). Separate audit evidence from resumable history and GitHub write authority.",
+      "slides": ["steer-the-run", "which-history", "whose-permissions"]
+    },
+    {
+      "id": "extensibility",
+      "arc": "Map Pi hooks, tools and skills to the managed workflow. Compare model routing with MCP and the built-in CLI with gh-aw's SDK and RPC drivers.",
+      "slides": ["extension-lifecycle", "custom-tools", "skills-and-packages", "providers-and-mcp", "embed-and-rpc"]
+    },
+    {
+      "id": "finale",
+      "solo": true,
+      "arc": "Return to the issue: compare safe_output.request with safe_output.execution to tell a staged explanation from a posted comment. Neither requires changing the file.",
+      "slides": ["what-changed"]
+    }
+  ]
+}

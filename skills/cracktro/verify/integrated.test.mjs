@@ -155,9 +155,106 @@ test("integrated CLI requires a full SHA, explicit scope, preview, and context",
     "--context", "/tmp/context.json",
   ]);
   assert.deepEqual(parsed.ids, ["slide-a", "slide-b"]);
+  assert.throws(() => parseCLI(["--sha", SHA, "--all", "--serve", "--context", "x", "--browser", "other"]), /--browser/);
   assert.throws(() => parseCLI(["--sha", "abc", "--all", "--serve", "--context", "context.json"]), /full 40-/);
   assert.throws(() => parseCLI(["--sha", SHA, "--all", "--ids", "slide-a", "--serve", "--context", "x"]), /exactly one/);
   assert.throws(() => parseCLI(["--sha", SHA, "--all", "--serve", "--url", "https://example.test", "--context", "x"]), /exactly one/);
+});
+
+test("integrated MCP handoff binds captures, browser build and driver to the revision", async t => {
+  const f = await fixture(t);
+  await writeFile(join(f.root, "deck/index.html"), "<html><head></head><body></body></html>");
+  const options = parseCLI(["--root", f.root, "--sha", SHA, "--serve", "--ids", "slide-a",
+    "--context", f.contextFile, "--out", f.outDir, "--browser", "mcp"]);
+  delete f.deps.captureEvidence;
+  const { promise: handoff, resolve } = Promise.withResolvers();
+  f.deps.notify = resolve;
+  const run = runIntegratedVerification(options, f.deps);
+  const target = await Promise.race([handoff, run.then(report => { throw new Error(JSON.stringify(report.firstFailure)); })]);
+  const url = new URL(target.split(" ").at(-1));
+  assert.equal(url.searchParams.get("motion"), "1");
+  const html = await (await fetch(url)).text();
+  const token = /token=([a-f0-9]{64})/.exec(html)[1];
+  const post = async (name, body) => {
+    const response = await fetch(`${url.origin}/.well-known/cracktro/mcp-rank/${token}/${name}`, {
+      method: "POST", body, headers: { origin: url.origin, "X-Rank-Browser": "150.0.1.2" },
+    });
+    assert.equal(response.status, 200);
+  };
+  await post("records.json", JSON.stringify([{ id: "slide-a", index: 0, final: "steps", motion: { reduced: false },
+    stepMotion: { changed: 0, moving: 0 }, text: { first: "first", last: "last" } }]));
+  await post("slide-a.jpg", "data:image/jpeg;base64,/9j/2Q==");
+  await post("capture-result.json", JSON.stringify({ saved: ["slide-a"], indeterminate: [] }));
+  const report = await run;
+  assert.equal(report.status, "complete", report.firstFailure?.message);
+  assert.equal(report.rendering.browserVersion, "150.0.1.2");
+  assert.equal(report.rendering.driver, "mcp");
+  assert.deepEqual(report.coverage.captured, ["slide-a"]);
+  const extension = await runIntegratedVerification({ ...options, driver: "chrome", extend: true, ids: ["slide-b"] }, f.deps);
+  assert.match(extension.firstFailure.message, /settings differ/);
+});
+
+async function workspaceFixture(t) {
+  const f = await fixture(t);
+  const member = join(f.root, "talks", "one");
+  await mkdir(join(member, "public"), { recursive: true });
+  await mkdir(join(f.root, "shared"));
+  await rm(join(f.root, ".github/cracktro.md"));
+  await writeFile(join(f.root, "cracktro.workspace.json"), JSON.stringify({
+    roots: ["talks"], shared: "shared", resources: ["theme.css"], release: "v1.2.3",
+  }));
+  const theme = join(f.root, "shared/theme.css");
+  await writeFile(theme, "body { color: black; }");
+  await writeFile(join(member, "Cracktro.md"), "# One\n");
+  await writeFile(join(member, "public/deck.js"), "// Test deck\n");
+  await writeFile(join(member, "slides.md"), "# Test\n");
+  f.options.root = member;
+  delete f.deps.loadLayout;
+  f.deps.gitRoot = () => f.root;
+  return { ...f, member, theme };
+}
+
+test("workspace verification blocks tutorial members before reading checkout slides", async t => {
+  const f = await workspaceFixture(t);
+  await writeFile(join(f.member, "Cracktro.md"), "---\nstarter: tutorial\n---\n");
+  f.deps.loadSlides = () => { throw new Error("Unexpected checkout slide read"); };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "blocked");
+  assert.match(report.firstFailure.message, /starter: tutorial/);
+  assert.equal(report.checks[0].status, "blocked");
+  assert.equal(report.browser.status, "blocked");
+});
+
+test("workspace verification binds the member, shared resources and workspace manifest to the revision", async t => {
+  const f = await workspaceFixture(t);
+  const inputs = new Set();
+  f.deps.verifyRevisionInput = (_, { repoPath }) => inputs.add(repoPath);
+  const capture = f.deps.captureEvidence;
+  f.deps.captureEvidence = async options => {
+    const evidence = await capture(options);
+    await writeFile(f.theme, "body { color: purple; }");
+    return evidence;
+  };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.deepEqual(inputs, new Set(["cracktro.workspace.json", "shared/theme.css",
+    "talks/one/Cracktro.md", "talks/one/slides.md", "talks/one/public/deck.js"]));
+  assert.equal(report.status, "blocked");
+  assert.match(report.firstFailure.message, /inputs changed during verification/);
+});
+
+test("workspace extension rejects changed installed compiler or nested starter files", async t => {
+  const f = await workspaceFixture(t);
+  const first = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(first.status, "complete", first.firstFailure?.message);
+  for (const source of [new URL("../build/index.js", import.meta.url), join(import.meta.dirname, "../starter/minimal/deck.js")]) {
+    f.deps.fs = {
+      ...await import("node:fs/promises"),
+      readFile: (path, ...args) => String(path) === String(source) ? Buffer.from("changed") : readFile(path, ...args),
+    };
+    const report = await runIntegratedVerification({ ...f.options, ids: ["slide-b"], extend: true }, f.deps);
+    assert.equal(report.status, "blocked", String(source));
+    assert.match(report.firstFailure.message, /inputs or render settings differ/);
+  }
 });
 
 test("check context rejects inline code and data URLs", async t => {
@@ -314,6 +411,56 @@ test("required check failures are retained with exit codes while the runner gath
   assert.match(report.firstFailure.message, /host-ci/);
 });
 
+test("a single-slide merge must deliver its assigned activity before full-deck liveness", async t => {
+  for (const [required, evidence, expected, visualization] of [
+    ["animation", { animated: true }, "failed", { animation: ["none"] }],
+    ["animation", { animated: true, stepMotion: { changed: 1, moving: 0 } }, "failed"],
+    ["animation", { stepMotion: { changed: 1, moving: 1 } }, "complete"],
+    ["simulation", { animated: true, simulation: false }, "failed", { techniques: ["custom:live-simulation"] }],
+    ["simulation", { simulation: true }, "complete"],
+  ]) {
+    const f = await fixture(t);
+    const context = JSON.parse(await readFile(f.contextFile, "utf8"));
+    context.requiredActivity = { "slide-b": required };
+    await writeFile(f.contextFile, JSON.stringify(context));
+    if (visualization) f.slides[1].visualization = visualization;
+    delete f.deps.signals;
+    delete f.deps.liveness;
+    const capture = f.deps.captureEvidence;
+    f.deps.captureEvidence = async input => {
+      const result = await capture(input);
+      Object.assign(result.records[0], { words: { last: 5 }, marks: { list: 0 }, numbers: [] }, evidence);
+      return result;
+    };
+    const report = await runIntegratedVerification({ ...f.options, ids: ["slide-b"] }, f.deps);
+    assert.equal(report.status, expected, report.firstFailure?.message ?? required);
+    assert.deepEqual(report.activity, [{ id: "slide-b", required, status: expected === "failed" ? "failed" : "passed" }]);
+    assert.equal(report.liveness.status, "incomplete");
+    if (expected === "failed") assert.match(report.firstFailure.message, new RegExp(`slide-b.*${required}`));
+  }
+});
+
+test("invalid activity assignments block before capture; other slides wait for their own extraction", async t => {
+  const f = await fixture(t);
+  const context = JSON.parse(await readFile(f.contextFile, "utf8"));
+  f.slides.push({ id: "locked", frozen: true });
+  for (const requiredActivity of [null, [], { "slide-a": "motion" }, { renamed: "animation" }, { locked: "simulation" }]) {
+    await writeFile(f.contextFile, JSON.stringify({ ...context, requiredActivity }));
+    const report = await runIntegratedVerification(f.options, f.deps);
+    assert.equal(report.status, "blocked");
+    assert.match(report.firstFailure.message, /requiredActivity/);
+    assert.deepEqual(report.coverage.captured, []);
+  }
+  context.requiredActivity = { "slide-b": "simulation" };
+  await writeFile(f.contextFile, JSON.stringify(context));
+  const first = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(first.status, "complete");
+  assert.deepEqual(first.activity, []);
+  const extension = await runIntegratedVerification({ ...f.options, ids: ["slide-b"], extend: true }, f.deps);
+  assert.equal(extension.status, "failed");
+  assert.match(extension.firstFailure.message, /slide-b.*simulation/);
+});
+
 test("same-revision extension adds only uncovered slides and rejects changed settings", async t => {
   const f = await fixture(t);
   const first = await runIntegratedVerification(f.options, f.deps);
@@ -373,12 +520,16 @@ test("reviewer input does not expose a fingerprint for an unresolved record", as
 
 test("installed verifier sources are bound to extensions and rechecked after capture", async t => {
   const f = await fixture(t);
-  let fingerprint = "installed-sources-v1";
-  f.deps.verificationSourcesFingerprint = async () => fingerprint;
   const first = await runIntegratedVerification(f.options, f.deps);
   assert.equal(first.status, "complete");
 
-  fingerprint = "installed-sources-v2";
+  const serializer = new URL("../build/data.js", import.meta.url);
+  f.deps.fs = {
+    ...await import("node:fs/promises"),
+    readFile: async (path, ...args) => path.href === serializer.href
+      ? Buffer.from("changed metadata serializer")
+      : readFile(path, ...args),
+  };
   const extension = await runIntegratedVerification({
     ...f.options,
     ids: null,

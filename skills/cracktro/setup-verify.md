@@ -1,8 +1,15 @@
 ---
-keywords: browser verification, Playwright, Chromium, browser prerequisites, screenshots, preflight, CHROME_PATH, npm ci
+keywords: browser verification, Playwright, Playwright MCP, playwright-cli, Chromium, browser prerequisites, screenshots, preflight, CHROME_PATH, npm ci
 ---
 
 # Setup: host browser verification
+
+**Story Rank in the GitHub sandbox uses Playwright MCP only.** Skip local
+Playwright preflight and installation for Rank. Start the Rank or integrated
+verification command, then open its printed URL using MCP. See
+[Rank browser selection](story-rank-procedure.md#1-extract) for the handoff and
+local alternatives (`playwright`, `playwright-cli`, `chrome`). These drivers
+do not replace unrelated browser checks.
 
 ## Host browser smoke test
 
@@ -72,8 +79,11 @@ consumed-step frames ([settled state](mechanics-automation.md#settled-state-and-
   access may use the locked skill-only setup below.
 
   Then verify the actual launch again. Do not install arbitrary packages or run setup after a successful
-  preflight. If the host denies package access or browser download, preserve the exact blocker and use
-  static/source checks only; report Playwright-dependent captures and browser checks as blocked.
+  preflight. If the host denies package access or browser download, preserve the exact blocker.
+  A separately available Playwright MCP browser can still run Rank and integrated
+  verification; it does not supply the Node Playwright package or replace `shoot.mjs`,
+  overflow or axe.
+  Report those unavailable checks as blocked.
 
 - `--theme light|dark`: set before navigation. Theme-dependent slides: capture both.
 - Require Chromium and existing `playwright`, `@playwright/test` or `playwright-core`

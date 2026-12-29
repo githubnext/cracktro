@@ -6,8 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { summarizeRanks } from "../build/rank.js";
 import { paperInputFingerprint } from "../paper/finish.mjs";
 import { appendGenerationEvent, generationLogPath, rankVerdict } from "./generation-log.mjs";
+import { liveness } from "./rank.mjs";
 
 function fixture(t) {
   const deck = mkdtempSync(join(tmpdir(), "cracktro-generation-"));
@@ -97,6 +99,34 @@ test("a higher total does not hide an unchanged qualitative failure", t => {
   record(2, "started", { approach: "concept-reset" });
   record(2, "passed", { score: 91, criteria: [] });
   assert.throws(() => record(3, "started", { approach: "concept-reset" }), /without retrying a stopped run/);
+});
+
+test("Rank journal distinguishes permitted stills and below-target scores from blocking misses", () => {
+  const rows = [90, 78, 85, 85, 90].map((total, i) => ({
+    id: `s${i}`, total, kind: "slide", animated: i !== 1 && i !== 2,
+  }));
+  const verdict = ids => rankVerdict({
+    run: randomUUID(), round: 0, slides: rows, ranked: rows, ids,
+    summary: { ...summarizeRanks(rows), missing: [], liveness: liveness(rows, rows) },
+  });
+  const accepted = verdict();
+  assert.equal(accepted.status, "passed");
+  assert.ok(accepted.rank.slides.every(item => !item.criteria.length));
+
+  rows[3].total = 84;
+  const belowShare = verdict();
+  assert.equal(belowShare.status, "incomplete");
+  assert.deepEqual(belowShare.rank.slides[1].criteria, ["target"]);
+  rows[3].total = 85;
+  rows[3].animated = false;
+  const quiet = verdict();
+  assert.equal(quiet.status, "incomplete");
+  assert.deepEqual(quiet.rank.slides[1].criteria, ["liveness"]);
+
+  rows[3].animated = true;
+  rows[4].total = 89;
+  assert.deepEqual(verdict().rank.slides[4].criteria, ["finale"]);
+  assert.equal(verdict(["s0"]).status, "incomplete", "attempted IDs cannot hide a failing finale");
 });
 
 test("Rank verdicts are derived from rank.mjs summary output and the slide order", t => {

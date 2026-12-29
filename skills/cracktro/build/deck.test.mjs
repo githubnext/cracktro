@@ -87,6 +87,21 @@ test("direct slide/module ids take precedence over nested DOM/data ids and group
   assert.deepEqual(parsed.groups, { opening: "intro", ending: "finale", result: "core" });
 });
 
+test("slide placements distinguish unknown groups from absent and literal groups", () => {
+  const { groups } = parseDeckMetadata(`
+    out.push({ id: "dynamic", group: selected });
+    CracktroDeck.slide({ id: "short", build: () => ({ el, group }) });
+    CracktroDeck.slide({ id: "sim", build() {
+      return window.CracktroSim.attach({ group: "core", el: make(h, group, title) }, options);
+    } });
+    const other = { id: "panel" };
+  `);
+  assert.equal(typeof groups.dynamic, "symbol");
+  assert.equal(typeof groups.short, "symbol");
+  assert.equal(groups.sim, "core");
+  assert.equal(groups.panel, undefined);
+});
+
 test("preview routes require a final literal placement on the returned slide", t => {
   const dir = mkdtempSync(join(tmpdir(), "preview-routes-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

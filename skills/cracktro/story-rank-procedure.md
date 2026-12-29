@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, runtime integration, agent reviewer handle, stored ranks, generation report, rank verdict, heading mismatch, --verify-current, split slide files
+keywords: story rank procedure, rank.mjs, Playwright MCP, playwright-cli, fingerprints, stored ranks, generation report, heading mismatch, --verify-current, band headers
 ---
 
 # Story rank: procedure
@@ -12,6 +12,7 @@ Apply [Rank rubric, flags and shared rules](story-rank.md#rubric-03-each).
 |---|---|
 | `rank-extract.js` | Page-side extractor and capturer (`window.CracktroRank`; tests `rank-extract.test.mjs`). Needs a runtime with `controller.capture()` and `controller.motionState()`; otherwise it stops and asks for an update (`update.md`) |
 | `receive.mjs` | Loopback receiver that saves what the page POSTs |
+| `mcp-rank.mjs` | Temporary loopback bridge for a Playwright MCP browser; saves extracts and final captures |
 | `rank.mjs` | `extract`, `signals`, `locate`, `total`, `score`, `rank`, `store` CLI (tests `rank.test.mjs`) |
 | `rank.mjs image --review FILE` | [Grade a rendered image review](image-quality.md), independently of the slide total |
 | `rank.mjs adventure --review FILE`, `timeline.mjs FILE` | [Role fitness, band gaps, journey review and pacing](adventure-profile.md); private, not cached slide totals |
@@ -42,6 +43,13 @@ Store scores in agent-only `slides.md` → `#### Rank`. Never publish.
   `out.push({ … });` declaring literal `id:`. Fallback: method source, then runtime-helper kicker
   (`aw.concept`). Duplicate ID or no unique block (`deck block not found`) → never cache.
   `locate` reports file, ID and expected registration on failure.
+- Runtime-generated headers use the literal `bands` tuple or object with an explicit
+  unique header ID and its ordered slide agenda. Each header also tracks the miniature
+  map and part numbering: row order, labels (kicker, title or solo label), header markers
+  and main-line slide counts. Another band's question or subtitle affects only its own
+  header. Dynamic or ambiguous specs cannot be cached. Use literal slide `group` values:
+  a variable or shorthand `group` leaves every header's map unresolved.
+  Use rendered `signals` records to score these headers; no slide module is required.
 - `signals` → `cached` only for resolved block, matching fingerprint, `rubric` = `build/rank.js`
   `RUBRIC` and `still-switch` `encoding` ≤1. Prints pending IDs. `rank` reuses cached scores
   omitted from `scores.json`. Write via `store` or `score --store` only, never by hand.
@@ -166,6 +174,9 @@ Rank events:
 - Verdict: baseline known candidates or every reviewed-round attempt with `score`, blocking
   `criteria` (`[]` if none): `floor`, `target`, `boringness`, `finale`, `requested-minimum`,
   `liveness`, `missing`, `stale`. Omit unknown measurements. Missing evidence → `blocked`.
+  `belowTarget` and `longestQuiet` are diagnostic lists, not automatic failures.
+  They flag slides only when the corresponding distribution or liveness gate fails.
+  `--ids` limits the recorded attempts, not the deck-wide gates or finale check.
 - Derive verdicts from `rank --summary` output (stdout line) and its `--json` rows instead of
   hand-mapping. Positions follow the canonical slide list; add `requested-minimum` yourself
   (edit a `--dry-run` event, then pipe it in):
@@ -201,11 +212,34 @@ Record audited SHA, not journal-only commit. Journal leaves paper fingerprint un
 
 ### 1. Extract
 
-Extract first and final states. Headless: served URL + installed Playwright/browser;
-no installs, captures or judgment. Forces `?motion=1`, emulates `prefers-reduced-motion: no-preference`:
+**GitHub sandbox: use Playwright MCP only.** The Rank CLI and integrated verifier
+select `mcp` when `ADC_SANDBOX_ID` is set or `PLAYWRIGHT_MCP_SANDBOX=true`.
+Pass `--browser mcp` explicitly on other MCP-only hosts. Don't install or launch
+local browsers as a sandbox fallback.
+
+`rank.mjs extract`, `signals` and `liveness` with `--url`, and
+`verify/integrated.mjs --serve`, accept the same `--browser` option:
+
+| Driver | Requirements |
+|---|---|
+| `mcp` | Run the command attached in the background. In a dedicated Playwright MCP tab, resize to 1280×720 **before** navigating to the loopback URL printed on stderr. Keep the tab active until exit. Check browser errors and close only that tab. |
+| `playwright-cli` | Local `@playwright/cli` or `playwright-cli` on PATH. Rank opens and closes a private named session. |
+| `chrome` | Installed Chrome or Chromium, optionally `CHROME_PATH`. Rank uses a temporary profile and a private debugging pipe; no Playwright package needed. |
+| `playwright` | Local default: Playwright Node API with Chromium (see [setup](setup-verify.md#optional-screenshot-verification)). |
+
+The first three use a reviewed loopback HTTP preview and external engine files.
+Give the bridge the final preview URL, including any trailing slash. It forwards
+only local paths and queries to that fixed preview host and port, never redirects.
+Use a light color scheme, device scale 1 and full motion. Never expose the bridge
+URL, paste script text into a driver or substitute screenshots for records.
+MCP is an agent handoff, not a shell invocation: if it cannot reach loopback,
+report the blocker. No driver switches on failure. Use the command exit code and
+keep stdout for results. Browser choice doesn't apply to `--extract` or scoring.
+
+Extract first and final states with `?motion=1`. For example:
 
 ```bash
-node <skill-dir>/story/rank.mjs signals --url "$DECK_URL" --out "$TMPDIR/rank/records.json"
+node <skill-dir>/story/rank.mjs signals --browser mcp --url "$DECK_URL" --out "$TMPDIR/rank/records.json"
 ```
 
 Captures and scoring → browser. Run from repo root with layout serve root:
@@ -218,6 +252,28 @@ Create the output directory first. This captures the full deck at full motion
 and writes raw records for `signals`, `liveness` and `paper/finish.mjs`.
 Reuse the same extract for checks of the same revision. `signals --url`
 writes enriched review records, not raw extract records.
+
+For standalone MCP diagnostics with final JPEGs as well as a raw extract,
+start a private preview and use a new, empty directory outside the worktree:
+
+```bash
+node <skill-dir>/story/mcp-rank.mjs --url "$DECK_URL" --slides "$SLIDES" --out "$TMPDIR/rank-mcp"
+```
+
+In the MCP browser, use a dedicated tab, set the viewport to 1280×720 and
+navigate to the printed loopback URL. Wait for the command to finish and inspect
+the MCP browser's console and page errors; any errors block the evidence. The
+bridge forces `?motion=1`, loads the reviewed extractor and runner as external
+files, and saves raw `records.json` and one final JPEG per slide. It rejects
+reduced motion, heading mismatches and missing or indeterminate captures. A
+heading mismatch exits nonzero after saving the raw extract and captures; only
+the score-free liveness check can use that extract until the mismatch is fixed.
+Use `records.json` as `--extract` in the commands below, with a different
+`--out` for enriched signals. Stop the private preview afterward.
+
+The standalone bridge does not verify a revision. For review evidence run
+[`verify/integrated.mjs --serve --browser mcp`](child-sessions-review.md#integrated-revision-verification)
+instead. Neither path replaces independent rendered review.
 
 For manual browser capture instead:
 

@@ -1,5 +1,5 @@
 ---
-keywords: workspaces, workspace.mjs, Cracktro.md, shared runtime, gallery routes, GitHub Pages, migration, upgrade, Brand Grid, ESM script
+keywords: workspaces, workspace.mjs, Cracktro.md, shared runtime, gallery routes, GitHub Pages, local-only, migration, upgrade, Brand Grid
 ---
 
 # One repository, independent presentations
@@ -114,6 +114,9 @@ Gallery title falls back to `social-title`, the first H1, then
 directory name. Description falls back to `social-description`, then the
 presentation's JSON-LD description; thumbnail to
 `og.png`. `gallery: off` hides the card, **not** the public page.
+For a local-only member, set `pages: off` in its layout (default `on`).
+`build` and `thumbnails` omit its page, assets and gallery card. It remains
+available to `list`, `validate` and `preview`. Omitting `url` does not opt out.
 Set `gallery.github` to a repository URL to add an accessible GitHub logo
 button in the landing-page header.
 

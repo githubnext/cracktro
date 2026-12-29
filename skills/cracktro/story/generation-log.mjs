@@ -133,6 +133,8 @@ export function rankVerdict({ run, round, revision, summary, ranked, slides, ids
   const order = slides.map(slide => slide.id);
   const finale = slides.filter(slide => !isDefinition(slide)).at(-1)?.id;
   const rows = new Map(ranked.filter(row => !row.frozen).map(row => [row.id, row]));
+  const finaleMiss = rows.get(finale)?.total < 90;
+  const quiet = summary.liveness?.pass === false ? summary.liveness.longestQuiet : [];
   const attempted = ids?.length ? ids : [...rows.keys()];
   const has = (list, id) => (list ?? []).some(item => (item?.id ?? item) === id);
   const items = attempted.map(id => {
@@ -144,15 +146,15 @@ export function rankVerdict({ run, round, revision, summary, ranked, slides, ids
     if (!row || has(summary.missing, id)) return { ...base, criteria: ["missing"] };
     const criteria = [
       has(summary.below, id) && "floor",
-      has(summary.belowTarget, id) && "target",
+      !summary.distributionPass && has(summary.belowTarget, id) && "target",
       has(summary.boringnessFailures, id) && "boringness",
-      id === finale && row.total < 90 && "finale",
-      (has(summary.liveness?.chartFailures, id) || has(summary.liveness?.longestQuiet, id)) && "liveness",
+      id === finale && finaleMiss && "finale",
+      (has(summary.liveness?.chartFailures, id) || has(quiet, id)) && "liveness",
     ].filter(Boolean);
     return { ...base, score: row.total, criteria };
   });
   const gaps = items.some(item => item.criteria.includes("missing"));
-  const pass = !gaps && !summary.below?.length && summary.distributionPass && !summary.boringnessFailures?.length &&
+  const pass = !gaps && !finaleMiss && !summary.below?.length && summary.distributionPass && !summary.boringnessFailures?.length &&
     !summary.missing?.length && summary.liveness?.pass === true && items.every(item => !item.criteria.length);
   const rank = Object.fromEntries(["min", "median", "ranked", "targetCount", "targetRequired"]
     .filter(key => Number.isFinite(summary[key])).map(key => [key, summary[key]]));

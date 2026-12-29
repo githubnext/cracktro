@@ -6222,6 +6222,8 @@
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; } }
   /* animations off (Q): on top of the reduced-motion rules, staggered entrances and transitions finish at once */
   html.motion-off *, html.motion-off *::before, html.motion-off *::after { animation-delay: 0s !important; transition-duration: .001s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+  /* fitTiles reads each new font size and row position synchronously, even before the first visit. */
+  html.motion-off .bh * { transition-duration: 0s !important; }
   /* agentic workflow flows (CracktroDeck.aw): lanes, wires, pills, task nodes and output boxes; a lit node or box has .on and --c */
   .fm-lane { fill: #ffffff0d; }
   .fm-lane-t { fill: #9198a1; font: 600 20px var(--mono); letter-spacing: .2em; text-anchor: middle; }
@@ -8419,7 +8421,7 @@
               ),
               h(
                 "h2",
-                { "data-cr-preview": "title" },
+                { "data-cr-preview": "title", "aria-label": title },
                 title.split(/\s+/).flatMap((w, i) => (i ? [" ", letters(w, "l-grad")] : [letters(w, "l-grad")]))
               ),
               sub ? h("p", { class: "bh-sub" }, sub) : null,

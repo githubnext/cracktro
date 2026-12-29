@@ -74,6 +74,27 @@ test("consumer workspaces cannot publish using the engine checkout instead of a 
   await assert.rejects(invoke(null, "build", "--source"), /requires v1.2.3/);
 });
 
+test("pages: off removes a cached member from Pages but keeps its local preview", async t => {
+  const { path, write, run, site } = consumer(t);
+  write(WORKSPACE, JSON.stringify({ release: "v1.2.3" }));
+  write("draft/Cracktro.md", "# Draft");
+  await run("build");
+  assert.match(site("index.html"), /href="\.\/draft\/"/);
+  write("draft/Cracktro.md", "---\npages: off\n---\n# Draft");
+  await run("build");
+  assert.doesNotMatch(site("index.html"), /Draft/);
+  assert.ok(!existsSync(path(".cracktro-output/site/draft")));
+  await run("build", "--thumbnails");
+  await run("thumbnails", "--check");
+  const preview = await run("preview", "draft", "--port", "0");
+  try {
+    assert.equal(new URL(preview.url).pathname, "/draft/");
+    assert.match(await (await fetch(preview.url)).text(), /Draft/);
+  } finally {
+    await new Promise(resolve => preview.server.close(resolve));
+  }
+});
+
 test("@browser spatial thumbnails publish matching PNGs and survive incremental builds only when requested", async t => {
   const { preflightBrowser } = await import("./verify/preflight.mjs");
   const browser = await preflightBrowser();
@@ -197,6 +218,25 @@ test("a root talk keeps its URL, nested gallery and single custom publisher acro
   assert.equal(read(".github/workflows/pages.yml"), publisher);
   write(".github/workflows/cracktro-pages.yml", "# Managed by Cracktro workspace.mjs\n" + publisher);
   await assert.rejects(invoke("v2.0.0", "init"), /Existing Pages publisher/);
+});
+
+test("a fresh verification preview does not read or replace cached workspace output", async t => {
+  const { root, write, read } = consumer(t);
+  write(WORKSPACE, JSON.stringify({ release: "v1.2.3" }));
+  write("one/Cracktro.md", "---\npage: talks/first\n---\n# One");
+  write(".cracktro-output/manifest.json", "incomplete cached manifest");
+  const preview = await workspace(["preview", "one", "--root", root, "--port", "0"],
+    { tag: "v1.2.3" }, { freshPreview: true });
+  try {
+    assert.equal(new URL(preview.url).pathname, "/talks/first/");
+    assert.match(await (await fetch(preview.url)).text(), /\.\.\/\.\.\/runtime\/runtime\.js/);
+    const runtime = await fetch(new URL("/runtime/runtime.js", preview.url));
+    assert.equal(runtimeRelease(await runtime.text()).tag, "v1.2.3");
+  } finally {
+    await new Promise(resolve => preview.server.close(resolve));
+  }
+  assert.equal(read(".cracktro-output/manifest.json"), "incomplete cached manifest");
+  assert.ok(!readdirSync(root).some(name => name.startsWith(".cracktro-stage-")));
 });
 
 test("the three-talk example previews one or all with the same shared skin, kit and extension", async t => {

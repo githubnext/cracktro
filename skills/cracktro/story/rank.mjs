@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
 // Cracktro story rank: turns extracted slide records into review signals, validates judged rubric scores, ranks
-//   node rank.mjs extract --url URL [--out extract.json] [--timeout MS]
+//   node rank.mjs extract --url URL [--out extract.json] [--timeout MS] [--browser playwright|playwright-cli|mcp|chrome]
 // slides by storytelling quality and stores the ranks in the slides file. Usage and rubric: ../story-rank.md.
 //   node rank.mjs signals --extract extract.json [--out records.json] [--fresh] [--slides FILE] [--deck DIR|FILE]
 //   node rank.mjs signals --url <deck> [--out records.json] [--fresh] [--slides FILE] [--deck DIR|FILE]
@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, join, relative, resolve } from "node:path";
+import { parseDeckMetadata } from "../build/deck.js";
 import { checkImages } from "../build/images.js";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
@@ -28,25 +29,19 @@ import { profile } from "./profile.mjs";
 import { gradeImage, imageErrors } from "./image-quality.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
 import { COMPUTED_TECHNIQUES, DYNAMICS_TECHNIQUES, isDefinition } from "../build/visualization.js";
+import { captureRank, rankBrowser } from "./rank-browser.mjs";
+import { rankingURL, extractErrors } from "./rank-input.mjs";
 
-export { CRITERIA, RUBRIC, total };
+export { CRITERIA, RUBRIC, total, rankingURL, extractErrors };
 
-export function rankingURL(value) {
-  const url = new URL(value);
-  if (!["http:", "https:", "file:"].includes(url.protocol)) throw new Error("Deck URL must use http:, https: or file:.");
-  const modes = new Set(["kiosk", "sound", "cc", "voice", "embed", "presenter", "motion"]);
-  for (const key of modes) url.searchParams.delete(key);
-  url.searchParams.set("motion", "1");
-  url.hash = url.hash.slice(1).split("&").filter((part, i) => {
-    if (i === 0 && !part.includes("=")) return true;
-    try { return !modes.has(decodeURIComponent(part.split("=")[0])); } catch { return true; }
-  }).join("&");
-  return url.href;
-}
-
-export async function extractURL({ url, ids = [], timeout = 10000, chromium, browser, checkHooks = false }) {
+export async function extractURL({ url, ids = [], timeout = 10000, chromium, browser, checkHooks = false, driver, notify }) {
   const target = rankingURL(url);
   if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
+  driver = rankBrowser(driver ?? (browser || chromium ? "playwright" : undefined));
+  if (driver !== "playwright") {
+    const evidence = await captureRank(driver, { url: target, ids, timeout, checkHooks }, notify);
+    return evidence.records;
+  }
   const { checkStepHooks, loadPlaywright, launchBrowser } = await import("../verify/shoot.mjs");
   const ownBrowser = !browser;
   if (ownBrowser) {
@@ -68,12 +63,12 @@ export async function extractURL({ url, ids = [], timeout = 10000, chromium, bro
       if (errors.length) throw new Error(`Deck did not initialize. Browser errors:\n${errors.join("\n")}`, { cause: error });
       throw error;
     }
-    if (checkHooks) await checkStepHooks(page, ids);
     await page.addScriptTag({ type: "module", path: fileURLToPath(new URL("./rank-extract.js", import.meta.url)) });
     const only = ids.length ? [...new Set(ids)] : null;
     const records = only
       ? await page.evaluate(only => window.CracktroRank.extract({ only }), only)
       : await page.evaluate(() => window.CracktroRank.extract());
+    if (checkHooks) await checkStepHooks(page, ids);
     if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
     return records;
   } finally {
@@ -112,7 +107,7 @@ export function stillSwitch(r) {
   return !!m && !r.motion?.reduced && !r.simulation && m.changed > 0 && m.moving === 0;
 }
 
-function activity(r, visual = r.visualization) {
+export function activity(r, visual = r.visualization) {
   const simulation = !!r.simulation || (!r.images?.length && (!!visual?.techniques?.includes("custom:live-simulation") ||
     !!visual?.animation?.includes("custom:live-simulation")));
   // a still switch earns no motion credit, whatever its entrance or hooks did; a step that moves geometry for at least
@@ -208,26 +203,6 @@ export function flags(r, slide, kind = r.header ? "header" : "slide") {
   // the runtime could not confirm the final frame (a tick() without still()): its text and image may be mid-animation
   if (r.final === "indeterminate") f.push("unverified-final");
   return f;
-}
-
-// Motion checks also apply to liveness. Review inputs additionally need the same
-// heading that --verify-current will use to recompute the fingerprint.
-export function extractErrors(extract, slides) {
-  const ids = list => (list.length > 8 ? `${list.slice(0, 8).join(", ")} and ${list.length - 8} more` : list.join(", "));
-  const old = extract.filter(r => !r.motion || !r.final || (!r.motion.reduced && r.stepMotion === undefined)).map(r => r.id);
-  const reduced = extract.filter(r => r.motion?.reduced || r.motion?.accessibility).map(r => r.id);
-  const errors = [];
-  if (old.length) errors.push(`records without motion, step-motion or final-frame state (${ids(old)}): re-extract with the current story/rank-extract.js on an updated runtime`);
-  if (reduced.length) errors.push(`records taken under reduced motion or for an accessibility review (${ids(reduced)}): an accessibility review is not a ranking input; re-extract with ?motion=1 and the system reduced-motion setting off`);
-  if (slides) {
-    const headings = new Map(slides.map(slide => [slide.id, slide.heading]));
-    for (const { id, heading } of extract) {
-      const expected = headings.get(id);
-      if (expected !== undefined && heading !== expected)
-        errors.push(`${id}: rendered heading ${JSON.stringify(heading)} does not match Markdown heading ${JSON.stringify(expected)}; align them, run scaffold.mjs --reading to refresh captions, then re-extract`);
-    }
-  }
-  return errors;
 }
 
 // Slide blocks of the deck source: statically parsed CracktroDeck.slide registrations, outermost `{` ... `}` sections
@@ -373,12 +348,72 @@ export function fingerprint(record, code, assets = []) {
   return createHash("sha256").update(JSON.stringify(seen)).digest("hex").slice(0, 12);
 }
 
+// Runtime headers have no slide registration. The map follows first appearance,
+// not the order of the bands declaration, and counts only main-line slides.
+function headerMap({ bands, solo, last, groups, links }, slides) {
+  if (typeof last === "symbol") return null;
+  const rows = new Map();
+  for (const { id } of slides) {
+    if (!Object.hasOwn(groups, id)) continue;
+    const group = groups[id];
+    if (typeof group !== "string" || typeof links[id].under === "symbol") return null;
+    if (!rows.has(group)) {
+      const spec = Object.hasOwn(bands, group) ? bands[group] : undefined;
+      const title = Array.isArray(spec) ? spec[0] : spec?.title;
+      const kicker = spec?.kicker;
+      if (kicker !== undefined && typeof kicker !== "string") return null;
+      if (!spec && typeof solo !== "object") return null;
+      const label = spec ? kicker?.trim() || title : solo[group] || group;
+      if (typeof label !== "string") return null;
+      rows.set(group, { label: spec ? label.trim() : label, header: !!spec, count: 0 });
+    }
+    if (!links[id].under) rows.get(group).count++;
+  }
+  if (rows.has(last)) {
+    const row = rows.get(last);
+    rows.delete(last);
+    rows.set(last, row);
+  }
+  return rows;
+}
+
+function recordSource(deck, slides, blocks) {
+  let metadata, rows;
+  return record => {
+    const { id, band } = record;
+    if (record.kind !== "header") return sourceOf(blocks, record.source, id);
+    if (!metadata) {
+      metadata = parseDeckMetadata(deck);
+      rows = headerMap(metadata, slides);
+    }
+    if (!rows) return null;
+    const { bands, groups, links } = metadata;
+    const matches = Object.entries(bands).filter(([, spec]) => (Array.isArray(spec) ? spec[2] : spec?.id) === id);
+    if (matches.length !== 1 || matches[0][0] !== band || blocks.some(block => idOccurrences(block, id).length)) return null;
+    const spec = matches[0][1];
+    // The static parser represents dynamic expressions as symbols. Never hash
+    // a partial spec: JSON.stringify would silently drop those properties.
+    const literal = value => typeof value === "string" ||
+      (value && typeof value === "object" && Object.values(value).every(literal));
+    if (!literal(spec)) return null;
+    const agenda = [];
+    for (const [index, slide] of slides.entries()) {
+      if (groups[slide.id] !== band) continue;
+      if (!literal(links[slide.id])) return null;
+      agenda.push([index, slide.id, links[slide.id].under ? null : slide.heading, links[slide.id]]);
+    }
+    // The active row and header markers also determine the Part n / total label.
+    const map = Array.from(rows, ([group, row]) => ({ ...row, active: group === band }));
+    return JSON.stringify({ band, spec, agenda, map });
+  };
+}
+
 export function staleRecords(records, slides, deck, assets = []) {
   const byId = new Map(slides.map(slide => [slide.id, slide]));
-  const blocks = deckBlocks(deck);
+  const source = recordSource(deck, slides, deckBlocks(deck));
   return records.filter(record => {
     const slide = byId.get(record.id);
-    const code = sourceOf(blocks, record.source ?? null, record.id);
+    const code = source(record);
     if (!slide || !code || record.unresolved) return true;
     if (!!record.frozen !== !!slide.frozen) return true;
     const current = {
@@ -416,6 +451,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
   const errors = extractErrors(filteredExtract, livenessOnly ? undefined : slides);
   if (errors.length) throw new Error(errors.join("; "));
   const blocks = deckBlocks(deck);
+  const source = recordSource(deck, slides, blocks);
   const byId = new Map(slides.map(s => [s.id, s]));
   if (requested.length) {
     const known = new Set([...byId.keys(), ...extract.map(r => r.id)]);
@@ -465,8 +501,8 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
       final: r.final,
     };
     if (review) record.review = review;
-    const code = sourceOf(blocks, r.source, r.id);
-    if ((r.source && code === null) || ambiguousId(blocks, r.id)) record.unresolved = true;
+    const code = source(record);
+    if (code === null && (r.source || r.header || ambiguousId(blocks, r.id))) record.unresolved = true;
     if (record.images?.some(id => !assets.some(a => a.id === id && a.slides.includes(record.id)))) record.unresolved = true;
     record.fingerprint = fingerprint(record, code, assets);
     // a stored Rank judged before the still-switch cap applied is not current
@@ -726,7 +762,7 @@ function locate(id, options) {
   };
 }
 
-export async function main(argv = process.argv.slice(2), log = console.log, { browser } = {}) {
+export async function main(argv = process.argv.slice(2), log = console.log, { browser, notify } = {}) {
   const [cmd, ...rest] = argv;
   if (cmd === "adventure" || cmd === "image") {
     const { values: { review } } = parseArgs({ args: rest, options: { review: { type: "string" } } });
@@ -746,8 +782,10 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
   const { values: o, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, report: { type: "boolean" }, revision: { type: "string" }, author: { type: "string" }, reviewers: { type: "string" }, liveness: { type: "string" }, "require-ranks": { type: "boolean" }, "verify-current": { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" }, metaphors: { type: "string" } },
+    options: { browser: { type: "string" }, extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, report: { type: "boolean" }, revision: { type: "string" }, author: { type: "string" }, reviewers: { type: "string" }, liveness: { type: "string" }, "require-ranks": { type: "boolean" }, "verify-current": { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" }, metaphors: { type: "string" } },
   });
+  if (o.browser !== undefined && (!o.url || !["extract", "signals", "liveness"].includes(cmd)))
+    throw new Error("--browser requires extract, signals or liveness with --url.");
   if (o.slides !== undefined && !statSync(o.slides).isFile()) {
     throw new Error(`--slides expects a slide-list Markdown file, not a directory or other non-file path: ${o.slides}`);
   }
@@ -837,7 +875,7 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
   if (positionals.length) throw new Error(`${cmd || "rank"} does not accept positional arguments`);
   if (cmd === "extract") {
     if (!o.url || o.extract) throw new Error("extract needs --url URL, not --extract FILE");
-    const extract = await extractURL({ url: o.url, timeout: Number(o.timeout), browser });
+    const extract = await extractURL({ url: o.url, timeout: Number(o.timeout), browser, driver: o.browser, notify });
     if (!extract.length) throw new Error("invalid extract: no slides captured");
     const invalid = extractErrors(extract);
     if (invalid.length) throw new Error(`invalid extract: ${invalid.join("; ")}`);
@@ -851,7 +889,9 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
     if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer");
     const ids = o.ids ? o.ids.split(",").map(s => s.trim()).filter(Boolean) : [];
     const slides = load();
-    const extract = o.extract ? read(o.extract) : await extractURL({ url: o.url, ids, timeout, browser, checkHooks: cmd === "liveness" });
+    const extract = o.extract ? read(o.extract) : await extractURL({
+      url: o.url, ids, timeout, browser, driver: o.browser, notify, checkHooks: cmd === "liveness",
+    });
     const invalid = extractErrors(ids.length ? extract.filter(r => ids.includes(r.id)) : extract, cmd === "signals" ? slides : undefined);
     if (invalid.length) {
       for (const e of invalid) log(`invalid extract: ${e}`);
@@ -967,6 +1007,7 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
   log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--require-ranks] [--verify-current] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json FILE] [--slides FILE]");
   log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS] [--metaphors FILE] [--revision SHA]");
   log("       rank.mjs extract --url URL [--out FILE] [--timeout MS]");
+  log("       With --url: [--browser playwright|playwright-cli|mcp|chrome] (GitHub sandbox: mcp; local: playwright)");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck DIR|FILE] [--extract FILE]");
   log("       rank.mjs adventure --review FILE|-");
   log("       rank.mjs image --review FILE|-");

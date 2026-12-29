@@ -1,5 +1,5 @@
 ---
-keywords: coordinator card, text only, delegation, model routing, creative handoff, verification, playtest, final handoff
+keywords: coordinator card, text only, delegation, model routing, creative handoff, live beats, verification, playtest, final handoff
 ---
 
 # Deck coordinator: text only
@@ -16,6 +16,9 @@ keywords: coordinator card, text only, delegation, model routing, creative hando
    `child-sessions-handoff.md`, `child-sessions-roles.md`, [models](child-sessions-coordinate.md#model-and-reasoning).
    Scaffold → share only [integrated preview](setup-discover.md#dedicated-user-preview).
    Up to four producers in parallel: `rank.mjs locate`, host rules, `--port 0` each.
+   Before dispatch, assign the [live beats](story-rank.md#deck-liveness) by slide ID, including
+   each substantive band's simulation or justified still. Give producers the input that changes and the
+   observable result; carry those assignments into [verification](child-sessions-review.md#integrated-revision-verification).
    Preserve frozen/structural slides. Brief [engine-first](engine-first.md); minimize after first render
    and return `layoutReview` with their SHA. No inline edits.
 3. **Review.** Batch captures for read-only `cracktro-review`. Separate visual/editorial feedback.
@@ -25,7 +28,7 @@ keywords: coordinator card, text only, delegation, model routing, creative hando
    Theme: favicon, logo sticker; social card per `thumbnailGeneration`.
    Verifier: `bibliography.mjs check`, `verify/social-card.mjs`.
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
-   (`child-sessions-review.md`): full SHA, changed IDs, host checks.
+   (`child-sessions-review.md`): full SHA, changed IDs, `requiredActivity`, host checks.
    Require evidence and fresh independent reviewer for that SHA. Only you store ranks.
    Attach each unchanged producer inventory by slide ID to the integrated score entry
    after review. Recheck changed layouts; [report runtime integration](story-rank-procedure.md#runtime-integration)
