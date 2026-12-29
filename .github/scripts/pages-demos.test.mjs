@@ -42,14 +42,20 @@ test("gallery authoring previews serve the shared runtime at the deck's script U
 test("Pages serves a distinct 1200x630 card at each published deck's advertised URL", async t => {
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-cards-"));
   t.after(() => rm(site, { recursive: true, force: true }));
-  const demoLayout = readLayout(await readFile(new URL("../../demos/the-last-chlorine/.github/cracktro.md", import.meta.url), "utf8"));
-  const demoHtml = await readFile(new URL("../../demos/the-last-chlorine/index.html", import.meta.url), "utf8");
-  assert.ok(demoHtml.includes(`<link rel="canonical" href="${demoLayout.url}">`));
-  assert.ok(demoHtml.includes(`property="og:image" content="${demoLayout["social-image"]}"`));
-  assert.ok(demoHtml.includes(`property="og:image:alt" content="${demoLayout["social-image-alt"]}"`));
-  const jsonLd = demoHtml.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
-  assert.ok(jsonLd);
-  assert.equal(JSON.parse(jsonLd[1]).url, demoLayout.url);
+  for (const [demo, layout, index] of [
+    ["the-last-chlorine", ".github/cracktro.md", "index.html"],
+    ["sarsop", "Cracktro.md", "public/index.html"],
+  ]) {
+    const root = new URL(`../../demos/${demo}/`, import.meta.url);
+    const demoLayout = readLayout(await readFile(new URL(layout, root), "utf8"));
+    const demoHtml = await readFile(new URL(index, root), "utf8");
+    assert.ok(demoHtml.includes(`<link rel="canonical" href="${demoLayout.url}">`), demo);
+    assert.ok(demoHtml.includes(`property="og:image" content="${demoLayout["social-image"]}"`), demo);
+    assert.ok(demoHtml.includes(`property="og:image:alt" content="${demoLayout["social-image-alt"]}"`), demo);
+    const jsonLd = demoHtml.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
+    assert.ok(jsonLd, demo);
+    assert.equal(JSON.parse(jsonLd[1]).url, demoLayout.url, demo);
+  }
   await stagePages(site);
   checkOntologyAssets(join(site, "runtime"));
   const gallery = await readFile(join(site, "index.html"), "utf8");
@@ -64,7 +70,7 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   assert.equal(runtimeRelease(await readFile(join(site, "runtime/runtime.js"), "utf8")), null);
   assert.ok(existsSync(join(site, "runtime/checkpoint.js")));
   const cards = [];
-  for (const path of ["demo/", "demos/allocation-lab/", "demos/attention/", "demos/cyp2d6/", "demos/d3/", "demos/dark-matter/", "demos/dc-traffic/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/soc-x/", "demos/tempo-tracking/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
+  for (const path of ["demo/", "demos/allocation-lab/", "demos/attention/", "demos/cyp2d6/", "demos/d3/", "demos/dark-matter/", "demos/dc-traffic/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/sarsop/", "demos/self-determination/", "demos/soc-x/", "demos/tempo-tracking/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
     assert.ok(gallery.includes(`href="./${path}"`), path);
     const ontology = html.match(/<template id="cracktro-ontology">(.*?)<\/template>/);
@@ -97,7 +103,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   await stagePages(site);
   const engine = join(site, "runtime");
   await assert.rejects(access(join(site, "runtime.js")), { code: "ENOENT" });
-  for (const [demo, slide] of [["allocation-lab", "repeat-and-bound"], ["attention", "title"], ["cyp2d6", "core-alleles"], ["d3", "join"], ["dark-matter", "pattern"], ["dc-traffic", "same-load"], ["gan", "balance-the-mix"], ["llguidance", "derivative-lab"], ["low-power-cmos", "square-law"], ["ocean-carbon", "carbon-lab"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["tempo-tracking", "title"], ["the-last-chlorine", "title"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"], ["waterloo", "the-hill-is-a-trap"]]) {
+  for (const [demo, slide] of [["allocation-lab", "repeat-and-bound"], ["attention", "title"], ["cyp2d6", "core-alleles"], ["d3", "join"], ["dark-matter", "pattern"], ["dc-traffic", "same-load"], ["gan", "balance-the-mix"], ["llguidance", "derivative-lab"], ["low-power-cmos", "square-law"], ["ocean-carbon", "carbon-lab"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["sarsop", "benchmark"], ["self-determination", "reason-map"], ["tempo-tracking", "title"], ["the-last-chlorine", "title"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"], ["waterloo", "the-hill-is-a-trap"]]) {
     const index = pathToFileURL(join(site, "demos", demo, "index.html"));
     const html = await readFile(index, "utf8");
     const scripts = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map(([, src]) => new URL(src, index));

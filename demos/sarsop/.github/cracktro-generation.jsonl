@@ -1,0 +1,4 @@
+{"version":1,"run":"65f18896-d154-4ae5-9345-10720fdef846","phase":"integration","status":"passed"}
+{"version":1,"run":"65f18896-d154-4ae5-9345-10720fdef846","phase":"verification","status":"passed"}
+{"version":1,"run":"65f18896-d154-4ae5-9345-10720fdef846","phase":"pages-staging","status":"passed"}
+{"version":1,"run":"65f18896-d154-4ae5-9345-10720fdef846","phase":"completion","status":"blocked","reason":"missing-evidence"}

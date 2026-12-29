@@ -463,6 +463,14 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     assert.equal(await button.getAttribute("aria-pressed"), "true");
   }, ["evidence"]);
 
+  await demo("sarsop", "open-water", async ({ page, meter, mute }) => {
+    await page.goto(new URL("#follow-the-gap", page.url()).href);
+    await page.locator(".slide.active").getByRole("heading", { name: "Follow the gap that matters" }).waitFor();
+    await page.waitForFunction(() => CracktroDeck.deck().state().settled);
+    await page.waitForFunction(level => level() > -75, meter);
+    await mute();
+  }, [], "demos/sarsop/public");
+
   await demo("soc-x", "retention", async ({ page, meter, mute, slides }) => {
     const bands = new Set(slides.map(s => s.group).filter(group => group?.startsWith("soc-")));
     assert.deepEqual([...bands], ["soc-1", "soc-2", "soc-3"]);

@@ -1,0 +1,10 @@
+{
+  "thesis": "Search where uncertainty matters; cut only the routes that valid bounds rule out.",
+  "bands": [
+    {"id":"title","solo":true,"question":"What stays reachable after closing a route?","arc":"Close the direct route and trace the remaining path to the same buoy.","payoff":"A destination can outlive one of its routes.","slides":["open-water"]},
+    {"id":"belief","question":"Why are some beliefs worth reaching?","arc":"Nest the sets of reachable beliefs, then ground the abstraction in four robotic settings.","payoff":"A policy restricts actions, not which possible observations occur.","slides":["map-beliefs","four-worlds"]},
+    {"id":"search","question":"What should we sample, and when can we stop considering an action?","arc":"Test which successor gets priority, then tighten bounds until an action is strictly inferior.","payoff":"The largest weighted gap is a search priority, not a certificate of optimality.","slides":["follow-the-gap","cut-the-branch"]},
+    {"id":"bench","question":"What did the paper show, and what can we try now?","arc":"Confront the Rock Sample reversal, then follow the later APPL implementation from model to policy.","payoff":"A documented implementation and a verified reproduction are different things.","slides":["benchmark","appl"]},
+    {"id":"finale","solo":true,"question":"What is safe to discard?","arc":"At a new fork, choose whether to remove the inferior alternative.","payoff":"The action history is cut; the shared destination is still reachable.","slides":["choose-the-fork"]}
+  ]
+}

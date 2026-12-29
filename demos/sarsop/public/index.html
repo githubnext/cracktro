@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="cracktro-people" content="mascots">
+    <meta name="cracktro-engines" content="workflow">
+    <title>SARSOP: Where to search</title>
+    <meta name="cracktro-preview-routes" content="%5B%5B%22open-water%22%2C%7B%22group%22%3A%22belief%22%7D%5D%2C%5B%22map-beliefs%22%2C%7B%22group%22%3A%22belief%22%7D%5D%2C%5B%22four-worlds%22%2C%7B%22group%22%3A%22belief%22%7D%5D%2C%5B%22benchmark%22%2C%7B%22group%22%3A%22bench%22%7D%5D%2C%5B%22appl%22%2C%7B%22group%22%3A%22bench%22%7D%5D%5D">
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <meta name="description" content="Search a belief tree, test a pruning rule, and inspect the original SARSOP benchmark.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="SARSOP: Where to search">
+    <meta property="og:description" content="Search a belief tree, test a pruning rule, and inspect the original SARSOP benchmark.">
+    <meta property="og:url" content="https://githubnext.github.io/cracktro/demos/sarsop/">
+    <meta property="og:image" content="https://githubnext.github.io/cracktro/demos/sarsop/og.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A blue and orange belief tree with a branch cut and a destination still reachable.">
+    <meta name="twitter:title" content="SARSOP: Where to search">
+    <meta name="twitter:description" content="Search a belief tree, test a pruning rule, and inspect the original SARSOP benchmark.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://githubnext.github.io/cracktro/demos/sarsop/og.png">
+    <meta name="twitter:url" content="https://githubnext.github.io/cracktro/demos/sarsop/">
+    <link rel="canonical" href="https://githubnext.github.io/cracktro/demos/sarsop/">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"PresentationDigitalDocument","name":"SARSOP: Where to search","description":"Search a belief tree, test a pruning rule, and inspect the original SARSOP benchmark.","inLanguage":"en","url":"https://githubnext.github.io/cracktro/demos/sarsop/","hasPart":[]}</script>
+    <style>
+      html { background: #0d1117; }
+      #cracktro-loader {
+        --ld-bg: #0d1117; --ld-fg: #f0f6fc; --ld-muted: #9198a1; --ld-accent: #3fb950; --ld-track: #ffffff1f;
+        --ld-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+        --ld-size: clamp(40px, 7vw, 120px); --ld-fade: 0.4s;
+        position: fixed; inset: 0; z-index: 2147483646; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 24px; padding: 24px; box-sizing: border-box; text-align: center;
+        background: var(--ld-bg); color: var(--ld-fg); font: 16px/1.4 var(--ld-font); transition: opacity var(--ld-fade) ease;
+        pointer-events: none;
+      }
+      #cracktro-loader p { margin: 0; }
+      #cracktro-loader .ld-kicker { color: var(--ld-muted); font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; }
+      #cracktro-loader .ld-title { max-width: 14ch; font-size: var(--ld-size); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; }
+      #cracktro-loader .ld-bar { position: relative; width: min(320px, 60vw); height: 4px; overflow: hidden; border-radius: 2px; background: var(--ld-track); }
+      #cracktro-loader .ld-bar i { position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--ld-accent); animation: ld-run 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+      #cracktro-loader .ld-note { color: var(--ld-muted); font-size: 14px; }
+      #cracktro-loader .ld-error { display: none; color: var(--ld-muted); }
+      #cracktro-loader a { color: var(--ld-accent); }
+      #cracktro-loader[data-state="error"] .ld-bar, #cracktro-loader[data-state="error"] .ld-note { display: none; }
+      #cracktro-loader[data-state="error"] { pointer-events: auto; }
+      #cracktro-loader[data-state="error"] .ld-error { display: block; }
+      #cracktro-loader[data-state="done"] { opacity: 0; pointer-events: none; }
+      @media (prefers-reduced-motion: reduce) { #cracktro-loader .ld-bar i { animation: none; width: 100%; opacity: 0.5; } }
+      @keyframes ld-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    </style>
+    <noscript><style>#cracktro-loader { display: none; }</style></noscript>
+    <style>
+      html { background: #f6f8fa; color-scheme: light; }
+      #cracktro-loader { --ld-bg: #f6f8fa; --ld-fg: #1f2328; --ld-muted: #59636e; --ld-accent: #1a7f37; --ld-track: #1f232826; }
+    </style>
+  </head>
+  <body>
+    <!-- AGENT GUIDE
+      Talk content: deck.js (shared styles, themes, sound and the slide kit) and deck/<id>.js (one slide each, loaded
+      by the tags below in slide order). The slides.md index (or the layout's slides path) links to slides/<id>.md.
+      Update code and Markdown together; preserve stable slide ids. Runtime and fonts are refreshed by scaffold.mjs.
+      The docs build fills the slide index below and JSON-LD hasPart from the canonical slide list.
+
+      Keyboard (outside dialogs and text fields):
+      Right / Space / Enter: next step, then slide. Left / Backspace: previous step, then slide.
+      Meta+Right/Left or Alt+Right/Left: change slide, skipping steps.
+      Up/Down: column or band navigation. Shift+Up/Down and PageUp/PageDown: change band. U: parent slide.
+      Home / End: first / last slide. Shift+Home: start of band. Digits then Enter: jump by number.
+      / or Ctrl+K / Meta+K: search. G: slide map. S: share and export. N: notes. F: fullscreen.
+      K: kiosk. C: captions. V: voice. P: presenter window (kiosk only).
+      M: sound. Q: motion. T / Shift+T: next / previous skin (when available).
+      X: exit filtered view. B: return to tour after a jump (when available).
+      Ctrl+1: zoom (+/- adjusts). Ctrl+2: draw. Ctrl+3: break timer.
+      In draw mode: R/G/B/O/Y/P selects ink, Ctrl+Z undoes, E erases.
+      Ctrl+drag: box. Ctrl+Shift+drag: arrow. Escape: dismiss active tool, notes or kiosk.
+      In the slide map, use its keyboard manual for map-specific shortcuts.
+
+      @slide-index-begin
+      @slide-index-end
+    -->
+    <noscript>
+      <main style="position:fixed; inset:0; overflow:auto; display:grid; color-scheme:light dark; background:Canvas; color:CanvasText; font:1.125rem/1.6 system-ui,sans-serif">
+        <div style="margin:auto; padding:clamp(1rem,6vw,4rem); max-width:44rem; min-width:0; overflow-wrap:anywhere">
+          <h1 style="margin:0; font-size:clamp(2rem,6vw,4rem); line-height:1.1">SARSOP: Where to search</h1>
+          <p>Enable JavaScript and reload this page to view the interactive presentation.</p>
+          <!-- cracktro-pdf -->
+        </div>
+      </main>
+    </noscript>
+    <div id="cracktro-loader" role="status" aria-live="polite">
+      <img class="ld-thumbnail" src="./og.png" alt="SARSOP: Where to search" data-cracktro-loader-thumbnail decoding="async" style="width:min(90vw,1200px,125vh);height:auto;max-height:66vh;object-fit:contain;border-radius:12px">
+      <div class="ld-bar"><i></i></div>
+      <p class="ld-note">Loading the talk…</p>
+      <p class="ld-error">The talk could not start. Reload the page to try again.</p>
+    </div>
+    <script type="module" src="../../../demo/runtime.js"></script>
+    <script type="module" src="../../../demo/measurements.js"></script>
+    <script type="module" src="../../../demo/plot.js"></script>
+    <script type="module" src="./captions.js"></script>
+    <script type="module" src="./deck/open-water.js"></script>
+    <script type="module" src="./deck/map-beliefs.js"></script>
+    <script type="module" src="./deck/four-worlds.js"></script>
+    <script type="module" src="./deck/follow-the-gap.js"></script>
+    <script type="module" src="./deck/cut-the-branch.js"></script>
+    <script type="module" src="./deck/benchmark.js"></script>
+    <script type="module" src="./deck/appl.js"></script>
+    <script type="module" src="./deck/choose-the-fork.js"></script>
+    <script type="module" src="./deck.js"></script>
+  </body>
+</html>

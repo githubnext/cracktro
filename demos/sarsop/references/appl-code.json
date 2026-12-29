@@ -1,0 +1,10 @@
+{
+  "id": "appl-code",
+  "type": "software",
+  "title": "Approximate POMDP Planning (APPL) Toolkit",
+  "author": [{"literal":"National University of Singapore"}],
+  "issued": {"date-parts":[[2020]]},
+  "archive": "GitHub",
+  "archive_location": "d9141104392fd0a7b35327fdf7d40ef4b71a13ca",
+  "URL": "https://github.com/AdaCompNUS/sarsop/tree/d9141104392fd0a7b35327fdf7d40ef4b71a13ca"
+}
