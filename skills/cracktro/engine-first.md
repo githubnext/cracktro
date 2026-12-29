@@ -42,6 +42,11 @@ carries the point. Record the rungs you tried in the dossier `engines`.
 | Story job | Engine and call | What steps or the graph advance |
 |---|---|---|
 | Distribution, spread, density, uncertainty | `CracktroViz.story("plot", { el, host, states })` | bins → split → observations |
+| Overlapping cohorts, inclusive/exact sets, queries | `CracktroViz.story("sets", { el, host, states })` | membership → UpSet → deviation/query → lattice |
+| Temporal similarity, lag shift vs DTW, shape centroids | `CracktroViz.transform("plot", "kShape" \| "alignSeries")`, `matrix` (`metric: "sbd"`) | raw → z-score → shift/warp → SBD cluster → centroid |
+| Incremental spatial search, obstacles, rewiring | `CracktroViz.transform("decision", "spatialSearch")`, `CracktroD3.story` (`data-topology`) | sample → steer → first feasible → rewire → optimize |
+| Belief simplex, POMDP bounds, action pruning | `CracktroViz.transform("decision", "beliefBounds" \| "beliefUpdate")`, `d3.barycentric` | prior → predicted observation → posterior → bound cut |
+| Joint table factorization, CPTs, ancestral sampling | `CracktroViz.transform("multivariate", "factorize" \| "compareStages")`, `CracktroSim.population` | population → joint table → DAG → CPTs → synthetic compare |
 | Keyed ranking, rescaling axis, line, stack or treemap written as D3 | [`CracktroD3.story({ el, host, states, draw })`](d3.md) | state; keyed marks morph, enter and exit |
 | Optimization path, iterates, trade-off front | `CracktroViz` `decision` (recorded iterates) or `dynamics` | iterate or seed |
 | Objective surface, posterior, potential | `CracktroViz` `field` contours; `math` curves | contour levels, overlay |

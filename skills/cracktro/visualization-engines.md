@@ -38,6 +38,24 @@ To author a chart as D3 code instead of an engine config, use
 [CracktroD3](d3.md): keyed `data()` joins, scales, axes and transitions compile to
 the same scenes, and each join key becomes the mark id that Viz morphs.
 
+### Narrative intent → first candidates
+
+Match the audience's question before choosing marks, and record considered
+candidates in `visualization.engines.considered` and `visualization.engines.reason`:
+
+| Narrative intent | First candidates |
+|---|---|
+| Which groups overlap? | `sets` (UpSet, membership matrix, inclusive lattice, query overlays) |
+| Which observations behave similarly? | `matrix` (`correlation`, `distance` with `sbd`/`dtw`), `plot` (`zscore`, `alignSeries`, `kShape`), `multivariate` |
+| How does a solution improve? | `decision` (`spatialSearch`, `trajectory`, `pareto`), `CracktroViz.milestones` |
+| What does an agent believe? | `bayes` (scalar), `decision` (`simplexProject`, `beliefBounds`), `d3.barycentric` |
+| Which possibilities were rejected? | `decision` (`spatialSearch` rejected/rewired edges, `beliefBounds` strict pruning), `CracktroD3` (`data-topology`) |
+| How does evidence change a decision? | `decision` (`beliefUpdate`, `beliefSearch`), `CracktroSim.bayes` |
+| How does a distribution factorize? | `multivariate` (`factorize`, `conditional`, `compareStages`), `matrix`, `population` |
+| How does structure evolve? | `CracktroD3` keyed joins (`d => d.id`, `linkDirected`, tidy `tree`) |
+| How does a representation change? | `CracktroViz.stageTransition`, `CracktroViz.emphasize`, coordinated `viz` scenes |
+| How does a continuous system evolve? | `dynamics`, `field`, `phase` (`CracktroDynamics`) |
+
 These synthetic **inputs** are independent. Pass one value to its engine;
 the dictionary is not a deck manifest.
 
@@ -107,7 +125,17 @@ pointer with `new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.get
 on a mounted image. Text metrics depend on the host and are excluded.
 `CracktroViz.select(scene, key)` finds a mark ID or group across views.
 Use `{ id: key }` or `{ group: key }` instead of a string when names may
-overlap. Picking respects paint order and adds stroke width only for a
+overlap. `CracktroViz.emphasize(scene, selection, { mutedOpacity, stroke, preserve })`
+returns a non-mutating highlighted scene for coordinated cross-view selection
+without rerunning a worker. When changing representations (such as matrix →
+graph or population → table → DAG), `CracktroViz.stageTransition(from, to)`
+builds `[from, bridge, to]` so shared semantic anchors move while incompatible
+scaffolding fades without inventing invalid intermediate states. For iterative
+algorithms, keep full traces out of `states` and call
+`CracktroViz.milestones(trace, { maxStates, goal })` to retain initial,
+discovery, first-feasible, rewiring/pruning, major-improvement and convergence
+milestones within the 64-state budget.
+Picking respects paint order and adds stroke width only for a
 painted stroke.
 The SVG exposes `data-viz-id`, `data-viz-group` and `data-viz-label`; these
 are metadata, not keyboard controls. Provide named buttons or a reading table

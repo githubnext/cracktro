@@ -25,14 +25,15 @@ export const DYNAMICS_TECHNIQUES = freeze([
   "recurrence-plot", "delay-embedding", "power-spectrum", "autocorrelation",
 ]);
 export const COMPUTED_TECHNIQUES = freeze([
-  "violin", "ridgeline", "ecdf", "uncertainty-band",
+  "violin", "ridgeline", "ecdf", "uncertainty-band", "cross-correlation", "warping-alignment",
   "dependency-matrix", "dendrogram", "contours", "streamlines", "height-field",
   "alluvial", "parallel-sets", "chord",
   "icicle", "sunburst", "circle-packing", "radial-tree",
-  "parallel-coordinates", "scatterplot-matrix", "star-glyphs",
+  "parallel-coordinates", "scatterplot-matrix", "star-glyphs", "conditional-table",
   "upset", "membership-matrix", "intersection-lattice", "euler", "venn",
   "function-plot", "parametric-curve", "implicit-curve", "geometric-construction",
   "pareto-frontier", "response-surface", "feasible-region", "tornado",
+  "spatial-search-tree", "barycentric-simplex", "belief-tree",
 ]);
 export const TECHNIQUES = freeze([
   "bar-chart",

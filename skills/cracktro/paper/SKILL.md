@@ -187,8 +187,8 @@ or share it with authors. Wait for literature before synthesis.
 
 | Child | Return |
 |---|---|
-| Paper | Claims, definitions, mathematical model, assumptions, novelty vs prior art, methods, discoveries, negative results, exceptions, exact locators. Every figure/panel including appendices → caption, page, private visual reference, takeaway. |
-| Repository | Confirm companion vs reimplementation, commit and license; trace paper equations to files, tests, notebooks, configs, environments, benchmarks, seeds, expected outputs and known drift. No code? Record search and alternative evidence. |
+| Paper | Claims, definitions, mathematical model, assumptions, novelty vs prior art, methods, discoveries, negative results, exceptions, exact locators. Every figure/panel including appendices → caption, page, private visual reference, reconstructed visual reasoning (what invariant, comparison or algorithm transition the marks prove), takeaway. |
+| Repository | Confirm companion vs third-party reimplementation, pinned commit and exact license (including missing license files or per-directory license splits); trace paper equations and figures to files, tests, configs, seeds, edge-case handling (ties, empty/degenerate states, normalization), recorded logs and known implementation drift—read-only, never executing downloaded code. Identify reusable visual/computational mechanisms vs repository-specific scaffolding. No code? Record search and alternative evidence. |
 | Data | Pin snapshot/version, checksum and access terms. Trace figure/table to units, cohort, splits, exclusions, estimand, baseline, variability, statistical tests, missingness and reproduction gaps. |
 | Literature | Trace historical antecedents, related work, contrary evidence, later replications and corrections. Record search terms/date, scope mismatches and which inference changes. |
 | Assessment | [Assessment](../learning/assessment.md): public formative prompts + feedback. Seal equivalent-difficulty bank separately; include rubrics for comprehension, prediction, reasoning, novel transfer. Return bank handle only. |
