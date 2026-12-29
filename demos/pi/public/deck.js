@@ -46,7 +46,7 @@
   const TOURS = {
     "gh-aw": {
       title: "Headless Pi: from issue to reply",
-      summary: "Follow one GitHub Actions run, then compare the CLI, SDK and RPC drivers.",
+      summary: "Trace Pi's tool calls in the Unified Agent Session (UAS). Did the reply reach GitHub?",
       slides: [
         "how-pi-works", "before-the-call", "who-edits", "the-return-arrow",
         "steer-the-run", "whose-permissions", "providers-and-mcp", "embed-and-rpc", "what-changed",
