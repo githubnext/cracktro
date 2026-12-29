@@ -484,16 +484,17 @@
   // The runtime owns visit, step and export clocks. No layout work in tick().
   const active = new WeakMap();
   function mount(host, output) {
-    const { engine, progress, scenes } = output;
+    const { engine, progress } = output;
+    let currentScenes = output.scenes;
     let states = output.states;
-    const count = (scenes ?? states)?.length;
+    const count = (currentScenes ?? states)?.length;
     integer(count, "state count", 1, 64);
-    if (!Array.isArray(scenes ?? states) || (scenes && (states || engine)))
+    if (!Array.isArray(currentScenes ?? states) || (currentScenes && (states || engine)))
       throw new TypeError("CracktroViz: supply scenes or engine and states, not both");
-    if (!scenes && !engines.includes(engine)) throw new TypeError(`Unknown visualization engine ${engine}`);
+    if (!currentScenes && !engines.includes(engine)) throw new TypeError(`Unknown visualization engine ${engine}`);
     if (progress !== undefined && (typeof progress !== "string" || !/^--[\w-]+$/.test(progress)))
       throw new TypeError("CracktroViz: progress must name a graph signal such as --split");
-    if (scenes) scenes.forEach(validate);
+    if (currentScenes) currentScenes.forEach(validate);
     let view, layouts, job, pending, frame, failure, last, backwards;
     function draw() {
       if (!layouts || !frame) return;
@@ -511,8 +512,15 @@
       view.draw(position === i ? layouts[i] : interpolate(layouts[i], layouts[i + 1], position - i));
     }
     function load(configs) {
-      if (!Array.isArray(configs) || configs.length !== count || scenes)
+      if (!Array.isArray(configs) || configs.length !== count)
         throw new TypeError("CracktroViz: update must preserve the configured state count");
+      if (currentScenes) {
+        configs.forEach(validate);
+        currentScenes = layouts = configs;
+        last = undefined;
+        draw();
+        return Promise.resolve();
+      }
       job?.abort();
       states = configs;
       failure = undefined;
@@ -540,7 +548,7 @@
       host.removeAttribute("aria-busy");
       active.delete(host);
       // A poster is the slide's build-time baseline: restore it rather than leaving an empty host.
-      if (view?.root.hasAttribute("data-cr-poster") && scenes) view.draw(scenes[0]);
+      if (view?.root.hasAttribute("data-cr-poster") && output.scenes) view.draw(output.scenes[0]);
       else view?.root.remove();
       view = layouts = job = pending = frame = last = failure = undefined;
     }
@@ -550,7 +558,7 @@
       const poster = [...host.children].find(node => node.localName === "svg" && node.hasAttribute("data-cr-poster"));
       view = painter(poster);
       if (!poster) host.append(view.root);
-      if (scenes) layouts = scenes;
+      if (currentScenes) layouts = currentScenes;
       else return load(states);
     }
     return {

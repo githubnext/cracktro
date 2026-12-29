@@ -106,8 +106,8 @@ namespace CracktroViz {
   function compute<K extends Engine>(engine: K, config: Config<K>, options?: WorkerOptions): Promise<Result<K>>;
   function transform<K extends keyof Transforms, M extends keyof Transforms[K]>(engine: K, method: M,
     args: Readonly<Parameters<Operation<K, M>>>, options?: WorkerOptions): Promise<ReturnType<Operation<K, M>>>;
-  function mount(host: HTMLElement, source: Source & { progress?: `--${string}` }): View;
-  function update(host: HTMLElement, states: readonly Config<Engine>[]): Promise<void>;
+  function mount(host: HTMLElement | SVGElement, source: Source & { progress?: `--${string}` }): View;
+  function update(host: HTMLElement | SVGElement, states: readonly Config<Engine>[] | readonly Scene[]): Promise<void>;
   function story(options: CracktroDeck.StepperOptions & {
     host: HTMLElement; scenes: readonly Scene[]; duration?: number;
   }): CracktroDeck.Stepper & { graph: CracktroDeck.SlideGraph };
