@@ -1,0 +1,11 @@
+{
+  "id": "pi-source",
+  "type": "software",
+  "title": "Pi",
+  "archive": "GitHub",
+  "archive_location": "d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb",
+  "URL": "https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb",
+  "accessed": {
+    "date-parts": [[2026, 12, 29]]
+  }
+}

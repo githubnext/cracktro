@@ -1,0 +1,27 @@
+{
+  "thesis": "Pi gives the model context, runs the tools it requests and returns their results, so even a rejected edit can inform the next move without another prompt.",
+  "bands": [
+    {
+      "id": "title",
+      "solo": true,
+      "arc": "Introduce Pi as a coding-agent harness for terminal users, distinct from the model.",
+      "slides": ["how-pi-works"]
+    },
+    {
+      "id": "product",
+      "arc": "Open on two matching labels and an unchanged file, then rewind to the request, separate model choice from Pi execution, and return the rejected tool result to the next model request.",
+      "slides": ["two-matches", "before-the-call", "who-edits", "the-return-arrow"]
+    },
+    {
+      "id": "control",
+      "arc": "Show how the user steers, where session context comes from, and that Pi operates with the launching process's permissions.",
+      "slides": ["steer-the-run", "which-history", "whose-permissions"]
+    },
+    {
+      "id": "finale",
+      "solo": true,
+      "arc": "Return to the two labels: the conversation changed first; show one possible precise retry without promising success.",
+      "slides": ["what-changed"]
+    }
+  ]
+}

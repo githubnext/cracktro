@@ -1,0 +1,25 @@
+window.CracktroDeck.slide({
+  id: "two-matches",
+  scope: true,
+  build: ({ h }) => ({
+    group: "product",
+    notes: "What: A hypothetical edit whose original text matches twice is rejected, so the file stays unchanged.\nWhy: Makes the unique-match rule visible before any return path appears.\nWhen: Right after the product band header.",
+    el: h("section", { class: "slide pi-slide" },
+      h("h2", {}, "An ambiguous match would leave the file unchanged"),
+      h("p", {}, "What changed if the file didn't?"),
+      h("div", { class: "pi-records" },
+        h("div", { class: "pi-record" },
+          h("span", { class: "pi-label" }, "Fictional file · unchanged"),
+          h("p", { class: "pi-literal" }, 'login: "', h("strong", {}, "Submit"), '"'),
+          h("p", { class: "pi-literal" }, 'signup: "', h("strong", {}, "Submit"), '"'),
+          h("p", { class: "pi-note" }, "Schematic excerpt, not verbatim Pi output. Edits need one unique, non-overlapping match.")),
+        h("div", { class: "pi-record" },
+          h("span", { class: "pi-label" }, "Hypothetical example · conversation"),
+          h("p", {}, "Change the login button's Submit to Sign in."),
+          h("span", { class: "pi-label" }, "Model requests"),
+          h("p", { class: "pi-literal" }, "Submit → Sign in"),
+          h("span", { class: "pi-label" }, "Hypothetical outcome · paraphrase"),
+          h("p", { class: "pi-rejection" }, "Rejected: Submit matches twice. File unchanged.")))
+    ),
+  }),
+});

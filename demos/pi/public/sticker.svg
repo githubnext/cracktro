@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" width="520" height="520" role="img" aria-labelledby="title">
+  <title id="title">Two Records: a return arrow beneath two records</title>
+  <rect x="20" y="20" width="480" height="480" rx="116" fill="#716D77"/>
+  <rect x="25" y="25" width="470" height="470" rx="111" fill="#F8F6F1"/>
+  <g fill="#FFFFFF" stroke="#716D77" stroke-width="8">
+    <rect x="74" y="124" width="176" height="160" rx="20"/>
+    <rect x="270" y="124" width="176" height="160" rx="20"/>
+  </g>
+  <g fill="none" stroke="#1F2328" stroke-width="10" stroke-linecap="round">
+    <path d="M108 183h108m-108 43h108"/>
+    <path d="M322 183h90m-90 43h59"/>
+  </g>
+  <path d="M305 183h1m-1 43h1" fill="none" stroke="#716D77" stroke-width="10" stroke-linecap="round"/>
+  <path d="M370 309v24a48 48 0 0 1-48 48H153m32-32-32 32 32 32"
+        fill="none" stroke="#6532A5" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

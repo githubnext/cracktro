@@ -1,0 +1,50 @@
+{
+  "records": [
+    {
+      "URL": "https://github.com/earendil-works/pi/tree/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb",
+      "accessed": {
+        "date-parts": [
+          [
+            2026,
+            12,
+            29
+          ]
+        ]
+      },
+      "archive": "GitHub",
+      "archive_location": "d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb",
+      "id": "pi-source",
+      "title": "Pi",
+      "type": "software"
+    }
+  ],
+  "bands": {
+    "title": [
+      "pi-source"
+    ],
+    "product": [
+      "pi-source"
+    ],
+    "control": [
+      "pi-source"
+    ],
+    "finale": [
+      "pi-source"
+    ]
+  },
+  "usages": {
+    "pi-source": [
+      "how-pi-works",
+      "product",
+      "two-matches",
+      "before-the-call",
+      "who-edits",
+      "the-return-arrow",
+      "control",
+      "steer-the-run",
+      "which-history",
+      "whose-permissions",
+      "what-changed"
+    ]
+  }
+}
