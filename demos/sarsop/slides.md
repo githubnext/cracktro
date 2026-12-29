@@ -1,6 +1,7 @@
 # SARSOP: Where to search
 
 <!-- cracktro:slides -->
+- [title](slides/title.md)
 - [open-water](slides/open-water.md)
 - [map-beliefs](slides/map-beliefs.md)
 - [four-worlds](slides/four-worlds.md)

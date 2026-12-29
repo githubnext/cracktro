@@ -1,0 +1,14 @@
+{
+  "id": "privbayes-implementation",
+  "type": "software",
+  "title": "Privbayes-Implementation",
+  "author": [
+    {"family":"Badri","given":"Arun Ashok"},
+    {"literal":"Sandhya V"},
+    {"family":"J","given":"Pavan Kumar"}
+  ],
+  "issued": {"date-parts":[[2024,2,11]]},
+  "archive": "GitHub",
+  "archive_location": "af171364aedd74021dcadb40d89db51d234de090",
+  "URL": "https://github.com/0hex7/Privbayes-Implementation/tree/af171364aedd74021dcadb40d89db51d234de090"
+}

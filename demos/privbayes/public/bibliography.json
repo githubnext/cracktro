@@ -1,0 +1,107 @@
+{
+  "records": [
+    {
+      "DOI": "10.1145/2588555.2588573",
+      "URL": "https://www.cs.ox.ac.uk/people/graham.cormode/pubs/papers/PrivBayes.pdf",
+      "author": [
+        {
+          "family": "Zhang",
+          "given": "Jun"
+        },
+        {
+          "family": "Cormode",
+          "given": "Graham"
+        },
+        {
+          "family": "Procopiuc",
+          "given": "Cecilia M."
+        },
+        {
+          "family": "Srivastava",
+          "given": "Divesh"
+        },
+        {
+          "family": "Xiao",
+          "given": "Xiaokui"
+        }
+      ],
+      "container-title": "Proceedings of the 2014 ACM SIGMOD International Conference on Management of Data",
+      "id": "privbayes-2014",
+      "issued": {
+        "date-parts": [
+          [
+            2014
+          ]
+        ]
+      },
+      "page": "1423-1434",
+      "title": "PrivBayes: Private Data Release via Bayesian Networks",
+      "type": "paper-conference"
+    },
+    {
+      "URL": "https://github.com/0hex7/Privbayes-Implementation/tree/af171364aedd74021dcadb40d89db51d234de090",
+      "archive": "GitHub",
+      "archive_location": "af171364aedd74021dcadb40d89db51d234de090",
+      "author": [
+        {
+          "family": "Badri",
+          "given": "Arun Ashok"
+        },
+        {
+          "literal": "Sandhya V"
+        },
+        {
+          "family": "J",
+          "given": "Pavan Kumar"
+        }
+      ],
+      "id": "privbayes-implementation",
+      "issued": {
+        "date-parts": [
+          [
+            2024,
+            2,
+            11
+          ]
+        ]
+      },
+      "title": "Privbayes-Implementation",
+      "type": "software"
+    }
+  ],
+  "bands": {
+    "hook": [
+      "privbayes-2014"
+    ],
+    "model": [
+      "privbayes-2014"
+    ],
+    "private": [
+      "privbayes-2014"
+    ],
+    "evidence": [
+      "privbayes-2014",
+      "privbayes-implementation"
+    ],
+    "finale": [
+      "privbayes-2014"
+    ]
+  },
+  "usages": {
+    "privbayes-2014": [
+      "title",
+      "ten-terabytes",
+      "five-attributes",
+      "three-phases",
+      "pick-a-parent",
+      "choose-k",
+      "marginals",
+      "svm-tradeoff",
+      "repo-drift",
+      "signal-lives"
+    ],
+    "privbayes-implementation": [
+      "repo-drift"
+    ]
+  }
+}

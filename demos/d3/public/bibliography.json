@@ -34,6 +34,29 @@
       "volume": "17"
     },
     {
+      "URL": "https://github.com/d3/d3/tree/db118c93a429e82b83f091dbaa18fd0a82c06130",
+      "archive": "GitHub",
+      "archive_location": "db118c93a429e82b83f091dbaa18fd0a82c06130",
+      "author": [
+        {
+          "literal": "D3 contributors"
+        }
+      ],
+      "id": "d3-project",
+      "issued": {
+        "date-parts": [
+          [
+            2026,
+            11,
+            3
+          ]
+        ]
+      },
+      "title": "D3.js",
+      "type": "software",
+      "version": "7.9.2"
+    },
+    {
       "URL": "https://github.com/d3/d3-selection/tree/ec6aa4a8eaa7d52eeb7a085190ebccdfc12a14b1",
       "archive": "GitHub",
       "archive_location": "ec6aa4a8eaa7d52eeb7a085190ebccdfc12a14b1",
@@ -59,32 +82,13 @@
       "title": "D3 selection",
       "type": "software",
       "version": "3.0.1"
-    },
-    {
-      "URL": "https://github.com/d3/d3/tree/db118c93a429e82b83f091dbaa18fd0a82c06130",
-      "archive": "GitHub",
-      "archive_location": "db118c93a429e82b83f091dbaa18fd0a82c06130",
-      "author": [
-        {
-          "literal": "D3 contributors"
-        }
-      ],
-      "id": "d3-project",
-      "issued": {
-        "date-parts": [
-          [
-            2026,
-            11,
-            3
-          ]
-        ]
-      },
-      "title": "D3.js",
-      "type": "software",
-      "version": "7.9.2"
     }
   ],
   "bands": {
+    "paper": [
+      "d3-paper",
+      "d3-project"
+    ],
     "title": [
       "d3-paper"
     ],
@@ -107,6 +111,7 @@
   },
   "usages": {
     "d3-paper": [
+      "paper-title",
       "title",
       "inspect",
       "join",
@@ -115,13 +120,14 @@
       "performance",
       "finale"
     ],
+    "d3-project": [
+      "paper-title",
+      "compose"
+    ],
     "d3-selection": [
       "join",
       "replace",
       "finale"
-    ],
-    "d3-project": [
-      "compose"
     ]
   }
 }

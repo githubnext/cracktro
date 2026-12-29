@@ -1,6 +1,7 @@
 # Attention is All You Need slide list
 
 <!-- cracktro:slides -->
+- [paper-title](slides/paper-title.md)
 - [title](slides/title.md)
 - [bottleneck](slides/bottleneck.md)
 - [attention](slides/attention.md)
