@@ -11,7 +11,10 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { loadLayout } from "../build/layout.js";
 import { repo as resolveRepo, repoRoot } from "../refresh/repo.mjs";
+import createDebug from "../debug.mjs";
 import { launchBrowser, loadPlaywright, screenshotURL, selectSlides } from "./shoot.mjs";
+
+const dbg = createDebug("cracktro:gallery");
 
 export const START = "<!-- cracktro-gallery:start -->";
 export const END = "<!-- cracktro-gallery:end -->";
@@ -79,6 +82,7 @@ export function replaceBlock(readme, block) {
 export function pickSlides(slides, ids = []) {
   if (ids.length) return selectSlides(slides, ids);
   const picked = slides.filter(s => !s.header).slice(0, COUNT);
+  dbg("no ids requested: picked %d of %d slides (band headers skipped)", picked.length, slides.length);
   if (picked.length < COUNT) throw new Error(`The deck has ${picked.length} non-header slides; the gallery needs ${COUNT}.`);
   return picked;
 }
@@ -88,11 +92,11 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 function serve(dir) {
   const server = createServer(async (req, res) => {
     let file = resolve(dir, "." + decodeURIComponent(new URL(req.url, "http://x").pathname));
-    if (file !== dir && !file.startsWith(dir + sep)) return res.writeHead(403).end();
+    if (file !== dir && !file.startsWith(dir + sep)) { dbg("static server rejected a path outside the deck root (403)"); return res.writeHead(403).end(); }
     try {
       if ((await stat(file)).isDirectory()) file = join(file, "index.html");
       await stat(file);
-    } catch { return res.writeHead(404).end(); }
+    } catch { dbg("static server: %s not found (404)", relative(dir, file)); return res.writeHead(404).end(); }
     res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" });
     createReadStream(file).pipe(res);
   });
@@ -102,12 +106,14 @@ function serve(dir) {
 /** Step each slide to its last build (step(1) leaves a slide once its steps run out, so count, then replay). */
 async function capture({ chromium, url, ids, outDir, timeout, log }) {
   const browser = await launchBrowser(chromium);
+  const started = Date.now();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5, reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.setDefaultTimeout(timeout);
     const response = await page.goto(screenshotURL(url), { waitUntil: "domcontentloaded" });
+    dbg("deck loaded in %dms: response ok %s", Date.now() - started, response ? response.ok() : "n/a");
     if (response && !response.ok()) throw new Error(`Deck returned HTTP ${response.status()}.`);
     await page.waitForFunction(() => window.CracktroDeck?.deck?.());
     const slides = await page.evaluate(() => {
@@ -118,7 +124,9 @@ async function capture({ chromium, url, ids, outDir, timeout, log }) {
       return deck.list();
     });
     const shots = [];
+    dbg("deck lists %d slides; capturing with timeout %dms", slides.length, timeout);
     for (const [n, slide] of pickSlides(slides, ids).entries()) {
+      const slideStarted = Date.now();
       await page.evaluate(async ({ index, timeout }) => {
         const deck = window.CracktroDeck.deck();
         deck.go(index, { restart: true });
@@ -131,12 +139,14 @@ async function capture({ chromium, url, ids, outDir, timeout, log }) {
         for (let i = 0; i < count; i++) { deck.step(1); await deck.whenSettled({ timeout }); }
       }, { index: slide.index, timeout });
       const state = await page.evaluate(() => window.CracktroDeck.deck().state());
+      dbg("slide %s stepped through its builds in %dms: settled %s", slide.id, Date.now() - slideStarted, state.settled);
       if (state.id !== slide.id || !state.settled) throw new Error(`Slide "${slide.id}" did not settle before capture.`);
       const file = join(outDir, `${n + 1}-${slide.id.replace(/[^a-zA-Z0-9_-]+/g, "-")}.png`);
       await page.locator(".stage").first().screenshot({ path: file, animations: "disabled" });
       log(`captured ${slide.id}: ${file}`);
       shots.push({ id: slide.id, file, alt: `Slide: ${slide.heading || slide.id}` });
     }
+    dbg("captured %d slides in %dms with %d page errors", shots.length, Date.now() - started, errors.length);
     if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
     return shots;
   } finally {
@@ -146,6 +156,7 @@ async function capture({ chromium, url, ids, outDir, timeout, log }) {
 
 export async function upload({ file, repoId, token, fetch = globalThis.fetch }) {
   const url = new URL("https://uploads.github.com/user-attachments/assets");
+  const started = Date.now();
   url.searchParams.set("name", basename(file));
   url.searchParams.set("content_type", "image/png");
   url.searchParams.set("repository_id", String(repoId));
@@ -155,6 +166,7 @@ export async function upload({ file, repoId, token, fetch = globalThis.fetch }) 
     body: await readFile(file),
   });
   const text = await res.text();
+  dbg("upload of %s: HTTP %d in %dms", basename(file), res.status, Date.now() - started);
   let body; try { body = JSON.parse(text); } catch {}
   if (!res.ok || !/^https:\/\//.test(body?.url || "")) throw new Error(`Upload of ${basename(file)} failed (HTTP ${res.status}): ${text.slice(0, 300)}`);
   return body.url;
@@ -163,11 +175,13 @@ export async function upload({ file, repoId, token, fetch = globalThis.fetch }) 
 export async function gallery({ ids = [], readme = "README.md", link, out = "screenshots/gallery", timeout = 10000, dryRun = false, root = repoRoot(), log = console.log }) {
   const layout = loadLayout(root);
   link ??= layout.url || undefined;
+  dbg("root %s: page %s, serve dir %s, %d requested ids, link %s, dry run %s", root, layout.page, layout.serve, ids.length, link ? "set" : "unset", dryRun);
   const outDir = resolve(root, out), readmePath = resolve(root, readme);
   if (!dryRun) await readFile(readmePath, "utf8").then(text => replaceBlock(text, ""));
   await mkdir(outDir, { recursive: true });
   const chromium = await loadPlaywright(root);
   const server = await serve(layout.serve);
+  dbg("static server on 127.0.0.1:%d", server.address().port);
   let shots;
   try {
     shots = await capture({ chromium, url: `http://127.0.0.1:${server.address().port}/${layout.page}`, ids, outDir, timeout, log });
@@ -175,12 +189,15 @@ export async function gallery({ ids = [], readme = "README.md", link, out = "scr
     server.close();
   }
   if (dryRun) {
+    dbg("dry run: skipping upload and README rewrite for %d shots", shots.length);
     log(renderBlock(shots.map(s => ({ ...s, url: relative(root, s.file).split(sep).join("/") })), link));
     return shots;
   }
   const repo = resolveRepo();
   const token = execFileSync("gh", ["auth", "token"], { encoding: "utf8" }).trim();
+  dbg("gh auth token obtained (value never logged)");
   const repoId = execFileSync("gh", ["api", `repos/${repo}`, "--jq", ".id"], { encoding: "utf8" }).trim();
+  dbg("repository %s resolved to id %s; uploading %d images", repo, repoId, shots.length);
   if (!/^\d+$/.test(repoId)) throw new Error(`No repository id for ${repo}.`);
   const images = [];
   for (const shot of shots) {
@@ -189,6 +206,7 @@ export async function gallery({ ids = [], readme = "README.md", link, out = "scr
     images.push({ ...shot, url });
   }
   await writeFile(readmePath, replaceBlock(await readFile(readmePath, "utf8"), renderBlock(images, link)));
+  dbg("README %s rewritten with %d images", relative(root, readmePath), images.length);
   log(`updated ${relative(root, readmePath)}`);
   log("New attachments stay private until a saved issue or pull request body references them: paste the block into the README pull request description.");
   return images;
