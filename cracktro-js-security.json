@@ -39,6 +39,12 @@
       "commit": "e9ba2c8 on security/receive-loopback-origin-check",
       "findings": [{"status": "confirmed", "where": "story/receive.mjs:34-50", "category": "loopback POST server with ACAO * / no Host+Origin check, unbounded body; fixed with allowedRequest + 64 MiB cap + test in story/rank.test.mjs + doc line in story-rank-procedure.md"}],
       "outcome": "PR opened"
+    },
+    {
+      "date": "2026-12-30",
+      "areas": ["refresh/brand.mjs fetch+chrome argv", "refresh/uas-recordings.mjs", "refresh/outcomes tmp cache", "perf/perf.mjs serve", "graph/bench.mjs server", "thumbnails.mjs", "serve.mjs host/path checks", "engine/repotown fictional.js + view links", "slide-worker name regex", "visualizations/benchmark.mjs import", "all dynamic import()/Worker greps", "href/src assignment greps"],
+      "findings": [{"status": "dismissed", "where": "refresh/uas-recordings.mjs:~120 --runs ids not validated as digits, used in out filename and join(dir, run-<id>) (operator CLI only, low)"}],
+      "outcome": "noop; no PR (open security PRs: none; merged 221, 279, 779)"
     }
   ],
   "notes": "Run14: bash allowlist blocks cd/&&/;/heredoc/git stash/cp/fetch (cannot merge origin/main); use edit/write tools for file changes; git checkout FILE reverts edits. Do not grep engine/msagl.js (minified). Use grep -rnF / [(] not \\(. Remaining ideas: runtime.js markdown/inline renderers, paper/discover.mjs ReDoS (low, unfixed). Chrome tests unavailable; test.sh fast has 2 env failures (build/lint.test.mjs cli lint, --allow-net). Only merged [security] PRs: 221, 279."
