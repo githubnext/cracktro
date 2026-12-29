@@ -28,6 +28,9 @@
     "control": [
       "pi-source"
     ],
+    "extensibility": [
+      "pi-source"
+    ],
     "finale": [
       "pi-source"
     ]
@@ -44,6 +47,12 @@
       "steer-the-run",
       "which-history",
       "whose-permissions",
+      "extensibility",
+      "extension-lifecycle",
+      "custom-tools",
+      "skills-and-packages",
+      "providers-and-mcp",
+      "embed-and-rpc",
       "what-changed"
     ]
   }

@@ -97,10 +97,11 @@
     width: 1920,
     height: 1080,
     css,
-    // Headers for the product and control bands; title and finale groups have none.
+    // Title and finale groups have no band headers.
     bands: {
       product: ["Two matches. Zero changes.", "A rejected tool result can shape the next model request", "product"],
       control: ["Control and context", "Steer the run, keep the session, respect the permissions", "control"],
+      extensibility: ["Extend the harness", "Choose the seam: instructions, code, providers or an embedded session", "extensibility"],
     },
     last: "finale",
     sound: false,

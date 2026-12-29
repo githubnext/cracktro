@@ -1,6 +1,6 @@
 # Cracktro slide list
 
-Pi is a coding-agent harness, not a model: this talk follows one hypothetical ambiguous edit through request preparation, tool execution, returned results, user controls, session history, and the process permission boundary.
+Pi is a coding-agent harness, not a model: this talk follows one hypothetical ambiguous edit through the agent loop, then examines its controls, trust boundary and extensibility seams for harness builders.
 
 <!-- cracktro:slides -->
 - [how-pi-works](slides/how-pi-works.md)
@@ -13,4 +13,10 @@ Pi is a coding-agent harness, not a model: this talk follows one hypothetical am
 - [steer-the-run](slides/steer-the-run.md)
 - [which-history](slides/which-history.md)
 - [whose-permissions](slides/whose-permissions.md)
+- [extensibility](slides/extensibility.md)
+- [extension-lifecycle](slides/extension-lifecycle.md)
+- [custom-tools](slides/custom-tools.md)
+- [skills-and-packages](slides/skills-and-packages.md)
+- [providers-and-mcp](slides/providers-and-mcp.md)
+- [embed-and-rpc](slides/embed-and-rpc.md)
 - [what-changed](slides/what-changed.md)

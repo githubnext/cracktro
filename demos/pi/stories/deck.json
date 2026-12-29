@@ -18,6 +18,11 @@
       "slides": ["steer-the-run", "which-history", "whose-permissions"]
     },
     {
+      "id": "extensibility",
+      "arc": "Trace extension hooks and custom tool execution, then compare instructions and packages, providers and MCP, and SDK versus RPC embedding; keep ownership and trust explicit.",
+      "slides": ["extension-lifecycle", "custom-tools", "skills-and-packages", "providers-and-mcp", "embed-and-rpc"]
+    },
+    {
       "id": "finale",
       "solo": true,
       "arc": "Return to the two labels: the conversation changed first; show one possible precise retry without promising success.",
