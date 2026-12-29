@@ -119,8 +119,12 @@
         out.removeAttribute("xlink:href");
         out.setAttribute("href", abs);
       }
-    } else if (tag === "input" || tag === "textarea") out.setAttribute("value", /** @type {HTMLInputElement} */ el.value);
-    else if (tag === "option") out.toggleAttribute("selected", /** @type {HTMLOptionElement} */ el.selected);
+    } else if (tag === "input" || tag === "textarea") {
+      const input = /** @type {HTMLInputElement | HTMLTextAreaElement} */ el;
+      out.setAttribute("value", input.value);
+      if (input instanceof HTMLInputElement && (input.type === "checkbox" || input.type === "radio"))
+        out.toggleAttribute("checked", input.checked);
+    } else if (tag === "option") out.toggleAttribute("selected", /** @type {HTMLOptionElement} */ el.selected);
     for (const pe of ["before", "after"]) {
       const pcs = getComputedStyle(el, `::${pe}`),
         content = pcs.getPropertyValue("content");

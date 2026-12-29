@@ -151,6 +151,16 @@ async function run() {
   for (const value of ["1", "4"]) select.append(new Option(value, value));
   select.value = "4";
   stage.append(background, image, literal, select);
+  for (const type of ["checkbox", "radio"]) {
+    for (const initial of [false, true]) {
+      const input = document.createElement("input");
+      input.type = type;
+      input.defaultChecked = initial;
+      input.checked = !initial;
+      input.style.cssText = "position:absolute;left:0;top:120px";
+      stage.append(input);
+    }
+  }
   document.body.append(stage);
 
   let compatMode;
@@ -178,6 +188,7 @@ async function run() {
     stageStyle: output.querySelector("#pdf-stage").getAttribute("style"),
     literal: output.querySelector("#pdf-literal").textContent,
     selected: [...output.querySelectorAll("#pdf-select option[selected]")].map(option => option.getAttribute("value")),
+    checked: [...output.querySelectorAll("#pdf-stage input")].map(input => input.hasAttribute("checked")),
     imageSrc: output.querySelector("#pdf-image").getAttribute("src"),
     backgroundImage: output.querySelector("#pdf-background").getAttribute("style"),
     backgroundPixel: pixel(8, 8),

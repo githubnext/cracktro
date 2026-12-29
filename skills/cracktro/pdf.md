@@ -11,7 +11,8 @@ destination, format and accessibility requirements. Reuse suitable decks.
 
 - By default the Share dialog's PDF exporter makes one **static image page** per selected
   slide, in deck order: steps advanced, `still()` frame when supplied, one
-  bookmark per page, PDF title from the HTML document title.
+  bookmark per page, PDF title from the HTML document title. Checkboxes and
+  radio buttons show their state at capture time, not their initial defaults.
 - The [bibliography](bibliography.md) is laid out like a paper's reference
   section: white pages, serif type, hanging reference numbers, and numbered
   continuation pages. Entries keep their deck citation numbers and flow across
