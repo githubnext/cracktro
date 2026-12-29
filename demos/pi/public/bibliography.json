@@ -45,7 +45,8 @@
       "gh-aw-source"
     ],
     "control": [
-      "pi-source"
+      "pi-source",
+      "gh-aw-source"
     ],
     "extensibility": [
       "pi-source"
@@ -76,7 +77,8 @@
     "gh-aw-source": [
       "how-pi-works",
       "before-the-call",
-      "who-edits"
+      "who-edits",
+      "steer-the-run"
     ]
   }
 }
