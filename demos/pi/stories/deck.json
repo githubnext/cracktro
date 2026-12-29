@@ -1,31 +1,31 @@
 {
-  "thesis": "Pi gives the model context, runs the tools it requests and returns their results, so even a rejected edit can inform the next move without another prompt.",
+  "thesis": "Pi runs the model and tools without a terminal. GitHub Agentic Workflows supplies the job, constrains its capabilities and checks proposed GitHub changes separately.",
   "bands": [
     {
       "id": "title",
       "solo": true,
-      "arc": "Introduce Pi as a coding-agent harness for terminal users, distinct from the model.",
+      "arc": "Who can answer a GitHub issue when nobody is at the terminal?",
       "slides": ["how-pi-works"]
     },
     {
       "id": "product",
-      "arc": "Open on two matching labels and an unchanged file, then rewind to the request, separate model choice from Pi execution, and return the rejected tool result to the next model request.",
+      "arc": "Use two matching labels to motivate an issue investigation. Trace the compiled job into Pi, then follow a tool result into the next request and the host's event stream.",
       "slides": ["two-matches", "before-the-call", "who-edits", "the-return-arrow"]
     },
     {
       "id": "control",
-      "arc": "Show how the user steers, where session context comes from, and that Pi operates with the launching process's permissions.",
+      "arc": "Separate run completion from session history, optional durable restoration and the job's authority to change GitHub.",
       "slides": ["steer-the-run", "which-history", "whose-permissions"]
     },
     {
       "id": "extensibility",
-      "arc": "Trace extension hooks and custom tool execution, then compare instructions and packages, providers and MCP, and SDK versus RPC embedding; keep ownership and trust explicit.",
+      "arc": "Map Pi hooks, tools and skills to the managed workflow. Compare model routing with MCP and the built-in CLI with gh-aw's SDK and RPC drivers.",
       "slides": ["extension-lifecycle", "custom-tools", "skills-and-packages", "providers-and-mcp", "embed-and-rpc"]
     },
     {
       "id": "finale",
       "solo": true,
-      "arc": "Return to the two labels: the conversation changed first; show one possible precise retry without promising success.",
+      "arc": "Return to the issue: distinguish the proposed explanation from an accepted, posted comment. Neither requires changing the file.",
       "slides": ["what-changed"]
     }
   ]

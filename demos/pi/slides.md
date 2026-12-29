@@ -1,6 +1,6 @@
 # Cracktro slide list
 
-Pi is a coding-agent harness, not a model: this talk follows one hypothetical ambiguous edit through the agent loop, then examines its controls, trust boundary and extensibility seams for harness builders.
+How GitHub Agentic Workflows (`github/gh-aw`) runs Pi without a terminal: follow an illustrative issue through the model/tool loop, the event stream and the safe-output boundary.
 
 <!-- cracktro:slides -->
 - [how-pi-works](slides/how-pi-works.md)
