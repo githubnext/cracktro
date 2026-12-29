@@ -18,7 +18,8 @@ import { installedTsc, tscOnPath } from "./lsp/typescript.mjs";
 import { checkOntologyAssets, ontologyPin } from "./build/ontology.js";
 import { MSAGL_VERSION } from "./graph/vendor.mjs";
 import { checkImages, renderImages } from "./build/images.js";
-import { createSlidesFile, injectSlideMetadata, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, writeSlidesMarkdown } from "./build/slides.js";
+import { captionsData, createSlidesFile, injectSlideMetadata, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, writeSlidesMarkdown } from "./build/slides.js";
+import { renderData } from "./build/data.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
@@ -506,7 +507,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   for (const stage of ["land.vert", "land.frag"]) assert.ok(existsSync(join(dir, "deck/assets/shaders", stage)));
   assert.ok(existsSync(join(dir, "deck/cracktro3d.js")));
   const manifest = checkImages(join(dir, "deck"));
-  assert.equal(readFileSync(join(dir, "deck/images.js"), "utf8"), renderImages(manifest));
+  assert.equal(existsSync(join(dir, "deck/images.js")), false);
   const images = loadStarter().find(slide => slide.id === "feature-images").el.descendants().filter(node => node.tag === "img");
   assert.deepEqual(manifest.assets.map(asset => [asset.id, asset.slides]), images.map(node => [node.attrs.id, ["feature-images"]]));
   const lab = slides.slice(slides.findIndex(s => s.id === "feature-simulation") + 1).slice(0, 5);
@@ -607,7 +608,7 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   assert.equal(injectSlideMetadata(enhanced, slides, url, "https://gh.io/talk?a=1&b=2"), enhanced);
   assert.ok(enhanced.includes("#feature-stage"));
   assert.ok(enhanced.includes('<meta property="og:title" content="Share &quot;&lt;tag&gt;&quot;">'));
-  assert.equal(readFileSync(join(dir, "deck/captions.js"), "utf8"), renderCaptions(slides));
+  assert.equal(readFileSync(join(dir, "deck/captions.json"), "utf8"), renderData(captionsData(slides)));
 });
 
 test("social metadata rejects unsafe URLs and falls back to a text card without an image", () => {
@@ -776,8 +777,8 @@ test("minimal starter has a title, one generated band, content and finale in per
     /src="\.\/deck\/title\.js"><\/script>\n    <script type="module" src="\.\/deck\/first-idea\.js"><\/script>\n    <script type="module" src="\.\/deck\/next-step\.js"><\/script>\n    <script type="module" src="\.\/deck\.js"/,
   );
   assert.deepEqual(parseSlides(starterSlides("Small talk", true)).map(slide => slide.id), slides.map(slide => slide.id));
-  assert.equal(read("captions.js"), renderCaptions(slides));
-  const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.js", "deck/title.js", "deck/first-idea.js", "deck/next-step.js"].map(file => [file, read(file)]));
+  assert.equal(read("captions.json"), renderData(captionsData(slides)));
+  const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.json", "deck/title.js", "deck/first-idea.js", "deck/next-step.js"].map(file => [file, read(file)]));
   execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Replacement tutorial"], { cwd: dir, encoding: "utf8" });
   for (const [file, text] of Object.entries(before)) assert.equal(read(file), text, `${file} preserved when minimal is omitted`);
   execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Replacement skeleton", "--minimal"], { cwd: dir, encoding: "utf8" });
@@ -788,7 +789,7 @@ test("minimal option cannot replace an existing tutorial or its captions", t => 
   const dir = fixture(t);
   const run = args => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Tutorial", ...args], { cwd: dir, encoding: "utf8" });
   run([]);
-  const files = ["index.html", "deck.js", "slides.md", "captions.js"];
+  const files = ["index.html", "deck.js", "slides.md", "captions.json"];
   const before = files.map(file => readFileSync(join(dir, "talk", file), "utf8"));
   assert.match(run(["--minimal"]), /new: none/);
   files.forEach((file, i) => assert.equal(readFileSync(join(dir, "talk", file), "utf8"), before[i], file));
@@ -841,7 +842,7 @@ test("--scheme light writes the light skeleton with a light first paint", t => {
   assert.ok(html.includes(`${loaderHead}\n${loaderLight}\n  </head>`), "light loader overrides follow the shared loader block");
   assert.equal(starterIndex("Bright", "mascots", "workflow", "", [], "dark").includes(loaderLight), false);
   assert.equal(starterDeck("Bright", true, "light"), starterDeck("Bright", false, "light"));
-  const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.js"].map(file => [file, read(file)]));
+  const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.json"].map(file => [file, read(file)]));
   run();
   for (const [file, text] of Object.entries(before)) assert.equal(read(file), text, `${file} preserved on a dark rerun`);
 });
@@ -1103,14 +1104,14 @@ test("--reading warns about the minimal authoring skeleton without changing auth
   const slides = readFileSync(slidesPath, "utf8");
   const deck = readFileSync(deckPath, "utf8");
   const refresh = () => spawnSync("node", [SCAFFOLD, "--dir", "deck", "--reading"], { cwd: dir, encoding: "utf8" });
-  rmSync(join(dir, "deck/captions.js"));
+  rmSync(join(dir, "deck/captions.json"));
 
   const warning = refresh();
   assert.equal(warning.status, 0, warning.stderr);
   assert.match(warning.stderr, /deck[/\\]slides\.md: still contains the minimal authoring skeleton/);
   assert.match(warning.stderr, /update the canonical slide descriptions and captions to match the deck/);
-  assert.match(warning.stdout, /generated.*captions\.js/);
-  assert.ok(existsSync(join(dir, "deck/captions.js")));
+  assert.match(warning.stdout, /generated.*captions\.json/);
+  assert.ok(existsSync(join(dir, "deck/captions.json")));
   assert.equal(readFileSync(slidesPath, "utf8"), slides);
   assert.equal(readFileSync(deckPath, "utf8"), deck);
 
@@ -1125,7 +1126,7 @@ test("--reading refreshes static captions and reading metadata without replacing
   const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "deck", ...args], { cwd: dir, encoding: "utf8" });
   run("--title", "Test");
   const deckPath = join(dir, "deck/deck.js");
-  const captionsPath = join(dir, "deck/captions.js");
+  const captionsPath = join(dir, "deck/captions.json");
   const slidesPath = join(dir, "deck/slides/title.md");
   const original = readFileSync(captionsPath, "utf8");
   writeFileSync(deckPath, "// keep this deck\n");
@@ -1179,9 +1180,12 @@ ${steps}#### Reading
     }
     rmSync(output);
     assert.match(refresh("b"), /creating metadata for #b only.*--reading without --only/);
-    assert.equal(readFileSync(output, "utf8"), render([loadSlides(file)[1]]));
+    const dataOutput = join(dir, legacy ? "talk/reading.json" : "talk/captions.json");
+    const expected = legacy ? JSON.parse(renderReading([loadSlides(file)[1]]).match(/= (.*);\n$/)[1]) : captionsData([loadSlides(file)[1]]);
+    assert.deepEqual(JSON.parse(readFileSync(dataOutput, "utf8")), expected);
     assert.doesNotMatch(refresh("a"), /creating metadata/);
-    assert.equal(readFileSync(output, "utf8"), render(loadSlides(file)));
+    const all = legacy ? JSON.parse(renderReading(loadSlides(file)).match(/= (.*);\n$/)[1]) : captionsData(loadSlides(file));
+    assert.deepEqual(JSON.parse(readFileSync(dataOutput, "utf8")), all);
   });
 }
 
@@ -1234,7 +1238,7 @@ test("scaffold follows the layout file and refuses to guess without one", t => {
   assert.ok(existsSync(join(dir, ".github/talk/slides.md")));
   assert.ok(!existsSync(join(dir, "site/static/talk/slides.md")));
   const slides = loadSlides(join(dir, ".github/talk/slides.md"));
-  assert.equal(readFileSync(join(dir, "site/static/talk/captions.js"), "utf8"), renderCaptions(slides));
+  assert.equal(readFileSync(join(dir, "site/static/talk/captions.json"), "utf8"), renderData(captionsData(slides)));
 });
 
 test("scaffold resolves the nearest nested layout and accepts --root", t => {
@@ -1575,7 +1579,28 @@ test("scaffold copies a voice track kept outside the deck and loads it from the 
   mkdirSync(join(dir, "other"));
   writeFileSync(join(dir, "other/index.js"), "window.CracktroVoice = { version: 2 };\n");
   assert.match(run("--voice", "other"), /talk\/voice\/ \(1 files from other\)/);
-  assert.throws(() => run("--voice", "missing"), /--voice missing has no index\.js/);
+  assert.throws(() => run("--voice", "missing"), /--voice missing has no index\.json or legacy index\.js/);
+});
+
+test("an external legacy voice track overrides a previously copied JSON track", t => {
+  const root = fixture(t);
+  const track = join(root, "recordings");
+  mkdirSync(track);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: talk\nvoice: recordings\n---\n");
+  writeFileSync(join(track, "index.json"), JSON.stringify({ version: 1, slides: { old: ["old", 1] } }));
+  const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, "--minimal", ...args], { cwd: root, encoding: "utf8" });
+  run();
+  const replacement = { version: 1, slides: { title: ["new", 2] } };
+  rmSync(join(track, "index.json"));
+  writeFileSync(join(track, "index.js"), `window.CracktroVoice = ${JSON.stringify(replacement)};\n`);
+
+  run("--stage", "site", "--offline");
+  const staged = readFileSync(join(root, "site/talk/voice/index.js"), "utf8");
+  assert.deepEqual(JSON.parse(staged.match(/window\.CracktroVoice = (\{.*\});/)[1]), replacement);
+
+  run();
+  assert.deepEqual(JSON.parse(readFileSync(join(root, "talk/voice/index.json"), "utf8")), replacement);
 });
 
 test("loadLayout resolves deck paths and exposes the repository's skill release", t => {
@@ -2927,7 +2952,7 @@ test("--sync-scripts rewrites slide script tags in slides.md order and combines 
   assert.match(res.stderr, /first-idea\.js.*starter/);
   assert.deepEqual(readFileSync(unused), starter);
   assert.deepEqual(unloadedSlides(html, ["title", "middle-point", "next-step"]), []);
-  assert.match(readFileSync(join(dir, "talk/captions.js"), "utf8"), /middle-point/);
+  assert.match(readFileSync(join(dir, "talk/captions.json"), "utf8"), /middle-point/);
   assert.equal(syncSlideScripts(html, ["title", "middle-point", "next-step"]), html, "idempotent");
 });
 

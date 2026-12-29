@@ -111,8 +111,8 @@ Optional; mark available only with evidence.
 
 - **Captions, reading metadata, JSON-LD, agent-guide index**: wire Astro, Vite or the build API/CLI into the
   docs build ([Build integration](setup-build.md#build-integration)). It refreshes served/built metadata, not
-  source `captions.js`. For static preview after slide-list edits run `node <skill-dir>/scaffold.mjs --reading`
-  (regenerates `captions.js`, or `reading.js` on older pages, without touching talk files). It warns while
+  source `captions.json`. After slide-list edits run `node <skill-dir>/scaffold.mjs --reading`
+  (refreshes the JSON, or legacy scripts until migrated, without touching talk files). It warns while
   the slide list contains the `Minimal authoring skeleton:` marker: replace placeholder descriptions and
   captions, then remove the marker.
 - **Voice track**: needs `voice.md` and its parser import.

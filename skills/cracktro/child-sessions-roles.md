@@ -54,7 +54,7 @@ keywords: child sessions, roles, preloads, brief template, question route, pipel
   Producers own Markdown uses, not generated metadata.
 - **Research batches**: cluster or ~5 AWs. Deliver relevant `raw/` entries; coordinate queries, avoid repeats.
 - **Slide producer**: one per slide. Own `deck/<id>.js` (or block and CSS in `deck.js`) and
-  `<slides>` section only. No shared shell, `index.html`, other slides, Rank edits or `captions.js`
+  `<slides>` section only. No shared shell, `index.html`, other slides, Rank edits or `captions.json`
   commits. Define helpers locally; report names for coordinator promotion. Remakes preserve hero
   and band titles unchanged.
 - **Slide migration** (`update.md` §6.1): one producer per affected slide, even one-line renames.

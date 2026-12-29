@@ -68,7 +68,7 @@ and short replies. Child commits and merges assume isolation; otherwise use the
 - **Self-contained kickoffs**: inline full brief. Optional `.cracktro-work/kickoffs/<role>-<id>.md`
   for coordinator only. Deliver per
   [Isolated child handoff](child-sessions-handoff.md#isolated-child-handoff).
-- **Generated files**: coordinator owns tracked captions (`captions.js`, legacy `reading.js`) and
+- **Generated files**: coordinator owns tracked captions (`captions.json`, legacy `captions.js`/`reading.js`) and
   `#### Rank`. Children commit slide code, canonical `slides.md` fields and voice clips. Preview
   regeneration OK; never stage captions or run `rank.mjs store`. Each merge → regenerate once
   (`node <skill-dir>/scaffold.mjs --reading` or host build), require exit 0, commit with merge.

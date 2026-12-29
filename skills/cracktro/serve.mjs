@@ -12,6 +12,8 @@ import { loadOntology, syncOntology } from "./build/ontology.js";
 import { loadLocalization } from "./build/localization-files.js";
 import { syncLocalization } from "./build/localization.js";
 import { loadSlides, readSlidesMarkdown, syncNoScript, writeSlidesMarkdown } from "./build/slides.js";
+import { renderLegacyData } from "./build/data.js";
+import { checkImages, renderImages } from "./build/images.js";
 import { cloudflaredTunnel } from "./room/cloudflared.mjs";
 import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
@@ -320,6 +322,24 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         const client = await readFile(new URL(pathname === EDIT_CLIENT ? "./edit/client.js" : "./edit/organize.mjs", import.meta.url));
         res.writeHead(200, { "Content-Type": TYPES[".js"], "Content-Length": client.length });
         res.end(req.method === "HEAD" ? undefined : client);
+        return;
+      }
+      const local = `/${page ? `${decodeURIComponent(page)}/` : ""}`;
+      const generated = new Map([
+        [`${local}captions.js`, ["captions.json", "CracktroCaptions"]],
+        [`${local}reading.js`, ["reading.json", "CracktroReading"]],
+        [`${local}voice/index.js`, ["voice/index.json", "CracktroVoice"]],
+        [`${local}images.js`, ["images.json", "CracktroImages"]],
+      ]).get(pathname);
+      if (generated && existsSync(join(deckRoot, generated[0]))) {
+        const source = await realpath(join(deckRoot, generated[0]));
+        if (!inside(deckRoot, source) || !(await stat(source)).isFile())
+          throw failure(403, "Data file must be inside the deck");
+        const data = JSON.parse(await readFile(source, "utf8"));
+        const body = Buffer.from(generated[1] === "CracktroImages"
+          ? renderImages(checkImages(deckRoot)) : renderLegacyData(generated[1], data));
+        res.writeHead(200, { "Content-Type": TYPES[".js"], "Content-Length": body.length });
+        res.end(req.method === "HEAD" ? undefined : body);
         return;
       }
       let path = resolve(root, `.${pathname}`);

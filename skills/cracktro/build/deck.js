@@ -2,7 +2,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { deckSource } from "./layout.js";
-import { renderCaptions } from "./slides.js";
+import { captionsData } from "./slides.js";
+import { parseLegacyData } from "./data.js";
 import { readPlacement } from "./placement.js";
 import { checkImages, renderImages } from "./images.js";
 
@@ -418,7 +419,8 @@ export function inspectImageBundle(deck, ids, source = deck) {
   for (const asset of manifest.assets) for (const id of asset.slides) {
     if (!ids.has(id)) throw new Error(`images.json: ${asset.id} references unknown slide ${id}`);
   }
-  if (!existsSync(script) || readFileSync(script, "utf8").replace(/\r\n/g, "\n") !== renderImages(manifest))
+  const sourceScript = join(source, "images.js");
+  if (existsSync(sourceScript) && (!existsSync(script) || readFileSync(script, "utf8").replace(/\r\n/g, "\n") !== renderImages(manifest)))
     throw new Error("missing-provenance: missing or stale images.js; run build/cli.mjs --images");
   if (!/<script\b[^>]*\bsrc=["'](?:\.\/)?images\.js["']/i.test(readFileSync(join(deck, "index.html"), "utf8")))
     throw new Error("missing-provenance: load images.js before slide scripts");
@@ -472,19 +474,22 @@ export function inspectDeck(deck, slides, slidesFile = "slides.md") {
   for (const key of ["bands", "tours"]) if (!record(metadata[key])) warnings.push(`${source}: ${key.toUpperCase()} cannot be checked statically; use a literal object`);
 
   const captionsFile = join(deck, "captions.js");
-  if (existsSync(captionsFile)) {
-    const payload = text => {
-      const match = /(?:^|\n)\s*window\.CracktroCaptions\s*=\s*([\s\S]*?);?\s*$/.exec(text);
-      try { return match ? JSON.parse(match[1]) : null; } catch { return null; }
-    };
-    const source = payload(readFileSync(captionsFile, "utf8"));
-    const expected = payload(renderCaptions(slides));
+  const captionsJson = join(deck, "captions.json");
+  if (existsSync(captionsJson) || existsSync(captionsFile)) {
+    let source;
+    try {
+      source = existsSync(captionsJson)
+        ? JSON.parse(readFileSync(captionsJson, "utf8"))
+        : parseLegacyData(readFileSync(captionsFile, "utf8"), "CracktroCaptions");
+    } catch { source = null; }
+    const expected = captionsData(slides);
     // Pre-preview generators omitted composition hints. Still report
     // changed or missing authored art, and partial refreshes of newer decks.
     if (!slides.some(s => s.preview || source?.reading?.[s.id]?.preview))
       for (const meta of Object.values(expected.reading)) delete meta.preview;
     if (JSON.stringify(source) !== JSON.stringify(expected)) {
-      warnings.push(`${captionsFile}: stale source captions.js differs from ${slidesFile}; build/dev captions are regenerated without changing source. Run scaffold.mjs --reading to refresh the source copy`);
+      const name = existsSync(captionsJson) ? "captions.json" : "captions.js";
+      warnings.push(`${join(deck, name)}: stale source ${name} differs from ${slidesFile}; build/dev captions are regenerated without changing source. Run scaffold.mjs --reading to refresh the source copy`);
     }
   }
   return { metadata, order, warnings };

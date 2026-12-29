@@ -646,9 +646,14 @@ export function syncNoScript(html, dir) {
  * @param {Slide[]} slides
  */
 export function renderCaptions(slides) {
+  return `// Generated from the deck layout's slides.md by the docs build; do not edit.\nwindow.CracktroCaptions = ${serializeJsonLd(captionsData(slides))};\n`;
+}
+
+/** @param {Slide[]} slides */
+export function captionsData(slides) {
   const scripts = Object.fromEntries(slides.map(slide => [slide.id, slide.captions]));
   const steps = Object.fromEntries(slides.filter(slide => slide.steps?.length).map(slide => [slide.id, slide.steps]));
-  return `// Generated from the deck layout's slides.md by the docs build; do not edit.\nwindow.CracktroCaptions = ${serializeJsonLd({ scripts, ...(Object.keys(steps).length ? { steps } : {}), reading: readingData(slides) })};\n`;
+  return { scripts, ...(Object.keys(steps).length ? { steps } : {}), reading: readingData(slides) };
 }
 
 /** @param {Slide} slide */
@@ -673,7 +678,7 @@ function panelPreview(slide) {
 }
 
 /** @param {Slide[]} slides */
-function readingData(slides, includeCaptions = false) {
+export function readingData(slides, includeCaptions = false) {
   for (const slide of slides) for (const entry of slide.bibliography || []) {
     if (!entry.record || entry.record.id !== entry.ref)
       throw new Error(`#${slide.id}: unresolved citation ${entry.ref}; use loadSlides() before publishing`);

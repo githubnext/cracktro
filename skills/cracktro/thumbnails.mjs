@@ -1,6 +1,7 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { renderCaptions, renderReading } from "./build/slides.js";
+import { captionsData, readingData, renderCaptions, renderReading } from "./build/slides.js";
+import { renderData } from "./build/data.js";
 import { startPreview } from "./serve.mjs";
 import { capturePreview, launchBrowser, loadPlaywright, resizePng, walkSlides, withDeckPage } from "./verify/shoot.mjs";
 
@@ -12,7 +13,19 @@ async function writeMetadata(deck, slides) {
   deck.slides = slides;
   deck.captions = renderCaptions(slides);
   await writeFile(deck.captionsFile, deck.captions);
-  if (deck.html.includes('src="./reading.js"')) await writeFile(join(deck.stagedDeck, "reading.js"), renderReading(slides));
+  if (deck.captionData) {
+    deck.captionData = renderData(captionsData(slides));
+    await writeFile(join(deck.stagedDeck, "captions.json"), deck.captionData);
+  }
+  if (deck.html.includes('src="./reading.js"')) {
+    const file = join(deck.stagedDeck, "reading.js");
+    const json = await readFile(join(deck.stagedDeck, "reading.json"), "utf8").then(() => true, error => {
+      if (error.code === "ENOENT") return false;
+      throw error;
+    });
+    if (json) await writeFile(join(deck.stagedDeck, "reading.json"), renderData(readingData(slides, true)));
+    await writeFile(file, renderReading(slides));
+  }
 }
 
 // Capture only fully staged, reviewed decks. Never derive a path from a slide's content.

@@ -51,6 +51,7 @@ test("scaffold and build CLIs work with spaced paths and CRLF sources", t => {
   assert.ok(scripts.some(file => file.startsWith("deck/")), "starter slide modules are loaded");
   for (const file of scripts) {
     assert.ok(!file.includes("\\"), `web script URL must use forward slashes: ${file}`);
+    if (file === "captions.js" || file === "images.js") continue;
     execFileSync(process.execPath, ["--check", join(deck, file)]);
   }
 
@@ -76,7 +77,7 @@ test("scaffold and build CLIs work with spaced paths and CRLF sources", t => {
   assert.equal(readFileSync(slidesFile, "utf8"), manifest);
   assert.match(run(SCAFFOLD, ["--validate-sources"]), /source files validated/);
   run(SCAFFOLD, ["--reading", "--sync-scripts"]);
-  assert.ok(readFileSync(join(deck, "captions.js"), "utf8").includes(caption));
+  assert.ok(readFileSync(join(deck, "captions.json"), "utf8").includes(caption));
 
   const args = ["--base", "/project/", "--out-dir", "site output"];
   assert.match(run(BUILD, [...args, "--check"]), new RegExp(`validated ${slides.length} slides`));

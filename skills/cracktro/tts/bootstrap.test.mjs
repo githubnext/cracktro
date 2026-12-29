@@ -9,6 +9,7 @@ import { captionHash } from "../build/slides.js";
 import { voiceFingerprint } from "../build/voiceFingerprint.js";
 import { bootstrap, voiceDeps } from "./bootstrap.mjs";
 import { GB, VoiceSkipped } from "./disk.mjs";
+import { migrateData } from "../migrate-data.mjs";
 
 const disk = free => ({ statfs: () => ({ bavail: BigInt(free), bsize: 1n }), device: () => 1 });
 
@@ -118,6 +119,14 @@ voice: "${voice}"
   const synced = check();
   assert.equal(synced.status, 0, synced.stderr || synced.stdout);
   assert.match(synced.stdout, /voice track in sync/);
+  migrateData({ voice, write: true });
+  const build = spawnSync(process.execPath, [fileURLToPath(new URL("./voice.mjs", import.meta.url)), "build"], {
+    cwd: root, encoding: "utf8",
+  });
+  assert.equal(build.status, 0, build.stderr || build.stdout);
+  assert.equal(existsSync(join(voice, "index.js")), false);
+  assert.deepEqual(JSON.parse(readFileSync(join(voice, "index.json"), "utf8")), table);
+  assert.equal(check().status, 0);
   const changed = slides.replace(/(#### Captions\s+- )([^\r\n]+)/, "$1Changed caption for the sync regression.");
   assert.notEqual(changed, slides);
   writeFileSync(join(root, "slides.md"), changed);

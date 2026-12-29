@@ -58,7 +58,7 @@ a concept change. Below 75 or ineligible: use a full remake.
 
 Isolated branches only. Shared checkout: use `child-sessions.md` disjoint outputs and serialized pathspec-only commits. Integrate returned fields without merging branches.
 
-- Ranking session owns `#### Rank` and tracked captions (`captions.js`, legacy `reading.js`).
+- Ranking session owns `#### Rank` and tracked captions (`captions.json`, legacy `captions.js`/`reading.js`).
 - Children own assigned code, `slides.md` fields, voice clips. Preview regeneration only:
   never stage or commit captions, never `store`.
 - Coordinator: per merge regenerate once (`node <skill-dir>/scaffold.mjs --reading` or host build);
@@ -76,8 +76,8 @@ f=<slides.md path>; b=$(git merge-base HEAD MERGE_HEAD)
 git show "$b:$f" > "$TMPDIR/base.md"; git show "HEAD:$f" > "$TMPDIR/ours.md"; git show "MERGE_HEAD:$f" > "$TMPDIR/theirs.md"
 node <skill-dir>/story/merge-slides.mjs --base "$TMPDIR/base.md" --ours "$TMPDIR/ours.md" --theirs "$TMPDIR/theirs.md" \
   [--changed <ids whose deck code the child changed>] --out "$f"
-git checkout --theirs -- <captions.js path>   # either side: it is regenerated next
-node <skill-dir>/scaffold.mjs --reading && git add "$f" <captions.js path>
+git checkout --theirs -- <captions.json path>   # either side: it is regenerated next
+node <skill-dir>/scaffold.mjs --reading && git add "$f" <captions.json path>
 ```
 
 - Untouched → coordinator fields and Rank. Changed → child fields, drop stale Rank. Validate via `slides.md` parser.

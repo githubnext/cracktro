@@ -1,5 +1,5 @@
 ---
-keywords: slide list, slides.md, split-slides, captions, stable ids, reading order, Reading blocks, validate-sources, Preview field
+keywords: slide list, slides.md, split-slides, captions, captions.json, stable ids, reading order, validate-sources, Preview field
 ---
 
 # Cracktro slide list
@@ -209,14 +209,15 @@ content and fewer than two caption turns.
 
 - **Integrated:** JSON-LD `hasPart`: position, name, description, keywords, `#<id>` URL.
   Search (`/`) uses keywords. `docs/tests/talk.spec.ts` checks ids, headings, metadata.
-  Build/dev refresh `cracktro/captions.js` (`window.CracktroCaptions`) in output only.
+  Build/dev generate `cracktro/captions.js` (`window.CracktroCaptions`) in output only.
 - **Static:** After edits, run `node <skill-dir>/scaffold.mjs --reading` at host root
-  (optional `--dir <deck>`). Validates whole list. Rewrites source `captions.js` or legacy
-  `reading.js` and refreshes generated preview routes in `index.html`, never
+  (optional `--dir <deck>`). Validates whole list. Rewrites source `captions.json`, or a
+  legacy `captions.js`/`reading.js` until [migrated](deck-files.md#migrate-generated-data-scripts),
+  and refreshes generated preview routes in `index.html`, never
   slides or `#### Reading`. Ordinary scaffold seeds missing captions only.
   Serialize writes. New modules: add `--sync-scripts`.
 - **One slide:** `--only <id>` refreshes captions, step descriptions and reading metadata.
-  Missing script: creates single entry, warns on omissions. First preview, removal or reorder:
+  Missing data: creates single entry, warns on omissions. First preview, removal or reorder:
   omit `--only`.
 - **[Build diagnostics](setup-build.md#other-static-builds-cli-or-javascript-api):**
   stale source captions and unknown or unverifiable `TOURS`/`BANDS` references warn
