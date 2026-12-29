@@ -76,8 +76,32 @@ namespace CracktroViz {
   function integer(value: number, name: string, min: number, max: number): number;
   function validate<T extends Scene>(scene: T): T;
   function interpolate(from: Scene, to: Scene, progress: number): Scene;
+  type Selector = string | { id: string; group?: never } | { group: string; id?: never };
+  interface EmphasisOptions {
+    activeOpacity?: number;
+    mutedOpacity?: number;
+    stroke?: string;
+    strokeWidth?: number;
+    preserve?: readonly string[];
+  }
+  interface MilestoneOptions {
+    maxStates?: number;
+    kindKey?: string;
+    objectiveKey?: string;
+    goal?: "min" | "max";
+    minImprovement?: number;
+  }
+  interface MilestoneResult<T> {
+    states: T[];
+    indices: number[];
+    kinds: string[];
+    totalSteps: number;
+  }
   function hitTest(scene: Scene, x: number, y: number, tolerance?: number): Mark | undefined;
-  function select(scene: Scene, key: string | { id: string; group?: never } | { group: string; id?: never }): Mark[];
+  function select(scene: Scene, key: Selector): Mark[];
+  function emphasize(scene: Scene, selection: Selector | readonly Selector[], options?: EmphasisOptions): Scene;
+  function stageTransition(from: Scene, to: Scene, options?: { summary?: string }): [Scene, Scene, Scene];
+  function milestones<T>(trace: readonly T[], options?: MilestoneOptions): MilestoneResult<T>;
   function svg(scene: Scene): SVGSVGElement;
   function compute<K extends Engine>(engine: K, config: Config<K>, options?: WorkerOptions): Promise<Result<K>>;
   function transform<K extends keyof Transforms, M extends keyof Transforms[K]>(engine: K, method: M,

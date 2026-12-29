@@ -249,6 +249,137 @@
     throw new TypeError("Expected a selection key, {id} or {group}");
   }
 
+  function emphasize(scene, selection, options = {}) {
+    validate(scene);
+    const { activeOpacity = 1, mutedOpacity = .22, stroke, strokeWidth, preserve = [] } = options;
+    if (finite(activeOpacity, "activeOpacity") < 0 || activeOpacity > 1 ||
+        finite(mutedOpacity, "mutedOpacity") < 0 || mutedOpacity > 1)
+      throw new RangeError("CracktroViz: emphasis opacities must be within [0, 1]");
+    if (!Array.isArray(preserve)) throw new TypeError("CracktroViz: preserve must be an array of ids or groups");
+    const keys = Array.isArray(selection) ? selection : [selection];
+    if (!keys.length) throw new RangeError("CracktroViz: expected at least one selection key");
+    const matched = new Set(keys.flatMap(key => select(scene, key).map(m => m.id)));
+    const kept = new Set(preserve);
+    const marks = scene.marks.map(m => {
+      if (matched.has(m.id)) {
+        const next = { ...m, opacity: clamp((m.opacity ?? 1) * activeOpacity) };
+        if (stroke !== undefined) next.stroke = stroke;
+        if (strokeWidth !== undefined) next.strokeWidth = strokeWidth;
+        return next;
+      }
+      if (kept.has(m.id) || (m.group !== undefined && kept.has(m.group))) return { ...m };
+      return { ...m, opacity: clamp((m.opacity ?? 1) * mutedOpacity) };
+    });
+    return validate({ ...scene, marks });
+  }
+
+  function stageTransition(from, to, options = {}) {
+    validate(from);
+    validate(to);
+    const { summary = `${from.summary} -> ${to.summary}` } = options;
+    if (typeof summary !== "string" || !summary.trim()) throw new TypeError("CracktroViz: expected nonempty stage summary");
+    const sourceById = new Map(from.marks.map(m => [m.id, m]));
+    const compatible = (a, b) => a && a.kind === b.kind && a.topology === b.topology &&
+      a.points?.length === b.points?.length && !!a.angles === !!b.angles && !!a.pointIds === !!b.pointIds;
+    const sharedIds = new Set();
+    const bridgeMarks = [];
+    for (const b of to.marks) {
+      const a = sourceById.get(b.id);
+      if (!compatible(a, b)) continue;
+      sharedIds.add(b.id);
+      const { enter: _, ...rest } = b;
+      bridgeMarks.push({ ...rest, window: [.15, .85] });
+    }
+    const bridgeExits = from.marks.filter(m => !sharedIds.has(m.id)).map(m => {
+      const { enter: _, window: __, count: ___, ...rest } = m;
+      return { ...rest, opacity: 0, window: [0, .4] };
+    });
+    const nextMarks = to.marks.map(b => sharedIds.has(b.id)
+      ? b
+      : { ...b, enter: b.enter ?? { opacity: 0 }, window: b.window ?? [.2, 1] });
+    const bridge = validate({
+      width: (from.width + to.width) / 2,
+      height: (from.height + to.height) / 2,
+      summary: summary.trim(),
+      marks: bridgeMarks,
+      ...(bridgeExits.length ? { exits: bridgeExits } : {}),
+    });
+    const settled = validate({ ...to, marks: nextMarks });
+    return [from, bridge, settled];
+  }
+
+  const MILESTONE_KINDS = ["discovery", "feasible", "rewire", "prune", "failure", "structural", "convergence"];
+  function milestones(trace, options = {}) {
+    if (!Array.isArray(trace)) throw new TypeError("CracktroViz: trace must be an array of states");
+    integer(trace.length, "trace length", 1, 100000);
+    const { maxStates = 12, kindKey = "kind", objectiveKey = "objective", goal = "min", minImprovement = 0 } = options;
+    integer(maxStates, "maxStates", 2, 64);
+    if (goal !== "min" && goal !== "max") throw new TypeError('CracktroViz: goal must be "min" or "max"');
+    if (finite(minImprovement, "minImprovement") < 0) throw new RangeError("CracktroViz: minImprovement must be nonnegative");
+    const last = trace.length - 1;
+    const tagOf = (state, i) => {
+      const raw = state && typeof state === "object" ? state[kindKey] : undefined;
+      if (typeof raw === "string" && raw.trim()) return raw.trim();
+      return i === 0 ? "initial" : i === last ? "convergence" : "step";
+    };
+    if (trace.length <= maxStates) {
+      const indices = trace.map((_, i) => i);
+      return { states: trace.slice(), indices, kinds: indices.map(i => tagOf(trace[i], i)), totalSteps: trace.length };
+    }
+    const firstByKind = new Map();
+    const improvements = [];
+    let bestObj = goal === "min" ? Infinity : -Infinity;
+    let bestGap = Infinity;
+    let firstFeasible = -1;
+    for (let i = 0; i <= last; i++) {
+      const s = trace[i];
+      const kind = s && typeof s === "object" ? s[kindKey] : undefined;
+      if (typeof kind === "string" && MILESTONE_KINDS.includes(kind) && !firstByKind.has(kind) && i > 0 && i < last)
+        firstByKind.set(kind, i);
+      const val = s && typeof s === "object" ? s[objectiveKey] : undefined;
+      if (Number.isFinite(val)) {
+        if (firstFeasible < 0) {
+          firstFeasible = i;
+          bestObj = val;
+        } else {
+          const delta = goal === "min" ? bestObj - val : val - bestObj;
+          if (delta > minImprovement) {
+            improvements.push({ index: i, delta, kind: "improvement" });
+            bestObj = val;
+          }
+        }
+      }
+      if (s && typeof s === "object" && Number.isFinite(s.upperBound) && Number.isFinite(s.lowerBound)) {
+        const gap = s.upperBound - s.lowerBound;
+        if (gap >= 0 && bestGap - gap > minImprovement) {
+          if (i > 0 && i < last) improvements.push({ index: i, delta: bestGap - gap, kind: "improvement" });
+          bestGap = gap;
+        } else if (bestGap === Infinity && gap >= 0) bestGap = gap;
+      }
+    }
+    const chosen = new Map([[0, tagOf(trace[0], 0)], [last, tagOf(trace[last], last)]]);
+    const anchors = [
+      ...(firstFeasible > 0 && firstFeasible < last ? [[firstFeasible, firstByKind.get("feasible") === firstFeasible ? "feasible" : tagOf(trace[firstFeasible], firstFeasible) === "step" ? "feasible" : tagOf(trace[firstFeasible], firstFeasible)]] : []),
+      ...MILESTONE_KINDS.filter(k => firstByKind.has(k)).map(k => [firstByKind.get(k), k]),
+    ];
+    for (const [idx, kind] of anchors) {
+      if (chosen.size >= maxStates) break;
+      if (!chosen.has(idx)) chosen.set(idx, kind);
+    }
+    improvements.sort((a, b) => b.delta - a.delta || a.index - b.index);
+    for (const { index, kind } of improvements) {
+      if (chosen.size >= maxStates) break;
+      if (!chosen.has(index)) chosen.set(index, kind);
+    }
+    const indices = [...chosen.keys()].sort((a, b) => a - b);
+    return {
+      states: indices.map(i => trace[i]),
+      indices,
+      kinds: indices.map(i => chosen.get(i)),
+      totalSteps: trace.length,
+    };
+  }
+
   const element = name => document.createElementNS("http://www.w3.org/2000/svg", name);
   // An adopted root (a build-time poster) keeps its marks; draws then update them in place.
   function painter(root = element("svg")) {
@@ -470,7 +601,10 @@
     } };
   }
 
-  const api = { engines, size, id, finite, integer, validate, interpolate, select, hitTest, svg, compute, transform, mount, update, story };
+  const api = {
+    engines, size, id, finite, integer, validate, interpolate, select, emphasize, stageTransition, milestones,
+    hitTest, svg, compute, transform, mount, update, story,
+  };
   globalThis.CracktroViz = api;
 })();
 

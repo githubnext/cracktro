@@ -19,8 +19,8 @@ export const SVG_BUDGET = 20;
 export const RUNTIME_ENGINES = {
   "animation-graph": { job: "Timing shared by marks, sound, shaders, 3D and simulations", guide: "animation-graph.md",
     patterns: [/\bgraph : (?:\d|\{[^}]*?\b(?:signals|tracks|operators|render|shader|scene3D|sim|cycleMs) :)/] },
-  viz: { job: "Computed chart and layout geometry (plot, matrix, field, dynamics, flow, hierarchy, multivariate, sets, math, decision)",
-    guide: "visualization-engines.md", patterns: [/\bCracktroViz \. /] },
+  viz: { job: "Computed chart and layout geometry (plot, matrix, field, dynamics, flow, hierarchy, multivariate, sets, math, decision, CracktroD3)",
+    guide: "visualization-engines.md", patterns: [/\bCracktro(?:Viz|D3) \. /] },
   plot: { job: "Scales, axes and statistical marks", guide: "data-story-apis.md", patterns: [/\bCracktroPlot \. /] },
   diagram: { job: "Routed architecture, workflow, lifecycle, sequence and tree diagrams", guide: "technical-diagrams.md",
     patterns: [/\bCracktroDiagram \. /] },

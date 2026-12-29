@@ -112,3 +112,40 @@ test("mark windows, enter and exit poses, counting text and color mixes shape a 
     assert.throws(() => V.validate(scene(bad)), /Invalid|window|Expected/);
   assert.throws(() => V.validate({ ...scene(c), exits: [c] }), /exit/);
 });
+
+test("emphasize, stageTransition and milestones support coordinated views and bounded algorithm stories", () => {
+  const base = scene(
+    { ...a, id: "m1", group: "cohort-a" },
+    { ...a, id: "m2", x: 30, group: "cohort-b" },
+    { kind: "line", id: "axis:x", group: "axis", x1: 0, y1: 50, x2: 80, y2: 50 },
+  );
+  const focused = V.emphasize(base, { group: "cohort-a" }, { mutedOpacity: .2, stroke: "#111", strokeWidth: 2, preserve: ["axis"] });
+  assert.equal(base.marks[1].opacity, undefined, "emphasize does not mutate the source scene");
+  assert.equal(V.select(focused, { id: "m1" })[0].opacity, 1);
+  assert.equal(V.select(focused, { id: "m1" })[0].stroke, "#111");
+  assert.equal(V.select(focused, { id: "m2" })[0].opacity, .2);
+  assert.equal(V.select(focused, { id: "axis:x" })[0].opacity, undefined, "preserved axis stays unmuted");
+
+  const from = scene({ ...a, id: "entity:1", x: 10, y: 12 }, { ...c, id: "matrix:frame" });
+  const to = scene({ ...a, id: "entity:1", x: 60, y: 40 }, { kind: "line", id: "dag:edge", x1: 10, y1: 10, x2: 60, y2: 40 });
+  const [s0, bridge, s2] = V.stageTransition(from, to, { summary: "Move entity anchors" });
+  assert.equal(s0, from);
+  assert.equal(bridge.summary, "Move entity anchors");
+  assert.deepEqual(bridge.marks.map(m => m.id), ["entity:1"]);
+  assert.deepEqual(bridge.exits?.map(m => m.id), ["matrix:frame"]);
+  assert.equal(V.interpolate(s0, bridge, .5).marks.find(m => m.id === "entity:1").x, 35);
+  assert.equal(V.interpolate(bridge, s2, .1).marks.find(m => m.id === "dag:edge").opacity, 0, "target scaffolding waits for bridge");
+
+  const trace = Array.from({ length: 120 }, (_, step) => ({
+    step,
+    kind: step === 0 ? "initial" : step === 8 ? "failure" : step === 25 ? "feasible" : step === 48 ? "rewire" : undefined,
+    objective: step < 25 ? null : step < 48 ? 100 : step < 75 ? 64 : 60 - (step - 75) * .05,
+  }));
+  const reduced = V.milestones(trace, { maxStates: 6, goal: "min" });
+  assert.equal(reduced.totalSteps, 120);
+  assert.equal(reduced.states.length, 6);
+  assert.equal(reduced.indices[0], 0);
+  assert.equal(reduced.indices.at(-1), 119);
+  for (const required of [8, 25, 48]) assert.ok(reduced.indices.includes(required), `retains milestone ${required}`);
+  assert.deepEqual([...reduced.indices].sort((x, y) => x - y), reduced.indices, "preserves chronological order");
+});
