@@ -47,3 +47,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 79
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 2, memorability 1
+fingerprint: e94e5b271e1d
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: Four equal cards bury the short violet return arrow. The hypothetical retry is qualified and the caption adds that uniqueness cannot prove intent.
+fix: Return-arrow trace: loop the rejection beside frozen Submit lines, then branch to a dashed optional login-only diff. Title: A rejected edit changes the conversation, not the file.

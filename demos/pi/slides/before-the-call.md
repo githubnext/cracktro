@@ -46,3 +46,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 57.6
+scores: thesis 2, arc 3, focus 1, encoding 1, evidence 3, voice 1, memorability 0
+fingerprint: 4739b5ffaced
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: Rewinding to the request sets up execution, but three numbered prose boxes bury the repository exclusion among inputs and put the extension hook at the destination. Captions recite the inventory.
+fix: Containment: converge selected context into a request envelope through the extension hook. Title: Pi sends selected context, not the whole repository.

@@ -77,3 +77,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 60.6
+scores: thesis 2, arc 2, focus 1, encoding 2, evidence 3, voice 1, memorability 1
+fingerprint: f57cd6929c15
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: The schematic label is honest but my_tool, four stacked boxes and two footnotes compete. Captions mostly repeat them.
+fix: Annotated walkthrough: follow a hypothetical argument through schema validation and a rejecting execute guard. Title: Pi checks the schema; your tool checks refinements.

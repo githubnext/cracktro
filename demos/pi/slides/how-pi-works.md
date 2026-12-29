@@ -45,3 +45,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 63.6
+scores: thesis 2, arc 3, focus 2, encoding 1, evidence 2, voice 2, memorability 1
+fingerprint: d5000565df9e
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: Proposes and Executes distinguish the owners, but two competing cards and a detached violet arrow never show the promised failed edit. Only narration calls it hypothetical.
+fix: Direct labels: connect a hypothetical rejected edit to a closed result loop. Title: The model requests an edit; Pi runs the tool.

@@ -60,3 +60,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 74.2
+scores: thesis 3, arc 3, focus 2, encoding 1, evidence 3, voice 2, memorability 1
+fingerprint: b443d0da8ba5
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: Three closed matching cards undermine the no-boundary claim and make MCP appear as in-process as an extension.
+fix: Boundary map: show the extension inside Pi and a connection to a separate MCP server. Title: The host sets Pi's access limits.

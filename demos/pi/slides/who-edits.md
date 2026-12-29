@@ -45,3 +45,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 71.2
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 1, memorability 1
+fingerprint: 0e44b44f4851
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: The downward handoff distinguishes owners, but two generic cards omit the edit arguments and file boundary. Captions repeat the headings.
+fix: Swimlanes: pass a schematic edit call across the model/Pi boundary to a file reachable only from Pi. Title: The model requests an edit; Pi runs it.

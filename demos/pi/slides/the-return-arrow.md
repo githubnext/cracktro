@@ -46,3 +46,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 78.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 1
+fingerprint: 473474a5e567
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: Narration adds that no retry is promised. The violet arrow bypasses the file but nested cards explain rather than trace the loop, omitting the terminating-batch exception.
+fix: Path tracing: loop the result into the request around fixed Submit lines with a termination exit. Title: A rejected edit can feed the next model request.

@@ -84,3 +84,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 69.7
+scores: thesis 3, arc 2, focus 1, encoding 2, evidence 3, voice 2, memorability 1
+fingerprint: 6c225ff16daf
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: Eight equal boxes bury the first-blocking-handler rule; the command bypass and blocked exit are implicit.
+fix: Branching flow: divert a blocked call past execution and tool_result. Title: A hook can stop a call or change its checked input.

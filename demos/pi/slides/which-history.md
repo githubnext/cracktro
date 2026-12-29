@@ -53,3 +53,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 127db1f08f4e
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: The purple Login path, dashed Signup fork and compacted request distinguish saved history from model context in a labelled example.
+fix: Tree diagram: trace older entries into the summary while retaining their originals. Title: Pi sends the active path, not the entire tree.

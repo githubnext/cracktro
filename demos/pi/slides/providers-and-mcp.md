@@ -77,3 +77,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 59.1
+scores: thesis 3, arc 2, focus 1, encoding 1, evidence 2, voice 2, memorability 1
+fingerprint: bfda30694d07
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: Two prose cards and four exposure labels bury the service paths and place both hooks after call, blurring pre-execution interception.
+fix: Parallel paths: connect distinct services and bracket MCP execution with tool_call and tool_result. Title: Providers reach models; MCP exposes tools.

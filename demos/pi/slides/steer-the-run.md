@@ -50,3 +50,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 59.1
+scores: thesis 1, arc 3, focus 2, encoding 1, evidence 3, voice 1, memorability 1
+fingerprint: b9852ba8f5cf
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: The intervention choices answer the control question, but equal shortcut cards bury timing in prose. A dashed Alt+Enter border barely signals waiting; captions repeat the cards.
+fix: Timeline: deliver Enter after tools, hold Alt+Enter to task end, return queued text on Escape. Title: Choose when your intervention takes effect.

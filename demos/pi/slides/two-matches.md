@@ -38,3 +38,14 @@ devices: direct-labels
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 77.3
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 1, memorability 1
+fingerprint: 8e5ef64db87f
+review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+rubric: 3
+ranked: 2026-12-29
+why: Two bold Submit lines establish ambiguity, but predictable cards leave the audience to connect the request to both hits. Captions repeat the rule and disclaimers.
+fix: Direct labels: fork one edit toward both matches and stop it at a uniqueness gate. Title: Two matches make Pi reject the edit.
