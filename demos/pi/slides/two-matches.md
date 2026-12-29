@@ -19,6 +19,13 @@ edit tool, oldText, unique match, ambiguous edit, login button, file unchanged
 
 - Test `login: "Submit"` instead of `Submit`. The signup path drops out; only login matches. Neither line changes.
 
+#### Reading
+
+[
+  {"type":"text","text":"The user wants to rename the login button to Sign in. In this hypothetical edit, the model supplies only Submit as oldText. Two paths connect it to the login and signup lines, so Pi rejects the edit."},
+  {"type":"text","text":"With login: \"Submit\" as oldText, only the path to login remains. This alternative tests uniqueness, not a retry or a write. Both buttons still say Submit."}
+]
+
 #### Visualization
 
 slide-type: diagram
