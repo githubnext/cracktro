@@ -24,7 +24,7 @@ import { deckSource, findLayoutRoot, findWorkspace, LAYOUT, loadLayout, WORKSPAC
 import { loadSlides, slideSourceFiles } from "../build/slides.js";
 import { registryFiles } from "../build/bibliography.js";
 import { checkImages } from "../build/images.js";
-import { extractErrors, liveness, rankingURL, signals } from "../story/rank.mjs";
+import { activity, extractErrors, liveness, rankingURL, signals } from "../story/rank.mjs";
 import { captureRank, rankBrowser } from "../story/rank-browser.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
 import { decode as decodeReceivedBody, fileName } from "../story/receive.mjs";
@@ -66,11 +66,14 @@ previewInstructions, policyDecisions, and required deterministic checks:
     "audience": "The intended audience",
     "previewInstructions": "Host-specific preview notes",
     "policyDecisions": ["Relevant decisions"],
+    "requiredActivity": { "trace": "animation", "queue": "simulation" },
     "checks": [
       { "name": "consumer-ci", "argv": ["node", "checks/ci.mjs"] }
     ]
   }
 
+Optional requiredActivity maps slide IDs to Rank animation or runtime simulation
+requirements, checked as each slide is extracted (including partial runs).
 Checks run sequentially from the layout root without a shell. Use only
 trusted check programs. Output goes to the private bundle, never the worktree.
 
@@ -167,6 +170,11 @@ function validateContext(value) {
       (!Array.isArray(value.policyDecisions) || value.policyDecisions.some(item => typeof item !== "string"))) {
     throw new Error("Context policyDecisions must be an array of strings.");
   }
+  const { requiredActivity = {} } = value;
+  if (!requiredActivity || typeof requiredActivity !== "object" || Array.isArray(requiredActivity) ||
+      Object.values(requiredActivity).some(kind => kind !== "animation" && kind !== "simulation")) {
+    throw new Error('Context requiredActivity must map slide IDs to "animation" or "simulation".');
+  }
   if (!Array.isArray(value.checks) || value.checks.length === 0) throw new Error("Context needs at least one required check.");
   const names = new Set();
   for (const check of value.checks) {
@@ -197,6 +205,7 @@ function validateContext(value) {
     audience: value.audience.trim(),
     previewInstructions: value.previewInstructions.trim(),
     policyDecisions: value.policyDecisions ?? [],
+    requiredActivity: new Map(Object.entries(requiredActivity)),
     checks: value.checks.map(({ name, argv }) => ({ name, argv })),
   };
 }
@@ -732,6 +741,9 @@ export async function runIntegratedVerification(options, deps = {}) {
     layout = (deps.loadLayout ?? loadLayout)(root);
     slides = (deps.loadSlides ?? loadSlides)(layout.slides);
     const byId = new Map(slides.map(slide => [slide.id, slide]));
+    for (const id of context.requiredActivity.keys()) {
+      if (!byId.has(id) || byId.get(id).frozen) throw new Error(`Context requiredActivity names unknown or frozen slide "${id}".`);
+    }
     let ids = all
       ? slides.filter(slide => !slide.frozen).map(slide => slide.id)
       : requestedIds;
@@ -891,6 +903,20 @@ export async function runIntegratedVerification(options, deps = {}) {
       }
     }
     const orderedRankedRecords = sortRecords(rankedRecords, slides);
+    if (context.requiredActivity.size) {
+      manifest.activity = [];
+      for (const record of orderedRankedRecords) {
+        const required = context.requiredActivity.get(record.id);
+        if (!required) continue;
+        // A simulation assignment needs a runtime model, not just a Visualization label.
+        const met = required === "simulation" ? record.simulation === true : activity(record).animation;
+        manifest.activity.push({ id: record.id, required, status: met ? "passed" : "failed" });
+        if (!met) {
+          const reason = required === "simulation" ? "runtime simulation (slide.sims)" : "Rank animation (steps alone do not count)";
+          addFailure(`#${record.id}: missing required ${reason}.`, "failed");
+        }
+      }
+    }
     const pulse = (deps.liveness ?? liveness)(orderedRankedRecords, slides, metaphors);
     const allRankable = slides.filter(slide => !slide.frozen).every(slide => manifest.coverage.extracted.includes(slide.id));
     manifest.liveness = {
