@@ -155,9 +155,43 @@ test("integrated CLI requires a full SHA, explicit scope, preview, and context",
     "--context", "/tmp/context.json",
   ]);
   assert.deepEqual(parsed.ids, ["slide-a", "slide-b"]);
+  assert.throws(() => parseCLI(["--sha", SHA, "--all", "--serve", "--context", "x", "--browser", "other"]), /--browser/);
   assert.throws(() => parseCLI(["--sha", "abc", "--all", "--serve", "--context", "context.json"]), /full 40-/);
   assert.throws(() => parseCLI(["--sha", SHA, "--all", "--ids", "slide-a", "--serve", "--context", "x"]), /exactly one/);
   assert.throws(() => parseCLI(["--sha", SHA, "--all", "--serve", "--url", "https://example.test", "--context", "x"]), /exactly one/);
+});
+
+test("integrated MCP handoff binds captures, browser build and driver to the revision", async t => {
+  const f = await fixture(t);
+  await writeFile(join(f.root, "deck/index.html"), "<html><head></head><body></body></html>");
+  const options = parseCLI(["--root", f.root, "--sha", SHA, "--serve", "--ids", "slide-a",
+    "--context", f.contextFile, "--out", f.outDir, "--browser", "mcp"]);
+  delete f.deps.captureEvidence;
+  const { promise: handoff, resolve } = Promise.withResolvers();
+  f.deps.notify = resolve;
+  const run = runIntegratedVerification(options, f.deps);
+  const target = await Promise.race([handoff, run.then(report => { throw new Error(JSON.stringify(report.firstFailure)); })]);
+  const url = new URL(target.split(" ").at(-1));
+  assert.equal(url.searchParams.get("motion"), "1");
+  const html = await (await fetch(url)).text();
+  const token = /token=([a-f0-9]{64})/.exec(html)[1];
+  const post = async (name, body) => {
+    const response = await fetch(`${url.origin}/.well-known/cracktro/mcp-rank/${token}/${name}`, {
+      method: "POST", body, headers: { origin: url.origin, "X-Rank-Browser": "150.0.1.2" },
+    });
+    assert.equal(response.status, 200);
+  };
+  await post("records.json", JSON.stringify([{ id: "slide-a", index: 0, final: "steps", motion: { reduced: false },
+    stepMotion: { changed: 0, moving: 0 }, text: { first: "first", last: "last" } }]));
+  await post("slide-a.jpg", "data:image/jpeg;base64,/9j/2Q==");
+  await post("capture-result.json", JSON.stringify({ saved: ["slide-a"], indeterminate: [] }));
+  const report = await run;
+  assert.equal(report.status, "complete", report.firstFailure?.message);
+  assert.equal(report.rendering.browserVersion, "150.0.1.2");
+  assert.equal(report.rendering.driver, "mcp");
+  assert.deepEqual(report.coverage.captured, ["slide-a"]);
+  const extension = await runIntegratedVerification({ ...options, driver: "chrome", extend: true, ids: ["slide-b"] }, f.deps);
+  assert.match(extension.firstFailure.message, /settings differ/);
 });
 
 test("check context rejects inline code and data URLs", async t => {

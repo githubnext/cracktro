@@ -25,6 +25,7 @@ import { loadSlides, slideSourceFiles } from "../build/slides.js";
 import { registryFiles } from "../build/bibliography.js";
 import { checkImages } from "../build/images.js";
 import { extractErrors, liveness, rankingURL, signals } from "../story/rank.mjs";
+import { captureRank, rankBrowser } from "../story/rank-browser.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
 import { decode as decodeReceivedBody, fileName } from "../story/receive.mjs";
 import { startPreview } from "../serve.mjs";
@@ -74,6 +75,7 @@ trusted check programs. Output goes to the private bundle, never the worktree.
   --ids <ids>        Comma-separated changed slide IDs
   --all              Extract and capture every non-frozen slide
   --serve            Start an ephemeral local layout preview
+  --browser <driver> playwright (local default), playwright-cli, chrome or mcp (GitHub sandbox default)
   --url <url>        Unsupported for revision-bound verification; use --serve
   --context <file>   JSON reviewer context and required check commands
   --metaphors <file> Validated metaphor pass for deck liveness
@@ -109,6 +111,7 @@ export function parseCLI(args) {
       ids: { type: "string" },
       all: { type: "boolean" },
       serve: { type: "boolean" },
+      browser: { type: "string" },
       url: { type: "string" },
       context: { type: "string" },
       metaphors: { type: "string" },
@@ -140,6 +143,7 @@ export function parseCLI(args) {
     ids,
     all: !!values.all,
     serve: !!values.serve,
+    driver: rankBrowser(values.browser),
     url,
     contextFile: resolve(values.context),
     metaphorsFile: values.metaphors ? resolve(values.metaphors) : null,
@@ -333,7 +337,7 @@ async function writeAtomically(path, contents) {
   }
 }
 
-async function captureEvidence({ root, url, ids, outDir, timeout }) {
+async function captureEvidence({ root, url, ids, outDir, timeout, driver, notify }) {
   let preview = null;
   let browser = null;
   let page = null;
@@ -342,6 +346,13 @@ async function captureEvidence({ root, url, ids, outDir, timeout }) {
     if (!url) {
       preview = await startPreview({ cwd: root, port: 0, log: () => {} });
       url = preview.url;
+    }
+    const captureDir = join(outDir, "capture-attempts", randomUUID());
+    if (driver !== "playwright") {
+      const evidence = await captureRank(driver, { url, ids, out: captureDir, timeout }, notify);
+      if (!/^\d+\.\d+\.\d+\.\d+$/.test(evidence.browserVersion ?? ""))
+        throw new Error("Rank requires the full Chromium browser build for revision-bound evidence.");
+      return evidence;
     }
     const chromium = await loadPlaywright(root);
     browser = await launchBrowser(chromium);
@@ -354,7 +365,6 @@ async function captureEvidence({ root, url, ids, outDir, timeout }) {
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     page.setDefaultTimeout(timeout);
-    const captureDir = join(outDir, "capture-attempts", randomUUID());
     await mkdir(captureDir, { recursive: true, mode: 0o700 });
     const scriptSources = new Map([
       [RANK_SCRIPT_PATH, new URL("../story/rank-extract.js", import.meta.url)],
@@ -517,6 +527,13 @@ async function verificationSourcesFingerprint(fs) {
     ["entrypoint", new URL("../is-main.mjs", import.meta.url)],
     ["verifier", new URL("./integrated.mjs", import.meta.url)],
     ["runner", new URL("./integrated-runner.js", import.meta.url)],
+    ["rank-browser", new URL("../story/rank-browser.mjs", import.meta.url)],
+    ["rank-input", new URL("../story/rank-input.mjs", import.meta.url)],
+    ["rank-bridge", new URL("../story/mcp-rank.mjs", import.meta.url)],
+    ["rank-bridge-runner", new URL("../story/mcp-rank-runner.js", import.meta.url)],
+    ["rank-errors", new URL("../story/rank-errors.js", import.meta.url)],
+    ["step-hooks", new URL("./step-hooks.js", import.meta.url)],
+    ["chrome-driver", new URL("../perf/perf.mjs", import.meta.url)],
     ["extractor", new URL("../story/rank-extract.js", import.meta.url)],
     ["browser-driver", new URL("./shoot.mjs", import.meta.url)],
     ["debug", new URL("../debug.mjs", import.meta.url)],
@@ -596,6 +613,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     metaphorsFile = null,
     outDir = join(tmpdir(), "cracktro-integrated", sha),
     extend = false,
+    driver = rankBrowser(),
     timeout = 60000,
   } = options;
   const fs = deps.fs ?? { readFile, writeFile, mkdir, chmod, stat, access };
@@ -698,6 +716,7 @@ export async function runIntegratedVerification(options, deps = {}) {
 
     sourcesHash = await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs);
     const settings = {
+      driver: rankBrowser(driver),
       viewport: [1280, 720],
       deviceScaleFactor: 1,
       colorScheme: "light",
@@ -793,7 +812,8 @@ export async function runIntegratedVerification(options, deps = {}) {
     }
 
     const capture = deps.captureEvidence ?? captureEvidence;
-    const evidence = await capture({ root, url, ids, outDir: workingDir, timeout });
+    const scope = driver === "playwright" ? ids : slides.filter(slide => ids.includes(slide.id)).map(slide => slide.id);
+    const evidence = await capture({ root, url, ids: scope, outDir: workingDir, timeout, driver, notify: deps.notify });
     manifest.browser = { status: "passed", mode: "full-motion" };
     manifest.rendering = { ...currentInputs.settings, browserVersion: evidence.browserVersion };
     const records = evidence.records;

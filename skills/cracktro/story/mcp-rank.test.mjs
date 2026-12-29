@@ -5,6 +5,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bootstrap, parseCLI, startBridge } from "./mcp-rank.mjs";
+import { captureRank, rankBrowser } from "./rank-browser.mjs";
+import { main } from "./rank.mjs";
+
+test("Rank defaults to MCP in the GitHub sandbox and keeps local drivers explicit", async () => {
+  assert.equal(rankBrowser(undefined, { ADC_SANDBOX_ID: "sandbox" }), "mcp");
+  assert.equal(rankBrowser(undefined, { PLAYWRIGHT_MCP_SANDBOX: "true" }), "mcp");
+  assert.equal(rankBrowser(undefined, {}), "playwright");
+  assert.equal(rankBrowser("chrome", {}), "chrome");
+  assert.throws(() => rankBrowser("unknown"), /--browser/);
+  await assert.rejects(main(["signals", "--extract", "records.json", "--browser", "mcp"]), /--browser requires/);
+});
 
 test("MCP bridge accepts only uncredentialed loopback previews", () => {
   const args = ["--slides", "slides.md", "--out", "out", "--url"];
@@ -17,37 +28,43 @@ test("MCP bridge accepts only uncredentialed loopback previews", () => {
 test("bootstrap appends external engine scripts without preceding import maps", () => {
   const html = bootstrap("<head><script type=\"importmap\">{}</script></head><body></body>", ["s"], "a".repeat(64), 1000);
   assert.match(html, /<script type="module" src="\/\.well-known\/cracktro\/mcp-rank\/extractor\.js"><\/script>/);
+  assert.ok(html.indexOf("/errors.js") >= 0 && html.indexOf("/errors.js") < html.indexOf("importmap"));
   assert.ok(html.indexOf("runner.js?") > html.indexOf("importmap"));
   assert.ok(html.indexOf("runner.js?") < html.indexOf("</body>"));
   assert.ok(!html.includes("<script>"));
 });
 
-test("browser runner polls the reviewed extractor and posts both results", async () => {
+test("browser runner posts the reviewed extractor and capture results with the Chromium build", async t => {
   const saved = { window: globalThis.window, location: globalThis.location, fetch: globalThis.fetch };
   const requests = [];
-  let phase;
-  let finish;
-  const completed = new Promise(resolve => { finish = resolve; });
+  const { promise: completed, resolve: finish } = Promise.withResolvers();
   globalThis.location = { origin: "http://127.0.0.1:1234" };
   globalThis.window = {
+    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
+    matchMedia: () => ({ matches: true }),
+    CracktroRankErrors: [],
+    navigator: { userAgentData: { getHighEntropyValues: async () => ({ fullVersionList: [{ brand: "Chromium", version: "150.0.1.2" }] }) } },
     CracktroDeck: { deck: () => ({}) },
     CracktroRank: {
-      start: () => { phase = "records"; },
-      shoot: () => { phase = "captures"; },
-      state: () => ({ done: true, at: 0, total: 1 }),
-      result: () => phase === "records" ? [{ id: "s" }] : { saved: ["s"], indeterminate: [] },
+      extract: async ({ only }) => only.map(id => ({ id })),
+      capture: async ids => ({ saved: ids, indeterminate: [] }),
     },
   };
   globalThis.fetch = async (url, options) => {
-    requests.push({ url, body: JSON.parse(options.body) });
-    if (url.endsWith("/capture-result.json")) finish();
+    requests.push({ url, body: JSON.parse(options.body), version: options.headers["X-Rank-Browser"] });
+    if (!url.endsWith("/records.json")) finish();
     return { ok: true };
   };
   try {
     await import("./mcp-rank-runner.js?ids=%5B%22s%22%5D&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&timeout=1000");
-    await Promise.race([completed, new Promise((_, reject) => setTimeout(() => reject(new Error("runner timed out")), 1500))]);
+    await completed;
     assert.deepEqual(requests.map(request => request.url.split("/").pop()), ["records.json", "capture-result.json"]);
     assert.deepEqual(requests[0].body, [{ id: "s" }]);
+    assert.equal(requests[0].version, "150.0.1.2");
+    globalThis.window.CracktroRankErrors.push("startup failure");
+    t.mock.method(console, "error", () => {});
+    await import("./mcp-rank-runner.js?ids=%5B%5D&extractOnly=1&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&timeout=1000");
+    assert.match(requests.at(-1).body.message, /Browser errors:.*startup failure/s);
   } finally {
     globalThis.window = saved.window;
     globalThis.location = saved.location;
@@ -55,7 +72,7 @@ test("browser runner polls the reviewed extractor and posts both results", async
   }
 });
 
-async function fixture(t) {
+async function preview(t) {
   const dir = await mkdtemp(join(tmpdir(), "mcp-rank-"));
   const upstream = createServer((req, res) => {
     res.writeHead(200, { "content-type": "text/html" }).end("<head><script src=\"deck.js\"></script></head>");
@@ -67,16 +84,75 @@ async function fixture(t) {
   await writeFile(slides, "# Slides\n\n## Slides\n\n### S {#s}\n\n#### Summary\n\nOne.\n\n#### Keywords\n\nk\n\n#### Captions\n\n- c\n- d\n");
   const out = join(dir, "out");
   const options = parseCLI(["--slides", slides, "--out", out, "--url", `http://127.0.0.1:${upstream.address().port}/`]);
-  const bridge = await startBridge(options, { log: () => {} });
-  const page = await (await fetch(bridge.url)).text();
+  return options;
+}
+
+async function receiver(url) {
+  const page = await (await fetch(url)).text();
   const token = /token=([a-f0-9]{64})/.exec(page)[1];
-  const origin = new URL(bridge.url).origin;
+  const origin = new URL(url).origin;
   const post = (name, body, headers = { origin }) => fetch(`${origin}/.well-known/cracktro/mcp-rank/${token}/${name}`, {
     method: "POST", headers, body,
   });
   const records = [{ id: "s", heading: "S", final: "steps", motion: { reduced: false, accessibility: false }, stepMotion: {} }];
-  return { bridge, out, post, records, origin };
+  return { page, post, records, origin };
 }
+
+async function fixture(t) {
+  const options = await preview(t);
+  const bridge = await startBridge(options, { log: () => {} });
+  return { bridge, out: options.out, ...await receiver(bridge.url) };
+}
+
+test("Rank MCP sends handoff to stderr and returns raw records without waiting for JPEGs", async t => {
+  const { url } = await preview(t);
+  const { promise, resolve } = Promise.withResolvers();
+  const output = [];
+  const result = main(["extract", "--browser", "mcp", "--url", url.href], line => output.push(line), { notify: resolve });
+  const target = (await promise).split(" ").at(-1);
+  const { page, post, records } = await receiver(target);
+  assert.match(page, /extractOnly=1/);
+  await post("records.json", JSON.stringify(records));
+  assert.equal(await result, 0);
+  assert.deepEqual(JSON.parse(output.join("")), records);
+});
+
+test("playwright-cli drives a private named session and closes it on navigation failure", async t => {
+  const { url } = await preview(t);
+  const calls = [];
+  const exec = async (_, args) => {
+    const command = args.slice(args.findIndex(arg => arg.startsWith("-s=")));
+    calls.push(command);
+    return { stdout: command[1] === "goto" ? "### Error\nnavigation failed" : "" };
+  };
+  await assert.rejects(captureRank("playwright-cli", { url, timeout: 1000 }, undefined, { exec }), /navigation failed/);
+  assert.deepEqual(calls.map(args => args[1]), ["open", "resize", "goto", "close"]);
+  assert.equal(new Set(calls.map(args => args[0])).size, 1);
+  assert.deepEqual(calls[1].slice(2), ["1280", "720"]);
+  assert.match(calls[2][2], /^http:\/\/127\.0\.0\.1:\d+\/\?motion=1$/);
+});
+
+test("direct Chrome drives the same extraction over a private CDP pipe and closes", async t => {
+  const { url } = await preview(t);
+  let closed = false;
+  const chrome = {
+    findChrome: () => "test",
+    launch: () => ({
+      async send(method, params) {
+        if (method === "Page.navigate") {
+          const { post, records, page } = await receiver(params.url);
+          assert.match(page, /hooks=1/);
+          await post("records.json", JSON.stringify(records));
+        }
+        return {};
+      },
+      async close() { closed = true; },
+    }),
+  };
+  const result = await captureRank("chrome", { url, timeout: 1000, checkHooks: true }, undefined, { chrome });
+  assert.equal(result.records[0].id, "s");
+  assert.equal(closed, true);
+});
 
 test("MCP bridge validates, receives and saves complete extraction and captures", async t => {
   const { bridge, out, post, records, origin } = await fixture(t);

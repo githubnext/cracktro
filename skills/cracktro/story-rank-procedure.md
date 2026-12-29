@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, Playwright MCP, mcp-rank.mjs, runtime integration, agent reviewer handle, stored ranks, generation report, heading mismatch, --verify-current
+keywords: story rank procedure, rank.mjs, Playwright MCP, playwright-cli, Chrome, mcp-rank.mjs, stored ranks, generation report, heading mismatch, --verify-current
 ---
 
 # Story rank: procedure
@@ -202,11 +202,32 @@ Record audited SHA, not journal-only commit. Journal leaves paper fingerprint un
 
 ### 1. Extract
 
-Extract first and final states. Headless: served URL + installed Playwright/browser;
-no installs, captures or judgment. Forces `?motion=1`, emulates `prefers-reduced-motion: no-preference`:
+**GitHub sandbox: use Playwright MCP only.** The Rank CLI and integrated verifier
+select `mcp` when `ADC_SANDBOX_ID` is set or `PLAYWRIGHT_MCP_SANDBOX=true`.
+Pass `--browser mcp` explicitly on other MCP-only hosts. Don't install or launch
+local browsers as a sandbox fallback.
+
+`rank.mjs extract`, `signals` and `liveness` with `--url`, and
+`verify/integrated.mjs --serve`, accept the same `--browser` option:
+
+| Driver | Requirements |
+|---|---|
+| `mcp` | Run the command attached in the background. In a dedicated Playwright MCP tab, resize to 1280×720 **before** navigating to the loopback URL printed on stderr. Keep the tab active until exit. Check browser errors and close only that tab. |
+| `playwright-cli` | Local `@playwright/cli` or `playwright-cli` on PATH. Rank opens and closes a private named session. |
+| `chrome` | Installed Chrome or Chromium, optionally `CHROME_PATH`. Rank uses a temporary profile and a private debugging pipe; no Playwright package needed. |
+| `playwright` | Local default: Playwright Node API with Chromium (see [setup](setup-verify.md#optional-screenshot-verification)). |
+
+The first three use a reviewed loopback HTTP preview and external engine files.
+Use a light color scheme, device scale 1 and full motion. Never expose the bridge
+URL, paste script text into a driver or substitute screenshots for records.
+MCP is an agent handoff, not a shell invocation: if it cannot reach loopback,
+report the blocker. No driver switches on failure. Use the command exit code and
+keep stdout for results. Browser choice doesn't apply to `--extract` or scoring.
+
+Extract first and final states with `?motion=1`. For example:
 
 ```bash
-node <skill-dir>/story/rank.mjs signals --url "$DECK_URL" --out "$TMPDIR/rank/records.json"
+node <skill-dir>/story/rank.mjs signals --browser mcp --url "$DECK_URL" --out "$TMPDIR/rank/records.json"
 ```
 
 Captures and scoring → browser. Run from repo root with layout serve root:
@@ -220,10 +241,8 @@ and writes raw records for `signals`, `liveness` and `paper/finish.mjs`.
 Reuse the same extract for checks of the same revision. `signals --url`
 writes enriched review records, not raw extract records.
 
-When Playwright MCP is available but the Node Playwright package is not, use its
-browser with the local bridge instead. Start a private preview of the reviewed
-deck, then run this attached in another terminal with a new, empty private output
-directory outside the worktree:
+For standalone MCP diagnostics with final JPEGs as well as a raw extract,
+start a private preview and use a new, empty directory outside the worktree:
 
 ```bash
 node <skill-dir>/story/mcp-rank.mjs --url "$DECK_URL" --slides "$SLIDES" --out "$TMPDIR/rank-mcp"
@@ -240,11 +259,9 @@ the score-free liveness check can use that extract until the mismatch is fixed.
 Use `records.json` as `--extract` in the commands below, with a different
 `--out` for enriched signals. Stop the private preview afterward.
 
-The bridge does not call MCP from the shell, control browser preferences, record
-browser errors or verify a revision. It is not a replacement for the required
-revision-bound integrated verifier or independent rendered reviewers. If those
-gates cannot run, report Rank blocked rather than treating captures as a pass.
-Use only a reviewed loopback preview; never forward or publish the bridge URL.
+The standalone bridge does not verify a revision. For review evidence run
+[`verify/integrated.mjs --serve --browser mcp`](child-sessions-review.md#integrated-revision-verification)
+instead. Neither path replaces independent rendered review.
 
 For manual browser capture instead:
 

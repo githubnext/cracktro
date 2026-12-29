@@ -6,7 +6,7 @@ import { resolve, join } from "node:path";
 import { parseArgs } from "node:util";
 import { isMain } from "../is-main.mjs";
 import { loadSlides } from "../build/slides.js";
-import { extractErrors, rankingURL } from "./rank.mjs";
+import { extractErrors, rankingURL } from "./rank-input.mjs";
 import { decode, MAX_BODY } from "./receive.mjs";
 
 const PREFIX = "/.well-known/cracktro/mcp-rank";
@@ -25,16 +25,25 @@ export function parseCLI(args) {
   } });
   if (values.help) return { help: true };
   if (positionals.length || !values.url || !values.slides || !values.out) throw new Error(HELP);
-  const url = new URL(rankingURL(values.url));
-  if (url.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(url.hostname) ||
-      url.username || url.password) throw new Error("Preview must be an uncredentialed loopback HTTP URL.");
   const timeout = Number(values.timeout);
   if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
-  return { url, slides: resolve(values.slides), out: resolve(values.out), timeout };
+  return { url: previewURL(values.url), slides: resolve(values.slides), out: resolve(values.out), timeout };
 }
 
-export function bootstrap(html, ids, token, timeout) {
+function previewURL(value) {
+  const url = new URL(rankingURL(value));
+  if (url.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(url.hostname) ||
+      url.username || url.password || url.pathname.startsWith("//")) throw new Error("Preview must be an uncredentialed loopback HTTP URL.");
+  return url;
+}
+
+export function bootstrap(html, ids, token, timeout, { extractOnly, checkHooks } = {}) {
   const query = new URLSearchParams({ ids: JSON.stringify(ids), token, timeout: String(timeout) });
+  if (extractOnly) query.set("extractOnly", "1");
+  if (checkHooks) query.set("hooks", "1");
+  const observer = `<script src="${PREFIX}/errors.js"></script>`;
+  const first = /<script\b|<\/head\s*>|<body\b/i.exec(html)?.index ?? 0;
+  html = html.slice(0, first) + observer + html.slice(first);
   const tags = `<script type="module" src="${PREFIX}/extractor.js"></script>` +
     `<script type="module" src="${PREFIX}/runner.js?${query.toString().replaceAll("&", "&amp;")}"></script>`;
   const body = /<\/body\s*>/i.exec(html);
@@ -42,20 +51,29 @@ export function bootstrap(html, ids, token, timeout) {
   return html.slice(0, at) + tags + html.slice(at);
 }
 
-export async function startBridge({ url, slides, out, timeout }, { log = console.log } = {}) {
-  const entries = loadSlides(slides);
-  const ids = entries.map(slide => slide.id);
-  if (!ids.length || ids.some(id => !ID.test(id)) || new Set(ids).size !== ids.length)
+export async function startBridge({ url, slides, ids, out, timeout, checkHooks = false }, { log = console.log } = {}) {
+  url = previewURL(url);
+  if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
+  const entries = slides ? loadSlides(slides) : undefined;
+  ids ??= entries?.map(slide => slide.id) ?? [];
+  const extractOnly = !out;
+  if (extractOnly) ids = [...new Set(ids)];
+  if ((!extractOnly && !ids.length) || ids.some(id => typeof id !== "string" || !ID.test(id)) || new Set(ids).size !== ids.length)
     throw new Error("Slide IDs must be nonempty, unique and URL-safe.");
-  await mkdir(out, { recursive: true, mode: 0o700 });
-  if ((await readdir(out)).length) throw new Error("Output directory must be empty.");
+  if (out) {
+    await mkdir(out, { recursive: true, mode: 0o700 });
+    if ((await readdir(out)).length) throw new Error("Output directory must be empty.");
+  }
   const token = randomBytes(32).toString("hex");
   const scripts = new Map([
     [`${PREFIX}/extractor.js`, await readFile(new URL("./rank-extract.js", import.meta.url))],
     [`${PREFIX}/runner.js`, await readFile(new URL("./mcp-rank-runner.js", import.meta.url))],
+    [`${PREFIX}/errors.js`, await readFile(new URL("./rank-errors.js", import.meta.url))],
+    ["/.well-known/cracktro/verify/step-hooks.js", await readFile(new URL("../verify/step-hooks.js", import.meta.url))],
   ]);
   const received = new Set();
   let records;
+  let browserVersion;
   let finished = false;
   let writing = false;
   let resolveDone;
@@ -66,7 +84,11 @@ export async function startBridge({ url, slides, out, timeout }, { log = console
     finished = true;
     clearTimeout(timer);
     server.close();
-    if (error) rejectDone(error); else resolveDone();
+    if (error) rejectDone(error);
+    else resolveDone({
+      records, browserVersion, url: url.href,
+      captures: out ? Object.fromEntries(ids.map(id => [id, join(out, `${id}.jpg`)])) : {},
+    });
   };
   const server = createServer(async (req, res) => {
     try {
@@ -108,17 +130,25 @@ export async function startBridge({ url, slides, out, timeout }, { log = console
         }
         if (name === "records.json") {
           const next = JSON.parse(body);
-          if (!Array.isArray(next) || next.length !== ids.length || next.some((row, i) => row.id !== ids[i]))
+          if (!Array.isArray(next) || !next.length || next.some(row => typeof row?.id !== "string" || !ID.test(row.id)) ||
+              new Set(next.map(row => row.id)).size !== next.length ||
+              (ids.length && (next.length !== ids.length || next.some((row, i) => extractOnly ? !ids.includes(row.id) : row.id !== ids[i]))))
             throw new Error("Extracted slide IDs do not match the canonical order.");
           const errors = extractErrors(next);
           if (errors.length) throw new Error(errors.join("; "));
           records = next;
+          browserVersion = req.headers["x-rank-browser"];
+          if (extractOnly) {
+            res.end("received");
+            finish();
+            return;
+          }
         }
+        const contents = name.endsWith(".jpg") ? decode(body) : body;
         if (name.endsWith(".jpg")) {
-          const image = decode(body);
-          if (!body.startsWith("data:image/jpeg;base64,") || !Buffer.isBuffer(image) ||
-              image.length < 4 || image[0] !== 0xff || image[1] !== 0xd8 ||
-              image[image.length - 2] !== 0xff || image[image.length - 1] !== 0xd9)
+          if (!body.startsWith("data:image/jpeg;base64,") || !Buffer.isBuffer(contents) ||
+              contents.length < 4 || contents[0] !== 0xff || contents[1] !== 0xd8 ||
+              contents.at(-2) !== 0xff || contents.at(-1) !== 0xd9)
             throw new Error(`Invalid JPEG capture: ${name}`);
         }
         if (name === "capture-result.json") {
@@ -128,7 +158,7 @@ export async function startBridge({ url, slides, out, timeout }, { log = console
               result.saved.some((id, i) => id !== ids[i] || !received.has(`${id}.jpg`)))
             throw new Error("Capture coverage is incomplete or indeterminate.");
         }
-        await writeFile(join(out, name), name.endsWith(".jpg") ? decode(body) : body, { flag: "wx", mode: 0o600 });
+        await writeFile(join(out, name), contents, { flag: "wx", mode: 0o600 });
         received.add(name);
         writing = false;
         res.end("saved");
@@ -156,8 +186,10 @@ export async function startBridge({ url, slides, out, timeout }, { log = console
       const headers = { "content-type": contentType, "cache-control": "no-store" };
       if (req.method === "HEAD") { res.writeHead(response.status, headers).end(); return; }
       let body = Buffer.from(await response.arrayBuffer());
-      if (path.pathname === url.pathname && response.ok && contentType.includes("text/html"))
-        body = Buffer.from(bootstrap(body.toString("utf8"), ids, token, timeout));
+      if (path.pathname === url.pathname) {
+        if (!response.ok || !contentType.includes("text/html")) throw new Error(`Preview returned HTTP ${response.status} (${contentType}).`);
+        body = Buffer.from(bootstrap(body.toString("utf8"), ids, token, timeout, { extractOnly, checkHooks }));
+      }
       res.writeHead(response.status, headers).end(body);
     } catch (error) {
       if (!res.headersSent) res.writeHead(500);
@@ -169,10 +201,10 @@ export async function startBridge({ url, slides, out, timeout }, { log = console
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
   });
-  const timer = setTimeout(() => finish(new Error("Timed out waiting for the MCP browser.")),
-    timeout * Math.max(1, ids.length) * 2 + 15000);
+  const timer = setTimeout(() => finish(new Error("Timed out waiting for the Rank browser.")),
+    Math.min(2_147_483_647, 60_000 + (ids.length ? timeout * ids.length * (extractOnly ? 1 : 2) : 600_000)));
   const target = new URL(url.pathname + url.search + url.hash, `http://127.0.0.1:${server.address().port}`);
-  return { url: target.href, done, server };
+  return { url: target.href, done, server, close: () => finish(new Error("Rank browser closed before extraction completed.")) };
 }
 
 if (isMain(import.meta.url)) {

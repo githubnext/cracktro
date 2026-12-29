@@ -1,5 +1,5 @@
 ---
-keywords: visual review, child sessions, screenshots, integrated verification, revision
+keywords: visual review, child sessions, screenshots, integrated verification, revision, Playwright MCP, --browser
 ---
 
 # Child sessions: visual review and integrated verification
@@ -79,6 +79,11 @@ or report the missing prerequisite or artifact.
 
 Pass `--sha <full-sha> --serve --context <json-file>` plus `--ids <changed-ids>` or
 `--all` (initial rank, all non-frozen slides). Keep context outside the worktree.
+In the GitHub sandbox use `--browser mcp` only. Run attached in the background,
+resize a dedicated Playwright MCP tab to 1280×720 and navigate to the printed URL.
+Wait for the verifier's exit and check browser errors. Local drivers:
+[`playwright`, `playwright-cli`, `chrome`](story-rank-procedure.md#1-extract).
+The driver and full Chromium build must match for extensions.
 Mutable `--url` previews are blocked. Optional `--metaphors <file>`: validated pass for
 approved still-band liveness exemptions. Use only reviewed external engine scripts,
 never driver-supplied JavaScript.
