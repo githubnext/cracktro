@@ -1,45 +1,46 @@
-### Pi: The edit that didn't happen {#how-pi-works}
+### Headless Pi in GitHub Agentic Workflows {#how-pi-works}
 
 #### Summary
 
-Pi is a coding-agent harness around a model, not the model: the model proposes tool calls, while Pi builds requests, runs the tools and keeps the session.
+In a hypothetical GitHub issue, two forms have a Submit button. A GitHub Agentic Workflows (gh-aw) prompt asks headless Pi to explain why an edit that targets “Submit” is ambiguous. Pi can propose an issue comment without opening a terminal UI; posting it is a separate safe output.
 
 #### Keywords
 
-Pi, coding agent, agent harness, model, tool calls, context, session
+Pi, headless, GitHub Agentic Workflows, GitHub Actions, gh-aw, prompt, issue comment, safe outputs
 
 #### Captions
 
-- When an AI edits my code, is the model itself doing the work?
-- Not quite. Pi is a coding-agent harness around a model, not the model. The model proposes; Pi builds requests, runs tools and keeps the session. Next, a hypothetical edit that fails.
+- Imagine a reporter asks why an edit couldn’t pick the right Submit button. Who can investigate when nobody is at the keyboard?
+- The workflow gives Pi, a coding agent, a prompt instead of opening an interactive terminal. We want an explanation for the reporter, not a patch.
+- Does that mean the agent needs permission to post on GitHub?
+- No. With GitHub Agentic Workflows, or gh-aw, we can keep the agent job read-only. Posting would go through a separate safe output.
+
+#### Steps
+
+- Reveal a proposed comment explaining that the label matches both buttons. Neither button changes and nothing is posted.
 
 #### Reading
 
 [
-  {"type":"text","text":"Title slide with one takeaway: Pi is a coding-agent harness around a model, not the model. Two white records sit side by side. The Model record proposes and returns text or a tool call. The Pi harness record executes, building requests and running tools. A violet return arrow points back toward the model: the tool result returns to the model's next request. The closing question asks what happens when an edit fails; no outcome is shown."},
-  {"type":"text","text":"Sources: Pi README.md lines 13-21 describe Pi as a minimal, extensible agent harness. packages/agent/src/agent-loop.ts lines 250-315 show the assistant response, tool execution and tool results added to context. The Pi source snapshot is d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb, accessed 2026-12-29."}
+  {"type":"text","text":"How can Pi, a coding agent, draft an issue comment without a terminal? In this hypothetical example, a GitHub issue asks “Which Submit button?” The login form and sign-up form each have a button labeled Submit."},
+  {"type":"text","text":"GitHub Agentic Workflows (gh-aw) gives headless Pi the prompt “Explain why the edit was ambiguous.” What would you tell the issue author? Proposed comment: “Submit” matches both forms, so the edit had two targets. This is not a recorded run. No comment is posted. A workflow could use the add-comment safe output for that separate write."}
 ]
 
 #### Visualization
 
 slide-type: title
-techniques: custom:harness-records
-composition: juxtaposed
-animation: none
+techniques: custom:matching-buttons
+composition: single
+animation: progressive-reveal
 devices: direct-labels
 
 #### Bibliography
 
 - ref: pi-source
   role: implementation
-  claim: Pi is described as a minimal, extensible agent harness that skips sub-agents and plan mode among its defaults.
-  locator: lines 13-21
-  note: README.md in the pinned source snapshot.
-- ref: pi-source
-  role: implementation
-  claim: The agent loop sends a model request, executes the tool calls in the response and adds their results to context for the next turn.
-  locator: lines 250-315
-  note: packages/agent/src/agent-loop.ts in the pinned source snapshot.
+  claim: Pi can accept a prompt without opening its interactive terminal UI.
+  locator: lines 23-53
+  note: packages/coding-agent/docs/cli.md describes several interfaces. The example does not specify which one gh-aw uses.
 
 #### Evidence
 
