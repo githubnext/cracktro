@@ -102,3 +102,14 @@ verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
 bibliography: a462cf6bd7ab
 docs: demos/pi/references/gh-aw.json
 docs: demos/pi/references/pi.json
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 065b5390892a
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
+rubric: 3
+ranked: 2026-12-29
+why: Two distinct crossings of the sandbox edge contrast with the local read. The Submit example makes the gh-aw routing choice concrete, and the captions explain why a proposal is not a post.
+fix: Direct labels: add outward arrowheads and end the comment route at a pending check. Title: gh-aw routes inference and comment requests through separate gateways.

@@ -30,10 +30,11 @@ docs: demos/pi/references/pi.json
 
 #### Rank
 
-total: 63.6
-scores: thesis 2, arc 3, focus 2, encoding 1, evidence 2, voice 3, memorability 0
-fingerprint: 1bc4eb63e82c
+total: 59.1
+scores: thesis 2, arc 2, focus 3, encoding 1, evidence 2, voice 2, memorability 0
+fingerprint: 8e37ce555f0d
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
 rubric: 3
 ranked: 2026-12-29
-why: Four agenda cards hide the contrast between unchanged file and new context. Pi rejects the edit, not the result. The hypothetical framing arrives late.
-fix: Flow diagram: route two hypothetical matches to a blocked write and one result back to the model. Title: Pi returns the rejection without changing the file.
+why: The contrast hooks, but the four agenda cards and progress key show navigation, not what changed. Pi rejects the edit, not the result it returns.
+fix: Use a forked flow diagram: two Submit matches halt the write while one error travels back to the model. Title: Pi rejects the edit but keeps the error in context.

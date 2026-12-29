@@ -101,3 +101,14 @@ verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
 bibliography: edf765effc73
 docs: demos/pi/references/gh-aw.json
 docs: demos/pi/references/pi.json
+
+#### Rank
+
+total: 66.7
+scores: thesis 3, arc 2, focus 1, encoding 1, evidence 3, voice 3, memorability 1
+fingerprint: 1e12ea79219d
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
+rubric: 3
+ranked: 2026-12-29
+why: The repeated r1 makes the count checkable, but the ledger uses static row and status swaps. The failed read stays selected while the bold footer announces success, splitting attention between scenarios.
+fix: Use a progressive reveal: draw three event paths converging on one r1 call, flip its outcome without adding a call, then restore the original success. Title: Three Pi records describe one read.

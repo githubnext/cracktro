@@ -85,3 +85,14 @@ devices: predict-reveal, direct-labels, highlight
 verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
 bibliography: bfce85d6ade4
 docs: demos/pi/references/pi.json
+
+#### Rank
+
+total: 77.3
+scores: thesis 3, arc 3, focus 2, encoding 1, evidence 3, voice 3, memorability 1
+fingerprint: 4c1b8b3fe09e
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
+rubric: 3
+ranked: 2026-12-29
+why: The example separates schema validity from uniqueness, but static swaps of text in two generic panels leave only the unique result on screen, erasing the double match.
+fix: Predict-reveal: send Submit through a schema gate, draw branches to both labels, then retract the signup branch when login arrives. Title: Pi checks the string; your tool checks uniqueness.

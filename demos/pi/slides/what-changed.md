@@ -103,3 +103,14 @@ verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
 bibliography: 517aa1d6920e
 docs: demos/pi/references/gh-aw.json
 docs: demos/pi/references/pi.json
+
+#### Rank
+
+total: 84.8
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
+fingerprint: fe63826803c8
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
+rubric: 3
+ranked: 2026-12-29
+why: The twin Submit buttons echo the two identical success flags, and the fork makes the preview trap clear. The large quoted proposal competes with the proof, and only the footer identifies the writer behind the result fields.
+fix: Use direct labels and selective highlighting: shrink the proposal, label the fork gh-aw writer results and highlight only commentId + url. Title: A successful preview posts nothing—check for the comment ID and link.

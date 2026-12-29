@@ -122,3 +122,14 @@ verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
 bibliography: a84008aab95d
 docs: demos/pi/references/gh-aw.json
 docs: demos/pi/references/pi.json
+
+#### Rank
+
+total: 74.2
+scores: thesis 3, arc 3, focus 1, encoding 2, evidence 2, voice 3, memorability 1
+fingerprint: 0713b3f7fefa
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
+rubric: 3
+ranked: 2026-12-29
+why: The return arrow connects the labels to the answer, but the familiar two-box exchange never outlines the single process. CLI flags, the in-memory loop and merged log compete for attention.
+fix: Use a loop diagram inside one Pi process boundary, with successive model calls outside it and the two labels traveling back into turn two. Move the log caveat to the event handoff. Title: One Pi invocation carries the read into the next turn.

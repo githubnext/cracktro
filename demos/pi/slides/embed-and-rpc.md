@@ -144,3 +144,14 @@ verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
 bibliography: f82f15395026
 docs: demos/pi/references/gh-aw.json
 docs: demos/pi/references/pi.json
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: af2cfcba704e
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
+rubric: 3
+ranked: 2026-12-29
+why: The split RPC lane and empty space after handled make the conditional wait visible against the full SDK span. The solid purple CLI band still draws attention away from that payoff.
+fix: Swimlane highlight: shift emphasis from CLI to the gap between started and idle on the final beat. Title: RPC can acknowledge a prompt before Pi finishes.

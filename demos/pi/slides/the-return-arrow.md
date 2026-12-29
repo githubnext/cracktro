@@ -107,3 +107,14 @@ verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
 bibliography: 0da82081982f
 docs: demos/pi/references/gh-aw.json
 docs: demos/pi/references/pi.json
+
+#### Rank
+
+total: 78.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 1
+fingerprint: 98f952aa1810
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
+rubric: 3
+ranked: 2026-12-29
+why: The controls separate a successful read from an aborted answer, and the voice explains why to keep draining. The paired text panels leave the central paradox, an unchanged zero across different failures, to a footer.
+fix: Use small multiples: trace successful, read-failed and answer-aborted runs through labeled event checkpoints, breaking each failed path at its event beside the same large exit zero. Title: Exit zero can hide a failed read or an aborted answer.

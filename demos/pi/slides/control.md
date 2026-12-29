@@ -36,10 +36,11 @@ docs: demos/pi/references/pi.json
 
 #### Rank
 
-total: 57.6
-scores: thesis 1, arc 3, focus 2, encoding 1, evidence 2, voice 3, memorability 0
-fingerprint: 4433e2469eb6
+total: 36.4
+scores: thesis 0, arc 1, focus 2, encoding 1, evidence 2, voice 2, memorability 0
+fingerprint: 43182d4206d9
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
 rubric: 3
 ranked: 2026-12-29
-why: The topic heading and interchangeable agenda cards obscure steering versus isolation. The active-branch claim lacks a locator.
-fix: Boundary diagram: draw the branching run inside a fixed host perimeter. Title: Steering changes the conversation, not Pi's permissions.
+why: The giant topic label and three nearly empty agenda cards promise steering, but the first example counts calls. Only the narration connects steering to process permissions.
+fix: Use a branching path with a fixed boundary: draw login and signup diverging inside one host permission fence. Title: Steering Pi changes the conversation, not its permissions.

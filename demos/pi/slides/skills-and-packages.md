@@ -91,11 +91,11 @@ docs: demos/pi/references/pi.json
 
 #### Rank
 
-total: 68.2
-scores: thesis 2, arc 2, focus 2, encoding 2, evidence 3, voice 2, memorability 1
+total: 53
+scores: thesis 2, arc 2, focus 1, encoding 2, evidence 2, voice 1, memorability 0
 fingerprint: 8c38fe4fddb2
-review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
 rubric: 3
 ranked: 2026-12-29
-why: The table distinguishes startup from expansion, but a detached package strip makes the text versus executable code distinction secondary.
-fix: Exploded view: unpack an advertised skill, expanded template and executable extension. Title: Packages ship instructions and executable code.
+why: A prose table and package footnote make the audience read three mechanisms at once. The captions mostly repeat the cells, and the distinction between shipping and loading is hard to see.
+fix: Cutaway and progressive reveal: unpack a skill and template, show only the skill tag in context at startup, then unfold the full instructions on /skill:name. Title: Shipping a skill does not put its instructions in context.

@@ -65,10 +65,11 @@ docs: demos/pi/references/pi.json
 
 #### Rank
 
-total: 97
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+total: 87.9
+scores: thesis 3, arc 2, focus 3, encoding 3, evidence 3, voice 2, memorability 2
 fingerprint: aafd12c86c33
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
 rubric: 3
 ranked: 2026-12-29
-why: The qualifier alone keeps the headline true as the connector narrows to one line. The unchanged file, source and no-retry caveat distinguish illustration from execution.
-fix: Direct labels: identify the second choice as an alternative request. Title: Adding login narrows two matches to one.
+why: The curved link and exact underline make the narrower match checkable against the unchanged file. The closing rewind promises the original edit’s setup, but the next workflow investigates it with edits disabled.
+fix: Use a staged transition from the rejected match to the new issue, explicitly changing tasks. Title: Adding the login key isolates one match.

@@ -80,3 +80,14 @@ devices: annotation, highlight, direct-labels
 verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
 bibliography: 8881796cee9b
 docs: demos/pi/references/gh-aw.json
+
+#### Rank
+
+total: 65.2
+scores: thesis 3, arc 2, focus 1, encoding 2, evidence 2, voice 2, memorability 1
+fingerprint: d2a48086b18b
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
+rubric: 3
+ranked: 2026-12-29
+why: The YAML makes the tool restrictions concrete, but four paragraphs beside a listing and a separate compile chain compete. The predictable code-and-gloss layout buries the split between proposing and posting.
+fix: Use a flow diagram with a read-only Pi lane, a blocked patch path and one comment request crossing into a separate posting job. Pin the relevant YAML to each boundary. Title: gh-aw lets Pi propose a reply, not post it.

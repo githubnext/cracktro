@@ -83,3 +83,14 @@ verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
 bibliography: d3e25b5e97f5
 docs: demos/pi/references/gh-aw.json
 docs: demos/pi/references/pi.json
+
+#### Rank
+
+total: 86.4
+scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: c982795a8049
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
+rubric: 3
+ranked: 2026-12-29
+why: The purple request crosses the gateway while the write permission stays put. The heading sounds like a universal Pi limit until the smaller gh-aw example label and standalone caveat qualify it.
+fix: Use direct labels and contrast: pin a write key inside the safe-output job while the request travels, and move the sandbox explanation to narration. Title: In this gh-aw run, only the safe-output job can post.

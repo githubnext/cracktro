@@ -88,11 +88,11 @@ docs: demos/pi/references/pi.json
 
 #### Rank
 
-total: 69.7
-scores: thesis 3, arc 2, focus 1, encoding 2, evidence 3, voice 2, memorability 1
+total: 65.2
+scores: thesis 3, arc 2, focus 1, encoding 2, evidence 2, voice 2, memorability 1
 fingerprint: 6c225ff16daf
-review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
 rubric: 3
 ranked: 2026-12-29
-why: Eight equal boxes bury the first-blocking-handler rule; the command bypass and blocked exit are implicit.
-fix: Branching flow: divert a blocked call past execution and tool_result. Title: A hook can stop a call or change its checked input.
+why: Two rows of identical boxes establish order but obscure which hooks can stop the run. The first-block rule competes with factory setup and cleanup in a single frame.
+fix: Progressive reveal: trace one tool call through successive handlers and drop a barrier at the first block, leaving execution out of reach. Title: The first blocking hook stops the call.

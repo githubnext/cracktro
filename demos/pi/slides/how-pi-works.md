@@ -63,3 +63,14 @@ verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
 bibliography: 7dbe737531c1
 docs: demos/pi/references/gh-aw.json
 docs: demos/pi/references/pi.json
+
+#### Rank
+
+total: 68.2
+scores: thesis 1, arc 3, focus 2, encoding 1, evidence 3, voice 3, memorability 2
+fingerprint: 98154694f079
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
+rubric: 3
+ranked: 2026-12-29
+why: The twin Submit buttons make the hypothetical ambiguity instantly visible, but the topic heading leaves the host’s role to the narration. A static swap from Your Turn to the draft answers the issue without showing the handoff.
+fix: Use a travelling mark: draw a path from the gh-aw prompt through Pi, then stop the draft at a labelled safe-output gate. Title: Headless Pi drafts the reply; gh-aw controls posting.

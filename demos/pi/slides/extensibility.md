@@ -80,10 +80,11 @@ docs: demos/pi/references/pi.json
 
 #### Rank
 
-total: 68.2
-scores: thesis 2, arc 3, focus 2, encoding 1, evidence 3, voice 3, memorability 0
-fingerprint: e6b669a42cae
+total: 48.5
+scores: thesis 1, arc 2, focus 2, encoding 1, evidence 2, voice 2, memorability 0
+fingerprint: 8d2e5dd89e65
+review: 8d30055f-5aa6-4624-9548-ab35961c3508
 rubric: 3
 ranked: 2026-12-29
-why: Choosing the seam sets up the sequence. Five interchangeable agenda cards omit execution location and isolation ownership; narration supplies both.
-fix: Cutaway: draw hooks inside Pi's process with connections across its perimeter. Title: Extend Pi's run; keep isolation in the host.
+why: The oversized heading and five interchangeable agenda cards locate the section, but only the narration explains why the host still owns isolation.
+fix: Boundary diagram: plug a new tool into the Pi process inside an unchanged gh-aw sandbox outline. Title: Extensions change the run, not its permissions.
