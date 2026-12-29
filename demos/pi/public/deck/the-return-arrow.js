@@ -33,7 +33,7 @@ window.CracktroDeck.slide({
     const el = h("section", { class: "slide pi-slide" },
       h("h2", {}, "Check the events, not just the exit code"),
       h("div", { class: "experiment" },
-        h("span", { class: "pi-label" }, 'Example · read("labels.yml")'),
+        h("span", { class: "pi-label" }, 'What-if simulation · read("labels.yml")'),
         h("label", {}, failRead, "Fail the read"),
         h("label", {}, abortAnswer, "Abort the answer")),
       h("div", { class: "pi-records" },
@@ -83,10 +83,11 @@ window.CracktroDeck.slide({
     }
     const presenter = stepper(2, {
       el,
-      describe: [
-        "Fail the read. The assistant can still finish without evidence of a duplicate.",
-        "Restore the read and abort the answer. The labels came back, but the answer did not finish.",
-      ],
+      describe(step) {
+        if (step === 1) return "What if the read fails? A finished answer alone cannot verify the labels.";
+        if (step === 2) return "What if the answer is aborted? Check the read separately to see whether Pi got the labels.";
+        return "What if Pi exits with code zero? Check the read and the answer separately.";
+      },
       onStep(step, _total, { instant }) {
         if (instant) {
           paint({ content: 'login: "Submit"\nsignup: "Submit"', matches: 2, isError: false, stopReason: "aborted", supportedAnswer: false });
