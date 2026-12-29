@@ -1,5 +1,5 @@
 ---
-keywords: visual review, child sessions, screenshots, integrated verification, revision, Playwright MCP, --browser, workspace member
+keywords: visual review, child sessions, screenshots, integrated verification, revision, Playwright MCP, --browser, workspace member, requiredActivity, simulation checks
 ---
 
 # Child sessions: visual review and integrated verification
@@ -71,11 +71,22 @@ or report the missing prerequisite or artifact.
   "audience": "The intended audience",
   "previewInstructions": "How the host preview is provided",
   "policyDecisions": ["Applicable decisions"],
+  "requiredActivity": { "trace": "animation", "queue": "simulation" },
   "checks": [
     { "name": "consumer-ci", "argv": ["node", "checks/ci.mjs"] }
   ]
 }
 ```
+
+For assigned live beats, copy `requiredActivity` from the brief **before** seeing the render.
+Map only the slides doing the work, not every slide in a band. `animation` requires
+[Rank motion](story-rank.md#deck-liveness); `simulation` requires a runtime `slide.sims`,
+not a moving diagram or a `custom:live-simulation` label. Omit intentional stills.
+Unknown or frozen IDs block verification. Each `--ids` run checks covered assignments
+in `manifest.activity`; return misses to the producer now, not at full-deck Rank.
+Still inspect the mechanism: change one input, watch the consequence, then go Back.
+For example, narrowing a search should remove the unmatched path and leave the file
+unchanged. A moving highlight alone cannot demonstrate that rule.
 
 Pass `--sha <full-sha> --serve --context <json-file>` plus `--ids <changed-ids>` or
 `--all` (initial rank, all non-frozen slides). Keep context outside the worktree.

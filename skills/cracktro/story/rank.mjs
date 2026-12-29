@@ -107,7 +107,7 @@ export function stillSwitch(r) {
   return !!m && !r.motion?.reduced && !r.simulation && m.changed > 0 && m.moving === 0;
 }
 
-function activity(r, visual = r.visualization) {
+export function activity(r, visual = r.visualization) {
   const simulation = !!r.simulation || (!r.images?.length && (!!visual?.techniques?.includes("custom:live-simulation") ||
     !!visual?.animation?.includes("custom:live-simulation")));
   // a still switch earns no motion credit, whatever its entrance or hooks did; a step that moves geometry for at least
