@@ -93,9 +93,12 @@ Pass `--sha <full-sha> --serve --context <json-file>` plus `--ids <changed-ids>`
 For a workspace, pass `--root <member-directory>` (for example `--root demos/pi`),
 not the gallery root. The verifier assembles a fresh member preview without reusing
 cached pages and checks the workspace configuration, member inputs and shared files
-against the same revision. Keep [metadata sources](deck-files.md) in JSON;
-the preview generates the browser scripts. A change to the metadata serializer
-invalidates prior captures. Resolve check commands relative to that member.
+against the same revision. Verification blocks `starter: tutorial` members because
+preview generates fresh slides and deck sources instead of using the checkout.
+Keep [metadata sources](deck-files.md) in JSON; the preview generates the browser
+scripts. Changes to the metadata serializer invalidate prior captures, as do
+changes to `build/index.js` or `starter/` for workspaces.
+Resolve check commands relative to that member.
 In the GitHub sandbox use `--browser mcp` only. Run attached in the background,
 resize a dedicated Playwright MCP tab to 1280×720 and navigate to the printed URL.
 Wait for the verifier's exit and check browser errors. Local drivers:

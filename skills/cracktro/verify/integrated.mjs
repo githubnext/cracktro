@@ -32,7 +32,7 @@ import { startPreview } from "../serve.mjs";
 import { ENGINE, engineSource } from "../scaffold.mjs";
 import { workspace } from "../workspace.mjs";
 import { memberInputs } from "../workspace/build.mjs";
-import { discover, files as workspaceFiles } from "../workspace/discover.mjs";
+import { discover, files as workspaceFiles, slash } from "../workspace/discover.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
 
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
@@ -502,6 +502,9 @@ async function layoutInputs(layout) {
     const { shared, talks } = discover(host, JSON.parse(await readFile(config, "utf8")));
     const member = talks.find(talk => talk.root === layout.root);
     if (!member) throw new Error(`Unknown workspace member: ${layout.root}`);
+    if (member.layout.starter === "tutorial") {
+      throw new Error("Cannot verify a starter: tutorial workspace member: preview generates fresh slides and deck sources outside the checkout.");
+    }
     return [config, ...memberInputs(member), ...workspaceFiles(shared)];
   }
   const files = [
@@ -583,11 +586,14 @@ async function verificationSourcesFingerprint(fs, root) {
     ["preview-server", new URL("../serve.mjs", import.meta.url)],
   ];
   if (findWorkspace(root)) {
+    const skill = join(import.meta.dirname, "..");
     sources.push(
       ["workspace", new URL("../workspace.mjs", import.meta.url)],
       ["workspace-build", new URL("../workspace/build.mjs", import.meta.url)],
       ["workspace-discovery", new URL("../workspace/discover.mjs", import.meta.url)],
       ["scaffold", new URL("../scaffold.mjs", import.meta.url)],
+      ["compiler", new URL("../build/index.js", import.meta.url)],
+      ...workspaceFiles(join(skill, "starter")).map(path => [slash(relative(skill, path)), path]),
       ...ENGINE.map(name => [`runtime/${name}`, engineSource(name)]),
     );
   }
@@ -738,8 +744,13 @@ export async function runIntegratedVerification(options, deps = {}) {
       throw new Error(`HEAD does not match requested revision: expected ${sha}, got ${initial.head}.`);
     }
     if (initial.status) throw new Error("Repository worktree is not clean; verification inputs may be dirty.");
-    preflightPassed = true;
     layout = (deps.loadLayout ?? loadLayout)(root);
+    const layoutHash = await layoutFingerprint(root, layout, {
+      sha,
+      gitRoot: checkoutRoot,
+      verifyRevisionInput,
+    });
+    preflightPassed = true;
     slides = (deps.loadSlides ?? loadSlides)(layout.slides);
     const byId = new Map(slides.map(slide => [slide.id, slide]));
     for (const id of context.requiredActivity.keys()) {
@@ -769,11 +780,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     const currentInputs = {
       sha,
       root: resolve(root),
-      layoutHash: await layoutFingerprint(root, layout, {
-        sha,
-        gitRoot: checkoutRoot,
-        verifyRevisionInput,
-      }),
+      layoutHash,
       contextHash,
       metaphorsHash,
       previewMode: serve ? "serve" : "url",

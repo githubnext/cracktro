@@ -134,9 +134,11 @@ function metadataFromTokens(list) {
   const metadata = { bands: {}, solo: {}, tours: {}, groups: {}, links: Object.create(null), last: undefined };
   const placementKeys = ["group", "key", "under"];
   const stack = [];
-  let soloMap;
+  let soloMap, depth = 0;
   for (let i = 0; i < list.length; i++) {
     const text = list[i].text;
+    if (text === "(" || text === "[") depth++;
+    if (text === ")" || text === "]") depth--;
     if (["const", "let", "var"].includes(text) && ["BANDS", "TOURS"].includes(list[i + 1]?.text) && list[i + 2]?.text === "=") {
       const [value, end] = literal(list, i + 3);
       const expression = [".", "[", "(", "?", "+", "-", "*", "/", "&", "|", "=", "!", "%", "<", ">", "in", "instanceof"].includes(list[end]?.text);
@@ -149,27 +151,32 @@ function metadataFromTokens(list) {
     }
     if (text === "{") {
       let before = i - 1;
+      // CracktroSim.attach returns the slide passed as its first argument.
+      if (list[before]?.text === "(" && list[before - 1]?.text === "attach" &&
+          list[before - 2]?.text === "." && list[before - 3]?.text === "CracktroSim") {
+        before -= 4;
+        if (list[before]?.text === "." && list[before - 1]?.text === "window") before -= 2;
+      }
       while (list[before]?.text === "(") before--;
       const returned = ["return", "=>"].includes(list[before]?.text);
-      stack.push({ ids: new Set(), direct: new Map(), nested: new Map(), returned, config: list[i - 1]?.text === "(" && list[i - 2]?.text === "create" });
+      stack.push({ ids: new Set(), direct: new Map(), nested: new Map(), depth, returned, config: list[i - 1]?.text === "(" && list[i - 2]?.text === "create" });
     } else if (text === "}" && stack.length) {
       const entry = stack.pop();
       const values = field => entry.direct.get(field) ?? entry.nested.get(field);
-      if (entry.ids.size === 1 && values("group")?.size === 1) {
-        const [id] = entry.ids, [group] = values("group");
-        if (typeof group === "string") {
-          Object.defineProperty(metadata.groups, id, { value: group, enumerable: true, configurable: true, writable: true });
-          metadata.links[id] = Object.fromEntries(placementKeys.slice(1).flatMap(field => {
-            const options = values(field);
-            return options ? [[field, options.size === 1 ? [...options][0] : UNKNOWN]] : [];
-          }));
-        }
+      if (entry.ids.size === 1 && values("group")) {
+        const [id] = entry.ids;
+        const placement = field => values(field).size === 1 ? [...values(field)][0] : UNKNOWN;
+        Object.defineProperty(metadata.groups, id, { value: placement("group"), enumerable: true, configurable: true, writable: true });
+        metadata.links[id] = Object.fromEntries(placementKeys.slice(1).filter(values).map(field => [field, placement(field)]));
       }
       // Only a returned slide's placement crosses scopes; nested DOM/data ids belong to their own objects.
       if (stack.length && !entry.ids.size && (entry.returned || entry.nested.size)) {
         const scope = stack.at(-1).nested;
         for (const field of placementKeys) if (values(field)) scope.set(field, new Set([...(scope.get(field) ?? []), ...values(field)]));
       }
+    } else if (stack.at(-1)?.depth === depth && placementKeys.includes(text) &&
+        ["{", ","].includes(list[i - 1]?.text) && [",", "}"].includes(list[i + 1]?.text)) {
+      stack.at(-1).direct.set(text, new Set([UNKNOWN]));
     } else if (list[i + 1]?.text === ":" && stack.length) {
       const field = list[i].string ? list[i].value : text;
       const entry = stack.at(-1);
@@ -363,7 +370,7 @@ export function inspectBands(deck, slides) {
   const warnings = [];
   const titles = new Map();
   const ids = new Set(slides.map(slide => slide.id));
-  const groups = new Map(Object.entries(metadata.groups).filter(([id]) => ids.has(id)));
+  const groups = new Map(Object.entries(metadata.groups).filter(([id, group]) => ids.has(id) && typeof group === "string"));
   const index = deck && join(deck, "index.html");
   if (index && existsSync(index)) {
     const placement = readPlacement(readFileSync(index, "utf8"));

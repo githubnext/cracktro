@@ -25,7 +25,6 @@ export const parseCLI = args => parseShootCLI(args, { defaultOut: null });
 export async function walk({ outDir, timeout = 10000, maxSteps = 1000, log = console.log, ...options }) {
   const result = await withDeckPage({ ...options, timeout }, async (page, slides) => {
     if (!slides.length) throw new Error("The deck has no slides.");
-    await checkStepHooks(page, slides.map(slide => slide.id));
     let frames;
     if (outDir) {
       await mkdir(outDir, { recursive: true });
@@ -35,6 +34,7 @@ export async function walk({ outDir, timeout = 10000, maxSteps = 1000, log = con
         log(`${slide.id} step ${step}${state.steps ? ` [${state.steps.join("/")}]` : ""}`);
       } });
     }
+    await checkStepHooks(page, slides.map(slide => slide.id));
     return { slides: slides.length, frames };
   });
   log(`Walk passed: ${result.frames} positions across ${result.slides} slides; no console or page errors.`);

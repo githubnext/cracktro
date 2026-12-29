@@ -194,7 +194,7 @@ test("integrated MCP handoff binds captures, browser build and driver to the rev
   assert.match(extension.firstFailure.message, /settings differ/);
 });
 
-test("workspace verification binds the member, shared resources and workspace manifest to the revision", async t => {
+async function workspaceFixture(t) {
   const f = await fixture(t);
   const member = join(f.root, "talks", "one");
   await mkdir(join(member, "public"), { recursive: true });
@@ -211,12 +211,28 @@ test("workspace verification binds the member, shared resources and workspace ma
   f.options.root = member;
   delete f.deps.loadLayout;
   f.deps.gitRoot = () => f.root;
+  return { ...f, member, theme };
+}
+
+test("workspace verification blocks tutorial members before reading checkout slides", async t => {
+  const f = await workspaceFixture(t);
+  await writeFile(join(f.member, "Cracktro.md"), "---\nstarter: tutorial\n---\n");
+  f.deps.loadSlides = () => { throw new Error("Unexpected checkout slide read"); };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "blocked");
+  assert.match(report.firstFailure.message, /starter: tutorial/);
+  assert.equal(report.checks[0].status, "blocked");
+  assert.equal(report.browser.status, "blocked");
+});
+
+test("workspace verification binds the member, shared resources and workspace manifest to the revision", async t => {
+  const f = await workspaceFixture(t);
   const inputs = new Set();
   f.deps.verifyRevisionInput = (_, { repoPath }) => inputs.add(repoPath);
   const capture = f.deps.captureEvidence;
   f.deps.captureEvidence = async options => {
     const evidence = await capture(options);
-    await writeFile(theme, "body { color: purple; }");
+    await writeFile(f.theme, "body { color: purple; }");
     return evidence;
   };
   const report = await runIntegratedVerification(f.options, f.deps);
@@ -224,6 +240,21 @@ test("workspace verification binds the member, shared resources and workspace ma
     "talks/one/Cracktro.md", "talks/one/slides.md", "talks/one/public/deck.js"]));
   assert.equal(report.status, "blocked");
   assert.match(report.firstFailure.message, /inputs changed during verification/);
+});
+
+test("workspace extension rejects changed installed compiler or nested starter files", async t => {
+  const f = await workspaceFixture(t);
+  const first = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(first.status, "complete", first.firstFailure?.message);
+  for (const source of [new URL("../build/index.js", import.meta.url), join(import.meta.dirname, "../starter/minimal/deck.js")]) {
+    f.deps.fs = {
+      ...await import("node:fs/promises"),
+      readFile: (path, ...args) => String(path) === String(source) ? Buffer.from("changed") : readFile(path, ...args),
+    };
+    const report = await runIntegratedVerification({ ...f.options, ids: ["slide-b"], extend: true }, f.deps);
+    assert.equal(report.status, "blocked", String(source));
+    assert.match(report.firstFailure.message, /inputs or render settings differ/);
+  }
 });
 
 test("check context rejects inline code and data URLs", async t => {

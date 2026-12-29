@@ -422,24 +422,54 @@ test("compact slide edits invalidate only their fingerprint and duplicate IDs ne
   assert.equal(ambiguous.cached, false);
 });
 
-test("generated header ranks track the band spec and its agenda, not unrelated bands", () => {
+test("generated header ranks track their own agenda and the visible rows of the deck map", () => {
   const deck = `const BANDS = { cost: ["Budget", "How much?", "overview"],
-    time: { title: "Time", id: "clock", question: "When?" } };
-    CracktroDeck.create({ bands: BANDS });
-    CracktroDeck.slide({ id: "prices", group: "cost" });`;
+    time: { title: "Time", id: "clock", kicker: "Timing", question: "When?" } };
+    CracktroDeck.create({ bands: BANDS, solo: { end: "Closing" }, last: "end" });
+    CracktroDeck.slide({ id: "prices", group: "cost" });
+    CracktroDeck.slide({ id: "days", group: "time", key: "schedule" });
+    CracktroDeck.slide({ id: "finale", group: "end" });`;
   const slides = [
     { id: "overview", heading: "Budget", captions: [] },
     { id: "prices", heading: "Prices", captions: [] },
     { id: "clock", heading: "Time", captions: [] },
+    { id: "days", heading: "Days", captions: [] },
+    { id: "finale", heading: "Done", captions: [] },
   ];
   const extract = [rec({ ...slides[0], header: true }), rec({ ...slides[2], header: true, group: "time" })];
   const { records } = signals(extract, slides, deck);
   assert.deepEqual(staleRecords(records, slides, deck), []);
   assert.deepEqual(staleRecords(records, slides, deck.replace("How much?", "What changed?")), ["overview"]);
   assert.deepEqual(staleRecords(records, slides, deck.replace("When?", "How long?")), ["clock"]);
+  assert.deepEqual(staleRecords(records, slides, deck.replace('"Time"', '"Duration"')), ["clock"]);
   assert.deepEqual(staleRecords(records, slides.map(s => s.id === "prices" ? { ...s, heading: "Rates" } : s), deck), ["overview"]);
+  for (const change of [
+    deck.replace("Timing", "Schedule"),
+    deck.replace("Budget", "Spending"),
+    deck.replace("Closing", "Next"),
+    deck.replace('last: "end"', 'last: "cost"'),
+  ]) assert.deepEqual(staleRecords(records, slides, change), ["overview", "clock"]);
+  const more = [...slides.slice(0, 4), { id: "hours", heading: "Hours" }, slides[4]];
+  const expanded = `${deck}\nCracktroDeck.slide({ id: "hours", group: "time" });`;
+  assert.deepEqual(staleRecords(records, more, expanded), ["overview", "clock"]);
+  const nested = `${deck}\nCracktroDeck.slide({ id: "hours", group: "time", under: "schedule" });`;
+  assert.deepEqual(staleRecords(records, more, nested), ["clock"]);
+  assert.deepEqual(staleRecords(records, slides, deck.replace('"Timing"', "dynamicKicker")), ["overview", "clock"]);
+  assert.deepEqual(staleRecords(records, slides, deck.replace("const BANDS = {", 'const BANDS = { end: ["Closing", ""],')), ["overview", "clock"]);
   slides[0].rank = { fingerprint: records[0].fingerprint, rubric: RUBRIC };
   assert.equal(signals(extract, slides, deck).records[0].cached, true);
+});
+
+test("unknown group membership prevents caching a generated header", () => {
+  const slides = [{ id: "map", heading: "Map", captions: [] }, { id: "item", heading: "Item", captions: [] }];
+  const extract = [rec({ ...slides[0], header: true })];
+  for (const field of ["group: selected", "group"]) {
+    const deck = `CracktroDeck.create({ bands: { cost: ["Map", "", "map"] } });
+      CracktroDeck.slide({ id: "item", build: () => ({ ${field}, el }) });`;
+    const { records } = signals(extract, slides, deck);
+    assert.equal(records[0].unresolved, true);
+    assert.deepEqual(staleRecords(records, [slides[0], { ...slides[1], heading: "Edited" }], deck), ["map"]);
+  }
 });
 
 test("generated headers cannot cache ambiguous, dynamic or mismatched band specs", () => {

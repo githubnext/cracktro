@@ -63,12 +63,12 @@ export async function extractURL({ url, ids = [], timeout = 10000, chromium, bro
       if (errors.length) throw new Error(`Deck did not initialize. Browser errors:\n${errors.join("\n")}`, { cause: error });
       throw error;
     }
-    if (checkHooks) await checkStepHooks(page, ids);
     await page.addScriptTag({ type: "module", path: fileURLToPath(new URL("./rank-extract.js", import.meta.url)) });
     const only = ids.length ? [...new Set(ids)] : null;
     const records = only
       ? await page.evaluate(only => window.CracktroRank.extract({ only }), only)
       : await page.evaluate(() => window.CracktroRank.extract());
+    if (checkHooks) await checkStepHooks(page, ids);
     if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
     return records;
   } finally {
@@ -348,14 +348,45 @@ export function fingerprint(record, code, assets = []) {
   return createHash("sha256").update(JSON.stringify(seen)).digest("hex").slice(0, 12);
 }
 
-// Runtime headers have no slide registration. Their visible agenda comes from the
-// band's literal configuration and the ordered headings of its member slides.
+// Runtime headers have no slide registration. The map follows first appearance,
+// not the order of the bands declaration, and counts only main-line slides.
+function headerMap({ bands, solo, last, groups, links }, slides) {
+  if (typeof last === "symbol") return null;
+  const rows = new Map();
+  for (const { id } of slides) {
+    if (!Object.hasOwn(groups, id)) continue;
+    const group = groups[id];
+    if (typeof group !== "string" || typeof links[id].under === "symbol") return null;
+    if (!rows.has(group)) {
+      const spec = Object.hasOwn(bands, group) ? bands[group] : undefined;
+      const title = Array.isArray(spec) ? spec[0] : spec?.title;
+      const kicker = spec?.kicker;
+      if (kicker !== undefined && typeof kicker !== "string") return null;
+      if (!spec && typeof solo !== "object") return null;
+      const label = spec ? kicker?.trim() || title : solo[group] || group;
+      if (typeof label !== "string") return null;
+      rows.set(group, { label: spec ? label.trim() : label, header: !!spec, count: 0 });
+    }
+    if (!links[id].under) rows.get(group).count++;
+  }
+  if (rows.has(last)) {
+    const row = rows.get(last);
+    rows.delete(last);
+    rows.set(last, row);
+  }
+  return rows;
+}
+
 function recordSource(deck, slides, blocks) {
-  let metadata;
+  let metadata, rows;
   return record => {
     const { id, band } = record;
     if (record.kind !== "header") return sourceOf(blocks, record.source, id);
-    metadata ??= parseDeckMetadata(deck);
+    if (!metadata) {
+      metadata = parseDeckMetadata(deck);
+      rows = headerMap(metadata, slides);
+    }
+    if (!rows) return null;
     const { bands, groups, links } = metadata;
     const matches = Object.entries(bands).filter(([, spec]) => (Array.isArray(spec) ? spec[2] : spec?.id) === id);
     if (matches.length !== 1 || matches[0][0] !== band || blocks.some(block => idOccurrences(block, id).length)) return null;
@@ -369,9 +400,11 @@ function recordSource(deck, slides, blocks) {
     for (const [index, slide] of slides.entries()) {
       if (groups[slide.id] !== band) continue;
       if (!literal(links[slide.id])) return null;
-      agenda.push([index, slide.id, slide.heading, links[slide.id]]);
+      agenda.push([index, slide.id, links[slide.id].under ? null : slide.heading, links[slide.id]]);
     }
-    return JSON.stringify({ band, spec, agenda });
+    // The active row and header markers also determine the Part n / total label.
+    const map = Array.from(rows, ([group, row]) => ({ ...row, active: group === band }));
+    return JSON.stringify({ band, spec, agenda, map });
   };
 }
 

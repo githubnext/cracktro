@@ -73,6 +73,7 @@ export async function startBridge({ url, slides, ids, out, timeout, checkHooks =
     ["/.well-known/cracktro/verify/step-hooks.js", await readFile(new URL("../verify/step-hooks.js", import.meta.url))],
   ]);
   const received = new Set();
+  const upstream = new AbortController();
   let records;
   let browserVersion;
   let finished = false;
@@ -85,6 +86,8 @@ export async function startBridge({ url, slides, ids, out, timeout, checkHooks =
     finished = true;
     clearTimeout(timer);
     server.close();
+    server.closeAllConnections();
+    upstream.abort();
     if (error) rejectDone(error);
     else resolveDone({
       records, browserVersion, url: url.href,
@@ -184,8 +187,11 @@ export async function startBridge({ url, slides, ids, out, timeout, checkHooks =
       }
       // Only the configured preview selects the connection. Never resolve a request target as a URL.
       const response = await new Promise((resolve, reject) => {
-        request(url.origin, { method: req.method, path: path.pathname + path.search }, resolve)
-          .on("error", reject).end();
+        const proxy = request(url.origin, {
+          method: req.method, path: path.pathname + path.search, signal: upstream.signal,
+        }, resolve);
+        res.once("close", () => { if (!res.writableFinished) proxy.destroy(); });
+        proxy.on("error", reject).end();
       });
       const { statusCode } = response;
       if (statusCode >= 300 && statusCode < 400) {
@@ -203,6 +209,8 @@ export async function startBridge({ url, slides, ids, out, timeout, checkHooks =
       }
       res.writeHead(statusCode, headers).end(body);
     } catch (error) {
+      // A browser can cancel an asset without abandoning the evidence upload.
+      if (res.destroyed && req.method !== "POST") return;
       if (!res.headersSent) res.writeHead(500);
       res.end("rank bridge failed");
       finish(error);

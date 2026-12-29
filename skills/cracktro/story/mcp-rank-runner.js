@@ -39,13 +39,14 @@ import { stepHookIssue } from "../verify/step-hooks.js";
       await wait(50);
     }
     checkPage();
+    const info = await window.navigator.userAgentData?.getHighEntropyValues(["fullVersionList"]);
+    browserVersion = info?.fullVersionList?.find(item => item.brand === "Chromium")?.version;
+    const records = await window.CracktroRank.extract({ only: ids.length ? ids : null });
     if (params.has("hooks")) {
       const issue = stepHookIssue(ids);
       if (issue) throw new Error(issue);
     }
-    const info = await window.navigator.userAgentData?.getHighEntropyValues(["fullVersionList"]);
-    browserVersion = info?.fullVersionList?.find(item => item.brand === "Chromium")?.version;
-    await send("records.json", await window.CracktroRank.extract({ only: ids.length ? ids : null }));
+    await send("records.json", records);
     if (!params.has("extractOnly")) {
       await send("capture-result.json", await window.CracktroRank.capture(ids, { post }));
     }

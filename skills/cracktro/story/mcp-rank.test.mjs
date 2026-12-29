@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { channel } from "node:diagnostics_channel";
 import { createServer, request } from "node:http";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -6,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { bootstrap, parseCLI, startBridge } from "./mcp-rank.mjs";
 import { captureRank, rankBrowser } from "./rank-browser.mjs";
-import { main } from "./rank.mjs";
+import { extractURL, main } from "./rank.mjs";
 
 test("Rank defaults to MCP in the GitHub sandbox and keeps local drivers explicit", async () => {
   assert.equal(rankBrowser(undefined, { ADC_SANDBOX_ID: "sandbox" }), "mcp");
@@ -70,6 +71,41 @@ test("browser runner posts the reviewed extractor and capture results with the C
     globalThis.location = saved.location;
     globalThis.fetch = saved.fetch;
   }
+});
+
+test("live Rank drivers reject invalid hooks exposed when extraction builds a lazy slide", async t => {
+  const saved = { window: globalThis.window, location: globalThis.location, fetch: globalThis.fetch };
+  t.after(() => Object.assign(globalThis, saved));
+  t.mock.method(console, "error", () => {});
+  const deck = { list: () => [{ id: "s", index: 0 }], slides: [{}] };
+  globalThis.window = {
+    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
+    matchMedia: () => ({ matches: true }), navigator: {}, CracktroRankErrors: [],
+    CracktroDeck: { deck: () => deck },
+    CracktroRank: { async extract() {
+      deck.slides[0] = { enter() {}, steps() {}, onNext() {} };
+      return [{ id: "s" }];
+    } },
+  };
+  const issue = /Slide id "s".*missing onPrev\(\)/;
+  const page = {
+    on() {}, setDefaultTimeout() {}, async goto() {}, async waitForFunction() {}, async addScriptTag() {},
+    evaluate: (fn, arg) => fn(arg),
+  };
+  const browser = { newPage: async () => page };
+  await assert.rejects(extractURL({ browser, url: "http://localhost/", ids: ["s"], checkHooks: true }), issue);
+
+  deck.slides[0] = {};
+  globalThis.location = { origin: "http://127.0.0.1:1234" };
+  const first = Promise.withResolvers();
+  globalThis.fetch = async (url, { body }) => {
+    first.resolve({ url, message: JSON.parse(body).message });
+    return { ok: true };
+  };
+  await import("./mcp-rank-runner.js?ids=%5B%22s%22%5D&extractOnly=1&hooks=1&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&timeout=1000");
+  const post = await first.promise;
+  assert.match(post.url, /\/error\.json$/);
+  assert.match(post.message, issue);
 });
 
 async function preview(t, handler) {
@@ -141,6 +177,39 @@ test("Rank bridge rejects preview redirects without following them", async t => 
   await failure;
   assert.deepEqual(seen, ["/?motion=1"]);
 });
+
+for (const stop of ["timeout", "close", "client abort"]) {
+  test(`Rank bridge releases stalled preview connections on ${stop}`, { timeout: 3000 }, async t => {
+    const started = Promise.withResolvers(), disconnected = Promise.withResolvers();
+    // Wait for the proxy to receive bytes, not just for the preview to send them.
+    const responses = channel("http.client.response.finish");
+    const onResponse = ({ response }) => response.once("data", started.resolve);
+    responses.subscribe(onResponse);
+    t.after(() => responses.unsubscribe(onResponse));
+    const preview = createServer((req, res) => {
+      res.once("close", disconnected.resolve);
+      if (stop === "close") started.resolve();
+      else res.write("partial page");
+    });
+    await new Promise(resolve => preview.listen(0, "127.0.0.1", resolve));
+    t.after(() => { preview.close(); preview.closeAllConnections(); });
+    if (stop === "timeout") t.mock.timers.enable({ apis: ["setTimeout"] });
+    const url = `http://127.0.0.1:${preview.address().port}/`;
+    const bridge = await startBridge({ url, ids: ["s"], timeout: 1 });
+    const failure = assert.rejects(bridge.done, stop === "timeout" ? /Timed out/ : /closed before extraction/);
+    const closed = Promise.withResolvers();
+    const client = request(bridge.url).on("error", () => {}).on("close", closed.resolve);
+    t.after(() => { bridge.close(); client.destroy(); });
+    client.end();
+    await started.promise;
+    if (stop === "timeout") t.mock.timers.tick(60_001);
+    else if (stop === "close") bridge.close();
+    else client.destroy();
+    await Promise.all([closed.promise, disconnected.promise]);
+    bridge.close();
+    await failure;
+  });
+}
 
 test("Rank MCP sends handoff to stderr and returns raw records without waiting for JPEGs", async t => {
   const { url } = await preview(t);

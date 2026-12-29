@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, Playwright MCP, playwright-cli, Chrome, stored ranks, generation report, heading mismatch, --verify-current, band headers
+keywords: story rank procedure, rank.mjs, Playwright MCP, playwright-cli, fingerprints, stored ranks, generation report, heading mismatch, --verify-current, band headers
 ---
 
 # Story rank: procedure
@@ -44,8 +44,11 @@ Store scores in agent-only `slides.md` → `#### Rank`. Never publish.
   (`aw.concept`). Duplicate ID or no unique block (`deck block not found`) → never cache.
   `locate` reports file, ID and expected registration on failure.
 - Runtime-generated headers use the literal `bands` tuple or object with an explicit
-  unique header ID and its ordered slide agenda. Changes to the band subtitle or
-  a member heading invalidate the header. Dynamic or ambiguous specs cannot be cached.
+  unique header ID and its ordered slide agenda. Each header also tracks the miniature
+  map and part numbering: row order, labels (kicker, title or solo label), header markers
+  and main-line slide counts. Another band's question or subtitle affects only its own
+  header. Dynamic or ambiguous specs cannot be cached. Use literal slide `group` values:
+  a variable or shorthand `group` leaves every header's map unresolved.
   Use rendered `signals` records to score these headers; no slide module is required.
 - `signals` → `cached` only for resolved block, matching fingerprint, `rubric` = `build/rank.js`
   `RUBRIC` and `still-switch` `encoding` ≤1. Prints pending IDs. `rank` reuses cached scores

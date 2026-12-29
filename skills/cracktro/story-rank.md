@@ -125,8 +125,9 @@ two content slides and a content finale require at least two live slides.
 Before scores: `rank.mjs liveness --url "$preview" --slides "$slides"` or current full-motion
 `--extract FILE`. Same object; failure → nonzero. Still rank.
 Pass a slide-list Markdown file to `--slides`, not the consumer directory.
-Live liveness checks for all four [step hooks](mechanics-steps.md#stepper)
-before extracting frames. Offline extracts cannot validate runtime hooks.
+Live liveness checks all four [step hooks](mechanics-steps.md#stepper) after
+extraction builds the selected slides, so lazy preview routes are checked too.
+Invalid hooks block the result. Offline extracts cannot validate runtime hooks.
 
 Band ≥3 non-frozen content slides → require simulation. Check [`inertBands`](metaphors.md#band-liveness).
 Validated justified `still` exemptions → add `--metaphors .cracktro-work/metaphors.json` to `liveness` or `rank`.

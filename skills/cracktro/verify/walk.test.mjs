@@ -17,13 +17,16 @@ test("walk CLI help and options need no browser", () => {
   assert.throws(() => parseCLI(["https://example.test/", "--max-steps", "0"]), /positive integers/);
 });
 
-function fixture({ errorAtStep = false } = {}) {
+function fixture({ errorAtStep = false, invalidLazySlide = false } = {}) {
   const listeners = new Map(), shots = [];
   let index = 0, step = 0, settled = false, closed = false;
   const slides = [{ id: "intro", index: 0 }, { id: "end", index: 1 }];
   const deck = {
-    list: () => slides, kiosk() {}, tour() {}, motion() {},
-    go(i) { index = i; step = 0; settled = false; },
+    slides: [{}, {}], list: () => slides, kiosk() {}, tour() {}, motion() {},
+    go(i) {
+      index = i; step = 0; settled = false;
+      if (invalidLazySlide && i === 1) this.slides[i] = { onNext() {} };
+    },
     state: () => ({ index, settled, steps: [step, index ? 1 : 2] }),
     async whenSettled() { settled = true; },
     step() {
@@ -69,4 +72,10 @@ test("walk fails on errors emitted during a step and closes the browser", async 
   const browser = fixture({ errorAtStep: true });
   await assert.rejects(walk({ url: "https://example.test/", chromium: browser.chromium, log() {} }), /Browser errors:\nstep failed/);
   assert.ok(browser.closed());
+});
+
+test("walk checks stepped-slide hooks after visiting a lazy slide", async () => {
+  const browser = fixture({ invalidLazySlide: true });
+  await assert.rejects(walk({ url: "https://example.test/", chromium: browser.chromium, log() {} }),
+    /Slide id "end".*missing enter, steps, onPrev\(\)/);
 });
