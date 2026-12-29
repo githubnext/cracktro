@@ -108,6 +108,8 @@ Only if no Pages publisher exists, create `.github/workflows/cracktro-pages.yml`
 
 - Example values: `serve: website/static`, `deck: website/static/cracktro`, `slides: website/static/cracktro/slides.md`,
   skill `.agents/skills/cracktro`, branch `main`. **Replace the pin, paths and branch** from discovery.
+- Install the pinned skill once. If installation fails or is incomplete, fail the job
+  and diagnose the install from its logs rather than adding a retry loop or sleep.
 - Standalone `deck: cracktro` uses `serve: .` and stages only at `_cracktro-site/cracktro`, so
   `https://<owner>.github.io/<repo>/` returns 404. For a single-deck repository that should serve the
   deck at `/`, use [Deck at the site root](#deck-at-the-site-root); this replaces the Pages site root.

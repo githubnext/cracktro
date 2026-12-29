@@ -281,7 +281,7 @@ test("Pages preparation installs the pinned skill before using it", () => {
   const install = workflow.match(/- name: Install pinned Cracktro skill\n([\s\S]*?)(?=      - name: Prepare cracktro)/)?.[1];
   assert.ok(install, "install the skill before preparing the deck");
   assert.match(install, /GH_TOKEN: \$\{\{ github\.token \}\}/);
-  assert.match(install, /gh skill install githubnext\/cracktro skills\/cracktro@v(?:X\.Y\.Z|\d+\.\d+\.\d+) \\\n\s+--agent universal --scope project --force/);
+  assert.match(install, /run: \|\n(?:[ \t]+#[^\n]*\n)*[ \t]+gh skill install githubnext\/cracktro skills\/cracktro@v(?:X\.Y\.Z|\d+\.\d+\.\d+) \\\n[ \t]+--agent universal --scope project --force <\/dev\/null\s*$/, "run the pinned installer once and propagate its exit status");
   assert.doesNotMatch(install, /--pin|@[a-f0-9]{40}/, "pin the immutable layout release tag");
   assert.doesNotMatch(install, /@v0\.1\.0(?:\s|$)/, "v0.1.0 does not support --validate-sources");
 });
