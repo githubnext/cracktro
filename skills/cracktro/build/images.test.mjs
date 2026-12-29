@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { checkImages, imageSize, renderImages } from "./images.js";
 import { inspectDeck, inspectImageBundle } from "./deck.js";
 
@@ -54,6 +56,18 @@ test("legacy decks need no manifest; validated assets project only runtime data"
   const { id, path, source, width, height, alt } = asset;
   assert.deepEqual(JSON.parse(script.match(/^window\.CracktroImages = (.+);/)[1]),
     { assets: [{ id, path, source, width, height, alt }] });
+});
+
+test("--images refreshes an existing legacy projection without creating one for JSON-only decks", t => {
+  const { dir, asset, save } = fixture(t);
+  save(asset);
+  const run = () => execFileSync(process.execPath, [fileURLToPath(new URL("./cli.mjs", import.meta.url)), "--deck", resolve(dir), "--images"]);
+  const script = join(dir, "images.js");
+  run();
+  assert.equal(existsSync(script), false);
+  writeFileSync(script, "window.CracktroImages = {};\n");
+  run();
+  assert.equal(readFileSync(script, "utf8"), renderImages(checkImages(dir)));
 });
 
 for (const citation of [{ display: "historical", ref: "beacon" }, { ref: "paper", chart: "beacon" }])

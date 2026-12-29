@@ -97,6 +97,8 @@ decks; mandatory with `--images`.
 
 Keep the `images.js` tag before slide scripts. Preview and staging generate it
 from `images.json`; do not commit or hand-edit it.
+For a legacy deck that still has `images.js`, `--images` refreshes that file;
+run `migrate-data.mjs --dir <deck> --write` to remove the matching projection.
 `window.CracktroImages`: `id`, `path`, `source`, `width`, `height`, `alt` only.
 Append `window.CracktroDeck.image("night-depot", { width: 960, height: 540 })`
 node. Keep automatic disclosure visible; never bake into pixels.

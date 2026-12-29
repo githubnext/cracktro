@@ -38,7 +38,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createBuild } from "./build/index.js";
-import { renderData, renderLegacyData } from "./build/data.js";
+import { parseLegacyData, renderData, renderLegacyData } from "./build/data.js";
 import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands, syncPreviewRoutes } from "./build/deck.js";
@@ -862,6 +862,17 @@ export const modularStarterSlideFiles = (scheme = "auto") => starterSlideFiles(t
 export const voiceTrackFiles = dir => (existsSync(join(dir, "index.json")) || existsSync(join(dir, "index.js"))
   ? readdirSync(dir).filter(file => file === "index.json" || (!existsSync(join(dir, "index.json")) && file === "index.js") || file.endsWith(".webm")).sort() : []);
 
+function refreshLegacyVoiceData(source, files, dest) {
+  const json = join(dest, "index.json");
+  if (!files.includes("index.js") || !existsSync(json)) return false;
+  const stat = lstatSync(json);
+  if (!stat.isFile() || stat.nlink !== 1) throw new Error(`${json}: expected a regular, unlinked voice index`);
+  const data = renderData(parseLegacyData(readFileSync(join(source, "index.js"), "utf8"), "CracktroVoice"));
+  if (readFileSync(json, "utf8") === data) return false;
+  writeFileSync(json, data);
+  return true;
+}
+
 export const loadedSlideIds = html => [...html.matchAll(/<script\b[^>]*\bsrc="\.\/deck\/([^"]+)\.js"/g)].map(m => m[1]);
 // Slide files the page does not load, and slide tags without a file.
 export const unloadedSlides = (html, ids) => {
@@ -1212,6 +1223,7 @@ export async function stageDeck({
     mkdirSync(voiceDir, { recursive: true });
     copyFileSync(join(voiceSource, file), join(voiceDir, file));
   }
+  refreshLegacyVoiceData(voiceSource, voiceFiles, voiceDir);
   if (existsSync(join(voiceDir, "index.json"))) {
     writeFileSync(join(voiceDir, "index.js"), renderLegacyData("CracktroVoice", JSON.parse(readFileSync(join(voiceDir, "index.json"), "utf8"))));
   }
@@ -1659,13 +1671,14 @@ async function scaffold(plan, o, selected, release) {
     console.error(`scaffold: --voice ${o.voice} has no index.json or legacy index.js; build it with tts/voice.mjs (see voice.md)`);
     process.exit(1);
   }
-  const voiceCount = voiceFiles.filter(file => {
+  let voiceCount = voiceFiles.filter(file => {
     const from = readFileSync(join(voiceSource, file)), to = join(voiceDir, file);
     if (existsSync(to) && readFileSync(to).equals(from)) return false;
     mkdirSync(voiceDir, { recursive: true });
     writeFileSync(to, from);
     return true;
   }).length;
+  if (refreshLegacyVoiceData(voiceSource, voiceFiles, voiceDir)) voiceCount++;
   let project = title;
   if (!o.workspace && (!process.permission || process.permission.has("child")) &&
       !existsSync(deckFile) && (o.minimal || o.scheme === "light")) {

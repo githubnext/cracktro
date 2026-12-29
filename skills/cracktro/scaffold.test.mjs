@@ -1582,6 +1582,27 @@ test("scaffold copies a voice track kept outside the deck and loads it from the 
   assert.throws(() => run("--voice", "missing"), /--voice missing has no index\.json or legacy index\.js/);
 });
 
+test("an external legacy voice track overrides a previously copied JSON track", t => {
+  const root = fixture(t);
+  const track = join(root, "recordings");
+  mkdirSync(track);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: talk\nvoice: recordings\n---\n");
+  writeFileSync(join(track, "index.json"), JSON.stringify({ version: 1, slides: { old: ["old", 1] } }));
+  const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, "--minimal", ...args], { cwd: root, encoding: "utf8" });
+  run();
+  const replacement = { version: 1, slides: { title: ["new", 2] } };
+  rmSync(join(track, "index.json"));
+  writeFileSync(join(track, "index.js"), `window.CracktroVoice = ${JSON.stringify(replacement)};\n`);
+
+  run("--stage", "site", "--offline");
+  const staged = readFileSync(join(root, "site/talk/voice/index.js"), "utf8");
+  assert.deepEqual(JSON.parse(staged.match(/window\.CracktroVoice = (\{.*\});/)[1]), replacement);
+
+  run();
+  assert.deepEqual(JSON.parse(readFileSync(join(root, "talk/voice/index.json"), "utf8")), replacement);
+});
+
 test("loadLayout resolves deck paths and exposes the repository's skill release", t => {
   const dir = fixture(t);
   mkdirSync(join(dir, ".github"));

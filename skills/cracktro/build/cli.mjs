@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { join, relative, resolve } from "node:path";
+import { lstatSync, writeFileSync } from "node:fs";
 import { loadLayout } from "./layout.js";
-import { checkImages } from "./images.js";
+import { checkImages, renderImages } from "./images.js";
 import { buildDeck, createBuild, formatFinding, runLint, splitDeck } from "./index.js";
 import { formatSummary, verificationSummary } from "./staleness.js";
 
@@ -23,7 +24,7 @@ Run after your site's build, which must copy the deck into outDir/<page>/
   --site URL         Site origin, used with base and page if no canonical URL
   --short-url URL    External short link to the deck (default: layout short-url)
   --check            Validate source slides/index and report deck diagnostics; write nothing
-  --images           Validate images.json before preview or staging
+  --images           Validate images.json and refresh an existing legacy images.js
   --lint             Statically lint deck JS, CSS, slides.md parity, and optional --tests
   --lint-animations  Include warnings for animation outside the graph (implies --lint)
   --tests PATH       Test file or directory to lint with --lint (repeatable)
@@ -82,6 +83,12 @@ try {
       const deck = options.deck ? resolve(options.root ?? ".", options.deck) : loadLayout(options.root).deck;
       const manifest = checkImages(deck);
       if (!manifest) throw new Error("missing-provenance: expected images.json");
+      const file = join(deck, "images.js");
+      const old = lstatSync(file, { throwIfNoEntry: false });
+      if (old) {
+        if (!old.isFile() || old.nlink !== 1) throw new Error("expected a regular, unlinked images.js");
+        writeFileSync(file, renderImages(manifest));
+      }
       console.log(`cracktro: validated ${join(deck, "images.json")} (${manifest.assets.length} images)`);
     } else if (split) {
       const effectiveDryRun = dryRun || check;

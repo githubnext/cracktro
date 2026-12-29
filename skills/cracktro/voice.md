@@ -76,6 +76,8 @@ node "$SKILL_DIR/tts/voice.mjs" check
 - Layout `voice`: source for `build` and `check`. After build rerun `scaffold.mjs`
   to copy index and clips into `<deck>/voice/`.
 - One-run override: `scaffold.mjs --voice DIR`. Requires source `index.json` (or legacy `index.js`).
+- If a legacy external index replaces a previously copied JSON index, scaffolding
+  and staging refresh the copied JSON from that legacy source.
 - Demo: `starter-voice/`. Scaffold before build/check.
 
 ## Runtime wiring
