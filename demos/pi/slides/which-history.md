@@ -2,7 +2,7 @@
 
 #### Summary
 
-Sessions are persistent JSON Lines (JSONL) trees of entries. The active branch supplies conversation history for the next model request. Compaction, automatic or explicit, summarizes older context for later requests and keeps the original tree entries saved. The saved tree is not the model's current context.
+Pi stores persistent sessions as trees in JSON Lines (JSONL) files. In this hypothetical example, only the login follow-up is on the active branch. Pi builds the next request's history from that path. Automatic or manual compaction appends a summary to the tree and uses it in place of older messages without deleting the originals.
 
 #### Keywords
 
@@ -10,14 +10,22 @@ session tree, JSONL, active branch, conversation history, compaction, model cont
 
 #### Captions
 
-- Is the saved session the same as what the model sees?
-- Not quite. The saved tree keeps every entry. The model sees only the active branch, and compaction can summarize older context while the original tree entries stay saved.
+- Suppose we follow up on login and signup separately. Does the model see both?
+- No. Here the current entry is on the login branch, so Pi follows that path back to the root.
+- What happens when that history gets too long?
+- Pi can compact it automatically, or you can run /compact. The next request uses a summary plus recent messages. The original entries stay in the tree.
+
+#### Steps
+
+- Trace the active path from Login only back to the root. The next request omits Signup only.
+- Compact the older messages into a summary, keep Login only, and append the summary to the saved tree without deleting the originals.
 
 #### Reading
 
 [
-  {"type":"text","text":"Two white record cards side by side. Left card, label Saved session tree, JSON Lines (JSONL): a conceptual branch tree of entries, not a session log. Request 1 has Answer 1 beneath it, and Answer 1 forks. The active branch continues through Request 2, Answer 2, Request 3 and Answer 3, where Answer 3 is the current entry. Request 1, Answer 1, Request 2 and Answer 2 are marked older and summarized, and stay in the tree. A dashed Other follow-up branch hangs off Answer 1, marked inactive and not sent."},
-  {"type":"text","text":"Right card, label Model context, next request: a paper-tinted Summary block stands in for older active-branch messages. Below it, Request 3 and Answer 3 appear verbatim as recent messages, followed by a dashed Next request row. The inactive branch is not in this context, and the saved tree keeps every older entry."}
+  {"type":"text","text":"Hypothetical saved JSON Lines session tree: Rename Submit leads to Edit rejected, then branches into Login only and Signup only. Login only is the current entry. Both branches stay saved."},
+  {"type":"text","text":"The highlighted path runs from Login only back to the root. Before compaction the next request includes Rename Submit, Edit rejected and Login only. The dashed Signup only branch is not sent."},
+  {"type":"text","text":"After compaction the tree gains a summary entry. In the next request, the summary “The rename was rejected” replaces the older messages, followed by Login only. The original entries remain in the tree."}
 ]
 
 #### Visualization
@@ -25,7 +33,7 @@ session tree, JSONL, active branch, conversation history, compaction, model cont
 slide-type: diagram
 techniques: tree-diagram, custom:context-window-split
 composition: juxtaposed
-animation: none
+animation: staged-transition
 devices: direct-labels
 
 #### Bibliography
