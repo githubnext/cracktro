@@ -64,11 +64,10 @@ docs: references/pi.json
 
 #### Rank
 
-total: 77.3
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 1, memorability 1
-fingerprint: 8e5ef64db87f
-review: 51d9f381-4e83-4faf-b432-ed9e729274c0
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: aafd12c86c33
 rubric: 3
 ranked: 2026-12-29
-why: Two bold Submit lines establish ambiguity, but predictable cards leave the audience to connect the request to both hits. Captions repeat the rule and disclaimers.
-fix: Direct labels: fork one edit toward both matches and stop it at a uniqueness gate. Title: Two matches make Pi reject the edit.
+why: The qualifier alone keeps the headline true as the connector narrows to one line. The unchanged file, source and no-retry caveat distinguish illustration from execution.
+fix: Direct labels: identify the second choice as an alternative request. Title: Adding login narrows two matches to one.

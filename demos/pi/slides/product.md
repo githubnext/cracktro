@@ -24,10 +24,10 @@ feedback loop, agent execution, ambiguous edit
 
 #### Rank
 
-total: 68.2
-scores: thesis 2, arc 3, focus 3, encoding 1, evidence 2, voice 3, memorability 0
-fingerprint: 58f419414206
+total: 63.6
+scores: thesis 2, arc 3, focus 2, encoding 1, evidence 2, voice 3, memorability 0
+fingerprint: 1bc4eb63e82c
 rubric: 3
 ranked: 2026-12-29
-why: The hook and narration distinguish file from conversation, but generic agenda cards hide ownership and the feedback loop. The citation supports the loop, not the hypothetical edit outcome.
-fix: Branching path: two matches stop the edit while Pi routes the error to the model. Title: A rejected edit can change the next request.
+why: Four agenda cards hide the contrast between unchanged file and new context. Pi rejects the edit, not the result. The hypothetical framing arrives late.
+fix: Flow diagram: route two hypothetical matches to a blocked write and one result back to the model. Title: Pi returns the rejection without changing the file.
