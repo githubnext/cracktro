@@ -25,7 +25,7 @@ Phase 3 → follow `intent.questions[]`.
 | Lens | Question | Signals |
 |---|---|---|
 | Product | What is it, for whom, how mature? | README, docs, topics, releases, age, license |
-| Activity + flow | Is work moving? Where does it wait? | commits/week, PR + issue flow (`github-usage-mining.md`) |
+| Activity + flow | Is work moving? Where does it wait? | commits/week, [PR + issue flow](github-usage-lifecycle.md) |
 | Team shape | How many hands? Concentrated? Newcomers welcome? | active contributors, truck factor, first-time contributors, first response |
 | Code | Hotspots? Dependencies? | size, languages, churn, ownership (`CODEOWNERS`); definitions, references, calls (`lsp.md`); large repos → hybrid search (`qmd.md`), impact graph + affected tests (`codegraph.md`) |
 | Delivery | How is change verified + shipped? | workflows, runs, releases, deploys (`github-actions.md`) |
@@ -78,7 +78,7 @@ Window `[start, end)` UTC, snapshot date, raw JSON in `.cracktro-work/raw/`, eac
 | Newcomers | first PR per author in window vs prior history | prior history outside window or other repos unknown |
 | Churn hotspots | `git log --since=<start> --no-merges --numstat --format=` → sum per file × current size | renames (`-M`), generated files, formatting sweeps; hotspot ≠ defect |
 | Ownership | `CODEOWNERS`, `git log --format=%ae -- <path>` share (aggregate) | file present ≠ review enforced (branch rules not visible) |
-| Issue + PR flow | `github-usage-mining.md` | closure ≠ fix; median hides tail |
+| Issue + PR flow | [Issue and PR lifecycle](github-usage-lifecycle.md) | closure ≠ fix; median hides tail |
 | CI/CD | `github-actions.md` §1 to §3 | `skipped`/`cancelled` ≠ failure |
 | Releases | `gh release list -R "$REPO" --limit 100 --json tagName,publishedAt,isPrerelease`; `git tag --sort=creatordate` | tags without releases; package registry may differ |
 | Dependencies | `gh api "repos/$REPO/dependency-graph/sbom" --jq '.sbom.packages | length'`; manifests + lock files | direct vs transitive; dev deps; graph disabled = unknown |
