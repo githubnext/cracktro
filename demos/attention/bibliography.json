@@ -68,6 +68,7 @@
   },
   "usages": {
     "transformer-paper": [
+      "paper-title",
       "title",
       "bottleneck",
       "attention",

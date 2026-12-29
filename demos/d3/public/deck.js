@@ -45,7 +45,7 @@ const css = `
 
 function kit({ h, preview }) {
   function workbench({ id, kicker, title, lead, visual, previewVisual = visual, foot }) {
-    const headline = h(id === "title" ? "h1" : "h2", {}, title);
+    const headline = h(id === "paper-title" || id === "title" ? "h1" : "h2", {}, title);
     preview(previewVisual, "visual");
     return h("section", { class: `slide d3-workbench d3-${id}` },
       h("header", { class: "d3-mast" }, h("span", {}, "D3 / DOCUMENT LAB"), h("span", {}, kicker)),
@@ -75,7 +75,7 @@ d3Deck.create({
   width: 1920, height: 1080, scheme: "light", css, kit, autoStep: false, frameAnimations: true,
   sound: d3Deck.synth({ muted: false, soundtrack }),
   captions: window.CracktroCaptions,
-  solo: { title: "The checkmark", identity: "What moves?", mechanism: "How the join works", benchmark: "The 2011 tests", "spatial-reveal": "Cracktro3D", finale: "Match what should persist" },
+  solo: { paper: "The paper", title: "The checkmark", identity: "What moves?", mechanism: "How the join works", benchmark: "The 2011 tests", "spatial-reveal": "Cracktro3D", finale: "Match what should persist" },
   last: "finale",
   spatial: { panelsPerSpread: 4, panels: { compose: { breakBefore: true } } },
   skins: { bench: {

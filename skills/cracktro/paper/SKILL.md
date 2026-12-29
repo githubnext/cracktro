@@ -2,7 +2,7 @@
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
 metadata:
-    keywords: Paper2Cracktro, arXiv, academic paper, synthesis --synthesis-digest, assessment readiness, source fidelity, PDF chart screenshots, liveness, CracktroDeck.explain, citation locators
+    keywords: Paper2Cracktro, arXiv, academic paper, paper title slide, authors and affiliations, synthesis --synthesis-digest, assessment readiness, PDF chart screenshots, CracktroDeck.explain, citation locators
 ---
 
 # Paper2Cracktro
@@ -40,10 +40,10 @@ draft-first path:
    Scaffold with `--minimal --scheme light --skin academic` (or `science`, see
    below) and `--title "<paper title>"` unless the layout sets `social-title`.
    Replace the [starter slides](../setup-layout.md#scaffold) and sync scripts.
-   [Story Rank](../story-rank.md) scores every authored slide, starters included:
-   a text-only title or band header fails boringness. Drop the starter title
-   and put the paper identity (authors · venue · year) in the first content
-   slide's kicker. Skip the band header unless it carries a mechanism visual.
+   Always open with the [paper title slide](#paper-title-slide); it is outside
+   the slide cap. [Story Rank](../story-rank.md) scores every authored slide,
+   the title included: a text-only title or band header fails boringness.
+   Skip the band header unless it carries a mechanism visual.
    Give every kept slide, the finale especially, an action title and one
    mechanism visual. Storyboard the finale against the 90/100
    [finale gate](../story-rank-procedure.md#finale-gate): one takeaway made
@@ -113,6 +113,37 @@ draft-first path:
 For an assessment-ready deck (including promoting a draft), run the full
 workflow below on the same pinned source and obtain independent review. Run
 the phase gate before creating the production shell or dispatching producers.
+
+## Paper title slide
+
+Every paper deck, draft or assessment-ready, opens with a title slide (id
+`title`, or `paper-title` when an existing deck already uses `title`; first
+in presentation order) built from the pinned source's front matter, copied verbatim:
+
+- the full paper title as the heading;
+- every author in paper order, with superscript markers linking to their
+  affiliations; past about eight authors, show the first six and "et al.",
+  and give the full list in the Reading;
+- the affiliations as printed;
+- the venue, year and identifier (DOI, versioned arXiv ID or pinned URL),
+  linked to the pinned source;
+- the companion code or data repository if the paper names one. Label a
+  third-party reimplementation as unofficial, never as the authors' code.
+
+Cite the paper record in `#### Bibliography` with `locator: page 1`. Missing
+or unreadable fields → write "not stated", never guess. Add one tagline in
+plain words stating the paper's central claim; it carries the slide's thesis.
+Make it the only body sentence: set affiliations, identifier and code note as
+a compact footer (contrast ≥4.5:1) so the text column doesn't crowd the visual.
+
+Follow the [title-slide pattern](../slide-patterns-title.md) for type, safe zone,
+motion and the reduced-motion still. Pair the text with one subject-specific
+animated mechanism visual drawn from the paper, so the slide is recognizable
+as a thumbnail and doesn't fail [boringness](../story-rank.md#rubric-03-each).
+Keep data claims off it. Set its Visualization to `slide-type: title` with
+non-chart techniques such as `illustration` or `custom:<name>`: `network-graph`
+and other chart techniques make Story Rank record it as a content slide, not the
+title ([liveness](../story-rank.md#deck-liveness)). Story Rank still scores it.
 
 ## 1. Discover before outlining
 

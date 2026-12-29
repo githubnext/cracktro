@@ -33,6 +33,7 @@ element keeps its state under an index join and a stable-key join.
 - Cracktro-ness: Predict, step, reverse and compare real joins; keep the answer legible without motion or audio, including in Reading.
 
 Bands / storyboard:
+- paper: P0 the paper title, authors, affiliation, venue, DOI and code link over three records joining to native rects.
 - title: P1 a checkmark on a numbered native tile; bet where it goes.
 - identity: P2 peel apart a record, a row and a native node → P3 run the same sort by index and by key; find what owns the check.
 - mechanism: P4 replace a row without increasing the list length → P5 pass computed geometry to visible native marks; see what the join does and does not do.
@@ -40,7 +41,7 @@ Bands / storyboard:
 - spatial-reveal: P7 turn a Cracktro3D camera to reveal the checked B behind C; neither card moves.
 - finale: P8 match the checked object in a different, shorter list; one action, one answer.
 
-- References: P1–P4 and P8 paper §3.2 / Fig. 6 and modern `d3-selection`; P2 and P5 Figs. 4–5; P6 §6 / Figs. 10–11. P7 is a synthetic engine showcase, not a paper claim.
+- References: P0 paper front matter (page 1) and ref. [6]; P1–P4 and P8 paper §3.2 / Fig. 6 and modern `d3-selection`; P2 and P5 Figs. 4–5; P6 §6 / Figs. 10–11. P7 is a synthetic engine showcase, not a paper claim.
 - Confirmed: A Cracktro deck on D3 using the linked paper and repository, and consideration of a deeper D3 integration.
 - Inferred: Introductory workshop, invented list data, a flat workbench over an immersive conveyor, scoped D3 rather than a core dependency.
 - Acceptance: Readers predict which actual DOM node keeps a check; choose an entity key or slot as appropriate; distinguish the 2011 result from current behavior.

@@ -1,0 +1,10 @@
+{
+  "thesis": "Add privacy noise to the few low-dimensional tables a Bayesian network needs, not to the full table.",
+  "bands": [
+    {"id":"hook","question":"Why can't we just add noise to every cell?","arc":"Introduce the paper and its authors, then add attributes to a million-row table until the noise is larger than the rows per cell.","payoff":"In high dimensions the full table is almost all empty cells, and noise swamps them.","slides":["title","ten-terabytes"]},
+    {"id":"model","question":"What does PrivBayes publish instead?","arc":"Factor a five-attribute table into conditionals, then spend the budget on the network and its marginals and sample rows for free.","payoff":"A network turns one huge table into a few small ones, and sampling is post-processing.","slides":["five-attributes","three-phases"]},
+    {"id":"private","question":"How does it learn the network without leaking?","arc":"Compare the private pick of a parent under I and F, then choose how many parents the budget affords.","payoff":"Low-sensitivity scores and a data-free choice of k keep the network useful under noise.","slides":["pick-a-parent","choose-k"]},
+    {"id":"evidence","question":"Does it work, and can I use the code?","arc":"Watch PrivBayes hold its error as marginals widen, concede single-task classifiers, then catch a reimplementation ignoring its ε flag.","payoff":"Strong generic accuracy, honest trade-offs, and a reason to read code before trusting it.","slides":["marginals","svm-tradeoff","repo-drift"]},
+    {"id":"finale","solo":true,"question":"Where should the noise go?","arc":"Return to the opening table and move the noise onto the network's marginals.","payoff":"Same rows, same ε: signal beats noise.","slides":["signal-lives"]}
+  ]
+}

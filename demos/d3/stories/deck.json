@@ -1,6 +1,7 @@
 {
   "thesis": "Match elements by stable keys when local state belongs to the item, not the slot.",
   "bands": [
+    {"id":"paper","solo":true,"slides":["paper-title"],"arc":"Name the paper, its authors and its central claim before the first bet."},
     {"id":"title","solo":true,"slides":["title"],"arc":"Ask where the checked element goes after a sort."},
     {"id":"identity","slides":["inspect","join"],"arc":"Distinguish record, slot and node, then observe the same sort under two identity rules."},
     {"id":"mechanism","slides":["replace","compose"],"arc":"Replace one record without growing the list to expose the join, then separate geometry and document operations."},

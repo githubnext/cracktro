@@ -87,7 +87,7 @@ window.CracktroDeck.slide({
         }, "§III-D · PDF p. 5")),
     );
     return {
-      group: "belief",
+      group: "hook",
       el,
       notes: "What: An original schematic shows two routes to one buoy, then closes the direct route.\nWhy: Pruning a provably worse action branch does not rule out reaching the same belief by another path.\nWhen: Ask whether the buoy is still reachable before advancing.",
       ...stepper(1, {
