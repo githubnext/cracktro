@@ -80,7 +80,7 @@ function adopt(root, talks, config) {
   }
 }
 
-export async function workspace(args, release = installedRelease()) {
+export async function workspace(args, release = installedRelease(), { freshPreview = false } = {}) {
   const { values, positionals: [command, member, ...extra] } = parseArgs({
     args, allowPositionals: true, options: {
       root: { type: "string" }, port: { type: "string" }, url: { type: "string" },
@@ -146,7 +146,7 @@ export async function workspace(args, release = installedRelease()) {
     thumbnails: command === "thumbnails" || values.thumbnails,
     check: values.check,
     scaffold: command === "scaffold" || command === "add",
-    force: refresh || upgrade || migrate || command === "validate",
+    force: refresh || upgrade || migrate || command === "validate" || (command === "preview" && freshPreview),
     commit: configure && (() => {
       if (migrate) adopt(root, talks, config);
       save();

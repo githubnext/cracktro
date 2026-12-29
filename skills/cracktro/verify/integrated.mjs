@@ -20,7 +20,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
-import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
+import { deckSource, findLayoutRoot, findWorkspace, LAYOUT, loadLayout, WORKSPACE } from "../build/layout.js";
 import { loadSlides, slideSourceFiles } from "../build/slides.js";
 import { registryFiles } from "../build/bibliography.js";
 import { checkImages } from "../build/images.js";
@@ -29,6 +29,10 @@ import { captureRank, rankBrowser } from "../story/rank-browser.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
 import { decode as decodeReceivedBody, fileName } from "../story/receive.mjs";
 import { startPreview } from "../serve.mjs";
+import { ENGINE, engineSource } from "../scaffold.mjs";
+import { workspace } from "../workspace.mjs";
+import { memberInputs } from "../workspace/build.mjs";
+import { discover, files as workspaceFiles } from "../workspace/discover.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
 
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
@@ -67,10 +71,10 @@ previewInstructions, policyDecisions, and required deterministic checks:
     ]
   }
 
-Checks run sequentially from the repository root without a shell. Use only
+Checks run sequentially from the layout root without a shell. Use only
 trusted check programs. Output goes to the private bundle, never the worktree.
 
-  --root <dir>       Repository root (default: nearest layout root)
+  --root <dir>       Standalone layout or workspace member (default: nearest layout root)
   --sha <sha>        Full 40- or 64-character commit SHA
   --ids <ids>        Comma-separated changed slide IDs
   --all              Extract and capture every non-frozen slide
@@ -344,7 +348,10 @@ async function captureEvidence({ root, url, ids, outDir, timeout, driver, notify
   const errors = [];
   try {
     if (!url) {
-      preview = await startPreview({ cwd: root, port: 0, log: () => {} });
+      const host = findWorkspace(root);
+      preview = host
+        ? await workspace(["preview", relative(host, root) || ".", "--root", host, "--port", "0"], undefined, { freshPreview: true })
+        : await startPreview({ cwd: root, port: 0, log: () => {} });
       url = preview.url;
     }
     const captureDir = join(outDir, "capture-attempts", randomUUID());
@@ -479,13 +486,17 @@ async function exists(path) {
   try { await access(path); return true; } catch { return false; }
 }
 
-async function layoutFingerprint(root, layout, {
-  sha,
-  gitRoot,
-  verifyRevisionInput,
-}) {
+async function layoutInputs(layout) {
+  const host = findWorkspace(layout.root);
+  if (host) {
+    const config = join(host, WORKSPACE);
+    const { shared, talks } = discover(host, JSON.parse(await readFile(config, "utf8")));
+    const member = talks.find(talk => talk.root === layout.root);
+    if (!member) throw new Error(`Unknown workspace member: ${layout.root}`);
+    return [config, ...memberInputs(member), ...workspaceFiles(shared)];
+  }
   const files = [
-    join(layout.root, ".github/cracktro.md"),
+    join(layout.root, LAYOUT),
     ...slideSourceFiles(layout.slides),
     ...registryFiles(layout.slides),
   ];
@@ -493,7 +504,6 @@ async function layoutFingerprint(root, layout, {
     ".github", ".agents", ".copilot", ".vscode", "node_modules",
     ".cracktro-work", ".cracktro", "coverage", "dist", "build", "out", ".cache", ".vite", ".next",
   ]);
-  const resolvedGitRoot = await realpath(gitRoot);
   const visit = async dir => {
     for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
       if (entry.name === ".git" ||
@@ -505,6 +515,12 @@ async function layoutFingerprint(root, layout, {
     }
   };
   await visit(layout.deck);
+  return files;
+}
+
+async function layoutFingerprint(root, layout, { sha, gitRoot, verifyRevisionInput }) {
+  const resolvedGitRoot = await realpath(gitRoot);
+  const files = await layoutInputs(layout);
   const digest = createHash("sha256");
   for (const path of [...new Set(files)].sort()) {
     const repoPath = relative(resolvedGitRoot, await realpath(path)).split(sep).join("/");
@@ -522,7 +538,7 @@ async function layoutFingerprint(root, layout, {
   return digest.digest("hex");
 }
 
-async function verificationSourcesFingerprint(fs) {
+async function verificationSourcesFingerprint(fs, root) {
   const sources = [
     ["entrypoint", new URL("../is-main.mjs", import.meta.url)],
     ["verifier", new URL("./integrated.mjs", import.meta.url)],
@@ -554,6 +570,15 @@ async function verificationSourcesFingerprint(fs) {
     ["receiver", new URL("../story/receive.mjs", import.meta.url)],
     ["preview-server", new URL("../serve.mjs", import.meta.url)],
   ];
+  if (findWorkspace(root)) {
+    sources.push(
+      ["workspace", new URL("../workspace.mjs", import.meta.url)],
+      ["workspace-build", new URL("../workspace/build.mjs", import.meta.url)],
+      ["workspace-discovery", new URL("../workspace/discover.mjs", import.meta.url)],
+      ["scaffold", new URL("../scaffold.mjs", import.meta.url)],
+      ...ENGINE.map(name => [`runtime/${name}`, engineSource(name)]),
+    );
+  }
   const digest = createHash("sha256");
   for (const [name, path] of sources) {
     digest.update(name);
@@ -714,7 +739,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     if (unknown.length) throw new Error(`Unknown slide ID(s): ${unknown.join(", ")}.`);
     manifest.coverage.requested = [...ids];
 
-    sourcesHash = await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs);
+    sourcesHash = await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs, root);
     const settings = {
       driver: rankBrowser(driver),
       viewport: [1280, 720],
@@ -941,7 +966,7 @@ export async function runIntegratedVerification(options, deps = {}) {
       if (metaphorsFile && hash(await fs.readFile(metaphorsFile)) !== manifest.inputs?.metaphorsHash) {
         addFailure("Metaphor pass changed during the run.");
       }
-      if (sourcesHash !== await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs)) {
+      if (sourcesHash !== await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs, root)) {
         addFailure("Installed integrated verifier sources changed during verification.");
       }
       if (layout && await layoutFingerprint(root, layout, {

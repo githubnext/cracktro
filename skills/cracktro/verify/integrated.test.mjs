@@ -194,6 +194,38 @@ test("integrated MCP handoff binds captures, browser build and driver to the rev
   assert.match(extension.firstFailure.message, /settings differ/);
 });
 
+test("workspace verification binds the member, shared resources and workspace manifest to the revision", async t => {
+  const f = await fixture(t);
+  const member = join(f.root, "talks", "one");
+  await mkdir(join(member, "public"), { recursive: true });
+  await mkdir(join(f.root, "shared"));
+  await rm(join(f.root, ".github/cracktro.md"));
+  await writeFile(join(f.root, "cracktro.workspace.json"), JSON.stringify({
+    roots: ["talks"], shared: "shared", resources: ["theme.css"], release: "v1.2.3",
+  }));
+  const theme = join(f.root, "shared/theme.css");
+  await writeFile(theme, "body { color: black; }");
+  await writeFile(join(member, "Cracktro.md"), "# One\n");
+  await writeFile(join(member, "public/deck.js"), "// Test deck\n");
+  await writeFile(join(member, "slides.md"), "# Test\n");
+  f.options.root = member;
+  delete f.deps.loadLayout;
+  f.deps.gitRoot = () => f.root;
+  const inputs = new Set();
+  f.deps.verifyRevisionInput = (_, { repoPath }) => inputs.add(repoPath);
+  const capture = f.deps.captureEvidence;
+  f.deps.captureEvidence = async options => {
+    const evidence = await capture(options);
+    await writeFile(theme, "body { color: purple; }");
+    return evidence;
+  };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.deepEqual(inputs, new Set(["cracktro.workspace.json", "shared/theme.css",
+    "talks/one/Cracktro.md", "talks/one/slides.md", "talks/one/public/deck.js"]));
+  assert.equal(report.status, "blocked");
+  assert.match(report.firstFailure.message, /inputs changed during verification/);
+});
+
 test("check context rejects inline code and data URLs", async t => {
   const f = await fixture(t);
   const context = {

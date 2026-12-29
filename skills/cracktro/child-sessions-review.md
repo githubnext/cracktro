@@ -1,5 +1,5 @@
 ---
-keywords: visual review, child sessions, screenshots, integrated verification, revision, Playwright MCP, --browser
+keywords: visual review, child sessions, screenshots, integrated verification, revision, Playwright MCP, --browser, workspace member
 ---
 
 # Child sessions: visual review and integrated verification
@@ -64,7 +64,7 @@ first actionable failure and log path, and exact artifact paths verified readabl
 gates and stores ranks. For inaccessible revisions or artifacts use a same-worktree read-only subagent
 or report the missing prerequisite or artifact.
 
-`verify/integrated.mjs` context JSON (checks run shell-free from repo root):
+`verify/integrated.mjs` context JSON (checks run shell-free from the selected layout root):
 
 ```json
 {
@@ -79,6 +79,10 @@ or report the missing prerequisite or artifact.
 
 Pass `--sha <full-sha> --serve --context <json-file>` plus `--ids <changed-ids>` or
 `--all` (initial rank, all non-frozen slides). Keep context outside the worktree.
+For a workspace, pass `--root <member-directory>` (for example `--root demos/pi`),
+not the gallery root. The verifier assembles a fresh member preview without reusing
+cached pages and checks the workspace configuration, member inputs and shared files
+against the same revision. Resolve check commands relative to that member.
 In the GitHub sandbox use `--browser mcp` only. Run attached in the background,
 resize a dedicated Playwright MCP tab to 1280×720 and navigate to the printed URL.
 Wait for the verifier's exit and check browser errors. Local drivers:
