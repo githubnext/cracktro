@@ -171,6 +171,9 @@ Rank events:
 - Verdict: baseline known candidates or every reviewed-round attempt with `score`, blocking
   `criteria` (`[]` if none): `floor`, `target`, `boringness`, `finale`, `requested-minimum`,
   `liveness`, `missing`, `stale`. Omit unknown measurements. Missing evidence → `blocked`.
+  `belowTarget` and `longestQuiet` are diagnostic lists, not automatic failures.
+  They flag slides only when the corresponding distribution or liveness gate fails.
+  `--ids` limits the recorded attempts, not the deck-wide gates or finale check.
 - Derive verdicts from `rank --summary` output (stdout line) and its `--json` rows instead of
   hand-mapping. Positions follow the canonical slide list; add `requested-minimum` yourself
   (edit a `--dry-run` event, then pipe it in):
