@@ -1,5 +1,5 @@
 ---
-keywords: browser verification, Playwright, Chromium, browser prerequisites, screenshots, preflight, CHROME_PATH, npm ci
+keywords: browser verification, Playwright, Playwright MCP, Chromium, browser prerequisites, screenshots, preflight, CHROME_PATH, npm ci
 ---
 
 # Setup: host browser verification
@@ -72,8 +72,11 @@ consumed-step frames ([settled state](mechanics-automation.md#settled-state-and-
   access may use the locked skill-only setup below.
 
   Then verify the actual launch again. Do not install arbitrary packages or run setup after a successful
-  preflight. If the host denies package access or browser download, preserve the exact blocker and use
-  static/source checks only; report Playwright-dependent captures and browser checks as blocked.
+  preflight. If the host denies package access or browser download, preserve the exact blocker.
+  A separately available Playwright MCP browser can still render the reviewed preview and use the
+  [Rank MCP bridge](story-rank-procedure.md#1-extract); it does not supply the Node Playwright
+  package or replace `shoot.mjs`, overflow, axe or revision-bound integrated verification.
+  Report those unavailable checks as blocked.
 
 - `--theme light|dark`: set before navigation. Theme-dependent slides: capture both.
 - Require Chromium and existing `playwright`, `@playwright/test` or `playwright-core`

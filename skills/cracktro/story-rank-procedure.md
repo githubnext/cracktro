@@ -1,5 +1,5 @@
 ---
-keywords: story rank procedure, rank.mjs, runtime integration, agent reviewer handle, stored ranks, generation report, rank verdict, heading mismatch, --verify-current, split slide files
+keywords: story rank procedure, rank.mjs, Playwright MCP, mcp-rank.mjs, runtime integration, agent reviewer handle, stored ranks, generation report, heading mismatch, --verify-current
 ---
 
 # Story rank: procedure
@@ -12,6 +12,7 @@ Apply [Rank rubric, flags and shared rules](story-rank.md#rubric-03-each).
 |---|---|
 | `rank-extract.js` | Page-side extractor and capturer (`window.CracktroRank`; tests `rank-extract.test.mjs`). Needs a runtime with `controller.capture()` and `controller.motionState()`; otherwise it stops and asks for an update (`update.md`) |
 | `receive.mjs` | Loopback receiver that saves what the page POSTs |
+| `mcp-rank.mjs` | Temporary loopback bridge for a Playwright MCP browser; saves extracts and final captures |
 | `rank.mjs` | `extract`, `signals`, `locate`, `total`, `score`, `rank`, `store` CLI (tests `rank.test.mjs`) |
 | `rank.mjs image --review FILE` | [Grade a rendered image review](image-quality.md), independently of the slide total |
 | `rank.mjs adventure --review FILE`, `timeline.mjs FILE` | [Role fitness, band gaps, journey review and pacing](adventure-profile.md); private, not cached slide totals |
@@ -218,6 +219,32 @@ Create the output directory first. This captures the full deck at full motion
 and writes raw records for `signals`, `liveness` and `paper/finish.mjs`.
 Reuse the same extract for checks of the same revision. `signals --url`
 writes enriched review records, not raw extract records.
+
+When Playwright MCP is available but the Node Playwright package is not, use its
+browser with the local bridge instead. Start a private preview of the reviewed
+deck, then run this attached in another terminal with a new, empty private output
+directory outside the worktree:
+
+```bash
+node <skill-dir>/story/mcp-rank.mjs --url "$DECK_URL" --slides "$SLIDES" --out "$TMPDIR/rank-mcp"
+```
+
+In the MCP browser, use a dedicated tab, set the viewport to 1280×720 and
+navigate to the printed loopback URL. Wait for the command to finish and inspect
+the MCP browser's console and page errors; any errors block the evidence. The
+bridge forces `?motion=1`, loads the reviewed extractor and runner as external
+files, and saves raw `records.json` and one final JPEG per slide. It rejects
+reduced motion, heading mismatches and missing or indeterminate captures. A
+heading mismatch exits nonzero after saving the raw extract and captures; only
+the score-free liveness check can use that extract until the mismatch is fixed.
+Use `records.json` as `--extract` in the commands below, with a different
+`--out` for enriched signals. Stop the private preview afterward.
+
+The bridge does not call MCP from the shell, control browser preferences, record
+browser errors or verify a revision. It is not a replacement for the required
+revision-bound integrated verifier or independent rendered reviewers. If those
+gates cannot run, report Rank blocked rather than treating captures as a pass.
+Use only a reviewed loopback preview; never forward or publish the bridge URL.
 
 For manual browser capture instead:
 
