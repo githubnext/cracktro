@@ -11,6 +11,7 @@ import { captureSlides, launchBrowser, loadPlaywright, screenshotURL } from "../
 import { TEST_STORAGE_ARGS } from "../perf/perf.mjs";
 import { focusOrderFindings } from "../a11y/lint-axe.mjs";
 import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
+import { renderImages } from "../build/images.js";
 import { stampRuntime } from "../release.mjs";
 import { startPreview } from "../serve.mjs";
 import { miningScript } from "../live-data.mjs";
@@ -264,7 +265,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   mkdirSync(workspace);
   const starter = new Map([
     ["/starter.js", starterDeck("Reveal tutorial")],
-    ["/images.js", readFileSync(new URL("../images/examples/images.js", import.meta.url), "utf8")],
+    ["/images.js", renderImages(JSON.parse(readFileSync(new URL("../images/examples/images.json", import.meta.url), "utf8")))],
     ["/plot.js", readFileSync(new URL("./plot.js", import.meta.url), "utf8")],
     ...starterSlideFiles().map(([id, source]) => [`/starter/${id}.js`, source]),
   ]);

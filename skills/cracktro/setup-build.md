@@ -1,5 +1,5 @@
 ---
-keywords: build integration, runtime bundle, release archive, CI, installation, offline staging
+keywords: build integration, runtime bundle, release archive, CI, installation, offline staging, JSON metadata
 ---
 
 # Setup: build integration and runtime bundle
@@ -95,7 +95,7 @@ node .agents/skills/cracktro/build/cli.mjs --root . --out-dir website/output --b
 
 - `--check` validates without writing; `--help` lists flags. Paths are relative to `--root` (default: nearest
   layout above cwd, else cwd). `--site https://example.com --base /project/` derives a URL without layout `url`.
-- `--check`, builds and the API warn (without failing) about stale source `captions.js`, unknown
+- `--check`, builds and the API warn (without failing) about stale source `captions.json` or legacy `captions.js`, unknown
   `TOURS`/`BANDS` references, and tours stopping on band headers (a listed header id, or `bands` pulling
   headers into a tour of ≤10 stops; see `mechanics-ui.md` §Tours). Checks read static literals without
   evaluating deck code; dynamic declarations are reported uncheckable, not valid.

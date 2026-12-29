@@ -12,6 +12,14 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Generated metadata sources now use `captions.json`, `reading.json` and
+  `voice/index.json`; `images.json` remains the image source. Run
+  `node <skill-dir>/migrate-data.mjs --dir <deck> --write` and, for an external
+  voice folder, `node <skill-dir>/migrate-data.mjs --voice <dir> --write`.
+  Keep the existing script tags and publish with Cracktro staging or a build
+  adapter, which generates the JavaScript files. Bare static hosts must stage
+  first. Legacy data scripts still load but are linted for migration.
+
 ## v0.16.0
 
 - In [spatial layout](mechanics-spatial.md#direct-the-camera), Left/Right and

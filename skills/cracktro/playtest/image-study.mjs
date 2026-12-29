@@ -16,12 +16,12 @@ export function availableConditions() {
   function load(dir, script, name) {
     const manifest = checkImages(fileURLToPath(new URL(dir, import.meta.url)));
     const expected = renderImages(manifest).replace("CracktroImages", name);
-    if (readFileSync(new URL(dir + script, import.meta.url), "utf8").trim() !== expected.trim())
+    if (script && readFileSync(new URL(dir + script, import.meta.url), "utf8").trim() !== expected.trim())
       throw new Error(`Stale study asset index: ${script}`);
     return manifest.assets;
   }
   const assets = [
-    ...load("../images/examples/", "images.js", "CracktroImages"),
+    ...load("../images/examples/", null, "CracktroImages"),
     ...load("./", "controls.js", "CracktroControls"),
   ];
   const find = (id, source) => {

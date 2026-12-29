@@ -3,11 +3,14 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { findLayoutRoot, LAYOUT, loadLayout, MEMBER, findWorkspace } from "./layout.js";
-import { injectSlideMetadata, loadSlides, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
+import { captionsData, injectSlideMetadata, loadSlides, readingData, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
+import { renderData } from "./data.js";
 import { inspectDeck, inspectImageBundle, syncPreviewRoutes } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
 import { blockOntologySource, checkOntologyOutput, checkPublishedOntologyAssets, loadOntology, syncOntology } from "./ontology.js";
 import { loadLocalization } from "./localization-files.js";
+import { checkImages, renderImages } from "./images.js";
+import { renderLegacyData } from "./data.js";
 import { syncLocalization } from "./localization.js";
 
 export { compileLocalization, correctPositions } from "./localization.js";
@@ -137,6 +140,8 @@ export function resolveBuildOptions(options = {}) {
 export function createBuild(options = {}) {
   const config = resolveBuildOptions(options);
   let reported = new Set();
+  const jsonCaptions = () => existsSync(join(config.deck, "captions.json"));
+  const jsonReading = () => existsSync(join(config.deck, "reading.json"));
   const render = (html, dir = config.deck) => {
     if (!config.pageUrl && hasCanonicalOrShortLink(html))
       throw new Error("cracktro: offline staging requires an unpublished page without a canonical URL or short link");
@@ -149,7 +154,10 @@ export function createBuild(options = {}) {
     const bibliography = aggregateBibliography(slides, diagnostics.order);
     const ontology = loadOntology(config.ontology, slides);
     const page = injectSlideMetadata(syncPreviewRoutes(syncNoScript(html, dir), config.deck, slides), slides, config.pageUrl, config.shortUrl);
-    return { html: syncLocalization(syncOntology(page, ontology), localization), captions: renderCaptions(slides),
+    const dataCaptions = jsonCaptions();
+    return { html: syncLocalization(syncOntology(page, ontology), localization),
+      captions: renderCaptions(slides),
+      captionData: dataCaptions ? renderData(captionsData(slides)) : undefined,
       slides, bibliography, ontology, localization, ...diagnostics, warnings };
   };
   const validate = async () => render(await readFile(config.indexFile, "utf8"));
@@ -163,8 +171,16 @@ export function createBuild(options = {}) {
     if (result.ontology) checkPublishedOntologyAssets(output, join(output, config.page), config);
     inspectImageBundle(join(output, config.page), new Set(result.slides.map(s => s.id)), config.deck);
     await writeFile(indexFile, result.html);
+    const images = checkImages(join(output, config.page));
+    if (images) await writeFile(join(output, config.page, "images.js"), renderImages(images));
+    const voice = join(output, config.page, "voice/index.json");
+    if (existsSync(voice)) await writeFile(join(output, config.page, "voice/index.js"), renderLegacyData("CracktroVoice", JSON.parse(await readFile(voice, "utf8"))));
     await writeFile(captionsFile, result.captions);
-    if (result.html.includes('src="./reading.js"')) await writeFile(join(output, config.page, "reading.js"), renderReading(result.slides));
+    if (result.captionData) await writeFile(join(output, config.page, "captions.json"), result.captionData);
+    if (result.html.includes('src="./reading.js"')) {
+      await writeFile(join(output, config.page, "reading.js"), renderReading(result.slides));
+      if (jsonReading()) await writeFile(join(output, config.page, "reading.json"), renderData(readingData(result.slides, true)));
+    }
     writeBibliography(join(output, config.page), result.bibliography);
     return { ...result, indexFile, captionsFile };
   };
@@ -172,6 +188,11 @@ export function createBuild(options = {}) {
   const paths = new Set([`${config.base}${config.page}`, `/${config.page}`]);
   const indices = new Set([...paths].flatMap(path => [path, `${path}index.html`]));
   const captions = new Set([...paths].map(path => `${path}captions.js`));
+  const captionDataPaths = new Set([...paths].map(path => `${path}captions.json`));
+  const readingDataPaths = new Set([...paths].map(path => `${path}reading.json`));
+  const readingPaths = new Set([...paths].map(path => `${path}reading.js`));
+  const imagePaths = new Set([...paths].map(path => `${path}images.js`));
+  const voicePaths = new Set([...paths].map(path => `${path}voice/index.js`));
   const redirects = new Set([...paths].map(path => path.slice(0, -1)).filter(Boolean));
   const createMiddleware = (transformHtml = html => html) => async (req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -184,9 +205,20 @@ export function createBuild(options = {}) {
         return res.end();
       }
       const caption = captions.has(url.pathname);
-      if (!caption && !indices.has(url.pathname)) return next();
-      const body = caption ? renderCaptions(loadSlides(config.slidesFile)) : await transformHtml((await validate()).html, req);
-      res.setHeader("Content-Type", caption ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8");
+      const captionData = captionDataPaths.has(url.pathname) && jsonCaptions();
+      const readData = readingDataPaths.has(url.pathname) && jsonReading();
+      const readScript = readingPaths.has(url.pathname) && jsonReading();
+      const imageScript = imagePaths.has(url.pathname) && existsSync(join(config.deck, "images.json"));
+      const voiceScript = voicePaths.has(url.pathname) && existsSync(join(config.deck, "voice/index.json"));
+      if (!caption && !captionData && !readData && !readScript && !imageScript && !voiceScript && !indices.has(url.pathname)) return next();
+      const body = readData ? renderData(readingData(loadSlides(config.slidesFile), true))
+        : captionData ? renderData(captionsData(loadSlides(config.slidesFile)))
+        : imageScript ? renderImages(checkImages(config.deck))
+        : voiceScript ? renderLegacyData("CracktroVoice", JSON.parse(await readFile(join(config.deck, "voice/index.json"), "utf8")))
+        : readScript ? renderReading(loadSlides(config.slidesFile))
+        : caption ? renderCaptions(loadSlides(config.slidesFile))
+        : await transformHtml((await validate()).html, req);
+      res.setHeader("Content-Type", captionData || readData ? "application/json; charset=utf-8" : caption || readScript || imageScript || voiceScript ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8");
       res.setHeader("Content-Length", Buffer.byteLength(body));
       res.setHeader("Cache-Control", "no-cache");
       res.end(req.method === "HEAD" ? undefined : body);

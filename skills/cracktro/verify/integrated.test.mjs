@@ -489,12 +489,16 @@ test("reviewer input does not expose a fingerprint for an unresolved record", as
 
 test("installed verifier sources are bound to extensions and rechecked after capture", async t => {
   const f = await fixture(t);
-  let fingerprint = "installed-sources-v1";
-  f.deps.verificationSourcesFingerprint = async () => fingerprint;
   const first = await runIntegratedVerification(f.options, f.deps);
   assert.equal(first.status, "complete");
 
-  fingerprint = "installed-sources-v2";
+  const serializer = new URL("../build/data.js", import.meta.url);
+  f.deps.fs = {
+    ...await import("node:fs/promises"),
+    readFile: async (path, ...args) => path.href === serializer.href
+      ? Buffer.from("changed metadata serializer")
+      : readFile(path, ...args),
+  };
   const extension = await runIntegratedVerification({
     ...f.options,
     ids: null,

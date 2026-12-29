@@ -267,11 +267,10 @@ export function bibliographyBibtex(slide) {
 export function checkBibliography(slides, text) {
   const source = text.replace(/^(?:[ \t]*\/\/[^\n]*\n)*/, "").trim();
   const assignment = /^window\.(CracktroCaptions|CracktroReading)\s*=\s*/.exec(source);
-  if (!assignment) throw new Error("expected generated reading or caption metadata");
-  const value = source.slice(assignment[0].length).replace(/;$/, "").trimEnd();
+  const value = assignment ? source.slice(assignment[0].length).replace(/;$/, "").trimEnd() : source;
   if (!value.startsWith("{") || !value.endsWith("}")) throw new Error("expected generated reading or caption metadata");
   const data = JSON.parse(value);
-  const reading = assignment[1] === "CracktroReading" ? data : data.reading;
+  const reading = assignment?.[1] === "CracktroReading" ? data : data.reading ?? data;
   const expected = new Map(slides.map(s => [s.id, s]));
   for (const id of new Set([...expected.keys(), ...Object.keys(reading)])) {
     const slide = expected.get(id), exported = reading[id];

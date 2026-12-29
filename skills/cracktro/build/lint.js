@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
 import { loadSlides } from "./slides.js";
 import { inspectDeck } from "./deck.js";
+import { parseLegacyData } from "./data.js";
 
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const DOM_PROPS = new Set(["innerHTML", "outerHTML"]);
@@ -1551,6 +1552,19 @@ export function lintDeck(deck, slides, options = {}) {
   );
 
   const findings = [];
+  for (const [file, global] of [
+    [join(deckDir, "captions.js"), "CracktroCaptions"],
+    [join(deckDir, "reading.js"), "CracktroReading"],
+    [join(deckDir, "images.js"), "CracktroImages"],
+    [join(options.voice ?? join(deckDir, "voice"), "index.js"), "CracktroVoice"],
+  ]) {
+    if (!existsSync(file)) continue;
+    try { parseLegacyData(readFileSync(file, "utf8"), global); } catch { continue; }
+    addFinding(findings, {
+      rule: "data/legacy-javascript", severity: "warning", file,
+      message: "data-only JavaScript needs migration to JSON; run migrate-data.mjs (see deck-files.md)",
+    });
+  }
   const keyframeRegistry = new Map();
   const svgDefIds = new Map();
   const arrowPrefixes = new Map();
@@ -1789,6 +1803,7 @@ export function runLint({ root, deck, slides, tests, animations } = {}) {
     animations,
     people: layout?.people ?? "mascots",
     storyInventoryFile,
+    voice: layout?.voice,
   });
   const testTargets = tests ? (Array.isArray(tests) ? tests : [tests]).map(t => resolve(resolvedRoot, t)) : [];
   const testResult = testTargets.length ? lintDeckTests(testTargets) : { files: [], findings: [], errors: [], warnings: [] };

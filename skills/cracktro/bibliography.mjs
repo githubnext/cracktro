@@ -133,7 +133,8 @@ export async function run(args, get) {
     const dir = values.published ?? deck;
     const index = join(dir, "index.html");
     const legacy = existsSync(index) && readFileSync(index, "utf8").includes('src="./reading.js"');
-    const captions = values.captions ?? join(dir, legacy ? "reading.js" : "captions.js");
+    const data = join(dir, legacy ? "reading.json" : "captions.json");
+    const captions = values.captions ?? (existsSync(data) ? data : join(dir, legacy ? "reading.js" : "captions.js"));
     if (values.published || values.captions || existsSync(captions)) checkBibliography(slides, readFileSync(captions, "utf8"));
     if (values.published) checkBibliographyExports(dir, aggregateBibliography(slides, inspectBands(deck, slides).order));
     return `Checked ${registry.size} reference(s) and ${slides.length} slide(s)\n`;

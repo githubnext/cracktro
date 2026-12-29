@@ -166,8 +166,10 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
   injectSlideMetadata(html, slides, pageUrl, layout.shortUrl);
   renderCaptions(slides);
   if (slides.some(slide => slide.bibliography || slide.bibliographyIndex)) {
-    const metadata = indexHtml.includes('src="./reading.js"') ? "reading.js" : "captions.js";
-    checkBibliography(slides, await readFile(join(layout.deck, metadata), "utf8"));
+    const legacy = indexHtml.includes('src="./reading.js"');
+    const name = legacy ? "reading.json" : "captions.json";
+    const metadata = await readFile(join(layout.deck, existsSync(join(layout.deck, name)) ? name : legacy ? "reading.js" : "captions.js"), "utf8");
+    checkBibliography(slides, metadata);
   }
   const deckDiagnostics = inspectDeck(layout.deck, slides, layout.slides);
   report.build = {
@@ -195,9 +197,9 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
     report.ok = false;
   }
 
-  // 4. Recorded voice sync check when voice/index.js exists
-  const voiceIndex = join(layout.voice, "index.js");
-  if (existsSync(voiceIndex)) {
+  // 4. Recorded voice sync check when a voice index exists
+  const voiceIndex = join(layout.voice, "index.json");
+  if (existsSync(voiceIndex) || existsSync(join(layout.voice, "index.js"))) {
     const voiceScript = fileURLToPath(new URL("../tts/voice.mjs", import.meta.url));
     dbg("voice check spawn %s (index %s)", voiceScript, voiceIndex);
     const voiceStart = Date.now();

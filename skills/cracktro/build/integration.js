@@ -5,12 +5,16 @@
 // Usage in astro.config.mjs: import cracktroMetadata from "<skill-dir>/build/integration.js"; integrations: [cracktroMetadata()].
 
 import { readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
 import { inspectDeck, inspectImageBundle, syncPreviewRoutes } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
 import { blockOntologySource, checkOntologyOutput, checkPublishedOntologyAssets, loadOntology, syncOntology } from "./ontology.js";
-import { injectSlideMetadata, loadSlides, missingReading, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
+import { captionsData, injectSlideMetadata, loadSlides, missingReading, readingData, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
+import { renderData, renderLegacyData } from "./data.js";
+import { checkImages, renderImages } from "./images.js";
 import { loadLocalization } from "./localization-files.js";
 import { syncLocalization } from "./localization.js";
 
@@ -23,11 +27,18 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
   const PAGE = page || loadLayout().page;
   const SHORT = shortLink(shortUrl ?? loadLayout().shortUrl);
   const CAPTIONS = `${PAGE}captions.js`;
+  const CAPTION_DATA = `${PAGE}captions.json`;
   /** @type {URL} */
   let publicDir;
   let base = "/";
   let pageUrl = "";
   let reported = new Set();
+  const jsonCaptions = () => {
+    return existsSync(join(fileURLToPath(new URL(PAGE, publicDir)), "captions.json"));
+  };
+  const jsonReading = () => {
+    return existsSync(join(fileURLToPath(new URL(PAGE, publicDir)), "reading.json"));
+  };
   const pageHtml = (html, dir, slides, output) => {
     const layout = loadLayout();
     const graph = loadOntology(PAGE === layout.page && layout.ontology, slides);
@@ -54,6 +65,11 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
         diagnose(loadSlides()); // fail fast on an invalid slides.md
         const paths = new Set([`${base}${PAGE}`, `${base}${PAGE}index.html`, `/${PAGE}`, `/${PAGE}index.html`]);
         const captionPaths = new Set([`${base}${CAPTIONS}`, `/${CAPTIONS}`]);
+        const captionDataPaths = new Set([`${base}${CAPTION_DATA}`, `/${CAPTION_DATA}`]);
+        const readingDataPaths = new Set([`${base}${PAGE}reading.json`, `/${PAGE}reading.json`]);
+        const readingPaths = new Set([`${base}${PAGE}reading.js`, `/${PAGE}reading.js`]);
+        const imagePaths = new Set([`${base}${PAGE}images.js`, `/${PAGE}images.js`]);
+        const voicePaths = new Set([`${base}${PAGE}voice/index.js`, `/${PAGE}voice/index.js`]);
         updateConfig({
           vite: {
             plugins: [
@@ -68,10 +84,21 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
                       const path = new URL(req.url ?? "/", "http://localhost").pathname;
                       if (blockOntologySource(path, res)) return;
                       const captions = captionPaths.has(path);
-                      if (!(captions || paths.has(path))) return next();
-                      const body = captions ? renderCaptions(loadSlides()) : pageHtml(
+                      const captionData = captionDataPaths.has(path) && jsonCaptions();
+                      const readData = readingDataPaths.has(path) && jsonReading();
+                      const readScript = readingPaths.has(path) && jsonReading();
+                      const deck = fileURLToPath(new URL(PAGE, publicDir));
+                      const imageScript = imagePaths.has(path) && existsSync(join(deck, "images.json"));
+                      const voiceScript = voicePaths.has(path) && existsSync(join(deck, "voice/index.json"));
+                      if (!(captions || captionData || readData || readScript || imageScript || voiceScript || paths.has(path))) return next();
+                      const body = readData ? renderData(readingData(loadSlides(), true))
+                        : captionData ? renderData(captionsData(loadSlides()))
+                        : imageScript ? renderImages(checkImages(deck))
+                        : voiceScript ? renderLegacyData("CracktroVoice", JSON.parse(await readFile(join(deck, "voice/index.json"), "utf8")))
+                        : readScript ? renderReading(loadSlides())
+                        : captions ? renderCaptions(loadSlides()) : pageHtml(
                         await readFile(new URL(`${PAGE}index.html`, publicDir), "utf8"), fileURLToPath(new URL(PAGE, publicDir)), loadSlides());
-                      res.setHeader("Content-Type", captions ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8");
+                      res.setHeader("Content-Type", captionData || readData ? "application/json; charset=utf-8" : captions || readScript || imageScript || voiceScript ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8");
                       res.setHeader("Content-Length", Buffer.byteLength(body));
                       res.setHeader("Cache-Control", "no-cache");
                       res.end(req.method === "HEAD" ? undefined : body);
@@ -92,15 +119,24 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
         const slides = loadSlides();
         const order = diagnose(slides, message => logger.warn(message));
         inspectImageBundle(fileURLToPath(new URL(".", file)), new Set(slides.map(s => s.id)), fileURLToPath(new URL(PAGE, publicDir)));
+        const outputDeck = fileURLToPath(new URL(".", file));
+        const images = checkImages(outputDeck);
+        if (images) await writeFile(join(outputDeck, "images.js"), renderImages(images));
+        const voice = join(outputDeck, "voice/index.json");
+        if (existsSync(voice)) await writeFile(join(outputDeck, "voice/index.js"), renderLegacyData("CracktroVoice", JSON.parse(await readFile(voice, "utf8"))));
         for (const { id, line, sourceFile } of missingReading(slides)) {
           logger.warn(`${sourceFile ?? "slides.md"}:${line}: #${id} needs a Reading equivalent for its visualization`);
         }
         const html = pageHtml(await readFile(file, "utf8"), fileURLToPath(new URL(".", file)), slides, output);
         await writeFile(file, html);
-        if (html.includes('src="./reading.js"')) await writeFile(new URL("reading.js", file), renderReading(slides));
+        if (html.includes('src="./reading.js"')) {
+          await writeFile(new URL("reading.js", file), renderReading(slides));
+          if (jsonReading()) await writeFile(new URL("reading.json", file), renderData(readingData(slides, true)));
+        }
         logger.info(`added ${slides.length} slides to ${fileURLToPath(file)} JSON-LD and slide index`);
         const captions = new URL(CAPTIONS, dir);
         await writeFile(captions, renderCaptions(slides));
+        if (jsonCaptions()) await writeFile(new URL(CAPTION_DATA, dir), renderData(captionsData(slides)));
         writeBibliography(fileURLToPath(new URL(".", file)), aggregateBibliography(slides, order));
         logger.info(`generated ${fileURLToPath(captions)} from slides.md captions and reading content`);
       },

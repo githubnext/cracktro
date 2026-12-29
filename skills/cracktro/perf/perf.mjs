@@ -9,10 +9,12 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { extname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
+import { dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadLayout } from "../build/layout.js";
+import { renderLegacyData } from "../build/data.js";
+import { checkImages, renderImages } from "../build/images.js";
 import createDebug from "../debug.mjs";
 
 const dbg = createDebug("cracktro:perf");
@@ -82,11 +84,23 @@ export function serve(root) {
     const file = normalize(join(root, p));
     // A bare startsWith(root) would also accept a sibling such as `<root>-secret`; %2f survives URL normalization.
     const rel = relative(root, file);
-    if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`) || !existsSync(file)) return res.writeHead(404).end();
+    if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`)) return res.writeHead(404).end();
     try {
+      const name = p.split("/").at(-1);
+      const global = new Map([["captions.js", "CracktroCaptions"], ["reading.js", "CracktroReading"], ["images.js", "CracktroImages"]]).get(name)
+        ?? (p.endsWith("/voice/index.js") ? "CracktroVoice" : undefined);
+      const json = global && join(dirname(file), name.replace(/\.js$/, ".json"));
+      if (json && existsSync(json)) {
+        const body = global === "CracktroImages" ? renderImages(checkImages(dirname(file)))
+          : renderLegacyData(global, JSON.parse(readFileSync(json, "utf8")));
+        return res.writeHead(200, { "content-type": MIME[".js"] }).end(body);
+      }
+      if (!existsSync(file)) return res.writeHead(404).end();
       res.writeHead(200, { "content-type": MIME[extname(file)] || "application/octet-stream" }).end(readFileSync(file));
-    } catch {
-      res.writeHead(404).end();
+    } catch (error) {
+      if (error.code === "ENOENT") return res.writeHead(404).end();
+      console.error(`perf: cannot serve ${p}: ${error.message}`);
+      res.writeHead(500).end("Cannot read preview data");
     }
   });
   return new Promise(ok => server.listen(0, "127.0.0.1", () => ok(server)));

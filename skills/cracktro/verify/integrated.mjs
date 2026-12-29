@@ -563,6 +563,7 @@ async function verificationSourcesFingerprint(fs, root) {
     ["browser-driver", new URL("./shoot.mjs", import.meta.url)],
     ["debug", new URL("../debug.mjs", import.meta.url)],
     ["layout-loader", new URL("../build/layout.js", import.meta.url)],
+    ["metadata-serializer", new URL("../build/data.js", import.meta.url)],
     ["deck-metadata", new URL("../build/deck.js", import.meta.url)],
     ["placement", new URL("../build/placement.js", import.meta.url)],
     ["slide-loader", new URL("../build/slides.js", import.meta.url)],

@@ -90,7 +90,7 @@ Ports isolate listeners, **not files**.
   `node <skill-dir>/story/apply-fragment.mjs --fragment .cracktro-work/fragments/<id>.md`.
   Replaces match (drops stale Rank) or appends; preserves other sections. Layout selects index
   or inline list; override `--slides <file>`. First static preview: `node <skill-dir>/scaffold.mjs --reading`.
-  No `--only` unless `captions.js` (legacy `reading.js`) covers other slides. New modules →
+  No `--only` unless `captions.json` (or legacy metadata) covers other slides. New modules →
   add `--sync-scripts` same invocation. Later single edits → `--reading --only <id>`. Serialize writes.
 - **Commits**: coordinator per completed ownership set. Subagent commits required → serialize
   **all** Git mutations. Stage new owned files explicitly; options before `--`:

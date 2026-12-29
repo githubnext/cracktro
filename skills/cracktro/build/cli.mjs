@@ -24,7 +24,7 @@ Run after your site's build, which must copy the deck into outDir/<page>/
   --site URL         Site origin, used with base and page if no canonical URL
   --short-url URL    External short link to the deck (default: layout short-url)
   --check            Validate source slides/index and report deck diagnostics; write nothing
-  --images           Validate images.json and generate local images.js before preview
+  --images           Validate images.json and refresh an existing legacy images.js
   --lint             Statically lint deck JS, CSS, slides.md parity, and optional --tests
   --lint-animations  Include warnings for animation outside the graph (implies --lint)
   --tests PATH       Test file or directory to lint with --lint (repeatable)
@@ -85,9 +85,11 @@ try {
       if (!manifest) throw new Error("missing-provenance: expected images.json");
       const file = join(deck, "images.js");
       const old = lstatSync(file, { throwIfNoEntry: false });
-      if (old && (!old.isFile() || old.nlink !== 1)) throw new Error("expected a regular, unlinked images.js");
-      writeFileSync(file, renderImages(manifest));
-      console.log(`cracktro: generated ${file} (${manifest.assets.length} images)`);
+      if (old) {
+        if (!old.isFile() || old.nlink !== 1) throw new Error("expected a regular, unlinked images.js");
+        writeFileSync(file, renderImages(manifest));
+      }
+      console.log(`cracktro: validated ${join(deck, "images.json")} (${manifest.assets.length} images)`);
     } else if (split) {
       const effectiveDryRun = dryRun || check;
       const res = splitDeck({ root: options.root, deck: options.deck, slides: options.slides, scope, dryRun: effectiveDryRun });

@@ -75,7 +75,7 @@ test("dependency-free check gives a shell-safe WebGPU build command for an insta
 
 test("voice tables are parsed as data, never executed", async t => {
   const { readTable } = await import("./voice.mjs");
-  assert.equal(readTable(fileURLToPath(new URL("../../../starter-voice/index.js", import.meta.url))).version, 1);
+  assert.equal(readTable(fileURLToPath(new URL("../../../starter-voice/index.json", import.meta.url))).version, 1);
   const dir = mkdtempSync(join(tmpdir(), "cracktro-voice-table-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, "index.js");
