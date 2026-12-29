@@ -82,9 +82,11 @@ test("the published bundle must preserve source provenance, uses and disclosure 
   const validate = () => inspectImageBundle(output.dir, ids, source.dir);
   assert.throws(validate, /differs from source/);
   output.save(output.asset);
+  writeFileSync(join(output.dir, "index.html"), '<script type="module" src="./images.js"></script>');
+  validate();
+  writeFileSync(join(source.dir, "images.js"), renderImages(checkImages(source.dir)));
   assert.throws(validate, /stale images.js/);
   writeFileSync(join(output.dir, "images.js"), renderImages(checkImages(output.dir)));
-  writeFileSync(join(output.dir, "index.html"), '<script type="module" src="./images.js"></script>');
   validate();
   assert.throws(() => inspectImageBundle(output.dir, new Set()), /unknown slide/);
   output.save({ ...output.asset, source: "authentic" });

@@ -1,11 +1,11 @@
 ---
-keywords: voice track, TTS, narration, captions, synchronization, WebGPU
+keywords: voice track, TTS, narration, captions, synchronization, WebGPU, voice index JSON
 ---
 
 # Cracktro voice track
 
 - Kiosk (V): matching Captions hash → `<deck>/voice/<slide id>.webm`; otherwise
-  local `speechSynthesis` (no WebGPU). `voice/index.js`: ID → `[caption hash, duration in seconds]`.
+  local `speechSynthesis` (no WebGPU). Source `voice/index.json`: ID → `[caption hash, duration in seconds]`.
 - Deck repo root: read `.github/cracktro.md` (`deck`, `slides`, optional `voice`).
   `SKILL_DIR` = absolute directory containing active `SKILL.md`.
 
@@ -67,22 +67,23 @@ node "$SKILL_DIR/tts/voice.mjs" check
   defaults.
 - `tts/voice.json` preset, `lexicon`, model, timing or encoding changed? Rebuild all.
   No custom/cloned voices.
-- Commit changed `.webm` and `voice/index.js` together. Report blocked generation explicitly.
+- Commit changed `.webm` and `voice/index.json` together. Report blocked generation explicitly.
 - Never bootstrap or regenerate during preview, smoke checks or caption editing.
-  Unrecorded decks: skip both. Keep captions in `captions.js` or `reading.js`.
+  Unrecorded decks: skip both. Keep captions in `captions.json`.
 
 ## Voice folder outside the deck
 
 - Layout `voice`: source for `build` and `check`. After build rerun `scaffold.mjs`
   to copy index and clips into `<deck>/voice/`.
-- One-run override: `scaffold.mjs --voice DIR`. Requires source `index.js`.
+- One-run override: `scaffold.mjs --voice DIR`. Requires source `index.json` (or legacy `index.js`).
 - Demo: `starter-voice/`. Scaffold before build/check.
 
 ## Runtime wiring
 
-- `<deck>/index.html` loads `./voice/index.js` before the deck scripts;
+- Preview and staging derive `voice/index.js` from JSON. `<deck>/index.html` loads
+  `./voice/index.js` before the deck scripts;
   `deck.js` passes `voice: window.CracktroVoice` to `CracktroDeck.create`.
-- Load authored captions via `captions.js` or `reading.js` so the runtime
+- Preview and staging derive `captions.js` or `reading.js` from JSON so the runtime
   checks the same `captionHash` used by generation; clips without authored
   captions are unverified.
 - `CracktroDeck.deck().voiceSync()` reports synced, stale, missing,

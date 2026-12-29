@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -13,6 +13,8 @@ import { validateRecords } from "./bibliography.js";
 import { bibtex } from "./bibtex.js";
 import { syncOntology } from "./ontology.js";
 import { loadLayout } from "./layout.js";
+import { parseLegacyData, renderData } from "./data.js";
+import { captionsData } from "./slides.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PAGE = "talks/portable/";
@@ -382,6 +384,26 @@ async function serve(t, middleware) {
   t.after(() => new Promise(resolve => server.close(resolve)));
   return `http://127.0.0.1:${server.address().port}`;
 }
+
+test("JSON sources generate compatible scripts in build output and dev without writing source JavaScript", async t => {
+  const f = fixture(t);
+  const slides = loadSlides(f.slides);
+  const voice = { version: 1, config: "test", slides: { opening: ["abcd", 1] } };
+  f.put(`web/static/${PAGE}captions.json`, renderData(captionsData(slides)));
+  f.put(`web/static/${PAGE}voice/index.json`, renderData(voice));
+  f.put(`web/output/${PAGE}voice/index.json`, renderData(voice));
+  const build = createBuild(f.options);
+  const origin = await serve(t, build.middleware);
+  const prefix = `${origin}/project/${PAGE}`;
+  assert.deepEqual(parseLegacyData(await (await fetch(`${prefix}captions.js`)).text(), "CracktroCaptions"), captionsData(slides));
+  assert.deepEqual(parseLegacyData(await (await fetch(`${prefix}voice/index.js`)).text(), "CracktroVoice"), voice);
+  assert.equal((await fetch(`${prefix}captions.json`)).headers.get("content-type"), "application/json; charset=utf-8");
+  await build.write();
+  assert.deepEqual(parseLegacyData(readFileSync(join(dirname(f.output), "voice/index.js"), "utf8"), "CracktroVoice"), voice);
+  assert.deepEqual(JSON.parse(readFileSync(join(dirname(f.output), "captions.json"), "utf8")), captionsData(slides));
+  assert.equal(existsSync(join(dirname(f.deck), "captions.js")), false);
+  assert.equal(existsSync(join(dirname(f.deck), "voice/index.js")), false);
+});
 
 test("public API resolves host layout, enhances only output, and is idempotent", async t => {
   const f = fixture(t);
@@ -866,6 +888,9 @@ test("CLI exposes help, rejects bad flags, and fails on invalid canonical slides
 test("existing Astro integration remains usable from an .agents installation", t => {
   const f = fixture(t);
   sharedOntology(f);
+  f.put(`web/static/${PAGE}captions.json`, renderData(captionsData(loadSlides(f.slides))));
+  f.put(`web/static/${PAGE}voice/index.json`, JSON.stringify({ version: 1, slides: {} }));
+  f.put(`web/output/${PAGE}voice/index.json`, JSON.stringify({ version: 1, slides: {} }));
   const moduleUrl = pathToFileURL(join(vendor(f), "integration.js")).href;
   const result = spawnSync(process.execPath, ["--input-type=module", "--eval", `
     import assert from "node:assert/strict";
@@ -888,6 +913,12 @@ test("existing Astro integration remains usable from an .agents installation", t
       error => { throw error || new Error("unexpected fallthrough"); }
     );
     assert.match(body, /#opening  A portable opening/);
+    await handlers[0](
+      { method: "GET", url: "/project/talks/portable/voice/index.js" },
+      { setHeader() {}, end(value) { body = value; } },
+      error => { throw error || new Error("unexpected fallthrough"); }
+    );
+    assert.match(body, /window.CracktroVoice/);
     const logs = [];
     await integration.hooks["astro:build:done"]({ dir: pathToFileURL(root + "/web/output/"), logger: { info: message => logs.push(message) } });
     assert.equal(logs.length, 2);
@@ -896,5 +927,7 @@ test("existing Astro integration remains usable from an .agents installation", t
   assert.match(readFileSync(f.output, "utf8"), /#ending/);
   assert.match(readFileSync(f.output, "utf8"), /cracktro-ontology/);
   assert.match(readFileSync(join(dirname(f.output), "captions.js"), "utf8"), /window.CracktroCaptions/);
+  assert.ok(existsSync(join(dirname(f.output), "captions.json")));
+  assert.match(readFileSync(join(dirname(f.output), "voice/index.js"), "utf8"), /window.CracktroVoice/);
   assert.equal(readFileSync(f.deck, "utf8"), HTML);
 });

@@ -25,13 +25,13 @@ function fixture(t, chrome) {
 
 test("syntax errors stop the card before even a missing story is checked", t => {
   const { read, write, run } = fixture(t);
-  const captions = read("public/talk/captions.js");
+  const captions = read("public/talk/captions.json");
   write("public/talk/deck/title.js", "const bad = ;\n");
   const result = run("title", "--story", "missing.json");
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /^FAIL syntax: .*title\.js:1: SyntaxError: .+\n$/);
-  assert.equal(read("public/talk/captions.js"), captions);
+  assert.equal(read("public/talk/captions.json"), captions);
   for (const id of ["../title", "title,first-idea", ""]) assert.equal(run(id).status, 2);
 });
 
@@ -98,11 +98,11 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   assert.match(brokenChart.stderr, /^FAIL verify: #title: no chart marked with data-cr-chart; .*verify\.json\n$/);
   assert.doesNotMatch(brokenChart.stdout, /PASS verify|PASS reading|Commit candidates/);
   write("slides/title.md", title);
-  const captions = read("public/talk/captions.js");
+  const captions = read("public/talk/captions.json");
   assert.match(captions, /New opening/);
   assert.doesNotMatch(captions, /Pending neighbour/);
   assert.match(lines[7], /public[\\\/]+talk[\\\/]+deck[\\\/]+title\.js.*slides[\\\/]+title\.md/);
-  assert.doesNotMatch(lines[7], /captions\.js|first-idea|verify\.json/);
+  assert.doesNotMatch(lines[7], /captions\.json|first-idea|verify\.json/);
 
   execFileSync("git", ["init", "-q"], { cwd });
   write(".gitignore", ".cracktro-work/\n");
@@ -120,7 +120,7 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   assert.match(shared.stdout, /^Runtime integration: N\/A; 0 reused, 0 missed, 0 custom$/m);
   assert.match(shared.stdout, /handoff only: .*rank.*title\.json.*stories.*title\.json/);
   assert.match(shared.stdout, /PASS title 100\/100\n$/);
-  assert.equal(read("public/talk/captions.js"), captions);
+  assert.equal(read("public/talk/captions.json"), captions);
   assert.doesNotMatch(read("slides/title.md"), /#### Rank/);
   assert.equal(execFileSync("git", ["ls-files"], { cwd, encoding: "utf8" }), "");
 
@@ -163,7 +163,7 @@ test("@browser shared finish previews a nested workspace member without a built 
   writeFileSync(join(root, "cracktro.workspace.json"), JSON.stringify({ release: "v1.2.3" }));
   writeFileSync(join(member, "Cracktro.md"), "---\npage: custom-route\n---\n# Nested\n");
   execFileSync(process.execPath, [join(skill, "workspace.mjs"), "scaffold", "talks/nested"], { cwd: root, env });
-  const captions = join(member, "public/captions.js");
+  const captions = join(member, "public/captions.json");
   const before = readFileSync(captions, "utf8");
   const result = spawnSync(process.execPath, [join(skill, "card/finish.mjs"), "title", "--shared"],
     { cwd: member, env, encoding: "utf8" });

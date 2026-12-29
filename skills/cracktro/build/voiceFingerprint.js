@@ -1,4 +1,4 @@
-// Cracktro voice-track fingerprint: .github/skills/cracktro/tts/voice.mjs stamps it into <deck>/voice/index.js
+// Cracktro voice-track fingerprint: .github/skills/cracktro/tts/voice.mjs stamps it into <deck>/voice/index.json
 // and the Playwright tests check the committed track against it, so both share this one implementation.
 
 import { createHash } from "node:crypto";

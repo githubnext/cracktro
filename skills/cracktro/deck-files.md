@@ -1,5 +1,5 @@
 ---
-keywords: deck files, ownership, slide object, deck.js, file structure
+keywords: deck files, ownership, slide object, deck.js, file structure, JSON data, legacy migration
 ---
 
 # Deck files, ownership and the slide object
@@ -11,7 +11,8 @@ Resolve `<deck>`, `<slides>` and `<skill-dir>` from `SKILL.md` §Deck layout.
 | Path | Owns | Rules |
 |---|---|---|
 | `<deck>/index.html` | ES module scripts, HTML/CSS `#cracktro-loader`, canonical/Open Graph/Twitter meta, `cracktro-people` meta (scaffold mirrors layout `people`), `AGENT GUIDE` markers | Hand-written; build metadata changes only the served or emitted copy. Deck-relative asset URLs. Never a second slide list. |
-| `<deck>/captions.js` | Generated captions and low-vision reading metadata from `<slides>` | Scaffold seeds it only when missing and never overwrites it; a build integration refreshes it. |
+| `<deck>/captions.json` | Generated captions and low-vision reading metadata from `<slides>` | Scaffold seeds it only when missing; `--reading` refreshes it. One slide per line within each map limits merge conflicts. |
+| `<deck>/images.json`, `<deck>/voice/index.json` | Image provenance and recorded voice metadata | Data sources; preview and staging derive the JavaScript globals required by existing deck scripts. |
 | `<deck>/runtime.js`, `runtime.d.ts` | Copies of `<skill-dir>/engine/` | Fix runtime defects in the engine, then refresh with the scaffold; never hide a fix in one talk. |
 | `<deck>/deck/<id>.js` | One slide, `CracktroDeck.slide({ id, scope: true, css, build })` | One slide per file (lint `deck/one-file-per-slide`); loaded by `<script type="module" src="./deck/<id>.js">` before `deck.js`, in `<slides>` order ([mechanics-slides.md](mechanics-slides.md)). `--sync-scripts` rewrites the tags; `split-deck.mjs` (or `build/cli.mjs --split`) splits a legacy monolith. |
 | `<deck>/deck.js` | Shared CSS, the `kit` helpers, band themes, tours, skins, sound | Never inline slide definitions. |
@@ -25,6 +26,24 @@ Resolve `<deck>`, `<slides>` and `<skill-dir>` from `SKILL.md` §Deck layout.
 
 Host-owned diagrams, social cards, voice clips or extensions follow the host's content
 policy, not gh-aw's asset whitelist.
+
+## Migrate generated data scripts
+
+Preview the mechanical conversion, then add `--write`:
+
+```sh
+node <skill-dir>/migrate-data.mjs --dir <deck>
+node <skill-dir>/migrate-data.mjs --dir <deck> --write
+node <skill-dir>/migrate-data.mjs --voice <external-voice-dir> --write
+```
+
+The converter parses complete JSON assignments without executing them, checks existing
+JSON and image provenance, and refuses conflicts. It replaces `captions.js`, legacy
+`reading.js`, `images.js` and `voice/index.js` with data files, preserving the existing
+`images.json`. Keep the script tags: `serve.mjs` and the build adapters generate those
+scripts from data for preview and deployment. Legacy scripts still work but trigger
+`data/legacy-javascript` lint warnings. For a bare static server, stage with
+`scaffold.mjs --stage` first; do not commit generated JavaScript.
 
 ## Slide object
 

@@ -28,6 +28,21 @@ function makeWorkspace(t) {
   return { root, write };
 }
 
+test("legacy data scripts are warned on while JSON-only sources are not", t => {
+  const ws = makeWorkspace(t);
+  for (const [file, global] of [
+    ["captions.js", "CracktroCaptions"], ["reading.js", "CracktroReading"],
+    ["images.js", "CracktroImages"], ["voice/index.js", "CracktroVoice"],
+  ]) ws.write(`deck/${file}`, `window.${global} = {};\n`);
+  const warnings = lintDeck(join(ws.root, "deck"), []).findings.filter(f => f.rule === "data/legacy-javascript");
+  assert.equal(warnings.length, 4);
+  assert.ok(warnings.every(f => f.severity === "warning" && /migration/.test(f.message)));
+  for (const file of ["captions.js", "reading.js", "images.js", "voice/index.js"])
+    rmSync(join(ws.root, "deck", file));
+  ws.write("deck/captions.json", '{"scripts":{},"reading":{}}\n');
+  assert.equal(lintDeck(join(ws.root, "deck"), []).findings.filter(f => f.rule === "data/legacy-javascript").length, 0);
+});
+
 test("lintDeck warns on 1- and 2-slide bands but exempts solo bands and the starter favicon", t => {
   const ws = makeWorkspace(t);
   ws.write("deck/deck.js", `

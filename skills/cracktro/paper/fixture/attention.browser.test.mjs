@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { loadSlides, renderCaptions } from "../../build/slides.js";
+import { captionsData, loadSlides } from "../../build/slides.js";
 import { launchBrowser, loadPlaywright } from "../../verify/shoot.mjs";
 import { explore } from "../../verify/playtest.mjs";
 import { audits, compare } from "../../story/experiment.mjs";
 
 test("the attention example publishes its Reading and resolved source", async () => {
   const slides = loadSlides(fileURLToPath(new URL("./slides.md", import.meta.url)));
-  assert.equal(await readFile(new URL("./captions.js", import.meta.url), "utf8"), renderCaptions(slides));
+  assert.deepEqual(JSON.parse(await readFile(new URL("./captions.json", import.meta.url), "utf8")), captionsData(slides));
 });
 
 test("replay records the discovery cue and rejects a divisor that changes the science", async t => {

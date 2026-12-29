@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { loadLayout } from "../build/layout.js";
 import { checkImages, checkImageManifest, imageInfo, safeImageText as text } from "../build/images.js";
+import { renderData } from "../build/data.js";
 
 const fallback = reason => ({ status: "fallback", reason });
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -103,7 +104,7 @@ function saveIndex(deck, assets) {
   const staging = join(deck, `images-${randomUUID()}.json`);
   checkImageManifest(deck, { assets });
   try {
-    writeFileSync(staging, JSON.stringify({ assets }, null, 2) + "\n", { flag: "wx" });
+    writeFileSync(staging, renderData({ assets }), { flag: "wx" });
     renameSync(staging, join(deck, "images.json"));
   } finally {
     rmSync(staging, { force: true });

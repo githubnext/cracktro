@@ -9,13 +9,14 @@ import { createServer } from "node:http";
 import { test } from "node:test";
 import { findChrome, launch } from "../perf/perf.mjs";
 import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
+import { renderImages } from "../build/images.js";
 
 const engine = (/** @type {string} */ p) => readFileSync(new URL(`../engine/${p}`, import.meta.url));
 const FILES = new Map([
   ["/runtime.js", Buffer.from(engine("runtime.js"))],
   ["/plot.js", engine("plot.js")],
   ["/starter.js", Buffer.from(starterDeck("Lazy graphs", false, "dark"))],
-  ["/starter/images.js", readFileSync(new URL("../images/examples/images.js", import.meta.url))],
+  ["/starter/images.js", Buffer.from(renderImages(JSON.parse(readFileSync(new URL("../images/examples/images.json", import.meta.url), "utf8"))))],
   ...starterSlideFiles().map(([id, source]) => /** @type {[string, Buffer]} */ ([`/starter/${id}.js`, Buffer.from(source)])),
   ...["graph.js", "msagl.js", "assets/avatars/mona.jpg", "assets/avatars/ducky.jpg",
     ...["gh-aw-go.layout.cgl", "gh-aw-go.tour.json"].map(f => `assets/graph/${f}`)]

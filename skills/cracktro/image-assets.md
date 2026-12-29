@@ -95,11 +95,12 @@ header dimensions. No pixel decoding, legal verification or exhaustive secret
 detection. Review files and metadata manually. Manifest optional for legacy
 decks; mandatory with `--images`.
 
-Load generated external `images.js` before slide scripts. Never hand-edit.
+Keep the `images.js` tag before slide scripts. Preview and staging generate it
+from `images.json`; do not commit or hand-edit it.
 `window.CracktroImages`: `id`, `path`, `source`, `width`, `height`, `alt` only.
 Append `window.CracktroDeck.image("night-depot", { width: 960, height: 540 })`
 node. Keep automatic disclosure visible; never bake into pixels.
-Regenerate after every manifest change and ship the local assets with the deck.
+Stage after every manifest change and ship the local assets with the deck.
 
 For one coherent AI scene only, pass static `layers` in paint order. Each has
 its own registered asset, alt and crop; `x` and `y` are stage pixels relative

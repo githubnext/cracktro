@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { shellQuote } from "./scaffold.mjs";
 import { parseCLI, startPreview } from "./serve.mjs";
 import { miningScript } from "./live-data.mjs";
+import { parseLegacyData } from "./build/data.js";
 
 const CLI = fileURLToPath(new URL("./serve.mjs", import.meta.url));
 const scaffold = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
@@ -81,6 +82,26 @@ function get(url, path, { method = "GET", headers = {}, body } = {}) {
     req.end(body);
   });
 }
+
+test("preview derives legacy runtime scripts from JSON sources without creating source scripts", async t => {
+  const cwd = fixture(t);
+  const dir = join(cwd, "public/talk");
+  mkdirSync(join(dir, "voice"));
+  const captions = { scripts: { a: ["<script>"] }, reading: {} };
+  const voice = { version: 1, slides: { a: ["hash", 1] } };
+  writeFileSync(join(dir, "captions.json"), JSON.stringify(captions));
+  writeFileSync(join(dir, "voice/index.json"), JSON.stringify(voice));
+  const { url } = await preview(t, { cwd });
+  const response = await get(url, "/talk/captions.js");
+  assert.equal(response.status, 200);
+  assert.deepEqual(parseLegacyData(response.body, "CracktroCaptions"), captions);
+  assert.doesNotMatch(response.body, /<script>/);
+  assert.deepEqual(parseLegacyData((await get(url, "/talk/voice/index.js")).body, "CracktroVoice"), voice);
+  assert.equal((await get(url, "/talk/captions.js", { method: "HEAD" })).body, "");
+  assert.equal(existsSync(join(dir, "captions.js")), false);
+  writeFileSync(join(dir, "captions.json"), "{");
+  assert.equal((await get(url, "/talk/captions.js")).status, 500);
+});
 
 function liveHeaders(liveUrl) {
   const token = new URLSearchParams(new URL(liveUrl).hash.slice(1)).get("live");

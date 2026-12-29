@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { findChrome, launch } from "../perf/perf.mjs";
 import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
+import { renderImages } from "../build/images.js";
 
 const chrome = findChrome();
 const fragmentPath = "/deck/assets/shaders/factory-burst.frag";
@@ -35,7 +36,7 @@ const files = new Map([
   ["/deck/runtime.js", ["text/javascript", readFileSync(new URL("./runtime.js", import.meta.url))]],
   ["/deck/plot.js", ["text/javascript", readFileSync(new URL("./plot.js", import.meta.url))]],
   ["/deck/measurements.js", ["text/javascript", readFileSync(new URL("./measurements.js", import.meta.url))]],
-  ["/deck/images.js", ["text/javascript", readFileSync(new URL("../images/examples/images.js", import.meta.url))]],
+  ["/deck/images.js", ["text/javascript", renderImages(JSON.parse(readFileSync(new URL("../images/examples/images.json", import.meta.url), "utf8")))]],
   ...slides.map(([id, source]) => [`/deck/deck/${id}.js`, ["text/javascript", source]]),
   ["/deck/starter.js", ["text/javascript", starterDeck("Shader lifecycle", false, "dark")]],
   [fragmentPath, ["text/plain", readFileSync(new URL("./assets/shaders/factory-burst.frag", import.meta.url))]],
