@@ -41,7 +41,8 @@
       "gh-aw-source"
     ],
     "product": [
-      "pi-source"
+      "pi-source",
+      "gh-aw-source"
     ],
     "control": [
       "pi-source"
@@ -58,7 +59,6 @@
       "how-pi-works",
       "product",
       "two-matches",
-      "before-the-call",
       "who-edits",
       "the-return-arrow",
       "control",
@@ -74,7 +74,8 @@
       "what-changed"
     ],
     "gh-aw-source": [
-      "how-pi-works"
+      "how-pi-works",
+      "before-the-call"
     ]
   }
 }
