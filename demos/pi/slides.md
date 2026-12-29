@@ -1,6 +1,6 @@
 # Cracktro slide list
 
-How GitHub Agentic Workflows (`github/gh-aw`) runs Pi without a terminal: follow an illustrative issue through the model/tool loop, the event stream and the safe-output boundary.
+How GitHub Agentic Workflows (`github/gh-aw`) runs Pi without a terminal: follow an illustrative issue through the model/tool loop, trace a read in the Unified Agent Session (UAS), and check whether a proposed reply was posted.
 
 <!-- cracktro:slides -->
 - [how-pi-works](slides/how-pi-works.md)

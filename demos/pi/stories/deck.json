@@ -14,7 +14,7 @@
     },
     {
       "id": "control",
-      "arc": "Separate run completion from session history, optional durable restoration and the job's authority to change GitHub.",
+      "arc": "Match Pi tool events by toolCallId in gh-aw's Unified Agent Session (UAS). Separate audit evidence from resumable history and GitHub write authority.",
       "slides": ["steer-the-run", "which-history", "whose-permissions"]
     },
     {
@@ -25,7 +25,7 @@
     {
       "id": "finale",
       "solo": true,
-      "arc": "Return to the issue: distinguish the proposed explanation from an accepted, posted comment. Neither requires changing the file.",
+      "arc": "Return to the issue: compare safe_output.request with safe_output.execution to tell a staged explanation from a posted comment. Neither requires changing the file.",
       "slides": ["what-changed"]
     }
   ]

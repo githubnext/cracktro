@@ -2,7 +2,7 @@
 title: "Headless Pi in GitHub Agentic Workflows"
 description: "Trace a GitHub issue through gh-aw, Pi's headless tool loop and a checked comment proposal."
 category: "How it works"
-tags: Pi, headless, GitHub Actions, gh-aw, agent loop, MCP, safe outputs, SDK, RPC
+tags: Pi, headless, GitHub Actions, gh-aw, Unified Agent Session, UAS, MCP, safe outputs, SDK, RPC
 page: demos/pi
 audience: "Developers building headless agent harnesses and integrating Pi with GitHub Agentic Workflows."
 imageGeneration: off
@@ -26,7 +26,7 @@ Developers who know tool calling, TypeScript and GitHub Actions. Explain what a 
 Bands / storyboard:
 - title: Ask how an issue can get an informed reply with nobody at a terminal.
 - product: Follow the workflow prompt into a headless Pi invocation. Separate the tool request from its execution and the returned evidence. Compare a final answer with a JSONL event stream.
-- control: Interpret session events and completion, distinguish the active history from an optional durable checkpoint, and draw the boundary between local tool permissions and GitHub writes.
+- control: Follow a Pi tool call into gh-aw's Unified Agent Session (UAS). Distinguish this audit trace from a durable conversation checkpoint and from evidence that a GitHub write succeeded.
 - extensibility: Connect hooks, custom tools and packaged skills to workflow policy. Trace inference and MCP separately. Compare the default command with the SDK and RPC drivers a harness builder can choose.
 - finale: Follow a proposed `add-comment` back to the triggering issue. Show the permitted and withheld outcomes, not an automatic edit or guaranteed post.
 
@@ -93,6 +93,36 @@ selects inference. The example omits provider setup and job permissions.
    at one comment. Check the writer's result, not `agent_end`, to establish
    whether the reply appeared. A later run restoring conversation history
    must still check for prior effects before repeating work.
+
+## Follow one read through the Unified Agent Session (UAS)
+
+Use `#steer-the-run&tour=gh-aw` for this part of the example. Ask the audience:
+**Did Pi read the two labels twice, or are we seeing the same call twice?**
+
+Pi emits the [start of a tool call](https://github.com/earendil-works/pi/blob/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/agent/src/agent-loop.ts#L551-L559)
+and gives its [end event and result message](https://github.com/earendil-works/pi/blob/d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb/packages/agent/src/agent-loop.ts#L922-L945)
+the same `toolCallId`. gh-aw's [Pi adapter](https://github.com/github/gh-aw/blob/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8/actions/setup/js/pi_session.cjs#L288-L331)
+reconciles repeated observations within the same agent and conversation. For
+one illustrative `read`, the [mapping](https://github.com/github/gh-aw/blob/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8/actions/setup/js/pi_session.cjs#L539-L562)
+looks like this:
+
+| Pi event | Unified event | What to inspect |
+| --- | --- | --- |
+| `tool_execution_start` | `tool.execution_start` | `args` becomes `data.input`; keep `toolCallId`. |
+| `tool_execution_end` | `tool.execution_complete` | `result` becomes `data.output`; `isError: true` means `data.success: false`. |
+
+The `toolResult` message feeds the next model turn. It is not another read.
+The [agent artifact](https://github.com/github/gh-aw/blob/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8/docs/src/content/docs/reference/engines/pi.md#L59-L63)
+keeps the native `pi-streaming.jsonl` and normalized `agent-session.jsonl`.
+The conclusion job combines agent events with other workflow evidence, including
+safe outputs. Find the [unified agentic session](https://github.com/github/gh-aw/blob/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8/docs/src/content/docs/reference/artifacts.md#L360-L364)
+in `usage/aw_session.jsonl` or, where supported, as `uas.jsonl`. This lets
+`gh aw audit` inspect a run even when Pi kept no resumable session file.
+
+For the proposed reply, distinguish [`safe_output.request` from
+`safe_output.execution`](https://github.com/github/gh-aw/blob/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8/docs/src/content/docs/specs/unified-agent-session-specification.md#L1142-L1143).
+Check the handler's `status` and `staged` fields. A staged comment is a preview,
+not a published reply.
 
 ## Deployment
 
