@@ -1,52 +1,107 @@
-### The conversation changed first. {#what-changed}
+### Check what GitHub returned {#what-changed}
 
 #### Summary
 
-A rejected edit leaves the file unchanged, but its tool result still enters the conversation before the next model request. The example is hypothetical: one possible retry changes only the login line, and success is not guaranteed.
+Pi proposes a reply to the hypothetical “Which Submit button?” issue. No file changes and nothing is posted. An output_id confirms that gh-aw recorded a request. Even a successful preview creates no comment. To confirm a post, check the separate writer’s successful GitHub response for the new comment’s ID and link.
 
 #### Keywords
 
-conversation state, tool result, next model request, no new user prompt, unique text match, retry not guaranteed, hypothetical example
+headless Pi, gh-aw, add_comment, output_id, staged preview, Unified Agent Session, safe_output.execution, commentId, issues.createComment, GitHub issue
 
 #### Captions
 
-- What did the rejected edit change?
-- The file stayed unchanged; the rejected result joined the conversation. A possible retry is hypothetical: a unique text match does not prove intent.
+- What would we tell the reporter who asked, “Which Submit button?”
+- Both labels say Submit. Match the login field as well as its value. That’s our proposed reply. We didn’t edit the file or post a comment.
+- Suppose gh-aw gives us a receipt. Can the reporter see the reply?
+- The receipt only means gh-aw recorded the request. Even the separate writer can return success for a staged preview. That posts nothing.
+- So what would prove the reply reached GitHub?
+- Check the writer’s result. If GitHub creates the comment on that issue, it returns the comment’s ID and a link to it.
+
+#### Steps
+
+- Trace the upper branch. A staged preview returns success: true and staged: true without creating a comment.
+- Trace the alternative lower branch. If the authorized writer creates the issue comment, the result includes its ID and link. The example stops at the proposal.
 
 #### Reading
 
 [
-  {"type":"text","text":"Two-record diagram. Left record: File, unchanged. Both lines still read Submit: login and signup. No arrow points to this record."},
-  {"type":"text","text":"Right record: Conversation, hypothetical example. A rejection card reads Edit rejected: two matches. A violet arrow runs down from it to the line Next model request: no new user prompt."},
-  {"type":"text","text":"Lower dashed branch, One possible retry, marked Hypothetical example and Retry not guaranteed. Its file record changes only the login line to Sign in; signup still reads Submit. Its conversation record shows a unique login-only edit, login Submit to Sign in."},
-  {"type":"text","text":"The violet arrow ends at the next model request. It never points to the file."}
+  {"type":"text","text":"In the hypothetical issue “Which Submit button?”, labels.yml contains login: \"Submit\" and signup: \"Submit\". Pi’s edit tool would need unique oldText. Pi proposes: “Both labels say Submit. Match the login field as well as its value.” The example changes no files and posts nothing."},
+  {"type":"text","text":"The gh-aw workflow sets safe-outputs.add-comment to target: triggering and max: 1. Only the separate, authorized safe-output job can post a reply here, at most one on the issue that triggered this run. The add_comment tool’s output_id acknowledges recording the request. It is not a GitHub comment ID."},
+  {"type":"text","text":"The fork compares two possible handler results, not consecutive actions. Upper branch: a preview returns success: true and staged: true. It does not call GitHub to create a comment. Lower branch: if the writer successfully calls githubClient.rest.issues.createComment, GitHub returns id and html_url. The handler returns success: true with commentId and url. Check that these identify the reply on the intended issue."},
+  {"type":"text","text":"In gh-aw’s Unified Agent Session (UAS), safe_output.request identifies a request, not a write. Inspect safe_output.execution for status and staged. A preview has status: staged, distinct from the handler’s success: true. The execution event can include a resource URL but need not include one. Check the writer’s actual result for the comment ID and link, not Pi’s agent_end or exit code."}
 ]
 
 #### Visualization
 
 slide-type: diagram
-techniques: custom:two-records, custom:return-arrow-trace
-composition: juxtaposed
-animation: none
-devices: direct-labels
+techniques: flow-diagram, custom:matching-buttons
+composition: single
+animation: staged-transition
+devices: direct-labels, predict-reveal
 
 #### Bibliography
 
 - ref: pi-source
   role: implementation
-  claim: Pi appends each tool result to the context, then streams another assistant response in the same run unless the tool batch sets terminate.
-  locator: lines 250-315
-  note: packages/agent/src/agent-loop.ts in the pinned source snapshot.
-- ref: pi-source
-  role: implementation
-  claim: The edit tool's oldText must match uniquely in the original file, and edits in one call must not overlap.
+  claim: The edit tool requires oldText to match uniquely in the original file. The two Submit labels are illustrative.
   locator: lines 22-25
-  note: packages/coding-agent/src/core/tools/edit.ts in the pinned source snapshot.
+  note: packages/coding-agent/src/core/tools/edit.ts
+- ref: gh-aw-source
+  role: implementation
+  claim: Safe outputs provide a write path separate from the read-only agent job.
+  locator: line 7
+  note: .github/aw/safe-outputs.md
+- ref: gh-aw-source
+  role: implementation
+  claim: A permission-controlled job handles permitted requests. Configured actions need not run.
+  locator: lines 8-14
+  note: docs/src/content/docs/reference/safe-outputs.md
+- ref: gh-aw-source
+  role: implementation
+  claim: The workflow enforces target and can cap add-comment with max. The example chooses triggering and one. The output_id acknowledges recording, not execution.
+  locator: lines 32-35
+  note: .github/aw/safe-outputs.md
+- ref: gh-aw-source
+  role: implementation
+  claim: The add_comment handler checks its target configuration and invocation context.
+  locator: lines 2475-2492
+  note: actions/setup/js/safe_outputs_handlers.cjs
+- ref: gh-aw-source
+  role: implementation
+  claim: The tool records a request and returns a success response with a temporary reference, not a GitHub comment.
+  locator: lines 2543-2565
+  note: actions/setup/js/safe_outputs_handlers.cjs
+- ref: gh-aw-source
+  role: implementation
+  claim: The submission wrapper adds the recorded output_id to the tool response.
+  locator: lines 89-115
+  note: actions/setup/js/safe_output_submission.cjs
+- ref: gh-aw-source
+  role: implementation
+  claim: The writer resolves the configured target before attempting a comment.
+  locator: lines 670-703
+  note: actions/setup/js/add_comment.cjs
+- ref: gh-aw-source
+  role: implementation
+  claim: The staged handler returns success and staged without posting. The result for a created comment instead includes commentId and url.
+  locator: lines 841-860
+  note: actions/setup/js/add_comment.cjs
+- ref: gh-aw-source
+  role: implementation
+  claim: For a new comment on an issue, the writer passes the response from issues.createComment to recordComment.
+  locator: lines 970-982
+  note: actions/setup/js/add_comment.cjs
+- ref: gh-aw-source
+  role: implementation
+  claim: Unified Agent Session distinguishes safe_output.request from safe_output.execution. The execution event includes status and staged, with an optional resource URL.
+  locator: lines 1142-1143
+  note: docs/src/content/docs/specs/unified-agent-session-specification.md
 
 #### Evidence
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+docs: references/gh-aw.json
 
 #### Rank
 
