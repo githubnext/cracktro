@@ -60,8 +60,35 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   checkOntologyAssets(join(site, "runtime"));
   const gallery = await readFile(join(site, "index.html"), "utf8");
   assert.match(gallery, /<h1>Cracktro gallery<\/h1>/);
+  assert.match(gallery, /id="gallery-search"/);
+  assert.match(gallery, /aria-label="Filter by label"/);
   assert.doesNotMatch(gallery, /demos\/pi\/|Headless Pi/);
   await assert.rejects(access(join(site, "demos/pi")), { code: "ENOENT" });
+  const articles = [...gallery.matchAll(/<article>([\s\S]*?)<\/article>/g)].map(match => match[1]);
+  assert.ok(articles.length >= 24, "expected every published and external deck card in gallery");
+  assert.match(gallery, /href="https:\/\/githubnext\.github\.io\/the-factory-mindset\/"/);
+  assert.match(gallery, /href="https:\/\/github\.com\/githubnext\/the-factory-mindset"/);
+  assert.match(gallery, /href="https:\/\/github\.github\.com\/gh-aw\/cracktro\/"/);
+  assert.match(gallery, /href="https:\/\/github\.com\/github\/gh-aw"/);
+  for (const card of articles) {
+    const href = card.match(/href="([^"]+)"/)?.[1] || "<unknown>";
+    const desc = card.match(/<div class="gallery-card-body">[\s\S]*?<p>([\s\S]*?)<\/p>/)?.[1]?.trim() || "";
+    const tagCount = [...card.matchAll(/class="gallery-tag" data-tag="([^"]+)"/g)].length;
+    assert.ok(desc.length > 0, `${href}: gallery card must have a non-empty description`);
+    assert.ok(tagCount > 0, `${href}: gallery card must have at least one label`);
+  }
+  for (const layoutPath of [
+    ".github/cracktro.md",
+    ...(await readdir(new URL("../../demos/", import.meta.url), { withFileTypes: true }))
+      .filter(entry => entry.isDirectory())
+      .map(entry => existsSync(fileURLToPath(new URL(`../../demos/${entry.name}/Cracktro.md`, import.meta.url)))
+        ? `demos/${entry.name}/Cracktro.md`
+        : `demos/${entry.name}/.github/cracktro.md`),
+  ]) {
+    const layout = readLayout(await readFile(new URL(`../../${layoutPath}`, import.meta.url), "utf8"));
+    assert.ok((layout.description || layout["social-description"] || "").trim().length > 0, `${layoutPath}: missing description`);
+    assert.ok((layout.tags || layout.labels || "").split(",").map(s => s.trim()).filter(Boolean).length > 0, `${layoutPath}: missing tags/labels`);
+  }
   assert.match(gallery, /<a class="gallery-github" href="https:\/\/github\.com\/githubnext\/cracktro"/);
   assert.match(gallery, /aria-label="View source on GitHub"/);
   assert.doesNotMatch(gallery, /<base\b/);

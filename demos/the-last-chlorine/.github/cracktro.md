@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Science
+description: Follow chlorine and carbon tracers through a landmark 1989 groundwater-remediation study of PCE and TCE.
+tags: science, chemistry, biology
 slides: slides.md
 serve: ../..
 publish: references, refresh, slides

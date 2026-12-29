@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Machine learning
+description: A working model of the generator, the discriminator, and what happens when their game goes wrong.
+tags: machine learning, AI, game theory, simulation
 slides: slides.md
 serve: ../..
 publish: references, refresh, slides

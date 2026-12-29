@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Machine learning
+description: Explore how LLGuidance turns regex derivatives, an Earley chart and a token trie into a mask for grammar-constrained decoding.
+tags: LLM, AI, algorithms, automata
 slides: slides.md
 serve: ../..
 publish: replay.py

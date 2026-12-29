@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Machine learning
+description: How direct pairwise attention replaced the sequence bottleneck in the Transformer architecture.
+tags: machine learning, AI, Transformers, LLM
 slides: slides.md
 serve: ../..
 publish: references, slides

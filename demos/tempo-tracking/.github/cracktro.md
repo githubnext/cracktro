@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Signal processing
+description: Single-step a beat tracker and see why more tempo choices can require fewer transitions.
+tags: audio, music, algorithms
 slides: slides.md
 serve: ../..
 publish: assets, images.js, images.json, references, slides

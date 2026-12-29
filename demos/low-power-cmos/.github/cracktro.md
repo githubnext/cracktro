@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Hardware
+description: How can slower transistors keep the same output rate? Explore voltage scaling, parallelism and pipelining in CMOS design.
+tags: hardware, circuits, performance
 slides: slides.md
 serve: ../..
 publish: references, refresh, slides

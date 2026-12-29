@@ -111,14 +111,22 @@ reserved. To keep one presentation at the site root, give it `page: /` and
 set `gallery.page` to a separate path such as `gallery`. A root layout is
 discovered even when `roots` limits the search for nested members.
 Gallery title falls back to `social-title`, the first H1, then
-directory name. Description falls back to `social-description`, then the
-presentation's JSON-LD description; thumbnail to
-`og.png`. `gallery: off` hides the card, **not** the public page.
+directory name. Description falls back to `social-description`, the
+presentation's JSON-LD description, then `<meta name="description">`; thumbnail to
+`og.png`. `tags` (or `labels`, comma-separated) render as clickable label
+filters alongside the gallery search bar, which matches title, description,
+category and labels. `gallery: off` hides the card, **not** the public page.
 For a local-only member, set `pages: off` in its layout (default `on`).
 `build` and `thumbnails` omit its page, assets and gallery card. It remains
 available to `list`, `validate` and `preview`. Omitting `url` does not opt out.
 Set `gallery.github` to a repository URL to add an accessible GitHub logo
-button in the landing-page header.
+button in the landing-page header. Add `gallery.external` as an array of
+objects (`title`, `url`, optional `description`, `category`, `repo`,
+`thumbnail`, and `tags` or `labels`) to showcase Cracktro presentations hosted
+in other repositories alongside local talks. External entries require `http(s)`
+URLs, accept either an `http(s)` thumbnail URL or a path inside `shared`, and
+participate in search and label filtering; `repo` (`owner/repo` or a repository
+URL) renders a source link and is searchable.
 
 Prefer a separate public directory. For existing in-place decks (`deck: .`),
 use `publish: none` for the standard deck files alone or `publish: images,
@@ -159,8 +167,10 @@ ones, and run `validate` plus affected browser previews.
 Set `gallery.style` to a stylesheet relative to the shared directory. It loads
 after the gallery defaults and applies only to the landing page unless also
 listed in `resources`. The blueprint grid and soft glows use `--accent` by
-default. The grid turns once every six minutes and stays still with reduced
-motion. No deck runtime or gallery script is needed.
+default, shifting color and line geometry as the viewer scrolls down while
+respecting reduced motion. The grid turns once every six minutes and stays still
+with reduced motion. No deck runtime is needed; gallery search and label filters
+hide cleanly when JavaScript is disabled.
 
 ```css
 :root { --paper: #10152a; --ink: #f4f3ff; --card: #1d2541; --accent: #8fddd7; }

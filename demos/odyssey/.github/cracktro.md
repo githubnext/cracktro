@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Systems
+description: How Odyssey lets mobile applications adapt fidelity when their shared wireless link weakens.
+tags: systems, networking, mobile, performance
 slides: slides.md
 serve: ../..
 publish: references, refresh

@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Science
+description: Two seas have the same average wind. Why do they exchange gas at different rates? Explore quadratic wind-speed averaging in air–sea gas exchange.
+tags: science, oceanography, climate, physics
 slides: slides.md
 serve: ../..
 publish: references, refresh, slides

@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Organizations
+description: Watch options collapse into a lock-in, find the loop that drives it, and learn what it takes to break out.
+tags: organizations, simulation, systems
 slides: slides.md
 serve: ../..
 publish: references, refresh, sim, slides

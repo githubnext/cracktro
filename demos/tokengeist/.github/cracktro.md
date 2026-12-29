@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Machine learning
+description: Trace an AI agent's claim back to the earlier conversation turn that supplied its evidence, and separate provenance from correctness.
+tags: AI, LLM, agents, provenance
 slides: slides.md
 serve: ../..
 publish: figures, images.js, images.json, references, slides
