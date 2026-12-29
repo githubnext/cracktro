@@ -30,9 +30,11 @@ repositories. Describe activity; don't score performance.
    activities moving apart (authoring up, reviewing down) or a concentration
    shift over one metric's change. Compare absolute and relative change.
    A two-period comparison needs at least 15 in each period; below that, keep
-   the series as grey context. With three or more complete periods, a small
-   bucket (e.g. 12 of 86) may be shown and described literally ("rose each
-   quarter from 12 to 31") without inferential claims.
+   the series as grey context. Exception: a series with three or more
+   periods, complete coverage in every period, and privacy cleared for each
+   bucket is an exact census, so a small bucket (e.g. 12 of 86) may be shown
+   and described literally ("rose each quarter from 12 to 31"). Describe only
+   what the counts show: no inferential, causal or performance claims.
    If a two-period hero candidate has a series under 15, drop it from the
    title and use the next-strongest contrast. No moving-apart pair? Prefer a
    concentration (one series' share in its top repos or kinds of work) when
@@ -57,12 +59,15 @@ repositories. Describe activity; don't score performance.
    details in generator prompts.
 6. **Tell it visually.** Default: one standalone infographic, top to bottom.
    Match vocabulary and detail to the recorded audience: the contributor
-   gets "you"; a team or public reader gets third person and more context.
+   gets "you" (use their name only in the kicker, where allowed); a team or
+   public reader gets third person and more context.
    - **Kicker:** scope in a few words ("12 months of public GitHub activity").
    - **Title:** the strongest finding as a sentence with its key counts and
      the exact counted metric ("Authored PRs rose from 32 to 48 while distinct
      PRs reviewed fell from 26 to 18"). Two periods: compare them ("in H2 vs
-     H1"), don't call it a trend.
+     H1"), don't call it a trend. If the best eligible change is small and
+     nothing else stands out, state the counts and say so ("Authored PRs: 40
+     in H1 and 35 in H2; no clear shift"); don't dress it up as a finding.
    - **Hero chart:** the largest element, matched to the title's finding:
      before/after across two periods → slope or dumbbell on one zero-based
      scale; three or more periods → one accented line, rest grey;
