@@ -39,7 +39,12 @@ function parseRepo(raw) {
   if (raw === undefined || raw === null || raw === "") return null;
   if (typeof raw !== "string") throw new Error(`Invalid gallery external repo: ${raw}`);
   const trimmed = raw.trim();
+  if (!trimmed) return null;
   if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(trimmed)) {
+    const [owner, name] = trimmed.split("/");
+    if (owner === "." || owner === ".." || name === "." || name === "..") {
+      throw new Error(`Invalid gallery external repo: ${raw}`);
+    }
     return { label: trimmed, href: `https://github.com/${trimmed}` };
   }
   const parsed = parseHttpUrl(trimmed, "external repo");
@@ -51,6 +56,7 @@ function parseExternalThumbnail(site, raw, title) {
   if (raw === undefined || raw === null || raw === "") return null;
   if (typeof raw !== "string") throw new Error(`External presentation ${title}: invalid thumbnail`);
   const trimmed = raw.trim();
+  if (!trimmed) return null;
   if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
     return { src: parseHttpUrl(trimmed, "external thumbnail").href, external: true };
   }
@@ -59,6 +65,13 @@ function parseExternalThumbnail(site, raw, title) {
     throw new Error(`External presentation ${title}: missing shared thumbnail ${trimmed}`);
   }
   return { src: `./shared/${rel}`, external: false };
+}
+
+function validateExternalTags(value, field) {
+  if (value === undefined) return;
+  if (typeof value === "string") return;
+  if (Array.isArray(value) && value.every(item => typeof item === "string")) return;
+  throw new Error(`gallery.${field} must be a string or an array of strings`);
 }
 
 function parseExternalEntries(site, external) {
@@ -77,6 +90,8 @@ function parseExternalEntries(site, external) {
     if (entry.category !== undefined && typeof entry.category !== "string") {
       throw new Error(`gallery.external[${index}].category must be a string`);
     }
+    validateExternalTags(entry.tags, `external[${index}].tags`);
+    validateExternalTags(entry.labels, `external[${index}].labels`);
     return {
       title,
       url: url.href,
@@ -90,14 +105,28 @@ function parseExternalEntries(site, external) {
   });
 }
 
+const decodeHtmlEntities = text => text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (match, dec, hex, named) => {
+  if (dec) {
+    const code = Number.parseInt(dec, 10);
+    return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+  }
+  if (hex) {
+    const code = Number.parseInt(hex, 16);
+    return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+  }
+  return ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" })[named.toLowerCase()] ?? match;
+});
+
 const metaDescription = html => {
   const tag = html.match(/<meta\b[^>]*\bname=["']description["'][^>]*>/i);
   const content = tag && tag[0].match(/\bcontent=(?:"([^"]*)"|'([^']*)')/i);
-  return content ? (content[1] ?? content[2] ?? "").trim() : "";
+  return content ? decodeHtmlEntities((content[1] ?? content[2] ?? "").trim()) : "";
 };
 
 const GALLERY_SCRIPT = `
 const root = document.documentElement;
+const backdrop = document.querySelector(".gallery-backdrop");
+const skipLink = document.querySelector(".gallery-skip");
 const controls = document.querySelector(".gallery-controls");
 const filters = document.querySelector(".gallery-filters");
 const search = document.querySelector("#gallery-search");
@@ -123,6 +152,24 @@ const cards = [...document.querySelectorAll("section[aria-label='Presentations']
   return { el, tags: new Set(tags), text };
 });
 
+let scrollFrame = 0;
+const syncBackdrop = () => {
+  scrollFrame = 0;
+  if (!backdrop) return;
+  const max = Math.max(0, root.scrollHeight - window.innerHeight);
+  const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+  backdrop.style.setProperty("--scroll", progress.toFixed(4));
+};
+const scheduleBackdrop = () => {
+  if (!backdrop || scrollFrame) return;
+  scrollFrame = requestAnimationFrame(syncBackdrop);
+};
+if (backdrop) {
+  syncBackdrop();
+  window.addEventListener("scroll", scheduleBackdrop, { passive: true });
+  window.addEventListener("resize", scheduleBackdrop, { passive: true });
+}
+
 if (controls && cards.length) {
   root.classList.add("gallery-js");
   controls.hidden = false;
@@ -131,26 +178,34 @@ if (controls && cards.length) {
   const activeTags = new Set();
   let expanded = false;
 
+  const syncSkipLink = (searchString = location.search) => {
+    if (!skipLink) return;
+    skipLink.setAttribute("href", location.pathname + searchString + "#presentations");
+  };
+
   const syncUrl = () => {
+    const params = new URLSearchParams();
+    const q = search?.value.trim() || "";
+    if (q) params.set("q", q);
+    for (const tag of activeTags) params.append("tag", tag);
+    const qs = params.toString();
+    const nextSearch = qs ? "?" + qs : "";
     try {
-      const params = new URLSearchParams();
-      const q = search?.value.trim() || "";
-      if (q) params.set("q", q);
-      for (const tag of activeTags) params.append("tag", tag);
-      const qs = params.toString();
-      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+      history.replaceState(null, "", location.pathname + nextSearch + location.hash);
     } catch {}
+    syncSkipLink(nextSearch);
   };
 
   const scrollFilterIntoView = key => {
     if (!filters || expanded) return;
     const btn = filterButtons.find(b => b.dataset.tag === key && !b.hidden);
     if (!btn) return;
+    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     const left = btn.offsetLeft - filters.offsetLeft - 12;
     const right = left + btn.offsetWidth + 24;
-    if (left < filters.scrollLeft) filters.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+    if (left < filters.scrollLeft) filters.scrollTo({ left: Math.max(0, left), behavior });
     else if (right > filters.scrollLeft + filters.clientWidth) {
-      filters.scrollTo({ left: right - filters.clientWidth, behavior: "smooth" });
+      filters.scrollTo({ left: right - filters.clientWidth, behavior });
     }
   };
 
@@ -206,6 +261,7 @@ if (controls && cards.length) {
         : cards.length + " " + noun;
     }
     if (writeUrl) syncUrl();
+    scheduleBackdrop();
   };
 
   const toggleTag = (key, revealInRail = false) => {
@@ -227,6 +283,11 @@ if (controls && cards.length) {
   const initialQuery = params.get("q");
   if (search && initialQuery) search.value = initialQuery;
   for (const raw of params.getAll("tag")) {
+    const exact = raw.trim().toLowerCase();
+    if (exact && knownTags.has(exact)) {
+      activeTags.add(exact);
+      continue;
+    }
     for (const part of raw.split(",")) {
       const key = part.trim().toLowerCase();
       if (key && knownTags.has(key)) activeTags.add(key);
@@ -265,11 +326,16 @@ if (controls && cards.length) {
   });
 
   for (const img of document.querySelectorAll(".gallery-media-cover img")) {
-    img.addEventListener("error", () => { img.hidden = true; });
-    if (img.complete && img.naturalWidth === 0) img.hidden = true;
+    const show = () => { img.dataset.loaded = "true"; };
+    if (img.complete && img.naturalWidth > 0) show();
+    else {
+      img.addEventListener("load", show, { once: true });
+      img.addEventListener("error", () => { img.hidden = true; }, { once: true });
+    }
   }
 
   apply(false);
+  syncSkipLink();
 }
 `.trim();
 
@@ -373,26 +439,50 @@ ${filterBar}
   }
   .gallery-skip:focus-visible{transform:none;opacity:1;pointer-events:auto;outline:3px solid var(--ink,#f5f7fc);outline-offset:3px}
   .gallery-backdrop{
+    --scroll:0;
     position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none;
     color:var(--gallery-grid,var(--accent,#84f8cf));
     background:
-      radial-gradient(ellipse at 82% 8%,color-mix(in srgb,currentColor 16%,transparent),transparent 58%),
-      radial-gradient(ellipse at 12% 92%,color-mix(in srgb,currentColor 10%,transparent),transparent 55%);
+      radial-gradient(ellipse 68% 58% at calc(82% - var(--scroll) * 58%) calc(8% + var(--scroll) * 70%),color-mix(in srgb,currentColor calc(16% + var(--scroll) * 10%),transparent),transparent 60%),
+      radial-gradient(ellipse 62% 54% at calc(12% + var(--scroll) * 66%) calc(92% - var(--scroll) * 68%),color-mix(in srgb,currentColor calc(10% + var(--scroll) * 11%),transparent),transparent 56%),
+      linear-gradient(calc(145deg + var(--scroll) * 100deg),color-mix(in srgb,currentColor calc(3% + var(--scroll) * 9%),transparent),transparent 68%);
+    filter:hue-rotate(calc(var(--scroll) * 170deg)) saturate(calc(1 + var(--scroll) * .28));
+  }
+  .gallery-backdrop::before,.gallery-backdrop::after{
+    content:"";position:absolute;top:50%;left:50%;translate:-50% -50%;
+    width:145vmax;aspect-ratio:1;
   }
   .gallery-backdrop::before{
-    content:"";position:absolute;top:50%;left:50%;translate:-50% -50%;rotate:15deg;
-    width:145vmax;aspect-ratio:1;
+    rotate:15deg;
     --cell:clamp(24px,2.1vw,40px);--major:calc(5 * var(--cell));
-    --line:color-mix(in srgb,currentColor 5.5%,transparent);
+    --line:color-mix(in srgb,currentColor calc(5.5% + var(--scroll) * 5.5%),transparent);
+    --major-line:color-mix(in srgb,currentColor calc(9% + var(--scroll) * 8%),transparent);
     background:
       linear-gradient(var(--line) 1px,transparent 1px) center/var(--cell) var(--cell),
       linear-gradient(90deg,var(--line) 1px,transparent 1px) center/var(--cell) var(--cell),
-      linear-gradient(var(--line) 1px,transparent 1px) center/var(--major) var(--major),
-      linear-gradient(90deg,var(--line) 1px,transparent 1px) center/var(--major) var(--major);
+      linear-gradient(var(--major-line) 1px,transparent 1px) center/var(--major) var(--major),
+      linear-gradient(90deg,var(--major-line) 1px,transparent 1px) center/var(--major) var(--major);
+  }
+  .gallery-backdrop::after{
+    rotate:-14deg;opacity:calc(.28 + var(--scroll) * .55);
+    --cross:clamp(54px,4.8vw,88px);
+    --cross-line:color-mix(in srgb,currentColor calc(4.5% + var(--scroll) * 6%),transparent);
+    background:
+      linear-gradient(var(--cross-line) 1px,transparent 1px) center/var(--cross) var(--cross),
+      linear-gradient(90deg,var(--cross-line) 1px,transparent 1px) center/var(--cross) var(--cross);
   }
   @keyframes gallery-turn{to{rotate:375deg}}
   @media (prefers-reduced-motion:no-preference){
-    .gallery-backdrop::before{animation:gallery-turn var(--gallery-period,360s) linear infinite}
+    .gallery-backdrop::before{
+      animation:gallery-turn var(--gallery-period,360s) linear infinite;
+      --cell:calc(clamp(24px,2.1vw,40px) * (1 + var(--scroll) * .45));
+      transform:translate3d(calc(var(--scroll) * -42px),calc(var(--scroll) * -90px),0);
+    }
+    .gallery-backdrop::after{
+      rotate:calc(-14deg - var(--scroll) * 44deg);
+      --cross:calc(clamp(54px,4.8vw,88px) * (1 - var(--scroll) * .36));
+      transform:translate3d(calc(var(--scroll) * 36px),calc(var(--scroll) * -56px),0);
+    }
   }
   @media print,(forced-colors:active){.gallery-backdrop{display:none}}
   main{
@@ -531,6 +621,8 @@ ${filterBar}
     color:var(--ink,#f5f7fc);text-wrap:balance;transition:transform .3s ease;
   }
   .gallery-media-cover img{position:absolute;inset:0;z-index:1}
+  .gallery-js .gallery-media-cover img{opacity:0;transition:opacity .25s ease,transform .35s ease}
+  .gallery-js .gallery-media-cover img[data-loaded="true"]{opacity:1}
   img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
   .gallery-card-body{flex:1;display:flex;flex-direction:column;padding:1.25rem 1.35rem 1rem}
   .gallery-card-link:last-child .gallery-card-body{padding-bottom:1.35rem}
@@ -596,7 +688,7 @@ ${filterBar}
     .gallery-filter:active,.gallery-reset:active,.gallery-github:active{transform:scale(.97)}
   }
   @media (prefers-reduced-motion:reduce){
-    article,img,.gallery-cover-title,.gallery-card-arrow,.gallery-card-repo,.gallery-filter,.gallery-tag span,.gallery-github,.gallery-reset,.gallery-search input{transition:none}
+    article,img,.gallery-js .gallery-media-cover img,.gallery-cover-title,.gallery-card-arrow,.gallery-card-repo,.gallery-filter,.gallery-tag span,.gallery-github,.gallery-reset,.gallery-search input{transition:none}
   }
   @media (pointer:coarse){
     .gallery-search-kbd{display:none}
@@ -628,7 +720,7 @@ ${filterBar}
     article,a,.gallery-controls{border-color:CanvasText}
   }
 </style>${style ? `<link rel="stylesheet" href="./shared/${style}">` : ""}</head>
-<body><a class="gallery-skip" href="#presentations">Skip to presentations</a><div class="gallery-backdrop" aria-hidden="true"></div>
+<body><a class="gallery-skip" href="${location ? `./${escape(location)}/#presentations` : "#presentations"}">Skip to presentations</a><div class="gallery-backdrop" aria-hidden="true"></div>
 <main><header><div class="gallery-header-row"><div><h1>${escape(title)}</h1>${description ? `<p class="gallery-lead">${escape(description)}</p>` : ""}</div>
 ${github ? `<a class="gallery-github" href="${escape(github)}" target="_blank" rel="noopener noreferrer" aria-label="View source on GitHub" title="View source on GitHub">${GITHUB_ICON}</a>` : ""}</div></header>
 ${controlsHtml}

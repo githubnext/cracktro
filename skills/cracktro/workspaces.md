@@ -167,9 +167,10 @@ ones, and run `validate` plus affected browser previews.
 Set `gallery.style` to a stylesheet relative to the shared directory. It loads
 after the gallery defaults and applies only to the landing page unless also
 listed in `resources`. The blueprint grid and soft glows use `--accent` by
-default. The grid turns once every six minutes and stays still with reduced
-motion. No deck runtime is needed; gallery search and label filters hide
-cleanly when JavaScript is disabled.
+default, shifting color and line geometry as the viewer scrolls down while
+respecting reduced motion. The grid turns once every six minutes and stays still
+with reduced motion. No deck runtime is needed; gallery search and label filters
+hide cleanly when JavaScript is disabled.
 
 ```css
 :root { --paper: #10152a; --ink: #f4f3ff; --card: #1d2541; --accent: #8fddd7; }

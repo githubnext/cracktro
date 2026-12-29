@@ -131,6 +131,22 @@ test("gallery search and clickable labels filter decks and sync URL state", asyn
   await page.reload();
   assert.equal(await visibleCards().count(), 1);
   assert.equal(await search.inputValue(), "galaxies");
+
+  // Backdrop lines and color shift as the user scrolls down.
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  const backdrop = page.locator(".gallery-backdrop");
+  const topState = await backdrop.evaluate(el => ({
+    filter: getComputedStyle(el).filter,
+    afterRotate: getComputedStyle(el, "::after").rotate,
+  }));
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector(".gallery-backdrop")).getPropertyValue("--scroll")) > 0.5);
+  const bottomState = await backdrop.evaluate(el => ({
+    filter: getComputedStyle(el).filter,
+    afterRotate: getComputedStyle(el, "::after").rotate,
+  }));
+  assert.notEqual(bottomState.filter, topState.filter);
+  assert.notEqual(bottomState.afterRotate, topState.afterRotate);
   assert.deepEqual(errors, []);
 });
 

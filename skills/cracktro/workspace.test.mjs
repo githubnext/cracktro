@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { runInNewContext } from "node:vm";
 import { loadLayout, WORKSPACE } from "./build/layout.js";
 import { runtimeRelease } from "./release.mjs";
 import { copyRuntime, scaffoldMember, stageDeck } from "./scaffold.mjs";
@@ -454,5 +455,224 @@ test("gallery renders validated external presentations alongside local talks", a
     gallery: { external: [{ title: "Bad repo", url: "https://example.com/", repo: "javascript:alert(1)" }] },
   }));
   await assert.rejects(run("build"), /only http\(s\) URLs are allowed/);
+
+  write(WORKSPACE, JSON.stringify({
+    release: "v1.2.3",
+    gallery: { external: [{ title: "Traversal repo", url: "https://example.com/", repo: "../evil" }] },
+  }));
+  await assert.rejects(run("build"), /Invalid gallery external repo/);
+
+  write(WORKSPACE, JSON.stringify({
+    release: "v1.2.3",
+    gallery: { external: [{ title: "Bad tags", url: "https://example.com/", tags: [null] }] },
+  }));
+  await assert.rejects(run("build"), /gallery\.external\[0\]\.tags must be a string or an array of strings/);
+});
+
+test("gallery decodes HTML entities in meta description fallback and scopes skip link when nested", async t => {
+  const { run, write, read, site } = consumer(t);
+  write(WORKSPACE, JSON.stringify({ release: "v1.2.3", gallery: { page: "gallery" } }));
+  write("a/Cracktro.md", "---\ntitle: Root Deck\npage: /\n---\n");
+  await run("scaffold");
+  const index = read("a/public/index.html")
+    .replace(/"description"\s*:\s*"[^"]*",?\s*/g, "")
+    .replace(/<meta name="description"[^>]*>/g, "")
+    .replace("</head>", '<meta name="description" content="Fast &amp; &quot;clean&quot; deck&#39;s summary"></head>');
+  write("a/public/index.html", index);
+  await run("build");
+  const html = site("gallery/index.html");
+  assert.match(html, /<p>Fast &amp; &quot;clean&quot; deck's summary<\/p>/);
+  assert.doesNotMatch(html, /&amp;amp;|&amp;quot;|&amp;#39;/);
+  assert.match(html, /<base href="\.\.\/">/);
+  assert.match(html, /<a class="gallery-skip" href="\.\/gallery\/#presentations">/);
+});
+
+test("gallery script round-trips tags containing commas and keeps skip link synced with filters", async t => {
+  const { run, write, site } = consumer(t);
+  write("a/Cracktro.md", "---\ntitle: Local Split\ndescription: Separate tags\ntags: AI, ML\n---\n");
+  write(WORKSPACE, JSON.stringify({
+    release: "v1.2.3",
+    gallery: {
+      page: "talks/gallery",
+      external: [{
+        title: "Factory Mindset",
+        url: "https://example.com/factory/",
+        description: "Single tag with comma",
+        tags: ["AI, ML"],
+      }],
+    },
+  }));
+  await run("build");
+  const html = site("talks/gallery/index.html");
+  assert.match(html, /<base href="\.\.\/\.\.\/">/);
+  assert.match(html, /<a class="gallery-skip" href="\.\/talks\/gallery\/#presentations">/);
+  const script = html.match(/<script type="module">\n([\s\S]*?)\n<\/script>/)?.[1];
+  assert.ok(script);
+
+  const makeEl = (attrs = {}) => {
+    const listeners = new Map();
+    const map = new Map(Object.entries(attrs));
+    return {
+      hidden: false,
+      value: "",
+      textContent: "",
+      dataset: {},
+      classList: { add() {} },
+      setAttribute(name, value) { map.set(name, String(value)); },
+      getAttribute(name) { return map.get(name) ?? null; },
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      dispatch(type, event = {}) {
+        for (const fn of listeners.get(type) || []) fn(event);
+      },
+      focus() {},
+    };
+  };
+
+  const runGallery = urlString => {
+    const current = new URL(urlString, "https://example.org");
+    const location = {
+      get pathname() { return current.pathname; },
+      get search() { return current.search; },
+      get hash() { return current.hash; },
+    };
+    const history = {
+      replaceState(_state, _title, next) {
+        const resolved = new URL(next, current);
+        current.pathname = resolved.pathname;
+        current.search = resolved.search;
+        current.hash = resolved.hash;
+      },
+    };
+    const skipHref = html.match(/<a class="gallery-skip" href="([^"]+)">/)?.[1];
+    const backdropStyles = new Map();
+    const backdrop = { ...makeEl(), style: { setProperty(k, v) { backdropStyles.set(k, String(v)); } } };
+    const skipLink = makeEl({ href: skipHref });
+    const controls = makeEl();
+    const search = makeEl();
+    const clearSearch = makeEl();
+    const status = makeEl();
+    const empty = makeEl();
+    const allButton = makeEl();
+    const statusReset = makeEl();
+    const filterButtons = [...html.matchAll(/class="gallery-filter" data-tag="([^"]+)"/g)].map(([, tag]) => {
+      const btn = makeEl({ "aria-pressed": "false" });
+      btn.dataset.tag = tag;
+      return btn;
+    });
+    const cardButtons = [];
+    const articles = [...html.matchAll(/<article>([\s\S]*?)<\/article>/g)].map(([, body]) => {
+      const el = makeEl();
+      const title = body.match(/<h2>([\s\S]*?)<\/h2>/)?.[1] || "";
+      const desc = body.match(/<p>([\s\S]*?)<\/p>/)?.[1] || "";
+      const btns = [...body.matchAll(/class="gallery-tag" data-tag="([^"]+)"/g)].map(([, tag]) => {
+        const btn = makeEl({ "aria-pressed": "false" });
+        btn.dataset.tag = tag;
+        cardButtons.push(btn);
+        return btn;
+      });
+      el.title = title;
+      el.querySelector = sel => sel === "h2" ? { textContent: title } : sel === "p" ? { textContent: desc } : null;
+      el.querySelectorAll = sel => sel === ".gallery-tag[data-tag]" ? btns : [];
+      return el;
+    });
+    const documentElement = { ...makeEl(), scrollHeight: 2000 };
+    const document = {
+      documentElement,
+      activeElement: null,
+      addEventListener() {},
+      querySelector(sel) {
+        return {
+          ".gallery-backdrop": backdrop,
+          ".gallery-skip": skipLink,
+          ".gallery-controls": controls,
+          "#gallery-search": search,
+          ".gallery-search-clear": clearSearch,
+          ".gallery-status": status,
+          ".gallery-empty": empty,
+          "[data-filter-all]": allButton,
+          ".gallery-status-row .gallery-reset": statusReset,
+        }[sel] ?? null;
+      },
+      querySelectorAll(sel) {
+        return {
+          ".gallery-reset": [statusReset],
+          ".gallery-filter[data-tag]": filterButtons,
+          ".gallery-tag[data-tag]": cardButtons,
+          "section[aria-label='Presentations'] > article": articles,
+          ".gallery-media-cover img": [],
+        }[sel] ?? [];
+      },
+    };
+    const windowListeners = new Map();
+    const window = {
+      innerHeight: 1000,
+      scrollY: 0,
+      matchMedia: () => ({ matches: false }),
+      addEventListener(type, fn) {
+        if (!windowListeners.has(type)) windowListeners.set(type, []);
+        windowListeners.get(type).push(fn);
+      },
+      dispatch(type) {
+        for (const fn of windowListeners.get(type) || []) fn();
+      },
+    };
+    const requestAnimationFrame = fn => { fn(); return 0; };
+    runInNewContext(script, { document, window, location, history, URLSearchParams, requestAnimationFrame });
+    return {
+      current,
+      backdropStyles,
+      window,
+      skipLink,
+      search,
+      statusReset,
+      filterButtons: new Map(filterButtons.map(b => [b.dataset.tag, b])),
+      visibleTitles: () => articles.filter(a => !a.hidden).map(a => a.title),
+    };
+  };
+
+  // Exact known tag containing a comma round-trips without splitting into separate "ai" and "ml" tags.
+  const first = runGallery("/talks/gallery/");
+  assert.equal(first.skipLink.getAttribute("href"), "/talks/gallery/#presentations");
+  first.filterButtons.get("ai, ml").dispatch("click");
+  assert.equal(first.current.pathname + first.current.search, "/talks/gallery/?tag=ai%2C+ml");
+  assert.equal(first.skipLink.getAttribute("href"), "/talks/gallery/?tag=ai%2C+ml#presentations");
+  assert.deepEqual(first.visibleTitles(), ["Factory Mindset"]);
+
+  const reloaded = runGallery(first.current.pathname + first.current.search);
+  assert.equal(reloaded.filterButtons.get("ai, ml").getAttribute("aria-pressed"), "true");
+  assert.equal(reloaded.filterButtons.get("ai").getAttribute("aria-pressed"), "false");
+  assert.equal(reloaded.filterButtons.get("ml").getAttribute("aria-pressed"), "false");
+  assert.deepEqual(reloaded.visibleTitles(), ["Factory Mindset"]);
+  assert.equal(reloaded.skipLink.getAttribute("href"), "/talks/gallery/?tag=ai%2C+ml#presentations");
+
+  // Comma-separated query values that are not an exact known tag still split into individual known tags.
+  const split = runGallery("/talks/gallery/?tag=ai,ml");
+  assert.equal(split.filterButtons.get("ai").getAttribute("aria-pressed"), "true");
+  assert.equal(split.filterButtons.get("ml").getAttribute("aria-pressed"), "true");
+  assert.equal(split.filterButtons.get("ai, ml").getAttribute("aria-pressed"), "false");
+  assert.deepEqual(split.visibleTitles(), ["Local Split"]);
+
+  // Skip link preserves initial query params and updates after search, tag toggle, and reset.
+  const filtered = runGallery("/talks/gallery/?q=factory&tag=ai%2C+ml");
+  assert.equal(filtered.skipLink.getAttribute("href"), "/talks/gallery/?q=factory&tag=ai%2C+ml#presentations");
+  filtered.search.value = "mindset";
+  filtered.search.dispatch("input");
+  assert.equal(filtered.skipLink.getAttribute("href"), "/talks/gallery/?q=mindset&tag=ai%2C+ml#presentations");
+  filtered.filterButtons.get("ai, ml").dispatch("click");
+  assert.equal(filtered.skipLink.getAttribute("href"), "/talks/gallery/?q=mindset#presentations");
+  filtered.statusReset.dispatch("click");
+  assert.equal(filtered.skipLink.getAttribute("href"), "/talks/gallery/#presentations");
+
+  // Backdrop scroll progress updates continuously as the user scrolls down.
+  assert.equal(filtered.backdropStyles.get("--scroll"), "0.0000");
+  filtered.window.scrollY = 500;
+  filtered.window.dispatch("scroll");
+  assert.equal(filtered.backdropStyles.get("--scroll"), "0.5000");
+  filtered.window.scrollY = 1200;
+  filtered.window.dispatch("scroll");
+  assert.equal(filtered.backdropStyles.get("--scroll"), "1.0000");
 });
 
