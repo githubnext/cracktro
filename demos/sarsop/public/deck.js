@@ -47,7 +47,8 @@
   };
 
   deck.create({
-    width: 1920, height: 1080, scheme: "light", skin: "academic", skins: deck.skins,
+    width: 1920, height: 1080, scheme: "light", skin: "academic",
+    skins: { ...deck.skins, academic: { ...deck.skins.academic, sound: { ui: 0 } } },
     css, frameAnimations: true, autoStep: false,
     themes: { belief: theme, search: theme, bench: theme, finale: theme },
     tokens: { "--ui-accent": "#174998" },
