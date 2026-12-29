@@ -1,4 +1,4 @@
-### Pi is a harness around the model {#how-pi-works}
+### Pi: The edit that didn't happen {#how-pi-works}
 
 #### Summary
 
