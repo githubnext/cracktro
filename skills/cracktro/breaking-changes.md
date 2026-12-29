@@ -12,6 +12,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.16.0
+
 - In [spatial layout](mechanics-spatial.md#direct-the-camera), Left/Right and
   horizontal swipes now zoom out and select one visible slide. Update key
   bindings and walkthroughs to use Shift+Left/Right for whole spreads,
