@@ -143,3 +143,88 @@ test("story reuses describe() for summaries and keeps scenes out of slide spread
     globalThis.window = previous;
   }
 });
+
+test("scientific helpers: directed links, barycentric simplex, polygons, statistical scales, tidy tree, facets, callouts and topology attributes", () => {
+  const simplex = d3.barycentric().extent([[0, 0], [200, 180]]);
+  const p = simplex([0.5, 0.3, 0.2]);
+  const inv = simplex.invert(p);
+  assert.ok(Math.abs(inv[0] - 0.5) < 1e-9 && Math.abs(inv[1] - 0.3) < 1e-9 && Math.abs(inv[2] - 0.2) < 1e-9);
+  assert.equal(simplex.ticks(4).length, 9);
+  assert.match(simplex.outline(), /^M.*Z$/);
+
+  const sq = [[0, 0], [0, 10], [10, 10], [10, 0]];
+  assert.equal(Math.abs(d3.polygonArea(sq)), 100);
+  assert.deepEqual(d3.polygonCentroid(sq), [5, 5]);
+  assert.equal(d3.polygonLength(sq), 40);
+  assert.equal(d3.polygonContains(sq, [5, 5]), true);
+  assert.equal(d3.polygonContains(sq, [15, 5]), false);
+  const hull = d3.polygonHull([[0, 0], [5, 5], [10, 0], [10, 10], [0, 10], [3, 4]]);
+  assert.equal(hull.length, 4);
+
+  const sym = d3.scaleSymlog().constant(2).domain([-100, 100]).range([0, 200]);
+  assert.equal(sym(0), 100);
+  assert.ok(Math.abs(sym.invert(sym(24)) - 24) < 1e-9);
+  const div = d3.scaleDiverging([-1, 0, 2], d3.interpolateNumber(0, 1));
+  assert.equal(div(0), 0.5);
+  assert.equal(div(2), 1);
+  const quant = d3.scaleQuantile().domain([1, 2, 3, 4, 10, 20, 30, 40]).range(["q1", "q2", "q3", "q4"]);
+  assert.equal(quant(1), "q1");
+  assert.equal(quant(40), "q4");
+  assert.equal(quant.quantiles().length, 3);
+  assert.equal(d3.schemeOkabeIto.length, 8);
+
+  const bern = d3.randomBernoulli.source(d3.randomLcg(42))(0.7);
+  const draws = Array.from({ length: 100 }, bern);
+  assert.ok(draws.every(v => v === 0 || v === 1) && d3.sum(draws) > 50);
+  const exp = d3.randomExponential.source(d3.randomLcg(42))(2);
+  assert.ok(exp() > 0);
+
+  // Asymmetric cousin subtrees stay non-overlapping without emitting a warning in strict mode.
+  const treeRoot = d3.hierarchy({
+    id: "r", children: [
+      { id: "a", children: [{ id: "a1" }, { id: "a2" }, { id: "a3" }] },
+      { id: "b", children: [{ id: "b1", children: [{ id: "b1x" }, { id: "b1y" }] }] },
+    ],
+  });
+  const compiled = C.compile({
+    strict: true,
+    summary: "scientific chart",
+    states: [
+      { parentOfN2: "n1", weight: 4 },
+      { parentOfN2: "n0", weight: 10 },
+    ],
+    draw(root, state) {
+      root.selectAll("*").remove();
+      d3.tree().size([300, 160])(treeRoot);
+      const depth1 = treeRoot.descendants().filter(n => n.depth === 1);
+      assert.ok(depth1[0].x < depth1[1].x);
+      const cells = d3.facetGrid(["one", "two"], { width: 320, height: 120, columns: 2, gap: 20 });
+      assert.equal(cells.length, 2);
+      const nodes = { n0: [20, 40], n1: [120, 20], n2: [220, 60] };
+      const arrow = d3.linkDirected().sourceRadius(8).targetRadius(8).width(d => d.w);
+      root.append("g").attr("class", "edges").selectAll("path")
+        .data([{ id: "n2", source: nodes[state.parentOfN2], target: nodes.n2, parent: state.parentOfN2, w: state.weight }], d => d.id)
+        .join("path")
+        .attr("d", arrow)
+        .attr("fill", "#0072b2")
+        .attr("data-topology", d => d.parent)
+        .attr("data-viz-group", "search-tree");
+      root.append("circle").attr("cx", state.weight * 10).attr("cy", 80).attr("r", 5)
+        .attr("data-via", "100,20");
+      root.append("g").attr("class", "note").call(d3.callout, { x: 220, y: 60, dx: 24, dy: -18, label: "Rewired", detail: state.parentOfN2 });
+    },
+  });
+  assert.deepEqual(compiled.warnings, []);
+  const e0 = find(compiled.scenes[0], "g.edges/path[n2]");
+  const e1 = find(compiled.scenes[1], "g.edges/path[n2]");
+  assert.equal(e0.kind, "polygon");
+  assert.equal(e0.points.length, 7);
+  assert.equal(e0.points.length, e1.points.length, "weighted directed arrows keep constant vertex count");
+  assert.equal(e0.topology, "n1");
+  assert.equal(e1.topology, "n0");
+  assert.equal(e0.group, "search-tree");
+  const mid = V.interpolate(compiled.scenes[0], compiled.scenes[1], 0.25);
+  assert.ok(find(mid, "g.edges/path[n2]").opacity < 1, "topology change fades parent replacement instead of sweeping across obstacles");
+  assert.deepEqual(find(compiled.scenes[1], "circle").via, [[100, 20]]);
+  assert.equal(find(compiled.scenes[1], "g.note/text.callout-detail").text, "n0");
+});
