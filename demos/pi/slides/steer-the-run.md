@@ -2,7 +2,7 @@
 
 #### Summary
 
-Pi reports a read of labels.yml both as a tool execution and as a result for the model. In gh-aw’s Unified Agent Session (UAS), the same toolCallId within one agent and conversation ties those observations to one call. Change the read to an error and the completion changes, not the count. The unified agentic session is an audit record, not resumable Pi history. The read can’t prove a reply reached GitHub.
+Pi reports a read of labels.yml both as a tool execution and as a result for the model. In gh-aw’s Unified Agent Session (UAS), the same toolCallId within one agent and conversation ties those observations to one call. A hypothetical error changes the outcome, not the count, and supplies no labels. The proposed reply uses the original successful read, not a retry: both labels say “Submit”. The unified agentic session is an audit record, not resumable Pi history. The read can’t prove a reply reached GitHub.
 
 #### Keywords
 
@@ -13,21 +13,24 @@ headless Pi, gh-aw, Unified Agent Session, UAS, toolCallId, toolResult, isError,
 - Pi finished reading the labels. Now I see a toolResult. Did it read the file twice?
 - Check the call ID. Within this agent and conversation, r1 identifies the same read. The result goes back to the model.
 - What does gh-aw keep in the Unified Agent Session, or UAS?
-- One start and one completion. Try making the read fail. Pi sets isError to true, so the completion says success is false.
+- One start and one completion. What if the read fails? Pi sets isError to true, so the completion says success is false. Pi gets no labels.
+- Then how can we propose a reply about both labels?
+- That error was a what-if. Go back to the original successful read, not a retry. Both labels say “Submit”.
 - Could I use that record to pick up where Pi left off?
 - No. It’s an audit trail, not Pi’s conversation history. And to check whether the reply went out, look for the comment handler’s result.
 
 #### Steps
 
-- Include the toolResult message. All three observations carry r1, so gh-aw keeps one completion.
-- Simulate a failed read. Pi’s isError becomes true and UAS data.success becomes false. Back restores the successful read.
+- What if Pi also sends toolResult with the same toolCallId? Does the UAS count another read?
+- What if the read fails? Could Pi still tell whether both labels say “Submit”?
 
 #### Reading
 
 [
   {"type":"text","text":"How many times did Pi read labels.yml? This illustrative trace selects records from one agent and conversation. No agent runs. Pi’s JSON mode writes events one per line. The agent artifact keeps pi-streaming.jsonl as native evidence and agent-session.jsonl as gh-aw’s normalized Unified Agent Session (UAS) events."},
   {"type":"table","caption":"Match the read by toolCallId within this agent and conversation","columns":["Pi observation","toolCallId","UAS interpretation"],"rows":[["tool_execution_start","r1","tool.execution_start: args becomes data.input, including the path labels.yml."],["tool_execution_end","r1","tool.execution_complete: result becomes data.output. Both labels say Submit in the successful example."],["Message with role toolResult","r1","The same result goes back to the model. No second completion or second read."]]},
-  {"type":"text","text":"Include toolResult to go from two selected records to three. The count stays at one read call. Simulate read error to change isError from false to true: data.success changes from true to false. The example assumes ordered records and no other error signals. Back reverses the steps."},
+  {"type":"text","text":"Include toolResult to go from two selected records to three. The count stays at one read call. What if the read fails? Select “Simulate read error” to change isError from false to true and UAS data.success from true to false. That hypothetical failure supplies no labels. The example assumes ordered records and no other error signals. Back reverses the steps."},
+  {"type":"text","text":"For the proposed reply, return to the original successful read, not a retry. Both login and signup say “Submit”, so the value alone cannot identify the login field."},
   {"type":"text","text":"The conclusion job combines agent events with other workflow evidence, including safe outputs. Find the unified agentic session in usage/aw_session.jsonl or, where supported, the separate uas.jsonl artifact. Use gh aw audit to inspect the run. This isn’t a checkpoint for resuming Pi. A read or a safe_output.request does not prove a post: check the comment handler’s safe_output.execution status and staged flag."}
 ]
 
