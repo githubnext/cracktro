@@ -74,7 +74,8 @@ repositories. Describe activity; don't score performance.
      concentration → zero-based sorted bars or one stacked bar, top category
      accented (broaden labels if one category could identify someone).
      Otherwise [pick by task](data-stories.md#2-encode-for-the-task).
-     Annotate the key change on the chart and repeat the title's numbers there.
+     Annotate the key change on the chart (or the counts, if there's no clear
+     shift) and repeat the title's numbers there.
    - **Zero to two callouts**, each a different angle: a supporting contrast,
      or a concentration (share of one series in its top repos or kinds of
      work). Omit them when no other eligible finding exists; never pad with
