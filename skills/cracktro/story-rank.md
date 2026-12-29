@@ -127,7 +127,9 @@ Before scores: `rank.mjs liveness --url "$preview" --slides "$slides"` or curren
 Pass a slide-list Markdown file to `--slides`, not the consumer directory.
 Live liveness checks all four [step hooks](mechanics-steps.md#stepper) after
 extraction builds the selected slides, so lazy preview routes are checked too.
-Invalid hooks block the result. Offline extracts cannot validate runtime hooks.
+Invalid hooks block the result. The MCP runner waits for the restored slide to
+settle before its final upload closes the preview. Offline extracts cannot
+validate runtime hooks.
 
 Band ≥3 non-frozen content slides → require simulation. Check [`inertBands`](metaphors.md#band-liveness).
 Validated justified `still` exemptions → add `--metaphors .cracktro-work/metaphors.json` to `liveness` or `rank`.

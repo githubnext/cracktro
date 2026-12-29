@@ -46,9 +46,15 @@ import { stepHookIssue } from "../verify/step-hooks.js";
       const issue = stepHookIssue(ids);
       if (issue) throw new Error(issue);
     }
+    // capture() restores the active slide and can restart its workers. The last
+    // POST tears down the preview, so let that restoration finish first.
+    const settle = () => window.CracktroDeck.deck().whenSettled({ timeout });
+    if (params.has("extractOnly")) await settle();
     await send("records.json", records);
     if (!params.has("extractOnly")) {
-      await send("capture-result.json", await window.CracktroRank.capture(ids, { post }));
+      const result = await window.CracktroRank.capture(ids, { post });
+      await settle();
+      await send("capture-result.json", result);
     }
   }
 

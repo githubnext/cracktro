@@ -45,10 +45,18 @@ test("browser runner posts the reviewed extractor and capture results with the C
     matchMedia: () => ({ matches: true }),
     CracktroRankErrors: [],
     navigator: { userAgentData: { getHighEntropyValues: async () => ({ fullVersionList: [{ brand: "Chromium", version: "150.0.1.2" }] }) } },
-    CracktroDeck: { deck: () => ({}) },
+    CracktroDeck: { deck: () => ({
+      async whenSettled() {
+        await Promise.resolve();
+        requests.push({ url: "settled" });
+      },
+    }) },
     CracktroRank: {
       extract: async ({ only }) => only.map(id => ({ id })),
-      capture: async ids => ({ saved: ids, indeterminate: [] }),
+      capture: async ids => {
+        requests.push({ url: "captured" });
+        return { saved: ids, indeterminate: [] };
+      },
     },
   };
   globalThis.fetch = async (url, options) => {
@@ -59,7 +67,7 @@ test("browser runner posts the reviewed extractor and capture results with the C
   try {
     await import("./mcp-rank-runner.js?ids=%5B%22s%22%5D&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&timeout=1000");
     await completed;
-    assert.deepEqual(requests.map(request => request.url.split("/").pop()), ["records.json", "capture-result.json"]);
+    assert.deepEqual(requests.map(request => request.url.split("/").pop()), ["records.json", "captured", "settled", "capture-result.json"]);
     assert.deepEqual(requests[0].body, [{ id: "s" }]);
     assert.equal(requests[0].version, "150.0.1.2");
     globalThis.window.CracktroRankErrors.push("startup failure");
