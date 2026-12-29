@@ -1,5 +1,5 @@
 ---
-title: "Headless Pi in GitHub Actions"
+title: "Headless Pi in GitHub Agentic Workflows"
 description: "Trace a GitHub issue through gh-aw, Pi's headless tool loop and a checked comment proposal."
 category: "How it works"
 tags: Pi, headless, GitHub Actions, gh-aw, agent loop, MCP, safe outputs, SDK, RPC
@@ -10,7 +10,7 @@ thumbnailGeneration: off
 visualization: editorial
 ---
 
-# Headless Pi in GitHub Actions
+# Headless Pi in GitHub Agentic Workflows
 
 ## Audience
 

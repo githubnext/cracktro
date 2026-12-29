@@ -15,5 +15,22 @@
     "id": "pi-source",
     "title": "Pi",
     "type": "software"
+  },
+  {
+    "URL": "https://github.com/github/gh-aw/tree/1fddaf7d74d08f31f881b3ab8f2d012cc15badf8",
+    "accessed": {
+      "date-parts": [
+        [
+          2026,
+          12,
+          29
+        ]
+      ]
+    },
+    "archive": "GitHub",
+    "archive_location": "1fddaf7d74d08f31f881b3ab8f2d012cc15badf8",
+    "id": "gh-aw-source",
+    "title": "GitHub Agentic Workflows (gh-aw)",
+    "type": "software"
   }
 ]

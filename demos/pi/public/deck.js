@@ -1,6 +1,6 @@
 // Shared visual vocabulary for the Pi product explainer; slide content lives in deck/<id>.js.
 (() => {
-  const TITLE = "Pi: The edit that didn't happen";
+  const TITLE = "Headless Pi in GitHub Agentic Workflows";
   // Talk-specific adaptations of pinned TUI colors, not Pi brand swatches.
   const paper = "#F8F6F1";
   const card = "#FFFFFF";
