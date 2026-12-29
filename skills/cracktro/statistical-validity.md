@@ -32,7 +32,7 @@ Test assumptions against observations, not fixtures.
 
 Every variant: [authorized bounded read-only access](adx/query-intent.md#before-execution).
 ADX in public repos: demo only. [CAO](cao-mining.md): named queries only.
-Honor [GitHub caps](github-usage-mining.md), licenses and suppression rules.
+Honor [GitHub caps](github-usage-collect.md), licenses and suppression rules.
 No hidden-cell reconstruction by differencing. No sensitive rows, small groups
 or identifiers in reports or controls.
 

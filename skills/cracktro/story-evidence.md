@@ -15,7 +15,8 @@ Record every measurement query in `refresh/<slug>.md` (`data-refresh.md`); drop 
 | Papers, datasets, software and other public sources | [Bibliography](bibliography.md): check primary sources and hand off stable ids, roles, locators and supported claims, not just links |
 | gh-aw executions (follow first; GitHub API output counts alone are insufficient; reuse its evidence without replaying graders) | [execution-data playbook](gh-aw-data.md): CLI prerequisites, bounded logs/audit queries, delivery vs adoption, outcomes, episodes, graders, value contracts |
 | Plain Actions (skip the gh-aw playbook) | [GitHub Actions guide](github-actions.md) §3 read-only run/job/release/deploy queries. `skipped`, `cancelled`, `action_required`, `startup_failure` are not failures; report them apart |
-| Issue and PR lifecycle (merge time, first human review, closure, backlog) | [GitHub mining guide](github-usage-mining.md) cohorts and calculations |
+| Issue and PR lifecycle (merge time, first human review, closure, backlog) | [Issue and PR lifecycle](github-usage-lifecycle.md) cohorts and calculations |
+| One contributor's activity across repos (PRs and issues opened, reviews submitted) | [Visual retrospective](github-usage-retrospective.md): gate private sources before collection; build visuals from cleared aggregates |
 | Team shape, hotspots, dependencies, posture, adoption, bot/agent share | [repo analysis](repo-analysis.md) §3, validity §4. Repository-wide signals are context, not workflow impact without attribution |
 
 ## Select, then collect

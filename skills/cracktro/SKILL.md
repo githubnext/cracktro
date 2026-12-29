@@ -1,6 +1,6 @@
 ---
 name: cracktro
-description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. For KQL or SQL analysis, record the measurement contract before opening candidate queries. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
+description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. For KQL or SQL analysis, record the measurement contract before opening candidate queries. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, mine GitHub and Central Agentic Ops (CAO) metrics, or review contributor activity across repositories. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
 license: MIT
 metadata:
     keywords: Cracktro, talk deck, workspaces, authoring, creative direction, GitHub Pages, spatial layout, verification, Story Rank, final handoff
@@ -96,6 +96,10 @@ Regenerate exports from the reviewed revision after fixes.
   Build never renders it.
 - **Analysis only** ([CAO](cao-mining.md), [GitHub issues and PRs](github-usage-mining.md),
   Work IQ): findings only. Skip deck setup.
+- **Contributor activity, year in review, or activity infographic**: use the
+  [multi-repo visual retrospective](github-usage-retrospective.md).
+  Public Pages repos or sites default to anonymized public-data aggregates.
+  Skip deck setup unless making a deck.
 - **Analytical queries**: check source access first. Trace lineage and test final compositions with fixtures,
   mutations and metamorphic relations where supported. Never mutate production;
   test databases require a local-only deployment. CAO: named queries only.
@@ -298,7 +302,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | [cracktrocad.md](cracktrocad.md) | CracktroCAD: parametric mechanical parts, housings, blueprints, dimensions, sketch annotations, shader finishes, exploded assemblies. |
 | [voxels.md](voxels.md) | CracktroVoxels: layers, sections, propagation in bounded GPU volumes. |
 | `kinetic.md` · `treemap.md` | Animated code · weighted trees. |
-| `github-usage-mining.md` | Issue/PR metrics. Analysis-only reports skip deck layout and authoring. |
+| [GitHub usage mining](github-usage-mining.md) | [Metadata collection](github-usage-collect.md) · [issue/PR lifecycle](github-usage-lifecycle.md) · [multi-repo contributor activity](github-usage-retrospective.md). Skip deck setup unless a deck is requested. |
 | `cao-mining.md` | CAO campaigns, failures, AI Credits. Analysis-only reports skip deck layout and authoring. |
 | `github-actions.md` | GitHub Actions CI/CD decks. |
 | `gh-aw-data.md` · `gh-aw-experiments.md` | gh-aw run/cost data · experiments in flight. |
