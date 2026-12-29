@@ -27,3 +27,13 @@ session history, steering, process permissions
   locator: lines 88-96
   note: README.md in the pinned source snapshot.
   display: footer
+
+#### Rank
+
+total: 57.6
+scores: thesis 1, arc 3, focus 2, encoding 1, evidence 2, voice 3, memorability 0
+fingerprint: 4433e2469eb6
+rubric: 3
+ranked: 2026-12-29
+why: The topic heading and interchangeable agenda cards obscure steering versus isolation. The active-branch claim lacks a locator.
+fix: Boundary diagram: draw the branching run inside a fixed host perimeter. Title: Steering changes the conversation, not Pi's permissions.

@@ -76,3 +76,13 @@ extensions, lifecycle hooks, custom tools, skills, packages, providers, MCP, SDK
 
 verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
 docs: references/pi.json
+
+#### Rank
+
+total: 68.2
+scores: thesis 2, arc 3, focus 2, encoding 1, evidence 3, voice 3, memorability 0
+fingerprint: e6b669a42cae
+rubric: 3
+ranked: 2026-12-29
+why: Choosing the seam sets up the sequence. Five interchangeable agenda cards omit execution location and isolation ownership; narration supplies both.
+fix: Cutaway: draw hooks inside Pi's process with connections across its perimeter. Title: Extend Pi's run; keep isolation in the host.
