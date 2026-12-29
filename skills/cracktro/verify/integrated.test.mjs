@@ -380,6 +380,56 @@ test("required check failures are retained with exit codes while the runner gath
   assert.match(report.firstFailure.message, /host-ci/);
 });
 
+test("a single-slide merge must deliver its assigned activity before full-deck liveness", async t => {
+  for (const [required, evidence, expected, visualization] of [
+    ["animation", { animated: true }, "failed", { animation: ["none"] }],
+    ["animation", { animated: true, stepMotion: { changed: 1, moving: 0 } }, "failed"],
+    ["animation", { stepMotion: { changed: 1, moving: 1 } }, "complete"],
+    ["simulation", { animated: true, simulation: false }, "failed", { techniques: ["custom:live-simulation"] }],
+    ["simulation", { simulation: true }, "complete"],
+  ]) {
+    const f = await fixture(t);
+    const context = JSON.parse(await readFile(f.contextFile, "utf8"));
+    context.requiredActivity = { "slide-b": required };
+    await writeFile(f.contextFile, JSON.stringify(context));
+    if (visualization) f.slides[1].visualization = visualization;
+    delete f.deps.signals;
+    delete f.deps.liveness;
+    const capture = f.deps.captureEvidence;
+    f.deps.captureEvidence = async input => {
+      const result = await capture(input);
+      Object.assign(result.records[0], { words: { last: 5 }, marks: { list: 0 }, numbers: [] }, evidence);
+      return result;
+    };
+    const report = await runIntegratedVerification({ ...f.options, ids: ["slide-b"] }, f.deps);
+    assert.equal(report.status, expected, report.firstFailure?.message ?? required);
+    assert.deepEqual(report.activity, [{ id: "slide-b", required, status: expected === "failed" ? "failed" : "passed" }]);
+    assert.equal(report.liveness.status, "incomplete");
+    if (expected === "failed") assert.match(report.firstFailure.message, new RegExp(`slide-b.*${required}`));
+  }
+});
+
+test("invalid activity assignments block before capture; other slides wait for their own extraction", async t => {
+  const f = await fixture(t);
+  const context = JSON.parse(await readFile(f.contextFile, "utf8"));
+  f.slides.push({ id: "locked", frozen: true });
+  for (const requiredActivity of [null, [], { "slide-a": "motion" }, { renamed: "animation" }, { locked: "simulation" }]) {
+    await writeFile(f.contextFile, JSON.stringify({ ...context, requiredActivity }));
+    const report = await runIntegratedVerification(f.options, f.deps);
+    assert.equal(report.status, "blocked");
+    assert.match(report.firstFailure.message, /requiredActivity/);
+    assert.deepEqual(report.coverage.captured, []);
+  }
+  context.requiredActivity = { "slide-b": "simulation" };
+  await writeFile(f.contextFile, JSON.stringify(context));
+  const first = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(first.status, "complete");
+  assert.deepEqual(first.activity, []);
+  const extension = await runIntegratedVerification({ ...f.options, ids: ["slide-b"], extend: true }, f.deps);
+  assert.equal(extension.status, "failed");
+  assert.match(extension.firstFailure.message, /slide-b.*simulation/);
+});
+
 test("same-revision extension adds only uncovered slides and rejects changed settings", async t => {
   const f = await fixture(t);
   const first = await runIntegratedVerification(f.options, f.deps);
