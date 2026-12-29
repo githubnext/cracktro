@@ -80,6 +80,14 @@ function adopt(root, talks, config) {
   }
 }
 
+export function pagesMembers(talks) {
+  return talks.filter(({ id, layout }) => {
+    if (layout.pages === "off") return false;
+    if (layout.pages !== undefined && layout.pages !== "on") throw new Error(`${id}: pages must be on or off`);
+    return true;
+  });
+}
+
 export async function workspace(args, release = installedRelease(), { freshPreview = false } = {}) {
   const { values, positionals: [command, member, ...extra] } = parseArgs({
     args, allowPositionals: true, options: {
@@ -131,7 +139,8 @@ export async function workspace(args, release = installedRelease(), { freshPrevi
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, MEMBER), `# ${member.split("/").at(-1)}\n`, { flag: "wx" });
   }
-  const { shared, talks } = discover(root, config, migrate);
+  const { shared, talks: members } = discover(root, config, migrate);
+  const talks = command === "build" || command === "thumbnails" ? pagesMembers(members) : members;
   if (command === "init") {
     save();
     return { message: `Workspace initialized at ${root}` };

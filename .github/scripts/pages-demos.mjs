@@ -4,7 +4,7 @@ import { RANK_TARGET_SHARE } from "../../skills/cracktro/build/rank.js";
 import { isMain } from "../../skills/cracktro/is-main.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
 import { installedRelease } from "../../skills/cracktro/release.mjs";
-import { workspace } from "../../skills/cracktro/workspace.mjs";
+import { pagesMembers, workspace } from "../../skills/cracktro/workspace.mjs";
 import { assemble } from "../../skills/cracktro/workspace/build.mjs";
 import { discover } from "../../skills/cracktro/workspace/discover.mjs";
 
@@ -71,7 +71,8 @@ async function reviewPapers(talks) {
 export async function stagePages(site, sourceRoot) {
   const root = sourceRoot ? dirname(sourceRoot) : repository;
   const config = sourceRoot ? { roots: [basename(sourceRoot)] } : JSON.parse(await readFile(join(root, "cracktro.workspace.json"), "utf8"));
-  const { talks, shared } = discover(root, config);
+  const { talks: members, shared } = discover(root, config);
+  const talks = pagesMembers(members);
   await reviewPapers(talks);
   const result = await assemble({ root, talks, shared, config, release: installedRelease(), force: true });
   try {
@@ -82,6 +83,6 @@ export async function stagePages(site, sourceRoot) {
 }
 
 if (isMain(import.meta.url)) {
-  await reviewPapers((await workspace(["list"])).talks);
+  await reviewPapers(pagesMembers((await workspace(["list"])).talks));
   console.log((await workspace(["build", "--thumbnails"])).message);
 }

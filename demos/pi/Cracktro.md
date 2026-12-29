@@ -4,6 +4,7 @@ description: "Trace a GitHub issue through gh-aw, Pi's headless tool loop and a 
 category: "How it works"
 tags: Pi, headless, GitHub Actions, gh-aw, Unified Agent Session, UAS, MCP, safe outputs, SDK, RPC
 page: demos/pi
+pages: off
 audience: "Developers building headless agent harnesses and integrating Pi with GitHub Agentic Workflows."
 imageGeneration: off
 thumbnailGeneration: off

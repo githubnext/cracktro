@@ -74,6 +74,27 @@ test("consumer workspaces cannot publish using the engine checkout instead of a 
   await assert.rejects(invoke(null, "build", "--source"), /requires v1.2.3/);
 });
 
+test("pages: off removes a cached member from Pages but keeps its local preview", async t => {
+  const { path, write, run, site } = consumer(t);
+  write(WORKSPACE, JSON.stringify({ release: "v1.2.3" }));
+  write("draft/Cracktro.md", "# Draft");
+  await run("build");
+  assert.match(site("index.html"), /href="\.\/draft\/"/);
+  write("draft/Cracktro.md", "---\npages: off\n---\n# Draft");
+  await run("build");
+  assert.doesNotMatch(site("index.html"), /Draft/);
+  assert.ok(!existsSync(path(".cracktro-output/site/draft")));
+  await run("build", "--thumbnails");
+  await run("thumbnails", "--check");
+  const preview = await run("preview", "draft", "--port", "0");
+  try {
+    assert.equal(new URL(preview.url).pathname, "/draft/");
+    assert.match(await (await fetch(preview.url)).text(), /Draft/);
+  } finally {
+    await new Promise(resolve => preview.server.close(resolve));
+  }
+});
+
 test("@browser spatial thumbnails publish matching PNGs and survive incremental builds only when requested", async t => {
   const { preflightBrowser } = await import("./verify/preflight.mjs");
   const browser = await preflightBrowser();
