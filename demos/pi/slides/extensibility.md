@@ -74,8 +74,9 @@ extensions, lifecycle hooks, custom tools, skills, packages, providers, MCP, SDK
 
 #### Evidence
 
-verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
-docs: references/pi.json
+verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
+bibliography: 9b4fd6febf9b
+docs: demos/pi/references/pi.json
 
 #### Rank
 

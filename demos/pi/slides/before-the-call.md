@@ -77,5 +77,6 @@ devices: annotation, highlight, direct-labels
 
 #### Evidence
 
-verified: 1fddaf7d74d08f31f881b3ab8f2d012cc15badf8 2026-12-29
-docs: references/gh-aw.json
+verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
+bibliography: 8881796cee9b
+docs: demos/pi/references/gh-aw.json

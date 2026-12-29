@@ -140,6 +140,7 @@ devices: direct-labels, reference-line
 
 #### Evidence
 
-verified: d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb 2026-12-29
-docs: references/pi.json
-docs: references/gh-aw.json
+verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
+bibliography: f82f15395026
+docs: demos/pi/references/gh-aw.json
+docs: demos/pi/references/pi.json

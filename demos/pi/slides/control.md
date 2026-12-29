@@ -28,6 +28,12 @@ session history, steering, process permissions
   note: README.md in the pinned source snapshot.
   display: footer
 
+#### Evidence
+
+verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
+bibliography: 2c1c737aee81
+docs: demos/pi/references/pi.json
+
 #### Rank
 
 total: 57.6

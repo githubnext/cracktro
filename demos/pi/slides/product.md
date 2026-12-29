@@ -22,6 +22,12 @@ feedback loop, agent execution, ambiguous edit
   note: packages/agent/src/agent-loop.ts in the pinned source snapshot.
   display: footer
 
+#### Evidence
+
+verified: 3fe4971658c616aee3d0871aee8b1abb39a0646b 2026-12-29
+bibliography: 5b0e6be4ebd7
+docs: demos/pi/references/pi.json
+
 #### Rank
 
 total: 63.6
