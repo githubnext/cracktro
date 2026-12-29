@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Systems
+description: "Audit a quiet dashboard: the same average load can fill one queue and leave another empty."
+tags: systems, networking, performance
 slides: slides.md
 serve: ../..
 publish: references, slides

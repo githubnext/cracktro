@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Science
+description: Follow the carbon that never makes it into new bacterial cells in marine microbial communities.
+tags: science, oceanography, biology, climate
 slides: slides.md
 serve: ../..
 publish: references, refresh

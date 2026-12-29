@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Systems
+description: Follow a token through ONNX Runtime's WebGPU inference path, from prompt prefill to batched draft verification.
+tags: LLM, AI, WebGPU, systems, performance
 slides: slides.md
 serve: ../..
 publish: none

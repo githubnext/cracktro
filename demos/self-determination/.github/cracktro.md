@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Psychology
+description: Two people finish the same task for different reasons. Explore motivation and autonomy in Ryan and Deci's framework.
+tags: psychology, organizations, motivation
 slides: slides.md
 serve: ../..
 publish: references, slides, bibliography.bib

@@ -83,6 +83,57 @@ test("the gallery skin controls the turning grid and respects reduced motion wit
   assert.equal(new URL(page.url()).pathname, "/aurora/");
 });
 
+test("gallery search and clickable labels filter decks and sync URL state", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const root = join(import.meta.dirname, "../../skills/cracktro/workspace/fixtures/observatory");
+  const { server, url } = await workspace(["preview", "--source", "--root", root, "--port", "0"]);
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(url);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  const visibleCards = () => page.locator("section[aria-label='Presentations'] > article:not([hidden])");
+  assert.equal(await visibleCards().count(), 3);
+
+  // Filter via filter bar label pill
+  const filterBar = page.getByRole("group", { name: "Filter by label" });
+  await filterBar.getByRole("button", { name: "oxygen" }).click();
+  assert.equal(await visibleCards().count(), 1);
+  assert.match(await visibleCards().first().textContent(), /A curtain of light/);
+  assert.equal(new URL(page.url()).searchParams.get("tag"), "oxygen");
+
+  // Multi-label intersection with a label from another card yields empty state
+  await filterBar.getByRole("button", { name: "corona" }).click();
+  assert.equal(await visibleCards().count(), 0);
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  assert.equal(await visibleCards().count(), 3);
+
+  // Clicking a label directly on a deck card toggles that filter
+  await page.locator(".gallery-card-tags .gallery-tag[data-tag='orbit']").click();
+  assert.equal(await visibleCards().count(), 1);
+  assert.match(await visibleCards().first().textContent(), /Inside the shadow/);
+  assert.equal(await filterBar.getByRole("button", { name: "orbit" }).getAttribute("aria-pressed"), "true");
+  await filterBar.getByRole("button", { name: "All" }).click();
+  assert.equal(await visibleCards().count(), 3);
+
+  // Search bar filters by description/title/category and persists via URL
+  const search = page.getByRole("searchbox", { name: "Search presentations" });
+  await search.fill("galaxies");
+  assert.equal(await visibleCards().count(), 1);
+  assert.match(await visibleCards().first().textContent(), /Light from the past/);
+  assert.equal(new URL(page.url()).searchParams.get("q"), "galaxies");
+
+  await page.reload();
+  assert.equal(await visibleCards().count(), 1);
+  assert.equal(await search.inputValue(), "galaxies");
+  assert.deepEqual(errors, []);
+});
+
 test("the starter and published demos load a local card and favicon before the runtime arrives", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

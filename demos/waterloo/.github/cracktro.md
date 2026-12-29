@@ -1,5 +1,8 @@
 ---
 deck: .
+category: History
+description: "An interactive voxel story of 18 June 1815, told from where Napoleon stood: the mud, the hill and the clock."
+tags: history, voxels, 3D
 slides: slides.md
 serve: ../..
 publish: armies.js, assets, chapters.svg, field.js, images.js, images.json, locales, localization.json, references, refresh, scenes.js, score.js, stage.js

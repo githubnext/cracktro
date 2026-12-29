@@ -3,6 +3,8 @@ deck: demo
 starter: tutorial
 page: demo
 category: Start here
+description: Turn a repository into an interactive talk with the Cracktro agent skill.
+tags: tutorial, starter, Cracktro
 slides: demo/slides.md
 serve: .
 url: https://githubnext.github.io/cracktro/demo/

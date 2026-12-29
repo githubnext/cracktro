@@ -1,5 +1,8 @@
 ---
 deck: .
+category: Biology
+description: One gene, four ways to handle the same pill. Read the fine print behind CYP2D6 star-allele reports.
+tags: biology, genetics, pharmacology
 slides: slides.md
 serve: ../..
 publish: references, slides, bibliography.bib

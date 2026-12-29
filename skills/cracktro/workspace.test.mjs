@@ -162,6 +162,9 @@ test("incremental deployment reuses complete pages, honors overrides and removes
   const build = () => run("build", "--url", "https://org.github.io/project");
   assert.deepEqual((await build()).rebuilt, ["a", "b"]);
   assert.match(site("index.html"), /href="\.\/talks\/a\/"[\s\S]*&lt;A&gt;[\s\S]*<span>test/);
+  assert.match(site("index.html"), /id="gallery-search"/);
+  assert.match(site("index.html"), /data-filter-all[^>]*aria-pressed="true"/);
+  assert.match(site("index.html"), /class="gallery-filter"[^>]*data-tag="test"/);
   assert.doesNotMatch(site("index.html"), /Private listing/);
   assert.match(site("talks/a/index.html"), /https:\/\/org\.github\.io\/project\/talks\/a\//);
   assert.match(site("talks/a/index.html"), /\.\.\/\.\.\/runtime\/runtime.js[\s\S]*\.\.\/\.\.\/shared\/theme.css[\s\S]*shared\/kit.js[\s\S]*\.\/deck\.js/);
@@ -357,3 +360,99 @@ test("discovery rejects traversal, nested public output and symlinks", { skip: p
   symlinkSync(path("bad/Cracktro.md"), path("cracktro-shared"));
   await assert.rejects(run("build"), /symbolic links/);
 });
+
+test("gallery renders search, deduplicated labels/tags filters and overflow controls", async t => {
+  const { run, write, site } = consumer(t);
+  write(WORKSPACE, JSON.stringify({ release: "v1.2.3" }));
+  write("a/Cracktro.md", [
+    "---",
+    "title: Alpha",
+    "description: First deck",
+    "tags: AI, systems, ai, t1, t2, t3, t4, t5, t6, t7",
+    "labels: Systems, t8, t9, t10, t11",
+    "---",
+  ].join("\n"));
+  write("b/Cracktro.md", [
+    "---",
+    "title: Beta",
+    "description: Second deck",
+    "labels: ai, performance",
+    "---",
+  ].join("\n"));
+  await run("build");
+  const html = site("index.html");
+  assert.match(html, /id="gallery-search"/);
+  // Deduplicated case-insensitively across tags + labels; "AI" appears on both decks so it ranks first with count 2.
+  const filters = [...html.matchAll(/class="gallery-filter" data-tag="([^"]+)"([^>]*)>([\s\S]*?)<\/button>/g)];
+  assert.equal(filters[0][1], "ai");
+  assert.match(filters[0][3], /AI <small aria-hidden="true">2<\/small>/);
+  assert.equal(filters.filter(([ , key]) => key === "ai").length, 1);
+  assert.equal(filters.filter(([ , key]) => key === "systems").length, 1);
+  // More than 12 unique labels puts overflow pills behind a toggle button.
+  assert.ok(filters.length > 12);
+  assert.match(html, /data-more-tags aria-expanded="false">\+\d+ more<\/button>/);
+  // Card buttons match the deduplicated labels without nesting buttons inside links.
+  for (const [, inner] of html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)) {
+    assert.doesNotMatch(inner, /<button\b/);
+  }
+});
+
+test("gallery renders validated external presentations alongside local talks", async t => {
+  const { run, write, site } = consumer(t);
+  write("cracktro-shared/ext-cover.png", "png");
+  write("a/Cracktro.md", "---\ntitle: Local Deck\ndescription: Hosted here\ntags: AI, systems\n---\n");
+  write(WORKSPACE, JSON.stringify({
+    release: "v1.2.3",
+    gallery: {
+      title: "Mixed Gallery",
+      external: [
+        {
+          title: "The factory mindset",
+          url: "https://githubnext.github.io/the-factory-mindset/",
+          repo: "githubnext/the-factory-mindset",
+          category: "Keynote",
+          description: "Engineer processes that create trusted features.",
+          tags: ["AI", "agentic workflows"],
+        },
+        {
+          title: "GitHub Agentic Workflows",
+          url: "https://github.github.com/gh-aw/cracktro/",
+          repo: "github/gh-aw",
+          description: "Interactive talk about gh-aw.",
+          thumbnail: "ext-cover.png",
+          labels: "automation, AI",
+        },
+      ],
+    },
+  }));
+  await run("build");
+  const html = site("index.html");
+  assert.equal(html.match(/<article>/g).length, 3);
+  assert.match(html, /data-external="true" href="https:\/\/githubnext\.github\.io\/the-factory-mindset\/" target="_blank" rel="noopener noreferrer"/);
+  assert.match(html, /class="gallery-media gallery-media-cover"[\s\S]*githubnext\/the-factory-mindset/);
+  assert.match(html, /class="gallery-card-repo" href="https:\/\/github\.com\/githubnext\/the-factory-mindset"/);
+  assert.match(html, /src="\.\/shared\/ext-cover\.png"/);
+  assert.match(html, /class="gallery-filter" data-tag="ai"[^>]*>AI <small aria-hidden="true">3<\/small>/);
+  for (const [, inner] of html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)) {
+    assert.doesNotMatch(inner, /<button\b|<a\b/);
+  }
+
+  write(WORKSPACE, JSON.stringify({
+    release: "v1.2.3",
+    gallery: { external: [{ title: "Bad URL", url: "javascript:alert(1)" }] },
+  }));
+  await assert.rejects(run("build"), /only http\(s\) URLs are allowed/);
+
+  write(WORKSPACE, JSON.stringify({
+    release: "v1.2.3",
+    gallery: { external: [{ title: "Missing thumb", url: "https://example.com/", thumbnail: "missing.png" }] },
+  }));
+  await assert.rejects(run("build"), /missing shared thumbnail/);
+
+  write(WORKSPACE, JSON.stringify({
+    release: "v1.2.3",
+    gallery: { external: [{ title: "Bad repo", url: "https://example.com/", repo: "javascript:alert(1)" }] },
+  }));
+  await assert.rejects(run("build"), /only http\(s\) URLs are allowed/);
+});
+

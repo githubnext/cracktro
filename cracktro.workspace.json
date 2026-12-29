@@ -8,6 +8,25 @@
   "gallery": {
     "title": "Cracktro gallery",
     "description": "Explore the starter and interactive presentations made with Cracktro.",
-    "github": "https://github.com/githubnext/cracktro"
+    "github": "https://github.com/githubnext/cracktro",
+    "external": [
+      {
+        "title": "The factory mindset",
+        "url": "https://githubnext.github.io/the-factory-mindset/",
+        "repo": "githubnext/the-factory-mindset",
+        "category": "Keynote",
+        "description": "Stop manually translating intent into code. Engineer processes that create trusted features.",
+        "tags": ["agentic workflows", "automation", "software engineering", "AI", "GitHub"]
+      },
+      {
+        "title": "GitHub Agentic Workflows",
+        "url": "https://github.github.com/gh-aw/cracktro/",
+        "repo": "github/gh-aw",
+        "category": "Talk",
+        "description": "An interactive talk about GitHub Agentic Workflows: authoring, safety, agentic processes, costs, and centralized campaigns.",
+        "thumbnail": "https://github.github.com/gh-aw/cracktro/og-image.png",
+        "tags": ["agentic workflows", "automation", "AI", "security", "GitHub"]
+      }
+    ]
   }
 }
