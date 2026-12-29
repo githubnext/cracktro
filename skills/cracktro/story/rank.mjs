@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, join, relative, resolve } from "node:path";
+import { parseDeckMetadata } from "../build/deck.js";
 import { checkImages } from "../build/images.js";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
@@ -347,12 +348,39 @@ export function fingerprint(record, code, assets = []) {
   return createHash("sha256").update(JSON.stringify(seen)).digest("hex").slice(0, 12);
 }
 
+// Runtime headers have no slide registration. Their visible agenda comes from the
+// band's literal configuration and the ordered headings of its member slides.
+function recordSource(deck, slides, blocks) {
+  let metadata;
+  return record => {
+    const { id, band } = record;
+    if (record.kind !== "header") return sourceOf(blocks, record.source, id);
+    metadata ??= parseDeckMetadata(deck);
+    const { bands, groups, links } = metadata;
+    const matches = Object.entries(bands).filter(([, spec]) => (Array.isArray(spec) ? spec[2] : spec?.id) === id);
+    if (matches.length !== 1 || matches[0][0] !== band || blocks.some(block => idOccurrences(block, id).length)) return null;
+    const spec = matches[0][1];
+    // The static parser represents dynamic expressions as symbols. Never hash
+    // a partial spec: JSON.stringify would silently drop those properties.
+    const literal = value => typeof value === "string" ||
+      (value && typeof value === "object" && Object.values(value).every(literal));
+    if (!literal(spec)) return null;
+    const agenda = [];
+    for (const [index, slide] of slides.entries()) {
+      if (groups[slide.id] !== band) continue;
+      if (!literal(links[slide.id])) return null;
+      agenda.push([index, slide.id, slide.heading, links[slide.id]]);
+    }
+    return JSON.stringify({ band, spec, agenda });
+  };
+}
+
 export function staleRecords(records, slides, deck, assets = []) {
   const byId = new Map(slides.map(slide => [slide.id, slide]));
-  const blocks = deckBlocks(deck);
+  const source = recordSource(deck, slides, deckBlocks(deck));
   return records.filter(record => {
     const slide = byId.get(record.id);
-    const code = sourceOf(blocks, record.source ?? null, record.id);
+    const code = source(record);
     if (!slide || !code || record.unresolved) return true;
     if (!!record.frozen !== !!slide.frozen) return true;
     const current = {
@@ -390,6 +418,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
   const errors = extractErrors(filteredExtract, livenessOnly ? undefined : slides);
   if (errors.length) throw new Error(errors.join("; "));
   const blocks = deckBlocks(deck);
+  const source = recordSource(deck, slides, blocks);
   const byId = new Map(slides.map(s => [s.id, s]));
   if (requested.length) {
     const known = new Set([...byId.keys(), ...extract.map(r => r.id)]);
@@ -439,8 +468,8 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
       final: r.final,
     };
     if (review) record.review = review;
-    const code = sourceOf(blocks, r.source, r.id);
-    if ((r.source && code === null) || ambiguousId(blocks, r.id)) record.unresolved = true;
+    const code = source(record);
+    if (code === null && (r.source || r.header || ambiguousId(blocks, r.id))) record.unresolved = true;
     if (record.images?.some(id => !assets.some(a => a.id === id && a.slides.includes(record.id)))) record.unresolved = true;
     record.fingerprint = fingerprint(record, code, assets);
     // a stored Rank judged before the still-switch cap applied is not current

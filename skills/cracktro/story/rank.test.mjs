@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, liveness, main, merge, overlap, rank, rankingURL, reviewIds, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
+import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, liveness, main, merge, overlap, rank, rankingURL, reviewIds, signals, sourceOf, staleRecords, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides, splitSlidesFile } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
 import { summarizeRanks } from "../build/rank.js";
@@ -420,6 +420,41 @@ test("compact slide edits invalidate only their fingerprint and duplicate IDs ne
   ], duplicate).records;
   assert.equal(ambiguous.unresolved, true);
   assert.equal(ambiguous.cached, false);
+});
+
+test("generated header ranks track the band spec and its agenda, not unrelated bands", () => {
+  const deck = `const BANDS = { cost: ["Budget", "How much?", "overview"],
+    time: { title: "Time", id: "clock", question: "When?" } };
+    CracktroDeck.create({ bands: BANDS });
+    CracktroDeck.slide({ id: "prices", group: "cost" });`;
+  const slides = [
+    { id: "overview", heading: "Budget", captions: [] },
+    { id: "prices", heading: "Prices", captions: [] },
+    { id: "clock", heading: "Time", captions: [] },
+  ];
+  const extract = [rec({ ...slides[0], header: true }), rec({ ...slides[2], header: true, group: "time" })];
+  const { records } = signals(extract, slides, deck);
+  assert.deepEqual(staleRecords(records, slides, deck), []);
+  assert.deepEqual(staleRecords(records, slides, deck.replace("How much?", "What changed?")), ["overview"]);
+  assert.deepEqual(staleRecords(records, slides, deck.replace("When?", "How long?")), ["clock"]);
+  assert.deepEqual(staleRecords(records, slides.map(s => s.id === "prices" ? { ...s, heading: "Rates" } : s), deck), ["overview"]);
+  slides[0].rank = { fingerprint: records[0].fingerprint, rubric: RUBRIC };
+  assert.equal(signals(extract, slides, deck).records[0].cached, true);
+});
+
+test("generated headers cannot cache ambiguous, dynamic or mismatched band specs", () => {
+  const header = rec({ id: "map", heading: "Map", header: true });
+  const slides = [{ id: header.id, heading: header.heading, captions: [] }];
+  for (const bands of [
+    'cost: ["Map", subtitle, "map"]',
+    'cost: ["Map", "", "map"], other: { title: "Other", id: "map" }',
+    'other: ["Map", "", "map"]',
+  ]) {
+    const deck = `CracktroDeck.create({ bands: { ${bands} } });`;
+    const { records } = signals([header], slides, deck);
+    assert.equal(records[0].unresolved, true);
+    assert.deepEqual(staleRecords(records, slides, deck), ["map"]);
+  }
 });
 
 test("flags skip the title slide whatever its id", () => {
