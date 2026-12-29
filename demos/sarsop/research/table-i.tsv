@@ -1,0 +1,15 @@
+Task	States	Actions	Observations	Solver	Solver seconds	Expected total reward	95% CI half-width
+Underwater Navigation	2653	6	103	SARSOP	72	722.59	1.30
+Underwater Navigation	2653	6	103	HSVI2	720	721.45	0.75
+Grasping	1253	6	96	SARSOP	8	320.00	0.16
+Grasping	1253	6	96	HSVI2	60	319.88	0.14
+Integrated Exploration	15517	8	1015	SARSOP	5400	1580000	30000
+Integrated Exploration	15517	8	1015	HSVI2	5400	1410000	20000
+Integrated Exploration	15517	8	1015	HSVI2	7200	1430000	20000
+Rock Sample (7,8)	12545	13	2	SARSOP	400	21.27	0.13
+Rock Sample (7,8)	12545	13	2	HSVI2	250	21.27	0.09
+Tag	870	5	30	SARSOP	6	-6.13	0.12
+Tag	870	5	30	HSVI2	6	-7.43	0.11
+Tag	870	5	30	HSVI2	7200	-6.40	0.10
+Homecare	5408	9	928	SARSOP	960	16.86	0.45
+Homecare	5408	9	928	HSVI2	2880	16.88	0.37

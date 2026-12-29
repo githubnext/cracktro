@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 248" role="img" aria-label="SARSOP belief branch sticker">
+  <circle cx="124" cy="124" r="116" fill="#f9f7f1" stroke="#c4c8c1" stroke-width="5"/>
+  <circle cx="124" cy="124" r="100" fill="#14283e"/>
+  <path d="M53 112h25c38 0 28-40 86-40h26M78 112c38 0 28 36 86 36h26" fill="none" stroke="#9fc5ff" stroke-width="10" stroke-linecap="round"/>
+  <path d="m138 135 24 29m0-31-24 31" fill="none" stroke="#ffbb7d" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="191" cy="72" r="12" fill="#fff2da"/>
+  <text x="124" y="194" text-anchor="middle" fill="#fff2da" font-family="system-ui,sans-serif" font-size="22" font-weight="700" letter-spacing="5">SARSOP</text>
+</svg>

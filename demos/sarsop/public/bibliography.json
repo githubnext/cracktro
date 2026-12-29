@@ -1,0 +1,82 @@
+{
+  "records": [
+    {
+      "DOI": "10.15607/rss.2008.iv.009",
+      "URL": "https://www.roboticsproceedings.org/rss04/p9.pdf",
+      "author": [
+        {
+          "family": "Kurniawati",
+          "given": "Hanna"
+        },
+        {
+          "family": "Hsu",
+          "given": "David"
+        },
+        {
+          "family": "Lee",
+          "given": "Wee Sun"
+        }
+      ],
+      "container-title": "Robotics: Science and Systems IV",
+      "id": "sarsop-2008",
+      "issued": {
+        "date-parts": [
+          [
+            2008
+          ]
+        ]
+      },
+      "title": "SARSOP: Efficient Point-Based POMDP Planning by Approximating Optimally Reachable Belief Spaces",
+      "type": "paper-conference"
+    },
+    {
+      "URL": "https://github.com/AdaCompNUS/sarsop/tree/d9141104392fd0a7b35327fdf7d40ef4b71a13ca",
+      "archive": "GitHub",
+      "archive_location": "d9141104392fd0a7b35327fdf7d40ef4b71a13ca",
+      "author": [
+        {
+          "literal": "National University of Singapore"
+        }
+      ],
+      "id": "appl-code",
+      "issued": {
+        "date-parts": [
+          [
+            2020
+          ]
+        ]
+      },
+      "title": "Approximate POMDP Planning (APPL) Toolkit",
+      "type": "software"
+    }
+  ],
+  "bands": {
+    "belief": [
+      "sarsop-2008"
+    ],
+    "search": [
+      "sarsop-2008"
+    ],
+    "bench": [
+      "sarsop-2008",
+      "appl-code"
+    ],
+    "finale": [
+      "sarsop-2008"
+    ]
+  },
+  "usages": {
+    "sarsop-2008": [
+      "open-water",
+      "map-beliefs",
+      "four-worlds",
+      "follow-the-gap",
+      "cut-the-branch",
+      "benchmark",
+      "choose-the-fork"
+    ],
+    "appl-code": [
+      "appl"
+    ]
+  }
+}

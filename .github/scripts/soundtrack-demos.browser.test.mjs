@@ -201,13 +201,13 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await page.waitForFunction(level => level() < -100, meter);
   });
 
-  function demo(name, id, listen, quietIds, path = `demos/${name}`) {
+  function demo(name, id, listen, quietIds, { path = `demos/${name}`, startsMuted = false } = {}) {
     return t.test(name, async t => {
       const url = `http://127.0.0.1:${server.address().port}/${path}/`;
       await withDeckPage({ url, browser }, async (page, slides) => {
         assert.equal(await page.locator(".cr-score-button").count(), 0);
-        const button = await speakerButton(page, true);
-        await button.click();
+        const button = await speakerButton(page, !startsMuted);
+        if (!startsMuted) await button.click();
         const count = await walkSlides(page, slides, { async visit() {
           assert.deepEqual(await page.evaluate(() => (({ available, on }) => ({ available, on }))(CracktroDeck.deck().soundState())),
             { available: true, on: false });
@@ -221,11 +221,12 @@ test("gallery soundtracks start on interaction and follow their slides", async t
       await page.goto(`${url}#${id}`);
       await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
       assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreBlockedBySkin), false);
-      const button = await speakerButton(page, true);
+      const button = await speakerButton(page, !startsMuted);
       const meter = await soundtrackMeter(page);
       assert.equal(await meter.evaluate(level => level()), undefined);
       await page.keyboard.press("Tab");
-      await speakerButton(page, true);
+      await speakerButton(page, !startsMuted);
+      if (startsMuted) await button.click();
       await melody(t, page, slides.find(slide => slide.id === id), meter);
       const quiet = () => page.waitForFunction(level => level() < -100, meter);
       const mute = async () => {
@@ -463,6 +464,14 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     assert.equal(await button.getAttribute("aria-pressed"), "true");
   }, ["evidence"]);
 
+  await demo("sarsop", "open-water", async ({ page, meter, mute }) => {
+    await page.goto(new URL("#follow-the-gap", page.url()).href);
+    await page.locator(".slide.active").getByRole("heading", { name: "Follow the gap that matters" }).waitFor();
+    await page.waitForFunction(() => CracktroDeck.deck().state().settled);
+    await page.waitForFunction(level => level() > -75, meter);
+    await mute();
+  }, [], { path: "demos/sarsop/public", startsMuted: true });
+
   await demo("soc-x", "retention", async ({ page, meter, mute, slides }) => {
     const bands = new Set(slides.map(s => s.group).filter(group => group?.startsWith("soc-")));
     assert.deepEqual([...bands], ["soc-1", "soc-2", "soc-3"]);
@@ -470,7 +479,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await page.locator(".sx-needle", { hasText: "Day 8" }).waitFor();
     await page.waitForFunction(level => level() > -80, meter);
     await mute();
-  }, [], "demos/soc-x/public");
+  }, [], { path: "demos/soc-x/public" });
 
   await demo("tokengeist", "trace-lab", async ({ page, meter, button, quiet }) => {
     const check = (build, cap) => page.waitForFunction(({ level, build, cap }) => level(330) > -68 &&

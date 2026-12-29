@@ -1,0 +1,14 @@
+{
+  "id": "sarsop-2008",
+  "type": "paper-conference",
+  "title": "SARSOP: Efficient Point-Based POMDP Planning by Approximating Optimally Reachable Belief Spaces",
+  "author": [
+    {"family":"Kurniawati","given":"Hanna"},
+    {"family":"Hsu","given":"David"},
+    {"family":"Lee","given":"Wee Sun"}
+  ],
+  "container-title": "Robotics: Science and Systems IV",
+  "issued": {"date-parts":[[2008]]},
+  "DOI": "10.15607/RSS.2008.IV.009",
+  "URL": "https://www.roboticsproceedings.org/rss04/p9.pdf"
+}
