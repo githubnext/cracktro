@@ -21,8 +21,8 @@ headless Pi, gh-aw, toolResult, isError, stopReason, JSONL, exit code, agent_end
 
 #### Steps
 
-- Fail the read. The tool returns a permission error instead of the labels. The assistant can still finish normally, but this read no longer supports the explanation.
-- Restore the read and abort the answer. Both values are available again, but the assistant’s stopReason is aborted. The illustrative JSON-mode exit stays zero. Back reverses each change.
+- What if the read fails? Check isError. A permission error gives Pi no labels, even if the assistant finishes normally.
+- What if the answer is aborted? Check the assistant’s stopReason separately from the read result. Either read outcome is possible with the simulated JSON-mode exit of zero.
 
 #### Reading
 
