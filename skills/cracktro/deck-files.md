@@ -13,7 +13,7 @@ Resolve `<deck>`, `<slides>` and `<skill-dir>` from `SKILL.md` §Deck layout.
 | `<deck>/index.html` | ES module scripts, HTML/CSS `#cracktro-loader`, canonical/Open Graph/Twitter meta, `cracktro-people` meta (scaffold mirrors layout `people`), `AGENT GUIDE` markers | Hand-written; build metadata changes only the served or emitted copy. Deck-relative asset URLs. Never a second slide list. |
 | `<deck>/captions.json` | Generated captions and low-vision reading metadata from `<slides>` | Scaffold seeds it only when missing; `--reading` refreshes it. One slide per line within each map limits merge conflicts. |
 | `<deck>/images.json`, `<deck>/voice/index.json` | Image provenance and recorded voice metadata | Data sources; preview and staging derive the JavaScript globals required by existing deck scripts. |
-| `<deck>/runtime.js`, `runtime.d.ts` | Copies of `<skill-dir>/engine/` | Fix runtime defects in the engine, then refresh with the scaffold; never hide a fix in one talk. |
+| `<deck>/runtime.js`, `runtime.d.ts`, `reactive.js`, `reactive.d.ts` | Copies of `<skill-dir>/engine/` | Fix runtime defects in the engine, then refresh with the scaffold; never hide a fix in one talk. |
 | `<deck>/deck/<id>.js` | One slide, `CracktroDeck.slide({ id, scope: true, css, build })` | One slide per file (lint `deck/one-file-per-slide`); loaded by `<script type="module" src="./deck/<id>.js">` before `deck.js`, in `<slides>` order ([mechanics-slides.md](mechanics-slides.md)). `--sync-scripts` rewrites the tags; `split-deck.mjs` (or `build/cli.mjs --split`) splits a legacy monolith. |
 | `<deck>/deck.js` | Shared CSS, the `kit` helpers, band themes, tours, skins, sound | Never inline slide definitions. |
 | `<slides>` | Canonical ordered slide metadata, band headers, optional public Learning and Bibliography metadata, agent-only Frozen, Visualization, Evidence and Rank | Format in [slides.md](slides.md). Reorder with `edit/cli.mjs --list` / `--moves <file\|->` (`--dry-run` previews; [slide editing](slides.md#editing)). Learning journeys use competency relationships; never equate a visit with completion. |
@@ -71,7 +71,7 @@ slides.push({
 - [Animation graph](animation-graph.md): declare `graph` here or beside the
   registration `id`, not both. Draw from `frame.t` (seconds) and `frame.values`.
   Without a graph, use `CracktroDeck.now()` or `tick(t)` (ms), never wall time.
-- Runtime helpers: `h`, `letters`, `font`, `aw`, `synth`, `create`.
+- Runtime helpers: `h`, `letters`, `font`, `aw`, `synth`, `reactive`, `create`.
   See [CSS namespaces](mechanics-styling.md), [icons/diagrams](mechanics-diagrams.md),
-  [steps](mechanics-steps.md).
+  [steps](mechanics-steps.md), [reactive UI](reactive.md).
 - `experimental`: optional badge string. Host validates feature registry.

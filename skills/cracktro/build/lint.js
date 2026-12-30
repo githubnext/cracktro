@@ -26,7 +26,7 @@ const RESERVED_RUNTIME_CLASSES = new Set([
 const RESERVED_RUNTIME_PREFIXES = ["bh-"];
 const GLOBAL_DATA_ATTRS = new Set(["data-step", "data-band", "data-skin", "data-mode", "data-theme"]);
 const ENGINE_SCRIPTS = new Set([
-  "runtime.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
+  "runtime.js", "reactive.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
   "graph.js", "msagl.js", "ontology.js", "kinetic.js", "plot.js", "sim.js", "room.js", "quiz.js", "repotown.js", "treemap.js", "diagram.js",
   "measurements.js", "cracktro3d.js", "cracktrocad.js", "art-direction.js", "voxels.js",
   "viz.js", "sketch.js",

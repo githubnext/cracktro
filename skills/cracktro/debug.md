@@ -42,6 +42,7 @@ In `engine/runtime.js`, create loggers once with `debugLog("cracktro:<area>")`.
 | Namespace | Source | Logs |
 |---|---|---|
 | `cracktro:nav` | `engine/runtime.js` | Slide navigation targets |
+| `cracktro:reactive` | `engine/reactive.js`, `engine/runtime.js` | Reactive `render()` root mounts (`tag#id`) |
 | `cracktro:pdf` | `engine/runtime.js` | Lazy `pdf.js` loading |
 | `cracktro:speech` | `engine/runtime.js` | Kiosk voice on/off and refusals, recorded clip choice (or why speech synthesis is used), clip failure, retry and fallback, no local voice, spoken line count and voice names, and kiosk voice-hold start and timeout |
 | `cracktro:presenter` | `engine/runtime.js` | Presenter/audience window pairing: channel join or skip reason, open refusals (no BroadcastChannel, already linked), reuse of an open window, pop-up blocked or opened, link and unlink, each peer message type with its slide index (drawing drags excluded), messages ignored in the lobby or reading view, deferred and adopted peer slide moves, and failed posts (error name only; the pairing id is never logged) |

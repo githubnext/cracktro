@@ -34,8 +34,10 @@ const unregister = CracktroDeck.registerToolbarButton({
 - Buttons follow the dock's idle fade and Tab order and stay out of the kiosk
   lobby, reading view, embeds, presenter window, recordings and print.
 - Open editors in a native modal `<dialog>`: it keeps keys and swipes out of
-  slide navigation and holds kiosk rotation until closed. The deck owns the
-  editor and its data. `unregister()` removes the button.
+  slide navigation and holds kiosk rotation until closed. Build stateful dialog
+  and inspector UIs with [`CracktroDeck.reactive` / `services.reactive`](reactive.md)
+  rather than imperative DOM mutation. The deck owns the editor and its data.
+  `unregister()` removes the button.
 
 ## Accessibility settings and reading view
 

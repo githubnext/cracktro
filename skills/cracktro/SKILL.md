@@ -274,6 +274,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `survey-design.md` | Entry/exit questions, predictions, votes, reveals. |
 | `story-rank.md` | Rubric, flags; `story-rank-*`: **procedure** extract, judge, store · **remake** band passes. |
 | `mechanics.md` | `mechanics-*`: **slides** files · **steps** · **lifecycle** transitions · **diagrams** · **styling** CSS · **ui** · **automation** `whenSettled`, verify CLIs. |
+| [reactive.md](reactive.md) | `CracktroReactive` (`services.reactive` / `reactive.js`): signals (`state`, `derived`, `effect`, `batch`), `createScope`, linear-time DOM reconciliation (`render`, `keyed`, `slot`) for dialogs, toolbars and stateful panels. |
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
 | [Sketch storytelling](sketch-storytelling.md) | Explore thumbnails, storyboard a drawing or invite a prediction. [Sketch API](sketch.md) · [examples](sketch/examples/index.html). |
