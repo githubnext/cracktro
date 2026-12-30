@@ -59,15 +59,16 @@ Check indicator exceptions and keep attribution before committing or redistribut
   and [metadata](https://unctadstat.unctad.org/datacentre/report-info/US.ContPortThroughput).
   Its published series begins in 2010; metadata describes incomplete port coverage,
   observations carried forward for up to four years, and suppression of some estimates.
-  UNCTAD Data Hub terms identify CC BY 3.0 IGO with attribution. A related World
-  Bank-hosted UNCTAD metadata file labels its version in thousands of TEU, so inspect
-  the selected export's scale before any conversion. Nothing from this series has been
-  acquired here, and it is not interchangeable with WDI observations.
+  A related World Bank-hosted metadata version says up to three years and labels its
+  scale in thousands of TEU. These metadata versions differ; verify the selected export
+  and matching metadata before interpreting carry-forward or converting units. UNCTAD
+  Data Hub terms identify CC BY 3.0 IGO with attribution. Nothing from this series has
+  been acquired here, and it is not interchangeable with WDI observations.
 - **Rua (2014), FEDS paper:** its Data section and Appendix A describe adoption
-  years for 145 countries and containerized/general-cargo trade for 684 ports in
-  127 countries. The paper names three annual industry publications as inputs and
-  says they were available only in book format for most of 1956 onward. We located
-  no downloadable replication package; that does not prove none exists. See the
-  [official paper](https://www.federalreserve.gov/econresdata/feds/2014/files/201488pap.pdf)
+  years by country and containerized/general-cargo trade for 684 ports; the country
+  coverage counts were not independently verified in this bounded review. The paper
+  names three annual industry publications as inputs and says they were available only
+  in book format for most of 1956 onward. Replication-package availability remains
+  unverified. See the [official paper](https://www.federalreserve.gov/econresdata/feds/2014/files/201488pap.pdf)
   (Data section, Appendix A; DOI
   [10.17016/FEDS.2014.088](https://doi.org/10.17016/FEDS.2014.088)).

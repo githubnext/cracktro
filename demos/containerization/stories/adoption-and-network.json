@@ -28,7 +28,7 @@
     ],
     "problem": "A reader may conflate the year container facilities began operation with cargo usage or measured throughput, then mistake a schematic network for historical routes.",
     "outcome": "The audience can distinguish the paper's adoption-year and port-data coverage from a measured traffic series, predict the direction of a synthetic paired outcome before running, then explain how an alternate path changes the result.",
-    "mechanism": "Rua's paper reports adoption years for 145 countries and containerized/general-cargo port data for 684 ports in 127 countries. Separately, a seeded fictional CracktroSim network supplies accepted route states to a native CracktroDiagram and compares closure/redundancy outcomes at tick 20.",
+    "mechanism": "Rua's paper describes country-level adoption years and containerized/general-cargo data for 684 ports; country coverage counts were not independently verified in this bounded review. Separately, a seeded fictional CracktroSim network supplies accepted route states to a native CracktroDiagram and compares closure/redundancy outcomes at tick 20.",
     "beneficiaries": "Curious adults and students exploring container shipping without a specialist prerequisite.",
     "success": [
       "The reader does not interpret adoption years, port data coverage and throughput as the same measure.",
@@ -45,7 +45,7 @@
     {
       "id": "rua-data",
       "level": "context",
-      "claim": "Rua reports facility adoption years for 145 countries and containerized/general-cargo data for 684 ports in 127 countries.",
+      "claim": "Rua describes country-level facility adoption years and containerized/general-cargo data for 684 ports; country coverage counts were not independently verified in this bounded review.",
       "source": "references/rua-2014.json; Data section and Appendix A, country adoption years and port dataset"
     },
     {

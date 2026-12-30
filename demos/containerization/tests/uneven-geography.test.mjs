@@ -185,7 +185,8 @@ test("evidence boundaries, source links, guide and deck registration are explici
   assert.match(text(definition.build({ h }).el), /page-level claim review is pending/i);
   const slideText = text(definition.build({ h }).el);
   assert.match(slideText, /October 18, 1960/);
-  assert.match(slideText, /\$29 million fund, financed over 5\.5 years/);
+  assert.match(slideText, /\$29 million fund, including \$1\.5 million agreed in 1959, financed over 5\.5 years/);
+  assert.match(slideText, /protect fully registered longshoremen/);
   assert.match(slideText, /nominal 1960 USD—not realized job losses/i);
   assert.match(slideText, /Executive Summary \/ Table ES\.5/);
   assert.match(slideText, /15% above 2005/);

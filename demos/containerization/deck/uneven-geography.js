@@ -209,7 +209,7 @@ window.CracktroDeck.slide({
           class: "cr-evidence", href: "https://fraser.stlouisfed.org/files/docs/publications/bls/bls_1568_1968.pdf",
           target: "_blank", rel: "noreferrer",
         }, "BLS Bulletin 1568"),
-        " reports the October 18, 1960 supplemental mechanization agreement's $29 million fund, financed over 5.5 years, to protect against expected work-opportunity reductions through earnings guarantees, retirement and related protections. These are contract terms in nominal 1960 USD—not realized job losses. The exact printed page could not be verified because the PDF host failed DNS."),
+        " reports the October 18, 1960 supplemental mechanization agreement's $29 million fund, including $1.5 million agreed in 1959, financed over 5.5 years to protect fully registered longshoremen against expected work-opportunity reductions through earnings guarantees, retirement and related protections. These are contract terms in nominal 1960 USD—not realized job losses. The exact printed page could not be verified because the PDF host failed DNS."),
       h("p", { class: "geography-copy" },
         h("a", {
           class: "cr-evidence", href: "https://portoflosangeles.org/kmedia/getmedia/3fad9979-f2cb-4b3d-bf82-687434cbd628/2023-Air-Emissions-Inventory",
