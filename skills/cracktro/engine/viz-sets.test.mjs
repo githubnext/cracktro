@@ -222,3 +222,281 @@ test("invalid records, unsupported options and excessive layouts fail before ren
   for (const options of [{ width: 0 }, { height: NaN }, { view: "pie" }, { areaProportional: true },
     { view: "euler", areaProportional: "yes" }]) assert.throws(() => sets.layout({ sets: rows([]), ...options }));
 });
+
+// A = {a,b,c,d}, B = {c,d,e}, C = {d}: exact regions A, B, AB, ABC.
+const files = [
+  { id: "A", members: ["a", "b", "c", "d"] },
+  { id: "B", members: ["c", "d", "e"] },
+  { id: "C", members: ["d"] },
+];
+const close = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-12, `${message}: ${actual} vs ${expected}`);
+const bars = scene => scene.marks.filter(m => m.kind === "rect" && /^\["bar"/.test(m.id));
+
+// Independent reference for Lex et al. (2014, Fig. 7), written without the engine's loops.
+function independence(input, mask, universe, exact) {
+  const sizes = input.map(s => new Set(s.members).size);
+  return input.reduce((p, _, i) => (mask >> i) & 1 ? p * sizes[i] / universe : exact ? p * (1 - sizes[i] / universe) : p, 1);
+}
+
+test("exact intersections report degree and independence deviation that reconcile across the full partition", () => {
+  const total = 5;
+  for (const universe of [undefined, 5, 12]) {
+    const N = universe ?? total;
+    const list = sets.intersections(files, { universe });
+    assert.deepEqual(list.map(r => [r.degree, r.sets.length]).filter(([a, b]) => a !== b), []);
+    let expected = 0, deviation = 0, covered = 0;
+    for (let mask = 0; mask < 8; mask++) {
+      const keys = files.filter((_, i) => (mask >> i) & 1).map(s => s.id);
+      const row = list.find(r => r.sets.join() === keys.join());
+      const p = independence(files, mask, N, true);
+      // The empty mask holds the members outside every set (the universe remainder).
+      const count = mask ? row?.count ?? 0 : N - total;
+      if (row) {
+        close(row.expected, N * p, `expected ${keys}`);
+        close(row.deviation, count / N - p, `deviation ${keys}`);
+      }
+      expected += N * p;
+      deviation += count / N - p;
+      covered += count;
+    }
+    close(expected, N, "expected counts fill the universe");
+    close(deviation, 0, "deviations cancel over a full partition");
+    assert.equal(covered, N);
+    assert.equal(list.reduce((sum, r) => sum + r.count, 0), total);
+  }
+  const [only] = sets.intersections(rows([1]), { universe: 1 });
+  assert.deepEqual([only.expected, only.deviation], [1, 0]);
+  assert.deepEqual(sets.intersections(rows([]), { universe: 0 }), []);
+  assert.throws(() => sets.intersections(files, { universe: 4 }), /universe/);
+  assert.throws(() => sets.intersections(files, { universe: 5.5 }), /universe/);
+});
+
+test("deviation is bitwise independent of set order and signs over- and under-representation", () => {
+  const forward = sets.intersections(files, { universe: 9 });
+  assert.deepEqual(forward, sets.intersections(files.toReversed(), { universe: 9 }));
+  const byId = Object.fromEntries(forward.map(r => [r.sets.join(""), r]));
+  assert.ok(byId.ABC.deviation > 0 && byId.AB.deviation < 0);
+});
+
+test("inclusive intersections are the lattice closures with their own independence baseline", () => {
+  const input = [...rows([1, 2, 3], [2, 3, 4], [2]), { id: "D", members: [2, 3] }];
+  const lattice = sets.layout({ sets: input, view: "lattice" });
+  const inclusive = sets.intersections(input, { mode: "inclusive" });
+  assert.deepEqual(inclusive.map(r => [r.id, r.count]).sort(),
+    lattice.nodes.filter(n => n.sets.length).map(n => [n.id, n.count]).sort());
+  for (const row of inclusive) {
+    const mask = input.reduce((m, s, i) => row.sets.includes(s.id) ? m | (1 << i) : m, 0);
+    const brute = [1, 2, 3, 4].filter(m => input.every((s, i) => !((mask >> i) & 1) || s.members.includes(m)));
+    assert.deepEqual(row.members, brute);
+    close(row.expected, 4 * independence(input, mask, 4, false), `expected ${row.sets}`);
+    close(row.deviation, row.count / 4 - independence(input, mask, 4, false), `deviation ${row.sets}`);
+  }
+  assert.ok(inclusive.every(r => r.id === viz.id("inclusive", ...r.sets)));
+  assert.ok(sets.intersections(input).every(r => r.id === viz.id("exact", ...r.sets)));
+  const everyone = sets.intersections(rows([1, 2], [1, 2]), { mode: "inclusive" });
+  assert.deepEqual(everyone.map(r => [r.sets, r.count]), [[["A", "B"], 2]]);
+  assert.throws(() => sets.intersections(files, { mode: "union" }), /mode/);
+});
+
+test("sorting orders by count, degree, deviation, set IDs or attributes with deterministic ties", () => {
+  const order = (sort, extra) => sets.intersections(files, { sort, ...extra }).map(r => r.sets.join(""));
+  assert.deepEqual(order(undefined), ["A", "B", "AB", "ABC"]);
+  assert.deepEqual(order("count"), ["A", "B", "AB", "ABC"]);
+  assert.deepEqual(order("degree"), ["A", "B", "AB", "ABC"]);
+  assert.deepEqual(order("sets"), ["A", "AB", "ABC", "B"]);
+  const input = [{ id: "A", members: [1, 2, 3, 4, 5, 6] }, { id: "B", members: [4, 5, 6, 7] }, { id: "C", members: [8, 9] }];
+  const byDeviation = sets.intersections(input, { sort: "deviation" });
+  assert.deepEqual(byDeviation.map(r => r.deviation), byDeviation.map(r => r.deviation).sort((a, b) => b - a));
+  assert.equal(byDeviation[0].sets.join(""), "C");
+  const degrees = sets.intersections(input, { sort: "degree" }).map(r => r.degree);
+  assert.deepEqual(degrees, degrees.toSorted((a, b) => a - b));
+  const attributes = { 1: 5, 2: 5, 4: -1, 5: 1, 8: 0, 9: 0 };
+  const attribute = sets.intersections(input, { sort: "attribute", attributes });
+  // A mean of exactly 0 is a value: it ranks below positive means, ahead of regions without attributed members.
+  assert.deepEqual(attribute.map(r => [r.sets.join(""), r.attributeSummary?.mean]),
+    [["A", 5], ["AB", 0], ["C", 0], ["B", undefined]]);
+  assert.deepEqual(attribute[0].attributeSummary, { count: 2, mean: 5, median: 5, q1: 5, q3: 5, min: 5, max: 5 });
+  const spread = sets.intersections(rows([1, 2, 3, 4, 5]), { attributes: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 10 } });
+  assert.deepEqual(spread[0].attributeSummary, { count: 5, mean: 4, median: 3, q1: 2, q3: 4, min: 1, max: 10 });
+  assert.equal(sets.intersections(input, { attributes })[3].attributeSummary, undefined);
+  assert.throws(() => sets.intersections(input, { sort: "attribute" }), /attributes/);
+  assert.throws(() => sets.intersections(input, { sort: "size" }), /sort/);
+});
+
+test("set-algebraic and member queries select members, and overlays reconcile with Sets.query", () => {
+  const ids = result => result.intersections.map(r => r.sets.join(""));
+  const must = sets.query(files, { must: ["A"], not: ["C"] });
+  assert.deepEqual(must.members, ["a", "b", "c"]);
+  assert.equal(must.count, 3);
+  assert.deepEqual(must.intersections.map(r => [r.sets.join(""), r.count, r.matched, r.members]),
+    [["A", 2, 2, ["a", "b"]], ["AB", 1, 1, ["c"]]]);
+  assert.deepEqual(sets.query(files, { may: ["B"] }).members, ["a", "b", "c", "d", "e"]);
+  assert.deepEqual(sets.query(files, {}).members, ["a", "b", "c", "d", "e"]);
+  assert.deepEqual(sets.query(files, { must: ["A"], not: ["A"] }).members, []);
+  assert.deepEqual(sets.query(files, [{ must: ["C"] }, { must: ["B"], not: ["A"] }]).members, ["d", "e"]);
+  const picked = sets.query(files, { members: ["e", "zzz", "a", "a"] });
+  assert.deepEqual([picked.members, ids(picked)], [["a", "e"], ["A", "B"]]);
+  assert.deepEqual(sets.query([{ id: "A", members: [1, "1"] }], { members: [1] }).members, [1]);
+  for (const bad of [[], null, 3, { must: ["Z"] }, { not: "A" }, { may: ["A", "Q"] }, [{ must: ["A"] }, 4],
+    { members: "a" }, { members: [1.5] }, { members: ["a"], must: ["A"] }, [{ members: ["a"] }]])
+    assert.throws(() => sets.query(files, bad), bad === 3 || bad === null || bad?.not ? TypeError : undefined);
+
+  const scene = sets.layout({ sets: files, query: { must: ["A"], not: ["C"] } });
+  checkScene(scene);
+  assert.deepEqual(scene.queried, { count: 3, members: must.members });
+  assert.deepEqual(scene.intersections.map(r => [r.id, r.queryCount]),
+    scene.intersections.map(r => [r.id, must.intersections.find(m => m.id === r.id)?.matched ?? 0]));
+  const overlays = scene.marks.filter(m => m.id.startsWith('["query"'));
+  assert.equal(overlays.length, must.intersections.length);
+  for (const overlay of overlays) {
+    const key = overlay.group, bar = scene.marks.find(m => m.id === viz.id("bar", key));
+    const row = scene.intersections.find(r => r.id === key);
+    assert.equal(overlay.id, viz.id("query", key));
+    assert.equal(overlay.fill, "#e69f00");
+    close(overlay.height / bar.height, row.queryCount / row.count, key);
+    close(overlay.y + overlay.height, bar.y + bar.height, "overlay shares the baseline");
+    assert.ok(viz.select(scene, key).includes(overlay));
+  }
+  assert.ok(!scene.marks.some(m => m.id === viz.id("query", scene.intersections.find(r => !r.queryCount).id)));
+  assert.match(scene.summary, /3 members match the query/);
+  assert.ok(!("queried" in sets.layout({ sets: files })));
+
+  const matrix = sets.layout({ sets: files, view: "matrix", query: { members: ["c", "e"] } });
+  checkScene(matrix);
+  assert.deepEqual(matrix.queried.members, ["c", "e"]);
+  const hot = matrix.marks.filter(m => m.fill === "#e69f00");
+  assert.deepEqual(new Set(hot.map(m => m.group)), new Set([viz.id("member", "c"), viz.id("member", "e")]));
+  assert.equal(hot.filter(m => m.kind === "text").length, 2);
+  assert.equal(hot.filter(m => m.kind === "circle").length, 6);
+  assert.equal(sets.layout({ sets: files, view: "lattice", query: { must: ["B"] } }).queried.count, 3);
+  assert.throws(() => sets.layout({ sets: files, query: { must: ["Z"] } }), /unknown set/);
+});
+
+test("aggregation partitions by degree and covers by set without hiding overlap", () => {
+  const byDegree = sets.aggregate(files, { by: "degree" });
+  assert.equal(byDegree.disjoint, true);
+  assert.deepEqual(byDegree.groups.map(g => [g.id, g.count, g.intersections.map(i => i.sets.join(""))]),
+    [["1", 3, ["A", "B"]], ["2", 1, ["AB"]], ["3", 1, ["ABC"]]]);
+  assert.equal(byDegree.groups.reduce((sum, g) => sum + g.count, 0), 5);
+  const bySet = sets.aggregate(files, { by: "set" });
+  assert.equal(bySet.disjoint, false);
+  assert.deepEqual(bySet.groups.map(g => [g.id, g.label, g.count, g.intersections.length]),
+    [["A", "A", 4, 3], ["B", "B", 3, 3], ["C", "C", 1, 1]]);
+  assert.ok(bySet.groups.reduce((sum, g) => sum + g.count, 0) > 5);
+  const inclusive = sets.aggregate(files, { by: "degree", mode: "inclusive" });
+  assert.deepEqual(inclusive.groups.map(g => g.count), [5, 2, 1]);
+  assert.throws(() => sets.aggregate(files, { by: "size" }), /by/);
+  assert.throws(() => sets.aggregate(files), TypeError);
+
+  const grouped = sets.layout({ sets: files, groupBy: "degree", sort: "degree" });
+  checkScene(grouped);
+  assert.equal(grouped.disjoint, true);
+  assert.deepEqual(grouped.groups.map(g => g.id), ["1", "2", "3"]);
+  assert.deepEqual(grouped.groups.flatMap(g => g.intersections), grouped.intersections.map(i => i.id));
+  assert.ok(grouped.marks.some(m => m.id === viz.id("group", "degree:2")));
+  const cover = sets.layout({ sets: files, groupBy: "set" });
+  checkScene(cover);
+  assert.equal(cover.disjoint, false);
+  assert.match(cover.summary, /groups overlap/);
+  assert.equal(cover.intersections.length, 4);
+  // The ABC column is listed under A, B and C but drawn once, under A.
+  assert.equal(cover.groups.filter(g => g.intersections.includes(viz.id("exact", "A", "B", "C"))).length, 3);
+  assert.equal(new Set(cover.groups.flatMap(g => g.intersections)).size, 4);
+  assert.deepEqual(cover.groups.map(g => g.count), [4, 3, 1]);
+  assert.ok(!("groups" in sets.layout({ sets: files })));
+  assert.throws(() => sets.layout({ sets: files, groupBy: "size" }), /groupBy/);
+});
+
+test("progressive disclosure filters UpSet columns while totals stay exact and omissions reconcile", () => {
+  const all = sets.intersections(files);
+  const cases = [{ minCount: 2 }, { minDegree: 2 }, { maxDegree: 1 }, { limit: 1 }, { minDegree: 2, maxDegree: 2 },
+    { minCount: 99 }, { limit: 0 }, {}];
+  for (const options of cases) {
+    const scene = sets.layout({ sets: files, ...options });
+    checkScene(scene);
+    const hidden = all.length - scene.intersections.length;
+    assert.equal(scene.omitted.intersections, hidden);
+    assert.equal(scene.total, 5);
+    assert.deepEqual(scene.sets.map(s => s.size), [4, 3, 1]);
+    assert.equal(scene.omitted.members + scene.intersections.reduce((sum, r) => sum + r.count, 0), 5);
+    assert.equal(bars(scene).length, scene.intersections.length);
+    assert.equal(hidden > 0, /Showing/.test(scene.summary));
+    assert.equal(hidden > 0, scene.marks.some(m => m.id === viz.id("omitted")));
+    assert.equal(scene.marks.some(m => m.label === "Set size" || m.text === "Set size"), scene.intersections.length > 0);
+  }
+  const limited = sets.layout({ sets: files, limit: 1, summary: "Mine" });
+  assert.deepEqual(limited.omitted, { intersections: 3, members: 3 });
+  assert.match(limited.summary, /^Mine Showing 1 of 4 intersections; 3 of 5 members are in none of them\.$/);
+  assert.deepEqual(sets.layout({ sets: files }).omitted, { intersections: 0, members: 0 });
+  // A limit applies after sorting; the tallest bar of what remains still starts from zero.
+  const top = sets.layout({ sets: files, sort: "degree", minCount: 1, limit: 2 });
+  assert.deepEqual(top.intersections.map(r => r.sets.join("")), ["A", "B"]);
+  assert.equal(bars(top)[0].height, 2 * bars(top)[1].height);
+  // Inclusive overlap: members covered by a shown column are not omitted.
+  const inclusive = sets.layout({ sets: files, mode: "inclusive", minDegree: 2 });
+  assert.deepEqual(inclusive.omitted, { intersections: 2, members: 3 });
+  assert.match(inclusive.summary, /at least the marked sets/);
+  const wide = Array.from({ length: 8 }, (_, i) => ({ id: String(i), members: Array.from({ length: 255 }, (_, m) => m + 1).filter(m => m & (1 << i)) }));
+  assert.throws(() => sets.layout({ sets: wide }), /columns/);
+  assert.equal(sets.layout({ sets: wide, limit: 128 }).intersections.length, 128);
+  for (const bad of [{ minCount: -1 }, { minDegree: 0 }, { maxDegree: 25 }, { limit: 129 }, { limit: 1.5 },
+    { minDegree: 3, maxDegree: 2 }]) assert.throws(() => sets.layout({ sets: files, ...bad }), RangeError);
+});
+
+test("semantic mark IDs survive reordering, switching modes and every UpSet option", () => {
+  const draw = (input, options) => sets.layout({ sets: input, view: "upset", ...options });
+  const base = keys(draw(files));
+  for (const sort of ["count", "degree", "deviation", "sets"]) {
+    const reordered = draw(files.toReversed(), { sort });
+    assert.deepEqual(keys(reordered), base);
+    assert.deepEqual(sets.intersections(files, { sort }).map(r => r.id).sort(), sets.intersections(files).map(r => r.id).sort());
+  }
+  const positions = scene => Object.fromEntries(bars(scene).map(m => [m.id, m.x]));
+  const counted = positions(draw(files)), degree = positions(draw(files, { sort: "sets" }));
+  assert.deepEqual(Object.keys(counted).sort(), Object.keys(degree).sort());
+  assert.notDeepEqual(counted, degree);
+  // Columns, upset marks and Euler counts share identifiers, so selection follows a region across views.
+  const euler = sets.layout({ sets: files, view: "euler" });
+  const selected = sets.intersections(files)[0].id;
+  assert.ok(viz.select(draw(files), selected).length > 0);
+  assert.ok(viz.select(euler, selected).length > 0);
+  assert.ok(viz.select(sets.layout({ sets: files, view: "lattice" }), viz.id("inclusive", "A")).length > 0);
+  const grouped = draw(files.toReversed(), { groupBy: "degree", query: { members: ["c"] }, limit: 4 });
+  assert.deepEqual(keys(grouped).filter(k => k.startsWith('["bar"')), keys(draw(files)).filter(k => k.startsWith('["bar"')));
+  const attributes = { a: 1, b: 2, c: 3 };
+  const sorted = draw(files, { sort: "attribute", attributes });
+  checkScene(sorted);
+  assert.deepEqual(keys(sorted), base);
+  for (const view of ["upset", "matrix", "lattice", "euler", "venn"]) {
+    checkScene(sets.layout({ sets: files, view, width: 29, height: 7, mode: "inclusive", query: { must: ["A"] }, groupBy: "set" }));
+  }
+});
+
+test("Euler and Venn zone symbols and counts do not overlap vertically", () => {
+  for (const view of ["venn", "euler"]) {
+    for (const input of [trio([1, 2, 3, 4, 5, 6, 7]), trio([1, 2, 4, 3, 5, 6, 7, 7])]) {
+      const scene = sets.layout({ sets: input, view });
+      checkScene(scene);
+      let compared = 0;
+      for (const symbol of scene.marks.filter(m => m.id.startsWith('["zone"'))) {
+        const count = scene.marks.find(m => m.id === symbol.group);
+        assert.ok(symbol.y + symbol.fontSize * .6 <= count.y - count.fontSize * .6,
+          `${symbol.text}: ${symbol.y} ${symbol.fontSize} / ${count.y} ${count.fontSize}`);
+        compared++;
+      }
+      assert.ok(compared > 0);
+    }
+  }
+});
+
+test("new options reject malformed values before layout", () => {
+  for (const bad of [{ attributes: [] }, { attributes: null }, { attributes: { a: NaN } }, { attributes: { a: "1" } },
+    { mode: "both" }, { sort: "random" }, { universe: -1 }, { universe: 4 }, { query: [] }, { query: { must: ["Z"] } }])
+    assert.throws(() => sets.layout({ sets: files, ...bad }), bad.attributes ? TypeError : undefined);
+  assert.throws(() => sets.intersections(files, null), TypeError);
+  // Member i is in every set but i, so all 2^13 - 1 proper intersections of those patterns are distinct closures.
+  const crowd = Array.from({ length: 13 }, (_, i) => ({ id: String(i),
+    members: Array.from({ length: 13 }, (_, m) => m).filter(m => m !== i) }));
+  assert.throws(() => sets.intersections(crowd, { mode: "inclusive" }), /inclusive intersections/);
+  assert.equal(sets.intersections(crowd).length, 13);
+});
