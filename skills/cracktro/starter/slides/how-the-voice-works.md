@@ -6,7 +6,7 @@ The voice is built from the captions: each recording is stamped with a hash of i
 
 #### Keywords
 
-voice track, voice pipeline, text to speech, caption hash, FNV-1a, stale clip, voice/index.js, voice.mjs check, voice.mjs build, speechSynthesis, browser voice, V key, voice.md
+voice track, voice pipeline, text to speech, caption hash, FNV-1a, stale clip, voice/index.json, voice.mjs check, voice.mjs build, speechSynthesis, browser voice, V key, voice.md
 
 #### Captions
 
