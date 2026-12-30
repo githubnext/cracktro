@@ -22,6 +22,7 @@ const transforms = {
     "dot", "line", "area", "rectangle", "interval", "placeLabels"],
   field: ["sample", "advect", "heightField", "fromPde1d", "fromPhysics2d"],
   hierarchy: ["partition"], multivariate: ["project", "invert"], sets: ["intersection", "intersections", "query", "aggregate"],
+  decision: ["spatialSearch", "simplexProject", "simplexInvert", "beliefUpdate", "beliefBounds", "beliefSearch"],
 };
 
 async function compute({ engine, states, config, method, args }) {

@@ -259,7 +259,10 @@ import {
         algorithm = algoSelect.value;
         seed = Number(seedSelect.value);
         try {
-          await CracktroViz.compute("decision", { points: [{ id: "s", x: seed, y: 1 }] }, { signal: currentJob.signal });
+          await CracktroViz.transform("decision", "spatialSearch", [{
+            algorithm, seed, iterations: 60,
+            bounds: RRT_ARENA.bounds, start: RRT_ARENA.start, goal: RRT_ARENA.goal, obstacles: RRT_ARENA.obstacles,
+          }], { signal: currentJob.signal });
           if (currentJob.signal.aborted) return;
           run = runLocalSpatialSearch({ seed, algorithm });
           const { scenes } = compileRrtStarRecipe(CracktroD3, run, RRT_ARENA);
@@ -390,7 +393,7 @@ import {
         pingAccuracy = accSlider.valueAsNumber / 100;
         accOut.value = `${accSlider.value}%`;
         try {
-          await CracktroViz.compute("decision", { points: [{ id: "a", x: pingAccuracy, y: 1 }] }, { signal: currentJob.signal });
+          await CracktroViz.transform("decision", "simplexProject", [[0.45, 0.30, 0.25]], { signal: currentJob.signal });
           if (currentJob.signal.aborted) return;
           model = buildSarsopStates({ pingAccuracy });
           const { scenes } = compileSarsopRecipe(CracktroD3, model);
