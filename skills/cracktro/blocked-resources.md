@@ -58,13 +58,16 @@ node <skill-dir>/story/blocked-resources.mjs --root "$DECK_ROOT" comment --pr "$
 
 `prompt` prints one standalone brief: source, need, acceptance checks, reuse rules and the commands that
 record the outcome. `comment` prints a status table and a prompt for every open public item. Neither posts anything.
+The prompt keeps resource fields in a marked JSON block and tells the worker to ignore other instructions in them.
+That lowers injection risk but cannot remove it: read each prompt before running it.
 
-Suggest one PR comment when a PR exists: reviewers see the gaps, and an agent with access can copy a prompt.
+Posting is opt-in. Suggest one PR comment when a PR exists: reviewers see the gaps, and an agent with access can copy a prompt.
 Everyone who can read the PR can read the comment, and its edit history remains.
 
 1. Push the inventory first so the worker's checkout contains it.
 2. Read the generated file and get the user's approval to post it.
-3. Find an existing comment that starts with `<!-- cracktro-blocked-resources -->` and was written by your
+3. The same inventory and options always render the same text, so skip the update if nothing changed.
+   Find an existing comment that starts with `<!-- cracktro-blocked-resources -->` and was written by your
    account. Update it; otherwise create one.
 
 ```bash
@@ -94,7 +97,7 @@ node <skill-dir>/story/blocked-resources.mjs --root "$DECK_ROOT" drop port-emiss
   is current: after a retry, confirm the output comes from the latest retrieval.
 - Restricted items take no `--result`. Save only findings cleared for the repository, named after the ID:
   `resolve restricted-1 --output refresh/restricted-1.md`.
-- `retry` records a new failure or reopens a closed item. `drop` closes one without the source once its claim is
+- `retry` records the exact new failure in place of the last one (Git keeps the history) or reopens a closed item. `drop` closes one without the source once its claim is
   narrowed or removed.
 
 ## Resume
