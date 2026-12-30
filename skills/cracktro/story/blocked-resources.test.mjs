@@ -94,6 +94,19 @@ test("a symlinked inventory directory is refused", t => {
   assert.throws(() => addItems(root, item), /symbolic link/);
 });
 
+test("a symlinked inventory file is refused even when its target is absent", t => {
+  const root = fixture(t);
+  const inventory = readFileSync(join(root, inventoryPath), "utf8");
+  const target = join(root, "refresh", "inventory.json");
+  writeFileSync(target, inventory);
+  rmSync(join(root, inventoryPath));
+  symlinkSync(target, join(root, inventoryPath));
+  assert.throws(() => loadInventory(root), /symbolic link/);
+  assert.throws(() => addItems(root, { ...item, id: "another" }), /symbolic link/);
+  rmSync(target);
+  assert.throws(() => loadInventory(root), /symbolic link/);
+});
+
 test("restricted work blocks the check but carries no details or prompt", t => {
   const root = fixture(t);
   const restricted = { id: "restricted-1", access: "restricted", slides: ["costs"] };

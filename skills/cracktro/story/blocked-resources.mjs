@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { isMain } from "../is-main.mjs";
@@ -80,6 +80,11 @@ function inventoryFile(root) {
   const folder = dirname(file);
   if (existsSync(folder) && realpathSync(folder) !== join(realpathSync(root), dirname(inventoryPath))) {
     throw new Error(`${dirname(inventoryPath)} must not be a symbolic link`);
+  }
+  try {
+    if (lstatSync(file).isSymbolicLink()) throw new Error(`${inventoryPath} must not be a symbolic link`);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
   }
   return file;
 }

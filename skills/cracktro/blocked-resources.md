@@ -23,7 +23,7 @@ node <skill-dir>/story/blocked-resources.mjs --root "$DECK_ROOT" add <<'JSON'
   "need": "Table ES.5: 2005 and 2023 totals, with units and method changes",
   "claim": "Emissions fell while container traffic grew",
   "accept": ["Both totals and units match Table ES.5", "Method changes between editions are noted"],
-  "fallback": "Name the trend without a percentage",
+  "fallback": "Omit the emissions comparison until the source is checked",
   "output": "refresh/port-emissions-2023.md", "slides": ["uneven-geography"]
 }
 JSON
