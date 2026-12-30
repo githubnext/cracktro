@@ -87,11 +87,94 @@ declare namespace CracktroPlot {
   interface Label extends Box { id: string }
   function placeLabels(labels: readonly Label[], bounds: { width: number; height: number; gap?: number }):
     { placed: Label[]; hidden: string[] };
+  type LengthPolicy = "error" | "pad" | "resample";
+  interface ZScoreResult { values: number[]; mean: number; sd: number; constant: boolean }
+  /** Standardizes a finite series (length 2-16384). Constant series become zeros with `constant: true`; missing values throw. */
+  function zscore(values: readonly number[], options?: { ddof?: 0 | 1 }): ZScoreResult;
+  interface CrossCorrelationResult {
+    /** Lags -(m-1)..m-1. Value at lag l is R_l(a, b) = sum_t a[t] * b[t - l]; shift b right by `bestLag` to align it onto a. */
+    lags: number[];
+    values: number[];
+    bestLag: number;
+    maxCorrelation: number;
+    /** Shape-based distance 1 - max NCC_c in [0, 2], always from the coefficient normalization. */
+    sbd: number;
+    /** True when either series has (near) zero norm. */
+    constant: boolean;
+  }
+  /** FFT cross-correlation (Paparrizos and Gravano 2015) of series up to 4096 points. */
+  function crossCorrelation(a: readonly number[], b: readonly number[],
+    options?: { normalization?: "coefficient" | "biased" | "unbiased" | "none"; lengthPolicy?: LengthPolicy }): CrossCorrelationResult;
+  interface AlignResult {
+    method: "sbd" | "euclidean" | "dtw";
+    normalized: boolean;
+    /** Series after length policy and optional z-normalization; raw inputs are never modified. */
+    reference: number[];
+    candidate: number[];
+    /** Applied shift of the candidate (sbd only; 0 otherwise). */
+    lag: number;
+    constant: boolean;
+    aligned: number[];
+    /** Matched [referenceIndex, candidateIndex] pairs. */
+    pairs: [number, number][];
+    distance: number;
+    /** DTW only: effective Sakoe-Chiba half-width. */
+    window?: number;
+    /** DTW only, when requested: cumulative squared cost, null outside the band. */
+    costMatrix?: (number | null)[][];
+  }
+  /** Global shift (sbd), lockstep (euclidean) or local nonlinear warping (dtw, at most 512 points). */
+  function alignSeries(reference: readonly number[], candidate: readonly number[], options?: {
+    method?: "sbd" | "euclidean" | "dtw"; normalize?: boolean; window?: number; lengthPolicy?: LengthPolicy; includeMatrix?: boolean;
+  }): AlignResult;
+  interface ShapeCentroidResult {
+    /** Z-normalized dominant eigenvector of Q'SQ; zeros when `degenerate`. */
+    centroid: number[];
+    degenerate: boolean;
+    eigenvalue: number;
+    count: number;
+    referenceUsed: boolean;
+    /** Shift applied to each member to align it onto the reference. */
+    lags: number[];
+    normalized: number[][];
+    aligned: number[][];
+    residuals: number[][];
+    /** Elementwise mean of the normalized, unaligned members: the naive baseline. */
+    arithmeticMean: number[];
+    alignedMean: number[];
+    spread: { sd: number[]; low: number[]; high: number[] };
+  }
+  /** Shape extraction (Algorithm 2) over equal-length series, 2-256 points. */
+  function shapeCentroid(series: readonly (readonly number[])[], options?: { reference?: readonly number[]; normalize?: boolean }): ShapeCentroidResult;
+  interface KShapeRow { id: string; values: readonly number[]; group?: Key }
+  interface KShapeHistory { iteration: number; kind: "initial" | "step" | "structural" | "convergence"; objective: number; changed: number; assignments: Record<string, number> }
+  interface KShapeResult {
+    k: number;
+    seed: number;
+    length: number;
+    iterations: number;
+    converged: boolean;
+    objective: number;
+    assignments: Record<string, number>;
+    clusters: { cluster: number; members: string[]; size: number; centroid: number[]; degenerate: boolean }[];
+    distances: Record<string, number>;
+    outliers: { id: string; cluster: number; distance: number; fence: number }[];
+    alignments: Record<string, { cluster: number; lag: number; distance: number; aligned: number[]; residual: number[] }>;
+    normalized: Record<string, number[]>;
+    constant: string[];
+    reassignedEmpty: { iteration: number; cluster: number; memberId: string }[];
+    history: KShapeHistory[];
+    milestones: CracktroViz.MilestoneResult<KShapeHistory>;
+  }
+  /** Seeded, deterministic k-Shape clustering of up to 512 series. */
+  function kShape(rows: readonly KShapeRow[], options: { k: number; seed?: number; maxIterations?: number; lengthPolicy?: LengthPolicy }): KShapeResult;
+  interface SeriesRow { id: string; values: readonly number[]; group?: Key; role?: "member" | "centroid" | "outlier" }
   interface Sample { id: string; value: number }
   type Config = CracktroViz.Size & { domain?: Pair; bins?: number; bandwidth?: number; radius?: number; columns?: number } & (
     | { view?: "histogram" | "ecdf" | "violin" | "beeswarm"; data: readonly Sample[] }
     | { view: "ridgeline" | "small-multiples"; data: readonly (Sample & { group: Key })[] }
     | { view: "uncertainty"; data: readonly (Sample & { x: number; low: number; high: number })[] }
+    | { view: "series"; series: readonly SeriesRow[]; align?: "none" | "zscore" | "sbd"; data?: never }
   );
   function layout(config: Config): CracktroViz.Scene;
 }
