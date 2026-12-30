@@ -572,7 +572,7 @@ test("rank revalidates stored review batches against the extracted record withou
   const beforeReviews = [];
   assert.equal(await main(["rank", "--records", records, "--slides", slides, "--summary"], line => beforeReviews.push(line)), 1);
   assert.match(beforeReviews.join("\n"), /unscored slides .*s, t/);
-  for (const batch of [first, second]) {
+  assert.match(beforeReviews.join("\n"), /^next: judge these IDs .*store.*rerun `rank`/m, "unscored output must point to the judge step");    for (const batch of [first, second]) {
     assert.equal(await main(["store", "--records", records, "--slides", slides, "--scores", batch, "--date", "2026-12-22"], () => {}), 0);
   }
 
@@ -1084,6 +1084,7 @@ test("an explicit deck directory resolves modular slide sources outside a config
   const result = run(["signals", "--extract", "extract.json", "--out", "records.json", ...args]);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^judge: s$/m, "include the image-free title in the review brief");
+  assert.match(result.stdout, /^next: judge these IDs with fresh reviewer subagents/m, "signals must point to the judge step");
   const [record] = JSON.parse(readFileSync(join(dir, "records.json"), "utf8"));
   assert.equal(record.id, "s");
   assert.ok(record.fingerprint);

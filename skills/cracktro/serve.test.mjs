@@ -448,6 +448,8 @@ test("a file growing during a response cannot corrupt the next keep-alive respon
 
 test("requests with a non-loopback Host are refused (DNS rebinding)", async t => {
   const cwd = fixture(t);
+  const warnings = [];
+  t.mock.method(console, "warn", message => warnings.push(message));
   const { url } = await preview(t, { cwd });
   const port = new URL(url).port;
   for (const host of [`evil.example:${port}`, "127.0.0.1", `127.0.0.1:${Number(port) + 1}`, `localhost.evil.example:${port}`]) {
@@ -455,7 +457,12 @@ test("requests with a non-loopback Host are refused (DNS rebinding)", async t =>
     assert.equal(res.status, 403, host);
     assert.equal(res.headers["cache-control"], "no-store");
     assert.doesNotMatch(res.body, /first/);
+    assert.match(res.body, /--forwarded-origin .*remote-sandbox-preview/, "403 names the forwarded-origin fix");
+    assert.doesNotMatch(res.body, /evil/, "403 never reflects the request Host");
   }
+  await get(url, "/talk/deck.js", { headers: { Host: `evil.example:${port}` } });
+  assert.equal(warnings.length, 4, "warn once per rejected host");
+  assert.match(warnings[0], /rejected Host "evil\.example:\d+".*--forwarded-origin/);
   for (const host of [`127.0.0.1:${port}`, `localhost:${port}`, `LOCALHOST:${port}`]) {
     assert.equal((await get(url, "/talk/deck.js", { headers: { Host: host } })).body, "// first", host);
   }
@@ -470,6 +477,8 @@ test("private forwarding allows one exact host only for a read-only deck root", 
   assert.equal((await get(url, "/../secret", { headers })).status, 403);
   assert.equal((await get(url, "/.cracktro/edit/save", { headers, method: "POST" })).status, 405);
   assert.equal((await get(url, "/", { headers: { Host: "deck.example.test.evil" } })).status, 403);
+  const watched = await preview(t, { cwd, ...parseCLI(["public/talk", "--watch", "--serve", "public/talk", "--port", "0", "--forwarded-origin", "https://sandbox--4173.region.adcproxy.io"]) });
+  assert.equal((await get(watched.url, "/deck.js", { headers: { Host: "sandbox--4173.region.adcproxy.io" } })).body, "// first");
   for (const override of [{ serve: "public" }, { room: {} }, { edit: true }, { liveRepo: "githubnext/cracktro" },
     { forwardedOrigin: "https://*.example.test" }, { forwardedOrigin: "https://deck.example.test/path" }]) {
     await assert.rejects(preview(t, { ...options, ...override }), /--forwarded-origin/);

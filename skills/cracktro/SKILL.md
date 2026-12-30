@@ -177,13 +177,19 @@ current. Track Pages separately.
 
 1. Public repo: at least one measured story. Commit `refresh/<slug>.md`. Separate excerpts
    from measurements. [Live data optional](data-refresh-live.md#optional-live-data-on-the-presentation-stage).
-2. `story/rank.mjs`: all non-frozen slides, title and headers included. Store in `<slides>`.
+2. Story Rank all non-frozen slides, title and headers included. Follow
+   [story-rank-procedure.md](story-rank-procedure.md) end to end: `signals` → judge every
+   `judge:` ID with fresh reviewer subagents (§Judge) → `store` or `score --store` → `rank`.
+   The CLI never scores; judging is your job, not an editorial hand-off. "Run Story Rank" or
+   "rerank" means the whole loop, including `--fresh` rejudging, never just the gate.
    Full current extract: `rank --summary --require-ranks`. Require **≥80% at 85+**,
    **all at 70+**, **boringness ≤1/3**. `below`, boringness failures, `missing`: empty.
    Check current [finale](story-rank-procedure.md#finale-gate) separately: **90+**.
    Require and report [liveness](story-rank.md#deck-liveness). Fix quiet stretches.
    A requested higher score is an acceptance threshold, never an assigned score.
    Missing browser or reviewer evidence blocks the gate. Never invent scores or substitute `score --store`.
+   Unscored or `judge:` IDs are not a blocker: produce the reviews. Block only when the browser
+   or reviewer subagents are unavailable.
    Match reviewed IDs to the full non-frozen slide list, not just counts. `signals` and
    `liveness` alone are not Story Rank. Fix failing slides, not just the report: address
    floor, boringness, finale, liveness and requested minimums, then enough misses for the 85+ share.
@@ -333,6 +339,8 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 
 - **User:** `<deck>/index.html` created? Immediately start [dedicated preview](setup-discover.md#dedicated-user-preview)
   in integrated checkout. Verify and share URL before authoring. Keep running through handoff.
+  Cloud sandbox, Codespaces or other remote browser: [forwarded origin](setup-discover.md#remote-sandbox-preview),
+  never `--port 0` loopback (403 `Host is not allowed`).
 - **Agent:** separate server and tab. Printed URL only
   (loopback, `no-store`, no injected metadata). No layout: `--dir DIR`; files above: add
   `--serve ROOT`. Check integrated preview too.

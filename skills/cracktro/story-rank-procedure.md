@@ -111,6 +111,8 @@ Send text only to the coordinator, who alone merges, gates and stores ranks.
 Never invent scores, reuse another slide's scores or tune scores to meet a target. Source-only judgment
 cannot replace independent rendered review. Missing browser, captures, extract or independent reviewer:
 name the blocker; never store or pass unverified scores. For unsupported prior scores, re-extract and independently rejudge with `signals --fresh`.
+Unscored slides or a non-empty `judge:` list are work, not a blocker: launch the reviewers (§3), then store and rank.
+A Story Rank request that stops at `signals` or a failing `rank` gate is incomplete.
 
 Check explicit minimums above 85 as acceptance thresholds on requested ranked rows alongside deck and finale gates. No separate retries.
 

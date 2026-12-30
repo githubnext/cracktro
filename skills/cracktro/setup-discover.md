@@ -1,5 +1,5 @@
 ---
-keywords: setup discovery, docs system, deployment, paths, preview paths, integrations, host tests, speaker-note lint, verify/ci.mjs
+keywords: setup discovery, docs system, deployment, preview paths, integrations, host tests, speaker-note lint, remote sandbox preview, forwarded origin, Host is not allowed
 ---
 
 # Setup: discover docs system, deployment, paths and integrations
@@ -79,11 +79,39 @@ integrated, not from a child worktree or a staged snapshot:
 node <skill-dir>/serve.mjs --watch --port 0
 ```
 
-- Verify and share URL immediately. Remote: private port forward only, never unreachable
-  loopback or public tunnel. Can't persist or reach preview? Report blocker, share command.
+- Verify and share URL immediately. Remote: [private port forward](#remote-sandbox-preview) only,
+  never unreachable loopback or public tunnel. Can't persist or reach preview? Report blocker, share command.
 - Reserve user tab. Keep server running until user stops it or requests shutdown.
   Deck saves reload same slide. External files: refresh manually.
 - Agent checks, captures, edits: separate `--port 0`, no `--watch`. Stop only agent previews.
+
+#### Remote sandbox preview
+
+Sniff before starting the user preview. The user's browser is remote when any of these hold:
+a GitHub cloud sandbox (cwd under `/workspaces/`, or a port-forwarding tool is available),
+Codespaces (`CODESPACES=true`), or the user is not on this machine. Then a loopback URL is
+unreachable, and a forwarded URL without its exact origin gets
+`403: Host is not allowed for this preview` (the DNS-rebinding check).
+
+1. Pick a free fixed port (`--port 0` can't work: the forwarded origin embeds the port).
+2. Forward it **privately** and read the exact HTTPS origin:
+   - GitHub cloud sandbox: forward with the host's port-forwarding tool, which returns
+     `https://<sandbox-id>--<port>.<region>.adcproxy.io`.
+   - Codespaces: `https://$CODESPACE_NAME-<port>.$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`.
+3. Serve the deck as the root and allow that origin:
+
+   ```bash
+   node <skill-dir>/serve.mjs --watch --dir <deck> --serve <deck> --port <port> \
+     --forwarded-origin https://<forwarded-host>
+   ```
+
+4. Verify the forwarded host before sharing:
+   `curl -fsS -H "Host: <forwarded-host>" http://127.0.0.1:<port>/ >/dev/null`.
+   Share the origin root `/`, not `/<deck>/`.
+
+- `--forwarded-origin` is read-only and deck-root only: no edit, room or live data.
+- Never work around the 403 with `python3 -m http.server`, `0.0.0.0` or a public port.
+- Agent checks and captures stay on separate loopback `--port 0` previews.
 
 ### Vite and monorepos
 
