@@ -689,7 +689,7 @@
         out.className = cls.trim().replace(/\s+/g, " ");
         out.group = out.className.split(" ")[0];
       }
-      const explicitGroup = attrOf(node, "data-viz-group")?.trim();
+      const explicitGroup = attrOf(node, "data-viz-group")?.trim() || scope.vizGroup;
       if (explicitGroup) out.group = explicitGroup;
       const topology = attrOf(node, "data-topology")?.trim();
       if (topology) out.topology = topology;
@@ -789,7 +789,8 @@
       if (tag === "svg" && node !== root) matrix = multiply(matrix, [1, 0, 0, 1, num(attrOf(node, "x")), num(attrOf(node, "y"))]);
       const opacity = num(styleOf(node, "opacity") ?? attrOf(node, "opacity"), 1);
       const hidden = (styleOf(node, "visibility") ?? attrOf(node, "visibility")) === "hidden";
-      const inner = { ...scope, matrix, scale: scaleOf(matrix), paint: { ...scope.paint, ...local }, opacity: scope.opacity * opacity,
+      const vizGroup = attrOf(node, "data-viz-group")?.trim() || scope.vizGroup;
+      const inner = { ...scope, vizGroup, matrix, scale: scaleOf(matrix), paint: { ...scope.paint, ...local }, opacity: scope.opacity * opacity,
         exiting: scope.exiting || !!node.__exiting };
       const a = name => num(attrOf(node, name));
       const m = matrix, s = inner.scale;
