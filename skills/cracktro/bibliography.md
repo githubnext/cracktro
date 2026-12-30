@@ -15,6 +15,9 @@ spreads; opening it shows the searchable index as in grid.
 
 ## Research before writing
 
+Source blocked by the sandbox? [Record it with a processing prompt](blocked-resources.md);
+don't cite text you couldn't read.
+
 For [adventure design](adventure.md), follow the [source-to-decision index](https://github.com/githubnext/cracktro/tree/main/docs/adventure).
 Reuse the work ID in CSL and carry the bounded use and locator separately;
 the annotated research ledgers are not themselves CSL records.

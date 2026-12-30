@@ -210,6 +210,7 @@ Record audited SHA, not journal-only commit. Journal leaves paper fingerprint un
   boringness failures, missing or stale IDs, liveness and finale ID/score, and any requested minimums.
   Label old rounds as historical; use `unknown` when current evidence is absent.
 - **Intervention:** unmet gates, next move per blocker or missing check. Always share report path.
+  List open [blocked resources](blocked-resources.md) by ID, with restricted details only here.
   Never treat report as finish evidence.
 
 ### 1. Extract
