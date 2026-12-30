@@ -1,0 +1,4 @@
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"discovery","status":"incomplete","reason":"gate-miss"}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"synthesis","status":"passed"}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"story","status":"passed"}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"design","status":"started"}

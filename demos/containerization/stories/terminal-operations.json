@@ -1,0 +1,246 @@
+{
+  "id": "terminal-operations",
+  "workflows": ["terminal-operations"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "The spatial port overview makes the cargo yard legible as one bounded population while the accessible text reports its exact modeled counts; a flat queue list would lose where that yard sits among the quay, ship and inland links.",
+    "recipe": "data-diorama",
+    "camera-purpose": "Establish the whole port, approach the yard for the intervention, then return to the overview to inspect the accepted outcome.",
+    "beats": [
+      "Establish the seeded no-intervention snapshot at 24 simulated hours.",
+      "Move in on the live yard, predict the largest accumulated queue and change a bounded capacity, arrival or yard-pick rule.",
+      "Return to the port overview and compare the prediction with the accepted 72-hour model outcome."
+    ],
+    "description": "A native port scene shows accepted cargo-class occupancy beside HTML readouts for cargo, queues, resources and model pressure. Controls alter a synthetic worker run; the stable voxel packing is not a map of storage positions.",
+    "still": "Step 2, outcome: the camera returns to the port overview while the accepted 72-hour cargo counts and readouts hold; values depend on the selected interventions."
+  },
+  "engines": {
+    "considered": ["voxels", "3d", "animation-graph", "sim"],
+    "reason": "CracktroVoxels renders the accepted yard snapshot, Cracktro3D keeps it in the port context, the animation graph stages the camera reveal, and CracktroSim owns the discrete-event outcomes."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "demos/containerization/.github/cracktro.md",
+      "demos/containerization/slides/terminal-operations.md",
+      "demos/containerization/sim/README.md"
+    ],
+    "problem": "A reader may see the port as a single throughput number rather than several connected queues and capacity constraints.",
+    "outcome": "The audience can identify the model's current bottleneck and compare how a bounded capacity, schedule or selection-rule intervention changes accepted cargo and queue state.",
+    "mechanism": "A seeded discrete-event worker moves abstract import, export and transshipment units through berths, cranes, a shared-capacity yard, gate service and outbound routes.",
+    "beneficiaries": "Curious adults and students exploring port operations without a logistics prerequisite.",
+    "success": [
+      "The reader can name the modeled bottleneck and distinguish cargo aboard vessels, in the yard, queued at the gate and departed.",
+      "The reader can change one bounded intervention and see the resulting accepted worker snapshot in both the text readouts and live yard occupancy."
+    ],
+    "questions": [
+      "Which modeled queue is largest at the current snapshot?",
+      "Which capacity or dispatch selection change moves cargo through the modeled system?"
+    ],
+    "evolution": []
+  },
+  "evidence": [
+    {
+      "id": "model-rules",
+      "level": "mechanism",
+      "claim": "This discrete-event terminal has seeded vessel and gate arrivals, bounded resources, class-specific conservation, and an explicit yard-pick rule.",
+      "source": "demos/containerization/sim/README.md"
+    },
+    {
+      "id": "accepted-state",
+      "level": "outcome",
+      "claim": "The worker publishes cargo-class counts, effective capacity, resource use, queue-pressure durations and a bottleneck label for each accepted state.",
+      "source": "demos/containerization/sim/terminal.js"
+    },
+    {
+      "id": "yard-projection",
+      "level": "mechanism",
+      "claim": "The voxel projection packs conserved cargo-class counts into a bounded volume; it has no physical cargo coordinates.",
+      "source": "demos/containerization/world/port-world.js"
+    }
+  ],
+  "narrative": {
+    "patterns": ["accumulation"],
+    "thesis": "A terminal's modeled bottleneck depends on interacting queues, capacities and dispatch choices.",
+    "structure": "aristotelian",
+    "techniques": ["specificity", "juxtaposition"],
+    "limits": [
+      "The worker is synthetic and uncalibrated; its rates, cargo units and policies are not historical measurements or operational advice.",
+      "Queue-pressure durations can overlap and identify only the largest modeled pressure, not a causal bottleneck in a real port.",
+      "Voxel positions are stable packing for display, not modeled physical storage locations."
+    ],
+    "beats": [
+      {
+        "assertion": "The seeded baseline separates cargo aboard vessels, in the yard and in the connected queues.",
+        "visual": "Hold the port overview with the accepted 24-hour snapshot and exact HTML counts.",
+        "evidence": ["model-rules", "accepted-state"]
+      },
+      {
+        "assertion": "A bounded resource, arrival or selection-rule change alters the modeled dispatch conditions.",
+        "visual": "Approach the yard while the reader records a queue prediction and changes accessible controls; update occupancy only from accepted worker snapshots.",
+        "evidence": ["model-rules", "yard-projection"]
+      },
+      {
+        "assertion": "The resulting 72-hour snapshot exposes a model bottleneck, not a historical productivity estimate.",
+        "visual": "Return to the port overview and hold the accepted yard, text readouts and predicted-versus-model comparison.",
+        "evidence": ["accepted-state"]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Flat queue console",
+      "metaphor": "none",
+      "mechanics": "Show each cargo class and queue in an aligned text-first table beside resource controls.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["table"],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Static port map",
+      "metaphor": "port",
+      "mechanics": "Place cargo classes at fixed ship, yard and gate markers with no time-dependent update.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 1,
+        "comprehension": 2,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["illustration"],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 2,
+          "accuracy": 2,
+          "memorability": 1,
+          "accessibility": 2,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "selected": true,
+      "name": "Live terminal diorama",
+      "metaphor": "synthetic port",
+      "mechanics": "Predict the leading queue from a seeded snapshot, change bounded resources or dispatch choices, then compare the pick with the accepted outcome in the same port view and accessible text.",
+      "rationale": "The diorama preserves the relation between quay, yard and transport while the HTML remains authoritative for exact numbers and limitations.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 2,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["3d:data-diorama"],
+        "composition": "single",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 3,
+          "accessibility": 3,
+          "originality": 2,
+          "performance": 2
+        }
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "synthetic port",
+    "mapping": [
+      {
+        "source": "cargo-class blocks",
+        "target": "abstract cargo units counted by the worker"
+      },
+      {
+        "source": "visible yard and berth queues",
+        "target": "worker-published yard and vessel queue counts"
+      },
+      {
+        "source": "operating controls",
+        "target": "bounded synthetic model interventions"
+      }
+    ],
+    "mechanics": [
+      "interaction: the port remains in one native scene while accepted snapshots replace the packed yard occupancy.",
+      "visualization: exact quantities and model limitations remain in accessible HTML rather than being inferred from apparent geometry."
+    ]
+  },
+  "layout": "custom: predict-intervene-compare loop around a live port diorama, with accepted readouts, a locked queue prediction and intervention controls",
+  "interaction": "Inspect the accepted 24-hour snapshot, predict the largest accumulated queue, change a bounded resource, arrival schedule or outbound-pick rule, run to 72 hours and compare the pick with the accepted model outcome. Replay keeps the locked prediction; Reset clears it.",
+  "band": {
+    "id": "journey",
+    "role": "Operate a terminal"
+  },
+  "reconsider": [
+    "Revisit if the worker's dispatch rules, limits or baseline trace changes.",
+    "Revisit if measured port data becomes available; keep this illustration separate from measured evidence."
+  ],
+  "visualization": {
+    "takeaway": "A terminal's modeled bottleneck depends on interacting queues, capacities and dispatch choices.",
+    "audience": "Curious adults and students exploring port operations with no specialist prerequisite.",
+    "data": "Accepted states from one seeded synthetic discrete-event run; abstract import, export and transshipment counts, queue pressure in simulated hours, resource usage and bounded intervention settings.",
+    "intent": ["flow", "spatial", "intervention"],
+    "patterns": ["reveal", "overview-to-detail"],
+    "engines": {
+      "considered": ["flow"],
+      "reason": "A flat flow or table would clarify exact counts but lose the bounded yard's spatial relation to ship and inland links; the native data diorama preserves that context while HTML keeps exact readouts."
+    },
+    "inventory": "This is the band's first live terminal occupancy view, following a conceptual port route and a static equipment interface; the next slide compares paired runs."
+  },
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 2,
+      "mechanism": 2,
+      "grounding": 3,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 2
+    },
+    "notes": "Self-review against the model and spatial recipe; browser rendering and assistive-technology review remain outstanding.",
+    "tests": {
+      "removal": "Without the port scene, the exact text remains but the yard's position among ship, quay and inland links is lost.",
+      "substitution": "A table is clearer for exact comparisons but does not show the bounded yard in its port context.",
+      "causality": "The slide reports only the synthetic model's accepted outcomes and pressure ranking; it makes no historical or real-port causal claim.",
+      "diversity": "Alternatives include a text-first queue table and a static port map.",
+      "encoding": "Cargo class and counts are stated in HTML; color and packed voxel locations are not numeric or physical measures."
+    }
+  }
+}

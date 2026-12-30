@@ -1,0 +1,97 @@
+{
+  "id": "trade-evidence",
+  "workflows": ["trade-evidence"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "A comparison of evidence and assumptions is more legible as flat text than as a spatial scene."
+  },
+  "engines": {
+    "considered": ["viz", "diagram", "animation-graph"],
+    "reason": "No acquired observations support a chart and a routed diagram adds no meaning to this comparison. Native stepper and semantic HTML present the choices and evidence without drawing marks."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["demos/containerization/.github/cracktro.md", "demos/containerization/refresh/evidence.md"],
+    "problem": "A reader could confuse the synthetic network or a before/after association with a historical causal estimate.",
+    "outcome": "Readers distinguish a published identification strategy from a descriptive pattern and an unavailable independent reproduction.",
+    "mechanism": "Compare candidate controls before revealing adoption timing, product suitability, assumptions and data limitations.",
+    "beneficiaries": "Curious adults and students without econometrics prerequisites.",
+    "success": ["Explain why timing alone is insufficient.", "Name a possible confounder and the reproduction gap."],
+    "questions": ["Which comparison might isolate the effect of containers?"],
+    "evolution": []
+  },
+  "evidence": [
+    {
+      "id": "paper",
+      "level": "context",
+      "claim": "The published design combines facility adoption timing with product containerizability and usage in bilateral product trade from 1962 to 1990.",
+      "source": "references/bernhofen-2016.json, pp. 36–50; refresh/evidence.md"
+    },
+    {
+      "id": "gap",
+      "level": "context",
+      "claim": "No public replication package or exact coefficient was verified; historical snapshot acquisition failed DNS.",
+      "source": "refresh/evidence.md; data/README.md"
+    }
+  ],
+  "narrative": {
+    "patterns": ["discovery", "unfinished"],
+    "thesis": "The paper's comparison is more informative than a simple trend, but its causal interpretation needs assumptions and this deck cannot reproduce its estimate.",
+    "structure": "recognition",
+    "techniques": ["juxtaposition", "specificity"],
+    "limits": ["No historical dataset or table coefficient is presented.", "Potential confounding is not proof of bias.", "The preceding synthetic network is not historical evidence."],
+    "beats": [
+      {"assertion": "A simple before/after comparison can mix adoption with other changes.", "visual": "Choose a comparison before revealing feedback.", "evidence": ["paper"]},
+      {"assertion": "The published design combines adoption timing and product suitability.", "visual": "Reveal the contrast in bilateral product trade.", "evidence": ["paper"]},
+      {"assertion": "Causal interpretation requires assumptions and this deck cannot reproduce the estimate.", "visual": "Reveal confounding and missing-data limits.", "evidence": ["paper", "gap"]}
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 11, "name": "Historical effect chart", "metaphor": "none",
+      "mechanics": "Show a numerical historical trend against the estimate.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 1, "surprise": 2, "comprehension": 2, "originality": 2, "feasibility": 1},
+      "visual": {"techniques": ["line-chart"], "composition": "single", "animation": "none", "scores": {"perception": 2, "accuracy": 1, "memorability": 2, "accessibility": 2, "originality": 2, "performance": 3}}
+    },
+    {
+      "stars": 9, "name": "Choose the comparison", "metaphor": "none", "selected": true,
+      "mechanics": "Choose a comparison, then reveal the published contrast and its limits.",
+      "rationale": "A reversible choice exposes the identification problem without inventing observations or a coefficient.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3},
+      "visual": {"techniques": ["conditional-table"], "composition": "juxtaposed", "animation": "progressive-reveal", "scores": {"perception": 3, "accuracy": 3, "memorability": 2, "accessibility": 3, "originality": 2, "performance": 3}}
+    },
+    {
+      "stars": 5, "name": "Static citation", "metaphor": "none",
+      "mechanics": "List the study and its limitations without a choice.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3},
+      "visual": {"techniques": ["table"], "composition": "single", "animation": "none", "scores": {"perception": 2, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3}}
+    }
+  ],
+  "metaphor": {"world": "none", "mapping": [], "mechanics": []},
+  "layout": "Clickable explorer: comparison choices beside stepped evidence and limits",
+  "interaction": "Select any comparison; advance to reveal specific feedback and the paper's design, then the assumption and reproduction limits. Back reverses the reveal without losing the choice.",
+  "band": {"id": "journey", "role": "Economic evidence"},
+  "reconsider": ["Reassess if a verified replication package or authoritative table and licensed data become available."],
+  "visualization": {
+    "takeaway": "A causal interpretation needs a credible comparison and assumptions, not just a changing trade pattern.",
+    "audience": "Curious adults and students without econometrics prerequisites.",
+    "data": "Published study design, bilateral product trade, 1962–1990; no downloaded observations or coefficients.",
+    "intent": ["comparison", "uncertainty"],
+    "patterns": ["contrast", "reveal"],
+    "engines": {"considered": ["decision", "plot"], "reason": "Neither decision layout nor plotting clarifies a short text comparison without numeric data; semantic HTML preserves the source and keyboard controls."},
+    "inventory": "After the synthetic network, a text-based comparison separates published evidence from model output."
+  },
+  "review": {
+    "stage": "plan", "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 3, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
+    "notes": "Self-reviewed source and interaction; independent visual and accessibility review remains outstanding.",
+    "tests": {
+      "removal": "Removing the choice makes the confounding problem less concrete.",
+      "substitution": "A generic chart would imply unacquired historical observations.",
+      "causality": "The paper's estimate is attributed, its assumptions stated and no reproduction claimed.",
+      "diversity": "A measured trend and a static citation were considered; the former lacks data and the latter lacks exploration.",
+      "encoding": "The comparison and caveats are text, not color or invented marks."
+    }
+  }
+}
