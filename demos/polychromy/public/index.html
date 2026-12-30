@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <meta name="cracktro-people" content="mascots">
+    <meta name="cracktro-engines" content="workflow">
+    <title>The Lost Colors of Ancient Greece</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <meta name="description" content="An archaeological investigation of painted Greek sculpture and architecture, with AI visualisations graded region by region against published evidence.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="The Lost Colors of Ancient Greece">
+    <meta property="og:description" content="Reveal the colour of Greek sculpture, then check which parts the evidence supports.">
+    <meta property="og:url" content="https://githubnext.github.io/cracktro/demos/polychromy/">
+    <meta property="og:image" content="https://githubnext.github.io/cracktro/demos/polychromy/og.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="An AI-made marble head, half bare and half painted, beside the title The Lost Colors of Ancient Greece.">
+    <meta name="twitter:title" content="The Lost Colors of Ancient Greece">
+    <meta name="twitter:description" content="Reveal the colour of Greek sculpture, then check which parts the evidence supports.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://githubnext.github.io/cracktro/demos/polychromy/og.png">
+    <meta name="twitter:url" content="https://githubnext.github.io/cracktro/demos/polychromy/">
+    <link rel="canonical" href="https://githubnext.github.io/cracktro/demos/polychromy/">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"PresentationDigitalDocument","name":"The Lost Colors of Ancient Greece","description":"An archaeological investigation of painted Greek sculpture and architecture, with AI visualisations graded region by region against published evidence.","inLanguage":"en","url":"https://githubnext.github.io/cracktro/demos/polychromy/","hasPart":[]}</script>
+    <!-- Loader: painted from this inline HTML and CSS before deferred scripts run (system fonts, optional cover, transform-only
+      animation); runtime.js fades it out after the deck's first frame. Theme it with the --ld-* variables below (each
+      skin's are saved by the runtime in localStorage aw-loader and applied by the inline script) and configure it with
+      create({ loader }). -->
+    <style>
+      html { background: #0d1117; }
+      #cracktro-loader {
+        --ld-bg: #0d1117; --ld-fg: #f0f6fc; --ld-muted: #9198a1; --ld-accent: #3fb950; --ld-track: #ffffff1f;
+        --ld-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+        --ld-size: clamp(40px, 7vw, 120px); --ld-fade: 0.4s;
+        position: fixed; inset: 0; z-index: 2147483646; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 24px; padding: 24px; box-sizing: border-box; text-align: center;
+        background: var(--ld-bg); color: var(--ld-fg); font: 16px/1.4 var(--ld-font); transition: opacity var(--ld-fade) ease;
+        pointer-events: none;
+      }
+      #cracktro-loader p { margin: 0; }
+      #cracktro-loader .ld-kicker { color: var(--ld-muted); font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; }
+      #cracktro-loader .ld-title { max-width: 14ch; font-size: var(--ld-size); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; }
+      #cracktro-loader .ld-bar { position: relative; width: min(320px, 60vw); height: 4px; overflow: hidden; border-radius: 2px; background: var(--ld-track); }
+      #cracktro-loader .ld-bar i { position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--ld-accent); animation: ld-run 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+      #cracktro-loader .ld-note { color: var(--ld-muted); font-size: 14px; }
+      #cracktro-loader .ld-error { display: none; color: var(--ld-muted); }
+      #cracktro-loader a { color: var(--ld-accent); }
+      #cracktro-loader[data-state="error"] .ld-bar, #cracktro-loader[data-state="error"] .ld-note { display: none; }
+      #cracktro-loader[data-state="error"] { pointer-events: auto; }
+      #cracktro-loader[data-state="error"] .ld-error { display: block; }
+      #cracktro-loader[data-state="done"] { opacity: 0; pointer-events: none; }
+      #cracktro-loader[data-motion="off"] .ld-bar i { animation: none; width: 100%; opacity: 0.5; }
+      @media (prefers-reduced-motion: reduce) { #cracktro-loader .ld-bar i { animation: none; width: 100%; opacity: 0.5; } }
+      @keyframes ld-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    </style>
+    <noscript><style>#cracktro-loader { display: none; }</style></noscript>
+    <style>
+      html[data-scheme="light"] { background: #f6f8fa; color-scheme: light; }
+      html[data-scheme="dark"] { color-scheme: dark; }
+      html[data-scheme="light"] #cracktro-loader { --ld-bg: #f6f8fa; --ld-fg: #1f2328; --ld-muted: #59636e; --ld-accent: #1a7f37; --ld-track: #1f232826; }
+    </style>
+    <script type="module">
+      (function () {
+        var s = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        var data = document.documentElement?.dataset;
+        if (!data?.cracktroStorageScope && /^(?:localhost|127(?:\.\d+){3}|\[::1\])$/i.test(location.hostname)) {
+          var identity = location.pathname.replace(/\/index\.html$/, "/") + "\n" + document.title, hash = 2166136261;
+          for (var c of identity) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
+          data.cracktroStorageScope = "local/" + (hash >>> 0).toString(16);
+        }
+        var r = data?.cracktroStorageScope ? "/" + data.cracktroStorageScope + "/" : location.pathname.replace(/[^/]*$/, "");
+        var q = function (n) { return r && r !== "/" ? n + "@" + r : n; };
+        try {
+          var p = localStorage.getItem(q("aw-scheme"));
+          if (p === "light" || p === "dark") s = p;
+          var m = localStorage.getItem(q("aw-loader-" + s));
+          if (m) localStorage.setItem(q("aw-loader"), m);
+        } catch (e) {}
+        document.documentElement.dataset.scheme = s;
+      })();
+    </script>
+  </head>
+  <body>
+    <!-- AGENT GUIDE
+      Talk content: deck.js (shared styles, themes, sound and the slide kit) and deck/<id>.js (one slide each, loaded
+      by the tags below in slide order). The slides.md index (or the layout's slides path) links to slides/<id>.md.
+      Update code and Markdown together; preserve stable slide ids. Runtime and fonts are refreshed by scaffold.mjs.
+      The docs build fills the slide index below and JSON-LD hasPart from the canonical slide list.
+
+      Keyboard (outside dialogs and text fields):
+      Right / Space / Enter: next step, then slide. Left / Backspace: previous step, then slide.
+      Meta+Right/Left or Alt+Right/Left: change slide, skipping steps.
+      Up/Down: column or band navigation. Shift+Up/Down and PageUp/PageDown: change band. U: parent slide.
+      Home / End: first / last slide. Shift+Home: start of band. Digits then Enter: jump by number.
+      / or Ctrl+K / Meta+K: search. G: slide map. S: share and export. N: notes. F: fullscreen.
+      K: kiosk. C: captions. V: voice. P: presenter window (kiosk only).
+      M: sound. Q: motion. T / Shift+T: next / previous skin (when available).
+      X: exit filtered view. B: return to tour after a jump (when available).
+      Ctrl+1: zoom (+/- adjusts). Ctrl+2: draw. Ctrl+3: break timer.
+      In draw mode: R/G/B/O/Y/P selects ink, Ctrl+Z undoes, E erases.
+      Ctrl+drag: box. Ctrl+Shift+drag: arrow. Escape: dismiss active tool, notes or kiosk.
+      In the slide map, use its keyboard manual for map-specific shortcuts.
+
+      @slide-index-begin
+      @slide-index-end
+    -->
+    <noscript>
+      <main style="position:fixed; inset:0; overflow:auto; display:grid; color-scheme:light dark; background:Canvas; color:CanvasText; font:1.125rem/1.6 system-ui,sans-serif">
+        <div style="margin:auto; padding:clamp(1rem,6vw,4rem); max-width:44rem; min-width:0; overflow-wrap:anywhere">
+          <h1 style="margin:0; font-size:clamp(2rem,6vw,4rem); line-height:1.1">The Lost Colors of Ancient Greece</h1>
+          <p>Enable JavaScript and reload this page to view the interactive presentation.</p>
+          <!-- cracktro-pdf -->
+        </div>
+      </main>
+    </noscript>
+    <div id="cracktro-loader" role="status" aria-live="polite">
+      <img class="ld-thumbnail" src="./og.png" alt="The Lost Colors of Ancient Greece" data-cracktro-loader-thumbnail decoding="async" style="width:min(90vw,1200px,125vh);height:auto;max-height:66vh;object-fit:contain;border-radius:12px">
+      <div class="ld-bar"><i></i></div>
+      <p class="ld-note">Loading the talk…</p>
+      <p class="ld-error">The talk could not start. Reload the page to try again.</p>
+    </div>
+    <script type="module">
+      (function () {
+        var l = document.getElementById("cracktro-loader");
+        var p = function (k) {
+          var v = new URLSearchParams(location.hash.slice(1)).get(k);
+          return v != null ? v : new URLSearchParams(location.search).get(k);
+        };
+        var data = document.documentElement?.dataset;
+        if (!data?.cracktroStorageScope && /^(?:localhost|127(?:\.\d+){3}|\[::1\])$/i.test(location.hostname)) {
+          var identity = location.pathname.replace(/\/index\.html$/, "/") + "\n" + document.title, hash = 2166136261;
+          for (var c of identity) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
+          data.cracktroStorageScope = "local/" + (hash >>> 0).toString(16);
+        }
+        var r = data?.cracktroStorageScope ? "/" + data.cracktroStorageScope + "/" : location.pathname.replace(/[^/]*$/, "");
+        var q = function (n) { return r && r !== "/" ? n + "@" + r : n; };
+        try {
+          var m = JSON.parse(localStorage.getItem(q("aw-loader")) || "null"), s = m && m.skins;
+          var t = (s && (s[p("skin")] || s[localStorage.getItem(q("aw-skin"))] || s[m.default])) || {};
+          for (var k in t) if (/^--ld-[\w-]+$/.test(k)) l.style.setProperty(k, String(t[k]));
+          var mo = p("motion");
+          if (mo != null ? /^(0|off|false|no)$/i.test(mo) : localStorage.getItem(q("aw-motion")) === "off") l.dataset.motion = "off";
+        } catch (e) {}
+        addEventListener("load", function () {
+          var d = window.CracktroDeck;
+          if (l.isConnected && !(d && d.deck && d.deck())) l.dataset.state = "error";
+        });
+      })();
+    </script>
+    <script type="module" src="../../../demo/runtime.js"></script>
+    <script type="module" src="../../../demo/viz.js"></script>
+    <script type="module" src="../../../demo/cracktro-d3.js"></script>
+    <script type="module" src="./captions.js"></script>
+    <script type="module" src="./images.js"></script>
+    <script type="module" src="./deck/title.js"></script>
+    <script type="module" src="./deck/hook-white.js"></script>
+    <script type="module" src="./deck/traces.js"></script>
+    <script type="module" src="./deck/reception.js"></script>
+    <script type="module" src="./deck/loss-intent.js"></script>
+    <script type="module" src="./deck/three-views.js"></script>
+    <script type="module" src="./deck/evidence-classes.js"></script>
+    <script type="module" src="./deck/detective.js"></script>
+    <script type="module" src="./deck/vil.js"></script>
+    <script type="module" src="./deck/uv.js"></script>
+    <script type="module" src="./deck/xrf.js"></script>
+    <script type="module" src="./deck/raman.js"></script>
+    <script type="module" src="./deck/microscopy.js"></script>
+    <script type="module" src="./deck/replication.js"></script>
+    <script type="module" src="./deck/palette.js"></script>
+    <script type="module" src="./deck/egyptian-blue.js"></script>
+    <script type="module" src="./deck/greens-blues.js"></script>
+    <script type="module" src="./deck/reds.js"></script>
+    <script type="module" src="./deck/binders.js"></script>
+    <script type="module" src="./deck/pigment-map.js"></script>
+    <script type="module" src="./deck/peplos.js"></script>
+    <script type="module" src="./deck/peplos-evidence.js"></script>
+    <script type="module" src="./deck/peplos-alternatives.js"></script>
+    <script type="module" src="./deck/sphinx.js"></script>
+    <script type="module" src="./deck/sphinx-evidence.js"></script>
+    <script type="module" src="./deck/kore675.js"></script>
+    <script type="module" src="./deck/kore675-evidence.js"></script>
+    <script type="module" src="./deck/kore674.js"></script>
+    <script type="module" src="./deck/kore674-evidence.js"></script>
+    <script type="module" src="./deck/rider.js"></script>
+    <script type="module" src="./deck/rider-evidence.js"></script>
+    <script type="module" src="./deck/phrasikleia.js"></script>
+    <script type="module" src="./deck/phrasikleia-evidence.js"></script>
+    <script type="module" src="./deck/archer.js"></script>
+    <script type="module" src="./deck/archer-evidence.js"></script>
+    <script type="module" src="./deck/calfbearer.js"></script>
+    <script type="module" src="./deck/parthenon.js"></script>
+    <script type="module" src="./deck/pediment.js"></script>
+    <script type="module" src="./deck/pediment-evidence.js"></script>
+    <script type="module" src="./deck/cornice.js"></script>
+    <script type="module" src="./deck/cornice-evidence.js"></script>
+    <script type="module" src="./deck/parthenon-sequence.js"></script>
+    <script type="module" src="./deck/approach.js"></script>
+    <script type="module" src="./deck/sanctuary.js"></script>
+    <script type="module" src="./deck/statues.js"></script>
+    <script type="module" src="./deck/workshop-visit.js"></script>
+    <script type="module" src="./deck/daylight.js"></script>
+    <script type="module" src="./deck/coverage.js"></script>
+    <script type="module" src="./deck/takeaway.js"></script>
+    <script type="module" src="./deck.js"></script>
+  </body>
+</html>

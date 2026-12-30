@@ -1,0 +1,218 @@
+[
+  {
+    "URL": "https://www.theacropolismuseum.gr/en/exhibition-programs/archaic-colours",
+    "id": "acro-exhibit",
+    "title": "Acropolis Museum, Archaic Colours",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.namuseum.gr/periodic_exhibition/polychromoi-theoi/",
+    "id": "namuseum",
+    "title": "National Archaeological Museum, Polychromoi Theoi",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.theacropolismuseum.gr/en/research-programs/archaic-colours",
+    "id": "acro-research",
+    "title": "Acropolis Museum, colour research programme",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.cambridge.org/core/journals/antiquity/article/goddess-new-clothes-the-carving-and-polychromy-of-the-parthenon-sculptures/9D7277925E339AC98642081CBAAD8794",
+    "id": "verri-2023",
+    "title": "Verri et al. 2023, Antiquity",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.metmuseum.org/en/perspectives/new-research-greek-sphinx",
+    "id": "met-sphinx",
+    "title": "The Met, new research on the sphinx",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://theconnectedcorpus.pubpub.org/pub/160jl2xh",
+    "id": "plato",
+    "title": "Plato, Republic 420c–d",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://winckelmann-moderne-antike.uni-halle.de/winckelmann-und-die-moderne/kunst/farbe/",
+    "id": "winckelmann",
+    "title": "Winckelmann Moderne Antike, Farbe",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://journals.openedition.org/techne/2656?lang=en",
+    "id": "techne-2019",
+    "title": "Techne 2019, reconstruction: a necessary evil?",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://museum.classics.cam.ac.uk/collections/casts/peplos-kore-restored",
+    "id": "cam-peplos",
+    "title": "Cambridge Museum of Classical Archaeology, Peplos Kore",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://londoncharter.org/principles/documentation.html",
+    "id": "london-charter",
+    "title": "The London Charter 2.1",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://journals.openedition.org/perspective/9377?lang=en",
+    "id": "perspective-2018",
+    "title": "Perspective 2018, colour and polychromy in Antiquity",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.theacropolismuseum.gr/en/statue-kore-peplos-kore",
+    "id": "acro-peplos",
+    "title": "Acropolis Museum, ‘Peplos Kore’ record",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://europepmc.org/article/MED/19234690",
+    "id": "verri-2009",
+    "title": "Accorsi et al. 2009, luminescence imaging",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.mdpi.com/2313-433X/11/7/245/xml",
+    "id": "uvf",
+    "title": "J. Imaging 2025, UV fluorescence review",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://pubs.rsc.org/ay/article/13/33/3731/715710/Hand-held-X-ray-fluorescence-analysis-of",
+    "id": "xrf-rsc",
+    "title": "RSC 2021, handheld XRF limitations",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://pubs.rsc.org/ay/article/7/12/4844/465988/Raman-spectroscopy-in-cultural-heritage-Background",
+    "id": "raman-rsc",
+    "title": "RSC 2015, Raman in cultural heritage",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://conservation-wiki.com/wiki/Cross-section_Microscopy",
+    "id": "microscopy-wiki",
+    "title": "Conservation Wiki, cross-section microscopy",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://ahnp.ub.uni-heidelberg.de/journals/monsites/article/view/22342/16104",
+    "id": "aegina",
+    "title": "Brinkmann & Koch-Brinkmann, the Aphaia archer",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.mdpi.com/2571-9408/5/2/42/xml",
+    "id": "arch-2022",
+    "title": "Aggelakopoulou et al. 2022, Heritage",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.sciencedirect.com/science/article/pii/S0305440322000115",
+    "id": "cornice-2022",
+    "title": "Parthenon cornice study 2022, J. Archaeol. Sci.",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.mindat.org/show.php?id=1119&ld=1",
+    "id": "conichalcite",
+    "title": "Mindat, conichalcite",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.metmuseum.org/zh/perspectives/archaic-greek-sphinx",
+    "id": "met-recon",
+    "title": "The Met, reconstructing the sphinx",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/14833",
+    "id": "hematite",
+    "title": "PubChem, hematite",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://pubchem.ncbi.nlm.nih.gov/compound/cinnabar",
+    "id": "cinnabar",
+    "title": "PubChem, cinnabar",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.loebclassics.com/abstract/pliny_elder-natural_history/1938/pb_LCL394.359.xml",
+    "id": "pliny",
+    "title": "Pliny, Natural History 35.133",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://openscholar.uga.edu/record/12589/files/cavedo_bradley_b_201805_ma.pdf",
+    "id": "cavedo",
+    "title": "Cavedo 2018, Circumlitio (MA thesis)",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://burlington.org.uk/archive/article/chroma-ancient-sculpture-in-color",
+    "id": "burlington",
+    "title": "Burlington Magazine, Chroma review",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.theacropolismuseum.gr/en/statue-kore-kore-chios",
+    "id": "acro-675",
+    "title": "Acropolis Museum, ‘Kore from Chios’ record",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.theacropolismuseum.gr/en/statue-kore-kore-almond-eyes",
+    "id": "acro-674",
+    "title": "Acropolis Museum, ‘Kore with almond eyes’ record",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.theacropolismuseum.gr/en/statue-rider-persian-or-scythian-rider",
+    "id": "acro-rider",
+    "title": "Acropolis Museum, ‘Persian or Scythian rider’ record",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.jstor.org/stable/pdf/23208556.pdf",
+    "id": "rider-study",
+    "title": "Brinkmann & Koch-Brinkmann, The ‘Persian Rider’",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://en.wikipedia.org/wiki/Phrasikleia_Kore",
+    "id": "phrasikleia-wiki",
+    "title": "Wikipedia, Phrasikleia Kore (tertiary)",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://utpictura18.univ-amu.fr/rubriques/ressources/images-antiques/couleurs-dune-statue-grecque-phrasikleia",
+    "id": "utpictura",
+    "title": "Utpictura18, colours of Phrasikleia",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.liebieghaus.de/de/polychromie/grave-statue-phrasikleia",
+    "id": "liebieghaus",
+    "title": "Liebieghaus, Phrasikleia reconstruction",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://perseus-aa.github.io/items/aa_1893.html",
+    "id": "perseus-aegina",
+    "title": "Perseus, Aegina W 11 record",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.theacropolismuseum.gr/en/male-statue-its-base-calf-bearer",
+    "id": "acro-calf",
+    "title": "Acropolis Museum, ‘Calf-bearer’ record",
+    "type": "webpage"
+  }
+]
