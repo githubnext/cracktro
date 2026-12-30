@@ -33,6 +33,13 @@ does not chart these series; they are descriptive volumes, not causal evidence.
 The BLS bulletin and Rua paper PDFs were fetched to check locators; the Port of
 Los Angeles inventory PDF still refused automated download.
 
+On a further 2026-12-30 retry, direct requests for the inventory PDF, the
+legacy Federal Reserve abstract and Rua's DOI failed DNS resolution, so no HTTP
+response was received. Search results identified the current Federal Reserve
+paper record and a FRASER copy, but did not identify a replication package;
+indexed search results do not establish that no package exists. The previously
+observed inventory HTTP 403 remains an earlier, separate attempt.
+
 ## Model evidence
 
 `sim/README.md`, `sim/network.md` and `world/README.md` describe the synthetic

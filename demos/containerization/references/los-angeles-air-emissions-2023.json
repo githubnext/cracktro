@@ -4,5 +4,6 @@
   "title": "2023 Port of Los Angeles Air Emissions Inventory",
   "author": [{ "literal": "Port of Los Angeles" }],
   "publisher": "Port of Los Angeles",
-  "URL": "https://portoflosangeles.org/kmedia/getmedia/3fad9979-f2cb-4b3d-bf82-687434cbd628/2023-Air-Emissions-Inventory"
+  "URL": "https://portoflosangeles.org/kmedia/getmedia/3fad9979-f2cb-4b3d-bf82-687434cbd628/2023-Air-Emissions-Inventory",
+  "note": "The official PDF returned HTTP 403 in an earlier attempt on 2026-12-30; a subsequent retry failed DNS resolution. Search-indexed text is not a downloaded or independently verified PDF."
 }
