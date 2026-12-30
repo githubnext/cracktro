@@ -1,0 +1,915 @@
+{
+  "assets": [
+    {
+      "id": "title-art",
+      "path": "assets/images/title-art.webp",
+      "sha256": "11b3cc10459f5d52b7d2414df67878d0a96776e519378a1a402cf21cb3088272",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "An Archaic kore head, half bare marble and half painted, on the right with the left two thirds empty and dark.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "title"
+      ],
+      "alt": "A marble head, half bare and half painted."
+    },
+    {
+      "id": "acropolis-today",
+      "path": "assets/images/acropolis-today.webp",
+      "sha256": "18f688aa47a9526de76869ffb985ce4e13d21de33bff728c2d1dd32c6368c401",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Present-day Athenian Acropolis seen from the south-west, daylight, photorealistic, no people, no text.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "parthenon",
+        "parthenon-sequence"
+      ],
+      "alt": "AI view of the Acropolis ruins today from the south-west."
+    },
+    {
+      "id": "acropolis-430",
+      "path": "assets/images/acropolis-430.webp",
+      "sha256": "5afa4df946633182121a25cd647548c2ef3fc657147c401b3d3803f5c38bb35c",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Edit: the same view reconstructed about 430 BC with intact roofs and restrained painted architecture; keep camera and framing.",
+      "references": [
+        "acropolis-today"
+      ],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "parthenon",
+        "parthenon-sequence"
+      ],
+      "alt": "AI impression of the Acropolis about 430 BC from the same viewpoint."
+    },
+    {
+      "id": "workshop",
+      "path": "assets/images/workshop.webp",
+      "sha256": "5af66b984fab26730b31d3c43728fba8936e844b8aa4cece21ca01721cea31c2",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Archaic sculptor-painter workshop with marble statue, pigment bowls, wax pot and brushes; edit to remove the temple seen through the doorway.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "workshop-visit"
+      ],
+      "alt": "AI impression of an ancient painting workshop with a marble statue and pigment bowls."
+    },
+    {
+      "id": "pigments",
+      "path": "assets/images/pigments.webp",
+      "sha256": "54ac8fc84bcf6263515806ec3ceba9536d5d4a2694602da115cfcbe0ec2d51fe",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Still life of raw pigment minerals, ground powders and a block of beeswax on a slate bench, no text.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "palette"
+      ],
+      "alt": "AI still life of coloured minerals, powders and a wax block."
+    },
+    {
+      "id": "lab",
+      "path": "assets/images/lab.webp",
+      "sha256": "39dcdf80bb6239130e85b23f374711f88613a327623de4f798ffa59d0d451d4e",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Conservation laboratory with a marble fragment under an ultraviolet lamp, camera on tripod and handheld analyser.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "detective"
+      ],
+      "alt": "AI impression of a marble fragment being examined under ultraviolet light."
+    },
+    {
+      "id": "microscope",
+      "path": "assets/images/microscope.webp",
+      "sha256": "936a1bfd6119f60bbff25461431fc7a957d754046149479e911487943a2df70d",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Macro view of marble grooves holding blue and red pigment grains, no scale bar.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "traces",
+        "microscopy"
+      ],
+      "alt": "AI illustration of blue and red grains in carved marble grooves."
+    },
+    {
+      "id": "sanctuary",
+      "path": "assets/images/sanctuary.webp",
+      "sha256": "4399444f1534e4e7a44d6a389028784b2e79183718457978b6bede7eb089f6f4",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Archaic Acropolis sanctuary with painted votive statues on columns and a small painted temple; edited to replace the modern city in the background with open countryside.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "sanctuary"
+      ],
+      "alt": "AI impression of painted statues in an Archaic sanctuary."
+    },
+    {
+      "id": "propylaia-today",
+      "path": "assets/images/propylaia-today.webp",
+      "sha256": "bc9dcbc1ce64a29c2de2f7a266e0dade4e26eb6886e2a434d6bfb428aaa6a1c1",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "The Propylaia ruins today from the western approach, bare stone, daylight.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "approach"
+      ],
+      "alt": "AI view of a ruined marble gateway today."
+    },
+    {
+      "id": "propylaia-430",
+      "path": "assets/images/propylaia-430.webp",
+      "sha256": "bf93dc4fb1dfe13938682149ac971d8379b709d6f97f8cc995300a178ff19cd6",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Edit: same viewpoint about 430 BC, completed entablature and roof, restrained blue and red mouldings, open countryside.",
+      "references": [
+        "propylaia-today"
+      ],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "approach"
+      ],
+      "alt": "AI impression of the gateway complete and lightly painted."
+    },
+    {
+      "id": "temple-today",
+      "path": "assets/images/temple-today.webp",
+      "sha256": "be7a5f0a3435c5dc8246d2df3e1565d42dd68c35b0531b861cc72f1afe644171",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Low view of the corner of a Doric entablature and pediment today against a blue sky.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "daylight"
+      ],
+      "alt": "AI view of a weathered Doric temple corner today."
+    },
+    {
+      "id": "temple-painted",
+      "path": "assets/images/temple-painted.webp",
+      "sha256": "3eb140ea8053cab0e64ccbe23c87a59b08b047a5d01d8cfec96d3392590cd57b",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit and repair: blue triglyphs, red bands, red metope backgrounds, pale capitals and shafts.",
+      "references": [
+        "temple-today"
+      ],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "daylight"
+      ],
+      "alt": "AI impression of the same temple corner painted blue and red."
+    },
+    {
+      "id": "peplos-bare",
+      "path": "assets/images/peplos-bare.webp",
+      "sha256": "5c5ac7ffc384350fe674ea037ffa4577db5668866256b8b9684ed28ca42381d9",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Museum study of an Archaic kore in a belted garment, long braids, left forearm broken, bare weathered marble, dark backdrop.",
+      "references": [],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "hook-white",
+        "three-views",
+        "peplos"
+      ],
+      "alt": "AI study of a bare marble kore with braided hair."
+    },
+    {
+      "id": "peplos-museum",
+      "path": "assets/images/peplos-museum.webp",
+      "sha256": "bcc8cc8235e4b86410c1ab7528bce79edd38dc793e1ed11e87b4fb532ef2477b",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit: white ground, central red-framed animal, bird and rider panels, green rosette bands, blue sleeves, green neck band, reddish hair, red irises and lips.",
+      "references": [
+        "peplos-bare"
+      ],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "hook-white",
+        "three-views",
+        "peplos",
+        "peplos-alternatives"
+      ],
+      "alt": "AI colour hypothesis: white garment with a column of animal panels."
+    },
+    {
+      "id": "peplos-yellow",
+      "path": "assets/images/peplos-yellow.webp",
+      "sha256": "a5cc155a5a21dd24aba8d248aca071c95384af77c487352391df856a61a058fd",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit, alternative hypothesis: yellow ochre outer tunic with animal and sphinx friezes, red belt, blue sleeves.",
+      "references": [
+        "peplos-bare"
+      ],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "peplos-alternatives"
+      ],
+      "alt": "AI colour hypothesis: yellow tunic with friezes of animals."
+    },
+    {
+      "id": "sphinx-bare",
+      "path": "assets/images/sphinx-bare.webp",
+      "sha256": "36c6f4ef33318338a86aba8e5109fe852a5880158fc8871a6301947a7edaad15",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Museum study of an Archaic sphinx grave finial seated in profile, head frontal, sickle wings, bare marble.",
+      "references": [],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "sphinx"
+      ],
+      "alt": "AI study of a bare marble sphinx."
+    },
+    {
+      "id": "sphinx-painted",
+      "path": "assets/images/sphinx-painted.webp",
+      "sha256": "a67c767c79aea9126e6a8e8e4ef73f0cd0a823bce24c03fbb7af7846336a107d",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit: azurite and lighter Egyptian-blue feathers with black outlines, cinnabar details, pale skin, ochre body.",
+      "references": [
+        "sphinx-bare"
+      ],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "sphinx"
+      ],
+      "alt": "AI colour hypothesis: sphinx with blue and red wings and ochre body."
+    },
+    {
+      "id": "kore675-bare",
+      "path": "assets/images/kore675-bare.webp",
+      "sha256": "113515697ee70b0bfc9f63bb61d241358fd1513fb0457d9bcec3b7a3598124f8",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Kore in pleated chiton and short mantle with broken forearms; edited to replace a tall crown with a low diadem.",
+      "references": [],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "kore675"
+      ],
+      "alt": "AI study of a bare marble kore in a pleated chiton."
+    },
+    {
+      "id": "kore675-painted",
+      "path": "assets/images/kore675-painted.webp",
+      "sha256": "8ca7e81314566de028a9df9048e25003a436b5e5d54eeab4f9128fbcc16a3405",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit: blue upper chiton, white lower chiton, red belt, reddish hair, red lips, thin red mantle border.",
+      "references": [
+        "kore675-bare"
+      ],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "kore675"
+      ],
+      "alt": "AI colour hypothesis: blue and white chiton with a red belt."
+    },
+    {
+      "id": "kore674-bare",
+      "path": "assets/images/kore674-bare.webp",
+      "sha256": "bc407c297f68173032ec231cd7555713aa4caf9caa26b21bef4541b6d26815cd",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Small kore with almond eyes, diagonal mantle, separately joined head, right forearm broken, bare marble.",
+      "references": [],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "kore674"
+      ],
+      "alt": "AI study of a bare marble kore gathering her skirt."
+    },
+    {
+      "id": "kore674-painted",
+      "path": "assets/images/kore674-painted.webp",
+      "sha256": "d024072a5ae52b67c66f4a33ed0ca4b11416b40d1b15833b140a11d2a0acb50b",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit: blue upper chiton, black brows, brown irises, red lips, reddish hair, thin mantle borders.",
+      "references": [
+        "kore674-bare"
+      ],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "kore674"
+      ],
+      "alt": "AI colour hypothesis: kore with a blue upper chiton."
+    },
+    {
+      "id": "rider-bare",
+      "path": "assets/images/rider-bare.webp",
+      "sha256": "8c94107b58841b16a9adecec9da2a2df5352767f2becae34f4085c9cd9114821",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Fragmentary Archaic horse and rider in profile, drill holes on the thigh and forelock, bare marble.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "rider"
+      ],
+      "alt": "AI study of a fragmentary marble horse and rider."
+    },
+    {
+      "id": "rider-painted",
+      "path": "assets/images/rider-painted.webp",
+      "sha256": "bfb4d7d2ac5fd7a6fb708d1b583d2ff5515702354f26ac634330bb5ec69a83b8",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit: leaf motifs with yellow outline on the tunic, diamond trousers, red boots, red mane.",
+      "references": [
+        "rider-bare"
+      ],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "rider"
+      ],
+      "alt": "AI colour hypothesis: patterned tunic and diamond trousers."
+    },
+    {
+      "id": "phrasikleia-bare",
+      "path": "assets/images/phrasikleia-bare.webp",
+      "sha256": "56f0df926ecdb8880c8f9a1c2bee5308b7012862871270e13e299da3869c42c9",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Funerary kore with lotus crown, holding a lotus bud, long peplos, bare marble.",
+      "references": [],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "phrasikleia"
+      ],
+      "alt": "AI study of a bare marble kore holding a lotus bud."
+    },
+    {
+      "id": "phrasikleia-painted",
+      "path": "assets/images/phrasikleia-painted.webp",
+      "sha256": "ce33e5e2c122a2d4f8000bdaf2c88e3d36d43615717927b30e4d5773d7e4d5f9",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit: rich red dress with rosettes and meander borders, yellow gold accents, reddish hair.",
+      "references": [
+        "phrasikleia-bare"
+      ],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "phrasikleia"
+      ],
+      "alt": "AI colour hypothesis: red dress with rosettes and meander borders."
+    },
+    {
+      "id": "archer-bare",
+      "path": "assets/images/archer-bare.webp",
+      "sha256": "03ffa04c2c89c8d7c36e934e9fa2c5f043ca8e3f96eeaabd03825ba967f945f2",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Late Archaic pediment archer kneeling, soft cap, long-sleeved tunic, leggings, jacket, bare marble.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "archer"
+      ],
+      "alt": "AI study of a bare marble kneeling archer."
+    },
+    {
+      "id": "archer-painted",
+      "path": "assets/images/archer-painted.webp",
+      "sha256": "5783ad4870199eabc836ef01102f7938f582db53cdbdb57229dcfbb97fa44af4",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit: zigzag and diamond sleeves and leggings in blue, green, red and yellow, ochre jacket, reddish skin.",
+      "references": [
+        "archer-bare"
+      ],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "archer"
+      ],
+      "alt": "AI colour hypothesis: boldly patterned archer costume."
+    },
+    {
+      "id": "goddess-bare",
+      "path": "assets/images/goddess-bare.webp",
+      "sha256": "74e3f29c832660aef64edbce377d8aa6be208507d25745576493f4e52a8f42ec",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Fragmentary seated female pedimental sculpture, about 435 BC, tunic and heavy mantle, head and forearms lost.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "pediment"
+      ],
+      "alt": "AI study of a headless seated marble figure."
+    },
+    {
+      "id": "goddess-painted",
+      "path": "assets/images/goddess-painted.webp",
+      "sha256": "c6a361f3ab809da543a623a2d46b2c4ec15fe90b99425521191740950ecf433d",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit: Egyptian-blue figured border and parallel leg bands, muted purple mantle, pale tunic.",
+      "references": [
+        "goddess-bare"
+      ],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "pediment"
+      ],
+      "alt": "AI colour hypothesis: purple mantle with blue figured borders."
+    },
+    {
+      "id": "cornice-bare",
+      "path": "assets/images/cornice-bare.webp",
+      "sha256": "1af1b8e77feac614f1910b5eac82c996265877a78df6a3df7251066180fa9eea",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Doric cornice fragment with leaf moulding, flat band and mutules with guttae, weathered and unpainted.",
+      "references": [],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "cornice"
+      ],
+      "alt": "AI study of a weathered Doric cornice fragment."
+    },
+    {
+      "id": "cornice-painted",
+      "path": "assets/images/cornice-painted.webp",
+      "sha256": "3b2d76915617215b5ee6e6026b36be25852cb0a14024478c8f1279e99a9d5bbd",
+      "source": "ai-edited",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Colour-only edit: alternating blue and red leaves, blue mutules and band, red strips between mutules.",
+      "references": [
+        "cornice-bare"
+      ],
+      "requested": {
+        "width": 1536,
+        "height": 1024
+      },
+      "width": 1400,
+      "height": 933,
+      "transformations": [
+        "AI edit of the base study",
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "cornice"
+      ],
+      "alt": "AI colour hypothesis: blue and red cornice."
+    },
+    {
+      "id": "calfbearer-bare",
+      "path": "assets/images/calfbearer-bare.webp",
+      "sha256": "fa17d5aa835334c0ebd1af209c569af56a129d16747bd41a4806a63ba566fedd",
+      "source": "generated",
+      "origin": "AI generated for this deck from the research brief; not a photograph",
+      "rights": "Generated for this repository; image tool output terms apply",
+      "generator": "image_generation tool",
+      "model": "image model selected by the tool (version not reported)",
+      "brief": "Archaic calf-bearer with empty eye sockets, bare marble.",
+      "references": [],
+      "requested": {
+        "width": 1024,
+        "height": 1536
+      },
+      "width": 800,
+      "height": 1200,
+      "transformations": [
+        "Resize and encode as WebP"
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "calfbearer"
+      ],
+      "alt": "AI study of a bare marble man carrying a calf."
+    }
+  ]
+}
