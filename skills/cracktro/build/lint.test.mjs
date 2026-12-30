@@ -187,20 +187,9 @@ runtime
 test("starter variants and gallery demos are clean under strict animation lint", () => {
   const gallery = join(SKILL_DIR, "../../demos");
   const demos = readdirSync(gallery).map(name => join(gallery, name)).filter(dir => existsSync(join(dir, ".github/cracktro.md")));
-  const legacyContainerizationRules = new Set([
-    "deck/create-sound-config",
-    "deck/cracktro3d-vector-set",
-    "deck/keydown-stop-propagation",
-    "slides/step-count-sync",
-  ]);
   for (const deck of [join(SKILL_DIR, "starter"), join(SKILL_DIR, "starter/light"), join(SKILL_DIR, "starter/minimal"),
     ...demos]) {
-    const isContainerization = deck === join(gallery, "containerization");
-    assert.deepEqual(
-      lintDeck(deck, undefined, { animations: true }).findings.filter(f =>
-        f.rule !== "css/slide-canvas-theme" && !(isContainerization && legacyContainerizationRules.has(f.rule))),
-      [],
-    );
+    assert.deepEqual(lintDeck(deck, undefined, { animations: true }).findings.filter(f => f.rule !== "css/slide-canvas-theme"), []);
   }
 });
 
