@@ -183,6 +183,7 @@ declare global {
     interface Engines { plot: typeof CracktroPlot }
     interface Transforms {
       plot: Pick<typeof CracktroPlot, "domain" | "coordinates" | "bin" | "quantile" | "ecdf" | "kde" |
+        "zscore" | "crossCorrelation" | "alignSeries" | "shapeCentroid" | "kShape" |
         "dot" | "line" | "area" | "rectangle" | "interval" | "placeLabels">;
     }
     function transform<S extends CracktroPlot.ScaleSpec>(engine: "plot", method: "scale",

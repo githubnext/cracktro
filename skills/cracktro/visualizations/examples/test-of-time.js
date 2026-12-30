@@ -178,7 +178,9 @@ import {
         method = methodSelect.value;
         manualLag = useManual ? lagInput.valueAsNumber : null;
         try {
-          await CracktroViz.transform("plot", "domain", [[0, 1]], { signal: currentJob.signal });
+          await CracktroViz.transform("plot", "alignSeries", [
+            model.normalized[0].values, model.normalized[2].values, { method },
+          ], { signal: currentJob.signal });
           if (currentJob.signal.aborted) return;
           model = buildKshapeStates({ method, manualLag });
           if (!useManual) lagInput.value = String(model.activeLag);

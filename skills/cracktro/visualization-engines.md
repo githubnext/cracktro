@@ -237,8 +237,8 @@ stay local, as do slide files such as `deck/viz.js`. Rename an authored
 helper and update its references before installing the Viz host at the
 same path. Keep the runtime ownership header on managed copies.
 
-Matrix, Flow, Hierarchy and Sets need just Viz. Field adds shared marching
-squares; Multivariate adds Plot; Math and Decision use both helpers. Dynamics
+Flow, Hierarchy and Sets need just Viz. Field adds shared marching
+squares; Matrix and Multivariate add Plot; Math and Decision use both helpers. Dynamics
 also uses the [native phase](dynamics.md) core, model definitions and analysis
 inside its worker. `viz-dynamics` does not install the native `phase` player
 or select the `dynamics` stock simulator. `viz-plot` selects the analytical
