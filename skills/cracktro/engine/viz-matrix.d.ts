@@ -3,6 +3,7 @@ export default CracktroMatrix;
 
 declare namespace CracktroMatrix {
   type Kind = "matrix" | "adjacency" | "dependency" | "correlation" | "distance";
+  type Metric = "euclidean" | "sbd" | "dtw";
   type Order = "input" | "cluster" | "blocks" | { rows?: readonly string[]; columns?: readonly string[] };
   interface Config extends CracktroViz.Size {
     kind?: Kind;
@@ -16,6 +17,12 @@ declare namespace CracktroMatrix {
     /** One numeric vector per item; only for correlation and distance. */
     vectors?: readonly (readonly number[])[];
     order?: Order;
+    /** Distance matrices from vectors only. "sbd" is shift-invariant shape distance, "dtw" allows local warping. Default "euclidean". */
+    metric?: Metric;
+    /** Sakoe-Chiba half-width for metric "dtw". */
+    window?: number;
+    /** Z-normalize each vector before "sbd" or "dtw" (default true). */
+    normalize?: boolean;
   }
   interface Cell { id: string; row: string; column: string; value: number | null }
   interface Merge { left: string[]; right: string[]; distance: number }
@@ -29,6 +36,8 @@ declare namespace CracktroMatrix {
     rowTree: Merge[];
     columnTree: Merge[];
     blocks: string[][];
+    /** Present for distance matrices built from vectors. */
+    metric?: Metric;
   }
   function layout(config: Config): Result;
 }
