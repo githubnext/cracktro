@@ -42,7 +42,9 @@ previews and runs `scaffold.mjs --runtime-only` with the tutorial and gallery
 layout roots to install their combined runtime in `demo/`. It does not edit
 gallery slides, HTML or captions. Keep generated engine files out of `demos/`.
 Delete the affected generated preview to regenerate it after a starter source
-change. When adding a captioned starter slide or changing
+change. To lint the regenerated tutorial and its source tests together, run
+`node skills/cracktro/build/cli.mjs --root . --lint-animations --strict --tests skills/cracktro/starter/deck`.
+When adding a captioned starter slide or changing
 its captions, rebuild the affected clip and commit it with the updated voice index
 as described in [voice.md](skills/cracktro/voice.md#voice-folder-outside-the-deck).
 Performance test files are named `perf.test.mjs` or `*.perf.test.mjs` and belong

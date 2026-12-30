@@ -28,7 +28,7 @@ test("release workflow previews its test gate without changing grid builds", asy
     executablePath: findChrome() || chromium.executablePath(), headless: true, args: TEST_STORAGE_ARGS,
   });
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const url = new URL(server.url);
   url.searchParams.set("layout", "spatial");
   url.hash = "release-workflow";
@@ -48,15 +48,16 @@ test("release workflow previews its test gate without changing grid builds", asy
   await slide.locator(".ct-rw-yml").waitFor();
   assert.equal(await slide.locator(".ct-rw-preview").evaluate(el => getComputedStyle(el).opacity), "0");
   assert.equal(await slide.locator(".ct-rw-stage").count(), 4);
-  await page.keyboard.press("ArrowRight");
-  await page.waitForTimeout(500);
-  assert.equal(await slide.getAttribute("data-step"), "1");
+  const stepTo = async (key, step) => {
+    await page.keyboard.press(key);
+    await slide.and(page.locator(`[data-step="${step}"]`)).waitFor();
+  };
+  await stepTo("ArrowRight", 1);
   assert.equal(await slide.locator('[data-s="1"]').isVisible(), true);
-  await page.keyboard.press("ArrowRight");
-  await page.waitForTimeout(500);
-  assert.equal(await slide.getAttribute("data-step"), "2");
-  assert.equal(await slide.locator('[data-s="2"]').isVisible(), true);
-  await page.keyboard.press("ArrowLeft");
-  await page.waitForTimeout(500);
-  assert.equal(await slide.getAttribute("data-step"), "1");
+  await stepTo("ArrowRight", 2);
+  const gate = slide.locator('[data-s="2"]');
+  assert.equal(await gate.isVisible(), true);
+  assert.deepEqual(await gate.locator(".ct-rw-chips span").allTextContents(), ["fast suite", "no browser tests"]);
+  await stepTo("ArrowLeft", 1);
+  await gate.waitFor({ state: "hidden" });
 });
