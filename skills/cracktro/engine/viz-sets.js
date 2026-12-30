@@ -52,26 +52,203 @@ const engine = (() => {
   function names(sets, keys) {
     return keys.map(id => sets.find(s => s.id === id).label).join(" & ");
   }
-  function exact({ sets, groups }) {
-    return Array.from(groups, ([mask, members]) => {
-      const keys = ids(sets, mask);
-      return { id: V.id("exact", ...keys), sets: keys, count: members.length, members: members.sort(compare) };
-    }).sort((a, b) => b.count - a.count || a.sets.length - b.sets.length || compare(a.id, b.id));
+  const MODES = ["exact", "inclusive"];
+  const SORTS = ["count", "degree", "deviation", "sets", "attribute"];
+  const BY = ["degree", "set"];
+  const ACCENT = "#e69f00";
+  // Inclusive closures are bounded: the closure system can grow exponentially in the number of sets.
+  const MAX_CLOSURES = 4096, MAX_INCLUSIVE_ENTRIES = 250000;
+
+  function choice(value, allowed, name, fallback) {
+    if (value === undefined) return fallback;
+    if (!allowed.includes(value)) throw new RangeError(`${name} must be one of ${allowed.join(", ")}`);
+    return value;
   }
+
+  function checkAttributes(attributes) {
+    if (attributes === undefined) return;
+    if (!attributes || typeof attributes !== "object" || Array.isArray(attributes))
+      throw new TypeError("attributes must be an object keyed by String(member)");
+    for (const [key, value] of Object.entries(attributes))
+      if (typeof value !== "number" || !Number.isFinite(value)) throw new TypeError(`attributes.${key} must be a finite number`);
+  }
+
+  // Linear interpolation between order statistics (R type 7).
+  function quantile(sorted, p) {
+    const at = (sorted.length - 1) * p, lo = Math.floor(at);
+    return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (at - lo);
+  }
+  function summarize(members, attributes) {
+    const values = [];
+    for (const member of members) {
+      const key = String(member);
+      if (Object.hasOwn(attributes, key)) values.push(attributes[key]);
+    }
+    if (!values.length) return;
+    values.sort((a, b) => a - b);
+    return { count: values.length, mean: values.reduce((sum, v) => sum + v, 0) / values.length,
+      median: quantile(values, .5), q1: quantile(values, .25), q3: quantile(values, .75),
+      min: values[0], max: values[values.length - 1] };
+  }
+
+  function rows(data, mode) {
+    if (mode === "exact") return Array.from(data.groups, ([mask, members]) => ({ mask, members }));
+    // Closed masks are the intersections of observed patterns, so each is a lattice node with its own extent.
+    const closed = new Set();
+    for (const pattern of data.groups.keys()) {
+      for (const mask of Array.from(closed, c => c & pattern)) if (mask) closed.add(mask);
+      closed.add(pattern);
+      if (closed.size > MAX_CLOSURES) throw new RangeError(`At most ${MAX_CLOSURES} inclusive intersections`);
+    }
+    let entries = 0;
+    return Array.from(closed, mask => {
+      const members = [];
+      for (const [pattern, items] of data.groups) if ((pattern & mask) === mask) members.push(...items);
+      entries += members.length;
+      if (entries > MAX_INCLUSIVE_ENTRIES) throw new RangeError(`At most ${MAX_INCLUSIVE_ENTRIES} inclusive memberships`);
+      return { mask, members };
+    });
+  }
+
+  function order(list, sort) {
+    const byId = (a, b) => compare(a.id, b.id);
+    const count = (a, b) => b.count - a.count;
+    const compares = {
+      count: (a, b) => count(a, b) || a.degree - b.degree || byId(a, b),
+      degree: (a, b) => a.degree - b.degree || count(a, b) || byId(a, b),
+      deviation: (a, b) => b.deviation - a.deviation || count(a, b) || byId(a, b),
+      sets: (a, b) => {
+        for (let i = 0; i < Math.min(a.sets.length, b.sets.length); i++) {
+          const c = compare(a.sets[i], b.sets[i]);
+          if (c) return c;
+        }
+        return a.sets.length - b.sets.length || byId(a, b);
+      },
+      // A mean of 0 is a value; only intersections without attributed members sort last.
+      attribute: (a, b) => (!a.attributeSummary - !b.attributeSummary) ||
+        (a.attributeSummary && b.attributeSummary.mean - a.attributeSummary.mean) || count(a, b) || byId(a, b),
+    };
+    return list.sort(compares[sort]);
+  }
+
+  // Lex et al. (2014, Fig. 7): deviation from independent set memberships. Multiply in ID order so
+  // reordered input gives bitwise identical results.
+  function build(data, options = {}) {
+    if (!options || typeof options !== "object") throw new TypeError("options must be an object");
+    const mode = choice(options.mode, MODES, "mode", "exact");
+    const sort = choice(options.sort, SORTS, "sort", "count");
+    const { attributes } = options, total = data.members.size;
+    checkAttributes(attributes);
+    if (sort === "attribute" && attributes === undefined) throw new TypeError("sort: \"attribute\" requires attributes");
+    const universe = options.universe === undefined ? total : options.universe;
+    if (!Number.isSafeInteger(universe) || universe < total)
+      throw new RangeError(`universe must be an integer of at least ${total} (the number of distinct members)`);
+    const sorted = data.sets.map((s, i) => ({ id: s.id, bit: 1 << i, size: s.size })).sort((a, b) => compare(a.id, b.id));
+    const list = rows(data, mode).map(({ mask, members }) => {
+      members.sort(compare);
+      const keys = ids(data.sets, mask);
+      let p = 1;
+      for (const s of sorted) {
+        const share = s.size / universe;
+        if (mask & s.bit) p *= share;
+        else if (mode === "exact") p *= 1 - share;
+      }
+      const result = { id: V.id(mode, ...keys), sets: keys, degree: keys.length, count: members.length, members,
+        expected: universe ? universe * p : 0, deviation: universe ? members.length / universe - p : 0 };
+      const summary = attributes && summarize(members, attributes);
+      if (summary) result.attributeSummary = summary;
+      return result;
+    });
+    return order(list, sort);
+  }
+
+  function resolve(data, spec) {
+    const known = new Map(data.sets.map((s, i) => [s.id, 1 << i]));
+    const mask = (list, name) => {
+      if (list === undefined) return 0;
+      if (!Array.isArray(list)) throw new TypeError(`query ${name} must be an array of set IDs`);
+      return list.reduce((m, id) => {
+        if (!known.has(id)) throw new RangeError(`query ${name} names unknown set: ${String(id)}`);
+        return m | known.get(id);
+      }, 0);
+    };
+    let found = [];
+    if (Array.isArray(spec) ? !spec.length : !spec || typeof spec !== "object")
+      throw new TypeError("query must be a clause, a nonempty array of clauses, or { members }");
+    if (!Array.isArray(spec) && Object.hasOwn(spec, "members")) {
+      if (Object.keys(spec).length > 1) throw new TypeError("query members cannot be combined with must, may or not");
+      if (!Array.isArray(spec.members)) throw new TypeError("query members must be an array");
+      if (spec.members.length > 50000) throw new RangeError("At most 50000 query members");
+      for (const member of spec.members) {
+        if (!Number.isSafeInteger(member)) string(member, "query member ID (or use a safe integer)");
+        if (data.members.has(member)) found.push(member);
+      }
+    } else {
+      const clauses = (Array.isArray(spec) ? spec : [spec]).map(clause => {
+        if (!clause || typeof clause !== "object" || Array.isArray(clause) || Object.hasOwn(clause, "members"))
+          throw new TypeError("query clauses must be { must?, may?, not? } objects");
+        mask(clause.may, "may");
+        return { must: mask(clause.must, "must"), not: mask(clause.not, "not") };
+      });
+      for (const [pattern, members] of data.groups)
+        if (clauses.some(c => (pattern & c.must) === c.must && !(pattern & c.not))) found.push(...members);
+    }
+    found = Array.from(new Set(found)).sort(compare);
+    return { members: found, set: new Set(found) };
+  }
+
+  function distinct(list) {
+    const seen = new Set();
+    for (const { members } of list) for (const member of members) seen.add(member);
+    return seen.size;
+  }
+  function group(list, by, data) {
+    choice(by, BY, "by");
+    let groups;
+    if (by === "degree") {
+      const levels = new Map();
+      for (const item of list) {
+        if (!levels.has(item.degree)) levels.set(item.degree, []);
+        levels.get(item.degree).push(item);
+      }
+      groups = Array.from(levels.keys()).sort((a, b) => a - b).map(degree => ({ id: String(degree),
+        label: `${degree} ${degree === 1 ? "set" : "sets"}`, intersections: levels.get(degree) }));
+    } else {
+      groups = data.sets.slice().sort((a, b) => compare(a.id, b.id)).map(({ id, label }) =>
+        ({ id, label, intersections: list.filter(item => item.sets.includes(id)) }));
+    }
+    return { by, disjoint: by === "degree",
+      groups: groups.map(g => ({ id: g.id, label: g.label, count: distinct(g.intersections),
+        intersections: g.intersections })) };
+  }
+
   function intersection(input) {
     const { sets, groups } = collect(input);
     return (groups.get((1 << sets.length) - 1) || []).sort(compare);
   }
-  function intersections(input) {
-    return exact(collect(input));
+  function intersections(input, options) {
+    return build(collect(input), options);
+  }
+  function query(input, spec) {
+    const data = collect(input), { members, set } = resolve(data, spec);
+    return { members, count: members.length, intersections: build(data).flatMap(item => {
+      const matched = item.members.filter(member => set.has(member));
+      return matched.length ? [{ id: item.id, sets: item.sets, count: item.count, matched: matched.length,
+        members: matched }] : [];
+    }) };
+  }
+  function aggregate(input, options) {
+    if (!options || typeof options !== "object") throw new TypeError("aggregate options must be an object");
+    const data = collect(input);
+    return group(build(data, options), options.by, data);
   }
 
-  function text(scene, id, x, y, value, width, size, label = value, group = id) {
+  function text(scene, id, x, y, value, width, size, label = value, group = id, fill = "currentColor") {
     scene.marks.push({ kind: "text", id, group, x, y, text: value, label, anchor: "middle",
-      fontSize: Math.min(size, width / value.length), fill: "currentColor" });
+      fontSize: Math.min(size, width / value.length), fill });
   }
 
-  function grid(scene, members, fallback) {
+  function grid(scene, members, fallback, { mode, queried, bands = [], hidden = 0 } = {}) {
     const { width: w, height: h, marks, sets, intersections } = scene;
     const matrix = scene.view === "matrix";
     const columns = matrix ? Array.from(members.keys()).sort(compare) : intersections;
@@ -84,11 +261,22 @@ const engine = (() => {
     const r = Math.min(dx * .21, dy * .24, h * .035);
     const font = Math.min(h * .046, dy * .52);
     const largest = Math.max(1, ...sets.map(s => s.size));
+    const largestCount = Math.max(1, ...(matrix ? [] : columns.map(c => c.count)));
     if (fallback) text(scene, V.id("fallback"), w * .5, h * .046, fallback.message, w * .95, h * .04);
     if (!columns.length) text(scene, V.id("empty"), w * .65, h * .5, "No members", w * .55, h * .055);
     if (!matrix && columns.length) {
-      text(scene, V.id("count-axis"), w * .16, h * .24, "Exact count", w * .28, h * .044);
+      text(scene, V.id("count-axis"), w * .16, h * .24, mode === "inclusive" ? "Inclusive count" : "Exact count",
+        w * .28, h * .044);
       text(scene, V.id("size-axis"), w * .16, h * .42, "Set size", w * .28, h * .044);
+    }
+    if (hidden) text(scene, V.id("omitted"), w * .16, h * .12, `+${hidden} hidden`, w * .28, h * .036,
+      `${hidden} more intersections hidden`);
+    for (const { id, label, from, to } of bands) {
+      const x1 = left + from * dx, width = (to - from) * dx;
+      marks.push({ kind: "rect", id: V.id("group", id), group: V.id("group", id), label, x: x1, y: h * .14,
+        width, height: h * .82, fill: "currentColor", opacity: from % 2 ? .03 : .07 });
+      text(scene, V.id("group-label", id), x1 + width / 2, h * .455, label, width * .95, h * .032, label,
+        V.id("group", id));
     }
     sets.forEach(({ id, label, size }, i) => {
       text(scene, V.id("set", id), w * .12, y(i), `${label} (${size})`, w * .21, font);
@@ -102,17 +290,25 @@ const engine = (() => {
     columns.forEach((column, j) => {
       const x = left + (j + .5) * dx;
       const key = matrix ? V.id("member", column) : column.id;
-      const title = matrix ? JSON.stringify(column) : `Only ${names(sets, column.sets)}`;
+      const title = matrix ? JSON.stringify(column)
+        : `${mode === "inclusive" ? "At least" : "Only"} ${names(sets, column.sets)}`;
+      const marked = matrix && queried?.has(column);
       const active = sets.map((s, i) => matrix ? !!(members.get(column) & (1 << i)) : column.sets.includes(s.id));
       if (matrix) {
-        text(scene, key, x, h * .1, typed ? title : String(column), dx * .9, font, `Member ${title}`);
+        text(scene, key, x, h * .1, typed ? title : String(column), dx * .9, font, `Member ${title}`,
+          key, marked ? ACCENT : "currentColor");
       } else {
         const { count } = column;
-        const height = h * .28 * (count / intersections[0].count);
+        const height = h * .28 * (count / largestCount);
         const width = Math.min(w * .105, dx * .63), barY = h * .42 - height;
         const label = `${title}: ${count}`;
         marks.push({ kind: "rect", id: V.id("bar", key), group: key, label, x: x - width / 2, y: barY,
           width, height, fill: "#1597c5" });
+        if (column.queryCount) {
+          const matched = height * (column.queryCount / count);
+          marks.push({ kind: "rect", id: V.id("query", key), group: key, x: x - width / 2, y: barY + height - matched,
+            width, height: matched, fill: ACCENT, label: `${title}: ${column.queryCount} of ${count} match the query` });
+        }
         text(scene, key, x, barY - h * .035, String(count), dx * .9, h * .046, label);
         const first = active.indexOf(true), last = active.lastIndexOf(true);
         if (first !== last) marks.push({ kind: "line", id: V.id("join", key), group: key, label: title,
@@ -122,7 +318,7 @@ const engine = (() => {
         membership[i].push(active[i]);
         marks.push({ kind: "circle", id: V.id("cell", key, id), group: key, x, y: y(i),
           label: `${title}: ${active[i] ? "in" : "not in"} ${label}`,
-          r: active[i] ? r : r * .41, fill: "currentColor", opacity: active[i] ? 1 : .25 });
+          r: active[i] ? r : r * .41, fill: marked ? ACCENT : "currentColor", opacity: active[i] ? 1 : .25 });
       });
     });
     return { columns, membership };
@@ -406,16 +602,43 @@ const engine = (() => {
       result.zones.push({ sets: keys, count, x, y });
       const label = names(sets, keys), key = V.id("exact", ...keys);
       const compact = gap < Math.min(w, h) * .04, font = Math.min(gap * (compact ? 1.4 : .7), h * .055);
-      if (!compact) text(scene, V.id("zone", ...keys), x, y - font * .5, keys.map(symbol).join(""),
-        gap * 1.6, font * .7, `Only ${label}`, key);
-      text(scene, key, x, compact ? y : y + font * .45, String(count), gap * 1.5, font, `Only ${label}: ${count}`);
+      // Offsets keep the symbol and count boxes apart under typical system fonts.
+      if (!compact) text(scene, V.id("zone", ...keys), x, y - font * .68, keys.map(symbol).join(""),
+        gap * 1.6, font * .64, `Only ${label}`, key);
+      text(scene, key, x, compact ? y : y + font * .58, String(count), gap * 1.5, compact ? font : font * .92,
+        `Only ${label}: ${count}`);
     }
     return result;
   }
 
+  function disclosure(config, data, all) {
+    const { minCount = 0, minDegree = 1, maxDegree = 24, limit, groupBy } = config;
+    V.integer(minCount, "minCount", 0, Number.MAX_SAFE_INTEGER);
+    V.integer(minDegree, "minDegree", 1, 24);
+    V.integer(maxDegree, "maxDegree", 1, 24);
+    if (limit !== undefined) V.integer(limit, "limit", 0, 128);
+    if (minDegree > maxDegree) throw new RangeError("minDegree must not exceed maxDegree");
+    if (groupBy !== undefined) choice(groupBy, BY, "groupBy");
+    const shown = all.filter(i => i.count >= minCount && i.degree >= minDegree && i.degree <= maxDegree).slice(0, limit ?? Infinity);
+    const covered = distinct(shown);
+    const result = { shown, omitted: { intersections: all.length - shown.length, members: data.members.size - covered } };
+    if (!groupBy) return result;
+    // Counts describe the full population. A non-disjoint group may repeat an intersection;
+    // each column is drawn once, under its first group.
+    const { by, disjoint, groups } = group(all, groupBy, data), visible = new Set(shown.map(i => i.id));
+    const placed = new Set(), columns = [], bands = [], listed = [];
+    for (const g of groups) {
+      const items = g.intersections.filter(i => visible.has(i.id)), from = columns.length;
+      for (const item of items) if (!placed.has(item.id)) { placed.add(item.id); columns.push(item); }
+      if (columns.length > from) bands.push({ id: `${by}:${g.id}`, label: g.label, from, to: columns.length });
+      if (items.length) listed.push({ id: g.id, label: g.label, count: g.count, intersections: items.map(i => i.id) });
+    }
+    return { ...result, shown: columns, bands, disjoint, by, groups: listed };
+  }
+
   /** @param {CracktroSets.Config} config @returns {CracktroSets.Scene} */
   function layout(config) {
-    const { view = "upset", areaProportional = false, summary } = config;
+    const { view = "upset", areaProportional = false, summary, query: spec } = config;
     if (!["upset", "matrix", "lattice", "venn", "euler"].includes(view)) throw new RangeError("Unknown sets view");
     const circular = view === "euler" || view === "venn";
     if (typeof areaProportional !== "boolean" || (areaProportional && !circular))
@@ -423,29 +646,47 @@ const engine = (() => {
     if (summary !== undefined && (typeof summary !== "string" || !summary.trim()))
       throw new TypeError("summary must be a nonblank string");
     const size = V.size(config), data = collect(config.sets);
-    const scene = { ...size, view, sets: data.sets, total: data.members.size,
-      intersections: exact(data), marks: [] };
-    const describe = message => summary ?? `${message} ${scene.sets.length} sets, ${scene.total} distinct members.`;
+    const mode = choice(config.mode, MODES, "mode", "exact");
+    const all = build(data, config), disclose = disclosure(config, data, all);
+    const queried = spec === undefined ? undefined : resolve(data, spec);
+    if (queried) for (const item of all) item.queryCount = item.members.filter(m => queried.set.has(m)).length;
+    const scene = { ...size, view, sets: data.sets, total: data.members.size, intersections: all,
+      omitted: { intersections: 0, members: 0 }, marks: [] };
+    const match = queried ? ` ${queried.members.length} members match the query.` : "";
+    const describe = message => summary ?? `${message} ${scene.sets.length} sets, ${scene.total} distinct members.${match}`;
+    const extra = queried ? { queried: { count: queried.members.length, members: queried.members } } : {};
     if (view === "lattice") {
-      return { ...scene, view, ...lattice(scene, data.groups),
+      return { ...scene, view, ...lattice(scene, data.groups), ...extra,
         summary: describe("Intersection lattice. Counts include supersets; each downward link adds requirements.") };
     }
     let fallback;
     if (circular) {
       const result = diagram(scene, data.groups, areaProportional);
       if (!("fallback" in result))
-        return { ...scene, view, areaProportional, ...result, summary: describe(result.summary) };
+        return { ...scene, view, areaProportional, ...result, ...extra, summary: describe(result.summary) };
       fallback = result.fallback;
     }
-    const { membership, columns } = grid(scene, data.members, fallback);
-    if (view === "matrix") return { ...scene, view, columns, membership,
-      summary: describe("Membership matrix. Large dots mark membership.") };
-    const description = describe("UpSet. Each bar counts members in exactly the marked sets.");
-    return { ...scene, view: "upset", membership, ...(fallback && { fallback }),
+    if (view === "matrix") {
+      const { membership, columns } = grid(scene, data.members, fallback, { queried: queried?.set });
+      return { ...scene, view, columns, membership, ...extra, summary: describe("Membership matrix. Large dots mark membership.") };
+    }
+    scene.intersections = disclose.shown;
+    scene.omitted = disclose.omitted;
+    const hidden = disclose.omitted.intersections;
+    const { membership } = grid(scene, data.members, fallback, { mode, queried: queried?.set, hidden, bands: disclose.bands });
+    let description = describe(mode === "inclusive"
+      ? "UpSet. Each bar counts members in at least the marked sets, so bars overlap."
+      : "UpSet. Each bar counts members in exactly the marked sets.");
+    if (disclose.groups) description += disclose.disjoint ? ` Grouped by ${disclose.by}.`
+      : " Grouped by set: an intersection appears under each of its sets, so groups overlap.";
+    if (hidden) description += ` Showing ${scene.intersections.length} of ${all.length} intersections;` +
+      ` ${disclose.omitted.members} of ${scene.total} members are in none of them.`;
+    return { ...scene, view: "upset", membership, ...(fallback && { fallback }), ...extra,
+      ...(disclose.groups && { groups: disclose.groups, disjoint: disclose.disjoint }),
       summary: fallback ? `${fallback.message} ${description}` : description };
   }
 
-  const api = { intersection, intersections, layout };
+  const api = { intersection, intersections, query, aggregate, layout };
   return api;
 })();
 

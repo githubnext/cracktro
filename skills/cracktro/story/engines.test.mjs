@@ -12,6 +12,7 @@ test("scan finds engines through the token stream, ignoring comments and strings
       return { el: h("div"), graph: { signals: { load: 600 }, shader: { host: el, shader: "flow" } } };
     } });`;
   assert.deepEqual(scanSource(source), { engines: ["animation-graph", "viz", "shaders"], svg: 0 });
+  assert.deepEqual(scanSource(`CracktroD3.story({ host, states, draw });`).engines, ["viz"]);
   assert.deepEqual(scanSource(`return { graph: { soundtrack: false } };`).engines, []);
   assert.deepEqual(scanSource(`return { graph: { soundtrack: { press } }, sims: { a: { model } } };`).engines, ["sim"]);
   for (const cad of ["cad: { parts }", "cad", "host, cad"])

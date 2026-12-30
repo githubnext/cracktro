@@ -23,20 +23,43 @@ references. Limits bound work, **not** the number of legible marks on a slide.
 
 | ID | Question and input | Reveal, then check | Dominant work and guardrails |
 |---|---|---|---|
-| [plot](visualizations/plot.md) | How variable are runs? Numeric samples with IDs, optional groups or intervals. | Bin, split by group, then show observations. Check bandwidth and shared scales. | Sorting `n` samples costs `O(n log n)`; density uses up to 10 million sample pairs. |
-| [matrix](visualizations/matrix.md) | Which services form a cycle? Named cells, directed edges or comparable vectors. | Move arrows into cells, then permute. Strong components are not correlation clusters. | Up to 16,384 cells; average linkage is cubic, up to 128 items per axis. |
+| [plot](visualizations/plot.md) | How variable are runs, or which series share a shape? Numeric samples, intervals or equal-length series. | Bin, split by group, align (`zscore`, `alignSeries`, `kShape`) or show observations. | Sorting `n` samples costs `O(n log n)`; FFT cross-correlation is `O(m log m)`. |
+| [matrix](visualizations/matrix.md) | Which services form a cycle, or how close are series? Named cells, directed edges or vectors (`euclidean`, `sbd`, `dtw`). | Move arrows into cells, then permute or cluster. Strong components are not correlation clusters. | Up to 16,384 cells; average linkage is cubic, up to 128 items per axis. |
 | [field](visualizations/field.md) | Where does heat move? Scalar or vector samples on rectangular axes. | Add flux to contours, then lift the scalar. A streamline is not a time history. | Marching squares visits up to 65,536 cell-level pairs; use fewer cuts for dense grids. |
 | [dynamics](visualizations/dynamics.md) | Which initial states converge? A planar model and seeds, or recorded stocks. | Follow trajectories, estimate basins, then sweep a parameter. Nonconvergence is not proof of instability. | RK4 costs steps times trials, capped at 500,000 steps. Distinguish analytical roots from Newton estimates. |
 | [flow](visualizations/flow.md) | Where did the total go? Nonnegative transfers or complete cohort paths. | Split, route, redistribute. State omissions and explain imbalances before comparing widths. | Weighted ordering uses `O(n log n)` per pass over nodes and route legs; 1,024 ribbons. |
 | [hierarchy](visualizations/hierarchy.md) | What consumes a budget? A rooted tree with additive leaf weights. | Partition, drill down, roll up. Rename the denominator when focus changes. | Sorting `O(n log n)`, packing worst case quadratic; 2,048 nodes. |
-| [multivariate](visualizations/multivariate.md) | Which profiles fit constraints? Complete numeric rows with named axes. | Brush, reorder, then check pairs. Slopes change with axis order. | `n` rows by `d` axes; pair panels cost `O(n*d*d)`; 50,000 marks. |
-| [sets](visualizations/sets.md) | Who meets several requirements? Member IDs per set. | Show membership before exact intersections. Read counts, not schematic circle areas. | Index observed memberships (up to 50,000); exhaustive lattice limited to 8 sets, circles to 3. |
+| [multivariate](visualizations/multivariate.md) | Which profiles fit constraints, or how does a discrete table factorize? Numeric rows or discrete tables/DAGs. | Brush, reorder, check pairs, or factorize CPTs and compare synthetic stages. | `n` rows by `d` axes; discrete tables up to 65,536 cells; 50,000 marks. |
+| [sets](visualizations/sets.md) | Who meets several requirements? Member IDs per set, optional queries and attributes. | Show membership, exact/inclusive UpSet, independence deviation, queries and lattice. | Index observed memberships (up to 50,000); lattice up to 8 sets, circles to 3. |
 | [math](visualizations/math.md) | How does a transformation change a curve? Expression tuples or geometric primitives. | Apply a map, show slope or signed area. Sampling can miss poles or small loops. | Adaptive bisection to depth 8; implicit grids up to 128 cells per side. |
-| [decision](visualizations/decision.md) | What trade-off survives? Two objectives, sampled response, factors or recorded iterates. | Remove dominated alternatives, impose a constraint, recheck. Not an optimizer or a significance test. | Sort up to 2,048 options in `O(n log n)`; scan up to 4,096 surface samples. |
+| [decision](visualizations/decision.md) | What survives a trade-off, spatial search or belief update? Objectives, surfaces, obstacles or POMDP bounds. | Prune dominated options/actions, rewire search trees (`spatialSearch`) or project beliefs (`simplex`). | Sort up to 2,048 options; RRT* up to 2,500 iterations; 4,096 surface samples. |
 
 To author a chart as D3 code instead of an engine config, use
 [CracktroD3](d3.md): keyed `data()` joins, scales, axes and transitions compile to
 the same scenes, and each join key becomes the mark id that Viz morphs.
+
+### Narrative intent → first candidates
+
+Match the audience's question before choosing marks, and record considered
+candidates in `visualization.engines.considered` and `visualization.engines.reason`:
+
+| Narrative intent | First candidates |
+|---|---|
+| Which groups overlap? | `sets` (UpSet, membership matrix, inclusive lattice, query overlays) |
+| Which observations behave similarly? | `matrix` (`correlation`, `distance` with `sbd`/`dtw`), `plot` (`zscore`, `alignSeries`, `kShape`), `multivariate` |
+| How does a solution improve? | `decision` (`spatialSearch`, `trajectory`, `pareto`), `CracktroViz.milestones` |
+| What does an agent believe? | `bayes` (scalar), `decision` (`simplexProject`, `beliefBounds`), `d3.barycentric` |
+| Which possibilities were rejected? | `decision` (`spatialSearch` rejected/rewired edges, `beliefBounds` strict pruning), `CracktroD3` (`data-topology`) |
+| How does evidence change a decision? | `decision` (`beliefUpdate`, `beliefSearch`), `CracktroSim.bayes` |
+| How does a distribution factorize? | `multivariate` (`factorize`, `conditional`, `compareStages`), `matrix`, `population` |
+| How does structure evolve? | `CracktroD3` keyed joins (`d => d.id`, `linkDirected`, tidy `tree`) |
+| How does a representation change? | `CracktroViz.stageTransition`, `CracktroViz.emphasize`, coordinated `viz` scenes |
+| `How does a continuous system evolve?` | `dynamics`, `field`, `phase` (`CracktroDynamics`) |
+
+See [Test of Time algorithm recipes](visualizations/test-of-time.md) and the
+[Test of Time laboratory](visualizations/examples/test-of-time.html) for full
+selection/rejection cards, provenance and interactive reference slides for
+UpSet, k-Shape, RRT\*, SARSOP and PrivBayes.
 
 These synthetic **inputs** are independent. Pass one value to its engine;
 the dictionary is not a deck manifest.
@@ -107,7 +130,17 @@ pointer with `new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.get
 on a mounted image. Text metrics depend on the host and are excluded.
 `CracktroViz.select(scene, key)` finds a mark ID or group across views.
 Use `{ id: key }` or `{ group: key }` instead of a string when names may
-overlap. Picking respects paint order and adds stroke width only for a
+overlap. `CracktroViz.emphasize(scene, selection, { mutedOpacity, stroke, preserve })`
+returns a non-mutating highlighted scene for coordinated cross-view selection
+without rerunning a worker. When changing representations (such as matrix →
+graph or population → table → DAG), `CracktroViz.stageTransition(from, to)`
+builds `[from, bridge, to]` so shared semantic anchors move while incompatible
+scaffolding fades without inventing invalid intermediate states. For iterative
+algorithms, keep full traces out of `states` and call
+`CracktroViz.milestones(trace, { maxStates, goal })` to retain initial,
+discovery, first-feasible, rewiring/pruning, major-improvement and convergence
+milestones within the 64-state budget.
+Picking respects paint order and adds stroke width only for a
 painted stroke.
 The SVG exposes `data-viz-id`, `data-viz-group` and `data-viz-label`; these
 are metadata, not keyboard controls. Provide named buttons or a reading table
@@ -209,8 +242,8 @@ stay local, as do slide files such as `deck/viz.js`. Rename an authored
 helper and update its references before installing the Viz host at the
 same path. Keep the runtime ownership header on managed copies.
 
-Matrix, Flow, Hierarchy and Sets need just Viz. Field adds shared marching
-squares; Multivariate adds Plot; Math and Decision use both helpers. Dynamics
+Flow, Hierarchy and Sets need just Viz. Field adds shared marching
+squares; Matrix and Multivariate add Plot; Math and Decision use both helpers. Dynamics
 also uses the [native phase](dynamics.md) core, model definitions and analysis
 inside its worker. `viz-dynamics` does not install the native `phase` player
 or select the `dynamics` stock simulator. `viz-plot` selects the analytical

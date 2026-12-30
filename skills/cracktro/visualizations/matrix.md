@@ -1,5 +1,5 @@
 ---
-keywords: CracktroMatrix, heatmap, sparse matrix, adjacency matrix, dependency structure matrix, correlation matrix, distance matrix, hierarchical clustering, dendrogram, matrix reordering
+keywords: CracktroMatrix, heatmap, adjacency matrix, dependency structure matrix, correlation matrix, distance matrix, hierarchical clustering, dendrogram, shape-based distance, dynamic time warping
 ---
 
 # Compare cells and reveal blocks with CracktroMatrix
@@ -68,6 +68,35 @@ rather than imputing them. Alternatively, pass a **precomputed** symmetric
 distances with diagonal 0. These checks do not establish positive
 semidefiniteness or the triangle inequality. Neither kind accepts sparse input.
 
+### Temporal distance metrics
+
+For time series, `kind: "distance"` with `vectors` also accepts `metric`
+(default `"euclidean"`), which appears in `result.metric` and the summary:
+
+```js
+const shapes = await CracktroViz.compute("matrix", {
+  kind: "distance", metric: "sbd", order: "cluster", rows: ["pulse A", "wave", "pulse B"],
+  vectors: [pulseAt(8), wave, pulseAt(24)] // equal-length series
+});
+```
+
+| `metric` | Question answered |
+|---|---|
+| `euclidean` | Lockstep difference of raw values. A shifted copy is far away. |
+| `sbd` | Shape-based distance, `1 - max NCC_c` over **global** shifts, in `[0, 2]` (Paparrizos and Gravano, 2015). Shifted, offset or rescaled copies are near 0. |
+| `dtw` | Dynamic time warping: **local** nonlinear stretching along a monotone path within a Sakoe-Chiba band, `window` (integer, default length - 1; 0 is lockstep). At most 512 points. |
+
+`sbd` and `dtw` z-normalize each vector first; pass `normalize: false` to
+compare raw values. `window` requires `dtw`; all three options require
+`vectors`. Constant vectors follow the SBD policy of
+[CracktroPlot](plot.md#shift-and-warp-time-series): two constants are at distance 0,
+a constant and a varying series at 1. Distances are symmetric with a zero
+diagonal, so `order: "cluster"` works unchanged. `sbd` is not a proven metric
+(the triangle inequality can fail) and unequal lengths throw; align or resample
+them with `CracktroPlot.crossCorrelation` first. Shifted comparisons
+zero-pad, so large shifts of truncated series are never exactly 0. A shift
+can also hide real timing differences: state which one you are testing.
+
 `"cluster"` merges the closest groups using average linkage (mean over all
 cross-group pairs). Dissimilarity is `1 - r` for correlation, the given
 distance for distance matrices, and Euclidean distance between row profiles
@@ -112,7 +141,8 @@ not similarity clusters; a single return link can join large blocks.
   per axis, 80 characters per ID and 16,384 supplied or computed cells.
   Base layout takes time and space linear in axes plus cells. Block discovery
   is linear plus sorting members back into input order.
-- Pairwise work for `n` vectors of length `p` costs `O(n²p)` time. Clustering
+- Pairwise work for `n` vectors of length `p` costs `O(n²p)` time
+  (`O(n²p log p)` for `sbd`, `O(n²p·w)` for `dtw` with band `w`). Clustering
   allows at most 128 items on either axis and materializes sparse zeros.
   For `n` the larger dimension, allow `O(n³)` time and `O(n²)` storage.
   Precompute or use `CracktroViz.compute("matrix", config)` off the UI thread.
@@ -130,4 +160,6 @@ not similarity clusters; a single return link can join large blocks.
 - Sokal and Michener (1958), [A Statistical Method for Evaluating Systematic Relationships](https://www.biodiversitylibrary.org/part/385476).
 - Tarjan (1972), [Depth-First Search and Linear Graph Algorithms](https://doi.org/10.1137/0201010).
 - Steward (1981), [The design structure system](https://doi.org/10.1109/TEM.1981.6448589).
+- Paparrizos and Gravano (2015), [k-Shape: Efficient and Accurate Clustering of Time Series](https://doi.org/10.1145/2723372.2737793).
+- Sakoe and Chiba (1978), [Dynamic programming algorithm optimization for spoken word recognition](https://doi.org/10.1109/TASSP.1978.1163055).
 - Henry, Fekete and McGuffin (2007), [NodeTrix](https://doi.org/10.1109/TVCG.2007.70582).

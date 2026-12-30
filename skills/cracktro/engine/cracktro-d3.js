@@ -689,6 +689,20 @@
         out.className = cls.trim().replace(/\s+/g, " ");
         out.group = out.className.split(" ")[0];
       }
+      const explicitGroup = attrOf(node, "data-viz-group")?.trim() || scope.vizGroup;
+      if (explicitGroup) out.group = explicitGroup;
+      const topology = attrOf(node, "data-topology")?.trim();
+      if (topology) out.topology = topology;
+      const viaAttr = attrOf(node, "data-via")?.trim();
+      if (viaAttr && ["circle", "rect", "text"].includes(out.kind)) {
+        const via = points(viaAttr).map(([u, v]) => apply(scope.matrix, u, v));
+        if (via.length) out.via = via;
+      }
+      const pointIdsAttr = attrOf(node, "data-point-ids")?.trim();
+      if (pointIdsAttr && out.points) {
+        const pids = pointIdsAttr.split(/[\s,]+/).filter(Boolean);
+        if (pids.length === out.points.length && new Set(pids).size === pids.length) out.pointIds = pids;
+      }
       const p = scope.paint, size = scope.scale;
       const paint = key => {
         let v = p[key];
@@ -775,7 +789,8 @@
       if (tag === "svg" && node !== root) matrix = multiply(matrix, [1, 0, 0, 1, num(attrOf(node, "x")), num(attrOf(node, "y"))]);
       const opacity = num(styleOf(node, "opacity") ?? attrOf(node, "opacity"), 1);
       const hidden = (styleOf(node, "visibility") ?? attrOf(node, "visibility")) === "hidden";
-      const inner = { ...scope, matrix, scale: scaleOf(matrix), paint: { ...scope.paint, ...local }, opacity: scope.opacity * opacity,
+      const vizGroup = attrOf(node, "data-viz-group")?.trim() || scope.vizGroup;
+      const inner = { ...scope, vizGroup, matrix, scale: scaleOf(matrix), paint: { ...scope.paint, ...local }, opacity: scope.opacity * opacity,
         exiting: scope.exiting || !!node.__exiting };
       const a = name => num(attrOf(node, name));
       const m = matrix, s = inner.scale;
@@ -1042,11 +1057,14 @@
   }
   const piecewise = (fn, list) => { const fs = list.slice(1).map((v, i) => fn(list[i], v)), n = fs.length; return t => { const i = Math.max(0, Math.min(n - 1, Math.floor(t * n))); return fs[i](t * n - i); }; };
   const VIRIDIS = "440154 482878 3e4989 31688e 26828e 1f9e89 35b779 6ece58 b5de2b fde725".split(" ").map(h => "#" + h);
+  const RDBU = "67001f b2182b d6604d f4a582 fddbc7 f7f7f7 d1e5f0 92c5de 4393c3 2166ac 053061".split(" ").map(h => "#" + h);
   const interpolateViridis = piecewise(interpolateRgb, VIRIDIS);
+  const interpolateRdBu = piecewise(interpolateRgb, RDBU);
   const interpolateBlues = interpolateRgb("#f7fbff", "#08306b");
   const interpolateGreys = interpolateRgb("#ffffff", "#000000");
   const schemeCategory10 = "1f77b4 ff7f0e 2ca02c d62728 9467bd 8c564b e377c2 7f7f7f bcbd22 17becf".split(" ").map(h => "#" + h);
   const schemeTableau10 = "4e79a7 f28e2c e15759 76b7b2 59a14f edc949 af7aa1 ff9da7 9c755f bab0ab".split(" ").map(h => "#" + h);
+  const schemeOkabeIto = "0072b2 e69f00 009e73 cc79a7 56b4e9 d55e00 f0e442 999999".split(" ").map(h => "#" + h);
 
   // ---------- Scales ----------
   const keyOf = v => v instanceof Date ? +v : v;
@@ -1315,6 +1333,70 @@
     scale.domain = d => d === undefined ? domain.slice() : (domain = Array.from(d), scale);
     scale.range = r => r === undefined ? rangeValues.slice() : (rangeValues = Array.from(r), scale);
     scale.copy = () => scaleThreshold(domain, rangeValues);
+    return withArgs(scale, args);
+  }
+  function scaleSymlog(...args) {
+    let c = 1;
+    const make = () => continuous(x => Math.sign(x) * Math.log1p(Math.abs(x) / c), x => Math.sign(x) * Math.expm1(Math.abs(x)) * c);
+    const wrap = inner => {
+      const f = x => inner(x);
+      Object.assign(f, inner);
+      f.constant = v => {
+        if (v === undefined) return c;
+        if (!(+v > 0)) fail("scaleSymlog.constant() must be positive");
+        c = +v;
+        return wrap(make().domain(inner.domain()).range(inner.range()).clamp(inner.clamp()).interpolate(inner.interpolate()).unknown(inner.unknown()));
+      };
+      f.copy = () => wrap(inner.copy());
+      return f;
+    };
+    return withArgs(wrap(make()), args);
+  }
+  function scaleDiverging(...args) {
+    let interpolator = args.find(a => typeof a === "function") ?? interpolateRdBu;
+    let domain = Array.isArray(args[0]) ? Array.from(args[0], Number) : [0, 0.5, 1];
+    let clampOn = false;
+    const scale = x => {
+      const [d0, d1, d2] = domain, v = +x;
+      let t = v <= d1 ? (d1 === d0 ? 0.5 : 0.5 * (v - d0) / (d1 - d0)) : (d2 === d1 ? 0.5 : 0.5 + 0.5 * (v - d1) / (d2 - d1));
+      if (clampOn) t = Math.max(0, Math.min(1, t));
+      return interpolator(t);
+    };
+    scale.domain = d => {
+      if (d === undefined) return domain.slice();
+      const next = Array.from(d, Number);
+      if (next.length !== 3) fail("scaleDiverging.domain() expects [min, center, max]");
+      domain = next;
+      return scale;
+    };
+    scale.interpolator = f => f === undefined ? interpolator : (interpolator = f, scale);
+    scale.clamp = c => c === undefined ? clampOn : (clampOn = !!c, scale);
+    scale.ticks = (n = 10) => ticks(domain[0], domain[2], n);
+    scale.tickFormat = (n = 10, spec) => scaleLinear([domain[0], domain[2]], [0, 1]).tickFormat(n, spec);
+    scale.copy = () => scaleDiverging(domain, interpolator).clamp(clampOn);
+    return scale;
+  }
+  function scaleQuantile(...args) {
+    let domain = [], rangeValues = [], thresholds = [];
+    function rescale() {
+      const n = Math.max(1, rangeValues.length);
+      thresholds = domain.length ? range(1, n).map(i => quantileSorted(domain, i / n)) : [];
+      return scale;
+    }
+    const scale = x => x == null || Number.isNaN(+x) || !rangeValues.length || !domain.length
+      ? undefined : rangeValues[bisectRight(thresholds, +x)];
+    scale.domain = d => {
+      if (d === undefined) return domain.slice();
+      domain = values(d).sort(ascending);
+      return rescale();
+    };
+    scale.range = r => r === undefined ? rangeValues.slice() : (rangeValues = Array.from(r), rescale());
+    scale.quantiles = () => thresholds.slice();
+    scale.invertExtent = y => {
+      const i = rangeValues.indexOf(y);
+      return i < 0 ? [NaN, NaN] : [i > 0 ? thresholds[i - 1] : domain[0], i < thresholds.length ? thresholds[i] : domain.at(-1)];
+    };
+    scale.copy = () => scaleQuantile().domain(domain).range(rangeValues);
     return withArgs(scale, args);
   }
 
@@ -1612,6 +1694,214 @@
     gen.y = f => f === undefined ? y : (y = f, gen);
     return gen;
   }
+  function linkDirected() {
+    let source = d => d.source, target = d => d.target, x = d => d.x ?? d[0], y = d => d.y ?? d[1];
+    let sourceRadius = () => 0, targetRadius = () => 0, headSize = () => 9, width = () => 0, bend = () => 0;
+    const gen = (d, ...rest) => {
+      const s = source(d, ...rest), t = target(d, ...rest);
+      const x0 = +x(s, ...rest), y0 = +y(s, ...rest), x1 = +x(t, ...rest), y1 = +y(t, ...rest);
+      const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+      if (!(len > 1e-6)) return null;
+      const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+      const r0 = Math.min(len * 0.45, Math.max(0, +sourceRadius(d, ...rest) || 0));
+      const r1 = Math.min(len * 0.45, Math.max(0, +targetRadius(d, ...rest) || 0));
+      const off = +bend(d, ...rest) || 0;
+      const sx = x0 + ux * r0 + nx * off, sy = y0 + uy * r0 + ny * off;
+      const tx = x1 - ux * r1 + nx * off, ty = y1 - uy * r1 + ny * off;
+      const eff = Math.hypot(tx - sx, ty - sy);
+      const hs = Math.min(eff * 0.65, Math.max(2, +headSize(d, ...rest) || 9));
+      const w = Math.max(0, +width(d, ...rest) || 0);
+      const bx = tx - ux * hs, by = ty - uy * hs;
+      if (w > 0) {
+        const sw = w / 2, hw = Math.max(hs * 0.55, sw * 1.6);
+        return curves.linearClosed([
+          [sx + nx * sw, sy + ny * sw],
+          [bx + nx * sw, by + ny * sw],
+          [bx + nx * hw, by + ny * hw],
+          [tx, ty],
+          [bx - nx * hw, by - ny * hw],
+          [bx - nx * sw, by - ny * sw],
+          [sx - nx * sw, sy - ny * sw],
+        ], true);
+      }
+      const hw = hs * 0.52;
+      return curves.linear([
+        [sx, sy], [tx, ty], [bx + nx * hw, by + ny * hw], [tx, ty], [bx - nx * hw, by - ny * hw],
+      ], true);
+    };
+    gen.source = f => f === undefined ? source : (source = fnOf(f), gen);
+    gen.target = f => f === undefined ? target : (target = fnOf(f), gen);
+    gen.x = f => f === undefined ? x : (x = fnOf(f), gen);
+    gen.y = f => f === undefined ? y : (y = fnOf(f), gen);
+    gen.sourceRadius = f => f === undefined ? sourceRadius : (sourceRadius = fnOf(f), gen);
+    gen.targetRadius = f => f === undefined ? targetRadius : (targetRadius = fnOf(f), gen);
+    gen.headSize = f => f === undefined ? headSize : (headSize = fnOf(f), gen);
+    gen.width = f => f === undefined ? width : (width = fnOf(f), gen);
+    gen.bend = f => f === undefined ? bend : (bend = fnOf(f), gen);
+    return gen;
+  }
+
+  // ---------- Polygons, barycentric simplex, small multiples, and annotations ----------
+  function polygonArea(polygon) {
+    const n = polygon?.length ?? 0;
+    if (n < 3) return 0;
+    let area = 0, a = polygon[n - 1];
+    for (let i = 0; i < n; i++) {
+      const b = polygon[i];
+      area += a[1] * b[0] - a[0] * b[1];
+      a = b;
+    }
+    return area / 2;
+  }
+  function polygonCentroid(polygon) {
+    const n = polygon?.length ?? 0;
+    if (!n) return [NaN, NaN];
+    let x = 0, y = 0, kSum = 0, a = polygon[n - 1];
+    for (let i = 0; i < n; i++) {
+      const b = polygon[i], k = a[1] * b[0] - a[0] * b[1];
+      kSum += k;
+      x += (a[0] + b[0]) * k;
+      y += (a[1] + b[1]) * k;
+      a = b;
+    }
+    const k3 = kSum * 3;
+    return Math.abs(k3) > 1e-12 ? [x / k3, y / k3] : [mean(polygon, p => p[0]), mean(polygon, p => p[1])];
+  }
+  function polygonLength(polygon) {
+    const n = polygon?.length ?? 0;
+    if (n < 2) return 0;
+    let total = 0, a = polygon[n - 1];
+    for (let i = 0; i < n; i++) {
+      const b = polygon[i];
+      total += Math.hypot(b[0] - a[0], b[1] - a[1]);
+      a = b;
+    }
+    return total;
+  }
+  function polygonContains(polygon, point) {
+    const n = polygon?.length ?? 0, [px, py] = point;
+    let inside = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const [xi, yi] = polygon[i], [xj, yj] = polygon[j];
+      if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function polygonHull(pts) {
+    const list = Array.from(pts ?? [], p => [+p[0], +p[1]]);
+    if (list.length < 3) return null;
+    const sorted = list.map((p, i) => [p[0], p[1], i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lower = [], upper = [];
+    for (const p of sorted) {
+      while (lower.length >= 2 && cross(lower.at(-2), lower.at(-1), p) <= 0) lower.pop();
+      lower.push(p);
+    }
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const p = sorted[i];
+      while (upper.length >= 2 && cross(upper.at(-2), upper.at(-1), p) <= 0) upper.pop();
+      upper.push(p);
+    }
+    if (lower.length + upper.length - 2 < 3) return null;
+    lower.pop(); upper.pop();
+    return [...lower, ...upper].reverse().map(p => list[p[2]]);
+  }
+  function barycentric(initialVertices) {
+    let verts = initialVertices
+      ? initialVertices.map(p => [+p[0], +p[1]])
+      : [[0.5, 0], [0, Math.sqrt(3) / 2], [1, Math.sqrt(3) / 2]];
+    const checkVerts = v => {
+      if (!Array.isArray(v) || v.length !== 3 || v.some(p => !Array.isArray(p) || p.length !== 2 || !Number.isFinite(+p[0]) || !Number.isFinite(+p[1])))
+        fail("barycentric.vertices() expects three finite [x, y] points");
+      const [[x0, y0], [x1, y1], [x2, y2]] = v.map(p => [+p[0], +p[1]]);
+      if (Math.abs((y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)) <= 1e-12)
+        fail("barycentric simplex vertices must not be collinear");
+      return [[x0, y0], [x1, y1], [x2, y2]];
+    };
+    verts = checkVerts(verts);
+    function project(weights) {
+      if (!Array.isArray(weights) || weights.length !== 3) fail("barycentric(weights) expects [b0, b1, b2]");
+      const [w0, w1, w2] = weights.map(Number);
+      if (![w0, w1, w2].every(Number.isFinite)) fail("barycentric weights must be finite");
+      const s = w0 + w1 + w2;
+      if (!(s > 0)) fail("barycentric weights must have positive sum");
+      const b0 = w0 / s, b1 = w1 / s, b2 = w2 / s;
+      const [[x0, y0], [x1, y1], [x2, y2]] = verts;
+      return [b0 * x0 + b1 * x1 + b2 * x2, b0 * y0 + b1 * y1 + b2 * y2];
+    }
+    project.invert = point => {
+      const [px, py] = point.map(Number);
+      const [[x0, y0], [x1, y1], [x2, y2]] = verts;
+      const det = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+      const b0 = ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / det;
+      const b1 = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / det;
+      return [b0, b1, 1 - b0 - b1];
+    };
+    project.vertices = v => v === undefined ? verts.map(p => p.slice()) : (verts = checkVerts(v), project);
+    project.extent = box => {
+      const [[x0, y0], [x1, y1]] = box;
+      const w = x1 - x0, h = y1 - y0, ratio = Math.sqrt(3) / 2;
+      const side = Math.min(w, h / ratio), th = side * ratio;
+      const cx = (x0 + x1) / 2, top = y0 + (h - th) / 2;
+      verts = checkVerts([[cx, top], [cx - side / 2, top + th], [cx + side / 2, top + th]]);
+      return project;
+    };
+    project.outline = () => curves.linearClosed(verts, true);
+    project.ticks = (steps = 4) => {
+      const n = Math.max(1, Math.min(32, Math.floor(+steps || 4))), lines = [];
+      for (let i = 1; i < n; i++) {
+        const v = i / n, u = 1 - v;
+        lines.push(
+          { axis: 0, value: v, a: project([v, u, 0]), b: project([v, 0, u]) },
+          { axis: 1, value: v, a: project([u, v, 0]), b: project([0, v, u]) },
+          { axis: 2, value: v, a: project([u, 0, v]), b: project([0, u, v]) },
+        );
+      }
+      return lines;
+    };
+    return project;
+  }
+  function facetGrid(items, options = {}) {
+    const list = Array.from(items ?? []);
+    const { x = 0, y = 0, width = 640, height = 360, gap = 16, key = (d, i) => d?.id ?? String(i) } = options;
+    const cols = Math.max(1, Math.floor(options.columns ?? Math.ceil(Math.sqrt(Math.max(1, list.length)))));
+    const rows = Math.max(1, Math.ceil(Math.max(1, list.length) / cols));
+    const cellW = (width - (cols - 1) * gap) / cols, cellH = (height - (rows - 1) * gap) / rows;
+    if (!(cellW > 0 && cellH > 0)) fail("facetGrid cell dimensions must be positive");
+    return list.map((item, idx) => {
+      const col = idx % cols, row = Math.floor(idx / cols);
+      return {
+        key: String(key(item, idx)), item, index: idx, row, column: col,
+        x: x + col * (cellW + gap), y: y + row * (cellH + gap), width: cellW, height: cellH,
+      };
+    });
+  }
+  function callout(selection, spec) {
+    const target = selection.selection ? selection.selection() : selection;
+    const animated = target !== selection;
+    target.each(function (d, i) {
+      const cfg = typeof spec === "function" ? spec(d, i) : (spec ?? d ?? {});
+      const { x = 0, y = 0, dx = 24, dy = -24, label = "", detail = "", color: stroke = "currentColor", r = 3.5 } = cfg;
+      const g = new Selection([[this]], [this.parentNode]);
+      const anchor = dx >= 0 ? "start" : "end", pad = dx >= 0 ? 6 : -6;
+      const elbow = [x + dx * 0.55, y + dy], tip = [x + dx, y + dy];
+      const pts = `${f2(x)},${f2(y)} ${f2(elbow[0])},${f2(elbow[1])} ${f2(tip[0])},${f2(tip[1])}`;
+      const leader = g.selectAll("polyline.callout-leader").data([null]).join("polyline")
+        .attr("class", "callout-leader").attr("fill", "none").attr("stroke", stroke).attr("stroke-width", 1.5);
+      const dot = g.selectAll("circle.callout-anchor").data([null]).join("circle")
+        .attr("class", "callout-anchor").attr("fill", stroke);
+      const head = g.selectAll("text.callout-label").data(label ? [label] : []).join("text")
+        .attr("class", "callout-label").attr("fill", stroke).attr("font-weight", 700).attr("text-anchor", anchor);
+      const sub = g.selectAll("text.callout-detail").data(detail ? [detail] : []).join("text")
+        .attr("class", "callout-detail").attr("fill", stroke).attr("opacity", 0.78).attr("text-anchor", anchor);
+      const wrap = sel => animated ? sel.transition(selection) : sel;
+      wrap(leader).attr("points", pts);
+      wrap(dot).attr("cx", x).attr("cy", y).attr("r", r);
+      wrap(head).attr("x", tip[0] + pad).attr("y", tip[1] - (detail ? 4 : 0)).text(d0 => d0);
+      wrap(sub).attr("x", tip[0] + pad).attr("y", tip[1] + 13).text(d0 => d0);
+    });
+    return selection;
+  }
 
   // ---------- Hierarchy ----------
   class HNode {
@@ -1775,18 +2065,64 @@
     gen.round = r => r === undefined ? round : (round = !!r, gen);
     return gen;
   }
-  // Leaves are spaced evenly in order; parents center over their children. Simpler than D3's tidy tree.
+  // Tidy non-overlapping contour separation for tree(); leaf-aligned placement for cluster().
   function treeLayout(kind) {
     let dx = 1, dy = 1, nodeSize = false, separation = (a, b) => a.parent === b.parent ? 1 : 2;
     const gen = root => {
-      if (kind === "tree") warn("d3.tree() is a simplified tidy layout here; positions can differ slightly from D3");
-      let x = 0, previous;
-      root.eachAfter(node => {
-        if (node.children) node.x = mean(node.children, c => c.x);
-        else { x += previous ? separation(node, previous) : 0; node.x = x; previous = node; }
-        node.y = kind === "cluster" && !node.children ? root.height : node.depth;
-      });
-      if (kind === "cluster") root.eachAfter(n => { if (n.children) n.y = Math.min(...n.children.map(c => c.y)) - 1; });
+      if (kind === "cluster") {
+        let x = 0, previous;
+        root.eachAfter(node => {
+          if (node.children) node.x = mean(node.children, c => c.x);
+          else { x += previous ? separation(node, previous) : 0; node.x = x; previous = node; }
+          node.y = !node.children ? root.height : node.depth;
+        });
+        root.eachAfter(n => { if (n.children) n.y = Math.min(...n.children.map(c => c.y)) - 1; });
+      } else {
+        const offsets = new Map(), contours = new Map();
+        root.eachAfter(node => {
+          if (!node.children?.length) {
+            offsets.set(node, 0);
+            contours.set(node, { left: [0], right: [0], leftNode: [node], rightNode: [node] });
+            return;
+          }
+          const kids = node.children;
+          const childPos = [0];
+          const first = contours.get(kids[0]);
+          const mergedLeft = first.left.slice(), mergedRight = first.right.slice();
+          const leftNode = first.leftNode.slice(), rightNode = first.rightNode.slice();
+          for (let i = 1; i < kids.length; i++) {
+            const c = contours.get(kids[i]);
+            let shift = 0;
+            const shared = Math.min(mergedRight.length, c.left.length);
+            for (let d = 0; d < shared; d++) {
+              const gap = separation(c.leftNode[d], rightNode[d]);
+              shift = Math.max(shift, mergedRight[d] - c.left[d] + gap);
+            }
+            childPos.push(shift);
+            for (let d = 0; d < c.right.length; d++) {
+              const rx = c.right[d] + shift;
+              if (d >= mergedRight.length || rx >= mergedRight[d]) { mergedRight[d] = rx; rightNode[d] = c.rightNode[d]; }
+            }
+            for (let d = 0; d < c.left.length; d++) {
+              const lx = c.left[d] + shift;
+              if (d >= mergedLeft.length || lx < mergedLeft[d]) { mergedLeft[d] = lx; leftNode[d] = c.leftNode[d]; }
+            }
+          }
+          const mid = (childPos[0] + childPos.at(-1)) / 2;
+          kids.forEach((k, i) => offsets.set(k, childPos[i] - mid));
+          offsets.set(node, 0);
+          contours.set(node, {
+            left: [0, ...mergedLeft.map(v => v - mid)],
+            right: [0, ...mergedRight.map(v => v - mid)],
+            leftNode: [node, ...leftNode],
+            rightNode: [node, ...rightNode],
+          });
+        });
+        root.eachBefore(node => {
+          node.x = (node.parent ? node.parent.x : 0) + (offsets.get(node) ?? 0);
+          node.y = node.depth;
+        });
+      }
       const [lo, hi] = extent(root.descendants(), n => n.x), maxY = max(root.descendants(), n => n.y) || 1;
       root.each(n => {
         if (nodeSize) { n.x = (n.x - lo) * dx; n.y *= dy; }
@@ -1834,6 +2170,16 @@
       spare = y * k;
       return mu + sigma * x * k;
     };
+  });
+  const randomBernoulli = sourced(source => (p = 0.5) => {
+    const q = +p;
+    if (!(q >= 0 && q <= 1)) fail("randomBernoulli(p) expects p in [0, 1]");
+    return () => source() < q ? 1 : 0;
+  });
+  const randomExponential = sourced(source => (lambda = 1) => {
+    const rate = +lambda;
+    if (!(rate > 0)) fail("randomExponential(lambda) expects positive rate");
+    return () => -Math.log(1 - source()) / rate;
   });
   const shuffle = (array, i0 = 0, i1 = array.length, source = randomLcg(0.5)) => {
     for (let m = i1 - i0; m; ) { const i = Math.floor(source() * m--) + i0, t = array[m + i0]; array[m + i0] = array[i]; array[i] = t; }
@@ -1885,15 +2231,17 @@
     group, groups, rollup, rollups, index, cumsum, count, least, greatest, pairs, bisector, bisectLeft, bisectRight, bisect: bisectRight,
     ticks, tickIncrement, tickStep, format, precisionFixed, utcFormat, timeFormat: utcFormat,
     color, rgb, interpolateNumber, interpolateRound, interpolateRgb, interpolateString, interpolate, piecewise,
-    interpolateViridis, interpolateBlues, interpolateGreys, schemeCategory10, schemeTableau10,
-    scaleLinear, scalePow, scaleSqrt, scaleLog, scaleTime, scaleUtc, scaleOrdinal, scaleBand, scalePoint, scaleSequential,
-    scaleQuantize, scaleThreshold,
+    interpolateViridis, interpolateRdBu, interpolateBlues, interpolateGreys, schemeCategory10, schemeTableau10, schemeOkabeIto,
+    scaleLinear, scalePow, scaleSqrt, scaleLog, scaleSymlog, scaleTime, scaleUtc, scaleOrdinal, scaleBand, scalePoint,
+    scaleSequential, scaleDiverging, scaleQuantize, scaleQuantile, scaleThreshold,
     axisTop: s => axis(TOP, s), axisRight: s => axis(RIGHT, s), axisBottom: s => axis(BOTTOM, s), axisLeft: s => axis(LEFT, s),
     line, area, arc: arcShape, pie, stack, stackOrderNone, stackOrderReverse, stackOrderAscending, stackOrderDescending,
-    stackOffsetNone, stackOffsetExpand, stackOffsetDiverging, linkHorizontal: () => link(true), linkVertical: () => link(false),
+    stackOffsetNone, stackOffsetExpand, stackOffsetDiverging,
+    linkHorizontal: () => link(true), linkVertical: () => link(false), linkDirected,
+    polygonArea, polygonCentroid, polygonHull, polygonContains, polygonLength, barycentric, facetGrid, callout,
     ...CURVES, hierarchy, stratify, treemap, partition, tree: () => treeLayout("tree"), cluster: () => treeLayout("cluster"),
     treemapSquarify, treemapBinary, treemapSlice, treemapDice, treemapSliceDice, ...EASES,
-    randomLcg, randomUniform, randomInt, randomNormal, shuffle,
+    randomLcg, randomUniform, randomInt, randomNormal, randomBernoulli, randomExponential, shuffle,
     transition: () => fail("start transitions from a selection: root.selectAll(…).transition()"),
     interrupt: () => {},
   };

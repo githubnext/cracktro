@@ -1,5 +1,5 @@
 ---
-keywords: CracktroPlot, scales and axes, histogram, violin plot, beeswarm, ridgeline, uncertainty band, small multiples, ECDF, kernel density
+keywords: CracktroPlot, scales and axes, histogram, violin plot, ridgeline, uncertainty band, k-Shape, shape-based distance, cross-correlation, dynamic time warping
 ---
 
 # Plot samples, intervals and distributions with CracktroPlot
@@ -133,6 +133,96 @@ numeric; a row can still carry a string `id` or other metadata.
 Don't stack quantities with different units
 or turn missing values into zeros.
 
+## Shift and warp time series
+
+k-Shape asks whether two series have the same **shape** up to a time shift.
+Each step is a separate, inspectable function in Node (`import plot from
+"./engine/viz-plot.js"`); only the view runs through `CracktroViz.compute`.
+Series are finite numbers. `null`, `undefined`, `NaN` and infinities throw;
+nothing is imputed.
+
+1. **Normalize.** `zscore(values, { ddof })` returns `{ values, mean, sd,
+   constant }` (2-16,384 points, `ddof` 1 by default). A constant series
+   (`sd <= 1e-12`) becomes zeros with `constant: true`, never `NaN`.
+2. **Cross-correlate.** `crossCorrelation(a, b, { normalization, lengthPolicy })`
+   computes `R_l = sum_t a[t] * b[t - l]` for lags `-(m-1)..m-1` by FFT in
+   `O(m log m)` (at most 4,096 points). `normalization` is `"coefficient"`
+   (`NCC_c = R_l / sqrt(R_0(a,a) R_0(b,b))`, default), `"biased"` (`/ m`),
+   `"unbiased"` (`/ (m - |l|)`) or `"none"`. The result has `lags`, `values`,
+   `bestLag`, `maxCorrelation` and `sbd = 1 - max NCC_c` in `[0, 2]`.
+   If `b[t + s] = a[t]` (b delayed by `s`), `bestLag` is `-s`: shifting `b`
+   right by `bestLag` aligns it onto `a`. Ties within `1e-12` take the
+   smallest `|lag|`, then the negative lag. Two zero-norm series have SBD 0
+   (`1` at lag 0); one zero-norm series gives SBD 1; both report
+   `constant: true`.
+3. **Align.** `alignSeries(reference, candidate, { method, normalize, window,
+   lengthPolicy, includeMatrix })` returns `lag`, `aligned`, matched `pairs`
+   of `[referenceIndex, candidateIndex]` and `distance`. Inputs are never
+   modified; `reference` and `candidate` echo what was compared.
+
+| `method` | Allows | Distance |
+|---|---|---|
+| `"sbd"` (default) | One **global** shift, zero-padded. The whole series moves rigidly. | SBD. Invariant to shift, offset and (positive) scale after `normalize`. |
+| `"euclidean"` | None: lockstep pairs. | `sqrt(sum (x_i - y_i)^2)`. |
+| `"dtw"` | **Local** nonlinear warping along a monotone path (Sakoe and Chiba band `window`, default `m - 1`; 0 is lockstep). | `sqrt` of the minimum cumulative squared cost. At most 512 points; `includeMatrix` adds the cost matrix (at most 128 points, `null` outside the band). Path ties prefer diagonal, then reference-only, then candidate-only steps. |
+
+   k-Shape's alignment is the rigid SBD shift. DTW can bend one part of a
+   series without moving the rest, so it can match shapes SBD cannot, and it
+   can also hide real timing differences. Show both when the choice matters.
+   Unequal lengths throw `RangeError` unless `lengthPolicy` is `"pad"` (zero
+   pad on the right) or `"resample"` (linear to the longer length).
+4. **Extract the centroid.** `shapeCentroid(series, { reference, normalize })`
+   aligns each member onto `reference` by SBD, then takes the dominant
+   eigenvector of `Q'SQ` (`S = sum x x'`, `Q = I - 11'/m`; at most 512 equal
+   length series of 2-256 points) with cyclic Jacobi rotations. The centroid is
+   z-normalized and oriented to the sign with smaller total squared distance to
+   the members (ties: first nonzero entry positive). All-constant input is
+   `degenerate: true` with a zero centroid. `arithmeticMean` is the **naive**
+   elementwise mean of the normalized members with no alignment, so you can
+   show it flatten shifted pulses that the centroid preserves. Also returned:
+   `lags`, `aligned`, per-member `residuals` and `spread` (`alignedMean` +/- 1
+   population SD per time point).
+5. **Cluster.** `kShape(rows, { k, seed, maxIterations, lengthPolicy })`
+   takes `{ id, values }` rows (at most 512, `k` at most 16) and alternates
+   centroid extraction with nearest-centroid SBD assignment. A seeded LCG picks
+   the first seed row; farthest-first SBD seeding picks the rest, so seeds start
+   in distinct clusters. Ties keep a member's current cluster, then take the
+   lowest cluster index. A cluster that empties takes the farthest member of a
+   larger cluster, logged in `reassignedEmpty`. Rows are normalized first;
+   constant rows are listed in `constant`. `history` records each
+   `{ iteration, kind, objective, changed, assignments }` (the objective is the
+   sum of SBDs to assigned centroids), and `milestones` condenses it with
+   `CracktroViz.milestones`, so transitions and convergence can be stepped
+   through. `outliers` flag members whose SBD exceeds `q3 + 1.5 * iqr` of their
+   cluster (clusters of two or three use the largest other distance); `alignments`
+   hold each member's lag, aligned values and residual against its centroid.
+   Seeded results are deterministic but depend on the seed; compare seeds
+   before drawing conclusions.
+
+```js
+const panels = await CracktroViz.compute("plot", {
+  view: "series", align: "sbd", columns: 2,
+  series: [
+    { id: "a1", group: "A", values: a1 }, { id: "a2", group: "A", values: a2 },
+    { id: "b1", group: "B", values: b1 }, { id: "b2", group: "B", values: b2 }
+  ]
+});
+```
+
+`view: "series"` draws one polyline per series with stable ids `series:<id>`,
+a `group:<key>` label per panel and a `centroid:<key>` line when
+`align: "sbd"`. Without `group` all series share one panel; with it every row
+needs a `group` and panels are faceted. `align` is `"none"` (raw), `"zscore"`
+(standardized per series) or `"sbd"` (standardized, then shifted onto the panel's
+shape centroid; panel series need equal length, at most 256 points). `role`
+(`member`, `centroid`, `outlier`) sets each mark's `group` for styling. Raw
+and standardized panels need separate scenes because they have different units.
+Name the alignment method, the normalization and the seed in `summary`.
+
+Note: SBD is not a metric (it can violate the triangle inequality), and
+zero-padded shifts cannot match truncated series exactly. Cluster counts of 2-3
+members make outlier fences weak.
+
 ## Limits and access
 
 Layout accepts 1-100,000 rows, at least 160 by 100 units. Summary quantiles
@@ -149,4 +239,6 @@ as well as color; the settled view must work without motion or hover.
 - Parzen (1962), [On Estimation of a Probability Density Function and Mode](https://doi.org/10.1214/aoms/1177704472).
 - Hyndman and Fan (1996), [Sample Quantiles in Statistical Packages](https://doi.org/10.1080/00031305.1996.10473566).
 - Hintze and Nelson (1998), [Violin Plots: A Box Plot-Density Trace Synergism](https://doi.org/10.1080/00031305.1998.10480559). Here only the mirrored density is drawn, not an inner box plot.
+- Paparrizos and Gravano (2015), [k-Shape: Efficient and Accurate Clustering of Time Series](https://doi.org/10.1145/2723372.2737793), with the [reference implementation](https://github.com/thedatumorg/kshape-python).
+- Sakoe and Chiba (1978), [Dynamic programming algorithm optimization for spoken word recognition](https://doi.org/10.1109/TASSP.1978.1163055).
 - See also the [D3 scale conventions](https://d3js.org/d3-scale) for comparison. These helpers neither require D3 nor implement its complete API.

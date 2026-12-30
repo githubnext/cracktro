@@ -19,9 +19,14 @@ async function load(engine) {
 
 const transforms = {
   plot: ["domain", "scale", "coordinates", "bin", "group", "stack", "facet", "quantile", "ecdf", "kde",
+    "zscore", "crossCorrelation", "alignSeries", "shapeCentroid", "kShape",
     "dot", "line", "area", "rectangle", "interval", "placeLabels"],
   field: ["sample", "advect", "heightField", "fromPde1d", "fromPhysics2d"],
-  hierarchy: ["partition"], multivariate: ["project", "invert"], sets: ["intersection", "intersections"],
+  hierarchy: ["partition"],
+  multivariate: ["project", "invert", "marginal", "conditional", "scoreParents", "factorize",
+    "perturbMarginals", "sampleNetwork", "variationDistance", "compareStages"],
+  sets: ["intersection", "intersections", "query", "aggregate"],
+  decision: ["spatialSearch", "simplexProject", "simplexInvert", "beliefUpdate", "beliefBounds", "beliefSearch"],
 };
 
 async function compute({ engine, states, config, method, args }) {

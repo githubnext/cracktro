@@ -1,5 +1,6 @@
 // Portable matrix, dendrogram and directed-network endpoints. See visualizations/matrix.md.
 import V from "./viz.js";
+import Plot from "./viz-plot.js";
 
 const engine = (() => {
   "use strict";
@@ -45,7 +46,23 @@ const engine = (() => {
     return { values, squares: values.reduce((sum, x) => sum + x * x, 0) };
   }
 
-  function pairwise(vectors, kind) {
+  const METRICS = ["euclidean", "sbd", "dtw"];
+
+  /** Distance options apply only to distance matrices built from vectors. */
+  function measure({ metric, window, normalize, vectors }, kind) {
+    const given = [metric, window, normalize].some(v => v !== undefined);
+    if (given && (kind !== "distance" || vectors === undefined))
+      throw new TypeError("metric, window and normalize require kind distance with vectors");
+    if (kind !== "distance" || vectors === undefined) return null;
+    metric ??= "euclidean";
+    if (!METRICS.includes(metric)) throw new TypeError(`metric must be one of ${METRICS.join(", ")}`);
+    if (window !== undefined && metric !== "dtw") throw new TypeError("window requires metric dtw");
+    if (normalize !== undefined && (typeof normalize !== "boolean" || metric === "euclidean"))
+      throw new TypeError("normalize must be a boolean and applies to sbd and dtw");
+    return { metric, window, normalize: normalize ?? true };
+  }
+
+  function pairwise(vectors, kind, measured) {
     const [n] = shape(vectors, "vectors");
     V.integer(n * n, "pairwise cells", 1, MAX_CELLS);
     for (const row of vectors) for (const x of row) V.finite(x, "vector component");
@@ -54,7 +71,12 @@ const engine = (() => {
     for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
       const a = data[i], b = data[j];
       let value;
-      if (kind === "distance") value = euclidean(a, b);
+      if (kind === "distance" && measured.metric === "euclidean") value = euclidean(a, b);
+      else if (kind === "distance") {
+        const options = { method: measured.metric, normalize: measured.normalize };
+        if (measured.metric === "dtw" && measured.window !== undefined) options.window = measured.window;
+        value = i === j ? 0 : Plot.alignSeries(a, b, options).distance;
+      }
       else if (!a || !b) value = null;
       else if (i === j) value = 1;
       else {
@@ -66,13 +88,14 @@ const engine = (() => {
     return grid;
   }
 
-  function read({ values, entries, vectors, rows, columns }, kind) {
+  function read({ values, entries, vectors, rows, columns, metric, window, normalize }, kind) {
     const pairs = kind === "correlation" || kind === "distance";
     if ([values, entries, vectors].filter(v => v !== undefined).length !== 1)
       throw new TypeError("Supply exactly one of values, entries or vectors");
+    const measured = measure({ metric, window, normalize, vectors }, kind);
     if (vectors !== undefined) {
       if (!pairs) throw new TypeError("vectors require correlation or distance");
-      values = pairwise(vectors, kind);
+      values = pairwise(vectors, kind, measured);
     }
     let n, p;
     if (entries !== undefined) {
@@ -114,7 +137,7 @@ const engine = (() => {
         }
       }
     }
-    return { rows, columns, cells };
+    return { rows, columns, cells, metric: measured?.metric };
   }
 
   function hierarchy(names, metric) {
@@ -335,6 +358,7 @@ const engine = (() => {
       : `${rows.length} by ${columns.length} ${kind === "matrix" ? "" : kind + " "}matrix.`;
     if (kind === "dependency") summary += " The source depends on the target.";
     if (directed && view === "matrix") summary += " Rows are sources, columns are targets.";
+    if (data.metric) summary += ` Metric: ${data.metric}.`;
     if (order === "cluster") summary += " Average-linkage order.";
     if (order === "blocks") summary += ` ${arranged.blocks.length} strongly connected components, sinks first.`;
     if (missing) summary += ` ${missing} undefined cells.`;
@@ -344,6 +368,7 @@ const engine = (() => {
       summary = config.summary;
     }
     const scene = { ...size, ...arranged, kind, view, summary, cells, maxAbs, marks: [] };
+    if (data.metric) scene.metric = data.metric;
     if (view === "network") network(scene);
     else matrix(scene, directed);
     return scene;

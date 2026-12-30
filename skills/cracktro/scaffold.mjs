@@ -195,7 +195,7 @@ const phaseScripts = [...phaseCore, "phase-observations", "phase-render", "phase
 // Worker imports are files, not page dependencies. Even --with viz-plot only installs the Viz host.
 const contours = ["viz-contours.js", "viz-contours.d.ts"];
 const visualizationHelpers = {
-  plot: [], matrix: [], field: contours,
+  plot: [], matrix: ["viz-plot.js"], field: contours,
   dynamics: ["viz-plot.js", "sim.js", ...contours, ...phaseCore.map(name => `${name}.js`)],
   flow: [], hierarchy: [], multivariate: ["viz-plot.js"], sets: [],
   math: ["viz-plot.js", ...contours], decision: ["viz-plot.js", ...contours],

@@ -1,5 +1,5 @@
 ---
-keywords: CracktroSets, set intersections, UpSet plot, membership matrix, intersection lattice, Euler diagram, Venn diagram, area proportional, exclusive counts
+keywords: CracktroSets, set intersections, UpSet plot, membership matrix, intersection lattice, Euler diagram, Venn diagram, area proportional, exact and inclusive counts, set deviation
 ---
 
 # Compare overlapping sets with CracktroSets
@@ -33,9 +33,11 @@ const groups = await CracktroViz.transform("sets", "intersections", [sets]);
 `intersection(sets)` returns members common to **every supplied set**.
 `intersections(sets)` partitions the union by **exact** membership. Its
 `["A", "B"]` group contains only `"c"`; `"d"` is in `["A", "B", "C"]`.
-Every layout returns this same `intersections` array of nonempty groups
-(`id`, sorted set IDs `sets`, `count`, `members`), the deduplicated `sets`
-sizes and `total` distinct members. Set sizes can sum to more than `total`.
+Every layout returns an `intersections` array of nonempty groups (`id`,
+sorted set IDs `sets`, `degree`, `count`, `members`, plus `expected` and
+`deviation` below), the deduplicated `sets` sizes and `total` distinct
+members. Set sizes can sum to more than `total`. Only UpSet filters this
+array (see [Disclose](#query-group-and-disclose)); other views list all of it.
 
 Give each set a unique string `id`, an optional `label` (default ID) and
 an array of member IDs. A member is a string or safe integer: `1` and `"1"`
@@ -78,6 +80,80 @@ const scaled = await CracktroViz.compute("sets", {
   Captions use the clearest sampled location along the arcs or at the
   average of the containing centers. Small regions can still need a table.
 
+## Choose semantics, order and deviation
+
+```js
+const inclusive = await CracktroViz.transform("sets", "intersections",
+  [sets, { mode: "inclusive", universe: 50, sort: "deviation" }]);
+```
+
+- **`mode: "exact"`** (default) counts members in exactly the marked sets: a
+  partition of the union with ID `V.id("exact", ...sets)`. **`"inclusive"`**
+  counts members in at least those sets, so rows overlap. It lists the
+  lattice nodes (distinct closures), with the same ID `V.id("inclusive", ...sets)`
+  as the lattice node and the same counts. Inclusive mode allows 4,096 closures
+  and 250,000 listed memberships; larger inputs throw.
+- **`expected`, `deviation`** follow Lex et al. (2014, Fig. 7) under independent
+  set memberships over `N = universe ?? total` (`universe` is an integer, at
+  least `total`: use it to include members that are in no set). Exact:
+  `p = ∏ᵢ∈S |Sᵢ|/N · ∏ⱼ∉S (1 − |Sⱼ|/N)`; inclusive drops the second product.
+  `expected = N·p` and `deviation = count/N − p`; positive means more members
+  than independence predicts. With `N = 0` both are 0. These measure
+  association, not significance.
+- **`sort`**: `"count"` (default; count, then fewer sets, then ID), `"degree"`
+  (fewer sets first), `"deviation"` (most over-represented first), `"sets"`
+  (lexicographic by set IDs) or `"attribute"`. Ties always end on the ID, so
+  the order never depends on input order.
+- **`attributes`** maps `String(member)` to a finite number (so members `1` and
+  `"1"` share a value). Each intersection with at least one attributed member
+  gets `attributeSummary` (`count`, `mean`, `median`, `q1`, `q3`, `min`, `max`;
+  quartiles interpolate linearly). `"attribute"` sorts by mean, highest first,
+  then count; regions without attributed members come last. A mean of 0 is a
+  value, not missing. Use it to draw [linked distributions](plot.md) beside
+  the columns.
+
+## Query, group and disclose
+
+```js
+const focus = { must: ["A"], not: ["C"] };           // in Code, not in Tests
+const hits = await CracktroViz.transform("sets", "query", [sets, focus]);
+const view = await CracktroViz.compute("sets", {
+  sets, query: focus, groupBy: "degree", sort: "degree", minCount: 1, limit: 20
+});
+const byDegree = await CracktroViz.transform("sets", "aggregate", [sets, { by: "degree" }]);
+```
+
+- **`query`** is `{ must, may, not }` (every `must`, no `not`; `may` is
+  unconstrained, as in Lex et al., Fig. 9), an array of such clauses
+  combined by OR, or `{ members: [...] }`. Unknown set IDs throw; members in
+  no set are ignored. `query(sets, spec)` returns `members`, `count` and the
+  exact `intersections` containing a match (`matched`, `members`).
+  `layout` adds `queried`, each intersection's `queryCount`, and in UpSet an
+  amber `V.id("query", id)` bar from the baseline up to `queryCount/count`
+  of its column. In a matrix the queried member columns turn amber.
+- **`aggregate(sets, { by, mode, universe })`** groups by `"degree"`
+  (`disjoint: true`: each intersection is in one group, and in exact mode the
+  group counts partition the union) or `"set"` (`disjoint: false`: an
+  intersection appears under each of its sets, so group counts overlap).
+  Group `count` is distinct members. UpSet `groupBy` orders columns by group and
+  shades a labeled band per group; a column under several set groups is drawn
+  once, in the first group by ID, and the summary says groups overlap.
+- **Disclose** a wide UpSet with `minCount`, `minDegree`, `maxDegree` and
+  `limit` (applied in that order after sorting). `total` and set sizes
+  still describe all input; `omitted: { intersections, members }` counts
+  hidden columns and members in none of the shown ones. A "+n hidden" note
+  and a "Showing x of y" summary sentence mean the chart is **not the
+  whole union**. Without filters, more than 128 columns still throws.
+
+**Coordinated views.** Keep one config and change `view`, `sort` or filters:
+`V.id("set", id)` labels, `V.id("exact", ...sets)` counts and `V.id("inclusive",
+...sets)` lattice nodes persist, so a selection or transition follows a
+region while columns reorder. Select a matrix member, then highlight its
+region: `const [hit] = (await CracktroViz.transform("sets", "query", [sets,
+{ members: ["d"] }])).intersections; CracktroViz.select(upset, hit.id)`.
+`CracktroViz.select(upset, id)` takes a column's bar, count, overlay and dots. Filters and groups apply to UpSet only;
+matrix, lattice and circle views show every intersection.
+
 ## When circles cannot tell the truth
 
 By default circles are **not to scale**. `areaProportional: true` requires
@@ -113,11 +189,16 @@ approximate area or an invented overlap.
   small lenses. Supply the finding in `summary` and a reading table from
   `intersections` or `nodes`. Keep IDs stable when reordering or changing
   views. Intermediate frames show correspondence, not measured overlaps.
+  Euler and Venn zones are always exact regions, whatever `mode` says.
   Use settled states for reduced motion and print. See [data stories](../data-stories.md).
 
 ## Primary references
 
-- Lex et al. (2014), [UpSet: Visualization of Intersecting Sets](https://doi.org/10.1109/TVCG.2014.2346248).
+- Lex et al. (2014), [UpSet: Visualization of Intersecting Sets](https://doi.org/10.1109/TVCG.2014.2346248):
+  exact and inclusive intersections, deviation (Fig. 7), set-algebraic queries (Fig. 9), grouping and aggregation.
+- [visdesignlab/upset2](https://github.com/visdesignlab/upset2), the reference implementation. Differences
+  here: a mean of 0 sorts as a value (not as missing), `by: "set"` groups are marked non-disjoint, and
+  ordering is deterministic across input order.
 - Wille (1982), [Restructuring Lattice Theory: An Approach Based on Hierarchies of Concepts](https://doi.org/10.1007/978-94-009-7798-3_15).
 - Venn (1880), [On the Diagrammatic and Mechanical Representation of Propositions and Reasonings](https://doi.org/10.1080/14786448008626877).
 - Rodgers et al. (2014), [Drawing Area-Proportional Euler Diagrams Representing Up to Three Sets](https://doi.org/10.1109/TVCG.2013.104).

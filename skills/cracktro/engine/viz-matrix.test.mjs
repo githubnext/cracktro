@@ -173,3 +173,56 @@ test("invalid shapes, domains, non-finite calculations and unbounded work fail b
     { kind: "distance", vectors: Array(129).fill([0]) }, { values: [Array(129).fill(0)], order: "cluster" },
   ]) assert.throws(() => layout(config), { name: /^(Type|Range)Error$/ });
 });
+
+const bump = (center, m = 40) => Array.from({ length: m }, (_, t) => Math.exp(-(((t - center) / 2) ** 2)));
+const double = center => bump(center).map((v, t) => v + .6 * bump(center + 8)[t]);
+
+test("sbd distance matrices are symmetric, nonnegative, and cluster shifted twins together", () => {
+  const vectors = [bump(8), double(6), bump(24), double(18)];
+  const rows = ["bumpA", "doubleA", "bumpB", "doubleB"];
+  const scene = layout({ kind: "distance", metric: "sbd", rows, vectors, order: "cluster" });
+  check(scene);
+  assert.equal(scene.metric, "sbd");
+  assert.match(scene.summary, /Metric: sbd\./);
+  for (const a of rows) {
+    close(cell(scene, a, a).value, 0);
+    for (const b of rows) {
+      close(cell(scene, a, b).value, cell(scene, b, a).value);
+      assert.ok(cell(scene, a, b).value >= 0);
+    }
+  }
+  assert.ok(cell(scene, "bumpA", "bumpB").value < .1);
+  assert.ok(cell(scene, "doubleA", "doubleB").value < .1);
+  assert.ok(cell(scene, "bumpA", "doubleA").value > .1);
+  const position = id => scene.rowOrder.indexOf(id);
+  assert.equal(Math.abs(position("bumpA") - position("bumpB")), 1);
+  assert.equal(Math.abs(position("doubleA") - position("doubleB")), 1);
+  const euclid = layout({ kind: "distance", rows, vectors });
+  assert.equal(euclid.metric, "euclidean");
+  assert.ok(cell(euclid, "bumpA", "bumpB").value > cell(scene, "bumpA", "bumpB").value);
+});
+
+test("dtw distance matrices honor the warping window and metric validation", () => {
+  const vectors = [[0, 1, 2, 1, 0, 0], [0, 0, 1, 2, 1, 0], [0, 0, 0, 1, 2, 1]];
+  const full = layout({ kind: "distance", metric: "dtw", normalize: false, vectors });
+  const lockstep = layout({ kind: "distance", metric: "dtw", normalize: false, window: 0, vectors });
+  check(full);
+  assert.ok(cell(full, "1", "2").value < cell(lockstep, "1", "2").value);
+  close(cell(lockstep, "1", "3").value, Math.hypot(...vectors[0].map((x, k) => x - vectors[2][k])));
+  assert.deepEqual(layout({ kind: "distance", metric: "euclidean", vectors }).cells,
+    layout({ kind: "distance", vectors }).cells);
+  assert.throws(() => layout({ kind: "distance", metric: "cosine", vectors }), /metric/);
+  assert.throws(() => layout({ kind: "distance", metric: "sbd", window: 1, vectors }), /window/);
+  assert.throws(() => layout({ kind: "distance", metric: "dtw", window: 9, vectors }), RangeError);
+  assert.throws(() => layout({ kind: "correlation", metric: "sbd", vectors }), /distance with vectors/);
+  assert.throws(() => layout({ kind: "distance", metric: "sbd", values: [[0, 1], [1, 0]] }), /distance with vectors/);
+  assert.throws(() => layout({ kind: "distance", metric: "sbd", vectors: [[1, NaN, 2], [1, 2, 3]] }), /finite/);
+});
+
+test("sbd and dtw treat constant vectors explicitly", () => {
+  const scene = layout({ kind: "distance", metric: "sbd", vectors: [[2, 2, 2], [5, 5, 5], [1, 2, 3]] });
+  check(scene);
+  close(cell(scene, "1", "2").value, 0);
+  close(cell(scene, "1", "3").value, 1);
+  assert.equal(layout({ kind: "distance", metric: "dtw", vectors: [[2, 2, 2], [5, 5, 5]] }).cells[1].value, 0);
+});

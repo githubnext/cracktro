@@ -148,16 +148,16 @@ and linked recipes [A]. Record the visible encoding, not the implementation name
 
 | Ids | Question | Watch out |
 |---|---|---|
-| `violin`, `ridgeline`, `ecdf`, `uncertainty-band` | How much spread or tail risk? | State smoothing or interval meaning; show sample size. |
+| `violin`, `ridgeline`, `ecdf`, `uncertainty-band`, `cross-correlation`, `warping-alignment` | How much spread, tail risk or temporal shift/warping? | State smoothing, interval meaning and shift (`sbd`) vs local warping (`dtw`). |
 | `dependency-matrix`, `dendrogram` | Which components are coupled? | Reordering reveals, not creates, structure. |
 | `contours`, `vector-field`, `streamlines`, `height-field` | Where does a field change? | Interpolated crossings and steady paths are not observations. |
 | `phase-portrait`, `basin-map`, `bifurcation-diagram` | Which states persist? | A finite run is not proof of convergence. See [dynamical systems](#dynamical-systems). |
 | `alluvial`, `parallel-sets`, `chord` | Where do cohorts go? | Keep denominators and missing links explicit. |
 | `icicle`, `sunburst`, `circle-packing`, `radial-tree` | Where does a branch sit? | Radius, area and count differ. |
-| `parallel-coordinates`, `scatterplot-matrix`, `star-glyphs` | Which profiles differ? | Order and normalization change perceived similarity. |
-| `upset`, `membership-matrix`, `intersection-lattice`, `euler`, `venn` | Who belongs to both? | Separate exclusive groups from inclusive totals. |
+| `parallel-coordinates`, `scatterplot-matrix`, `star-glyphs`, `conditional-table` | Which profiles differ, or how does a joint table factorize? | Order and normalization change perceived similarity; statistical dependency is not causality. |
+| `upset`, `membership-matrix`, `intersection-lattice`, `euler`, `venn` | Who belongs to both? | Separate exclusive groups from inclusive totals and non-disjoint set covers. |
 | `function-plot`, `parametric-curve`, `implicit-curve`, `geometric-construction` | How does a transformation act? | Disclose sampling and singularities. |
-| `pareto-frontier`, `response-surface`, `feasible-region`, `tornado` | What is gained or sacrificed? | An efficient point is not necessarily the preferred one. |
+| `pareto-frontier`, `response-surface`, `feasible-region`, `tornado`, `spatial-search-tree`, `barycentric-simplex`, `belief-tree` | What survives a trade-off, spatial search, or belief update? | Keep hidden state, observation, belief, value bounds and policy distinct; strict bounds prune. |
 
 | Id | Best for | Watch out |
 |---|---|---|
