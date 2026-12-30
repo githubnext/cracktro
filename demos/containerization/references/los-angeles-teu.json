@@ -1,0 +1,9 @@
+{
+  "id": "los-angeles-teu",
+  "type": "dataset",
+  "title": "Port of Los Angeles - Historical TEU Statistics",
+  "author": [{ "literal": "Port of Los Angeles" }],
+  "publisher": "City of Los Angeles",
+  "accessed": { "date-parts": [[2026, 12, 30]] },
+  "URL": "https://data.lacity.org/api/views/38a8-tm7u"
+}

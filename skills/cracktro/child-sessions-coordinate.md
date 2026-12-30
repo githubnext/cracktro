@@ -1,5 +1,5 @@
 ---
-keywords: coordinator, child sessions, dispatch, context budget, compaction, preview ports, model routing, reasoning
+keywords: coordinator, child sessions, dispatch, context budget, compaction, preview ports, model routing, reasoning, source availability, generation report
 ---
 
 # Child sessions: coordinator rules and preview ports
@@ -25,6 +25,21 @@ and short replies. Child commits and merges assume isolation; otherwise use the
 - If the coordinator starts accumulating detailed evidence, stop reading and move
   the remaining investigation into a child. Save decisions and next actions using
   the [restart checkpoint](child-sessions-restart.md#checkpoint-and-restart).
+
+## Before scaling production
+
+- Before pitches, have the researcher try the planned measurement's actual source
+  and transform. Report units, coverage, missingness and the claim they support.
+  If access fails, record it in the [blocked-resource inventory](blocked-resources.md)
+  and give all writers the same narrower brief. Retry transient failures
+  before final review; if data arrives late, recheck affected claims and slides.
+- Use the [first integrated review](child-sessions-review.md#integrated-revision-verification)
+  to confirm the verifier can write captures and an independent reviewer can read them.
+  Report a blocked handoff immediately, not at the end of production.
+- In the private [generation report](story-rank-procedure.md#generation-report), keep
+  the [pitch decision](story-pitches.md) and a short record per assignment: role,
+  scope, result, revision if applicable, and any fallback or loss of independence.
+  Keep these details out of the tracked journal.
 
 ## Coordinator rules
 

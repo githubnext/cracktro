@@ -1,0 +1,33 @@
+{
+  "thesis": "A standardized box changed more than cargo handling: shared interfaces reorganized port operations and linked trade, while the connected system traded efficiency for new dependencies.",
+  "motifs": ["fictional network"],
+  "bands": [
+    {
+      "id": "title",
+      "slides": ["before-the-box"],
+      "solo": true,
+      "arc": "Open with a shipment moving through repeated handoffs and ask where a standardized interface could change its journey."
+    },
+    {
+      "id": "journey",
+      "slides": [
+        "shared-interface",
+        "paired-experiment",
+        "terminal-operations",
+        "adoption-and-network",
+        "trade-evidence",
+        "uneven-geography"
+      ],
+      "arc": "Inspect the shared interface, compare matched synthetic operations, operate a terminal, then trace the network, test the published trade evidence and examine uneven effects.",
+      "layoutRepeats": {
+        "Clickable explorer": "The standardization and terminal slides intentionally pair a native port or equipment view with selectable controls. Their different models, questions and evidence make this a purposeful recurring composition, not a duplicated argument."
+      }
+    },
+    {
+      "id": "finale",
+      "slides": ["resilience-and-finale"],
+      "solo": true,
+      "arc": "Disrupt the network, compare resilience configurations and widen the view from one box to the system it connects."
+    }
+  ]
+}

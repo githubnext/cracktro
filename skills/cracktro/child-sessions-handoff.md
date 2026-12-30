@@ -59,6 +59,12 @@ Never request coordinator-worktree reads/copies, weaker isolation or denied-read
 
 `raw/`: deliver relevant responses plus query/window/snapshot, never shared paths.
 Coordinate new queries; merge returned cache additions before dependent batches.
+With `dataSnapshots: off`, do not create, transfer or merge data snapshots or cached results;
+relay the opt-out to every researcher and author and follow [data refresh](data-refresh.md#snapshot-opt-out).
+For permitted supplementary files, use an available PR artifact capability instead of committing large
+files just to share them. Check audience, retention and rights, and return the artifact identifier,
+revision and digest. Verify recipients can read it; report missing access or expired artifacts.
+Artifacts do not replace required reproducible inputs or override the snapshot opt-out.
 
 ## Image handoff
 

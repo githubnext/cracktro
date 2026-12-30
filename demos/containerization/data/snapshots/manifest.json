@@ -1,0 +1,80 @@
+{
+  "transformVersion": "1.0.0",
+  "transport": "network",
+  "sources": {
+    "wdi-countries": {
+      "file": "wdi-countries.json",
+      "url": "https://api.worldbank.org/v2/country?format=json&per_page=400",
+      "publisher": "World Bank",
+      "license": "CC BY 4.0 (World Bank default terms)",
+      "licenseUrl": "https://datacatalog.worldbank.org/public-licenses",
+      "attribution": "World Bank, country metadata",
+      "unit": null,
+      "sha256": "c9acf3932785191a649cbc04c3056af4cf64a236e5c3b49d49be25ddb0440bce",
+      "bytes": 113954,
+      "retrievedAt": "2026-12-30T19:24:20.626Z",
+      "requestedPeriod": null
+    },
+    "wdi-container-port-traffic": {
+      "file": "wdi-container-port-traffic.json",
+      "url": "https://api.worldbank.org/v2/country/all/indicator/IS.SHP.GOOD.TU?format=json&date=2005:2024&per_page=20000",
+      "publisher": "World Bank, World Development Indicators (source organisation: UNCTAD)",
+      "license": "CC BY 4.0 by default, subject to indicator-specific exceptions",
+      "licenseUrl": "https://datacatalog.worldbank.org/public-licenses",
+      "attribution": "World Bank WDI, IS.SHP.GOOD.TU; source: UNCTAD",
+      "indicator": "IS.SHP.GOOD.TU",
+      "unit": "TEU",
+      "sha256": "7cffe5b70c021705fabb5e5080935c9a4278be575949b044f3e3994c25b11fa7",
+      "bytes": 1273693,
+      "retrievedAt": "2026-12-30T19:24:20.626Z",
+      "requestedPeriod": {
+        "start": 2005,
+        "end": 2024
+      },
+      "observedPeriod": {
+        "start": 2005,
+        "end": 2024
+      },
+      "sourceLastUpdated": "2026-12-16",
+      "missingness": {
+        "rows": 4340,
+        "nullValues": 2108,
+        "absentCountryYears": []
+      },
+      "excludedAggregateRows": 980,
+      "derived": {
+        "file": "wdi-container-port-traffic.derived.json",
+        "sha256": "93c6f6f37035ba12c1941c714b7b0e756be6762384cc3e0d65b0496c4901016a"
+      }
+    },
+    "la-port-historical-teu": {
+      "file": "la-port-historical-teu.csv",
+      "url": "https://data.lacity.org/resource/38a8-tm7u.csv?$order=year",
+      "publisher": "City of Los Angeles, Port of Los Angeles",
+      "license": "CC0 (as stated by the catalog)",
+      "licenseUrl": "https://catalog.data.gov/dataset/port-of-los-angeles-historical-teu-statistics",
+      "attribution": "Port of Los Angeles, Historical TEU Statistics",
+      "unit": "million TEU",
+      "sha256": "fe8f2c00b2d8f57d34f9171cc39a527f7f765307aec591bee2014a85e4079a81",
+      "bytes": 501,
+      "retrievedAt": "2026-12-30T19:24:20.626Z",
+      "requestedPeriod": {
+        "start": 1980,
+        "end": 2015
+      },
+      "observedPeriod": {
+        "start": 1980,
+        "end": 2015
+      },
+      "missingness": {
+        "rows": 36,
+        "nullValues": 0,
+        "absentYears": []
+      },
+      "derived": {
+        "file": "la-port-historical-teu.derived.json",
+        "sha256": "5d0365743e0407e6e82d1f03898881a1a45103a125b226f774dea0bfdff92556"
+      }
+    }
+  }
+}

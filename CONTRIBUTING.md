@@ -99,8 +99,12 @@ warning there, which `card/finish.mjs` and the paper workflow gates don't check.
 Run `node skills/cracktro/verify/ci.mjs --serve` from a clean checkout of the
 committed revision too, so missing engine tags such as `../../demo/sim.js` fail
 before the push.
-Declare additional public evidence or assets in an in-place demo's `publish:`
-list. If any demo fails to stage, the job stops before uploading the site and
+Declare only demo-owned public extras in an in-place demo's `publish:` list.
+For example, don't list `assets` solely for voxel shaders: recompilation removes
+local runtime copies and Pages serves the shaders from the shared runtime.
+Before reporting staging success, run `sh .github/scripts/test.sh fast` in a
+clean checkout to exercise recompilation, favicon links and staged asset paths.
+If any demo fails to stage, the job stops before uploading the site and
 the last complete publication remains available.
 
 The paper finish check is advisory during staging: missing, failed or stale evidence
@@ -243,7 +247,7 @@ node --test skills/cracktro/room/room.test.mjs skills/cracktro/room/room.browser
 | Build integration | `skills/cracktro/build/` | Layout parsing, slide metadata, static deck/CSS/test linting (`lint.js`, `cli.mjs --lint`), generated captions and slide index |
 | Localization | `skills/cracktro/build/localization.js`, `localization-files.js`, `engine/localization.js` | Shared resource compiler, position solver and browser picker/relayout; `engine/localization.js` forwards to the shared source in this checkout, while scaffold/update ship the implementation directly beside the runtime. See [localization.md](skills/cracktro/localization.md). |
 | Verification CLIs | `skills/cracktro/verify/` (`slide.mjs`, `ci.mjs`, `integrated.mjs`, `integrated-runner.js`, `smoke.mjs`, `overflow.mjs`, `diagnose.mjs`, `shoot.mjs`, `walk.mjs`, `soundtrack-slides.mjs`, `arrows.mjs`, `social.mjs`) | Revision-bound integrated Rank evidence (`integrated.mjs` and its browser runner), single-browser per-slide authoring checks (`slide.mjs`), consumer-deck CI gating (`ci.mjs`), stepped smoke/overflow/sub-step diagnostics and captures |
-| Story and dossier validation | `skills/cracktro/story/` (`check.mjs`, `dossier.mjs`, `rank.mjs`, `handoff.mjs`, `merge-slides.mjs`) | Dossier vocabulary/starter/slide-list generators (`dossier.mjs`), schema/deck validation (`check.mjs`), Story Rank signal extraction and scoring (`rank.mjs`) |
+| Story and dossier validation | `skills/cracktro/story/` (`check.mjs`, `dossier.mjs`, `rank.mjs`, `handoff.mjs`, `merge-slides.mjs`, `blocked-resources.mjs`) | Dossier vocabulary/starter/slide-list generators (`dossier.mjs`), schema/deck validation (`check.mjs`), Story Rank signal extraction and scoring (`rank.mjs`), [blocked-source inventory and prompts](skills/cracktro/blocked-resources.md) (`blocked-resources.mjs`) |
 | ADX evidence | `skills/cracktro/adx/`, [dashboard guide](skills/cracktro/adx-dashboard.md) and [refresh guide](skills/cracktro/adx-refresh.md) | Offline tile composition and MCP result shape checks; consuming decks own query intent contracts and snapshot transforms |
 | Voice generation and checking | `skills/cracktro/tts/` and `skills/cracktro/voice.md` | Shared WebGPU dependencies, generated audio, caption synchronization |
 | Accessibility scan | `skills/cracktro/a11y/` and `skills/cracktro/a11y.md` | Rendered slide and dialog checks, axe and contrast lints, focus order and manual WCAG review |

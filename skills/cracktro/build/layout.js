@@ -155,6 +155,8 @@ export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoo
   const imageGeneration = fm.imageGeneration ?? "auto";
   if (!["auto", "off"].includes(imageGeneration)) throw new Error("cracktro: imageGeneration must be auto or off");
   const thumbnailGeneration = thumbnailMode(fm.thumbnailGeneration);
+  const dataSnapshots = fm.dataSnapshots ?? "on";
+  if (!["on", "off"].includes(dataSnapshots)) throw new Error("cracktro: dataSnapshots must be on or off");
   const ontology = ontologyFile(root, fm.ontology);
   const checkpoints = checkpointsMode(fm.checkpoints, fm.ontology);
   if (!fm.deck) throw new Error(`cracktro: ${join(root, LAYOUT)} has no \`deck\` in its front matter`);
@@ -162,5 +164,5 @@ export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoo
   const serve = fm.serve ? resolve(root, fm.serve) : dirname(deck);
   const page = relative(serve, deck).split(sep).join("/");
   if (page.startsWith("..") || isAbsolute(page)) throw new Error(`cracktro: layout deck ${fm.deck} is not inside serve ${fm.serve}`);
-  return { root, deck, ...(fm.runtime && { runtime: runtimeDirectory(root, fm, deck) }), slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, thumbnailGeneration, visualization: visualizationMode(fm.visualization), checkpoints, ...(ontology && { ontology }), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
+  return { root, deck, ...(fm.runtime && { runtime: runtimeDirectory(root, fm, deck) }), slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, thumbnailGeneration, dataSnapshots, visualization: visualizationMode(fm.visualization), checkpoints, ...(ontology && { ontology }), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
 }
