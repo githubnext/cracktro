@@ -108,7 +108,7 @@ CracktroSim.simulator({
   },
   publicState(s) {
     const transfers = s.hubTransfers + s.alternateTransfers;
-    const closed = !s.noDisruption && s.tick > 8 && s.tick <= 20;
+    const closed = !s.noDisruption && s.tick >= 9 && s.tick <= 20;
     const backlog = s.queues.map(queue => queue.reduce((sum, batch) => sum + batch.count, 0));
     return {
       tick: s.tick, generated: s.generated, delivered: s.delivered,

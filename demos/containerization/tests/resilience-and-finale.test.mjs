@@ -38,6 +38,12 @@ test("paired network workers conserve stock, respect capacities, and reproduce t
       assert.deepEqual(states[0].demand, states[1].demand, "backup route keeps the same seeded demand");
       assert.deepEqual(states[0].demand, states[2].demand, "replay keeps the same seeded demand");
       assert.deepEqual(states[0], states[2], "identical configuration and seed reproduce exact snapshots");
+      if (tick === 8 || tick === 21) {
+        assert.ok(states.every(state => !state.ports.find(port => port.id === "H").closed));
+      }
+      if (tick === 9 || tick === 20) {
+        assert.ok(states.every(state => state.ports.find(port => port.id === "H").closed));
+      }
       if (tick === 20) at20.push(structuredClone(states[0]), structuredClone(states[1]));
       if (tick === 30) assert.ok(states.every(state => !state.ports.find(port => port.id === "H").closed));
     }
