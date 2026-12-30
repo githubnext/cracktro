@@ -46,6 +46,10 @@ not a follow-up. Share previews as drafts. For standalone decks too, complete th
 [construction gates](#construction-gates) before delivering a final deck link or requested export.
 Regenerate exports from the reviewed revision after fixes.
 
+Read `dataSnapshots` in the layout before research; `off` forbids data snapshots.
+Follow [snapshot opt-out and source visibility](data-refresh.md#snapshot-opt-out) and relay the
+setting to every researcher and author.
+
 ## Design before handoff
 
 - Author one coherent story first. Keep every comparison, reveal and interaction usable

@@ -52,8 +52,13 @@ test("saved error pages, wrong formats and escaping links cannot resolve an item
   for (const [output, content] of [
     ["refresh/data.csv", "\n<!DOCTYPE html><title>Access denied</title>"],
     ["refresh/page.html", "<html><title>Sign in</title></html>"],
+    ["refresh/commented.csv", "\ufeff \n<!-- gateway response -->\n<!-- retry -->\n<!DOCTYPE html><html>Access denied</html>"],
+    ["refresh/long-comment.csv", `<!-- ${"gateway ".repeat(200)} -->\n<html>Access denied</html>`],
+    ["refresh/xml-page.csv", "<?xml version=\"1.0\"?>\n<!-- gateway -->\n<html>Sign in</html>"],
     ["refresh/paper.pdf", "Access denied"],
     ["refresh/data.json", "Access denied"],
+    ["refresh/image.webp", "Access denied"],
+    ["refresh/truncated.webp", "RIFF0000WEBP"],
     ["refresh/empty.csv", " \n"],
   ]) {
     writeFileSync(join(root, output), content);
@@ -62,6 +67,23 @@ test("saved error pages, wrong formats and escaping links cannot resolve an item
   symlinkSync(outside, join(root, "linked"), "junction");
   assert.throws(() => closeItem(root, item.id, { status: "resolved", result: "Checked", output: "linked/data.csv" }), /leaves the deck root/);
   assert.equal(loadInventory(root).items[0].status, "blocked");
+});
+
+test("valid WebP and non-HTML XML outputs can be resolved", t => {
+  const root = fixture(t);
+  const webp = Buffer.concat([Buffer.from("RIFF....WEBPVP8L...."), Buffer.from("2f7fc24a0000", "hex")]);
+  webp.writeUInt32LE(webp.length - 8, 4);
+  webp.writeUInt32LE(webp.length - 20, 16);
+  writeFileSync(join(root, "refresh/image.webp"), webp);
+  closeItem(root, item.id, { status: "resolved", result: "Checked", output: "refresh/image.webp" });
+  assert.equal(cracktro(root, ["check"]).status, 0);
+
+  writeFileSync(join(root, "refresh/image.webp"), "Access denied");
+  assert.equal(cracktro(root, ["check"]).status, 1);
+  retryItem(root, item.id, { result: "Need the XML source too" });
+  writeFileSync(join(root, "refresh/data.xml"), '<?xml version="1.0"?>\n<!-- source -->\n<data>42</data>');
+  closeItem(root, item.id, { status: "resolved", result: "Checked", output: "refresh/data.xml" });
+  assert.equal(cracktro(root, ["check"]).status, 0);
 });
 
 test("private values and unsafe paths are rejected without being saved or echoed", t => {
@@ -135,6 +157,8 @@ test("the comment hands off open work and withdraws prompts once items close", t
   assert.match(comment, /inventory \\\| 2023/);
   for (const text of [pr, item.url, item.need, item.accept[0], item.fallback, `resolve ${item.id}`, `retry ${item.id}`])
     assert.ok(comment.includes(text), text);
+  assert.match(comment, /dataSnapshots is off, do not create or attach data snapshots/);
+  assert.match(comment, /prefer a PR artifact/);
   assert.ok(!comment.includes(root));
 
   closeItem(root, item.id, { status: "dropped", result: "Removed the percentage" });

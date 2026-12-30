@@ -6,6 +6,7 @@ keywords: blocked resources, research inventory, sandbox egress, HTTP 403, evide
 
 Cloud sandboxes often cannot fetch a paper, dataset or page. Record it, narrow the claim, keep
 working, and give someone with access a prompt they can run. A blocked source is never evidence.
+Apply the [snapshot source visibility rules](data-refresh.md#source-visibility) when selecting data.
 
 ## Record
 
@@ -43,6 +44,18 @@ The inventory is `.github/cracktro-blocked-resources.json` in the deck root. Com
 sandbox, and treat it as public: a standalone deck staged from its root can copy it. The coordinator is its only writer: child researchers return item JSON.
 Also append the usual [journal event](story-rank-procedure.md#generation-report) with status `blocked` and
 blocker `missing-evidence`.
+
+For large reproducible snapshots or generated research assets that are committed, add exact paths to the
+repository's `.gitattributes` with `linguist-generated=true` so GitHub collapses their diffs. Keep authored
+findings, provenance, transformations and manifests reviewable; do not mark whole directories as generated.
+This only changes diff presentation, not reuse rights or evidence review.
+
+When a PR artifact capability is available, prefer it for authorized supplementary files over adding large
+assets to Git. Discover the available artifact tool and follow its actual interface; do not invent commands.
+Check the PR audience, retention and reuse rights before attaching, and record the artifact identifier,
+source revision and digest. Artifacts are not a substitute for the local output required by `resolve` and
+`check`, a durable reproducible input, or evidence review. If an artifact expires or cannot be read, report
+the gap. With `dataSnapshots: off`, do not create or attach data snapshots as artifacts either.
 
 **Restricted sources** include private repositories, Work IQ, internal documents and anything whose title or existence
 is sensitive. Record only `{"id": "restricted-1", "access": "restricted"}`, plus `slides` if those IDs reveal nothing. Keep the source, need
@@ -92,8 +105,9 @@ node <skill-dir>/story/blocked-resources.mjs --root "$DECK_ROOT" retry port-emis
 node <skill-dir>/story/blocked-resources.mjs --root "$DECK_ROOT" drop port-emissions-2023 --result "Removed the percentage"
 ```
 
-- `resolve` requires a nonempty output inside the deck root. It rejects HTML pages and mismatched
-  PDF, image, ZIP and JSON files. Use `--output` if the saved path differs. It cannot tell whether an existing file
+- `resolve` requires a nonempty output inside the deck root. It rejects HTML pages, including those preceded by
+  comments or an XML declaration, and checks PDF, PNG, JPEG, WebP and ZIP headers and JSON syntax.
+  These checks do not prove that the contents are complete or correct. Use `--output` if the saved path differs. It cannot tell whether an existing file
   is current: after a retry, confirm the output comes from the latest retrieval.
 - Restricted items take no `--result`. Save only findings cleared for the repository, named after the ID:
   `resolve restricted-1 --output refresh/restricted-1.md`.

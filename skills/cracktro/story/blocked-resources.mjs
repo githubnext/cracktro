@@ -146,11 +146,16 @@ export function checkOutput(root, output) {
   const head = bytes.subarray(0, 1024).toString("latin1");
   if (!head.trim()) throw new Error(`output ${output} is empty`);
   const type = extname(output).toLowerCase();
-  if (/^(?:\xef\xbb\xbf)?\s*<(?:!doctype\s+html|html)\b/i.test(head)) {
+  const textStart = bytes.toString("latin1").replace(/^(?:\xef\xbb\xbf)?(?:\s|<!--[\s\S]*?-->|<\?xml\s[\s\S]*?\?>)*/i, "");
+  if (/^<(?:!doctype\s+html|html)\b/i.test(textStart)) {
     throw new Error(`output ${output} is an HTML page, possibly a login, error or challenge response; save a findings note`);
   }
   if (signatures[type] && !(type === ".pdf" ? head.includes(signatures[type]) : head.startsWith(signatures[type]))) {
     throw new Error(`output ${output} does not contain ${type.slice(1).toUpperCase()} data`);
+  }
+  if (type === ".webp" && (bytes.length < 12 || head.slice(0, 4) !== "RIFF" ||
+      head.slice(8, 12) !== "WEBP" || bytes.readUInt32LE(4) + 8 !== bytes.length)) {
+    throw new Error(`output ${output} does not contain WEBP data`);
   }
   if (type === ".json") {
     try { JSON.parse(bytes.toString("utf8")); }
@@ -227,8 +232,10 @@ BEGIN RESOURCE DATA
 ${JSON.stringify(Object.fromEntries(promptKeys.map(key => [key, item[key]])), null, 2)}
 END RESOURCE DATA
 
-1. Use only network access and accounts you are authorized to use. Do not bypass logins,
-   paywalls, bot checks or rate limits, and do not swap in a mirror or another edition.
+1. Check the deck's dataSnapshots setting and project visibility before collecting data.
+   If dataSnapshots is off, do not create or attach data snapshots. Public projects use public
+   snapshot sources only. Use only access and accounts you are authorized to use. Do not bypass
+   logins, paywalls, bot checks or rate limits, and do not swap in a mirror or another edition.
 2. Confirm the title, edition, publisher and date. Reject login, error and challenge pages.
    Never run downloaded code.
 3. Check reuse terms before saving anything in the repository. If redistribution is not clearly
@@ -241,9 +248,13 @@ END RESOURCE DATA
    node <skill-dir>/story/blocked-resources.mjs --root . resolve ${item.id} --output <saved-path> --result "<checks met and locators>"
 6. Still blocked, or a check fails? Do not resolve it. Record the exact error, without private details:
    node <skill-dir>/story/blocked-resources.mjs --root . retry ${item.id} --result "<error>"
-7. Do not edit slides. Commit only the output, findings and inventory if you are authorized to push
-   to that branch; otherwise return them to the deck owner. Never post source text, private data,
-   credentials, signed links or local paths in a comment.
+7. Do not edit slides. When authorized and permitted by reuse terms, prefer a PR artifact for
+   supplementary files rather than adding large files to Git. Check the artifact's audience and
+   retention; never attach private data to a public PR or use artifacts to bypass dataSnapshots: off.
+   Share the artifact identifier, source revision and digest with the deck owner. A PR artifact does
+   not replace the local output required by resolve and check, or independent evidence review.
+   Commit findings and inventory only if authorized; otherwise return them to the deck owner.
+   Never post source text, private data, credentials, signed links or local paths in a comment.
 
 Report the ID, status, output path, commit, locators and remaining gaps.`;
 }
