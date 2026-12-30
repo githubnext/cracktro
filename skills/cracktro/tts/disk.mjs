@@ -1,6 +1,9 @@
 // Free-space preflight for recorded voice, so installs and model downloads never fill the drive.
 import { existsSync, statSync, statfsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import createDebug from "../debug.mjs";
+
+const log = createDebug("cracktro:voice:disk");
 
 export const GB = 1024 ** 3;
 // Space always left free after the voice tooling has written its estimate.
@@ -39,6 +42,7 @@ export function shortfalls(needs, { statfs = statfsSync, device = dir => statSyn
     volume.bytes += need.bytes;
     volume.what.push(`${need.what} (~${fmt(need.bytes)})`);
     volume.paths.add(resolve(need.path));
+    log("need %s: %d bytes on %s (%d bytes free)", need.what, need.bytes, dir, volume.free);
     volumes.set(key, volume);
   }
   return [...volumes.values()]
@@ -48,6 +52,7 @@ export function shortfalls(needs, { statfs = statfsSync, device = dir => statSyn
 
 export function ensureSpace(needs, options) {
   const problems = shortfalls(needs, options);
+  log("ensureSpace: %d needs, %d shortfalls", needs.length, problems.length);
   if (problems.length)
     throw new VoiceSkipped(
       `voice skipped: not enough disk space (${problems.join("; ")}). ` +
