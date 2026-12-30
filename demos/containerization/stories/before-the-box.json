@@ -1,0 +1,103 @@
+{
+  "id": "before-the-box",
+  "workflows": ["breakbulk-handling"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "The route crosses a ship, quay and inland transport; the diorama places those interfaces in one port. A flat flow diagram would convey the sequence but not their relative locations.",
+    "recipe": "spatial-process",
+    "camera-purpose": "Keep the ship, sorting area and truck in one fixed overview while a crate changes location.",
+    "beats": ["Locate the crate on the ship", "Move it to the sorting area", "Move it to the truck"],
+    "description": "An illustrative port has separate cargo at the ship, warehouse, truck and rail wagon. A crate follows a conceptual route; the scene reports no queue or delay.",
+    "still": "Step 2: the crate is above the truck, with ship and sorting area still in view."
+  },
+  "engines": {
+    "considered": ["voxels", "3d", "animation-graph"],
+    "reason": "CracktroVoxels compiles the port volume, Cracktro3D renders the scene, and the animation graph times the crate route."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["demos/containerization/.github/cracktro.md", "demos/containerization/slides/before-the-box.md"],
+    "problem": "A novice may not see why handling loose cargo requires several interfaces.",
+    "outcome": "The audience can name the handling stages and distinguish delay risk from a measured bottleneck.",
+    "mechanism": "Individual pieces pass through unloading, sorting or staging, and reloading or handoff.",
+    "beneficiaries": "Curious adults and students learning about containerization.",
+    "success": ["The viewer can predict a stage and explain why the scene does not identify a slowest one."],
+    "questions": ["Where might a shipment be held up?", "What does this conceptual scene not measure?"],
+    "evolution": []
+  },
+  "evidence": [
+    {
+      "id": "port-model",
+      "level": "mechanism",
+      "claim": "The illustrative model depicts loose cargo at multiple handling interfaces; it does not measure historical delays.",
+      "source": "demos/containerization/world/README.md"
+    },
+    {
+      "id": "historical-context",
+      "level": "context",
+      "claim": "Goldberg's article concerns labor relations around containerization and handling innovation.",
+      "source": "demos/containerization/references/goldberg-1973.json"
+    }
+  ],
+  "narrative": {
+    "patterns": ["unfinished"],
+    "thesis": "Repeated handling creates interfaces where loose cargo can be delayed, without identifying a measured bottleneck.",
+    "structure": "labov",
+    "techniques": ["specificity"],
+    "limits": ["The scene is conceptual, not a historical reconstruction or measurement of queues or delays."],
+    "beats": [
+      { "assertion": "Loose cargo starts on a ship.", "visual": "A crate rests on the ship.", "evidence": ["port-model"] },
+      { "assertion": "Cargo is sorted or staged after unloading.", "visual": "The crate moves to the sorting area.", "evidence": ["port-model"] },
+      { "assertion": "Reloading and handoff add another interface.", "visual": "The crate moves to the truck.", "evidence": ["port-model"] }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5, "name": "Flat handling sequence", "metaphor": "none",
+      "mechanics": "Label ship, sorting and truck in a flat flow diagram.",
+      "scores": { "intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 3, "originality": 1, "feasibility": 3 },
+      "visual": { "techniques": ["flow-diagram"], "composition": "single", "animation": "progressive-reveal", "scores": { "perception": 3, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3 } }
+    },
+    {
+      "stars": 7, "name": "Port route", "metaphor": "none",
+      "mechanics": "Move one crate through a port overview while the viewer predicts a possible pinch point.",
+      "selected": true,
+      "rationale": "The fixed overview places the handoffs in the port while retaining text and a clear no-measurement caveat.",
+      "scores": { "intent": 3, "mapping": 3, "evidence": 2, "surprise": 2, "comprehension": 2, "originality": 2, "feasibility": 3 },
+      "visual": { "techniques": ["3d:spatial-process"], "composition": "single", "animation": "staged-transition", "scores": { "perception": 2, "accuracy": 2, "memorability": 2, "accessibility": 2, "originality": 2, "performance": 2 } }
+    },
+    {
+      "stars": 9, "name": "Close-up handling tour", "metaphor": "none",
+      "mechanics": "Approach each handling area with a moving camera.",
+      "scores": { "intent": 2, "mapping": 2, "evidence": 2, "surprise": 2, "comprehension": 1, "originality": 2, "feasibility": 2 },
+      "visual": { "techniques": ["3d:guided-spatial-tour"], "composition": "single", "animation": "staged-transition", "scores": { "perception": 2, "accuracy": 2, "memorability": 2, "accessibility": 1, "originality": 2, "performance": 2 } }
+    }
+  ],
+  "metaphor": { "world": "none", "mapping": [], "mechanics": [] },
+  "layout": "Clickable explorer: cargo stages beside the conceptual port diorama",
+  "interaction": "Choose a stage and reveal the explanation; presenter steps separately trace the crate.",
+  "band": { "id": "title", "role": "Before the box" },
+  "reconsider": ["Revisit if historical stage-specific delay evidence becomes available."],
+  "visualization": {
+    "takeaway": "Repeated handling introduces possible delay interfaces, not an identified bottleneck.",
+    "audience": "Curious adults and students with no shipping prerequisite.",
+    "data": "Conceptual locations and handling stages; no measured queue, delay, or historical route.",
+    "intent": ["flow", "spatial"],
+    "patterns": ["journey"],
+    "engines": { "considered": ["flow"], "reason": "A flow diagram could show the sequence; the native 3D port preserves the conceptual physical setting." },
+    "inventory": "This opening port route is a conceptual scene, not a measured chart."
+  },
+  "review": {
+    "stage": "plan", "reviewer": "self",
+    "scores": { "intent": 2, "mechanism": 2, "grounding": 2, "significance": 2, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 2 },
+    "notes": "Self-assessment only; rendered scene and accessibility review remain outstanding.",
+    "tests": {
+      "removal": "Without the port, the text still explains the interfaces but loses their spatial setting.",
+      "substitution": "A flat route conveys sequence but not the port setting.",
+      "causality": "The slide identifies possible delay interfaces, not a measured or dominant cause.",
+      "diversity": "Alternatives include a flat flow and a close-up tour.",
+      "encoding": "The moving crate is illustrative, not a measured shipment or delay."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "id": "bts-ports",
+  "type": "webpage",
+  "title": "Port Performance Freight Statistics Program",
+  "author": [{ "literal": "Bureau of Transportation Statistics" }],
+  "publisher": "U.S. Department of Transportation",
+  "URL": "https://www.bts.gov/ports"
+}

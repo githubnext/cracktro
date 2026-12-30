@@ -1,0 +1,11 @@
+{
+  "id": "levinson-2016",
+  "type": "book",
+  "title": "The Box: How the Shipping Container Made the World Smaller and the World Economy Bigger",
+  "author": [{ "family": "Levinson", "given": "Marc" }],
+  "edition": "2",
+  "issued": { "date-parts": [[2016, 4, 5]] },
+  "publisher": "Princeton University Press",
+  "ISBN": "9780691170817",
+  "URL": "https://press.princeton.edu/books/paperback/9780691170817/the-box"
+}

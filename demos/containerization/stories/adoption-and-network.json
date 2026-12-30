@@ -1,0 +1,252 @@
+{
+  "id": "adoption-and-network",
+  "workflows": ["adoption-and-network"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "The native 2D topology is explicitly schematic and non-geographic; exact route capacities and outcomes remain clearer in accessible HTML tables.",
+    "recipe": null,
+    "camera-purpose": null,
+    "beats": [
+      "Separate facility adoption, cargo use and period throughput.",
+      "Compare a synthetic hub closure with an open-hub reference or with an alternate route."
+    ],
+    "description": "CracktroDiagram renders paired fictional hub route trees for A/B–H–X/Y and A/B–R–X/Y. Repeated A/B/X/Y labels refer to shared logical origins and destinations, a layout choice that avoids crossings; edge emphasis follows accepted worker route movements, while the HTML table provides exact values. It is not a map.",
+    "still": "The selected comparison, locked prediction, match or mismatch, and tick-20 readouts remain beside explicit historical-data limits."
+  },
+  "engines": {
+    "considered": ["sim", "diagram", "viz"],
+    "reason": "CracktroSim computes the existing seeded closure and route capacities; CracktroDiagram compiles separate H and R route trees with repeated labels for the same fictional outer nodes, avoiding connector crossings while binding each edge to accepted route-movement snapshots. CracktroViz was considered but would not add evidence; no historical series exists to chart. Exact values and comparisons remain in accessible HTML."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "demos/containerization/.github/cracktro.md",
+      "demos/containerization/slides/adoption-and-network.md",
+      "demos/containerization/sim/network.md",
+      "demos/containerization/refresh/evidence.md"
+    ],
+    "problem": "A reader may conflate the year container facilities began operation with cargo usage or measured throughput, then mistake a schematic network for historical routes.",
+    "outcome": "The audience can distinguish the paper's adoption-year and port-data coverage from a measured traffic series, predict the direction of a synthetic paired outcome before running, then explain how an alternate path changes the result.",
+    "mechanism": "Rua's paper reports adoption years for 145 countries and containerized/general-cargo data for 684 ports in 127 countries (Data section, printed pp. 5–6). Separately, a seeded fictional CracktroSim network supplies accepted route states to a native CracktroDiagram and compares closure/redundancy outcomes at tick 20.",
+    "beneficiaries": "Curious adults and students exploring container shipping without a specialist prerequisite.",
+    "success": [
+      "The reader does not interpret adoption years, port data coverage and throughput as the same measure.",
+      "The reader records a more/fewer/same prediction before running, compares it with accepted worker outcomes, and recognizes a match or mismatch.",
+      "The reader interprets diagram emphasis and route values as synthetic, not historical geography or port throughput."
+    ],
+    "questions": [
+      "What does a facility adoption year establish that it does not establish about traffic volume?",
+      "In the synthetic model, what changes when a closed hub has an alternate route?"
+    ],
+    "evolution": []
+  },
+  "evidence": [
+    {
+      "id": "rua-data",
+      "level": "context",
+      "claim": "Rua reports facility adoption years for 145 countries and containerized/general-cargo data for 684 ports in 127 countries (Data section, printed pp. 5–6).",
+      "source": "references/rua-2014.json; Data section and Appendix A, country adoption years and port dataset"
+    },
+    {
+      "id": "rua-source-limitation",
+      "level": "context",
+      "claim": "The paper says the three annual industry publications it used were available only in book format for most of 1956 onward; no publicly downloadable 2014 replication package was verified in this demo's bounded source review.",
+      "source": "references/rua-2014.json; Data section; demos/containerization/refresh/evidence.md"
+    },
+    {
+      "id": "historical-observations",
+      "level": "context",
+      "claim": "World Bank WDI country-year TEU (2005–2024) and Los Angeles TEU (1980–2015) snapshots were acquired on 2026-12-30 but are not plotted on this slide; no UNCTAD export was acquired.",
+      "source": "demos/containerization/refresh/evidence.md; data/README.md"
+    },
+    {
+      "id": "synthetic-network",
+      "level": "mechanism",
+      "claim": "The fictional network worker uses synthetic demand, route/port capacities and a seeded hub-closure scenario; its output is not calibrated or historical.",
+      "source": "sim/network.md"
+    },
+    {
+      "id": "accepted-outcomes",
+      "level": "outcome",
+      "claim": "The comparison and route table are taken from accepted tick-20 worker snapshots for same-seed scenarios; native diagram edge emphasis maps those route movements.",
+      "source": "deck/adoption-and-network.js; diagrams/adoption-and-network.scene.json"
+    }
+  ],
+  "narrative": {
+    "patterns": ["unfinished"],
+    "thesis": "Adoption, cargo use and throughput are different evidence; connectivity is a mechanism to explore, not a proxy for historical traffic.",
+    "structure": "recognition",
+    "techniques": ["specificity", "juxtaposition"],
+    "limits": [
+      "The slide reports only the paper's stated dataset coverage and locator; it does not reproduce the paper's adoption panel or port dataset.",
+      "No publicly downloadable 2014 replication package was verified; this does not prove none exists.",
+      "World Bank and Los Angeles TEU snapshots were acquired but are not plotted; no UNCTAD export, historical adoption curve or throughput chart is presented. WDI country coverage is sparse before 2010 and shrinks after 2019, so yearly sums are not a comparable trend.",
+      "The network is fictional, synthetic, uncalibrated and not geographically mapped; its seed and invented capacities do not represent port history."
+    ],
+    "beats": [
+      {
+        "assertion": "Facility adoption, cargo use and period throughput are separate quantities.",
+        "visual": "Keep the paper's reported adoption and dataset coverage adjacent to an explicit absence of historical observations, with the Data-section / Appendix A locator and official source link.",
+        "evidence": ["rua-data", "rua-source-limitation", "historical-observations"]
+      },
+      {
+        "assertion": "An alternate path changes the behavior of a network under a hub closure in the fictional worker.",
+        "visual": "The audience predicts whether the second scenario delivers more, fewer or the same units, locks that answer at run start, and compares it with accepted same-seed outcomes while the crossing-free paired hub trees emphasize the selected scenario's route state.",
+        "evidence": ["synthetic-network", "accepted-outcomes"]
+      },
+      {
+        "assertion": "The simulation explains a possible connectivity mechanism, not the historical adoption sequence or port throughput.",
+        "visual": "Hold the SYNTHETIC label, model limitations and evidence gap beside the route results.",
+        "evidence": ["rua-data", "historical-observations", "synthetic-network"]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Historical adoption timeline",
+      "metaphor": "diffusion curve",
+      "mechanics": "Plot reported country adoption years as a curve or sequence.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 1,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 1,
+        "feasibility": 1
+      },
+      "visual": {
+        "techniques": ["timeline"],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 2,
+          "accuracy": 1,
+          "memorability": 2,
+          "accessibility": 2,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Static network sketch",
+      "metaphor": "none",
+      "mechanics": "Show invented origins, hubs and destinations without recomputing route movements.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 1,
+        "comprehension": 2,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["network-graph"],
+        "composition": "single",
+        "animation": "none",
+        "scores": {
+          "perception": 2,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "selected": true,
+      "name": "Evidence boundary plus route experiment",
+      "metaphor": "fictional network",
+      "mechanics": "Distinguish published coverage from unavailable measured history; predict more/fewer/same before running one of two same-seed comparisons; inspect the native graph's accepted route emphasis and compare the locked prediction with outcomes.",
+      "rationale": "It gives the audience a pre-run intervention and native view without converting the synthetic graph into historical geography or fabricating an adoption curve.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 2,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["table", "network-graph"],
+        "composition": "single",
+        "animation": "outcome-loop",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 2,
+          "accessibility": 3,
+          "originality": 2,
+          "performance": 3
+        }
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "fictional network",
+    "mapping": [
+      { "source": "A and B", "target": "invented origins in the worker" },
+      { "source": "H and R", "target": "invented main and alternate hubs in the worker" },
+      { "source": "X and Y", "target": "invented destinations in the worker" },
+      { "source": "route movements", "target": "accepted synthetic per-tick worker state, not measured port traffic" }
+    ],
+    "mechanics": [
+      "interaction: the audience chooses a comparison and predicts more, fewer or the same units before the run; Replay preserves that locked prediction and Reset clears it.",
+      "visualization: Crossing-free CracktroDiagram hub trees bind edge opacity/emphasis to the selected closure or alternate-route worker's accepted route movement; repeated A/B/X/Y labels name the same logical fictional nodes, and the accessible table remains the exact-value source."
+    ]
+  },
+  "layout": "custom: published-evidence boundary beside native schematic network, pre-run prediction and accepted outcomes",
+  "interaction": "Choose a comparison and predict whether its second scenario delivers more, fewer or the same units by tick 20. Run all same-seed scenarios; Replay holds the comparison and prediction, while Reset clears the lock and results.",
+  "band": {
+    "id": "journey",
+    "role": "World becomes a network"
+  },
+  "reconsider": [
+    "If the 2014 replication data become verifiably public, verify contents, rights, variables and coverage before considering a historical plot.",
+    "If a licensed and schema-verified historical throughput snapshot is acquired, add it as a separate measured visualization rather than merging it with the synthetic network."
+  ],
+  "visualization": {
+    "takeaway": "Adoption, cargo use and throughput are different evidence; connectivity is a mechanism to explore, not a proxy for historical traffic.",
+    "audience": "Curious adults and students exploring containerization with no specialist prerequisite.",
+    "data": "Published statement of coverage in Rua (2014), Data section and Appendix A; no historical observations acquired for the demo. Separate accepted snapshots from the existing seed-41 fictional network worker at tick 20.",
+    "intent": ["flow", "intervention"],
+    "patterns": ["contrast", "reveal"],
+    "engines": {
+      "considered": ["flow"],
+      "reason": "CracktroViz flow layout was considered for a measured chart, but there are no historical observations. CracktroDiagram instead lays out separate H and R fictional route trees; repeated outer labels keep every native edge crossing-free without implying separate historical locations. Graph bindings use accepted states from the existing simulator, and accessible HTML remains authoritative for exact values."
+    },
+    "inventory": "This band follows the synthetic terminal and precedes trade-evidence; it shifts from one terminal's operations to a network mechanism without claiming historic port connectivity."
+  },
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 3,
+      "significance": 3,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 3,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "notes": "Planned against the supplied source and network-model contract. Focused tests cover native diagram binding, accepted route signals, prediction lock/replay/reset. Browser and assistive-technology review remain outstanding.",
+    "tests": {
+      "removal": "Without the interaction, the evidence distinction remains but the audience cannot intervene on network redundancy.",
+      "substitution": "A historical adoption timeline or traffic chart would imply unverified observations; a static route sketch cannot show accepted model outcomes.",
+      "causality": "The paper is cited only for its stated data coverage and source limitations. Simulation differences and the pre-run prediction are synthetic and not historical effects.",
+      "diversity": "Alternatives include a historical curve (blocked by unavailable data) and a static synthetic network (no live route state or prediction loop).",
+      "encoding": "All quantities appear in accessible HTML tables with units and scenario labels; colors are supplementary."
+    }
+  }
+}

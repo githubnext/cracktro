@@ -1,0 +1,16 @@
+{
+  "id": "bernhofen-2016",
+  "type": "article-journal",
+  "title": "Estimating the effects of the container revolution on world trade",
+  "author": [
+    { "family": "Bernhofen", "given": "Daniel M." },
+    { "family": "El-Sahli", "given": "Zouheir" },
+    { "family": "Kneller", "given": "Richard" }
+  ],
+  "issued": { "date-parts": [[2016]] },
+  "container-title": "Journal of International Economics",
+  "volume": "98",
+  "page": "36-50",
+  "DOI": "10.1016/j.jinteco.2015.09.001",
+  "URL": "https://doi.org/10.1016/j.jinteco.2015.09.001"
+}

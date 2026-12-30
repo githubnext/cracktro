@@ -1,0 +1,278 @@
+{
+  "id": "uneven-geography",
+  "workflows": ["uneven-geography"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "The point is incidence across six named fictional nodes. An accessible exact-value table exposes each node's backlog more clearly than another network drawing.",
+    "recipe": null,
+    "camera-purpose": null,
+    "beats": [
+      "Predict whether a selected hub scenario delivers more, fewer or the same synthetic units as a hub-open reference.",
+      "Compare accepted delivery and node backlog, then separate a modeled queue shift from unavailable historical labor and environmental evidence."
+    ],
+    "description": "A table pairs a same-seed hub-open reference with the selected synthetic stress case. It reports exact delivery and per-node backlog, with signed differences; there is no geographic map.",
+    "still": "The selected scenario, prediction result and accessible exact-output tables remain visible with the synthetic label and evidence limits."
+  },
+  "engines": {
+    "considered": ["sim", "viz", "diagram"],
+    "reason": "CracktroSim runs the existing deterministic network worker and accepts tick-20 snapshots. A second network diagram would repeat the previous slide; CracktroViz has no historical observations to plot. Native semantic HTML tables are the exact-value presentation."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "demos/containerization/.github/cracktro.md",
+      "demos/containerization/slides/uneven-geography.md",
+      "demos/containerization/sim/network.md",
+      "demos/containerization/refresh/evidence.md",
+      "demos/containerization/data/README.md"
+    ],
+    "problem": "A reader may infer actual labor or environmental winners and losers from containerization without verified outcome series, or mistake a synthetic network's queue distribution for historical port geography.",
+    "outcome": "The audience can predict and inspect how a fictional hub stress case redistributes backlog, then name the boundary between this mechanism and unavailable historical labor or environmental evidence.",
+    "mechanism": "Select either hub closure without an alternate path or closure with route R enabled, predict delivered synthetic units versus the same-seed hub-open reference, then compare accepted tick-20 delivery and backlog by fictional node.",
+    "beneficiaries": "Curious adults and students considering who benefits and who bears costs, without a logistics or labor-economics prerequisite.",
+    "success": [
+      "A prediction is recorded before the accepted worker outcomes are revealed.",
+      "The reader can identify which fictional node's backlog changed and distinguish that modeled queue from jobs, wages or emissions.",
+      "The reader can identify the labor citation as qualitative and pending page-level claim review, and historical datasets as unavailable."
+    ],
+    "questions": [
+      "Where will the queue concentrate when the main hub closes?",
+      "Does the alternate path change total delivery and which fictional nodes carry the remaining backlog?",
+      "What evidence would be required to make a historical labor or environmental claim?"
+    ],
+    "evolution": []
+  },
+  "evidence": [
+    {
+      "id": "synthetic-network",
+      "level": "mechanism",
+      "claim": "This comparison uses the reviewed illustrative worker: six fictional ports; one synthetic unit per container; per-tick port and route capacities; seeded OD demand; one tick per movement; a hub closure at ticks 8–19; and an optional alternate route. It is not calibrated or historical.",
+      "source": "[Model rules, Experiment / Rules and units / Reading the snapshots](./sim/network.md); CracktroSim output is classified as simulation, tick 20, seed 73."
+    },
+    {
+      "id": "labor-source-limit",
+      "level": "context",
+      "claim": "Goldberg (1973) is a qualitative labor-history lead, but this slide has not completed page-level claim review and draws no employment, wage or causal finding from it.",
+      "source": "[ILO repository record](https://researchrepository.ilo.org/esploro/outputs/journalArticle/Longshoremen-and-the-modernisation-of-cargo/995274990002676), pp. 253–279; full article only, no reviewed page claim."
+    },
+    {
+      "id": "mechanization-contract",
+      "level": "context",
+      "claim": "The BLS wage chronology's October 18, 1960 agreement entry reports a $29 million mechanization fund, including $1.5 million agreed in 1959, financed over 5.5 years to protect fully registered longshoremen against expected work-opportunity reductions through earnings guarantees, retirement and related protections. This is a source-published contract description, not realized job losses.",
+      "source": "[BLS Bulletin 1568](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_1568_1968.pdf), supplemental mechanization and modernization agreement dated October 18, 1960; printed p. 5 (PDF p. 12), checked 2026-12-30. Nominal 1960 USD; BLS contract chronology; no data reproduction; rights/reuse terms not checked."
+    },
+    {
+      "id": "port-emissions-inventory",
+      "level": "context",
+      "claim": "The Port of Los Angeles Executive Summary / Table ES.5 source-published comparison reports 2023 TEU throughput 15% above 2005 and lower emissions across pollutants/source categories except higher CO2e for harbor craft and cargo-handling equipment, while total CO2e declined. No pollutant-emission values are stated.",
+      "source": "[Port of Los Angeles 2023 Air Emissions Inventory](https://portoflosangeles.org/kmedia/getmedia/3fad9979-f2cb-4b3d-bf82-687434cbd628/2023-Air-Emissions-Inventory), Executive Summary, Table ES.5, 2023 vs. 2005; empirical port-reported inventory, TEU throughput, emissions units/magnitudes unverified. Official PDF fetch refused (HTTP 403); no inventory data acquired or recomputed; not a causal containerization estimate. The report notes a 2005 OGV engine reclassification; rights/reuse terms not checked."
+    },
+    {
+      "id": "modern-performance-limit",
+      "level": "context",
+      "claim": "The Container Port Performance Index source is modern vessel-time performance context and is not used to infer historical labor impacts or a ranking on this slide.",
+      "source": "[World Bank CPPI 2023 report](https://openknowledge.worldbank.org/entities/publication/87d77e6d-6b7b-4bbe-b292-ae0f3b4827e8), title / summary; 2023 performance scope; underlying data not acquired or reanalyzed."
+    },
+    {
+      "id": "source-discovery-limit",
+      "level": "context",
+      "claim": "The BTS program is linked for source discovery only; no BTS period, table, port ranking or measurement is used.",
+      "source": "[BTS Port Performance Freight Statistics Program](https://www.bts.gov/ports), program landing page; no table selected."
+    },
+    {
+      "id": "unavailable-outcomes",
+      "level": "context",
+      "claim": "No historical snapshot is used on this slide. No employment time series, exact port relocation counts, independently reproduced trade coefficients, or locally acquired/recomputed emissions values are presented. The BLS and Port findings above are bounded source-published passages; pollutant units and magnitudes remain unverified.",
+      "source": "[Evidence ledger](./refresh/evidence.md) and [data acquisition status](./data/README.md); fetched 2026-12-30; BLS PDF checked, Port PDF refused (HTTP 403)."
+    },
+    {
+      "id": "accepted-output",
+      "level": "outcome",
+      "claim": "Displayed quantities are accepted worker snapshots at tick 20 for seed 73: cumulative delivered units and current queued units, total and by fictional node. They are model outputs, not empirical observations.",
+      "source": "demos/containerization/deck/uneven-geography.js; exact units, period, and model limits in ./sim/network.md."
+    }
+  ],
+  "narrative": {
+    "patterns": ["trade-off", "unfinished"],
+    "thesis": "A route intervention can move modeled congestion between places, but this demo has no verified evidence to name the historical labor or environmental winners and losers.",
+    "structure": "parallel",
+    "techniques": ["specificity", "juxtaposition"],
+    "limits": [
+      "All six nodes, capacities, demand, route topology, disruption and backlog outcomes are synthetic; seed 73 is illustrative, not calibrated.",
+      "A hub closure is a stress test, not a reconstruction of actual closures or historical port geography.",
+      "The model has no workers, wages, employment transitions, bargaining, emissions, relocation decisions, costs or real-world feedback.",
+      "Goldberg pages 253–279 have not had page-level claim review; no labor outcome is attributed to the article.",
+      "The BLS Bulletin 1568 passage is a source-published description of a 1960 agreement's planned protections against expected work-opportunity reductions, not realized job losses. Printed p. 5; rights/reuse terms are unverified.",
+      "The Port's Executive Summary / Table ES.5 is reported as an empirical inventory comparison for 2005 and 2023, not local data acquisition, recomputation or causal attribution. Its 15% TEU-throughput comparison is source-published; pollutant units/magnitudes are unverified and omitted.",
+      "The World Bank CPPI report is modern vessel-time performance context only; it is not historical labor evidence and no ranking is shown.",
+      "BTS is source discovery only. No employment time series, port-relocation count, trade coefficient or emissions data were independently verified or reproduced.",
+      "The BLS PDF was checked for its locator; the Port PDF host refused automated download (HTTP 403). No tabular data were obtained from either. Rights/reuse terms are unverified and no report figures are reproduced."
+    ],
+    "beats": [
+      {
+        "assertion": "Before seeing outcomes, a reader can predict how a fictional hub shock and backup route affect delivered units.",
+        "visual": "Select a bounded scenario and record a more/fewer/same prediction before running same-seed workers.",
+        "evidence": ["synthetic-network"]
+      },
+      {
+        "assertion": "The synthetic case reports queue incidence by named fictional node, rather than treating total throughput as a complete account of distribution.",
+        "visual": "Compare the accepted tick-20 delivery totals and signed per-node backlog differences in an accessible table.",
+        "evidence": ["synthetic-network", "accepted-output"]
+      },
+      {
+        "assertion": "A modeled queue shift is not evidence that real workers, ports or communities won or lost.",
+        "visual": "Hold the evidence boundary beside the 1960 contract-protection context and Port-reported inventory comparison, each explicitly separated from synthetic queue outputs and causal inference.",
+        "evidence": ["labor-source-limit", "mechanization-contract", "port-emissions-inventory", "modern-performance-limit", "source-discovery-limit", "unavailable-outcomes"]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Historical winners-and-losers chart",
+      "metaphor": "none",
+      "mechanics": "Plot historical employment, port relocation and emissions outcomes.",
+      "scores": {
+        "intent": 3,
+        "mapping": 2,
+        "evidence": 1,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 1
+      },
+      "visual": {
+        "techniques": ["small-multiples"],
+        "composition": "juxtaposed",
+        "animation": "none",
+        "scores": {
+          "perception": 2,
+          "accuracy": 1,
+          "memorability": 2,
+          "accessibility": 2,
+          "originality": 2,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Predict a queue shift, inspect its limits",
+      "metaphor": "fictional network",
+      "selected": true,
+      "mechanics": "Choose a hub scenario, predict delivery against a same-seed hub-open reference, run the reviewed worker, inspect exact accepted backlog changes per fictional node, then compare those mechanics with qualitative evidence and explicit data gaps.",
+      "rationale": "It creates a real intervention-before-explanation loop without fabricating historical job, wage, relocation or emissions results. Its incidence table is distinct from the previous slide's native route diagram and adoption/throughput distinction.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 2,
+        "comprehension": 3,
+        "originality": 3,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["conditional-table"],
+        "composition": "juxtaposed",
+        "animation": "outcome-loop",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 2,
+          "accessibility": 3,
+          "originality": 3,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Citation-only labor context",
+      "metaphor": "none",
+      "mechanics": "Show qualitative labor context and all missing-data caveats without an intervention or accepted model outcome.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 1,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["table"],
+        "composition": "single",
+        "animation": "none",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "fictional network",
+    "mapping": [
+      {"source": "A and B", "target": "invented origins"},
+      {"source": "H and R", "target": "invented main and alternate hubs"},
+      {"source": "X and Y", "target": "invented destinations"},
+      {"source": "backlog", "target": "worker-published undelivered synthetic units, not jobs or economic losses"}
+    ],
+    "mechanics": [
+      "interaction: select hub closure with no alternate route or the same closure with route R enabled; record a more/fewer/same delivery prediction before running.",
+      "visualization: accessible tables report the accepted same-seed hub-open reference and selected scenario at tick 20, including exact current backlog by node and signed differences."
+    ]
+  },
+  "layout": "custom: predict-intervene-compare loop with controls and accessible accepted-output tables",
+  "interaction": "Choose either closure scenario and predict delivered synthetic units against the same-seed hub-open reference. Run comparison locks the choice and prediction; Replay repeats it, and Reset clears the lock and outcomes. The accepted tick-20 tables show cumulative deliveries, current backlog and per-node backlog differences.",
+  "band": {
+    "id": "journey",
+    "role": "Winners, losers and trade-offs"
+  },
+  "reconsider": [
+    "Review Goldberg page-level claims before citing a specific labor-history finding.",
+    "If employment, wage, port relocation or emissions data become available, verify the raw source, period, units, method and rights before adding a measured result.",
+    "Do not replace the synthetic model with a historical claim merely because a source lead or modern performance index exists."
+  ],
+  "visualization": {
+    "takeaway":     "A route intervention can move modeled congestion; source-published contract protections and emissions inventories add context, but do not turn synthetic queues into historical winners or losers.",
+    "audience": "Curious adults and students exploring distributional trade-offs without specialist prerequisites.",
+    "data": "Three CracktroSim instances of the existing fictional port-network worker, seed 73, accepted at tick 20: hub-open reference, hub closure without redundancy, and hub closure with redundancy. Demand and outputs are synthetic model units, not measured port data.",
+    "intent": ["intervention", "distribution", "uncertainty"],
+    "patterns": ["contrast", "reveal", "overview-to-detail"],
+    "engines": {
+      "considered": ["flow", "decision"],
+      "reason": "The existing CracktroSim worker supplies deterministic accepted states. A node-level exact table answers who carries modeled backlog; another diagram would repeat the previous slide's route graph, and a historical chart is unsupported by unacquired data."
+    },
+    "inventory": "This slide shifts from the prior slide's adoption/evidence distinction and native network diagram to node-level distribution. The BLS agreement and Port inventory are reported as bounded empirical contexts, not scores derived from the model; this prepares the final resilience slide."
+  },
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 3,
+      "significance": 3,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 3,
+      "originality": 3,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "notes": "Planned against the existing worker rules and evidence ledger. Focused test covers intervention/prediction/replay/reset controls, accepted output table and clickable evidence; browser and assistive-technology review remain outstanding.",
+    "tests": {
+      "removal": "Without the interaction, readers could not commit a prediction before seeing the node-level consequences of a route choice.",
+      "substitution": "A historical job/emissions chart is unsupported by acquired datasets; another route diagram would repeat slide 5 and obscure exact node values.",
+      "causality": "The selected causal contrast is strictly within a synthetic worker. Qualitative and source-discovery links are bounded by locators and availability warnings; no historical impact is claimed.",
+      "diversity": "Alternatives include a historical winners-and-losers chart, blocked by missing verified data, and a citation-only slide without a counterfactual interaction.",
+      "encoding": "The accessible table states node, role, scenario, backlog and signed difference. Color and diagram geometry are not used to encode quantity."
+    }
+  }
+}
