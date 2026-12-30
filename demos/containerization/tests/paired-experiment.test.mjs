@@ -4,7 +4,17 @@ import { CracktroSim, nodeWorker } from "../../../skills/cracktro/sim.mjs";
 
 let definition;
 const previousWindow = globalThis.window;
-globalThis.window = { CracktroDeck: { slide: slide => { definition = slide; } } };
+globalThis.CracktroDeck = {
+  stepper(count, options = {}) {
+    let i = 0;
+    return {
+      steps: () => [i, count],
+      enter(dir = 1) { i = dir < 0 ? count : 0; options.onStep?.(i); },
+      onStep: options.onStep,
+    };
+  },
+};
+globalThis.window = { CracktroDeck: { ...globalThis.CracktroDeck, slide: slide => { definition = slide; } } };
 const { seeds, horizon, experimentSpecs, runExperiment, summarizeOutcomes } = await import("../deck/paired-experiment.js");
 if (previousWindow === undefined) delete globalThis.window;
 else globalThis.window = previousWindow;
@@ -155,4 +165,35 @@ test("readiness, failure, replay and reset keep selected resources and prevent s
   slide.leave();
   assert.equal(run.disabled, true);
   assert.equal(reset.disabled, true);
+});
+
+test("right-arrow scenario stepper walks through baseline, bottleneck, and expanded resource scenarios", async () => {
+  const slide = definition.build({ h });
+  assert.deepEqual(slide.steps(), [0, 3]);
+  const nodes = descendants(slide.el);
+  const crane = nodes.find(node => node.getAttribute("aria-label") === "Cranes for both modes");
+  const status = nodes.find(node => node.getAttribute("role") === "status");
+  const seenCranes = [];
+  const workers = Object.fromEntries(Object.keys(slide.graph.sim.sims).map(name => [name, {
+    status: "READY",
+    reset: async () => {},
+    input: async values => { seenCranes.push(values.cranes); },
+    seek: async () => {},
+    latest: () => ({ position: { time: horizon }, state: {
+      handlingMoves: name.startsWith("breakbulk") ? 12 : 5,
+      laborHours: 7, departed: 3, meanTurnaround: 2.5, completedVessels: 1,
+    } }),
+  }]));
+  slide.onStep(2);
+  slide.graph.sim.ready(workers);
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(crane.value, "1");
+  assert.ok(seenCranes.includes(1));
+  assert.match(status.textContent, /Eight synthetic pairs complete/);
+  slide.onStep(3);
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(crane.value, "6");
+  assert.ok(seenCranes.includes(6));
 });

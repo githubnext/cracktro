@@ -21,6 +21,7 @@ function crane(id, x, containerized) {
       box(`${id}-leg-left`, [-.65, height / 2, 0], [.16, height, .16], COLORS.crane),
       box(`${id}-leg-right`, [.65, height / 2, 0], [.16, height, .16], COLORS.crane),
       box(`${id}-crossbeam`, [0, height, -.8], [1.45, .2, 3.5], COLORS.crane),
+      box(`${id}-trolley`, [0, height - .14, -1.65], [.46, .16, .46], COLORS.crane),
       box(`${id}-hoist`, [0, height - .65, -1.65], [.06, 1.2, .06], COLORS.rail),
       box(`${id}-hook`, [0, height - 1.28, -1.65], [.35, .12, .25], COLORS.rail),
     ],
@@ -38,30 +39,35 @@ function vehicle(id, position, cargo, isRail = false) {
   return { id, position, children };
 }
 
-function warehouseVolume(variant) {
-  const containerized = variant === "container";
-  const cells = [];
-  // A bounded yard/warehouse population, not measured terminal occupancy.
-  for (let x = 1; x < 11; x++) for (let z = 1; z < 5; z++) {
-    if (containerized) {
-      if (x % 3 !== 0 && z !== 3) {
-        cells.push([x, 0, z, (x + z) % 2 ? "container" : "containerAlt"]);
-        if (x < 7) cells.push([x, 1, z, "container"]);
-      }
-    } else if ((x + z) % 2 === 0) {
-      cells.push([x, 0, z, ["crate", "sack", "barrel"][(x + 2 * z) % 3]]);
-      if (x < 6) cells.push([x, 1, z, "crate"]);
-    }
+const WAREHOUSE_CARGO = {
+  crate: { geometry: "box", color: COLORS.crate, scale: [.42, .42, .44] },
+  sack: { geometry: "sphere", color: COLORS.sack, scale: [.44, .42, .44] },
+  barrel: { geometry: "cylinder", color: COLORS.barrel, scale: [.38, .42, .38] },
+};
+const YARD_CARGO = {
+  importYard: { geometry: "box", color: COLORS.containerAlt, scale: [.53, .28, .32] },
+  exportYard: { geometry: "box", color: COLORS.container, scale: [.53, .28, .32] },
+  transshipmentYard: { geometry: "box", color: COLORS.crane, scale: [.53, .28, .32] },
+};
+const YARD_CAPACITY = 200;
+
+function cargoMeshes(prefix, cargo, instances) {
+  return Object.entries(cargo).map(([role, { geometry, color }]) => ({
+    id: `${prefix}-${role}`, geometry, color, instances,
+  }));
+}
+
+function paintCargo(nodes, prefix, cargo, units, highlight) {
+  const rows = new Map(Object.entries(cargo).map(([role, { scale }]) => {
+    const node = nodes.get(`${prefix}-${role}`);
+    node.count = 0;
+    return [role, { node, scale }];
+  }));
+  for (const unit of units) {
+    const { node, scale } = rows.get(unit.role);
+    const tone = highlight(unit) ? 1 : .72;
+    node.instance(node.count++, unit.position, [tone, tone, tone], scale);
   }
-  return {
-    id: "yard-volume", size: [12, 4, 6], cellSize: .45, position: [4, .9, 3.2],
-    palette: {
-      container: { color: COLORS.container }, containerAlt: { color: COLORS.containerAlt },
-      crate: { color: COLORS.crate }, sack: { color: COLORS.sack }, barrel: { color: COLORS.barrel },
-    },
-    source: { type: "cells", cells },
-    render: { quality: "medium", ao: true },
-  };
 }
 
 /** A normalized, illustrative wall and corner interface, not a standards drawing. */
@@ -95,10 +101,7 @@ export function createContainerCadView(CracktroCAD) {
   return { scene, options };
 }
 
-/**
- * Return data for CracktroVoxels.compile({scene, volumes}).
- * No simulator state is consumed; each variant is a static model layout.
- */
+/** Return the static port geometry shared by the two native 3D views. */
 export function createPortWorld({ variant = "container" } = {}) {
   if (variant !== "container" && variant !== "breakbulk") {
     throw new RangeError("variant must be container or breakbulk");
@@ -147,77 +150,222 @@ export function createPortWorld({ variant = "container" } = {}) {
     );
   }
   return {
-    scene: {
-      camera: { type: "orthographic", position: [17, 16, 23], target: [0, 0, 1.5], height: 18 },
-      light: [2, 5, 3],
-      objects,
-    },
-    volumes: [warehouseVolume(variant)],
+    camera: { type: "orthographic", position: [17, 16, 23], target: [0, 0, 1.5], height: 18 },
+    light: [2, 5, 3],
+    objects,
   };
 }
 
-const TERMINAL_YARD_VOLUME = "terminal-yard";
-
-/** A live, bounded yard volume whose occupancy comes from accepted worker state. */
-export function createTerminalPortWorld() {
-  const { scene } = createPortWorld({ variant: "container" });
-  return {
-    scene,
-    volumes: [{
-      id: TERMINAL_YARD_VOLUME,
-      size: [12, 5, 6],
-      cellSize: .45,
-      position: [4, .9, 3.2],
-      palette: {
-        import: { color: COLORS.containerAlt },
-        export: { color: COLORS.container },
-        transshipment: { color: COLORS.crane },
-      },
-      source: { type: "cells", cells: [] },
-      editable: true,
-      maxPatches: 2,
-      render: { quality: "medium", ao: true },
-    }],
-  };
+/** A breakbulk port scene with mesh stacks for the warehouse handling stages. */
+export function createBreakbulkPortWorld() {
+  const scene = createPortWorld({ variant: "breakbulk" });
+  scene.objects.push(...cargoMeshes("warehouse", WAREHOUSE_CARGO, 160));
+  return scene;
 }
 
-/** Project modeled yard counts to absolute voxel-brick patches, not physical locations. */
-export function projectTerminalYardSnapshot(state, revision) {
-  if (!state || typeof state !== "object" || !Number.isSafeInteger(revision) || revision < 0) {
-    throw new RangeError("terminal yard snapshot needs state and a nonnegative integer revision");
+/** Project conceptual breakbulk warehouse restacking across handling stages and cycle buckets. */
+export function projectBreakbulkWarehouseSnapshot(stage, bucket) {
+  if (!Number.isInteger(stage) || stage < 0 || stage > 3 ||
+      !Number.isInteger(bucket) || bucket < 0 || bucket > 7) {
+    throw new RangeError("breakbulk warehouse snapshot requires integer stage (0..3) and bucket (0..7)");
   }
-  const classes = [
-    ["importYard", 1],
-    ["exportYard", 2],
-    ["transshipmentYard", 3],
-  ];
-  for (const [field] of classes) {
+  const units = [];
+  const roles = Object.keys(WAREHOUSE_CARGO);
+  for (let x = 1; x < 11; x++) {
+    for (let z = 1; z < 5; z++) {
+      const bay = x <= 3 ? 0 : x <= 7 ? 1 : 2;
+      const pulse = (x + z + bucket) % 3;
+      let height = 0;
+      if (bay === 0) {
+        if ((x + z + (bucket & 1)) % 2 === 0) {
+          height = stage === 0 ? 1 + ((z + bucket) % 3) : 1 + (z % 2);
+        }
+      } else if (bay === 1) {
+        if ((x + z) % 2 === 0 || stage === 1 || stage === 3) {
+          const base = (stage === 1 || stage === 3) ? 2 : 1;
+          height = Math.min(4, base + ((x + z + bucket) % 3));
+        }
+      } else if ((x + z + (bucket >> 1)) % 2 === 0) {
+        height = stage === 2 ? 1 + ((x + bucket) % 3) : 1 + (pulse === 0 ? 1 : 0);
+      }
+      for (let y = 0; y < height; y++) {
+        const role = y === 0 ? roles[(x + 2 * z + bucket) % 3] : "crate";
+        units.push({ role, bay, position: [4 + (x - 5.5) * .45, .21 + y * .42, 3.2 + (z - 2.5) * .45] });
+      }
+    }
+  }
+  return units;
+}
+
+export function paintBreakbulkWarehouse(nodes, units, stage) {
+  paintCargo(nodes, "warehouse", WAREHOUSE_CARGO, units, unit => unit.bay === stage || stage === 3);
+}
+
+/** A live, bounded mesh yard whose occupancy comes from accepted worker state. */
+export function createTerminalPortWorld() {
+  const scene = createPortWorld();
+  scene.objects.push(...cargoMeshes("yard", YARD_CARGO, YARD_CAPACITY));
+  return scene;
+}
+
+/** Pack modeled yard counts into display slots, not physical locations. */
+export function projectTerminalYardSnapshot(state) {
+  if (!state || typeof state !== "object") {
+    throw new RangeError("terminal yard snapshot needs state");
+  }
+  const classes = Object.keys(YARD_CARGO);
+  for (const field of classes) {
     if (!Number.isInteger(state[field]) || state[field] < 0) {
       throw new RangeError(`${field} must be a nonnegative integer`);
     }
   }
-  const count = classes.reduce((total, [field]) => total + state[field], 0);
+  const count = classes.reduce((total, field) => total + state[field], 0);
   if (!Number.isInteger(state.yard) || count !== state.yard ||
       !Number.isInteger(state.yardCapacity) || state.yardCapacity < count ||
-      state.yardCapacity > 200 || count > 200) {
-    throw new RangeError("terminal yard counts must conserve cargo within the 200-unit voxel capacity");
+      state.yardCapacity > YARD_CAPACITY) {
+    throw new RangeError(`terminal yard counts must conserve cargo within the ${YARD_CAPACITY}-unit capacity`);
   }
-
-  const bricks = [0, 1].map(x => ({
-    volume: TERMINAL_YARD_VOLUME,
-    coord: [x, 0, 0],
-    data: new Uint8Array(512),
-  }));
-  let cell = 0;
-  for (const [field, role] of classes) {
-    for (let i = 0; i < state[field]; i++, cell++) {
-      const x = 1 + cell % 10;
-      const y = Math.floor(cell / 40);
-      const z = 1 + Math.floor(cell / 10) % 4;
-      const brick = bricks[Math.floor(x / 8)];
-      const index = x % 8 + 8 * (y + 8 * z);
-      brick.data[index] = role;
+  const units = [];
+  for (const role of classes) {
+    for (let i = 0; i < state[role]; i++) {
+      const slot = units.length;
+      const position = [
+        4 + (slot % 10 - 4.5) * .58,
+        .14 + Math.floor(slot / 40) * .28,
+        3.2 + (Math.floor(slot / 10) % 4 - 1.5) * .43,
+      ];
+      units.push({ role, position });
     }
   }
-  return { revision, bricks };
+  return units;
 }
+
+export function paintTerminalYard(nodes, units = [], emphasis) {
+  paintCargo(nodes, "yard", YARD_CARGO, units, unit => !emphasis || unit.role === emphasis);
+}
+
+function setPosition(node, x, y, z) {
+  const target = node?.position;
+  if (!target) return;
+  if (ArrayBuffer.isView(target)) {
+    target[0] = x;
+    target[1] = y;
+    target[2] = z;
+  } else if (typeof target.set === "function") {
+    if (target.set.length <= 1) target.set([x, y, z]);
+    else target.set(x, y, z);
+  }
+}
+
+function animateCrane(nodes, id, baseX, height, travelX, trolleyZ, lift) {
+  setPosition(nodes?.get(id), baseX + travelX, 0, -.2);
+  setPosition(nodes?.get(`${id}-trolley`), 0, height - .14, trolleyZ);
+  setPosition(nodes?.get(`${id}-hoist`), 0, height - .65 + lift * .32, trolleyZ);
+  setPosition(nodes?.get(`${id}-hook`), 0, height - 1.28 + lift * .64, trolleyZ);
+}
+
+/** Deterministic 3D port motion for the breakbulk conceptual scene. */
+export function animateBreakbulkPort(nodes, frame) {
+  if (!nodes) return;
+  const values = frame?.values ?? {};
+  const first = values["--reveal-1"] ?? 0;
+  const second = values["--reveal-2"] ?? 0;
+  const ambientTime = Number.isFinite(frame?.ambientTime) ? frame.ambientTime : 0;
+  const tau = Math.PI * 2;
+  const phase = ((ambientTime % 6) + 6) % 6 / 6;
+  const wave = Math.sin(tau * phase);
+  const counterWave = Math.sin(tau * (phase + .5));
+
+  const liftFirst = 1.35 * Math.sin(Math.PI * first);
+  const liftSecond = .72 * Math.sin(Math.PI * second);
+  const shipBob = .07 * wave;
+
+  setPosition(
+    nodes.get("ship-crate"),
+    -2.4 + 5.4 * first - 5.65 * second,
+    1.05 + 1.95 * first - 1.2 * second + liftFirst + liftSecond + (1 - first) * shipBob,
+    -3.2 + 6.4 * first + 2.8 * second,
+  );
+  setPosition(nodes.get("ship-hull"), .12 * wave, .2 + shipBob, -3.2);
+  setPosition(nodes.get("ship-deck"), .12 * wave, .68 + shipBob, -3.2);
+  setPosition(nodes.get("ship-bridge"), -3.8 + .12 * wave, 1.3 + shipBob, -3.2);
+  setPosition(nodes.get("ship-sack"), .12 * wave, .9 + shipBob, -3.2);
+  setPosition(nodes.get("ship-barrel"), 2.3 + .12 * wave, .98 + shipBob, -3.2);
+
+  animateCrane(
+    nodes,
+    "crane-west",
+    -2.3,
+    3.8,
+    .65 * wave + .7 * first * (1 - second),
+    -1.65 + .75 * wave + .55 * first,
+    .5 * (1 - Math.cos(tau * phase)),
+  );
+  animateCrane(
+    nodes,
+    "crane-east",
+    2.3,
+    3.8,
+    .55 * counterWave,
+    -1.65 + .65 * counterWave,
+    .45 * (1 - Math.cos(tau * (phase + .35))),
+  );
+
+  setPosition(nodes.get("truck"), -3 + 1.15 * wave + .85 * second, 0, 6);
+  setPosition(nodes.get("rail-wagon"), 2.5 - 1.1 * wave, 0, 8);
+}
+
+/** Deterministic 3D port motion driven by accepted terminal worker state and ambient clock. */
+export function animateTerminalPort(nodes, frame, state) {
+  if (!nodes) return;
+  const ambientTime = Number.isFinite(frame?.ambientTime) ? frame.ambientTime : 0;
+  const tau = Math.PI * 2;
+  const phase = ((ambientTime % 6) + 6) % 6 / 6;
+  const wave = Math.sin(tau * phase);
+  const counter = Math.sin(tau * (phase + .42));
+  const shipBob = .06 * wave;
+  const craneScale = state ? Math.min(1.25, .45 + .22 * (state.cranes ?? 2)) : .85;
+  const outage = Boolean(state?.craneOutage);
+  const railFactor = state ? .6 + (state.railShare ?? .35) * 1.4 : 1;
+
+  setPosition(nodes.get("ship-hull"), .1 * wave, .2 + shipBob, -3.2);
+  setPosition(nodes.get("ship-deck"), .1 * wave, .68 + shipBob, -3.2);
+  setPosition(nodes.get("ship-bridge"), -3.8 + .1 * wave, 1.3 + shipBob, -3.2);
+
+  const shipUnits = state?.onVessels ?? 8;
+  [-3, -1, 1, 3].forEach((x, i) => {
+    [0, 1].forEach(y => {
+      const boxNode = nodes.get(`ship-container-${i}-${y}`);
+      if (!boxNode) return;
+      setPosition(boxNode, x + .1 * wave, 1.1 + y * .68 + shipBob, -3.2);
+      if ("visible" in boxNode) boxNode.visible = (i * 2 + y) < Math.max(2, Math.min(8, shipUnits + 2)) ? 1 : 0;
+    });
+  });
+
+  animateCrane(
+    nodes,
+    "crane-west",
+    -2.3,
+    4.7,
+    .8 * craneScale * wave,
+    -1.65 + .95 * wave,
+    .5 * (1 - Math.cos(tau * phase)),
+  );
+  if (outage) {
+    animateCrane(nodes, "crane-east", 2.8, 4.7, 0, -.55, .9);
+  } else {
+    animateCrane(
+      nodes,
+      "crane-east",
+      2.3,
+      4.7,
+      .75 * craneScale * counter,
+      -1.65 + .9 * counter,
+      .5 * (1 - Math.cos(tau * (phase + .42))),
+    );
+  }
+
+  setPosition(nodes.get("truck"), -3 + 1.65 * wave, 0, 6);
+  setPosition(nodes.get("rail-wagon"), 2.5 - 1.45 * railFactor * wave, 0, 8);
+}
+

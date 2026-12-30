@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { Scene } from "../../../skills/cracktro/engine/cracktro3d.js";
 import "../../../skills/cracktro/engine/measurements.js";
 
 let definition;
-let compilation;
 let stepperCount;
 globalThis.window = {
   CracktroDeck: {
@@ -40,12 +40,6 @@ globalThis.window = {
   },
 };
 globalThis.CracktroDeck = globalThis.window.CracktroDeck;
-globalThis.CracktroVoxels = {
-  compile(world, options) {
-    compilation = { world, options };
-    return { scene: world.scene, options };
-  },
-};
 await import("../deck/terminal-operations.js");
 
 class Element {
@@ -177,19 +171,29 @@ test("reset after the outcome restores the baseline narrative and camera step", 
   slide.onNext();
   slide.onNext();
   await until(() => status.textContent.includes("Run complete"));
-  assert.deepEqual(slide.steps(), [2, 2]);
-  assert.match(beat.textContent, /^Step 3 · Outcome/);
+  assert.deepEqual(slide.steps(), [2, 4]);
+  assert.match(beat.textContent, /^Step 3 · Baseline 72 h/);
   assert.ok(nodes.some(node => node.textContent.includes("accepted time 72 h")));
+
+  slide.onNext();
+  await until(() => status.textContent.includes("Run complete (Crane outage + surge)"));
+  assert.deepEqual(slide.steps(), [3, 4]);
+  assert.ok(q.calls.some(call => call.type === "input" && call.values.craneOutage === true && call.values.vesselBurst === 2));
+
+  slide.onNext();
+  await until(() => status.textContent.includes("Run complete (4 cranes + 50% rail relief)"));
+  assert.deepEqual(slide.steps(), [4, 4]);
+  assert.ok(q.calls.some(call => call.type === "input" && call.values.cranes === 4 && call.values.yardPriority === "TRANSSHIPMENT_FIRST"));
 
   await reset.fire("click");
   await until(() => status.textContent.includes("Reset complete"));
   assert.equal(q.snapshot.state.time, 24);
   assert.ok(nodes.some(node => node.textContent.includes("accepted time 24 h")));
-  assert.deepEqual(slide.steps(), [0, 2]);
+  assert.deepEqual(slide.steps(), [0, 4]);
   assert.match(beat.textContent, /^Step 1 · Snapshot/);
   assert.equal(run.disabled, false);
   assert.equal(slide.onNext(), true);
-  assert.deepEqual(slide.steps(), [1, 2]);
+  assert.deepEqual(slide.steps(), [1, 4]);
   assert.match(beat.textContent, /^Step 2 · Intervention/);
   slide.leave();
 });
@@ -207,8 +211,17 @@ test("terminal slide controls use accepted snapshots, accessible readouts and vi
   const measurementScript = index.match(/<script type="module" src="([^"]*measurements\.js)"><\/script>/);
   assert.ok(measurementScript, "scaffold loads the shared measurements engine");
   assert.ok(index.indexOf(measurementScript[0]) < index.indexOf('src="./deck/terminal-operations.js"'));
-  assert.equal(compilation.world.volumes[0].editable, true);
-  assert.equal(compilation.options.snapshot(), undefined);
+  const { host: _host, options, ...spec } = slide.graph.scene3D;
+  const scene = new Scene(spec);
+  const draw = (values = {}) => {
+    const frame = { values: Object.freeze(values), ambientTime: 0 };
+    scene.sample(16 / 9, frame, options.snapshot(frame), options.update);
+    return [...scene.camera.position];
+  };
+  const counts = () => ["importYard", "exportYard", "transshipmentYard"]
+    .map(role => scene.nodes.get(`yard-${role}`).count);
+  draw();
+  assert.deepEqual(counts(), [0, 0, 0]);
   for (const field of ["Imports", "Exports", "Transshipment", "Yard", "Queues", "Resources", "Model bottleneck"]) {
     assert.ok(nodes.some(node => node.textContent.includes(field)), `missing accessible ${field} readout`);
   }
@@ -218,8 +231,8 @@ test("terminal slide controls use accepted snapshots, accessible readouts and vi
   slide.enter(1);
   slide.graph.sim.ready({ terminal: q });
   await until(() => status.textContent.includes("Baseline accepted at 24 h"));
-  const baselineProjection = compilation.options.snapshot();
-  assert.equal(baselineProjection.revision, 2);
+  const baselineProjection = options.snapshot();
+  assert.equal(baselineProjection.length, stateAt(24).yard);
 
   const predict = find(nodes, node => node.getAttribute("aria-label") === "Predict the largest accumulated queue at 72 h");
   const comparison = find(nodes, node => node.getAttribute("class") === "terminal-comparison");
@@ -234,14 +247,14 @@ test("terminal slide controls use accepted snapshots, accessible readouts and vi
   cranes.value = "4";
   await cranes.fire("input");
   await until(() => status.textContent.includes("Vessel cranes setting applied"));
-  assert.equal(compilation.options.snapshot(), baselineProjection);
+  assert.equal(options.snapshot(), baselineProjection);
   assert.ok(q.calls.some(call => call.type === "input" && call.values.cranes === 4));
   q.suppressInputSnapshot = false;
   q.emit(24, {
     yard: 4, yardReserved: 4, importYard: 2, exportYard: 1, transshipmentYard: 1,
   });
-  const acceptedProjection = compilation.options.snapshot();
-  assert.notEqual(acceptedProjection.revision, baselineProjection.revision);
+  draw();
+  assert.deepEqual(counts(), [2, 1, 1]);
 
   const priority = find(nodes, node => node.getAttribute("aria-label") === "Outbound yard-pick priority");
   priority.value = "TRANSSHIPMENT_FIRST";
@@ -281,7 +294,8 @@ test("terminal slide controls use accepted snapshots, accessible readouts and vi
   q.failSeekAt = 72;
   await find(nodes, node => node.tag === "button" && node.textContent === "Run to 72 h").fire("click");
   await until(() => status.textContent.includes("Simulation failed"));
-  assert.equal(compilation.options.snapshot(), undefined);
+  draw();
+  assert.deepEqual(counts(), [0, 0, 0]);
   assert.match(comparison.textContent, /No outcome to compare/);
   assert.ok(nodes.every(node => !node.textContent.includes("accepted time 72 h")));
   q.failSeekAt = null;
@@ -297,24 +311,17 @@ test("terminal slide controls use accepted snapshots, accessible readouts and vi
   await find(nodes, node => node.tag === "button" && node.textContent === "Reset to baseline").fire("click");
   await until(() => status.textContent.includes("Reset complete"));
 
-  const camera = {
-    position: { set(value) { this.value = value; } },
-    target: { set(value) { this.value = value; } },
-  };
-  slide.graph.scene3D.options.update({ camera }, { values: {} });
-  const overview = camera.position.value;
-  slide.graph.scene3D.options.update({ camera }, { values: { "--reveal-1": 1 } });
-  const yardView = camera.position.value;
-  slide.graph.scene3D.options.update({ camera }, { values: { "--reveal-1": 1, "--reveal-2": 1 } });
-  const resolvedView = camera.position.value;
+  const overview = draw();
+  const yardView = draw({ "--reveal-1": 1 });
+  const resolvedView = draw({ "--reveal-1": 1, "--reveal-2": 1 });
   assert.notDeepEqual(yardView, overview);
   assert.notDeepEqual(resolvedView, yardView);
 
   slide.leave();
-  assert.equal(compilation.options.snapshot(), undefined);
+  assert.equal(options.snapshot(), undefined);
   assert.equal(find(nodes, node => node.tag === "button" && node.textContent === "Run to 72 h").disabled, true);
   q.emit(72);
-  assert.equal(compilation.options.snapshot(), undefined);
+  assert.equal(options.snapshot(), undefined);
 });
 
 test("terminal numeric readouts and prediction comparisons format finite values only", async () => {

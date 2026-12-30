@@ -177,8 +177,30 @@ window.CracktroDeck.slide({
       notes: "What: This illustrative, normalized corner detail separates upper and lower interfaces and marks schematic contact points.\nWhy: Compatible geometry connects lifting, stacking and securing; the model is not a standards drawing.\nWhen: Select an operation, then advance twice to separate the interfaces and bring its markers closer. TEU is a capacity unit, not a dimension of this model.",
       ...steps,
       graph: {
+        ambient: { targets: { cad: "drift" } },
         scene3D: { cad, host, options: {
-          update(current) { scene = current; showSelection(current); },
+          update(current, frame) {
+            scene = current;
+            showSelection(current);
+            const ambient = frame?.ambientTime ?? 0;
+            if (ambient > 0 && current.camera?.position && current.camera?.target) {
+              const tau = Math.PI * 2;
+              const yaw = .24 * Math.sin((tau * ambient) / 9);
+              const lift = .14 * Math.sin((tau * ambient) / 6);
+              const dx = current.camera.position[0] - current.camera.target[0];
+              const dz = current.camera.position[2] - current.camera.target[2];
+              const cos = Math.cos(yaw);
+              const sin = Math.sin(yaw);
+              current.camera.position[0] = current.camera.target[0] + dx * cos - dz * sin;
+              current.camera.position[1] += lift;
+              current.camera.position[2] = current.camera.target[2] + dx * sin + dz * cos;
+              const pulse = .045 * (.5 - .5 * Math.cos((tau * ambient) / 2.2));
+              for (const id of selected.markers) {
+                const markerNode = current.nodes.get(id);
+                if (markerNode?.position) markerNode.position[2] += pulse;
+              }
+            }
+          },
         } },
         operators: { sequence: { op: "StepRise", params: { count: 2 } } },
         tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
@@ -186,7 +208,6 @@ window.CracktroDeck.slide({
         } },
         stepMs: 850,
         stillMs: 0,
-        soundtrack: false,
       },
     };
   },

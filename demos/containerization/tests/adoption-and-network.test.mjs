@@ -5,7 +5,17 @@ import { inspect } from "../../../skills/cracktro/diagram/index.mjs";
 
 let definition;
 const previousWindow = globalThis.window;
-globalThis.window = { CracktroDeck: { slide: slide => { definition = slide; } } };
+globalThis.CracktroDeck = {
+  stepper(count, options = {}) {
+    let i = 0;
+    return {
+      steps: () => [i, count],
+      enter(dir = 1) { i = dir < 0 ? count : 0; options.onStep?.(i); },
+      onStep: options.onStep,
+    };
+  },
+};
+globalThis.window = { CracktroDeck: { ...globalThis.CracktroDeck, slide: slide => { definition = slide; } } };
 const { networkSpecs } = await import("../deck/adoption-and-network.js");
 if (previousWindow === undefined) delete globalThis.window;
 else globalThis.window = previousWindow;
@@ -202,6 +212,14 @@ test("adoption slide keeps published coverage separate and explores accepted syn
   assert.equal(slide.graph.inputs()["--show-alternate"], 1);
 
   await reset.fire("click");
+  await until(() => status.textContent.includes("Reset complete"));
+
+  assert.deepEqual(slide.steps(), [0, 2]);
+  slide.onStep(1);
+  await until(() => status.textContent.includes("Comparison complete") && slide.graph.inputs()["--show-alternate"] === 0);
+  slide.onStep(2);
+  await until(() => status.textContent.includes("Comparison complete") && slide.graph.inputs()["--show-alternate"] === 1);
+  slide.onStep(0);
   await until(() => status.textContent.includes("Reset complete"));
 });
 

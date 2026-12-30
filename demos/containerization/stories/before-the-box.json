@@ -12,8 +12,8 @@
     "still": "Step 2: the crate is above the truck, with ship and sorting area still in view."
   },
   "engines": {
-    "considered": ["voxels", "3d", "animation-graph"],
-    "reason": "CracktroVoxels compiles the port volume, Cracktro3D renders the scene, and the animation graph times the crate route."
+    "considered": ["3d", "animation-graph"],
+    "reason": "Cracktro3D renders the port and instanced warehouse cargo, and the animation graph times the crate route."
   },
   "intent": {
     "source": "prompt",

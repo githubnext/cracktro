@@ -1,4 +1,4 @@
-### Winners, losers and trade-offs {#uneven-geography}
+### Routes shift who carries the queue {#uneven-geography}
 
 #### Summary
 
@@ -59,3 +59,13 @@ continuity: After the trade-evidence test, this slide asks who bears a fictional
 docs: references/bls-1568.json
 docs: references/los-angeles-air-emissions-2023.json
 data: refresh/evidence.md
+
+#### Rank
+
+total: 54.5
+scores: thesis 3, arc 1, focus 1, encoding 1, evidence 3, voice 2, memorability 0
+fingerprint: 35f938d3b2a2
+rubric: 3
+ranked: 2026-12-30
+why: Weakest on memorability: 552 words pack node tables and historical labor/emissions notes into a scrolling panel without a spatial route diagram showing where queues move.
+fix: Encode hub-open versus route-R backlogs directly on a 6-node route diagram beside a compact two-record historical boundary summary.
