@@ -1,26 +1,24 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { runInNewContext } from "node:vm";
 
-const source = readFileSync(new URL("./feature-city.js", import.meta.url), "utf8");
-
-test("city slide hides its synthetic badge and navigation dots while active", () => {
+test("city slide hides its synthetic badge and navigation dots while active", async t => {
   let module;
   const bodyClasses = new Set();
   const element = (tag, attrs = {}, ...children) => ({ tag, attrs, children });
-  const window = {
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.document;
+  });
+  globalThis.window = {
     CracktroDeck: { slide(value) { module = value; }, lazyEngine: () => ({ enter() {}, leave() {} }) },
-    CracktroRepotown: {},
   };
-  const document = {
-    currentScript: null,
+  globalThis.document = {
     body: { classList: {
       add: value => bodyClasses.add(value),
       remove: value => bodyClasses.delete(value),
     } },
   };
-  runInNewContext(source, { window, document, URL, location: { href: "https://example.test/" }, addEventListener() {} });
+  await import("./feature-city.js");
 
   const slide = module.build({
     h: element, s: element,

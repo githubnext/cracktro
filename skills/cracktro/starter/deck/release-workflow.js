@@ -73,7 +73,7 @@ window.CracktroDeck.slide({
           "div",
           { class: "ct-rw-flow" },
           at(1, stage(1, "dispatch", "", "A maintainer picks the bump", chips("patch", "minor", "major"))),
-          at(2, stage(2, "read-only", "read", ["Job ", h("code", {}, "tests")], chips("fast suite", "Chromium checks"), h("div", { class: "ct-rw-stop" }, "✗ red here: nothing is tagged"))),
+          at(2, stage(2, "read-only", "read", ["Job ", h("code", {}, "tests")], chips("fast suite", "no browser tests"), h("div", { class: "ct-rw-stop" }, "✗ red here: nothing is tagged"))),
           at(3, stage(3, "may write", "write", ["Job ", h("code", {}, "release")], chips("next vX.Y.Z", "reproducible .tar.gz", "provenance attested"))),
           at(4, stage(4, "product", "", "A GitHub release to pin", chips("tag", "cracktro-runtime-<tag>.tar.gz", "SHA256SUMS", "notes")))
         )
@@ -102,7 +102,7 @@ window.CracktroDeck.slide({
       id: "release-workflow",
       group: "build",
       notes:
-        "What: .github/workflows/release.yml starts only from workflow_dispatch: a maintainer picks a bump (patch, minor or major). The tests job runs the fast suite with a read-only token; only when it passes does the release job (needs: tests) compute the next vMAJOR.MINOR.PATCH tag with bump-version.mjs, build the runtime bundle reproducibly (SOURCE_DATE_EPOCH from the last commit), attest its build provenance with actions/attest, and run gh release create with generated notes, uploading cracktro-runtime-<tag>.tar.gz and SHA256SUMS. The concurrency group release queues releases instead of cancelling them, and every action is pinned to a commit SHA.\nWhy: Write rights (contents, id-token, attestations, artifact-metadata) live only in the job that publishes, after the tests pass, so a red suite can never produce a tag, and anyone can verify the asset's checksum and provenance before installing.\nWhen: Cut a release from the Actions tab or gh workflow run release.yml -f bump=minor; consumers pin installs to the new tag and verify with sha256sum -c SHA256SUMS and gh attestation verify (setup.md, Runtime release bundle).",
+        "What: .github/workflows/release.yml starts only from workflow_dispatch: a maintainer picks a bump (patch, minor or major). The tests job runs the fast suite without browser tests and uses a read-only token. Only when it passes does the release job (needs: tests) compute the next vMAJOR.MINOR.PATCH tag with bump-version.mjs, build the runtime bundle reproducibly (SOURCE_DATE_EPOCH from the last commit), attest its build provenance with actions/attest, and run gh release create with generated notes, uploading cracktro-runtime-<tag>.tar.gz and SHA256SUMS. The concurrency group release queues releases instead of cancelling them, and every action is pinned to a commit SHA.\nWhy: Write rights (contents, id-token, attestations, artifact-metadata) live only in the job that publishes, after the tests pass, so a red suite can never produce a tag, and anyone can verify the asset's checksum and provenance before installing.\nWhen: Cut a release from the Actions tab or gh workflow run release.yml -f bump=minor; consumers pin installs to the new tag and verify with sha256sum -c SHA256SUMS and gh attestation verify (setup.md, Runtime release bundle).",
       el,
       enter: st.enter,
       steps: st.steps,

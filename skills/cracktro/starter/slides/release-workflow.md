@@ -2,7 +2,7 @@
 
 #### Summary
 
-This repository's release workflow starts from a manual dispatch with a version bump; a read-only test job gates a separate release job, the only one allowed to write, which tags the next version, builds a reproducible runtime bundle, attests its provenance and publishes a GitHub release that installs pin to.
+This repository's release workflow runs the fast suite without browser tests in a read-only job. Only after it passes can the release job tag the next version and publish an attested, reproducible runtime bundle for consumers to pin.
 
 #### Keywords
 
@@ -19,7 +19,7 @@ This repository's release workflow starts from a manual dispatch with a version 
 
 #### Reading
 
-[{"type": "text", "text": ".github/workflows/release.yml runs only from workflow_dispatch: a maintainer chooses a bump of patch, minor or major. Its concurrency group, release, queues releases instead of cancelling one in progress. The tests job runs the fast test suite with a read-only token (contents: read). The release job needs tests, so a failing suite stops the run before anything is tagged. Only this job is granted contents, id-token, attestations and artifact-metadata write. It computes the next vMAJOR.MINOR.PATCH tag with bump-version.mjs, builds cracktro-runtime-<tag>.tar.gz and SHA256SUMS reproducibly with SOURCE_DATE_EPOCH set from the last commit, attests the bundle's build provenance with actions/attest, and publishes a GitHub release with generated notes. Every action is pinned to a commit SHA. Consumers pin installs to the tag and verify the asset before using it."}, {"type": "code", "text": "gh workflow run release.yml -f bump=minor\n\ngh release download \"$TAG\" --repo githubnext/cracktro --pattern 'cracktro-runtime-*' --pattern SHA256SUMS\nsha256sum -c SHA256SUMS\ngh attestation verify \"cracktro-runtime-$TAG.tar.gz\" --repo githubnext/cracktro"}]
+[{"type": "text", "text": ".github/workflows/release.yml runs only from workflow_dispatch: a maintainer chooses a bump of patch, minor or major. Its concurrency group, release, queues releases instead of cancelling one in progress. The tests job runs the fast test suite without browser tests and uses a read-only token (contents: read). The release job needs tests, so a failing suite stops the run before anything is tagged. Only this job is granted contents, id-token, attestations and artifact-metadata write. It computes the next vMAJOR.MINOR.PATCH tag with bump-version.mjs, builds cracktro-runtime-<tag>.tar.gz and SHA256SUMS reproducibly with SOURCE_DATE_EPOCH set from the last commit, attests the bundle's build provenance with actions/attest, and publishes a GitHub release with generated notes. Every action is pinned to a commit SHA. Consumers pin installs to the tag and verify the asset before using it."}, {"type": "code", "text": "gh workflow run release.yml -f bump=minor\n\ngh release download \"$TAG\" --repo githubnext/cracktro --pattern 'cracktro-runtime-*' --pattern SHA256SUMS\nsha256sum -c SHA256SUMS\ngh attestation verify \"cracktro-runtime-$TAG.tar.gz\" --repo githubnext/cracktro"}]
 
 #### Visualization
 
