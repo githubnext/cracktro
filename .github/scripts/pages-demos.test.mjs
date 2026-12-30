@@ -62,8 +62,9 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   assert.match(gallery, /<h1>Cracktro gallery<\/h1>/);
   assert.match(gallery, /id="gallery-search"/);
   assert.match(gallery, /aria-label="Filter by label"/);
-  assert.doesNotMatch(gallery, /demos\/pi\/|Headless Pi/);
-  await assert.rejects(access(join(site, "demos/pi")), { code: "ENOENT" });
+  assert.match(gallery, /href="\.\/demos\/pi\/"[^>]*>[\s\S]*?Headless Pi in GitHub Agentic Workflows/);
+  const pi = await readFile(join(site, "demos/pi/index.html"), "utf8");
+  assert.ok(pi.includes('<link rel="canonical" href="https://githubnext.github.io/cracktro/demos/pi/">'));
   const articles = [...gallery.matchAll(/<article>([\s\S]*?)<\/article>/g)].map(match => match[1]);
   assert.ok(articles.length >= 24, "expected every published and external deck card in gallery");
   assert.match(gallery, /href="https:\/\/githubnext\.github\.io\/the-factory-mindset\/"/);
