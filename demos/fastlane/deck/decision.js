@@ -48,7 +48,7 @@ window.CracktroDeck.slide({
   `,
   build({ h }) {
     return {
-      group: "intro",
+      group: "decision",
       notes: "What: A delayed pull request presents an execution choice: run all tests or defer some work.\nWhy: The run-all path is the comparison; a deferred test has no observed pass/fail result, and any mandatory rail is a proposed policy rather than a FastLane feature.\nWhen: Ask the audience to name one non-negotiable test, then carry forward the question of what selection actually decides.",
       el: h("section", { class: "slide decision-slide" },
         h("header", { class: "decision-head" },
