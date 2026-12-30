@@ -99,8 +99,12 @@ warning there, which `card/finish.mjs` and the paper workflow gates don't check.
 Run `node skills/cracktro/verify/ci.mjs --serve` from a clean checkout of the
 committed revision too, so missing engine tags such as `../../demo/sim.js` fail
 before the push.
-Declare additional public evidence or assets in an in-place demo's `publish:`
-list. If any demo fails to stage, the job stops before uploading the site and
+Declare only demo-owned public extras in an in-place demo's `publish:` list.
+For example, don't list `assets` solely for voxel shaders: recompilation removes
+local runtime copies and Pages serves the shaders from the shared runtime.
+Before reporting staging success, run `sh .github/scripts/test.sh fast` in a
+clean checkout to exercise recompilation, favicon links and staged asset paths.
+If any demo fails to stage, the job stops before uploading the site and
 the last complete publication remains available.
 
 The paper finish check is advisory during staging: missing, failed or stale evidence
