@@ -36,7 +36,10 @@ test("evidence and caveats remain keyboard accessible after the comparison at 19
   await slide.getByRole("button", { name: "Run comparison" }).click();
   await slide.getByText(/Comparison complete from accepted worker snapshots/).waitFor();
 
-  const region = slide.getByRole("region", { name: "A model can show where pressure moves" });
+  const region = slide.getByRole("region", {
+    name: "A model can show where pressure moves",
+    description: /Scroll evidence and sources/,
+  });
   const layout = await slide.evaluate(el => {
     const panel = el.querySelector(".geography-evidence");
     const scroll = el.querySelector(".geography-evidence-scroll");
@@ -58,6 +61,10 @@ test("evidence and caveats remain keyboard accessible after the comparison at 19
   assert.ok(layout.hint.bottom <= layout.scroll.top);
   await region.focus();
   await page.keyboard.press("End");
+  await page.waitForFunction(() => {
+    const el = document.querySelector(".uneven-geography.active .geography-evidence-scroll");
+    return el && el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+  });
   const lastLink = slide.getByRole("link", { name: "Evidence ledger and unavailable sources" });
   const end = await region.evaluate(el => ({
     top: el.scrollTop,
@@ -71,5 +78,6 @@ test("evidence and caveats remain keyboard accessible after the comparison at 19
   assert.ok(await lastLink.isVisible());
   await region.focus();
   await page.keyboard.press("Home");
+  await page.waitForFunction(() => document.querySelector(".uneven-geography.active .geography-evidence-scroll")?.scrollTop === 0);
   assert.equal(await region.evaluate(el => el.scrollTop), 0);
 });
