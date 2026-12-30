@@ -1,0 +1,14 @@
+{
+  "id": "dynamic-file-dependencies",
+  "type": "paper-conference",
+  "title": "Practical Regression Test Selection with Dynamic File Dependencies",
+  "author": [
+    { "family": "Gligoric", "given": "Milos" },
+    { "family": "Eloussi", "given": "Lamyaa" },
+    { "family": "Marinov", "given": "Darko" }
+  ],
+  "issued": { "date-parts": [[2015]] },
+  "container-title": "ISSTA 2015",
+  "page": "211-222",
+  "URL": "https://users.ece.utexas.edu/~gligoric/papers/GligoricETAL15Ekstazi.pdf"
+}

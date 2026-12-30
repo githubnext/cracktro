@@ -1,0 +1,14 @@
+{
+  "id": "testing-less-without-sacrificing-quality",
+  "type": "paper-conference",
+  "title": "The Art of Testing Less without Sacrificing Quality",
+  "author": [
+    { "family": "Herzig", "given": "Kim" },
+    { "family": "Greiler", "given": "Michaela" },
+    { "family": "Czerwonka", "given": "Jacek" },
+    { "family": "Murphy", "given": "Brendan" }
+  ],
+  "issued": { "date-parts": [[2015]] },
+  "container-title": "ICSE 2015",
+  "URL": "https://www.microsoft.com/en-us/research/publication/the-art-of-testing-less-without-sacrificing-quality/"
+}

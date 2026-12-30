@@ -1,0 +1,44 @@
+{
+  "thesis": "Measure what a selector would miss before allowing it to defer tests.",
+  "motifs": ["The stalled pull request", "A full-suite baseline", "Mandatory checks and fallback"],
+  "bands": [
+    {
+      "id": "intro",
+      "solo": true,
+      "slides": ["title"],
+      "arc": "Introduce the distinction between a skipped test and a passing test."
+    },
+    {
+      "id": "decision",
+      "slides": ["decision"],
+      "arc": "Frame the delayed-PR decision, name the must-run rail, and leave open what a selector actually decides."
+    },
+    {
+      "id": "fastlane",
+      "slides": ["fastlane-flow", "reported-denominators", "commrisk-roc", "precision-tradeoff"],
+      "arc": "Trace FastLane's predictions, then distinguish overall accuracy, ranking and threshold-specific precision."
+    },
+    {
+      "id": "landscape",
+      "slides": ["contracts-history", "labels-and-ground-truth", "units-and-costs", "dependency-overhead"],
+      "arc": "Compare training signals, evaluation outcomes and costs without ranking studies with different denominators."
+    },
+    {
+      "id": "prototype",
+      "slides": ["proposed-portfolio", "marginal-value", "paired-evidence", "synthetic-control", "rollout-gate"],
+      "arc": "Compare the additional faults a test catches, design a shadow trial, and exercise the fallback before considering rollout."
+    },
+    {
+      "id": "finale-band",
+      "solo": true,
+      "slides": ["finale-band"],
+      "arc": "Return to the stalled PR and ask what should change on its next run."
+    },
+    {
+      "id": "finale",
+      "solo": true,
+      "slides": ["finale"],
+      "arc": "Start by recording predictions without skipping tests."
+    }
+  ]
+}

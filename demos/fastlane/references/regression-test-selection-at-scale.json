@@ -1,0 +1,17 @@
+{
+  "id": "regression-test-selection-at-scale",
+  "type": "paper-conference",
+  "title": "Regression Test Selection at Scale",
+  "author": [
+    { "family": "Mehnaz", "given": "Laiba" },
+    { "family": "Wang", "given": "Jingyuan" },
+    { "family": "Stewart", "given": "Brandon" },
+    { "family": "Lee", "given": "Daniel Jaewon" },
+    { "family": "Song", "given": "Zhuolin" },
+    { "family": "Parker", "given": "Randall" },
+    { "family": "Kavalerov", "given": "Ilya" }
+  ],
+  "issued": { "date-parts": [[2026]] },
+  "container-title": "ICSME 2026 Industry Track",
+  "URL": "https://conf.researchr.org/details/icsme-2026/icsme-2026-industry-track/5/Regression-Test-Selection-at-Scale"
+}
