@@ -21,7 +21,7 @@ const transforms = {
   plot: ["domain", "scale", "coordinates", "bin", "group", "stack", "facet", "quantile", "ecdf", "kde",
     "dot", "line", "area", "rectangle", "interval", "placeLabels"],
   field: ["sample", "advect", "heightField", "fromPde1d", "fromPhysics2d"],
-  hierarchy: ["partition"], multivariate: ["project", "invert"], sets: ["intersection", "intersections"],
+  hierarchy: ["partition"], multivariate: ["project", "invert"], sets: ["intersection", "intersections", "query", "aggregate"],
 };
 
 async function compute({ engine, states, config, method, args }) {
