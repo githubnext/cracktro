@@ -26,9 +26,33 @@ window.CracktroDeck.slide({
     .pt-source a { color:inherit; }
   `,
   build({ h, s }) {
+    const reducedMotion = window.CracktroDeck.reducedMotion();
+    const curve = s("path", {
+      class: "pt-curve cr-motion",
+      d: "M105 78 C265 90 470 135 625 225",
+      pathLength: 1,
+      strokeDasharray: 1,
+      strokeDashoffset: 0,
+      "data-cr-chart-mark": "",
+    });
+    const curveReveal = new Animation(
+      new KeyframeEffect(curve, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+        duration: 850,
+        easing: "ease-out",
+        fill: "both",
+      }),
+      document.timeline,
+    );
+    curveReveal.pause();
     return {
       group: "fastlane",
-      notes: "What: Figure 3 qualitatively trades safe precision against test-time saved; its curve here is schematic, not digitized.\nWhy: The page 7 prose reports 8.7% saved and 89.7% pass precision at commit level; Table VIII's 8.63% is the unrounded presentation of that saving.\nWhen: After AUC, distinguish aggregate ranking from a threshold tradeoff without treating the reported values as a safe policy.",
+      notes: "What: Figure 3 qualitatively trades safe precision against test-time saved; its curve here is schematic, not digitized.\nWhy: For CommRisk, the page 7 prose reports 8.7% test-time saved and 89.7% pass precision at commit level. Table VIII reports 8.63% saved. The figures differ; do not add them.\nWhen: After AUC, distinguish aggregate ranking from a threshold tradeoff without treating the reported values as a safe policy.",
+      graph: {
+        signals: { reveal: reducedMotion ? 0 : 850 },
+        render({ values }) {
+          curveReveal.currentTime = (reducedMotion ? 1 : values["--reveal"]) * 850;
+        },
+      },
       el: h("section", { class: "slide pt-slide" },
         h("header", {},
           h("p", { class: "pt-kicker" }, "FastLane · threshold tradeoff"),
@@ -39,19 +63,19 @@ window.CracktroDeck.slide({
           h("figure", { class: "pt-figure" },
             h("figcaption", {}, "CommRisk · after Figure 3"),
             h("p", { class: "pt-tag" }, "Schematic / not digitized / not to scale"),
-            s("svg", { class: "pt-svg", viewBox: "0 0 700 330", role: "img", "aria-label": "Qualitative schematic of safe precision falling as percent test-time saved increases. No numeric ticks, data points, thresholds, or intervals are shown." },
+            s("svg", { class: "pt-svg", viewBox: "0 0 700 330", role: "img", "aria-label": "Qualitative schematic of safe precision falling as percent test-time saved increases. No numeric ticks, data points, thresholds, or intervals are shown.", "data-cr-chart": "" },
               s("path", { class: "pt-axis", d: "M80 48 V255 H660" }),
-              s("path", { class: "pt-curve", d: "M105 78 C265 90 470 135 625 225" }),
+              curve,
               s("text", { x: 85, y: 29 }, "Safe precision"),
               s("text", { x: 245, y: 300 }, "Percent test-time saved")
             ),
             h("p", { class: "pt-reading" }, "More saved test time ↔ lower safe precision, qualitatively.")
           ),
           h("section", { class: "pt-results", "aria-label": "Author-reported results" },
-            h("h2", {}, "Authors’ reported result"),
+            h("h2", {}, "Authors’ CommRisk results"),
             h("p", { class: "pt-result" }, h("strong", {}, "8.7%"), " test-time saved and ", h("strong", {}, "89.7%"), " pass/safe precision ", h("b", {}, "at commit level"), " · prose, p. 7"),
             h("p", { class: "pt-result" }, h("strong", {}, "8.63%"), " test-time saved · CommRisk alone, Table VIII, p. 9"),
-            h("p", { class: "pt-small" }, "8.7% is the rounded presentation of 8.63%, not an additional saving.")
+            h("p", { class: "pt-small" }, "The prose and Table VIII differ. Do not add the two savings figures.")
           )
         ),
         h("footer", { class: "pt-foot" },

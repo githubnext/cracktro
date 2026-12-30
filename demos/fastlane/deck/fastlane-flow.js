@@ -1,6 +1,15 @@
 window.CracktroDeck.slide({
   id: "fastlane-flow",
   scope: true,
+  graph: {
+    signals: {
+      commit: { duration: 300 },
+      test: { delay: 250, duration: 350 },
+      execute: { delay: 550, duration: 300 },
+      run: { delay: 800, duration: 300 },
+      background: { delay: 1050, duration: 450 },
+    },
+  },
   css: `
     .fl-slide { display:grid; grid-template-rows:auto 1fr auto; gap:22px;
       padding:72px 100px 64px; color:var(--threshold-ink); }
@@ -13,6 +22,15 @@ window.CracktroDeck.slide({
     .fl-graphic .background { fill:var(--threshold-panel); stroke:var(--threshold-caution); stroke-width:2.5; }
     .fl-graphic .line { fill:none; stroke:var(--threshold-signal); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
     .fl-graphic .backline { stroke:var(--threshold-caution); stroke-dasharray:8 7; }
+    .fl-graphic .fl-flow { stroke-dasharray:1; stroke-dashoffset:calc(1 - var(--commit,1)); }
+    .fl-graphic .fl-flow-test { stroke-dashoffset:calc(1 - var(--test,1)); }
+    .fl-graphic .fl-flow-execute { stroke-dashoffset:calc(1 - var(--execute,1)); }
+    .fl-graphic .fl-flow-run { stroke-dashoffset:calc(1 - var(--run,1)); }
+    .fl-graphic .fl-flow-background { stroke-dashoffset:calc(1 - var(--background,1)); }
+    :is(.cr-still,.still,.motion-off) .fl-graphic .fl-flow { stroke-dashoffset:0; }
+    @media (prefers-reduced-motion: reduce) {
+      .fl-graphic .fl-flow { stroke-dashoffset:0; }
+    }
     .fl-graphic .step { fill:var(--threshold-signal); font:700 16px var(--sans); letter-spacing:.07em; }
     .fl-graphic .title { fill:var(--threshold-ink); font:700 25px var(--sans); }
     .fl-graphic .detail { fill:var(--threshold-muted); font:500 19px var(--sans); }
@@ -32,8 +50,8 @@ window.CracktroDeck.slide({
         s("text", { x: x + 17, y: y + 63, class: "title" }, title),
         ...detail.map((line, i) => s("text", { x: x + 17, y: y + 92 + i * 24, class: "detail" }, line))
       );
-    const wire = (d, background = false) => s("path", {
-      d, class: background ? "line backline" : "line",
+    const wire = (d, background = false, stage = "commit") => s("path", {
+      d, class: `line fl-flow fl-flow-${stage}${background ? " backline" : ""}`, pathLength: 1,
     });
     return {
       group: "fastlane",
@@ -49,12 +67,15 @@ window.CracktroDeck.slide({
           "aria-label": "A developer commit enters CommPred. YES routes down to background validation; NO continues horizontally to TestCorr. TestCorr asks if a test needs to run: yes runs the test; no also goes to background validation. RunPred asks whether the outcome can be predicted from runtime so far: yes stops the test, no continues execution. Background validation runs a fraction of tests for which FastLane makes predictions, in the background, to validate the models. Learn and update models."
         },
           s("text", { x: 8, y: 29, class: "zone" }, "FOREGROUND · FIGURE 1"),
-          wire("M155 145H195 M185 137l10 8-10 8 M425 145H465 M455 137l10 8-10 8"),
-          wire("M705 145H765 M755 137l10 8-10 8 M945 145H1005 M995 137l10 8-10 8 M1275 145H1340 M1330 137l10 8-10 8"),
-          wire("M310 210V390H465 M457 382l8 8-8 8", true),
-          wire("M585 210V322 M577 312l8 10 8-10", true),
-          wire("M1140 210V250H855V210 M847 220l8-10 8 10"),
-          wire("M820 390H875 M865 382l10 8-10 8", true),
+          wire("M155 145H195 M185 137l10 8-10 8"),
+          wire("M425 145H465 M455 137l10 8-10 8", false, "test"),
+          wire("M705 145H765 M755 137l10 8-10 8", false, "execute"),
+          wire("M945 145H1005 M995 137l10 8-10 8", false, "run"),
+          wire("M1275 145H1340 M1330 137l10 8-10 8", false, "run"),
+          wire("M310 210V390H465 M457 382l8 8-8 8", true, "background"),
+          wire("M585 210V322 M577 312l8 10 8-10", true, "background"),
+          wire("M1140 210V250H855V210 M847 220l8-10 8 10", false, "execute"),
+          wire("M820 390H875 M865 382l10 8-10 8", true, "background"),
           box(5, 95, 150, 100, "INPUT", "Commit", ["Developer"]),
           box(195, 78, 230, 132, "STEP 1", "CommPred", ["Predict if commit", "is safe?"]),
           box(465, 78, 240, 132, "STEP 2", "TestCorr", ["Does this test", "need to run?"]),

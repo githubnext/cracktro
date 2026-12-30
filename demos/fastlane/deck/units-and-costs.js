@@ -25,12 +25,32 @@ window.CracktroDeck.slide({
     .uc-card a { color:var(--threshold-ink); text-decoration-color:var(--threshold-signal);
       text-decoration-thickness:1px; text-underline-offset:2px; }
     .uc-card em { color:var(--threshold-muted); font-style:normal; }
+    .slide.active .uc-card.uc-motion { animation:uc-card-enter 320ms ease-out both; }
+    .slide.active .uc-column:first-child .uc-card:nth-of-type(1) { animation-delay:0ms; }
+    .slide.active .uc-column:first-child .uc-card:nth-of-type(2) { animation-delay:150ms; }
+    .slide.active .uc-column:first-child .uc-card:nth-of-type(3) { animation-delay:300ms; }
+    .slide.active .uc-column:first-child .uc-card:nth-of-type(4) { animation-delay:450ms; }
+    .slide.active .uc-column:last-child .uc-card:nth-of-type(1) { animation-delay:660ms; }
+    .slide.active .uc-column:last-child .uc-card:nth-of-type(2) { animation-delay:810ms; }
+    .slide.active .uc-column:last-child .uc-card:nth-of-type(3) { animation-delay:960ms; }
+    .slide.active .uc-column:last-child .uc-card:nth-of-type(4) { animation-delay:1110ms; }
+    :is(html.motion-off,.cr-still,.still,.motion-off) .slide.active .uc-card.uc-motion,
+    .slide.active:is(.cr-still,.still,.motion-off) .uc-card.uc-motion {
+      animation:none;
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .slide.active .uc-card.uc-motion { animation:none; }
+    }
+    @keyframes uc-card-enter {
+      from { opacity:.45; transform:translateY(8px); }
+      to { opacity:1; transform:translateY(0); }
+    }
     .uc-footer { border-top:1px solid color-mix(in srgb, var(--threshold-muted) 40%, transparent);
       padding-top:9px; color:var(--threshold-muted); font:500 15.5px/1.25 var(--sans); }
     .uc-footer strong { color:var(--threshold-ink); }
   `,
   build({ h, hbib }) {
-    const card = (unit, ref, paper, result, caveat) => h("article", { class: "uc-card" },
+    const card = (unit, ref, paper, result, caveat) => h("article", { class: "uc-card uc-motion" },
       h("h3", {}, h("span", { class: "uc-unit" }, unit), hbib(ref, paper)),
       h("p", {}, result, h("br"), h("em", {}, caveat)));
     const column = (title, ...cards) => h("section", { class: "uc-column" },

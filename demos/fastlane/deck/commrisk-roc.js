@@ -19,8 +19,14 @@ window.CracktroDeck.slide({
     .cr-axis { fill:none; stroke:var(--threshold-ink); stroke-width:3; }
     .cr-random { fill:none; stroke:var(--threshold-muted); stroke-width:3; stroke-dasharray:9 8; }
     .cr-curve { fill:none; stroke:var(--threshold-signal); stroke-width:6; stroke-linecap:round; }
+    :where(.slide.active) .cr-curve.cr-motion { stroke-dasharray:1; stroke-dashoffset:1; animation:cr-roc-reveal 900ms cubic-bezier(.3,.7,.2,1) 120ms both; }
     .cr-svg text { fill:var(--threshold-ink); font:600 19px var(--sans); }
     .cr-svg .muted { fill:var(--threshold-muted); font-size:17px; }
+    html.motion-off .cr-curve.cr-motion, .cr-still .cr-curve.cr-motion { animation:none; stroke-dasharray:none; stroke-dashoffset:0; }
+    @media (prefers-reduced-motion:reduce) {
+      .cr-curve.cr-motion { animation:none; stroke-dasharray:none; stroke-dashoffset:0; }
+    }
+    @keyframes cr-roc-reveal { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     .cr-foot { display:grid; grid-template-columns:1.55fr 1fr; gap:35px; border-top:1px solid color-mix(in srgb, var(--threshold-muted) 40%, transparent); padding-top:17px; }
     .cr-foot p { margin:0; font:500 20px/1.35 var(--sans); }
     .cr-warning { border-left:4px solid var(--threshold-caution); padding-left:17px; }
@@ -51,13 +57,13 @@ window.CracktroDeck.slide({
             h("p", {}, "AUC summarizes ranking discrimination across thresholds."),
             math
           ),
-          h("section", { class: "cr-chart", "aria-label": "Schematic receiver operating characteristic" },
+          h("section", { class: "cr-chart", "data-cr-chart": "", "aria-label": "Schematic receiver operating characteristic" },
             h("p", { class: "cr-chart-title" }, "CommRisk ROC · after Figure 2"),
             h("p", { class: "cr-schematic" }, "Schematic, not digitized / not to scale"),
             s("svg", { class: "cr-svg", viewBox: "0 0 660 330", role: "img", "aria-label": "Schematic ROC curve above the dashed random classifier diagonal. No coordinates or thresholds are shown. Horizontal axis: false-positive rate FP divided by FP plus TN. Vertical axis: safe recall." },
               s("path", { class: "cr-axis", d: "M85 35 V255 H610" }),
               s("path", { class: "cr-random", d: "M85 255 L610 35" }),
-              s("path", { class: "cr-curve", d: "M85 255 C110 125 220 50 610 35" }),
+              s("path", { class: "cr-curve cr-motion", d: "M85 255 C110 125 220 50 610 35", pathLength: 1, "data-cr-chart-mark": "" }),
               s("text", { x: 90, y: 22 }, "Safe recall"),
               s("text", { x: 125, y: 295 }, "False-positive rate  FP / (FP + TN)"),
               s("text", { x: 405, y: 154, class: "muted" }, "random classifier")

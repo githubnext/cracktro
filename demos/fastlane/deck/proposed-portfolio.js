@@ -14,6 +14,40 @@ window.CracktroDeck.slide({
     .pp-row strong { display:block; font:700 24px/1.15 var(--sans); }
     .pp-row small { display:block; margin-top:4px; font:500 18px/1.2 var(--sans); }
     .pp-row p { margin:0; font:500 22px/1.25 var(--sans); color:var(--threshold-muted); }
+    .slide.active .pp-row { animation:pp-row-enter 520ms ease-out both; }
+    .slide.active .pp-row:nth-of-type(2) { animation-delay:0ms; }
+    .slide.active .pp-row:nth-of-type(3) { animation-delay:100ms; }
+    .slide.active .pp-row:nth-of-type(4) { animation-delay:200ms; }
+    .slide.active .pp-row:nth-of-type(5) { animation-delay:300ms; }
+    .slide.active .pp-row:nth-of-type(6) { animation-delay:400ms; }
+    .slide.active .pp-row:nth-of-type(7) { animation-delay:500ms; }
+    .slide.active .pp-row p { animation:pp-evidence-enter 420ms ease-out both; }
+    .slide.active .pp-policy { animation:pp-policy-enter 620ms cubic-bezier(.2,.75,.25,1) 620ms both; }
+    :is(html.motion-off,.cr-still,.still,.motion-off) .slide.active .pp-row,
+    :is(html.motion-off,.cr-still,.still,.motion-off) .slide.active .pp-row p,
+    :is(html.motion-off,.cr-still,.still,.motion-off) .slide.active .pp-policy,
+    .slide.active:is(.cr-still,.still,.motion-off) .pp-row,
+    .slide.active:is(.cr-still,.still,.motion-off) .pp-row p,
+    .slide.active:is(.cr-still,.still,.motion-off) .pp-policy {
+      animation:none;
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .slide.active .pp-row,
+      .slide.active .pp-row p,
+      .slide.active .pp-policy { animation:none; }
+    }
+    @keyframes pp-row-enter {
+      from { opacity:.35; transform:translateX(-14px); }
+      to { opacity:1; transform:translateX(0); }
+    }
+    @keyframes pp-evidence-enter {
+      from { opacity:.35; transform:translateX(16px); }
+      to { opacity:1; transform:translateX(0); }
+    }
+    @keyframes pp-policy-enter {
+      from { opacity:.35; transform:translateX(22px); }
+      to { opacity:1; transform:translateX(0); }
+    }
     .pp-slide a { color:var(--threshold-signal); }
     .pp-policy { display:flex; flex-direction:column; justify-content:center; gap:15px; border-left:3px solid var(--threshold-signal); padding:18px 24px; background:var(--threshold-panel); }
     .pp-policy h2 { margin:0; font:700 29px/1.15 var(--display); }

@@ -58,8 +58,10 @@ plain language. No production gh-aw implementation is evaluated here.
   selection granularity and evaluation contract, keeping populations, labels,
   units and live/simulated status adjacent. Explain co-change training labels
   separately from failure-based evaluation; exit without a leaderboard.
-- **prototype** (`proposed-portfolio`, `paired-evidence`, `synthetic-control`,
-  `rollout-gate`): Enter with reusable signals, not a validated gh-aw design.
+- **prototype** (`proposed-portfolio`, `marginal-value`, `paired-evidence`,
+  `synthetic-control`, `rollout-gate`): Enter with reusable signals, not a
+  validated gh-aw design. Compare overlapping and distinct regression catches
+  in a synthetic replay before proposing a local shadow trial.
   Propose a mandatory-test rail, conservative fallback, audit and rollback.
   Let readers test a clearly synthetic budget/evidence gate; exit with the
   local paired evidence needed before changing execution.

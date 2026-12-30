@@ -37,16 +37,16 @@ animation: none
 
 #### Summary
 
-Band header (decision): Placeholder.
+Skipping a test on a stalled pull request leaves one question unanswered: would it pass or fail on this change?
 
 #### Keywords
 
-band header, placeholder, decision
+stalled pull request, test selection, skipped test, pass/fail evidence
 
 #### Captions
 
-- Placeholder speaker turn one.
-- Placeholder speaker turn two.
+- Host: The PR is stuck. Can we skip a test?
+- Builder: We could. But we’d lose the result. Would that test have caught a failure?
 
 ### A delayed PR forces an execution choice {#decision}
 
@@ -86,16 +86,16 @@ animation: none
 
 #### Summary
 
-Band header (fastlane): Placeholder.
+FastLane predicts commit risk, whether each test needs to run, and the outcome of a test in progress. A wrong prediction can hide a failure, and background checks cover only a sample.
 
 #### Keywords
 
-band header, placeholder, fastlane
+FastLane, commit risk, test selection, runtime prediction, missed failures, background validation
 
 #### Captions
 
-- Placeholder speaker turn one.
-- Placeholder speaker turn two.
+- Host: Our PR is still waiting. Where does FastLane make predictions, and what if it gets one wrong?
+- Builder: It assesses the commit, picks tests, then predicts outcomes as tests run. Skipping or stopping a test too soon can hide a failure.
 
 ### Three predictions, plus a background check {#fastlane-flow}
 
@@ -125,7 +125,7 @@ FastLane, Figure 1, CommPred, CommRisk, TestCorr, RunPred, background validation
 slide-type: diagram
 techniques: flow-diagram, swimlane
 composition: sequential
-animation: none
+animation: progressive-reveal
 
 #### Bibliography
 
@@ -211,7 +211,7 @@ analytical-intent: ranking, uncertainty
 narrative-pattern: contrast, contextualization
 techniques: big-number, line-chart
 composition: juxtaposed
-animation: none
+animation: progressive-reveal
 
 #### Bibliography
 
@@ -228,7 +228,7 @@ animation: none
 
 #### Summary
 
-The authors' Figure 3 shows a qualitative tradeoff between CommRisk safe precision and test-time saved; this is separate from aggregate ranking and does not prescribe a safe policy.
+Figure 3 shows a qualitative tradeoff between CommRisk safe precision and test-time saved, separate from aggregate ranking. Table VIII reports 8.63% saved and the prose reports 8.7%. These figures are not additive, and neither establishes a safe policy.
 
 #### Keywords
 
@@ -239,13 +239,13 @@ FastLane, CommRisk, Figure 3, safe precision, pass precision, commit level, test
 - Host: If AUC summarizes ranking, what does a threshold decision add?
 - Builder: The authors' Figure 3 illustrates a tradeoff: saving more test time comes with lower safe precision. This sketch is not digitized.
 - Host: What did the paper report alongside that figure?
-- Builder: The page 7 prose reports 8.7% test-time saved and 89.7% pass precision at commit level.
+- Builder: For CommRisk, the page 7 prose reports 8.7% test-time saved and 89.7% pass precision at commit level.
 - Host: Is Table VIII's 8.63% a second saving?
-- Builder: No. The prose rounds that CommRisk-alone test-time saving to 8.7%. Neither number is deployment wall-clock or a safety guarantee.
+- Builder: No. Both figures describe CommRisk alone. They differ, so report each with its source rather than adding them. Neither measures deployment wall-clock or guarantees safety.
 
 #### Reading
 
-[{"type":"text","text":"FastLane, PDF page 7 Figure 3, relates CommRisk safe precision to percent test-time saved. The figure's reading is approximate; this slide is a qualitative schematic, not a digitization or a scale drawing. It supplies no inferred coordinates, thresholds, points or intervals. Adjacent prose reports 8.7% test-time saved at 89.7% pass/safe precision at the commit level. PDF page 9 Table VIII reports 8.63% test-time saved for CommRisk alone: 8.7% is its rounded presentation, not an additional result. The separate test-case-level pass precision of 99.91% and overall system accuracy of 99.99% have different scopes and are not the commit-level precision. Test-time saved is not deployment wall-clock. No uncertainty interval or operating-point labels are supplied by the figure; the reported results do not recommend a safe threshold or guarantee a safe policy. These authors' results are not independently reproduced."}]
+[{"type":"text","text":"FastLane, PDF page 7 Figure 3, relates CommRisk safe precision to percent test-time saved. The figure's reading is approximate; this slide is a qualitative schematic, not a digitization or a scale drawing. It supplies no inferred coordinates, thresholds, points or intervals. Adjacent prose reports 8.7% test-time saved at 89.7% pass/safe precision at the commit level. PDF page 9 Table VIII reports 8.63% test-time saved for CommRisk alone. The two CommRisk savings figures differ and should not be added. The separate test-case-level pass precision of 99.91% and overall system accuracy of 99.99% have different scopes and are not the commit-level precision. Test-time saved is not deployment wall-clock. No uncertainty interval or operating-point labels are supplied by the figure; the reported results do not recommend a safe threshold or guarantee a safe policy. These authors' results are not independently reproduced."}]
 
 #### Visualization
 
@@ -254,7 +254,7 @@ analytical-intent: comparison, uncertainty
 narrative-pattern: contrast, contextualization
 techniques: line-chart, big-number
 composition: juxtaposed
-animation: none
+animation: progressive-reveal
 
 #### Bibliography
 
@@ -265,26 +265,26 @@ animation: none
 - ref: fastlane-test-minimization
   role: attribution
   locator: page 7
-  note: Adjacent prose reports 8.7% test-time saved and 89.7% pass precision at the commit level; separately reports 99.91% test-case-level pass precision.
+  note: For CommRisk, adjacent prose reports 8.7% test-time saved and 89.7% pass precision at the commit level; separately reports 99.91% test-case-level pass precision.
 - ref: fastlane-test-minimization
   role: attribution
   locator: page 9, table VIII
-  note: CommRisk alone saved 8.63% test-time; the prose rounds this to 8.7%. Overall system accuracy is 99.99%, a different metric.
+  note: Table VIII reports 8.63% test-time saved for CommRisk alone. This differs from the 8.7% in the page 7 prose and is not an additional saving. Overall system accuracy is 99.99%, a different metric.
 
 ### Landscape {#landscape-band}
 
 #### Summary
 
-Band header (landscape): Placeholder.
+Catching one failure can flag a pull request while other regressions go undetected. Before comparing studies, check whether they count flagged changes, failing tests or individual regressions.
 
 #### Keywords
 
-band header, placeholder, landscape
+test selection, flagged pull requests, failing tests, missed regressions, unit of analysis
 
 #### Captions
 
-- Placeholder speaker turn one.
-- Placeholder speaker turn two.
+- Host: If one test flags our PR, did we catch every regression?
+- Builder: Not necessarily. A skipped test might have caught another. So what does each study count: flagged changes, failing tests or distinct regressions?
 
 ### Different windows, not a leaderboard {#contracts-history}
 
@@ -434,7 +434,7 @@ analytical-intent: comparison, uncertainty
 narrative-pattern: contrast, contextualization
 techniques: table, big-number
 composition: juxtaposed
-animation: none
+animation: progressive-reveal
 
 #### Bibliography
 
@@ -523,16 +523,16 @@ animation: none
 
 #### Summary
 
-Band header (prototype): Placeholder.
+The studies can’t tell us which failures a selector would miss in gh-aw. A proposed shadow trial would record its choices before results arrive and compare them with the full suite’s results.
 
 #### Keywords
 
-band header, placeholder, prototype
+gh-aw, test selection, shadow trial, full test suite, missed failures
 
 #### Captions
 
-- Placeholder speaker turn one.
-- Placeholder speaker turn two.
+- Host: We’ve seen the studies. How could we try a selector in gh-aw without skipping a single test?
+- Builder: Record its picks for each PR, then run the full suite. Did any test it left out fail?
 
 ### Different signals, one evidence interface {#proposed-portfolio}
 
@@ -562,7 +562,7 @@ predictive selection, co-evolution, statistical association, failure prediction,
 slide-type: diagram
 techniques: table, flow-diagram
 composition: juxtaposed
-animation: none
+animation: staged-transition
 
 #### Bibliography
 
@@ -585,6 +585,42 @@ animation: none
 - ref: testing-less-without-sacrificing-quality
   role: attribution
   note: THEO frames test selection economically using execution costs and the impact of missed regressions.
+
+### What does the next test catch that A missed? {#marginal-value}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+In a synthetic replay, B repeats A’s catches while C finds different regressions. The proposed greedy rule chooses the next test by additional regressions caught per extra second, not by its own failure probability.
+
+#### Keywords
+
+marginal value, synthetic replay, greedy selection, distinct regressions, overlapping failures, test cost, failure probability
+
+#### Captions
+
+- Host: A is already running. B fails more often than C. Why not add B?
+- Builder: In this synthetic replay of 100 changes, A and B flag the same ten changes for the same ten regressions. B adds no new catches.
+- Host: What do the three diamonds show?
+- Builder: Only C catches those three other regressions. With fixed serial costs and no setup, A plus C catches thirteen for thirty seconds per change.
+- Host: And A plus B?
+- Builder: Ten catches for a hundred seconds per change. Try picking the most new catches per extra second, then recount after each pick.
+
+#### Reading
+
+[{"type":"text","text":"SYNTHETIC example, not measured CI results. Replay 100 changes with one distinct regression on each of 13 affected changes and none on the other 87. A and B flag the same ten regressions on the same ten changes. C alone flags three other changes. Each test runs once per change, serially, with fixed costs and no setup: A takes 10 seconds, B takes 90 and C takes 20. With A selected, A + B catches 10 distinct regressions for 100 seconds per change. A + C catches 13 for 30 seconds per change. Compare gains and costs over the same replay: B adds zero catches in 9,000 extra seconds; C adds three in 2,000. The proposed greedy rule picks C next, then recomputes which regressions remain uncovered. A test’s individual failure probability does not account for overlap with tests already chosen."}]
+
+#### Visualization
+
+slide-type: data
+analytical-intent: comparison, ranking
+narrative-pattern: contrast, reveal
+techniques: membership-matrix, unit-chart
+composition: single
+animation: progressive-reveal
 
 ### Pair the prediction with the same change {#paired-evidence}
 
@@ -616,7 +652,7 @@ paired evidence, shadow evaluation, retest all, chronological holdout, leakage, 
 slide-type: diagram
 techniques: swimlane, timeline
 composition: sequential
-animation: none
+animation: staged-transition
 
 ### A budget cannot veto the must-run rail {#synthetic-control}
 
@@ -650,7 +686,7 @@ synthetic policy, mandatory checks, conservative fallback, execution budget, tes
 slide-type: diagram
 techniques: conditional-table, flow-diagram
 composition: dashboard
-animation: none
+animation: progressive-reveal, staged-transition
 analytical-intent: intervention, flow
 narrative-pattern: contextualization, contrast
 
@@ -694,16 +730,16 @@ narrative-pattern: journey, contextualization
 
 #### Summary
 
-Band header (finale): Placeholder.
+On the stalled pull request’s next run, change what we record, not which tests run. Log the proposed skips before results arrive, then check them against the full suite.
 
 #### Keywords
 
-band header, placeholder, finale
+stalled pull request, next CI run, shadow evaluation, proposed skips, full suite
 
 #### Captions
 
-- Placeholder speaker turn one.
-- Placeholder speaker turn two.
+- Host: Remember the test we wanted to skip on that stalled PR? Do we run it this time?
+- Builder: Yes. Run every test. Before results come in, log which tests the selector would skip. Then check whether any of those tests failed.
 
 ### Prototype the measurement first {#finale}
 

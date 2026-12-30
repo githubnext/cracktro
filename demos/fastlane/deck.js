@@ -101,11 +101,11 @@
     css,
     themes: { title: theme, story: theme, finale: theme },
     bands: {
-      decision: ["Decision", "Placeholder band header.", "decision-band"],
-      fastlane: ["FastLane", "Placeholder band header.", "fastlane-band"],
-      landscape: ["Landscape", "Placeholder band header.", "landscape-band"],
-      prototype: ["Prototype", "Placeholder band header.", "prototype-band"],
-      finale: ["Finale", "Placeholder band header.", "finale-band"],
+      decision: ["Decision", "The PR is stalled. What evidence do we lose if we skip a test?", "decision-band"],
+      fastlane: ["FastLane", "Three chances to cut the wait. What if we miss a failure?", "fastlane-band"],
+      landscape: ["Landscape", "One failure flags the PR. What does each study count?", "landscape-band"],
+      prototype: ["Prototype", "How can we test a selector without skipping a single test?", "prototype-band"],
+      finale: ["Finale", "Back to that stalled PR. What should we change on the next run?", "finale-band"],
     },
     last: "finale",
     type: {

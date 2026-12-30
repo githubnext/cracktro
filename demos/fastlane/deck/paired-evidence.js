@@ -22,8 +22,26 @@ window.CracktroDeck.slide({
     .pe-foot strong { color:var(--threshold-ink); }
   `,
   build({ h }) {
+    const reducedMotion = window.CracktroDeck.reducedMotion();
+    const arrow = h("span", { class: "pe-arrow pe-motion", "aria-hidden": "true", "data-cr-chart-mark": "" }, "→");
+    const sequence = new Animation(
+      new KeyframeEffect(arrow, [{ transform: "translateX(-8px)" }, { transform: "translateX(0)" }], {
+        duration: 640,
+        easing: "cubic-bezier(.2,.8,.25,1)",
+        fill: "both",
+      }),
+      document.timeline,
+    );
+    sequence.pause();
+    if (reducedMotion) sequence.currentTime = 640;
     return {
       group: "prototype",
+      graph: {
+        signals: { sequence: reducedMotion ? 0 : 640 },
+        render({ values }) {
+          sequence.currentTime = reducedMotion ? 640 : values["--sequence"] * 640;
+        },
+      },
       notes: "What: Proposed matched shadow evaluation pairs a selector prediction with all-tests outcomes on the same change and test environment.\nWhy: Unlike papers cannot validate a local workflow, and shadow predictions alone do not measure actual savings.\nWhen: Train on earlier history, hold out later changes, record predictions before outcomes, and keep retest-all CI running without gating merges.",
       el: h("section", { class: "slide pe-slide" },
         h("header", {},
@@ -31,9 +49,9 @@ window.CracktroDeck.slide({
           h("h1", {}, "Pair the prediction with the same change"),
           h("p", { class: "pe-sub" }, "A local shadow protocol—not collected results or an evaluated gh-aw feature.")
         ),
-        h("div", { class: "pe-time", "aria-label": "Chronological train and holdout split" },
+        h("div", { class: "pe-time", "aria-label": "Chronological train and holdout split", "data-cr-chart": "" },
           h("strong", {}, "EARLIER HISTORY"), h("span", {}, "Train selector"),
-          h("span", { class: "pe-arrow", "aria-hidden": "true" }, "→"),
+          arrow,
           h("strong", {}, "LATER HOLDOUT"), h("span", {}, "Predict before outcomes; no future leakage")
         ),
         h("div", { class: "pe-body" },

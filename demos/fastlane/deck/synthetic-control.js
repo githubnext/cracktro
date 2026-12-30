@@ -22,6 +22,21 @@ window.CracktroDeck.slide({
     .sc-result { border-left:7px solid var(--threshold-caution); padding-left:13px; }
     .sc-result b { display:block; font:700 21px/1.2 var(--sans); }
     .sc-total { padding:12px 16px; background:var(--threshold-panel); font:700 22px/1.3 var(--sans); }
+    .slide.active .sc-chart-mark { animation:sc-policy-enter 460ms ease-out both; }
+    .slide.active .sc-row:nth-of-type(3) .sc-chart-mark { animation-delay:80ms; }
+    .slide.active .sc-row:nth-of-type(4) .sc-chart-mark { animation-delay:160ms; }
+    .slide.active .sc-total.sc-chart-mark { animation-delay:240ms; }
+    :is(html.motion-off,.cr-still,.still,.motion-off) .slide.active .sc-chart-mark,
+    .slide.active:is(.cr-still,.still,.motion-off) .sc-chart-mark {
+      animation:none;
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .slide.active .sc-chart-mark { animation:none; }
+    }
+    @keyframes sc-policy-enter {
+      from { opacity:.35; transform:translateX(10px); }
+      to { opacity:1; transform:translateX(0); }
+    }
     .sc-foot { margin:0; padding-top:12px; border-top:1px solid var(--threshold-muted); color:var(--threshold-muted); font:500 19px/1.3 var(--sans); }
   `,
   build({ h }) {
@@ -37,10 +52,20 @@ window.CracktroDeck.slide({
       option("7", "7 toy units"), option("9", "9 toy units")
     );
     budget.value = "7";
-    const alpha = h("div", { class: "sc-result" });
-    const beta = h("div", { class: "sc-result" });
-    const total = h("div", { class: "sc-total" });
-    const update = () => {
+    const alpha = h("div", { class: "sc-result sc-chart-mark", "data-cr-chart-mark": "" });
+    const beta = h("div", { class: "sc-result sc-chart-mark", "data-cr-chart-mark": "" });
+    const total = h("div", { class: "sc-total sc-chart-mark", "data-cr-chart-mark": "" });
+    const pulse = mark => {
+      if (!window.CracktroDeck.reducedMotion() &&
+          !mark.closest(".cr-still,.still,.motion-off") &&
+          typeof mark.animate === "function") {
+        mark.animate(
+          [{ opacity: .35, transform: "translateX(10px)" }, { opacity: 1, transform: "translateX(0)" }],
+          { duration: 460, easing: "ease-out", fill: "both" }
+        );
+      }
+    };
+    const update = (animate = false) => {
       const limit = Number(budget.value);
       const fallback = evidence.value === "missing" || evidence.value === "ambiguous";
       const tests = evidence.value === "beta"
@@ -51,12 +76,14 @@ window.CracktroDeck.slide({
         const runs = fallback || used + test.cost <= limit;
         if (runs) used += test.cost;
         test.el.textContent = `${runs ? "RUN" : "DEFER"} · ${fallback ? `${evidence.value} evidence → run all eligible` : runs ? "next in signal order; fits remaining budget" : "does not fit remaining budget"}`;
+        if (animate) pulse(test.el);
       }
       const overrun = Math.max(0, used - limit);
       total.textContent = `Toy execution: ${used} / ${limit} units · ${overrun ? `OVERRUN ${overrun} units` : "within budget"}${limit < 4 ? " · mandatory rail exceeds budget" : ""}`;
+      if (animate) pulse(total);
     };
-    evidence.addEventListener("change", update);
-    budget.addEventListener("change", update);
+    evidence.addEventListener("change", () => update(true));
+    budget.addEventListener("change", () => update(true));
     update();
     return {
       group: "prototype",
@@ -76,9 +103,9 @@ window.CracktroDeck.slide({
             h("label", {}, "Synthetic execution budget", budget),
             h("p", {}, "Complete signals only choose the order; they are not failure probabilities.")
           ),
-          h("div", { class: "sc-board", "aria-label": "Synthetic policy decision board", "aria-live": "polite", "aria-atomic": "true" },
+          h("div", { class: "sc-board", "data-cr-chart": "synthetic-policy-output", "aria-label": "Synthetic policy decision board", "aria-live": "polite", "aria-atomic": "true" },
             h("h2", {}, "Decision board · toy units"),
-            h("div", { class: "sc-row sc-mandatory" }, h("div", {}, h("strong", {}, "Must-run rail"), h("small", {}, "Contract checks · 4 toy units")), h("div", { class: "sc-result" }, h("b", {}, "RUN · mandatory"), "Runs even if over budget")),
+            h("div", { class: "sc-row sc-mandatory" }, h("div", {}, h("strong", {}, "Must-run rail"), h("small", {}, "Contract checks · 4 toy units")), h("div", { class: "sc-result sc-chart-mark", "data-cr-chart-mark": "" }, h("b", {}, "RUN · mandatory"), "Runs even if over budget")),
             h("div", { class: "sc-row" }, h("div", {}, h("strong", {}, "Optional Alpha"), h("small", {}, "3 toy units · eligible")), alpha),
             h("div", { class: "sc-row" }, h("div", {}, h("strong", {}, "Optional Beta"), h("small", {}, "2 toy units · eligible")), beta),
             total
