@@ -110,6 +110,12 @@ never driver-supplied JavaScript.
 
 Default private bundle (OS temp `cracktro-integrated/<full-sha>`): `manifest.json`,
 `extract.json`, `reviewer-input.json` (Rank fingerprints and revision), final frames and logs.
+On the first integrated pass, confirm a reviewer can open a full-motion frame and
+its matching reviewer input. Browser launch alone does not test this handoff.
+If the default destination is unavailable, use `--out` with a **new** directory
+under an approved writable private parent outside the worktree. Never reuse a
+failed bundle or relax permissions. If no such destination is available, report
+`blocked` with the first error. A partial pass never substitutes for `--all`.
 Use fresh private capture directories per attempt. Nonzero exit blocks or fails verification.
 Reject dirty or unrevisioned inputs (including ignored assets), changed or mismatched HEAD,
 reduced motion, missing browser/checks, incomplete extracts, [heading mismatches](slides.md),

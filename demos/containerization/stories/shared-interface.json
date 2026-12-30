@@ -1,0 +1,93 @@
+{
+  "id": "shared-interface",
+  "workflows": ["container-interface"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "The wall, corner post and upper and lower interfaces form an assembly; a flat diagram would lose their spatial relationship.",
+    "recipe": "exploded-assembly",
+    "camera-purpose": "Keep the corner and wall in a fixed isometric view while separating the interfaces and approaching them with contact markers.",
+    "beats": ["Show the corner", "Separate upper and lower interfaces", "Move selected contact markers toward the interfaces"],
+    "description": "A corrugated wall meets a corner post with schematic upper and lower corner interfaces. Select lifting, stacking or securing to show the corresponding illustrative contact markers.",
+    "still": "Step 2: separated interfaces and selected markers near the corner, with the wall still visible."
+  },
+  "engines": {
+    "considered": ["cad", "3d", "animation-graph"],
+    "reason": "CracktroCAD compiles the illustrative assembly, Cracktro3D renders it and the animation graph stages the separation and contact markers."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["demos/containerization/.github/cracktro.md", "demos/containerization/slides/shared-interface.md"],
+    "problem": "A novice may not see what connects container handling across equipment.",
+    "outcome": "The audience can describe compatible corner interfaces and recognize TEU as a capacity unit.",
+    "mechanism": "Compatible corner geometry provides points for lifting, alignment and securing.",
+    "beneficiaries": "Curious adults and students exploring shipping.",
+    "success": ["The viewer can compare the selected contact points and distinguish TEU from the schematic model."],
+    "questions": ["What connects the equipment to the container?", "What does TEU count?"],
+    "evolution": []
+  },
+  "evidence": [
+    { "id": "model", "level": "mechanism", "claim": "The normalized corner detail is a schematic model rather than a standards drawing.", "source": "demos/containerization/world/README.md" },
+    { "id": "iso", "level": "context", "claim": "ISO 668 classifies series 1 freight containers by external dimensions and ratings.", "source": "demos/containerization/references/iso-668-2020.json" },
+    { "id": "teu", "level": "context", "claim": "A 40-foot container counts as two twenty-foot equivalent units.", "source": "https://unctadstat.unctad.org/datacentre/report-info/US.ContPortThroughput" }
+  ],
+  "narrative": {
+    "patterns": ["discovery"],
+    "thesis": "Compatible corner geometry connects lifting, stacking and securing across equipment.",
+    "structure": "recognition",
+    "techniques": ["specificity"],
+    "limits": ["The model and contact markers are illustrative, normalized and not to scale; the openings are not an engineering specification.", "TEU expresses container capacity, not dimensions of the model."],
+    "beats": [
+      { "assertion": "The wall and corner form one assembly.", "visual": "Show the complete corner detail.", "evidence": ["model"] },
+      { "assertion": "Upper and lower interfaces occupy distinct positions.", "visual": "Separate both interfaces from the post.", "evidence": ["model"] },
+      { "assertion": "Different operations use compatible interfaces.", "visual": "Move selected contact markers toward the interfaces.", "evidence": ["model", "iso"] }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5, "name": "Flat corner diagram", "metaphor": "none",
+      "mechanics": "Show upper and lower interfaces in a flat annotated drawing.",
+      "scores": { "intent": 2, "mapping": 2, "evidence": 2, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3 },
+      "visual": { "techniques": ["illustration"], "composition": "single", "animation": "progressive-reveal", "scores": { "perception": 2, "accuracy": 2, "memorability": 1, "accessibility": 2, "originality": 1, "performance": 3 } }
+    },
+    {
+      "stars": 7, "name": "Separated corner assembly", "metaphor": "none", "selected": true,
+      "mechanics": "Separate two corner interfaces and show selectable schematic operation markers.",
+      "rationale": "A fixed view keeps the assembly legible while the selected markers and explanatory text distinguish the operations.",
+      "scores": { "intent": 3, "mapping": 2, "evidence": 2, "surprise": 2, "comprehension": 2, "originality": 2, "feasibility": 3 },
+      "visual": { "techniques": ["3d:exploded-assembly"], "composition": "single", "animation": "staged-transition", "scores": { "perception": 2, "accuracy": 2, "memorability": 2, "accessibility": 2, "originality": 2, "performance": 2 } }
+    },
+    {
+      "stars": 9, "name": "Moving equipment tour", "metaphor": "none",
+      "mechanics": "Tour full-size crane and vehicles around a container.",
+      "scores": { "intent": 2, "mapping": 2, "evidence": 2, "surprise": 2, "comprehension": 1, "originality": 2, "feasibility": 1 },
+      "visual": { "techniques": ["3d:guided-spatial-tour"], "composition": "single", "animation": "staged-transition", "scores": { "perception": 2, "accuracy": 2, "memorability": 2, "accessibility": 1, "originality": 2, "performance": 1 } }
+    }
+  ],
+  "metaphor": { "world": "none", "mapping": [], "mechanics": [] },
+  "layout": "Clickable explorer: corner interfaces beside operation controls",
+  "interaction": "Select lifting, stacking or securing to change the visible schematic contact markers and explanation; presenter steps separate the assembly and approach the markers.",
+  "band": { "id": "journey", "role": "Standardization" },
+  "reconsider": ["Revisit if standards evidence supports more specific interface geometry."],
+  "visualization": {
+    "takeaway": "Compatible interfaces connect different handling operations; TEU is a capacity unit.",
+    "audience": "Curious adults and students with no shipping prerequisite.",
+    "data": "Conceptual, normalized geometry; no measured dimensions or throughput.",
+    "intent": ["spatial"],
+    "patterns": ["reveal"],
+    "engines": { "considered": ["flow"], "reason": "A flow diagram could list operations but would not show the corner assembly; CAD and 3D retain the spatial context." },
+    "inventory": "This schematic assembly follows a conceptual port route; neither is a measurement."
+  },
+  "review": {
+    "stage": "plan", "reviewer": "self",
+    "scores": { "intent": 2, "mechanism": 2, "grounding": 2, "significance": 2, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 2 },
+    "notes": "Self-assessment only; browser rendering and independent review remain outstanding.",
+    "tests": {
+      "removal": "Without the assembly the text loses the corner's spatial context.",
+      "substitution": "A flat diagram could label operations but not show the same assembled relationship.",
+      "causality": "The slide describes compatibility rather than claiming a measured economic effect.",
+      "diversity": "Alternatives include a flat diagram and a full equipment tour.",
+      "encoding": "The geometry and markers are schematic and do not encode measured dimensions."
+    }
+  }
+}

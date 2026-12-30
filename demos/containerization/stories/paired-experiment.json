@@ -1,0 +1,236 @@
+{
+  "id": "paired-experiment",
+  "workflows": ["paired-experiment"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "The paired worker values, common seeds and uncertainty interval are clearest in a direct, accessible table; spatial form would add no evidence."
+  },
+  "engines": {
+    "considered": ["sim"],
+    "reason": "CracktroSim runs the reviewed terminal worker; the slide uses semantic HTML controls and a table for exact pair-by-pair values rather than drawing a chart."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "demos/containerization/.github/cracktro.md",
+      "demos/containerization/slides/paired-experiment.md",
+      "demos/containerization/sim/README.md",
+      "demos/containerization/sim/experiments.mjs",
+      "demos/containerization/refresh/evidence.md"
+    ],
+    "problem": "A reader could mistake synthetic, seeded model differences and their bootstrap interval for historical measurements, empirical uncertainty, or a causal estimate.",
+    "outcome": "Readers can explain how the paired synthetic runs hold seeded demand traces and selected resources in common, interpret the modeled difference and interval, and identify what neither the model nor its historical context establishes.",
+    "mechanism": "Run eight matched breakbulk/container worker pairs to a 72-simulated-hour horizon, using common seeds and identical resource inputs within each pair; summarize breakbulk-minus-container handling-move differences with a seeded paired bootstrap.",
+    "beneficiaries": "Curious adults and students exploring shipping, economic history, and simulation without a logistics or statistics prerequisite.",
+    "success": [
+      "The reader predicts a direction, then distinguishes all eight model-generated paired differences from historical observations.",
+      "The reader identifies the interval as resampling variability among eight model-run differences, not empirical uncertainty or a causal estimate.",
+      "The reader can name at least one stated model limitation and understands that Goldberg (1973) is qualitative context, not a model input or calibration."
+    ],
+    "questions": [
+      "What does pairing hold common between the two handling modes?",
+      "What does the paired bootstrap interval describe, and what does it not describe?",
+      "Which assumptions and omitted processes limit interpretation of these model outcomes?"
+    ],
+    "evolution": []
+  },
+  "evidence": [
+    {
+      "id": "terminal-rules",
+      "level": "mechanism",
+      "claim": "The reviewed terminal worker is a synthetic, uncalibrated illustration. Vessel and gate interarrivals are independently seeded and uniformly jittered by ±25% around their configured means. Vessels carry 12–24 abstract cargo units, each 25% transshipment and otherwise import; each gate truck carries one export unit. Each import route is rail with probability 0.5. The configured outbound limit is 12 loads per vessel and yard selection uses ARRIVAL_ORDER. A lift takes 0.25 h in container mode or 1 h in breakbulk mode; active crane crews are 4 and 12 people respectively. Handling moves count completed lifts (1 or 5), gate admissions and ground departures (1 or 2). The worker is not a historical estimate.",
+      "source": "demos/containerization/sim/README.md; demos/containerization/sim/terminal.js"
+    },
+    {
+      "id": "experiment-contract",
+      "level": "mechanism",
+      "claim": "The experiment creates eight pairs for seeds 41–48. Configuration overrides are demand 10 vessels per 24 simulated hours, gate demand 20 export trucks per 24 simulated hours, rail share 0.5, and horizon 72 simulated hours. Initial resources are 3 cranes, 2 berths, and yard capacity 30 abstract cargo units; controls allow 1–8 cranes, 1–8 berths, and 10–100 yard units in steps of 10, applying each selected value to both modes. Mode is breakbulk or container; both members of each pair share a seed and generated demand traces. The statistic is breakbulk minus container handling moves; direction is lower. The mean paired difference is bootstrapped by resampling the eight differences with replacement 2,000 times, with 95% confidence setting, seed 29, and interpolated quantiles.",
+      "source": "demos/containerization/deck/paired-experiment.js; demos/containerization/sim/experiments.mjs; demos/containerization/sim/README.md"
+    },
+    {
+      "id": "paired-output",
+      "level": "outcome",
+      "claim": "Displayed handling moves, modeled crew-hours, cargo units departed, completed-vessel turnaround, mean differences, and interval endpoints are computed from accepted synthetic worker snapshots only; the slide asserts no historical measurement, empirical calibration, causal effect, or real-port estimate.",
+      "source": "demos/containerization/deck/paired-experiment.js; demos/containerization/sim/experiments.mjs"
+    },
+    {
+      "id": "goldberg-context",
+      "level": "context",
+      "claim": "Goldberg (1973), International Labour Review 107(3), pp. 253–279, is cited only as qualitative labor-history context concerning cargo-handling modernization and labor relations. It supplies no experiment parameter, historical outcome, calibration, or quantitative estimate here; page-level claim review remains pending.",
+      "source": "demos/containerization/references/goldberg-1973.json; demos/containerization/refresh/evidence.md"
+    }
+  ],
+  "narrative": {
+    "patterns": ["trade-off", "accumulation"],
+    "thesis": "Eight paired runs expose how this synthetic terminal model behaves, not how historical ports or workers performed.",
+    "structure": "parallel",
+    "techniques": ["specificity", "juxtaposition"],
+    "limits": [
+      "Every displayed outcome is synthetic model output; the terminal is uncalibrated and is not a reconstruction of an actual port or historical productivity.",
+      "Seeds and common random traces make this a reproducible model comparison, not a sample of historical terminals or workers.",
+      "The interval resamples eight paired model differences. It describes only the selected model-run variability and is not empirical uncertainty, a confidence claim about history, or a causal estimate.",
+      "The handling-move difference compares work completed by the 72-hour horizon, not equal amounts of completed cargo. Moves are model counts, not measured handling-cost estimates.",
+      "Vessel turnaround averages run-level means only for runs in which vessels completed; runs with none are excluded. Crew-hours and departures are averaged across all eight runs.",
+      "Interarrival timing, vessel loads, dispatch priorities, capacities, workforce assumptions, cargo routing, and event handling are stylized. The model omits costs, many operational processes, and external validation; see the linked model specification.",
+      "Goldberg (1973) is qualitative labor-history context only. Page-level claim review is pending, and no historical measurement or model parameter is taken from it."
+    ],
+    "beats": [
+      {
+        "assertion": "Common seeds and identical within-pair resources create eight matched comparisons between the two handling modes.",
+        "visual": "Invite a prediction, then show all eight seed-labeled worker snapshots in a directly labeled table. Keep the synthetic label, 72-hour period, resource controls, and model link visible.",
+        "evidence": ["terminal-rules", "experiment-contract"]
+      },
+      {
+        "assertion": "The paired difference and bootstrap interval summarize these model runs only.",
+        "visual": "Reveal the breakbulk-minus-container handling-move differences and seeded 95% paired bootstrap interval beside the complete pair table; explicitly label positive values and the interval's model-run scope.",
+        "evidence": ["experiment-contract", "paired-output"]
+      },
+      {
+        "assertion": "Other modeled outcomes and the historical citation do not turn the experiment into evidence about real ports or workers.",
+        "visual": "Keep units and averaging rules beside the readouts, link the local model specification, and place the Goldberg link in a separate note labeled qualitative context—not a parameter or calibration—with the pending review stated.",
+        "evidence": ["terminal-rules", "paired-output", "goldberg-context"]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Static comparison table",
+      "metaphor": "none",
+      "mechanics": "Show the complete eight-seed comparison and its limitations without an audience prediction or run.",
+      "scores": {
+        "intent": 2,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["table"],
+        "composition": "single",
+        "animation": "none",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Predict and run the paired experiment",
+      "metaphor": "none",
+      "selected": true,
+      "mechanics": "Record a prediction, set identical resources for both modes, run or replay all eight matched seeds, and inspect the pair table, interval, and bounded outcome readouts.",
+      "rationale": "The prediction and shared-resource intervention make the paired design concrete while showing every synthetic comparison and its uncertainty boundary without inventing historical evidence.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 2,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["table"],
+        "composition": "juxtaposed",
+        "animation": "none",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 2,
+          "accessibility": 3,
+          "originality": 2,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Distribution-first chart",
+      "metaphor": "none",
+      "mechanics": "Plot the distribution of pair differences while hiding individual seed values.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      },
+      "visual": {
+        "techniques": ["line-chart"],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 2,
+          "accuracy": 2,
+          "memorability": 2,
+          "accessibility": 2,
+          "originality": 2,
+          "performance": 3
+        }
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "none",
+    "mapping": [],
+    "mechanics": []
+  },
+  "layout": "custom: prediction and resource controls beside a complete paired worker table, interval, outcomes, and evidence boundary",
+  "interaction": "Choose a predicted lower-move mode, set cranes (1–8), berths (1–8), and yard capacity (10–100 abstract units in steps of 10) for both modes, then run all eight pairs. Replay reruns the same seeds and settings; Reset clears results while preserving the resource selections.",
+  "band": {
+    "id": "journey",
+    "role": "Decisive experiment"
+  },
+  "reconsider": [
+    "Revisit if terminal worker rules, experiment seeds, resource controls, summary definitions, or bootstrap implementation change.",
+    "Revisit if independently reviewed page-level evidence changes the scope of Goldberg's qualitative context; do not convert it to calibration or historical measurements.",
+    "If empirical terminal observations or a validated model become available, establish a separate evidence contract and keep them distinct from these synthetic outputs."
+  ],
+  "visualization": {
+    "takeaway": "Matched seeds make the synthetic comparison inspectable; its outcomes and interval remain model behavior, not historical evidence.",
+    "audience": "Curious adults and students exploring shipping, economic history, and simulation without a logistics or statistics prerequisite.",
+    "data": "Eight paired accepted worker snapshots, seeds 41–48; abstract handling moves and cargo units, integrated modeled crew-hours, completed-vessel turnaround in simulated hours, and cargo units departed over a 72-simulated-hour period. The paired statistic is breakbulk minus container handling moves; the 95% interval uses 2,000 resamples and seed 29.",
+    "intent": ["comparison", "uncertainty"],
+    "patterns": ["contrast", "reveal"],
+    "engines": {
+      "considered": ["plot"],
+      "reason": "A chart of eight paired differences was considered, but it would hide the seed-by-seed evidence and could overstate the apparent distribution. Semantic HTML retains every pair, exact units, controls, interval, and evidence boundaries; CracktroSim computes the worker snapshots."
+    },
+    "inventory": "This third slide follows the conceptual shared interface with an explicit same-seed model experiment, then leads into operation of the ongoing synthetic terminal. The paired comparison is kept separate from historical labor and trade evidence."
+  },
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 3,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 3,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "notes": "Dossier records the existing slide and worker contract; focused tests cover paired seeds, inputs, outcome aggregation, replay, and evidence-link boundaries. Page-level review of Goldberg and browser/assistive-technology review remain outstanding.",
+    "tests": {
+      "removal": "Without the interaction, readers could inspect the model comparison but could not commit a prediction or change the shared resources.",
+      "substitution": "A chart could summarize eight differences but would conceal individual pairs; the table keeps the matched worker snapshots directly inspectable.",
+      "causality": "The slide labels every result synthetic and uncalibrated, limits the interval to paired model-run variability, and makes no empirical or causal claim. Goldberg is bounded to qualitative context and is not a model input.",
+      "diversity": "Alternatives include a static comparison table and a distribution-first chart; the selected interaction keeps prediction, shared-resource intervention, and every pair together.",
+      "encoding": "The table names seeds, handling modes, and difference direction; accompanying text states units, period, aggregation rules, synthetic status, uncertainty scope, and model limitations."
+    }
+  }
+}

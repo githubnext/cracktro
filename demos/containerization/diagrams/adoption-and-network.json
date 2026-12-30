@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "family": "architecture",
+  "title": "Synthetic hub route trees · not a map",
+  "description": "Invented origins A and B connect through main hub H or alternate hub R, then reach destinations X and Y. The paired route trees repeat A/B and X/Y to represent the same logical fictional origins and destinations. Positions are schematic, not geographic. Edge emphasis follows accepted synthetic route movements.",
+  "frame": { "w": 1400, "h": 540 },
+  "options": {
+    "direction": "LR",
+    "routing": "bundled",
+    "fontSize": 38,
+    "layerSep": 260,
+    "nodeSep": 110,
+    "edgePadding": 30
+  },
+  "nodes": [
+    { "id": "origin-a-h", "label": "A", "sublabel": "origin · shared", "role": "external" },
+    { "id": "origin-b-h", "label": "B", "sublabel": "origin · shared", "role": "external" },
+    { "id": "hub-h", "label": "H · closed", "sublabel": "main hub at tick 20", "role": "gateway" },
+    { "id": "destination-x-h", "label": "X", "sublabel": "destination · shared", "role": "external" },
+    { "id": "destination-y-h", "label": "Y", "sublabel": "destination · shared", "role": "external" },
+    { "id": "origin-a-r", "label": "A", "sublabel": "origin · shared", "role": "external" },
+    { "id": "origin-b-r", "label": "B", "sublabel": "origin · shared", "role": "external" },
+    { "id": "hub-r", "label": "R", "sublabel": "alternate hub", "role": "gateway" },
+    { "id": "destination-x-r", "label": "X", "sublabel": "destination · shared", "role": "external" },
+    { "id": "destination-y-r", "label": "Y", "sublabel": "destination · shared", "role": "external" }
+  ],
+  "edges": [
+    { "id": "route-a-h", "from": "origin-a-h", "to": "hub-h", "label": "cap 8 / tick", "bind": { "opacity": "--opacity-a-h", "emphasis": "--move-a-h" } },
+    { "id": "route-b-h", "from": "origin-b-h", "to": "hub-h", "label": "cap 8 / tick", "bind": { "opacity": "--opacity-b-h", "emphasis": "--move-b-h" } },
+    { "id": "route-h-x", "from": "hub-h", "to": "destination-x-h", "label": "cap 8 / tick", "bind": { "opacity": "--opacity-h-x", "emphasis": "--move-h-x" } },
+    { "id": "route-h-y", "from": "hub-h", "to": "destination-y-h", "label": "cap 8 / tick", "bind": { "opacity": "--opacity-h-y", "emphasis": "--move-h-y" } },
+    { "id": "route-a-r", "from": "origin-a-r", "to": "hub-r", "label": "cap 4 / tick", "bind": { "opacity": "--opacity-a-r", "emphasis": "--move-a-r" } },
+    { "id": "route-b-r", "from": "origin-b-r", "to": "hub-r", "label": "cap 4 / tick", "bind": { "opacity": "--opacity-b-r", "emphasis": "--move-b-r" } },
+    { "id": "route-r-x", "from": "hub-r", "to": "destination-x-r", "label": "cap 4 / tick", "bind": { "opacity": "--opacity-r-x", "emphasis": "--move-r-x" } },
+    { "id": "route-r-y", "from": "hub-r", "to": "destination-y-r", "label": "cap 4 / tick", "bind": { "opacity": "--opacity-r-y", "emphasis": "--move-r-y" } }
+  ]
+}

@@ -1,0 +1,271 @@
+{
+  "id": "resilience-and-finale",
+  "workflows": ["resilience-and-finale"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": false,
+    "reason": "A flat native scene transition and exact HTML tables explain this six-node mechanism more clearly than spatial depth; no actual geography is represented.",
+    "recipe": null,
+    "camera-purpose": null,
+    "beats": [
+      "Keep one standardized container recognizable while widening to terminal handling.",
+      "Reveal the existing fictional six-node network and its hub/alternate-route structure.",
+      "Compare accepted outcomes and node backlog under the bounded hub closure."
+    ],
+    "description": "CracktroViz.stageTransition builds native scenes with a stable orange container identity, then introduces the terminal and the existing A/B–H/R–X/Y network. The six nodes and links are schematic topology, not a map; no line width encodes trade volume.",
+    "still": "The selected scene step settles; accepted outcomes, exact units, prediction match and the evidence boundary remain available in text and tables."
+  },
+  "engines": {
+    "considered": ["animation-graph", "viz", "sim", "diagram"],
+    "reason": "CracktroViz supplies the native keyed scene transition and animation graph; the existing CracktroSim network worker owns every outcome. A weighted flow chart would imply measured quantities, and a static diagram would not retain the orange identity through the zoom. No engine or worker behavior was duplicated."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "demos/containerization/.github/cracktro.md",
+      "demos/containerization/slides/resilience-and-finale.md",
+      "demos/containerization/sim/network.md",
+      "demos/containerization/refresh/evidence.md",
+      "demos/containerization/references/bernhofen-2016.json",
+      "demos/containerization/references/iso-668-2020.json"
+    ],
+    "problem": "A reader may treat a standardized container as the whole system, mistake synthetic network output for historical trade, or assume a hub-only topology is equally resilient under disruption.",
+    "outcome": "The audience can follow one persistent container identity from unit to terminal to network, predict which same-seed configuration leaves less backlog under a bounded hub closure, and compare the accepted result and node incidence without conflating it with published causal evidence.",
+    "mechanism": "A native CracktroViz scene transition widens from a generic schematic container to the fictional A/B–H/R–X/Y network. Two instances of the existing seeded network worker run with identical exogenous demand: both close H during ticks 8–19 (published steps 9–20); one has no alternate route and the other enables R. The slide compares accepted tick-20 and tick-30 snapshots and reads port backlog at tick 20.",
+    "beneficiaries": "Curious adults and students exploring containerization without a logistics prerequisite.",
+    "success": [
+      "The reader recognizes that the orange container is a persistent visual marker, not a count, measured flow or scale drawing.",
+      "The reader records a lower-backlog prediction before running and compares it with accepted same-seed synthetic worker results.",
+      "The reader can inspect backlog at each fictional port and distinguish post-reopening state from an estimated recovery time.",
+      "The reader distinguishes the published paper's causal study from this uncalibrated simulation and sees the missing coefficient, table locator, reproduction and historical snapshot disclosed."
+    ],
+    "questions": [
+      "What new system boundary appears when one standardized container becomes a terminal and network?",
+      "Under the same bounded hub closure, does enabling the backup route change accepted backlog and where it accumulates?"
+    ],
+    "evolution": []
+  },
+  "evidence": [
+    {
+      "id": "published-container-trade-study",
+      "level": "context",
+      "claim": "Bernhofen, El-Sahli and Kneller (2016) study containerization's effect on world trade using a bilateral product-level panel over 1962–1990.",
+      "source": "https://doi.org/10.1016/j.jinteco.2015.09.001; references/bernhofen-2016.json; Journal of International Economics 98, pp. 36–50; bilateral product-level panel, 1962–1990. demos/containerization/refresh/evidence.md, `bernhofen-2016` row. Exact coefficient, result-table locator, outcome-unit specification and independent reproduction are unavailable in this demo's bounded evidence review."
+    },
+    {
+      "id": "standard-container-scope",
+      "level": "context",
+      "claim": "ISO 668:2020 scope covers Series 1 freight-container classification, dimensions and ratings; this slide makes no dimensional or rating claim.",
+      "source": "references/iso-668-2020.json; official ISO standard scope and publication record, https://www.iso.org/standard/76912.html"
+    },
+    {
+      "id": "historical-data-gap",
+      "level": "context",
+      "claim": "No historical trade snapshot is used on the finale; the acquired 2005–2024 TEU snapshots do not cover the 1962–1990 study period.",
+      "source": "demos/containerization/refresh/evidence.md, `Reproducible acquisition` and `Model evidence`; data/snapshots/manifest.json."
+    },
+    {
+      "id": "synthetic-network-contract",
+      "level": "mechanism",
+      "claim": "The existing fictional worker has six nodes A/B/H/R/X/Y, bounded per-tick route and port capacities, four seeded OD demands per tick, a hub closure at ticks 8–19, optional alternate route R, and snapshot fields for delivered stock and backlog by port.",
+      "source": "demos/containerization/sim/network.md, `Experiment`, `Rules and units`, `Reading the snapshots`, and stated limitations; units are synthetic container units and arbitrary ticks. This is not a real-port model or a calibrated forecast."
+    },
+    {
+      "id": "accepted-paired-outcomes",
+      "level": "outcome",
+      "claim": "The prediction comparison, tick-20 and tick-30 totals, and tick-20 node backlog are copied from accepted same-seed worker snapshots; no published trade observation is substituted.",
+      "source": "demos/containerization/deck/resilience-and-finale.js, `acceptedState`, `scenarioOutcome`, and `runComparison`; worker fields and conservation contract in `sim/network.md`, `Reading the snapshots`."
+    }
+  ],
+  "narrative": {
+    "patterns": ["accumulation", "unfinished"],
+    "thesis": "The box persists as the system widens; network structure shapes this synthetic disruption outcome, not a historical trade effect.",
+    "structure": "recognition",
+    "techniques": ["motif", "juxtaposition", "specificity"],
+    "limits": [
+      "The ISO 668 citation identifies the standard's scope only; the vector is a generic schematic, not an ISO dimension drawing.",
+      "Bernhofen et al. (2016) is cited as a published causal study, pp. 36–50, for a bilateral product-level panel over 1962–1990. The demo has no verified exact coefficient, table/result locator, outcome-unit specification, independent reproduction or acquired historical snapshot.",
+      "All network outcomes, labels, capacities, routes, demand and disruption are synthetic and uncalibrated. A/B/H/R/X/Y are fictional model labels and do not identify actual ports or historical routes.",
+      "A tick is an arbitrary time unit and one modeled item is a synthetic container unit. The worker's H closure uses ticks 8–19 (published steps 9–20); tick 20 is the closure endpoint and tick 30 is a post-reopening snapshot, not an estimated recovery time.",
+      "The model has no operating cost, fuel, vessel schedule, geography or capacity-uncertainty field. “Efficiency-oriented” refers only to the single-hub topology and does not assert measured efficiency."
+    ],
+    "beats": [
+      {
+        "assertion": "A standardized container identity can be followed across increasing system boundaries without implying scale or volume.",
+        "visual": "Native CracktroViz.stageTransition preserves the orange container mark while introducing terminal handling and the six-node network; the accessible scene description names the stages and says links are topology, not trade magnitudes.",
+        "evidence": ["standard-container-scope", "synthetic-network-contract"]
+      },
+      {
+        "assertion": "Under the same synthetic hub closure and exogenous demand, enabling route R may change delivery and backlog distribution.",
+        "visual": "The reader predicts which profile leaves less total backlog at tick 20, locks the prediction, compares accepted exact delivery/backlog at ticks 20 and 30, and inspects node backlog in an accessible table. Replay preserves the prediction; Reset clears it.",
+        "evidence": ["synthetic-network-contract", "accepted-paired-outcomes"]
+      },
+      {
+        "assertion": "The simulation is not the published causal result or evidence about actual trade.",
+        "visual": "Keep the article DOI, page range and panel period adjacent to an explicit coefficient/table and reproduction gap, historical-snapshot gap, model link, synthetic label and limitations.",
+        "evidence": ["published-container-trade-study", "historical-data-gap", "synthetic-network-contract"]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "One-box close-up",
+      "metaphor": "none",
+      "mechanics": "Close on a generic standardized container form and end without showing the larger system.",
+      "scores": {
+        "intent": 2,
+        "mapping": 2,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 2,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["illustration"],
+        "composition": "single",
+        "animation": "none",
+        "scores": {
+          "perception": 2,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Paired synthetic backlog table",
+      "metaphor": "bounded network experiment",
+      "mechanics": "Keep the model's six-node network fixed, require a lower-backlog prediction, then compare the accepted hub-only and backup-route snapshots in exact totals and per-node table rows.",
+      "rationale": "It makes the intervention and accepted result legible but does not close with the visual change from one box to a system.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 2,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["network-graph", "table"],
+        "composition": "juxtaposed",
+        "animation": "outcome-loop",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 2,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "selected": true,
+      "name": "Persistent-unit zoom and paired resilience experiment",
+      "metaphor": "one orange unit at increasing system scale",
+      "mechanics": "Animate the same box identity into terminal handling and the existing network; then require a pre-run prediction and expose accepted same-seed worker outcomes at the closure endpoint, after reopening, and at each node.",
+      "rationale": "The transition makes the finale's scale change visible without inventing global volumes, while the existing worker supports a separate bounded experiment whose outputs remain exact, accessible and explicitly synthetic.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 3,
+        "comprehension": 3,
+        "originality": 2,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": ["illustration", "network-graph", "table"],
+        "composition": "single",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 3,
+          "accessibility": 3,
+          "originality": 2,
+          "performance": 3
+        }
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "one orange unit at increasing system scale",
+    "mapping": [
+      {
+        "source": "persistent orange rectangle with ribs",
+        "target": "one illustrative container form; not a count, scale drawing or measured unit"
+      },
+      {
+        "source": "terminal frame",
+        "target": "generic handling infrastructure; no terminal is named or measured"
+      },
+      {
+        "source": "A/B, H/R and X/Y",
+        "target": "fictional origins, main/alternate hubs and destinations in sim/network.js"
+      },
+      {
+        "source": "tick-20 and tick-30 table values",
+        "target": "accepted synthetic worker snapshots in arbitrary ticks and synthetic container units"
+      }
+    ],
+    "mechanics": [
+      "interaction: record a lower-backlog prediction, compare hub-only and backup-route workers with seed 41, replay the locked configuration, or reset to choose again.",
+      "visualization: native CracktroViz.stageTransition and CracktroViz.story coordinate semantic scenes on one presenter graph; the shared orange identity widens into a terminal and six-node topology. Exact values remain in HTML tables, and links do not encode traffic volume."
+    ]
+  },
+  "layout": "custom: native persistent-identity zoom over a prediction-and-compare panel beside published-evidence limits",
+  "interaction": "Choose whether hub-only, backup route R, or neither will have less total backlog at tick 20. Run the same-seed configurations under the same hub closure; compare accepted tick-20 and tick-30 totals and tick-20 node backlog. Replay repeats the locked prediction; Reset clears it.",
+  "reconsider": [
+    "If the Bernhofen article's exact result table and coefficients are verified against the source, update the locator and claim without implying an independent replication.",
+    "If a licensed and schema-verified historical trade snapshot is acquired, add it as a separate measured visualization; do not merge it with the synthetic network.",
+    "If dimensions are shown in a future version, verify the relevant ISO 668 table and reproduce units and edition exactly."
+  ],
+  "band": {
+    "id": "finale",
+    "role": "Fragility and resilience/finale"
+  },
+  "visualization": {
+    "takeaway": "The unit persists as the scale widens; network paths shape a synthetic disruption outcome, not a historical trade estimate.",
+    "audience": "Curious adults and students exploring containerization without a logistics prerequisite.",
+    "data": "Published context: Bernhofen et al. (2016), Journal of International Economics 98, pp. 36–50, bilateral product-level trade panel, 1962–1990; exact coefficient, table locator, outcome-unit specification and independent reproduction not verified. Simulation: existing network worker, seed 41, synthetic container units, arbitrary ticks; compare ticks 20 and 30 and port backlog at tick 20. No historical snapshot acquired.",
+    "intent": ["intervention", "resilience"],
+    "patterns": ["transformation", "contrast", "reveal"],
+    "engines": {
+      "considered": ["flow", "matrix"],
+      "reason": "CracktroViz's native scene transition preserves a semantic box identity without a weighted flow encoding. CracktroSim supplies outcomes; alluvial/flow charting was rejected because no measured global flows are available, and a static diagram alone cannot communicate the scale change."
+    },
+    "inventory": "This closing slide follows the adoption, trade-evidence and uneven-geography chapters. It returns to the shared container identity, but the only simulated quantity is the bounded synthetic network stock."
+  },
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 3,
+      "significance": 3,
+      "metaphor": 3,
+      "delight": 2,
+      "visual": 3,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "notes": "Planned against the existing worker contract and bounded source ledger. The regression test checks conservation, paired seed behavior, interaction content, accepted-value tables, evidence caveats, native Viz transition and slide registration. Browser and assistive-technology review remain outstanding.",
+    "tests": {
+      "removal": "Without the interaction, the scale transition remains legible but the reader cannot test the bounded resilience contrast.",
+      "substitution": "A historical flow chart would require an acquired, verified snapshot; a static network cannot animate the change in system boundary; a free-running animation would not preserve the presenter step.",
+      "causality": "The published paper is described only as a study with a bounded page/period locator; no result coefficient is asserted or reproduced. All predicted outcomes are synthetic worker results.",
+      "diversity": "Alternatives include a static network and an invented global flow chart; the selected native scene transition and exact tables avoid both limitations.",
+      "encoding": "The visual uses topology, not volume. Exact delivered and backlog values have scenario and tick headers, node incidence is tabulated, and the published evidence gap is adjacent to the interaction."
+    }
+  }
+}

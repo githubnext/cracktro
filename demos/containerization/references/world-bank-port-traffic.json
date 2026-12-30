@@ -1,0 +1,8 @@
+{
+  "id": "world-bank-port-traffic",
+  "type": "dataset",
+  "title": "Container port traffic (TEU: 20 foot equivalent units)",
+  "author": [{ "literal": "World Bank" }],
+  "publisher": "World Bank, World Development Indicators",
+  "URL": "https://data.worldbank.org/indicator/IS.SHP.GOOD.TU"
+}
