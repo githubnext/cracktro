@@ -4,7 +4,8 @@ description: "Trace a GitHub issue through gh-aw, Pi's headless tool loop and a 
 category: "How it works"
 tags: Pi, headless, GitHub Actions, gh-aw, Unified Agent Session, UAS, MCP, safe outputs, SDK, RPC
 page: demos/pi
-pages: off
+pages: on
+url: https://githubnext.github.io/cracktro/demos/pi/
 audience: "Developers building headless agent harnesses and integrating Pi with GitHub Agentic Workflows."
 imageGeneration: off
 thumbnailGeneration: off
@@ -32,7 +33,7 @@ Bands / storyboard:
 - finale: Follow a proposed `add-comment` back to the triggering issue. Show the permitted and withheld outcomes, not an automatic edit or guaranteed post.
 
 - References: Pi `d5c6ac060b2949b62a0ff274da7e27fb10ed0cbb` (`packages/coding-agent/docs/cli.md`, `json.md`, `sdk.md`, `rpc.md`, agent loop and tool sources). GitHub Agentic Workflows `1fddaf7d74d08f31f881b3ab8f2d012cc15badf8` (`docs/src/content/docs/engines/pi.md`, `docs/src/content/docs/reference/engines/pi.md`, `.github/aw/syntax-engine.md`, `.github/aw/safe-outputs-content.md`). These are separate source snapshots, not a claim that gh-aw installs Pi from that commit.
-- Confirmed: The user requested a Pi product explainer and explicitly excluded repository dynamics. Do not publish, deploy, or enable Pages. Image and thumbnail generation are off.
+- Confirmed: The user requested a Pi product explainer, explicitly excluded repository dynamics, and enabled this deck for the workspace's GitHub Pages gallery. Image and thumbnail generation are off.
 - Inferred: The issue, file contents, traces and reply are illustrative, not a recorded run. Do not dispatch a workflow or imply an action succeeded.
 - Acceptance: Viewers can choose print, JSON, SDK or RPC for a host; trace gh-aw's Pi launch and tool loop; interpret a stream without mistaking completion for publication; explain what durable history restores; and identify which component may post the comment.
 - Production: Validate the source-backed story, create the visual direction and shell, then author one slide per child task in strict sequence. Refresh slide metadata after each merged slide, run source/story checks, and attempt rendered/browser verification. Report any missing evidence or blocked browser gates; never invent Rank scores or measurements.
