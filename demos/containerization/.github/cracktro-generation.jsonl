@@ -2,3 +2,11 @@
 {"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"synthesis","status":"passed"}
 {"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"story","status":"passed"}
 {"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"design","status":"started"}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"design","status":"incomplete","reason":"gate-miss","revision":"7e2f4928d1ad9fccb0b5cce81997e8dc8c5790bc"}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"production","status":"passed","revision":"7e2f4928d1ad9fccb0b5cce81997e8dc8c5790bc"}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"integration","status":"passed","revision":"7e2f4928d1ad9fccb0b5cce81997e8dc8c5790bc"}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"verification","status":"blocked","reason":"missing-evidence","revision":"7e2f4928d1ad9fccb0b5cce81997e8dc8c5790bc"}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"rank","status":"blocked","reason":"missing-evidence","revision":"7e2f4928d1ad9fccb0b5cce81997e8dc8c5790bc","round":0}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"pages-staging","status":"passed","revision":"7e2f4928d1ad9fccb0b5cce81997e8dc8c5790bc"}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"publishing","status":"skipped","reason":"not-requested"}
+{"version":1,"run":"1abe0285-0269-47ec-bc40-b2b38a42f0de","phase":"completion","status":"incomplete","reason":"gate-miss","revision":"7e2f4928d1ad9fccb0b5cce81997e8dc8c5790bc"}
