@@ -1,0 +1,16 @@
+{
+  "id": "transition-based-selection-google",
+  "type": "paper-conference",
+  "title": "Assessing Transition-based Test Selection Algorithms at Google",
+  "author": [
+    { "family": "Leong", "given": "Claire" },
+    { "family": "Singh", "given": "Abhayendra" },
+    { "family": "Papadakis", "given": "Mike" },
+    { "family": "Le Traon", "given": "Yves" },
+    { "family": "Micco", "given": "John" }
+  ],
+  "issued": { "date-parts": [[2019]] },
+  "container-title": "ICSE-SEIP 2019",
+  "DOI": "10.1109/ICSE-SEIP.2019.00019",
+  "URL": "https://mpapad.github.io/publications/pdfs/ICSE-SEIP2019.pdf"
+}

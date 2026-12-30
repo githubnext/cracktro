@@ -1,0 +1,17 @@
+{
+  "id": "predictive-test-optimization",
+  "type": "paper-conference",
+  "title": "Predictive Test Optimization Without Historical Failure Data",
+  "author": [
+    { "family": "Jungwirth", "given": "Maximilian" },
+    { "family": "Nömmer", "given": "Raphael" },
+    { "family": "Stahlbauer", "given": "Andreas" },
+    { "family": "Apel", "given": "Sven" },
+    { "family": "Fraser", "given": "Gordon" }
+  ],
+  "issued": { "date-parts": [[2026]] },
+  "container-title": "ICSME 2026 Industry Track",
+  "URL": "https://ieeexplore.ieee.org/abstract/document/11755986",
+  "archive": "arXiv",
+  "archive_location": "2611.18574v1"
+}

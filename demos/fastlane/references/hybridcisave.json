@@ -1,0 +1,15 @@
+{
+  "id": "hybridcisave",
+  "type": "article-journal",
+  "title": "HybridCISave: A Combined Build and Test Selection Approach in Continuous Integration",
+  "author": [
+    { "family": "Jin", "given": "Xianhao" },
+    { "family": "Servant", "given": "Francisco" }
+  ],
+  "issued": { "date-parts": [[2023]] },
+  "container-title": "ACM Transactions on Software Engineering and Methodology",
+  "volume": "32",
+  "issue": "4",
+  "number": "93",
+  "DOI": "10.1145/3576038"
+}

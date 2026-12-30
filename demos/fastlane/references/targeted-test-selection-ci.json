@@ -1,0 +1,19 @@
+{
+  "id": "targeted-test-selection-ci",
+  "type": "paper-conference",
+  "title": "Targeted Test Selection Approach in Continuous Integration",
+  "author": [
+    { "family": "Plyusnin", "given": "Pavel" },
+    { "family": "Antonov", "given": "Aleksey" },
+    { "family": "Ermakov", "given": "Vasilii" },
+    { "family": "Khaybriev", "given": "Aleksandr" },
+    { "family": "Kikot", "given": "Margarita" },
+    { "family": "Alimova", "given": "Ilseyar" },
+    { "family": "Moiseev", "given": "Stanislav" }
+  ],
+  "issued": { "date-parts": [[2025]] },
+  "container-title": "ICSME 2025 Industry Track",
+  "URL": "https://ieeexplore.ieee.org/document/11185864",
+  "archive": "arXiv",
+  "archive_location": "2509.10279v1"
+}
