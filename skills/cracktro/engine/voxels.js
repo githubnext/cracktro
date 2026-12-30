@@ -301,7 +301,7 @@ function packWorker({ id, layout, source, maxMaterial }, signal) {
   });
 }
 
-function deferredPass(volume) {
+function deferredPass(volume, route) {
   let pass, transfer;
   return {
     get diagnostics() { return pass?.diagnostics; },
@@ -323,7 +323,11 @@ function deferredPass(volume) {
       if (!pass) throw new Error(`${volume.id}: await prepare() before rendering`);
       pass.setup(ctx);
     },
-    before(ctx) { pass.before(ctx); },
+    before(ctx, _frame, snapshot = ctx?.snapshot) {
+      route?.(snapshot);
+      if (!pass) throw new Error(`${volume.id}: await prepare() before rendering`);
+      pass.before(ctx);
+    },
     dispose(ctx) { pass?.dispose(ctx); },
   };
 }
@@ -370,15 +374,15 @@ export function compile(spec, baseOptions = {}) {
       ancestor.ambient = false;
     }
   }
-  const passes = inputs.map(deferredPass);
+  const route = inputs.some(v => v.maxPatches) ? snapshotRouter(inputs) : undefined;
+  const passes = inputs.map(v => deferredPass(v, route));
   let sources;
   const { pass, passes: native, prepare: prepareBase, ...rest } = baseOptions;
   if (pass && native) throw new TypeError("Expected pass or passes, not both");
   // One shared color/depth target. Never downsample a higher tier's viewport.
   const maxSize = Math.max(...inputs.map(v => QUALITY[v.render.quality]));
   if (maxSize !== Infinity) rest.maxRenderSize = Math.min(rest.maxRenderSize ?? Infinity, maxSize);
-  if (inputs.some(v => v.maxPatches)) {
-    const route = snapshotRouter(inputs);
+  if (route) {
     rest.update = (scene, frame, snapshot) => {
       route(snapshot);
       baseOptions.update?.(scene, frame, snapshot);

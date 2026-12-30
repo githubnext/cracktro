@@ -20,7 +20,7 @@ test("server help works without a layout or starting a server", () => {
   const result = spawnSync(process.execPath, [CLI, "--help"], { cwd: tmpdir(), encoding: "utf8", timeout: 5000 });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Usage:.*serve\.mjs/);
-  for (const option of ["--dir", "--serve", "--port", "--help", "--cloudflared-tunnel"]) assert.ok(result.stdout.includes(option));
+  for (const option of ["--dir", "--root", "--serve", "--port", "--help", "--cloudflared-tunnel"]) assert.ok(result.stdout.includes(option));
 });
 
 test("a managed Quick Tunnel requires a room and supplies its own HTTPS origin", () => {
@@ -34,6 +34,7 @@ test("a managed Quick Tunnel requires a room and supplies its own HTTPS origin",
 
 test("server CLI accepts one positional directory as --dir and rejects ambiguous forms", () => {
   assert.deepEqual(parseCLI(["public/talk", "--serve", "public", "--port", "0"]), { dir: "public/talk", serve: "public", port: 0 });
+  assert.deepEqual(parseCLI(["--root", "sub/deck", "--port", "0"]), { dir: undefined, root: "sub/deck", serve: undefined, port: 0 });
   assert.deepEqual(parseCLI(["talk", "--edit"]), { dir: "talk", serve: undefined, port: 4329, edit: true });
   assert.throws(() => parseCLI(["one", "two"]), /at most; use --dir/);
   assert.throws(() => parseCLI(["public/talk", "--dir", "other"]), /both positionally and with --dir/);
@@ -669,3 +670,25 @@ test("edit mode saves a whole staged layout, only for current same-origin JSON p
   assert.equal((await save(draft)).status, 409);
   assert.equal(readFileSync(join(deck, "index.html"), "utf8"), saved);
 });
+
+test("nested layout roots honor layout serve with both --dir and --root", async t => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "cracktro-nested-layout-")));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(join(cwd, "shared"), { recursive: true });
+  mkdirSync(join(cwd, "sub/deck/.github"), { recursive: true });
+  writeFileSync(join(cwd, "shared/runtime.js"), "// shared runtime");
+  writeFileSync(join(cwd, "sub/deck/.github/cracktro.md"), "---\ndeck: .\nserve: ../..\n---\n");
+  writeFileSync(join(cwd, "sub/deck/index.html"), '<script type="module" src="../../shared/runtime.js"></script>\n');
+  writeFileSync(join(cwd, "sub/deck/deck.js"), "// nested");
+
+  const viaDir = await preview(t, { cwd, dir: "sub/deck" });
+  assert.equal(new URL(viaDir.url).pathname, "/sub/deck/");
+  assert.equal((await get(viaDir.url, "/sub/deck/")).status, 200);
+  assert.equal((await get(viaDir.url, "/shared/runtime.js")).status, 200);
+  assert.equal((await get(viaDir.url, "/shared/runtime.js")).body, "// shared runtime");
+
+  const viaRoot = await preview(t, { cwd, root: "sub/deck" });
+  assert.equal(new URL(viaRoot.url).pathname, "/sub/deck/");
+  assert.equal((await get(viaRoot.url, "/shared/runtime.js")).status, 200);
+});
+

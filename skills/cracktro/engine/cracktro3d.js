@@ -527,7 +527,7 @@ const Cracktro3D = (() => {
       this.reset();
       try {
         if (key === "setup" || key === "dispose") callback.call(pass, this);
-        else callback.call(pass, this, this.frame);
+        else callback.call(pass, this, this.frame, this.snapshot);
       } finally { this.reset(); }
     }
     resize(width, height) {

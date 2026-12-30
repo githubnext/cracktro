@@ -1,6 +1,6 @@
 // Dependency-free static linter for Cracktro decks, canonical slides, and consuming deck tests.
 // Never imports or evaluates deck or test code.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
@@ -29,8 +29,11 @@ const ENGINE_SCRIPTS = new Set([
   "runtime.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
   "graph.js", "msagl.js", "ontology.js", "kinetic.js", "plot.js", "sim.js", "room.js", "quiz.js", "repotown.js", "treemap.js", "diagram.js",
   "measurements.js", "cracktro3d.js", "cracktrocad.js", "art-direction.js", "voxels.js",
-  "viz.js", "sketch.js",
+  "viz.js", "sketch.js", "sketch-prediction.js", "knobs.js", "cracktro-d3.js",
+  "dynamics.js", "phase.js", "shaders.js", "uas.js", "uas-explorer.js", "localization.js", "pdf.js",
 ]);
+const CRACKTRO3D_VEC_PROPS = new Set(["position", "rotation", "scale", "target"]);
+const MISPLACED_CREATE_AUDIO_KEYS = ["soundtrack", "sounds", "music"];
 const FORMATTER_HINT = "format displayed numbers with CracktroMeasurements.format({ value, unit, digits }) from measurements.js (data-stories.md); for dates use Intl.DateTimeFormat or toLocaleDateString()";
 const ALLOWED_AT_TOKENS = new Set([
   "media", "keyframes", "supports", "layer", "container", "property", "font-face", "page", "scope",
@@ -260,6 +263,24 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
 
   let hasSetInterval = false, hasClearInterval = false;
   let hasRaf = false, hasCancelRaf = false;
+  const localFns = new Map();
+  if (!isTest) {
+    for (let k = 0; k < list.length; k++) {
+      const t = list[k].text;
+      if (t === "function" && IDENT.test(list[k + 1]?.text ?? "") && list[k + 2]?.text === "(") {
+        const paramClose = matchingClose(list, k + 2);
+        const bodyClose = paramClose > 0 && list[paramClose + 1]?.text === "{" ? matchingClose(list, paramClose + 1) : -1;
+        if (bodyClose > 0) localFns.set(list[k + 1].text, list.slice(k, bodyClose + 1));
+      } else if ((t === "const" || t === "let" || t === "var") && IDENT.test(list[k + 1]?.text ?? "") && list[k + 2]?.text === "=") {
+        let end = k + 3;
+        while (end < list.length && list[end].text !== ";" && list[end].text !== ",") {
+          const sub = matchingClose(list, end);
+          end = sub > 0 ? sub + 1 : end + 1;
+        }
+        if (end > k + 3) localFns.set(list[k + 1].text, list.slice(k + 3, end));
+      }
+    }
+  }
 
   for (let i = 0; i < list.length; i++) {
     const tok = list[i];
@@ -503,6 +524,57 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
         message: 'avoid SVG <radialGradient> shading on slide nodes/avatars; use flat fills and strokes per Cracktro brand rules',
       });
     }
+
+    // 7. Three-argument .position/.rotation/.scale/.target.set(x, y, z) on Cracktro3D Float32Array(3) vectors
+    if ((tok.text === "." || tok.text === "?.") && CRACKTRO3D_VEC_PROPS.has(next?.text ?? "") &&
+        (list[i + 2]?.text === "." || list[i + 2]?.text === "?.") && list[i + 3]?.text === "set" && list[i + 4]?.text === "(") {
+      const args = splitCallArgs(list, i + 4);
+      if (args && args.length >= 3 && !args.some(a => a[0]?.text === "...")) {
+        addFinding(findings, {
+          rule: "deck/cracktro3d-vector-set",
+          file,
+          line: list[i + 3].line + lineOffset,
+          slideId,
+          message: `.${next.text}.set() passed ${args.length} arguments; Cracktro3D ${next.text} is a Float32Array(3), so pass an array (.${next.text}.set([x, y, z])) or assign indices [0], [1], [2]`,
+        });
+      }
+    }
+
+    // 8. Unconditional stopPropagation() in "keydown" listeners on slide controls
+    if ((tok.text === "." || tok.text === "?.") && next?.text === "addEventListener" && list[i + 2]?.text === "(") {
+      const args = splitCallArgs(list, i + 2);
+      if (args && args[0]?.length === 1 && args[0][0].string && args[0][0].value === "keydown" && args[1]?.length) {
+        const handlerTokens = args[1].length === 1 && localFns.has(args[1][0].text) ? localFns.get(args[1][0].text) : args[1];
+        if (hasUnconditionalStopPropagation(handlerTokens)) {
+          addFinding(findings, {
+            rule: "deck/keydown-stop-propagation",
+            severity: "warning",
+            file,
+            line: next.line + lineOffset,
+            slideId,
+            message: 'unconditional stopPropagation() in a "keydown" listener traps ArrowLeft/ArrowRight, Escape, and deck shortcuts; use CracktroDeck.rangeInput() or guard only keys the control consumes',
+          });
+        }
+      }
+    } else if ((tok.text === "." || tok.text === "?.") && next?.text === "onkeydown" && list[i + 2]?.text === "=") {
+      let end = i + 3;
+      while (end < list.length && list[end].text !== ";" && list[end].text !== ",") {
+        const sub = matchingClose(list, end);
+        end = sub > 0 ? sub + 1 : end + 1;
+      }
+      const rhs = list.slice(i + 3, end);
+      const handlerTokens = rhs.length === 1 && localFns.has(rhs[0].text) ? localFns.get(rhs[0].text) : rhs;
+      if (hasUnconditionalStopPropagation(handlerTokens)) {
+        addFinding(findings, {
+          rule: "deck/keydown-stop-propagation",
+          severity: "warning",
+          file,
+          line: next.line + lineOffset,
+          slideId,
+          message: 'unconditional stopPropagation() in an onkeydown handler traps ArrowLeft/ArrowRight, Escape, and deck shortcuts; use CracktroDeck.rangeInput() or guard only keys the control consumes',
+        });
+      }
+    }
   }
 
   if (!isTest && slideId) {
@@ -527,6 +599,79 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
       });
     }
   }
+}
+
+/** Split top-level comma-separated argument token slices for a call starting at `(` token `openParen`. */
+function splitCallArgs(list, openParen) {
+  const close = matchingClose(list, openParen);
+  if (close < 0) return null;
+  const args = [];
+  let start = openParen + 1, j = start;
+  while (j < close) {
+    if (list[j].text === ",") {
+      args.push(list.slice(start, j));
+      start = j + 1;
+      j++;
+      continue;
+    }
+    const sub = matchingClose(list, j);
+    j = sub > 0 ? sub + 1 : j + 1;
+  }
+  if (start < close) args.push(list.slice(start, close));
+  return args;
+}
+
+/** Return true if a function expression/arrow body calls stopPropagation() before any conditional branch/return. */
+function hasUnconditionalStopPropagation(tokens) {
+  if (!tokens?.length) return false;
+  let body = null;
+  if (tokens[0]?.text === "function") {
+    let p = 1;
+    if (IDENT.test(tokens[p]?.text ?? "")) p++;
+    if (tokens[p]?.text !== "(") return false;
+    const paramClose = matchingClose(tokens, p);
+    if (paramClose < 0 || tokens[paramClose + 1]?.text !== "{") return false;
+    const bodyClose = matchingClose(tokens, paramClose + 1);
+    if (bodyClose < 0) return false;
+    body = tokens.slice(paramClose + 2, bodyClose);
+  } else {
+    let arrowIdx = -1;
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i].text === "=>") { arrowIdx = i; break; }
+      const sub = matchingClose(tokens, i);
+      if (sub > 0) i = sub;
+    }
+    if (arrowIdx < 0) return false;
+    if (tokens[arrowIdx + 1]?.text === "{") {
+      const bodyClose = matchingClose(tokens, arrowIdx + 1);
+      if (bodyClose < 0) return false;
+      body = tokens.slice(arrowIdx + 2, bodyClose);
+    } else {
+      body = tokens.slice(arrowIdx + 1);
+    }
+  }
+  for (let i = 0; i < body.length; i++) {
+    const t = body[i].text;
+    if (t === "if" || t === "switch" || t === "return" || t === "?" || t === "&&" || t === "||" || t === "??") return false;
+    if (t === "function") {
+      let p = i + 1;
+      if (IDENT.test(body[p]?.text ?? "")) p++;
+      const pc = body[p]?.text === "(" ? matchingClose(body, p) : -1;
+      const bc = pc > 0 && body[pc + 1]?.text === "{" ? matchingClose(body, pc + 1) : -1;
+      if (bc > 0) { i = bc; continue; }
+    }
+    if (t === "=>") {
+      if (body[i + 1]?.text === "{") {
+        const bc = matchingClose(body, i + 1);
+        if (bc > 0) { i = bc; continue; }
+      }
+      return false;
+    }
+    if ((t === "." || t === "?.") && (body[i + 1]?.text === "stopPropagation" || body[i + 1]?.text === "stopImmediatePropagation") && body[i + 2]?.text === "(") {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Extract top-level property map from an object literal starting at `{` token index `openBrace`. */
@@ -771,9 +916,33 @@ function parseDeclarations(body) {
   return map;
 }
 
-function hasDarkSurface(decls) {
+function subjectCompound(sel) {
+  let depth = 0, start = 0;
+  for (let i = 0; i < sel.length; i++) {
+    const c = sel[i];
+    if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth = Math.max(0, depth - 1);
+    else if (depth === 0 && /[\s>+~]/.test(c)) start = i + 1;
+  }
+  return sel.slice(start).replace(/\([^)]*\)|\[[^\]]*\]/g, "");
+}
+
+function expandCustomProperties(value, customProps) {
+  if (!customProps?.size || !value.includes("var(")) return value;
+  let out = value;
+  for (let hop = 0; hop < 3 && out.includes("var("); hop++) {
+    const next = out.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)/g, (_m, name, fallback = "") =>
+      customProps.get(name) ?? fallback);
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+function hasDarkSurface(decls, customProps) {
   if (/dark/i.test(decls.get("color-scheme") ?? "")) return true;
-  const bg = `${decls.get("background") ?? ""} ${decls.get("background-color") ?? ""} ${decls.get("fill") ?? ""}`;
+  const rawBg = `${decls.get("background") ?? ""} ${decls.get("background-color") ?? ""} ${decls.get("fill") ?? ""}`;
+  const bg = expandCustomProperties(rawBg, customProps);
   for (const m of bg.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
     const lum = hexLuminance(m[0]);
     if (lum !== null && lum < 0.25) return true;
@@ -790,6 +959,7 @@ function lintCssBlock(cssText, {
   autoScoped = false,
   deckLightScheme = false,
   sharedReducedMotion = "",
+  sharedCustomProps,
   keyframeRegistry,
   findings,
 }) {
@@ -815,15 +985,36 @@ function lintCssBlock(cssText, {
     }
   }
 
-  // Track dark surface classes so descendant rules inside a dark card/code block in light mode don't false-positive.
+  // Track CSS custom properties and dark surface classes so descendant/variant rules in light mode don't false-positive.
+  const customProps = new Map(sharedCustomProps);
+  for (const rule of rules) {
+    const decls = parseDeclarations(rule.body);
+    for (const [prop, val] of decls) {
+      if (prop.startsWith("--")) {
+        customProps.set(prop, val);
+        if (!isPerSlide && sharedCustomProps) sharedCustomProps.set(prop, val);
+      }
+    }
+  }
+
   const darkSurfaceClasses = new Set();
+  const darkRegionPrefixes = new Set();
   const stillTransitionRules = [];
   const activeTransitionRules = [];
 
   for (const rule of rules) {
     const decls = parseDeclarations(rule.body);
-    if (hasDarkSurface(decls)) {
-      for (const m of rule.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)) darkSurfaceClasses.add(m[1]);
+    if (hasDarkSurface(decls, customProps)) {
+      const ruleFg = /^#[0-9a-fA-F]{3,8}$/.exec((decls.get("color") ?? "").trim())?.[0];
+      const establishesDarkTextRegion = Boolean(autoScoped && ruleFg && (hexLuminance(ruleFg) ?? 0) > 0.72);
+      for (const sel of splitSelectors(rule.selector)) {
+        for (const m of subjectCompound(sel).matchAll(/\.([A-Za-z_-][\w-]*)/g)) {
+          if (m[1] === "slide") continue;
+          darkSurfaceClasses.add(m[1]);
+          const dash = m[1].indexOf("-");
+          if (establishesDarkTextRegion && dash > 0) darkRegionPrefixes.add(m[1].slice(0, dash + 1));
+        }
+      }
     }
   }
 
@@ -833,15 +1024,7 @@ function lintCssBlock(cssText, {
     const selectors = splitSelectors(rule.selector);
 
     for (const sel of selectors) {
-      // the subject compound: text after the last combinator outside brackets and parentheses
-      let depth = 0, start = 0;
-      for (let i = 0; i < sel.length; i++) {
-        const c = sel[i];
-        if (c === "(" || c === "[") depth++;
-        else if (c === ")" || c === "]") depth = Math.max(0, depth - 1);
-        else if (depth === 0 && /[\s>+~]/.test(c)) start = i + 1;
-      }
-      const subject = sel.slice(start).replace(/\([^)]*\)|\[[^\]]*\]/g, "");
+      const subject = subjectCompound(sel);
       const hit = [...subject.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map(m => m[1])
         .find(c => RESERVED_RUNTIME_CLASSES.has(c) ||
           // theming the generated header under `.bh` is intended; an authored `.bh-row` elsewhere collides
@@ -910,7 +1093,8 @@ function lintCssBlock(cssText, {
 
     // 4. Light-scheme / explicit .light / reversed light-dark() pale-on-light contrast guard
     const fg = decls.get("color") ?? "";
-    const lightDarkFirst = !hasDarkSurface(decls) ? /light-dark\(\s*(#[0-9a-fA-F]{3,8})\b/i.exec(fg)?.[1] : null;
+    const ruleHasDarkSurface = hasDarkSurface(decls, customProps);
+    const lightDarkFirst = !ruleHasDarkSurface ? /light-dark\(\s*(#[0-9a-fA-F]{3,8})\b/i.exec(fg)?.[1] : null;
     if (lightDarkFirst) {
       const lum = hexLuminance(lightDarkFirst);
       if (lum !== null && lum > 0.72) {
@@ -924,8 +1108,13 @@ function lintCssBlock(cssText, {
       }
     }
     const isExplicitLightRule = /(?:^|[\s>+~:(])(?:body)?\.light\b/.test(rule.selector);
-    if ((deckLightScheme || isExplicitLightRule) && !hasDarkSurface(decls)) {
-      const inDarkAncestor = [...rule.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)].some(m => darkSurfaceClasses.has(m[1]));
+    if ((deckLightScheme || isExplicitLightRule) && !ruleHasDarkSurface) {
+      const subjectClasses = selectors.flatMap(sel => [...subjectCompound(sel).matchAll(/\.([A-Za-z_-][\w-]*)/g)].map(m => m[1]));
+      const inDarkAncestor = [...rule.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)].some(m => darkSurfaceClasses.has(m[1]))
+        || subjectClasses.some(c => c !== "slide" && (
+          [...darkSurfaceClasses].some(dc => dc.startsWith(`${c}-`))
+          || [...darkRegionPrefixes].some(p => c.startsWith(p))
+        ));
       if (!inDarkAncestor && fg && !/light-dark\(|var\(/i.test(fg)) {
         const hex = /^#[0-9a-fA-F]{3,8}$/.exec(fg.trim())?.[0];
         const lum = hex ? hexLuminance(hex) : null;
@@ -1020,6 +1209,13 @@ function inspectSlideObject(props, list, { file, slideId, hasSpread = false, fin
   if (!resolvedId) return;
 
   const record = slideRecords.get(resolvedId) ?? { id: resolvedId, file, line: idProp?.line ?? 1 };
+  const isSlideShape = props.has("el") || props.has("group") || props.has("notes") || props.has("onNext") || props.has("onPrev") || props.has("steps") || hasSpread;
+  if (isSlideShape) {
+    record.inspectedSlideObject = true;
+    if (hasSpread || props.has("onNext") || props.has("onPrev") || props.has("steps")) {
+      record.hasStepHooks = true;
+    }
+  }
   const notesProp = props.get("notes");
   if (notesProp?.kind === "prop") {
     const notes = staticStringFromTokens(notesProp.tokens);
@@ -1130,8 +1326,8 @@ function resolveDeckApiAliases(list) {
       if (!lhs) continue;
       if (lhs.text === "{") {
         const destructured = objectProperties(list, i + 1);
-        if (destructured && list[destructured.end + 1]?.text === "=") {
-          const api = readApiTargetAt(list, destructured.end + 2, aliases);
+        if (destructured && list[destructured.close + 1]?.text === "=") {
+          const api = readApiTargetAt(list, destructured.close + 2, aliases);
           if (api) {
             for (const [propName, info] of destructured.props) {
               const localName = info.kind === "shorthand" ? propName : info.tokens[0]?.text;
@@ -1206,6 +1402,7 @@ function scanDeckJsFile(source, file, {
   isSlideModule = false,
   deckLightScheme = false,
   sharedReducedMotion = "",
+  sharedCustomProps,
   keyframeRegistry,
   svgDefIds,
   arrowPrefixes,
@@ -1229,6 +1426,17 @@ function scanDeckJsFile(source, file, {
         : (firstArg && apiCtx.objectDefs.get(firstArg.text)) ?? null;
       const slidesProp = createObj?.props.get("slides");
       if (slidesProp) createSlidesLines.push(slidesProp.line);
+      for (const audioKey of MISPLACED_CREATE_AUDIO_KEYS) {
+        const badProp = createObj?.props.get(audioKey);
+        if (badProp) {
+          addFinding(findings, {
+            rule: "deck/create-sound-config",
+            file,
+            line: badProp.line,
+            message: `CracktroDeck.create() ignores top-level "${audioKey}"; pass sound: CracktroDeck.synth({ soundtrack, sounds })`,
+          });
+        }
+      }
     }
 
     if (isSlideRegistrationCall(call)) {
@@ -1252,6 +1460,7 @@ function scanDeckJsFile(source, file, {
       if (slideId) {
         if (!moduleSlideId) moduleSlideId = slideId;
         if (!slideRecords.has(slideId)) slideRecords.set(slideId, { id: slideId, file, line: idProp?.line ?? call.line });
+        if (call.api !== "CracktroDeck") slideRecords.get(slideId).hasStepHooks = true;
       }
 
       if (spec) {
@@ -1267,23 +1476,83 @@ function scanDeckJsFile(source, file, {
             autoScoped,
             deckLightScheme,
             sharedReducedMotion,
+            sharedCustomProps,
             keyframeRegistry,
             findings,
           });
         }
-        // Inspect returned slide object(s) inside build
+        // Inspect returned slide object(s) at build()'s own function depth (ignoring nested callbacks)
         const buildProp = spec.props.get("build");
         if (buildProp) {
           const start = buildProp.kind === "method" ? buildProp.start : list.indexOf(buildProp.tokens[0]);
           const end = buildProp.kind === "method" ? buildProp.end : list.indexOf(buildProp.tokens.at(-1)) + 1;
-          for (let j = Math.max(0, start); j < end; j++) {
-            if (list[j].text === "return" && list[j + 1]?.text === "{") {
-              const ret = objectProperties(list, j + 1);
-              if (ret) inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
-            } else if (list[j].text === "=>" && list[j + 1]?.text === "(" && list[j + 2]?.text === "{") {
-              const ret = objectProperties(list, j + 2);
-              if (ret && (ret.props.has("el") || ret.props.has("group"))) {
-                inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
+          let bodyOpen = -1;
+          if (buildProp.kind === "method") {
+            const paramsClose = list[start + 1]?.text === "(" ? matchingClose(list, start + 1) : -1;
+            if (paramsClose > 0 && list[paramsClose + 1]?.text === "{") bodyOpen = paramsClose + 1;
+          } else {
+            for (let j = Math.max(0, start); j < end; j++) {
+              if (list[j].text === "=>") {
+                if (list[j + 1]?.text === "{") bodyOpen = j + 1;
+                else if (list[j + 1]?.text === "(" && list[j + 2]?.text === "{") {
+                  const ret = objectProperties(list, j + 2);
+                  if (ret) inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
+                } else if (slideId && slideRecords.has(slideId)) {
+                  slideRecords.get(slideId).hasStepHooks = true;
+                }
+                break;
+              }
+              if (list[j].text === "function") {
+                let p = j + 1;
+                if (list[p]?.text && list[p].text !== "(") p++;
+                const paramsClose = list[p]?.text === "(" ? matchingClose(list, p) : -1;
+                if (paramsClose > 0 && list[paramsClose + 1]?.text === "{") bodyOpen = paramsClose + 1;
+                break;
+              }
+            }
+          }
+          if (bodyOpen >= 0) {
+            const bodyClose = matchingClose(list, bodyOpen);
+            const stop = bodyClose > bodyOpen ? bodyClose : end;
+            for (let j = bodyOpen + 1; j < stop; j++) {
+              const t = list[j].text;
+              if (t === "=>") {
+                if (list[j + 1]?.text === "{") {
+                  const fnClose = matchingClose(list, j + 1);
+                  if (fnClose > j + 1) { j = fnClose; continue; }
+                } else if (list[j + 1]?.text === "(") {
+                  const exprClose = matchingClose(list, j + 1);
+                  if (exprClose > j + 1) { j = exprClose; continue; }
+                }
+              }
+              if (t === "function") {
+                let p = j + 1;
+                if (list[p]?.text === "*") p++;
+                if (list[p]?.text && list[p].text !== "(") p++;
+                const paramsClose = list[p]?.text === "(" ? matchingClose(list, p) : -1;
+                if (paramsClose > 0 && list[paramsClose + 1]?.text === "{") {
+                  const fnClose = matchingClose(list, paramsClose + 1);
+                  if (fnClose > paramsClose + 1) { j = fnClose; continue; }
+                }
+              }
+              if (t === "return") {
+                if (list[j + 1]?.text === "{") {
+                  const ret = objectProperties(list, j + 1);
+                  if (ret) {
+                    inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
+                    j = ret.close;
+                    continue;
+                  }
+                } else if (list[j + 1]?.text && list[j + 1].text !== ";" && list[j + 1].text !== "}" && slideId && slideRecords.has(slideId)) {
+                  slideRecords.get(slideId).hasStepHooks = true;
+                }
+              }
+              if (t === "{") {
+                const prevText = list[j - 1]?.text;
+                if (prevText && /^(?:=|:|\(|,|\[|\?|&&|\|\||\?\?)$/.test(prevText)) {
+                  const objClose = matchingClose(list, j);
+                  if (objClose > j) { j = objClose; continue; }
+                }
               }
             }
           }
@@ -1497,14 +1766,24 @@ function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecor
       }
     }
 
-    if (Array.isArray(slide.steps) && Number.isInteger(rec.stepTotal) && slide.steps.length !== rec.stepTotal) {
-      addFinding(findings, {
-        rule: "slides/step-count-sync",
-        file,
-        line,
-        slideId: slide.id,
-        message: `slides.md "#### Steps" lists ${slide.steps.length} item(s), but ${basename(rec.file)} declares ${rec.stepTotal} step(s)`,
-      });
+    if (Array.isArray(slide.steps)) {
+      if (Number.isInteger(rec.stepTotal) && slide.steps.length !== rec.stepTotal) {
+        addFinding(findings, {
+          rule: "slides/step-count-sync",
+          file,
+          line,
+          slideId: slide.id,
+          message: `slides.md "#### Steps" lists ${slide.steps.length} item(s), but ${basename(rec.file)} declares ${rec.stepTotal} step(s)`,
+        });
+      } else if (slide.steps.length > 0 && !Number.isInteger(rec.stepTotal) && rec.inspectedSlideObject && !rec.hasStepHooks) {
+        addFinding(findings, {
+          rule: "slides/step-count-sync",
+          file,
+          line,
+          slideId: slide.id,
+          message: `slides.md "#### Steps" lists ${slide.steps.length} item(s), but ${basename(rec.file)} returns no step hooks (onNext/onPrev/steps or stepper())`,
+        });
+      }
     }
   }
 
@@ -1588,6 +1867,7 @@ export function lintDeck(deck, slides, options = {}) {
   let deckLightScheme = false;
   let inheritedDarkCanvas = false;
   let sharedReducedMotion = "";
+  const sharedCustomProps = new Map();
   if (existsSync(mainDeckFile)) {
     const mainSource = readFileSync(mainDeckFile, "utf8");
     const mainTokens = tokenizeJS(mainSource);
@@ -1634,6 +1914,7 @@ export function lintDeck(deck, slides, options = {}) {
           lineOffset: mainTokens[i + 2].line - 1,
           isPerSlide: false,
           deckLightScheme,
+          sharedCustomProps,
           keyframeRegistry,
           findings,
         });
@@ -1646,6 +1927,7 @@ export function lintDeck(deck, slides, options = {}) {
       isSlideModule: false,
       deckLightScheme,
       sharedReducedMotion,
+      sharedCustomProps,
       keyframeRegistry,
       svgDefIds,
       arrowPrefixes,
@@ -1668,6 +1950,7 @@ export function lintDeck(deck, slides, options = {}) {
         isSlideModule: true,
         deckLightScheme,
         sharedReducedMotion,
+        sharedCustomProps,
         keyframeRegistry,
         svgDefIds,
         arrowPrefixes,
@@ -1745,14 +2028,16 @@ function collectTestFiles(target) {
 /**
  * Statically lint consuming deck test suites for fragile positional slide hashes, dynamic code evaluation, and wall-clock sleeps.
  * @param {string | string[]} targets File or directory path(s)
+ * @param {{ resolvedFrom?: string }} [options]
  */
-export function lintDeckTests(targets) {
+export function lintDeckTests(targets, { resolvedFrom } = {}) {
   const findings = [];
+  const suffix = resolvedFrom ? ` (resolved against ${resolvedFrom})` : "";
   const list = (Array.isArray(targets) ? targets : [targets]).flatMap(target => {
     const files = collectTestFiles(target);
     if (!files.length) addFinding(findings, {
       rule: "test/no-matching-files", file: resolve(target),
-      message: "no test files found; supply an existing file or a directory containing *.test or *.spec files (.js, .mjs, .ts)",
+      message: `no test files found${suffix}; supply an existing file or a directory containing *.test or *.spec files (.js, .mjs, .ts)`,
     });
     return files;
   });
@@ -1805,8 +2090,13 @@ export function runLint({ root, deck, slides, tests, animations } = {}) {
     storyInventoryFile,
     voice: layout?.voice,
   });
-  const testTargets = tests ? (Array.isArray(tests) ? tests : [tests]).map(t => resolve(resolvedRoot, t)) : [];
-  const testResult = testTargets.length ? lintDeckTests(testTargets) : { files: [], findings: [], errors: [], warnings: [] };
+  const testTargets = tests ? (Array.isArray(tests) ? tests : [tests]).map(t => {
+    const fromRoot = resolve(resolvedRoot, t);
+    if (existsSync(fromRoot)) return fromRoot;
+    const fromCwd = resolve(process.cwd(), t);
+    return existsSync(fromCwd) ? fromCwd : fromRoot;
+  }) : [];
+  const testResult = testTargets.length ? lintDeckTests(testTargets, { resolvedFrom: resolvedRoot }) : { files: [], findings: [], errors: [], warnings: [] };
   const findings = [...deckResult.findings, ...testResult.findings];
   return {
     deck: deckDir,
@@ -1817,4 +2107,51 @@ export function runLint({ root, deck, slides, tests, animations } = {}) {
     errors: findings.filter(f => f.severity === "error"),
     warnings: findings.filter(f => f.severity === "warning"),
   };
+}
+
+const LINT_HELP = `Usage: node <build>/lint.js [options]
+
+Statically lint Cracktro deck JS, CSS, slides.md parity, and optional tests.
+
+  --root DIR         Layout root or repository root (default: nearest layout above cwd)
+  --deck DIR         Source deck directory, relative to root
+  --slides FILE      Canonical slides file, relative to root
+  --tests PATH       Test file or directory to lint (repeatable)
+  --lint-animations  Include warnings for animation outside the graph
+  --strict           Treat warnings as non-zero exit errors
+  -h, --help         Show this help
+`;
+
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  try {
+    const args = process.argv.slice(2);
+    if (args.includes("--help") || args.includes("-h")) {
+      console.log(LINT_HELP);
+    } else {
+      const options = { tests: [], animations: false };
+      let strict = false;
+      for (let i = 0; i < args.length; i++) {
+        const flag = args[i];
+        if (flag === "--lint") continue;
+        if (flag === "--lint-animations" || flag === "--animations") { options.animations = true; continue; }
+        if (flag === "--strict") { strict = true; continue; }
+        if (flag === "--root" || flag === "--deck" || flag === "--slides" || flag === "--tests") {
+          const value = args[++i];
+          if (!value || value.startsWith("-")) throw new Error(`${flag} needs a value`);
+          if (flag === "--tests") options.tests.push(value);
+          else options[flag.slice(2)] = value;
+          continue;
+        }
+        throw new Error(`unknown option "${flag}" (use --help)`);
+      }
+      const report = runLint(options);
+      for (const finding of report.findings) console.error(`cracktro: ${formatFinding(finding)}`);
+      const summary = `linted ${report.slides.length} slides${report.testFiles.length ? ` + ${report.testFiles.length} test file(s)` : ""}: ${report.errors.length} error(s), ${report.warnings.length} warning(s)`;
+      console.log(`cracktro: ${summary}`);
+      if (report.errors.length || (strict && report.warnings.length)) process.exitCode = 1;
+    }
+  } catch (error) {
+    console.error(`cracktro: ${error.message}`);
+    process.exitCode = 1;
+  }
 }

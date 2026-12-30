@@ -10,6 +10,7 @@ function study(h, number, topic, title, accent, caption, description, spec, { fu
   const scene3D = spec && { ...spec, host: fullScreen ? el : host, options };
   return { el, host, scene3D, readout };
 }
+window.study = study;
 
 // Soundings: one A holds while the same F# changes position, depth and phase.
 const soundtrack = {

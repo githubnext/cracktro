@@ -1,20 +1,35 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
+import { relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { findLayoutRoot, findWorkspace } from "../build/layout.js";
+import { startPreview } from "../serve.mjs";
 import { launchBrowser, loadPlaywright, screenshotURL, selectSlides } from "../verify/shoot.mjs";
+import { workspace } from "../workspace.mjs";
 import { resolveAxePath } from "./axe-path.mjs";
 
-const HELP = `Usage: node <skill-dir>/a11y/lint-contrast.mjs <deck-url> [--slides <ids>] [--themes light,dark] [--json]
+export const HELP = `Usage: node <skill-dir>/a11y/lint-contrast.mjs (<deck-url> | --serve [--root <dir>]) [--slides <ids>] [--themes light,dark] [--json]
 
 Scan slides and forward reveals using Chromium and axe-core (or the built-in
 solid-color checker if axe-core is unavailable). See a11y.md for locked setup.
 Unsupported schemes are reported as skipped.
+  --serve                   Start an ephemeral local preview server using .github/cracktro.md
+  --root <dir>              Layout root or deck directory for --serve (default: process.cwd())
   --slides <ids>            Comma-separated slide IDs (default: all)
   --themes <themes>         Comma-separated light, dark (default: both)
   --scheme light|dark|both  Alternative to --themes
   --json                    Print the detailed report as JSON
 Exit 1 for measured contrast failures, 2 if the scan cannot complete.
 Unmeasured contrast is reported for manual review and does not fail the lint.`;
+
+async function startLocalPreview(root = process.cwd()) {
+  const resolved = resolve(root);
+  const layoutRoot = findLayoutRoot(resolved);
+  const host = layoutRoot && findWorkspace(layoutRoot);
+  return host
+    ? workspace(["preview", relative(host, layoutRoot) || ".", "--root", host, "--port", "0"])
+    : startPreview(layoutRoot ? { cwd: layoutRoot, port: 0 } : { cwd: resolved, dir: resolved, port: 0 });
+}
 
 export function contrastSchemes(value) {
   if (value === "both") return ["light", "dark"];
@@ -25,21 +40,32 @@ export function contrastSchemes(value) {
 export function parseCLI(args) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true, options: {
+      serve: { type: "boolean" }, root: { type: "string" },
       slides: { type: "string" }, themes: { type: "string" }, scheme: { type: "string" },
-      json: { type: "boolean" }, help: { type: "boolean" },
+      json: { type: "boolean" }, help: { type: "boolean", short: "h" },
     },
   });
   if (values.help) return { help: true };
-  if (positionals.length !== 1) throw new Error("Provide one deck URL. Use --help for usage.");
-  const url = new URL(positionals[0]);
-  if (!["http:", "https:"].includes(url.protocol)) throw new Error("Serve the deck over HTTP(S) before scanning.");
+  let url;
+  if (values.serve) {
+    if (positionals.length > 0) throw new Error("Provide either a deck URL or --serve, not both.");
+  } else {
+    if (values.root !== undefined) throw new Error("--root requires --serve.");
+    if (positionals.length !== 1) throw new Error("Provide one deck URL (or pass --serve). Use --help for usage.");
+    url = new URL(positionals[0]);
+    if (!["http:", "https:"].includes(url.protocol)) throw new Error("Serve the deck over HTTP(S) before scanning.");
+  }
   const ids = values.slides?.split(",").map(id => id.trim()) ?? [];
   if (ids.includes("")) throw new Error("--slides requires comma-separated slide IDs.");
   if (values.themes !== undefined && values.scheme !== undefined) throw new Error("Use either --themes or --scheme, not both.");
   const schemes = values.themes === undefined ? contrastSchemes(values.scheme ?? "both")
     : [...new Set(values.themes.split(",").map(theme => theme.trim()))];
   if (schemes.some(theme => !["light", "dark"].includes(theme))) throw new Error("--themes accepts only light and dark, separated by a comma.");
-  return { url, ids, schemes, json: values.json };
+  return {
+    ...(values.serve ? { serve: true } : { url }),
+    ...(values.root !== undefined ? { root: resolve(values.root) } : {}),
+    ids, schemes, json: values.json,
+  };
 }
 
 export function contrastFindings({ violations, incomplete }, step) {
@@ -268,13 +294,16 @@ export function formatReport({ scanner, scans }) {
 
 if (isMain(import.meta.url)) {
   try {
-    const { help, url, ids, schemes, json } = parseCLI(process.argv.slice(2));
+    const { help, serve, root, url: rawUrl, ids, schemes, json } = parseCLI(process.argv.slice(2));
     if (help) console.log(HELP);
     else {
       const axePath = resolveAxePath();
       if (!axePath) console.error("cracktro contrast: axe-core unavailable; using the built-in solid-color text checker.");
-      const browser = await launchBrowser(await loadPlaywright());
+      let preview = null;
+      let browser = null;
       try {
+        const url = serve ? new URL((preview = await startLocalPreview(root)).url) : rawUrl;
+        browser = await launchBrowser(await loadPlaywright());
         const scans = [];
         for (const scheme of schemes) {
           const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -290,7 +319,8 @@ if (isMain(import.meta.url)) {
         if (scans.every(scan => scan.skipped)) process.exitCode = 2;
         else if (scans.some(scan => scan.slides?.some(slide => slide.violations.length))) process.exitCode = 1;
       } finally {
-        await browser.close();
+        if (browser) await browser.close();
+        if (preview) await new Promise(res => preview.server.close(res));
       }
     }
   } catch (error) {

@@ -19,7 +19,12 @@ import {
   const { h, slide, create } = CracktroDeck;
 
   function stopDeckKeys(el) {
-    el.addEventListener("keydown", event => event.stopPropagation());
+    const keys = el.tagName === "SELECT"
+      ? /^(Arrow(Up|Down)|Home|End|Page(Up|Down))$/
+      : /^(Arrow|Home|End|Page)/;
+    el.addEventListener("keydown", event => {
+      if (!event.altKey && !event.metaKey && !event.ctrlKey && keys.test(event.key)) event.stopPropagation();
+    });
     return el;
   }
 

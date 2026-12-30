@@ -215,9 +215,27 @@ test("snapshots fork shared slots, conservatively mark macros and rewind to the 
   assert.equal(state.macros[1], 1);
   assert.equal(apply(first), true);
   assert.equal(state.pages[0], descriptor(1));
+  assert.equal(apply({ state: { step: 2 } }), true, "model snapshot without state.voxels rewinds to base without throwing");
+  assert.deepEqual(state.pages, base.pages);
+  assert.equal(apply(first), true);
   assert.equal(apply(undefined), true);
   assert.deepEqual(state.pages, base.pages);
   assert.equal(state.mixed - state.resident, 1);
+});
+
+test("compiled voxel passes still route snapshots when callers replace options.update", () => {
+  const compiled = compile({ volumes: [{ ...volume, id: "field", maxPatches: 1 }] });
+  const overridden = { ...compiled.options, update() {} };
+  assert.notEqual(overridden.update, compiled.options.update);
+  // Even when compiled.options.update is never invoked, pass.before routes ctx.snapshot before uploading.
+  assert.throws(
+    () => overridden.passes[0].before({ snapshot: { revision: 1, bricks: [{ volume: "other", coord: [0, 0, 0], data: new Uint8Array(512) }] } }),
+    /Unknown or immutable voxel volume other/,
+  );
+  assert.throws(
+    () => overridden.passes[0].before({ snapshot: { state: { step: 1 } } }),
+    /field: await prepare\(\) before rendering/,
+  );
 });
 
 test("invalid snapshot data never publishes partial page state", () => {

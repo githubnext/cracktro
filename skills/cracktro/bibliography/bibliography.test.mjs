@@ -10,7 +10,7 @@ import { loadSlides, renderCaptions } from "../build/slides.js";
 import { aggregateBibliography, checkBibliography, loadRegistry, normalizeRecord, parseBibliography, writeBibliography } from "../build/bibliography.js";
 import { acquire } from "./acquire.mjs";
 import { migrateLinks } from "./migrate.mjs";
-import { dedupeCredits } from "./lint.mjs";
+import { dedupeCredits, HELP as LINT_HELP, parseCLI as parseBibLintCLI } from "./lint.mjs";
 import { publicURL } from "./public.mjs";
 import { bibtex, parseBibtex } from "../build/bibtex.js";
 
@@ -309,4 +309,22 @@ test("failed refresh preserves the active record and provenance; sidecars cannot
   assert.equal(readFileSync(path, "utf8"), initial);
   writeFileSync(path, JSON.stringify({ ...JSON.parse(initial), source: "https://127.0.0.1/" }));
   await assert.rejects(cli(["refresh", "one"]), /no matching/);
+});
+
+test("bibliography/lint.mjs supports --help, --root, and rejects unknown options without launching a browser", () => {
+  assert.deepEqual(parseBibLintCLI(["--help"]), { help: true });
+  assert.deepEqual(parseBibLintCLI(["-h"]), { help: true });
+  assert.match(LINT_HELP, /--root <dir>/);
+  assert.deepEqual(parseBibLintCLI(["--write", "--root", "demos/one", "demos/two"]), {
+    help: false,
+    write: true,
+    dirs: ["demos/one", "demos/two"],
+  });
+  assert.throws(() => parseBibLintCLI([]), /at least one deck directory or --root/);
+  assert.throws(() => parseBibLintCLI(["--unknown"]), /Unknown option '--unknown'/);
+
+  const script = fileURLToPath(new URL("./lint.mjs", import.meta.url));
+  const out = execFileSync(process.execPath, [script, "--help"], { encoding: "utf8" });
+  assert.match(out, /Usage: node <skill-dir>\/bibliography\/lint\.mjs/);
+  assert.throws(() => execFileSync(process.execPath, [script, "--bogus"], { stdio: "pipe" }), /Unknown option '--bogus'/);
 });

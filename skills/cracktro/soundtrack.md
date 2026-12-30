@@ -1,5 +1,5 @@
 ---
-keywords: soundtrack, graph.soundtrack, game music, action sounds, drum call, playback, audio preview, offline audio
+keywords: soundtrack, CracktroDeck.synth, graph.soundtrack, game music, action sounds, create-sound-config, drum call, playback, audio preview, offline audio
 ---
 
 # Game music and action sounds
@@ -52,6 +52,13 @@ const sounds = {
 const sound = CracktroDeck.synth({ muted: false, soundtrack, sounds });
 // Pass sound to create({ sound, ... }). Call sound.send() when a send succeeds.
 ```
+
+Pass the `CracktroDeck.synth({ soundtrack, sounds, ui, muted })` handle as `sound`
+in `CracktroDeck.create({ sound })` (or `sound: false` to disable audio). Never pass
+top-level `soundtrack` or `sounds` directly to `CracktroDeck.create(...)`, wrap
+`sound: { score }`, or call nonexistent `CracktroDeck.sounds(...)` — `build/lint.js`
+(`deck/create-sound-config`) rejects these statically and `CracktroDeck.create` warns
+at runtime instead of silently falling back to the stock tune.
 
 ## Actions
 

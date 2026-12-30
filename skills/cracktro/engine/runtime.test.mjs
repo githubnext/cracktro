@@ -972,3 +972,24 @@ test("mascot people rotate through Mona, Ducky and the RepoTown residents", () =
     assert.deepEqual(readFileSync(new URL(`./assets/avatars/${id}.jpg`, import.meta.url)), readFileSync(new URL(`./repotown/assets/avatars/${id}.jpg`, import.meta.url)), id);
   }
 });
+
+test("CracktroDeck.create warns when top-level soundtrack, sounds, or music keys are passed directly", () => {
+  const warned = [];
+  const warnMisplacedAudioConfig = new Function(
+    "console",
+    `${source.slice(source.indexOf("  function warnMisplacedAudioConfig("), source.indexOf("  function create(config"))} return warnMisplacedAudioConfig;`,
+  )({ warn: msg => warned.push(msg) });
+
+  warnMisplacedAudioConfig({ sound: false });
+  assert.deepEqual(warned, []);
+
+  warnMisplacedAudioConfig({ soundtrack: { bpm: 96 }, sounds: {} });
+  assert.equal(warned.length, 1);
+  assert.match(warned[0], /"soundtrack", "sounds" are ignored; pass sound: CracktroDeck\.synth/);
+
+  warnMisplacedAudioConfig({ music: {} });
+  assert.equal(warned.length, 2);
+  assert.match(warned[1], /"music" is ignored/);
+  assert.match(source, /function create\(config = \{\}\) \{\s*warnMisplacedAudioConfig\(config\);/);
+});
+

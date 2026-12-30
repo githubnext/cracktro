@@ -1,5 +1,5 @@
 ---
-keywords: simulator slides, graph.sim, CracktroSim.attach, lifecycle, snapshots, onFrame, Show the math, CracktroDeck.explain
+keywords: simulator slides, graph.sim, CracktroSim.attach, lifecycle, snapshots, onFrame, keydown stopPropagation, Show the math, CracktroDeck.explain
 ---
 
 # Using a simulator from a slide
@@ -44,6 +44,10 @@ enter and closed on leave; the slide's own
 - Wire controls in `ready`; draw in `onFrame`. After async UI setup, check
   `slide.sims.sims?.q === q` before updating a visit.
 - Close panel/slider listeners in `leave`; let `attach` close the workers.
+- Never attach an unconditional `keydown` `e.stopPropagation()` to slide buttons, sliders or cards
+  (`deck/keydown-stop-propagation`): filter `e.key` to only the keys the control handles so
+  `ArrowRight` and `ArrowLeft` still advance or rewind the deck while a control holds focus
+  (use `stepNav: true` only when a focused widget intentionally owns horizontal arrows).
 - Use `CracktroSim.create(options)` only for non-slide hosts (e.g. Node tests) and `close()` it
   yourself.
 - Bindings are renderer-neutral plain objects (DOM, SVG, Canvas, WebGL). Keep animation in CSS or

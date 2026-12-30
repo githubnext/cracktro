@@ -1,10 +1,27 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { test } from "node:test";
-import { DIALOGS, axeTags, focusOrderFindings, formatReport, mergeRules } from "./lint-axe.mjs";
+import { DIALOGS, axeTags, focusOrderFindings, formatReport, HELP, mergeRules, parseCLI } from "./lint-axe.mjs";
 
 const runtime = readFileSync(new URL("../engine/runtime.js", import.meta.url), "utf8");
 const stop = (label, left, top, inStage = false) => ({ label, inStage, left, top, bottom: top + 30 });
+
+test("axe CLI parses URL or --serve/--root options without launching a browser", () => {
+  assert.deepEqual(parseCLI(["--help"]), { help: true });
+  assert.match(HELP, /--serve/);
+  const byUrl = parseCLI(["https://axe.test/deck/", "--aaa", "--best-practice", "--json", "--timeout", "5000"]);
+  assert.equal(byUrl.url.href, "https://axe.test/deck/");
+  assert.deepEqual([byUrl.aaa, byUrl.bestPractice, byUrl.json, byUrl.timeout], [true, true, true, 5000]);
+  const served = parseCLI(["--serve", "--root", "/tmp/nested"]);
+  assert.equal(served.serve, true);
+  assert.equal(served.root, resolve("/tmp/nested"));
+  assert.equal(served.url, undefined);
+  assert.throws(() => parseCLI(["https://axe.test/", "--serve"]), /either a deck URL or --serve/);
+  assert.throws(() => parseCLI(["https://axe.test/", "--root", "/tmp"]), /--root requires --serve/);
+  assert.throws(() => parseCLI(["file:///tmp/index.html"]), /HTTP\(S\)/);
+  assert.throws(() => parseCLI(["https://axe.test/", "--timeout", "0"]), /positive integer/);
+});
 
 test("axe lint opens each dialog through its runtime accessible names", () => {
   for (const [state, buttonName, dialogName] of DIALOGS) {

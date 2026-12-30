@@ -2544,6 +2544,42 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(r.btn, false, "Escape blurs a focused chrome button");
       assert.ok(r.same, "Escape does not move between slides");
     });
+    await t.test("ArrowRight and ArrowLeft advance the deck when a slide button or range slider has focus", async () => {
+      const p = await page("?motion=0#first", 1280, 720);
+      const press = async (key, code) => {
+        await p.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code });
+        await p.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
+      };
+      await p.evaluate(() => {
+        const slide = document.querySelector(".stage section");
+        const btn = document.createElement("button");
+        btn.id = "slide-btn";
+        btn.type = "button";
+        btn.textContent = "Action";
+        btn.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+        });
+        const range = document.createElement("input");
+        range.id = "slide-range";
+        range.type = "range";
+        range.min = "0";
+        range.max = "10";
+        range.value = "5";
+        slide.append(btn, range);
+        btn.focus();
+      });
+      await press("ArrowRight", 39);
+      assert.equal(await p.evaluate(() => window.step), 1, "ArrowRight advances step while slide button is focused");
+      await press("ArrowLeft", 37);
+      assert.equal(await p.evaluate(() => window.step), 0, "ArrowLeft rewinds step while slide button is focused");
+
+      await p.evaluate(() => document.getElementById("slide-range").focus());
+      await press("ArrowRight", 39);
+      assert.equal(await p.evaluate(() => window.step), 1, "ArrowRight advances step while range input is focused");
+      await press("ArrowLeft", 37);
+      assert.equal(await p.evaluate(() => window.step), 0, "ArrowLeft rewinds step while range input is focused");
+      await p.send("Page.close");
+    });
     await t.test("the break timer opens with the clock sliding up and its controls sliding down, and ←/→ slide the time", async () => {
       const slides = async query => {
         const p = await page(query, 1280, 720);

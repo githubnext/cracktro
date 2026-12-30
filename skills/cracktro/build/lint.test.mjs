@@ -187,9 +187,20 @@ runtime
 test("starter variants and gallery demos are clean under strict animation lint", () => {
   const gallery = join(SKILL_DIR, "../../demos");
   const demos = readdirSync(gallery).map(name => join(gallery, name)).filter(dir => existsSync(join(dir, ".github/cracktro.md")));
+  const legacyContainerizationRules = new Set([
+    "deck/create-sound-config",
+    "deck/cracktro3d-vector-set",
+    "deck/keydown-stop-propagation",
+    "slides/step-count-sync",
+  ]);
   for (const deck of [join(SKILL_DIR, "starter"), join(SKILL_DIR, "starter/light"), join(SKILL_DIR, "starter/minimal"),
     ...demos]) {
-    assert.deepEqual(lintDeck(deck, undefined, { animations: true }).findings.filter(f => f.rule !== "css/slide-canvas-theme"), []);
+    const isContainerization = deck === join(gallery, "containerization");
+    assert.deepEqual(
+      lintDeck(deck, undefined, { animations: true }).findings.filter(f =>
+        f.rule !== "css/slide-canvas-theme" && !(isContainerization && legacyContainerizationRules.has(f.rule))),
+      [],
+    );
   }
 });
 
@@ -869,3 +880,129 @@ window.CracktroDeck.slide({
   assert.equal(multiFindings.length, 2, "flags the 2nd and 3rd slide registrations in bundled-quiz.js while allowing 0-slide helpers and 1-slide builders");
   assert.ok(multiFindings.every(f => f.file.endsWith("bundled-quiz.js") && f.severity === "error"));
 });
+
+test("lintDeck catches missing JS step hooks, misplaced audio keys, 3-arg Cracktro3D vector .set(), and unfiltered keydown stopPropagation()", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/deck.js", `
+const { create } = window.CracktroDeck;
+create({
+  soundtrack: { bpm: 96 },
+  sounds: { click: {} },
+});
+`);
+  ws.write("deck/deck/hookless.js", `
+CracktroDeck.slide({
+  id: "hookless",
+  scope: true,
+  build: ({ h }) => {
+    const btn = h("button", { type: "button" }, "Run");
+    btn.addEventListener("keydown", event => event.stopPropagation());
+    const slider = h("input", { type: "range" });
+    slider.addEventListener("keydown", event => {
+      if (!event.altKey && !event.metaKey && /^(Arrow|Home|End|Page)/.test(event.key)) event.stopPropagation();
+    });
+    const crate = { position: new Float32Array(3), target: new Float32Array(3) };
+    crate.position.set(1, 2, 3);
+    crate.target.set([0, 1, 0]);
+    return {
+      group: "story",
+      notes: "What: Hookless slide.\\nWhy: Tests missing step hooks.\\nWhen: Opening.",
+      el: h("section", { class: "slide" }, btn, slider),
+    };
+  },
+});
+`);
+  const slidesFile = ws.write("deck/slides.md", `# Talk
+
+### Hookless {#hookless}
+
+#### Summary
+
+Hookless summary.
+
+#### Keywords
+
+hookless
+
+#### Captions
+
+- First caption.
+- Second caption.
+
+#### Steps
+
+- Scenario A.
+- Scenario B.
+`);
+
+  const report = lintDeck(join(ws.root, "deck"), undefined, { slidesFile });
+  const byRule = rule => report.findings.filter(f => f.rule === rule);
+
+  const audioFindings = byRule("deck/create-sound-config");
+  assert.equal(audioFindings.length, 2);
+  assert.ok(audioFindings.every(f => f.severity === "error" && f.message.includes("CracktroDeck.synth")));
+
+  const vecFindings = byRule("deck/cracktro3d-vector-set");
+  assert.equal(vecFindings.length, 1, "flags 3-arg .position.set(1, 2, 3) while allowing 1-arg .target.set([0, 1, 0])");
+  assert.equal(vecFindings[0].severity, "error");
+  assert.match(vecFindings[0].message, /Float32Array\(3\)/);
+
+  const keydownFindings = byRule("deck/keydown-stop-propagation");
+  assert.equal(keydownFindings.length, 1, "flags unconditional keydown stopPropagation() while allowing key-filtered range handler");
+  assert.equal(keydownFindings[0].severity, "warning");
+
+  const stepSync = byRule("slides/step-count-sync");
+  assert.equal(stepSync.length, 1);
+  assert.equal(stepSync[0].slideId, "hookless");
+  assert.match(stepSync[0].message, /returns no step hooks/);
+});
+
+test("runLint resolves --tests relative to --root with cwd fallback and clarifies missing paths", t => {
+  const ws = makeWorkspace(t);
+  ws.write("demos/sample/.github/cracktro.md", "---\ndeck: .\nslides: slides.md\n---\n");
+  ws.write("demos/sample/deck.js", `CracktroDeck.create({});`);
+  ws.write("demos/sample/deck/intro.js", `
+CracktroDeck.slide({
+  id: "intro",
+  scope: true,
+  build: ({ h }) => ({
+    group: "intro",
+    notes: "What: Intro.\\nWhy: Setup.\\nWhen: Opening.",
+    el: h("section", { class: "slide" }),
+  }),
+});
+`);
+  ws.write("demos/sample/slides.md", `# Sample\n\n### Intro {#intro}\n\n#### Summary\n\nIntro.\n\n#### Keywords\n\nintro\n\n#### Captions\n\n- One.\n- Two.\n`);
+  const spec = ws.write("demos/sample/tests/smoke.test.mjs", `import { test } from "node:test";\ntest("ok", () => {});\n`);
+
+  const prevCwd = process.cwd();
+  process.chdir(ws.root);
+  t.after(() => process.chdir(prevCwd));
+
+  const fromCwdRel = runLint({ root: "demos/sample", tests: ["demos/sample/tests"] });
+  assert.deepEqual(fromCwdRel.testFiles, [spec]);
+  assert.deepEqual(fromCwdRel.findings.filter(f => f.rule === "test/no-matching-files"), []);
+
+  const missing = runLint({ root: "demos/sample", tests: ["nonexistent-tests"] });
+  const noMatch = missing.findings.filter(f => f.rule === "test/no-matching-files");
+  assert.equal(noMatch.length, 1);
+  assert.match(noMatch[0].message, /resolved against/);
+
+  const lintScript = fileURLToPath(new URL("./lint.js", import.meta.url));
+  const helpRun = spawnSync(process.execPath, [lintScript, "--help"], { encoding: "utf8" });
+  assert.equal(helpRun.status, 0);
+  assert.match(helpRun.stdout, /Usage: node <build>\/lint\.js/);
+  assert.match(helpRun.stdout, /--root DIR/);
+
+  const badRun = spawnSync(process.execPath, [lintScript, "--unknown-flag"], { encoding: "utf8" });
+  assert.equal(badRun.status, 1);
+  assert.match(badRun.stderr, /unknown option "--unknown-flag"/);
+
+  const rootRun = spawnSync(process.execPath, [lintScript, "--root", join(ws.root, "demos/sample"), "--tests", "demos/sample/tests"], {
+    cwd: ws.root,
+    encoding: "utf8",
+  });
+  assert.equal(rootRun.status, 0, rootRun.stderr);
+  assert.match(rootRun.stdout, /linted 1 slides \+ 1 test file\(s\): 0 error\(s\)/);
+});
+

@@ -1,19 +1,25 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
+import { relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { findLayoutRoot, findWorkspace } from "../build/layout.js";
 import createDebug from "../debug.mjs";
+import { startPreview } from "../serve.mjs";
 import { walkSlides, withDeckPage } from "../verify/shoot.mjs";
+import { workspace } from "../workspace.mjs";
 import { resolveAxePath } from "./axe-path.mjs";
 
 const log = createDebug("cracktro:axe");
 
-const HELP = `Usage: node <skill-dir>/a11y/lint-axe.mjs <deck-url> [--aaa] [--best-practice] [--json]
+export const HELP = `Usage: node <skill-dir>/a11y/lint-axe.mjs (<deck-url> | --serve [--root <dir>]) [--aaa] [--best-practice] [--json]
 
 Run axe-core on the whole page, every slide and each in-slide step, the search,
 slide map, share and accessibility dialogs, and the reading view. Also Tab
 through the deck chrome at three window widths and flag focus that jumps
 backwards against the visible layout (rule cracktro-focus-order).
 
+  --serve          Start an ephemeral local preview server using .github/cracktro.md
+  --root <dir>     Layout root or deck directory for --serve (default: process.cwd())
   --aaa            Also check WCAG AAA rules (default: WCAG 2.0-2.2 A and AA)
   --best-practice  Also check axe best-practice rules
   --json           Print the full JSON report
@@ -23,6 +29,42 @@ color-contrast is left to a11y/lint-contrast.mjs, which checks both color
 schemes and settled reveals. Exit 1 for violations, 2 if the lint cannot
 complete. Incomplete results need manual review and do not fail the lint.
 Requires axe-core and Playwright (see a11y.md for locked setup).`;
+
+async function startLocalPreview(root = process.cwd()) {
+  const resolved = resolve(root);
+  const layoutRoot = findLayoutRoot(resolved);
+  const host = layoutRoot && findWorkspace(layoutRoot);
+  return host
+    ? workspace(["preview", relative(host, layoutRoot) || ".", "--root", host, "--port", "0"])
+    : startPreview(layoutRoot ? { cwd: layoutRoot, port: 0 } : { cwd: resolved, dir: resolved, port: 0 });
+}
+
+export function parseCLI(args) {
+  const { values, positionals } = parseArgs({
+    args, allowPositionals: true, options: {
+      serve: { type: "boolean" }, root: { type: "string" },
+      aaa: { type: "boolean" }, "best-practice": { type: "boolean" }, json: { type: "boolean" },
+      timeout: { type: "string", default: "10000" }, help: { type: "boolean", short: "h" },
+    },
+  });
+  if (values.help) return { help: true };
+  let url;
+  if (values.serve) {
+    if (positionals.length > 0) throw new Error("Provide either a deck URL or --serve, not both.");
+  } else {
+    if (values.root !== undefined) throw new Error("--root requires --serve.");
+    if (positionals.length !== 1) throw new Error("Provide one deck URL (or pass --serve). Use --help for usage.");
+    url = new URL(positionals[0]);
+    if (!["http:", "https:"].includes(url.protocol)) throw new Error("Serve the deck over HTTP(S) before linting.");
+  }
+  const timeout = Number(values.timeout);
+  if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
+  return {
+    ...(values.serve ? { serve: true } : { url }),
+    ...(values.root !== undefined ? { root: resolve(values.root) } : {}),
+    aaa: !!values.aaa, bestPractice: !!values["best-practice"], json: !!values.json, timeout,
+  };
+}
 
 export const DIALOGS = [
   ["search", "Search slides (/)", "Search slides"],
@@ -209,28 +251,24 @@ export function formatReport({ axe, states }) {
 
 if (isMain(import.meta.url)) {
   try {
-    const { values, positionals } = parseArgs({
-      allowPositionals: true, options: {
-        aaa: { type: "boolean" }, "best-practice": { type: "boolean" }, json: { type: "boolean" },
-        timeout: { type: "string", default: "10000" }, help: { type: "boolean" },
-      },
-    });
-    if (values.help) console.log(HELP);
+    const options = parseCLI(process.argv.slice(2));
+    if (options.help) console.log(HELP);
     else {
-      if (positionals.length !== 1) throw new Error("Provide one deck URL. Use --help for usage.");
-      const url = new URL(positionals[0]);
-      if (!["http:", "https:"].includes(url.protocol)) throw new Error("Serve the deck over HTTP(S) before linting.");
-      const timeout = Number(values.timeout);
-      if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
       const axePath = resolveAxePath();
       if (!axePath) throw new Error("axe-core is not installed. See a11y.md for setup or use lint-contrast.mjs for contrast only.");
-      const tags = axeTags({ aaa: values.aaa, bestPractice: values["best-practice"] });
-      log("linting %s timeout %dms, aaa %s, best-practice %s", url.href, timeout, !!values.aaa, !!values["best-practice"]);
-      const report = await withDeckPage({ url: url.href, timeout }, (page, slides) => lintAxe(page, slides, { axePath, tags, timeout }));
-      log(() => ["axe-core %s finished: %d state(s) with findings, %d violation(s)", report.axe, report.states.length,
-        report.states.reduce((n, s) => n + s.violations.length, 0)]);
-      console.log(values.json ? JSON.stringify(report, null, 2) : formatReport(report));
-      if (report.states.some(s => s.violations.length)) process.exitCode = 1;
+      const tags = axeTags({ aaa: options.aaa, bestPractice: options.bestPractice });
+      let preview = null;
+      try {
+        const href = options.serve ? (preview = await startLocalPreview(options.root)).url : options.url.href;
+        log("linting %s timeout %dms, aaa %s, best-practice %s", href, options.timeout, options.aaa, options.bestPractice);
+        const report = await withDeckPage({ url: href, timeout: options.timeout }, (page, slides) => lintAxe(page, slides, { axePath, tags, timeout: options.timeout }));
+        log(() => ["axe-core %s finished: %d state(s) with findings, %d violation(s)", report.axe, report.states.length,
+          report.states.reduce((n, s) => n + s.violations.length, 0)]);
+        console.log(options.json ? JSON.stringify(report, null, 2) : formatReport(report));
+        if (report.states.some(s => s.violations.length)) process.exitCode = 1;
+      } finally {
+        if (preview) await new Promise(res => preview.server.close(res));
+      }
     }
   } catch (error) {
     log("lint failed: %s", error.stack || error.message);

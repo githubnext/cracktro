@@ -10,7 +10,10 @@ export function snapshotRouter(volumes) {
   const lists = [...batches.values()];
   let revision = -1;
   return snapshot => {
-    const patch = snapshot?.state?.voxels ?? snapshot;
+    const patch = snapshot && typeof snapshot.state === "object" && snapshot.state !== null
+      && !("revision" in snapshot) && !("bricks" in snapshot)
+      ? snapshot.state.voxels
+      : snapshot;
     const next = patch == null ? -1 : patch.revision;
     if (patch != null && (!Number.isSafeInteger(next) || next < 0 || !Array.isArray(patch.bricks)))
       throw new TypeError("Expected a voxel snapshot with revision and bricks");

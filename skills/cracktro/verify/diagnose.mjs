@@ -4,14 +4,17 @@ import createDebug from "../debug.mjs";
 // Agent-facing presentation diagnostics: drives engine/diagnose.js (CracktroDeck.deck().diagnose()) in headless
 // Chromium and prints compact JSON. See ../diagnose.md for the address format, finding kinds and limitations.
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { findLayoutRoot, findWorkspace } from "../build/layout.js";
+import { startPreview } from "../serve.mjs";
+import { workspace } from "../workspace.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
 
 const log = createDebug("cracktro:diagnose");
 
-export const HELP = `Usage: node <skill-dir>/verify/diagnose.mjs <url> <command> [args] [options]
+export const HELP = `Usage: node <skill-dir>/verify/diagnose.mjs (<url> | --serve [--root <dir>]) <command> [args] [options]
 
 Structured, deterministic rendering diagnostics at any slide, step or animation sub-step.
 Addresses: <slide> | <slide>@<step> | <slide>@<step>.<substep> | <slide>@<step>+<ms>
@@ -38,6 +41,10 @@ Commands:
 <element> is an id from snapshot output, a CSS selector, or text=<visible words>.
 
 Options:
+  --serve            start an ephemeral local preview server using .github/cracktro.md
+  --root <dir>       layout root or deck directory for --serve (default: process.cwd())
+  --brief            print a one-line summary per slide instead of full element/timeline JSON
+  --json <file>      write full JSON output to <file> (compatible with --brief)
   --filter <regex>   keep elements/findings whose id, text, kind or rule match
   --limit <n>        maximum elements in snapshot and items in a city query (default 40)
   --all              snapshot every element, not only salient ones
@@ -58,21 +65,49 @@ Uses an existing Playwright install and CHROME_PATH like shoot.mjs; no dependenc
 
 const COMMANDS = { list: [0, 0], timeline: [1, 1], snapshot: [1, 1], inspect: [2, 2], explain: [2, 2], diff: [2, 2], scan: [0, Infinity], describe: [0, Infinity], shoot: [1, 1], city: [0, Infinity] };
 
+function diagnoseUrl(rawUrl, advance) {
+  const url = new URL(rawUrl);
+  if (!["http:", "https:", "file:"].includes(url.protocol)) throw new Error("Deck URL must use http:, https: or file:.");
+  url.searchParams.set("diagnose", "");
+  if (advance) url.searchParams.set("cityTime", "");
+  return url.href.replace(/diagnose=(?=&|#|$)/, "diagnose");
+}
+
+async function startLocalPreview(root = process.cwd()) {
+  const resolved = resolve(root);
+  const layoutRoot = findLayoutRoot(resolved);
+  const host = layoutRoot && findWorkspace(layoutRoot);
+  return host
+    ? workspace(["preview", relative(host, layoutRoot) || ".", "--root", host, "--port", "0"])
+    : startPreview(layoutRoot ? { cwd: layoutRoot, port: 0 } : { cwd: resolved, dir: resolved, port: 0 });
+}
+
 export function parseCLI(args) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
     options: {
-      help: { type: "boolean" }, filter: { type: "string" }, limit: { type: "string", default: "40" }, all: { type: "boolean" },
+      help: { type: "boolean", short: "h" }, serve: { type: "boolean" }, root: { type: "string" },
+      brief: { type: "boolean" }, json: { type: "string" },
+      filter: { type: "string" }, limit: { type: "string", default: "40" }, all: { type: "boolean" },
       samples: { type: "string", default: "1" }, errors: { type: "boolean" }, strict: { type: "boolean" }, axe: { type: "string" },
       out: { type: "string" }, pretty: { type: "boolean" }, timeout: { type: "string", default: "15000" },
       wall: { type: "string" }, game: { type: "string" },
     },
   });
   if (values.help) return { help: true };
-  const [rawUrl, command, ...rest] = positionals;
-  if (!rawUrl || !command) throw new Error("A deck URL and a command are required. Use --help for usage.");
-  const url = new URL(rawUrl);
-  if (!["http:", "https:", "file:"].includes(url.protocol)) throw new Error("Deck URL must use http:, https: or file:.");
+  let rawUrl = null, command, rest;
+  if (values.serve) {
+    if (positionals[0] && /^[a-z][a-z0-9+.-]*:\/\//i.test(positionals[0])) {
+      throw new Error("Provide either a deck URL or --serve, not both.");
+    }
+    [command, ...rest] = positionals;
+    if (!command) throw new Error("A command is required with --serve. Use --help for usage.");
+  } else {
+    if (values.root !== undefined) throw new Error("--root requires --serve.");
+    [rawUrl, command, ...rest] = positionals;
+    if (!rawUrl || !command) throw new Error("A deck URL and a command are required (or pass --serve <command>). Use --help for usage.");
+  }
+  if (values.json !== undefined && !values.json.trim()) throw new Error("--json requires a file path.");
   const arity = COMMANDS[command];
   if (!arity) throw new Error(`Unknown command "${command}" (expected ${Object.keys(COMMANDS).join(", ")}).`);
   if (rest.length < arity[0] || rest.length > arity[1]) throw new Error(`${command} takes ${arity[0] === arity[1] ? arity[0] : `${arity[0]}+`} argument(s).`);
@@ -81,7 +116,6 @@ export function parseCLI(args) {
   if (values.filter) new RegExp(values.filter, "i");
   if (command === "city") cityQuery(rest, limit);
   log("command %s: %d args, limit %d, samples %d, timeout %dms, axe %s, strict %s", command, rest.length, limit, samples, timeout, !!values.axe, !!values.strict);
-  url.searchParams.set("diagnose", "");
   let advance;
   if (values.wall != null || values.game != null) {
     if (command !== "city" || !rest[1] || (values.wall != null && values.game != null))
@@ -91,11 +125,16 @@ export function parseCLI(args) {
       throw new Error("City seconds must be between 0 and 3600.");
     advance = values.wall != null ? { wall: seconds } : { game: seconds };
     log("city time advance: %s %ds", values.wall != null ? "wall" : "game", seconds);
-    url.searchParams.set("cityTime", "");
   }
+  const url = values.serve ? undefined : diagnoseUrl(rawUrl, advance);
   return {
     advance,
-    url: url.href.replace(/diagnose=(?=&|#|$)/, "diagnose"), command, args: rest, filter: values.filter, limit, all: !!values.all, samples,
+    url,
+    ...(values.serve ? { serve: true } : {}),
+    ...(values.root !== undefined ? { root: resolve(values.root) } : {}),
+    ...(values.brief ? { brief: true } : {}),
+    ...(values.json !== undefined ? { jsonFile: resolve(values.json) } : {}),
+    command, args: rest, filter: values.filter, limit, all: !!values.all, samples,
     errorsOnly: !!values.errors, strict: !!values.strict, axe: values.axe && resolve(values.axe), out: values.out && resolve(values.out), pretty: !!values.pretty, timeout,
   };
 }
@@ -120,6 +159,47 @@ export function cityQuery(args, limit) {
 /** JSON without null/undefined members: compact output for agents. */
 export function compact(value, pretty = false) {
   return JSON.stringify(value, (_, v) => (v === null || v === undefined ? undefined : v), pretty ? 2 : 0);
+}
+
+/** One-line-per-slide summary for scan/describe (and compact summaries for other commands). */
+export function formatBrief(command, output, { strict = false } = {}) {
+  if (command === "scan" || command === "describe") {
+    const slides = Array.isArray(output?.slides) ? output.slides : (output ? [output] : []);
+    const lines = [];
+    let totalErrors = 0, totalWarnings = 0;
+    for (const s of slides) {
+      const findings = s.findings ?? [];
+      const errors = s.errors ?? findings.filter(f => f.severity === "error").length;
+      const warnings = s.warnings ?? findings.filter(f => f.severity !== "error").length;
+      totalErrors += errors;
+      totalWarnings += warnings;
+      const failed = errors > 0 || (strict && warnings > 0);
+      const rules = [...new Set(findings.map(f => f.rule || f.kind || f.severity).filter(Boolean))].join(",") || "-";
+      const f0 = findings.find(f => f.severity === "error") ?? findings[0];
+      let first = "-";
+      if (f0) {
+        const at = f0.firstSeen ?? f0.address ?? (f0.step != null ? `${s.slide}@${f0.step}` : s.slide);
+        const rule = f0.rule ?? f0.kind ?? f0.severity ?? "finding";
+        const target = String(f0.element ?? f0.selector ?? f0.id ?? f0.message ?? "").replace(/\s+/g, " ").trim();
+        first = target ? `${at}:${rule}:${target}` : `${at}:${rule}`;
+      }
+      lines.push(`${s.slide} ${failed ? "FAIL" : "ok"} errors=${errors} warnings=${warnings} rules=${rules} first=${first}`);
+    }
+    lines.push(`total: ${slides.length} slide(s), ${totalErrors} error(s), ${totalWarnings} warning(s)`);
+    return lines.join("\n");
+  }
+  if (command === "list" && Array.isArray(output)) {
+    const lines = output.map(s => `${s.id} steps=${s.steps ?? 0}${s.source ? ` source=${s.source}` : ""}`);
+    lines.push(`total: ${output.length} slide(s)`);
+    return lines.join("\n");
+  }
+  if (command === "snapshot" && output) {
+    return `${output.address} elements=${output.elements?.length ?? 0} findings=${output.findings?.length ?? 0}`;
+  }
+  if (command === "diff" && output) {
+    return `${output.from}->${output.to} changes=${output.changes?.length ?? 0} newFindings=${output.newFindings?.length ?? 0} fixedFindings=${output.fixedFindings?.length ?? 0}`;
+  }
+  return compact(output, false);
 }
 
 const keep = (filter, item) => !filter || new RegExp(filter, "i").test([item.element, item.id, item.text, item.kind, item.rule, item.other, item.message].filter(Boolean).join(" "));
@@ -192,71 +272,94 @@ export async function withDiagnostics({ url, timeout = 15000, axe, theme = "ligh
 
 /** Runs one command; returns { output, exitCode }. */
 export async function run(o, { chromium, browser } = {}) {
-  return withDiagnostics({ ...o, chromium, browser }, async ({ page, call }) => {
-    const [a, b] = o.args;
-    const pngPath = () => o.out || resolve(`${a.replace(/[^\w.@+-]+/g, "-")}.png`);
-    let output, bad = 0, warn = 0;
-    switch (o.command) {
-      case "list": output = await call("list"); break;
-      case "timeline": output = await call("timeline", a, { maxSteps: 50 }); break;
-      case "snapshot": {
-        output = await call("snapshot", a, { all: o.all, limit: o.limit, filter: o.filter });
-        output.findings = slim(output.findings, { ...o, filter: undefined });
-        break;
-      }
-      case "inspect": output = await call("inspect", a, b); break;
-      case "explain": output = await call("explain", a, b); break;
-      case "diff": {
-        output = await call("diff", a, b);
-        if (o.filter) output.changes = output.changes.filter(c => keep(o.filter, c));
-        bad = output.newFindings.filter(f => f.severity === "error").length;
-        break;
-      }
-      case "scan":
-      case "describe": {
-        const ids = o.args.length ? o.args : (await call("list")).map(s => s.id);
-        log("%s over %d slides (%s)", o.command, ids.length, o.args.length ? "requested" : "all");
-        const slides = [];
-        for (const id of ids) {
-          const r = await call(o.command, id, { samples: o.samples, maxSteps: 50 });
-          r.findings = slim(r.findings, o);
-          if (o.command === "describe" && o.filter) for (const s of r.timeline) for (const sub of s.substeps) sub.changes = sub.changes.filter(c => keep(o.filter, c));
-          bad += r.errors;
-          warn += r.warnings;
-          slides.push(r);
-        }
-        output = slides.length === 1 ? slides[0] : { errors: bad, warnings: warn, slides: slides.map(s => (o.command === "scan" ? s : { ...s, ...(!s.findings.length && { timeline: undefined }) })) };
-        break;
-      }
-      case "city": {
-        const { target, query } = cityQuery(o.args, o.limit);
-        output = await call("city", target, query, o.advance);
-        if (query?.what === "screenshot") {
-          const { dataUrl, ...metadata } = output;
-          const prefix = "data:image/png;base64,";
-          if (!dataUrl?.startsWith(prefix)) throw new Error(output.hint || "City screenshot unavailable.");
-          const file = pngPath();
-          await mkdir(dirname(file), { recursive: true });
-          await writeFile(file, Buffer.from(dataUrl.slice(prefix.length), "base64"));
-          output = { ...metadata, file };
-          log("city screenshot written to %s", file);
-        }
-        bad = (output.cities ?? []).reduce((n, c) => n + (c.errors || 0), 0);
-        break;
-      }
-      case "shoot": {
-        const at = await call("seek", a);
-        const out = pngPath();
-        await mkdir(dirname(out), { recursive: true });
-        await page.screenshot({ path: out });
-        output = { ...at, file: out };
-        log("screenshot written to %s", out);
-        break;
-      }
+  let preview = null;
+  try {
+    let url = o.url;
+    if (!url) {
+      if (!o.serve) throw new Error("A deck URL or --serve is required.");
+      preview = await startLocalPreview(o.root);
+      url = diagnoseUrl(preview.url, o.advance);
+      log("ephemeral preview started at %s", preview.url);
     }
-    log("%s finished: %d errors, %d warnings, strict %s", o.command, bad, warn, !!o.strict);
-    return { output, exitCode: bad || (o.strict && warn) ? 1 : 0 };
-  });
+    const result = await withDiagnostics({ ...o, url, chromium, browser }, async ({ page, call }) => {
+      const [a, b] = o.args;
+      const pngPath = () => o.out || resolve(`${a.replace(/[^\w.@+-]+/g, "-")}.png`);
+      let output, bad = 0, warn = 0;
+      switch (o.command) {
+        case "list": output = await call("list"); break;
+        case "timeline": output = await call("timeline", a, { maxSteps: 50 }); break;
+        case "snapshot": {
+          output = await call("snapshot", a, { all: o.all, limit: o.limit, filter: o.filter });
+          output.findings = slim(output.findings, { ...o, filter: undefined });
+          break;
+        }
+        case "inspect": output = await call("inspect", a, b); break;
+        case "explain": output = await call("explain", a, b); break;
+        case "diff": {
+          output = await call("diff", a, b);
+          if (o.filter) output.changes = output.changes.filter(c => keep(o.filter, c));
+          bad = output.newFindings.filter(f => f.severity === "error").length;
+          break;
+        }
+        case "scan":
+        case "describe": {
+          const ids = o.args.length ? o.args : (await call("list")).map(s => s.id);
+          log("%s over %d slides (%s)", o.command, ids.length, o.args.length ? "requested" : "all");
+          const slides = [];
+          for (const id of ids) {
+            const r = await call(o.command, id, { samples: o.samples, maxSteps: 50 });
+            r.findings = slim(r.findings, o);
+            const errors = r.findings.filter(f => f.severity === "error").length;
+            const warnings = r.findings.filter(f => f.severity !== "error").length;
+            if (o.errorsOnly || o.filter) {
+              r.errors = errors;
+              r.warnings = warnings;
+            }
+            if (o.command === "describe" && o.filter) for (const s of r.timeline) for (const sub of s.substeps) sub.changes = sub.changes.filter(c => keep(o.filter, c));
+            bad += r.errors;
+            warn += r.warnings;
+            slides.push(r);
+          }
+          output = slides.length === 1 ? slides[0] : { errors: bad, warnings: warn, slides: slides.map(s => (o.command === "scan" ? s : { ...s, ...(!s.findings.length && { timeline: undefined }) })) };
+          break;
+        }
+        case "city": {
+          const { target, query } = cityQuery(o.args, o.limit);
+          output = await call("city", target, query, o.advance);
+          if (query?.what === "screenshot") {
+            const { dataUrl, ...metadata } = output;
+            const prefix = "data:image/png;base64,";
+            if (!dataUrl?.startsWith(prefix)) throw new Error(output.hint || "City screenshot unavailable.");
+            const file = pngPath();
+            await mkdir(dirname(file), { recursive: true });
+            await writeFile(file, Buffer.from(dataUrl.slice(prefix.length), "base64"));
+            output = { ...metadata, file };
+            log("city screenshot written to %s", file);
+          }
+          bad = (output.cities ?? []).reduce((n, c) => n + (c.errors || 0), 0);
+          break;
+        }
+        case "shoot": {
+          const at = await call("seek", a);
+          const out = pngPath();
+          await mkdir(dirname(out), { recursive: true });
+          await page.screenshot({ path: out });
+          output = { ...at, file: out };
+          log("screenshot written to %s", out);
+          break;
+        }
+      }
+      log("%s finished: %d errors, %d warnings, strict %s", o.command, bad, warn, !!o.strict);
+      return { output, exitCode: bad || (o.strict && warn) ? 1 : 0 };
+    });
+    if (o.jsonFile) {
+      await mkdir(dirname(o.jsonFile), { recursive: true });
+      await writeFile(o.jsonFile, compact(result.output, o.pretty) + "\n");
+    }
+    return result;
+  } finally {
+    if (preview) await new Promise(res => preview.server.close(res));
+  }
 }
 
 if (isMain(import.meta.url)) {
@@ -271,7 +374,7 @@ if (isMain(import.meta.url)) {
   else {
     try {
       const { output, exitCode } = await run(options);
-      console.log(compact(output, options.pretty));
+      console.log(options.brief ? formatBrief(options.command, output, options) : compact(output, options.pretty));
       process.exitCode = exitCode;
       log("exit code %d", exitCode);
     } catch (error) {

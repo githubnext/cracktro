@@ -31,7 +31,8 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
 
   --dir <directory>    Deck directory (overrides the layout)
   A single positional directory is an alias for --dir.
-  --serve <directory>  Preview root (requires a deck directory; default: deck parent)
+  --root <directory>   Layout root or working directory (default: process.cwd())
+  --serve <directory>  Preview root (requires a deck directory; default: layout serve or deck parent)
   --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
   --watch              Read-only viewer; reload the open deck when files in it change
   --forwarded-origin <https-origin>  Also accept this exact private proxy host (read-only, deck root only)
@@ -95,7 +96,7 @@ export function parseCLI(args) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
     options: {
-      dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" }, edit: { type: "boolean" },
+      dir: { type: "string" }, root: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean", short: "h" }, edit: { type: "boolean" },
       watch: { type: "boolean" },
       "live-repo": { type: "string" },
       "forwarded-origin": { type: "string" },
@@ -118,7 +119,7 @@ export function parseCLI(args) {
     url: values["room-url"], cert: values["room-cert"], key: values["room-key"],
     max: values["room-max"] === undefined ? 500 : Number(values["room-max"]),
   }) : undefined;
-  const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port), ...(values.edit ? { edit: true } : {}), ...(values["live-repo"] !== undefined ? { liveRepo: values["live-repo"] } : {}) };
+  const options = { dir, ...(values.root !== undefined ? { root: values.root } : {}), serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port), ...(values.edit ? { edit: true } : {}), ...(values["live-repo"] !== undefined ? { liveRepo: values["live-repo"] } : {}) };
   if (values.watch) options.watch = true;
   if (values["forwarded-origin"] !== undefined) options.forwardedOrigin = values["forwarded-origin"];
   return room ? { ...options, room } : options;
@@ -129,7 +130,7 @@ export function parseCLI(args) {
 // also starts the participant listener and serves the presenter
 // room API under /.cracktro/room/api/ on this loopback server; the result then includes `room` and `presenter`.
 // With `edit`, the deck page loads the slide-map organizer. Only Save writes deck sources.
-export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, edit = false, watch: watchDeck = false, liveRepo, liveQueries = {}, forwardedOrigin, ...removed } = {}) {
+export async function startPreview({ cwd = process.cwd(), root: rootDir, dir, serve: serveDir, port = 4329, room: roomOptions, edit = false, watch: watchDeck = false, liveRepo, liveQueries = {}, forwardedOrigin, ...removed } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
   if (removed.city || removed.standaloneCity) throw new Error("City modes moved to githubnext/repotown; see repotown.md");
   if (liveRepo !== undefined && Object.hasOwn(liveQueries, "repo-stars")) throw new Error("Specify repo-stars via liveRepo or liveQueries, not both");
@@ -139,22 +140,37 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   const liveAuthorization = liveToken ? Buffer.from(`Bearer ${liveToken}`) : null;
   let live = null;
   if (serveDir !== undefined && dir === undefined) throw new Error("--serve requires --dir");
+  const base = rootDir === undefined ? cwd : resolve(cwd, rootDir);
   let deck, serve, slidesFile, snapshot;
   if (dir !== undefined) {
-    deck = resolve(cwd, dir);
+    const target = resolve(base, dir);
+    deck = target;
     slidesFile = join(deck, "slides.md");
-    serve = serveDir === undefined ? dirname(deck) : resolve(cwd, serveDir);
-    // In-place demo decks share the checkout's engine and have no generated index.
-    if (findLayoutRoot(deck) === deck) {
-      const layout = layoutSource(deck);
-      if (layout.deck && resolve(deck, layout.deck) === deck) snapshot = ontologyFile(deck, layout.ontology);
+    serve = serveDir === undefined ? dirname(deck) : resolve(base, serveDir);
+    // In-place and nested layout roots declare their own serve root, deck, and slides.
+    if (findLayoutRoot(target) === target) {
+      if (serveDir === undefined && findWorkspace(target) && !existsSync(join(target, LAYOUT))) {
+        throw new Error("Use workspace.mjs preview [member] to serve the assembled workspace, not its source tree");
+      }
+      const layout = layoutSource(target);
+      if (!existsSync(join(target, "index.html")) && layout.deck) {
+        deck = resolve(target, layout.deck);
+        slidesFile = layout.slides ? resolve(target, layout.slides) : join(deck, "slides.md");
+      } else if (layout.slides && (!layout.deck || resolve(target, layout.deck) === target)) {
+        slidesFile = resolve(target, layout.slides);
+      }
+      if (serveDir === undefined) {
+        const layoutServe = layout.serve ? resolve(target, layout.serve) : dirname(deck);
+        if (inside(layoutServe, deck)) serve = layoutServe;
+      }
+      if (layout.deck && resolve(target, layout.deck) === deck) snapshot = ontologyFile(target, layout.ontology);
     }
     log("explicit --dir: deck %s serve %s", deck, serve);
   } else {
-    const root = findLayoutRoot(cwd);
+    const root = findLayoutRoot(base);
     if (!root) {
-      log("no %s above %s", LAYOUT, cwd);
-      throw new Error(`no ${LAYOUT} above ${cwd}; follow setup.md or pass --dir DIR`);
+      log("no %s above %s", LAYOUT, base);
+      throw new Error(`no ${LAYOUT} above ${base}; follow setup.md or pass --dir DIR`);
     }
     const layout = layoutSource(root);
     if (findWorkspace(root) && !existsSync(join(root, LAYOUT))) {

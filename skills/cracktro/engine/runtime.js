@@ -7739,7 +7739,17 @@
     const repo = !segment || pathname === "/index.html" ? hostname : segment;
     return /^[a-z0-9_.-]+$/i.test(repo) ? `https://github.com/${owner}/${repo}` : null;
   }
+  function warnMisplacedAudioConfig(config) {
+    const misplaced = ["soundtrack", "sounds", "music"].filter(
+      k => Object.hasOwn(config, k) && /** @type {Record<string, unknown>} */ (config)[k] !== undefined,
+    );
+    if (misplaced.length)
+      console.warn(
+        `CracktroDeck.create: top-level ${misplaced.map(k => JSON.stringify(k)).join(", ")} ${misplaced.length === 1 ? "is" : "are"} ignored; pass sound: CracktroDeck.synth({ soundtrack, sounds })`,
+      );
+  }
   function create(config = {}) {
+    warnMisplacedAudioConfig(config);
     if (config.sound === undefined && !EMBED && !PRESENTER) config = { ...config, sound: synth() };
     const h = chromeElement;
     const localizationMeta = document.querySelector('meta[name="cracktro-localization"]')?.getAttribute("content");
