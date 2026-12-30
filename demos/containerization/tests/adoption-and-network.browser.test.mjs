@@ -57,13 +57,30 @@ test("adoption panels fit at 16:9 and their contents remain keyboard accessible 
 
   const evidence = panels.nth(0);
   const mechanism = panels.nth(1);
+  const scrollWithKey = async (panel, key, edge) => {
+    await panel.evaluate(el => {
+      el.dataset.testScrollComplete = "false";
+      el.addEventListener("scrollend", () => { el.dataset.testScrollComplete = "true"; }, { once: true });
+    });
+    const element = await panel.elementHandle();
+    try {
+      await page.keyboard.press(key);
+      await page.waitForFunction(({ el, edge }) => {
+        const max = el.scrollHeight - el.clientHeight;
+        return el.dataset.testScrollComplete === "true" && max > 0 &&
+          Math.abs(el.scrollTop - (edge === "end" ? max : 0)) <= 1;
+      }, { el: element, edge }, { timeout: 5000 });
+    } finally {
+      await element.dispose();
+    }
+  };
   for (const panel of [evidence, mechanism]) {
     await panel.focus();
-    await page.keyboard.press("End");
-    assert.ok(await panel.evaluate(el => el.scrollTop > 0), "End scrolls the focused panel");
+    assert.ok(await panel.evaluate(el => document.activeElement === el), "panel can receive keyboard focus");
+    await scrollWithKey(panel, "End", "end");
     assert.equal(new URL(page.url()).hash, "#adoption-and-network");
-    await page.keyboard.press("Home");
-    assert.equal(await panel.evaluate(el => el.scrollTop), 0);
+    await scrollWithKey(panel, "Home", "home");
+    assert.equal(new URL(page.url()).hash, "#adoption-and-network");
   }
   await slide.locator('input[value="fewer"]').check();
   await slide.getByRole("button", { name: "Run comparison" }).click();
@@ -71,11 +88,20 @@ test("adoption panels fit at 16:9 and their contents remain keyboard accessible 
   assert.equal(await slide.locator(".adoption-routes tbody tr").count(), 8);
   await assertLayout();
   await mechanism.focus();
-  await page.keyboard.press("End");
+  if (await mechanism.evaluate(el => el.scrollTop > 1)) {
+    await scrollWithKey(mechanism, "Home", "home");
+  }
+  await scrollWithKey(mechanism, "End", "end");
   const endVisible = await mechanism.evaluate(el => {
     const panel = el.getBoundingClientRect();
     const link = el.querySelector('a[href="./refresh/evidence.md"]').getBoundingClientRect();
     return link.top >= panel.top && link.bottom <= panel.bottom;
   });
   assert.ok(endVisible, "model and evidence links remain reachable after results are rendered");
+  const ledger = mechanism.locator('a[href="./refresh/evidence.md"]');
+  for (let i = 0; i < 15 && !(await ledger.evaluate(el => document.activeElement === el)); i++) {
+    await page.keyboard.press("Tab");
+  }
+  assert.ok(await ledger.evaluate(el => document.activeElement === el), "evidence link is reachable by keyboard");
+  assert.equal(new URL(page.url()).hash, "#adoption-and-network");
 });
