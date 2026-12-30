@@ -45,6 +45,13 @@
       "areas": ["refresh/brand.mjs fetch+chrome argv", "refresh/uas-recordings.mjs", "refresh/outcomes tmp cache", "perf/perf.mjs serve", "graph/bench.mjs server", "thumbnails.mjs", "serve.mjs host/path checks", "engine/repotown fictional.js + view links", "slide-worker name regex", "visualizations/benchmark.mjs import", "all dynamic import()/Worker greps", "href/src assignment greps"],
       "findings": [{"status": "dismissed", "where": "refresh/uas-recordings.mjs:~120 --runs ids not validated as digits, used in out filename and join(dir, run-<id>) (operator CLI only, low)"}],
       "outcome": "noop; no PR (open security PRs: none; merged 221, 279, 779)"
+    },
+    {
+      "date": "2026-12-30",
+      "run": 2,
+      "areas": ["story/mcp-rank.mjs bridge (Host/Origin, token, id allowlist, wx writes)", "sim/handshake.js", "repotown/participant.mjs", "verify/shoot.mjs argv", "diagram/cli.mjs (operator CLI)", "runtime.js b64d view hash", "repotown photo avatar host allowlist", "engine innerHTML/fetch/Worker/import sink greps"],
+      "findings": [{"status": "dismissed", "where": "runtime.js:12445 original.href=record.URL; http(s)-validated at 12117/12267 and build/bibliography.js publicURL"}],
+      "outcome": "noop"
     }
   ],
   "notes": "Run14: bash allowlist blocks cd/&&/;/heredoc/git stash/cp/fetch (cannot merge origin/main); use edit/write tools for file changes; git checkout FILE reverts edits. Do not grep engine/msagl.js (minified). Use grep -rnF / [(] not \\(. Remaining ideas: runtime.js markdown/inline renderers, paper/discover.mjs ReDoS (low, unfixed). Chrome tests unavailable; test.sh fast has 2 env failures (build/lint.test.mjs cli lint, --allow-net). Only merged [security] PRs: 221, 279."
