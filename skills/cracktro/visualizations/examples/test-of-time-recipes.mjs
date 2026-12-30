@@ -275,22 +275,23 @@ export function compileKshapeRecipe(C, model) {
         head.append("text").attr("x", 24).attr("y", 30).attr("font-size", 15).attr("font-weight", 700).attr("fill", NAVY)
           .text("4. Pairwise Shape-Based Distance (SBD in [0, 2]; darker blue = closer shape)");
         const ids = m.normalized.map(s => s.id);
-        const band = d3.scaleBand().domain(ids).range([190, 620]).padding(0.06);
+        const xBand = d3.scaleBand().domain(ids).range([160, 570]).padding(0.06);
+        const yBand = d3.scaleBand().domain(ids).range([82, 492]).padding(0.06);
         const color = d3.scaleSequential([1.3, 0], d3.interpolateBlues).clamp(true);
         ids.forEach((ri, i) => {
-          body.append("text").attr("x", 178).attr("y", band(ri) + band.bandwidth() / 2)
+          body.append("text").attr("x", 148).attr("y", yBand(ri) + yBand.bandwidth() / 2)
             .attr("text-anchor", "end").attr("font-size", 12).attr("font-weight", 700).attr("fill", NAVY).text(ri);
-          body.append("text").attr("x", band(ri) + band.bandwidth() / 2).attr("y", 174)
+          body.append("text").attr("x", xBand(ri) + xBand.bandwidth() / 2).attr("y", 66)
             .attr("text-anchor", "middle").attr("font-size", 12).attr("font-weight", 700).attr("fill", NAVY).text(ri);
           ids.forEach((cj, j) => {
             const dVal = m.matrix[i][j];
-            body.append("rect").attr("x", band(cj)).attr("y", band(ri)).attr("width", band.bandwidth()).attr("height", band.bandwidth())
+            body.append("rect").attr("x", xBand(cj)).attr("y", yBand(ri)).attr("width", xBand.bandwidth()).attr("height", yBand.bandwidth())
               .attr("fill", color(dVal)).attr("stroke", "#ffffff");
           });
         });
-        body.append("text").attr("x", 648).attr("y", 230).attr("font-size", 13).attr("font-weight", 700).attr("fill", BLUE).text("Pulse block (SBD < 0.08)");
-        body.append("text").attr("x", 648).attr("y", 340).attr("font-size", 13).attr("font-weight", 700).attr("fill", TEAL).text("Recovery block");
-        body.append("text").attr("x", 648).attr("y", 435).attr("font-size", 13).attr("fill", MUTED).text("c1 constant: SBD = 1.0");
+        body.append("text").attr("x", 602).attr("y", 156).attr("font-size", 13).attr("font-weight", 700).attr("fill", BLUE).text("Pulse block (SBD < 0.08)");
+        body.append("text").attr("x", 602).attr("y", 326).attr("font-size", 13).attr("font-weight", 700).attr("fill", TEAL).text("Recovery block");
+        body.append("text").attr("x", 602).attr("y", 442).attr("font-size", 13).attr("fill", MUTED).text("c1 constant: SBD = 1.0");
         return;
       }
 
