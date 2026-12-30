@@ -1,4 +1,4 @@
-### Resilience lives in the network, not the box {#resilience-and-finale}
+### Resilience lives in the network, not the box. {#resilience-and-finale}
 
 #### Summary
 

@@ -147,6 +147,10 @@ test("native transition scenes validate and preserve one unit through the networ
       return element;
     };
     const built = slide.build({ h });
+    const guide = await readFile(new URL("slides/resilience-and-finale.md", root), "utf8");
+    const heading = guide.match(/^### (.+) \{#resilience-and-finale\}$/m);
+    assert.ok(heading, "slide metadata contains the finale heading");
+    assert.equal(elements.find(element => element.tag === "h1")?.textContent, heading[1]);
     const scenes = built.graph.viz.scenes;
     assert.equal(scenes.length, 5);
     scenes.forEach(scene => CracktroViz.validate(scene));
