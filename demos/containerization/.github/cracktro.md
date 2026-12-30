@@ -5,7 +5,7 @@ description: Explore how a standardized freight container reorganized port work,
 tags: containerization, shipping, trade, ports, labor, history, simulation, economics
 slides: slides.md
 serve: ../..
-publish: assets, diagrams, references, refresh, sim, world
+publish: diagrams, references, refresh, sim, world
 url: https://githubnext.github.io/cracktro/demos/containerization/
 social-title: The Box That Changed the World
 social-description: Predict, intervene and investigate how one standard changed a global system.
@@ -50,3 +50,4 @@ Bands / storyboard:
 - Inferred: Novice public/education audience; concise 12–15 minute experience; unpublished changes are proposed on the existing Pages workspace URL. Use no claim that the terminal model reconstructs a historical port.
 - Acceptance: At least 60% of substantive slides have meaningful prediction, intervention, simulation or data exploration; keyboard and reduced-motion paths; every substantive claim opens its evidence; tests enforce seed reproducibility and cargo/network conservation; disclose data unavailable for direct acquisition and omit unsupported estimates.
 - Production: Reuse the existing workspace runtime and engines; keep terminal and network models in reviewed standalone worker files; write offline tests and source ledgers; author one bounded slide per child in sequence; verify the integrated deck, accessibility, Story Rank and preview before opening a PR.
+- Publishing: The shared runtime supplies voxel shader assets; publish only the demo's own diagrams, references, refresh records, simulations and world modules.
