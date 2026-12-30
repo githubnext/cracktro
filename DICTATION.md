@@ -10,8 +10,6 @@ model: router
 Cracktro is an agent skill that creates interactive, dependency-free browser talk decks ("data stories") about a code repository. Decks are made of horizontal bands of slides with SVG diagrams, transitions, WebAudio sound, skins, a voice track and speaker notes, and are published to GitHub Pages. It also mines GitHub issues, pull requests and GitHub Agentic Workflows (gh-aw) runs for metrics.
 
 ## Project Glossary
-$REPO
-$SKILL_DIR
 .cracktro-work/
 .github/cracktro.md
 .lock.yml
@@ -25,9 +23,11 @@ a11y
 a11y.md
 actionlint
 ado-pipelines.md
+ADX
 agentic workflows
 AGENTS.md
 aria-label
+aw.activity
 aw.agent
 aw.box
 aw.crew
@@ -35,13 +35,17 @@ aw.cues
 aw.history
 aw.lanes
 aw.process
+aw.who
+Azure DevOps
 band
 BANDS
 brand-grid
 brand-grid.md
 brand.json
 brand.md
+breaking-changes.md
 build/slides.js
+CAO
 captions.js
 child-sessions.md
 CHROME_PATH
@@ -49,28 +53,45 @@ CI/CD
 CLI
 CodeGraph
 codegraph
+codeToTrace
 concept-style.md
 content-rules.md
 CONTRIBUTING.md
 Copilot
-copilot-swe-agent
 Cracktro
 cracktro
 cracktro-setup
+cracktro-shared
+Cracktro.md
+cracktro.workspace.json
+Cracktro3D
+cracktro3d
+cracktro3d.md
+cracktro:implement
+CracktroCAD
+cracktrocad
+cracktrocad.md
 CracktroDeck
 CracktroDeck.ansi
 CracktroDeck.evidence
 CracktroDeck.reducedMotion
+CracktroDiagram
+CracktroDynamics
 CracktroGraph
+CracktroMeasurements
+CracktroPlot
+CracktroQuiz
 CracktroRank
 CracktroRoom
 CracktroSim
+CracktroSketch
 CracktroTreemap
 CracktroUASExplorer
+CracktroViz
 create-pull-request
 create_session
 CSS
-DailyOps
+cycleMs
 data-refresh.md
 data-step
 data-stories.md
@@ -98,39 +119,43 @@ gh aw compile
 gh aw logs
 gh skill install
 gh-aw
-gh-aw-bot
 gh-proxy
 GitHub
 GitHub Actions
 GitHub Pages
 github-actions.md
+GLSL
 graph.js
 graph.md
 graph/layout.mjs
+graphFor
 GraphQL
 illustrative
+imageGeneration
 index.html
 inventory.json
-IssueOps
 JavaScript
 kicker
 kinetic
 kinetic.js
 kinetic.md
-LabelOps
+Kokoro
+Kusto
 layerSep
 layoutGeomGraph
+Lean
+lean.md
 LinkedIn
 LSP
 lsp.md
 mascots
 MCP
 mechanics.md
-medianHoursToMerge
-mergedAt
 Mona
 Mona Sans
 Monaspace
+Monte Carlo
+monteCarlo
 MSAGL
 msagl.js
 msagljs
@@ -138,12 +163,14 @@ node --check
 node --test
 nodeSep
 noop
+Octicons
+onFrame
 onNext
 onPrev
-OpenTelemetry
 OTEL
 pdf.js
 perf.md
+playtest
 playwright
 playwright-cli
 playwright-core
@@ -156,7 +183,6 @@ reading.js
 README.md
 rectilinear
 refresh/
-breaking-changes.md
 repo-analysis.md
 repo-memory
 report_incomplete
@@ -170,6 +196,7 @@ runtime.d.ts
 runtime.js
 safe-outputs
 scaffold.mjs
+scene3D
 serve.mjs
 setup.md
 sfx
@@ -178,6 +205,7 @@ simulator.md
 SKILL.md
 SKILL_DIR
 SKINS
+Sleeve
 slide-patterns.md
 slides.md
 SOLO
@@ -187,7 +215,11 @@ SplineBundling
 SplineRouter
 split-deck.mjs
 staleness.md
+starter-voice
+stepMs
+StepRise
 still()
+stillMs
 story-craft.md
 story-delight.md
 story-evidence.md
@@ -203,6 +235,7 @@ SYNTHETIC
 synthetic
 THEME
 theme.md
+thumbnailGeneration
 tick(t)
 timeout-minutes
 treemap.js
@@ -220,9 +253,9 @@ WebAudio
 WebGL
 WebGPU
 WebMCP
-wizard.js
 workflow-prompts.md
 workflow_dispatch
+workspaces.md
 YAML
 zizmor
 
@@ -261,6 +294,15 @@ zizmor
 - "action lint", "Z I Z more" -> actionlint, zizmor
 - "web G P U" -> WebGPU
 - "playwright C L I" -> playwright-cli
+- "crack tro three D", "cracktro 3 D" -> Cracktro3D / cracktro3d
+- "crack tro cad", "crack tro CAD" -> CracktroCAD / cracktrocad
+- "crack tro viz", "crack tro sim" -> CracktroViz, CracktroSim
+- "Monte Carlo" (as an API name) -> monteCarlo
+- "on frame", "still M S", "step M S" -> onFrame, stillMs, stepMs
+- "step rise" -> StepRise
+- "A D X", "C A O" -> ADX, CAO
+- "cracktro dot workspace dot json" -> cracktro.workspace.json
+- "starter voice" -> starter-voice
 
 Formatting rules:
 - Spoken "dot" between file name parts becomes "."; "slash" in paths becomes "/".
