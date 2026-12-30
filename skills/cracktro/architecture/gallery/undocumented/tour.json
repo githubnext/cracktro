@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "model": "architecture",
+  "views": [
+    {"view":"component","steps":[
+      {"trace":"upload","label":"Save tries to upload the photo."},
+      {"reveal":"drafts","trace":"fallback","label":"The catch block calls keepDraft. What survives a restart?"}
+    ]},
+    {"view":"code","stops":[
+      {"path":"draftWrite","beam":true,"caption":"The draft goes into a JavaScript Map, not a file."},
+      {"node":"memory","caption":"This Map lives only as long as the process. No recovery path is shown."}
+    ]}
+  ]
+}

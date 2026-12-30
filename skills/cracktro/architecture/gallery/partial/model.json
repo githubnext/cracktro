@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "architecture",
+  "entities": [
+    {"id":"bakery","kind":"system","label":"Bakery tickets","sources":[{"file":"orders.mmd","line":2},{"file":"kitchen.js","line":2}]},
+    {"id":"till","kind":"container","parent":"bakery","label":"Till","role":"frontend","sources":[{"file":"orders.mmd","line":3},{"file":"till.js","line":1}]},
+    {"id":"queue","kind":"container","parent":"bakery","label":"Queue","role":"queue","sources":[{"file":"orders.mmd","line":4}]},
+    {"id":"worker","kind":"container","parent":"bakery","label":"Worker","icon":"infra.server","sources":[{"file":"kitchen.js","line":1}]},
+    {"id":"printer","kind":"system","label":"Printer","role":"external","sources":[{"file":"kitchen.js","line":2}]}
+  ],
+  "relationships": [
+    {"id":"publish","from":"till","to":"queue","label":"Queues order","kind":"async","status":"declared","confidence":1,"sources":[{"file":"orders.mmd","line":6},{"file":"till.js","line":2}]},
+    {"id":"deliver","from":"queue","to":"worker","label":"Sends","kind":"async","status":"inferred","confidence":0.7,"sources":[{"file":"till.js","line":2},{"file":"kitchen.js","line":2}]},
+    {"id":"print","from":"worker","to":"printer","label":"Print","kind":"request","status":"inferred","confidence":0.9,"sources":[{"file":"kitchen.js","line":2}]}
+  ],
+  "views": [
+    {"id":"container","kind":"container","title":"Does Accepted mean the kitchen has a ticket?","scope":"bakery","entities":["till","queue","worker","printer"],"relationships":["publish","deliver","print"],"options":{"layerSep":230}},
+    {"id":"handoff","kind":"dynamic","title":"The till waits for publication, not the printer","entities":["till","queue","worker","printer"],"relationships":["publish","deliver","print"]}
+  ],
+  "paths": {"kitchen":["queue","worker","printer"]}
+}

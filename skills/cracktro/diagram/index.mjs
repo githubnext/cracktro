@@ -3,6 +3,9 @@ import { graphPage, inspectGeometry, pairLayouts, tourCamera } from "./geometry.
 import { sequencePages } from "./sequence.mjs";
 import { timePage } from "./time.mjs";
 import { Graph, msagl } from "../graph/layout.mjs";
+import { normalizeModel } from "../architecture/model.mjs";
+import { projectView } from "../architecture/projection.mjs";
+import { architectureVisits } from "../architecture/tour.mjs";
 
 // Resolve a tour once, against the actual routes, then play ordinary absolute poses.
 function tourSteps(s, pages, diagnostics) {
@@ -121,23 +124,67 @@ function storyboard(s, pages, diagnostics) {
 }
 
 export function inspect(input) {
+  return inspectNative(input);
+}
+
+function inspectNative(input, cachedPages) {
   const { spec: s, diagnostics } = normalize(input);
   if (diagnostics.length) return { diagnostics };
   try {
-    const pages = s.nodes ? [graphPage(s, diagnostics)] : s.messages ? sequencePages(s) : [timePage(s)];
-    if (s.alternate) {
+    const pages = cachedPages ?? (s.nodes ? [graphPage(s, diagnostics)] : s.messages ? sequencePages(s) : [timePage(s)]);
+    if (!cachedPages && s.alternate) {
       const alternate = graphPage({ ...s, options: { ...s.options, ...s.alternate } }, diagnostics);
       inspectGeometry(alternate, diagnostics);
       pairLayouts(pages[0], alternate);
     }
     const story = storyboard(s, pages, diagnostics);
     if (diagnostics.some(d => d.severity === "error")) return { diagnostics };
-    for (const page of pages) inspectGeometry(page, diagnostics);
+    if (!cachedPages) for (const page of pages) inspectGeometry(page, diagnostics);
     const scene = { format: "cracktro-technical", version: 1, family: s.family, title: s.title, description: s.description,
       evidence: s.evidence, bind: s.bind, pages, ...story };
     return { diagnostics, scene };
   } catch (error) {
     diagnostics.push(diagnostic("layout", "$", error.message, "Check bounds, intervals, layout options and group membership"));
+    return { diagnostics };
+  }
+}
+
+export function inspectArchitecture(input, options) {
+  let model;
+  try {
+    model = normalizeModel(input);
+  } catch (error) {
+    return { diagnostics: [diagnostic("model", "model", error.message, "Check the architecture model and its references")] };
+  }
+  return inspectNormalizedArchitecture(model, options);
+}
+
+export function inspectNormalizedArchitecture(model, options = {}) {
+  const tour = options?.tour;
+  const diagnostics = [], scenes = [], layouts = new Map();
+  let path = "$", count = 0;
+  try {
+    const visits = architectureVisits(model, options);
+    for (const visit of visits) {
+      path = `${visit.path}.view`;
+      const { spec, pages } = layouts.get(visit.view) ?? { spec: projectView(model, visit.view) };
+      const result = inspectNative({ ...spec, ...visit.story }, pages);
+      for (const d of result.diagnostics) diagnostics.push(tour
+        ? { ...d, path: `${visit.path}.${d.path.replace(/^tour(?=\[|$)/, "stops")}` } : d);
+      if (!result.scene) return { diagnostics };
+      layouts.set(visit.view, { spec, pages: result.scene.pages });
+      scenes.push(result.scene);
+      count += result.scene.poses.length;
+      // Sequence views can supply implicit message steps.
+      if (count > 4097) {
+        diagnostics.push(diagnostic("tour", visit.path, "More than 4096 steps including view changes", "Split the tour"));
+        return { diagnostics };
+      }
+    }
+    return { diagnostics, scene: tour ? scenes : scenes[0] };
+  } catch (error) {
+    diagnostics.push(diagnostic(tour !== undefined ? "tour" : "view", error.path ?? path,
+      error.message, error.repair ?? "Check the model and select a declared view"));
     return { diagnostics };
   }
 }

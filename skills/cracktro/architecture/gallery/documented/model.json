@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "architecture",
+  "entities": [
+    {"id":"walker","kind":"person","label":"Walker","icon":"person","sources":[{"file":"pier.puml","line":2}]},
+    {"id":"board","kind":"system","label":"Pier board","sources":[{"file":"pier.puml","line":3}]},
+    {"id":"gauge","kind":"system","label":"Tide gauge","role":"external","sources":[{"file":"pier.puml","line":4}]},
+    {"id":"display","kind":"container","parent":"board","label":"Display","role":"frontend","sources":[{"file":"display.js","line":1}]},
+    {"id":"api","kind":"container","parent":"board","label":"Access API","icon":"infra.server","sources":[{"file":"access.js","line":2}]}
+  ],
+  "relationships": [
+    {"id":"check","from":"walker","to":"board","label":"Checks access","kind":"request","status":"declared","confidence":1,"sources":[{"file":"pier.puml","line":5}]},
+    {"id":"read","from":"board","to":"gauge","label":"Reads depth","kind":"request","status":"declared","confidence":1,"sources":[{"file":"pier.puml","line":6}]},
+    {"id":"access","from":"display","to":"api","label":"GET /access","kind":"request","status":"inferred","confidence":0.9,"sources":[{"file":"display.js","line":2},{"file":"access.js","line":2}]},
+    {"id":"depth","from":"api","to":"gauge","label":"Depth in cm","kind":"request","status":"inferred","confidence":0.9,"sources":[{"file":"access.js","line":3},{"file":"pier.puml","line":6}]}
+  ],
+  "views": [
+    {"id":"context","kind":"context","title":"Who decides whether the pier is open?","entities":["walker","board","gauge"],"relationships":["check","read"]},
+    {"id":"container","kind":"container","title":"The API draws the line at 120 cm","entities":["display","api","gauge"],"relationships":["access","depth"],"scope":"board"}
+  ],
+  "paths": {"checkAccess":["walker","board","gauge"],"getDepth":["display","api","gauge"]}
+}

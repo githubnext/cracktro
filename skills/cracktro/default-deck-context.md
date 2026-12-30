@@ -45,15 +45,17 @@ gh api "repos/$REPO/labels?per_page=100" --jq '.[].name'
 
 ## C4 summary
 
-`README.md` → user promise. Find `ARCHITECTURE.md` (root, `docs/`, subproject).
-Verify and fill gaps from code. Product first; separate repo-only automation.
+Start with [architecture discovery](architecture.md): `node <skill-dir>/architecture/cli.mjs scan <repo>`.
+Compare declared models and `README.md` promises to source. If partial or absent,
+reconstruct one journey from entry point to outcome. Product first; separate repo-only automation.
 
 - **Context:** system boundary, users, external systems.
 - **Containers:** apps, stores, responsibilities. Artifacts are data.
 - **Components:** trace one journey delivering that promise (`A → B: action or data`).
 - **Code:** decisive symbol if useful.
 
-Brief reply only. Cite docs and source paths. Flag gaps and guesses. End with one question users care about.
+Brief reply only. Cite file:line per hop, flag inferred links, conflicts and gaps,
+and give one tradeoff. End with one question readers care about.
 
 ## Brand sniff
 
