@@ -1,11 +1,12 @@
 ---
-keywords: CracktroDecision, Pareto frontier, dominance, trade-offs, decision boundaries, response surface, feasible regions, optimization trajectories, sensitivity, tornado diagrams
+keywords: CracktroDecision, Pareto frontier, trade-offs, response surface, sensitivity, RRT*, spatial search, belief simplex, POMDP, SARSOP bounds
 ---
 
 # Compare alternatives with CracktroDecision
 
 Use `await CracktroViz.compute("decision", config)` to see which options survive a trade-off,
-where a response meets a target, or which input changes the outcome most.
+where a response meets a target, which input changes the outcome most,
+how a sampling tree explores space, or how a belief and its value bounds evolve.
 It plots supplied data, not a solver or a recommendation. The examples are synthetic.
 
 Force `--with viz-decision` when the [scaffolder](../setup-build.md) cannot
@@ -129,6 +130,126 @@ const success = await CracktroViz.compute("decision", {
   y: result.scores.transfer }` with `goals: ["max", "max"]`. Use comparable
   protocols only; report missing scores instead of treating them as zero.
 
+## Incremental spatial search (RRT, RRG, RRT*)
+
+```js
+const search = await CracktroViz.compute("decision", {
+  search: {
+    algorithm: "rrt*", bounds: [[0, 10], [0, 10]], start: [1, 5],
+    goal: { center: [9, 5], radius: 0.6 }, iterations: 400, stepSize: 1, seed: 1,
+    obstacles: [{ id: "wall", kind: "rect", min: [4.5, 3.4], max: [5.5, 6.6] }],
+  },
+  showDensity: true,
+});
+```
+
+`search` is exclusive with every other input and returns `view: "search"`.
+`await CracktroViz.transform("decision", "spatialSearch", [config])` returns
+the data without a scene. The run is deterministic
+(Mulberry32 `seed`, default 1), so the same seed with fewer `iterations`
+is an earlier state: vary `iterations` to tell the story. 2D and 3D start
+vectors are supported; 3D scenes project on x and y and `geometry3D` carries
+flat xyz arrays for depth views (2D searches lift z to cost / maximum cost).
+
+- **Geometry is separate from layout.** Node `position` is in domain
+  coordinates; scene marks are scaled copies. Obstacles are closed boxes
+  (`rect` alias in 2D) and balls (`circle`, `sphere`). Segment tests are
+  exact (slab test for boxes, closest point on the segment for balls), so
+  thin or zero-thickness walls and tangent contacts are collisions.
+- **Stable identities.** Nodes are `n0` (root), `n1`, ... in insertion
+  order. Tree edges are `edge:<child>` with `topology` set to the parent
+  mark's node ID; RRG edges are undirected `edge:<a>:<b>`.
+- **Steer** moves at most `stepSize` toward a sample (goal-biased with
+  probability `goalBias`). **RRT** attaches to the nearest vertex when the
+  edge is free. **RRG** adds every free edge to `Near(x)` (or the nearest
+  vertex when empty) and relaxes shortest-path costs from the root.
+  **RRT\*** chooses the free parent in `Near ∪ {nearest}` minimizing
+  `cost(parent) + dist` (ties by node index), then rewires `y` in `Near`
+  when `cost(new) + dist + 1e-12 < cost(y)`, the edge is free and `y` is not an
+  ancestor of the new vertex. Descendant costs are updated, so every
+  `cost` equals its parent's cost plus the edge length at every step.
+- **Near radius** is `r_n = min{(gamma / zeta_d * ln n / n)^(1/d), stepSize}`
+  with `zeta_2 = pi`, `zeta_3 = 4 pi / 3` and `n` the vertex count before
+  insertion. `gamma` defaults to `2^d (1 + 1/d) * volume(bounds)`, a valid
+  (conservative, since obstacles only shrink the free volume) value for the
+  Karaman and Frazzoli condition.
+- **Rewiring is a relationship change.** `rewires` lists
+  `{ step, nodeId, fromParent, toParent, oldCost, newCost }`; scenes draw
+  those edges apart from ordinary tree edges.
+- **Goal extraction.** `bestPath` is the path from `n0` to the
+  lowest-`cost` node inside the goal circle (ties by node index); `bestCost`
+  and `bestPath` are `null` and `[]` until one exists. `costHistory` records
+  the best cost per iteration.
+- **Trace and milestones.** `trace[0]` is `initial`; then one record per
+  iteration with kind `failure`, `discovery`, `feasible` (first goal
+  path), `rewire` or `improvement`, plus a final `convergence`.
+  `milestones.states` carries node and edge snapshots, the latest
+  `candidate`, `rewired` IDs, `bestPath`, `bestCost` and `explanation`.
+- `rejected` records blocked connect, parent and rewire edges (capped at
+  4096 with the full count in `stats`). `density` counts vertices on a
+  `densityGrid` square grid (row zero has the smallest y).
+- Limits: 1-2500 iterations, at most 256 obstacles, `densityGrid` 4-64,
+  `maxMilestones` 2-64. Sampling is not an optimality or runtime claim:
+  an RRT* run converges only asymptotically.
+
+## Belief simplex and POMDP decisions
+
+Keep these concepts distinct in names and visuals: the **hidden world
+state** (never observed), **observed evidence** (action and observation),
+the **belief distribution** over states, the **value estimate** (lower and
+upper bounds), the **policy** (the action of the best lower-bound alpha
+plane) and the **solver search state** (reachable versus explored beliefs).
+
+```js
+const t = (method, ...args) => CracktroViz.transform("decision", method, args);
+const p = await t("simplexProject", [0.2, 0.3, 0.5]); // { belief, point, entropy }
+const q = await t("simplexInvert", p.point);          // { belief, inside, entropy }
+const u = await t("beliefUpdate", model, [0.5, 0.5], "listen", "hear-left", "left");
+const b = await t("beliefBounds", { alphas, corners, upperPoints, belief, model, resolution: 16 });
+const log = await t("beliefSearch", { recorded: rows });   // recorded solver output
+const demo = await t("beliefSearch", { model, initialBelief: [0.5, 0.5] });
+const scene = await CracktroViz.compute("decision", { simplex: { states, belief, hiddenState: "b", bounds, search } });
+```
+
+- `simplexProject` validates a three-state belief (entries at least -1e-9,
+  sum within 1e-6 of one; throws otherwise), normalizes it, projects it to
+  a triangle (default vertices fit the 640 by 400 view) and reports Shannon
+  entropy in bits (at most `log2(3)`). `simplexInvert` recovers raw
+  barycentric coordinates and whether the point is `inside`.
+- `beliefUpdate(model, belief, action, observation, hiddenState?)` applies
+  `b'(s') = Z(a, s', o) sum_s T(s, a, s') b(s) / p(o | b, a)`. Models hold
+  `states`, `actions`, `observations`, `transitions[a][s][s']`,
+  `observationProbs[a][s'][o]`, optional `rewards[a][s]` and `discount`.
+  An observation with probability at most 1e-15 returns `impossible: true`,
+  `observationProb: 0` and `posterior: null`. `hiddenState` is echoed and
+  never affects the belief.
+- `beliefBounds` evaluates `V_L(b) = max alpha . b` and the sawtooth upper
+  bound `V_U(b) = min{b . corners, b . corners + phi (u_k - b_k . corners)}`
+  with `phi = min over b_k(i) > 0 of b(i) / b_k(i)` (Kurniawati, Hsu and Lee
+  2008). With a `model` and discount it backs up one-step action bounds and
+  returns per-observation `probability`, `nextBelief`, `gap` and
+  `weightedGap`. Pruning is strict: action `a` is pruned only when
+  `Q_U(b, a) < Q_L(b, a') - 1e-12`, so ties are kept. `resolution` (4-40)
+  adds a `policyGrid` of policy regions and bound gaps. `consistent` is false
+  if any evaluated `V_L` exceeds `V_U`.
+- `beliefSearch({ recorded })` takes rows `{ time, lowerBound, upperBound,
+  alphas?, beliefs?, ... }` copied from a solver log such as the
+  [AdaCompNUS/sarsop](https://github.com/AdaCompNUS/sarsop) output; no
+  SARSOP runtime is needed. It validates `lowerBound <= upperBound`, adds
+  gaps and gap-based `milestones`.
+- `beliefSearch({ model, initialBelief })` is an **illustrative
+  point-based belief tree**, labeled `kind: "illustrative-point-based"` with
+  `implementsSarsop: false`. It expands optimistic actions and the
+  observation of largest weighted gap, backs up alpha vectors and tightens
+  upper points, and marks reachable (all children of explored nodes) and
+  explored beliefs. It is not the complete SARSOP algorithm: it has no
+  entropy-binning predictor, clustering or successive approximation of
+  the reachable space. Do not present it as one.
+- `simplex` scenes (`view: "simplex"`) accept exactly three states, an
+  optional `belief`, `trajectory`, `hiddenState` ring, policy `bounds` and
+  an illustrative `search`. Dot size is the bound gap and color is the
+  policy action; hollow belief nodes are reachable, filled ones explored.
+
 ## Limits and access
 
 Use unique nonblank IDs and short axis labels with units (maximum 80
@@ -159,4 +280,6 @@ Do not rely on color or pointer access alone.
 - Markowitz (1952), [Portfolio Selection](https://doi.org/10.1111/j.1540-6261.1952.tb01525.x).
 - Box and Wilson (1951), [On the Experimental Attainment of Optimum Conditions](https://doi.org/10.1111/j.2517-6161.1951.tb00067.x).
 - Nielson and Hamann (1991), [The Asymptotic Decider](https://doi.org/10.1109/VISUAL.1991.175782).
+- Karaman and Frazzoli (2011), [Sampling-based Algorithms for Optimal Motion Planning](https://doi.org/10.1177/0278364911406761); RSS 2010 version: [Incremental Sampling-based Algorithms for Optimal Motion Planning](https://doi.org/10.15607/RSS.2010.VI.034).
+- Kurniawati, Hsu and Lee (2008), [SARSOP: Efficient Point-Based POMDP Planning by Approximating Optimally Reachable Belief Spaces](https://doi.org/10.15607/RSS.2008.IV.009).
 - Eschenbach (1992), [Spiderplots versus Tornado Diagrams for Sensitivity Analysis](https://www.jstor.org/stable/25061678).
