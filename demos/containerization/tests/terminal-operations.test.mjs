@@ -40,10 +40,18 @@ globalThis.window = {
   },
 };
 globalThis.CracktroDeck = globalThis.window.CracktroDeck;
+let routedTerminalSnapshots = 0;
 globalThis.CracktroVoxels = {
   compile(world, options) {
-    compilation = { world, options };
-    return { scene: world.scene, options };
+    const wrapped = {
+      ...options,
+      update(scene, frame, snap) {
+        if (snap) routedTerminalSnapshots++;
+        options.update?.(scene, frame, snap);
+      },
+    };
+    compilation = { world, options: wrapped };
+    return { scene: world.scene, options: wrapped };
   },
 };
 await import("../deck/terminal-operations.js");
@@ -177,19 +185,29 @@ test("reset after the outcome restores the baseline narrative and camera step", 
   slide.onNext();
   slide.onNext();
   await until(() => status.textContent.includes("Run complete"));
-  assert.deepEqual(slide.steps(), [2, 2]);
-  assert.match(beat.textContent, /^Step 3 · Outcome/);
+  assert.deepEqual(slide.steps(), [2, 4]);
+  assert.match(beat.textContent, /^Step 3 · Baseline 72 h/);
   assert.ok(nodes.some(node => node.textContent.includes("accepted time 72 h")));
+
+  slide.onNext();
+  await until(() => status.textContent.includes("Run complete (Crane outage + surge)"));
+  assert.deepEqual(slide.steps(), [3, 4]);
+  assert.ok(q.calls.some(call => call.type === "input" && call.values.craneOutage === true && call.values.vesselBurst === 2));
+
+  slide.onNext();
+  await until(() => status.textContent.includes("Run complete (4 cranes + 50% rail relief)"));
+  assert.deepEqual(slide.steps(), [4, 4]);
+  assert.ok(q.calls.some(call => call.type === "input" && call.values.cranes === 4 && call.values.yardPriority === "TRANSSHIPMENT_FIRST"));
 
   await reset.fire("click");
   await until(() => status.textContent.includes("Reset complete"));
   assert.equal(q.snapshot.state.time, 24);
   assert.ok(nodes.some(node => node.textContent.includes("accepted time 24 h")));
-  assert.deepEqual(slide.steps(), [0, 2]);
+  assert.deepEqual(slide.steps(), [0, 4]);
   assert.match(beat.textContent, /^Step 1 · Snapshot/);
   assert.equal(run.disabled, false);
   assert.equal(slide.onNext(), true);
-  assert.deepEqual(slide.steps(), [1, 2]);
+  assert.deepEqual(slide.steps(), [1, 4]);
   assert.match(beat.textContent, /^Step 2 · Intervention/);
   slide.leave();
 });
@@ -301,7 +319,10 @@ test("terminal slide controls use accepted snapshots, accessible readouts and vi
     position: { set(value) { this.value = value; } },
     target: { set(value) { this.value = value; } },
   };
-  slide.graph.scene3D.options.update({ camera }, { values: {} });
+  const beforeRouted = routedTerminalSnapshots;
+  const activeSnap = compilation.options.snapshot({ ambientTime: 1.2 });
+  slide.graph.scene3D.options.update({ camera }, { values: {}, ambientTime: 1.2 }, activeSnap);
+  assert.equal(routedTerminalSnapshots, beforeRouted + 1, "compiled voxel update router must not be overwritten");
   const overview = camera.position.value;
   slide.graph.scene3D.options.update({ camera }, { values: { "--reveal-1": 1 } });
   const yardView = camera.position.value;

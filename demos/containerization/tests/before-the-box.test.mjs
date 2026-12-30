@@ -107,34 +107,56 @@ test("the slide title and staged crate route match the documented story", async 
   const markdown = await readFile(new URL("../slides/before-the-box.md", import.meta.url), "utf8");
   const previousVoxels = globalThis.CracktroVoxels;
   const previousDeck = globalThis.CracktroDeck;
+  let routedSnapshots = 0;
   globalThis.CracktroDeck = deck;
-  globalThis.CracktroVoxels = { compile: (world, options) => ({ scene: world.scene, options }) };
+  globalThis.CracktroVoxels = {
+    compile: (world, options) => ({
+      scene: world.scene,
+      options: {
+        ...options,
+        update(scene, frame, snap) {
+          if (snap) routedSnapshots++;
+          options.update?.(scene, frame, snap);
+        },
+      },
+    }),
+  };
   try {
     const built = registered[0].build({ h });
     const nodes = descendants(built.el);
     const heading = nodes.find(node => node.tag === "h1");
     const route = nodes.find(node => node.getAttribute("class") === "before-route");
+    const result = nodes.find(node => node.getAttribute("id") === "before-box-explanation");
     assert.ok(markdown.includes(`### ${heading.textContent} {#before-the-box}`));
-    assert.equal(built.steps(), 2);
+    assert.equal(built.steps(), 3);
     assert.match(route.textContent, /starts on the ship/);
     built.onNext();
-    assert.match(route.textContent, /sorting area/);
+    assert.match(route.textContent, /sorting/);
     built.onNext();
     assert.match(route.textContent, /truck/);
+    built.onNext();
+    assert.match(route.textContent, /piece-by-piece/);
+    assert.equal(result.hidden, false);
     built.onPrev();
-    assert.match(route.textContent, /sorting area/);
+    assert.match(route.textContent, /truck/);
 
+    const cratePosition = new Float32Array([-2.4, 1.05, -3.2]);
+    const sceneNodes = new Map([["ship-crate", { position: cratePosition }]]);
     const positions = [];
-    const sceneNodes = new Map([["ship-crate", { position: { set: (...value) => positions.push(value) } }]]);
     for (const values of [
       { "--reveal-1": 0, "--reveal-2": 0 },
       { "--reveal-1": 1, "--reveal-2": 0 },
       { "--reveal-1": 1, "--reveal-2": 1 },
-    ]) built.graph.scene3D.options.update({ nodes: sceneNodes }, { values });
-    assert.deepEqual(positions.map(position => position.map(value => +value.toFixed(2))), [
+    ]) {
+      const snap = built.graph.scene3D.options.snapshot({ ambientTime: 0 });
+      built.graph.scene3D.options.update({ nodes: sceneNodes }, { values, ambientTime: 0 }, snap);
+      positions.push([...cratePosition].map(value => +value.toFixed(2)));
+    }
+    assert.deepEqual(positions, [
       [-2.4, 1.05, -3.2], [3, 3, 3.2], [-2.65, 1.8, 6],
     ]);
-    assert.equal(built.graph.operators.route.params.count, 2);
+    assert.equal(routedSnapshots, 3);
+    assert.equal(built.graph.operators.route.params.count, 3);
   } finally {
     if (previousVoxels === undefined) delete globalThis.CracktroVoxels;
     else globalThis.CracktroVoxels = previousVoxels;

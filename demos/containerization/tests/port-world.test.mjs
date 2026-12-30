@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  animateBreakbulkPort,
+  animateTerminalPort,
+  createBreakbulkPortWorld,
   createContainerCadSpec,
   createContainerCadView,
   createPortWorld,
   createTerminalPortWorld,
+  projectBreakbulkWarehouseSnapshot,
   projectTerminalYardSnapshot,
 } from "../world/port-world.js";
 import { compile } from "../../../skills/cracktro/engine/voxels.js";
@@ -37,20 +41,22 @@ test("both static port variants are finite, unique, and accepted by the native e
     }
 
     for (const volume of world.volumes) {
+      assert.deepEqual(volume.channels, ["material", "story"]);
       assert.ok(volume.size.every(n => Number.isInteger(n) && n > 0 && n <= 1024));
       assert.ok(volume.cellSize > 0);
       assert.ok(volume.source.cells.length > 0 && volume.source.cells.length <= 65536);
       const positions = new Set();
       const roles = Object.keys(volume.palette);
-      const cells = volume.source.cells.map(([x, y, z, role]) => {
+      const cells = volume.source.cells.map(([x, y, z, role, story]) => {
         assert.ok([x, y, z].every((v, i) => Number.isInteger(v) && v >= 0 && v < volume.size[i]));
         const key = `${x},${y},${z}`;
         assert.ok(!positions.has(key));
         positions.add(key);
         assert.ok(roles.includes(role));
-        return [x, y, z, roles.indexOf(role) + 1];
+        assert.ok(Number.isInteger(story) && story > 0 && story <= 255);
+        return [x, y, z, roles.indexOf(role) + 1, story];
       });
-      packCells(dimensions(volume.size), roles.length, cells);
+      packCells(dimensions(volume.size, 2), roles.length, cells);
     }
     const compiled = compile(world);
     assert.equal(compiled.estimates.length, world.volumes.length);
@@ -125,17 +131,27 @@ test("live yard occupancy projects conserved worker counts into bounded native v
     importYard: 2, exportYard: 3, transshipmentYard: 1,
   };
   const snapshot = projectTerminalYardSnapshot(state, 7);
+  assert.deepEqual(world.volumes[0].channels, ["material", "story"]);
   assert.equal(world.volumes[0].editable, true);
   assert.equal(world.volumes[0].maxPatches, 2);
   assert.deepEqual(world.volumes[0].source.cells, []);
   assert.equal(snapshot.revision, 7);
   assert.deepEqual(snapshot.bricks.map(brick => brick.coord), [[0, 0, 0], [1, 0, 0]]);
-  assert.ok(snapshot.bricks.every(brick => brick.data instanceof Uint8Array && brick.data.length === 512));
-  const roles = snapshot.bricks.flatMap(brick => [...brick.data]);
+  assert.ok(snapshot.bricks.every(brick => brick.data instanceof Uint8Array && brick.data.length === 1024));
+  const roles = snapshot.bricks.flatMap(brick => [...brick.data].filter((_, i) => i % 2 === 0));
+  const stories = snapshot.bricks.flatMap(brick => [...brick.data].filter((_, i) => i % 2 === 1));
   assert.equal(roles.filter(role => role === 1).length, state.importYard);
   assert.equal(roles.filter(role => role === 2).length, state.exportYard);
   assert.equal(roles.filter(role => role === 3).length, state.transshipmentYard);
   assert.equal(roles.filter(Boolean).length, state.yard);
+  assert.equal(stories.filter(Boolean).length, state.yard);
+
+  const animated = projectTerminalYardSnapshot(state, 8, 2);
+  const animatedRoles = animated.bricks.flatMap(brick => [...brick.data].filter((_, i) => i % 2 === 0));
+  assert.equal(animatedRoles.filter(role => role === 1).length, state.importYard);
+  assert.equal(animatedRoles.filter(role => role === 2).length, state.exportYard);
+  assert.equal(animatedRoles.filter(role => role === 3).length, state.transshipmentYard);
+  assert.notDeepEqual(animated.bricks[0].data, snapshot.bricks[0].data);
 
   let latest = snapshot;
   const compiled = compile(world, { snapshot: () => latest });
@@ -143,8 +159,31 @@ test("live yard occupancy projects conserved worker counts into bounded native v
   latest = projectTerminalYardSnapshot({
     yard: 0, yardCapacity: 30,
     importYard: 0, exportYard: 0, transshipmentYard: 0,
-  }, 8);
+  }, 9);
   assert.equal(latest.bricks.flatMap(brick => [...brick.data]).filter(Boolean).length, 0);
+});
+
+test("breakbulk warehouse patches and Float32Array port node animations advance across stages and ambient time", () => {
+  const breakbulk = createBreakbulkPortWorld();
+  assert.equal(breakbulk.volumes[0].maxPatches, 2);
+  const snap0 = projectBreakbulkWarehouseSnapshot(0, 0, 1);
+  const snap1 = projectBreakbulkWarehouseSnapshot(1, 2, 2);
+  assert.notDeepEqual(snap0.bricks[0].data, snap1.bricks[0].data);
+
+  const breakbulkScene = new Scene(compile(breakbulk).scene);
+  animateBreakbulkPort(breakbulkScene.nodes, { values: { "--reveal-1": 0, "--reveal-2": 0 }, ambientTime: 0 });
+  const startCrate = [...breakbulkScene.nodes.get("ship-crate").position];
+  const startCrane = [...breakbulkScene.nodes.get("crane-west").position];
+  animateBreakbulkPort(breakbulkScene.nodes, { values: { "--reveal-1": 1, "--reveal-2": 0 }, ambientTime: 1.5 });
+  assert.notDeepEqual([...breakbulkScene.nodes.get("ship-crate").position], startCrate);
+  assert.notDeepEqual([...breakbulkScene.nodes.get("crane-west").position], startCrane);
+
+  const terminalScene = new Scene(compile(createTerminalPortWorld()).scene);
+  animateTerminalPort(terminalScene.nodes, { ambientTime: 0 }, { cranes: 2, craneOutage: false, railShare: .3, onVessels: 4 });
+  const craneT0 = [...terminalScene.nodes.get("crane-west").position];
+  animateTerminalPort(terminalScene.nodes, { ambientTime: 1.5 }, { cranes: 4, craneOutage: true, railShare: .5, onVessels: 2 });
+  assert.notDeepEqual([...terminalScene.nodes.get("crane-west").position], craneT0);
+  assert.equal(+terminalScene.nodes.get("crane-east").position[0].toFixed(2), 2.8);
 });
 
 test("live yard projection rejects nonconserved or out-of-range snapshots", () => {

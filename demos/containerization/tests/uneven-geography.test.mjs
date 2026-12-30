@@ -4,8 +4,18 @@ import { test } from "node:test";
 import { CracktroSim, nodeWorker, stateAt } from "../../../skills/cracktro/sim.mjs";
 
 let definition;
+globalThis.CracktroDeck = {
+  stepper(count, options = {}) {
+    let i = 0;
+    return {
+      steps: () => [i, count],
+      enter(dir = 1) { i = dir < 0 ? count : 0; options.onStep?.(i); },
+      onStep: options.onStep,
+    };
+  },
+};
 globalThis.window = {
-  CracktroDeck: { slide: slide => { definition = slide; } },
+  CracktroDeck: { ...globalThis.CracktroDeck, slide: slide => { definition = slide; } },
 };
 await import("../deck/uneven-geography.js");
 
@@ -141,6 +151,18 @@ test("prediction and route intervention compare accepted synthetic node outcomes
   assert.equal(select.disabled, false);
   assert.equal(run.disabled, true);
   assert.match(status.textContent, /no historical data is loaded/i);
+
+  assert.deepEqual(built.steps(), [0, 2]);
+  built.onStep(1);
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(select.value, "closure");
+  assert.match(text(tables[0]), /75/);
+  built.onStep(2);
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(select.value, "alternate");
+  assert.match(text(tables[0]), /90/);
 });
 
 test("identical accepted snapshots use the same-delivery result wording", async () => {

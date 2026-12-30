@@ -30,8 +30,8 @@ function boxMarks(x, y, width, height) {
   ];
 }
 
-function caption(id, x, y, text, fontSize = 17, fill = "#f4f1e8") {
-  return { id, kind: "text", x, y, text, fontSize, fontWeight: 700, fill };
+function caption(id, x, y, text, fontSize = 17, fill = "#f4f1e8", anchor = "start") {
+  return { id, kind: "text", x, y, text, fontSize, fontWeight: 700, fill, anchor };
 }
 
 function stageScene(summary, marks) {
@@ -55,12 +55,12 @@ function networkScene() {
       const [x, y] = positions[id];
       return [
         { id: `node-${id}`, kind: "circle", x, y, r: 20, fill: "#0d2937", stroke: id === "H" || id === "R" ? "#8fb3c5" : "#6e91a4", strokeWidth: 2 },
-        caption(`port-${id}`, x, y + 1, id, 15),
-        caption(`role-${id}`, x, y + 34, role, 12, "#aec1cb"),
+        caption(`port-${id}`, x, y + 5, id, 15, "#f4f1e8", "middle"),
+        caption(`role-${id}`, x, y + 34, role, 12, "#aec1cb", "middle"),
       ];
     }),
     ...boxMarks(302, 34, 36, 18),
-    caption("scale-note", 320, 244, "Synthetic topology · not geography or global flows", 13, "#aec1cb"),
+    caption("scale-note", 320, 244, "Synthetic topology · not geography or global flows", 13, "#aec1cb", "middle"),
   ];
   return stageScene(
     "Network view: the same orange container identity sits within the fictional A/B–H/R–X/Y topology. This widens to global-trade context, not a global map or flow measurement.",
@@ -74,7 +74,7 @@ function makeZoomScenes() {
     [
       caption("scale-title", 20, 25, "01  /  ONE STANDARDIZED UNIT", 16, "#92b9ca"),
       ...boxMarks(250, 91, 140, 76),
-      caption("unit-caption", 320, 206, "A shared physical interface", 16),
+      caption("unit-caption", 320, 206, "A shared physical interface", 16, "#f4f1e8", "middle"),
     ],
   );
   const terminal = stageScene(
@@ -87,7 +87,7 @@ function makeZoomScenes() {
       { id: "terminal-post-right", kind: "line", x1: 420, y1: 63, x2: 420, y2: 192, stroke: "#648495", strokeWidth: 3 },
       { id: "terminal-beam", kind: "line", x1: 205, y1: 63, x2: 435, y2: 63, stroke: "#648495", strokeWidth: 4 },
       { id: "terminal-hoist", kind: "line", x1: 320, y1: 63, x2: 320, y2: 88, stroke: "#db8b32", strokeWidth: 2 },
-      caption("terminal-caption", 320, 222, "One interface connects ship, yard and onward movement", 14),
+      caption("terminal-caption", 320, 222, "One interface connects ship, yard and onward movement", 14, "#f4f1e8", "middle"),
     ],
   );
   const network = networkScene();
@@ -395,6 +395,30 @@ window.CracktroDeck.slide({
       result.textContent = "Choose a prediction before running the paired synthetic scenarios.";
     };
 
+    let desiredScenarioStep = null;
+    let autoStepped = false;
+    const applyRadioPrediction = choice => {
+      predictionChoice = choice;
+      predictionRadios.forEach(radio => { radio.checked = radio.value === choice; });
+    };
+    const flushScenarioStep = async () => {
+      if (desiredScenarioStep === null || !workers || pending) return;
+      const stepIndex = desiredScenarioStep;
+      desiredScenarioStep = null;
+      if (stepIndex < zoomScenes.length) {
+        if (autoStepped) {
+          autoStepped = false;
+          await resetRuns();
+        }
+        return;
+      }
+      const choice = stepIndex === zoomScenes.length ? "hubOnly" : "backup";
+      autoStepped = true;
+      applyRadioPrediction(choice);
+      lockedPrediction = choice;
+      await runComparison();
+    };
+
     const runComparison = async () => {
       const current = workers;
       const currentVisit = visit;
@@ -433,7 +457,10 @@ window.CracktroDeck.slide({
           status.textContent = `Simulation failed: ${error?.message || "worker unavailable"}. No outcome is shown; the prediction remains locked for retry or Reset.`;
         }
       } finally {
-        if (visit === currentVisit && workers === current) setPending(false);
+        if (visit === currentVisit && workers === current) {
+          setPending(false);
+          void flushScenarioStep();
+        }
       }
     };
 
@@ -458,22 +485,30 @@ window.CracktroDeck.slide({
         if (visit === currentVisit && workers === current)
           status.textContent = `Reset failed: ${error?.message || "worker unavailable"}.`;
       } finally {
-        if (visit === currentVisit && workers === current) setPending(false);
+        if (visit === currentVisit && workers === current) {
+          setPending(false);
+          void flushScenarioStep();
+        }
       }
     };
 
-    run.addEventListener("click", runComparison);
-    reset.addEventListener("click", resetRuns);
+    run.addEventListener("click", () => { autoStepped = false; return runComparison(); });
+    reset.addEventListener("click", () => { autoStepped = false; return resetRuns(); });
     predictionRadios.forEach(radio => {
-      radio.addEventListener("keydown", event => event.stopPropagation());
+      radio.addEventListener("keydown", event => {
+        if (!event.altKey && !event.ctrlKey && !event.metaKey &&
+            ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key)) {
+          event.stopPropagation();
+        }
+      });
       radio.addEventListener("change", () => {
+        autoStepped = false;
         if (radio.checked) predictionChoice = radio.value;
         setControls();
         if (predictionChoice)
           status.textContent = `Prediction selected: ${predictedWinner(predictionChoice)} at tick ${horizon}.`;
       });
     });
-    [run, reset].forEach(button => button.addEventListener("keydown", event => event.stopPropagation()));
 
     const sim = {
       autostart: false,
@@ -492,6 +527,7 @@ window.CracktroDeck.slide({
         workers = readyWorkers;
         setControls();
         status.textContent = "Both same-seed workers are ready. Make a prediction before comparing.";
+        void flushScenarioStep();
       },
       onError(error) {
         workers = null;
@@ -505,12 +541,35 @@ window.CracktroDeck.slide({
       describe: index => zoomScenes[index].summary,
       onStep(index) { stageReadout.textContent = zoomScenes[index].summary; },
     });
+    const makeStepper = globalThis.CracktroDeck?.stepper ?? globalThis.window?.CracktroDeck?.stepper;
+    const totalSteps = zoomScenes.length + 1;
+    const steps = makeStepper ? makeStepper(totalSteps, {
+      el,
+      describe: index => {
+        if (index < zoomScenes.length) return zoomScenes[index].summary;
+        if (index === zoomScenes.length) {
+          return "Test the hub-only prediction against accepted tick-20 and tick-30 network snapshots.";
+        }
+        return "Compare backup route R resilience against hub-only closure at ticks 20 and 30.";
+      },
+      onStep(index) {
+        const sceneIndex = Math.min(index, zoomScenes.length - 1);
+        stageReadout.textContent = zoomScenes[sceneIndex].summary;
+        desiredScenarioStep = index;
+        void flushScenarioStep();
+      },
+    }) : {};
     const storyEnter = vizHooks.enter;
+    const stepEnter = steps.enter;
     const storyLeave = vizHooks.leave;
     return {
       ...vizHooks,
+      ...steps,
       el, group: "journey",
-      graph: { ...vizHooks.graph, sim, soundtrack: false },
+      graph: {
+        ...vizHooks.graph,
+        sim,
+      },
       enter(direction) {
         storyEnter?.(direction);
         visit++;
@@ -519,15 +578,19 @@ window.CracktroDeck.slide({
         predictionChoice = null;
         lockedPrediction = null;
         completed = false;
+        desiredScenarioStep = null;
+        autoStepped = false;
         predictionRadios.forEach(radio => { radio.checked = false; });
         setControls();
         clearOutcomes();
         status.textContent = "Starting the two same-seed synthetic network workers…";
+        stepEnter?.(direction);
       },
       leave() {
         storyLeave?.();
         visit++;
         workers = null;
+        desiredScenarioStep = null;
         setPending(false);
       },
     };

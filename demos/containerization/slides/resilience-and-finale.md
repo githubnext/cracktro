@@ -15,10 +15,20 @@ resilience, container, terminal, network, disruption, finale
 
 #### Steps
 
-- Step through the native scene transformation: one schematic standardized unit → terminal handling → the model's fictional A/B–H/R–X/Y network, widening to global-trade context without depicting global flows. The orange box persists as a visual identity; it is not a count or scale.
-- Before running, predict which configuration has less total backlog at tick 20. Compare the same-seed hub-only path with the alternate route enabled under the same H closure (model tick indices 8–19; published steps 9–20). Inspect accepted delivery and backlog at tick 20 (the last closed snapshot) and tick 30 (after reopening), plus backlog by node at tick 20. Replay keeps the prediction; Reset clears it.
-- Published evidence is separate: Bernhofen, El-Sahli and Kneller (2016), pp. 36–50, study containerization and world trade over a bilateral product-level panel for 1962–1990. This slide does not reproduce the study. No exact coefficient, result-table locator or outcome-unit specification was verified; no independent replication or historical snapshot was acquired.
-- The hub closure and every capacity, demand, route, time unit and outcome in the interaction are synthetic and uncalibrated. A/B/H/R/X/Y are model labels, not named ports. Tick 20 is the closure endpoint; tick 30 is a post-reopening snapshot, not an estimated recovery time.
+- Begin the transition from one schematic standardized unit toward terminal handling; the orange box persists as a visual identity rather than a scale drawing.
+- Settle on the terminal handling view with quay, cranes and yard bays organized around the standardized container unit.
+- Begin the transition from the single terminal into the fictional six-node transport topology.
+- Settle on the fictional A/B–H/R–X/Y network view, widening to transport-network context without depicting empirical global flows.
+- Run the hub-only prediction scenario across the same-seed synthetic workers under the H closure (model tick indices 8–19; published steps 9–20) and inspect tick-20 and tick-30 outcomes.
+- Run the backup-route R resilience scenario under the same H closure, comparing accepted tick-20 node backlogs and post-reopening tick-30 snapshots alongside the bounded Bernhofen, El-Sahli and Kneller (2016), pp. 36–50, study limits. Replay keeps the prediction; Reset clears it.
+
+#### Reading
+
+[
+  {"type":"text","text":"Multi-scale zoom and synthetic resilience finale: the schematic orange container unit widens into a terminal yard and then into the fictional six-node network (origins A and B, primary hub H, backup hub R, destinations X and Y)."},
+  {"type":"table","caption":"Accepted synthetic worker outcomes under hub H closure (ticks 8–19, seed 7)","columns":["Configuration","Tick-20 delivered","Tick-20 waiting + transit","Tick-30 delivered","Tick-30 waiting + transit"],"rows":[["Hub-only network","75","85","155","85"],["Network with backup route R","90","70","170","70"]]},
+  {"type":"text","text":"Takeaway: standardization creates compatibility across ship, crane, yard, rail and road, while resilience under disruption depends on spare network paths and capacity rather than the box alone. Empirical context links [ISO 668:2020](https://www.iso.org/obp/ui/en/#iso:std:iso:668:ed-7:v1:en) and [Bernhofen, El-Sahli and Kneller (2016)](https://doi.org/10.1016/j.jinteco.2015.09.001) without claiming historical replication."}
+]
 
 #### Visualization
 
@@ -45,3 +55,13 @@ continuity: CracktroViz.stageTransition and CracktroViz.story use native scene g
   locator: section 1
   note: Scope. Schematic form only; no dimensions or ratings are reproduced.
   display: footer
+
+#### Rank
+
+total: 69.7
+scores: thesis 3, arc 2, focus 1, encoding 2, evidence 3, voice 2, memorability 1
+fingerprint: 5fcad2c62896
+rubric: 3
+ranked: 2026-12-30
+why: Weakest on focus and memorability: 499 words of static disclaimers and raw tables crowd the keyed zoom sequence into a small corner panel without encoding backlog magnitudes on nodes.
+fix: Expand the box-to-terminal-to-network zoom to the main stage, stack node backlogs visually on A, B, H, and R, and condense the evidence boundary into a compact footer.

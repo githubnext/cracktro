@@ -540,4 +540,15 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await page.keyboard.press("ArrowLeft");
     await spread();
   }, ["radiocarbon", "wind-weight", "fetch", "lakes", "calm-chemistry", "water-properties", "finale"]);
+
+  await demo("containerization", "before-the-box", async ({ page, meter, button, mute, quiet }) => {
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(level => level() > -65, meter);
+    await page.evaluate(() => CracktroDeck.deck().go("uneven-geography"));
+    await quiet();
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    await page.evaluate(() => CracktroDeck.deck().go("resilience-and-finale"));
+    await page.waitForFunction(level => level() > -65, meter);
+    await mute();
+  }, ["uneven-geography"]);
 });

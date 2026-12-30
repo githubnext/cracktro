@@ -123,7 +123,14 @@ test("native transition scenes validate and preserve one unit through the networ
   globalThis.window = {
     CracktroDeck: {
       slide(definition) { slide = definition; },
-      stepper() { return {}; },
+      stepper(count, options = {}) {
+        let i = 0;
+        return {
+          steps: () => [i, count],
+          enter(dir = 1) { i = dir < 0 ? count : 0; options.onStep?.(i); },
+          onStep: options.onStep,
+        };
+      },
     },
   };
   let workers = [];
@@ -225,6 +232,19 @@ test("native transition scenes validate and preserve one unit through the networ
     assert.equal(rows(nodeTable).length, 0);
     assert.ok(radios.every(radio => !radio.checked));
     assert.equal(run.textContent, "Compare configurations");
+    assert.equal(run.listeners.has("keydown"), false, "buttons must not swallow deck navigation keys");
+
+    assert.deepEqual(built.steps(), [0, 6]);
+    built.onStep(5);
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(result.textContent, /Prediction did not match/);
+    built.onStep(6);
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(result.textContent, /Prediction matched/);
   } finally {
     await Promise.all(workers.map(worker => worker.close()));
     if (hadWindow) globalThis.window = priorWindow;

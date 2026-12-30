@@ -62,6 +62,9 @@ test("operation controls inspect the same corner interface", () => {
   assert.ok(sceneNodes.get("lift-marker").position[2] < initialZ);
   frame({ "--reveal-1": 0, "--reveal-2": 0 });
   assert.equal(sceneNodes.get("container-corner-interface-1").explosion, initialExplosion);
+  const stillCamX = current.camera.position[0];
+  options.update(current, { values: { "--reveal-1": 1, "--reveal-2": 1 }, ambientTime: 2.25 });
+  assert.notEqual(current.camera.position[0], stillCamX, "live ambient playback orbits the CAD camera");
 
   const expected = [
     ["lift-marker"], ["stack-upper-marker", "stack-lower-marker"], ["secure-marker"],

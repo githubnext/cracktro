@@ -123,6 +123,24 @@ window.CracktroDeck.slide({
     }
     .uneven-geography .geography-table th:first-child { text-align: left; }
     .uneven-geography .geography-table thead th { color: var(--signal); }
+    @keyframes geography-bar-grow {
+      from { opacity: 0.3; transform: scaleX(0.15); }
+      to { opacity: 1; transform: scaleX(1); }
+    }
+    @keyframes geography-row-rise {
+      from { opacity: 0.35; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0px); }
+    }
+    .uneven-geography .geography-bar {
+      display: inline-block; height: 8px; border-radius: 4px; background: var(--cargo);
+      margin-right: 7px; vertical-align: middle; transform-origin: left center;
+    }
+    .uneven-geography.active .geography-bar.cr-motion {
+      animation: geography-bar-grow 0.45s ease-out both paused;
+    }
+    .uneven-geography.active .geography-table tbody tr.cr-motion {
+      animation: geography-row-rise 0.45s ease-out both paused;
+    }
     .uneven-geography .geography-sources { font-size: 14px; line-height: 1.35; }
     .uneven-geography .geography-sources a { margin-right: 10px; }
     .uneven-geography .geography-small { color: var(--muted); font-size: 13px; line-height: 1.3; }
@@ -171,6 +189,7 @@ window.CracktroDeck.slide({
     summaryBody);
     const distribution = h("table", {
       class: "geography-table",
+      "data-cr-chart": "",
       "aria-label": "Accepted synthetic backlog by fictional network node at tick 20",
     },
     h("thead", {}, h("tr", {},
@@ -247,7 +266,7 @@ window.CracktroDeck.slide({
     const el = h("section", { class: "slide containerization uneven-geography" },
       h("header", {},
         h("span", { class: "cr-kicker" }, "TRADE-OFFS / WHO CARRIES THE QUEUE?"),
-        h("h1", {}, "Winners, losers and trade-offs"),
+        h("h1", {}, "Routes shift who carries the queue"),
         h("p", { class: "cr-lead" },
           "A network can redistribute pressure. The historical labor and environmental balance remains unmeasured here.")),
       h("div", { class: "cr-content" }, controls, evidence));
@@ -271,17 +290,29 @@ window.CracktroDeck.slide({
       updateControls();
     };
     scenario.addEventListener("change", () => {
+      autoStepped = false;
       clearResults();
       updateControls();
     });
     predictions.forEach(radio => {
-      radio.addEventListener("keydown", event => event.stopPropagation());
+      radio.addEventListener("keydown", event => {
+        if (!event.altKey && !event.ctrlKey && !event.metaKey &&
+            ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key)) {
+          event.stopPropagation();
+        }
+      });
       radio.addEventListener("change", () => {
+        autoStepped = false;
         if (radio.checked) prediction = radio.value;
         updateControls();
       });
     });
-    scenario.addEventListener("keydown", event => event.stopPropagation());
+    scenario.addEventListener("keydown", event => {
+      if (!event.altKey && !event.ctrlKey && !event.metaKey &&
+          ["ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", " ", "Enter"].includes(event.key)) {
+        event.stopPropagation();
+      }
+    });
 
     const renderOutcome = (reference, selected, choice) => {
       summaryBody.textContent = "";
@@ -295,15 +326,24 @@ window.CracktroDeck.slide({
           h("th", { scope: "row" }, scenarios[choice].label),
           h("td", {}, String(selected.delivered)),
           h("td", {}, String(selected.backlog))));
+      const maxAfter = Math.max(1, ...ports.map(([id]) => portBacklog(selected, id)));
       for (const [id, role] of ports) {
         const before = portBacklog(reference, id);
         const after = portBacklog(selected, id);
         const difference = after - before;
-        distributionBody.append(h("tr", {},
+        const barWidth = Math.max(6, Math.round((after / maxAfter) * 56));
+        const bar = h("span", {
+          class: "geography-bar cr-motion",
+          "data-cr-chart-mark": "",
+          "aria-hidden": "true",
+          style: `width:${barWidth}px`,
+        });
+        const row = h("tr", { class: "cr-motion" },
           h("th", { scope: "row" }, `${id} · ${role}`),
           h("td", {}, String(before)),
-          h("td", {}, String(after)),
-          h("td", {}, `${difference > 0 ? "+" : ""}${difference}`)));
+          h("td", {}, bar, String(after)),
+          h("td", {}, `${difference > 0 ? "+" : ""}${difference}`));
+        distributionBody.append(row);
       }
       const difference = selected.delivered - reference.delivered;
       const actual = difference > 0 ? "more" : difference < 0 ? "fewer" : "the same";
@@ -316,6 +356,36 @@ window.CracktroDeck.slide({
     };
 
     let lockedPrediction = null;
+    let desiredScenarioStep = null;
+    let autoStepped = false;
+    const scenarioSteps = [
+      null,
+      { choice: "closure", prediction: "fewer" },
+      { choice: "alternate", prediction: "fewer" },
+    ];
+    const applyRadioPrediction = choice => {
+      prediction = choice;
+      predictions.forEach(radio => { radio.checked = radio.value === choice; });
+    };
+    const flushScenarioStep = async () => {
+      if (desiredScenarioStep === null || !workers || pending) return;
+      const stepIndex = desiredScenarioStep;
+      desiredScenarioStep = null;
+      const preset = scenarioSteps[stepIndex] ?? null;
+      if (!preset) {
+        if (autoStepped) {
+          autoStepped = false;
+          await resetComparison();
+        }
+        return;
+      }
+      autoStepped = true;
+      scenario.value = preset.choice;
+      applyRadioPrediction(preset.prediction);
+      lockedScenario = preset.choice;
+      lockedPrediction = preset.prediction;
+      await runComparison();
+    };
     const runComparison = async () => {
       const current = workers;
       const currentVisit = visit;
@@ -346,7 +416,10 @@ window.CracktroDeck.slide({
           status.textContent = `Simulation failed: ${error?.message || "worker unavailable"}. No outcome shown; retry or reset.`;
         }
       } finally {
-        if (visit === currentVisit && workers === current) setPending(false);
+        if (visit === currentVisit && workers === current) {
+          setPending(false);
+          void flushScenarioStep();
+        }
       }
     };
     const resetComparison = async () => {
@@ -372,11 +445,14 @@ window.CracktroDeck.slide({
           status.textContent = `Reset failed: ${error?.message || "worker unavailable"}.`;
         }
       } finally {
-        if (visit === currentVisit && workers === current) setPending(false);
+        if (visit === currentVisit && workers === current) {
+          setPending(false);
+          void flushScenarioStep();
+        }
       }
     };
-    run.addEventListener("click", runComparison);
-    reset.addEventListener("click", resetComparison);
+    run.addEventListener("click", () => { autoStepped = false; return runComparison(); });
+    reset.addEventListener("click", () => { autoStepped = false; return resetComparison(); });
 
     const sim = {
       autostart: false,
@@ -394,6 +470,7 @@ window.CracktroDeck.slide({
         workers = handles;
         updateControls();
         status.textContent = "Workers ready. Record a prediction, then run the comparison.";
+        void flushScenarioStep();
       },
       onError(error) {
         workers = null;
@@ -402,26 +479,58 @@ window.CracktroDeck.slide({
         status.textContent = `Worker failure: ${error?.message || "simulation unavailable"}. Reload this slide.`;
       },
     };
+    const makeStepper = globalThis.CracktroDeck?.stepper ?? globalThis.window?.CracktroDeck?.stepper;
+    const steps = makeStepper ? makeStepper(2, {
+      el,
+      describe: [
+        "Run the hub-closure scenario without a backup path and inspect per-node backlog buildup at tick 20.",
+        "Run the alternate-route R scenario during hub closure and inspect how queue pressure shifts across nodes.",
+      ],
+      onStep(stepIndex) {
+        if (el.dataset) el.dataset.motionBeat = String(stepIndex);
+        desiredScenarioStep = stepIndex;
+        void flushScenarioStep();
+      },
+    }) : {};
+    const stepEnter = steps.enter;
 
     return {
+      ...steps,
       el,
       group: "journey",
-      graph: { sim },
-      enter() {
+      graph: {
+        sim,
+        operators: {
+          sequence: { op: "StepRise", params: { count: 2 }, context: { "--enter": "track:reveal" } },
+        },
+        tracks: {
+          version: 1, bpm: 60, rowsPerBeat: 1000,
+          tracks: { reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 650, value: 1 }] },
+        },
+        stepMs: 650,
+        stillMs: 0,
+      },
+      enter(direction) {
         visit++;
         workers = null;
         lockedScenario = null;
         lockedPrediction = null;
         prediction = null;
         completed = false;
+        desiredScenarioStep = null;
+        autoStepped = false;
+        if (el.dataset) el.dataset.motionBeat = "0";
+        scenario.value = "closure";
         predictions.forEach(radio => { radio.checked = false; });
         setPending(false);
         clearResults();
         status.textContent = "Loading the synthetic network workers…";
+        stepEnter?.(direction);
       },
       leave() {
         visit++;
         workers = null;
+        desiredScenarioStep = null;
         setPending(false);
       },
     };
