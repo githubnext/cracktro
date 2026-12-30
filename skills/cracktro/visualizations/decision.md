@@ -44,7 +44,7 @@ profiles with [CracktroMultivariate](multivariate.md) before projecting.
 ## Response surface, feasible region and optimization trajectory
 
 ```js
-const search = await CracktroViz.compute("decision", {
+const responseSurface = await CracktroViz.compute("decision", {
   xLabel: "Cache (GiB)", yLabel: "Timeout (s)",
   xDomain: [1, 4], yDomain: [10, 40],
   surface: [[0, 1, 2, 1], [1, 3, 5, 3], [2, 5, 8, 5], [1, 3, 5, 3]],
@@ -200,15 +200,34 @@ the **belief distribution** over states, the **value estimate** (lower and
 upper bounds), the **policy** (the action of the best lower-bound alpha
 plane) and the **solver search state** (reachable versus explored beliefs).
 
+This synthetic three-state model keeps the hidden state fixed. Listening
+updates the belief without changing the world.
+
 ```js
-const t = (method, ...args) => CracktroViz.transform("decision", method, args);
-const p = await t("simplexProject", [0.2, 0.3, 0.5]); // { belief, point, entropy }
-const q = await t("simplexInvert", p.point);          // { belief, inside, entropy }
-const u = await t("beliefUpdate", model, [0.5, 0.5], "listen", "hear-left", "left");
-const b = await t("beliefBounds", { alphas, corners, upperPoints, belief, model, resolution: 16 });
-const log = await t("beliefSearch", { recorded: rows });   // recorded solver output
-const demo = await t("beliefSearch", { model, initialBelief: [0.5, 0.5] });
-const scene = await CracktroViz.compute("decision", { simplex: { states, belief, hiddenState: "b", bounds, search } });
+const states = ["left", "center", "right"];
+const belief = [0.2, 0.3, 0.5];
+const model = {
+  states, actions: ["listen"], observations: ["hear-left", "hear-right"],
+  transitions: { listen: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] },
+  observationProbs: { listen: [[0.8, 0.2], [0.5, 0.5], [0.2, 0.8]] },
+  rewards: { listen: [-1, -1, -1] }, discount: 0.5,
+};
+const bounds = {
+  alphas: [{ id: "always-listen", action: "listen", values: [-2, -2, -2] }],
+  corners: [0, 0, 0], belief, model, resolution: 16,
+};
+const beliefSearchConfig = { model, initialBelief: belief };
+const p = await CracktroViz.transform("decision", "simplexProject", [belief]);
+const q = await CracktroViz.transform("decision", "simplexInvert", [p.point]);
+const u = await CracktroViz.transform("decision", "beliefUpdate", [model, belief, "listen", "hear-left", "left"]);
+const b = await CracktroViz.transform("decision", "beliefBounds", [bounds]);
+const log = await CracktroViz.transform("decision", "beliefSearch", [{
+  recorded: [{ time: 0, lowerBound: -2, upperBound: 0 }], // example solver row
+}]);
+const demo = await CracktroViz.transform("decision", "beliefSearch", [beliefSearchConfig]);
+const scene = await CracktroViz.compute("decision", {
+  simplex: { states, belief, hiddenState: "left", bounds, search: beliefSearchConfig },
+});
 ```
 
 - `simplexProject` validates a three-state belief (entries at least -1e-9,

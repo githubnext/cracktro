@@ -74,6 +74,8 @@ For time series, `kind: "distance"` with `vectors` also accepts `metric`
 (default `"euclidean"`), which appears in `result.metric` and the summary:
 
 ```js
+const pulseAt = center => Array.from({ length: 32 }, (_, i) => Math.max(0, 3 - Math.abs(i - center)));
+const wave = Array.from({ length: 32 }, (_, i) => Math.sin(i * Math.PI / 8));
 const shapes = await CracktroViz.compute("matrix", {
   kind: "distance", metric: "sbd", order: "cluster", rows: ["pulse A", "wave", "pulse B"],
   vectors: [pulseAt(8), wave, pulseAt(24)] // equal-length series
