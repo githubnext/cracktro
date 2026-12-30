@@ -88,6 +88,10 @@ Regenerate exports from the reviewed revision after fixes.
 
 ## Start here
 
+- **Repository storytelling:** start source research with [architecture discovery](architecture.md).
+  Use C4 by default. Have the researcher scan, import or reconstruct the audience's path,
+  check it against source and return evidence and gaps before pitches. A diagram is optional.
+  Skip for unrelated tasks.
 - **Paper/arXiv/PDF**: choose the [draft or full Paper2Cracktro path](paper/SKILL.md)
   before scaffolding; it replaces repo inventory and the default arc.
   Any deck: [playtest](playtest/SKILL.md) to diagnose, [optimize](optimize/SKILL.md) for bounded revisions.
@@ -282,6 +286,7 @@ Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for mu
 | `simulator.md` | Every simulation. `simulator-*`: **catalog** · **engineering** · **statistics** (`sim/catalog.md`) · **pde** · **physics** · **authoring** · **slides** · **knobs** · **protocol**; concepts `simulation/SKILL.md`. |
 | [dynamics.md](dynamics.md) | `CracktroDynamics` (`--with phase`): state-space analysis, [models](dynamics/models.md), [story recipes](dynamics/recipes.md) and [rendering](dynamics/rendering.md). For stock–flow workers keep `CracktroSim.dynamics`. |
 | `graph.md` | Graphs beyond ~40 nodes. `graph-*`: **slide** options, lazy · **input** nodes, `.cgl` · **layout** routing, precompute · **tours** · **viewer** API, skins · **demos**; engine `msagl/SKILL.md`. |
+| [Repository architecture](architecture.md) | Discover existing models, reconstruct missing paths, review C4 views and compile tours. |
 | [technical diagrams](technical-diagrams.md) | Prefer `CracktroDiagram` over handwritten SVG for architecture, workflow, data flow, lifecycle, tree, sequence, timeline and execution waterfall. |
 | [Semantic icons](icons.md) | Prefer `icon: "ci.runner"` to custom SVG. Find technology marks, infrastructure symbols and independent execution badges; reuse IDs across graphs, cards and 3D. |
 | `diagram-layout.md` | Static routed SVG. `diagram-*`: **spec** · **fixed** placement · **output** formats, `--emit js`. |

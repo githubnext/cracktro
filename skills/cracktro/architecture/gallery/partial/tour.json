@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "model": "architecture",
+  "views": [
+    {"view":"container","stops":[
+      {"edge":"publish","caption":"The repository diagram ends at the queue."},
+      {"path":"kitchen","beam":true,"caption":"Both sides name the orders topic. We still need to check that they share a queue."}
+    ]},
+    {"view":"handoff","steps":[
+      {"advance":"publish","highlight":"publish","label":"The till can say Accepted once publication succeeds."},
+      {"advance":"deliver","highlight":"deliver","label":"On this possible path, a subscriber gets the ticket."},
+      {"advance":"print","highlight":"print","label":"The worker asks for a print. Nothing here confirms ink on paper."}
+    ]}
+  ]
+}

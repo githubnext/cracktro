@@ -1,0 +1,7 @@
+@startuml
+Person(walker, "Walker")
+System(board, "Pier board")
+System_Ext(gauge, "Tide gauge")
+Rel(walker, board, "Checks access")
+Rel(board, gauge, "Reads depth")
+@enduml

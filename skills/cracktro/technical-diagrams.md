@@ -1,5 +1,5 @@
 ---
-keywords: CracktroDiagram, technical diagrams, architecture diagram, workflow diagram, data flow, sequence diagram, timeline, execution waterfall, diagram tours, traveling beams
+keywords: CracktroDiagram, technical diagrams, C4 architecture diagram, workflow diagram, data flow, sequence diagram, timeline, execution waterfall, diagram tours, traveling beams
 ---
 
 # Technical diagrams
@@ -9,6 +9,9 @@ SVG, arrows, coordinates or timers. Keep the source outside the shipped deck;
 compile once in Node. Ship the resulting JSON and optional `diagram.js`, not a
 solver. For existing artwork see [fixed routing](diagram-fixed.md); for a large
 explorable network use the [graph viewer](graph.md).
+
+Use `diagram.architecture` for one diagram. For multiple C4 views of the same
+system, start with the [architecture model and tour](architecture.md).
 
 | Audience question | Builder | What to show |
 |---|---|---|
@@ -140,6 +143,14 @@ Use a short `caption` for the live announcement. Display it from `pose.label`
 in `onStep(scene, pose, index)`; `pose.stop` is one-based. For a tour across
 representations pass `[architectureScene, workflowScene]` to `create`. Matching
 card IDs move between layouts.
+
+For C4, run `node diagram/cli.mjs architecture --help` or use
+`inspectArchitecture(model, {view: "context"})` from `diagram/index.mjs`.
+It returns `{scene, diagnostics}`. Pass `{tour}` instead for an array of
+scenes ready for `CracktroDiagram.create(scene)`. Each visit starts with
+its own initial pose. Follow it with `steps` for reveals or `stops` for a
+guided route, not both. A graph stop's `path` can name a model path or list
+visible waypoints. Dynamic views use sequence stops (`target` or `overview`).
 
 An edge, message or path stop normally draws the route. Set `beam:true` to
 send a moving pulse over the intact connector instead. A path hands the beam

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "architecture",
+  "entities": [
+    {"id":"photos","kind":"system","label":"Photo drafts","sources":[{"file":"save.js","line":3}]},
+    {"id":"app","kind":"container","parent":"photos","label":"Photo app","sources":[{"file":"save.js","line":3}]},
+    {"id":"save","kind":"component","parent":"app","label":"Save","sources":[{"file":"save.js","line":3}]},
+    {"id":"cloud","kind":"system","label":"Cloud store","role":"external","sources":[{"file":"save.js","line":5}]},
+    {"id":"drafts","kind":"component","parent":"app","label":"Drafts","role":"cache","sources":[{"file":"save.js","line":1},{"file":"drafts.js","line":3}]},
+    {"id":"keep","kind":"code","parent":"drafts","label":"keepDraft","sources":[{"file":"drafts.js","line":3}]},
+    {"id":"memory","kind":"code","parent":"drafts","label":"Local Map","sources":[{"file":"drafts.js","line":1}]}
+  ],
+  "relationships": [
+    {"id":"upload","from":"save","to":"cloud","label":"Uploads","kind":"request","status":"inferred","confidence":0.8,"sources":[{"file":"save.js","line":5}]},
+    {"id":"fallback","from":"save","to":"drafts","label":"On error","kind":"failure","status":"inferred","confidence":0.95,"sources":[{"file":"save.js","line":7},{"file":"drafts.js","line":3}]},
+    {"id":"call","from":"save","to":"keep","label":"Calls","kind":"request","status":"inferred","confidence":0.95,"sources":[{"file":"save.js","line":7},{"file":"drafts.js","line":3}]},
+    {"id":"store","from":"keep","to":"memory","label":"Sets ID","kind":"dependency","status":"inferred","confidence":0.95,"sources":[{"file":"drafts.js","line":4}]}
+  ],
+  "views": [
+    {"id":"component","kind":"component","scope":"app","title":"What if the upload fails?","entities":["save","cloud","drafts"],"relationships":["upload","fallback"]},
+    {"id":"code","kind":"code","scope":"drafts","title":"The fallback keeps a draft in memory","entities":["save","keep","memory"],"relationships":["call","store"]}
+  ],
+  "paths": {"draftWrite":["save","keep","memory"]}
+}

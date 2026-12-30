@@ -1,6 +1,6 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { isMain } from "../is-main.mjs";
-import { inspect } from "./index.mjs";
+import { inspect, inspectArchitecture } from "./index.mjs";
 import { iconBundle } from "../icons/bundle.mjs";
 
 const file = ".github/workflows/daily-cracktro-accessibility.md";
@@ -109,6 +109,17 @@ export function gallery() {
   return examples.map(checked);
 }
 
+export function c4Gallery() {
+  const stories = { documented: "Pier board", partial: "Bakery tickets", undocumented: "Photo drafts" };
+  return Object.entries(stories).map(([name, title]) => {
+    const dir = new URL(`../architecture/gallery/${name}/`, import.meta.url);
+    const read = file => JSON.parse(readFileSync(new URL(file, dir), "utf8"));
+    const { scene: scenes, diagnostics } = inspectArchitecture(read("model.json"), { tour: read("tour.json") });
+    if (diagnostics.length) throw new Error(`${name}: ${JSON.stringify(diagnostics)}`);
+    return { id: `c4-${name}`, title, scenes };
+  });
+}
+
 export function synchronized() {
   const flow = checked({
     version: 1, family: "workflow", title: "A successful recheck allows one draft.",
@@ -135,4 +146,4 @@ export function writeGallery(dir, data) {
   writeFileSync(new URL("gallery.json", dir), json);
 }
 
-if (isMain(import.meta.url)) writeGallery(new URL("./examples/", import.meta.url), { scenes: gallery(), ...synchronized() });
+if (isMain(import.meta.url)) writeGallery(new URL("./examples/", import.meta.url), { scenes: gallery(), ...synchronized(), c4: c4Gallery() });

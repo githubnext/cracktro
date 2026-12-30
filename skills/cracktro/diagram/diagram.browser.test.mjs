@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
 import { resolveAxePath } from "../a11y/axe-path.mjs";
-import { gallery, synchronized, writeGallery } from "./gallery.mjs";
+import { c4Gallery, gallery, synchronized, writeGallery } from "./gallery.mjs";
 import { compile } from "./index.mjs";
 import { fromUAS } from "./uas.mjs";
 
@@ -25,8 +25,8 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
   ];
   const projections = ["timeline", "sequence", "waterfall"].map(family => compile(fromUAS(records, family)));
   cpSync(new URL("./examples/", import.meta.url), join(dir, "diagram/examples"), { recursive: true });
-  const panels = synchronized();
-  writeGallery(pathToFileURL(join(dir, "diagram/examples/")), { scenes, ...panels });
+  const panels = synchronized(), c4 = c4Gallery();
+  writeGallery(pathToFileURL(join(dir, "diagram/examples/")), { scenes, ...panels, c4 });
   for (const file of ["runtime.js", "diagram.js", "animation.js", "applier.js", "slide-worker.js", "protocol.js",
     "worker", "operators", "migrations", "fonts", "soundtrack.js", "uas.js", "uas-explorer.js"])
     cpSync(new URL(`../engine/${file}`, import.meta.url), join(dir, "engine", file), { recursive: true });
@@ -54,12 +54,22 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
     mkdirSync(process.env.DIAGRAM_SHOTS, { recursive: true });
     writeFileSync(join(process.env.DIAGRAM_SHOTS, `${name}.png`), Buffer.from(data, "base64"));
   };
-  for (const reduced of [false, true]) {
-    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }] });
-    const url = `http://127.0.0.1:${server.address().port}/diagram/examples/?theme=${reduced ? "light" : "dark"}`;
+  const open = async url => {
     const loaded = new Promise(resolve => browser.on(e => { if (e.sessionId === sessionId && e.method === "Page.loadEventFired") resolve(); }));
     await send("Page.navigate", { url });
     await loaded;
+    await run(`(async () => {
+      for (let i = 0; i < 200 && !window.CracktroDeck?.deck(); i++) await new Promise(r => setTimeout(r, 25));
+      window.d = CracktroDeck.deck();
+      window.wait = async () => { await d.whenSettled({ timeout: 10000 }); await document.fonts.ready; };
+      window.player = () => d.slides[d.current()].diagram;
+      await wait();
+    })()`);
+  };
+  for (const reduced of [false, true]) {
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }] });
+    const url = `http://127.0.0.1:${server.address().port}/diagram/examples/?theme=${reduced ? "light" : "dark"}`;
+    await open(url);
     for (const file of ["engine/uas.js", "engine/uas-explorer.js", ...(axe ? ["axe.min.js"] : [])])
       await run(`new Promise((resolve,reject) => {
         const script = document.createElement("script");
@@ -68,10 +78,6 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
         document.head.appendChild(script);
       })`);
     await run(`(async () => {
-      for (let i = 0; i < 200 && !window.CracktroDeck?.deck(); i++) await new Promise(r => setTimeout(r, 25));
-      window.d = CracktroDeck.deck();
-      window.wait = async () => { await d.whenSettled({ timeout: 10000 }); await document.fonts.ready; };
-      window.player = () => d.slides[d.current()].diagram;
       window.raster = async () => {
         const img = new Image();
         img.src = URL.createObjectURL(new Blob([player().exportSvg()], { type: "image/svg+xml" }));
@@ -438,6 +444,31 @@ test("diagram gallery: 1080p geometry, steps, evidence, still SVG and reduced mo
       assert.deepEqual(await run("poseAt(800)"), middle);
       await run("d.slides[d.current()].still()");
       assert.equal(await run(`+d.slides[d.current()].el.querySelector('[data-id="draft"]').style.opacity`), 1);
+    }
+    await open(`${url}&c4`);
+    for (const [i, story] of c4.entries()) {
+      const [first, second] = story.scenes;
+      const split = first.poses.length;
+      const count = story.scenes.reduce((total, scene) => total + scene.poses.length, -1);
+      const sample = await run(`(async () => {
+        d.go(${i}, { restart: true });
+        await wait();
+        const p = player(), title = () => d.slides[d.current()].el.querySelector("h2").textContent;
+        const start = title();
+        p.seek(${split}, .5);
+        const moving = !!p.el.querySelector('[data-kind="card"][transform]');
+        p.seek(0);
+        for (let j = 0; j < ${split}; j++) d.step(1);
+        await wait();
+        return { start, moving, end: title(), steps: p.hooks.steps(),
+          cards: [...p.el.querySelectorAll('[data-kind="card"]')].filter(el => +el.style.opacity > 0).length };
+      })()`);
+      const cards = second.pages[0].marks.filter(m => m.kind === "card").length;
+      assert.deepEqual(sample, { start: first.title, moving: !reduced, end: second.title, steps: [split, count], cards }, story.id);
+      if (process.env.DIAGRAM_SHOTS) await capture(`${story.id}-${reduced ? "light" : "dark"}`);
+      await run(`(async () => { d.step(1); await wait(); })()`);
+      assert.equal(await run("player().hooks.steps()[0]"), split + 1);
+      assert.deepEqual(await clipped(), [], story.id);
     }
     assert.deepEqual(errors, []);
   }

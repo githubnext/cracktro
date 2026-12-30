@@ -1,5 +1,5 @@
 ---
-keywords: repository analysis, GitHub research, qualification, evidence collection, lenses
+keywords: repository analysis, GitHub research, qualification, evidence collection, lenses, project ontology
 ---
 
 # Analyze a GitHub repository: playbook
@@ -19,6 +19,11 @@ Rules:
 
 ## 1. Frame the questions
 
+For a **repository story**, begin research with [architecture discovery](architecture.md)
+before the inventory and outline. Keep the source-backed journey and open questions
+for the pitches; don't turn every discovered system into a slide. Skip this scan
+for metrics-only analysis.
+
 Phase 1 → product, activity, team shape. Phase 2 → delivery, automation, supply chain.
 Phase 3 → follow `intent.questions[]`.
 
@@ -35,7 +40,7 @@ Phase 3 → follow `intent.questions[]`.
 
 ### Map the project before outlining
 
-Map question onto project ontology or sketch edges from README/code/examples.
+Map the reviewed journey onto the project ontology or sketch edges from README/code/examples.
 Label (calls, produces, constrains, verifies). Verify via primary sources; never invent links.
 
 "Why is the first token slow?" → inference → prefill → chunked execution.

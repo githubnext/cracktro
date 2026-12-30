@@ -1,0 +1,6 @@
+C4Container
+System_Boundary(bakery, "Bakery tickets") {
+  Container(till, "Till", "JavaScript")
+  Container(queue, "Queue", "Message broker")
+}
+Rel(till, queue, "Queues order")

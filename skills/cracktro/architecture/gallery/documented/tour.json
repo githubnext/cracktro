@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "model": "architecture",
+  "views": [
+    {"view":"context","stops":[
+      {"node":"walker","caption":"The walker wants a yes or a no."},
+      {"path":"checkAccess","beam":true,"caption":"The gauge gives the board a number. Where does it become a decision?"}
+    ]},
+    {"view":"container","stops":[
+      {"path":"getDepth","beam":true,"caption":"The display asks for access. Only the API asks for depth."},
+      {"node":"api","caption":"At exactly 120 cm, the API returns Closed. The display just shows the answer."}
+    ]}
+  ]
+}

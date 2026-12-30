@@ -88,7 +88,8 @@ Dispatch [child roles](child-sessions.md) in order. Load current phase only.
 Context researcher → [default-deck-context.md](default-deck-context.md): window, `context.md`, `brand.json`,
 visual identity and guidelines.
 
-Parallel **C4 researcher** → [summary](default-deck-context.md#c4-summary).
+Parallel **C4 researcher** → start with [architecture discovery](architecture.md),
+then return a [cited path, tradeoff and gaps](default-deck-context.md#c4-summary).
 Relay verbatim to phase 4 pitchers and architect.
 
 ### 2. Inventory AWs and Actions

@@ -1,30 +1,34 @@
 (async () => {
   const response = await fetch("gallery.json");
   if (!response.ok) throw new Error("Run node diagram/gallery.mjs before serving the gallery");
-  const { scenes, flow, time } = await response.json();
+  const { scenes, flow, time, c4 } = await response.json();
   const { h, slide, create } = window.CracktroDeck;
-  const theme = new URLSearchParams(location.search).get("theme");
-  const views = [...scenes, [scenes[0], scenes[1]]];
-  for (const [i, view] of views.entries()) {
+  const params = new URLSearchParams(location.search);
+  const theme = params.get("theme"), architecture = params.has("c4");
+  if (architecture) document.title = "Repository architecture · CracktroDiagram";
+  const views = architecture ? c4 : [...scenes, [scenes[0], scenes[1]]].map(view => ({
+    id: view.family ?? "tour", title: "GITHUB AGENTIC WORKFLOWS   /   DAILY ACCESSIBILITY", scenes: view,
+  }));
+  for (const [i, { id, title: heading, scenes: view }] of views.entries()) {
     const skin = theme === "light" || theme === "dark" ? theme : i % 2 ? "light" : "dark";
     slide({
-      id: view.family ?? "tour",
+      id,
       build() {
         const title = h("h2"), caption = h("p"), index = h("span");
         const player = window.CracktroDiagram.create(view, { skin, onStep(scene, pose) {
           title.textContent = scene.title;
-          caption.textContent = pose.label ?? scene.description;
+          caption.textContent = pose.label ?? scene.description ?? "";
           const stop = pose.stop ? `  ·  stop ${pose.stop}/${scene.poses.length - 1}` : "";
           index.textContent = `${String(i + 1).padStart(2, "0")}  /  ${view.family ?? `tour  ·  ${scene.family}`}${stop}`;
         } });
         const el = h("section", { class: `slide dg-board dg-${skin}` },
-          h("header", {}, "GITHUB AGENTIC WORKFLOWS   /   DAILY ACCESSIBILITY", index),
+          h("header", {}, architecture ? `C4   /   ${heading}   /   ${id.slice(3)}` : heading, index),
           title, h("div", { class: "dg-canvas" }, player.el), caption);
         return { el, group: skin, ...player.hooks, diagram: player };
       },
     });
   }
-  slide({
+  if (!architecture) slide({
     id: "synchronized",
     build() {
       const skin = theme === "dark" ? "dark" : "light";

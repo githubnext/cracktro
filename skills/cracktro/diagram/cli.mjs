@@ -36,7 +36,10 @@ function main() {
 }
 
 try {
-  main();
+  if (process.argv[2] === "architecture") {
+    const { runArchitecture } = await import("../architecture/cli.mjs");
+    runArchitecture(process.argv.slice(3));
+  } else main();
 } catch (error) {
   console.error(JSON.stringify({ ok: false, diagnostics: [diagnostic("input", "$", error.message, "Check the command, file and source format")] }));
   process.exitCode = 1;
