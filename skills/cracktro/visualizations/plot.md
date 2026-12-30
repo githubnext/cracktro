@@ -200,11 +200,13 @@ nothing is imputed.
    before drawing conclusions.
 
 ```js
-const panels = await CracktroViz.compute("plot", {
+const seriesPanels = await CracktroViz.compute("plot", {
   view: "series", align: "sbd", columns: 2,
   series: [
-    { id: "a1", group: "A", values: a1 }, { id: "a2", group: "A", values: a2 },
-    { id: "b1", group: "B", values: b1 }, { id: "b2", group: "B", values: b2 }
+    { id: "a1", group: "A", values: [0, 1, 2, 1, 0, 0] },
+    { id: "a2", group: "A", values: [0, 0, 1, 2, 1, 0] },
+    { id: "b1", group: "B", values: [0, 1, 1, 1, 0, 0] },
+    { id: "b2", group: "B", values: [0, 0, 1, 1, 1, 0] }
   ]
 });
 ```
