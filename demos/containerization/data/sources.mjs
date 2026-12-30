@@ -24,7 +24,7 @@ export const SOURCES = Object.freeze({
   }),
   "la-port-historical-teu": Object.freeze({
     file: "la-port-historical-teu.csv",
-    url: "https://data.lacity.org/api/views/38a8-tm7u/rows.csv?accessType=DOWNLOAD",
+    url: "https://data.lacity.org/resource/38a8-tm7u.csv?$order=year",
     publisher: "City of Los Angeles, Port of Los Angeles",
     license: "CC0 (as stated by the catalog)",
     licenseUrl: "https://catalog.data.gov/dataset/port-of-los-angeles-historical-teu-statistics",

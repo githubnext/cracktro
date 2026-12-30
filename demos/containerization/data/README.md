@@ -2,8 +2,15 @@
 
 Descriptive container-traffic series from public sources. Dependency-free; needs Node with `fetch`.
 
-**Status: no snapshots acquired.** Earlier API fetches failed on DNS resolution.
-This directory holds no data and no manifest, and nothing here is a measured result.
+**Status: snapshots acquired 2026-12-30.** All three sources downloaded, validated and
+passed `verify`; see [snapshots/manifest.json](snapshots/manifest.json). They are
+descriptive series only and are not plotted in the deck.
+
+Coverage caveats from the acquired WDI snapshot (non-null country values per year):
+1 in 2005, 8 in 2009, 159 in 2010, 166 in 2015, 103 in 2024. The series effectively
+starts in 2010 (matching UNCTAD), and reporting shrinks after 2019, so yearly sums
+across countries are not a comparable world trend. 2,108 of 4,340 country-years are
+`null`. Los Angeles has all 36 years (0.633 million TEU in 1980, 8.2 in 2015).
 
 ## Not a replication
 
@@ -33,12 +40,13 @@ if content also changed.
 
 ## Sources
 
-Fixed URLs live in [sources.mjs](sources.mjs). No download from them has succeeded
-from this checkout; check the schema on the first successful one.
+Fixed URLs live in [sources.mjs](sources.mjs). The legacy Los Angeles
+`rows.csv?accessType=DOWNLOAD` export now returns HTTP 410; the pipeline uses the same
+dataset's Socrata `resource` endpoint, whose header is `year,teus_in_million`.
 
 | ID | Content | Period, unit | Rights |
 |---|---|---|---|
-| `wdi-container-port-traffic` | WDI `IS.SHP.GOOD.TU`, country-year (source: UNCTAD) | 2005–2024, TEU; has missing values | CC BY 4.0 by default, subject to indicator exceptions |
+| `wdi-container-port-traffic` | WDI `IS.SHP.GOOD.TU`, country-year (source: UNCTAD) | 2005–2024, TEU; has missing values | CC BY 4.0 (indicator metadata, checked 2026-12-30) |
 | `wdi-countries` | Country metadata, used to drop aggregates | n/a | World Bank default terms |
 | `la-port-historical-teu` | Port of Los Angeles historical TEU CSV | 1980–2015, million TEU | CC0 per catalog |
 
@@ -65,10 +73,10 @@ Check indicator exceptions and keep attribution before committing or redistribut
   Data Hub terms identify CC BY 3.0 IGO with attribution. Nothing from this series has
   been acquired here, and it is not interchangeable with WDI observations.
 - **Rua (2014), FEDS paper:** its Data section and Appendix A describe adoption
-  years by country and containerized/general-cargo trade for 684 ports; the country
-  coverage counts were not independently verified in this bounded review. The paper
+  years by country and containerized/general-cargo trade for 684 ports. The paper
   names three annual industry publications as inputs and says they were available only
-  in book format for most of 1956 onward. Replication-package availability remains
-  unverified. See the [official paper](https://www.federalreserve.gov/econresdata/feds/2014/files/201488pap.pdf)
+  in book format for most of 1956 onward. The paper (printed pp. 5–6) reports adoption
+  years for 145 countries and trade data for 684 ports in 127 countries. No replication
+  package was found; availability remains unverified. See the [official paper](https://www.federalreserve.gov/econresdata/feds/2014/files/201488pap.pdf)
   (Data section, Appendix A; DOI
   [10.17016/FEDS.2014.088](https://doi.org/10.17016/FEDS.2014.088)).

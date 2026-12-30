@@ -28,7 +28,7 @@
     ],
     "problem": "A reader may conflate the year container facilities began operation with cargo usage or measured throughput, then mistake a schematic network for historical routes.",
     "outcome": "The audience can distinguish the paper's adoption-year and port-data coverage from a measured traffic series, predict the direction of a synthetic paired outcome before running, then explain how an alternate path changes the result.",
-    "mechanism": "Rua's paper describes country-level adoption years and containerized/general-cargo data for 684 ports; country coverage counts were not independently verified in this bounded review. Separately, a seeded fictional CracktroSim network supplies accepted route states to a native CracktroDiagram and compares closure/redundancy outcomes at tick 20.",
+    "mechanism": "Rua's paper reports adoption years for 145 countries and containerized/general-cargo data for 684 ports in 127 countries (Data section, printed pp. 5–6). Separately, a seeded fictional CracktroSim network supplies accepted route states to a native CracktroDiagram and compares closure/redundancy outcomes at tick 20.",
     "beneficiaries": "Curious adults and students exploring container shipping without a specialist prerequisite.",
     "success": [
       "The reader does not interpret adoption years, port data coverage and throughput as the same measure.",
@@ -45,7 +45,7 @@
     {
       "id": "rua-data",
       "level": "context",
-      "claim": "Rua describes country-level facility adoption years and containerized/general-cargo data for 684 ports; country coverage counts were not independently verified in this bounded review.",
+      "claim": "Rua reports facility adoption years for 145 countries and containerized/general-cargo data for 684 ports in 127 countries (Data section, printed pp. 5–6).",
       "source": "references/rua-2014.json; Data section and Appendix A, country adoption years and port dataset"
     },
     {
@@ -57,7 +57,7 @@
     {
       "id": "historical-observations",
       "level": "context",
-      "claim": "No UNCTAD or World Bank throughput snapshot was acquired for this demo after network DNS failure, so it has no measured historical throughput observations to plot.",
+      "claim": "World Bank WDI country-year TEU (2005–2024) and Los Angeles TEU (1980–2015) snapshots were acquired on 2026-12-30 but are not plotted on this slide; no UNCTAD export was acquired.",
       "source": "demos/containerization/refresh/evidence.md; data/README.md"
     },
     {
@@ -81,7 +81,7 @@
     "limits": [
       "The slide reports only the paper's stated dataset coverage and locator; it does not reproduce the paper's adoption panel or port dataset.",
       "No publicly downloadable 2014 replication package was verified; this does not prove none exists.",
-      "UNCTAD and World Bank snapshots were not acquired because network access failed DNS; no historical traffic observations, adoption curve or throughput chart is presented.",
+      "World Bank and Los Angeles TEU snapshots were acquired but are not plotted; no UNCTAD export, historical adoption curve or throughput chart is presented. WDI country coverage is sparse before 2010 and shrinks after 2019, so yearly sums are not a comparable trend.",
       "The network is fictional, synthetic, uncalibrated and not geographically mapped; its seed and invented capacities do not represent port history."
     ],
     "beats": [

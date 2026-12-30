@@ -339,7 +339,7 @@ window.CracktroDeck.slide({
       h("p", { class: "resilience-copy" },
         "Published causal study: Bernhofen, El-Sahli & Kneller (2016), pp. 36–50, uses a 1962–1990 bilateral product-level panel to study containerization and world trade. This slide does not reproduce it."),
       h("p", { class: "resilience-limit" },
-        "Evidence gap: no exact coefficient, result-table locator or outcome-unit specification was verified; the analysis was not independently reproduced. No historical trade snapshot was acquired. The worker is synthetic, not a historical estimate."),
+        "Evidence gap: no exact coefficient, result-table locator or outcome-unit specification was verified; the analysis was not independently reproduced. No historical trade snapshot is used; the acquired 2005–2024 TEU series cannot test this 1962–1990 study. The worker is synthetic, not a historical estimate."),
       h("p", { class: "resilience-copy" },
         "ISO 668:2020 covers Series 1 container classification, dimensions and ratings; this orange shape is a generic schematic, not a standards drawing or dimension claim."),
       h("div", { class: "resilience-sources" },

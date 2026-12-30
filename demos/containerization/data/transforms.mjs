@@ -105,8 +105,9 @@ function csvRecords(text) {
 export function transformLosAngeles(text) {
   const source = SOURCES["la-port-historical-teu"];
   const [header, ...records] = csvRecords(text);
-  if (header?.map(cell => cell.trim().toLowerCase()).join("|") !== "year|teus in million") {
-    fail("la-port: unexpected header (expected Year,TEUs in Million)");
+  const headerKey = header?.map(cell => cell.trim().toLowerCase()).join("|");
+  if (headerKey !== "year|teus in million" && headerKey !== "year|teus_in_million") {
+    fail("la-port: unexpected header (expected Year,TEUs in Million or year,teus_in_million)");
   }
   const seen = new Set();
   const rows = records.map(cells => {

@@ -192,7 +192,7 @@ test("evidence boundaries, source links, guide and deck registration are explici
   assert.match(slideText, /15% above 2005/);
   assert.match(slideText, /not a causal estimate/i);
   assert.match(slideText, /pollutant units and exact magnitudes could not be checked, so none are reproduced/i);
-  assert.match(slideText, /printed page could not be verified/i);
+  assert.match(slideText, /printed p\. 5 \(PDF p\. 12\)/i);
   assert.ok(guide.includes("hub-open reference"));
   assert.ok(guide.includes("page-level claim review is pending"));
   assert.ok(guide.includes("Table ES.5"));

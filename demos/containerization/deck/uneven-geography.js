@@ -209,7 +209,7 @@ window.CracktroDeck.slide({
           class: "cr-evidence", href: "https://fraser.stlouisfed.org/files/docs/publications/bls/bls_1568_1968.pdf",
           target: "_blank", rel: "noreferrer",
         }, "BLS Bulletin 1568"),
-        " reports the October 18, 1960 supplemental mechanization agreement's $29 million fund, including $1.5 million agreed in 1959, financed over 5.5 years to protect fully registered longshoremen against expected work-opportunity reductions through earnings guarantees, retirement and related protections. These are contract terms in nominal 1960 USD—not realized job losses. The exact printed page could not be verified because the PDF host failed DNS."),
+        " reports the October 18, 1960 supplemental mechanization agreement's $29 million fund, including $1.5 million agreed in 1959, financed over 5.5 years to protect fully registered longshoremen against expected work-opportunity reductions through earnings guarantees, retirement and related protections. These are contract terms in nominal 1960 USD—not realized job losses. Locator: printed p. 5 (PDF p. 12)."),
       h("p", { class: "geography-copy" },
         h("a", {
           class: "cr-evidence", href: "https://portoflosangeles.org/kmedia/getmedia/3fad9979-f2cb-4b3d-bf82-687434cbd628/2023-Air-Emissions-Inventory",
@@ -217,7 +217,7 @@ window.CracktroDeck.slide({
         }, "The Port’s Executive Summary / Table ES.5"),
         " reports 2023 TEU throughput 15% above 2005, with emissions declining across pollutants/source categories except higher CO2e for harbor craft and cargo-handling equipment; total CO2e still declined. This is the Port’s reported inventory comparison, not locally acquired or recomputed data and not a causal estimate. The report notes a 2005 ocean-going-vessel reclassification; pollutant units and exact magnitudes could not be checked, so none are reproduced. Report reuse terms were not verified."),
       h("p", { class: "geography-copy" },
-        "Goldberg’s 1973 ILO article remains qualitative context (pp. 253–279); page-level claim review is pending. No employment time series or port-relocation counts are verified. The World Bank’s 2023 Port Performance Index concerns modern vessel-time performance, not historical labor effects; it is not used for a ranking. The linked BTS program is source discovery only. No local PDF or inventory data were acquired."),
+        "Goldberg’s 1973 ILO article remains qualitative context (pp. 253–279); page-level claim review is pending. No employment time series or port-relocation counts are verified. The World Bank’s 2023 Port Performance Index concerns modern vessel-time performance, not historical labor effects; it is not used for a ranking. The linked BTS program is source discovery only. The BLS PDF was checked; the Port inventory PDF refused automated download, so no inventory data were acquired."),
       h("p", { class: "geography-sources" },
         h("a", {
           class: "cr-evidence", href: "https://researchrepository.ilo.org/esploro/outputs/journalArticle/Longshoremen-and-the-modernisation-of-cargo/995274990002676",

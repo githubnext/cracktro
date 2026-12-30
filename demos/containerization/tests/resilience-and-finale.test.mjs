@@ -86,12 +86,12 @@ test("the finale bounds published claims and links the synthetic model", async (
   assert.match(source, /doi\.org\/10\.1016\/j\.jinteco\.2015\.09\.001/);
   assert.match(source, /iso\.org\/standard\/76912\.html/);
   assert.match(source, /no exact coefficient, result-table locator or outcome-unit specification was verified/);
-  assert.match(source, /No historical trade snapshot was acquired/);
+  assert.match(source, /No historical trade snapshot is used/);
   assert.match(source, /synthetic, same-seed outputs/);
   assert.match(source, /href: "\.\/sim\/network\.md"/);
   assert.match(guide, /pp\. 36–50/);
   assert.match(guide, /1962–1990/);
-  assert.match(guide, /no historical snapshot was acquired/);
+  assert.match(guide, /no historical snapshot is used/);
   assert.match(guide, /ref: bernhofen-2016/);
   assert.match(guide, /ref: iso-668-2020/);
   assert.match(dossier, /"accepted-paired-outcomes"/);

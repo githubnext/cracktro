@@ -64,5 +64,5 @@ test("slide exposes paper locator, period and acquisition status", async () => {
   assert.ok(html.includes('src="./deck/trade-evidence.js"'));
   assert.ok(nodes.some(node => node.getAttribute("href") === "https://doi.org/10.1016/j.jinteco.2015.09.001" && /36–50/.test(node.textContent)));
   assert.ok(nodes.some(node => /1962–1990/.test(node.textContent)));
-  assert.ok(nodes.some(node => /DNS failed/.test(node.textContent)));
+  assert.ok(nodes.some(node => /descriptive volumes, not a reproduction/.test(node.textContent)));
 });

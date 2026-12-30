@@ -13,7 +13,7 @@ trade, identification, comparison, containerizability, evidence
 - The network experiment was synthetic. How could we investigate trade in the historical record?
 - Compare adoption timing across countries and product suitability, but ask what else might change along with them.
 - Can this deck check the published estimate independently?
-- No replication package or exact coefficient was verified, and the historical data requests failed DNS.
+- No replication package or exact coefficient was verified. The acquired World Bank (2005–2024) and Los Angeles (1980–2015) TEU series are descriptive volumes and cannot reproduce the 1962–1990 study.
 
 #### Steps
 

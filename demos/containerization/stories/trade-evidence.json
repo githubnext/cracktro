@@ -31,7 +31,7 @@
     {
       "id": "gap",
       "level": "context",
-      "claim": "No public replication package or exact coefficient was verified; historical snapshot acquisition failed DNS.",
+      "claim": "No public replication package or exact coefficient was verified; the acquired 2005–2024 World Bank and 1980–2015 Los Angeles TEU snapshots are descriptive volumes and are not used as a reproduction.",
       "source": "refresh/evidence.md; data/README.md"
     }
   ],

@@ -50,6 +50,7 @@ test("Los Angeles transform preserves million TEU, nulls and absent years", () =
   assert.equal(out.missingness.absentYears.length, 33);
   assert.equal(out.missingness.absentYears[0], 1983);
   assert.equal(transformLosAngeles('"Year","TEUs in Million"\n"2015","8.16"\n').rows[0].year, 2015);
+  assert.deepEqual(transformLosAngeles('"year","teus_in_million"\n"1980","0.633"\n').rows, [{ year: 1980, teuMillions: 0.633 }]);
 });
 
 test("Los Angeles transform rejects changed schemas and unparseable values", () => {

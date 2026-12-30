@@ -69,7 +69,7 @@ window.CracktroDeck.slide({
       h("h3", {}, "What makes it causal?"),
       h("p", {}, "The comparison is informative if other changes do not systematically follow the same adoption-timing and product-suitability pattern. Trade reforms or other technology changes could confound it."),
       h("h3", {}, "Published estimate ≠ our reproduction"),
-      h("p", {}, "The authors report a causal estimate; this deck does not reproduce or quantify it. No replication package or exact coefficient was verified, and historical snapshots were not acquired because DNS failed."));
+      h("p", {}, "The authors report a causal estimate; this deck does not reproduce or quantify it. No replication package or exact coefficient was verified. The acquired World Bank and Los Angeles TEU series are descriptive volumes, not a reproduction."));
 
     const el = h("section", { class: "slide containerization trade-evidence" },
       h("header", {},

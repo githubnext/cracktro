@@ -61,8 +61,8 @@
     {
       "id": "historical-data-gap",
       "level": "context",
-      "claim": "No historical trade snapshot was acquired for this demo; no historical series is used on the finale.",
-      "source": "demos/containerization/refresh/evidence.md, `Reproducible acquisition` and `Model evidence`; no snapshot manifest exists."
+      "claim": "No historical trade snapshot is used on the finale; the acquired 2005–2024 TEU snapshots do not cover the 1962–1990 study period.",
+      "source": "demos/containerization/refresh/evidence.md, `Reproducible acquisition` and `Model evidence`; data/snapshots/manifest.json."
     },
     {
       "id": "synthetic-network-contract",

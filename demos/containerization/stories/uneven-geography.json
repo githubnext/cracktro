@@ -60,13 +60,13 @@
       "id": "mechanization-contract",
       "level": "context",
       "claim": "The BLS wage chronology's October 18, 1960 agreement entry reports a $29 million mechanization fund, including $1.5 million agreed in 1959, financed over 5.5 years to protect fully registered longshoremen against expected work-opportunity reductions through earnings guarantees, retirement and related protections. This is a source-published contract description, not realized job losses.",
-      "source": "[BLS Bulletin 1568](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_1568_1968.pdf), supplemental mechanization and modernization agreement dated October 18, 1960; printed page unverified because PDF host DNS failed. Nominal 1960 USD; BLS contract chronology; no local PDF/data acquisition or reproduction; rights/reuse terms not checked."
+      "source": "[BLS Bulletin 1568](https://fraser.stlouisfed.org/files/docs/publications/bls/bls_1568_1968.pdf), supplemental mechanization and modernization agreement dated October 18, 1960; printed p. 5 (PDF p. 12), checked 2026-12-30. Nominal 1960 USD; BLS contract chronology; no data reproduction; rights/reuse terms not checked."
     },
     {
       "id": "port-emissions-inventory",
       "level": "context",
       "claim": "The Port of Los Angeles Executive Summary / Table ES.5 source-published comparison reports 2023 TEU throughput 15% above 2005 and lower emissions across pollutants/source categories except higher CO2e for harbor craft and cargo-handling equipment, while total CO2e declined. No pollutant-emission values are stated.",
-      "source": "[Port of Los Angeles 2023 Air Emissions Inventory](https://portoflosangeles.org/kmedia/getmedia/3fad9979-f2cb-4b3d-bf82-687434cbd628/2023-Air-Emissions-Inventory), Executive Summary, Table ES.5, 2023 vs. 2005; empirical port-reported inventory, TEU throughput, emissions units/magnitudes unverified. Official PDF fetch failed DNS; no inventory data acquired or recomputed; not a causal containerization estimate. The report notes a 2005 OGV engine reclassification; rights/reuse terms not checked."
+      "source": "[Port of Los Angeles 2023 Air Emissions Inventory](https://portoflosangeles.org/kmedia/getmedia/3fad9979-f2cb-4b3d-bf82-687434cbd628/2023-Air-Emissions-Inventory), Executive Summary, Table ES.5, 2023 vs. 2005; empirical port-reported inventory, TEU throughput, emissions units/magnitudes unverified. Official PDF fetch refused (HTTP 403); no inventory data acquired or recomputed; not a causal containerization estimate. The report notes a 2005 OGV engine reclassification; rights/reuse terms not checked."
     },
     {
       "id": "modern-performance-limit",
@@ -83,8 +83,8 @@
     {
       "id": "unavailable-outcomes",
       "level": "context",
-      "claim": "No historical snapshots were acquired after DNS failure. No employment time series, exact port relocation counts, independently reproduced trade coefficients, or locally acquired/recomputed emissions values are presented. The BLS and Port findings above are bounded source-published passages; the BLS page, pollutant units and magnitudes remain unverified.",
-      "source": "[Evidence ledger](./refresh/evidence.md) and [data acquisition status](./data/README.md); web fetch attempted 2026-12-30; PDFs failed DNS."
+      "claim": "No historical snapshot is used on this slide. No employment time series, exact port relocation counts, independently reproduced trade coefficients, or locally acquired/recomputed emissions values are presented. The BLS and Port findings above are bounded source-published passages; pollutant units and magnitudes remain unverified.",
+      "source": "[Evidence ledger](./refresh/evidence.md) and [data acquisition status](./data/README.md); fetched 2026-12-30; BLS PDF checked, Port PDF refused (HTTP 403)."
     },
     {
       "id": "accepted-output",
@@ -103,11 +103,11 @@
       "A hub closure is a stress test, not a reconstruction of actual closures or historical port geography.",
       "The model has no workers, wages, employment transitions, bargaining, emissions, relocation decisions, costs or real-world feedback.",
       "Goldberg pages 253–279 have not had page-level claim review; no labor outcome is attributed to the article.",
-      "The BLS Bulletin 1568 passage is a source-published description of a 1960 agreement's planned protections against expected work-opportunity reductions, not realized job losses. The exact printed page and rights/reuse terms are unverified.",
+      "The BLS Bulletin 1568 passage is a source-published description of a 1960 agreement's planned protections against expected work-opportunity reductions, not realized job losses. Printed p. 5; rights/reuse terms are unverified.",
       "The Port's Executive Summary / Table ES.5 is reported as an empirical inventory comparison for 2005 and 2023, not local data acquisition, recomputation or causal attribution. Its 15% TEU-throughput comparison is source-published; pollutant units/magnitudes are unverified and omitted.",
       "The World Bank CPPI report is modern vessel-time performance context only; it is not historical labor evidence and no ranking is shown.",
       "BTS is source discovery only. No employment time series, port-relocation count, trade coefficient or emissions data were independently verified or reproduced.",
-      "The BLS and Port official PDF hosts failed DNS during this bounded follow-up; no local copies or tabular data were obtained. Rights/reuse terms are unverified and no report figures are reproduced."
+      "The BLS PDF was checked for its locator; the Port PDF host refused automated download (HTTP 403). No tabular data were obtained from either. Rights/reuse terms are unverified and no report figures are reproduced."
     ],
     "beats": [
       {

@@ -37,7 +37,7 @@ continuity: CracktroViz.stageTransition and CracktroViz.story use native scene g
   role: supporting
   claim: The published study examines containerization's effect on world trade.
   locator: pp. 36–50
-  note: Bilateral product-level trade panel, 1962–1990. Published causal study, not independently reproduced here. The exact coefficient and result-table locator were not verified in this bounded review; no historical snapshot was acquired.
+  note: Bilateral product-level trade panel, 1962–1990. Published causal study, not independently reproduced here. The exact coefficient and result-table locator were not verified in this bounded review; no historical snapshot is used; the acquired 2005–2024 TEU series cannot test it.
   display: footer
 - ref: iso-668-2020
   role: supporting

@@ -95,9 +95,9 @@ test("adoption slide keeps published coverage separate and explores accepted syn
   assert.ok(index.indexOf('src="../../demo/runtime.js"') < index.indexOf('src="../../demo/diagram.js"'));
   assert.ok(index.indexOf('src="../../demo/diagram.js"') < index.indexOf('src="./deck/adoption-and-network.js"'));
   const allText = nodes.map(node => node.textContent).join(" ");
-  assert.match(allText, /country-level years when container facilities began operating/);
+  assert.match(allText, /year container facilities began operating for 145 countries/);
   assert.match(allText, /684 ports/);
-  assert.match(allText, /country coverage count was not independently verified/);
+  assert.match(allText, /684 ports in 127 countries \(printed p\. 6\)/);
   assert.match(allText, /No publicly downloadable 2014 replication package was verified/);
   assert.match(allText, /No historical adoption curve, locations, routes, dates or measured values/);
   assert.equal(nodes.find(node => node.tag === "a")?.getAttribute("href"),
