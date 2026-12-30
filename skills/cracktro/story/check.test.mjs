@@ -887,6 +887,21 @@ test("generation requires slide improvements and stored Story Rank before final 
   assert.match(skill, /re-extract the full deck, independently review renders and re-rank/);
   assert.match(read("coordinator-card.md"), /Before final export or handoff:.*all non-frozen IDs/);
   assert.match(read("story-rank-procedure.md"), /--summary --require-ranks` against the stored ranks .*without `--scores`/);
+  assert.match(skill, /`signals` → judge every `judge:` ID with fresh reviewer subagents.*→ `store` or `score --store` → `rank`/);
+  assert.match(skill, /The CLI never scores.*means the whole loop, including `--fresh` rejudging, never just the gate/);
+  assert.match(skill, /Unscored or `judge:` IDs are not a blocker: produce the reviews/);
+  assert.match(read("story-rank-procedure.md"), /stops at `signals` or a failing `rank` gate is incomplete/);
+});
+
+test("remote sandboxes serve the user preview through an exact forwarded origin", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
+  const remote = read("setup-discover.md").split("#### Remote sandbox preview")[1].split("### Vite")[0];
+  assert.match(remote, /`\/workspaces\/`.*port-forwarding tool.*`CODESPACES=true`/);
+  assert.match(remote, /`--port 0` can't work/);
+  assert.match(remote, /<sandbox-id>--<port>\.<region>\.adcproxy\.io/);
+  assert.match(remote, /--dir <deck> --serve <deck> --port <port> \\? ?--forwarded-origin https:\/\/<forwarded-host>/);
+  assert.match(remote, /Never work around the 403 with `python3 -m http\.server`/);
+  assert.match(read("SKILL.md"), /Cloud sandbox, Codespaces .*setup-discover\.md#remote-sandbox-preview/);
 });
 
 test("rank guidance blocks fabricated scores and checks higher requested targets", () => {

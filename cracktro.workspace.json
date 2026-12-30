@@ -26,6 +26,14 @@
         "description": "An interactive talk about GitHub Agentic Workflows: authoring, safety, agentic processes, costs, and centralized campaigns.",
         "thumbnail": "https://github.github.com/gh-aw/cracktro/og-image.png",
         "tags": ["agentic workflows", "automation", "AI", "security", "GitHub"]
+      },
+      {
+        "title": "Badger: apps for the Universe 2026 badge",
+        "url": "https://pelikhan.github.io/badger/cracktro/",
+        "repo": "pelikhan/badger",
+        "category": "Talk",
+        "description": "An interactive tour of four offline MicroPython apps built for the GitHub Universe 2026 badge.",
+        "tags": ["MicroPython", "hardware", "GitHub Universe", "coding agent", "CI/CD"]
       }
     ]
   }

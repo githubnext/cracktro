@@ -253,12 +253,20 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   };
 
   let hosts = new Set();
+  const rejectedHosts = new Set();
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     let file;
     try {
       // DNS rebinding defense: a page on another hostname resolved to 127.0.0.1 still sends its own Host.
-      if (!hosts.has((req.headers.host || "").toLowerCase())) throw failure(403, "Host is not allowed for this preview");
+      const host = (req.headers.host || "").toLowerCase();
+      if (!hosts.has(host)) {
+        if (!rejectedHosts.has(host) && rejectedHosts.size < 8) {
+          rejectedHosts.add(host);
+          console.warn(`serve: rejected Host ${JSON.stringify(host)}; for a private port forward restart with --dir DECK --serve DECK --port PORT --forwarded-origin https://<forwarded-host> (setup-discover.md#remote-sandbox-preview)`);
+        }
+        throw failure(403, "Host is not allowed for this preview. Opened through a port forward? Restart serve.mjs with --forwarded-origin set to this exact https origin (setup-discover.md#remote-sandbox-preview)");
+      }
       const target = req.url || "";
       if (target.startsWith(LIVE_PREFIX)) {
         if (!liveData) throw failure(404, "Live data is not enabled");

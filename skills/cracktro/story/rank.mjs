@@ -667,6 +667,7 @@ function deckInput(path, slides) {
 const readDeck = ({ dir, file }) => file ? readFileSync(file, "utf8") : deckSource(dir);
 const readAssets = ({ dir }) => checkImages(dir)?.assets ?? [];
 const SCORE_SHAPE = '[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]';
+const JUDGE_NEXT = "next: judge these IDs with fresh reviewer subagents (story-rank-procedure.md §3 Judge), then `store` or `score <id> --scores - --store --records FILE`, then rerun `rank`. Unscored slides are work, not a blocker.";
 const scoreSource = f => f === "-" ? "stdin" : `scores file ${f}`;
 function readScores(f, onlyId) {
   let value;
@@ -920,6 +921,7 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
     log(`${records.length} records, ${flagged.length} flagged, ${records.filter(r => r.cached).length} with a current stored Rank${o.fresh ? " (--fresh: stored ranks ignored)" : ""}${missing.length ? `; not in the extract: ${missing.join(", ")}` : ""}`);
     if (unresolved.length) log(`deck block not found (never cached): ${unresolved.join(", ")}`);
     log(judge.length ? `judge: ${judge.join(", ")}` : "judge: none (every slide has a current stored Rank)");
+    if (judge.length) log(JUDGE_NEXT);
     return 0;
   }
   if (cmd === "rank" || cmd === "store") {
@@ -946,6 +948,7 @@ export async function main(argv = process.argv.slice(2), log = console.log, { br
     }
     if (errors.length) {
       errors.forEach(e => log(`error: ${e}`));
+      if (errors.some(e => e.startsWith("unscored slides"))) log(JUDGE_NEXT);
       if (cmd === "rank" && o.summary) {
         const scored = new Set(scores.map(score => score.id));
         const missing = slides.filter(slide => !slide.frozen && !isDefinition(slide) && !scored.has(slide.id)).map(slide => slide.id);

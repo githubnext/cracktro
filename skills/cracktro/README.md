@@ -93,7 +93,8 @@ for slide or caption changes.
 - Private sandbox port: `node <skill-dir>/serve.mjs --dir demo --serve demo --port 4173
   --forwarded-origin https://your-private-host.example`. Keep the port private (the proxy, not
   the Host header, controls access), serve only a standalone deck safe to share, and open the
-  forwarded URL. This mode excludes edit, room and live queries.
+  forwarded URL. This mode excludes edit, room and live queries. Cloud sandbox or Codespaces:
+  see [remote sandbox preview](setup-discover.md#remote-sandbox-preview).
 - Narrow panes: `create({ forceDesktop: true })` or `?viewport=1920x1080`.
 - Screenshots: `node <skill-dir>/verify/shoot.mjs "<preview-url>"` uses an existing browser
   ([mechanics-automation.md](mechanics-automation.md#settled-state-and-screenshot-automation));
