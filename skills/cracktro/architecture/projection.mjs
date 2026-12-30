@@ -46,6 +46,7 @@ function select(model, view, get, candidates) {
     return false;
   }
   const ids = new Set(model.entities.filter(e => kinds.includes(e.kind) &&
+    (kind !== "deployment" || !view.environment || e.environment === view.environment) &&
     (inScope(e) || e.instanceOf && inScope(get(e.instanceOf)))).map(e => e.id));
   const adjacent = new Set();
   if (kind !== "deployment") for (const { from, to } of candidates) {
@@ -101,13 +102,15 @@ export function projectView(model, viewId) {
   }
   const parents = new Set();
   for (const id of ids) {
+    if (view.kind === "deployment" && view.environment && get(id).environment !== view.environment)
+      throw new Error(`${viewId}: ${id} is not in deployment environment ${view.environment}`);
     for (let p = get(id).parent; p && !parents.has(p); p = get(p).parent) parents.add(p);
   }
   const nodes = [...ids].filter(id => !parents.has(id)).map(id => {
     const entity = get(id);
     return { ...card(entity, get), ...entity.parent && { parent: entity.parent } };
   });
-  if (!nodes.length) throw new Error(`${viewId}: no entities at ${view.kind} level`);
+  if (!nodes.length) throw new Error(`${viewId}: no entities at ${view.kind} level${view.environment ? ` in ${view.environment}` : ""}`);
   const boundaries = [...parents].map(id => {
     const entity = get(id);
     return { ...mark(entity), role: "boundary", ...entity.parent && { parent: entity.parent } };

@@ -27,7 +27,7 @@ export function structurizr(ctx, text, start) {
       if (!allowed.includes(key)) ctx.loss(at(obj, key), `Unmapped workspace property: ${key}`, key, obj[key], obj.id ?? obj.key);
     }
   }
-  function walk(node, parent) {
+  function walk(node, parent, environment) {
     for (const [key, kind] of Object.entries(entityKeys)) {
       for (const value of list(node[key])) {
         const instanceOf = value.containerId ?? value.softwareSystemId;
@@ -35,9 +35,10 @@ export function structurizr(ctx, text, start) {
           parent, technology: value.technology, description: value.description,
           instanceOf: kind === 'instance' ? instanceOf : undefined,
         });
+        if (value.environment ?? environment) item.environment = value.environment ?? environment;
         if (kind === 'instance' && !value.name) instances.push(item);
         entities.set(item.id, item);
-        walk(value, item.id);
+        walk(value, item.id, item.environment);
       }
     }
     for (const r of list(node.relationships)) {
@@ -46,13 +47,14 @@ export function structurizr(ctx, text, start) {
       relationships.set(edge.id, edge);
       omitted(r, ['id', 'sourceId', 'destinationId', 'description', 'technology', 'interactionStyle']);
     }
-    omitted(node, [...Object.keys(entityKeys), 'relationships', 'id', 'name', 'description', 'technology', 'containerId', 'softwareSystemId']);
+    omitted(node, [...Object.keys(entityKeys), 'relationships', 'id', 'name', 'description', 'technology', 'containerId', 'softwareSystemId', 'environment']);
   }
   walk(doc.model);
   for (const item of instances) item.label = entities.get(item.instanceOf)?.label ?? item.id;
   for (const [key, kind] of Object.entries(viewKeys)) {
     for (const v of list(doc.views?.[key])) {
       const view = ctx.view(at(v), v.key, kind, v.title ?? v.name ?? v.key, v.elementId ?? v.containerId ?? v.softwareSystemId);
+      if (kind === 'deployment' && v.environment != null) view.environment = v.environment;
       if (v.elements) view.entities = list(v.elements).map(e => {
         omitted(e, ['id']);
         return String(e.id);
@@ -65,9 +67,15 @@ export function structurizr(ctx, text, start) {
         else {
           // Dynamic views can use a static relationship more than once.
           const order = new Intl.Collator('en', { numeric: true });
-          const steps = list(v.relationships).slice().sort((a, b) =>
-            order.compare(String(a.order ?? ''), String(b.order ?? '')));
-          view.relationships = steps.map((step, i) => {
+          const steps = list(v.relationships).slice();
+          const valid = steps.every(step => (typeof step.order === 'string' || Number.isSafeInteger(step.order)) &&
+            /^\d+(?:\.\d+)*$/.test(step.order));
+          if (valid) steps.sort((a, b) => order.compare(a.order, b.order));
+          if (!valid || steps.some((step, i) => i > 0 && order.compare(steps[i - 1].order, step.order) === 0)) {
+            ctx.ambiguity(at(v, 'relationships'), `Missing, unsupported or parallel interaction order in ${view.id}`);
+            ctx.loss(at(v, 'relationships'), 'Cannot represent as a linear sequence', 'interactions', v.relationships, view.id);
+            view.relationships = [];
+          } else view.relationships = steps.map((step, i) => {
             const base = relationships.get(String(step.id));
             if (!base) throw new Error(`Unknown dynamic relationship: ${step.id}`);
             omitted(step, ['id', 'description', 'order', 'response']);
@@ -80,7 +88,7 @@ export function structurizr(ctx, text, start) {
           });
         }
       }
-      omitted(v, ['key', 'title', 'name', 'elementId', 'containerId', 'softwareSystemId', 'elements', 'relationships']);
+      omitted(v, ['key', 'title', 'name', 'elementId', 'containerId', 'softwareSystemId', 'elements', 'relationships', 'environment']);
     }
   }
   omitted(doc.views ?? {}, Object.keys(viewKeys));

@@ -1,5 +1,7 @@
 // Version 1 is data, not a diagram. In particular, observations are not excerpts
 // and the order of a set of static dependencies is not an execution trace.
+import { isDeepStrictEqual } from "node:util";
+
 const entityKinds = ["person", "system", "container", "component", "code", "boundary", "deploymentNode", "instance"];
 const relationshipKinds = ["dependency", "request", "response", "async", "failure", "retry"];
 const statuses = ["declared", "observed", "inferred", "hypothesized"];
@@ -16,6 +18,7 @@ const notes = ["foreign", "losses", "ambiguities", "conflicts", "evidence"];
 const collections = ["entities", "relationships", "views"];
 const record = x => x && typeof x === "object" && !Array.isArray(x);
 const text = x => typeof x === "string" && x.trim();
+const defaultView = kind => ({ id: kind, kind, title: `System ${kind}`, generated: true });
 
 function check(valid, message) {
   if (!valid) throw new TypeError(`Architecture: ${message}`);
@@ -49,7 +52,7 @@ function validate(item, collection) {
   check(kinds.includes(item.kind), `${path}: invalid kind ${item.kind}`);
   const title = collection === "views" ? "title" : "label";
   check(text(item[title]), `${path}: expected ${title}`);
-  for (const key of ["description", "technology", "role", "icon"]) {
+  for (const key of ["description", "technology", "role", "icon", "environment"]) {
     if (key in item) check(text(item[key]), `${path}: invalid ${key}`);
   }
   if ("sources" in item) {
@@ -70,6 +73,7 @@ function validate(item, collection) {
     check(Number.isFinite(item.confidence) && item.confidence >= 0 && item.confidence <= 1, `${path}: invalid confidence`);
     if ("dynamicOnly" in item) check(typeof item.dynamicOnly === "boolean", `${path}: invalid dynamicOnly`);
   } else {
+    if ("generated" in item) check(typeof item.generated === "boolean", `${path}: invalid generated flag`);
     if ("scope" in item) identifier(item.scope, `${path}.scope`);
     if ("options" in item) check(record(item.options), `${path}: expected diagram options`);
     for (const key of ["entities", "relationships"]) {
@@ -184,14 +188,21 @@ export function normalizeModel(input) {
   const ids = new Set(models.map(m => m.id ?? "architecture"));
   const result = { version: 1, id: ids.size === 1 ? [...ids][0] : "architecture" };
   for (const key of notes) result[key] = unique(all(key));
-  for (const key of collections) result[key] = merge(all(key), key, result.conflicts);
+  // Rebuild unchanged fallbacks after merging. An edited fallback is authored.
+  const authored = all("views").filter(view => {
+    if (!view.generated) return true;
+    if (isDeepStrictEqual(view, defaultView(view.kind))) return false;
+    delete view.generated;
+    return true;
+  });
+  for (const key of collections) result[key] = merge(key === "views" ? authored : all(key), key, result.conflicts);
   result.paths = properties(models.flatMap(m => Object.entries(m.paths ?? {})), "paths", result.conflicts);
   const extra = models.flatMap(m => Object.entries(m).filter(([key]) => !Object.hasOwn(result, key)));
   const extensions = properties(extra, "fields", result.conflicts);
   result.conflicts = unique(result.conflicts.map(canonical));
   if (!result.views.length && !result.conflicts.some(c => c?.collection === "views")) {
     result.views = Object.keys(entityLevels).sort().filter(kind => result.entities.some(x => entityLevels[kind].includes(x.kind)))
-      .map(kind => ({ id: kind, kind, title: `System ${kind}` }));
+      .map(defaultView);
   }
   references(result);
   return canonical({ ...extensions, ...result });

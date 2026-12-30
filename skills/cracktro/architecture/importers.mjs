@@ -29,11 +29,16 @@ function builder(file, model) {
     return count === 1 ? key : `${key}.${count}`;
   }
   let remaining = 50000;
+  function reserve(count) {
+    remaining -= count;
+    if (remaining < 0) throw new Error('Architecture import exceeds record limit');
+  }
   function sources(line) {
-    if (--remaining < 0) throw new Error('Architecture import exceeds record limit');
+    reserve(1);
     return [{ file, line }];
   }
   return {
+    reserve,
     loss(line, reason, type, value, owner) {
       model.losses.push({ reason, sources: sources(line) });
       if (type) model.foreign.push({ type, value, owner, sources: sources(line) });

@@ -203,3 +203,137 @@ ${calls}
   assert.deepEqual(m.entities.map(e => e.id), ['user', 'app']);
   assert.ok(m.losses.length >= 3);
 });
+
+test('Mermaid view membership stays local to its fence, including nested deployment contents', () => {
+  const text = [
+    '```mermaid', 'C4Context', calls, '```',
+    '```mermaid', 'C4Context', 'Person(admin, "Admin")', 'System(pay, "Payroll")',
+    'Rel(admin, pay, "Manages")', '```',
+    '```mermaid', 'C4Deployment', 'Deployment_Node(vm, "Host") {',
+    'Container(api, "API")', 'ContainerDb(db, "Store")', '}', 'Rel(api, db, "Reads")', '```',
+  ].join('\n');
+  const model = normalizeModel(importSource('architecture.md', text));
+  for (const [id, nodes, edge] of [
+    ['context', ['user', 'app'], 'Uses'], ['context.2', ['admin', 'pay'], 'Manages'],
+    ['deployment', ['api', 'db'], 'Reads'],
+  ]) {
+    const spec = projectView(model, id);
+    assert.deepEqual(spec.nodes.map(n => n.id), nodes);
+    assert.deepEqual(spec.edges.map(r => r.label), [edge]);
+  }
+  assert.equal(projectView(model, 'deployment').boundaries[0].id, 'vm');
+});
+
+test('deployment views do not cross environment boundaries or fall back to all hosts', () => {
+  const model = normalizeModel(importSource('workspace.dsl', `workspace {
+    model {
+      app = softwareSystem "Shop"
+      prod = deploymentEnvironment "Production" {
+        vm = deploymentNode "Host" { live = softwareSystemInstance app }
+      }
+      deploymentEnvironment "Test" {
+        testVm = deploymentNode "Test Host" { sandbox = softwareSystemInstance app }
+      }
+    }
+    views {
+      deployment * "Production" "Prod" { include * }
+      deployment app prod "App" { include * }
+      deployment * "Absent" "Missing" { include * }
+    }
+  }`));
+  for (const id of ['Prod', 'App']) {
+    const spec = projectView(model, id);
+    assert.deepEqual(spec.nodes.map(n => n.id), ['live']);
+    assert.deepEqual(spec.boundaries.map(b => b.id), ['vm']);
+  }
+  assert.throws(() => projectView(model, 'Missing'), /Absent/);
+  assert.ok(model.ambiguities.some(a => a.reason.includes('Absent')));
+
+  const json = normalizeModel(importSource('workspace.json', JSON.stringify({
+    model: {
+      softwareSystems: [{ id: 'app', name: 'Shop' }],
+      deploymentNodes: ['Production', 'Test'].map(environment => ({
+        id: environment, name: environment, environment,
+        softwareSystemInstances: [{ id: `${environment}.app`, softwareSystemId: 'app' }],
+      })),
+    },
+    views: { deploymentViews: [{ key: 'Live', environment: 'Production' }] },
+  })));
+  assert.deepEqual(projectView(json, 'Live').nodes.map(n => n.id), ['Production.app']);
+  assert.throws(() => importSource('workspace.dsl', `workspace { model {
+    prod = deploymentEnvironment "Production" {}
+    prod = deploymentEnvironment "Test" {}
+  } }`), /Ambiguous deployment environment/);
+});
+
+test('PlantUML comments suppress retired declarations without shifting lines or swallowing literals', () => {
+  const model = importSource('app.puml', `@startuml
+Person(user, "User /' label '/")
+/' retired
+System(old, "Retired")
+Rel(user, old, "Used")
+'/ System(app, "App") ' Restored
+Rel(user, app, "Uses") /' explanation '/
+@enduml`);
+  assert.deepEqual(model.entities.map(e => e.label), ["User /' label '/", 'App']);
+  assert.deepEqual(model.relationships.map(r => [r.to, r.sources[0].line]), [['app', 7]]);
+  assert.deepEqual(model.losses, []);
+});
+
+test('separately normalized imports merge just like raw declarations, without synthetic view conflicts', () => {
+  const source = 'Container(api, "API")';
+  const models = [importSource('app.mmd', `C4Container\n${source}`), importSource('app.puml', source)];
+  const merged = normalizeModel(models.map(normalizeModel));
+  assert.deepEqual(merged, normalizeModel(models));
+  assert.deepEqual(merged.conflicts, []);
+  assert.equal(projectView(merged, 'container').nodes[0].id, 'api');
+  const edited = normalizeModel(models[1]);
+  edited.views[0].title = 'Custom';
+  assert.equal(normalizeModel(edited).views[0].title, 'Custom');
+  assert.equal(normalizeModel([edited, merged]).conflicts[0].collection, 'views');
+});
+
+test('LikeC4 scoped views resolve qualified paths and show the direct child level', () => {
+  const model = normalizeModel(importSource('app.likec4', `model {
+    shop = system 'Shop' {
+      api = container 'API' {
+        orders = component 'Orders'
+        data = component 'Data'
+        shop.api.orders -> shop.api.data 'Reads'
+      }
+    }
+    unrelated = component 'Other'
+  }
+  views {
+    view detail of shop.api { include * }
+    view local of api { include * }
+    view apps of shop { include * }
+    view selected of shop.api { include shop.api.orders }
+    view children of shop.api { include shop.api.* }
+  }`));
+  for (const id of ['detail', 'local', 'children']) {
+    const spec = projectView(model, id);
+    assert.deepEqual(spec.nodes.map(n => n.id).sort(), ['data', 'orders']);
+    assert.deepEqual(spec.edges.map(r => [r.from, r.to]), [['orders', 'data']]);
+  }
+  assert.deepEqual(projectView(model, 'apps').nodes.map(n => n.id), ['api']);
+  assert.deepEqual(projectView(model, 'selected').nodes.map(n => n.id), ['orders']);
+  assert.throws(() => importSource('app.likec4', `model { shop = system 'Shop' }
+    views { view detail of shop { include wrong.shop.* } }`), /unknown LikeC4 selector/);
+});
+
+test('missing, parallel or ambiguous dynamic orders stay available for review, not playback', () => {
+  for (const order of [undefined, '', '1', '01', '1a']) {
+    const input = {
+      model: { softwareSystems: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
+        relationships: [{ id: 'r', sourceId: 'a', destinationId: 'b' }] },
+      views: { dynamicViews: [{ key: 'flow', relationships: [
+        { id: 'r', order: '1' }, { id: 'r', order, description: 'Maybe later' },
+      ] }] },
+    };
+    const model = normalizeModel(importSource('model.json', JSON.stringify(input)));
+    assert.ok(model.ambiguities.some(a => a.reason.includes('flow')));
+    assert.ok(model.foreign.some(f => f.owner === 'flow' && f.value[1].description === 'Maybe later'));
+    assert.throws(() => projectView(model, 'flow'), /ordered interactions/);
+  }
+});

@@ -121,9 +121,23 @@ meaning **before** merging; don't merge on spelling alone. Preserve the input,
 `evidence` for review. Resolve incompatible alternatives at source or exclude
 the disputed claim; a successful normalization isn't a verdict.
 
+Views marked `generated: true` are defaults, not declarations. Normalization
+rebuilds unchanged defaults only when there are no authored views. Editing a
+default makes it an authored view. Check the selection before telling the story:
+
+- Each Mermaid C4 block owns its nodes and relationships, including containers
+  inside deployment nodes. PlantUML line and block comments aren't declarations.
+- LikeC4 `view detail of shop.api` resolves the parent chain. For a container
+  with components, `include *` shows the component level. Use `include shop.api.*`
+  for direct children or `include shop.api.orders` for one named member.
+- Structurizr deployment views select their named `environment`. Check an
+  unknown name rather than combining test and production. Dynamic JSON views
+  need distinct numeric or dotted numeric `order` values. Missing, tied or
+  unsupported orders stay in `foreign` with an ambiguity, not a linear playback.
+
 The [pier model](architecture/gallery/documented/model.json) is a complete v1
-example. Compare `System_Ext` at `pier.puml:4` with the imported `system`:
-the reviewed model restores the gauge's external role. Use `version: 1`,
+example. `System_Ext` at `pier.puml:4` imports as a `system` with the gauge's
+external role. Use `version: 1`,
 a stable model `id` and:
 
 - `entities[]`: unique `id`, `label`, `kind` (`person`, `system`, `container`,
