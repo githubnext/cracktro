@@ -1,0 +1,12 @@
+{
+  "bands": [
+    {
+      "id": "intro",
+      "arc": "Introduce the research question, then contrast the all-tests evidence baseline with the selector's execution choice."
+    },
+    {
+      "id": "decision",
+      "arc": "Frame the delayed-PR decision, name the must-run rail, and leave open what a selector actually decides."
+    }
+  ]
+}

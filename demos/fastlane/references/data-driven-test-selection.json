@@ -1,0 +1,18 @@
+{
+  "id": "data-driven-test-selection",
+  "type": "paper-conference",
+  "title": "Data-driven Test Selection at Scale",
+  "author": [
+    { "family": "Mehta", "given": "Sonu" },
+    { "family": "Farmahinifarahani", "given": "Farima" },
+    { "family": "Bhagwan", "given": "Ranjita" },
+    { "family": "Guptha", "given": "Suraj" },
+    { "family": "Jafari", "given": "Sina" },
+    { "family": "Kumar", "given": "Rahul" },
+    { "family": "Saini", "given": "Vaibhav" },
+    { "family": "Santhiar", "given": "Anirudh" }
+  ],
+  "issued": { "date-parts": [[2021]] },
+  "container-title": "ESEC/FSE 2021 Industry Track",
+  "DOI": "10.1145/3468264.3473916"
+}

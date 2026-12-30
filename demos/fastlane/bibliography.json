@@ -1,0 +1,454 @@
+{
+  "records": [
+    {
+      "DOI": "10.1109/icse.2019.00054",
+      "author": [
+        {
+          "family": "Philip",
+          "given": "Adithya Abraham"
+        },
+        {
+          "family": "Bhagwan",
+          "given": "Ranjita"
+        },
+        {
+          "family": "Kumar",
+          "given": "Rahul"
+        },
+        {
+          "family": "Maddila",
+          "given": "Chandra Sekhar"
+        },
+        {
+          "family": "Nagappan",
+          "given": "Nachiappan"
+        }
+      ],
+      "container-title": "ICSE 2019",
+      "id": "fastlane-test-minimization",
+      "issued": {
+        "date-parts": [
+          [
+            2019
+          ]
+        ]
+      },
+      "title": "FastLane: Test Minimization for Rapidly Deployed Large-Scale Online Services",
+      "type": "paper-conference"
+    },
+    {
+      "URL": "https://ieeexplore.ieee.org/document/11185864",
+      "archive": "arXiv",
+      "archive_location": "2509.10279v1",
+      "author": [
+        {
+          "family": "Plyusnin",
+          "given": "Pavel"
+        },
+        {
+          "family": "Antonov",
+          "given": "Aleksey"
+        },
+        {
+          "family": "Ermakov",
+          "given": "Vasilii"
+        },
+        {
+          "family": "Khaybriev",
+          "given": "Aleksandr"
+        },
+        {
+          "family": "Kikot",
+          "given": "Margarita"
+        },
+        {
+          "family": "Alimova",
+          "given": "Ilseyar"
+        },
+        {
+          "family": "Moiseev",
+          "given": "Stanislav"
+        }
+      ],
+      "container-title": "ICSME 2025 Industry Track",
+      "id": "targeted-test-selection-ci",
+      "issued": {
+        "date-parts": [
+          [
+            2025
+          ]
+        ]
+      },
+      "title": "Targeted Test Selection Approach in Continuous Integration",
+      "type": "paper-conference"
+    },
+    {
+      "URL": "https://hacks.mozilla.org/2020/07/testing-firefox-more-efficiently-with-machine-learning/",
+      "author": [
+        {
+          "family": "Halberstadt",
+          "given": "Andrew"
+        },
+        {
+          "family": "Castelluccio",
+          "given": "Marco"
+        }
+      ],
+      "container-title": "Mozilla Hacks",
+      "id": "firefox-machine-learning-testing",
+      "issued": {
+        "date-parts": [
+          [
+            2020,
+            7,
+            9
+          ]
+        ]
+      },
+      "title": "Testing Firefox more efficiently with machine learning",
+      "type": "post-weblog"
+    },
+    {
+      "URL": "https://ieeexplore.ieee.org/abstract/document/11755986",
+      "archive": "arXiv",
+      "archive_location": "2611.18574v1",
+      "author": [
+        {
+          "family": "Jungwirth",
+          "given": "Maximilian"
+        },
+        {
+          "family": "Nömmer",
+          "given": "Raphael"
+        },
+        {
+          "family": "Stahlbauer",
+          "given": "Andreas"
+        },
+        {
+          "family": "Apel",
+          "given": "Sven"
+        },
+        {
+          "family": "Fraser",
+          "given": "Gordon"
+        }
+      ],
+      "container-title": "ICSME 2026 Industry Track",
+      "id": "predictive-test-optimization",
+      "issued": {
+        "date-parts": [
+          [
+            2026
+          ]
+        ]
+      },
+      "title": "Predictive Test Optimization Without Historical Failure Data",
+      "type": "paper-conference"
+    },
+    {
+      "URL": "https://conf.researchr.org/details/icsme-2026/icsme-2026-industry-track/5/Regression-Test-Selection-at-Scale",
+      "author": [
+        {
+          "family": "Mehnaz",
+          "given": "Laiba"
+        },
+        {
+          "family": "Wang",
+          "given": "Jingyuan"
+        },
+        {
+          "family": "Stewart",
+          "given": "Brandon"
+        },
+        {
+          "family": "Lee",
+          "given": "Daniel Jaewon"
+        },
+        {
+          "family": "Song",
+          "given": "Zhuolin"
+        },
+        {
+          "family": "Parker",
+          "given": "Randall"
+        },
+        {
+          "family": "Kavalerov",
+          "given": "Ilya"
+        }
+      ],
+      "container-title": "ICSME 2026 Industry Track",
+      "id": "regression-test-selection-at-scale",
+      "issued": {
+        "date-parts": [
+          [
+            2026
+          ]
+        ]
+      },
+      "title": "Regression Test Selection at Scale",
+      "type": "paper-conference"
+    },
+    {
+      "DOI": "10.1109/icse-seip.2019.00019",
+      "URL": "https://mpapad.github.io/publications/pdfs/ICSE-SEIP2019.pdf",
+      "author": [
+        {
+          "family": "Leong",
+          "given": "Claire"
+        },
+        {
+          "family": "Singh",
+          "given": "Abhayendra"
+        },
+        {
+          "family": "Papadakis",
+          "given": "Mike"
+        },
+        {
+          "family": "Le Traon",
+          "given": "Yves"
+        },
+        {
+          "family": "Micco",
+          "given": "John"
+        }
+      ],
+      "container-title": "ICSE-SEIP 2019",
+      "id": "transition-based-selection-google",
+      "issued": {
+        "date-parts": [
+          [
+            2019
+          ]
+        ]
+      },
+      "title": "Assessing Transition-based Test Selection Algorithms at Google",
+      "type": "paper-conference"
+    },
+    {
+      "URL": "https://www.microsoft.com/en-us/research/publication/the-art-of-testing-less-without-sacrificing-quality/",
+      "author": [
+        {
+          "family": "Herzig",
+          "given": "Kim"
+        },
+        {
+          "family": "Greiler",
+          "given": "Michaela"
+        },
+        {
+          "family": "Czerwonka",
+          "given": "Jacek"
+        },
+        {
+          "family": "Murphy",
+          "given": "Brendan"
+        }
+      ],
+      "container-title": "ICSE 2015",
+      "id": "testing-less-without-sacrificing-quality",
+      "issued": {
+        "date-parts": [
+          [
+            2015
+          ]
+        ]
+      },
+      "title": "The Art of Testing Less without Sacrificing Quality",
+      "type": "paper-conference"
+    },
+    {
+      "URL": "https://users.ece.utexas.edu/~gligoric/papers/GligoricETAL15Ekstazi.pdf",
+      "author": [
+        {
+          "family": "Gligoric",
+          "given": "Milos"
+        },
+        {
+          "family": "Eloussi",
+          "given": "Lamyaa"
+        },
+        {
+          "family": "Marinov",
+          "given": "Darko"
+        }
+      ],
+      "container-title": "ISSTA 2015",
+      "id": "dynamic-file-dependencies",
+      "issued": {
+        "date-parts": [
+          [
+            2015
+          ]
+        ]
+      },
+      "page": "211-222",
+      "title": "Practical Regression Test Selection with Dynamic File Dependencies",
+      "type": "paper-conference"
+    },
+    {
+      "DOI": "10.1145/3468264.3473916",
+      "author": [
+        {
+          "family": "Mehta",
+          "given": "Sonu"
+        },
+        {
+          "family": "Farmahinifarahani",
+          "given": "Farima"
+        },
+        {
+          "family": "Bhagwan",
+          "given": "Ranjita"
+        },
+        {
+          "family": "Guptha",
+          "given": "Suraj"
+        },
+        {
+          "family": "Jafari",
+          "given": "Sina"
+        },
+        {
+          "family": "Kumar",
+          "given": "Rahul"
+        },
+        {
+          "family": "Saini",
+          "given": "Vaibhav"
+        },
+        {
+          "family": "Santhiar",
+          "given": "Anirudh"
+        }
+      ],
+      "container-title": "ESEC/FSE 2021 Industry Track",
+      "id": "data-driven-test-selection",
+      "issued": {
+        "date-parts": [
+          [
+            2021
+          ]
+        ]
+      },
+      "title": "Data-driven Test Selection at Scale",
+      "type": "paper-conference"
+    },
+    {
+      "DOI": "10.1145/3576038",
+      "author": [
+        {
+          "family": "Jin",
+          "given": "Xianhao"
+        },
+        {
+          "family": "Servant",
+          "given": "Francisco"
+        }
+      ],
+      "container-title": "ACM Transactions on Software Engineering and Methodology",
+      "id": "hybridcisave",
+      "issue": "4",
+      "issued": {
+        "date-parts": [
+          [
+            2023
+          ]
+        ]
+      },
+      "number": "93",
+      "title": "HybridCISave: A Combined Build and Test Selection Approach in Continuous Integration",
+      "type": "article-journal",
+      "volume": "32"
+    }
+  ],
+  "bands": {
+    "intro": [
+      "fastlane-test-minimization"
+    ],
+    "fastlane": [
+      "fastlane-test-minimization"
+    ],
+    "landscape": [
+      "targeted-test-selection-ci",
+      "firefox-machine-learning-testing",
+      "fastlane-test-minimization",
+      "predictive-test-optimization",
+      "regression-test-selection-at-scale",
+      "transition-based-selection-google",
+      "testing-less-without-sacrificing-quality",
+      "dynamic-file-dependencies",
+      "data-driven-test-selection",
+      "hybridcisave"
+    ],
+    "prototype": [
+      "predictive-test-optimization",
+      "data-driven-test-selection",
+      "targeted-test-selection-ci",
+      "fastlane-test-minimization",
+      "dynamic-file-dependencies",
+      "testing-less-without-sacrificing-quality"
+    ]
+  },
+  "usages": {
+    "fastlane-test-minimization": [
+      "title",
+      "decision",
+      "fastlane-flow",
+      "reported-denominators",
+      "commrisk-roc",
+      "precision-tradeoff",
+      "contracts-history",
+      "dependency-overhead",
+      "proposed-portfolio"
+    ],
+    "targeted-test-selection-ci": [
+      "contracts-history",
+      "labels-and-ground-truth",
+      "units-and-costs",
+      "proposed-portfolio"
+    ],
+    "firefox-machine-learning-testing": [
+      "contracts-history",
+      "units-and-costs"
+    ],
+    "predictive-test-optimization": [
+      "contracts-history",
+      "labels-and-ground-truth",
+      "units-and-costs",
+      "proposed-portfolio"
+    ],
+    "regression-test-selection-at-scale": [
+      "contracts-history",
+      "labels-and-ground-truth",
+      "units-and-costs"
+    ],
+    "transition-based-selection-google": [
+      "contracts-history"
+    ],
+    "testing-less-without-sacrificing-quality": [
+      "contracts-history",
+      "units-and-costs",
+      "proposed-portfolio"
+    ],
+    "dynamic-file-dependencies": [
+      "contracts-history",
+      "units-and-costs",
+      "dependency-overhead",
+      "proposed-portfolio"
+    ],
+    "data-driven-test-selection": [
+      "contracts-history",
+      "labels-and-ground-truth",
+      "units-and-costs",
+      "proposed-portfolio"
+    ],
+    "hybridcisave": [
+      "contracts-history",
+      "units-and-costs",
+      "dependency-overhead"
+    ]
+  }
+}

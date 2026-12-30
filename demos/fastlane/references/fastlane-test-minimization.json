@@ -1,0 +1,15 @@
+{
+  "id": "fastlane-test-minimization",
+  "type": "paper-conference",
+  "title": "FastLane: Test Minimization for Rapidly Deployed Large-Scale Online Services",
+  "author": [
+    { "family": "Philip", "given": "Adithya Abraham" },
+    { "family": "Bhagwan", "given": "Ranjita" },
+    { "family": "Kumar", "given": "Rahul" },
+    { "family": "Maddila", "given": "Chandra Sekhar" },
+    { "family": "Nagappan", "given": "Nachiappan" }
+  ],
+  "issued": { "date-parts": [[2019]] },
+  "container-title": "ICSE 2019",
+  "DOI": "10.1109/ICSE.2019.00054"
+}

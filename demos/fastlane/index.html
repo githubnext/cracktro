@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <meta name="cracktro-people" content="mascots">
+    <meta name="cracktro-engines" content="workflow">
+    <title>Predictive Test Selection for CI</title>
+    <meta name="cracktro-preview-routes" content="%5B%5B%22title%22%2C%7B%22group%22%3A%22intro%22%7D%5D%2C%5B%22decision%22%2C%7B%22group%22%3A%22intro%22%2C%22search%22%3A%7B%22title%22%3A%22A%20delayed%20PR%3A%20run%20every%20suite%20or%20defer%20some%20work%3F%22%2C%22body%22%3A%22Decision%20%C2%B7%20conceptual%20comparison%20A%20delayed%20PR%3A%20run%20every%20suite%20or%20defer%20some%20work%3F%20The%20clock%20is%20already%20running.%20Run%20all%20All-tests%20comparison%20Every%20test%20in%20the%20suite%20Run%20Each%20test%20yields%20an%20observed%20pass%20or%20fail.%20Defer%20some%20work%20A%20selector%20chooses%20what%20runs%20now%20Proposed%20safety%20policy%20%C2%B7%20not%20a%20FastLane%20feature%20Must-run%20rail%20Non-negotiable%20checks%20Run%20outside%20prediction%20Then%20observe%20the%20result.%20Other%20tests%20Selected%20to%20run%20or%20defer%20If%20skipped%3A%20no%20observed%20pass%2Ffail%20No%20verdict%20was%20produced%20for%20this%20run.%20Name%20one%20test%20you%20would%20never%20defer.%20What%20decision%20does%20the%20selector%20actually%20make%3F%22%2C%22notes%22%3A%22What%3A%20A%20delayed%20pull%20request%20presents%20an%20execution%20choice%3A%20run%20all%20tests%20or%20defer%20some%20work.%20Why%3A%20The%20run-all%20path%20is%20the%20comparison%3B%20a%20deferred%20test%20has%20no%20observed%20pass%2Ffail%20result%2C%20and%20any%20mandatory%20rail%20is%20a%20proposed%20policy%20rather%20than%20a%20FastLane%20feature.%20When%3A%20Ask%20the%20audience%20to%20name%20one%20non-negotiable%20test%2C%20then%20carry%20forward%20the%20question%20of%20what%20selection%20actually%20decides.%22%7D%7D%5D%2C%5B%22fastlane-flow%22%2C%7B%22group%22%3A%22fastlane%22%7D%5D%2C%5B%22reported-denominators%22%2C%7B%22group%22%3A%22fastlane%22%7D%5D%2C%5B%22commrisk-roc%22%2C%7B%22group%22%3A%22fastlane%22%7D%5D%2C%5B%22precision-tradeoff%22%2C%7B%22group%22%3A%22fastlane%22%7D%5D%2C%5B%22contracts-history%22%2C%7B%22group%22%3A%22landscape%22%7D%5D%2C%5B%22labels-and-ground-truth%22%2C%7B%22group%22%3A%22landscape%22%7D%5D%2C%5B%22units-and-costs%22%2C%7B%22group%22%3A%22landscape%22%7D%5D%2C%5B%22dependency-overhead%22%2C%7B%22group%22%3A%22landscape%22%7D%5D%2C%5B%22proposed-portfolio%22%2C%7B%22group%22%3A%22prototype%22%7D%5D%2C%5B%22paired-evidence%22%2C%7B%22group%22%3A%22prototype%22%2C%22search%22%3A%7B%22title%22%3A%22Pair%20the%20prediction%20with%20the%20same%20change%22%2C%22body%22%3A%22Prototype%20%C2%B7%20proposed%20measurement%20Pair%20the%20prediction%20with%20the%20same%20change%20A%20local%20shadow%20protocol%E2%80%94not%20collected%20results%20or%20an%20evaluated%20gh-aw%20feature.%20EARLIER%20HISTORY%20Train%20selector%20LATER%20HOLDOUT%20Predict%20before%20outcomes%3B%20no%20future%20leakage%20SAME%20commit%20%2F%20PR%20%C2%B7%20SAME%20test%20environment%20Prediction%20lane%20before%20outcomes%20Record%20proposed%20test%20set%20Log%20what%20the%20selector%20would%20run%3B%20it%20does%20not%20skip%20tests%20or%20gate%20merges.%20Observed%20lane%20all%20tests%20Keep%20retest-all%20CI%20running%20Use%20complete%20all-tests%20results%20as%20observed%20labels%3B%20compare%20failures%20to%20the%20proposed%20set%20on%20this%20same%20change.%20Record%20separately%20Failure%20evidence%20Omitted-test%20failures%20per%20test%2Frun%3B%20affected%20PRs%2Fchanges%3B%20unique%20or%20missed%20regressions%20and%20their%20severity.%20Actual%20costs%20All-tests%20runner%20minutes%20and%20critical-path%20%2F%20wall-clock%20time%3B%20selector%20overhead%20separately.%20Predicted%20gross%20savings%20Estimate%20separately%E2%80%94not%20actual%20savings.%20Skipped-test%20counterfactual%20runtime%20is%20not%20directly%20observed.%20Why%20local%20pairs%3F%20Studies%20with%20unlike%20populations%2C%20labels%20and%20units%20cannot%20validate%20this%20workflow.%20Shadowing%20measures%20observed%20outcomes%2C%20not%20a%20skipped%20execution.%22%2C%22notes%22%3A%22What%3A%20Proposed%20matched%20shadow%20evaluation%20pairs%20a%20selector%20prediction%20with%20all-tests%20outcomes%20on%20the%20same%20change%20and%20test%20environment.%20Why%3A%20Unlike%20papers%20cannot%20validate%20a%20local%20workflow%2C%20and%20shadow%20predictions%20alone%20do%20not%20measure%20actual%20savings.%20When%3A%20Train%20on%20earlier%20history%2C%20hold%20out%20later%20changes%2C%20record%20predictions%20before%20outcomes%2C%20and%20keep%20retest-all%20CI%20running%20without%20gating%20merges.%22%7D%7D%5D%2C%5B%22synthetic-control%22%2C%7B%22group%22%3A%22prototype%22%7D%5D%2C%5B%22rollout-gate%22%2C%7B%22group%22%3A%22prototype%22%2C%22search%22%3A%7B%22title%22%3A%22Graduate%20only%20on%20local%20evidence%22%2C%22body%22%3A%22Prototype%20%C2%B7%20proposed%20operating%20path%20Graduate%20only%20on%20local%20evidence%20A%20recommendation%20for%20gh-aw%2C%20not%20an%20implemented%20or%20validated%20workflow.%20Observe%20%E2%86%92%20Discover%20the%20complete%20suite%20and%20test-result%20inventory.%20Before%20shadow%20Capture%20predictions%20before%20outcomes%3B%20retain%20all-tests%20results.%20Shadow%20%E2%86%92%20Evaluate%20predictions%20without%20changing%20execution.%20Before%20prioritizing%20Chronological%20holdout%20with%20adequate%20labels%3B%20paired%20local%20evidence%20for%20missed%20and%20unique%20regressions%20and%20net%20cost.%20Prioritize%20%E2%86%92%20Reorder%20only%3B%20still%20run%20all%20tests%2C%20including%20required%20checks.%20Before%20optimizing%20Organization-approved%20risk%20budget%20and%20explicit%20local%20approval%2C%20grounded%20in%20paired%20evidence.%20Optimize%20Only%20this%20mode%20may%20defer%20optional%20tests%3B%20mandatory%20checks%20remain%20protected.%20While%20operating%20Randomized%20audits%20and%20an%20observable%20kill%20switch%20%2F%20rollback.%20Missing%2C%20ambiguous%20or%20drifted%20evidence%20%E2%86%92%20run%20all%20eligible%20tests.%20Explore%20Isolated%2C%20non-gating%20experiment%E2%80%94not%20a%20shortcut%20through%20these%20gates.%20Every%20gate%20is%20reversible.%20Stop%20%2F%20rollback%20on%20a%20breached%20missed-failure%2C%20drift%20or%20telemetry%20guard.%20Owners%20define%20thresholds%20for%20their%20context%3B%20none%20applies%20universally.%22%2C%22notes%22%3A%22What%3A%20A%20proposed%20reversible%20path%20moves%20from%20inventory%20and%20shadow%20evaluation%20to%20reordering%20and%2C%20only%20with%20approval%2C%20optional-test%20deferral.%20Why%3A%20Local%20evidence%20and%20an%20organization-approved%20risk%20budget%20must%20precede%20changes%20to%20execution%3B%20no%20universal%20threshold%20applies.%20When%3A%20Stop%20or%20roll%20back%20on%20a%20breached%20missed-failure%20guard%2C%20drift%20or%20telemetry%3B%20missing%20or%20ambiguous%20evidence%20falls%20back%20to%20running%20tests.%22%7D%7D%5D%2C%5B%22finale%22%2C%7B%22group%22%3A%22finale%22%2C%22search%22%3A%7B%22title%22%3A%22Prototype%20the%20measurement%20first.%22%2C%22body%22%3A%22The%20next%20move%20Prototype%20the%20measurement%20first.%20Change%20selection%20only%20when%20local%20evidence%20shows%20worthwhile%20cost%20reduction%20within%20an%20approved%20missed-failure%20budget%E2%80%94and%20fallback%20still%20works.%22%2C%22notes%22%3A%22What%3A%20Prototype%20the%20measurement%20first%2C%20before%20changing%20selection.%20Why%3A%20Local%20evidence%20must%20show%20worthwhile%20cost%20reduction%20within%20an%20approved%20missed-failure%20budget%2C%20with%20fallback%20still%20working.%20When%3A%20This%20is%20a%20synthesis%20recommendation%20for%20a%20prospective%20trial%2C%20not%20an%20experimental%20result%20or%20an%20implemented%20gh-aw%20feature.%22%7D%7D%5D%5D">
+    <meta name="description" content="An interactive presentation: Predictive Test Selection for CI.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Predictive Test Selection for CI">
+    <meta property="og:description" content="An interactive presentation: Predictive Test Selection for CI.">
+    <meta name="twitter:title" content="Predictive Test Selection for CI">
+    <meta name="twitter:description" content="An interactive presentation: Predictive Test Selection for CI.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:image" content="https://githubnext.github.io/cracktro/demos/fastlane/og.png">
+    <meta property="og:image:alt" content="Predictive Test Selection for CI. A cobalt test lane meets an open gate beside a must-run rail.">
+    <meta name="twitter:image" content="https://githubnext.github.io/cracktro/demos/fastlane/og.png">
+    <meta name="twitter:image:alt" content="Predictive Test Selection for CI. A cobalt test lane meets an open gate beside a must-run rail.">
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <link rel="canonical" href="https://githubnext.github.io/cracktro/demos/fastlane/">
+    <meta property="og:url" content="https://githubnext.github.io/cracktro/demos/fastlane/">
+    <meta name="twitter:url" content="https://githubnext.github.io/cracktro/demos/fastlane/">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"PresentationDigitalDocument","name":"Predictive Test Selection for CI","description":"An interactive presentation: Predictive Test Selection for CI.","inLanguage":"en","url":"https://githubnext.github.io/cracktro/demos/fastlane/","hasPart":[]}</script>
+    <!-- Static first-paint loader: palette rules take precedence over cached loader colors. -->
+    <style>
+      html { background: #202830; }
+      #cracktro-loader {
+        --ld-bg: #202830 !important; --ld-fg: #f5f2ea !important; --ld-muted: #d6dee0 !important;
+        --ld-accent: #a9c9db !important; --ld-track: #253442 !important;
+        --ld-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+        --ld-size: clamp(40px, 7vw, 120px); --ld-fade: 0.4s;
+        position: fixed; inset: 0; z-index: 2147483646; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 24px; padding: 24px; box-sizing: border-box; text-align: center;
+        background: var(--ld-bg); color: var(--ld-fg); font: 16px/1.4 var(--ld-font);
+        pointer-events: none;
+      }
+      #cracktro-loader p { margin: 0; }
+      #cracktro-loader .ld-kicker { color: var(--ld-muted); font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; }
+      #cracktro-loader .ld-title { max-width: 14ch; font-size: var(--ld-size); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; }
+      #cracktro-loader .ld-bar { position: relative; width: min(320px, 60vw); height: 4px; overflow: hidden; border-radius: 2px; background: var(--ld-track); }
+      #cracktro-loader .ld-bar i { position: absolute; inset: 0; width: 100%; border-radius: inherit; background: var(--ld-accent); }
+      #cracktro-loader .ld-note { color: var(--ld-muted); font-size: 14px; }
+      #cracktro-loader .ld-error { display: none; color: var(--ld-muted); }
+      #cracktro-loader a { color: var(--ld-accent); }
+      #cracktro-loader[data-state="error"] .ld-bar, #cracktro-loader[data-state="error"] .ld-note { display: none; }
+      #cracktro-loader[data-state="error"] { pointer-events: auto; }
+      #cracktro-loader[data-state="error"] .ld-error { display: block; }
+      #cracktro-loader[data-state="done"] { opacity: 0; pointer-events: none; }
+    </style>
+    <noscript><style>#cracktro-loader { display: none; }</style></noscript>
+    <style>
+      html[data-scheme="light"] { background: #f5f2ea; color-scheme: light; }
+      html[data-scheme="dark"] { color-scheme: dark; }
+      html[data-scheme="light"] #cracktro-loader {
+        --ld-bg: #f5f2ea !important; --ld-fg: #253442 !important; --ld-muted: #405463 !important;
+        --ld-accent: #315f82 !important; --ld-track: #eae5da !important;
+      }
+    </style>
+    <script type="module">
+      (function () {
+        var s = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        var data = document.documentElement?.dataset;
+        if (!data?.cracktroStorageScope && /^(?:localhost|127(?:\.\d+){3}|\[::1\])$/i.test(location.hostname)) {
+          var identity = location.pathname.replace(/\/index\.html$/, "/") + "\n" + document.title, hash = 2166136261;
+          for (var c of identity) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
+          data.cracktroStorageScope = "local/" + (hash >>> 0).toString(16);
+        }
+        var r = data?.cracktroStorageScope ? "/" + data.cracktroStorageScope + "/" : location.pathname.replace(/[^/]*$/, "");
+        var q = function (n) { return r && r !== "/" ? n + "@" + r : n; };
+        try {
+          var p = localStorage.getItem(q("aw-scheme"));
+          if (p === "light" || p === "dark") s = p;
+          var m = localStorage.getItem(q("aw-loader-" + s));
+          if (m) localStorage.setItem(q("aw-loader"), m);
+        } catch (e) {}
+        document.documentElement.dataset.scheme = s;
+      })();
+    </script>
+  </head>
+  <body>
+    <!-- AGENT GUIDE
+      Talk content: deck.js (shared styles, themes, sound and the slide kit) and deck/<id>.js (one slide each, loaded
+      by the tags below in slide order). The slides.md index (or the layout's slides path) links to slides/<id>.md.
+      Update code and Markdown together; preserve stable slide ids. Runtime and fonts are refreshed by scaffold.mjs.
+      The docs build fills the slide index below and JSON-LD hasPart from the canonical slide list.
+
+      Keyboard (outside dialogs and text fields):
+      Right / Space / Enter: next step, then slide. Left / Backspace: previous step, then slide.
+      Meta+Right/Left or Alt+Right/Left: change slide, skipping steps.
+      Up/Down: column or band navigation. Shift+Up/Down and PageUp/PageDown: change band. U: parent slide.
+      Home / End: first / last slide. Shift+Home: start of band. Digits then Enter: jump by number.
+      / or Ctrl+K / Meta+K: search. G: slide map. S: share and export. N: notes. F: fullscreen.
+      K: kiosk. C: captions. V: voice. P: presenter window (kiosk only).
+      M: sound. Q: motion. T / Shift+T: next / previous skin (when available).
+      X: exit filtered view. B: return to tour after a jump (when available).
+      Ctrl+1: zoom (+/- adjusts). Ctrl+2: draw. Ctrl+3: break timer.
+      In draw mode: R/G/B/O/Y/P selects ink, Ctrl+Z undoes, E erases.
+      Ctrl+drag: box. Ctrl+Shift+drag: arrow. Escape: dismiss active tool, notes or kiosk.
+      In the slide map, use its keyboard manual for map-specific shortcuts.
+
+      @slide-index-begin
+      @slide-index-end
+    -->
+    <noscript>
+      <main style="position:fixed; inset:0; overflow:auto; display:grid; color-scheme:light dark; background:Canvas; color:CanvasText; font:1.125rem/1.6 system-ui,sans-serif">
+        <div style="margin:auto; padding:clamp(1rem,6vw,4rem); max-width:44rem; min-width:0; overflow-wrap:anywhere">
+          <h1 style="margin:0; font-size:clamp(2rem,6vw,4rem); line-height:1.1">Predictive Test Selection for CI</h1>
+          <p>Enable JavaScript and reload this page to view the interactive presentation.</p>
+          <!-- cracktro-pdf -->
+        </div>
+      </main>
+    </noscript>
+    <div id="cracktro-loader" role="status" aria-live="polite">
+      <p class="ld-kicker">An interactive talk</p>
+      <p class="ld-title">Predictive Test Selection for CI</p>
+      <div class="ld-bar"><i></i></div>
+      <p class="ld-note">Loading the talk…</p>
+      <p class="ld-error">The talk could not start. Reload the page to try again.</p>
+    </div>
+    <script type="module">
+      (function () {
+        var l = document.getElementById("cracktro-loader");
+        var p = function (k) {
+          var v = new URLSearchParams(location.hash.slice(1)).get(k);
+          return v != null ? v : new URLSearchParams(location.search).get(k);
+        };
+        var data = document.documentElement?.dataset;
+        if (!data?.cracktroStorageScope && /^(?:localhost|127(?:\.\d+){3}|\[::1\])$/i.test(location.hostname)) {
+          var identity = location.pathname.replace(/\/index\.html$/, "/") + "\n" + document.title, hash = 2166136261;
+          for (var c of identity) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
+          data.cracktroStorageScope = "local/" + (hash >>> 0).toString(16);
+        }
+        var r = data?.cracktroStorageScope ? "/" + data.cracktroStorageScope + "/" : location.pathname.replace(/[^/]*$/, "");
+        var q = function (n) { return r && r !== "/" ? n + "@" + r : n; };
+        try {
+          var m = JSON.parse(localStorage.getItem(q("aw-loader")) || "null"), s = m && m.skins;
+          var t = (s && (s[p("skin")] || s[localStorage.getItem(q("aw-skin"))] || s[m.default])) || {};
+          for (var k in t) if (/^--ld-[\w-]+$/.test(k)) l.style.setProperty(k, String(t[k]));
+          var mo = p("motion");
+          if (mo != null ? /^(0|off|false|no)$/i.test(mo) : localStorage.getItem(q("aw-motion")) === "off") l.dataset.motion = "off";
+        } catch (e) {}
+        addEventListener("load", function () {
+          var d = window.CracktroDeck;
+          if (l.isConnected && !(d && d.deck && d.deck())) l.dataset.state = "error";
+        });
+      })();
+    </script>
+    <script type="module" src="../../demo/runtime.js"></script>
+    <script type="module" src="./captions.js"></script>
+    <script type="module" src="./deck/title.js"></script>
+    <script type="module" src="./deck/decision.js"></script>
+    <script type="module" src="./deck/fastlane-flow.js"></script>
+    <script type="module" src="./deck/reported-denominators.js"></script>
+    <script type="module" src="./deck/commrisk-roc.js"></script>
+    <script type="module" src="./deck/precision-tradeoff.js"></script>
+    <script type="module" src="./deck/contracts-history.js"></script>
+    <script type="module" src="./deck/labels-and-ground-truth.js"></script>
+    <script type="module" src="./deck/units-and-costs.js"></script>
+    <script type="module" src="./deck/dependency-overhead.js"></script>
+    <script type="module" src="./deck/proposed-portfolio.js"></script>
+    <script type="module" src="./deck/paired-evidence.js"></script>
+    <script type="module" src="./deck/synthetic-control.js"></script>
+    <script type="module" src="./deck/rollout-gate.js"></script>
+    <script type="module" src="./deck/finale.js"></script>
+    <script type="module" src="./deck.js"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "id": "firefox-machine-learning-testing",
+  "type": "post-weblog",
+  "title": "Testing Firefox more efficiently with machine learning",
+  "author": [
+    { "family": "Halberstadt", "given": "Andrew" },
+    { "family": "Castelluccio", "given": "Marco" }
+  ],
+  "issued": { "date-parts": [[2020, 7, 9]] },
+  "container-title": "Mozilla Hacks",
+  "URL": "https://hacks.mozilla.org/2020/07/testing-firefox-more-efficiently-with-machine-learning/"
+}
