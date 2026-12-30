@@ -30,7 +30,8 @@ and short replies. Child commits and merges assume isolation; otherwise use the
 
 - Before pitches, have the researcher try the planned measurement's actual source
   and transform. Report units, coverage, missingness and the claim they support.
-  If access fails, give all writers the same narrower brief. Retry transient failures
+  If access fails, record it in the [blocked-resource inventory](blocked-resources.md)
+  and give all writers the same narrower brief. Retry transient failures
   before final review; if data arrives late, recheck affected claims and slides.
 - Use the [first integrated review](child-sessions-review.md#integrated-revision-verification)
   to confirm the verifier can write captures and an independent reviewer can read them.

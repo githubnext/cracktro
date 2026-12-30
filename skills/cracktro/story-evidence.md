@@ -72,6 +72,7 @@ Record every measurement query in `refresh/<slug>.md` (`data-refresh.md`); drop 
 - [Refresh §6](data-refresh.md#statistical-review-on-refresh) → `claim`;
   material sensitivity → `uncertainty` and `narrative.limits`.
 - **No results:** query in `source`, `"value": "unknown"` (never 0), window and qualifying criteria.
+- **Blocked source:** keep the value `unknown` and record an [outside-sandbox work item](blocked-resources.md).
 - **Derived:** totals/rates cite `derived_from: [ids]` and span input windows. Prove formula and arithmetic in Lean (not source counts); check proof and reconcile claim, statement and code (`lean.md` "Review intent, Lean and code"). Optional `proof`: filename.
 - **Agent-declared:** mark `report_incomplete`, noop messages and other self-reports in `uncertainty`. Before claiming a crash classify with `gh run view <run> -R "$REPO" --log-failed` or `gh aw audit`.
 - Counterevidence → `narrative.limits`, Irony, Trade-off.

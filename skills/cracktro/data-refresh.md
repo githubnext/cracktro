@@ -15,6 +15,30 @@ Require a plan per measured slide. Load only the current plan; check `## Story` 
 | Analytical queries, including SQL and KQL | [Query intent](adx/query-intent.md): contracts, lineage, synthetic fixtures, mutations and metamorphic tests within source permissions. [CAO](cao-mining.md): named queries only. |
 | ADX/Kusto snapshots | [ADX refresh](adx-refresh.md): compose offline, query via MCP, validate the batch before replacing the snapshot |
 
+## Snapshot opt-out
+
+Read `dataSnapshots` in the deck layout front matter (`.github/cracktro.md`, or `Cracktro.md`
+for a workspace member) before collecting or producing data. `on` is the default.
+When `dataSnapshots: off`, do not create, refresh, commit, bundle or embed data snapshots,
+including cached query results or generated datasets. Tell every researcher and slide author.
+Do not silently substitute synthetic data, or enable live access as a workaround; use a
+non-data explanation or mark the evidence blocked. Never delete existing files without
+authorization; report existing bundled snapshots for removal or user review.
+
+This is an authoring instruction and validated layout field, not a sandbox: external scripts
+and tools must also honor it. Source citations and non-data findings notes are not snapshots.
+
+## Source visibility
+
+- For a public project, use only public sources for data snapshots. Do not copy private-source data
+  into a public project, even as a derived snapshot.
+- A private project has no public-source-only restriction: use public or private sources within
+  the access granted to the project. Verify visibility before choosing a source; if unknown,
+  treat the project as public until confirmed.
+- Repository visibility does not grant source access or redistribution rights. Honor source terms,
+  authorization, data-handling rules and any more restrictive source-specific instructions. Check the
+  visibility of the published site and artifacts separately before sharing a snapshot.
+
 ## Log downloads and scratch
 
 `gh aw logs --json` still downloads artifacts (default `.github/aw/logs`). Check `gh aw logs --help`.

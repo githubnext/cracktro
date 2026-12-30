@@ -16,6 +16,7 @@ Try “Art-direct the opening, then let the audience test the bottleneck.”
 See [image direction](images.md) and the [Night shift example](images/examples/README.md).
 Skip slide art generation: `imageGeneration: off`. [Social/loading thumbnails](setup-layout.md#favicon-and-social-card):
 independent `thumbnailGeneration: on` by default, `off` to skip. Playback needs neither.
+Disable data snapshots in the layout with `dataSnapshots: off`; see [data refresh](data-refresh.md#snapshot-opt-out).
 Deck-wide self-test: `checkpoints: on` (with `ontology: on`) adds a
 [checkpoint](checkpoints.md) quiz from the published ontology; `off` by default.
 

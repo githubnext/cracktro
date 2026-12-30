@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -12,6 +12,21 @@ import { CORE_ENGINE, readLayout } from "../../skills/cracktro/scaffold.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
 import { runtimeRelease } from "../../skills/cracktro/release.mjs";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
+import { pagesMembers } from "../../skills/cracktro/workspace.mjs";
+import { discover } from "../../skills/cracktro/workspace/discover.mjs";
+
+const publishedLayouts = (root, config) => pagesMembers(discover(root, config).talks);
+
+test("gallery metadata discovery excludes research-only and unpublished directories", async t => {
+  const root = await mkdtemp(join(tmpdir(), "cracktro-gallery-discovery-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, "demos", "research", "refresh"), { recursive: true });
+  await mkdir(join(root, "demos", "published"), { recursive: true });
+  await mkdir(join(root, "demos", "private"), { recursive: true });
+  await writeFile(join(root, "demos", "published", "Cracktro.md"), "# Published\n");
+  await writeFile(join(root, "demos", "private", "Cracktro.md"), "---\npages: off\n---\n# Private\n");
+  assert.deepEqual(publishedLayouts(root, { roots: ["demos"] }).map(talk => talk.id), ["demos/published"]);
+});
 
 test("gallery authoring previews serve the shared runtime at the deck's script URL", async () => {
   const root = new URL("../../demos/", import.meta.url);
@@ -78,17 +93,11 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
     assert.ok(desc.length > 0, `${href}: gallery card must have a non-empty description`);
     assert.ok(tagCount > 0, `${href}: gallery card must have at least one label`);
   }
-  for (const layoutPath of [
-    ".github/cracktro.md",
-    ...(await readdir(new URL("../../demos/", import.meta.url), { withFileTypes: true }))
-      .filter(entry => entry.isDirectory())
-      .map(entry => existsSync(fileURLToPath(new URL(`../../demos/${entry.name}/Cracktro.md`, import.meta.url)))
-        ? `demos/${entry.name}/Cracktro.md`
-        : `demos/${entry.name}/.github/cracktro.md`),
-  ]) {
-    const layout = readLayout(await readFile(new URL(`../../${layoutPath}`, import.meta.url), "utf8"));
-    assert.ok((layout.description || layout["social-description"] || "").trim().length > 0, `${layoutPath}: missing description`);
-    assert.ok((layout.tags || layout.labels || "").split(",").map(s => s.trim()).filter(Boolean).length > 0, `${layoutPath}: missing tags/labels`);
+  const root = resolve(fileURLToPath(new URL("../../", import.meta.url)));
+  const config = JSON.parse(await readFile(join(root, "cracktro.workspace.json"), "utf8"));
+  for (const { file, layout } of publishedLayouts(root, config)) {
+    assert.ok((layout.description || layout["social-description"] || "").trim().length > 0, `${file}: missing description`);
+    assert.ok((layout.tags || layout.labels || "").split(",").map(s => s.trim()).filter(Boolean).length > 0, `${file}: missing tags/labels`);
   }
   assert.match(gallery, /<a class="gallery-github" href="https:\/\/github\.com\/githubnext\/cracktro"/);
   assert.match(gallery, /aria-label="View source on GitHub"/);

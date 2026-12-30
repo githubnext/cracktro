@@ -175,6 +175,7 @@ keep the reviewed original.
   appendices, supplements, proceedings, dataset cards. Search title + author +
   code; follow backlinks even without hits. Verify ownership: cited baseline ≠
   companion. Mark unavailable, unverified, superseded or restricted sources.
+  Blocked by the sandbox → [inventory and prompt](../blocked-resources.md).
 
 Use [isolated handoffs](../child-sessions-handoff.md) and the [role brief](../child-sessions-roles.md).
 Keep `$work` private outside repo and served tree. Queue **five independent**

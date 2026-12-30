@@ -81,6 +81,7 @@ installation or publisher settings.
 | `visualization` | `editorial` (default), `analytical` (precision, familiar encodings, little animation) or `experimental` (bespoke metaphors, SVG, data comics); see `visual-language-record.md` §6 |
 | `imageGeneration` | `auto` (default, subject to authorization) or `off` for slide imagery, including MCP, brand tools and AI edits. See [image direction](images.md). |
 | `thumbnailGeneration` | `on` (default) or `off`, independently of `imageGeneration`. Controls social and loading-screen thumbnail creation, not reuse of approved covers. |
+| `dataSnapshots` | `on` (default) or `off` to prohibit creating, refreshing or bundling data snapshots for the deck. See [data refresh](data-refresh.md#snapshot-opt-out). |
 | `ontology` | `off` (default) or `on` to append the [Ontology explorer](bibliography.md#ontology-explorer) from a reviewed, publication-approved `.github/cracktro-ontology.json` snapshot. It shares the final band with the automatic Bibliography when present. |
 | `checkpoints` | `off` (default) or `on` (needs `ontology: on`) to add a deck-wide [checkpoint](checkpoints.md) from the published ontology. |
 | `voice` | Optional folder outside the deck; scaffold copies it to `<deck>/voice/` (default). See `voice.md` |
