@@ -35,7 +35,7 @@ techniques: 3d:spatial-process
 composition: single
 animation: staged-transition
 devices: predict-reveal, direct-labels
-continuity: A conceptual crate moves through the native CracktroVoxels port scene compiled into Cracktro3D; route labels and explanation stay in HTML. Prediction and reveal are separate controls.
+continuity: A conceptual crate moves through a Cracktro3D port with instanced crates, sacks and barrels; route labels and explanation stay in HTML. Prediction and reveal are separate controls.
 
 #### Bibliography
 
@@ -61,4 +61,4 @@ fingerprint: d73b3df47219
 rubric: 3
 ranked: 2026-12-30
 why: Weakest on thesis: the heading remains an open question while final step prose leads with disclaimers instead of landing the transfer-interface mechanism.
-fix: Label ship-to-shed-to-truck transfer gates directly in the 3D voxel port, collapse repeated caveat prose into one note, and retitle to 'Piece-by-piece breakbulk handling multiplies every port transfer'.
+fix: Label ship-to-shed-to-truck transfer gates directly in the 3D port, collapse repeated caveat prose into one note, and retitle to 'Piece-by-piece breakbulk handling multiplies every port transfer'.

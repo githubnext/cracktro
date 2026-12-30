@@ -53,4 +53,4 @@ fingerprint: 18eebd1103a8
 rubric: 3
 ranked: 2026-12-30
 why: Weakest on thesis, focus, and encoding: the question heading omits the bottleneck shift, a nine-control form scrolls past model limits, and the 50-hour departure queue spike stays unplotted in text.
-fix: Plot accumulated queue hours per stage as horizontal bars beside a legend-labelled voxel yard, compact the form to the three step levers, and retitle to 'Faster quayside cranes shift the synthetic bottleneck to inland departure'.
+fix: Plot accumulated queue hours per stage as horizontal bars beside a legend-labelled 3D yard, compact the form to the three step levers, and retitle to 'Faster quayside cranes shift the synthetic bottleneck to inland departure'.

@@ -12,12 +12,12 @@
       "Move in on the live yard, predict the largest accumulated queue and change a bounded capacity, arrival or yard-pick rule.",
       "Return to the port overview and compare the prediction with the accepted 72-hour model outcome."
     ],
-    "description": "A native port scene shows accepted cargo-class occupancy beside HTML readouts for cargo, queues, resources and model pressure. Controls alter a synthetic worker run; the stable voxel packing is not a map of storage positions.",
+    "description": "A native port scene shows accepted cargo-class occupancy beside HTML readouts for cargo, queues, resources and model pressure. Controls alter a synthetic worker run; the packed containers do not map storage positions.",
     "still": "Step 2, outcome: the camera returns to the port overview while the accepted 72-hour cargo counts and readouts hold; values depend on the selected interventions."
   },
   "engines": {
-    "considered": ["voxels", "3d", "animation-graph", "sim"],
-    "reason": "CracktroVoxels renders the accepted yard snapshot, Cracktro3D keeps it in the port context, the animation graph stages the camera reveal, and CracktroSim owns the discrete-event outcomes."
+    "considered": ["3d", "animation-graph", "sim"],
+    "reason": "Cracktro3D renders the accepted yard snapshot as instanced containers in the port, the animation graph stages the camera reveal, and CracktroSim owns the discrete-event outcomes."
   },
   "intent": {
     "source": "prompt",
@@ -56,7 +56,7 @@
     {
       "id": "yard-projection",
       "level": "mechanism",
-      "claim": "The voxel projection packs conserved cargo-class counts into a bounded volume; it has no physical cargo coordinates.",
+      "claim": "The 3D projection packs conserved cargo-class counts into a bounded yard; it has no physical cargo coordinates.",
       "source": "demos/containerization/world/port-world.js"
     }
   ],
@@ -68,7 +68,7 @@
     "limits": [
       "The worker is synthetic and uncalibrated; its rates, cargo units and policies are not historical measurements or operational advice.",
       "Queue-pressure durations can overlap and identify only the largest modeled pressure, not a causal bottleneck in a real port.",
-      "Voxel positions are stable packing for display, not modeled physical storage locations."
+      "Container positions follow a stable packing order for display, not modeled physical storage locations."
     ],
     "beats": [
       {
@@ -240,7 +240,7 @@
       "substitution": "A table is clearer for exact comparisons but does not show the bounded yard in its port context.",
       "causality": "The slide reports only the synthetic model's accepted outcomes and pressure ranking; it makes no historical or real-port causal claim.",
       "diversity": "Alternatives include a text-first queue table and a static port map.",
-      "encoding": "Cargo class and counts are stated in HTML; color and packed voxel locations are not numeric or physical measures."
+      "encoding": "Cargo class and counts are stated in HTML; color and packed container locations are not numeric or physical measures."
     }
   }
 }

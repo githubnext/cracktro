@@ -39,52 +39,35 @@ function vehicle(id, position, cargo, isRail = false) {
   return { id, position, children };
 }
 
-export const BREAKBULK_STAGE_HIGHLIGHTS = Object.freeze({
-  unloading: 64,
-  sorting: 144,
-  handoff: 224,
-});
+const WAREHOUSE_CARGO = {
+  crate: { geometry: "box", color: COLORS.crate, scale: [.42, .42, .44] },
+  sack: { geometry: "sphere", color: COLORS.sack, scale: [.44, .42, .44] },
+  barrel: { geometry: "cylinder", color: COLORS.barrel, scale: [.38, .42, .38] },
+};
+const YARD_CARGO = {
+  importYard: { geometry: "box", color: COLORS.containerAlt, scale: [.53, .28, .32] },
+  exportYard: { geometry: "box", color: COLORS.container, scale: [.53, .28, .32] },
+  transshipmentYard: { geometry: "box", color: COLORS.crane, scale: [.53, .28, .32] },
+};
+const YARD_CAPACITY = 200;
 
-function warehouseStory(x, y) {
-  if (x <= 3) return y === 0 ? 48 : BREAKBULK_STAGE_HIGHLIGHTS.unloading;
-  if (x <= 7) return y === 0 ? 120 : BREAKBULK_STAGE_HIGHLIGHTS.sorting;
-  return y === 0 ? 196 : BREAKBULK_STAGE_HIGHLIGHTS.handoff;
+function cargoMeshes(prefix, cargo, instances) {
+  return Object.entries(cargo).map(([role, { geometry, color }]) => ({
+    id: `${prefix}-${role}`, geometry, color, instances,
+  }));
 }
 
-function warehouseVolume(variant, { maxPatches = 0 } = {}) {
-  const containerized = variant === "container";
-  const cells = [];
-  // A bounded yard/warehouse population, not measured terminal occupancy.
-  for (let x = 1; x < 11; x++) for (let z = 1; z < 5; z++) {
-    if (containerized) {
-      if (x % 3 !== 0 && z !== 3) {
-        cells.push([x, 0, z, (x + z) % 2 ? "container" : "containerAlt", warehouseStory(x, 0)]);
-        if (x < 7) cells.push([x, 1, z, "container", warehouseStory(x, 1)]);
-      }
-    } else if ((x + z) % 2 === 0) {
-      cells.push([x, 0, z, ["crate", "sack", "barrel"][(x + 2 * z) % 3], warehouseStory(x, 0)]);
-      if (x < 6) cells.push([x, 1, z, "crate", warehouseStory(x, 1)]);
-    }
+function paintCargo(nodes, prefix, cargo, units, highlight) {
+  const rows = new Map(Object.entries(cargo).map(([role, { scale }]) => {
+    const node = nodes.get(`${prefix}-${role}`);
+    node.count = 0;
+    return [role, { node, scale }];
+  }));
+  for (const unit of units) {
+    const { node, scale } = rows.get(unit.role);
+    const tone = highlight(unit) ? 1 : .72;
+    node.instance(node.count++, unit.position, [tone, tone, tone], scale);
   }
-  return {
-    id: "yard-volume",
-    channels: ["material", "story"],
-    size: [12, 4, 6],
-    cellSize: .45,
-    position: [4, .9, 3.2],
-    ...(maxPatches > 0 ? { maxPatches } : {}),
-    palette: {
-      container: { color: COLORS.container }, containerAlt: { color: COLORS.containerAlt },
-      crate: { color: COLORS.crate }, sack: { color: COLORS.sack }, barrel: { color: COLORS.barrel },
-    },
-    bind: {
-      emphasis: "--voxel-emphasis",
-      reveal: "--voxel-reveal",
-      highlight: "--voxel-highlight",
-    },
-    source: { type: "cells", cells },
-    render: { quality: "medium", ao: true },
-  };
 }
 
 /** A normalized, illustrative wall and corner interface, not a standards drawing. */
@@ -118,10 +101,7 @@ export function createContainerCadView(CracktroCAD) {
   return { scene, options };
 }
 
-/**
- * Return data for CracktroVoxels.compile({scene, volumes}).
- * No simulator state is consumed; each variant is a static model layout.
- */
+/** Return the static port geometry shared by the two native 3D views. */
 export function createPortWorld({ variant = "container" } = {}) {
   if (variant !== "container" && variant !== "breakbulk") {
     throw new RangeError("variant must be container or breakbulk");
@@ -170,45 +150,27 @@ export function createPortWorld({ variant = "container" } = {}) {
     );
   }
   return {
-    scene: {
-      camera: { type: "orthographic", position: [17, 16, 23], target: [0, 0, 1.5], height: 18 },
-      light: [2, 5, 3],
-      objects,
-    },
-    volumes: [warehouseVolume(variant)],
+    camera: { type: "orthographic", position: [17, 16, 23], target: [0, 0, 1.5], height: 18 },
+    light: [2, 5, 3],
+    objects,
   };
 }
 
-/** A breakbulk port scene whose warehouse voxel stacks animate across handling stages. */
+/** A breakbulk port scene with mesh stacks for the warehouse handling stages. */
 export function createBreakbulkPortWorld() {
-  const world = createPortWorld({ variant: "breakbulk" });
-  return {
-    scene: world.scene,
-    volumes: [warehouseVolume("breakbulk", { maxPatches: 2 })],
-  };
+  const scene = createPortWorld({ variant: "breakbulk" });
+  scene.objects.push(...cargoMeshes("warehouse", WAREHOUSE_CARGO, 160));
+  return scene;
 }
-
-const BREAKBULK_ROLE_IDS = Object.freeze({ crate: 3, sack: 4, barrel: 5 });
 
 /** Project conceptual breakbulk warehouse restacking across handling stages and cycle buckets. */
-export function projectBreakbulkWarehouseSnapshot(stage = 0, bucket = 0, revision = stage * 16 + bucket + 1) {
+export function projectBreakbulkWarehouseSnapshot(stage, bucket) {
   if (!Number.isInteger(stage) || stage < 0 || stage > 3 ||
-      !Number.isInteger(bucket) || bucket < 0 || bucket > 7 ||
-      !Number.isSafeInteger(revision) || revision < 0) {
-    throw new RangeError("breakbulk warehouse snapshot requires integer stage (0..3), bucket (0..7), and nonnegative revision");
+      !Number.isInteger(bucket) || bucket < 0 || bucket > 7) {
+    throw new RangeError("breakbulk warehouse snapshot requires integer stage (0..3) and bucket (0..7)");
   }
-  const bricks = [0, 1].map(x => ({
-    volume: "yard-volume",
-    coord: [x, 0, 0],
-    data: new Uint8Array(1024),
-  }));
-  const writeCell = (x, y, z, roleId) => {
-    const brick = bricks[Math.floor(x / 8)];
-    const index = 2 * ((x % 8) + 8 * (y + 8 * z));
-    brick.data[index] = roleId;
-    brick.data[index + 1] = warehouseStory(x, y);
-  };
-  const roles = [BREAKBULK_ROLE_IDS.crate, BREAKBULK_ROLE_IDS.sack, BREAKBULK_ROLE_IDS.barrel];
+  const units = [];
+  const roles = Object.keys(WAREHOUSE_CARGO);
   for (let x = 1; x < 11; x++) {
     for (let z = 1; z < 5; z++) {
       const bay = x <= 3 ? 0 : x <= 7 ? 1 : 2;
@@ -227,92 +189,59 @@ export function projectBreakbulkWarehouseSnapshot(stage = 0, bucket = 0, revisio
         height = stage === 2 ? 1 + ((x + bucket) % 3) : 1 + (pulse === 0 ? 1 : 0);
       }
       for (let y = 0; y < height; y++) {
-        const roleId = y === 0 ? roles[(x + 2 * z + bucket) % 3] : BREAKBULK_ROLE_IDS.crate;
-        writeCell(x, y, z, roleId);
+        const role = y === 0 ? roles[(x + 2 * z + bucket) % 3] : "crate";
+        units.push({ role, bay, position: [4 + (x - 5.5) * .45, .21 + y * .42, 3.2 + (z - 2.5) * .45] });
       }
     }
   }
-  return { revision, bricks };
+  return units;
 }
 
-const TERMINAL_YARD_VOLUME = "terminal-yard";
+export function paintBreakbulkWarehouse(nodes, units, stage) {
+  paintCargo(nodes, "warehouse", WAREHOUSE_CARGO, units, unit => unit.bay === stage || stage === 3);
+}
 
-/** A live, bounded yard volume whose occupancy comes from accepted worker state. */
+/** A live, bounded mesh yard whose occupancy comes from accepted worker state. */
 export function createTerminalPortWorld() {
-  const { scene } = createPortWorld({ variant: "container" });
-  return {
-    scene,
-    volumes: [{
-      id: TERMINAL_YARD_VOLUME,
-      channels: ["material", "story"],
-      size: [12, 5, 6],
-      cellSize: .45,
-      position: [4, .9, 3.2],
-      palette: {
-        import: { color: COLORS.containerAlt },
-        export: { color: COLORS.container },
-        transshipment: { color: COLORS.crane },
-      },
-      bind: {
-        emphasis: "--yard-emphasis",
-        reveal: "--yard-reveal",
-        highlight: "--yard-highlight",
-      },
-      source: { type: "cells", cells: [] },
-      editable: true,
-      maxPatches: 2,
-      render: { quality: "medium", ao: true },
-    }],
-  };
+  const scene = createPortWorld();
+  scene.objects.push(...cargoMeshes("yard", YARD_CARGO, YARD_CAPACITY));
+  return scene;
 }
 
-export function terminalTierStory(y) {
-  return Math.min(248, (y + 1) * 48);
-}
-
-/** Project modeled yard counts to absolute voxel-brick patches, not physical locations. */
-export function projectTerminalYardSnapshot(state, revision, animBucket = 0) {
-  if (!state || typeof state !== "object" || !Number.isSafeInteger(revision) || revision < 0 ||
-      !Number.isInteger(animBucket) || animBucket < 0 || animBucket > 7) {
-    throw new RangeError("terminal yard snapshot needs state, nonnegative integer revision, and bucket 0..7");
+/** Pack modeled yard counts into display slots, not physical locations. */
+export function projectTerminalYardSnapshot(state) {
+  if (!state || typeof state !== "object") {
+    throw new RangeError("terminal yard snapshot needs state");
   }
-  const classes = [
-    ["importYard", 1],
-    ["exportYard", 2],
-    ["transshipmentYard", 3],
-  ];
-  for (const [field] of classes) {
+  const classes = Object.keys(YARD_CARGO);
+  for (const field of classes) {
     if (!Number.isInteger(state[field]) || state[field] < 0) {
       throw new RangeError(`${field} must be a nonnegative integer`);
     }
   }
-  const count = classes.reduce((total, [field]) => total + state[field], 0);
+  const count = classes.reduce((total, field) => total + state[field], 0);
   if (!Number.isInteger(state.yard) || count !== state.yard ||
       !Number.isInteger(state.yardCapacity) || state.yardCapacity < count ||
-      state.yardCapacity > 200 || count > 200) {
-    throw new RangeError("terminal yard counts must conserve cargo within the 200-unit voxel capacity");
+      state.yardCapacity > YARD_CAPACITY) {
+    throw new RangeError(`terminal yard counts must conserve cargo within the ${YARD_CAPACITY}-unit capacity`);
   }
-
-  const bricks = [0, 1].map(x => ({
-    volume: TERMINAL_YARD_VOLUME,
-    coord: [x, 0, 0],
-    data: new Uint8Array(1024),
-  }));
-  let cell = 0;
-  for (const [field, role] of classes) {
-    for (let i = 0; i < state[field]; i++, cell++) {
-      // Shift the active top transfer slot across open pad bays during live motion while strictly conserving class counts.
-      const slot = animBucket > 0 && cell === count - 1 && count < 196 ? cell + (animBucket % 4) : cell;
-      const x = 1 + slot % 10;
-      const y = Math.floor(slot / 40);
-      const z = 1 + Math.floor(slot / 10) % 4;
-      const brick = bricks[Math.floor(x / 8)];
-      const index = 2 * ((x % 8) + 8 * (y + 8 * z));
-      brick.data[index] = role;
-      brick.data[index + 1] = terminalTierStory(y);
+  const units = [];
+  for (const role of classes) {
+    for (let i = 0; i < state[role]; i++) {
+      const slot = units.length;
+      const position = [
+        4 + (slot % 10 - 4.5) * .58,
+        .14 + Math.floor(slot / 40) * .28,
+        3.2 + (Math.floor(slot / 10) % 4 - 1.5) * .43,
+      ];
+      units.push({ role, position });
     }
   }
-  return { revision, bricks };
+  return units;
+}
+
+export function paintTerminalYard(nodes, units = [], emphasis) {
+  paintCargo(nodes, "yard", YARD_CARGO, units, unit => !emphasis || unit.role === emphasis);
 }
 
 function setPosition(node, x, y, z) {
