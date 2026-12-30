@@ -5,9 +5,12 @@ import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import createDebug from "../debug.mjs";
 import { isMain } from "../is-main.mjs";
 import { ensureSpace, GB, SKIP_EXIT, VoiceSkipped } from "./disk.mjs";
 
+// The `log` option of bootstrap() prints user-facing text, so the debug logger is `dbg`.
+const dbg = createDebug("cracktro:voice:bootstrap");
 const packages = ["@huggingface/transformers@3.8.1", "phonemizer@1.2.1", "ffmpeg-static@5.3.0", "esbuild@0.25.12"];
 export const voiceHome = (home = homedir()) => join(home, ".cracktro-voice");
 export const voiceDeps = home => join(voiceHome(home), "webgpu-3.8.1-1.2.1-5.3.0-bundle1");
@@ -19,8 +22,12 @@ Requires npm and Chrome/Chromium. Does not download model weights or generate an
 
 function privateDirectory(path) {
   const stat = lstatSync(path, { throwIfNoEntry: false });
-  if (!stat) return false;
+  if (!stat) {
+    dbg("private dir %s: missing", path);
+    return false;
+  }
   if (!stat.isDirectory() || (process.getuid && (stat.uid !== process.getuid() || (stat.mode & 0o077)))) {
+    dbg("private dir %s: rejected (directory=%s, mode=%o)", path, stat.isDirectory(), stat.mode & 0o777);
     throw new Error(`Not a private voice directory owned by the current user: ${path}`);
   }
   return true;
@@ -28,12 +35,15 @@ function privateDirectory(path) {
 
 function bundleRuntime(deps) {
   const require = createRequire(join(deps, "package.json"));
+  dbg("esbuild bundle start: %s", deps);
+  const started = Date.now();
   require("esbuild").buildSync({
     absWorkingDir: deps,
     entryPoints: ["node_modules/@huggingface/transformers/dist/transformers.web.js"],
     outfile: "transformers.web.js", bundle: true, platform: "browser", format: "esm",
     alias: { "onnxruntime-web": "onnxruntime-web/webgpu" },
   });
+  dbg("esbuild bundle done in %dms", Date.now() - started);
 }
 
 export function bootstrap({ home = homedir(), run = execFileSync, bundle = bundleRuntime, log = console.log, statfs, device } = {}) {
@@ -41,21 +51,30 @@ export function bootstrap({ home = homedir(), run = execFileSync, bundle = bundl
   const root = voiceHome(home);
   const deps = voiceDeps(home);
   const ready = join(deps, ".ready");
+  dbg("home=%s deps=%s", root, deps);
   if (privateDirectory(root) && privateDirectory(deps)) {
+    dbg("deps directory exists; ready marker %s", existsSync(ready) ? "present" : "missing");
     if (!existsSync(ready)) throw new Error(`Voice setup is running or incomplete in ${deps}. Once it stops, move that directory aside before retrying.`);
     accessSync(join(deps, "transformers.web.js"));
+    dbg("reusing existing install");
     log(`Reusing shared WebGPU voice tools: ${deps}`);
   } else {
+    dbg("fresh install: checking disk space for %s", deps);
     ensureSpace([{ path: deps, bytes: 2 * GB, what: "WebGPU voice dependencies" }], { statfs, device });
     mkdirSync(root, { recursive: true, mode: 0o700 });
     privateDirectory(root);
     mkdirSync(deps, { mode: 0o700 });
     log(`Installing shared WebGPU voice tools: ${deps}`);
     try {
+      const installStarted = Date.now();
+      dbg("npm install start: %d packages", packages.length);
       run("npm", ["install", "--no-audit", "--no-fund", ...packages], { cwd: deps, stdio: "inherit" });
+      dbg("npm install done in %dms", Date.now() - installStarted);
       bundle(deps);
       writeFileSync(ready, "", { flag: "wx", mode: 0o600 });
+      dbg("ready marker written");
     } catch (error) {
+      dbg("setup failed (%s); partial install retained in %s", error?.name, deps);
       throw new Error(`Voice setup failed in ${deps}; the partial install was retained. ${error.message}`);
     }
   }
