@@ -1,8 +1,8 @@
 import {
   animateTerminalPort,
   createTerminalPortWorld,
+  paintTerminalYard,
   projectTerminalYardSnapshot,
-  terminalTierStory,
 } from "../world/port-world.js";
 
 const model = new URL("../sim/terminal.js", import.meta.url).href;
@@ -185,8 +185,7 @@ window.CracktroDeck.slide({
     let active;
     let visit = 0;
     let latest;
-    let voxelSnapshot;
-    let revision = 0;
+    let yardSnapshot;
     let offFrame;
     let waitingForSnapshot;
     let operation = 0;
@@ -309,22 +308,9 @@ window.CracktroDeck.slide({
       [addGateBurst, "gateBurst"],
       [addVesselBurst, "vesselBurst"],
     ];
-    let animatedVoxelCache;
     let pendingStepScenario = null;
 
-    function currentVoxelSnapshot(frame) {
-      if (!voxelSnapshot) return undefined;
-      const bucket = frame?.ambientTime > 0 ? Math.floor(frame.ambientTime * 1.25) % 4 : 0;
-      if (bucket === 0 || !latest?.state?.yard) return voxelSnapshot;
-      if (animatedVoxelCache?.base === voxelSnapshot && animatedVoxelCache.bucket === bucket) {
-        return animatedVoxelCache.snapshot;
-      }
-      const snapshot = projectTerminalYardSnapshot(latest.state, ++revision, bucket);
-      animatedVoxelCache = { base: voxelSnapshot, bucket, snapshot };
-      return snapshot;
-    }
-
-    function updateScene({ camera, nodes }, frame) {
+    function updateScene({ camera, nodes }, frame, units) {
       const reveal = frame?.values?.["--reveal-1"] ?? 0;
       const outcome = frame?.values?.["--reveal-2"] ?? 0;
       const disruption = frame?.values?.["--reveal-3"] ?? 0;
@@ -344,24 +330,12 @@ window.CracktroDeck.slide({
         );
       }
       animateTerminalPort(nodes, frame, latest?.state);
-      if (frame?.values && !Object.isFrozen(frame.values)) {
-        const yardUnits = latest?.state?.yard ?? 0;
-        const maxTier = Math.max(0, Math.min(4, Math.floor(Math.max(0, yardUnits - 1) / 40)));
-        const cycleTier = frame?.ambientTime > 0 ? Math.floor(frame.ambientTime * 1.1) % (maxTier + 1) : maxTier;
-        frame.values["--yard-reveal"] = Math.min(1, .72 + .28 * reveal);
-        frame.values["--yard-highlight"] = yardUnits > 0 ? terminalTierStory(cycleTier) : 0;
-        const priority = latest?.state?.yardPriority;
-        frame.values["--yard-emphasis"] = priority === "TRANSSHIPMENT_FIRST" ? 3
-          : priority === "EXPORTS_FIRST" || prediction === "gate" ? 2
-            : prediction === "berth" || prediction === "departure" ? 1 : 0;
-      }
+      const priority = latest?.state?.yardPriority;
+      const emphasis = priority === "TRANSSHIPMENT_FIRST" ? "transshipmentYard"
+        : priority === "EXPORTS_FIRST" || prediction === "gate" ? "exportYard"
+          : prediction === "berth" || prediction === "departure" ? "importYard" : undefined;
+      paintTerminalYard(nodes, units, emphasis);
     }
-
-    const compiled = CracktroVoxels.compile(createTerminalPortWorld(), {
-      host,
-      snapshot: currentVoxelSnapshot,
-      update: updateScene,
-    });
 
     const el = h("section", { class: "slide containerization terminal-operations" },
       h("header", {},
@@ -373,7 +347,7 @@ window.CracktroDeck.slide({
         h("figure", { class: "terminal-figure", "aria-labelledby": "terminal-scene-caption" },
           host,
           h("figcaption", { id: "terminal-scene-caption" },
-            "One voxel represents one abstract cargo unit, colored by class. Stable packing shows counts only: the model has no physical storage coordinates or storage policy."),
+            "One 3D container represents one abstract cargo unit, colored by class. The yard shows counts only: the model has no physical storage coordinates or storage policy."),
           h("section", { class: "terminal-readouts", "aria-label": "Accepted terminal model readouts" },
             h("h2", {}, "Accepted model state"),
             counts.imports, counts.exports, counts.transshipment, counts.yard,
@@ -490,7 +464,7 @@ window.CracktroDeck.slide({
       latest = snapshot;
       if (snapshot.state?.time >= horizon) runStarted = true;
       try {
-        voxelSnapshot = projectTerminalYardSnapshot(snapshot.state, ++revision);
+        yardSnapshot = projectTerminalYardSnapshot(snapshot.state);
       } catch (error) {
         failRun(error, q, token);
         return;
@@ -517,7 +491,7 @@ window.CracktroDeck.slide({
       failed = true;
       busy = false;
       latest = undefined;
-      voxelSnapshot = undefined;
+      yardSnapshot = undefined;
       clearReadouts("Worker failed; stale results cleared.");
       setControls();
       status.textContent = `Simulation failed: ${error?.message || "worker unavailable"}. Reset to retry or revisit this slide.`;
@@ -556,7 +530,7 @@ window.CracktroDeck.slide({
       const complete = await moveTo(horizon, "Running the intervention to the 72 h horizon…", q, token);
       if (complete && active === q && token === visit) {
         hasOutcome = true;
-        status.textContent = "Run complete. Every yard voxel and text count comes from the accepted 72 h worker snapshot.";
+        status.textContent = "Run complete. Every yard container and text count comes from the accepted 72 h worker snapshot.";
         setControls();
       }
     }
@@ -572,7 +546,7 @@ window.CracktroDeck.slide({
       predict.input.value = "";
       runStarted = false;
       latest = undefined;
-      voxelSnapshot = undefined;
+      yardSnapshot = undefined;
       clearReadouts("Resetting to the seeded no-intervention baseline…");
       setControls();
       status.textContent = "Resetting the worker and restoring its seeded baseline…";
@@ -681,7 +655,7 @@ window.CracktroDeck.slide({
         if (active !== q || token !== visit || thisOperation !== operation) return;
         busy = false;
         hasOutcome = true;
-        status.textContent = `Run complete (${label}). Every yard voxel and text count comes from the accepted 72 h worker snapshot.`;
+        status.textContent = `Run complete (${label}). Every yard container and text count comes from the accepted 72 h worker snapshot.`;
         setControls();
       } catch (error) {
         if (active === q && token === visit && thisOperation === operation) failRun(error, q, token);
@@ -718,10 +692,11 @@ window.CracktroDeck.slide({
     beat.textContent = beats[0];
 
     const worldScene = {
-      ...compiled.scene,
+      ...createTerminalPortWorld(),
+      host,
       options: {
+        snapshot: () => yardSnapshot,
         update: updateScene,
-        ...compiled.options,
       },
     };
 
@@ -729,7 +704,7 @@ window.CracktroDeck.slide({
       el,
       group: "journey",
       ...steps,
-      notes: "Synthetic, uncalibrated discrete-event terminal model. Step 1 establishes the seeded snapshot; Step 2 captures an optional queue prediction and invites bounded resource, arrival and selection-rule interventions; Step 3 seeks to the fixed 72-hour horizon; Step 4 tests a crane outage and vessel surge; Step 5 tests crane, rail and transshipment relief. Replay keeps the locked prediction; Reset clears it. Yard voxels show accepted cargo-class counts packed for display, not physical storage positions.",
+      notes: "Synthetic, uncalibrated discrete-event terminal model. Step 1 establishes the seeded snapshot; Step 2 captures an optional queue prediction and invites bounded resource, arrival and selection-rule interventions; Step 3 seeks to the fixed 72-hour horizon; Step 4 tests a crane outage and vessel surge; Step 5 tests crane, rail and transshipment relief. Replay keeps the locked prediction; Reset clears it. Yard containers show accepted cargo-class counts packed for display, not physical storage positions.",
       graph: {
         ambient: { targets: { water: "drift" } },
         scene3D: worldScene,
@@ -781,13 +756,12 @@ window.CracktroDeck.slide({
         inputRevision++;
         active = undefined;
         latest = undefined;
-        voxelSnapshot = undefined;
+        yardSnapshot = undefined;
         failed = false;
         busy = false;
         hasOutcome = false;
         pendingOutcome = false;
         pendingStepScenario = null;
-        animatedVoxelCache = undefined;
         prediction = "";
         predict.input.value = "";
         runStarted = false;
@@ -810,7 +784,7 @@ window.CracktroDeck.slide({
         waitingForSnapshot = undefined;
         active = undefined;
         latest = undefined;
-        voxelSnapshot = undefined;
+        yardSnapshot = undefined;
         busy = false;
         setControls();
       },

@@ -177,7 +177,7 @@ test("ArrowRight walks every slide's simulation scenarios and does not get trapp
   assert.deepEqual(errors, []);
 });
 
-test("voxel port scenes animate continuously under full motion and stay still under reduced motion", async t => {
+test("native 3D port scenes animate under full motion and stay still under reduced motion", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -196,7 +196,7 @@ test("voxel port scenes animate continuously under full motion and stay still un
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion });
     try {
       await page.goto(`${baseUrl}?motion=${reducedMotion === "reduce" ? "0" : "1"}${hash}`);
-      await page.locator(`${selector} canvas`).waitFor();
+      await page.locator(`${selector} [data-rendered] canvas`).waitFor();
       if (hash === "#terminal-operations") {
         await page.locator(selector).getByText(/Baseline accepted at 24 h/).waitFor();
       } else {
@@ -226,10 +226,10 @@ test("voxel port scenes animate continuously under full motion and stay still un
   ]) {
     const live = await sampleCanvasDelta("no-preference", hash, selector);
     assert.equal(live.reduced, false, `${hash} should run in full-motion mode`);
-    assert.ok(live.diffBytes > 0, `${hash} WebGL2 voxel canvas should animate across frames`);
+    assert.ok(live.diffBytes > 0, `${hash} native 3D canvas should animate across frames`);
 
     const still = await sampleCanvasDelta("reduce", hash, selector);
     assert.equal(still.reduced, true, `${hash} should honor prefers-reduced-motion: reduce`);
-    assert.equal(still.diffBytes, 0, `${hash} WebGL2 voxel canvas should remain still under reduced motion`);
+    assert.equal(still.diffBytes, 0, `${hash} native 3D canvas should remain still under reduced motion`);
   }
 });

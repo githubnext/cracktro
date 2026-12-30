@@ -1,7 +1,7 @@
 import {
   animateBreakbulkPort,
-  BREAKBULK_STAGE_HIGHLIGHTS,
   createBreakbulkPortWorld,
+  paintBreakbulkWarehouse,
   projectBreakbulkWarehouseSnapshot,
 } from "../world/port-world.js";
 
@@ -167,7 +167,6 @@ window.CracktroDeck.slide({
     }
 
     let currentStep = 0;
-    let warehouseRevision = 0;
     let warehouseCache;
 
     controls.forEach(button => button.addEventListener("click", () => {
@@ -179,11 +178,12 @@ window.CracktroDeck.slide({
     }));
     reveal.addEventListener("click", () => render(transitionPrediction(prediction, { type: "reveal" })));
 
-    function updateScene({ camera, nodes }, frame) {
+    function updateScene({ camera, nodes }, frame, units) {
       const first = frame?.values?.["--reveal-1"] ?? 0;
       const second = frame?.values?.["--reveal-2"] ?? 0;
       const third = frame?.values?.["--reveal-3"] ?? 0;
       animateBreakbulkPort(nodes, frame);
+      paintBreakbulkWarehouse(nodes, units, currentStep);
       if (camera?.position?.set && camera?.target?.set) {
         const mix = (from, to, t) => from.map((v, i) => v + (to[i] - v) * t);
         const shipEye = [17, 16, 23], shipTarget = [-.4, 0, .9];
@@ -193,17 +193,6 @@ window.CracktroDeck.slide({
         camera.position.set(mix(mix(mix(shipEye, sortEye, first), truckEye, second), wideEye, third));
         camera.target.set(mix(mix(mix(shipTarget, sortTarget, first), truckTarget, second), wideTarget, third));
       }
-      if (frame?.values && !Object.isFrozen(frame.values)) {
-        frame.values["--voxel-reveal"] = Math.min(1, .58 + .22 * first + .2 * second);
-        frame.values["--voxel-highlight"] = currentStep === 0
-          ? BREAKBULK_STAGE_HIGHLIGHTS.unloading
-          : currentStep === 1
-            ? BREAKBULK_STAGE_HIGHLIGHTS.sorting
-            : currentStep === 2
-              ? BREAKBULK_STAGE_HIGHLIGHTS.handoff
-              : BREAKBULK_STAGE_HIGHLIGHTS.sorting;
-        frame.values["--voxel-emphasis"] = currentStep === 0 ? 3 : currentStep === 1 ? 4 : currentStep === 2 ? 5 : 0;
-      }
     }
 
     function snapshotWarehouse(frame) {
@@ -211,17 +200,11 @@ window.CracktroDeck.slide({
       if (warehouseCache?.step === currentStep && warehouseCache.bucket === bucket) {
         return warehouseCache.snapshot;
       }
-      const snapshot = projectBreakbulkWarehouseSnapshot(currentStep, bucket, ++warehouseRevision);
+      const snapshot = projectBreakbulkWarehouseSnapshot(currentStep, bucket);
       warehouseCache = { step: currentStep, bucket, snapshot };
       return snapshot;
     }
 
-    const world = createBreakbulkPortWorld();
-    const compiled = CracktroVoxels.compile(world, {
-      host,
-      snapshot: snapshotWarehouse,
-      update: updateScene,
-    });
     const route = h("p", { class: "before-route", "aria-live": "polite" });
     const routeLabels = [
       "Route step 0: a crate starts on the ship while gangs unlash mixed cargo.",
@@ -283,9 +266,9 @@ window.CracktroDeck.slide({
       ...steps,
       graph: {
         ambient: { targets: { water: "drift" } },
-        scene3D: { ...compiled.scene, options: {
+        scene3D: { ...createBreakbulkPortWorld(), host, options: {
+          snapshot: snapshotWarehouse,
           update: updateScene,
-          ...compiled.options,
         } },
         operators: { route: { op: "StepRise", params: { count: 3 } } },
         tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {

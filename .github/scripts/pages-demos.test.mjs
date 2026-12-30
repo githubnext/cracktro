@@ -211,12 +211,18 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   await access(join(engine, "knobs.js"));
   assert.match(await readFile(join(pathDemo, "index.html"), "utf8"), /src="\.\.\/\.\.\/runtime\/sim\.js"/);
   const containerization = join(site, "demos", "containerization");
-  assert.match(await readFile(join(containerization, "index.html"), "utf8"), /src="\.\.\/\.\.\/runtime\/voxels\.js"/);
-  for (const file of ["favicon.svg", "deck/terminal-operations.js", "sim/terminal.js", "sim/network.js", "world/port-world.js", "refresh/evidence.md"]) {
+  const containerizationIndex = pathToFileURL(join(containerization, "index.html"));
+  const containerizationHtml = await readFile(containerizationIndex, "utf8");
+  const runtime = containerizationHtml.match(/<script type="module" src="(\.\.\/\.\.\/runtime\/runtime\.js)"/);
+  assert.ok(runtime, "Containerization uses the shared runtime");
+  assert.doesNotMatch(containerizationHtml, /src="[^"]*\bvoxels\.js"/);
+  const runtimeUrl = new URL(runtime[1], containerizationIndex);
+  for (const file of ["cracktro3d.js", "shader-program.js"])
+    await access(new URL(file, runtimeUrl));
+  for (const file of ["favicon.svg", "deck/before-the-box.js", "deck/terminal-operations.js", "sim/terminal.js", "sim/network.js", "world/port-world.js", "refresh/evidence.md"]) {
     await access(join(containerization, file));
   }
   await assert.rejects(access(join(containerization, "assets/voxels/raycast.frag")), { code: "ENOENT" });
-  await access(join(engine, "assets/voxels/raycast.frag"));
   const sdt = join(site, "demos", "self-determination");
   assert.match(await readFile(join(sdt, "bibliography.bib"), "utf8"), /10\.1037\/0003-066X\.55\.1\.68/i);
   assert.match(await readFile(join(sdt, "slides", "reason-map.md"), "utf8"), /locator: figure 1/);
