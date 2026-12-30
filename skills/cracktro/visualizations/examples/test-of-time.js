@@ -471,7 +471,9 @@ import {
         epsilon = +epsSlider.valueAsNumber.toFixed(1);
         epsOut.value = String(epsilon);
         try {
-          await CracktroViz.transform("multivariate", "project", [{ domain: [0.1, 1.6] }, epsilon], { signal: currentJob.signal });
+          await CracktroViz.transform("multivariate", "compareStages", [
+            { rows: PRIVBAYES_FIXTURE.rows }, PRIVBAYES_FIXTURE.dag, { epsilon, count: 100, seed: 42 },
+          ], { signal: currentJob.signal });
           if (currentJob.signal.aborted) return;
           model = buildPrivbayesStates({ epsilon });
           const { scenes } = compilePrivbayesRecipe(CracktroD3, model);

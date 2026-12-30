@@ -55,32 +55,46 @@ Cite the **paper** for a claim and the **commit** for what a program does.
   inspected implementation's epsilon was fixed at 1.0 and its score differed
   from the paper's.
 
-## Capability matrix
+## Reconciled engine inventory and capability matrix
 
-| Capability | Status | Where |
+Consult `CORE_ENGINE` and `OPTIONAL_ENGINE` in [scaffold.mjs](../scaffold.mjs)
+for exact module IDs, `needs` dependencies and lazy-loading rules:
+
+- **Core runtime (`CORE_ENGINE`, always copied):** `runtime.js` (navigation,
+  grid/spatial spreads, `stepper`, `math`, `explain`, `evidence`, `aw`, `synth`),
+  Animation Graph v2 (`animation.js`, `slide-worker.js`, `applier.js`,
+  `operators/{StepRise,PointCloud,Ambient}.js`, `worker/*`), `soundtrack.js`,
+  `spatial.js`, `syntax-worker.js`, `localization.js`, `pdf.js`, `debug.js`,
+  `diagnose.js`, shared `.d.ts` declarations and bundled variable fonts.
+- **Visualization computation (`viz` + `viz-*` + `d3`):** only `viz.js` (and
+  `cracktro-d3.js` when `CracktroD3.` is called) loads on the page; `viz-*.js`
+  run inside `viz-worker.js` and copy only when referenced or forced via `--with`.
+- **Spatial, diagram and narrative surfaces:** `plot` (`CracktroPlot.linear`),
+  `measurements`, `diagram`, `graph` + `ontology` (vendored MSAGL worker),
+  `treemap`, `phase` (`CracktroDynamics`), `3d` (`Cracktro3D`), `cad` (`needs: ["3d"]`),
+  `voxels` (`needs: ["3d"]`), `art-direction`, `sketch`, `kinetic`, `scenes`,
+  `shaders`, plus deck-local `brand-grid`.
+- **Simulation, statistical and trace workers (`sim` + models):** `pipeline`,
+  `agents`, `dynamics`, `physics2d`, `pde1d`, `uas` (`CracktroUAS` trace replay),
+  `variational`, and the `--with statistics` meta-bundle (`monte-carlo`,
+  `population`, `inference`, `bayes`, `regression`, `causal`) plus lazy `knobs.js`.
+- **Live room and optional demo/asset bundles:** `room`, `quiz`, `checkpoint`,
+  `repotown`, `avatars`, `github-skin`, `graph-demo`, `uas-demo`, `shader-demo`,
+  `relief-demo`, `sim-demo` (keep demo assets distinct from runtime engines).
+
+| Capability | Status | Owner |
 |---|---|---|
-| Exact exclusive set intersections, UpSet and matrix views, lattice and Euler views | Reused | [sets](sets.md) |
-| Cardinality-versus-independence deviation `d_I`, element query overlays | Recipe on top of `intersections` | UpSet card below |
-| Plotted curves, bands, binned and ranked distributions | Reused | [plot](plot.md) |
-| Reordered matrices, clustered profiles and block structure | Reused | [matrix](matrix.md) |
-| Shape alignment (z-score, `NCC_c`, SBD, shifted curve) | Recipe in a worker or offline fixture; no new engine | k-Shape card below |
-| Pareto frontiers, bounds, response surfaces, supplied trajectories | Reused | [decision](decision.md) |
-| Keyed tree and graph marks with topological identity (`data-topology`), directed weighted links | Reused | [CracktroD3](../d3.md) |
-| Three-state probability simplex | Reused | `d3.barycentric()` |
-| Long traces reduced to labeled milestones, linked emphasis, staged representation changes | Reused | `CracktroViz.milestones`, `emphasize`, `stageTransition` |
-| Discrete joint, marginal and conditional tables from rows or a `CracktroSim` Dataset | **Newly implemented** | [multivariate](multivariate.md) `marginal`, `conditional` |
-| Candidate-parent scores: mutual information, the `F` surrogate, `rScore`, Lemma 1 and Theorem 2 sensitivities, exponential-mechanism probabilities | **Newly implemented** | `scoreParents` |
-| Validated DAG factorization, cell accounting and θ-usefulness degree | **Newly implemented** | `factorize` |
-| Seeded Laplace perturbation, parent-first sampling and per-stage total variation distance | **Newly implemented** | `perturbMarginals`, `sampleNetwork`, `variationDistance`, `compareStages` |
-| Population ↔ table ↔ DAG ↔ conditional tables ↔ sampled population with fixed attribute identity | **Extended** | `sampleNetwork` returns a `CracktroSim.population` dataset |
-| A temporal engine for time series | **Deliberately rejected** | See the k-Shape card |
-| A full MOMDP or POMDP solver (the C++ APPL implementation) | **Deliberately deferred** | Ship precomputed traces; do not solve in a worker |
-| Cryptographically secure randomness and a formally accounted differential-privacy release | **Deliberately deferred** | `perturbMarginals` is a seeded, educational simulation |
-| Unbounded 3D mesh collision for planners | **Deliberately deferred** | Use 2D circles, boxes or a precomputed occupancy grid |
-
-"Newly implemented" lists the work of this review's multivariate slice. The
-other techniques reuse engines that already exist; see their own guides before
-promising a transform that is not listed there.
+| Exact/inclusive intersections, independence deviation `d_I`, multi-criteria `sort`, progressive disclosure (`minCount`, `minDegree`, `maxDegree`, `limit`, `omitted`), OR-clause/member `query` overlays, `degree`/`set` `aggregate`, linked member `attributes` | **Extended** | [sets](sets.md) (`viz-sets.js`) |
+| `zscore`, FFT `crossCorrelation` (`NCC_c`, `NCC_b`, `NCC_u`, `CC`), `alignSeries` (`sbd`, `euclidean`, `dtw`), Rayleigh-quotient `shapeCentroid`, seeded `kShape` clustering trace, `series` small-multiples view | **Extended** | [plot](plot.md) (`viz-plot.js`) |
+| Pairwise temporal `sbd` and Sakoe–Chiba `dtw` distance matrices with hierarchical average-linkage `cluster` ordering | **Extended** | [matrix](matrix.md) (`viz-matrix.js`) |
+| 2D/3D `spatialSearch` (`rrt*`, `rrt`, `rrg` with exact box/ball obstacle checks, explicit parent rewiring, exploration density, 3D geometry and milestones) plus `search` scene layout | **Newly implemented** | [decision](decision.md) (`viz-decision.js`) |
+| 3-state `simplexProject`/`simplexInvert`, POMDP `beliefUpdate`, `beliefBounds` (α-vector lower bound, sawtooth upper bound, strict action pruning, weighted observation gaps, policy grids), `beliefSearch` (recorded logs + illustrative trees) and `simplex` layout | **Newly implemented** | [decision](decision.md) (`viz-decision.js`) |
+| Discrete `marginal`, `conditional` CPTs, `scoreParents` (`I`, `F`, `rScore`, sensitivities, exponential mechanism), `factorize` (DAG + Lemma 3 `chosenK`), illustrative `perturbMarginals`, topological `sampleNetwork` (`CracktroSim.population` Dataset) and `variationDistance`/`compareStages` | **Newly implemented** | [multivariate](multivariate.md) (`viz-multivariate.js`) |
+| `CracktroViz.milestones`, `emphasize`, `stageTransition` and in-place `update` on precompiled scene outputs | **Newly implemented** | [CracktroViz](../visualization-engines.md) (`viz.js`) |
+| `d3.linkDirected`, `d3.barycentric`, `d3.polygon*`, `scaleSymlog`/`Diverging`/`Quantile`, `interpolateRdBu`, `schemeOkabeIto`, `facetGrid`, `callout`, `randomBernoulli`/`Exponential`, contour-separated tidy `tree()` and `data-topology`/`data-viz-group`/`data-via`/`data-point-ids` | **Extended** | [CracktroD3](../d3.md) (`cracktro-d3.js`) |
+| Five interactive reference slides (`#upset`, `#kshape`, `#rrt-star` with 3D cost relief, `#sarsop` with audience prediction, `#privbayes`) | **Newly implemented** | [Test of Time laboratory](examples/test-of-time.html) |
+| Dedicated `temporal` engine | **Deliberately rejected** | Covered by `plot` + `matrix` transforms and `CracktroD3` recipes |
+| Full C++ MOMDP/SARSOP solver runtime, cryptographic differential-privacy accounting, unbounded 3D mesh collision | **Deliberately deferred** | Consume recorded solver logs; keep educational simulations explicitly labeled |
 
 ## Shared primitives and the Algorithm Storytelling recipe
 

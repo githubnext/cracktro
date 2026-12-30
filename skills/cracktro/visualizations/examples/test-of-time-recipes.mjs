@@ -671,7 +671,7 @@ export function compilePrivbayesRecipe(C, model) {
           { id: "Age->Alert", s: dagPos.Age, t: dagPos.Alert, w: 7 },
           { id: "Access->Alert", s: dagPos.Access, t: dagPos.Alert, w: 10 },
         ];
-        const arrow = d3.linkDirected().source(e => e.s).target(e => e.t).sourceRadius(42).targetRadius(44).width(e => e.w).headSize(14);
+        const arrow = d3.linkDirected().source(e => e.s).target(e => e.t).sourceRadius(50).targetRadius(52).width(e => e.w).headSize(14);
         stage.selectAll("path.dag-edge").data(edges, e => e.id).join("path").attr("class", "dag-edge")
           .attr("d", arrow).attr("fill", BLUE).attr("opacity", 0.72);
         stage.append("text").attr("x", 440).attr("y", 442).attr("text-anchor", "middle")

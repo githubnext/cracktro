@@ -22,7 +22,10 @@ const transforms = {
     "zscore", "crossCorrelation", "alignSeries", "shapeCentroid", "kShape",
     "dot", "line", "area", "rectangle", "interval", "placeLabels"],
   field: ["sample", "advect", "heightField", "fromPde1d", "fromPhysics2d"],
-  hierarchy: ["partition"], multivariate: ["project", "invert"], sets: ["intersection", "intersections", "query", "aggregate"],
+  hierarchy: ["partition"],
+  multivariate: ["project", "invert", "marginal", "conditional", "scoreParents", "factorize",
+    "perturbMarginals", "sampleNetwork", "variationDistance", "compareStages"],
+  sets: ["intersection", "intersections", "query", "aggregate"],
   decision: ["spatialSearch", "simplexProject", "simplexInvert", "beliefUpdate", "beliefBounds", "beliefSearch"],
 };
 
