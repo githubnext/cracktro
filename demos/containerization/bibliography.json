@@ -1,0 +1,166 @@
+{
+  "records": [
+    {
+      "URL": "https://researchrepository.ilo.org/esploro/outputs/journalArticle/Longshoremen-and-the-modernisation-of-cargo/995274990002676",
+      "author": [
+        {
+          "family": "Goldberg",
+          "given": "Joseph P."
+        }
+      ],
+      "container-title": "International Labour Review",
+      "id": "goldberg-1973",
+      "issue": "3",
+      "issued": {
+        "date-parts": [
+          [
+            1973
+          ]
+        ]
+      },
+      "page": "253-279",
+      "publisher": "International Labour Office",
+      "title": "Longshoremen and the modernisation of cargo handling in the United States",
+      "type": "article-journal",
+      "volume": "107"
+    },
+    {
+      "URL": "https://www.iso.org/standard/76912.html",
+      "author": [
+        {
+          "literal": "International Organization for Standardization"
+        }
+      ],
+      "id": "iso-668-2020",
+      "issued": {
+        "date-parts": [
+          [
+            2020
+          ]
+        ]
+      },
+      "number": "ISO 668:2020",
+      "title": "Series 1 freight containers - Classification, dimensions and ratings",
+      "type": "standard"
+    },
+    {
+      "URL": "https://unctadstat.unctad.org/datacentre/report-info/US.ContPortThroughput",
+      "author": [
+        {
+          "literal": "UN Trade and Development (UNCTAD)"
+        }
+      ],
+      "id": "unctad-throughput",
+      "publisher": "UN Trade and Development (UNCTAD)",
+      "title": "Container port throughput (TEU)",
+      "type": "dataset"
+    },
+    {
+      "DOI": "10.17016/feds.2014.088",
+      "URL": "https://www.federalreserve.gov/econres/feds/diffusion-of-containerization.htm",
+      "author": [
+        {
+          "family": "Rua",
+          "given": "Gisela"
+        }
+      ],
+      "collection-title": "Finance and Economics Discussion Series",
+      "id": "rua-2014",
+      "issued": {
+        "date-parts": [
+          [
+            2014
+          ]
+        ]
+      },
+      "number": "2014-088",
+      "publisher": "Board of Governors of the Federal Reserve System",
+      "title": "Diffusion of Containerization",
+      "type": "report"
+    },
+    {
+      "DOI": "10.1016/j.jinteco.2015.09.001",
+      "URL": "https://doi.org/10.1016/j.jinteco.2015.09.001",
+      "author": [
+        {
+          "family": "Bernhofen",
+          "given": "Daniel M."
+        },
+        {
+          "family": "El-Sahli",
+          "given": "Zouheir"
+        },
+        {
+          "family": "Kneller",
+          "given": "Richard"
+        }
+      ],
+      "container-title": "Journal of International Economics",
+      "id": "bernhofen-2016",
+      "issued": {
+        "date-parts": [
+          [
+            2016
+          ]
+        ]
+      },
+      "page": "36-50",
+      "title": "Estimating the effects of the container revolution on world trade",
+      "type": "article-journal",
+      "volume": "98"
+    },
+    {
+      "URL": "https://openknowledge.worldbank.org/entities/publication/87d77e6d-6b7b-4bbe-b292-ae0f3b4827e8",
+      "author": [
+        {
+          "literal": "World Bank"
+        }
+      ],
+      "id": "cppi-2023",
+      "issued": {
+        "date-parts": [
+          [
+            2024
+          ]
+        ]
+      },
+      "publisher": "World Bank",
+      "title": "The Container Port Performance Index 2023: A Comparable Assessment of Performance Based on Vessel Time in Port",
+      "type": "report"
+    }
+  ],
+  "bands": {
+    "journey": [
+      "goldberg-1973",
+      "iso-668-2020",
+      "unctad-throughput",
+      "rua-2014",
+      "bernhofen-2016",
+      "cppi-2023"
+    ]
+  },
+  "usages": {
+    "goldberg-1973": [
+      "before-the-box",
+      "paired-experiment",
+      "uneven-geography"
+    ],
+    "iso-668-2020": [
+      "shared-interface",
+      "resilience-and-finale"
+    ],
+    "unctad-throughput": [
+      "shared-interface"
+    ],
+    "rua-2014": [
+      "adoption-and-network"
+    ],
+    "bernhofen-2016": [
+      "trade-evidence",
+      "resilience-and-finale"
+    ],
+    "cppi-2023": [
+      "uneven-geography"
+    ]
+  }
+}

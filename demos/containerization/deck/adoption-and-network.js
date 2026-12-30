@@ -63,18 +63,19 @@ function renderComparison(h, body, states, comparison) {
   const first = states[spec.first];
   const second = states[spec.second];
   body.textContent = "";
-  body.append(
-    h("tr", {},
+  const rows = [
+    h("tr", { class: "cr-motion" },
       h("th", { scope: "row" }, spec.firstLabel),
       h("td", {}, String(first.delivered)),
       h("td", {}, String(first.backlog)),
       h("td", {}, String(first.alternateTransfers))),
-    h("tr", {},
+    h("tr", { class: "cr-motion" },
       h("th", { scope: "row" }, spec.secondLabel),
       h("td", {}, String(second.delivered)),
       h("td", {}, String(second.backlog)),
       h("td", {}, String(second.alternateTransfers))),
-  );
+  ];
+  body.append(...rows);
   const deliveredChange = second.delivered - first.delivered;
   const backlogChange = second.backlog - first.backlog;
   const delivery = deliveredChange === 0 ? "the same number of units" :
@@ -197,7 +198,21 @@ window.CracktroDeck.slide({
       border-radius: 12px;
       background: #071824;
     }
+    @keyframes adoption-wire-rise {
+      from { transform: translateY(5px); }
+      to { transform: translateY(0px); }
+    }
+    @keyframes adoption-row-rise {
+      from { opacity: 0.35; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0px); }
+    }
     .adoption-network .adoption-diagram svg { width: 100%; height: 100%; }
+    .adoption-network.active .adoption-diagram .wire.cr-motion {
+      animation: adoption-wire-rise 0.9s ease-out both paused;
+    }
+    .adoption-network.active .adoption-results tbody tr.cr-motion {
+      animation: adoption-row-rise 0.45s ease-out both paused;
+    }
     .adoption-network .adoption-diagram-note { margin: 4px 0; color: var(--muted); font-size: 13px; }
     .adoption-network .adoption-results,
     .adoption-network .adoption-routes {
@@ -277,8 +292,16 @@ window.CracktroDeck.slide({
       routeBody);
     const diagramHost = h("div", {
       class: "adoption-diagram",
+      "data-cr-chart": "",
       "aria-label": "Native schematic network: origins A and B, hubs H and R, destinations X and Y; not geographic",
     });
+    const markDiagramWires = () => {
+      const wires = Array.from(diagramHost.querySelectorAll?.(".wire") ?? []);
+      for (const wire of wires) {
+        if (!wire.hasAttribute("data-cr-chart-mark")) wire.setAttribute("data-cr-chart-mark", "");
+        if (!wire.classList.contains("cr-motion")) wire.classList.add("cr-motion");
+      }
+    };
     const resultLabel = h("p", { class: "adoption-route-label" }, "No accepted run yet.");
     const routeLabel = h("p", { class: "adoption-route-label" },
       "Route values are movements in the last simulated tick; brighter diagram links mean more movement.");
@@ -364,6 +387,35 @@ window.CracktroDeck.slide({
       resultLabel.textContent = "No accepted run yet.";
       explanation.textContent = "Choose a network question, then run the same-seed synthetic scenarios.";
     };
+    let desiredScenarioStep = null;
+    let autoStepped = false;
+    const scenarioSteps = [
+      null,
+      { comparison: "closure", prediction: "fewer" },
+      { comparison: "alternate", prediction: "more" },
+    ];
+    const applyRadioPrediction = choice => {
+      predictionChoice = choice;
+      predictionRadios.forEach(radio => { radio.checked = radio.value === choice; });
+    };
+    const flushScenarioStep = async () => {
+      if (desiredScenarioStep === null || !handles || pending) return;
+      const stepIndex = desiredScenarioStep;
+      desiredScenarioStep = null;
+      const preset = scenarioSteps[stepIndex] ?? null;
+      if (!preset) {
+        if (autoStepped) {
+          autoStepped = false;
+          await resetRuns();
+        }
+        return;
+      }
+      autoStepped = true;
+      lockedRun = { comparison: preset.comparison, prediction: preset.prediction };
+      comparison.value = preset.comparison;
+      applyRadioPrediction(preset.prediction);
+      await runComparison();
+    };
     const runComparison = async () => {
       const current = handles;
       const currentVisit = visit;
@@ -392,6 +444,7 @@ window.CracktroDeck.slide({
         const routeState = states[spec.second];
         routeLabel.textContent = `Movements for “${spec.routeLabel}” at accepted tick 20 (moved / capacity per tick).`;
         renderRoutes(h, routeBody, routeState);
+        markDiagramWires();
         completed = true;
         setControls();
         status.textContent = "Comparison complete from accepted worker snapshots. No historical throughput is implied.";
@@ -401,7 +454,10 @@ window.CracktroDeck.slide({
           status.textContent = `Simulation failed: ${error?.message || "worker unavailable"}. Prediction remains locked; retry or Reset. No outcome shown.`;
         }
       } finally {
-        if (visit === currentVisit && handles === current) setPending(false);
+        if (visit === currentVisit && handles === current) {
+          setPending(false);
+          void flushScenarioStep();
+        }
       }
     };
     const resetRuns = async () => {
@@ -424,15 +480,29 @@ window.CracktroDeck.slide({
       } catch (error) {
         if (visit === currentVisit && handles === current) status.textContent = `Reset failed: ${error?.message || "worker unavailable"}.`;
       } finally {
-        if (visit === currentVisit && handles === current) setPending(false);
+        if (visit === currentVisit && handles === current) {
+          setPending(false);
+          void flushScenarioStep();
+        }
       }
     };
-    run.addEventListener("click", runComparison);
-    reset.addEventListener("click", resetRuns);
-    comparison.addEventListener("keydown", event => event.stopPropagation());
+    run.addEventListener("click", () => { autoStepped = false; return runComparison(); });
+    reset.addEventListener("click", () => { autoStepped = false; return resetRuns(); });
+    comparison.addEventListener("keydown", event => {
+      if (!event.altKey && !event.ctrlKey && !event.metaKey &&
+          ["ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", " ", "Enter"].includes(event.key)) {
+        event.stopPropagation();
+      }
+    });
     predictionRadios.forEach(radio => {
-      radio.addEventListener("keydown", event => event.stopPropagation());
+      radio.addEventListener("keydown", event => {
+        if (!event.altKey && !event.ctrlKey && !event.metaKey &&
+            ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key)) {
+          event.stopPropagation();
+        }
+      });
       radio.addEventListener("change", () => {
+        autoStepped = false;
         if (radio.checked) predictionChoice = radio.value;
         setControls();
         if (predictionChoice) status.textContent = `Prediction selected: the second synthetic scenario will deliver ${predictionChoice} units by tick 20.`;
@@ -453,6 +523,7 @@ window.CracktroDeck.slide({
         handles = workers;
         setControls();
         status.textContent = "Workers ready. Choose a question and run the paired scenarios.";
+        void flushScenarioStep();
       },
       onError(error) {
         handles = null;
@@ -463,29 +534,63 @@ window.CracktroDeck.slide({
     };
     const graph = {
       sim,
-      soundtrack: false,
       signals: networkSignals(),
-      inputs: () => ({
-        "--show-alternate": (lockedRun?.comparison ?? comparison.value) === "alternate" ? 1 : 0,
-      }),
+      inputs: () => {
+        markDiagramWires();
+        return {
+          "--show-alternate": (lockedRun?.comparison ?? comparison.value) === "alternate" ? 1 : 0,
+        };
+      },
       diagram: { host: diagramHost, scene: networkDiagram },
+      operators: {
+        sequence: { op: "StepRise", params: { count: 2 }, context: { "--enter": "track:reveal" } },
+      },
+      tracks: {
+        version: 1, bpm: 60, rowsPerBeat: 1000,
+        tracks: { reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 950, value: 1 }] },
+      },
+      stepMs: 650,
+      stillMs: 0,
     };
+    const makeStepper = globalThis.CracktroDeck?.stepper ?? globalThis.window?.CracktroDeck?.stepper;
+    const steps = makeStepper ? makeStepper(2, {
+      el,
+      describe: [
+        "Run the hub-closure versus open-hub scenario at tick 20 and inspect H-tree route movements.",
+        "Run the alternate-route R scenario during hub closure at tick 20 and inspect R-tree route movements.",
+      ],
+      onStep(stepIndex) {
+        if (el.dataset) el.dataset.motionBeat = String(stepIndex);
+        markDiagramWires();
+        desiredScenarioStep = stepIndex;
+        void flushScenarioStep();
+      },
+    }) : {};
+    const stepEnter = steps.enter;
     return {
+      ...steps,
       el, group: "journey", graph,
-      enter() {
+      enter(direction) {
         visit++;
         handles = null;
         lockedRun = null;
         predictionChoice = null;
         completed = false;
+        desiredScenarioStep = null;
+        autoStepped = false;
+        if (el.dataset) el.dataset.motionBeat = "0";
+        comparison.value = "closure";
         predictionRadios.forEach(radio => { radio.checked = false; });
         setPending(false);
         clearResults();
         status.textContent = "Loading the synthetic network workers…";
+        stepEnter?.(direction);
+        markDiagramWires();
       },
       leave() {
         visit++;
         handles = null;
+        desiredScenarioStep = null;
         setPending(false);
       },
     };

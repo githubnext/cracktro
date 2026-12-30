@@ -15,9 +15,15 @@ adoption, and, network
 
 #### Steps
 
-- Read the paper's stated adoption-year and port-data coverage without inferring an adoption curve or traffic series.
-- Choose whether to compare a hub closure with an open-hub reference or compare closure with and without an alternate path. Predict whether the second synthetic scenario delivers more, fewer or the same units by tick 20.
-- Run the same-seed workers. Compare the locked prediction with accepted snapshots, and inspect how the selected route movements highlight the native paired hub trees. A/B/X/Y labels repeat only to keep each route tree readable; they refer to shared fictional origins and destinations. Replay keeps the question and prediction; Reset clears both.
+- Run the hub-closure versus open-hub reference scenario at tick 20 and inspect how the closed H tree stalls while backlog accumulates.
+- Step into the alternate-route R scenario during the same hub closure at tick 20, comparing accepted worker snapshots and watching route emphasis shift to the R tree. Replay keeps a manual prediction; Reset clears both.
+
+#### Reading
+
+[
+  {"type":"text","text":"Concept distinction and source boundary: facility first-adoption year, share of general cargo containerized, and measured TEU throughput per period measure different margins. [Rua (2014)](https://www.imf.org/external/pubs/ft/wp/2014/wp1428.pdf) (Appendix A and Data section) documents country-level adoption years and port-level coverage limits; its underlying dataset is not reproduced here."},
+  {"type":"table","caption":"Synthetic six-node network comparison at tick 20 (seed 7, H closed ticks 8–19)","columns":["Scenario","Delivered units","In transit + waiting","Route tree active"],"rows":[["Open-hub reference","126","34","Primary hub H (A/B -> H -> X/Y)"],["Hub closure without alternate","75","85","Primary hub H blocked during closure"],["Hub closure with alternate R","90","70","Alternate hub R carries rerouted flow"]]}
+]
 
 #### Visualization
 
@@ -38,3 +44,13 @@ continuity: The native CracktroDiagram shows separate H and R route trees with s
   locator: Appendix A
   note: The Data section describes collection and source limits. Reported coverage only; this deck did not download or reproduce the dataset.
   display: footer
+
+#### Rank
+
+total: 40.9
+scores: thesis 2, arc 1, focus 0, encoding 1, evidence 3, voice 0, memorability 1
+fingerprint: 083e62eb0682
+rubric: 3
+ranked: 2026-12-30
+why: Weakest on focus and voice: 582 words pack Rua's dataset coverage and a synthetic 6-node network experiment into two scrolling panels while captions repeat 92% of slide vocabulary.
+fix: Contrast country adoption dates, port cargo share, and post-2010 TEU coverage visually beside an unclipped network graph with fresh presenter commentary, and retitle to 'Facility adoption dates do not measure container traffic volume'.

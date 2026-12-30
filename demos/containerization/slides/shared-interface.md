@@ -20,6 +20,13 @@ container, standardization, interface, corner fittings, lifting, stacking, secur
 - Separate the schematic upper and lower corner interfaces from the post.
 - Move the selected operation's contact markers toward the interfaces.
 
+#### Reading
+
+[
+  {"type":"text","text":"Normalized, non-scale schematic of a freight-container corner post with upper and lower corner interfaces: lifting engages the top corner opening from above, stacking aligns upper and lower corner faces between containers, and securing locks the lower corner interface to a ship deck, truck chassis or railcar."},
+  {"type":"text","text":"Standards context: [ISO 668:2020](https://www.iso.org/obp/ui/en/#iso:std:iso:668:ed-7:v1:en) (Section 1, Scope) classifies Series 1 freight containers by external dimensions and ratings, while ISO 1496 governs internal geometry. Under [UNCTAD](https://unctadstat.unctad.org/datacentre/dataviewer/US.ContPortThroughput) throughput definitions, a twenty-foot equivalent unit (TEU) is a capacity unit in which one 40-foot container counts as two TEU."}
+]
+
 #### Visualization
 
 slide-type: concept
@@ -51,3 +58,13 @@ docs: demos/containerization/world/README.md
 code: demos/containerization/world/port-world.js
 docs: demos/containerization/references/iso-668-2020.json
 docs: demos/containerization/references/unctad-throughput.json
+
+#### Rank
+
+total: 77.3
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 2, memorability 2
+fingerprint: b671af0f5ebe
+rubric: 3
+ranked: 2026-12-30
+why: Weakest on arc, focus, encoding, and voice: automated steps stop at contact markers without stepping across crane, ship, and inland operations, while an unrelated TEU definition dilutes focus.
+fix: Add direct callouts on the exploded corner castings, step through crane twistlock, ship stacking-cone, and chassis contacts, and move the TEU note to a throughput slide.
