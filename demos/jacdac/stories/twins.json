@@ -1,0 +1,36 @@
+{
+  "id":"twins", "workflows":["compare-endpoints"], "status":"illustrative",
+  "spatial":{"candidate":false,"reason":"Matched outlines compare two service implementations. Physical depth or a second viewpoint would distract from the shared interface."},
+  "engines":{"considered":["sim","diagram"],"reason":"Use the existing JDOM service providers and USB transport, not a parallel worker model. Native controls and two CSS outlines mark the active source."},
+  "intent":{
+    "source":"prompt","provenance":"Digital twins and official Jacdac service simulators",
+    "problem":"Simulated and physical readings have the same unit but different provenance.",
+    "outcome":"Know what can be tested without hardware.","mechanism":"Match either implementation to the same Temperature role and request its register.",
+    "beneficiaries":"People prototyping a client before obtaining a board.",
+    "success":["Read from a replacement through the original control."],"questions":["Which properties still require a physical measurement?"],
+    "evolution":[{"when":"2026-12-31","change":"Gave both sources the same outline and a single client readout."}]
+  },
+  "evidence":[
+    {"id":"virtual","level":"mechanism","claim":"The user sets the virtual environment independently of a register read.","source":"public/bench.mjs: temperature and read"},
+    {"id":"transport","level":"mechanism","claim":"A compatible WebUSB bridge can provide another source on the same bus.","source":"public/bench.mjs: connectUSB"}
+  ],
+  "narrative":{
+    "patterns":["transformation"],"structure":"parallel","thesis":"A twin copies the interface, not the physics.","techniques":["juxtaposition","specificity"],
+    "limits":["No electrical timing or power estimates. A bridge is optional and requires explicit permission."],
+    "beats":[
+      {"assertion":"The slider supplies the virtual environment.","visual":"Dashed thermometer connects to Read temperature.","evidence":["virtual"]},
+      {"assertion":"The client can use the same service from a physical device.","visual":"Solid probe shares the read control.","evidence":["transport"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"3D twin exploded view","metaphor":"dollhouse","mechanics":"Rotate through physical layers and software.","scores":{"intent":2,"mapping":1,"evidence":1,"surprise":3,"comprehension":1,"originality":2,"feasibility":1}},
+    {"stars":7,"name":"Paired probes","metaphor":"none","mechanics":"Two different outlines share the same read operation.","selected":true,"rationale":"Equal shape and different sources emphasize the service contract without implying a hardware test.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3}},
+    {"stars":5,"name":"USB setup checklist","metaphor":"none","mechanics":"Follow an ordered sequence from connection to read.","scores":{"intent":1,"mapping":2,"evidence":2,"surprise":1,"comprehension":2,"originality":1,"feasibility":3}}
+  ],
+  "metaphor":{"world":"none"},"layout":"custom: paired sources and a shared readout",
+  "interaction":"Set different virtual environments and swap. Optionally connect a permitted bridge, remove virtual sensors and read a compatible physical one.",
+  "band":{"id":"fit","role":"Separate hardware fidelity from service substitution before the lab."},
+  "reconsider":["The virtual model or hardware transport changes its contract."],
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},
+    "tests":{"removal":"Without both outlines one source appears to be the service itself.","substitution":"A USB connection checklist omits the hardware-free experiment.","causality":"The virtual result makes no claim about real noise or current draw."}}
+}

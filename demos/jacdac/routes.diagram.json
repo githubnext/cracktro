@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "family": "dataFlow",
+  "title": "Which service sent or received the last message?",
+  "description": "Two temperature providers compete for ambient. Button events reach the app via trigger. The app writes to the lamp via indicator. Roles are local names, not network hops.",
+  "frame": { "w": 1200, "h": 490 },
+  "options": { "direction": "LR", "fontSize": 27, "nodeSep": 70, "layerSep": 92, "edgePadding": 12, "edgeSeparation": 9, "routing": "bundled" },
+  "nodes": [
+    { "id": "temperature", "label": "Thermometer A", "sublabel": "Temperature", "role": "source", "bind": { "opacity": "--temperature" } },
+    { "id": "spare", "label": "Thermometer B", "sublabel": "Temperature", "role": "source", "bind": { "opacity": "--spare" } },
+    { "id": "button", "label": "Button", "sublabel": "Switch", "role": "source", "bind": { "opacity": "--button" } },
+    { "id": "ambient", "label": "ambient", "sublabel": "°C report" },
+    { "id": "trigger", "label": "trigger", "sublabel": "Event" },
+    { "id": "host", "label": "Host app", "sublabel": "Thermostat" },
+    { "id": "indicator", "label": "indicator", "sublabel": "Write" },
+    { "id": "lamp", "label": "Lamp", "sublabel": "Brightness", "role": "consumer", "bind": { "opacity": "--lamp" } }
+  ],
+  "edges": [
+    { "id": "reportA", "from": "temperature", "to": "ambient", "bind": { "opacity": "--boundA", "emphasis": "--reportA" } },
+    { "id": "reportB", "from": "spare", "to": "ambient", "bind": { "opacity": "--boundB", "emphasis": "--reportB" } },
+    { "id": "report", "from": "ambient", "to": "host", "bind": { "opacity": "--ambient", "emphasis": "--report" } },
+    { "id": "press", "from": "button", "to": "trigger", "bind": { "opacity": "--trigger", "emphasis": "--event" } },
+    { "id": "event", "from": "trigger", "to": "host", "bind": { "opacity": "--trigger", "emphasis": "--event" } },
+    { "id": "write", "from": "host", "to": "indicator", "bind": { "opacity": "--indicator", "emphasis": "--write" } },
+    { "id": "brightness", "from": "indicator", "to": "lamp", "bind": { "opacity": "--indicator", "emphasis": "--write" } }
+  ]
+}

@@ -1,0 +1,338 @@
+{
+  "id": "tradeoffs",
+  "status": "measured",
+  "workflows": [
+    "wire-load-experiment"
+  ],
+  "spatial": {
+    "candidate": true,
+    "recipe": "exploded-assembly",
+    "camera-purpose": "Hold the one-second strip still while the discovery share opens out into pairs; no viewpoint change should disturb the capacity comparison.",
+    "reason": "Considered an exploded 3D packet stack. Perspective could hide packets and distort the capacity line; a flat magnifier preserves both the count and the shared length scale."
+  },
+  "engines": {
+    "considered": [
+      "sim",
+      "viz"
+    ],
+    "reason": "CracktroSim owns demand. A CSS grid groups the worker’s advertisement count in exact pairs with eight payload marks per packet; a proportional strip links that inset to the one-second budget. No separate axes, drawing loop or arrival model."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": [
+      "User-requested bus-load experiments",
+      "refresh/wire-budget.md"
+    ],
+    "problem": "A learner may read 1 Mbaud as the application data rate or mistake browser event time for physical timing.",
+    "outcome": "Learners can isolate discovery by pausing reports, then change a network’s rate, payload and size and explain why it no longer fits.",
+    "mechanism": "Add the paper's average overhead per report and advertisement to estimate offered wire time.",
+    "beneficiaries": "Learners choosing a bus for a small physical computing project.",
+    "success": [
+      "Distinguish reported performance from the estimated offered load.",
+      "Count two advertisements per device after stopping reports.",
+      "Push offered demand beyond capacity and identify an input that reduces it."
+    ],
+    "questions": [
+      "Where does wire time go before application data is sent?",
+      "What could cause real results to deviate from the estimate?"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-30",
+        "change": "Separated the published wire-time model from live JDOM packet observations."
+      },
+      {
+        "when": "2026-12-31",
+        "change": "Added a sourced comparison of throughput, latency, RAM, cost, reliability and composability across Jacdac, I²C, SPI and direct wiring."
+      },
+      {
+        "when": "2026-12-31",
+        "change": "Split demand into advertisements and reports, mark the one-second budget and defer the published table to Compare buses."
+      },
+      {
+        "when": "2026-12-31",
+        "change": "Magnified discovery into one pair of minimum packets per device. Pause reports isolates that cost; Resume reports restores the learner’s rate."
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "wire-overhead",
+      "level": "mechanism",
+      "claim": "Single-packet transmissions take an average 384 microseconds plus 10 per payload byte in the authors' wire budget.",
+      "source": "https://doi.org/10.1145/3656405 §5.4.1"
+    },
+    {
+      "id": "advertisement-cost",
+      "level": "mechanism",
+      "claim": "The model budgets two minimum advertisements of 464 µs per device per second. Each has eight payload bytes: 384 µs plus 80 µs. At the starting settings these add 9.28 ms to 212 ms for sensor reports.",
+      "source": "https://doi.org/10.1145/3656405 §5.4.1; refresh/wire-budget.md · Derived check"
+    },
+    {
+      "id": "typical-latency",
+      "level": "outcome",
+      "claim": "The authors report typical latency under 500 microseconds for Jacdac single-wire serial.",
+      "source": "https://doi.org/10.1145/3656405 §5.4.1",
+      "value": "typically <500 µs",
+      "window": "Published system evaluation; no sample interval reported in §5.4.1",
+      "snapshot": "2024-06",
+      "uncertainty": "Typical figure, not a worst case or a promise for the browser bench."
+    },
+    {
+      "id": "jacdac-reliability",
+      "level": "mechanism",
+      "claim": "Jacdac frames carry a CRC and ACKs are optional; devices with 64-bit identifiers advertise services for role binding. This is not a packet loss guarantee.",
+      "source": "https://jacdac.github.io/jacdac-docs/reference/protocol/"
+    },
+    {
+      "id": "i2c-spec",
+      "level": "mechanism",
+      "claim": "I²C defines 100 kbit/s, 400 kbit/s, 1 Mbit/s and 3.4 Mbit/s modes, a per-byte ACK/NACK bit and 7- and 10-bit target addressing.",
+      "source": "https://www.nxp.com/docs/en/user-guide/UM10204.pdf"
+    },
+    {
+      "id": "padauk-cost",
+      "level": "mechanism",
+      "claim": "The historical PADAUK firmware targets 64–96 byte RAM MCUs listed at $0.03–$0.08 per chip.",
+      "source": "https://github.com/microsoft/jacdac-padauk#requirements"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "trade-off",
+      "accumulation"
+    ],
+    "thesis": "Discovery takes a slice of every second, even when Jacdac devices send no sensor reports.",
+    "structure": "recognition",
+    "techniques": [
+      "juxtaposition",
+      "specificity"
+    ],
+    "beats": [
+      {
+        "assertion": "Twenty minimum advertisements account for the tiny discovery share.",
+        "evidence": [
+          "advertisement-cost",
+          "wire-overhead"
+        ],
+        "visual": "Magnify the 0.928% sliver into ten numbered pairs. Each packet shows eight payload stripes. The group costs 9.28 ms per second, not 20 simultaneous transmissions."
+      },
+      {
+        "assertion": "Discovery still spends wire time with every report paused.",
+        "evidence": ["advertisement-cost"],
+        "visual": "Pause reports sets the report rate to zero. The green length disappears while the gold packets and their subtotal stay put. Resume restores the previous rate."
+      },
+      {
+        "assertion": "More reports or larger payloads can push offered demand past the available second.",
+        "evidence": [
+          "wire-overhead",
+          "advertisement-cost"
+        ],
+        "visual": "The strip extends beyond the one-second marker. Hatching and a millisecond deficit identify unmet demand."
+      },
+      {
+        "assertion": "No bus wins every trade-off: Jacdac spends wire time and a module MCU to buy discovery and hot-plug.",
+        "evidence": [
+          "jacdac-reliability",
+          "i2c-spec",
+          "padauk-cost",
+          "typical-latency"
+        ],
+        "visual": "Compare buses reveals six rows for Jacdac, I²C, SPI and direct wiring."
+      }
+    ],
+    "limits": [
+      "The synthetic scenario omits retries, electrical effects, batching, read requests and contention. Device pairs are counts, not a transmission schedule."
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 11,
+      "name": "Inside the discovery slice",
+      "metaphor": "Time budget",
+      "mechanics": "Fan the narrow discovery slice into a countable pair of eight-byte advertisement payloads per device. Pause the report stream and find what remains. Restore it and test saturation.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3},
+      "visual": {
+        "techniques": ["unit-chart", "stacked-bar", "custom:live-simulation", "table"],
+        "composition": "nested",
+        "animation": "semantic-zoom",
+        "scores": {"perception": 3, "accuracy": 3, "memorability": 2, "accessibility": 3, "originality": 2, "performance": 3}
+      },
+      "selected": true,
+      "rationale": "A gauge hides the recurring packet count and a replay suggests an unsupported schedule. Here stopping reports leaves the magnified pairs intact, while the strip keeps even excess demand on a common scale."
+    },
+    {
+      "stars": 5,
+      "name": "Protocol comparison table",
+      "metaphor": "none",
+      "mechanics": "Show each signalling rate next to its addressing and wiring constraints.",
+      "scores": {
+        "intent": 2,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 2,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "table"
+        ],
+        "composition": "single",
+        "animation": "none",
+        "scores": {
+          "perception": 2,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Wire-time budget",
+      "metaphor": "A fuel gauge",
+      "mechanics": "Change device count, payload and frequency against the same one-second capacity.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 2,
+        "comprehension": 3,
+        "originality": 2,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "table",
+          "custom:live-simulation",
+          "custom:wire-load-meter"
+        ],
+        "composition": "juxtaposed",
+        "animation": "outcome-loop",
+        "scores": {
+          "perception": 2,
+          "accuracy": 3,
+          "memorability": 2,
+          "accessibility": 3,
+          "originality": 2,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "Exploded packet queue",
+      "metaphor": "A one-lane road",
+      "mechanics": "Fly into a 3D queue of packets waiting for a turn; this would require a separately sourced arrival and scheduling model.",
+      "scores": {
+        "intent": 3,
+        "mapping": 2,
+        "evidence": 1,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 1
+      },
+      "visual": {
+        "techniques": [
+          "3d:exploded-assembly", "timeline"
+        ],
+        "composition": "sequential",
+        "animation": "playhead",
+        "scores": {
+          "perception": 2,
+          "accuracy": 1,
+          "memorability": 3,
+          "accessibility": 2,
+          "originality": 2,
+          "performance": 2
+        }
+      }
+    }
+  ],
+  "metaphor": {
+    "world": "Time budget",
+    "mapping": [
+      {
+        "source": "Estimated microseconds per second",
+        "target": "Two labeled shares against a one-second marker"
+      },
+      {
+        "source": "Offered work exceeds a second per second",
+        "target": "A striped overrun and millisecond deficit"
+      },
+      {
+        "source": "Changing report frequency",
+        "target": "Spending more or less of the fixed allowance"
+      },
+      {
+        "source": "Two recurring advertisements per module",
+        "target": "One numbered pair per device inside the magnified discovery share"
+      }
+    ],
+    "mechanics": [
+      "visualization: linear occupancy scale",
+      "interaction: pause reports to isolate recurring overhead and resume to restore the earlier rate",
+      "evidence: published terms with their assumptions"
+    ]
+  },
+  "layout": "Drillable unit chart by question: the discovery share of one second opens into a bank of packet pairs above the scenario controls.",
+  "interaction": "Pause reports and count the packets left. Resume, then adjust rate, report payload or module count. Compare buses opens the reference table; Back to wire budget retains the settings.",
+  "band": {
+    "id": "fit",
+    "role": "Experiment: test the wire limit after seeing the chip limit."
+  },
+  "visualization": {
+    "takeaway": "Every module spends wire time on two advertisements per second, even with reporting paused.",
+    "audience": "Makers and software engineers new to embedded buses.",
+    "data": "Published timing constants and a synthetic scenario with reader-selected device count, report rate and payload.",
+    "intent": [
+      "part-to-whole",
+      "comparison",
+      "intervention"
+    ],
+    "patterns": [
+      "accumulation",
+      "overview-to-detail"
+    ],
+    "engines": {
+      "considered": [
+        "plot",
+        "dynamics"
+      ],
+      "reason": "The strip and device-grouped units need neither plot axes nor evolving dynamics. Preserve the exact share in the strip and count packets in the enlarged inset rather than widening the sliver."
+    },
+    "inventory": "Unlike the live trace or timed waveform, the magnifier groups recurring packets by device, not arrival order. The separate strip compares total demand with capacity."
+  },
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 3,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "notes": "Check ten pairs, a pause and resume at a custom rate, one and 32 devices and a deficit. Return from the comparison without losing settings.",
+    "tests": {
+      "removal": "Without the magnified pairs, the sliver gives no clue how many devices keep advertising when the report stream stops.",
+      "substitution": "Use a time budget because the governing constraint is time on one wire.",
+      "causality": "An estimate describes offered work, not observed packet loss.",
+      "diversity": "Link a part-to-whole strip to a device-grouped packet count, not another live packet table.",
+      "encoding": "Scale to the larger of a second and total demand. Keep the one-second marker visible and hatch the excess. The inset counts two packets per device, each with eight payload stripes. No timing is encoded in their spacing."
+    }
+  },
+  "reconsider": [
+    "Add an arrival trace only when measured retry and collision data can ground it."
+  ]
+}

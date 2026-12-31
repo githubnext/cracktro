@@ -1,0 +1,64 @@
+{
+  "id": "packets",
+  "status": "illustrative",
+  "workflows": ["decode-temperature"],
+  "spatial": {
+    "candidate": false,
+    "reason": "Packet fields are ordered, not hidden in a physical assembly. The four bytes must remain legible in transmission order next to the trace."
+  },
+  "engines": {
+    "considered": ["diagram", "viz"],
+    "reason": "Neither chart axes nor edge routing would clarify a single four-byte word. Native HTML aligns the bytes and result; the pinned JDOM codec packs the example and decodes actual payloads."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["Cracktro.md", "public/bench.mjs", "public/third-party/jacdac.mjs"],
+    "problem": "A read and a report carry the same register code. Only one holds the answer.",
+    "outcome": "Locate the four-byte temperature payload and explain its conversion to degrees Celsius.",
+    "mechanism": "Interpret the little-endian signed integer using the ten fractional bits specified by the temperature register.",
+    "beneficiaries": "Makers reading a protocol trace for the first time.",
+    "success": ["Distinguish an empty read from a report after changing the bound sensor's value."],
+    "questions": ["Which bytes change with the reading?", "How do clients agree on the scale?"],
+    "evolution": [{"when": "2026-12-31", "change": "Added a catalog-packed example that yields to the latest temperature report in the shared trace."}]
+  },
+  "evidence": [
+    {"id": "get", "level": "mechanism", "claim": "The thermometer read sends a GET for the temperature register without a payload.", "source": "public/bench.mjs: read"},
+    {"id": "format", "level": "mechanism", "claim": "The register represents degrees Celsius in signed i22.10 fixed point.", "source": "https://github.com/microsoft/jacdac/blob/main/services/temperature.md"},
+    {"id": "trace", "level": "mechanism", "claim": "The bench serializes logical packets into standalone frames, with four temperature bytes after the two headers.", "source": "public/bench.mjs: PACKET_PROCESS; bench.test.mjs: 20-byte Report assertion"}
+  ],
+  "narrative": {
+    "patterns": ["discovery"],
+    "thesis": "A report adds four temperature bytes to the register code shared with the empty read.",
+    "structure": "recognition",
+    "techniques": ["juxtaposition", "specificity"],
+    "limits": ["A catalog example is not captured traffic. The magnifier shows the latest matching report still in the trace, not necessarily the selected packet or a response to a particular read."],
+    "beats": [
+      {"assertion": "The question needs no payload.", "visual": "An empty outlined read field sits under the register code.", "evidence": ["get"]},
+      {"assertion": "The returned bytes encode a signed value.", "visual": "Four adjacent octets lead to an integer, scale and Celsius readout.", "evidence": ["format", "trace"]}
+    ]
+  },
+  "concepts": [
+    {"stars": 11, "name": "Exploded packet", "metaphor": "nested parcel", "mechanics": "Peel back two 3D headers to expose data.", "scores": {"intent": 2, "mapping": 2, "evidence": 2, "surprise": 3, "comprehension": 1, "originality": 2, "feasibility": 1}},
+    {"stars": 9, "name": "Payload magnifier", "metaphor": "magnifier", "mechanics": "Expand the answer's four bytes and place the conversion alongside the trace.", "selected": true, "rationale": "The byte order and exact arithmetic remain visible together without asking a new user to generate traffic first.", "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3}},
+    {"stars": 5, "name": "Hex dump", "metaphor": "none", "mechanics": "Highlight trailing bytes in two raw frame rows.", "scores": {"intent": 2, "mapping": 3, "evidence": 3, "surprise": 1, "comprehension": 1, "originality": 1, "feasibility": 3}}
+  ],
+  "metaphor": {
+    "world": "magnifier",
+    "mapping": [{"source": "specimen", "target": "temperature report"}, {"source": "field of view", "target": "payload excluding headers"}, {"source": "enlarged detail", "target": "four readable hex octets"}],
+    "mechanics": ["composition: keep the magnified payload beside the underlying inspector", "interaction: focus the magnifier on each incoming temperature report"]
+  },
+  "layout": "Story-driven trace explorer: temperature cutaway beside JDOM traffic",
+  "interaction": "Plug a thermometer, change the temperature and read it; select a packet to freeze the separate inspector.",
+  "band": {"id": "trace", "role": "Use the newly bound service to distinguish a question from its answer before considering transmission time."},
+  "reconsider": ["Revisit offsets if the inspector begins preserving packed multi-packet frames."],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 2, "metaphor": 2, "delight": 2, "visual": 3, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "Without the conversion the audience sees hex but cannot recover a temperature.",
+      "substitution": "A brightness register would require a different codec and unit.",
+      "causality": "The magnifier never infers a report from a slider setting. It consumes bytes or labels the fallback example."
+    }
+  }
+}

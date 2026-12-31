@@ -1,0 +1,41 @@
+{
+  "id": "lab",
+  "workflows": ["role-failover"],
+  "status": "illustrative",
+  "spatial": {"candidate": false, "reason": "A flat switch keeps two device identifiers readable on a single axis. No depth or viewpoint encodes a service relationship."},
+  "engines": {"considered": ["sim", "diagram"], "reason": "The live JDOM RoleManager owns binding and discovery. Two native controls and a labeled CSS switch show its actual state, rather than a second simulation or a static diagram."},
+  "intent": {
+    "source": "prompt", "provenance": "Open-ended Jacdac lab",
+    "problem": "A learner may mistake a stable role for a stable address.",
+    "outcome": "Predict which endpoint can answer and check its identity after unplugging.",
+    "mechanism": "Remove the bound provider after both advertisements and observe the JDOM binding.",
+    "beneficiaries": "Makers testing substitution without a bridge.",
+    "success": ["The client retains ambient and the two addresses are different."],
+    "questions": ["What is lost if both endpoints disappear?"],
+    "evolution": [{"when":"2026-12-31","change":"Replaced a blank packet console with a two-socket experiment and retained full tools on demand."},
+      {"when":"2026-12-31","change":"Show a labeled A-to-B handoff before the first virtual sensor connects. Discard both example addresses when the live experiment starts."}]
+  },
+  "evidence": [
+    {"id":"bind","level":"mechanism","claim":"JDOM binds a compatible temperature service to ambient.","source":"public/bench.mjs: createBench"},
+    {"id":"replace","level":"outcome","claim":"Unplugging the bound provider moves the role to the remaining advertised thermometer.","source":"bench.test.mjs: official providers advertise, transact, and rebind a role on unplug"}
+  ],
+  "narrative": {
+    "patterns":["transformation"], "thesis":"The address changes. The role survives.", "structure":"recognition", "techniques":["callback","juxtaposition"],
+    "limits":["A compatible standby must be advertised. Neither socket represents electrical wiring."],
+    "beats":[
+      {"assertion":"One role may use either socket.","visual":"The amber ambient switch sits between two sockets.","evidence":["bind"]},
+      {"assertion":"A new address can answer the same client.","visual":"Solid cable changes sides; the last ID stays under the empty socket.","evidence":["replace"]}
+    ]
+  },
+  "concepts":[
+    {"stars":11,"name":"Exploded sensor","metaphor":"machine shop","mechanics":"Open a digital board to inspect its registration.","scores":{"intent":1,"mapping":1,"evidence":2,"surprise":3,"comprehension":1,"originality":2,"feasibility":1}},
+    {"stars":9,"name":"Two sockets, one role","metaphor":"patchboard","mechanics":"Connect a pair, remove the active sensor and trace the surviving lead.","selected":true,"rationale":"Persistent socket labels show the change more directly than a rolling packet list.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":2,"feasibility":3}},
+    {"stars":5,"name":"Packet log","metaphor":"none","mechanics":"Compare the address fields of two selected reports.","scores":{"intent":2,"mapping":2,"evidence":3,"surprise":1,"comprehension":1,"originality":1,"feasibility":3}}
+  ],
+  "metaphor":{"world":"patchboard","mapping":[{"source":"jack","target":"thermometer provider"},{"source":"solid lead","target":"current binding"},{"source":"switch","target":"ambient role"}],"mechanics":["interaction: pull the active provider","composition: preserve the client in the middle"]},
+  "layout":"Router / hub fan-out: symmetric role switch", "interaction":"Connect both thermometers, remove one, or open the full live bench to explore other devices and packets.",
+  "band":{"id":"fit","role":"Close by testing whether the service abstraction survives a physical change."},
+  "reconsider":["JDOM changes how a standby is selected or releases a binding."],
+  "review":{"stage":"plan","reviewer":"self","scores":{"intent":3,"mechanism":3,"grounding":3,"significance":3,"metaphor":3,"delight":2,"visual":2,"originality":2,"honesty":3,"coherence":3},
+    "tests":{"removal":"Without the retained IDs the audience cannot compare endpoints.","substitution":"A fixed address cannot explain how the other device responds.","causality":"No timing or failover guarantee is inferred from one simulated removal."}}
+}

@@ -1,0 +1,64 @@
+{
+  "id": "plug",
+  "workflows": ["request-temperature", "set-brightness"],
+  "status": "illustrative",
+  "spatial": {"candidate": false, "reason": "Comparing the air setting with the host’s held sample requires aligned readings, not a physical view of the sensor."},
+  "engines": {
+    "considered": ["sim", "diagram", "icons"],
+    "reason": "The shared JDOM bench already supplies settings and packets. Decode real reports with the official temperature format. A rising CSS column and ice around an exact number express change and retention without implying continuous data flow."
+  },
+  "intent": {
+    "source": "prompt", "provenance": ["Cracktro.md", "public/panels.mjs", "public/bench.mjs"],
+    "problem": "A moving slider can look like a successful bus read or an automatic thermostat.",
+    "outcome": "Distinguish the air setting, the sensor report and the independent lamp command.",
+    "mechanism": "Change the provider's environment, ask the bound service for its register and write brightness separately.",
+    "beneficiaries": "First-time makers running the virtual bench without hardware.",
+    "success": ["After taking a sample, a viewer predicts which number will stay put during a slider change and can refresh it."],
+    "questions": ["Does the slider issue a read?", "What does the host know before the reply?", "Who switches the lamp?"],
+    "evolution": [{"when": "2026-12-31", "change": "Replace message paths with a prediction about a frozen sample, then let the learner try it on the bench."}]
+  },
+  "evidence": [
+    {"id": "setting", "level": "mechanism", "claim": "The slider changes the thermometer provider reading locally.", "source": "public/bench.mjs: temperature()"},
+    {"id": "read", "level": "mechanism", "claim": "Read requests the register on the ambient service and waits for a new report.", "source": "public/bench.mjs: read(); bench.test.mjs: fresh report test"},
+    {"id": "write", "level": "mechanism", "claim": "The lamp control sends a distinct brightness register write.", "source": "public/bench.mjs: lamp(); public/panels.mjs: benchPanel()"}
+  ],
+  "narrative": {
+    "patterns": ["discovery"], "structure": "recognition", "techniques": ["juxtaposition", "extended-metaphor", "specificity"],
+    "thesis": "The air warms while the host holds its last sample. A fresh report updates the host; a separate command switches the lamp.",
+    "limits": ["20 and 38 °C are illustrative, not observations. A live read can time out and simulated reports can differ slightly from settings. There is no automatic lamp rule."],
+    "beats": [
+      {"assertion": "The air can warm without updating the host.", "visual": "The example pairs hot air at 38 °C with the previous 20 °C report trapped in ice.", "evidence": ["setting", "read"]},
+      {"assertion": "A read asks for a new report.", "visual": "Reveal the reply beside the frozen sample. On the live bench, moving A freezes the host number and receiving its report thaws it.", "evidence": ["read"]},
+      {"assertion": "Only a separate command switches the lamp.", "visual": "The lamp control remains independent of the read.", "evidence": ["write"]}
+    ]
+  },
+  "concepts": [
+    {"stars": 11, "name": "Frozen sample", "metaphor": "freeze and thaw", "mechanics": "Raise the heat, trap the previous report in ice and thaw it with a fresh reply.", "selected": true,
+      "rationale": "The unchanged number remains legible beside the heat. Unlike a photograph, the ice visibly breaks the expectation that the app tracks the slider.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 3, "comprehension": 3, "originality": 3, "feasibility": 3}},
+    {"stars": 9, "name": "Instant camera", "metaphor": "snapshot", "mechanics": "Warm the sensor while an old photograph of its dial stays on the table. Read to take another photograph.",
+      "scores": {"intent": 3, "mapping": 2, "evidence": 3, "surprise": 2, "comprehension": 2, "originality": 2, "feasibility": 2}},
+    {"stars": 5, "name": "Two displays", "metaphor": "none", "mechanics": "Compare the setting and the host report as plain numbers.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3}}
+  ],
+  "metaphor": {"world": "freeze and thaw",
+    "mapping": [
+      {"source": "changing air setting", "target": "rising warm column"},
+      {"source": "held sample", "target": "number encased in ice"},
+      {"source": "fresh temperature report", "target": "thawed display"}
+    ],
+    "mechanics": ["composition: align the heat and frozen number", "revelation: reveal the fresh reply beside the previous sample", "interaction: move the slider to freeze the last report, then ask for another"]},
+  "layout": "Physical metaphor on canvas: warm thermometer beside a frozen host sample",
+  "interaction": "Predict the reply and advance to reveal it. Plug A, read once, move the slider and read again. Plug the lamp and issue a separate write.",
+  "band": {"id": "plug", "role": "Give the host its first question and its first independent command."},
+  "reconsider": ["Revisit sample retention if the bench starts streaming reports or automating the lamp."],
+  "review": {
+    "stage": "plan", "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 3, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "Pass: without the held report there is no way to see what the host still knows after the air changes.",
+      "substitution": "Pass: a canned number cannot replace the read because the bound service and environment can change.",
+      "causality": "Pass: neither changing the air nor reading a report is depicted as switching the lamp."
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "id": "wire",
+  "status": "illustrative",
+  "workflows": ["trace-wire-time"],
+  "spatial": {
+    "candidate": false,
+    "reason": "Timing and line level need two aligned axes. A physical cable tour or changing viewpoint would distract from the intervals."
+  },
+  "engines": {
+    "considered": ["animation-graph", "viz"],
+    "reason": "The graph's StepRise operator moves a single cursor across a schematic digital trace. A custom square-wave path and svgLabel annotations distinguish pulses from the simplified data region without plotting invented samples."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["Cracktro.md", "refresh/wire-budget.md", "bench.test.mjs"],
+    "problem": "A read has no payload yet occupies the shared line. An acknowledgement can also be mistaken for the reading.",
+    "outcome": "Explain where a read spends wire time and which message carries a value.",
+    "mechanism": "Follow a schematic single-wire transmission, then request an acknowledgement on the separate virtual bus.",
+    "beneficiaries": "Students comparing register operations with serial bus timing.",
+    "success": ["Identify the random wait and distinguish the CRC-ACK from a temperature report."],
+    "questions": ["Can two senders still collide?", "Does a receipt contain a temperature?"],
+    "evolution": [{"when": "2026-12-31", "change": "Moved the stepped cursor onto a single annotated waveform and separated receipt from response."}]
+  },
+  "evidence": [
+    {"id": "framing", "level": "mechanism", "claim": "Single-wire serial uses randomized spacing, start, gap, UART bytes and stop. The wire budget allows ten microseconds per byte.", "source": "https://doi.org/10.1145/3656405 §4.4 and §5.4.1"},
+    {"id": "receipt", "level": "mechanism", "claim": "The request CRC identifies the ACK. The separate report carries the temperature bytes.", "source": "bench.test.mjs: acknowledged read assertions; public/bench.mjs: read"}
+  ],
+  "narrative": {
+    "patterns": ["discovery", "accumulation"],
+    "thesis": "Even a read with no payload needs a turn on the wire, and its receipt is not the answer.",
+    "structure": "recognition",
+    "techniques": ["callback", "specificity"],
+    "limits": ["The drawing simplifies individual bits. The JDOM bench is not an oscilloscope. Randomized spacing does not eliminate collisions."],
+    "beats": [
+      {"assertion": "A device listens and waits before starting.", "visual": "The cursor begins on the idle line and crosses the start pulse.", "evidence": ["framing"]},
+      {"assertion": "A read still transmits its two headers.", "visual": "The cursor crosses the gap and the UART region.", "evidence": ["framing"]},
+      {"assertion": "The stop pulse ends this frame, not the entire exchange.", "visual": "A separate receipt and value are labeled below the waveform.", "evidence": ["receipt"]}
+    ]
+  },
+  "concepts": [
+    {"stars": 11, "name": "Cable fly-through", "metaphor": "race track", "mechanics": "Follow competing senders through a 3D merge.", "scores": {"intent": 2, "mapping": 1, "evidence": 1, "surprise": 3, "comprehension": 1, "originality": 3, "feasibility": 1}},
+    {"stars": 9, "name": "Scope cursor", "metaphor": "oscilloscope", "mechanics": "Step one vertical probe through five phases of the same read.", "selected": true, "rationale": "A single fixed waveform keeps the wait and pulses in view and leaves the live packet inspector available for comparison.", "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3}},
+    {"stars": 5, "name": "Timing ledger", "metaphor": "none", "mechanics": "List each phase duration beside the ACK filter.", "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3}}
+  ],
+  "metaphor": {
+    "world": "oscilloscope",
+    "mapping": [{"source": "horizontal sweep", "target": "elapsed wire time"}, {"source": "vertical deflection", "target": "wire logic level"}, {"source": "movable cursor", "target": "current transmission phase"}],
+    "mechanics": ["animation: move the cursor between phase centers", "revelation: explain the phase at each presenter stop"]
+  },
+  "layout": "Stepped timeline and crew clusters: annotated waveform next to a logical packet trace",
+  "interaction": "Advance four times, or plug a thermometer and request an ACK to compare the two messages in JDOM.",
+  "band": {"id": "trace", "role": "Translate packet structure into wire cost before the constrained endpoint and bandwidth budget."},
+  "reconsider": ["If measured physical captures become available, separate their axes from the teaching schematic."],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 3, "metaphor": 3, "delight": 2, "visual": 3, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "Without the wait and framing the read appears to cost only UART bytes.",
+      "substitution": "A generic serial diagram would omit Jacdac's spacing and the optional CRC-ACK.",
+      "causality": "The playhead is presenter-driven and never interpreted as a physical measurement or a collision guarantee."
+    }
+  }
+}

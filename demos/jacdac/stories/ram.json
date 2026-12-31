@@ -1,0 +1,105 @@
+{
+  "id": "ram",
+  "status": "illustrative",
+  "workflows": ["padauk-response-model"],
+  "spatial": {
+    "candidate": false,
+    "reason": "The requests collapse into a single flag, not a physical assembly. A flat junction keeps both inputs legible alongside the buffer."
+  },
+  "engines": {
+    "considered": ["diagram", "sim"],
+    "reason": "Keep the tested PADAUK state machine and native controls. The fixed two-to-one junction fits CSS borders beside accessible HTML text; routing a graph would not change the layout."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": ["Cracktro.md", "refresh/wire-budget.md", "public/padauk.mjs"],
+    "problem": "Someone following packets might expect each read to consume a second packet buffer.",
+    "outcome": "A learner distinguishes counting requests from remembering a pending response type.",
+    "mechanism": "Set a bit for a response type, then reuse the receive buffer for transmission after reserving the wire.",
+    "beneficiaries": "Makers, students and engineers fitting a service onto a small microcontroller.",
+    "success": ["Predict that the temperature flag stays at one after two reads.", "Find the step where the buffer changes use."],
+    "questions": ["Can the chip remember both reads without storing both packets?", "When is it safe to build a response?"],
+    "evolution": [{"when": "2026-12-31", "change": "Separated the worked two-read example from the idle state of the interactive model."}]
+  },
+  "evidence": [
+    {
+      "id": "shared-buffer",
+      "level": "mechanism",
+      "claim": "The PADAUK implementation records response flags and reuses one 24-byte buffer for reception and transmission. Its stack is six bytes.",
+      "source": "https://doi.org/10.1145/3656405 §5.3.2"
+    },
+    {
+      "id": "chip-limits",
+      "level": "context",
+      "claim": "The historical PADAUK targets include chips with 64, 88 and 96 bytes of RAM.",
+      "source": "https://github.com/microsoft/jacdac-padauk#requirements"
+    },
+    {
+      "id": "repeat-read",
+      "level": "mechanism",
+      "claim": "In this teaching model two temperature requests set the same pending bit until the reply is built.",
+      "source": "public/padauk.mjs · padauk.receive and padauk.advance; bench.test.mjs"
+    }
+  ],
+  "narrative": {
+    "patterns": ["transformation", "trade-off"],
+    "thesis": "Two reads. One pending bit.",
+    "structure": "recognition",
+    "techniques": ["specificity", "juxtaposition"],
+    "beats": [
+      {"assertion": "Two reads of the same kind can share one pending bit.", "evidence": ["repeat-read"], "visual": "Two read labels converge on a large one."},
+      {"assertion": "After reservation, a reply reuses the receive buffer.", "evidence": ["shared-buffer"], "visual": "One 24-slot strip labelled RX to TX."},
+      {"assertion": "The same mechanism fits even the 64-byte target.", "evidence": ["chip-limits", "shared-buffer"], "visual": "Queue twice and step from listening to software transmission in the model."}
+    ],
+    "limits": ["Teaching allocation, not a firmware map or cycle-accurate emulator. Response order may vary by build."]
+  },
+  "concepts": [
+    {
+      "stars": 11,
+      "name": "Walk the silicon",
+      "metaphor": "A chip floor plan",
+      "mechanics": "Fly into RAM and follow a packet to its address. Exact addresses are not available.",
+      "scores": {"intent": 2, "mapping": 1, "evidence": 1, "surprise": 3, "comprehension": 1, "originality": 2, "feasibility": 1}
+    },
+    {
+      "stars": 9,
+      "name": "Two paths, one bit",
+      "metaphor": "A junction",
+      "mechanics": "Merge two identical reads into a large one, follow the outgoing path to the shared buffer, then try it below.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3},
+      "selected": true,
+      "rationale": "The junction makes coalescing visible even before interaction. An allocation grid alone only shows scarcity."
+    },
+    {
+      "stars": 5,
+      "name": "RAM map",
+      "metaphor": "none",
+      "mechanics": "Compare byte counts across target capacities with a live allocation grid.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3}
+    }
+  ],
+  "metaphor": {
+    "world": "A junction",
+    "mapping": [
+      {"source": "Two temperature reads", "target": "Parallel incoming paths"},
+      {"source": "A single pending response type", "target": "One junction marked 1"},
+      {"source": "Constructing the reply after reservation", "target": "One outgoing arrow to the buffer"}
+    ],
+    "mechanics": ["composition: merge two paths before the buffer", "interaction: queue repeated reads and compare the count with the flag"]
+  },
+  "layout": "Transform pipeline: a worked example above a smaller live model.",
+  "interaction": "Queue temperature twice, step firmware through reservation, construction and transmission. Compare variant plus ACK, announcements and RAM capacities.",
+  "band": {"id": "fit", "role": "Move from packet timing to the resources of a single endpoint before testing shared capacity."},
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 2, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
+    "notes": "The example and model must stay visibly distinct when no request has been queued.",
+    "tests": {
+      "removal": "Without the junction an untouched slide would only show zero pending bits.",
+      "substitution": "Different response types set different flags, so mixing reads would defeat the example.",
+      "causality": "A bit records whether a reply is due; it is neither a counter nor a whole packet."
+    }
+  },
+  "reconsider": ["Revisit the junction if the modeled firmware queues individual requests instead of response types."]
+}
