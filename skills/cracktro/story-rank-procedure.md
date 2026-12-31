@@ -297,6 +297,7 @@ node <skill-dir>/story/receive.mjs --dir "$TMPDIR/rank" --port <rx>          # r
     `CracktroRank.start({ accessibility: true })` → separate accessibility check only.
     Sets `motion.accessibility`, skips `stepMotion`; `signals` rejects even under full motion.
 - Integrated verifier: load reviewed installed `story/rank-extract.js` externally.
+  Wait for `CracktroRank.extract` to be callable; inserting the module alone does not guarantee readiness.
   Never pass JavaScript text via browser driver or inject inline scripts.
 - In page: poll, never block.
 

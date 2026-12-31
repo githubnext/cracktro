@@ -94,13 +94,22 @@ test("ranking URLs force full motion and remove conflicting presentation modes",
 test("headless URL extraction loads the rank script with full-motion browser settings", async () => {
   const calls = [];
   const records = [{ id: "slide" }];
+  let modulePending = false;
   const page = {
     on(name) { calls.push(name); },
     setDefaultTimeout(value) { calls.push(value); },
     async goto(url, options) { calls.push([url, options]); return { ok: () => true }; },
-    async waitForFunction() {},
-    async addScriptTag(options) { calls.push(options.path); },
-    async evaluate() { return records; },
+    async waitForFunction(ready) {
+      if (modulePending) {
+        assert.match(ready.toString(), /CracktroRank.*extract/);
+        modulePending = false;
+      }
+    },
+    async addScriptTag(options) { calls.push(options.path); modulePending = true; },
+    async evaluate() {
+      assert.equal(modulePending, false, "extraction must wait for asynchronous module registration");
+      return records;
+    },
   };
   const browser = {
     async newPage(options) { calls.push(options); return page; },

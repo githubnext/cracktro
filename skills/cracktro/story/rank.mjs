@@ -64,6 +64,8 @@ export async function extractURL({ url, ids = [], timeout = 10000, chromium, bro
       throw error;
     }
     await page.addScriptTag({ type: "module", path: fileURLToPath(new URL("./rank-extract.js", import.meta.url)) });
+    // Playwright can return from inserting a module before its body has executed.
+    await page.waitForFunction(() => typeof window.CracktroRank?.extract === "function");
     const only = ids.length ? [...new Set(ids)] : null;
     const records = only
       ? await page.evaluate(only => window.CracktroRank.extract({ only }), only)
