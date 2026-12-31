@@ -3,7 +3,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import createDebug from "../debug.mjs";
 import { isMain } from "../is-main.mjs";
+
+const log = createDebug("cracktro:preflight");
 
 export const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
 
@@ -25,10 +28,12 @@ function gitStatus(root, args) {
 export function preflightCheckout(expected, { root = process.cwd(), fastForward = false } = {}) {
   const normalized = validateExpectedRevision(expected);
   const checkout = resolve(root);
+  log("checkout %s expected %s fast-forward %s", checkout, normalized, fastForward);
   let head = git(checkout, ["rev-parse", "HEAD"]).toLowerCase();
   const dirty = git(checkout, ["status", "--porcelain", "--untracked-files=normal"]).length > 0;
   const exists = gitStatus(checkout, ["cat-file", "-e", `${normalized}^{commit}`]);
   const missing = exists.status !== 0;
+  log("head %s dirty %s expected commit present %s", head, dirty, !missing);
 
   let status;
   let message;
@@ -44,6 +49,7 @@ export function preflightCheckout(expected, { root = process.cwd(), fastForward 
   } else {
     const behind = gitStatus(checkout, ["merge-base", "--is-ancestor", head, normalized]);
     status = behind.status === 0 ? "behind" : "diverged";
+    log("head is not the expected commit: merge-base --is-ancestor exit %s so %s", behind.status, status);
     message = status === "behind"
       ? "HEAD is a clean ancestor of the expected deck commit"
       : "HEAD has diverged from the expected deck commit";
@@ -52,8 +58,10 @@ export function preflightCheckout(expected, { root = process.cwd(), fastForward 
   let fastForwarded = false;
   if (status === "behind" && fastForward) {
     const merge = gitStatus(checkout, ["merge", "--ff-only", normalized]);
+    log("merge --ff-only exit %s", merge.status);
     if (merge.status === 0) {
       const rechecked = git(checkout, ["rev-parse", "HEAD"]).toLowerCase();
+      log("rechecked head %s", rechecked);
       if (rechecked === normalized) {
         fastForwarded = true;
         head = rechecked;
@@ -69,6 +77,7 @@ export function preflightCheckout(expected, { root = process.cwd(), fastForward 
     }
   }
 
+  log("result %s%s", status, fastForwarded ? " (fast-forwarded)" : "");
   return {
     status,
     head,
@@ -121,6 +130,7 @@ if (isMain(import.meta.url)) {
       if (report.status !== "match") process.exitCode = 1;
     }
   } catch (error) {
+    log("aborted: %s", error instanceof Error ? error.name : typeof error);
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 2;
   }
