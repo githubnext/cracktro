@@ -32,3 +32,14 @@ slide-type: diagram
 techniques: custom:live-simulation, illustration
 composition: juxtaposed
 animation: playhead
+
+#### Rank
+
+total: 56.1
+scores: thesis 2, arc 2, focus 1, encoding 1, evidence 2, voice 3, memorability 1
+fingerprint: beb89f89b40b
+review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+rubric: 3
+ranked: 2026-12-31
+why: Static highlight swaps along the waveform do not show turn-taking or the separate report; two panels compete.
+fix: Animated timeline: Devices wait for one wire. Sweep a playhead across the exchange.

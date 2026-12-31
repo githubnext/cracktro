@@ -25,3 +25,14 @@ slide-type: diagram
 techniques: custom:live-simulation
 composition: dashboard
 animation: outcome-loop
+
+#### Rank
+
+total: 56.1
+scores: thesis 2, arc 2, focus 1, encoding 1, evidence 2, voice 3, memorability 1
+fingerprint: d8c232be60c5
+review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+rubric: 3
+ranked: 2026-12-31
+why: Many equally prominent buttons, empty decoder and unexplained host totals deny the finale a visible payoff.
+fix: Guided interaction: Change the sensor, keep the role. Pair old and new addresses under one fixed role.

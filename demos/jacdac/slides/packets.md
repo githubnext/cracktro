@@ -25,3 +25,14 @@ slide-type: diagram
 techniques: custom:live-simulation
 composition: panels
 animation: outcome-loop
+
+#### Rank
+
+total: 50
+scores: thesis 2, arc 1, focus 1, encoding 1, evidence 2, voice 3, memorability 1
+fingerprint: c4c134f2282f
+review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+rubric: 3
+ranked: 2026-12-31
+why: A blank decoder and crowded dashboard leave the answer byte absent; header sizes are sourced but traffic totals are unexplained.
+fix: Cutaway: The report carries the temperature. Enlarge a genuine report payload and pair it with a read.

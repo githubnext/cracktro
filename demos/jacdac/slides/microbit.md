@@ -29,3 +29,14 @@ slide-type: title
 techniques: 3d:guided-spatial-tour
 composition: single
 animation: semantic-zoom
+
+#### Rank
+
+total: 60.6
+scores: thesis 1, arc 2, focus 2, encoding 2, evidence 2, voice 2, memorability 2
+fingerprint: 88ebb97e08ab
+review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+rubric: 3
+ranked: 2026-12-31
+why: The memorable connector pair explains the wire, not the title's implied whole-system RAM budget.
+fix: Semantic zoom: One endpoint fits in 64 bytes. Anchor the memory to the module.

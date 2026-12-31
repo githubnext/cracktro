@@ -26,3 +26,14 @@ slide-type: diagram
 techniques: custom:live-simulation, custom:byte-grid
 composition: panels
 animation: outcome-loop
+
+#### Rank
+
+total: 69.7
+scores: thesis 3, arc 2, focus 1, encoding 2, evidence 3, voice 2, memorability 1
+fingerprint: 3a08887d924f
+review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+rubric: 3
+ranked: 2026-12-31
+why: The memory grid shows scarcity but idle flags obscure the one-bit trick behind a competing UART lesson.
+fix: Zoomed callout: Two requests need one pending bit. Converge requests into a flag then reuse the buffer.
