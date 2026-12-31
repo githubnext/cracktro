@@ -34,10 +34,10 @@ animation: staged-transition
 
 #### Rank
 
-total: 80.3
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: bf5a4b85eef5
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 5b2e147ab1df
 rubric: 3
 ranked: 2026-12-31
-why: The flip locates a sourced, countable RAM budget, but the headline omits the job and neither board is visibly connected to the other.
-fix: Guided spatial tour: This button reports presses with 64 bytes of RAM. Trace the connection before revealing U2.
+why: The press arrow and flip connect the button's job to its highlighted chip and 64 countable bytes. The adapter still competes with the final reveal.
+fix: Guided spatial tour: A chip with 64 bytes of RAM tells your app when you press the button. Dim the adapter as the grid unfolds.
