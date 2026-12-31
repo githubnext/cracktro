@@ -1,5 +1,5 @@
 ---
-keywords: diagnostics, diagnose.mjs, scan timeout, explain, animation, see-through text, SVG contrast, SVG clipping, viewBox, accessibility
+keywords: diagnostics, diagnose.mjs, --serve, --brief, scan timeout, explain, animation, see-through text, SVG contrast, accessibility
 ---
 
 # Structured diagnostics
@@ -27,7 +27,9 @@ animations and 57 boundaries) takes about 7 s per slide.
 ```bash
 D="node <skill-dir>/verify/diagnose.mjs http://127.0.0.1:<port>/<deck-path>/"
 $D list                                  # slides, steps, source files
-$D scan my-slide --errors                # confirmed defects, each once, with firstSeen and cause
+$D scan my-slide --errors --brief        # one compact line per slide/finding
+$D scan --errors --brief --json /tmp/d.json # concise stdout + full JSON artifact
+node <skill-dir>/verify/diagnose.mjs --serve --root demos/my-deck scan --errors --brief
 $D explain my-slide@1.1 'text=Moving badge'
 $D diff my-slide@1.0 my-slide@1          # appeared / disappeared / moved / broke
 $D describe my-slide                     # per sub-step text changes and step announcements
@@ -36,7 +38,7 @@ $D city town@1 screenshot --out /tmp/town.png # city map and labels only
 $D city town@1 screenshot --game 2.5 --out /tmp/later.png # exact simulation offset
 ```
 
-- Point it at a `serve.mjs` preview URL (SKILL.md, Preview loop). It adds
+- Point it at a `serve.mjs` preview URL (`node <skill-dir>/serve.mjs --root <dir>`, SKILL.md Preview loop), or omit `<url>` and pass `--serve [--root <dir>]` to start and close an ephemeral local preview automatically (including nested `serve:` layouts in `.github/cracktro.md`). It adds
   `?diagnose` and opens a 1280×720 page with motion on.
 - Browser lookup matches `verify/shoot.mjs` (Playwright, `CHROME_PATH`); it
   installs nothing. Missing pinned Chromium falls back to installed Google
@@ -81,7 +83,9 @@ styles).
 | `city [address] [query] [ref] [key=value...]` | Read a [repository city](repotown.md)'s game state. Without a query: one summary per city on the slide (game, seed, time, entity and NPC counts, script errors, vital signs, selection, camera). With a query (`state`, `npcs`, `npc`, `entities`, `entity`, `events`, `errors`, `economy`), its result, filtered by `kind=`, `state=`, `script=`, `type=`, `match=` and `city=`. Exits `1` when a city reports script errors. |
 | `city <address> screenshot [city=<id>]` | Save the map and labels as a PNG (`--out`, default `<address>.png`). Returns `file`, `city`, `time` and `frame` instead of the browser query's PNG `dataUrl`. |
 
-Options: `--filter <regex>`, `--limit <n>` (default 40; also caps `city`
+Options: `--serve`, `--root <dir>`, `--brief` (one compact line per slide/finding on stdout),
+`--json <file>` (write full JSON report to `<file>`, combinable with `--brief`),
+`--filter <regex>`, `--limit <n>` (default 40; also caps `city`
 query items), `--all`, `--samples <n>` (extra samples between boundaries,
 default 1), `--errors`, `--strict`, `--axe <axe.min.js>` (inject a local
 axe-core, e.g. the one from `a11y.md`, at settled positions), `--out <file>`,

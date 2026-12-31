@@ -1,6 +1,6 @@
 // Dependency-free static linter for Cracktro decks, canonical slides, and consuming deck tests.
 // Never imports or evaluates deck or test code.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
@@ -29,8 +29,17 @@ const ENGINE_SCRIPTS = new Set([
   "runtime.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
   "graph.js", "msagl.js", "ontology.js", "kinetic.js", "plot.js", "sim.js", "room.js", "quiz.js", "repotown.js", "treemap.js", "diagram.js",
   "measurements.js", "cracktro3d.js", "cracktrocad.js", "art-direction.js", "voxels.js",
-  "viz.js", "sketch.js",
+  "viz.js", "sketch.js", "sketch-prediction.js", "knobs.js", "cracktro-d3.js",
+  "dynamics.js", "phase.js", "shaders.js", "uas.js", "uas-explorer.js", "localization.js", "pdf.js",
 ]);
+const CRACKTRO3D_VEC_PROPS = new Set(["position", "rotation", "scale", "target"]);
+const CRACKTRO3D_CAMERA_PROPS = new Set(["position", "target"]);
+const CRACKTRO3D_NODE_PROPS = new Set(["position", "rotation", "scale"]);
+const TYPED_ARRAY_CTORS = new Set([
+  "Float32Array", "Float64Array", "Int8Array", "Uint8Array", "Uint8ClampedArray",
+  "Int16Array", "Uint16Array", "Int32Array", "Uint32Array", "BigInt64Array", "BigUint64Array",
+]);
+const MISPLACED_CREATE_AUDIO_KEYS = ["soundtrack", "sounds", "music"];
 const FORMATTER_HINT = "format displayed numbers with CracktroMeasurements.format({ value, unit, digits }) from measurements.js (data-stories.md); for dates use Intl.DateTimeFormat or toLocaleDateString()";
 const ALLOWED_AT_TOKENS = new Set([
   "media", "keyframes", "supports", "layer", "container", "property", "font-face", "page", "scope",
@@ -260,6 +269,26 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
 
   let hasSetInterval = false, hasClearInterval = false;
   let hasRaf = false, hasCancelRaf = false;
+  const localFns = new Map();
+  if (!isTest) {
+    for (let k = 0; k < list.length; k++) {
+      const t = list[k].text;
+      if (t === "function" && IDENT.test(list[k + 1]?.text ?? "") && list[k + 2]?.text === "(") {
+        const paramClose = matchingClose(list, k + 2);
+        const bodyClose = paramClose > 0 && list[paramClose + 1]?.text === "{" ? matchingClose(list, paramClose + 1) : -1;
+        if (bodyClose > 0) localFns.set(list[k + 1].text, list.slice(k, bodyClose + 1));
+      } else if ((t === "const" || t === "let" || t === "var") && IDENT.test(list[k + 1]?.text ?? "") && list[k + 2]?.text === "=") {
+        let end = k + 3;
+        while (end < list.length && list[end].text !== ";" && list[end].text !== ",") {
+          const sub = matchingClose(list, end);
+          end = sub > 0 ? sub + 1 : end + 1;
+        }
+        if (end > k + 3) localFns.set(list[k + 1].text, list.slice(k + 3, end));
+      }
+    }
+  }
+
+  const cracktro3dCtx = !isTest ? collectCracktro3dVecContext(list, localFns) : null;
 
   for (let i = 0; i < list.length; i++) {
     const tok = list[i];
@@ -503,6 +532,58 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
         message: 'avoid SVG <radialGradient> shading on slide nodes/avatars; use flat fills and strokes per Cracktro brand rules',
       });
     }
+
+    // 7. Three-argument .position/.rotation/.scale/.target.set(x, y, z) on known Cracktro3D / TypedArray vectors
+    if ((tok.text === "." || tok.text === "?.") && CRACKTRO3D_VEC_PROPS.has(next?.text ?? "") &&
+        (list[i + 2]?.text === "." || list[i + 2]?.text === "?.") && list[i + 3]?.text === "set" && list[i + 4]?.text === "(" &&
+        isCracktro3dVecReceiver(list, i, next.text, cracktro3dCtx)) {
+      const args = splitCallArgs(list, i + 4);
+      if (args && args.length >= 3 && !args.some(a => a[0]?.text === "...")) {
+        addFinding(findings, {
+          rule: "deck/cracktro3d-vector-set",
+          file,
+          line: list[i + 3].line + lineOffset,
+          slideId,
+          message: `.${next.text}.set() passed ${args.length} arguments; Cracktro3D ${next.text} is a Float32Array(3), so pass an array (.${next.text}.set([x, y, z])) or assign indices [0], [1], [2]`,
+        });
+      }
+    }
+
+    // 8. Unconditional stopPropagation() in "keydown" listeners on slide controls
+    if ((tok.text === "." || tok.text === "?.") && next?.text === "addEventListener" && list[i + 2]?.text === "(") {
+      const args = splitCallArgs(list, i + 2);
+      if (args && args[0]?.length === 1 && args[0][0].string && args[0][0].value === "keydown" && args[1]?.length) {
+        const handlerTokens = args[1].length === 1 && localFns.has(args[1][0].text) ? localFns.get(args[1][0].text) : args[1];
+        if (hasUnconditionalStopPropagation(handlerTokens)) {
+          addFinding(findings, {
+            rule: "deck/keydown-stop-propagation",
+            severity: "warning",
+            file,
+            line: next.line + lineOffset,
+            slideId,
+            message: 'unconditional stopPropagation() in a "keydown" listener traps ArrowLeft/ArrowRight, Escape, and deck shortcuts; use CracktroDeck.rangeInput() or guard only keys the control consumes',
+          });
+        }
+      }
+    } else if ((tok.text === "." || tok.text === "?.") && next?.text === "onkeydown" && list[i + 2]?.text === "=") {
+      let end = i + 3;
+      while (end < list.length && list[end].text !== ";" && list[end].text !== ",") {
+        const sub = matchingClose(list, end);
+        end = sub > 0 ? sub + 1 : end + 1;
+      }
+      const rhs = list.slice(i + 3, end);
+      const handlerTokens = rhs.length === 1 && localFns.has(rhs[0].text) ? localFns.get(rhs[0].text) : rhs;
+      if (hasUnconditionalStopPropagation(handlerTokens)) {
+        addFinding(findings, {
+          rule: "deck/keydown-stop-propagation",
+          severity: "warning",
+          file,
+          line: next.line + lineOffset,
+          slideId,
+          message: 'unconditional stopPropagation() in an onkeydown handler traps ArrowLeft/ArrowRight, Escape, and deck shortcuts; use CracktroDeck.rangeInput() or guard only keys the control consumes',
+        });
+      }
+    }
   }
 
   if (!isTest && slideId) {
@@ -527,6 +608,594 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
       });
     }
   }
+}
+
+/** Find the matching opening delimiter index for `)`, `]`, or `}` at `closeIdx`. */
+function matchingOpen(list, closeIdx) {
+  const close = list[closeIdx]?.text;
+  const open = close === ")" ? "(" : close === "]" ? "[" : close === "}" ? "{" : null;
+  if (!open) return -1;
+  let depth = 0;
+  for (let i = closeIdx; i >= 0; i--) {
+    if (list[i].text === close) depth++;
+    else if (list[i].text === open && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** Collect bindings known to be Cracktro3D scenes, cameras, node maps, nodes, or TypedArray vector properties. */
+function collectCracktro3dVecContext(list, localFns) {
+  const typedArrayProps = new Map();
+  const sceneCtors = new Set();
+  const scenes = new Set();
+  const cameras = new Set();
+  const nodeMaps = new Set();
+  const nodes = new Set();
+  const recordTypedProp = (owner, prop) => {
+    if (!IDENT.test(owner) || !CRACKTRO3D_VEC_PROPS.has(prop)) return;
+    let set = typedArrayProps.get(owner);
+    if (!set) { set = new Set(); typedArrayProps.set(owner, set); }
+    set.add(prop);
+  };
+  const isTypedArrayInit = (tokens, idx) =>
+    tokens[idx]?.text === "new" && TYPED_ARRAY_CTORS.has(tokens[idx + 1]?.text ?? "") && tokens[idx + 2]?.text === "(";
+
+  let hasCracktro3d = false;
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i].text;
+    if (t === "Cracktro3D" || t === "scene3D" || t === "CracktroCAD" || t === "CracktroVoxels") {
+      hasCracktro3d = true;
+    } else if (list[i].string && /(?:^|\/)(?:cracktro3d|cracktrocad|voxels)(?:\.js)?$/i.test(list[i].value ?? "")) {
+      hasCracktro3d = true;
+    }
+    // import { Scene, Scene as S } from "...cracktro3d..."
+    if (t === "import" && list[i + 1]?.text === "{") {
+      const close = matchingClose(list, i + 1);
+      if (close > 0 && list[close + 1]?.text === "from" && list[close + 2]?.string &&
+          /(?:^|\/)cracktro3d(?:\.js)?$/i.test(list[close + 2].value ?? "")) {
+        for (let j = i + 2; j < close; j++) {
+          if (list[j].text === "Scene") {
+            const alias = list[j + 1]?.text === "as" && IDENT.test(list[j + 2]?.text ?? "") ? list[j + 2].text : "Scene";
+            sceneCtors.add(alias);
+          }
+        }
+      }
+    }
+    // const { Scene } = Cracktro3D  /  const S = Cracktro3D.Scene
+    if ((t === "const" || t === "let" || t === "var") && list[i + 1]?.text === "{") {
+      const obj = objectProperties(list, i + 1);
+      const after = obj && list[obj.close + 1]?.text === "=" ? obj.close + 2 : -1;
+      if (after > 0) {
+        let rhs = after;
+        if (DECK_GLOBAL_ROOTS.has(list[rhs]?.text) && list[rhs + 1]?.text === ".") rhs += 2;
+        if (list[rhs]?.text === "Cracktro3D" && list[rhs + 1]?.text !== ".") {
+          const sp = obj.props.get("Scene");
+          if (sp) {
+            const local = sp.kind === "shorthand" ? "Scene" : sp.tokens?.[0]?.text;
+            if (IDENT.test(local ?? "")) sceneCtors.add(local);
+          }
+        }
+      }
+    } else if ((t === "const" || t === "let" || t === "var") && IDENT.test(list[i + 1]?.text ?? "") && list[i + 2]?.text === "=") {
+      let rhs = i + 3;
+      if (DECK_GLOBAL_ROOTS.has(list[rhs]?.text) && list[rhs + 1]?.text === ".") rhs += 2;
+      if (list[rhs]?.text === "Cracktro3D" && list[rhs + 1]?.text === "." && list[rhs + 2]?.text === "Scene") {
+        sceneCtors.add(list[i + 1].text);
+      }
+    }
+  }
+
+  const recordFirstParam = (tokens, paramStart, paramEnd) => {
+    if (paramStart >= paramEnd) return;
+    if (tokens[paramStart]?.text === "{") {
+      const destr = objectProperties(tokens, paramStart);
+      if (!destr) return;
+      const cam = destr.props.get("camera");
+      if (cam) {
+        const name = cam.kind === "shorthand" ? "camera" : cam.tokens?.[0]?.text;
+        if (IDENT.test(name ?? "")) cameras.add(name);
+      }
+      const nds = destr.props.get("nodes");
+      if (nds) {
+        const name = nds.kind === "shorthand" ? "nodes" : nds.tokens?.[0]?.text;
+        if (IDENT.test(name ?? "")) nodeMaps.add(name);
+      }
+    } else if (IDENT.test(tokens[paramStart]?.text ?? "") && (paramStart + 1 === paramEnd || tokens[paramStart + 1]?.text === "," || tokens[paramStart + 1]?.text === "=")) {
+      scenes.add(tokens[paramStart].text);
+    }
+  };
+
+  const inspectFnFirstParam = fnTokens => {
+    if (!fnTokens?.length) return;
+    if (fnTokens[0].text === "function") {
+      let p = 1;
+      if (IDENT.test(fnTokens[p]?.text ?? "")) p++;
+      if (fnTokens[p]?.text === "(") {
+        const close = matchingClose(fnTokens, p);
+        if (close > p) recordFirstParam(fnTokens, p + 1, close);
+      }
+    } else if (fnTokens[0].text === "(") {
+      const close = matchingClose(fnTokens, 0);
+      if (close > 0 && fnTokens[close + 1]?.text === "=>") recordFirstParam(fnTokens, 1, close);
+    } else if (IDENT.test(fnTokens[0].text) && fnTokens[1]?.text === "=>") {
+      recordFirstParam(fnTokens, 0, 1);
+    }
+  };
+
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i].text;
+    // Direct TypedArray properties on object literals: const crate = { position: new Float32Array(3) }
+    if ((t === "const" || t === "let" || t === "var") && IDENT.test(list[i + 1]?.text ?? "") && list[i + 2]?.text === "=") {
+      const name = list[i + 1].text;
+      if (list[i + 3]?.text === "{") {
+        const obj = objectProperties(list, i + 3);
+        if (obj) {
+          for (const [k, info] of obj.props) {
+            if (CRACKTRO3D_VEC_PROPS.has(k) && info.kind === "prop" && isTypedArrayInit(info.tokens, 0)) {
+              recordTypedProp(name, k);
+            }
+          }
+        }
+      } else if (list[i + 3]?.text === "new") {
+        let ctor = i + 4;
+        if (DECK_GLOBAL_ROOTS.has(list[ctor]?.text) && list[ctor + 1]?.text === ".") ctor += 2;
+        const isSceneNew =
+          (list[ctor]?.text === "Cracktro3D" && list[ctor + 1]?.text === "." && list[ctor + 2]?.text === "Scene" && list[ctor + 3]?.text === "(") ||
+          (sceneCtors.has(list[ctor]?.text ?? "") && list[ctor + 1]?.text === "(");
+        if (isSceneNew) scenes.add(name);
+      }
+    }
+    // Direct TypedArray property assignment: crate.position = new Float32Array(3)
+    if (IDENT.test(t) && list[i - 1]?.text !== "." && list[i - 1]?.text !== "?." &&
+        list[i + 1]?.text === "." && CRACKTRO3D_VEC_PROPS.has(list[i + 2]?.text ?? "") &&
+        list[i + 3]?.text === "=" && isTypedArrayInit(list, i + 4)) {
+      recordTypedProp(t, list[i + 2].text);
+    }
+    if (!hasCracktro3d) continue;
+    // Object literal `update` callback in a Cracktro3D file
+    if (t === "update" && (list[i - 1]?.text === "{" || list[i - 1]?.text === ",")) {
+      if (list[i + 1]?.text === "(") {
+        const close = matchingClose(list, i + 1);
+        if (close > 0 && list[close + 1]?.text === "{") recordFirstParam(list, i + 2, close);
+      } else if (list[i + 1]?.text === ":") {
+        const next = list[i + 2];
+        if (next && IDENT.test(next.text) && (list[i + 3]?.text === "," || list[i + 3]?.text === "}") && localFns.has(next.text)) {
+          inspectFnFirstParam(localFns.get(next.text));
+        } else {
+          let end = i + 2;
+          while (end < list.length && list[end].text !== "," && list[end].text !== "}") {
+            const sub = matchingClose(list, end);
+            end = sub > 0 ? sub + 1 : end + 1;
+          }
+          inspectFnFirstParam(list.slice(i + 2, end));
+        }
+      } else if ((list[i + 1]?.text === "," || list[i + 1]?.text === "}") && localFns.has("update")) {
+        inspectFnFirstParam(localFns.get("update"));
+      }
+    }
+    // Any function in a Cracktro3D file destructuring both `{ camera, nodes }` (e.g. helper called from `update`)
+    if (t === "(" && list[i + 1]?.text === "{") {
+      const close = matchingClose(list, i);
+      const isFnParam = close > i && (list[close + 1]?.text === "=>" || list[close + 1]?.text === "{");
+      if (isFnParam) {
+        const destr = objectProperties(list, i + 1);
+        if (destr?.props.has("camera") && destr.props.has("nodes")) {
+          recordFirstParam(list, i + 1, close);
+        }
+      }
+    }
+  }
+
+  // Second pass: propagate scene.camera, scene.nodes, and nodes.get(...) bindings
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i].text;
+    if (t !== "const" && t !== "let" && t !== "var") continue;
+    if (list[i + 1]?.text === "{") {
+      const obj = objectProperties(list, i + 1);
+      if (obj && list[obj.close + 1]?.text === "=" && scenes.has(list[obj.close + 2]?.text ?? "") && list[obj.close + 3]?.text !== ".") {
+        const cam = obj.props.get("camera");
+        if (cam) {
+          const name = cam.kind === "shorthand" ? "camera" : cam.tokens?.[0]?.text;
+          if (IDENT.test(name ?? "")) cameras.add(name);
+        }
+        const nds = obj.props.get("nodes");
+        if (nds) {
+          const name = nds.kind === "shorthand" ? "nodes" : nds.tokens?.[0]?.text;
+          if (IDENT.test(name ?? "")) nodeMaps.add(name);
+        }
+      }
+      continue;
+    }
+    if (!IDENT.test(list[i + 1]?.text ?? "") || list[i + 2]?.text !== "=") continue;
+    const lhs = list[i + 1].text;
+    const rhs = list[i + 3]?.text;
+    const dot = list[i + 4]?.text;
+    const prop = list[i + 5]?.text;
+    if ((dot === "." || dot === "?.") && scenes.has(rhs ?? "")) {
+      if (prop === "camera" && list[i + 6]?.text !== "." && list[i + 6]?.text !== "?.") cameras.add(lhs);
+      else if (prop === "nodes" && list[i + 6]?.text !== "." && list[i + 6]?.text !== "?.") nodeMaps.add(lhs);
+      else if (prop === "nodes" && (list[i + 6]?.text === "." || list[i + 6]?.text === "?.") && list[i + 7]?.text === "get" && list[i + 8]?.text === "(") {
+        nodes.add(lhs);
+      }
+    } else if ((dot === "." || dot === "?.") && nodeMaps.has(rhs ?? "") && prop === "get" && list[i + 6]?.text === "(") {
+      nodes.add(lhs);
+    }
+  }
+
+  return { typedArrayProps, scenes, cameras, nodeMaps, nodes };
+}
+
+function isCracktro3dVecReceiver(list, dotIdx, prop, ctx) {
+  if (!ctx) return false;
+  const prev = list[dotIdx - 1];
+  if (!prev) return false;
+  if (IDENT.test(prev.text)) {
+    const before = list[dotIdx - 2]?.text;
+    if (before !== "." && before !== "?.") {
+      if (ctx.typedArrayProps.get(prev.text)?.has(prop)) return true;
+      if (CRACKTRO3D_CAMERA_PROPS.has(prop) && ctx.cameras.has(prev.text)) return true;
+      if (CRACKTRO3D_NODE_PROPS.has(prop) && ctx.nodes.has(prev.text)) return true;
+      return false;
+    }
+    if (prev.text === "camera" && CRACKTRO3D_CAMERA_PROPS.has(prop)) {
+      const owner = list[dotIdx - 3]?.text;
+      if (ctx.scenes.has(owner ?? "") && list[dotIdx - 4]?.text !== "." && list[dotIdx - 4]?.text !== "?.") return true;
+    }
+    return false;
+  }
+  if (prev.text === ")" && CRACKTRO3D_NODE_PROPS.has(prop)) {
+    const open = matchingOpen(list, dotIdx - 1);
+    if (open > 2 && list[open - 1]?.text === "get" && (list[open - 2]?.text === "." || list[open - 2]?.text === "?.")) {
+      const mapTok = list[open - 3]?.text;
+      const beforeMap = list[open - 4]?.text;
+      if (beforeMap !== "." && beforeMap !== "?." && ctx.nodeMaps.has(mapTok ?? "")) return true;
+      if (mapTok === "nodes" && (beforeMap === "." || beforeMap === "?.") &&
+          ctx.scenes.has(list[open - 5]?.text ?? "") && list[open - 6]?.text !== "." && list[open - 6]?.text !== "?.") {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** Split top-level comma-separated argument token slices for a call starting at `(` token `openParen`. */
+function splitCallArgs(list, openParen) {
+  const close = matchingClose(list, openParen);
+  if (close < 0) return null;
+  const args = [];
+  let start = openParen + 1, j = start;
+  while (j < close) {
+    if (list[j].text === ",") {
+      args.push(list.slice(start, j));
+      start = j + 1;
+      j++;
+      continue;
+    }
+    const sub = matchingClose(list, j);
+    j = sub > 0 ? sub + 1 : j + 1;
+  }
+  if (start < close) args.push(list.slice(start, close));
+  return args;
+}
+
+const STMT_PREV_CONT = new Set([
+  "=", ".", "?.", ",", ":", "?", "+", "-", "*", "/", "%", "**", "&&", "||", "??",
+  "==", "===", "!=", "!==", "<", "<=", ">", ">=", "&", "|", "^", "<<", ">>", ">>>",
+  "+=", "-=", "*=", "/=", "%=", "**=", "&&=", "||=", "??=", "=>", "new", "typeof",
+  "void", "delete", "await", "yield", "in", "instanceof", "const", "let", "var", "!", "~",
+]);
+const STMT_NEXT_CONT = new Set([
+  ".", "?.", "?", ":", "&&", "||", "??", ",", "==", "===", "!=", "!==",
+  "<", "<=", ">", ">=", "+", "-", "*", "/", "%", "**", "=", "+=", "-=", "*=", "/=",
+  "instanceof", "in", ")", "]", "}",
+]);
+
+function skipNestedFnAt(tokens, idx, end) {
+  const t = tokens[idx]?.text;
+  if (t === "function") {
+    let p = idx + 1;
+    if (tokens[p]?.text === "*") p++;
+    if (IDENT.test(tokens[p]?.text ?? "")) p++;
+    const pc = tokens[p]?.text === "(" ? matchingClose(tokens, p) : -1;
+    const bc = pc > 0 && tokens[pc + 1]?.text === "{" ? matchingClose(tokens, pc + 1) : -1;
+    return bc > 0 && bc < end ? bc : -1;
+  }
+  if (t === "async" && tokens[idx + 1]?.text === "function") return skipNestedFnAt(tokens, idx + 1, end);
+  // Arrow function: (params) => ... or ident => ...
+  let arrowIdx = -1;
+  if (t === "async" && (tokens[idx + 1]?.text === "(" || IDENT.test(tokens[idx + 1]?.text ?? ""))) {
+    return skipNestedFnAt(tokens, idx + 1, end);
+  }
+  if (t === "(") {
+    const close = matchingClose(tokens, idx);
+    if (close > idx && close < end && tokens[close + 1]?.text === "=>") arrowIdx = close + 1;
+  } else if (IDENT.test(t ?? "") && tokens[idx + 1]?.text === "=>") {
+    arrowIdx = idx + 1;
+  }
+  if (arrowIdx < 0) return -1;
+  if (tokens[arrowIdx + 1]?.text === "{") {
+    const bc = matchingClose(tokens, arrowIdx + 1);
+    return bc > 0 && bc < end ? bc : end - 1;
+  }
+  let j = arrowIdx + 1;
+  while (j < end && tokens[j].text !== "," && tokens[j].text !== ";" && tokens[j].text !== ")" && tokens[j].text !== "]" && tokens[j].text !== "}") {
+    const sub = matchingClose(tokens, j);
+    j = sub > 0 ? sub + 1 : j + 1;
+  }
+  return j - 1;
+}
+
+/** Return true if evaluating expression tokens[start..end) unconditionally calls stopPropagation()/stopImmediatePropagation(). */
+function exprAlwaysStops(tokens, start, end) {
+  if (start >= end) return false;
+  // 1. Split on top-level comma operator
+  const parts = [];
+  let partStart = start;
+  for (let i = start; i < end; i++) {
+    const fnEnd = skipNestedFnAt(tokens, i, end);
+    if (fnEnd >= i) { i = fnEnd; continue; }
+    if (tokens[i].text === ",") {
+      parts.push([partStart, i]);
+      partStart = i + 1;
+      continue;
+    }
+    const sub = matchingClose(tokens, i);
+    if (sub > i && sub < end) i = sub;
+  }
+  if (parts.length) {
+    parts.push([partStart, end]);
+    return parts.some(([a, b]) => exprAlwaysStops(tokens, a, b));
+  }
+
+  // 2. Check for top-level ternary `cond ? thenExpr : elseExpr`
+  let qIdx = -1;
+  let colonIdx = -1;
+  let qDepth = 0;
+  for (let i = start; i < end; i++) {
+    const fnEnd = skipNestedFnAt(tokens, i, end);
+    if (fnEnd >= i) { i = fnEnd; continue; }
+    const t = tokens[i].text;
+    if (t === "?") {
+      if (qDepth === 0 && qIdx < 0) qIdx = i;
+      qDepth++;
+    } else if (t === ":" && qDepth > 0) {
+      qDepth--;
+      if (qDepth === 0 && qIdx >= 0 && colonIdx < 0) { colonIdx = i; break; }
+    } else {
+      const sub = matchingClose(tokens, i);
+      if (sub > i && sub < end) i = sub;
+    }
+  }
+  if (qIdx >= 0 && colonIdx > qIdx) {
+    if (exprAlwaysStops(tokens, start, qIdx)) return true;
+    return exprAlwaysStops(tokens, qIdx + 1, colonIdx) && exprAlwaysStops(tokens, colonIdx + 1, end);
+  }
+
+  // 3. Stop before first top-level short-circuit operator (&&, ||, ??) since RHS may not evaluate
+  let limit = end;
+  for (let i = start; i < end; i++) {
+    const fnEnd = skipNestedFnAt(tokens, i, end);
+    if (fnEnd >= i) { i = fnEnd; continue; }
+    const t = tokens[i].text;
+    if (t === "&&" || t === "||" || t === "??") { limit = i; break; }
+    const sub = matchingClose(tokens, i);
+    if (sub > i && sub < end) i = sub;
+  }
+
+  // 4. Scan unconditional portion [start, limit) for direct stopPropagation() or nested guaranteed sub-expressions
+  for (let i = start; i < limit; i++) {
+    const fnEnd = skipNestedFnAt(tokens, i, limit);
+    if (fnEnd >= i) { i = fnEnd; continue; }
+    const t = tokens[i].text;
+    if ((t === "." || t === "?.") &&
+        (tokens[i + 1]?.text === "stopPropagation" || tokens[i + 1]?.text === "stopImmediatePropagation") &&
+        tokens[i + 2]?.text === "(") {
+      return true;
+    }
+    if (t === "(" || t === "[") {
+      const close = matchingClose(tokens, i);
+      if (close > i && close < limit) {
+        const optionalCall = tokens[i - 1]?.text === "?.";
+        if (!optionalCall && exprAlwaysStops(tokens, i + 1, close)) return true;
+        i = close;
+      }
+    } else if (t === "{") {
+      const close = matchingClose(tokens, i);
+      if (close > i && close < limit) {
+        const obj = objectProperties(tokens, i);
+        if (obj) {
+          for (const info of obj.props.values()) {
+            if (info.kind === "prop" && info.tokens.length && exprAlwaysStops(info.tokens, 0, info.tokens.length)) return true;
+          }
+        }
+        i = close;
+      }
+    }
+  }
+  return false;
+}
+
+/** Advance past one simple expression/declaration statement starting at `pos` (handling ASI) and return { stmtEnd, nextPos }. */
+function readSimpleStmt(tokens, pos, end) {
+  let j = pos;
+  while (j < end) {
+    const t = tokens[j].text;
+    if (t === ";") return { stmtEnd: j, nextPos: j + 1 };
+    if (j > pos && tokens[j].line > tokens[j - 1].line &&
+        !STMT_PREV_CONT.has(tokens[j - 1].text) && !STMT_NEXT_CONT.has(t)) {
+      return { stmtEnd: j, nextPos: j };
+    }
+    const sub = matchingClose(tokens, j);
+    j = sub > j && sub < end ? sub + 1 : j + 1;
+  }
+  return { stmtEnd: end, nextPos: end };
+}
+
+/** Analyze one statement starting at `pos` in `tokens[..end)`. Returns { fallthrough, escaped, nextPos }. */
+function analyzeStopStmt(tokens, pos, end) {
+  if (pos >= end) return { fallthrough: true, escaped: false, nextPos: end };
+  const t = tokens[pos].text;
+  if (t === ";") return { fallthrough: true, escaped: false, nextPos: pos + 1 };
+  if (t === "{") {
+    const close = matchingClose(tokens, pos);
+    if (close < 0 || close >= end) return { fallthrough: true, escaped: false, nextPos: end };
+    const inner = analyzeStopBlock(tokens, pos + 1, close);
+    return { ...inner, nextPos: close + 1 };
+  }
+  if (t === "return" || t === "throw") {
+    const next = tokens[pos + 1];
+    if (!next || pos + 1 >= end || next.text === ";" || (t === "return" && next.line > tokens[pos].line)) {
+      return { fallthrough: false, escaped: true, nextPos: next?.text === ";" ? pos + 2 : pos + 1 };
+    }
+    const { stmtEnd, nextPos } = readSimpleStmt(tokens, pos + 1, end);
+    const stops = exprAlwaysStops(tokens, pos + 1, stmtEnd);
+    return { fallthrough: false, escaped: !stops, nextPos };
+  }
+  if (t === "if" && tokens[pos + 1]?.text === "(") {
+    const condClose = matchingClose(tokens, pos + 1);
+    if (condClose < 0 || condClose >= end) return { fallthrough: true, escaped: false, nextPos: end };
+    const condStops = exprAlwaysStops(tokens, pos + 2, condClose);
+    const thenRes = analyzeStopStmt(tokens, condClose + 1, end);
+    let nextPos = thenRes.nextPos;
+    let elseRes = null;
+    if (tokens[nextPos]?.text === "else") {
+      elseRes = analyzeStopStmt(tokens, nextPos + 1, end);
+      nextPos = elseRes.nextPos;
+    }
+    if (condStops) return { fallthrough: false, escaped: false, nextPos };
+    if (elseRes) {
+      return {
+        fallthrough: thenRes.fallthrough || elseRes.fallthrough,
+        escaped: thenRes.escaped || elseRes.escaped,
+        nextPos,
+      };
+    }
+    return { fallthrough: true, escaped: thenRes.escaped, nextPos };
+  }
+  if (t === "switch" && tokens[pos + 1]?.text === "(") {
+    const exprClose = matchingClose(tokens, pos + 1);
+    const bodyClose = exprClose > 0 && tokens[exprClose + 1]?.text === "{" ? matchingClose(tokens, exprClose + 1) : -1;
+    if (bodyClose < 0 || bodyClose >= end) return { fallthrough: true, escaped: false, nextPos: end };
+    if (exprAlwaysStops(tokens, pos + 2, exprClose)) return { fallthrough: false, escaped: false, nextPos: bodyClose + 1 };
+    // Conservatively treat a switch containing return/throw (outside nested functions) as able to escape without stopping
+    let canEscape = false;
+    for (let i = exprClose + 2; i < bodyClose; i++) {
+      const fnEnd = skipNestedFnAt(tokens, i, bodyClose);
+      if (fnEnd >= i) { i = fnEnd; continue; }
+      if (tokens[i].text === "return" || tokens[i].text === "throw") { canEscape = true; break; }
+    }
+    return { fallthrough: true, escaped: canEscape, nextPos: bodyClose + 1 };
+  }
+  if ((t === "for" || t === "while") && tokens[pos + 1]?.text === "(") {
+    const hdrClose = matchingClose(tokens, pos + 1);
+    if (hdrClose < 0 || hdrClose >= end) return { fallthrough: true, escaped: false, nextPos: end };
+    const bodyRes = analyzeStopStmt(tokens, hdrClose + 1, end);
+    if (t === "while" && exprAlwaysStops(tokens, pos + 2, hdrClose)) {
+      return { fallthrough: false, escaped: false, nextPos: bodyRes.nextPos };
+    }
+    return { fallthrough: true, escaped: bodyRes.escaped, nextPos: bodyRes.nextPos };
+  }
+  if (t === "do") {
+    const bodyRes = analyzeStopStmt(tokens, pos + 1, end);
+    let nextPos = bodyRes.nextPos;
+    let condStops = false;
+    if (tokens[nextPos]?.text === "while" && tokens[nextPos + 1]?.text === "(") {
+      const condClose = matchingClose(tokens, nextPos + 1);
+      if (condClose > 0 && condClose < end) {
+        condStops = exprAlwaysStops(tokens, nextPos + 2, condClose);
+        nextPos = tokens[condClose + 1]?.text === ";" ? condClose + 2 : condClose + 1;
+      }
+    }
+    return { fallthrough: bodyRes.fallthrough && !condStops, escaped: bodyRes.escaped, nextPos };
+  }
+  if (t === "try" && tokens[pos + 1]?.text === "{") {
+    const tryClose = matchingClose(tokens, pos + 1);
+    if (tryClose < 0 || tryClose >= end) return { fallthrough: true, escaped: false, nextPos: end };
+    const tryRes = analyzeStopBlock(tokens, pos + 2, tryClose);
+    let nextPos = tryClose + 1;
+    let catchRes = null;
+    if (tokens[nextPos]?.text === "catch") {
+      let c = nextPos + 1;
+      if (tokens[c]?.text === "(") {
+        const pc = matchingClose(tokens, c);
+        if (pc > 0) c = pc + 1;
+      }
+      if (tokens[c]?.text === "{") {
+        const cc = matchingClose(tokens, c);
+        if (cc > 0 && cc < end) {
+          catchRes = analyzeStopBlock(tokens, c + 1, cc);
+          nextPos = cc + 1;
+        }
+      }
+    }
+    let finRes = null;
+    if (tokens[nextPos]?.text === "finally" && tokens[nextPos + 1]?.text === "{") {
+      const fc = matchingClose(tokens, nextPos + 1);
+      if (fc > 0 && fc < end) {
+        finRes = analyzeStopBlock(tokens, nextPos + 2, fc);
+        nextPos = fc + 1;
+      }
+    }
+    if (finRes && !finRes.fallthrough && !finRes.escaped) return { fallthrough: false, escaped: false, nextPos };
+    return {
+      fallthrough: tryRes.fallthrough || (catchRes?.fallthrough ?? false),
+      escaped: tryRes.escaped || (catchRes?.escaped ?? false) || (finRes?.escaped ?? false),
+      nextPos,
+    };
+  }
+  if (t === "function" || (t === "async" && tokens[pos + 1]?.text === "function")) {
+    const fnEnd = skipNestedFnAt(tokens, pos, end);
+    if (fnEnd >= pos) return { fallthrough: true, escaped: false, nextPos: fnEnd + 1 };
+  }
+  const { stmtEnd, nextPos } = readSimpleStmt(tokens, pos, end);
+  const stops = exprAlwaysStops(tokens, pos, stmtEnd);
+  return { fallthrough: !stops, escaped: false, nextPos };
+}
+
+function analyzeStopBlock(tokens, start, end) {
+  let alive = true;
+  let escaped = false;
+  let pos = start;
+  while (pos < end) {
+    const res = analyzeStopStmt(tokens, pos, end);
+    if (alive) {
+      if (res.escaped) escaped = true;
+      alive = res.fallthrough;
+    }
+    pos = res.nextPos > pos ? res.nextPos : pos + 1;
+  }
+  return { fallthrough: alive, escaped };
+}
+
+/** Return true if no normal execution path through a function expression/arrow handler can bypass stopPropagation(). */
+function hasUnconditionalStopPropagation(tokens) {
+  if (!tokens?.length) return false;
+  let idx = tokens[0]?.text === "async" ? 1 : 0;
+  if (tokens[idx]?.text === "function") {
+    let p = idx + 1;
+    if (IDENT.test(tokens[p]?.text ?? "")) p++;
+    if (tokens[p]?.text !== "(") return false;
+    const paramClose = matchingClose(tokens, p);
+    if (paramClose < 0 || tokens[paramClose + 1]?.text !== "{") return false;
+    const bodyClose = matchingClose(tokens, paramClose + 1);
+    if (bodyClose < 0) return false;
+    const res = analyzeStopBlock(tokens, paramClose + 2, bodyClose);
+    return !res.fallthrough && !res.escaped;
+  }
+  let arrowIdx = -1;
+  for (let i = idx; i < tokens.length; i++) {
+    if (tokens[i].text === "=>") { arrowIdx = i; break; }
+    const sub = matchingClose(tokens, i);
+    if (sub > 0) i = sub;
+  }
+  if (arrowIdx < 0) return false;
+  if (tokens[arrowIdx + 1]?.text === "{") {
+    const bodyClose = matchingClose(tokens, arrowIdx + 1);
+    if (bodyClose < 0) return false;
+    const res = analyzeStopBlock(tokens, arrowIdx + 2, bodyClose);
+    return !res.fallthrough && !res.escaped;
+  }
+  return exprAlwaysStops(tokens, arrowIdx + 1, tokens.length);
 }
 
 /** Extract top-level property map from an object literal starting at `{` token index `openBrace`. */
@@ -588,6 +1257,28 @@ function objectProperties(list, openBrace) {
     }
   }
   return { props, close, hasSpread };
+}
+
+/** Unwrap `{ ... }` or `({ ... })` when it is the complete object literal expression. */
+function unwrapParenObject(list, idx) {
+  let open = idx;
+  let outerClose = -1;
+  let expectedClose = -1;
+  while (list[open]?.text === "(") {
+    const close = matchingClose(list, open);
+    if (close < 0) return null;
+    if (expectedClose >= 0 && close !== expectedClose) return null;
+    if (outerClose < 0) outerClose = close;
+    open++;
+    expectedClose = close - 1;
+  }
+  if (list[open]?.text !== "{") return null;
+  const obj = objectProperties(list, open);
+  if (!obj) return null;
+  if (expectedClose >= 0 && obj.close !== expectedClose) return null;
+  const close = outerClose >= 0 ? outerClose : obj.close;
+  if ([".", "?.", "[", "("].includes(list[close + 1]?.text)) return null;
+  return { obj, close };
 }
 
 function staticStringFromTokens(tokens) {
@@ -771,14 +1462,242 @@ function parseDeclarations(body) {
   return map;
 }
 
-function hasDarkSurface(decls) {
+function subjectCompound(sel) {
+  let depth = 0, start = 0;
+  for (let i = 0; i < sel.length; i++) {
+    const c = sel[i];
+    if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth = Math.max(0, depth - 1);
+    else if (depth === 0 && /[\s>+~]/.test(c)) start = i + 1;
+  }
+  return sel.slice(start).replace(/\([^)]*\)|\[[^\]]*\]/g, "");
+}
+
+function expandCustomProperties(value, customProps) {
+  if (!customProps?.size || !value.includes("var(")) return value;
+  let out = value;
+  for (let hop = 0; hop < 3 && out.includes("var("); hop++) {
+    const next = out.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)/g, (_m, name, fallback = "") =>
+      customProps.get(name) ?? fallback);
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+function hasDarkSurface(decls, customProps) {
   if (/dark/i.test(decls.get("color-scheme") ?? "")) return true;
-  const bg = `${decls.get("background") ?? ""} ${decls.get("background-color") ?? ""} ${decls.get("fill") ?? ""}`;
+  const rawBg = `${decls.get("background") ?? ""} ${decls.get("background-color") ?? ""} ${decls.get("fill") ?? ""}`;
+  const bg = expandCustomProperties(rawBg, customProps);
   for (const m of bg.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
     const lum = hexLuminance(m[0]);
     if (lum !== null && lum < 0.25) return true;
   }
   return false;
+}
+
+function hasLightSurface(decls, customProps) {
+  const rawBg = (decls.get("background-color") ?? decls.get("background") ?? "").trim();
+  if (!rawBg || /^(?:none|transparent|inherit|initial|unset)$/i.test(rawBg)) return false;
+  const bg = expandCustomProperties(rawBg, customProps);
+  const hexes = [...bg.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map(m => hexLuminance(m[0])).filter(l => l !== null);
+  return hexes.length > 0 && hexes.every(l => l >= 0.55);
+}
+
+const DOM_REF_KEYWORDS = new Set([
+  "true", "false", "null", "undefined", "this", "super", "new", "typeof", "void", "delete",
+  "in", "instanceof", "return", "throw", "if", "else", "for", "while", "do", "switch", "case",
+  "default", "break", "continue", "try", "catch", "finally", "const", "let", "var", "function",
+  "class", "async", "await", "yield", "import", "export", "from", "of", "h", "s",
+]);
+
+function extractStaticClasses(tok) {
+  if (!tok?.string) return [];
+  const raw = tok.value ?? tok.staticText ?? "";
+  return raw.trim().split(/\s+/).filter(c => c && !c.includes("ck_dyn") && /^[A-Za-z_-][\w-]*$/.test(c));
+}
+
+/** Find classes statically proven by h() DOM construction to render exclusively on or inside a known dark surface. */
+function collectDomDarkClasses(tokenLists, darkSurfaceClasses, lightSurfaceClasses) {
+  if (!tokenLists?.length || !darkSurfaceClasses.size) return new Set();
+  const seenDark = new Set();
+  const seenLight = new Set();
+
+  for (const tokens of tokenLists) {
+    if (!tokens?.length) continue;
+    const allNodes = [];
+    const bindings = new Map();
+    const rootNodes = [];
+
+    const parseHCall = (list, hIdx) => {
+      if (list[hIdx]?.text !== "h" || list[hIdx - 1]?.text === "." || list[hIdx - 1]?.text === "?." || list[hIdx + 1]?.text !== "(") return null;
+      const close = matchingClose(list, hIdx + 1);
+      if (close < 0) return null;
+      const args = splitCallArgs(list, hIdx + 1);
+      if (!args || args.length < 2 || !args[0]?.length || !args[0][0].string) return null;
+      const classes = [];
+      if (args[1][0]?.text === "{") {
+        const props = objectProperties(args[1], 0);
+        const clsProp = props?.props.get("class") ?? props?.props.get("className");
+        if (clsProp?.tokens?.length === 1 && clsProp.tokens[0].string) {
+          classes.push(...extractStaticClasses(clsProp.tokens[0]));
+        }
+      }
+      const node = { id: allNodes.length, classes, childNodes: [], childRefs: new Set() };
+      allNodes.push(node);
+      for (let a = 2; a < args.length; a++) {
+        const sub = scanExpr(args[a], 0, args[a].length);
+        node.childNodes.push(...sub.nodes);
+        for (const r of sub.refs) node.childRefs.add(r);
+      }
+      return { node, close };
+    };
+
+    const scanExpr = (list, start, end) => {
+      const nodes = [];
+      const refs = new Set();
+      for (let i = start; i < end; i++) {
+        const parsed = parseHCall(list, i);
+        if (parsed) {
+          nodes.push(parsed.node);
+          i = parsed.close;
+          continue;
+        }
+        const t = list[i].text;
+        if (IDENT.test(t) && !DOM_REF_KEYWORDS.has(t)) {
+          const prev = list[i - 1]?.text;
+          const next = list[i + 1]?.text;
+          if (prev !== "." && prev !== "?." && next !== "." && next !== "?." && next !== ":") {
+            refs.add(t);
+          }
+        }
+      }
+      return { nodes, refs };
+    };
+
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i].text;
+      if ((t === "." || t === "?.") && tokens[i + 1]?.text === "classList" &&
+          (tokens[i + 2]?.text === "." || tokens[i + 2]?.text === "?.") &&
+          (tokens[i + 3]?.text === "add" || tokens[i + 3]?.text === "toggle") && tokens[i + 4]?.text === "(") {
+        for (const arg of splitCallArgs(tokens, i + 4) ?? []) {
+          if (arg.length === 1 && arg[0].string) {
+            for (const c of extractStaticClasses(arg[0])) seenLight.add(c);
+          }
+        }
+      } else if ((t === "." || t === "?.") && tokens[i + 1]?.text === "className" &&
+          (tokens[i + 2]?.text === "=" || tokens[i + 2]?.text === "+=") && tokens[i + 3]?.string) {
+        for (const c of extractStaticClasses(tokens[i + 3])) seenLight.add(c);
+      }
+
+      if (t === "const" || t === "let" || t === "var") {
+        let j = i + 1;
+        while (j < tokens.length) {
+          if (IDENT.test(tokens[j]?.text ?? "") && tokens[j + 1]?.text === "=") {
+            const name = tokens[j].text;
+            let k = j + 2;
+            while (k < tokens.length && tokens[k].text !== ";" && tokens[k].text !== "," && tokens[k].text !== "}") {
+              if (k > j + 2 && tokens[k].line > tokens[k - 1].line &&
+                  !STMT_PREV_CONT.has(tokens[k - 1].text) && !STMT_NEXT_CONT.has(tokens[k].text)) break;
+              const sub = matchingClose(tokens, k);
+              k = sub > 0 ? sub + 1 : k + 1;
+            }
+            const res = scanExpr(tokens, j + 2, k);
+            if (res.nodes.length || res.refs.size) {
+              const prevB = bindings.get(name);
+              if (prevB) {
+                prevB.nodes.push(...res.nodes);
+                for (const r of res.refs) prevB.refs.add(r);
+              } else {
+                bindings.set(name, res);
+              }
+            }
+            j = k;
+            if (tokens[j]?.text === ",") { j++; continue; }
+            break;
+          }
+          const sub = matchingClose(tokens, j);
+          if (sub > 0) { j = sub + 1; continue; }
+          if (tokens[j]?.text === ";" || tokens[j]?.text === "}") break;
+          j++;
+        }
+        i = j;
+        continue;
+      }
+
+      const parsed = parseHCall(tokens, i);
+      if (parsed) {
+        rootNodes.push(parsed.node);
+        i = parsed.close;
+      }
+    }
+
+    const hasDom = new Map();
+    const bindingHasDom = (name, visiting = new Set()) => {
+      if (hasDom.has(name)) return hasDom.get(name);
+      if (visiting.has(name)) return false;
+      const b = bindings.get(name);
+      if (!b) return false;
+      if (b.nodes.length > 0) { hasDom.set(name, true); return true; }
+      visiting.add(name);
+      let found = false;
+      for (const r of b.refs) {
+        if (bindingHasDom(r, visiting)) { found = true; break; }
+      }
+      hasDom.set(name, found);
+      return found;
+    };
+    for (const name of bindings.keys()) bindingHasDom(name);
+
+    const referenced = new Set();
+    for (const n of allNodes) {
+      for (const r of n.childRefs) if (hasDom.get(r)) referenced.add(r);
+    }
+    for (const [name, b] of bindings) {
+      if (!hasDom.get(name)) continue;
+      for (const r of b.refs) if (hasDom.get(r) && r !== name) referenced.add(r);
+    }
+
+    const visitedNode = [new Set(), new Set()];
+    const visitedBind = [new Set(), new Set()];
+    const visitNode = (node, inDark) => {
+      const nodeDark = node.classes.some(c => darkSurfaceClasses.has(c));
+      const nodeLight = !nodeDark && node.classes.some(c => lightSurfaceClasses.has(c));
+      const nextDark = nodeDark ? true : nodeLight ? false : inDark;
+      const state = nextDark ? 1 : 0;
+      if (visitedNode[state].has(node.id)) return;
+      visitedNode[state].add(node.id);
+      for (const c of node.classes) {
+        if (nextDark) seenDark.add(c);
+        else seenLight.add(c);
+      }
+      for (const child of node.childNodes) visitNode(child, nextDark);
+      for (const r of node.childRefs) if (hasDom.get(r)) visitBind(r, nextDark);
+    };
+    const visitBind = (name, inDark) => {
+      const state = inDark ? 1 : 0;
+      if (visitedBind[state].has(name)) return;
+      visitedBind[state].add(name);
+      const b = bindings.get(name);
+      if (!b) return;
+      for (const n of b.nodes) visitNode(n, inDark);
+      for (const r of b.refs) if (hasDom.get(r)) visitBind(r, inDark);
+    };
+
+    for (const n of rootNodes) visitNode(n, false);
+    for (const name of bindings.keys()) {
+      if (hasDom.get(name) && !referenced.has(name)) visitBind(name, false);
+    }
+    for (const name of bindings.keys()) {
+      if (hasDom.get(name) && !visitedBind[0].has(name) && !visitedBind[1].has(name)) visitBind(name, false);
+    }
+  }
+
+  const domDarkClasses = new Set();
+  for (const c of seenDark) {
+    if (!seenLight.has(c)) domDarkClasses.add(c);
+  }
+  return domDarkClasses;
 }
 
 function lintCssBlock(cssText, {
@@ -790,7 +1709,9 @@ function lintCssBlock(cssText, {
   autoScoped = false,
   deckLightScheme = false,
   sharedReducedMotion = "",
+  sharedCustomProps,
   keyframeRegistry,
+  domTokens = null,
   findings,
 }) {
   const { rules, keyframes, reducedMotionCss } = parseCssBlocks(cssText);
@@ -815,17 +1736,43 @@ function lintCssBlock(cssText, {
     }
   }
 
-  // Track dark surface classes so descendant rules inside a dark card/code block in light mode don't false-positive.
+  // Track CSS custom properties and dark surface classes so descendant/variant rules in light mode don't false-positive.
+  const customProps = new Map(sharedCustomProps);
+  for (const rule of rules) {
+    const decls = parseDeclarations(rule.body);
+    for (const [prop, val] of decls) {
+      if (prop.startsWith("--")) {
+        customProps.set(prop, val);
+        if (!isPerSlide && sharedCustomProps) sharedCustomProps.set(prop, val);
+      }
+    }
+  }
+
   const darkSurfaceClasses = new Set();
+  const lightSurfaceClasses = new Set();
   const stillTransitionRules = [];
   const activeTransitionRules = [];
 
   for (const rule of rules) {
     const decls = parseDeclarations(rule.body);
-    if (hasDarkSurface(decls)) {
-      for (const m of rule.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)) darkSurfaceClasses.add(m[1]);
+    if (hasDarkSurface(decls, customProps)) {
+      for (const sel of splitSelectors(rule.selector)) {
+        for (const m of subjectCompound(sel).matchAll(/\.([A-Za-z_-][\w-]*)/g)) {
+          if (m[1] === "slide") continue;
+          darkSurfaceClasses.add(m[1]);
+        }
+      }
+    } else if (hasLightSurface(decls, customProps)) {
+      for (const sel of splitSelectors(rule.selector)) {
+        if (/[\[:]/.test(sel.slice(sel.lastIndexOf(".")))) continue;
+        for (const m of subjectCompound(sel).matchAll(/\.([A-Za-z_-][\w-]*)/g)) {
+          if (m[1] === "slide") continue;
+          lightSurfaceClasses.add(m[1]);
+        }
+      }
     }
   }
+  const domDarkClasses = collectDomDarkClasses(domTokens, darkSurfaceClasses, lightSurfaceClasses);
 
   for (const rule of rules) {
     const line = rule.line + lineOffset;
@@ -833,15 +1780,7 @@ function lintCssBlock(cssText, {
     const selectors = splitSelectors(rule.selector);
 
     for (const sel of selectors) {
-      // the subject compound: text after the last combinator outside brackets and parentheses
-      let depth = 0, start = 0;
-      for (let i = 0; i < sel.length; i++) {
-        const c = sel[i];
-        if (c === "(" || c === "[") depth++;
-        else if (c === ")" || c === "]") depth = Math.max(0, depth - 1);
-        else if (depth === 0 && /[\s>+~]/.test(c)) start = i + 1;
-      }
-      const subject = sel.slice(start).replace(/\([^)]*\)|\[[^\]]*\]/g, "");
+      const subject = subjectCompound(sel);
       const hit = [...subject.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map(m => m[1])
         .find(c => RESERVED_RUNTIME_CLASSES.has(c) ||
           // theming the generated header under `.bh` is intended; an authored `.bh-row` elsewhere collides
@@ -910,7 +1849,8 @@ function lintCssBlock(cssText, {
 
     // 4. Light-scheme / explicit .light / reversed light-dark() pale-on-light contrast guard
     const fg = decls.get("color") ?? "";
-    const lightDarkFirst = !hasDarkSurface(decls) ? /light-dark\(\s*(#[0-9a-fA-F]{3,8})\b/i.exec(fg)?.[1] : null;
+    const ruleHasDarkSurface = hasDarkSurface(decls, customProps);
+    const lightDarkFirst = !ruleHasDarkSurface ? /light-dark\(\s*(#[0-9a-fA-F]{3,8})\b/i.exec(fg)?.[1] : null;
     if (lightDarkFirst) {
       const lum = hexLuminance(lightDarkFirst);
       if (lum !== null && lum > 0.72) {
@@ -924,8 +1864,10 @@ function lintCssBlock(cssText, {
       }
     }
     const isExplicitLightRule = /(?:^|[\s>+~:(])(?:body)?\.light\b/.test(rule.selector);
-    if ((deckLightScheme || isExplicitLightRule) && !hasDarkSurface(decls)) {
-      const inDarkAncestor = [...rule.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)].some(m => darkSurfaceClasses.has(m[1]));
+    if ((deckLightScheme || isExplicitLightRule) && !ruleHasDarkSurface) {
+      const inDarkAncestor = selectors.every(sel =>
+        [...sel.matchAll(/\.([A-Za-z_-][\w-]*)/g)].some(m => darkSurfaceClasses.has(m[1]) || domDarkClasses.has(m[1]))
+      );
       if (!inDarkAncestor && fg && !/light-dark\(|var\(/i.test(fg)) {
         const hex = /^#[0-9a-fA-F]{3,8}$/.exec(fg.trim())?.[0];
         const lum = hex ? hexLuminance(hex) : null;
@@ -1020,6 +1962,13 @@ function inspectSlideObject(props, list, { file, slideId, hasSpread = false, fin
   if (!resolvedId) return;
 
   const record = slideRecords.get(resolvedId) ?? { id: resolvedId, file, line: idProp?.line ?? 1 };
+  const isSlideShape = props.has("el") || props.has("group") || props.has("notes") || props.has("onNext") || props.has("onPrev") || props.has("steps") || hasSpread;
+  if (isSlideShape) {
+    record.inspectedSlideObject = true;
+    if (hasSpread || props.has("onNext") || props.has("onPrev") || props.has("steps")) {
+      record.hasStepHooks = true;
+    }
+  }
   const notesProp = props.get("notes");
   if (notesProp?.kind === "prop") {
     const notes = staticStringFromTokens(notesProp.tokens);
@@ -1130,8 +2079,8 @@ function resolveDeckApiAliases(list) {
       if (!lhs) continue;
       if (lhs.text === "{") {
         const destructured = objectProperties(list, i + 1);
-        if (destructured && list[destructured.end + 1]?.text === "=") {
-          const api = readApiTargetAt(list, destructured.end + 2, aliases);
+        if (destructured && list[destructured.close + 1]?.text === "=") {
+          const api = readApiTargetAt(list, destructured.close + 2, aliases);
           if (api) {
             for (const [propName, info] of destructured.props) {
               const localName = info.kind === "shorthand" ? propName : info.tokens[0]?.text;
@@ -1206,6 +2155,7 @@ function scanDeckJsFile(source, file, {
   isSlideModule = false,
   deckLightScheme = false,
   sharedReducedMotion = "",
+  sharedCustomProps,
   keyframeRegistry,
   svgDefIds,
   arrowPrefixes,
@@ -1229,6 +2179,17 @@ function scanDeckJsFile(source, file, {
         : (firstArg && apiCtx.objectDefs.get(firstArg.text)) ?? null;
       const slidesProp = createObj?.props.get("slides");
       if (slidesProp) createSlidesLines.push(slidesProp.line);
+      for (const audioKey of MISPLACED_CREATE_AUDIO_KEYS) {
+        const badProp = createObj?.props.get(audioKey);
+        if (badProp) {
+          addFinding(findings, {
+            rule: "deck/create-sound-config",
+            file,
+            line: badProp.line,
+            message: `CracktroDeck.create() ignores top-level "${audioKey}"; pass sound: CracktroDeck.synth({ soundtrack, sounds })`,
+          });
+        }
+      }
     }
 
     if (isSlideRegistrationCall(call)) {
@@ -1252,6 +2213,7 @@ function scanDeckJsFile(source, file, {
       if (slideId) {
         if (!moduleSlideId) moduleSlideId = slideId;
         if (!slideRecords.has(slideId)) slideRecords.set(slideId, { id: slideId, file, line: idProp?.line ?? call.line });
+        if (call.api !== "CracktroDeck") slideRecords.get(slideId).hasStepHooks = true;
       }
 
       if (spec) {
@@ -1267,23 +2229,85 @@ function scanDeckJsFile(source, file, {
             autoScoped,
             deckLightScheme,
             sharedReducedMotion,
+            sharedCustomProps,
             keyframeRegistry,
+            domTokens: [list],
             findings,
           });
         }
-        // Inspect returned slide object(s) inside build
+        // Inspect returned slide object(s) at build()'s own function depth (ignoring nested callbacks)
         const buildProp = spec.props.get("build");
         if (buildProp) {
           const start = buildProp.kind === "method" ? buildProp.start : list.indexOf(buildProp.tokens[0]);
           const end = buildProp.kind === "method" ? buildProp.end : list.indexOf(buildProp.tokens.at(-1)) + 1;
-          for (let j = Math.max(0, start); j < end; j++) {
-            if (list[j].text === "return" && list[j + 1]?.text === "{") {
-              const ret = objectProperties(list, j + 1);
-              if (ret) inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
-            } else if (list[j].text === "=>" && list[j + 1]?.text === "(" && list[j + 2]?.text === "{") {
-              const ret = objectProperties(list, j + 2);
-              if (ret && (ret.props.has("el") || ret.props.has("group"))) {
-                inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
+          let bodyOpen = -1;
+          if (buildProp.kind === "method") {
+            const paramsClose = list[start]?.text === "(" ? matchingClose(list, start) : -1;
+            if (paramsClose > 0 && list[paramsClose + 1]?.text === "{") bodyOpen = paramsClose + 1;
+          } else {
+            for (let j = Math.max(0, start); j < end; j++) {
+              if (list[j].text === "=>") {
+                if (list[j + 1]?.text === "{") bodyOpen = j + 1;
+                else {
+                  const unwrapped = unwrapParenObject(list, j + 1);
+                  if (unwrapped) {
+                    inspectSlideObject(unwrapped.obj.props, list, { file, slideId, hasSpread: unwrapped.obj.hasSpread, findings, slideRecords });
+                  } else if (slideId && slideRecords.has(slideId)) {
+                    slideRecords.get(slideId).hasStepHooks = true;
+                  }
+                }
+                break;
+              }
+              if (list[j].text === "function") {
+                let p = j + 1;
+                if (list[p]?.text && list[p].text !== "(") p++;
+                const paramsClose = list[p]?.text === "(" ? matchingClose(list, p) : -1;
+                if (paramsClose > 0 && list[paramsClose + 1]?.text === "{") bodyOpen = paramsClose + 1;
+                break;
+              }
+            }
+          }
+          if (bodyOpen >= 0) {
+            const bodyClose = matchingClose(list, bodyOpen);
+            const stop = bodyClose > bodyOpen ? bodyClose : end;
+            for (let j = bodyOpen + 1; j < stop; j++) {
+              const t = list[j].text;
+              if (t === "=>") {
+                if (list[j + 1]?.text === "{") {
+                  const fnClose = matchingClose(list, j + 1);
+                  if (fnClose > j + 1) { j = fnClose; continue; }
+                } else if (list[j + 1]?.text === "(") {
+                  const exprClose = matchingClose(list, j + 1);
+                  if (exprClose > j + 1) { j = exprClose; continue; }
+                }
+              }
+              if (t === "function") {
+                let p = j + 1;
+                if (list[p]?.text === "*") p++;
+                if (list[p]?.text && list[p].text !== "(") p++;
+                const paramsClose = list[p]?.text === "(" ? matchingClose(list, p) : -1;
+                if (paramsClose > 0 && list[paramsClose + 1]?.text === "{") {
+                  const fnClose = matchingClose(list, paramsClose + 1);
+                  if (fnClose > paramsClose + 1) { j = fnClose; continue; }
+                }
+              }
+              if (t === "return") {
+                const unwrapped = unwrapParenObject(list, j + 1);
+                if (unwrapped) {
+                  inspectSlideObject(unwrapped.obj.props, list, { file, slideId, hasSpread: unwrapped.obj.hasSpread, findings, slideRecords });
+                  j = unwrapped.close;
+                  continue;
+                }
+                if (list[j + 1]?.text && list[j + 1].line === list[j].line && list[j + 1].text !== ";" && list[j + 1].text !== "}" && slideId && slideRecords.has(slideId)) {
+                  slideRecords.get(slideId).hasStepHooks = true;
+                }
+              }
+              if (t === "{") {
+                const prevText = list[j - 1]?.text;
+                if (prevText && /^(?:=|:|\(|,|\[|\?|&&|\|\||\?\?)$/.test(prevText)) {
+                  const objClose = matchingClose(list, j);
+                  if (objClose > j) { j = objClose; continue; }
+                }
               }
             }
           }
@@ -1497,14 +2521,24 @@ function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecor
       }
     }
 
-    if (Array.isArray(slide.steps) && Number.isInteger(rec.stepTotal) && slide.steps.length !== rec.stepTotal) {
-      addFinding(findings, {
-        rule: "slides/step-count-sync",
-        file,
-        line,
-        slideId: slide.id,
-        message: `slides.md "#### Steps" lists ${slide.steps.length} item(s), but ${basename(rec.file)} declares ${rec.stepTotal} step(s)`,
-      });
+    if (Array.isArray(slide.steps)) {
+      if (Number.isInteger(rec.stepTotal) && slide.steps.length !== rec.stepTotal) {
+        addFinding(findings, {
+          rule: "slides/step-count-sync",
+          file,
+          line,
+          slideId: slide.id,
+          message: `slides.md "#### Steps" lists ${slide.steps.length} item(s), but ${basename(rec.file)} declares ${rec.stepTotal} step(s)`,
+        });
+      } else if (slide.steps.length > 0 && !Number.isInteger(rec.stepTotal) && rec.inspectedSlideObject && !rec.hasStepHooks) {
+        addFinding(findings, {
+          rule: "slides/step-count-sync",
+          file,
+          line,
+          slideId: slide.id,
+          message: `slides.md "#### Steps" lists ${slide.steps.length} item(s), but ${basename(rec.file)} returns no step hooks (onNext/onPrev/steps or stepper())`,
+        });
+      }
     }
   }
 
@@ -1584,13 +2618,24 @@ export function lintDeck(deck, slides, options = {}) {
     }
   }
 
+  const slidesDir = join(deckDir, "deck");
+  const slideModuleEntries = existsSync(slidesDir)
+    ? readdirSync(slidesDir).filter(f => f.endsWith(".js")).sort().map(name => {
+      const file = join(slidesDir, name);
+      const source = readFileSync(file, "utf8");
+      return { file, source, tokens: tokenizeJS(source) };
+    })
+    : [];
+
   const mainDeckFile = join(deckDir, "deck.js");
   let deckLightScheme = false;
   let inheritedDarkCanvas = false;
   let sharedReducedMotion = "";
+  const sharedCustomProps = new Map();
   if (existsSync(mainDeckFile)) {
     const mainSource = readFileSync(mainDeckFile, "utf8");
     const mainTokens = tokenizeJS(mainSource);
+    const deckDomTokens = [mainTokens, ...slideModuleEntries.map(entry => entry.tokens)];
     const mainApiCtx = resolveDeckApiAliases(mainTokens);
     for (let i = 0; i < mainTokens.length; i++) {
       const call = matchDeckApiCall(mainTokens, i, mainApiCtx);
@@ -1634,7 +2679,9 @@ export function lintDeck(deck, slides, options = {}) {
           lineOffset: mainTokens[i + 2].line - 1,
           isPerSlide: false,
           deckLightScheme,
+          sharedCustomProps,
           keyframeRegistry,
+          domTokens: deckDomTokens,
           findings,
         });
         sharedReducedMotion += `\n${res.reducedMotionCss}`;
@@ -1646,6 +2693,7 @@ export function lintDeck(deck, slides, options = {}) {
       isSlideModule: false,
       deckLightScheme,
       sharedReducedMotion,
+      sharedCustomProps,
       keyframeRegistry,
       svgDefIds,
       arrowPrefixes,
@@ -1657,23 +2705,19 @@ export function lintDeck(deck, slides, options = {}) {
     scanJsSafety(readFileSync(helperFile, "utf8"), helperFile, findings, { animations, deckLightScheme, svgDefIds, arrowPrefixes });
   }
 
-  const slidesDir = join(deckDir, "deck");
-  if (existsSync(slidesDir)) {
-    const files = readdirSync(slidesDir).filter(f => f.endsWith(".js")).sort();
-    for (const name of files) {
-      const file = join(slidesDir, name);
-      scanDeckJsFile(readFileSync(file, "utf8"), file, {
-        findings,
-        animations,
-        isSlideModule: true,
-        deckLightScheme,
-        sharedReducedMotion,
-        keyframeRegistry,
-        svgDefIds,
-        arrowPrefixes,
-        slideRecords,
-      });
-    }
+  for (const { file, source } of slideModuleEntries) {
+    scanDeckJsFile(source, file, {
+      findings,
+      animations,
+      isSlideModule: true,
+      deckLightScheme,
+      sharedReducedMotion,
+      sharedCustomProps,
+      keyframeRegistry,
+      svgDefIds,
+      arrowPrefixes,
+      slideRecords,
+    });
   }
 
   if (resolvedSlides.length) {
@@ -1745,14 +2789,16 @@ function collectTestFiles(target) {
 /**
  * Statically lint consuming deck test suites for fragile positional slide hashes, dynamic code evaluation, and wall-clock sleeps.
  * @param {string | string[]} targets File or directory path(s)
+ * @param {{ resolvedFrom?: string }} [options]
  */
-export function lintDeckTests(targets) {
+export function lintDeckTests(targets, { resolvedFrom } = {}) {
   const findings = [];
+  const suffix = resolvedFrom ? ` (resolved against ${resolvedFrom})` : "";
   const list = (Array.isArray(targets) ? targets : [targets]).flatMap(target => {
     const files = collectTestFiles(target);
     if (!files.length) addFinding(findings, {
       rule: "test/no-matching-files", file: resolve(target),
-      message: "no test files found; supply an existing file or a directory containing *.test or *.spec files (.js, .mjs, .ts)",
+      message: `no test files found${suffix}; supply an existing file or a directory containing *.test or *.spec files (.js, .mjs, .ts)`,
     });
     return files;
   });
@@ -1805,8 +2851,13 @@ export function runLint({ root, deck, slides, tests, animations } = {}) {
     storyInventoryFile,
     voice: layout?.voice,
   });
-  const testTargets = tests ? (Array.isArray(tests) ? tests : [tests]).map(t => resolve(resolvedRoot, t)) : [];
-  const testResult = testTargets.length ? lintDeckTests(testTargets) : { files: [], findings: [], errors: [], warnings: [] };
+  const testTargets = tests ? (Array.isArray(tests) ? tests : [tests]).map(t => {
+    const fromRoot = resolve(resolvedRoot, t);
+    if (existsSync(fromRoot)) return fromRoot;
+    const fromCwd = resolve(process.cwd(), t);
+    return existsSync(fromCwd) ? fromCwd : fromRoot;
+  }) : [];
+  const testResult = testTargets.length ? lintDeckTests(testTargets, { resolvedFrom: resolvedRoot }) : { files: [], findings: [], errors: [], warnings: [] };
   const findings = [...deckResult.findings, ...testResult.findings];
   return {
     deck: deckDir,
@@ -1817,4 +2868,51 @@ export function runLint({ root, deck, slides, tests, animations } = {}) {
     errors: findings.filter(f => f.severity === "error"),
     warnings: findings.filter(f => f.severity === "warning"),
   };
+}
+
+const LINT_HELP = `Usage: node <build>/lint.js [options]
+
+Statically lint Cracktro deck JS, CSS, slides.md parity, and optional tests.
+
+  --root DIR         Layout root or repository root (default: nearest layout above cwd)
+  --deck DIR         Source deck directory, relative to root
+  --slides FILE      Canonical slides file, relative to root
+  --tests PATH       Test file or directory to lint (repeatable)
+  --lint-animations  Include warnings for animation outside the graph
+  --strict           Treat warnings as non-zero exit errors
+  -h, --help         Show this help
+`;
+
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  try {
+    const args = process.argv.slice(2);
+    if (args.includes("--help") || args.includes("-h")) {
+      console.log(LINT_HELP);
+    } else {
+      const options = { tests: [], animations: false };
+      let strict = false;
+      for (let i = 0; i < args.length; i++) {
+        const flag = args[i];
+        if (flag === "--lint") continue;
+        if (flag === "--lint-animations" || flag === "--animations") { options.animations = true; continue; }
+        if (flag === "--strict") { strict = true; continue; }
+        if (flag === "--root" || flag === "--deck" || flag === "--slides" || flag === "--tests") {
+          const value = args[++i];
+          if (!value || value.startsWith("-")) throw new Error(`${flag} needs a value`);
+          if (flag === "--tests") options.tests.push(value);
+          else options[flag.slice(2)] = value;
+          continue;
+        }
+        throw new Error(`unknown option "${flag}" (use --help)`);
+      }
+      const report = runLint(options);
+      for (const finding of report.findings) console.error(`cracktro: ${formatFinding(finding)}`);
+      const summary = `linted ${report.slides.length} slides${report.testFiles.length ? ` + ${report.testFiles.length} test file(s)` : ""}: ${report.errors.length} error(s), ${report.warnings.length} warning(s)`;
+      console.log(`cracktro: ${summary}`);
+      if (report.errors.length || (strict && report.warnings.length)) process.exitCode = 1;
+    }
+  } catch (error) {
+    console.error(`cracktro: ${error.message}`);
+    process.exitCode = 1;
+  }
 }

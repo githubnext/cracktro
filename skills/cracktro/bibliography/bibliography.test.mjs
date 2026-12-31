@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ import { loadSlides, renderCaptions } from "../build/slides.js";
 import { aggregateBibliography, checkBibliography, loadRegistry, normalizeRecord, parseBibliography, writeBibliography } from "../build/bibliography.js";
 import { acquire } from "./acquire.mjs";
 import { migrateLinks } from "./migrate.mjs";
-import { dedupeCredits } from "./lint.mjs";
+import { dedupeCredits, HELP as LINT_HELP, parseCLI as parseBibLintCLI, resolveAuditTarget, writeDedupedSlides } from "./lint.mjs";
 import { publicURL } from "./public.mjs";
 import { bibtex, parseBibtex } from "../build/bibtex.js";
 
@@ -309,4 +309,69 @@ test("failed refresh preserves the active record and provenance; sidecars cannot
   assert.equal(readFileSync(path, "utf8"), initial);
   writeFileSync(path, JSON.stringify({ ...JSON.parse(initial), source: "https://127.0.0.1/" }));
   await assert.rejects(cli(["refresh", "one"]), /no matching/);
+});
+
+test("bibliography/lint.mjs supports --help, --root, and rejects unknown options without launching a browser", () => {
+  assert.deepEqual(parseBibLintCLI(["--help"]), { help: true });
+  assert.deepEqual(parseBibLintCLI(["-h"]), { help: true });
+  assert.match(LINT_HELP, /--root <dir>/);
+  assert.deepEqual(parseBibLintCLI(["--write", "--root", "demos/one", "demos/two"]), {
+    help: false,
+    write: true,
+    dirs: ["demos/one", "demos/two"],
+  });
+  assert.throws(() => parseBibLintCLI([]), /at least one deck directory or --root/);
+  assert.throws(() => parseBibLintCLI(["--unknown"]), /Unknown option '--unknown'/);
+
+  const script = fileURLToPath(new URL("./lint.mjs", import.meta.url));
+  const out = execFileSync(process.execPath, [script, "--help"], { encoding: "utf8" });
+  assert.match(out, /Usage: node <skill-dir>\/bibliography\/lint\.mjs/);
+  assert.throws(() => execFileSync(process.execPath, [script, "--bogus"], { stdio: "pipe" }), /Unknown option '--bogus'/);
+});
+
+test("bibliography/lint.mjs --write refuses slide symlinks for layouts with decks outside the layout root and retains layout-root checks", t => {
+  const base = join(import.meta.dirname, `.test-${randomUUID()}`);
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+
+  const repo = join(base, "repo");
+  const site = join(base, "site");
+  mkdirSync(join(repo, ".github"), { recursive: true });
+  mkdirSync(join(site, "deck"), { recursive: true });
+  writeFileSync(join(repo, ".github", "cracktro.md"), "---\ndeck: ../site\nserve: ..\n---\n");
+
+  const dupSource = `h("cite", {}, [hbib("one", 'Author'), ", p. 8"]), h("footer", {}, CracktroDeck.hbib("one", "Book"))`;
+  const expected = `h("cite", {}, ['Author', ", p. 8"]), h("footer", {}, CracktroDeck.hbib("one", "Book"))`;
+  const sources = new Map([["one", { id: "one", bibliography: [{ ref: "one" }] }]]);
+  const frames = new Map([["one", [[{ ref: "one", text: "Book" }], [{ ref: "one", text: "Author" }, { ref: "one", text: "Book" }]]]]);
+
+  const outside = join(base, "outside.js");
+  writeFileSync(outside, dupSource);
+  const slideFile = join(site, "deck", "one.js");
+  try { symlinkSync(outside, slideFile); }
+  catch (error) { if (error.code === "EPERM") return t.skip("cannot create symlinks"); throw error; }
+
+  const externalTarget = resolveAuditTarget(repo);
+  assert.equal(externalTarget.root, repo);
+  assert.equal(externalTarget.dir, site);
+  assert.throws(() => writeDedupedSlides(externalTarget, sources, frames), /symbolic links/);
+  assert.equal(readFileSync(outside, "utf8"), dupSource);
+
+  rmSync(slideFile);
+  writeFileSync(slideFile, dupSource);
+  assert.equal(writeDedupedSlides(externalTarget, sources, frames), true);
+  assert.equal(readFileSync(slideFile, "utf8"), expected);
+
+  // Retain layout-root ancestor check when an intermediate directory inside the layout root is a symlink.
+  const linkedRepo = join(base, "linked-repo");
+  const realTarget = join(base, "real-target");
+  mkdirSync(join(linkedRepo, ".github"), { recursive: true });
+  mkdirSync(join(realTarget, "site", "deck"), { recursive: true });
+  writeFileSync(join(linkedRepo, ".github", "cracktro.md"), "---\ndeck: linked/site\n---\n");
+  const realSlide = join(realTarget, "site", "deck", "one.js");
+  writeFileSync(realSlide, dupSource);
+  symlinkSync(realTarget, join(linkedRepo, "linked"), "junction");
+
+  const linkedTarget = resolveAuditTarget(linkedRepo);
+  assert.throws(() => writeDedupedSlides(linkedTarget, sources, frames), /symbolic links/);
+  assert.equal(readFileSync(realSlide, "utf8"), dupSource);
 });

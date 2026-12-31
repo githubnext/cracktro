@@ -11,6 +11,7 @@ import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { gradeSoundtrack } from "../../skills/cracktro/soundtrack-grade.mjs";
 import { soundtrackSlides } from "../../skills/cracktro/verify/soundtrack-slides.mjs";
 import { launchBrowser, loadPlaywright, soundtrackMeter, walkSlides, withDeckPage } from "../../skills/cracktro/verify/shoot.mjs";
+import { demoOptions } from "./soundtrack-demos.mjs";
 
 test("gallery soundtracks start on interaction and follow their slides", async t => {
   let chromium;
@@ -201,7 +202,8 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await page.waitForFunction(level => level() < -100, meter);
   });
 
-  function demo(name, id, listen, quietIds, { path = `demos/${name}`, startsMuted = false } = {}) {
+  function demo(name, id, listen, quietIds, options = {}) {
+    const { path, startsMuted } = demoOptions(name, options);
     return t.test(name, async t => {
       const url = `http://127.0.0.1:${server.address().port}/${path}/`;
       await withDeckPage({ url, browser }, async (page, slides) => {
@@ -262,7 +264,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await high();
     await low();
     await mute();
-  }, [], "skills/cracktro/cracktro3d/examples");
+  }, [], { path: "skills/cracktro/cracktro3d/examples" });
 
   await demo("Night Shift", "dispatch", async ({ page, meter, button, mute }) => {
     const check = async loading => {
@@ -290,7 +292,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await page.keyboard.press("ArrowRight");
     await page.waitForURL("**#takeaway");
     await page.waitForFunction(level => level() > -42 && level(175) < -80 && level(131) < -80, meter);
-  }, [], "skills/cracktro/images/examples");
+  }, [], { path: "skills/cracktro/images/examples" });
 
   await demo("Kinetic", "kinetic-agent-execution", async ({ page, meter, button, mute }) => {
     const noAccent = () => page.waitForFunction(level => level(220) < -80 && level() > -42, meter);
@@ -316,7 +318,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     await mute();
     await button.click();
     await advance("api");
-  }, [], "skills/cracktro/kinetic/examples");
+  }, [], { path: "skills/cracktro/kinetic/examples" });
 
   await demo("cyp2d6", "activity-score", async ({ page, meter, mute }) => {
     const ruler = page.locator(".slide.active .as-ruler");

@@ -55,7 +55,6 @@ import visualizationStudies from "./studies.mjs";
         if (engine === "multivariate") {
           const trace = h("input", { type: "checkbox" });
           trace.checked = true;
-          trace.addEventListener("keydown", event => event.stopPropagation());
           caption.append(h("label", { class: "lab-trace" }, trace, "Trace pool C"));
         }
         const buttons = views.map(({ title }, index) => {
@@ -91,7 +90,9 @@ import visualizationStudies from "./studies.mjs";
         const hooks = CracktroViz.story(engine, { el, host, states: states(), onStep,
           describe: index => `${views[index].title}: ${views[index].result}` });
         if (spatial) lift(study, hooks.graph, spatial, input);
-        input.addEventListener("keydown", event => event.stopPropagation());
+        input.addEventListener("keydown", event => {
+          if (!event.altKey && !event.metaKey && !event.ctrlKey && /^(Arrow|Home|End|Page)/.test(event.key)) event.stopPropagation();
+        });
         input.addEventListener("input", async () => {
           value.value = input.value;
           views = study.views(input.valueAsNumber);

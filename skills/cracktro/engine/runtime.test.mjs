@@ -972,3 +972,69 @@ test("mascot people rotate through Mona, Ducky and the RepoTown residents", () =
     assert.deepEqual(readFileSync(new URL(`./assets/avatars/${id}.jpg`, import.meta.url)), readFileSync(new URL(`./repotown/assets/avatars/${id}.jpg`, import.meta.url)), id);
   }
 });
+
+test("CracktroDeck.create warns when top-level soundtrack, sounds, or music keys are passed directly", () => {
+  const warned = [];
+  const warnMisplacedAudioConfig = new Function(
+    "console",
+    `${source.slice(source.indexOf("  function warnMisplacedAudioConfig("), source.indexOf("  function create(config"))} return warnMisplacedAudioConfig;`,
+  )({ warn: msg => warned.push(msg) });
+
+  warnMisplacedAudioConfig({ sound: false });
+  assert.deepEqual(warned, []);
+
+  warnMisplacedAudioConfig({ soundtrack: { bpm: 96 }, sounds: {} });
+  assert.equal(warned.length, 1);
+  assert.match(warned[0], /"soundtrack", "sounds" are ignored; pass sound: CracktroDeck\.synth/);
+
+  warnMisplacedAudioConfig({ music: {} });
+  assert.equal(warned.length, 2);
+  assert.match(warned[1], /"music" is ignored/);
+  assert.match(source, /function create\(config = \{\}\) \{\s*warnMisplacedAudioConfig\(config\);/);
+});
+
+test("handleKey helpers distinguish text-editing targets from non-text form controls", () => {
+  const snippet = source.slice(source.indexOf("  const NON_TEXT_INPUT"), source.indexOf("  function warnMisplacedAudioConfig("));
+  const { isTextTarget, controlOwnsKey } = new Function(`${snippet} return { isTextTarget, controlOwnsKey };`)();
+  const make = (tag, { type = "", editable } = {}) => ({
+    isContentEditable: editable,
+    closest(selector) {
+      if (selector === tag) return this;
+      if (selector.includes("contenteditable") && editable) return this;
+      return null;
+    },
+    type,
+  });
+
+  for (const type of ["", "text", "search", "email", "url", "tel", "password", "number", "date"]) {
+    assert.equal(isTextTarget(make("input", { type })), true, `input[type=${type || "(default)"}] is a text target`);
+  }
+  assert.equal(isTextTarget(make("textarea")), true);
+  assert.equal(isTextTarget(make("div", { editable: true })), true);
+  assert.equal(isTextTarget(make("div", { editable: false })), false);
+
+  for (const type of ["range", "checkbox", "radio", "button", "submit", "reset", "color", "file", "image"]) {
+    assert.equal(isTextTarget(make("input", { type })), false, `input[type=${type}] is not a text target`);
+  }
+  assert.equal(isTextTarget(make("select")), false);
+  assert.equal(isTextTarget(make("button")), false);
+
+  const range = make("input", { type: "range" });
+  assert.equal(controlOwnsKey(range, "ArrowRight"), true);
+  assert.equal(controlOwnsKey(range, "ArrowLeft"), true);
+  assert.equal(controlOwnsKey(range, "Home"), true);
+  assert.equal(controlOwnsKey(range, "Escape"), false);
+
+  const select = make("select");
+  assert.equal(controlOwnsKey(select, "ArrowDown"), true);
+  assert.equal(controlOwnsKey(select, "ArrowUp"), true);
+  assert.equal(controlOwnsKey(select, "ArrowRight"), false);
+  assert.equal(controlOwnsKey(select, "ArrowLeft"), false);
+
+  const checkbox = make("input", { type: "checkbox" });
+  assert.equal(controlOwnsKey(checkbox, "ArrowRight"), false);
+  const radio = make("input", { type: "radio" });
+  assert.equal(controlOwnsKey(radio, "ArrowRight"), true);
+});
+
+

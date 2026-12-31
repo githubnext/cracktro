@@ -259,7 +259,7 @@
       throw new RangeError("CracktroDeck.rangeInput: expected increasing bounds, positive step and a value in range");
     const input = deckElement("input", { type: "range", min, max, step, value, "aria-label": label });
     input.addEventListener("keydown", event => {
-      if (/^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
+      if (!event.altKey && !event.metaKey && !event.ctrlKey && /^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
     });
     if (onInput) input.addEventListener("input", () => onInput(input.valueAsNumber));
     return input;
@@ -7739,7 +7739,43 @@
     const repo = !segment || pathname === "/index.html" ? hostname : segment;
     return /^[a-z0-9_.-]+$/i.test(repo) ? `https://github.com/${owner}/${repo}` : null;
   }
+  const NON_TEXT_INPUT = /^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/i;
+  /** @param {any} el */
+  function isTextTarget(el) {
+    const node = el?.nodeType === 3 ? el.parentElement : el;
+    if (!node?.closest) return false;
+    if (node.closest("textarea")) return true;
+    if (typeof node.isContentEditable === "boolean") {
+      if (node.isContentEditable) return true;
+    } else if (node.closest('[contenteditable]:not([contenteditable="false"])')) {
+      return true;
+    }
+    const input = node.closest("input");
+    return !!input && !NON_TEXT_INPUT.test(input.type || "text");
+  }
+  /** @param {any} el @param {string} key */
+  function controlOwnsKey(el, key) {
+    const node = el?.nodeType === 3 ? el.parentElement : el;
+    if (!node?.closest) return false;
+    const input = node.closest("input");
+    if (input) {
+      if (/^range$/i.test(input.type)) return /^(Arrow(Left|Right|Up|Down)|Home|End|Page(Up|Down))$/.test(key);
+      if (/^radio$/i.test(input.type)) return /^Arrow(Left|Right|Up|Down)$/.test(key);
+    }
+    if (node.closest("select")) return /^(Arrow(Up|Down)|Home|End|Page(Up|Down))$/.test(key);
+    return false;
+  }
+  function warnMisplacedAudioConfig(config) {
+    const misplaced = ["soundtrack", "sounds", "music"].filter(
+      k => Object.hasOwn(config, k) && /** @type {Record<string, unknown>} */ (config)[k] !== undefined,
+    );
+    if (misplaced.length)
+      console.warn(
+        `CracktroDeck.create: top-level ${misplaced.map(k => JSON.stringify(k)).join(", ")} ${misplaced.length === 1 ? "is" : "are"} ignored; pass sound: CracktroDeck.synth({ soundtrack, sounds })`,
+      );
+  }
   function create(config = {}) {
+    warnMisplacedAudioConfig(config);
     if (config.sound === undefined && !EMBED && !PRESENTER) config = { ...config, sound: synth() };
     const h = chromeElement;
     const localizationMeta = document.querySelector('meta[name="cracktro-localization"]')?.getAttribute("content");
@@ -10705,12 +10741,14 @@
       }
       // Cmd+Left/Right (macOS) or Alt+Left/Right (Windows, Linux) change slide; preventDefault stops browser history moves
       if (e.metaKey !== e.altKey && !e.ctrlKey && !e.shiftKey && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-        if (target.closest?.("input, textarea, select, [contenteditable]")) return;
+        if (isTextTarget(target)) return;
         e.preventDefault();
         (e.key === "ArrowRight" ? next : prev)();
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isTextTarget(target) && e.key !== "Escape") return;
+      if (controlOwnsKey(target, e.key)) return;
       if (e.key === "/" && !target.closest?.("input, textarea, select, [contenteditable]")) {
         e.preventDefault();
         openSearch();
@@ -10745,7 +10783,6 @@
         return;
       }
       if (projection !== grid && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-        if (target.closest?.("input, textarea, select, [contenteditable]")) return;
         e.preventDefault();
         (e.shiftKey ? turnPage : moveCursor)(e.key === "ArrowRight" ? 1 : -1);
         stage.querySelector('.cr-spatial-preview[aria-current="true"]')?.focus({ preventScroll: true });

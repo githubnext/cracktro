@@ -1,5 +1,5 @@
 ---
-keywords: Cracktro3D, graph.scene3D, WebGL2, meshes, camera, motion binding, simulation, icon billboards, technical illustration, hatching
+keywords: Cracktro3D, graph.scene3D, WebGL2, meshes, camera, Float32Array set, motion binding, simulation, icon billboards, technical illustration
 ---
 
 # Cracktro3D
@@ -185,7 +185,11 @@ return { el, graph: { sim, scene3D: { ...scene, options } } };
   `instance(index, position, rgb, scale, rotation)` takes finite triples.
 - `update`: after bindings, before matrices. Set absolute transforms and
   `node.uniforms.gain`; assign `count` on every update, including empty states,
-  and rewrite the active prefix from index zero. Counts are validated before
+  and rewrite the active prefix from index zero. Live `node.position`, `node.rotation`,
+  `node.scale`, `camera.position` and `camera.target` are `Float32Array(3)` views:
+  write `node.position.set([x, y, z])` or `node.position[1] = y`, never Three.js-style
+  `node.position.set(x, y, z)` (`RangeError: offset is out of bounds`, flagged by
+  `deck/cracktro3d-vector-set`). Counts are validated before
   drawing, even for hidden nodes, with the offending node and capacity in the
   error. Never mutate snapshots or accumulate deltas.
 - If a custom paint callback uses a stateful instance brush, call `begin()` at
