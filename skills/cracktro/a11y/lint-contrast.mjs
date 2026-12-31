@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
-import { relative, resolve } from "node:path";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { findLayoutRoot, findWorkspace } from "../build/layout.js";
-import { startPreview } from "../serve.mjs";
+import { startLocalPreview } from "../serve.mjs";
 import { launchBrowser, loadPlaywright, screenshotURL, selectSlides } from "../verify/shoot.mjs";
-import { workspace } from "../workspace.mjs";
 import { resolveAxePath } from "./axe-path.mjs";
 
 export const HELP = `Usage: node <skill-dir>/a11y/lint-contrast.mjs (<deck-url> | --serve [--root <dir>]) [--slides <ids>] [--themes light,dark] [--json]
@@ -21,15 +19,6 @@ Unsupported schemes are reported as skipped.
   --json                    Print the detailed report as JSON
 Exit 1 for measured contrast failures, 2 if the scan cannot complete.
 Unmeasured contrast is reported for manual review and does not fail the lint.`;
-
-async function startLocalPreview(root = process.cwd()) {
-  const resolved = resolve(root);
-  const layoutRoot = findLayoutRoot(resolved);
-  const host = layoutRoot && findWorkspace(layoutRoot);
-  return host
-    ? workspace(["preview", relative(host, layoutRoot) || ".", "--root", host, "--port", "0"])
-    : startPreview(layoutRoot ? { cwd: layoutRoot, port: 0 } : { cwd: resolved, dir: resolved, port: 0 });
-}
 
 export function contrastSchemes(value) {
   if (value === "both") return ["light", "dark"];

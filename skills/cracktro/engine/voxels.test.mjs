@@ -223,6 +223,58 @@ test("snapshots fork shared slots, conservatively mark macros and rewind to the 
   assert.equal(state.mixed - state.resident, 1);
 });
 
+test("snapshot router selects direct, state.voxels and state.bricks patches while resetting unrelated state", () => {
+  const layout = dimensions([16,8,8]), data = new Uint8Array(16*64);
+  data[0] = 1;
+  const base = packDense(layout, 2, data);
+  const volume = { id: "field", maxPatches: 1 };
+  const route = snapshotRouter([volume]);
+  const state = new BrickPatches(base, atlasLayout(base, 2, 256), 1, 2);
+  function apply(snapshot) {
+    route(snapshot);
+    if (!state.stage(volume.batch)) return false;
+    state.publish(volume.batch);
+    return true;
+  }
+  const override = new Uint8Array(512).fill(2);
+  const brick = { volume: "field", coord: [1,0,0], data: override };
+
+  // Direct patch shapes: { revision, bricks }, { voxels }, and invalid { bricks }.
+  assert.equal(apply({ revision: 1, bricks: [brick] }), true);
+  assert.deepEqual([...state.pages], [descriptor(0), 2]);
+  assert.equal(apply({ voxels: { revision: 2, bricks: [] } }), true);
+  assert.deepEqual(state.pages, base.pages);
+  assert.equal(apply({ revision: 99, voxels: { revision: 3, bricks: [brick] } }), true);
+  assert.deepEqual([...state.pages], [descriptor(0), 2]);
+  assert.throws(() => route({ bricks: [brick] }), /revision/);
+
+  // Nested state.voxels works even when outer snapshot has revision, and takes precedence over state.bricks.
+  assert.equal(apply({ revision: 100, state: { voxels: { revision: 4, bricks: [] } } }), true);
+  assert.deepEqual(state.pages, base.pages);
+  assert.equal(apply({ state: { voxels: { revision: 5, bricks: [brick] }, revision: 6, bricks: [] } }), true);
+  assert.deepEqual([...state.pages], [descriptor(0), 2]);
+  assert.equal(apply({ state: { voxels: null } }), true);
+  assert.deepEqual(state.pages, base.pages);
+
+  // Nested state patch { state: { revision, bricks } } works with or without outer metadata; missing revision throws.
+  assert.equal(apply({ state: { revision: 7, bricks: [brick] } }), true);
+  assert.deepEqual([...state.pages], [descriptor(0), 2]);
+  assert.equal(apply({ revision: 200, time: 1.5, state: { revision: 8, bricks: [] } }), true);
+  assert.deepEqual(state.pages, base.pages);
+  assert.equal(apply({ revision: 201, time: 2, state: { revision: 9, bricks: [brick] } }), true);
+  assert.deepEqual([...state.pages], [descriptor(0), 2]);
+  assert.throws(() => route({ state: { bricks: [brick] } }), /revision/);
+  assert.throws(() => route({ revision: 202, state: { bricks: [brick] } }), /revision/);
+
+  // Unrelated model state, empty objects, and nullish snapshots reset cleanly to base.
+  for (const unrelated of [{ state: { count: 1 } }, { revision: 3, state: { count: 1 } }, null, {}]) {
+    assert.equal(apply({ revision: 10, bricks: [brick] }), true);
+    assert.deepEqual([...state.pages], [descriptor(0), 2]);
+    assert.equal(apply(unrelated), true);
+    assert.deepEqual(state.pages, base.pages);
+  }
+});
+
 test("compiled voxel passes still route snapshots when callers replace options.update", () => {
   const compiled = compile({ volumes: [{ ...volume, id: "field", maxPatches: 1 }] });
   const overridden = { ...compiled.options, update() {} };

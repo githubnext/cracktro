@@ -45,8 +45,9 @@ enter and closed on leave; the slide's own
   `slide.sims.sims?.q === q` before updating a visit.
 - Close panel/slider listeners in `leave`; let `attach` close the workers.
 - Never attach an unconditional `keydown` `e.stopPropagation()` to slide buttons, sliders or cards
-  (`deck/keydown-stop-propagation`): filter `e.key` to only the keys the control handles so
-  `ArrowRight` and `ArrowLeft` still advance or rewind the deck while a control holds focus
+  (`deck/keydown-stop-propagation`): filter to only the unmodified keys the control handles
+  (`!e.altKey && !e.metaKey && !e.ctrlKey`) so `ArrowRight` and `ArrowLeft` still step from buttons
+  and selects and `Alt/Cmd+ArrowLeft/Right` still change slides from focused sliders and selects
   (use `stepNav: true` only when a focused widget intentionally owns horizontal arrows).
 - Use `CracktroSim.create(options)` only for non-slide hosts (e.g. Node tests) and `close()` it
   yourself.

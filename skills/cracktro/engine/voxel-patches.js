@@ -1,5 +1,18 @@
 import { classify, descriptor, index, MIXED, OWNER, SLOT } from "./voxel-bricks.js";
 
+function selectPatch(snapshot) {
+  if (snapshot == null) return undefined;
+  if (typeof snapshot !== "object") return snapshot;
+  const state = snapshot.state;
+  if (state && typeof state === "object") {
+    if ("voxels" in state) return state.voxels;
+    if ("bricks" in state) return state;
+  }
+  if ("voxels" in snapshot) return snapshot.voxels;
+  if ("bricks" in snapshot) return snapshot;
+  return undefined;
+}
+
 // Split an accepted absolute snapshot once, not once per rendered volume.
 export function snapshotRouter(volumes) {
   const batches = new Map();
@@ -10,10 +23,7 @@ export function snapshotRouter(volumes) {
   const lists = [...batches.values()];
   let revision = -1;
   return snapshot => {
-    const patch = snapshot && typeof snapshot.state === "object" && snapshot.state !== null
-      && !("revision" in snapshot) && !("bricks" in snapshot)
-      ? snapshot.state.voxels
-      : snapshot;
+    const patch = selectPatch(snapshot);
     const next = patch == null ? -1 : patch.revision;
     if (patch != null && (!Number.isSafeInteger(next) || next < 0 || !Array.isArray(patch.bricks)))
       throw new TypeError("Expected a voxel snapshot with revision and bricks");

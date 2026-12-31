@@ -198,11 +198,12 @@ Omitted bricks revert to the checkpoint.
 
 Change the nonnegative integer revision when data changes; identical revisions
 skip transfers even for new snapshot objects. Back may decrease the revision.
-Clear on leave. Read directly (`snapshot.bricks`), under `snapshot.state.voxels`,
-or under `snapshot.state.bricks`; `compile` also applies patches in its native pass
-`before` hook, so custom `{ ...compiled.options, update }` overrides still upload
-voxel brick patches without manually chaining `compiled.options.update`. Convert
-accepted CracktroSim JSON arrays to typed buffers once, outside `tick`.
+Clear on leave. Read directly (`snapshot.bricks` or `snapshot.voxels`), under
+`snapshot.state.voxels`, or under `snapshot.state.bricks`; `compile` also applies
+patches in its native pass `before` hook, so custom `{ ...compiled.options, update }`
+overrides still upload voxel brick patches without manually chaining
+`compiled.options.update`. Convert accepted CracktroSim JSON arrays to typed
+buffers once, outside `tick`.
 
 ## GPU generation and edits
 

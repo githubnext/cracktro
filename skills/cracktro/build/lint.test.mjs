@@ -492,6 +492,38 @@ CracktroDeck.slide({
   assert.equal(byRule("css/no-3d-sphere-gradients").length, 1, "flags radial-gradient sphere");
 });
 
+test("css/light-scheme-contrast flags same-prefix siblings outside a dark surface", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/deck.js", `CracktroDeck.create({ scheme: "light" });`);
+  ws.write("deck/deck/scoped.js", `
+CracktroDeck.slide({
+  id: "scoped",
+  scope: true,
+  css: \`
+    .ct-card { background: #111; color: #fff; }
+    .ct-title { color: #fff; }
+    .ct { color: #fff; }
+    .ct-card .ct-heading { color: #fff; }
+    .ct-card .ct-sub, .ct-outside { color: #fff; }
+  \`,
+  build({ h }) {
+    return {
+      group: "main",
+      notes: "What: Contrast.\\nWhy: Sibling prefix check.\\nWhen: Opening.",
+      el: h("section", { class: "slide" },
+        h("div", { class: "ct-card" }, h("h3", { class: "ct-heading" }, "Dark")),
+        h("h2", { class: "ct-title" }, "Pale on light"),
+        h("p", { class: "ct" }, "Prefix pale"),
+        h("p", { class: "ct-outside" }, "Comma pale")),
+    };
+  },
+});
+`);
+  const slides = parseSlides(`# Talk\n\n### Scoped {#scoped}\n\n#### Summary\n\nScoped.\n\n#### Keywords\n\ncontrast\n\n#### Captions\n\n- One.\n- Two.\n`);
+  const contrast = lintDeck(join(ws.root, "deck"), slides).findings.filter(f => f.rule === "css/light-scheme-contrast");
+  assert.equal(contrast.length, 3, "flags .ct-title, .ct, and comma-listed .ct-outside while allowing .ct-card .ct-heading");
+});
+
 test("lintDeck warns when a full slide background can hide an inherited dark canvas", t => {
   const ws = makeWorkspace(t);
   const source = dark => `
@@ -944,6 +976,117 @@ hookless
   assert.equal(stepSync.length, 1);
   assert.equal(stepSync[0].slideId, "hookless");
   assert.match(stepSync[0].message, /returns no step hooks/);
+});
+
+test("lintDeck inspects shorthand build() methods, parenthesized returns, Cracktro3D receivers, and keydown control flow", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/deck.js", `CracktroDeck.create({});`);
+  ws.write("deck/deck/method-zero.js", `
+CracktroDeck.slide({
+  id: "method-zero",
+  scope: true,
+  build() {
+    return {
+      group: "story",
+      notes: "Missing cues only.",
+      onNext() {},
+      el: document.createElement("section"),
+    };
+  },
+});
+`);
+  ws.write("deck/deck/method-paren.js", `
+CracktroDeck.slide({
+  id: "method-paren",
+  scope: true,
+  build({ h, scene3D }) {
+    const el = h("section", { class: "slide" });
+    const mesh = new THREE.Mesh();
+    mesh.position.set(1, 2, 3);
+    const custom = { position: { set(x, y, z) { return x + y + z; } } };
+    custom.position.set(1, 2, 3);
+    scene3D(el, {
+      update({ camera, nodes }) {
+        camera.position.set(1, 2, 3);
+        nodes.get("box").rotation.set(0, 1, 0);
+        const cube = nodes.get("cube");
+        cube.scale.set(2, 2, 2);
+      },
+    });
+    const sc = new Cracktro3D.Scene({});
+    sc.camera.target.set(0, 0, 0);
+    el.addEventListener("keydown", e => { return e.stopPropagation(); });
+    el.addEventListener("keydown", e => { if (e.key === " ") el.click(); e.stopPropagation(); });
+    el.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") return; e.stopPropagation(); });
+    el.addEventListener("keydown", e => { if (e.key === " ") return e.stopPropagation(); });
+    el.addEventListener("keydown", e => e.key === " " && e.stopPropagation());
+    return ({
+      group: "story",
+      notes: "What: Paren return.\\nWhy: Checks unwrap and methods.\\nWhen: Advance.",
+      el,
+    });
+  },
+});
+`);
+  const slidesFile = ws.write("deck/slides.md", `# Talk
+
+### Method Zero {#method-zero}
+
+#### Summary
+
+Method zero summary.
+
+#### Keywords
+
+method
+
+#### Captions
+
+- One.
+- Two.
+
+### Method Paren {#method-paren}
+
+#### Summary
+
+Method paren summary.
+
+#### Keywords
+
+paren
+
+#### Captions
+
+- One.
+- Two.
+
+#### Steps
+
+- Step one.
+- Step two.
+`);
+
+  const report = lintDeck(join(ws.root, "deck"), undefined, { slidesFile });
+  const byRule = rule => report.findings.filter(f => f.rule === rule);
+
+  const cues = byRule("slides/speaker-notes-cues");
+  assert.equal(cues.length, 1, "shorthand build() method runs speaker-notes cue validation");
+  assert.equal(cues[0].slideId, "method-zero");
+
+  const contract = byRule("deck/stepped-slide-contract");
+  assert.equal(contract.length, 1, "shorthand build() method runs stepped-slide contract validation");
+  assert.equal(contract[0].slideId, "method-zero");
+
+  const stepSync = byRule("slides/step-count-sync");
+  assert.equal(stepSync.length, 1, "parenthesized return ({ ... }) inside build({ h }) method is inspected for missing step hooks");
+  assert.equal(stepSync[0].slideId, "method-paren");
+  assert.match(stepSync[0].message, /returns no step hooks/);
+
+  const vecFindings = byRule("deck/cracktro3d-vector-set");
+  assert.equal(vecFindings.length, 4, "flags Cracktro3D camera/nodes receivers while allowing Three.js mesh.position.set and custom .position.set");
+
+  const keydownFindings = byRule("deck/keydown-stop-propagation");
+  assert.equal(keydownFindings.length, 2, "flags return e.stopPropagation() and post-if unconditional stopPropagation() while allowing real guards");
 });
 
 test("runLint resolves --tests relative to --root with cwd fallback and clarifies missing paths", t => {

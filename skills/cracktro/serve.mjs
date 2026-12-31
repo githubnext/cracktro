@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { isMain } from "./is-main.mjs";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync, watch } from "node:fs";
+import { existsSync, statSync, watch } from "node:fs";
 import { createServer } from "node:http";
 import { open, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -125,6 +125,48 @@ export function parseCLI(args) {
   return room ? { ...options, room } : options;
 }
 
+export function resolvePreviewTarget(root = process.cwd()) {
+  const target = resolve(root);
+  if (!existsSync(target) || !statSync(target).isDirectory()) {
+    throw new Error(`preview root is not a directory: ${target}`);
+  }
+  const layoutRoot = findLayoutRoot(target);
+  if (!layoutRoot) {
+    return { mode: "deck", target, deck: target, serve: dirname(target), layoutRoot: "" };
+  }
+  const layout = layoutSource(layoutRoot);
+  const layoutDeck = layout.deck ? resolve(layoutRoot, layout.deck) : null;
+  const layoutServe = layout.serve ? resolve(layoutRoot, layout.serve) : (layoutDeck ? dirname(layoutDeck) : null);
+  const ownsDeck = layoutRoot === target || (layoutDeck !== null && layoutDeck === target);
+  if (existsSync(join(target, "index.html")) && !ownsDeck) {
+    const serve = layoutServe && inside(layoutServe, target) ? layoutServe : dirname(target);
+    return { mode: "deck", target, deck: target, serve, layoutRoot };
+  }
+  const workspaceRoot = findWorkspace(layoutRoot);
+  if (workspaceRoot) {
+    return {
+      mode: "workspace",
+      target,
+      layoutRoot,
+      workspaceRoot,
+      member: relative(workspaceRoot, layoutRoot) || ".",
+    };
+  }
+  return { mode: "layout", target, layoutRoot, deck: layoutDeck, serve: layoutServe };
+}
+
+export async function startLocalPreview(root = process.cwd(), { port = 0 } = {}) {
+  const target = resolvePreviewTarget(root);
+  if (target.mode === "workspace") {
+    const { workspace } = await import("./workspace.mjs");
+    return workspace(["preview", target.member, "--root", target.workspaceRoot, "--port", String(port)]);
+  }
+  if (target.mode === "layout") {
+    return startPreview({ cwd: target.layoutRoot, port });
+  }
+  return startPreview({ cwd: target.deck, dir: target.deck, serve: target.serve, port });
+}
+
 // Like the build layout loader, preview supports deck === serve (a deck at /).
 // With `room` (options for room/server.mjs startRoom, with `cert`/`key` as PEM file paths that are read here once),
 // also starts the participant listener and serves the presenter
@@ -148,7 +190,8 @@ export async function startPreview({ cwd = process.cwd(), root: rootDir, dir, se
     slidesFile = join(deck, "slides.md");
     serve = serveDir === undefined ? dirname(deck) : resolve(base, serveDir);
     // In-place and nested layout roots declare their own serve root, deck, and slides.
-    if (findLayoutRoot(target) === target) {
+    const nearestLayout = findLayoutRoot(target);
+    if (nearestLayout === target) {
       if (serveDir === undefined && findWorkspace(target) && !existsSync(join(target, LAYOUT))) {
         throw new Error("Use workspace.mjs preview [member] to serve the assembled workspace, not its source tree");
       }
@@ -164,24 +207,37 @@ export async function startPreview({ cwd = process.cwd(), root: rootDir, dir, se
         if (inside(layoutServe, deck)) serve = layoutServe;
       }
       if (layout.deck && resolve(target, layout.deck) === deck) snapshot = ontologyFile(target, layout.ontology);
+    } else if (nearestLayout && serveDir === undefined) {
+      const layout = layoutSource(nearestLayout);
+      const layoutDeck = layout.deck ? resolve(nearestLayout, layout.deck) : null;
+      const layoutServe = layout.serve ? resolve(nearestLayout, layout.serve) : (layoutDeck ? dirname(layoutDeck) : null);
+      if (layoutServe && inside(layoutServe, deck)) serve = layoutServe;
     }
     log("explicit --dir: deck %s serve %s", deck, serve);
   } else {
-    const root = findLayoutRoot(base);
-    if (!root) {
-      log("no %s above %s", LAYOUT, base);
-      throw new Error(`no ${LAYOUT} above ${base}; follow setup.md or pass --dir DIR`);
+    const target = resolvePreviewTarget(base);
+    if (target.mode === "deck") {
+      if (!target.layoutRoot && !existsSync(join(base, "index.html"))) {
+        log("no %s above %s", LAYOUT, base);
+        throw new Error(`no ${LAYOUT} above ${base}; follow setup.md or pass --dir DIR`);
+      }
+      deck = target.deck;
+      serve = target.serve;
+      slidesFile = join(deck, "slides.md");
+      log("explicit deck: deck %s serve %s", deck, serve);
+    } else {
+      const root = target.layoutRoot;
+      const layout = layoutSource(root);
+      if (findWorkspace(root) && !existsSync(join(root, LAYOUT))) {
+        throw new Error("Use workspace.mjs preview [member] to serve the assembled workspace, not its source tree");
+      }
+      if (!layout.deck) throw new Error(`${join(root, LAYOUT)} needs a deck in its front matter`);
+      deck = resolve(root, layout.deck);
+      serve = layout.serve ? resolve(root, layout.serve) : dirname(deck);
+      slidesFile = layout.slides ? resolve(root, layout.slides) : join(deck, "slides.md");
+      if (deck === root) snapshot = ontologyFile(root, layout.ontology);
+      log("layout %s: deck %s serve %s (%s)", join(root, LAYOUT), deck, serve, layout.serve ? "layout serve" : "deck parent");
     }
-    const layout = layoutSource(root);
-    if (findWorkspace(root) && !existsSync(join(root, LAYOUT))) {
-      throw new Error("Use workspace.mjs preview [member] to serve the assembled workspace, not its source tree");
-    }
-    if (!layout.deck) throw new Error(`${join(root, LAYOUT)} needs a deck in its front matter`);
-    deck = resolve(root, layout.deck);
-    serve = layout.serve ? resolve(root, layout.serve) : dirname(deck);
-    slidesFile = layout.slides ? resolve(root, layout.slides) : join(deck, "slides.md");
-    if (deck === root) snapshot = ontologyFile(root, layout.ontology);
-    log("layout %s: deck %s serve %s (%s)", join(root, LAYOUT), deck, serve, layout.serve ? "layout serve" : "deck parent");
   }
   if (!inside(serve, deck)) throw new Error(`deck ${deck} is outside preview root ${serve}`);
   let forwardedHost;

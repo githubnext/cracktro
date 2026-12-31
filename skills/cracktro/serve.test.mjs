@@ -5,11 +5,11 @@ import { once } from "node:events";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { Agent, request } from "node:http";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { shellQuote } from "./scaffold.mjs";
-import { parseCLI, startPreview } from "./serve.mjs";
+import { parseCLI, resolvePreviewTarget, startLocalPreview, startPreview } from "./serve.mjs";
 import { miningScript } from "./live-data.mjs";
 import { parseLegacyData } from "./build/data.js";
 
@@ -690,5 +690,78 @@ test("nested layout roots honor layout serve with both --dir and --root", async 
   const viaRoot = await preview(t, { cwd, root: "sub/deck" });
   assert.equal(new URL(viaRoot.url).pathname, "/sub/deck/");
   assert.equal((await get(viaRoot.url, "/shared/runtime.js")).status, 200);
+});
+
+test("resolvePreviewTarget and startLocalPreview preserve explicit deck directories under an ancestor layout", async t => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "cracktro-explicit-deck-")));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(join(cwd, ".github"), { recursive: true });
+  mkdirSync(join(cwd, "demo/assets"), { recursive: true });
+  mkdirSync(join(cwd, "shared"), { recursive: true });
+  mkdirSync(join(cwd, "examples/study"), { recursive: true });
+  mkdirSync(join(cwd, "demos/nested/.github"), { recursive: true });
+  writeFileSync(join(cwd, ".github/cracktro.md"), "---\ndeck: demo\nserve: .\n---\n");
+  writeFileSync(join(cwd, "demo/index.html"), "<!doctype html><title>Ancestor demo</title>");
+  writeFileSync(join(cwd, "shared/runtime.js"), "// shared runtime");
+  writeFileSync(join(cwd, "examples/study/index.html"), '<!doctype html><title>Study</title><script type="module" src="../../shared/runtime.js"></script>');
+  writeFileSync(join(cwd, "demos/nested/.github/cracktro.md"), "---\ndeck: .\nserve: ../..\n---\n");
+  writeFileSync(join(cwd, "demos/nested/index.html"), "<!doctype html><title>Nested layout</title>");
+
+  // Explicit standalone deck inside ancestor layout keeps its own deck while inheriting ancestor serve root.
+  const studyTarget = resolvePreviewTarget(join(cwd, "examples/study"));
+  assert.equal(studyTarget.mode, "deck");
+  assert.equal(studyTarget.deck, join(cwd, "examples/study"));
+  assert.equal(studyTarget.serve, cwd);
+
+  const studyPreview = await startLocalPreview(join(cwd, "examples/study"));
+  t.after(() => new Promise(res => studyPreview.server.close(res)));
+  assert.equal(new URL(studyPreview.url).pathname, "/examples/study/");
+  assert.match((await get(studyPreview.url, "/examples/study/")).body, /<title>Study<\/title>/);
+  assert.equal((await get(studyPreview.url, "/shared/runtime.js")).body, "// shared runtime");
+
+  // startPreview with --root and --dir both serve the standalone deck under the ancestor serve root.
+  const viaRoot = await preview(t, { cwd, root: "examples/study" });
+  assert.equal(new URL(viaRoot.url).pathname, "/examples/study/");
+  assert.equal((await get(viaRoot.url, "/shared/runtime.js")).status, 200);
+  const viaDir = await preview(t, { cwd, dir: "examples/study" });
+  assert.equal(new URL(viaDir.url).pathname, "/examples/study/");
+  assert.equal((await get(viaDir.url, "/shared/runtime.js")).status, 200);
+
+  // Ancestor layout root, its owned deckDir, and subdirectories inside deckDir stay on the layout.
+  for (const dir of [cwd, join(cwd, "demo"), join(cwd, "demo/assets")]) {
+    const resolved = resolvePreviewTarget(dir);
+    assert.equal(resolved.mode, "layout", dir);
+    assert.equal(resolved.layoutRoot, cwd);
+    assert.equal(resolved.deck, join(cwd, "demo"));
+  }
+
+  // Nested .github/cracktro.md layout root resolves to the nested layout.
+  const nested = resolvePreviewTarget(join(cwd, "demos/nested"));
+  assert.equal(nested.mode, "layout");
+  assert.equal(nested.layoutRoot, join(cwd, "demos/nested"));
+  assert.equal(nested.serve, cwd);
+
+  // Non-existent --root fails explicitly instead of falling back to an ancestor layout.
+  assert.throws(() => resolvePreviewTarget(join(cwd, "examples/missing")), /preview root is not a directory/);
+
+  // Ancestor serve root that does NOT contain the explicit deck falls back to dirname(deck).
+  writeFileSync(join(cwd, ".github/cracktro.md"), "---\ndeck: demo\nserve: demo\n---\n");
+  const outsideServe = resolvePreviewTarget(join(cwd, "examples/study"));
+  assert.equal(outsideServe.mode, "deck");
+  assert.equal(outsideServe.deck, join(cwd, "examples/study"));
+  assert.equal(outsideServe.serve, join(cwd, "examples"));
+});
+
+test("resolvePreviewTarget selects Spatial studies examples instead of the repository tutorial", () => {
+  const repoRoot = resolve(fileURLToPath(new URL("../..", import.meta.url)));
+  const examples = join(repoRoot, "skills/cracktro/cracktro3d/examples");
+  const target = resolvePreviewTarget(examples);
+  assert.equal(target.mode, "deck");
+  assert.equal(target.deck, examples);
+  assert.equal(target.serve, repoRoot);
+
+  const rootTarget = resolvePreviewTarget(repoRoot);
+  assert.equal(rootTarget.mode, "workspace");
+  assert.equal(rootTarget.member, ".");
 });
 

@@ -4,12 +4,10 @@ import createDebug from "../debug.mjs";
 // Agent-facing presentation diagnostics: drives engine/diagnose.js (CracktroDeck.deck().diagnose()) in headless
 // Chromium and prints compact JSON. See ../diagnose.md for the address format, finding kinds and limitations.
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { findLayoutRoot, findWorkspace } from "../build/layout.js";
-import { startPreview } from "../serve.mjs";
-import { workspace } from "../workspace.mjs";
+import { startLocalPreview } from "../serve.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
 
 const log = createDebug("cracktro:diagnose");
@@ -71,15 +69,6 @@ function diagnoseUrl(rawUrl, advance) {
   url.searchParams.set("diagnose", "");
   if (advance) url.searchParams.set("cityTime", "");
   return url.href.replace(/diagnose=(?=&|#|$)/, "diagnose");
-}
-
-async function startLocalPreview(root = process.cwd()) {
-  const resolved = resolve(root);
-  const layoutRoot = findLayoutRoot(resolved);
-  const host = layoutRoot && findWorkspace(layoutRoot);
-  return host
-    ? workspace(["preview", relative(host, layoutRoot) || ".", "--root", host, "--port", "0"])
-    : startPreview(layoutRoot ? { cwd: layoutRoot, port: 0 } : { cwd: resolved, dir: resolved, port: 0 });
 }
 
 export function parseCLI(args) {
@@ -306,21 +295,27 @@ export async function run(o, { chromium, browser } = {}) {
           const ids = o.args.length ? o.args : (await call("list")).map(s => s.id);
           log("%s over %d slides (%s)", o.command, ids.length, o.args.length ? "requested" : "all");
           const slides = [];
+          let shownErrors = 0, shownWarnings = 0;
           for (const id of ids) {
             const r = await call(o.command, id, { samples: o.samples, maxSteps: 50 });
-            r.findings = slim(r.findings, o);
+            const rawFindings = r.findings ?? [];
+            const rawErrors = r.errors ?? rawFindings.filter(f => f.severity === "error").length;
+            const rawWarnings = r.warnings ?? rawFindings.filter(f => f.severity !== "error").length;
+            bad += rawErrors;
+            warn += rawWarnings;
+            r.findings = slim(rawFindings, o);
             const errors = r.findings.filter(f => f.severity === "error").length;
             const warnings = r.findings.filter(f => f.severity !== "error").length;
             if (o.errorsOnly || o.filter) {
               r.errors = errors;
               r.warnings = warnings;
             }
+            shownErrors += r.errors ?? errors;
+            shownWarnings += r.warnings ?? warnings;
             if (o.command === "describe" && o.filter) for (const s of r.timeline) for (const sub of s.substeps) sub.changes = sub.changes.filter(c => keep(o.filter, c));
-            bad += r.errors;
-            warn += r.warnings;
             slides.push(r);
           }
-          output = slides.length === 1 ? slides[0] : { errors: bad, warnings: warn, slides: slides.map(s => (o.command === "scan" ? s : { ...s, ...(!s.findings.length && { timeline: undefined }) })) };
+          output = slides.length === 1 ? slides[0] : { errors: shownErrors, warnings: shownWarnings, slides: slides.map(s => (o.command === "scan" ? s : { ...s, ...(!s.findings.length && { timeline: undefined }) })) };
           break;
         }
         case "city": {

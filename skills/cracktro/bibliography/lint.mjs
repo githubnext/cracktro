@@ -36,7 +36,7 @@ export function parseCLI(args) {
   return { help: false, write: !!values.write, dirs };
 }
 
-function resolveAuditTarget(rawDir) {
+export function resolveAuditTarget(rawDir) {
   const target = resolve(rawDir);
   if (findLayoutRoot(target) === target && existsSync(join(target, LAYOUT))) {
     const layout = loadLayout(target);
@@ -85,8 +85,29 @@ export function dedupeCredits(source, frames) {
   return source;
 }
 
+export function writeDedupedSlides({ root, dir }, sources, frames) {
+  let changed = false;
+  for (const [id, steps] of frames) {
+    const slide = sources.get(id);
+    if (!slide?.bibliography || slide.frozen || !steps.some(links => links.length > 1)) continue;
+    const file = join(dir, "deck", `${id}.js`);
+    checkNoSymlinkAncestors(root, file);
+    if (dirname(dir) !== root) checkNoSymlinkAncestors(dirname(dir), file);
+    if (!existsSync(file)) continue;
+    const source = readFileSync(file, "utf8");
+    const cited = new Set(slide.bibliography.map(use => use.ref));
+    const result = dedupeCredits(source, steps.map(links => links.filter(link => cited.has(link.ref))));
+    if (result === source) continue;
+    writeFileSync(file, result);
+    console.log(`Updated ${file}`);
+    changed = true;
+  }
+  return changed;
+}
+
 async function audit(browser, rawDir, write) {
-  const { label, root, dir, slidesFile: index, preview } = resolveAuditTarget(rawDir);
+  const target = resolveAuditTarget(rawDir);
+  const { label, slidesFile: index, preview } = target;
   const sources = new Map(existsSync(index) ? loadSlides(index).map(slide => [slide.id, slide]) : []);
   const { server, url } = await startPreview(preview);
   const seen = new Set(), frames = new Map();
@@ -118,22 +139,7 @@ async function audit(browser, rawDir, write) {
     await new Promise(res => server.close(res));
   }
   if (!seen.size || !write) return seen.size;
-  let changed = false;
-  for (const [id, steps] of frames) {
-    const slide = sources.get(id);
-    if (!slide?.bibliography || slide.frozen || !steps.some(links => links.length > 1)) continue;
-    const file = join(dir, "deck", `${id}.js`);
-    checkNoSymlinkAncestors(root, file);
-    if (!existsSync(file)) continue;
-    const source = readFileSync(file, "utf8");
-    const cited = new Set(slide.bibliography.map(use => use.ref));
-    const result = dedupeCredits(source, steps.map(links => links.filter(link => cited.has(link.ref))));
-    if (result === source) continue;
-    writeFileSync(file, result);
-    console.log(`Updated ${file}`);
-    changed = true;
-  }
-  return changed ? audit(browser, rawDir, false) : seen.size;
+  return writeDedupedSlides(target, sources, frames) ? audit(browser, rawDir, false) : seen.size;
 }
 
 if (isMain(import.meta.url)) {
