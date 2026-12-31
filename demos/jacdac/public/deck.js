@@ -23,6 +23,16 @@ const css = `
 .jd-slide [hidden] { display:none !important; }
 .jd-body { min-height:0; }
 .jd-split { display:grid; grid-template-columns: minmax(390px, .75fr) minmax(0, 1.65fr); gap:28px; height:100%; }
+.jd-split-wide { grid-template-columns: minmax(0, 1.55fr) minmax(420px, .8fr); }
+.jd-compare-card { padding:18px 22px; display:flex; flex-direction:column; gap:10px; }
+.jd-compare-card p { margin:0; font-size:22px; }
+.jd-compare { border-collapse:collapse; width:100%; font-size:21px; line-height:1.24; table-layout:fixed; }
+.jd-compare caption { text-align:left; color:#c0d5cd; font-size:18px; padding-bottom:6px; }
+.jd-compare th,.jd-compare td { border-bottom:1px solid #57796c; padding:7px 8px; text-align:left; vertical-align:top; }
+.jd-compare thead th { color:#ffda99; font-size:23px; }
+.jd-compare thead th:first-of-type { color:#aef28b; }
+.jd-compare tbody th { color:#aef28b; width:15%; font-size:20px; }
+.jd-compare tbody td:first-of-type { background:#1f4237; }
 .jd-card,.jd-bench,.jd-3d { background:#18352e; border:1px solid #57796c; border-radius:18px; padding:28px; min-width:0; }
 .jd-card p,.jd-card li { color:#d5e5dc; }
 .jd-card label,.jd-controls label { display:flex; align-items:center; justify-content:space-between; gap:15px; }

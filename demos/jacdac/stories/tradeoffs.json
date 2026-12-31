@@ -1,25 +1,48 @@
 {
   "id": "tradeoffs",
   "status": "measured",
-  "workflows": ["wire-load-experiment"],
+  "workflows": [
+    "wire-load-experiment"
+  ],
   "spatial": {
     "candidate": false,
     "reason": "Bandwidth is a one-dimensional budget; perspective would make the capacity threshold harder to read."
   },
   "engines": {
-    "considered": ["sim", "viz"],
+    "considered": [
+      "sim",
+      "viz"
+    ],
     "reason": "Use a CracktroSim worker to keep a reproducible model and native range inputs and meter for exact reading."
   },
   "intent": {
     "source": "prompt",
-    "provenance": ["User-requested bus-load experiments", "refresh/wire-budget.md"],
+    "provenance": [
+      "User-requested bus-load experiments",
+      "refresh/wire-budget.md"
+    ],
     "problem": "A learner may read 1 Mbaud as the application data rate or mistake browser event time for physical timing.",
     "outcome": "Learners can change a sensor network's rate, payload and size and explain why it no longer fits.",
     "mechanism": "Add the paper's average overhead per report and advertisement to estimate offered wire time.",
     "beneficiaries": "Learners choosing a bus for a small physical computing project.",
-    "success": ["Distinguish reported performance from the estimated offered load.", "Push offered demand beyond capacity and identify an input that reduces it."],
-    "questions": ["Where does wire time go before application data is sent?", "What could cause real results to deviate from the estimate?"],
-    "evolution": [{ "when": "2026-12-30", "change": "Separated the published wire-time model from live JDOM packet observations." }]
+    "success": [
+      "Distinguish reported performance from the estimated offered load.",
+      "Push offered demand beyond capacity and identify an input that reduces it."
+    ],
+    "questions": [
+      "Where does wire time go before application data is sent?",
+      "What could cause real results to deviate from the estimate?"
+    ],
+    "evolution": [
+      {
+        "when": "2026-12-30",
+        "change": "Separated the published wire-time model from live JDOM packet observations."
+      },
+      {
+        "when": "2026-12-31",
+        "change": "Added a sourced comparison of throughput, latency, RAM, cost, reliability and composability across Jacdac, I²C, SPI and direct wiring."
+      }
+    ]
   },
   "evidence": [
     {
@@ -37,45 +60,226 @@
       "window": "Published system evaluation; no sample interval reported in §5.4.1",
       "snapshot": "2024-06",
       "uncertainty": "Typical figure, not a worst case or a promise for the browser bench."
+    },
+    {
+      "id": "jacdac-reliability",
+      "level": "mechanism",
+      "claim": "Jacdac frames carry a CRC, ACKs are optional, and typical packet loss is well under 1%; 64-bit device identifiers advertise services for role binding.",
+      "source": "https://jacdac.github.io/jacdac-docs/reference/protocol/"
+    },
+    {
+      "id": "i2c-spec",
+      "level": "mechanism",
+      "claim": "I²C defines 100 kbit/s, 400 kbit/s, 1 Mbit/s and 3.4 Mbit/s modes, a per-byte acknowledge bit and 7-bit target addressing.",
+      "source": "https://www.nxp.com/docs/en/user-guide/UM10204.pdf"
+    },
+    {
+      "id": "padauk-cost",
+      "level": "mechanism",
+      "claim": "The historical PADAUK firmware targets 64–96 byte RAM MCUs listed at $0.03–$0.08 per chip.",
+      "source": "https://github.com/microsoft/jacdac-padauk#requirements"
     }
   ],
   "narrative": {
-    "patterns": ["trade-off", "accumulation"],
+    "patterns": [
+      "trade-off",
+      "accumulation"
+    ],
     "thesis": "Spend wire time where it matters.",
     "structure": "recognition",
-    "techniques": ["juxtaposition", "specificity"],
-    "beats": [
-      { "assertion": "Framing and spacing cost time even when the payload is empty.", "evidence": ["wire-overhead"], "visual": "Initial load meter and report settings." },
-      { "assertion": "Typical service latency does not guarantee capacity for arbitrarily many reports.", "evidence": ["typical-latency"], "visual": "The capacity meter fills; the exact offered load can exceed 100%." }
+    "techniques": [
+      "juxtaposition",
+      "specificity"
     ],
-    "limits": ["The model omits retries, electrical effects, batching, read requests and contention."]
+    "beats": [
+      {
+        "assertion": "No bus wins every trade-off: Jacdac spends wire time and a module MCU to buy discovery and hot-plug.",
+        "evidence": [
+          "jacdac-reliability",
+          "i2c-spec",
+          "padauk-cost",
+          "typical-latency"
+        ],
+        "visual": "Six-row comparison of Jacdac, I²C, SPI and direct wiring."
+      },
+      {
+        "assertion": "Framing and spacing cost time even when the payload is empty.",
+        "evidence": [
+          "wire-overhead"
+        ],
+        "visual": "Initial load meter and report settings."
+      },
+      {
+        "assertion": "Typical service latency does not guarantee capacity for arbitrarily many reports.",
+        "evidence": [
+          "typical-latency"
+        ],
+        "visual": "The capacity meter fills; the exact offered load can exceed 100%."
+      }
+    ],
+    "limits": [
+      "The model omits retries, electrical effects, batching, read requests and contention."
+    ]
   },
   "concepts": [
-    { "stars": 5, "name": "Protocol comparison table", "metaphor": "none", "mechanics": "Show each signalling rate next to its addressing and wiring constraints.", "scores": { "intent": 2, "mapping": 3, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3 }, "visual": { "techniques": ["table"], "composition": "single", "animation": "none", "scores": { "perception": 2, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3 } } },
-    { "stars": 7, "name": "Wire-time budget", "metaphor": "Time budget", "mechanics": "Change device count, payload and frequency against the same one-second capacity.", "scores": { "intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3 }, "visual": { "techniques": ["custom:live-simulation", "custom:wire-load-meter"], "composition": "juxtaposed", "animation": "outcome-loop", "scores": { "perception": 2, "accuracy": 3, "memorability": 2, "accessibility": 3, "originality": 2, "performance": 3 } }, "selected": true, "rationale": "One scale makes the threshold comparable and keeps the inputs user-controlled." },
-    { "stars": 9, "name": "Packet queue replay", "metaphor": "A one-lane road", "mechanics": "Show every frame waiting for a turn; would require a separately sourced arrival and scheduling model.", "scores": { "intent": 3, "mapping": 2, "evidence": 1, "surprise": 2, "comprehension": 2, "originality": 2, "feasibility": 1 }, "visual": { "techniques": ["timeline"], "composition": "sequential", "animation": "playhead", "scores": { "perception": 2, "accuracy": 1, "memorability": 3, "accessibility": 2, "originality": 2, "performance": 2 } } }
+    {
+      "stars": 5,
+      "name": "Protocol comparison table",
+      "metaphor": "none",
+      "mechanics": "Show each signalling rate next to its addressing and wiring constraints.",
+      "scores": {
+        "intent": 2,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 2,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "table"
+        ],
+        "composition": "single",
+        "animation": "none",
+        "scores": {
+          "perception": 2,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Wire-time budget",
+      "metaphor": "Time budget",
+      "mechanics": "Change device count, payload and frequency against the same one-second capacity.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 2,
+        "comprehension": 3,
+        "originality": 2,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "table",
+          "custom:live-simulation",
+          "custom:wire-load-meter"
+        ],
+        "composition": "juxtaposed",
+        "animation": "outcome-loop",
+        "scores": {
+          "perception": 2,
+          "accuracy": 3,
+          "memorability": 2,
+          "accessibility": 3,
+          "originality": 2,
+          "performance": 3
+        }
+      },
+      "selected": true,
+      "rationale": "One scale makes the threshold comparable and keeps the inputs user-controlled."
+    },
+    {
+      "stars": 9,
+      "name": "Packet queue replay",
+      "metaphor": "A one-lane road",
+      "mechanics": "Show every frame waiting for a turn; would require a separately sourced arrival and scheduling model.",
+      "scores": {
+        "intent": 3,
+        "mapping": 2,
+        "evidence": 1,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 1
+      },
+      "visual": {
+        "techniques": [
+          "timeline"
+        ],
+        "composition": "sequential",
+        "animation": "playhead",
+        "scores": {
+          "perception": 2,
+          "accuracy": 1,
+          "memorability": 3,
+          "accessibility": 2,
+          "originality": 2,
+          "performance": 2
+        }
+      }
+    }
   ],
   "metaphor": {
     "world": "Time budget",
-    "mapping": [{ "source": "Estimated microseconds per second", "target": "Share of a unit-width meter" }, { "source": "Offered work exceeds a second per second", "target": "A full meter with text showing the shortfall" }, { "source": "Changing report frequency", "target": "Spending more or less of the fixed allowance" }],
-    "mechanics": ["visualization: linear occupancy scale", "interaction: input changes update the estimate", "evidence: published terms with their assumptions"]
+    "mapping": [
+      {
+        "source": "Estimated microseconds per second",
+        "target": "Share of a unit-width meter"
+      },
+      {
+        "source": "Offered work exceeds a second per second",
+        "target": "A full meter with text showing the shortfall"
+      },
+      {
+        "source": "Changing report frequency",
+        "target": "Spending more or less of the fixed allowance"
+      }
+    ],
+    "mechanics": [
+      "visualization: linear occupancy scale",
+      "interaction: input changes update the estimate",
+      "evidence: published terms with their assumptions"
+    ]
   },
   "layout": "Scenario console: comparison next to a meter and the three reader inputs.",
   "interaction": "Adjust rate, payload or module count; compare demand above and below 100%.",
-  "band": { "id": "fit", "role": "Experiment: test the wire limit after seeing the chip limit." },
+  "band": {
+    "id": "fit",
+    "role": "Experiment: test the wire limit after seeing the chip limit."
+  },
   "visualization": {
     "takeaway": "Signalling rate and usable bandwidth are different.",
     "audience": "Makers and software engineers new to embedded buses.",
     "data": "Published timing constants and reader-selected assumptions.",
-    "intent": ["comparison", "intervention"],
-    "patterns": ["contrast"],
-    "engines": { "considered": ["plot", "dynamics"], "reason": "A single meter carries a single capacity comparison; modelling latency distributions would suggest unavailable evidence." },
+    "intent": [
+      "comparison",
+      "intervention"
+    ],
+    "patterns": [
+      "contrast"
+    ],
+    "engines": {
+      "considered": [
+        "plot",
+        "dynamics"
+      ],
+      "reason": "A single meter carries a single capacity comparison; modelling latency distributions would suggest unavailable evidence."
+    },
     "inventory": "This deck already uses a sequence diagram, a stepped waveform and a byte grid; the meter answers a different capacity question."
   },
   "review": {
     "stage": "plan",
     "reviewer": "self",
-    "scores": { "intent": 3, "mechanism": 3, "grounding": 3, "significance": 2, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3 },
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 3,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 3
+    },
     "notes": "Compare the meter with the textual estimate above saturation.",
     "tests": {
       "removal": "Without the meter, the exact percentage still answers the question.",
@@ -85,5 +289,7 @@
       "encoding": "The meter clamps to capacity while its label retains the unclamped offered demand."
     }
   },
-  "reconsider": ["Add an arrival trace only when measured retry and collision data can ground it."]
+  "reconsider": [
+    "Add an arrival trace only when measured retry and collision data can ground it."
+  ]
 }

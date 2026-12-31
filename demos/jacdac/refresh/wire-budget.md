@@ -25,3 +25,19 @@ lists RAM and indicative component prices, not current costs: PMS150C 64 B
 ($0.03), PMS130 88 B, and PMS171B/PMS131 96 B ($0.06/$0.08). The 2024 paper
 reports different power profiles for the STM32G0 and PADAUK implementations;
 neither memory nor unit price alone measures system cost or reliability.
+
+## Bus comparison table
+
+The trade-offs slide compares four options. Each cell cites a published
+figure or a specification property, never a benchmark run by this deck.
+
+| Row | Jacdac | I²C | SPI | Direct wiring |
+|---|---|---|---|---|
+| Throughput | 1 Mbaud; 384 µs + 10 µs/B (PLDI §5.4.1) | 100 k, 400 k, 1 M, 3.4 Mbit/s modes (UM10204) | 50 MHz or more on some parts (PLDI §5.4); no single specification | Host pin rate |
+| Latency | Typically under 500 µs (PLDI §5.4.1) | Controller-initiated transfers (UM10204) | Controller-clocked transfers | Host polling |
+| RAM | 64–96 B PADAUK; about 3 kB C99 STM32 (README, PLDI §5.3.2) | Fixed-function target, host driver per part | Same | Host only |
+| Cost | Extra MCU per module, $0.03–0.08 historical PADAUK chip prices | Two shared lines plus pull-ups (UM10204) | Clock, two data lines, a select per target | Host pins per signal |
+| Reliability | Frame CRC, optional ACK, typical loss well under 1% ([protocol](https://jacdac.github.io/jacdac-docs/reference/protocol/)) | ACK bit per byte, no CRC (UM10204) | No protocol ACK or CRC | Electrical only |
+| Composability | 64-bit device IDs, advertised services, role binding ([protocol](https://jacdac.github.io/jacdac-docs/reference/protocol/)) | 7-bit addresses, often fixed per part (UM10204) | No discovery | Firmware tied to wiring |
+
+Refresh the cells if the protocol page, UM10204 revision or PADAUK README changes.

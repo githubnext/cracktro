@@ -56,6 +56,10 @@ test("the staged Jacdac deck supports offline bench traffic, worker input and la
   await slide.getByText("ambient · Thermometer B #1", { exact: true }).waitFor();
   await page.goto(`${deck}#tradeoffs`);
   await slide.getByText(/22.1% offered wire load/).waitFor();
+  const compare = slide.getByRole("table", { name: /Bus trade-offs/ });
+  assert.deepEqual(await compare.getByRole("columnheader").allTextContents(), ["Jacdac", "I²C", "SPI", "Direct wiring"]);
+  assert.deepEqual(await compare.getByRole("rowheader").allTextContents(),
+    ["Throughput", "Latency", "Module RAM", "Cost", "Reliability", "Composability"]);
   await slide.getByRole("slider", { name: "Streaming devices" }).press("End");
   await slide.getByText(/70.8% offered wire load/).waitFor();
   await slide.getByRole("slider", { name: "Reports per device (Hz)" }).press("End");
