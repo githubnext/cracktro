@@ -52,7 +52,13 @@
       "areas": ["story/mcp-rank.mjs bridge (Host/Origin, token, id allowlist, wx writes)", "sim/handshake.js", "repotown/participant.mjs", "verify/shoot.mjs argv", "diagram/cli.mjs (operator CLI)", "runtime.js b64d view hash", "repotown photo avatar host allowlist", "engine innerHTML/fetch/Worker/import sink greps"],
       "findings": [{"status": "dismissed", "where": "runtime.js:12445 original.href=record.URL; http(s)-validated at 12117/12267 and build/bibliography.js publicURL"}],
       "outcome": "noop"
+    },
+    {
+      "date": "2026-12-31",
+      "areas": ["architecture/* (cli, cache, scan, evidence, importers, structurizr, c4, catalog xml/yaml, model, registry regexes)", "sink greps over cracktro3d, voxels, sketch, dynamics, experience, learning, simulation, agents, recipes, art-direction (none found)"],
+      "findings": [{"status": "dismissed", "where": "architecture/*", "category": "no sinks; scan uses lstat, skips links/private files, never imports target; XML reader has no entities/DTD; null-proto objects; 4 MiB/96 depth limits; cache wx 0600 sha-keyed; regexes linear"}],
+      "outcome": "noop; no open security PRs (merged 221, 279, 779)"
     }
   ],
-  "notes": "Run14: bash allowlist blocks cd/&&/;/heredoc/git stash/cp/fetch (cannot merge origin/main); use edit/write tools for file changes; git checkout FILE reverts edits. Do not grep engine/msagl.js (minified). Use grep -rnF / [(] not \\(. Remaining ideas: runtime.js markdown/inline renderers, paper/discover.mjs ReDoS (low, unfixed). Chrome tests unavailable; test.sh fast has 2 env failures (build/lint.test.mjs cli lint, --allow-net). Only merged [security] PRs: 221, 279."
+  "notes": "Run15: bash allowlist rejects grep -E with alternation; use multiple -e flags. Run14: bash allowlist blocks cd/&&/;/heredoc/git stash/cp/fetch (cannot merge origin/main); use edit/write tools for file changes; git checkout FILE reverts edits. Do not grep engine/msagl.js (minified). Use grep -rnF / [(] not \\(. Remaining ideas: runtime.js markdown/inline renderers, paper/discover.mjs ReDoS (low, unfixed). Chrome tests unavailable; test.sh fast has 2 env failures (build/lint.test.mjs cli lint, --allow-net). Only merged [security] PRs: 221, 279."
 }
