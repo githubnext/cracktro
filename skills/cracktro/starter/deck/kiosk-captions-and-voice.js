@@ -125,7 +125,9 @@ window.CracktroDeck.slide({
     const ticks = h("div", { class: "ct-kc-ticks" });
     const src = h("p", { class: "ct-kc-src" });
     const clip = h("select", {}, ...[25, 55, 120].map(t => h("option", { value: String(t) }, `${t} s`)));
-    clip.addEventListener("keydown", event => event.stopPropagation());
+    clip.addEventListener("keydown", event => {
+      if (!event.altKey && !event.metaKey && !event.ctrlKey && /^(Arrow(Up|Down)|Home|End|Page(Up|Down))$/.test(event.key)) event.stopPropagation();
+    });
     clip.disabled = true;
     const outcome = h("output", { "aria-live": "polite" });
     const chart = h(

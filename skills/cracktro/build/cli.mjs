@@ -53,7 +53,7 @@ try {
   let dryRun = false;
   let scope = true;
   const args = process.argv.slice(2);
-  if (args.includes("--help")) {
+  if (args.includes("--help") || args.includes("-h")) {
     console.log(HELP);
   } else {
     for (let i = 0; i < args.length; i++) {

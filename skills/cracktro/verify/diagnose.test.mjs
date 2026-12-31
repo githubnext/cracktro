@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
-import { cityQuery, compact, HELP, parseCLI, run } from "./diagnose.mjs";
+import { cityQuery, compact, formatBrief, HELP, parseCLI, run } from "./diagnose.mjs";
 
 const SKILL = fileURLToPath(new URL("..", import.meta.url));
 
@@ -27,6 +30,74 @@ test("a stalled diagnostic scan reports the slide and closes its page", async ()
     new Promise((_, reject) => t.addEventListener("abort", () => reject(t.reason), { once: true })),
   ]), /Diagnostic scan live timed out after 25 ms/);
   assert.ok(closed);
+});
+
+test("scan and describe keep unfiltered error/warning totals for exit status when --errors or --filter hides findings", async () => {
+  const reports = {
+    warnOnly: {
+      slide: "warnOnly",
+      errors: 0,
+      warnings: 1,
+      timeline: [{ step: 0, substeps: [{ changes: [{ kind: "text", text: "alpha" }] }] }],
+      findings: [{ severity: "warning", rule: "contrast", text: "Muted caption", element: "#muted" }],
+    },
+    mixed: {
+      slide: "mixed",
+      errors: 1,
+      warnings: 1,
+      timeline: [{ step: 0, substeps: [{ changes: [{ kind: "text", text: "beta" }] }] }],
+      findings: [
+        { severity: "error", kind: "overlap", text: "Colliding title", element: "#title" },
+        { severity: "warning", rule: "contrast", text: "Dim label", element: "#dim" },
+      ],
+    },
+  };
+  const browser = {
+    async newPage() {
+      return {
+        async emulateMedia() {},
+        setDefaultTimeout() {},
+        async goto() {},
+        async waitForFunction() {},
+        async evaluate(_fn, arg) {
+          if (!Array.isArray(arg)) return;
+          const [method, [id]] = arg;
+          if (method === "list") return Object.keys(reports).map((k, index) => ({ id: k, index }));
+          if (method === "scan" || method === "describe") return structuredClone(reports[id]);
+        },
+        async close() {},
+      };
+    },
+  };
+
+  // scan --errors --strict: warning is hidden from displayed report, but unfiltered warning still fails --strict.
+  const strictErrors = await run(parseCLI(["http://localhost:8000/deck/", "scan", "warnOnly", "--errors", "--strict"]), { browser });
+  assert.equal(strictErrors.exitCode, 1);
+  assert.equal(strictErrors.output.errors, 0);
+  assert.equal(strictErrors.output.warnings, 0);
+  assert.deepEqual(strictErrors.output.findings, []);
+
+  // scan --filter contrast: hidden overlap error still fails exitCode even though filtered report shows only the warning.
+  const filteredScan = await run(parseCLI(["http://localhost:8000/deck/", "scan", "--filter", "contrast"]), { browser });
+  assert.equal(filteredScan.exitCode, 1);
+  assert.equal(filteredScan.output.errors, 0);
+  assert.equal(filteredScan.output.warnings, 2);
+  assert.deepEqual(filteredScan.output.slides.map(s => [s.slide, s.errors, s.warnings, s.findings.length]), [
+    ["warnOnly", 0, 1, 1],
+    ["mixed", 0, 1, 1],
+  ]);
+
+  // describe --errors --strict and --filter behave identically.
+  const describeStrict = await run(parseCLI(["http://localhost:8000/deck/", "describe", "warnOnly", "--errors", "--strict"]), { browser });
+  assert.equal(describeStrict.exitCode, 1);
+  assert.equal(describeStrict.output.warnings, 0);
+  assert.deepEqual(describeStrict.output.findings, []);
+
+  const describeFilter = await run(parseCLI(["http://localhost:8000/deck/", "describe", "mixed", "--filter", "contrast"]), { browser });
+  assert.equal(describeFilter.exitCode, 1);
+  assert.equal(describeFilter.output.errors, 0);
+  assert.equal(describeFilter.output.warnings, 1);
+  assert.equal(describeFilter.output.findings.length, 1);
 });
 
 test("diagnose CLI parses commands, arity and options without a browser", () => {
@@ -55,6 +126,48 @@ test("diagnose CLI parses commands, arity and options without a browser", () => 
   assert.throws(() => parseCLI(["http://x/", "city", "town", "npcs", "colour=red"]), /unknown filter colour=/);
   assert.throws(() => parseCLI(["http://x/", "city", "town", "kind=pull"]), /name the query/);
   assert.throws(() => parseCLI(["http://x/", "city", "town", "npc", "a", "b"]), /unexpected argument "b"/);
+
+  const served = parseCLI(["--serve", "--root", "/tmp/nested", "scan", "--brief", "--json", "/tmp/out.json"]);
+  assert.equal(served.serve, true);
+  assert.equal(served.root, resolve("/tmp/nested"));
+  assert.equal(served.brief, true);
+  assert.equal(served.jsonFile, resolve("/tmp/out.json"));
+  assert.equal(served.url, undefined);
+  assert.throws(() => parseCLI(["http://x/", "--serve", "list"]), /either a deck URL or --serve/);
+  assert.throws(() => parseCLI(["http://x/", "--root", "/tmp", "list"]), /--root requires --serve/);
+  assert.throws(() => parseCLI(["--serve", "scan", "--json", "  "]), /--json requires a file path/);
+});
+
+test("formatBrief summarizes multi-slide scan and describe reports onto compact lines", () => {
+  const deckScan = formatBrief("scan", {
+    total: 3,
+    summary: { error: 1, warning: 1 },
+    slides: [
+      { slide: "intro", findings: [] },
+      { slide: "scene", findings: [
+        { severity: "error", kind: "clipped", address: "scene@1", element: "#box", by: ".frame", text: "Important label that overflows the frame" },
+        { severity: "warning", rule: "contrast", address: "scene@0", element: "#muted", contrast: 2.8, need: 4.5, text: "Muted caption" },
+      ] },
+      { slide: "outro", findings: [] },
+    ],
+    findings: [
+      { severity: "error", kind: "clipped", address: "scene@1", element: "#box", by: ".frame", text: "Important label that overflows the frame" },
+      { severity: "warning", rule: "contrast", address: "scene@0", element: "#muted", contrast: 2.8, need: 4.5, text: "Muted caption" },
+    ],
+  });
+  assert.equal(deckScan, [
+    "intro ok errors=0 warnings=0 rules=- first=-",
+    "scene FAIL errors=1 warnings=1 rules=clipped,contrast first=scene@1:clipped:#box",
+    "outro ok errors=0 warnings=0 rules=- first=-",
+    "total: 3 slide(s), 1 error(s), 1 warning(s)",
+  ].join("\n"));
+
+  const cleanDescribe = formatBrief("describe", { total: 2, summary: {}, slides: [{ slide: "a", findings: [] }, { slide: "b", findings: [] }], findings: [] });
+  assert.equal(cleanDescribe, [
+    "a ok errors=0 warnings=0 rules=- first=-",
+    "b ok errors=0 warnings=0 rules=- first=-",
+    "total: 2 slide(s), 0 error(s), 0 warning(s)",
+  ].join("\n"));
 });
 
 test("addresses parse and format round-trip", () => {
@@ -400,4 +513,93 @@ test("@browser diagnostics address, seek, localize and explain rendering and acc
   await js('document.querySelector(".bh .kicker").style.cssText = "position:relative;top:80px"');
   const collision = await d("scan", "your-story", { samples: 1 });
   assert.ok(collision.findings.some(f => f.kind === "overlap" && f.element.includes("kicker")), "an actual kicker/title collision remains detectable");
+});
+
+test("@browser diagnose --serve --root serves a nested layout with serve: ../.. and writes --json alongside --brief", async t => {
+  let playable = true;
+  try { await (await import("./shoot.mjs")).loadPlaywright(); }
+  catch { playable = false; }
+  if (!chrome || !playable) return t.skip("Playwright/Chrome unavailable");
+
+  const root = mkdtempSync(join(tmpdir(), "cracktro-diagnose-serve-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const shared = join(root, "shared");
+  const deck = join(root, "demos", "nested");
+  mkdirSync(shared, { recursive: true });
+  mkdirSync(join(deck, ".github"), { recursive: true });
+  cpSync(join(SKILL, "engine", "runtime.js"), join(shared, "runtime.js"));
+  cpSync(join(SKILL, "engine", "diagnose.js"), join(shared, "diagnose.js"));
+  writeFileSync(join(deck, ".github", "cracktro.md"), "---\ndeck: .\nslides: slides.md\nserve: ../..\n---\n# Nested\n");
+  writeFileSync(join(deck, "slides.md"), "# Nested\n\n## Intro\n\n### `intro`\n\n#### Notes\n\nClean slide.\n");
+  writeFileSync(join(deck, "index.html"), `<!doctype html><meta charset="utf-8"><title>Nested</title>
+<div id="cracktro-loader">Loading</div>
+<script type="module" src="../../shared/runtime.js"></script>
+<script type="module">
+  CracktroDeck.slide({
+    id: "intro",
+    build: ({ h }) => ({ group: "paper", el: h("section", { class: "slide" }, h("h1", {}, "Nested preview works")) }),
+  });
+  CracktroDeck.slide({
+    id: "outro",
+    build: ({ h }) => ({ group: "paper", el: h("section", { class: "slide" }, h("p", {}, "Clean ending")) }),
+  });
+  CracktroDeck.create({
+    themes: { paper: { light: true, base: [246, 248, 250], pattern: "none", glow: 0 } },
+    sound: false,
+  });
+</script>\n`);
+
+  const jsonPath = join(root, "scan.json");
+  const stdout = execFileSync(process.execPath, [
+    join(SKILL, "verify", "diagnose.mjs"),
+    "--serve", "--root", deck, "scan", "--brief", "--json", jsonPath,
+  ], { encoding: "utf8" });
+  assert.equal(stdout.trim(), [
+    "intro ok errors=0 warnings=0 rules=- first=-",
+    "outro ok errors=0 warnings=0 rules=- first=-",
+    "total: 2 slide(s), 0 error(s), 0 warning(s)",
+  ].join("\n"));
+  const saved = JSON.parse(readFileSync(jsonPath, "utf8"));
+  assert.equal(saved.slides.length, 2);
+  assert.equal(saved.slides[0].slide, "intro");
+});
+
+test("@browser diagnose --serve --root preserves an explicit standalone deck inside an ancestor layout", async t => {
+  let playable = true;
+  try { await (await import("./shoot.mjs")).loadPlaywright(); }
+  catch { playable = false; }
+  if (!chrome || !playable) return t.skip("Playwright/Chrome unavailable");
+
+  const root = mkdtempSync(join(tmpdir(), "cracktro-diagnose-explicit-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const shared = join(root, "shared");
+  const demo = join(root, "demo");
+  const study = join(root, "examples", "study");
+  mkdirSync(join(root, ".github"), { recursive: true });
+  mkdirSync(shared, { recursive: true });
+  mkdirSync(demo, { recursive: true });
+  mkdirSync(study, { recursive: true });
+  cpSync(join(SKILL, "engine", "runtime.js"), join(shared, "runtime.js"));
+  cpSync(join(SKILL, "engine", "diagnose.js"), join(shared, "diagnose.js"));
+  writeFileSync(join(root, ".github", "cracktro.md"), "---\ndeck: demo\nserve: .\n---\n# Ancestor\n");
+  writeFileSync(join(demo, "index.html"), `<!doctype html><meta charset="utf-8"><title>Ancestor</title>
+<div id="cracktro-loader">Loading</div>
+<script type="module" src="../shared/runtime.js"></script>
+<script type="module">
+  CracktroDeck.slide({ id: "ancestor-only", build: ({ h }) => ({ group: "paper", el: h("section", { class: "slide" }, h("h1", {}, "Wrong deck")) }) });
+  CracktroDeck.create({ themes: { paper: { light: true, base: [246, 248, 250], pattern: "none", glow: 0 } }, sound: false });
+</script>\n`);
+  writeFileSync(join(study, "index.html"), `<!doctype html><meta charset="utf-8"><title>Study</title>
+<div id="cracktro-loader">Loading</div>
+<script type="module" src="../../shared/runtime.js"></script>
+<script type="module">
+  CracktroDeck.slide({ id: "study-slide", build: ({ h }) => ({ group: "paper", el: h("section", { class: "slide" }, h("h1", {}, "Right deck")) }) });
+  CracktroDeck.create({ themes: { paper: { light: true, base: [246, 248, 250], pattern: "none", glow: 0 } }, sound: false });
+</script>\n`);
+
+  const stdout = execFileSync(process.execPath, [
+    join(SKILL, "verify", "diagnose.mjs"),
+    "--serve", "--root", study, "list",
+  ], { encoding: "utf8" });
+  assert.deepEqual(JSON.parse(stdout).map(s => s.id), ["study-slide"]);
 });

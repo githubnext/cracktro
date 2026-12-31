@@ -235,7 +235,11 @@ async function predicatesAndPatches() {
   }] });
   await compiled.prepare();
   canvas.width = canvas.height = 121;
-  const renderer = new Renderer(canvas, new Scene(compiled.scene), compiled.options);
+  let customUpdates = 0;
+  const renderer = new Renderer(canvas, new Scene(compiled.scene), {
+    ...compiled.options,
+    update() { customUpdates++; },
+  });
   let uploads = 0, rows = 0, proxies = 0;
   for (const name of ["texSubImage2D","texSubImage3D","drawArrays"]) {
     const call = gl[name].bind(gl);
@@ -272,6 +276,7 @@ async function predicatesAndPatches() {
   check(sample({}, { ...snapshot }) === risk && uploads === updated && !compiled.diagnostics[0].uploadedBytes,
     "unchanged revision uploaded data");
   check(sample({}, { revision: 18, bricks: [] }) === base && sample({}) === risk, "snapshot Back");
+  check(customUpdates > 0, "caller options.update did not run alongside voxel patch routing");
   renderer.dispose();
 }
 

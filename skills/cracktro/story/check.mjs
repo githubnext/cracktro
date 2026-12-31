@@ -602,12 +602,16 @@ export function checkVisualConsistency(dossiers, slides) {
   return warnings;
 }
 
-const VALUE_FLAGS = ["--deck", "--slides", "--tours", "--mode", "--legacy-stories"];
+const VALUE_FLAGS = ["--root", "--deck", "--slides", "--tours", "--mode", "--legacy-stories"];
 
 function parseArgs(argv) {
-  const opts = { inventory: false, visuals: false, json: false, noRank: false, publish: false, deck: "", slides: "", tours: "", mode: "", paths: [] };
+  const opts = { inventory: false, visuals: false, json: false, noRank: false, publish: false, root: "", deck: "", slides: "", tours: "", mode: "", paths: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    if (a === "--") {
+      opts.paths.push(...argv.slice(i + 1));
+      break;
+    }
     if (a === "--help" || a === "-h") opts.help = true;
     else if (a === "--inventory" || a === "--visuals" || a === "--json" || a === "--publish") opts[a.slice(2)] = true;
     else if (a === "--no-rank") opts.noRank = true;
@@ -615,6 +619,8 @@ function parseArgs(argv) {
       const value = argv[++i];
       if (!value || value.startsWith("--")) throw new Error(`${a} needs a value`);
       opts[a.slice(2)] = value;
+    } else if (a.startsWith("-")) {
+      throw new Error(`unknown option: ${a}; see --help`);
     } else opts.paths.push(a);
   }
   if (opts.mode && !VISUALIZATION_MODES.includes(opts.mode)) throw new Error(`--mode "${opts.mode}" is not one of ${VISUALIZATION_MODES.join(", ")}`);
@@ -633,10 +639,11 @@ function readTours(file) {
 function visualSource(opts) {
   let layout = null;
   let missing = "";
+  const searchFrom = opts.root ? resolve(opts.root) : opts.deck ? resolve(opts.deck) : process.cwd();
   try {
-    const root = findLayoutRoot(opts.deck || process.cwd());
+    const root = findLayoutRoot(searchFrom);
     if (root) layout = loadLayout(root);
-    else missing = "no .github/cracktro.md above the working directory";
+    else missing = opts.root ? `no .github/cracktro.md above ${searchFrom}` : "no .github/cracktro.md above the working directory";
   } catch (e) {
     missing = e.message;
   }
@@ -761,6 +768,7 @@ function main(argv) {
 Validate story dossiers; include deck.json for deck-wide checks.
 Without paths, discover host dossiers from the layout, deck/stories or scratch stories.
 
+  --root DIR       Layout root or working directory for discovering .github/cracktro.md
   --deck DIR       Deck directory (default: the host layout's deck)
   --print-schema   Print compact JSON vocabularies and a filled illustrative dossier; use alone
   --inventory      Print dossier, visualization and slide staleness inventories
@@ -774,7 +782,7 @@ Without paths, discover host dossiers from the layout, deck/stories or scratch s
   --json           Print visualization inventory as JSON; other output goes to stderr
   -h, --help       Show this help without reading a deck layout
 
-Explicit dossier paths and --deck DIR work without a host layout.
+Explicit dossier paths, --root DIR and --deck DIR work without a host layout in process.cwd().
 Visualization warnings never fail the run. See storytelling.md for dossier format.`);
     return 0;
   }
@@ -794,7 +802,12 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
   }
   let paths, loaded, legacyStories;
   try {
-    paths = (opts.paths.length ? opts.paths : defaultPaths(findLayoutRoot(opts.deck || process.cwd()), opts.deck)).map(p => resolve(p));
+    const searchFrom = opts.root ? resolve(opts.root) : opts.deck ? resolve(opts.deck) : process.cwd();
+    const layoutRoot = findLayoutRoot(searchFrom);
+    if (opts.root && !layoutRoot && !opts.deck && !opts.slides && !opts.paths.length) {
+      throw new Error(`no .github/cracktro.md above ${resolve(opts.root)}`);
+    }
+    paths = (opts.paths.length ? opts.paths : defaultPaths(layoutRoot, opts.deck)).map(p => resolve(p));
     if (paths.length) (opts.json ? console.error : console.log)(`story sources: ${paths.join(", ")}`);
     loaded = load(paths);
     if (opts["legacy-stories"]) {

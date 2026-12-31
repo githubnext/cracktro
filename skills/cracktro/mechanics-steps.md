@@ -1,5 +1,5 @@
 ---
-keywords: navigation, keyboard, touch, steps, reveal, stepper, data-step, timed steps, Shift+I
+keywords: navigation, keyboard, touch, steps, reveal, stepper, step-count-sync, data-step, timed steps, Shift+I
 ---
 
 # Cracktro mechanics: navigation and steps
@@ -57,6 +57,9 @@ dialogs and form fields keep native gestures.
   `autoStep: false`.
 - For a sequence that plays automatically, use the [lifecycle and clock](mechanics-lifecycle.md) without
   `onNext`, `onPrev` or `steps`, and set `#### Steps` to `none` in `slides.md`.
+  Listing `#### Steps` bullets in `slides.md` when the slide JS defines zero step hooks
+  fails `slides/step-count-sync` in `build/lint.js`; either wire `stepper(N)` / `reveal`
+  in JS or change `#### Steps` to `none`.
 - Consumed steps are announced to screen readers once settled. When newly
   visible text does not convey a step, supply
   `describe(step, total, direction)` or a `slides.md` `#### Steps` list

@@ -33,11 +33,36 @@ test("CLI help works without a repository or deck and writes nothing", t => {
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stderr, "");
     assert.match(result.stdout, /Usage: node <skill-dir>\/story\/check\.mjs/);
-    for (const option of ["--deck", "--inventory", "--visuals", "--slides", "--tours", "--mode", "--no-rank", "--publish", "--json", "--help", "-h", "dir-or-file", "deck.json"]) {
+    for (const option of ["--root", "--deck", "--inventory", "--visuals", "--slides", "--tours", "--mode", "--no-rank", "--publish", "--json", "--help", "-h", "dir-or-file", "deck.json"]) {
       assert.ok(result.stdout.includes(option), option);
     }
     assert.deepEqual(readdirSync(root), []);
   }
+});
+
+test("story/check.mjs resolves --root from outside the layout and rejects unknown options", t => {
+  const outer = mkdtempSync(join(tmpdir(), "cracktro-story-outer-"));
+  const target = mkdtempSync(join(tmpdir(), "cracktro-story-root-"));
+  t.after(() => {
+    rmSync(outer, { recursive: true, force: true });
+    rmSync(target, { recursive: true, force: true });
+  });
+  mkdirSync(join(target, ".github"), { recursive: true });
+  mkdirSync(join(target, "stories"), { recursive: true });
+  writeFileSync(join(target, ".github", "cracktro.md"), "---\ndeck: .\nslides: slides.md\nstories: stories\n---\n");
+  writeFileSync(join(target, "slides.md"), [
+    "### Sample {#sample-slide}", "", "#### Summary", "", "Sample.", "", "#### Keywords", "", "sample", "",
+    "#### Captions", "", "- One.", "- Two.", "",
+  ].join("\n"));
+  writeFileSync(join(target, "stories", "sample.json"), JSON.stringify(valid(), null, 2));
+
+  const ok = spawnSync(process.execPath, [here("./check.mjs"), "--root", target, "--no-rank"], { cwd: outer, encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /1 dossier\(s\), 0 error\(s\)/);
+
+  const unknown = spawnSync(process.execPath, [here("./check.mjs"), "--bogus-flag"], { cwd: outer, encoding: "utf8" });
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stderr, /unknown option: --bogus-flag; see --help/);
 });
 
 test("the standalone producer schema supplies a valid dossier and the slide vocabulary without a layout", t => {

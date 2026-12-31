@@ -44,6 +44,13 @@ test("contrast CLI selects slide IDs and themes without turning invalid filters 
   assert.throws(() => parse("--slides", "chart,"), /--slides/);
   assert.throws(() => parse("--themes", "light,drak"), /--themes/);
   assert.throws(() => parse("--scheme", "both", "--themes", "light"), /either/);
+  const served = parseCLI(["--serve", "--root", "/tmp/nested", "--scheme", "dark"]);
+  assert.equal(served.serve, true);
+  assert.equal(served.root, join("/", "tmp", "nested"));
+  assert.equal(served.url, undefined);
+  assert.deepEqual(served.schemes, ["dark"]);
+  assert.throws(() => parseCLI(["https://contrast.test/", "--serve"]), /either a deck URL or --serve/);
+  assert.throws(() => parseCLI(["https://contrast.test/", "--root", "/tmp"]), /--root requires --serve/);
 });
 
 test("contrast lint reports measured failures at the applicable text size threshold", () => {
@@ -237,4 +244,93 @@ test("@browser built-in contrast checks normal and large text, and does not gues
   ]);
   assert.ok(report.violations[0].ratio > 4.47 && report.violations[0].ratio < 4.49);
   assert.deepEqual(report.incomplete.map(({ target }) => target[0]), ["#gradient", "#opaque-background"]);
+});
+
+test("@browser lint-contrast --serve --root scans a nested layout with serve: ../..", async t => {
+  const executablePath = findChrome();
+  if (!executablePath) return t.skip("No Chrome/Chromium found (set CHROME_PATH).");
+  try { await loadPlaywright(); }
+  catch (error) { return t.skip(`Playwright is unavailable: ${error.message}`); }
+
+  const { execFileSync } = await import("node:child_process");
+  const { cpSync } = await import("node:fs");
+  const skillDir = fileURLToPath(new URL("..", import.meta.url));
+  const root = mkdtempSync(join(tmpdir(), "contrast-serve-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const shared = join(root, "shared");
+  const deck = join(root, "demos", "nested");
+  mkdirSync(shared, { recursive: true });
+  mkdirSync(join(deck, ".github"), { recursive: true });
+  cpSync(join(skillDir, "engine", "runtime.js"), join(shared, "runtime.js"));
+  writeFileSync(join(deck, ".github", "cracktro.md"), "---\ndeck: .\nslides: slides.md\nserve: ../..\n---\n# Nested\n");
+  writeFileSync(join(deck, "slides.md"), "# Nested\n\n## Intro\n\n### `intro`\n\n#### Notes\n\nClean.\n");
+  writeFileSync(join(deck, "index.html"), `<!doctype html><meta charset="utf-8"><title>Nested</title>
+<div id="cracktro-loader">Loading</div>
+<script type="module" src="../../shared/runtime.js"></script>
+<script type="module">
+  CracktroDeck.slide({
+    id: "intro",
+    build: ({ h }) => ({
+      group: "ink",
+      el: h("section", { class: "slide" }, h("h1", { style: "color:#ffffff;background:#0d1117;padding:12px" }, "High contrast title")),
+    }),
+  });
+  CracktroDeck.create({
+    themes: { ink: { light: false, base: [13, 17, 23], pattern: "none", glow: 0 } },
+    sound: false,
+  });
+</script>\n`);
+
+  const stdout = execFileSync(process.execPath, [
+    join(skillDir, "a11y", "lint-contrast.mjs"),
+    "--serve", "--root", deck, "--scheme", "dark", "--json",
+  ], { encoding: "utf8" });
+  const parsed = JSON.parse(stdout);
+  assert.equal(parsed.rule, "color-contrast");
+  assert.equal(parsed.scans[0].slides[0].id, "intro");
+  assert.deepEqual(parsed.scans[0].slides[0].violations, []);
+});
+
+test("@browser lint-contrast --serve --root preserves an explicit standalone deck inside an ancestor layout", async t => {
+  const executablePath = findChrome();
+  if (!executablePath) return t.skip("No Chrome/Chromium found (set CHROME_PATH).");
+  try { await loadPlaywright(); }
+  catch (error) { return t.skip(`Playwright is unavailable: ${error.message}`); }
+
+  const { execFileSync } = await import("node:child_process");
+  const { cpSync } = await import("node:fs");
+  const skillDir = fileURLToPath(new URL("..", import.meta.url));
+  const root = mkdtempSync(join(tmpdir(), "contrast-explicit-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const shared = join(root, "shared");
+  const demo = join(root, "demo");
+  const study = join(root, "examples", "study");
+  mkdirSync(join(root, ".github"), { recursive: true });
+  mkdirSync(shared, { recursive: true });
+  mkdirSync(demo, { recursive: true });
+  mkdirSync(study, { recursive: true });
+  cpSync(join(skillDir, "engine", "runtime.js"), join(shared, "runtime.js"));
+  writeFileSync(join(root, ".github", "cracktro.md"), "---\ndeck: demo\nserve: .\n---\n# Ancestor\n");
+  writeFileSync(join(demo, "index.html"), `<!doctype html><meta charset="utf-8"><title>Ancestor</title>
+<div id="cracktro-loader">Loading</div>
+<script type="module" src="../shared/runtime.js"></script>
+<script type="module">
+  CracktroDeck.slide({ id: "ancestor-only", build: ({ h }) => ({ group: "ink", el: h("section", { class: "slide" }, h("h1", { style: "color:#ffffff;background:#0d1117;padding:12px" }, "Wrong deck")) }) });
+  CracktroDeck.create({ themes: { ink: { light: false, base: [13, 17, 23], pattern: "none", glow: 0 } }, sound: false });
+</script>\n`);
+  writeFileSync(join(study, "index.html"), `<!doctype html><meta charset="utf-8"><title>Study</title>
+<div id="cracktro-loader">Loading</div>
+<script type="module" src="../../shared/runtime.js"></script>
+<script type="module">
+  CracktroDeck.slide({ id: "study-slide", build: ({ h }) => ({ group: "ink", el: h("section", { class: "slide" }, h("h1", { style: "color:#ffffff;background:#0d1117;padding:12px" }, "Right deck")) }) });
+  CracktroDeck.create({ themes: { ink: { light: false, base: [13, 17, 23], pattern: "none", glow: 0 } }, sound: false });
+</script>\n`);
+
+  const stdout = execFileSync(process.execPath, [
+    join(skillDir, "a11y", "lint-contrast.mjs"),
+    "--serve", "--root", study, "--scheme", "dark", "--json",
+  ], { encoding: "utf8" });
+  const parsed = JSON.parse(stdout);
+  assert.deepEqual(parsed.scans[0].slides.map(s => s.id), ["study-slide"]);
+  assert.deepEqual(parsed.scans[0].slides[0].violations, []);
 });

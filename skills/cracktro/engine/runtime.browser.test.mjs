@@ -6,9 +6,9 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { captureSlides, launchBrowser, loadPlaywright, screenshotURL } from "../verify/shoot.mjs";
-import { TEST_STORAGE_ARGS } from "../perf/perf.mjs";
+import { serve, TEST_STORAGE_ARGS } from "../perf/perf.mjs";
 import { focusOrderFindings } from "../a11y/lint-axe.mjs";
 import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
 import { renderImages } from "../build/images.js";
@@ -2543,6 +2543,161 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(r.probe, false, "Escape blurs a focused stage element");
       assert.equal(r.btn, false, "Escape blurs a focused chrome button");
       assert.ok(r.same, "Escape does not move between slides");
+    });
+    await t.test("real example controls keep slider arrows, allow horizontal steps from buttons and selects, and allow Alt+Arrow slide changes without intercepting text inputs", async () => {
+      const press = async (p, key, code, modifiers = 0) => {
+        await p.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, modifiers });
+        await p.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code, modifiers });
+        await p.evaluate(() => CracktroDeck.deck().whenSettled());
+      };
+      const state = p => p.evaluate(() => CracktroDeck.deck().state());
+
+      const examplesServer = await serve(fileURLToPath(new URL("../", import.meta.url)));
+      const examplesRoot = `http://127.0.0.1:${examplesServer.address().port}`;
+      try {
+        // Real fixed example 1: visualizations/examples/test-of-time.html (buttons, selects, range sliders)
+        const tot = await page(`${examplesRoot}/visualizations/examples/test-of-time.html?motion=0`, 1280, 720);
+        try {
+          await tot.evaluate(() => document.querySelector(".active .tot-buttons button").focus());
+          await press(tot, "ArrowRight", 39);
+          assert.deepEqual((await state(tot)).steps, [1, 3], "ArrowRight advances step while example button is focused");
+          await press(tot, "ArrowLeft", 37);
+          assert.deepEqual((await state(tot)).steps, [0, 3], "ArrowLeft rewinds step while example button is focused");
+
+          await tot.evaluate(() => document.getElementById("upset-sort").focus());
+          await press(tot, "ArrowRight", 39);
+          assert.deepEqual((await state(tot)).steps, [1, 3], "ArrowRight advances step while example select is focused");
+          await press(tot, "ArrowLeft", 37);
+          assert.deepEqual((await state(tot)).steps, [0, 3], "ArrowLeft rewinds step while example select is focused");
+          await press(tot, "ArrowRight", 39, 1); // Alt+ArrowRight
+          assert.equal((await state(tot)).id, "kshape", "Alt+ArrowRight switches slide from focused select");
+
+          const lagBefore = await tot.evaluate(() => {
+            const slider = document.getElementById("kshape-lag");
+            slider.focus();
+            return Number(slider.value);
+          });
+          await press(tot, "ArrowRight", 39);
+          assert.deepEqual(
+            await tot.evaluate(() => ({ value: Number(document.getElementById("kshape-lag").value), state: CracktroDeck.deck().state() })),
+            { value: lagBefore + 1, state: { ...(await state(tot)), id: "kshape", steps: [0, 4] } },
+            "unmodified ArrowRight adjusts range slider without navigating deck",
+          );
+          await press(tot, "ArrowLeft", 37);
+          assert.equal(await tot.evaluate(() => Number(document.getElementById("kshape-lag").value)), lagBefore,
+            "unmodified ArrowLeft adjusts range slider back");
+          await press(tot, "ArrowRight", 39, 1); // Alt+ArrowRight
+          assert.equal((await state(tot)).id, "rrt-star", "Alt+ArrowRight switches slide from focused range slider");
+          await press(tot, "ArrowLeft", 37, 1); // Alt+ArrowLeft
+          assert.equal((await state(tot)).id, "kshape", "Alt+ArrowLeft returns to previous slide from focused slide");
+        } finally {
+          await tot.send("Page.close");
+        }
+
+        // Real fixed example 2: visualizations/examples/index.html (deck.js slider, buttons, checkbox)
+        const lab = await page(`${examplesRoot}/visualizations/examples/index.html?motion=0`, 1280, 720);
+        try {
+          await lab.evaluate(() => document.querySelector(".active .lab-buttons button").focus());
+          await press(lab, "ArrowRight", 39);
+          assert.equal((await state(lab)).steps[0], 1, "ArrowRight advances view from lab button");
+          await press(lab, "ArrowLeft", 37);
+          assert.equal((await state(lab)).steps[0], 0, "ArrowLeft rewinds view from lab button");
+
+          const sliderBefore = await lab.evaluate(() => {
+            const slider = document.getElementById("adjust-flow");
+            slider.focus();
+            return Number(slider.value);
+          });
+          await press(lab, "ArrowRight", 39);
+          assert.equal(await lab.evaluate(() => Number(document.getElementById("adjust-flow").value)), sliderBefore + 5,
+            "lab range slider retains unmodified ArrowRight");
+          assert.equal((await state(lab)).steps[0], 0, "lab range ArrowRight does not step views");
+          assert.equal((await state(lab)).id, "flow", "lab range ArrowRight does not change study");
+          await press(lab, "ArrowRight", 39, 1); // Alt+ArrowRight
+          assert.equal((await state(lab)).id, "hierarchy", "Alt+ArrowRight changes study from focused lab slider");
+          await press(lab, "ArrowLeft", 37, 1); // Alt+ArrowLeft
+          assert.equal((await state(lab)).id, "flow", "Alt+ArrowLeft returns to flow study");
+
+          await lab.evaluate(async () => {
+            CracktroDeck.deck().go("multivariate", { restart: true });
+            await CracktroDeck.deck().whenSettled();
+            document.querySelector(".active .lab-trace input").focus();
+          });
+          await press(lab, "ArrowRight", 39);
+          assert.equal((await state(lab)).steps[0], 1, "ArrowRight advances view from focused lab checkbox");
+          await press(lab, "ArrowRight", 39, 1); // Alt+ArrowRight
+          assert.notEqual((await state(lab)).id, "multivariate", "Alt+ArrowRight changes study from focused lab checkbox");
+        } finally {
+          await lab.send("Page.close");
+        }
+      } finally {
+        await new Promise(done => examplesServer.close(done));
+      }
+
+      // Text-editing targets must not trigger deck shortcuts (including Alt/Meta+Arrow), while Escape releases focus.
+      const p = await page("?motion=0#first", 1280, 720);
+      try {
+        await p.evaluate(() => {
+          const slide = document.querySelector(".stage section");
+          const text = document.createElement("input");
+          text.id = "slide-text";
+          text.type = "text";
+          text.value = "hello world";
+          const area = document.createElement("textarea");
+          area.id = "slide-area";
+          area.value = "line one";
+          const editable = document.createElement("div");
+          editable.id = "slide-editable";
+          editable.contentEditable = "true";
+          editable.textContent = "note";
+          const bareRange = document.createElement("input");
+          bareRange.id = "slide-bare-range";
+          bareRange.type = "range";
+          bareRange.min = "0";
+          bareRange.max = "10";
+          bareRange.value = "5";
+          slide.append(text, area, editable, bareRange);
+        });
+        for (const id of ["slide-text", "slide-area", "slide-editable"]) {
+          await p.evaluate(id => document.getElementById(id).focus(), id);
+          for (const [key, code, modifiers] of [
+            ["ArrowRight", 39, 0],
+            ["ArrowLeft", 37, 0],
+            ["ArrowRight", 39, 1], // Alt+ArrowRight
+            ["ArrowLeft", 37, 1],  // Alt+ArrowLeft
+            ["ArrowRight", 39, 4], // Meta+ArrowRight
+            ["ArrowLeft", 37, 4],  // Meta+ArrowLeft
+            ["Backspace", 8, 0],
+          ]) {
+            await press(p, key, code, modifiers);
+            assert.equal(await p.evaluate(() => CracktroDeck.deck().state().id), "first", `${id}: ${key} (mod ${modifiers}) stays on slide`);
+            assert.equal(await p.evaluate(() => window.step), 0, `${id}: ${key} (mod ${modifiers}) does not step`);
+          }
+        }
+        await p.evaluate(() => {
+          const text = document.getElementById("slide-text");
+          text.value = "abc";
+          text.focus();
+          text.setSelectionRange(3, 3);
+        });
+        await press(p, "Backspace", 8);
+        assert.equal(await p.evaluate(() => document.getElementById("slide-text").value), "ab", "Backspace still edits text input");
+        await press(p, "Escape", 27);
+        assert.equal(await p.evaluate(() => document.activeElement.id), "", "Escape blurs focused text input");
+        await press(p, "ArrowRight", 39);
+        assert.equal(await p.evaluate(() => window.step), 1, "ArrowRight advances deck after Escape blurs text input");
+        await press(p, "ArrowLeft", 37);
+
+        // Even a bare range input without a custom handler retains unmodified arrows while allowing Alt+ArrowRight.
+        await p.evaluate(() => document.getElementById("slide-bare-range").focus());
+        await press(p, "ArrowRight", 39);
+        assert.equal(await p.evaluate(() => document.getElementById("slide-bare-range").value), "6", "bare range retains ArrowRight");
+        assert.equal(await p.evaluate(() => window.step), 0, "bare range ArrowRight does not step deck");
+        await press(p, "ArrowRight", 39, 1); // Alt+ArrowRight
+        assert.equal(await p.evaluate(() => CracktroDeck.deck().state().id), "light", "Alt+ArrowRight changes slide from bare range");
+      } finally {
+        await p.send("Page.close");
+      }
     });
     await t.test("the break timer opens with the clock sliding up and its controls sliding down, and ←/→ slide the time", async () => {
       const slides = async query => {
