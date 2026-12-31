@@ -1,5 +1,5 @@
 ---
-keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment, scaffold.mjs, validate-sources, typecheck, sync-scripts
+keywords: setup layout, cracktro.md, audience, creative contract, preview paths, deployment, scaffold.mjs, social metadata, Open Graph, validate-sources
 ---
 
 # Setup: mine the audience and write the layout
@@ -262,6 +262,7 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
   ```bash
   node <skill-dir>/verify/social-card.mjs --write
   node <skill-dir>/verify/social-card.mjs
+  node <skill-dir>/verify/page-metadata.mjs
   ```
 
   For a workspace member, run from its directory or pass `--root <member-path>`
@@ -274,6 +275,12 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
   Local images: match deck URL paths; include type, dimensions and loader thumbnail.
   Unsupported custom loader? Update manually. External URLs: metadata only, no startup fetch.
   Verify anonymous access separately.
+- `page-metadata.mjs` is a read-only source lint for published layouts. It reports missing or
+  mismatched title, description, canonical URL, Open Graph and Twitter tags, image/alt text
+  and the presentation JSON-LD URL. It compares configured social copy with the page;
+  update existing HTML manually. With thumbnail generation off and no advertised image,
+  it accepts a text-only `summary` card. It does not fetch the page or validate image bytes;
+  use the social-card checks for those.
 - Inspect thumbnail. Reject blank, clipped, generic or stale art. **Commit cover** with
   template and page, never review screenshots. Check build output.
   Deployed: `node <skill-dir>/verify/social-card.mjs --live` checks anonymous raw page
