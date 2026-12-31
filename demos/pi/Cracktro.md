@@ -8,7 +8,7 @@ pages: on
 url: https://githubnext.github.io/cracktro/demos/pi/
 audience: "Developers building headless agent harnesses and integrating Pi with GitHub Agentic Workflows."
 imageGeneration: off
-thumbnailGeneration: off
+thumbnailGeneration: on
 visualization: editorial
 ---
 

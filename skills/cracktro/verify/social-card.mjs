@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { imageInfo } from "../build/images.js";
-import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
+import { findLayoutRoot, LAYOUT, layoutSource, loadLayout } from "../build/layout.js";
 import { isMain } from "../is-main.mjs";
 import { loaderThumbnailState, socialCardTags, syncLoaderThumbnail, validateDeckSources, validatePreviewUrl } from "../scaffold.mjs";
 import { renderSocial } from "./social.mjs";
@@ -137,7 +137,7 @@ async function localImage(root, deck, path, render, log) {
 export async function socialCard({ root, write, live, log = console.log }) {
   if (write && live) throw new Error("Use --write before deploying, then --live separately.");
   const { deck, slides, url, thumbnailGeneration } = loadLayout(root);
-  const layout = readLayout(readFileSync(join(root, LAYOUT), "utf8"));
+  const layout = layoutSource(root);
   const custom = layout["social-image"];
   const noCover = thumbnailGeneration === "off" && !custom && !existsSync(join(deck, "og.png"));
   const alt = layout["social-image-alt"]?.trim();

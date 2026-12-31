@@ -25,12 +25,20 @@ try {
     await renderSocial({ url: pathToFileURL(template).href, outFile, root });
     cards.set(outFile, join(skill, "starter", variant, "og.png"));
   }
-  for (const demo of ["allocation-lab", "attention", "dark-matter", "gan", "llguidance", "dc-traffic", "ocean-carbon", "onnx-webgpu", "odyssey", "path-dependence", "the-last-chlorine", "tokengeist", "wanninkhof", "waterloo"]) {
+  for (const demo of ["allocation-lab", "attention", "dark-matter", "gan", "dc-traffic", "ocean-carbon", "onnx-webgpu", "odyssey", "path-dependence", "the-last-chlorine", "tokengeist", "wanninkhof", "waterloo"]) {
     const dir = join(root, "demos", demo);
     const outFile = join(scratch, `${demo}.png`);
     await renderSocial({ url: pathToFileURL(join(dir, "og.html")).href, outFile, root: dir });
     cards.set(outFile, join(dir, "og.png"));
   }
+  const piDir = join(root, "demos/pi");
+  const piOut = join(scratch, "pi.png");
+  await renderSocial({ url: pathToFileURL(join(piDir, "og.html")).href, outFile: piOut, root: piDir });
+  cards.set(piOut, join(piDir, "public", "og.png"));
+  const jacdacDir = join(root, "demos/jacdac");
+  const jacdacOut = join(scratch, "jacdac.png");
+  await renderSocial({ url: pathToFileURL(join(jacdacDir, "og.html")).href, outFile: jacdacOut, root: jacdacDir });
+  cards.set(jacdacOut, join(jacdacDir, "public", "og.png"));
   for (const [image, destination] of cards) await copyFile(image, destination);
 } finally {
   await rm(scratch, { recursive: true, force: true });

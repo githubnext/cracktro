@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Headless Pi in GitHub Agentic Workflows</title>
+  <link rel="icon" href="./public/favicon.svg" type="image/svg+xml">
+  <style>
+    @font-face { font-family: Mona; src: url("../../skills/cracktro/engine/fonts/MonaSansVF.woff2"); font-weight: 200 900; }
+    @font-face { font-family: Mono; src: url("../../skills/cracktro/engine/fonts/MonaspaceNeonVF.woff"); }
+    body { margin: 0; background: #f8f6f1; color: #1f2328; font-family: Mona, sans-serif; }
+    main { width: 1200px; height: 630px; box-sizing: border-box; display: grid; grid-template-columns: 520px 552px; align-items: center; padding: 48px 64px; }
+    .label { font: 700 24px Mono, monospace; letter-spacing: .08em; color: #6532a5; text-transform: uppercase; }
+    h1 { margin: 24px 0 20px; font-size: 68px; line-height: 1.02; letter-spacing: -.035em; }
+    p { margin: 0; max-width: 560px; font-size: 29px; line-height: 1.25; color: #50545a; }
+    .trace { position: relative; height: 520px; border-radius: 24px; background: #fff; border: 2px solid #ddd8cf; box-shadow: 0 14px 34px rgba(31,35,40,.08); }
+    .issue { position: absolute; left: 36px; right: 36px; top: 44px; height: 84px; border: 2px solid #ddd8cf; border-radius: 14px; display: flex; align-items: center; padding: 0 22px; font: 700 22px Mono, monospace; }
+    .issue::before { content: "#"; color: #6532a5; margin-right: 14px; font-size: 32px; }
+    .loop { position: absolute; left: 68px; top: 174px; width: 404px; height: 150px; border: 3px solid #6532a5; border-radius: 18px; }
+    .loop strong { position: absolute; left: 22px; top: 18px; font: 700 20px Mono, monospace; color: #6532a5; }
+    .loop .arrow { position: absolute; width: 190px; height: 3px; background: #6532a5; left: 106px; top: 84px; }
+    .loop .arrow::after { content: ""; position: absolute; right: -2px; top: -8px; width: 16px; height: 16px; border-top: 3px solid #6532a5; border-right: 3px solid #6532a5; transform: rotate(45deg); }
+    .tools { position: absolute; left: 106px; top: 60px; display: flex; gap: 12px; }
+    .tools span { width: 86px; height: 34px; border: 2px solid #ddd8cf; border-radius: 17px; text-align: center; line-height: 30px; font: 700 13px Mono, monospace; }
+    .proposal { position: absolute; left: 36px; right: 36px; bottom: 44px; height: 112px; border-radius: 14px; background: #6532a5; color: #fff; display: flex; align-items: center; padding: 0 24px; font: 760 24px Mona, sans-serif; }
+  </style>
+</head>
+<body>
+  <main>
+    <div>
+      <div class="label">Headless agent trace</div>
+      <h1>Headless Pi in GitHub Agentic Workflows</h1>
+      <p>Follow an issue through the model/tool loop to a checked comment proposal.</p>
+    </div>
+    <div class="trace" role="img" aria-label="An issue enters a headless Pi tool loop and produces a proposed GitHub comment.">
+      <div class="issue">Issue: explain the failed edit</div>
+      <div class="loop">
+        <strong>Pi tool loop</strong>
+        <div class="tools"><span>read</span><span>trace</span><span>reply</span></div>
+        <div class="arrow"></div>
+      </div>
+      <div class="proposal">Safe output: add-comment</div>
+    </div>
+  </main>
+</body>
+</html>
