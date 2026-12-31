@@ -30,10 +30,10 @@ animation: outcome-loop
 
 #### Rank
 
-total: 84.8
-scores: thesis 3, arc 2, focus 3, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: 7b160843d55c
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: a402d1ae64eb
 rubric: 3
 ranked: 2026-12-31
-why: The two sockets frame a clear challenge, but the finale holds on two disconnected devices, so the change of address is absent.
-fix: Object constancy: Pull the sensor and keep the role. Show both addresses and move the binding between them.
+why: The broken A lead and solid B lead show two distinct addresses serving one fixed role, not one device changing ID. Pulling both tests the limit of substitution.
+fix: Flow diagram: Swap sensors without changing the app. Trace a reading back from B before removing both.

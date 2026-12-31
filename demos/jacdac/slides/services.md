@@ -34,10 +34,10 @@ animation: custom:board-swap
 
 #### Rank
 
-total: 79
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: 9119309943e3
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: a097af17b915
 rubric: 3
 ranked: 2026-12-31
-why: The read sequence is sound but the two rectangular boards sit apart from it and never swap.
-fix: Object constancy: Swap the board without changing the read. Dock different boards into the same request path.
+why: Two distinct catalog boards trade places while the host, request and unit stay fixed. Captions distinguish matching units from matching readings.
+fix: Direct labels: Swap boards and read the same temperature register. Name the register on the fixed request arrow.

@@ -39,10 +39,10 @@ devices: predict-reveal, direct-labels
 
 #### Rank
 
-total: 77.3
-scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: a9102893b3cc
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: ec01779184c0
 rubric: 3
 ranked: 2026-12-31
-why: Generic outline icons show the route but not the difference between the setpoint and the last report.
-fix: Outcome loop: Warm the sensor. The host still has to ask. Contrast a rising column with a frozen host display.
+why: The prediction resolves in a reply: the icebound sample between warm readings makes staleness visible. The lamp adds a second task and the captions repeat some instructions.
+fix: Predict-reveal: The host keeps its last reading until a reply arrives. Defer lamp controls until the read lands.

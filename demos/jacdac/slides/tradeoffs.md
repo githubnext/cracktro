@@ -42,10 +42,10 @@ animation: semantic-zoom
 
 #### Rank
 
-total: 79
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 1
-fingerprint: 421b4aed34ce
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: e1c34adc21d5
 rubric: 3
 ranked: 2026-12-31
-why: The worked estimate separates ads from reports, but a generic equation and hairline segment hide recurring advertisements.
-fix: Accumulation: Discovery takes a slice of every second. Magnify the advertisement slice into packet marks.
+why: The magnified gold slice contains ten pairs of advertisements with explicit grouping and assumptions. Four readouts compete for attention.
+fix: Semantic zoom: Pause the reports. Discovery still uses the wire. Introduce the report sliders after the discovery slice.
