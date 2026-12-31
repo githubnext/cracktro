@@ -6,9 +6,11 @@ tags: Pi, headless, GitHub Actions, gh-aw, Unified Agent Session, UAS, MCP, safe
 page: demos/pi
 pages: on
 url: https://githubnext.github.io/cracktro/demos/pi/
+social-image: https://githubnext.github.io/cracktro/demos/pi/og.png
+social-image-alt: "Headless Pi in GitHub Agentic Workflows: trace an issue through a model, tools and a safe GitHub comment."
 audience: "Developers building headless agent harnesses and integrating Pi with GitHub Agentic Workflows."
 imageGeneration: off
-thumbnailGeneration: off
+thumbnailGeneration: on
 visualization: editorial
 ---
 

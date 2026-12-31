@@ -109,7 +109,7 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   assert.equal(runtimeRelease(await readFile(join(site, "runtime/runtime.js"), "utf8")), null);
   assert.ok(existsSync(join(site, "runtime/checkpoint.js")));
   const cards = [];
-  for (const path of ["demo/", "demos/allocation-lab/", "demos/attention/", "demos/cyp2d6/", "demos/d3/", "demos/dark-matter/", "demos/dc-traffic/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/polychromy/", "demos/sarsop/", "demos/self-determination/", "demos/soc-x/", "demos/tempo-tracking/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
+  for (const path of ["demo/", "demos/allocation-lab/", "demos/attention/", "demos/cyp2d6/", "demos/d3/", "demos/dark-matter/", "demos/dc-traffic/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/pi/", "demos/polychromy/", "demos/sarsop/", "demos/self-determination/", "demos/soc-x/", "demos/tempo-tracking/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
     assert.ok(gallery.includes(`href="./${path}"`), path);
     const ontology = html.match(/<template id="cracktro-ontology">(.*?)<\/template>/);

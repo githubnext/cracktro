@@ -61,6 +61,9 @@ node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screensh
 
 ### Optional screenshot verification
 
+Social templates use the nearest workspace member layout (`Cracktro.md`) and
+honor that member's `thumbnailGeneration` setting.
+
 `node <skill-dir>/verify/shoot.mjs <deck-url> <slide-ids> --out screenshots` captures initial and
 consumed-step frames ([settled state](mechanics-automation.md#settled-state-and-screenshot-automation)).
 

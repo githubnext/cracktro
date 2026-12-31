@@ -31,6 +31,10 @@ try {
     await renderSocial({ url: pathToFileURL(join(dir, "og.html")).href, outFile, root: dir });
     cards.set(outFile, join(dir, "og.png"));
   }
+  const piDir = join(root, "demos/pi");
+  const piOut = join(scratch, "pi.png");
+  await renderSocial({ url: pathToFileURL(join(piDir, "og.html")).href, outFile: piOut, root: piDir });
+  cards.set(piOut, join(piDir, "public", "og.png"));
   for (const [image, destination] of cards) await copyFile(image, destination);
 } finally {
   await rm(scratch, { recursive: true, force: true });

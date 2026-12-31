@@ -30,6 +30,18 @@ test("social CLI validates inputs and provides browser-free help", () => {
   assert.throws(() => parseCLI(["https://example.test", "--timeout", "0"]), /positive integer/);
 });
 
+test("workspace member layouts control social thumbnail rendering", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-workspace-social-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "talk"));
+  writeFileSync(join(dir, "cracktro.workspace.json"), JSON.stringify({ roots: ["talk"] }));
+  writeFileSync(join(dir, "talk", "Cracktro.md"), "---\ntitle: Trace\nthumbnailGeneration: off\n---\n");
+  const outFile = join(dir, "talk", "og.png");
+  const chromium = { launch() { assert.fail("must refuse before opening Chromium"); } };
+  await assert.rejects(renderSocial({ url: "http://example.test/talk/og.html", outFile, chromium }), /thumbnailGeneration: off/);
+  assert.equal(existsSync(outFile), false);
+});
+
 test("social rendering refuses existing assets before launching a browser", async t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-social-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
