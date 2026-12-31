@@ -30,11 +30,10 @@ animation: outcome-loop
 
 #### Rank
 
-total: 50
-scores: thesis 2, arc 1, focus 1, encoding 1, evidence 2, voice 3, memorability 1
-fingerprint: c4c134f2282f
-review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+total: 81.8
+scores: thesis 3, arc 3, focus 1, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: e763b386cc15
 rubric: 3
 ranked: 2026-12-31
-why: A blank decoder and crowded dashboard leave the answer byte absent; header sizes are sourced but traffic totals are unexplained.
-fix: Cutaway: The report carries the temperature. Enlarge a genuine report payload and pair it with a read.
+why: The bright bytes contrast with an empty payload, but unrelated controls and an unexplained jump from 5A to 23040 divert attention.
+fix: Cutaway: Only the report carries the temperature. Expand the second byte into 90 times 256.

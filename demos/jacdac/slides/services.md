@@ -2,46 +2,42 @@
 
 #### Summary
 
-KittenBot’s Env Sensor and Kitronik’s Air Quality Board both offer the Temperature service. The host can read the same register from either one and interpret the answer in degrees Celsius.
+Replace KittenBot’s Env Sensor with Kitronik’s Air Quality Board and bind the app to the new board’s Temperature service. The host reads the same register in degrees Celsius even though the device address and measured value can change.
 
 #### Keywords
 
-service contract, Jacdac device catalog, Temperature register, client, module, KittenBot, Kitronik
+service contract, Jacdac device catalog, Temperature register, board swap, bind, KittenBot Env Sensor, Kitronik Air Quality Board
 
 #### Captions
 
-- If I replace the Env Sensor with an Air Quality Board, do I need to teach my app about a new sensor?
-- Both boards advertise the Temperature service. Each handles its own hardware, so the app can ask either one for the same register.
-- What stays the same if the new sensor gives me a different number?
-- The question and the unit, not the measurement. And the host still needs to find the new board before it can ask.
+- My thermostat reads this little Env Sensor. What happens if I plug in the larger Air Quality Board instead?
+- Swap them. The app has to find the new board and bind to its Temperature service. Watch the arrows: the app still asks for the same register.
+- So should I expect exactly the same number back?
+- No. Both boards report degrees Celsius, but each handles its own sensor. One might even return a sample it took earlier.
 
 #### Steps
 
-- The host requests the temperature register.
-- In this example the service samples its local sensor.
-- The sensor supplies a value to the module.
-- The host receives a temperature in degrees Celsius from either implementation.
+- The Air Quality Board replaces the Env Sensor in the Temperature service slot. The read request and °C return path stay put.
 
 #### Reading
 
 [
-  {"type":"text","text":"The official catalog lists both boards for the Temperature service. A client sends the same kind of register request to the newly bound address. The module may return a cached sample rather than triggering its sensor for each read."}
+  {"type":"text","text":"KittenBot’s Env Sensor and Kitronik’s Air Quality Board both provide the Temperature service. The slot represents the app’s choice of service, not a physical socket. After binding to the replacement, the app reads the same register in °C. A board may return a stored sample instead of taking a new one."}
 ]
 
 #### Visualization
 
 slide-type: diagram
-techniques: flow-diagram
-composition: juxtaposed
-animation: progressive-reveal
+techniques: custom:service-socket, flow-diagram
+composition: custom:fixed-register-path
+animation: custom:board-swap
 
 #### Rank
 
-total: 79
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 2, memorability 1
-fingerprint: 3be17036c4b8
-review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: a097af17b915
 rubric: 3
 ranked: 2026-12-31
-why: A clear sequence, but all three lifelines read as services and substitution is relegated to bullets.
-fix: Flow: Keep the read, change the board. Frame two interchangeable endpoints behind the same interface.
+why: Two distinct catalog boards trade places while the host, request and unit stay fixed. Captions distinguish matching units from matching readings.
+fix: Direct labels: Swap boards and read the same temperature register. Name the register on the fixed request arrow.

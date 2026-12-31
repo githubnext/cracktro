@@ -2,7 +2,7 @@
 
 #### Summary
 
-Connect two virtual thermometers, pull the bound device and compare the addresses under one ambient role. Test the limit by removing both in the full bench.
+Watch a synthetic handoff, then connect two virtual thermometers and pull the bound device. Compare the addresses under one ambient role. Test the limit by removing both in the full bench.
 
 #### Keywords
 
@@ -11,7 +11,7 @@ electronics laboratory, experiments, substitution, traces
 #### Captions
 
 - If I pull the thermometer that answered, will my program have to know its replacement's address?
-- Watch the solid cable switch sockets. JDOM finds another advertised Temperature service for the same ambient role.
+- In the example, A disappears and the solid cable switches to B. Now connect both on the bench. Unplug the one that answers and watch JDOM find another Temperature service for ambient.
 - What if I pull both?
 - The role still has a name, but nobody can answer. Open the bench, try a read, and compare that silence with a working sensor's report.
 
@@ -30,11 +30,10 @@ animation: outcome-loop
 
 #### Rank
 
-total: 56.1
-scores: thesis 2, arc 2, focus 1, encoding 1, evidence 2, voice 3, memorability 1
-fingerprint: d8c232be60c5
-review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: a402d1ae64eb
 rubric: 3
 ranked: 2026-12-31
-why: Many equally prominent buttons, empty decoder and unexplained host totals deny the finale a visible payoff.
-fix: Guided interaction: Change the sensor, keep the role. Pair old and new addresses under one fixed role.
+why: The broken A lead and solid B lead show two distinct addresses serving one fixed role, not one device changing ID. Pulling both tests the limit of substitution.
+fix: Flow diagram: Swap sensors without changing the app. Trace a reading back from B before removing both.

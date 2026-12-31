@@ -9,7 +9,22 @@ slide in a WebUSB-capable browser on HTTPS or localhost. This connects only afte
 the browser's device picker grants permission. Use **Disconnect USB** to return
 to the virtual bus; a browser reload resets the whole bench.
 
-The **Open lab** starts with two sockets and one `ambient` role. Connect both
+On the opener, **Flip the module** exposes the button's processor beside
+its RAM grid. See [board provenance and conversion](refresh/boards.md).
+On **Virtual electronics**, read once, warm the air, and read again to replace
+the frozen sample. **Swap boards** changes the catalog illustration, not the
+virtual bus. In **Wire budget**, pause reports to isolate the recurring cost
+of discovery. Resume restores the most recent nonzero report rate.
+
+On **Advertisements & binding**, choose **Show message routes** and **Connect
+all four**. Read, swap, then read again: the temperature report changes source.
+Press the button and switch the lamp to compare an incoming event with an
+outgoing write. Gold marks the last matching virtual packet, not an automatic
+link from a sensor to an actuator. Unbound paths disappear. The map uses the
+same bench as the handoff and omits USB endpoints.
+
+The **Open lab** shows an illustrative handoff if no thermometer is connected.
+The first live connection replaces both example IDs. Connect both
 thermometers, unplug the bound one and compare the device IDs. The disconnected
 socket retains its last address for comparison. **Open full bench** exposes the
 same running devices, writes, events and packet tools; **Show role switch**
@@ -42,10 +57,13 @@ npx --yes esbuild@0.27.0 package/dist/jacdac.mjs --minify --legal-comments=inlin
 Replace the vendored module and copy both upstream license files (trailing
 spaces removed from the specification license). The npm
 package integrity is `sha512-AnP3BQImC7RdqtBRp8fpd9wmwYeZM7Evl7A/Qfr8aylU7XNCyTUmoGvAS6vchg+ED83K7U/HCZKMp9uhwPQCxg==`.
-Refresh the service diagram after editing its source:
+Refresh each diagram after editing its source. For the routing graph keep
+the channel names in sync with `public/deck/discover.js`; match the bound
+device ID, service index and packet kind before highlighting an edge.
 
 ```sh
 node skills/cracktro/diagram/cli.mjs compile demos/jacdac/services.diagram.json --strict --out demos/jacdac/public/services.scene.json
+node skills/cracktro/diagram/cli.mjs compile demos/jacdac/routes.diagram.json --strict --out demos/jacdac/public/routes.scene.json
 node --test demos/jacdac/bench.test.mjs
 node --test demos/jacdac/interaction.browser.test.mjs
 ```

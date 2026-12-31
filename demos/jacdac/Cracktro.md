@@ -17,6 +17,7 @@ thumbnailGeneration: off
 The through-line is a thermostat: connect a thermometer and a lamp, discover
 them, bind roles, inspect a read and a write, then constrain the endpoint. The
 same virtual bench follows the learner into the final lab. Three chapters move
-from **plug**, to **trace**, to **fit**. A 3D connector view introduces the
-physical shape; flat diagrams and interactive evidence take over when exact
+from **plug**, to **trace**, to **fit**. Two Jacdac DDK models reveal the
+button's processor in 3D. A live service map follows reports, events and
+writes through the app's local bindings. Flat diagrams take over when exact
 fields, timing, and byte counts matter.

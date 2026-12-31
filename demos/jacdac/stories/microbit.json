@@ -4,16 +4,16 @@
   "status": "illustrative",
   "spatial": {
     "candidate": true,
-    "reason": "The cable and chip sit on two separate boards. Raising the camera separates the three conductors while the countable RAM stays flat.",
+    "reason": "The switch hides its processor on the reverse side. Flipping the real assembly exposes it while the countable RAM stays flat.",
     "recipe": "guided-spatial-tour",
-    "camera-purpose": "Look down from the connected assembly to the conductors with the module chip still at the right.",
-    "beats": ["Establish the left-hand micro:bit.", "Follow the cable to the other chip.", "Hold on the conductors with the RAM close-up beside that chip."],
-    "description": "The host connects to a PADAUK module over shared data, power and ground. Its separate chip had 64 bytes of RAM, eight rows of eight squares.",
-    "still": "Step 1, elevated orthographic view with the chip leader pointing to the complete eight-by-eight grid."
+    "camera-purpose": "Keep the orthographic view fixed as the boards move left and the button flips to make room for its memory grid.",
+    "beats": ["Trace a press to the micro:bit adapter along the cable.", "Flip only the button.", "Follow U2 to the byte grid."],
+    "description": "The button has its own processor on its underside. The PMS150C had 64 bytes of RAM, eight rows of eight squares.",
+    "still": "Step 1, orthographic underside view with the chip leader pointing to the complete eight-by-eight grid."
   },
   "engines": {
     "considered": ["3d", "animation-graph", "viz"],
-    "reason": "Cracktro3D renders the boards on a StepRise camera track. A frame-sampled tween magnifies the equal CSS cells inside a fixed 8 by 8 grid."
+    "reason": "Cracktro3D renders tessellated Jacdac DDK exports. A graph cue traces the event between projected connector tabs. StepRise flips the button while frame-sampled tweens reveal the countable eight-by-eight grid."
   },
   "intent": {
     "source": "prompt",
@@ -24,33 +24,35 @@
     "beneficiaries": "Makers and programmers approaching a bus from a single-board mental model.",
     "success": ["A viewer can count the module's bytes without assigning them to the host."],
     "questions": ["What is connected?", "Whose memory is that?"],
-    "evolution": [{"when": "2026-12-31", "change": "Replaced the introductory prose with a chip-linked RAM close-up."}]
+    "evolution": [{"when": "2026-12-31", "change": "Replaced the introductory prose with a chip-linked RAM close-up."},
+      {"when": "2026-12-31", "change": "Named the button's job and traced a press to the adapter before revealing the chip and byte grid."}]
   },
   "evidence": [
     {"id": "cable", "level": "mechanism", "claim": "A host and module share data, supply and ground.", "source": "https://www.microsoft.com/en-us/research/publication/plug-and-play-physical-computing-with-jacdac/"},
-    {"id": "memory", "level": "context", "claim": "The PADAUK example targets an endpoint with 64 bytes of RAM.", "source": "https://github.com/microsoft/jacdac-padauk"}
+    {"id": "boards", "level": "mechanism", "claim": "The historical Jacdac Button 10-1.4 BOM identifies U2 as PMS150C-U6 and its placement file puts U2 on the bottom.", "source": "refresh/boards.md"},
+    {"id": "memory", "level": "context", "claim": "The PMS150C has 64 bytes of RAM.", "source": "https://github.com/jacdac/jacdac-padauk#requirements"}
   ],
   "narrative": {
     "patterns": ["discovery"], "structure": "recognition", "techniques": ["juxtaposition", "foreshadowing"],
-    "thesis": "One Jacdac module handled its side of the conversation with 64 bytes of RAM.",
-    "limits": ["Historical endpoint, not every module or the host; schematic, not a pinout or a memory allocation."],
+    "thesis": "The Jacdac button reports presses with 64 bytes of RAM on its own processor, separate from the micro:bit running the app.",
+    "limits": ["Historical models at different scales, recolored for display. The adapter is not the micro:bit. The cable trace shows direction, not live data or timing. The grid is capacity, not a memory allocation."],
     "beats": [
-      {"assertion": "The host and the endpoint are distinct boards.", "visual": "Labelled boards connected by three conductors.", "evidence": ["cable"]},
-      {"assertion": "The RAM belongs to the second board.", "visual": "A leader from the chip ends at 64 equal squares.", "evidence": ["memory"]}
+      {"assertion": "The button sends a press event to the host through its adapter.", "visual": "The schematic cable lights up from the button on the right toward the adapter on the left.", "evidence": ["cable", "boards"]},
+      {"assertion": "The RAM belongs to the button's processor.", "visual": "Flipping the button exposes the highlighted U2 package beside 64 squares.", "evidence": ["boards", "memory"]}
     ]
   },
   "concepts": [
     {"stars": 11, "name": "Inside the silicon", "metaphor": "chip excavation", "mechanics": "Peel away the package and walk through memory.",
       "scores": {"intent": 2, "mapping": 2, "evidence": 1, "surprise": 3, "comprehension": 2, "originality": 3, "feasibility": 1}},
-    {"stars": 9, "name": "Chip and close-up", "metaphor": "none", "mechanics": "Tilt the connector into view beside a fixed unit grid.", "selected": true,
-      "rationale": "The connector and chip remain visible while every square can be counted. The cutaway would imply an undocumented silicon layout.",
+    {"stars": 9, "name": "Chip and close-up", "metaphor": "none", "mechanics": "Trace the press, then turn the switch over to reveal the processor and its unit grid.", "selected": true,
+      "rationale": "The board itself reveals which chip the count belongs to. A cutaway would imply an undocumented silicon layout.",
       "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3}},
     {"stars": 5, "name": "Budget label", "metaphor": "price tag", "mechanics": "Attach the RAM number to a module icon.",
       "scores": {"intent": 3, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3}}
   ],
   "metaphor": {"world": "none"},
   "layout": "custom: assembly with magnified unit inset",
-  "interaction": "Advance once to tilt the camera and magnify the byte marks; Back restores the initial view.",
+  "interaction": "Follow the press event to the adapter. Advance once or choose Flip the module to reveal U2 and its byte grid; Back restores the cable view.",
   "band": {"id": "plug", "role": "Locate the endpoint before making it answer a read."},
   "reconsider": ["Recheck the capacity and attribution if the firmware example changes."],
   "review": {

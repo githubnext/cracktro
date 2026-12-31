@@ -12,7 +12,8 @@
     "beneficiaries": "Makers testing substitution without a bridge.",
     "success": ["The client retains ambient and the two addresses are different."],
     "questions": ["What is lost if both endpoints disappear?"],
-    "evolution": [{"when":"2026-12-31","change":"Replaced a blank packet console with a two-socket experiment and retained full tools on demand."}]
+    "evolution": [{"when":"2026-12-31","change":"Replaced a blank packet console with a two-socket experiment and retained full tools on demand."},
+      {"when":"2026-12-31","change":"Show a labeled A-to-B handoff before the first virtual sensor connects. Discard both example addresses when the live experiment starts."}]
   },
   "evidence": [
     {"id":"bind","level":"mechanism","claim":"JDOM binds a compatible temperature service to ambient.","source":"public/bench.mjs: createBench"},

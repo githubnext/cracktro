@@ -24,7 +24,8 @@ export function benchPanel(h, mode, observe) {
   const sensorsOnly = isTwins || isWire || mode === "discover";
   const showTrace = isWire || isLab || mode === "packets";
   const showInputs = isLab || mode === "plug" || mode === "packets";
-  const showActions = showTrace || showInputs || isTwins;
+  const isRoutes = mode === "routes";
+  const showActions = showTrace || showInputs || isTwins || isRoutes;
   const message = status(h), bindings = h("div", { class: "jd-bindings" });
   const badge = h("div", { class: "jd-eyebrow" }, "● JDOM BENCH / VIRTUAL MODULES");
   const deviceList = h("p", { class: "jd-devices" });
@@ -64,6 +65,9 @@ export function benchPanel(h, mode, observe) {
   const swap = button(h, "Swap bound thermometer", run(() => b.swapAmbient(), text => text), {
     class: "jd-primary", title: "Plug in both thermometers and wait for their advertisements.", disabled: true,
   });
+  const connectAll = isRoutes && button(h, "Connect all four", run(() => {
+    for (const key of Object.keys(modules)) if (!b.plugged.includes(key)) b.toggle(key);
+  }, "Virtual modules attached. Wait for the roles to bind."));
   const clear = button(h, "Clear trace", () => {
     selected = undefined;
     b.clear();
@@ -183,6 +187,12 @@ export function benchPanel(h, mode, observe) {
     }
     lamp.textContent = b.lampOn ? "Turn lamp off" : "Turn lamp on";
     press.textContent = b.buttonState() ? "Release button" : "Press button";
+    if (isRoutes) {
+      connectAll.disabled = b.plugged.length === plugs.length;
+      read.disabled = !virtualThermometers.includes(b.binding("ambient")?.name);
+      press.disabled = b.binding("trigger")?.name !== modules.button.label;
+      lamp.disabled = b.binding("indicator")?.name !== modules.lamp.label;
+    }
     if (showTrace) paintTrace();
     observe?.(b);
   }
@@ -190,14 +200,15 @@ export function benchPanel(h, mode, observe) {
   const devices = isPlug ? plugs.slice(0, 3) : sensorsOnly ? plugs.slice(0, 2) : plugs;
   const el = h("div", { class: "jd-bench", "aria-label": "Live Jacdac bench" },
     badge,
-    mode === "packets" ? packetGraphic : graphic,
+    mode === "packets" ? packetGraphic : isRoutes ? null : graphic,
     bindings,
-    h("div", { class: "jd-controls" }, ...devices, isLab || isTwins || mode === "discover" ? swap : null),
+    h("div", { class: "jd-controls" }, ...devices, isRoutes ? connectAll : null,
+      isLab || isTwins || isRoutes || mode === "discover" ? swap : null),
     mode === "discover" || isTwins ? deviceList : null,
     showInputs || isTwins ? h("div", { class: "jd-controls" }, ...thermometers.slice(0, isPlug ? 1 : 2).map(item => item.el),
       showInputs && !isPlug ? press : null) : null,
     showActions ? h("div", { class: "jd-controls" }, ...(isWire ? [read, askAck, burst] : isTwins ? [read] :
-      [read, lamp, ...(showTrace ? [askAck, ping] : []), ...(isLab ? [burst] : [])])) : null,
+      [read, lamp, ...(isRoutes ? [press] : []), ...(showTrace ? [askAck, ping] : []), ...(isLab ? [burst] : [])])) : null,
     isTwins ? h("div", { class: "jd-controls" }, usb, disconnect) : null,
     showTrace ? trace : null,
     message,
@@ -282,66 +293,90 @@ export function memoryPanel(h) {
 export function loadPanel(h) {
   const message = status(h);
   const ads = h("strong"), reports = h("strong");
-  const adCost = h("span"), reportCost = h("span"), balance = h("span");
+  const adCost = h("strong"), reportCost = h("span"), balance = h("span");
+  const pairs = h("div", { class: "budget-pairs", role: "img", "data-cr-chart": "advertisements" });
+  const packets = h("b");
   const strip = h("div", { class: "budget-strip", "data-cr-chart": "", "aria-hidden": "true" },
     h("div", { class: "budget-ads", "data-cr-chart-mark": "" }),
     h("div", { class: "budget-reports", "data-cr-chart-mark": "" }),
     h("div", { class: "budget-excess" }),
     h("div", { class: "budget-limit" }, "1 second"));
   const graphic = h("div", { class: "jd-load-graphic" },
-    h("div", { class: "budget-equation" },
-      h("div", { class: "budget-ads" }, "Advertisements", ads, adCost),
-      h("b", {}, "+"),
-      h("div", { class: "budget-reports" }, "Sensor reports", reports, reportCost),
-      h("b", {}, "≈"),
-      h("div", {}, "Estimated demand", message, balance)),
-    strip);
+    h("div", { class: "budget-summary" },
+      h("div", { class: "budget-ads" }, ads, " discovery", h("span", {}, "2 ads per device per second")),
+      h("div", { class: "budget-reports" }, reports, " sensor reports", reportCost),
+      h("div", {}, message, balance)),
+    strip,
+    h("div", { class: "budget-detail" },
+      h("div", { class: "budget-lens" }, pairs,
+        h("div", { class: "budget-key" }, "Grouped by device, not send time · Each stripe is one payload byte")),
+      h("div", { class: "budget-cost" }, packets, adCost,
+        h("span", {}, "464 µs each · 8 B minimum payload"))));
   const knobs = [["devices", "Streaming devices", 1, 32, 10], ["hz", "Reports per device (Hz)", 0, 200, 50],
-    ["payload", "Payload bytes", 0, 236, 4]].map(([key, name, min, max, value]) => {
+    ["payload", "Payload bytes per report", 0, 236, 4]].map(([key, name, min, max, value]) => {
     const input = range(h, name, min, max, value);
     input.disabled = true;
     const valueLabel = h("b", {}, String(value));
     return { key, input, valueLabel, el: h("label", {}, name, valueLabel, input) };
   });
+  const rate = knobs[1].input;
+  let resumeRate = rate.value;
+  const pause = button(h, "Pause reports", () => {
+    rate.value = rate.value === "0" ? resumeRate : "0";
+    rate.dispatchEvent(new Event("input", { bubbles: true }));
+  }, { class: "jd-primary", disabled: true });
   let cleanup;
   const el = h("div", { class: "budget-model" }, graphic,
     h("div", { class: "budget-controls" }, ...knobs.map(knob => knob.el)),
     h("div", { class: "budget-method" },
-      h("b", {}, "Published timing · "), "384 µs + 10 µs per payload byte, including framing and spacing. ",
-      h("b", {}, "Estimate · "), "Two ads per device per second. No retries, batching or contention."));
+      h("b", {}, "Published average · "), "384 µs + 10 µs per payload byte, including framing and spacing. ",
+      h("b", {}, "Estimate · "), "No retries, reads, batching or contention."));
   const share = us => `${Number((us / 10_000).toFixed(4))}%`;
   function render({ state, inputs }) {
     const { advertisements, reports: reportTime, percent } = state;
     const { devices, hz, payload } = inputs;
     const demand = advertisements + reportTime;
     const scale = Math.max(demand, 1_000_000);
-    strip.style.setProperty("--ad-share", `${100 * advertisements / scale}%`);
+    graphic.style.setProperty("--ad-share", `${100 * advertisements / scale}%`);
     strip.style.setProperty("--report-share", `${100 * reportTime / scale}%`);
     strip.style.setProperty("--capacity", `${100_000_000 / scale}%`);
     graphic.dataset.over = String(demand > 1_000_000);
     ads.textContent = share(advertisements);
     reports.textContent = share(reportTime);
-    reports.classList.toggle("budget-long", reports.textContent.length > 8);
-    adCost.textContent = `${devices * 2} ads × 464 µs`;
+    if (pairs.childElementCount !== devices) {
+      pairs.style.setProperty("--devices", devices);
+      pairs.setAttribute("aria-label", `${devices} devices, two advertisements per device per second. Grouped by device, not send time.`);
+      const packet = () => h("i", { "data-cr-chart-mark": "advertisement" });
+      while (pairs.childElementCount > devices) pairs.lastElementChild.remove();
+      for (let i = pairs.childElementCount + 1; i <= devices; i++) {
+        pairs.append(h("div", { class: "budget-pair" }, packet(), packet(), h("b", {}, String(i).padStart(2, "0"))));
+      }
+    }
+    packets.textContent = `${devices * 2} advertisements per second`;
+    adCost.textContent = `${advertisements / 1000} ms`;
     const count = devices * hz;
-    reportCost.textContent = `${count} report${count === 1 ? "" : "s"} × ${384 + 10 * payload} µs`;
+    if (hz) resumeRate = String(hz);
+    pause.textContent = hz ? "Pause reports" : "Resume reports";
+    reportCost.textContent = hz ? `${count} report${count === 1 ? "" : "s"} × ${384 + 10 * payload} µs` : "Reports paused · discovery continues";
     const remaining = (1_000_000 - demand) / 1000;
     message.replaceChildren(h("strong", {}, `${percent.toFixed(1)}%`),
-      ` offered wire load${remaining < 0 ? " · exceeds capacity" : ""}`);
+      ` offered wire load${remaining < 0 ? " · exceeds capacity" : hz ? "" : " · discovery only"}`);
     balance.textContent = `${Math.abs(remaining)} ms ${remaining < 0 ? "over budget" : "left"}`;
     knobs.forEach(({ key, valueLabel }) => { valueLabel.textContent = String(inputs[key]); });
   }
   // Cold spatial panels don't start workers. Show the worked example in refresh/wire-budget.md.
   render({ state: { advertisements: 9280, reports: 212000, percent: 22.128 }, inputs: { devices: 10, hz: 50, payload: 4 } });
-  return { el, graphic, ready({ wire }) {
+  return { el, graphic, pause, ready({ wire }) {
     cleanup?.();
     if (wire.status === "FAILED") {
       message.textContent = "The load model could not start. Reload to try again.";
+      pause.disabled = true;
       knobs.forEach(({ input }) => { input.disabled = true; });
       strip.hidden = true;
       return;
     }
     strip.hidden = false;
+    pause.disabled = false;
     knobs.forEach(({ input }) => { input.disabled = false; });
     const unwire = knobs.map(({ key, input }) => wire.control(input, key));
     let previous;
