@@ -38,10 +38,9 @@ animation: progressive-reveal
 #### Rank
 
 total: 79
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 2, memorability 1
-fingerprint: 3be17036c4b8
-review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: 9119309943e3
 rubric: 3
 ranked: 2026-12-31
-why: A clear sequence, but all three lifelines read as services and substitution is relegated to bullets.
-fix: Flow: Keep the read, change the board. Frame two interchangeable endpoints behind the same interface.
+why: The read sequence is sound but the two rectangular boards sit apart from it and never swap.
+fix: Object constancy: Swap the board without changing the read. Dock different boards into the same request path.

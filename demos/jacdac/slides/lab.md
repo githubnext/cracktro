@@ -30,11 +30,10 @@ animation: outcome-loop
 
 #### Rank
 
-total: 56.1
-scores: thesis 2, arc 2, focus 1, encoding 1, evidence 2, voice 3, memorability 1
-fingerprint: d8c232be60c5
-review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+total: 84.8
+scores: thesis 3, arc 2, focus 3, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 7b160843d55c
 rubric: 3
 ranked: 2026-12-31
-why: Many equally prominent buttons, empty decoder and unexplained host totals deny the finale a visible payoff.
-fix: Guided interaction: Change the sensor, keep the role. Pair old and new addresses under one fixed role.
+why: The two sockets frame a clear challenge, but the finale holds on two disconnected devices, so the change of address is absent.
+fix: Object constancy: Pull the sensor and keep the role. Show both addresses and move the binding between them.

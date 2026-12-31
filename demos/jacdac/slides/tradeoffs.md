@@ -36,11 +36,10 @@ animation: outcome-loop
 
 #### Rank
 
-total: 40.9
-scores: thesis 2, arc 2, focus 0, encoding 1, evidence 1, voice 2, memorability 0
-fingerprint: e322800f6bc0
-review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+total: 79
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 1
+fingerprint: 421b4aed34ce
 rubric: 3
 ranked: 2026-12-31
-why: The table overwhelms the gauge; the calculated 22.1% is valid but the 0.928 percentage points for advertisements are invisible.
-fix: Part-to-whole strip: Discovery costs wire time. Show the split and preserve the table as reference.
+why: The worked estimate separates ads from reports, but a generic equation and hairline segment hide recurring advertisements.
+fix: Accumulation: Discovery takes a slice of every second. Magnify the advertisement slice into packet marks.

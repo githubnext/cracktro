@@ -34,11 +34,10 @@ animation: outcome-loop
 
 #### Rank
 
-total: 66.7
-scores: thesis 2, arc 2, focus 1, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: 6eec4cc9fe2a
-review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+total: 77.3
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: a9102893b3cc
 rubric: 3
 ranked: 2026-12-31
-why: The two imperatives specify actions but not the distinction; the cited simulator and finger analogy are clear. An empty control panel dominates.
-fix: Outcome loop: Warming is not reading. Connect a thermometer and a lamp to a visible read path.
+why: Generic outline icons show the route but not the difference between the setpoint and the last report.
+fix: Outcome loop: Warm the sensor. The host still has to ask. Contrast a rising column with a frozen host display.

@@ -30,11 +30,10 @@ animation: outcome-loop
 
 #### Rank
 
-total: 66.7
-scores: thesis 3, arc 2, focus 1, encoding 1, evidence 3, voice 3, memorability 1
-fingerprint: 4d238a0cb57d
-review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+total: 80.3
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: dabf64b3ce4a
 rubric: 3
 ranked: 2026-12-31
-why: A generic disconnected bench and competing setup instructions hide substitution, though the limits are clear.
-fix: Before and after: One client reads either sensor. Contrast two readings along one fixed path.
+why: The dashed and solid probes show a shared interface, but the two controls both act on virtual devices.
+fix: Juxtaposition: Swap the source without changing the read. Focus on the common readout and separate USB setup.

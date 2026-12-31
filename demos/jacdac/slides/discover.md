@@ -30,11 +30,10 @@ animation: morph
 
 #### Rank
 
-total: 65.2
-scores: thesis 3, arc 2, focus 2, encoding 1, evidence 3, voice 1, memorability 1
-fingerprint: 333690cc9766
-review: efedfd57-ccb7-45f1-9b3c-efd016a18f19
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 6659b4827810
 rubric: 3
 ranked: 2026-12-31
-why: The heading is focused and there are only two plug choices, but the generic empty bus never shows a binding; captions echo instructions.
-fix: Object constancy: Change the address, keep ambient. Show the binding move between two distinct IDs.
+why: The forked lead shows reassignment under a fixed role; an empty live bench competes with the worked example.
+fix: Flow diagram: Swap sensors without renaming ambient. Show the live handoff alone once started.
