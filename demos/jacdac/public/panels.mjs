@@ -72,7 +72,8 @@ export function benchPanel(h, mode) {
     paintTrace();
   }, { class: "jd-packet", hidden: true, "aria-pressed": "false" }));
   const data = h("div", { class: "jd-fields" });
-  const detail = h("div", { class: "jd-inspect" }, h("h3", {}, "Decoded packet"), data);
+  const detail = h("div", { class: "jd-inspect", tabindex: "0", role: "region", "aria-label": "Decoded packet" },
+    h("h3", {}, "Decoded packet"), data);
   const trace = h("div", { class: "jd-trace" }, h("div", {},
     h("div", { class: "jd-tracehead" }, picker, clear, counters), ...rows), detail);
   const slots = Object.entries(modules).map(([key, { label }]) => ({

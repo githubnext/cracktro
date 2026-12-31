@@ -17,7 +17,7 @@ const css = `
 .jd-slide button:disabled,.jd-slide input:disabled { opacity:.58; }
 .jd-slide button[aria-pressed="true"] { background:#b8ee9a; color:#12241a; border-color:#b8ee9a; }
 .jd-slide button.jd-primary { border-color:#ffda99; color:#ffda99; }
-.jd-slide :is(button,input,select,a):focus-visible { outline:4px solid #ffda99; outline-offset:3px; }
+.jd-slide :is(button,input,select,a,[tabindex]):focus-visible { outline:4px solid #ffda99; outline-offset:3px; }
 .jd-slide input[type="range"] { accent-color:#aef28b; width:235px; vertical-align:middle; }
 .jd-slide meter { width:100%; height:52px; }
 .jd-slide [hidden] { display:none !important; }
