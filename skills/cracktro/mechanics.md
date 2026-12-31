@@ -20,4 +20,5 @@ Load matching contract only:
 | HTML card `connect`ors, `aw.icon` names, SVG builders, `aw.lanes`/`edges`/`process`/`cues` | [mechanics-diagrams.md](mechanics-diagrams.md) |
 | Monarch snippets, custom grammars and ANSI code highlighting, reserved runtime CSS classes, CSS layout pitfalls, `THEME`, skins, `synth` and audio buses | [mechanics-styling.md](mechanics-styling.md) |
 | Toolbar buttons, accessibility settings and reading view, tours, presentation/overlays, evidence `kind`s, slide locks, `forceDesktop`/`viewport` | [mechanics-ui.md](mechanics-ui.md) |
+| Reactive signals (`state`, `derived`, `effect`, `batch`), `createScope`, linear-time DOM reconciliation (`render`, `keyed`, `slot`) for dialogs, toolbars and stateful slide UI | [reactive.md](reactive.md) |
 | WebMCP tools, `whenSettled`/settled state, `verify/shoot.mjs` screenshots | [mechanics-automation.md](mechanics-automation.md) |

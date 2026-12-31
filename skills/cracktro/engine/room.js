@@ -13,6 +13,18 @@
 // The audience window reports each slide change (op "slide") so phones follow the talk, activity(config) shows a live
 // quiz, vote or leaderboard on phones (see "Activities"), and the presenter window alone gets the operator toolbar
 // for the current activity's commands; the projected audience window and phones never show it.
+import {
+  batch,
+  derived,
+  effect,
+  h,
+  injectStyleOnce,
+  keyed,
+  render as mountReactive,
+  state as reactiveState,
+  svg,
+} from "./reactive.js";
+
 const CracktroRoom = (function (root) {
   "use strict";
   const API = "/.cracktro/room/api/";
@@ -23,7 +35,6 @@ const CracktroRoom = (function (root) {
   const PIPE = /^[a-z][a-z0-9_.-]{0,31}$/;
   const PIPE_BATCH = 960 * 1024; // UTF-8 bytes of JSON per pipe POST, under the server's 1 MiB body limit
   const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
-  const SVG = "http://www.w3.org/2000/svg";
   const AVATARS = "https://avatars.githubusercontent.com/";
   const SELF_URL = import.meta.url;
   const MASCOTS = ["mona", "ducky"];
@@ -139,10 +150,16 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
 
   /** @type {Set<(state: any, status: string) => void>} */
   const listeners = new Set();
-  let token = null,
-    state = null,
-    status = "off", // off (no room) | locked (room, no token) | connecting | live | offline | denied
-    lockedCount = 0;
+  let token = null;
+  const roomState = reactiveState(null);
+  const roomStatus = reactiveState("off"); // off (no room) | locked (room, no token) | connecting | live | offline | denied
+  const lockedCount = reactiveState(0);
+  const presenterSignal = reactiveState(false);
+  const joinOpenState = reactiveState(false);
+  const armedOpsId = reactiveState(null);
+  const armedClearRound = reactiveState(null);
+  const rotatingCode = reactiveState(false);
+  const actionError = reactiveState("");
 
   // Read #room=<token> once, before the runtime rewrites the hash for slide links, then drop it from the address bar
   // and history so it never lands in a bookmark or a shared link.
@@ -171,19 +188,25 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
   }
 
   function emit() {
+    const snap = roomState.peek();
+    const curStatus = roomStatus.peek();
     for (const fn of listeners) {
       try {
-        fn(state, status);
+        fn(snap, curStatus);
       } catch (error) {
         root.console?.error(error);
       }
     }
-    render();
+    syncChrome();
   }
   function accept(next) {
     if (!next || typeof next !== "object") return;
-    if (state && typeof next.version === "number" && next.version < state.version) return;
-    state = next;
+    const cur = roomState.peek();
+    if (cur && typeof next.version === "number" && next.version < cur.version) return;
+    batch(() => {
+      actionError.set("");
+      roomState.set(next);
+    });
   }
   const sleep = ms => new Promise(done => setTimeout(done, ms));
   const auth = () => ({ authorization: `Bearer ${token}` });
@@ -202,7 +225,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     let delay = 1000, busy = 0, restart = false;
     while (token) {
       if (!restart) {
-        status = state ? "offline" : "connecting";
+        roomStatus.set(roomState.peek() ? "offline" : "connecting");
         emit();
       }
       restart = false;
@@ -263,8 +286,10 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
               continue;
             }
             if (type !== "message") continue;
-            accept(JSON.parse(data));
-            status = "live";
+            batch(() => {
+              accept(JSON.parse(data));
+              roomStatus.set("live");
+            });
             emit();
           }
         }
@@ -278,7 +303,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
         restart = true;
         continue;
       }
-      status = "offline";
+      roomStatus.set("offline");
       emit();
       await sleep(delay);
       delay = Math.min(delay * 2, 10000);
@@ -288,8 +313,10 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     token = null;
     for (const p of pipes.values()) call(p.handlers.error, new Error("CracktroRoom: presenter token rejected"));
     pipes.clear();
-    state = null;
-    status = "denied";
+    batch(() => {
+      roomState.set(null);
+      roomStatus.set("denied");
+    });
     try {
       root.sessionStorage.removeItem(TOKEN_KEY);
     } catch {}
@@ -332,11 +359,16 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
   // The audience window reports its slide; the silent presenter window and embeds follow it, and exports never do.
   let shownSlide = null;
   const deckFlag = name => Boolean(root.CracktroDeck?.[name]);
+  const refreshPresenterFlag = () => {
+    presenterSignal.set(deckFlag("presenter") || Boolean(doc?.body?.classList?.contains("presenter")));
+  };
   function reportSlide() {
     if (!token || !shownSlide || deckFlag("presenter") || deckFlag("embed")) return;
     command({ op: "slide", ...shownSlide }).catch(error => root.console?.warn(error.message));
   }
   function onSlide(event) {
+    refreshPresenterFlag();
+    syncChrome();
     const d = event.detail || {};
     if (d.exporting || !Number.isInteger(d.index) || !Number.isInteger(d.total)) return;
     const heading = doc.querySelector(".slide.active :is(h1, h2)");
@@ -348,52 +380,72 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
   }
 
   // ---------- operator toolbar (presenter window only) ----------
-  let ops = null, opsKey = "", armed = null;
-  function mountOps() {
-    if (ops || !doc?.body) return;
-    ops = el("div", { class: "crr-ops", role: "toolbar", "aria-label": "Live activity controls" });
-    // the deck navigates on window keydown; keys pressed on a control stay with it
-    ops.addEventListener("keydown", e => (e.key === "Enter" || e.key === " ") && e.stopPropagation());
-    doc.body.append(ops);
-  }
-  function renderOps() {
-    const a = token && status === "live" ? state?.activity : null;
-    const here = Boolean(a) && (deckFlag("presenter") || doc.body.classList.contains("presenter"));
-    if (!here) {
-      ops?.classList.remove("crr-on");
-      return;
-    }
-    mountOps();
-    if (!ops.isConnected) doc.body.append(ops);
-    ops.classList.add("crr-on");
-    const key = JSON.stringify([a.id, a.round, a.phase, a.actions, a.answered, state.count, armed]);
-    if (key === opsKey) return;
-    opsKey = key;
+  let ops = null, bodyObserver = null;
+  function OperatorToolbarView() {
+    const snap = roomState.get();
+    const curStatus = roomStatus.get();
+    const isPresenter = presenterSignal.get();
+    const a = token && curStatus === "live" ? snap?.activity : null;
+    const here = Boolean(a) && isPresenter;
+    if (ops) ops.classList.toggle("crr-on", here);
+    if (!here) return null;
+
+    const armed = armedOpsId.get();
     const allowed = new Set(a.actions || []);
+    const primaryAction = [...allowed][0] || "";
     // Pause and Resume share one button: whichever the phase allows.
     const list = (a.commands || []).filter(c => c !== "resume" || !(a.commands || []).includes("pause"));
-    const buttons = list.map(c => {
-      const action = c === "pause" && allowed.has("resume") ? "resume" : c;
-      const confirm = action === "reset" && armed === a.id;
-      const b = el("button", {
-        type: "button", "data-action": action,
-        class: confirm ? "crr-arm" : allowed.has(action) && action !== "reset" && allowed.size && [...allowed][0] === action ? "crr-go" : "",
-        onclick: () => {
-          // Reset drops every answer and takes the question's points back, so it needs a second click.
-          if (action === "reset" && armed !== a.id) {
-            armed = a.id;
-            setTimeout(() => { if (armed === a.id) { armed = null; renderOps(); } }, 3000);
-            return renderOps();
-          }
-          armed = null;
-          act(a.id, action, a.round).catch(error => root.console?.error(error));
-        },
-      }, confirm ? "Click again to reset" : LABELS[action] || action.charAt(0).toUpperCase() + action.slice(1));
-      if (!allowed.has(action)) b.disabled = true;
-      return b;
-    });
-    const answered = typeof a.answered === "number" ? ` · ${a.answered}/${state.count} answered` : "";
-    ops.replaceChildren(el("span", { class: "crr-ops-status", role: "status" }, el("b", {}, a.type), ` ${a.phase}${answered}`), ...buttons);
+    const answered = typeof a.answered === "number" ? ` · ${a.answered}/${snap.count} answered` : "";
+
+    return [
+      h("span", { class: "crr-ops-status", role: "status" }, h("b", {}, a.type), ` ${a.phase}${answered}`),
+      ...list.map(c => {
+        const action = c === "pause" && allowed.has("resume") ? "resume" : c;
+        const confirm = action === "reset" && armed === a.id;
+        return h("button", {
+          key: c,
+          type: "button",
+          "data-action": action,
+          disabled: !allowed.has(action),
+          class: confirm
+            ? "crr-arm"
+            : allowed.has(action) && action !== "reset" && primaryAction === action
+              ? "crr-go"
+              : "",
+          onclick: () => {
+            // Reset drops every answer and takes the question's points back, so it needs a second click.
+            if (action === "reset" && armedOpsId.peek() !== a.id) {
+              armedOpsId.set(a.id);
+              setTimeout(() => {
+                if (armedOpsId.peek() === a.id) armedOpsId.set(null);
+              }, 3000);
+              return;
+            }
+            armedOpsId.set(null);
+            act(a.id, action, a.round).catch(error => root.console?.error(error));
+          },
+        }, confirm ? "Click again to reset" : LABELS[action] || action.charAt(0).toUpperCase() + action.slice(1));
+      }),
+    ];
+  }
+  function ensureOps() {
+    if (!doc?.body || !token) return;
+    const styleEl = injectStyleOnce("cracktro-room-css", CSS, doc.head);
+    if (styleEl && !styleEl.id) styleEl.id = "cracktro-room-css";
+    if (!bodyObserver && typeof root.MutationObserver === "function") {
+      bodyObserver = new root.MutationObserver(refreshPresenterFlag);
+      bodyObserver.observe(doc.body, { attributes: true, attributeFilter: ["class"] });
+    }
+    refreshPresenterFlag();
+    if (!ops) {
+      ops = h("div", { class: "crr-ops", role: "toolbar", "aria-label": "Live activity controls" });
+      // the deck navigates on window keydown; keys pressed on a control stay with it
+      ops.addEventListener("keydown", e => (e.key === "Enter" || e.key === " ") && e.stopPropagation());
+      doc.body.append(ops);
+      mountReactive(ops, OperatorToolbarView);
+      return;
+    }
+    if (ops.classList.contains("crr-on") && !ops.isConnected) doc.body.append(ops);
   }
 
   // ---------- pipe ----------
@@ -474,113 +526,222 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
 
   // ---------- presence pill and join dialog ----------
   let pill = null,
-    pillText = null,
     dialog = null,
-    view = null,
     channel = null,
     fromPeer = false,
     // dialog close events fire after the peer message is handled, so a peer-driven close is remembered until then
-    peerClose = false;
-  const el = (tag, attrs = {}, ...kids) => {
-    const node = doc.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (k === "onclick") node.addEventListener("click", v);
-      else node.setAttribute(k, v);
-    }
-    node.append(...kids.filter(k => k != null));
-    return node;
-  };
-  const svg = (tag, attrs = {}) => {
-    const node = doc.createElementNS(SVG, tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-    return node;
-  };
+    peerClose = false,
+    clearTimer = null;
+  const closeBtnRef = { current: null };
 
-  function renderGrid(grid, slots) {
-    grid.hidden = !slots?.length;
-    if (grid.hidden) return;
-    while (grid.childElementCount > slots.length) grid.lastChild.remove();
-    slots.forEach((value, i) => {
-      let cell = grid.children[i];
-      if (!cell) {
-        cell = el("span");
-        grid.append(cell);
-      }
-      const dot = value ?? "vacant";
-      if (cell.dataset.dot !== dot) cell.dataset.dot = dot;
-    });
-  }
+  const dotModel = derived(() => {
+    const curStatus = roomStatus.get();
+    const snap = roomState.get();
+    const locked = curStatus === "locked";
+    const n = locked ? lockedCount.get() : (snap?.count ?? 0);
+    const people = `${n} ${n === 1 ? "person" : "people"}`;
+    const dots = curStatus === "live" ? snap?.dots : null;
+    const slots = dots?.slots || null;
+    const high = slots?.filter(v => v === "high").length ?? 0;
+    const low = slots?.filter(v => v === "low").length ?? 0;
+    const summary = slots?.length ? `+ ${high} high priority · − ${low} low priority · ${n - high - low} undecided` : "";
+    return { locked, n, people, dots, round: dots?.round ?? null, slots, high, low, summary };
+  });
 
-  let clearRound = null, clearTimer;
   function disarmClear() {
     clearTimeout(clearTimer);
-    clearRound = null;
-    view.clear.textContent = "Clear votes";
+    armedClearRound.set(null);
   }
+  effect(() => {
+    const round = dotModel.get().round;
+    const armed = armedClearRound.peek();
+    if (armed !== null && armed !== round) disarmClear();
+  });
   function clearVotes() {
-    const dots = state?.dots;
+    const dots = roomState.peek()?.dots;
     if (!dots) return;
-    if (clearRound !== dots.round) {
-      clearRound = dots.round;
-      view.clear.textContent = "Click again to clear votes";
+    if (armedClearRound.peek() !== dots.round) {
+      armedClearRound.set(dots.round);
+      clearTimeout(clearTimer);
       clearTimer = setTimeout(disarmClear, 3000);
       return;
     }
     disarmClear();
-    command({ op: "dots", action: "clear", round: dots.round }).catch(error => { view.note.textContent = error.message; });
+    command({ op: "dots", action: "clear", round: dots.round }).catch(error => {
+      actionError.set(error.message);
+    });
+  }
+
+  function mascot(name) {
+    try { return MASCOTS.includes(name) ? new URL(`assets/avatars/${name}.jpg`, SELF_URL || doc.baseURI).href : null; } catch { return null; }
+  }
+  function ParticipantChip(p) {
+    const src = p.anonymous ? mascot(p.login) : typeof p.avatar === "string" && p.avatar.startsWith(AVATARS) ? p.avatar : null;
+    const face = src ? h("img", { src, alt: "", width: "24", height: "24", loading: "lazy", referrerpolicy: "no-referrer" }) : null;
+    return h("li", {}, face, p.anonymous ? p.login.charAt(0).toUpperCase() + p.login.slice(1) : `@${p.login}`);
+  }
+  function DotVotingCells(slots) {
+    if (!slots?.length) return null;
+    return slots.map((value, i) => h("span", { key: i, dataset: { dot: value ?? "vacant" } }));
+  }
+
+  function PresencePillView() {
+    const curStatus = roomStatus.get();
+    const { locked, n, people, slots, summary } = dotModel.get();
+    const ariaLabel = curStatus === "live"
+      ? `Live room: ${people} joined. Open the join dialog. ${summary}`
+      : locked
+        ? `Live room: ${people} joined. This window has no presenter link`
+        : `Live room ${curStatus === "connecting" ? "connecting" : "offline, reconnecting"}. Open the join dialog`;
+    if (pill) {
+      pill.dataset.status = curStatus;
+      pill.setAttribute("aria-label", ariaLabel);
+    }
+    const labelText = curStatus === "live" || locked ? `${n} joined` : curStatus === "connecting" ? "room…" : "room offline";
+    return [
+      svg("svg", { viewBox: "0 0 12 12", "aria-hidden": "true" }, svg("circle", { cx: 6, cy: 6, r: 4.5 })),
+      h("span", {}, labelText),
+      h("span", { class: "crr-dots", "aria-hidden": "true", hidden: !slots?.length }, DotVotingCells(slots)),
+    ];
+  }
+
+  function JoinDialogView() {
+    const curStatus = roomStatus.get();
+    const snap = roomState.get();
+    const isOpen = joinOpenState.get();
+    const { locked, n, round, slots, high, low, summary } = dotModel.get();
+    const clearArmed = armedClearRound.get() !== null && armedClearRound.get() === round;
+    const isRotating = rotatingCode.get();
+    const errText = actionError.get();
+
+    if (dialog) dialog.classList.toggle("crr-locked", locked);
+
+    const join = !locked ? snap?.join : null;
+    const qrSize = join?.qr ? join.qr.size + 8 : 8;
+    const qrViewBox = join?.qr ? `-4 -4 ${qrSize} ${qrSize}` : undefined;
+    const qrLabel = join?.url ? `QR code that opens ${join.url.split("#")[0]}` : "QR code that opens the join page";
+    const baseUrl = join?.base ? join.base.replace(/\/$/, "") : "";
+    const codeText = typeof join?.code === "string" ? `${join.code.slice(0, 3)} ${join.code.slice(3)}` : "";
+    const codeLabel = typeof join?.code === "string" ? `Join code ${[...join.code].join(" ")}` : "Join code";
+    const pausedText = join?.paused
+      ? "Too many wrong codes were typed, so typed codes are paused. Scan the QR code, or pick New join code."
+      : "";
+    const countLabel = locked || !snap?.join
+      ? `${n === 1 ? "person" : "people"} joined`
+      : `${n === 1 ? "person" : "people"} joined${snap.max ? ` (room for ${snap.max})` : ""}`;
+    const participants = !locked && Array.isArray(snap?.participants) ? snap.participants : [];
+    const recent = participants.slice(-RECENT).reverse();
+    const noteText = locked || !snap?.join
+      ? errText
+      : errText || (curStatus === "live" ? "" : "Reconnecting to the room server…");
+
+    return [
+      h("div", { class: "crr-join-body" },
+        svg("svg", {
+          class: "crr-qr",
+          role: "img",
+          "aria-label": qrLabel,
+          "shape-rendering": "crispEdges",
+          ...(qrViewBox ? { viewBox: qrViewBox } : {}),
+        },
+          svg("rect", { x: -4, y: -4, width: "100%", height: "100%" }),
+          svg("path", join?.qr?.path ? { d: join.qr.path } : {}),
+        ),
+        h("div", {},
+          h("h2", { id: "cracktro-room-join-t" }, "Join the room"),
+          h("p", { class: "crr-hint" },
+            "This window has no presenter link, so it cannot show the join code. Open the presenter URL that serve.mjs --room printed in the terminal."),
+          h("div", { class: "crr-joinonly" },
+            h("p", { class: "crr-label" }, "Scan the code or open"),
+            h("p", { class: "crr-url" }, baseUrl),
+            h("p", { class: "crr-label" }, "Join code"),
+            h("p", { class: "crr-code", ...(join ? { "aria-label": codeLabel } : {}) }, codeText),
+            h("p", { class: "crr-paused", role: "status" }, pausedText),
+          ),
+          h("p", { class: "crr-count", "aria-live": "polite" },
+            h("strong", {}, String(n)),
+            h("span", {}, countLabel),
+          ),
+          h("ul", { class: "crr-nicks", "aria-label": "Recently joined" },
+            ...keyed(recent, ParticipantChip, p => p.id ?? p.login),
+            participants.length > RECENT ? h("li", { key: "__more", class: "crr-more" }, `+${participants.length - RECENT} more`) : null,
+          ),
+          h("p", { class: "crr-tally", role: "status", hidden: !summary }, summary),
+          h("div", {
+            class: "crr-dots",
+            role: "img",
+            tabindex: "0",
+            "aria-label": `Dot voting: ${summary}`,
+            hidden: !isOpen || !slots?.length,
+          }, isOpen ? DotVotingCells(slots) : null),
+        ),
+      ),
+      h("div", { class: "crr-actions" },
+        h("p", { class: "crr-status", role: "status" }, noteText),
+        h("button", {
+          type: "button",
+          class: "crr-joinonly",
+          "data-action": "clear",
+          hidden: !slots?.length,
+          disabled: !high && !low,
+          onclick: clearVotes,
+        }, clearArmed ? "Click again to clear votes" : "Clear votes"),
+        h("button", {
+          type: "button",
+          class: "crr-joinonly",
+          title: "Issue a new join code; people already in the room stay in",
+          disabled: isRotating,
+          onclick: () => {
+            rotatingCode.set(true);
+            command({ op: "rotate" })
+              .catch(error => root.console?.error(error))
+              .finally(() => rotatingCode.set(false));
+          },
+        }, "New join code"),
+        h("button", {
+          ref: closeBtnRef,
+          class: "crr-close",
+          type: "button",
+          onclick: () => closeJoin(),
+        }, "Close"),
+      ),
+    ];
   }
 
   function mountUI() {
     if (pill || !doc?.body) return;
-    doc.head.append(Object.assign(doc.createElement("style"), { id: "cracktro-room-css", textContent: CSS }));
-    const dot = svg("svg", { viewBox: "0 0 12 12", "aria-hidden": "true" });
-    dot.append(svg("circle", { cx: 6, cy: 6, r: 4.5 }));
-    pillText = el("span");
-    const grid = el("span", { class: "crr-dots", "aria-hidden": "true", hidden: "" });
-    pill = el("button", { class: "crr-pill", type: "button", "aria-haspopup": "dialog", "aria-controls": "cracktro-room-join", onclick: e => {
+    const styleEl = injectStyleOnce("cracktro-room-css", CSS, doc.head);
+    if (styleEl && !styleEl.id) styleEl.id = "cracktro-room-css";
+
+    pill = h("button", {
+      class: "crr-pill",
+      type: "button",
+      "aria-haspopup": "dialog",
+      "aria-controls": "cracktro-room-join",
+    });
+    pill.addEventListener("click", e => {
       e.stopPropagation();
       openJoin();
-    } }, dot, pillText, grid);
+    });
 
-    const qr = svg("svg", { class: "crr-qr", role: "img", "aria-label": "QR code that opens the join page", "shape-rendering": "crispEdges" });
-    const qrPath = svg("path");
-    qr.append(svg("rect", { x: -4, y: -4, width: "100%", height: "100%" }), qrPath);
-    const url = el("p", { class: "crr-url" }), code = el("p", { class: "crr-code" });
-    const paused = el("p", { class: "crr-paused", role: "status" });
-    const hint = el("p", { class: "crr-hint" },
-      "This window has no presenter link, so it cannot show the join code. Open the presenter URL that serve.mjs --room printed in the terminal.");
-    const count = el("strong"), countLabel = el("span");
-    const nicks = el("ul", { class: "crr-nicks", "aria-label": "Recently joined" });
-    const note = el("p", { class: "crr-status", role: "status" });
-    const tally = el("p", { class: "crr-tally", role: "status" });
-    const board = el("div", { class: "crr-dots", role: "img", tabindex: "0", hidden: "" });
-    const clear = el("button", { type: "button", class: "crr-joinonly", "data-action": "clear", hidden: "", onclick: clearVotes }, "Clear votes");
-    const rotate = el("button", { type: "button", class: "crr-joinonly", title: "Issue a new join code; people already in the room stay in", onclick: () => {
-      rotate.disabled = true;
-      command({ op: "rotate" }).catch(error => root.console?.error(error)).finally(() => (rotate.disabled = false));
-    } }, "New join code");
-    const close = el("button", { class: "crr-close", type: "button", onclick: () => closeJoin() }, "Close");
-    dialog = el("dialog", { id: "cracktro-room-join", class: "crr-join", "aria-labelledby": "cracktro-room-join-t" },
-      el("div", { class: "crr-join-body" },
-        qr,
-        el("div", {},
-          el("h2", { id: "cracktro-room-join-t" }, "Join the room"),
-          hint,
-          el("div", { class: "crr-joinonly" },
-            el("p", { class: "crr-label" }, "Scan the code or open"), url,
-            el("p", { class: "crr-label" }, "Join code"), code, paused),
-          el("p", { class: "crr-count", "aria-live": "polite" }, count, countLabel),
-          nicks, tally, board)),
-      el("div", { class: "crr-actions" }, note, clear, rotate, close));
-    view = { qr, qrPath, url, code, paused, count, countLabel, nicks, note, close, grid, tally, board, clear };
+    dialog = h("dialog", {
+      id: "cracktro-room-join",
+      class: "crr-join",
+      "aria-labelledby": "cracktro-room-join-t",
+    });
     // The deck navigates on window keydown; the dialog owns every key while open (Tab wraps, Esc closes natively).
     dialog.addEventListener("keydown", e => e.stopPropagation());
     dialog.addEventListener("click", e => e.target === dialog && closeJoin());
     dialog.addEventListener("close", () => {
+      joinOpenState.set(false);
       disarmClear();
       if (peerClose) peerClose = false;
       else share(false);
     });
+
+    mountReactive(pill, PresencePillView);
+    mountReactive(dialog, JoinDialogView);
+
     if (typeof root.BroadcastChannel === "function") {
       channel = new root.BroadcastChannel(`cracktro-room:${root.location.pathname}`);
       channel.onmessage = ({ data }) => {
@@ -598,86 +759,29 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     if (!fromPeer) channel?.postMessage({ t: "join", open });
   }
 
-  function render() {
+  function syncChrome() {
     if (!doc) return;
-    if (doc.body) renderOps();
-    const locked = status === "locked";
+    if (doc.body) ensureOps();
+    const locked = roomStatus.peek() === "locked";
     if (!token && !locked) {
       pill?.remove();
       return;
     }
     mountUI();
-    if (!pill) return;
+    if (!pill || !doc.body) return;
     // the runtime may rebuild the page body on create(); keep the chrome attached
     if (!pill.isConnected) doc.body.append(pill);
     if (!dialog.isConnected) doc.body.append(dialog);
-    const n = locked ? lockedCount : state?.count ?? 0;
-    const people = `${n} ${n === 1 ? "person" : "people"}`;
-    const dots = status === "live" ? state?.dots : null;
-    const slots = dots?.slots;
-    const high = slots?.filter(v => v === "high").length ?? 0;
-    const low = slots?.filter(v => v === "low").length ?? 0;
-    const summary = slots?.length ? `+ ${high} high priority · − ${low} low priority · ${n - high - low} undecided` : "";
-    renderGrid(view.grid, slots);
-    if (clearRound !== null && clearRound !== dots?.round) disarmClear();
-    view.clear.hidden = !slots?.length;
-    view.clear.disabled = !high && !low;
-    view.tally.hidden = !summary;
-    if (view.tally.textContent !== summary) view.tally.textContent = summary;
-    view.board.setAttribute("aria-label", `Dot voting: ${summary}`);
-    if (dialog.open) renderGrid(view.board, slots);
-    pill.dataset.status = status;
-    dialog.classList.toggle("crr-locked", locked);
-    pillText.textContent = status === "live" || locked ? `${n} joined` : status === "connecting" ? "room…" : "room offline";
-    pill.setAttribute("aria-label", status === "live"
-      ? `Live room: ${people} joined. Open the join dialog. ${summary}`
-      : locked ? `Live room: ${people} joined. This window has no presenter link`
-      : `Live room ${status === "connecting" ? "connecting" : "offline, reconnecting"}. Open the join dialog`);
-    if (locked) {
-      view.count.textContent = String(n);
-      view.countLabel.textContent = `${n === 1 ? "person" : "people"} joined`;
-      view.nicks.replaceChildren();
-      view.note.textContent = "";
-      return;
-    }
-    if (!state?.join) return;
-    const { qr, url, code } = state.join;
-    const size = qr.size + 8;
-    view.qr.setAttribute("viewBox", `-4 -4 ${size} ${size}`);
-    view.qrPath.setAttribute("d", qr.path);
-    view.qr.setAttribute("aria-label", `QR code that opens ${url.split("#")[0]}`);
-    view.url.textContent = state.join.base.replace(/\/$/, "");
-    view.code.textContent = typeof code === "string" ? `${code.slice(0, 3)} ${code.slice(3)}` : "";
-    view.code.setAttribute("aria-label", typeof code === "string" ? `Join code ${[...code].join(" ")}` : "Join code");
-    view.paused.textContent = state.join.paused
-      ? "Too many wrong codes were typed, so typed codes are paused. Scan the QR code, or pick New join code."
-      : "";
-    view.count.textContent = String(n);
-    view.countLabel.textContent = `${n === 1 ? "person" : "people"} joined${state.max ? ` (room for ${state.max})` : ""}`;
-    const recent = state.participants.slice(-RECENT).reverse();
-    view.nicks.replaceChildren(...recent.map(chip),
-      ...(state.participants.length > RECENT ? [el("li", { class: "crr-more" }, `+${state.participants.length - RECENT} more`)] : []));
-    view.note.textContent = status === "live" ? "" : "Reconnecting to the room server…";
-  }
-
-  function mascot(name) {
-    try { return MASCOTS.includes(name) ? new URL(`assets/avatars/${name}.jpg`, SELF_URL || doc.baseURI).href : null; } catch { return null; }
-  }
-
-  function chip(p) {
-    const src = p.anonymous ? mascot(p.login) : typeof p.avatar === "string" && p.avatar.startsWith(AVATARS) ? p.avatar : null;
-    const face = src ? el("img", { src, alt: "", width: "24", height: "24", loading: "lazy", referrerpolicy: "no-referrer" }) : null;
-    return el("li", {}, face, p.anonymous ? p.login.charAt(0).toUpperCase() + p.login.slice(1) : `@${p.login}`);
   }
 
   /** Opens the join dialog (QR code, URL, join code, who joined); a linked window opens it too. */
   function openJoin() {
-    if (!token && status !== "locked") return false;
-    render();
+    if (!token && roomStatus.peek() !== "locked") return false;
+    syncChrome();
     if (!dialog || dialog.open) return !!dialog;
-    renderGrid(view.board, status === "live" ? state?.dots?.slots : null);
+    joinOpenState.set(true);
     dialog.showModal();
-    if (!fromPeer) view.close.focus({ preventScroll: true });
+    if (!fromPeer) closeBtnRef.current?.focus({ preventScroll: true });
     // initial focus may scroll a short window's dialog; the QR code comes first
     dialog.scrollTop = 0;
     share(true);
@@ -688,12 +792,13 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     if (!dialog?.open) return;
     peerClose = fromPeer;
     dialog.close();
+    joinOpenState.set(false);
   }
 
   /** Calls `fn(state, status)` on every room update (and once now); returns a function that unsubscribes. */
   function on(fn) {
     listeners.add(fn);
-    if (status !== "off") fn(state, status);
+    if (roomStatus.peek() !== "off") fn(roomState.peek(), roomStatus.peek());
     return () => listeners.delete(fn);
   }
 
@@ -701,11 +806,11 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     root.addEventListener?.("cracktro:slide", onSlide);
     token = readToken();
     const renderSoon = () => {
-      if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", () => render(), { once: true });
-      else render();
+      if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", () => syncChrome(), { once: true });
+      else syncChrome();
     };
     if (token) {
-      status = "connecting";
+      roomStatus.set("connecting");
       renderSoon();
       connect();
     } else if (/^https?:$/.test(root.location?.protocol || "") && LOOPBACK.test(root.location.host.replace(/:\d+$/, ""))) {
@@ -723,9 +828,11 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
         if (data?.room === true && Number.isInteger(data.count)) next = data.count;
       } catch {}
       if (next === null && !shown) return;
-      if (next !== null && (!shown || next !== lockedCount)) {
-        lockedCount = next;
-        status = "locked";
+      if (next !== null && (!shown || next !== lockedCount.peek())) {
+        batch(() => {
+          lockedCount.set(next);
+          roomStatus.set("locked");
+        });
         if (!shown) first();
         else emit();
         shown = true;
@@ -736,9 +843,9 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
 
   return {
     /** The latest presenter view of the room (null without a presenter token or before the first update). */
-    state: () => state,
+    state: () => roomState.peek(),
     /** off (no room) | locked (room, no presenter token here) | connecting | live | offline (reconnecting) | denied (token rejected) */
-    status: () => status,
+    status: () => roomStatus.peek(),
     on,
     command,
     activity,

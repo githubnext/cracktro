@@ -1,6 +1,14 @@
 window.CracktroDeck.slide({
   id: "synthetic-control",
   scope: true,
+  graph: {
+    signals: {
+      m1: { duration: 460, bezier: [0, 0, .58, 1] },
+      m2: { delay: 80, duration: 460, bezier: [0, 0, .58, 1] },
+      m3: { delay: 160, duration: 460, bezier: [0, 0, .58, 1] },
+      m4: { delay: 240, duration: 460, bezier: [0, 0, .58, 1] },
+    },
+  },
   css: `
     .sc-slide { display:grid; grid-template-rows:auto auto 1fr auto; gap:18px; padding:58px 100px 48px; color:var(--threshold-ink); }
     .sc-kicker { margin:0 0 8px; color:var(--threshold-signal); font:700 20px/1.2 var(--sans); text-transform:uppercase; letter-spacing:.09em; }
@@ -22,20 +30,16 @@ window.CracktroDeck.slide({
     .sc-result { border-left:7px solid var(--threshold-caution); padding-left:13px; }
     .sc-result b { display:block; font:700 21px/1.2 var(--sans); }
     .sc-total { padding:12px 16px; background:var(--threshold-panel); font:700 22px/1.3 var(--sans); }
-    .slide.active .sc-chart-mark { animation:sc-policy-enter 460ms ease-out both; }
-    .slide.active .sc-row:nth-of-type(3) .sc-chart-mark { animation-delay:80ms; }
-    .slide.active .sc-row:nth-of-type(4) .sc-chart-mark { animation-delay:160ms; }
-    .slide.active .sc-total.sc-chart-mark { animation-delay:240ms; }
+    .slide.active .sc-chart-mark { opacity:calc(.35 + .65 * var(--sc-m, 1)); transform:translateX(calc(10px * (1 - var(--sc-m, 1)))); --sc-m:var(--m1, 1); }
+    .slide.active .sc-row:nth-of-type(3) .sc-chart-mark { --sc-m:var(--m2, 1); }
+    .slide.active .sc-row:nth-of-type(4) .sc-chart-mark { --sc-m:var(--m3, 1); }
+    .slide.active .sc-total.sc-chart-mark { --sc-m:var(--m4, 1); }
     :is(html.motion-off,.cr-still,.still,.motion-off) .slide.active .sc-chart-mark,
     .slide.active:is(.cr-still,.still,.motion-off) .sc-chart-mark {
-      animation:none;
+      opacity:1; transform:none;
     }
     @media (prefers-reduced-motion:reduce) {
-      .slide.active .sc-chart-mark { animation:none; }
-    }
-    @keyframes sc-policy-enter {
-      from { opacity:.35; transform:translateX(10px); }
-      to { opacity:1; transform:translateX(0); }
+      .slide.active .sc-chart-mark { opacity:1; transform:none; }
     }
     .sc-foot { margin:0; padding-top:12px; border-top:1px solid var(--threshold-muted); color:var(--threshold-muted); font:500 19px/1.3 var(--sans); }
   `,
@@ -55,17 +59,7 @@ window.CracktroDeck.slide({
     const alpha = h("div", { class: "sc-result sc-chart-mark", "data-cr-chart-mark": "" });
     const beta = h("div", { class: "sc-result sc-chart-mark", "data-cr-chart-mark": "" });
     const total = h("div", { class: "sc-total sc-chart-mark", "data-cr-chart-mark": "" });
-    const pulse = mark => {
-      if (!window.CracktroDeck.reducedMotion() &&
-          !mark.closest(".cr-still,.still,.motion-off") &&
-          typeof mark.animate === "function") {
-        mark.animate(
-          [{ opacity: .35, transform: "translateX(10px)" }, { opacity: 1, transform: "translateX(0)" }],
-          { duration: 460, easing: "ease-out", fill: "both" }
-        );
-      }
-    };
-    const update = (animate = false) => {
+    const update = () => {
       const limit = Number(budget.value);
       const fallback = evidence.value === "missing" || evidence.value === "ambiguous";
       const tests = evidence.value === "beta"
@@ -76,14 +70,12 @@ window.CracktroDeck.slide({
         const runs = fallback || used + test.cost <= limit;
         if (runs) used += test.cost;
         test.el.textContent = `${runs ? "RUN" : "DEFER"} · ${fallback ? `${evidence.value} evidence → run all eligible` : runs ? "next in signal order; fits remaining budget" : "does not fit remaining budget"}`;
-        if (animate) pulse(test.el);
       }
       const overrun = Math.max(0, used - limit);
       total.textContent = `Toy execution: ${used} / ${limit} units · ${overrun ? `OVERRUN ${overrun} units` : "within budget"}${limit < 4 ? " · mandatory rail exceeds budget" : ""}`;
-      if (animate) pulse(total);
     };
-    evidence.addEventListener("change", () => update(true));
-    budget.addEventListener("change", () => update(true));
+    evidence.addEventListener("change", update);
+    budget.addEventListener("change", update);
     update();
     return {
       group: "prototype",

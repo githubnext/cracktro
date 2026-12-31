@@ -23,6 +23,964 @@
   const DECK_STORE_SCOPE = deckStoreScope();
   const STORE_SCOPE = DECK_STORE_SCOPE ? `/${DECK_STORE_SCOPE}/` : (globalThis.location?.pathname ?? "").replace(/[^/]*$/, "");
   const storeKey = (/** @type {string} */ name) => (STORE_SCOPE && STORE_SCOPE !== "/" ? `${name}@${STORE_SCOPE}` : name);
+  function createReactiveRuntime() {
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const ELEMENT_NODE = 1;
+    const TEXT_NODE = 3;
+    const COMMENT_NODE = 8;
+    const FRAGMENT_NODE = 11;
+
+    const SVG_TAGS = new Set([
+      "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
+      "text", "tspan", "textPath", "defs", "clipPath", "linearGradient", "radialGradient",
+      "stop", "mask", "pattern", "marker", "filter", "symbol", "use", "foreignObject",
+    ]);
+    const SVG_TEXT_TAGS = new Set(["text", "tspan", "textPath", "title", "desc", "style", "script"]);
+    const LIVE_VALUE_TAGS = new Set(["input", "textarea", "select"]);
+    const BOOLEAN_ATTR_PROPS = new Map([
+      ["disabled", "disabled"],
+      ["hidden", "hidden"],
+      ["inert", "inert"],
+      ["multiple", "multiple"],
+      ["open", "open"],
+      ["readOnly", "readonly"],
+      ["readonly", "readonly"],
+      ["required", "required"],
+      ["autofocus", "autofocus"],
+    ]);
+    const BOOLEAN_ONLY_PROPS = new Set(["checked", "indeterminate", "muted", "selected"]);
+    const DIRECT_PROPS = new Set(["tabIndex", "volume", "defaultValue", "defaultChecked"]);
+
+    /** @type {any} */
+    let activeEffect = null;
+    let batchDepth = 0;
+    let flushing = false;
+    const pendingComputations = new Set();
+    const pendingEffects = new Set();
+
+    const debug = (...args) => {
+      const log = globalThis.CracktroDebug?.("cracktro:reactive");
+      if (log?.enabled) log(...args);
+    };
+
+    function flush() {
+      if (flushing || batchDepth > 0) return;
+      flushing = true;
+      try {
+        let turns = 0;
+        while (pendingComputations.size > 0 || pendingEffects.size > 0) {
+          if (++turns > 1000) {
+            pendingComputations.clear();
+            pendingEffects.clear();
+            throw new Error("CracktroReactive: cyclic reactive update exceeded 1000 flush turns");
+          }
+          while (pendingComputations.size > 0) {
+            const computations = [...pendingComputations];
+            pendingComputations.clear();
+            for (const job of computations) {
+              if (!job._stopped) job.run();
+            }
+          }
+          if (pendingEffects.size > 0) {
+            const effects = [...pendingEffects];
+            pendingEffects.clear();
+            for (const job of effects) {
+              if (!job._stopped) job.run();
+            }
+          }
+        }
+      } finally {
+        flushing = false;
+      }
+    }
+
+    function batch(fn) {
+      batchDepth += 1;
+      try {
+        return fn();
+      } finally {
+        batchDepth -= 1;
+        if (batchDepth === 0) flush();
+      }
+    }
+
+    function untracked(fn) {
+      const prev = activeEffect;
+      activeEffect = null;
+      try {
+        return fn();
+      } finally {
+        activeEffect = prev;
+      }
+    }
+
+    function onCleanup(cleanup) {
+      if (typeof cleanup !== "function") {
+        throw new TypeError("CracktroReactive.onCleanup: expected a cleanup function");
+      }
+      if (!activeEffect) {
+        throw new Error("CracktroReactive.onCleanup: must be called inside an active effect");
+      }
+      activeEffect._registerCleanup(cleanup);
+    }
+
+    function effect(fn, options = {}) {
+      if (typeof fn !== "function") {
+        throw new TypeError("CracktroReactive.effect: expected an effect function");
+      }
+      const { computed = false, signal } = options;
+      if (signal?.aborted) {
+        return {
+          _computed: computed,
+          _stopped: true,
+          run() {},
+          schedule() {},
+          stop() {},
+          _registerCleanup() {},
+        };
+      }
+
+      /** @type {Array<() => void>} */
+      const cleanups = [];
+      let onAbort = null;
+
+      function runCleanups() {
+        if (cleanups.length === 0) return;
+        const list = cleanups.splice(0, cleanups.length);
+        for (let i = list.length - 1; i >= 0; i -= 1) {
+          list[i]();
+        }
+      }
+
+      const runner = {
+        _computed: computed,
+        _stopped: false,
+        _registerCleanup(cleanup) {
+          if (!runner._stopped) cleanups.push(cleanup);
+        },
+        run() {
+          if (runner._stopped) return;
+          runCleanups();
+          const prev = activeEffect;
+          activeEffect = runner;
+          try {
+            const maybeCleanup = fn();
+            if (typeof maybeCleanup === "function") {
+              cleanups.push(maybeCleanup);
+            }
+          } finally {
+            activeEffect = prev;
+          }
+        },
+        schedule() {
+          if (runner._stopped) return;
+          if (runner._computed) pendingComputations.add(runner);
+          else pendingEffects.add(runner);
+        },
+        stop() {
+          if (runner._stopped) return;
+          runner._stopped = true;
+          pendingComputations.delete(runner);
+          pendingEffects.delete(runner);
+          if (signal && onAbort) {
+            signal.removeEventListener("abort", onAbort);
+            onAbort = null;
+          }
+          runCleanups();
+        },
+      };
+
+      if (signal) {
+        onAbort = () => runner.stop();
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+
+      runner.run();
+      return runner;
+    }
+
+    function state(initialValue) {
+      let value = initialValue;
+      const subscribers = new Set();
+
+      const api = {
+        get() {
+          if (activeEffect && !activeEffect._stopped) {
+            const subscriber = activeEffect;
+            if (!subscribers.has(subscriber)) {
+              subscribers.add(subscriber);
+              subscriber._registerCleanup(() => {
+                subscribers.delete(subscriber);
+              });
+            }
+          }
+          return value;
+        },
+        peek() {
+          return value;
+        },
+        set(nextValue) {
+          const resolved = typeof nextValue === "function" ? nextValue(value) : nextValue;
+          if (Object.is(resolved, value)) return value;
+          value = resolved;
+          if (subscribers.size > 0) {
+            const snapshot = [...subscribers];
+            for (const subscriber of snapshot) {
+              subscriber.schedule();
+            }
+            flush();
+          }
+          return value;
+        },
+        update(updater) {
+          if (typeof updater !== "function") {
+            throw new TypeError("CracktroReactive.state.update: expected an updater function");
+          }
+          return api.set(updater);
+        },
+        subscribe(listener) {
+          if (typeof listener !== "function") {
+            throw new TypeError("CracktroReactive.state.subscribe: expected a listener function");
+          }
+          const runner = effect(() => {
+            listener(api.get());
+          });
+          return () => runner.stop();
+        },
+      };
+      return api;
+    }
+
+    function derived(compute, options = {}) {
+      if (typeof compute !== "function") {
+        throw new TypeError("CracktroReactive.derived: expected a compute function");
+      }
+      const inner = state(undefined);
+      const runner = effect(() => {
+        inner.set(compute());
+      }, { computed: true, signal: options.signal });
+
+      return {
+        get() {
+          return inner.get();
+        },
+        peek() {
+          return inner.peek();
+        },
+        subscribe(listener) {
+          return inner.subscribe(listener);
+        },
+        dispose() {
+          runner.stop();
+        },
+      };
+    }
+
+    const appliedProps = new WeakMap();
+    const boundEvents = new WeakMap();
+    const slotTargets = new WeakMap();
+    const injectedStyles = new WeakMap();
+
+    function resolveDoc(doc) {
+      const resolved = doc || globalThis.document;
+      if (!resolved) throw new Error("CracktroReactive: no document is available");
+      return resolved;
+    }
+
+    function invokeRef(ref, el) {
+      if (!ref) return;
+      if (typeof ref === "function") ref(el);
+      else if (typeof ref === "object") ref.current = el;
+    }
+
+    function normalizeClass(value) {
+      if (!value && value !== 0) return "";
+      if (typeof value === "string") return value;
+      if (Array.isArray(value)) return value.map(normalizeClass).filter(Boolean).join(" ");
+      if (typeof value === "object") {
+        const names = [];
+        for (const [k, on] of Object.entries(value)) {
+          if (on) names.push(k);
+        }
+        return names.join(" ");
+      }
+      return String(value);
+    }
+
+    function normalizeEventSpec(spec) {
+      if (typeof spec === "function") {
+        return { handler: spec, options: undefined, optionsKey: "" };
+      }
+      if (spec && typeof spec === "object" && typeof spec.handleEvent === "function") {
+        const capture = Boolean(spec.capture);
+        const passive = Boolean(spec.passive);
+        const once = Boolean(spec.once);
+        return {
+          handler: event => spec.handleEvent(event),
+          options: { capture, passive, once },
+          optionsKey: `${capture ? "c" : ""}${passive ? "p" : ""}${once ? "o" : ""}`,
+        };
+      }
+      return null;
+    }
+
+    function syncEvents(el, nextEvents) {
+      let active = boundEvents.get(el);
+      if (!active) {
+        if (!nextEvents || nextEvents.size === 0) return;
+        active = new Map();
+        boundEvents.set(el, active);
+      }
+      for (const [type, entry] of [...active.entries()]) {
+        const nextSpec = nextEvents?.get(type);
+        if (!nextSpec || nextSpec.optionsKey !== entry.optionsKey) {
+          el.removeEventListener(type, entry.wrapper, entry.options);
+          active.delete(type);
+        }
+      }
+      if (!nextEvents) return;
+      for (const [type, nextSpec] of nextEvents.entries()) {
+        const existing = active.get(type);
+        if (existing) {
+          existing.current = nextSpec.handler;
+        } else {
+          const entry = {
+            current: nextSpec.handler,
+            options: nextSpec.options,
+            optionsKey: nextSpec.optionsKey,
+            wrapper: null,
+          };
+          entry.wrapper = event => entry.current.call(el, event);
+          el.addEventListener(type, entry.wrapper, entry.options);
+          active.set(type, entry);
+        }
+      }
+    }
+
+    function setStyleEntry(el, name, value) {
+      if (name.startsWith("--") || name.includes("-")) {
+        el.style.setProperty(name, value);
+      } else {
+        el.style[name] = value;
+      }
+    }
+
+    function clearStyleEntry(el, name) {
+      if (name.startsWith("--") || name.includes("-")) {
+        if (typeof el.style.removeProperty === "function") el.style.removeProperty(name);
+        else el.style.setProperty(name, "");
+      } else {
+        el.style[name] = "";
+      }
+    }
+
+    function toDatasetAttr(key) {
+      return `data-${String(key).replace(/[A-Z]/g, ch => `-${ch.toLowerCase()}`)}`;
+    }
+
+    function appendChildren(parent, children, doc, isSvg = false) {
+      const flat = children.flat(Infinity);
+      const localName = parent.localName || String(parent.nodeName || "").toLowerCase();
+      const checkSvgMarkup = isSvg && !SVG_TEXT_TAGS.has(localName);
+      for (const child of flat) {
+        if (child == null || typeof child === "boolean") continue;
+        if (typeof child === "string" || typeof child === "number") {
+          const text = String(child);
+          if (checkSvgMarkup && typeof child === "string" && /<[a-z][\w:-]*[\s/>]/i.test(text)) {
+            throw new TypeError(`Pass SVG DOM children built with svg()/s() instead of markup strings: ${text.slice(0, 60)}`);
+          }
+          parent.appendChild(doc.createTextNode(text));
+        } else {
+          parent.appendChild(child);
+        }
+      }
+    }
+
+    function applyProps(el, rawProps, isSvg, transformClass) {
+      const events = new Map();
+      const props = {};
+      const styleEntries = new Map();
+      let isStyleString = false;
+      let ref = null;
+      let deferredValue;
+      let hasDeferredValue = false;
+      const localName = el.localName || String(el.nodeName || "").toLowerCase();
+
+      if (rawProps) {
+        for (const [k, v] of Object.entries(rawProps)) {
+          if (k === "innerHTML" || k === "outerHTML") {
+            if (v !== "") throw new TypeError(`Pass DOM children instead of ${k}`);
+            if (k === "innerHTML") el.replaceChildren();
+            else el.remove();
+            continue;
+          }
+          if (k === "key") {
+            if (v != null && v !== false) el.setAttribute("data-key", String(v));
+            continue;
+          }
+          if (k === "ref") {
+            ref = v || null;
+            continue;
+          }
+          if (k.length > 2 && k.startsWith("on") && /^on[a-zA-Z]/.test(k)) {
+            const spec = normalizeEventSpec(v);
+            if (spec) events.set(k.slice(2).toLowerCase(), spec);
+            continue;
+          }
+          if (k === "class" || k === "className") {
+            let cls = normalizeClass(v);
+            if (cls && transformClass) cls = transformClass(cls);
+            if (cls) {
+              if (!isSvg && "className" in el) el.className = cls;
+              el.setAttribute("class", cls);
+            }
+            continue;
+          }
+          if (k === "style") {
+            if (typeof v === "string") {
+              isStyleString = true;
+              if (v) el.setAttribute("style", v);
+            } else if (v && typeof v === "object") {
+              for (const [sp, sv] of Object.entries(v)) {
+                if (sv != null && sv !== false) styleEntries.set(sp, String(sv));
+              }
+            }
+            continue;
+          }
+          if (k.startsWith("--")) {
+            if (v != null && v !== false) styleEntries.set(k, String(v));
+            continue;
+          }
+          if (k === "dataset") {
+            if (v && typeof v === "object") {
+              for (const [dk, dv] of Object.entries(v)) {
+                if (dv != null && dv !== false) {
+                  el.setAttribute(toDatasetAttr(dk), dv === true ? "" : String(dv));
+                }
+              }
+            }
+            continue;
+          }
+          if (k === "textContent") {
+            props.textContent = v == null ? "" : String(v);
+            el.textContent = props.textContent;
+            continue;
+          }
+          if (!isSvg && k === "value" && LIVE_VALUE_TAGS.has(localName)) {
+            const strVal = v == null ? "" : String(v);
+            props.value = strVal;
+            deferredValue = strVal;
+            hasDeferredValue = true;
+            continue;
+          }
+          if (!isSvg && BOOLEAN_ONLY_PROPS.has(k)) {
+            const boolVal = Boolean(v);
+            props[k] = boolVal;
+            el[k] = boolVal;
+            continue;
+          }
+          if (!isSvg && BOOLEAN_ATTR_PROPS.has(k)) {
+            const attrName = /** @type {string} */ (BOOLEAN_ATTR_PROPS.get(k));
+            const propName = k === "readonly" ? "readOnly" : k;
+            const boolVal = Boolean(v);
+            props[propName] = boolVal;
+            el[propName] = boolVal;
+            if (boolVal) el.setAttribute(attrName, "");
+            else el.removeAttribute(attrName);
+            continue;
+          }
+          if (!isSvg && DIRECT_PROPS.has(k)) {
+            if (v != null) {
+              props[k] = v;
+              el[k] = v;
+            }
+            continue;
+          }
+          if (v == null || v === false) continue;
+          el.setAttribute(k, v === true ? "" : String(v));
+        }
+      }
+
+      for (const [sp, sv] of styleEntries.entries()) {
+        setStyleEntry(el, sp, sv);
+      }
+      if (events.size > 0) {
+        syncEvents(el, events);
+      }
+
+      const meta = { events, props, styleEntries, isStyleString, ref };
+      appliedProps.set(el, meta);
+      return { meta, hasDeferredValue, deferredValue };
+    }
+
+    function syncDomProperties(current, desired) {
+      const prevMeta = appliedProps.get(current);
+      const nextMeta = appliedProps.get(desired);
+      if (!prevMeta && !nextMeta) return;
+
+      syncEvents(current, nextMeta?.events);
+
+      const prevStyle = prevMeta?.styleEntries;
+      const nextStyle = nextMeta?.styleEntries;
+      if (!nextMeta?.isStyleString && (prevStyle?.size || nextStyle?.size)) {
+        if (prevStyle) {
+          for (const key of prevStyle.keys()) {
+            if (!nextStyle || !nextStyle.has(key)) clearStyleEntry(current, key);
+          }
+        }
+        if (nextStyle) {
+          for (const [key, val] of nextStyle.entries()) {
+            if (prevStyle?.get(key) !== val) setStyleEntry(current, key, val);
+          }
+        }
+      }
+
+      const prevProps = prevMeta?.props || {};
+      const nextProps = nextMeta?.props || {};
+      const allPropKeys = new Set([...Object.keys(prevProps), ...Object.keys(nextProps)]);
+      const localName = current.localName || String(current.nodeName || "").toLowerCase();
+
+      for (const key of allPropKeys) {
+        const hasNext = Object.prototype.hasOwnProperty.call(nextProps, key);
+        if (key === "value" && LIVE_VALUE_TAGS.has(localName)) {
+          // <select>.value is synced both here and after children reconcile in case new <option>s arrive.
+          const val = hasNext ? nextProps.value : "";
+          if (current.value !== val) current.value = val;
+          continue;
+        }
+        if (BOOLEAN_ONLY_PROPS.has(key) || BOOLEAN_ATTR_PROPS.has(key)) {
+          const boolVal = hasNext ? Boolean(nextProps[key]) : false;
+          if (current[key] !== boolVal) current[key] = boolVal;
+          continue;
+        }
+        if (key === "textContent") {
+          if (hasNext && current.textContent !== nextProps.textContent) {
+            current.textContent = nextProps.textContent;
+          }
+          continue;
+        }
+        if (hasNext) {
+          if (current[key] !== nextProps[key]) current[key] = nextProps[key];
+        }
+      }
+
+      if (nextMeta?.ref) {
+        invokeRef(nextMeta.ref, current);
+      }
+
+      if (nextMeta) {
+        appliedProps.set(current, {
+          events: nextMeta.events,
+          props: { ...nextProps },
+          styleEntries: new Map(nextMeta.styleEntries),
+          isStyleString: nextMeta.isStyleString,
+          ref: nextMeta.ref,
+        });
+      } else {
+        appliedProps.delete(current);
+      }
+    }
+
+    function createDomBuilder(options = {}) {
+      const { doc: defaultDoc, transformClass = null, markElement = null } = options;
+
+      function buildElement(tag, props, children, forceSvg) {
+        const doc = resolveDoc(defaultDoc);
+        const isSvg = forceSvg || SVG_TAGS.has(tag);
+        let el = isSvg ? doc.createElementNS(SVG_NS, tag) : doc.createElement(tag);
+        if (markElement) el = markElement(el);
+        const { meta, hasDeferredValue, deferredValue } = applyProps(el, props, isSvg, transformClass);
+        if (children.length > 0) {
+          appendChildren(el, children, doc, isSvg);
+        }
+        if (hasDeferredValue) {
+          el.value = deferredValue;
+        }
+        if (meta.ref) {
+          invokeRef(meta.ref, el);
+        }
+        return el;
+      }
+
+      const hBuilder = (tag, props = {}, ...children) => buildElement(tag, props, children, false);
+      const svgBuilder = (tag, props = {}, ...children) => buildElement(tag, props, children, true);
+      const fragmentBuilder = (...children) => {
+        const doc = resolveDoc(defaultDoc);
+        const frag = doc.createDocumentFragment();
+        appendChildren(frag, children, doc, false);
+        return frag;
+      };
+      const spanBuilder = (props = {}, ...children) => buildElement("span", props, children, false);
+      const buttonBuilder = (props = {}, ...children) => buildElement("button", { type: "button", ...props }, children, false);
+      const slotBuilder = liveNode => {
+        if (!liveNode || typeof liveNode !== "object" || typeof liveNode.nodeType !== "number") {
+          throw new TypeError("CracktroReactive.slot: expected a DOM Node");
+        }
+        const doc = resolveDoc(liveNode.ownerDocument || defaultDoc);
+        const marker = doc.createComment("cr-slot");
+        slotTargets.set(marker, liveNode);
+        return marker;
+      };
+
+      return {
+        h: hBuilder,
+        svg: svgBuilder,
+        fragment: fragmentBuilder,
+        span: spanBuilder,
+        button: buttonBuilder,
+        slot: slotBuilder,
+      };
+    }
+
+    const defaultBuilders = createDomBuilder();
+
+    function keyed(items, renderItem, keyFn = (item, index) => item?.id ?? index) {
+      if (items == null) return [];
+      const list = Array.isArray(items) ? items : Array.from(items);
+      const out = [];
+      for (let i = 0; i < list.length; i += 1) {
+        const item = list[i];
+        const key = keyFn(item, i);
+        const node = renderItem(item, i);
+        if (node && node.nodeType === ELEMENT_NODE && key != null && !node.hasAttribute("data-key")) {
+          node.setAttribute("data-key", String(key));
+        }
+        if (node != null && typeof node !== "boolean") {
+          out.push(node);
+        }
+      }
+      return out;
+    }
+
+    function injectStyleOnce(id, cssText, target) {
+      if (typeof id !== "string" || !id) {
+        throw new TypeError("CracktroReactive.injectStyleOnce: expected a nonempty style id");
+      }
+      const doc = resolveDoc(target?.ownerDocument);
+      const host = target || doc.head || doc.documentElement;
+      let seen = injectedStyles.get(host);
+      if (!seen) {
+        seen = new Map();
+        injectedStyles.set(host, seen);
+      }
+      const existing = seen.get(id);
+      if (existing?.isConnected) return existing;
+      if (typeof host.querySelector === "function") {
+        const escapedId = globalThis.CSS?.escape ? globalThis.CSS.escape(id) : id;
+        const found = host.querySelector(`style[data-reactive-style="${escapedId}"]`);
+        if (found) {
+          seen.set(id, found);
+          return found;
+        }
+      }
+      const styleEl = doc.createElement("style");
+      styleEl.setAttribute("data-reactive-style", id);
+      styleEl.textContent = cssText;
+      host.appendChild(styleEl);
+      seen.set(id, styleEl);
+      return styleEl;
+    }
+
+    function getNodeKey(node) {
+      if (!node || node.nodeType !== ELEMENT_NODE) return null;
+      const dataKey = typeof node.getAttribute === "function" ? node.getAttribute("data-key") : null;
+      if (dataKey) return dataKey;
+      if (node.id) return `#${node.id}`;
+      return null;
+    }
+
+    function getNodeTypeKey(node) {
+      if (node.nodeType === ELEMENT_NODE) {
+        return `${node.namespaceURI || ""}:${node.localName || node.tagName}`;
+      }
+      if (node.nodeType === TEXT_NODE) return "#text";
+      if (node.nodeType === COMMENT_NODE) return "#comment";
+      return String(node.nodeType);
+    }
+
+    function canSyncNodes(a, b) {
+      if (!a || !b || a.nodeType !== b.nodeType) return false;
+      if (a.nodeType !== ELEMENT_NODE) return true;
+      const aTag = a.localName || a.tagName;
+      const bTag = b.localName || b.tagName;
+      if (aTag !== bTag || (a.namespaceURI || "") !== (b.namespaceURI || "")) return false;
+      return getNodeKey(a) === getNodeKey(b);
+    }
+
+    function reconcileAttributes(current, desired) {
+      const nextMeta = appliedProps.get(desired);
+      const skipStyleAttr = Boolean(nextMeta && !nextMeta.isStyleString && nextMeta.styleEntries.size > 0);
+      const prevMeta = appliedProps.get(current);
+      const hadManagedStyle = Boolean(prevMeta && !prevMeta.isStyleString && prevMeta.styleEntries.size > 0);
+
+      const currentAttrs = current.attributes ? Array.from(current.attributes) : [];
+      for (const attr of currentAttrs) {
+        const name = attr.name;
+        if (name === "style" && (skipStyleAttr || hadManagedStyle)) continue;
+        const localTag = (current.localName || "").toLowerCase();
+        if (name === "open" && (localTag === "dialog" || localTag === "details") && !(nextMeta && "open" in nextMeta.props)) {
+          continue;
+        }
+        if (attr.namespaceURI) {
+          if (!desired.hasAttributeNS(attr.namespaceURI, attr.localName)) {
+            current.removeAttributeNS(attr.namespaceURI, attr.localName);
+          }
+        } else if (!desired.hasAttribute(name)) {
+          current.removeAttribute(name);
+        }
+      }
+
+      const desiredAttrs = desired.attributes ? Array.from(desired.attributes) : [];
+      for (const attr of desiredAttrs) {
+        const name = attr.name;
+        if (name === "style" && skipStyleAttr) continue;
+        if (attr.namespaceURI) {
+          if (current.getAttributeNS(attr.namespaceURI, attr.localName) !== attr.value) {
+            current.setAttributeNS(attr.namespaceURI, name, attr.value);
+          }
+        } else if (current.getAttribute(name) !== attr.value) {
+          current.setAttribute(name, attr.value);
+        }
+      }
+
+      if (!desired.namespaceURI || desired.namespaceURI !== SVG_NS) {
+        const desiredClass = desired.getAttribute("class") || "";
+        if ("className" in current && current.className !== desiredClass) {
+          current.className = desiredClass;
+        }
+      }
+    }
+
+    function buildNodeIndex(parent, reservedSlots) {
+      const byKey = new Map();
+      const byType = new Map();
+      for (let node = parent.firstChild; node; node = node.nextSibling) {
+        if (reservedSlots && reservedSlots.has(node)) continue;
+        const key = getNodeKey(node);
+        if (key !== null) {
+          if (!byKey.has(key)) byKey.set(key, node);
+        } else {
+          const typeKey = getNodeTypeKey(node);
+          let bucket = byType.get(typeKey);
+          if (!bucket) {
+            bucket = { items: [], head: 0 };
+            byType.set(typeKey, bucket);
+          }
+          bucket.items.push(node);
+        }
+      }
+      return { byKey, byType };
+    }
+
+    function takeByType(byType, typeKey, kept) {
+      const bucket = byType.get(typeKey);
+      if (!bucket) return null;
+      while (bucket.head < bucket.items.length) {
+        const candidate = bucket.items[bucket.head];
+        bucket.head += 1;
+        if (!kept.has(candidate)) return candidate;
+      }
+      return null;
+    }
+
+    function syncNode(current, desired) {
+      if (current === desired) return;
+      if (current.nodeType === TEXT_NODE || current.nodeType === COMMENT_NODE) {
+        if (current.nodeValue !== desired.nodeValue) {
+          current.nodeValue = desired.nodeValue;
+        }
+        return;
+      }
+      if (current.nodeType !== ELEMENT_NODE) return;
+      reconcileAttributes(current, desired);
+      syncDomProperties(current, desired);
+      if (!current.hasAttribute("data-reactive-ignore")) {
+        reconcileChildren(current, desired);
+      }
+      const localName = current.localName || String(current.nodeName || "").toLowerCase();
+      if (localName === "select") {
+        const nextMeta = appliedProps.get(current);
+        if (nextMeta && Object.prototype.hasOwnProperty.call(nextMeta.props, "value")) {
+          const val = nextMeta.props.value;
+          if (current.value !== val) current.value = val;
+        }
+      }
+    }
+
+    function collectSlotTargets(node, out) {
+      if (!node) return out;
+      if (slotTargets.has(node)) {
+        if (!out) out = new Set();
+        out.add(slotTargets.get(node));
+        return out;
+      }
+      if (node.nodeType === ELEMENT_NODE || node.nodeType === FRAGMENT_NODE) {
+        for (let child = node.firstChild; child; child = child.nextSibling) {
+          out = collectSlotTargets(child, out);
+        }
+      }
+      return out;
+    }
+
+    function materializeSlots(node) {
+      if (!node || (node.nodeType !== ELEMENT_NODE && node.nodeType !== FRAGMENT_NODE)) return;
+      for (let child = node.firstChild; child; ) {
+        const next = child.nextSibling;
+        if (slotTargets.has(child)) {
+          node.insertBefore(slotTargets.get(child), child);
+          node.removeChild(child);
+        } else if (child.nodeType === ELEMENT_NODE || child.nodeType === FRAGMENT_NODE) {
+          materializeSlots(child);
+        }
+        child = next;
+      }
+    }
+
+    function reconcileChildren(currentParent, desiredParent) {
+      const rawDesired = Array.from(desiredParent.childNodes);
+      /** @type {Set<any> | null} */
+      let reservedSlots = null;
+      const desiredNodes = [];
+      for (const child of rawDesired) {
+        if (child.nodeType === FRAGMENT_NODE) {
+          for (const inner of Array.from(child.childNodes)) desiredNodes.push(inner);
+        } else {
+          desiredNodes.push(child);
+        }
+      }
+      for (const child of desiredNodes) {
+        reservedSlots = collectSlotTargets(child, reservedSlots);
+      }
+
+      const { byKey, byType } = buildNodeIndex(currentParent, reservedSlots);
+      const kept = new Set();
+      let cursor = currentParent.firstChild;
+
+      for (const desired of desiredNodes) {
+        if (slotTargets.has(desired)) {
+          const liveNode = slotTargets.get(desired);
+          kept.add(liveNode);
+          if (liveNode !== cursor) {
+            currentParent.insertBefore(liveNode, cursor);
+          }
+          cursor = liveNode.nextSibling;
+          continue;
+        }
+
+        const desiredKey = getNodeKey(desired);
+        let matched = null;
+        if (desiredKey !== null) {
+          const candidate = byKey.get(desiredKey);
+          if (candidate && !kept.has(candidate) && canSyncNodes(candidate, desired)) {
+            matched = candidate;
+          }
+        } else {
+          const candidate = takeByType(byType, getNodeTypeKey(desired), kept);
+          if (candidate && canSyncNodes(candidate, desired)) {
+            matched = candidate;
+          }
+        }
+
+        if (matched) {
+          kept.add(matched);
+          if (matched !== cursor) {
+            currentParent.insertBefore(matched, cursor);
+          }
+          syncNode(matched, desired);
+          cursor = matched.nextSibling;
+        } else {
+          kept.add(desired);
+          currentParent.insertBefore(desired, cursor);
+          materializeSlots(desired);
+          cursor = desired.nextSibling;
+        }
+      }
+
+      while (cursor) {
+        const next = cursor.nextSibling;
+        if (!kept.has(cursor)) {
+          currentParent.removeChild(cursor);
+        }
+        cursor = next;
+      }
+    }
+
+    function render(root, update, options = {}) {
+      if (!root || typeof root !== "object") {
+        throw new TypeError("CracktroReactive.render: expected a target DOM container");
+      }
+      if (typeof update !== "function") {
+        throw new TypeError("CracktroReactive.render: expected an update function");
+      }
+      const doc = resolveDoc(root.ownerDocument);
+      const scratchHost = doc.createElement("div");
+      const scratchRoot = typeof scratchHost.attachShadow === "function"
+        ? scratchHost.attachShadow({ mode: "closed" })
+        : scratchHost;
+      debug("mount render on <%s>", root.localName || root.nodeName || "node");
+      return effect(() => {
+        const nextTree = update();
+        scratchRoot.replaceChildren();
+        appendChildren(scratchRoot, [nextTree], doc, false);
+        reconcileChildren(root, scratchRoot);
+        scratchRoot.replaceChildren();
+      }, { signal: options.signal });
+    }
+
+    function createScope(options = {}) {
+      const controller = new AbortController();
+      const parentSignal = options.signal;
+      let onParentAbort = null;
+      if (parentSignal) {
+        if (parentSignal.aborted) {
+          controller.abort(parentSignal.reason);
+        } else {
+          onParentAbort = () => controller.abort(parentSignal.reason);
+          parentSignal.addEventListener("abort", onParentAbort, { once: true });
+        }
+      }
+      const { signal } = controller;
+      return {
+        signal,
+        effect: (fn, opts = {}) => effect(fn, { ...opts, signal }),
+        derived: (compute, opts = {}) => derived(compute, { ...opts, signal }),
+        render: (root, update, opts = {}) => render(root, update, { ...opts, signal }),
+        dispose() {
+          if (parentSignal && onParentAbort) {
+            parentSignal.removeEventListener("abort", onParentAbort);
+            onParentAbort = null;
+          }
+          if (!signal.aborted) controller.abort();
+        },
+      };
+    }
+
+    return Object.freeze({
+      state,
+      derived,
+      effect,
+      batch,
+      untracked,
+      onCleanup,
+      render,
+      reconcileChildren,
+      syncDomProperties,
+      createDomBuilder,
+      createScope,
+      keyed,
+      injectStyleOnce,
+      h: defaultBuilders.h,
+      svg: defaultBuilders.svg,
+      fragment: defaultBuilders.fragment,
+      span: defaultBuilders.span,
+      button: defaultBuilders.button,
+      slot: defaultBuilders.slot,
+    });
+  }
+  const Reactive = /** @type {CracktroReactive.Runtime} */ (
+    (/** @type {any} */ (globalThis)[Symbol.for("cracktro.reactive")] ??= createReactiveRuntime())
+  );
+  window.CracktroReactive ??= Reactive;
   // Learner evidence is deliberately independent of presentation locks and tour progress.
   function createLearning(/** @type {{ id: string, learning?: CracktroDeck.Learning }[]} */ slides, /** @type {Storage | null} */ storage, /** @type {string} */ key) {
     const byId = new Map(slides.map(slide => [slide.id, slide.learning]));
@@ -7778,6 +8736,13 @@
     warnMisplacedAudioConfig(config);
     if (config.sound === undefined && !EMBED && !PRESENTER) config = { ...config, sound: synth() };
     const h = chromeElement;
+    const rx = Reactive.createDomBuilder({
+      transformClass: chromeClasses,
+      markElement: el => (DIAGNOSE ? diagMark(el) : el),
+    });
+    const curSlideIndex = Reactive.state(-1);
+    const uiStyleTick = Reactive.state(0);
+    const tourChromeRev = Reactive.state(0);
     const localizationMeta = document.querySelector('meta[name="cracktro-localization"]')?.getAttribute("content");
     let localizationPending = config.localization !== false && !!(localizationMeta || config.localization);
     const savedPlacement = document.querySelector('meta[name="cracktro-slide-placement"]')?.getAttribute("content");
@@ -7826,7 +8791,7 @@
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     const soundtrack = soundtracks.get(sfx);
     activeSound = sfx;
-    const services = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, preview, card, definition, acronym, splitSlide, snippet, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, preview, card, definition, acronym, splitSlide, snippet, font, connect: htmlConnect, sound: sfx, current: () => slides[cur], reactive: Reactive };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -8940,6 +9905,35 @@
     let stpKey = "",
       stpText = "";
     const STP_PIPS = 12;
+    const stpState = Reactive.state(/** @type {[number, number] | null} */ (null));
+    const stpAdvanceKey = Reactive.state("→");
+    const stpLabel = Reactive.derived(() => {
+      const s = stpState.get();
+      if (!s) return "";
+      const advance = stpAdvanceKey.get();
+      return s[0] >= s[1] ? `Last step shown (${s[1]} of ${s[1]}) · ${advance} next slide` : `Step ${s[0]} of ${s[1]} shown · ${advance} runs the next step`;
+    });
+    Reactive.render(stp, () => {
+      const s = stpState.get();
+      if (!s) return null;
+      const [done, total] = s;
+      return total > STP_PIPS
+        ? `${done}/${total}`
+        : Reactive.keyed(Array.from({ length: total }, (_, i) => i), i => rx.h("i", { class: { d: i < done } }), i => i);
+    });
+    Reactive.effect(() => {
+      const s = stpState.get();
+      const text = stpLabel.get();
+      stp.classList.toggle("on", !!s);
+      stp.classList.toggle("end", !!s && s[0] >= s[1]);
+      if (!s) {
+        stp.removeAttribute("aria-label");
+        stp.title = "";
+      } else {
+        stp.setAttribute("aria-label", text);
+        stp.title = text;
+      }
+    });
     function slideSteps() {
       const s = slides[cur]?.steps?.();
       const total = s ? Math.max(0, Math.floor(+s[1]) || 0) : 0;
@@ -8957,19 +9951,11 @@
       stepPrevBtn.hidden = stepNextBtn.hidden = !nav;
       stepPrevBtn.disabled = !s || s[0] <= 0;
       stepNextBtn.disabled = !s || s[0] >= s[1];
-      stp.classList.toggle("on", !!s);
-      stp.classList.toggle("end", !!s && s[0] >= s[1]);
-      const advance = projection === grid ? "→" : "Space";
-      stpText = !s ? "" : s[0] >= s[1] ? `Last step shown (${s[1]} of ${s[1]}) · ${advance} next slide` : `Step ${s[0]} of ${s[1]} shown · ${advance} runs the next step`;
-      if (!s) {
-        stp.replaceChildren();
-        stp.removeAttribute("aria-label");
-      } else {
-        const [done, total] = s;
-        stp.replaceChildren(...(total > STP_PIPS ? [`${done}/${total}`] : Array.from({ length: total }, (_, i) => h("i", { class: i < done ? "d" : "" }))));
-        stp.setAttribute("aria-label", stpText);
-        stp.title = stpText;
-      }
+      Reactive.batch(() => {
+        stpAdvanceKey.set(projection === grid ? "→" : "Space");
+        stpState.set(s ? [s[0], s[1]] : null);
+      });
+      stpText = stpLabel.peek();
       if (PRESENTER) paintPresenterSteps(s);
     }
     // Column button (dock): shown on a column's head and its examples. On the head it is lit with a bouncing
@@ -9233,41 +10219,7 @@
     }
     // tour pill (top right, only during a tour): the tour title and position open the map; × shows every slide again.
     // After a jump out of a tour it stays as a way back: it resumes the tour where it was left (B); × forgets it.
-    const tourT = h("span", { class: "tourp-t" }),
-      tourN = h("span", { class: "tourp-n" });
-    const tourB = h(
-      "button",
-      {
-        class: "tourp-b",
-        type: "button",
-        title: "Open the slide map (G)",
-        "aria-keyshortcuts": "G",
-        onclick: e => {
-          e.stopPropagation();
-          if (ret) resumeTour();
-          else openMap();
-        },
-      },
-      h("i", {}, "Tour"),
-      tourT,
-      tourN
-    );
-    const tourX = h(
-      "button",
-      {
-        class: "tourp-x",
-        type: "button",
-        "aria-label": "Leave the tour and show all slides",
-        title: "Show all slides (X)",
-        "aria-keyshortcuts": "X",
-        onclick: e => {
-          e.stopPropagation();
-          setView(null);
-        },
-      },
-      "×"
-    );
-    const tourP = h("div", { class: "tourp" }, tourB, tourX);
+    const tourP = h("div", { class: "tourp" });
     for (const t of ["touchstart", "touchend"]) tourP.addEventListener(t, e => e.stopPropagation(), { passive: true });
 
     // ---------- ink ----------
@@ -10566,7 +11518,7 @@
       }
       notes.scrollTop = 0;
       paintPresenter(n);
-      if (view) tourN.textContent = `${at + 1}/${len}`;
+      curSlideIndex.set(n);
       if (readingMode) paintReader(n);
       history.replaceState(null, "", hashFor(n));
     }
@@ -11548,27 +12500,60 @@
       if (!keep) syncView();
     }
     // the pill names the tour in use or, after a jump out of one, the way back to it
+    function TourPillView() {
+      tourChromeRev.get();
+      const n = curSlideIndex.get();
+      const v = view || ret?.view;
+      const kind = v?.tour ? "Tour" : "View";
+      const isReturn = !view && !!ret;
+      const posText = isReturn
+        ? `${ret.view.order.indexOf(ret.n) + 1}/${ret.view.order.length}`
+        : view && n >= 0
+          ? `${view.order.indexOf(n) + 1}/${view.order.length}`
+          : "";
+      const mainTitle = isReturn
+        ? `Back to the ${kind.toLowerCase()} “${ret.view.title}” at ${posText}, as you left it (B)`
+        : view
+          ? `${view.tour ? "Tour" : "Custom view"}: ${view.title}. Open the slide map (G)`
+          : "Open the slide map (G)";
+      const closeLabel = isReturn ? `Stay here and forget the way back to ${ret.view.title}` : "Leave the tour and show all slides";
+      const closeTitle = isReturn ? "Forget the way back (X)" : "Show all slides (X)";
+      return Reactive.fragment(
+        rx.button(
+          {
+            class: "tourp-b",
+            title: mainTitle,
+            "aria-label": mainTitle,
+            "aria-keyshortcuts": isReturn ? "B" : "G",
+            onClick: e => {
+              e.stopPropagation();
+              if (ret) resumeTour();
+              else openMap();
+            },
+          },
+          rx.h("i", {}, isReturn ? "Back to" : kind),
+          rx.span({ class: "tourp-t" }, v?.title || ""),
+          rx.span({ class: "tourp-n" }, posText)
+        ),
+        rx.button(
+          {
+            class: "tourp-x",
+            "aria-label": closeLabel,
+            title: closeTitle,
+            "aria-keyshortcuts": "X",
+            onClick: e => {
+              e.stopPropagation();
+              setView(null);
+            },
+          },
+          "×"
+        )
+      );
+    }
+    Reactive.render(tourP, TourPillView);
     function paintTourP() {
-      const v = view || ret?.view,
-        kind = v?.tour ? "Tour" : "View";
       document.body.classList.toggle("tour-ret", !view && !!ret);
-      tourT.textContent = v?.title || "";
-      if (!view && ret) {
-        const at = `${ret.view.order.indexOf(ret.n) + 1}/${ret.view.order.length}`;
-        tourB.firstChild.textContent = "Back to";
-        tourN.textContent = at;
-        tourB.title = `Back to the ${kind.toLowerCase()} “${ret.view.title}” at ${at}, as you left it (B)`;
-        tourB.setAttribute("aria-keyshortcuts", "B");
-        tourX.setAttribute("aria-label", `Stay here and forget the way back to ${ret.view.title}`);
-        tourX.title = "Forget the way back (X)";
-      } else {
-        tourB.firstChild.textContent = kind;
-        tourB.title = view ? `${view.tour ? "Tour" : "Custom view"}: ${view.title}. Open the slide map (G)` : "Open the slide map (G)";
-        tourB.setAttribute("aria-keyshortcuts", "G");
-        tourX.setAttribute("aria-label", "Leave the tour and show all slides");
-        tourX.title = "Show all slides (X)";
-      }
-      tourB.setAttribute("aria-label", tourB.title);
+      tourChromeRev.set(v => v + 1);
     }
 
     // ---------- search ----------
@@ -11751,41 +12736,77 @@
       )
     );
     document.body.append(fz);
-    const fzPaint = () => {
-      [...fzList.children].forEach((li, i) => li.setAttribute("aria-selected", i === fzSel ? "true" : "false"));
-      const li = fzList.children[fzSel];
-      if (li) {
-        fzIn.setAttribute("aria-activedescendant", li.id);
-        li.scrollIntoView({ block: "nearest" });
-      } else fzIn.removeAttribute("aria-activedescendant");
-    };
-    const fzRender = () => {
-      fzHits = fzSearch(fzIn.value);
-      fzSel = 0;
-      fzList.replaceChildren(
-        ...fzHits.map((hit, i) =>
-          h(
+    const fzQuery = Reactive.state("");
+    const fzSelState = Reactive.state(0);
+    const fzOpenRev = Reactive.state(0);
+    const fzHitsState = Reactive.derived(() => {
+      fzOpenRev.get();
+      if (!fzIndex) return [];
+      const hits = fzSearch(fzQuery.get());
+      fzHits = hits;
+      return hits;
+    });
+    Reactive.render(fzList, () => {
+      const hits = fzHitsState.get();
+      const sel = fzSelState.get();
+      return Reactive.keyed(
+        hits,
+        (hit, i) =>
+          rx.h(
             "li",
-            { id: `fz-o-${i}`, role: "option", onclick: () => fzPick(i), onmousemove: () => fzSel !== i && ((fzSel = i), fzPaint()) },
-            h("span", { class: "fz-n" }, String(hit.r.n + 1).padStart(2, "0")),
-            h(
+            {
+              id: `fz-o-${i}`,
+              role: "option",
+              "aria-selected": String(i === sel),
+              onClick: () => fzPick(i),
+              onMousemove: () => {
+                if (fzSelState.peek() !== i) {
+                  fzSel = i;
+                  fzSelState.set(i);
+                }
+              },
+            },
+            rx.span({ class: "fz-n" }, String(hit.r.n + 1).padStart(2, "0")),
+            rx.h(
               "div",
               { class: "fz-t" },
               ...fzMark(hit.r.title, hit.marks.title || []),
-              hit.r.band && hit.r.band !== hit.r.title ? h("span", { class: "fz-b" }, hit.r.band) : null,
+              hit.r.band && hit.r.band !== hit.r.title ? rx.span({ class: "fz-b" }, hit.r.band) : null,
               // matched keywords explain hits whose title, summary and text do not show the query
               ...fzKeys(hit)
             ),
-            h("div", { class: "fz-s" }, fzLine(hit))
-          )
-        )
+            rx.h("div", { class: "fz-s" }, fzLine(hit))
+          ),
+        hit => hit.r.n
       );
-      fzSt.textContent = fzIn.value.trim()
-        ? fzHits.length
-          ? `${fzHits.length} matching slide${fzHits.length === 1 ? "" : "s"} · ↑↓ to choose, Enter to open`
+    });
+    Reactive.render(fzSt, () => {
+      const hits = fzHitsState.get();
+      const q = fzQuery.get().trim();
+      return q
+        ? hits.length
+          ? `${hits.length} matching slide${hits.length === 1 ? "" : "s"} · ↑↓ to choose, Enter to open`
           : "No slides match"
-        : `${fzHits.length} slides · type to search titles, keywords, summaries and slide text`;
-      fzPaint();
+        : `${hits.length} slides · type to search titles, keywords, summaries and slide text`;
+    });
+    Reactive.effect(() => {
+      const hits = fzHitsState.get();
+      const sel = fzSelState.get();
+      const li = fzList.children[sel];
+      if (li && hits.length) {
+        fzIn.setAttribute("aria-activedescendant", li.id);
+        if (fz.open) li.scrollIntoView({ block: "nearest" });
+      } else {
+        fzIn.removeAttribute("aria-activedescendant");
+      }
+    });
+    const fzSyncInput = () => {
+      fzSel = 0;
+      Reactive.batch(() => {
+        fzQuery.set(fzIn.value);
+        fzSelState.set(0);
+        fzOpenRev.set(v => v + 1);
+      });
     };
     function fzPick(i) {
       const hit = fzHits[i];
@@ -11803,16 +12824,19 @@
       fzIndex ??= fzBuild(false);
       fz.showModal();
       fzIn.select();
-      fzRender();
+      fzSyncInput();
     }
-    fzIn.addEventListener("input", fzRender);
+    fzIn.addEventListener("input", fzSyncInput);
     fz.addEventListener("keydown", e => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        if (fzHits.length) ((fzSel = (fzSel + (e.key === "ArrowDown" ? 1 : -1) + fzHits.length) % fzHits.length), fzPaint());
+        if (fzHits.length) {
+          fzSel = (fzSelState.peek() + (e.key === "ArrowDown" ? 1 : -1) + fzHits.length) % fzHits.length;
+          fzSelState.set(fzSel);
+        }
       } else if (e.key === "Enter" && e.target === fzIn) {
         e.preventDefault();
-        fzPick(fzSel);
+        fzPick(fzSelState.peek());
       } else if (e.key === "Escape") {
         // close explicitly: browsers may ignore a repeated Escape without fresh user activation
         e.preventDefault();
@@ -11862,18 +12886,11 @@
     };
     // wall-clock end, rounded up to the minute so "back at" is never early
     const tmrWall = t => new Date(Math.ceil(t / TMR_MIN) * TMR_MIN).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    const tmrDial = h("div", { class: "tmr-dial" });
-    tmrDial.append(svgElement("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" },
-      svgElement("circle", { class: "cr-tmr-tr", cx: 50, cy: 50, r: 46 }), svgElement("circle", { class: "cr-tmr-arc", cx: 50, cy: 50, r: 46, pathLength: 1 })));
-    const tmrArc = tmrDial.querySelector(".cr-tmr-arc");
-    const tmrKind = h("p", { class: "tmr-k" }, "Break");
-    const tmrTime = h("p", { class: "tmr-n", role: "timer" });
-    const tmrSub = h("p", { class: "tmr-s", "aria-live": "polite" });
-    tmrDial.append(h("div", { class: "tmr-c" }, tmrKind, tmrTime, tmrSub));
-    const tmrBtn = (text, keys, title, fn) => h("button", { class: "tmr-b", type: "button", title, "aria-keyshortcuts": keys, onclick: fn }, text);
-    const tmrPause = tmrBtn("Pause", "Space", "Pause or resume (Space)", () => tmrToggle());
-    const tmrTickBtn = tmrBtn("Tick", "T", "Ticking sound on or off (T); M mutes all sound", () => tmrTickToggle());
-    tmrTickBtn.hidden = !sfx.clock?.tick;
+    const tmrTime = rx.h("p", { class: "tmr-n", role: "timer" });
+    const tmrSnap = Reactive.state({ rem: TMR_MIN, total: TMR_MIN, end: 0, paused: false, tick: tmrTick });
+    const tmrBtn = (text, keys, title, fn, extra = {}) =>
+      rx.button({ class: "tmr-b", title, "aria-keyshortcuts": keys, onClick: fn, ...extra }, text);
+    const tmrBody = h("div", { class: "tmr-body" });
     const tmr = h(
       "dialog",
       { class: "tmr", tabIndex: -1, "aria-label": "Break timer" },
@@ -11883,23 +12900,57 @@
         h("h2", { class: "smp-h" }, "Break timer"),
         h("button", { class: "fz-x", type: "button", "aria-label": "Close timer (Esc)", "aria-keyshortcuts": "Escape Control+3", title: "Close timer (Esc or Ctrl+3)", onclick: () => tmrClose() }, "Esc")
       ),
-      h(
-        "div",
-        { class: "tmr-body" },
-        tmrDial,
-        h(
+      tmrBody
+    );
+    document.body.append(tmr);
+    function TimerBodyView() {
+      const { rem, total, end, paused, tick } = tmrSnap.get();
+      const over = rem <= 0;
+      const sub = over ? "Time's up" : paused ? "Paused" : `Back at ${tmrWall(end)}`;
+      const offset = over ? "0" : (1 - rem / total).toFixed(4);
+      return Reactive.fragment(
+        rx.h(
+          "div",
+          { class: "tmr-dial" },
+          rx.svg(
+            "svg",
+            { viewBox: "0 0 100 100", "aria-hidden": "true" },
+            rx.svg("circle", { class: "tmr-tr", cx: 50, cy: 50, r: 46 }),
+            rx.svg("circle", { class: "tmr-arc", cx: 50, cy: 50, r: 46, pathLength: 1, style: { strokeDashoffset: offset } })
+          ),
+          rx.h(
+            "div",
+            { class: "tmr-c" },
+            rx.h("p", { class: "tmr-k" }, "Break"),
+            Reactive.slot(tmrTime),
+            rx.h("p", { class: "tmr-s", "aria-live": "polite" }, sub)
+          )
+        ),
+        rx.h(
           "div",
           { class: "tmr-bar", role: "group", "aria-label": "Timer controls" },
           tmrBtn("−1 min", "ArrowDown", "One minute less (↓ or ←)", () => tmrAdd(-1)),
-          tmrPause,
+          tmrBtn(paused ? "Resume" : "Pause", "Space", "Pause or resume (Space)", () => tmrToggle()),
           tmrBtn("Restart", "R", "Restart (R)", () => tmrStart(tmrTotal / TMR_MIN)),
           tmrBtn("+1 min", "ArrowUp", "One minute more (↑ or →)", () => tmrAdd(1)),
-          tmrTickBtn
+          tmrBtn("Tick", "T", "Ticking sound on or off (T); M mutes all sound", () => tmrTickToggle(), {
+            hidden: !sfx.clock?.tick,
+            "aria-pressed": String(tick),
+          })
         ),
-        h("p", { class: "tmr-hint" }, "↑ → or the wheel up: a minute more · ↓ ← or down: less · Space: pause · R: restart · T: tick · Esc: close")
-      )
-    );
-    document.body.append(tmr);
+        rx.h("p", { class: "tmr-hint" }, "↑ → or the wheel up: a minute more · ↓ ← or down: less · Space: pause · R: restart · T: tick · Esc: close")
+      );
+    }
+    Reactive.render(tmrBody, TimerBodyView);
+    Reactive.effect(() => {
+      const { rem, paused } = tmrSnap.get();
+      const over = rem <= 0;
+      // the countdown rounds up (10:00 at the start, 0:00 only at zero); the overtime counts whole seconds
+      const text = over ? `+${tmrFmt(-rem)}` : tmrFmt(rem + 999);
+      if (tmrTime.textContent !== text) tmrTime.textContent = text;
+      tmr.classList.toggle("over", over);
+      tmr.classList.toggle("paused", paused && !over);
+    });
     function tmrPaint() {
       const rem = tmrRem(),
         over = rem <= 0;
@@ -11914,16 +12965,7 @@
         tmrBeat = beat;
         sfx.clock?.tick?.(beat, (rem - beat * 1000) / 1000);
       }
-      // the countdown rounds up (10:00 at the start, 0:00 only at zero); the overtime counts whole seconds
-      const text = over ? `+${tmrFmt(-rem)}` : tmrFmt(rem + 999),
-        sub = over ? "Time's up" : tmrPaused ? "Paused" : `Back at ${tmrWall(tmrEnd)}`;
-      if (tmrTime.textContent !== text) tmrTime.textContent = text;
-      if (tmrSub.textContent !== sub) tmrSub.textContent = sub;
-      tmrArc.style.strokeDashoffset = over ? "0" : (1 - rem / tmrTotal).toFixed(4);
-      tmr.classList.toggle("over", over);
-      tmr.classList.toggle("paused", tmrPaused && !over);
-      tmrPause.textContent = tmrPaused ? "Resume" : "Pause";
-      tmrTickBtn.setAttribute("aria-pressed", String(tmrTick));
+      tmrSnap.set({ rem, total: tmrTotal, end: tmrEnd, paused: tmrPaused, tick: tmrTick });
     }
     function tmrTickToggle() {
       tmrTick = !tmrTick;
@@ -12059,7 +13101,7 @@
       else if (k === "ArrowDown" || k === "ArrowLeft") tmrAdd(-1);
       else if (k === " ") tmrToggle();
       else if ((k === "r" || k === "R") && !e.repeat) tmrStart(tmrTotal / TMR_MIN);
-      else if ((k === "t" || k === "T") && !e.repeat && !tmrTickBtn.hidden) tmrTickToggle();
+      else if ((k === "t" || k === "T") && !e.repeat && sfx.clock?.tick) tmrTickToggle();
       else if ((k === "m" || k === "M") && !e.repeat) toggleSound();
       else return;
       e.preventDefault();
@@ -12710,47 +13752,58 @@
     for (const t of ["touchstart", "touchend"]) evd.addEventListener(t, e => e.stopPropagation(), { passive: true });
 
     // ---------- accessibility settings ----------
-    const motionState = h("span", { class: "ct-a11y-state", "aria-hidden": "true" });
-    const disableAnimations = h("button", {
-      type: "button", "aria-keyshortcuts": "Q", title: "Disable animations (Q)", onclick: () => setMotion(motionOff),
-    }, "Disable animations", motionState);
-    const paintMotionButton = () => {
-      disableAnimations.setAttribute("aria-pressed", String(motionOff));
-      motionState.textContent = motionOff ? "On" : "Off";
-    };
-    paintMotionButton();
-    motionSubs.add(paintMotionButton);
-    const visionSelect = h("select", {
-      id: "cracktro-color-vision-select", "aria-describedby": "cracktro-color-vision-help",
-      onchange: e => setColorVision(e.target.value),
-    }, ...[
-      ["off", "Off (original colors)"],
-      ["protan", "Protan (red deficiency)"],
-      ["deutan", "Deutan (green deficiency)"],
-      ["tritan", "Tritan (blue deficiency)"],
-    ].map(([value, title]) => h("option", { value }, title)));
-    const visionHelp = h("p", { id: "cracktro-color-vision-help" });
-    const paintVisionControl = () => {
-      visionSelect.value = colorVision;
-      visionSelect.disabled = SCHEME === "light" || SKINS[skin]?.scheme === "light";
-      visionHelp.textContent = visionSelect.disabled ? "Color-vision themes require a dark deck and a skin that does not force light mode." :
-        "Derived from the dark colors. Selecting a family uses dark mode; authored light bands, images and slide-drawn canvases are unchanged.";
-    };
-    paintVisionControl();
-    const accessibility = h(
-      "dialog",
-      { class: "ct-a11y", id: "cracktro-a11y", "aria-labelledby": "cracktro-a11y-heading" },
-      h("h2", { id: "cracktro-a11y-heading" }, "Accessibility settings"),
-      h("button", {
-        type: "button", autofocus: true, title: "Open low vision reading view (Enter or Space)",
-        onclick: () => setDisplayMode("reading", true, true),
-      }, "Low vision reading view"),
-      disableAnimations,
-      h("label", { for: visionSelect.id }, "Dark color-vision theme"),
-      visionSelect,
-      visionHelp,
-      h("button", { type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => accessibility.close() }, "Close")
-    );
+    const motionRev = Reactive.state(0);
+    motionSubs.add(() => motionRev.set(v => v + 1));
+    const accessibility = h("dialog", { class: "ct-a11y", id: "cracktro-a11y", "aria-labelledby": "cracktro-a11y-heading" });
+    function AccessibilityDialogView() {
+      motionRev.get();
+      uiStyleTick.get();
+      const visionDisabled = SCHEME === "light" || SKINS[skin]?.scheme === "light";
+      const helpText = visionDisabled
+        ? "Color-vision themes require a dark deck and a skin that does not force light mode."
+        : "Derived from the dark colors. Selecting a family uses dark mode; authored light bands, images and slide-drawn canvases are unchanged.";
+      return Reactive.fragment(
+        rx.h("h2", { id: "cracktro-a11y-heading" }, "Accessibility settings"),
+        rx.button(
+          {
+            autofocus: true,
+            title: "Open low vision reading view (Enter or Space)",
+            onClick: () => setDisplayMode("reading", true, true),
+          },
+          "Low vision reading view"
+        ),
+        rx.button(
+          {
+            "aria-keyshortcuts": "Q",
+            "aria-pressed": String(motionOff),
+            title: "Disable animations (Q)",
+            onClick: () => setMotion(motionOff),
+          },
+          "Disable animations",
+          rx.span({ class: "ct-a11y-state", "aria-hidden": "true" }, motionOff ? "On" : "Off")
+        ),
+        rx.h("label", { for: "cracktro-color-vision-select" }, "Dark color-vision theme"),
+        rx.h(
+          "select",
+          {
+            id: "cracktro-color-vision-select",
+            "aria-describedby": "cracktro-color-vision-help",
+            value: colorVision,
+            disabled: visionDisabled,
+            onChange: e => setColorVision(/** @type {CracktroDeck.ColorVision} */ (e.currentTarget.value)),
+          },
+          ...[
+            ["off", "Off (original colors)"],
+            ["protan", "Protan (red deficiency)"],
+            ["deutan", "Deutan (green deficiency)"],
+            ["tritan", "Tritan (blue deficiency)"],
+          ].map(([value, title]) => rx.h("option", { key: value, value }, title))
+        ),
+        rx.h("p", { id: "cracktro-color-vision-help" }, helpText),
+        rx.button({ "aria-keyshortcuts": "Escape", title: "Close (Esc)", onClick: () => accessibility.close() }, "Close")
+      );
+    }
+    Reactive.render(accessibility, AccessibilityDialogView);
     accessibility.addEventListener("keydown", e => {
       if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "q" && !e.repeat) {
         e.preventDefault();
@@ -13174,32 +14227,20 @@
         h("li", {}, h("strong", {}, "Present together. "), "Participants join with a GitHub username or as Mona or Ducky. They can follow the slides, cast priority votes, and take part in activities such as quizzes when the deck includes them.")
       )
     );
-    const smpCount = h("span", { class: "smp-dc", "aria-live": "polite" });
-    const smpTitle = h("input", { type: "text", class: "smp-dt", placeholder: "View title (optional)", maxLength: 80, "aria-label": "View title", oninput: () => smpPaint() });
-    const smpLink = h("input", { type: "text", class: "smp-dl", readOnly: true, "aria-label": "Link to this view", onfocus: e => e.target.select() });
-    const dbtn = (text, key, label, fn, cls = "") => h("button", { class: `smp-db ${cls}`, type: "button", title: `${text} (${label})`, "aria-keyshortcuts": key, onclick: fn }, text);
-    const smpApply = dbtn("Apply view", "Control+Enter", "Ctrl+Enter", () => smpUse(viewFrom({ view: b64e(smpSpec()) }), false), "go");
-    const smpCopy = dbtn("Copy link", "L", "L", () => {
-      const done = () => ((smpCopy.textContent = "Copied"), setTimeout(() => (smpCopy.textContent = "Copy link"), 1500));
-      navigator.clipboard?.writeText(smpLink.value).then(done, () => smpLink.select()) ?? smpLink.select();
-    });
-    const smpDBar = h(
-      "div",
-      { class: "smp-d", role: "group", "aria-label": "Design a view" },
-      smpCount,
-      dbtn("Select all", "A", "A", () =>
-        smpPick(
-          slides.map((s, i) => i),
-          true
-        )
-      ),
-      dbtn("Clear", "C", "C", () => smpPick([...smpSel], false)),
-      smpTitle,
-      smpLink,
-      smpCopy,
-      smpApply,
-      dbtn("Cancel", "Escape", "Esc", () => smpDesignMode(false))
-    );
+    const smpDesignState = Reactive.state(false);
+    const smpDesignTitle = Reactive.state("");
+    const smpCopied = Reactive.state(false);
+    let smpCopiedTimer = 0;
+    const smpRev = Reactive.state(0);
+    /** @type {HTMLInputElement | null} */
+    let smpLinkEl = null;
+    /** @type {HTMLButtonElement | null} */
+    let smpApply = null;
+    /** @type {HTMLButtonElement | null} */
+    let smpCopy = null;
+    const dbtn = (text, key, label, fn, cls = "", extra = {}) =>
+      rx.button({ class: `smp-db ${cls}`.trim(), title: `${text} (${label})`, "aria-keyshortcuts": key, onClick: fn, ...extra }, text);
+    const smpDBar = h("div", { class: "smp-d", role: "group", "aria-label": "Design a view" });
     // the designed view: whole bands by group (later slides of the band join automatically), other slides by id
     const smpSpec = () => {
       const b = [],
@@ -13209,7 +14250,7 @@
         if (idx.every(i => smpSel.has(i))) b.push(r.group);
         else for (const i of idx) if (smpSel.has(i)) s.push(slides[i].id);
       });
-      const t = smpTitle.value.trim();
+      const t = smpDesignTitle.peek().trim();
       return { ...(t && { t }), ...(b.length && { b }), ...(s.length && { s }) };
     };
     const smpPick = (idx, on) => {
@@ -13220,11 +14261,14 @@
     };
     function smpDesignMode(on) {
       smpDesign = on;
-      if (on) {
-        smpSel.clear();
-        for (const i of view ? view.order : []) smpSel.add(i);
-        smpTitle.value = view && !view.tour && view.title !== "Custom view" ? view.title : "";
-      }
+      Reactive.batch(() => {
+        smpDesignState.set(on);
+        if (on) {
+          smpSel.clear();
+          for (const i of view ? view.order : []) smpSel.add(i);
+          smpDesignTitle.set(view && !view.tour && view.title !== "Custom view" ? view.title : "");
+        }
+      });
       smp.classList.toggle("design", on);
       smpHead.textContent = on ? "Design a view: pick slides or whole bands" : "Slide map";
       if (layout() === "spatial") smpBuild();
@@ -13238,8 +14282,94 @@
       setView(v);
       go(!restart && vis(cur) ? cur : firstVis());
     }
-    const smpTourBtn = (text, sub, pressed, fn) =>
-      h("button", { class: "smp-tb", type: "button", "aria-pressed": String(pressed), title: `${text}: ${sub} (T to reach the tours, Tab, Enter)`, onclick: fn }, h("b", {}, text), h("span", {}, sub));
+    const smpTourBtn = (key, text, sub, pressed, fn) =>
+      rx.button(
+        { key, class: "smp-tb", "aria-pressed": String(pressed), title: `${text}: ${sub} (T to reach the tours, Tab, Enter)`, onClick: fn },
+        rx.h("b", {}, text),
+        rx.span({}, sub)
+      );
+    function SlideMapToursView() {
+      smpRev.get();
+      tourChromeRev.get();
+      const designing = smpDesignState.get();
+      const count = n => `${n} slide${n === 1 ? "" : "s"}`;
+      return [
+        smpTourBtn("all", "All slides", count(slides.length), !view, () => smpUse(null, false)),
+        ...Object.entries(TOURS).map(([name, t]) => {
+          const set = resolveView(t);
+          return set
+            ? smpTourBtn(`tour:${name}`, t.title || name, t.summary ? `${count(set.size)} · ${t.summary}` : count(set.size), view?.tour === name, () => smpUse(viewFrom({ tour: name })))
+            : null;
+        }),
+        view && !view.tour ? smpTourBtn("custom", view.title, `${count(view.set.size)} · custom view`, true, () => smpUse(view, false)) : null,
+        rx.button(
+          {
+            key: "design",
+            class: "smp-tb design",
+            "aria-pressed": String(designing),
+            "aria-keyshortcuts": "D",
+            title: "Design a view: pick slides or bands, share the link (D)",
+            onClick: () => smpDesignMode(!smpDesign),
+          },
+          rx.h("b", {}, "Design a view"),
+          rx.span({}, "pick slides or bands, share the link")
+        ),
+      ];
+    }
+    function SlideMapDesignBarView() {
+      smpRev.get();
+      const titleVal = smpDesignTitle.get();
+      const copied = smpCopied.get();
+      const count = n => `${n} slide${n === 1 ? "" : "s"}`;
+      const hasSel = smpSel.size > 0;
+      const first = hasSel ? slides.findIndex((_, i) => smpSel.has(i)) : -1;
+      const linkVal = hasSel && first >= 0 ? deepLink([`slide=${encodeURIComponent(slides[first].id)}`, `view=${b64e(smpSpec())}`]) : "";
+      return Reactive.fragment(
+        rx.span({ class: "smp-dc", "aria-live": "polite" }, `${smpSel.size} of ${count(slides.length)}`),
+        dbtn("Select all", "A", "A", () => smpPick(slides.map((_, i) => i), true)),
+        dbtn("Clear", "C", "C", () => smpPick([...smpSel], false)),
+        rx.h("input", {
+          type: "text",
+          class: "smp-dt",
+          placeholder: "View title (optional)",
+          maxLength: 80,
+          "aria-label": "View title",
+          value: titleVal,
+          onInput: e => smpDesignTitle.set(e.currentTarget.value),
+        }),
+        rx.h("input", {
+          type: "text",
+          class: "smp-dl",
+          readOnly: true,
+          "aria-label": "Link to this view",
+          value: linkVal,
+          ref: el => (smpLinkEl = el),
+          onFocus: e => e.currentTarget.select(),
+        }),
+        dbtn(
+          copied ? "Copied" : "Copy link",
+          "L",
+          "L",
+          () => {
+            const done = () => {
+              clearTimeout(smpCopiedTimer);
+              smpCopied.set(true);
+              smpCopiedTimer = window.setTimeout(() => smpCopied.set(false), 1500);
+            };
+            navigator.clipboard?.writeText(linkVal).then(done, () => smpLinkEl?.select()) ?? smpLinkEl?.select();
+          },
+          "",
+          { disabled: !hasSel, ref: el => (smpCopy = el) }
+        ),
+        dbtn("Apply view", "Control+Enter", "Ctrl+Enter", () => smpUse(viewFrom({ view: b64e(smpSpec()) }), false), "go", {
+          disabled: !hasSel,
+          ref: el => (smpApply = el),
+        }),
+        dbtn("Cancel", "Escape", "Esc", () => smpDesignMode(false))
+      );
+    }
+    Reactive.render(smpTourList, SlideMapToursView);
+    Reactive.render(smpDBar, SlideMapDesignBarView);
     function smpPaint() {
       smpTiles.forEach((t, i) => {
         t.classList.toggle("on", i === cur);
@@ -13259,44 +14389,27 @@
         x.checked = k === idx.length;
         x.indeterminate = k > 0 && k < idx.length;
       });
-      const count = n => `${n} slide${n === 1 ? "" : "s"}`;
-      smpTourList.replaceChildren(
-        ...[
-          smpTourBtn("All slides", count(slides.length), !view, () => smpUse(null, false)),
-          ...Object.entries(TOURS).map(([name, t]) => {
-            const set = resolveView(t);
-            return set && smpTourBtn(t.title || name, t.summary ? `${count(set.size)} · ${t.summary}` : count(set.size), view?.tour === name, () => smpUse(viewFrom({ tour: name })));
-          }),
-          view && !view.tour ? smpTourBtn(view.title, `${count(view.set.size)} · custom view`, true, () => smpUse(view, false)) : null,
-          h(
-            "button",
-            { class: "smp-tb design", type: "button", "aria-pressed": String(smpDesign), "aria-keyshortcuts": "D", title: "Design a view: pick slides or bands, share the link (D)", onclick: () => smpDesignMode(!smpDesign) },
-            h("b", {}, "Design a view"),
-            h("span", {}, "pick slides or bands, share the link")
-          ),
-        ].filter(Boolean)
-      );
-      if (!smpDesign) return;
-      const spec = smpSpec(),
-        first = slides.findIndex((s, i) => smpSel.has(i));
-      smpCount.textContent = `${smpSel.size} of ${count(slides.length)}`;
-      smpLink.value = smpSel.size ? deepLink([`slide=${encodeURIComponent(slides[first].id)}`, `view=${b64e(spec)}`]) : "";
-      smpApply.disabled = smpCopy.disabled = !smpSel.size;
+      smpRev.set(v => v + 1);
     }
     // Light/Dark mode switch for scheme "auto" decks: it names the mode it
     // switches to; a skin that forces a mode disables it.
-    const smpScheme = SCHEME === "auto" ? h("button", { class: "fz-x smp-scheme", type: "button", onclick: () => setScheme(MODE === "light" ? "dark" : "light") }) : null;
-    const paintScheme = () => {
-      paintVisionControl();
-      if (!smpScheme) return;
-      const forced = SKINS[skin]?.scheme;
-      smpScheme.textContent = MODE === "light" ? "Dark mode" : "Light mode";
-      smpScheme.disabled = !!forced || colorVision !== "off";
-      smpScheme.title = forced ? `This skin is always ${forced}` : colorVision !== "off" ? "Turn off the color-vision theme in Accessibility settings to use light mode" :
-        MODE === "light" ? "Switch to dark mode" : "Switch to light mode";
-    };
-    paintScheme();
-    onRestyle = paintScheme;
+    const smpScheme = SCHEME === "auto" ? rx.button({ class: "fz-x smp-scheme", onClick: () => setScheme(MODE === "light" ? "dark" : "light") }) : null;
+    if (smpScheme) {
+      Reactive.effect(() => {
+        uiStyleTick.get();
+        const forced = SKINS[skin]?.scheme;
+        smpScheme.textContent = MODE === "light" ? "Dark mode" : "Light mode";
+        smpScheme.disabled = !!forced || colorVision !== "off";
+        smpScheme.title = forced
+          ? `This skin is always ${forced}`
+          : colorVision !== "off"
+            ? "Turn off the color-vision theme in Accessibility settings to use light mode"
+            : MODE === "light"
+              ? "Switch to dark mode"
+              : "Switch to light mode";
+      });
+    }
+    onRestyle = () => uiStyleTick.set(v => v + 1);
     const smp = h(
       "dialog",
       { class: "smp", "aria-labelledby": smpHead.id, "data-organize": "" },
@@ -13556,69 +14669,73 @@
     // gesture browsers require for sound, fullscreen and speech. The switch turns
     // the dialog into iframe code for the current slide alone (see embedCode), a PDF of the chosen slides (see
     // pdfExport) or a recording of them playing (see vidExport).
-    const shrOpt = (text, sub) => {
-      const input = h("input", { type: "checkbox", onchange: () => shrPaint() }),
-        small = h("small", {}, sub);
-      return { input, small, el: h("label", { class: "shr-o" }, input, h("span", {}, text, small)) };
-    };
-    const shrHere = shrOpt("Start at this slide", ""),
-      shrKiosk = shrOpt("Kiosk", "Lobby, then fullscreen auto-advance"),
-      shrSound = shrOpt("Sound", "Music and action sounds"),
-      shrCc = shrOpt("Captions (CC)", "Kiosk news captions"),
-      shrVoice = shrOpt("Voice", VOICE ? "Captions read aloud" : "Not supported in this browser"),
-      shrSkin = shrOpt("Theme", ""),
-      // the Video tab's own soundtrack and captions; the voice is the recorded track (REC): tab capture hears an audio
-      // element, not the system speech engine speechSynthesis talks through
-      vidSound = shrOpt("Sound", "Music and action sounds"),
-      vidCc = shrOpt("Captions (CC)", "Burned into the picture"),
-      vidVoice = shrOpt("Voice", REC ? "The recorded voice track" : "Needs the recorded voice track"),
-      vidMic = shrOpt("Microphone", "Your live narration, mixed in");
-    // Adaptive scores require opt-in for recording too. Preserve legacy video defaults.
-    vidSound.input.checked = !soundtrack;
-    vidVoice.input.checked = REC;
-    // the microphone starts off; ticking it asks for permission once, which is also what reveals device names
     const MIC_OK = !!navigator.mediaDevices?.getUserMedia,
-      MIC_KEY = storeKey("aw-mic");
-    vidMic.input.addEventListener("change", () => vidMic.input.checked && micList(true));
-    if (MIC_OK) navigator.mediaDevices.addEventListener?.("devicechange", () => vidMic.input.checked && micList(false));
-    const shrMode = v => h("input", { type: "radio", name: "shr-mode", value: v, onchange: () => shrPaint() }),
-      shrAsLink = shrMode("link"),
-      shrAsEmbed = shrMode("embed"),
-      shrAsPdf = shrMode("pdf"),
-      shrAsVideo = shrMode("video"),
-      shrAsStickers = shrMode("stickers"),
-      shrSeg = h(
-        "div",
-        { class: "shr-seg", role: "radiogroup", "aria-label": "Share as" },
-        h("label", {}, shrAsLink, "Link"),
-        h("label", {}, shrAsEmbed, "Embed"),
-        h("label", {}, shrAsPdf, "PDF"),
-        h("label", {}, shrAsVideo, "Video"),
-        h("label", {}, shrAsStickers, "Stickers")
-      );
-    const shrTour = h("select", { class: "shr-sel", id: "shr-tour", onchange: () => (pdfOff.clear(), shrPaint()) });
-    const shrLink = h("input", { type: "text", class: "shr-in", readOnly: true, "aria-label": "Link to share", onfocus: e => e.target.select() });
-    const shrCopyBtn = (field, text) => {
-      const b = h(
-        "button",
-        {
-          class: "shr-db go",
-          type: "button",
-          onclick: () => {
-            const done = () => ((b.textContent = "Copied"), setTimeout(() => (b.textContent = text), 1500));
-            navigator.clipboard?.writeText(field.value).then(done, () => field.select()) ?? field.select();
-          },
-        },
-        text
-      );
-      return b;
+      MIC_KEY = storeKey("aw-mic"),
+      SHARE_OK = typeof navigator.share === "function",
+      VIDEO_OK = !!(navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder);
+    let vidStepS = 2.5;
+    // deck indices left out of a PDF or video (ticked = included); the slide choice or a fresh dialog brings them all back
+    const pdfOff = new Set();
+    const shrActive = Reactive.state(false),
+      shrModeState = Reactive.state(/** @type {"link" | "embed" | "pdf" | "video" | "stickers"} */ ("link")),
+      shrTourVal = Reactive.state(""),
+      shrTourOpts = Reactive.state(/** @type {{ value: string, label: string }[]} */ ([{ value: "", label: "All slides" }])),
+      shrSlideIdx = Reactive.state(0),
+      shrLinkState = Reactive.state({ here: true, kiosk: false, sound: true, cc: false, voice: false, skin: false }),
+      // Adaptive scores require opt-in for recording too. Preserve legacy video defaults across dialog opens.
+      shrVidOptsState = Reactive.state({ sound: !soundtrack, cc: false, voice: REC, mic: false }),
+      shrMicVal = Reactive.state(""),
+      shrMicOpts = Reactive.state(/** @type {{ value: string, label: string }[]} */ ([{ value: "", label: "Default microphone" }])),
+      shrFormatState = Reactive.state(/** @type {"slides" | "camera" | "spreads" | "reading"} */ ("slides")),
+      shrStepState = Reactive.state(String(vidStepS)),
+      shrFilterQuery = Reactive.state(""),
+      shrPickerOpen = Reactive.state(false),
+      shrOffRev = Reactive.state(0),
+      shrCopiedKind = Reactive.state(/** @type {"" | "link" | "embed"} */ ("")),
+      shrStickerState = Reactive.state({ busy: false, msg: "", err: false }),
+      shrStatusState = Reactive.state({ text: "", err: false, mode: "" }),
+      shrExportState = Reactive.state({
+        pdfBusy: false,
+        vidBusy: false,
+        /** @type {number | null} */
+        progress: null,
+        hasVideo: false,
+        canShareVideo: false,
+      });
+    /** @type {{ current: HTMLButtonElement | null }} */
+    const shrCopyRef = { current: null };
+    /** @type {{ current: HTMLInputElement | null }} */
+    const shrLinkRef = { current: null };
+    /** @type {{ current: HTMLTextAreaElement | null }} */
+    const shrEmbedRef = { current: null };
+    /** @type {{ current: HTMLButtonElement | null }} */
+    const shrVidBtnRef = { current: null };
+    /** @type {{ current: HTMLButtonElement | null }} */
+    const shrVidSaveRef = { current: null };
+    /** @type {{ current: HTMLElement | null }} */
+    const shrVidOutRef = { current: null };
+    // a finished recording waits in this persistent media element so playback state survives UI reconciles
+    const shrVidPlay = /** @type {HTMLVideoElement} */ (
+      h("video", { class: "shr-vid", controls: true, playsInline: true, preload: "metadata", "aria-label": "The recorded video" })
+    );
+    let shrCopiedTimer = 0;
+    const markShrCopied = /** @param {"link" | "embed"} kind */ kind => {
+      clearTimeout(shrCopiedTimer);
+      shrCopiedKind.set(kind);
+      shrCopiedTimer = /** @type {any} */ (setTimeout(() => shrCopiedKind.set(""), 1500));
     };
-    const shrCopy = shrCopyBtn(shrLink, "Copy link");
+    const copyShrText = (/** @type {"link" | "embed"} */ kind, /** @type { string } */ value, /** @type {HTMLInputElement | HTMLTextAreaElement | null} */ fallbackEl) => {
+      const done = () => markShrCopied(kind);
+      navigator.clipboard?.writeText(value).then(done, () => fallbackEl?.select()) ?? fallbackEl?.select();
+    };
+    if (MIC_OK) navigator.mediaDevices.addEventListener?.("devicechange", () => shrVidOptsState.peek().mic && micList(false));
+    Reactive.effect(() => {
+      const idx = curSlideIndex.get();
+      if (shrActive.get() && !pdfBusy && !vidRun && idx >= 0) shrSlideIdx.set(idx);
+    });
     // Embed: iframe code for the current slide alone (?slide=<id>&skin=<name>&embed=1), e.g. as an illustration in a blog post.
     // It always names the skin: without it the frame would fall back to the reader's own saved pick.
     // The sandbox keeps the frame from navigating its host page or opening windows; the slide runs no navigation itself.
-    const shrEmbed = h("textarea", { class: "shr-in shr-code", id: "shr-embed", readOnly: true, rows: 3, spellcheck: false, onfocus: e => e.target.select() });
-    const shrEmbedCopy = shrCopyBtn(shrEmbed, "Copy embed code");
     const embedSrc = n => `${location.href.split(/[?#]/)[0]}?slide=${encodeURIComponent(slides[n].id)}${skin ? `&skin=${encodeURIComponent(skin)}` : ""}&embed=1`;
     const shrEsc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const embedCode = n => {
@@ -13626,261 +14743,642 @@
         title = [label(slides[n]), document.title].filter(Boolean).join(" · ");
       return `<iframe src="${shrEsc(src)}" title="${shrEsc(title)}" width="960" height="540" style="width:100%;height:auto;aspect-ratio:16/9;border:0" loading="lazy" sandbox="allow-scripts allow-same-origin"></iframe>`;
     };
-    // Try it applies the link in place: the hash routes the slide and tour, then the launch options run
-    const shrTry = h(
-      "button",
-      {
-        class: "shr-db",
-        type: "button",
-        onclick: () => {
-          const url = shrLink.value;
-          shr.close();
-          history.replaceState(null, "", url);
-          followHash();
-        },
-      },
-      "Try it"
-    );
-    // Share… hands the link to the system share sheet (Web Share API) where the browser has one
-    const SHARE_OK = typeof navigator.share === "function";
-    const shrNative = h(
-      "button",
-      {
-        class: "shr-db",
-        type: "button",
-        hidden: !SHARE_OK,
-        onclick: () => {
-          const url = shrLink.value;
-          navigator
-            .share({ title: document.title, url })
-            .catch(e => e?.name !== "AbortError" && shrLink.select());
-        },
-      },
-      "Share…"
-    );
-    // Preview opens the embedded slide in a new tab: trying it in place would leave this page without navigation
-    const shrPreview = h("button", { class: "shr-db", type: "button", onclick: () => window.open(embedSrc(cur), "_blank", "noopener") }, "Preview");
-    const shrHead = h("h2", { class: "shr-h", id: "shr-h" }, "Share a link"),
-      shrSlides = h("label", { class: "shr-tl", for: "shr-tour" }, "Slides", shrTour),
-      shrLinkRow = h("div", { class: "shr-l" }, shrLink, shrCopy, shrNative, shrTry),
-      shrStickerBtn = h("button", { class: "shr-db go", type: "button", onclick: () => exportStickers() }, "Download PNG"),
-      shrStickerMsg = h("p", { class: "shr-sticker-s", role: "status" }),
-      shrStickerRow = h("div", { class: "shr-l" },
-        h("p", { class: "shr-tl shr-note" }, h("b", {}, "PixCut S1 · 4 × 7 in · six stickers"),
-          h("span", {}, "Download the PNG, open ",
-            h("a", { href: "https://brencut.brennan.computer/", target: "_blank", rel: "noopener noreferrer" }, "BrenCut"),
-            " and drag the PNG onto the sheet. Press 1 for actual size. Turn on “show cut line” and check for six outlines.")),
-        shrStickerBtn, shrStickerMsg),
-      shrSlide = h("b", {}),
-      shrLinkOpts = h("div", { class: "shr-g" }, shrHere.el, shrKiosk.el, ...(config.sound ? [shrSound.el] : []), shrCc.el, shrVoice.el, ...(SKIN_NAMES.length > 1 ? [shrSkin.el] : [])),
-      shrEmbedNote = h("p", { class: "shr-tl shr-note" }, shrSlide, h("span", {}, "plays its steps on its own: silent, no navigation")),
-      shrEmbedRow = h("div", { class: "shr-l" }, shrEmbed, shrEmbedCopy, shrPreview),
-      // the PDF and video slide choice: a collapsed summary that opens into a check box per slide, grouped by band;
-      // the filter narrows the list and All/None act on the slides it shows; Current ticks the current slide alone
-      shrPickN = h("span", { class: "shr-pk-n" }),
-      shrPickFind = h("input", {
-        class: "shr-in shr-pk-f",
-        type: "search",
-        autocomplete: "off",
-        spellcheck: "false",
-        placeholder: "Filter slides",
-        "aria-label": "Filter slides",
-        oninput: () => pdfFilter(),
-      }),
-      shrPickAll = h("button", { class: "shr-db", type: "button", onclick: () => pdfSet(true) }, "All"),
-      shrPickNone = h("button", { class: "shr-db", type: "button", onclick: () => pdfSet(false) }, "None"),
-      shrPickCur = h("button", { class: "shr-db", type: "button", title: "Tick only the current slide", onclick: () => pdfOnlyCurrent() }, "Current"),
-      shrPickList = h("div", { class: "shr-pk-l", role: "group", "aria-label": "Slides to include" }),
-      shrPickNil = h("p", { class: "shr-pk-e", hidden: true }, "No slide matches the filter."),
-      shrPagesRow = h(
-        "details",
-        { class: "shr-pk", id: "shr-pick" },
-        h("summary", {}, "Slides", shrPickN),
-        h("div", { class: "shr-pk-b" }, h("div", { class: "shr-l" }, shrPickFind, shrPickAll, shrPickNone, shrPickCur), shrPickNil, shrPickList)
-      ),
-      shrStep = h(
-        "select",
-        {
-          class: "shr-sel shr-step",
-          id: "shr-step",
-          onchange: () => {
-            vidStepS = +shrStep.value || 2.5;
-            shrPaint();
+    // the slide choice's indices in deck order: "" all, else a tour or view key
+    const pdfSlides = (tourKey = shrTourVal.peek()) => {
+      const v = tourKey && viewFrom(Object.fromEntries(new URLSearchParams(tourKey)));
+      return v ? [...v.set].sort((a, b) => a - b) : slides.map((_, i) => i);
+    };
+    // the chosen slides still ticked in the picker: the deck indices to render in order, or why there are none
+    /** @returns {{ order: number[], err?: undefined } | { order?: undefined, err: string }} */
+    function pdfPick(all = pdfSlides()) {
+      const order = all.filter(n => !pdfOff.has(n));
+      return order.length ? { order } : { err: "No slide is ticked: choose at least one slide." };
+    }
+    const shrSlideGroups = Reactive.derived(() => {
+      uiStyleTick.get();
+      const all = pdfSlides(shrTourVal.get());
+      /** @type {Array<{ kind: "band", key: string, band: number, label: string, nameLower: string, accent: string, items: Array<{ n: number, title: string, textLower: string, header: boolean }> } | { kind: "solo", key: string, items: Array<{ n: number, title: string, textLower: string, header: boolean }> }>} */
+      const groups = [];
+      /** @type {Extract<(typeof groups)[number], { kind: "band" }> | null} */
+      let band = null;
+      let soloIdx = 0;
+      for (const n of all) {
+        const s = slides[n],
+          title = label(s) || rowName(s.group),
+          item = { n, title, textLower: title.toLowerCase(), header: !!s.header };
+        if (BANDS[s.group]) {
+          if (!band || band.band !== s.band) {
+            band = {
+              kind: "band",
+              key: `band-${s.band}`,
+              band: s.band,
+              label: rowName(s.group),
+              nameLower: rowName(s.group).toLowerCase(),
+              accent: THEME[s.group].accent[0],
+              items: [],
+            };
+            groups.push(band);
+          }
+          band.items.push(item);
+        } else {
+          band = null;
+          const last = groups.at(-1);
+          if (last?.kind === "solo") last.items.push(item);
+          else groups.push({ kind: "solo", key: `solo-${soloIdx++}`, items: [item] });
+        }
+      }
+      return { all, groups };
+    });
+    const shrFilteredGroups = Reactive.derived(() => {
+      const { all, groups } = shrSlideGroups.get();
+      const q = shrFilterQuery.get().trim().toLowerCase();
+      let shownCount = 0;
+      const mapped = groups.map(g => {
+        const items = g.items.map(it => {
+          const shown = !q || it.textLower.includes(q) || (g.kind === "band" && g.nameLower.includes(q));
+          if (shown) shownCount++;
+          return { ...it, shown };
+        });
+        return { ...g, items, shown: items.some(it => it.shown) };
+      });
+      return { all, groups: mapped, shownCount };
+    });
+    const bumpPdfOff = () => {
+      Reactive.batch(() => {
+        shrOffRev.update(v => v + 1);
+        if (pdfPick().err) shrStatusState.set({ text: "", err: false, mode: "" });
+      });
+    };
+    // All/None tick or clear the slides the filter shows
+    function pdfSet(on) {
+      for (const g of shrFilteredGroups.get().groups) {
+        for (const it of g.items) if (it.shown) on ? pdfOff.delete(it.n) : pdfOff.add(it.n);
+      }
+      bumpPdfOff();
+    }
+    // Current ticks the slide the deck shows and clears every other one, filtered or not
+    function pdfOnlyCurrent() {
+      for (const n of pdfSlides()) n === cur ? pdfOff.delete(n) : pdfOff.add(n);
+      bumpPdfOff();
+      shrBody.querySelector(`[data-key="shr-pk-s-${cur}"]`)?.scrollIntoView({ block: "nearest" });
+    }
+    /** @param {string} text */
+    function pdfSay(text, err = false) {
+      const m = shrModeState.peek();
+      shrStatusState.set({ text, err, mode: m === "pdf" || m === "video" ? m : "" });
+    }
+    const setShrMode = /** @param {"link" | "embed" | "pdf" | "video" | "stickers"} nextMode */ nextMode => {
+      Reactive.batch(() => {
+        const prevStatus = shrStatusState.peek();
+        if ((nextMode === "pdf" || nextMode === "video") && prevStatus.mode !== nextMode && !pdfRun && !vidRun) {
+          shrStatusState.set({ text: "", err: false, mode: nextMode });
+        }
+        if (!shrStickerState.peek().busy && shrStickerState.peek().msg) {
+          shrStickerState.set({ busy: false, msg: "", err: false });
+        }
+        shrModeState.set(nextMode);
+      });
+    };
+    const VID_IN_MS = 900; // a slide's entrance transition
+    // a slide's least airtime after it enters: one pace, or its captions' dwell or recorded voice when they run longer
+    const vidHold = (n, cc, voice, stepSec = vidStepS) => {
+      const v = voice && voiceClip(n) ? +(VT.slides[slides[n].id]?.[1] || 0) * 1000 : 0;
+      return Math.max(stepSec * 1000, cc ? capDwell(n) : 0, Math.min(v, VOICE_HOLD_MS));
+    };
+    const vidLength = (order, cc, voice, stepSec) => {
+      const s = Math.round(order.reduce((t, n) => t + VID_IN_MS + vidHold(n, cc, voice, stepSec), stepSec * 1000) / 1000);
+      return `at least ${s < 90 ? `${s} s` : `${Math.round(s / 60)} min`}`;
+    };
+    const shrOptView = (key, text, sub, checked, disabled, onToggle) =>
+      rx.h(
+        "label",
+        { key, class: "shr-o" },
+        rx.h("input", { type: "checkbox", checked, disabled: !!disabled, onChange: e => onToggle(e.currentTarget.checked) }),
+        rx.span(null, text, rx.h("small", null, sub))
+      );
+    const shrBody = h("div", { class: "shr-b" }),
+      shr = h("dialog", { class: "shr", "aria-labelledby": "shr-h" }, shrBody);
+    function ShareDialogView() {
+      uiStyleTick.get();
+      tourChromeRev.get();
+      shrOffRev.get();
+      const mode = shrModeState.get(),
+        embed = mode === "embed",
+        pdf = mode === "pdf",
+        vid = mode === "video",
+        stickers = mode === "stickers",
+        out = pdf || vid,
+        format = shrFormatState.get(),
+        reading = pdf && format === "reading",
+        tourVal = shrTourVal.get(),
+        tourOpts = shrTourOpts.get(),
+        slideIdx = Math.max(0, Math.min(slides.length - 1, shrSlideIdx.get())),
+        slideLabel = slides[slideIdx] ? label(slides[slideIdx]) : "",
+        linkOpts = shrLinkState.get(),
+        vidOpts = shrVidOptsState.get(),
+        micVal = shrMicVal.get(),
+        micOpts = shrMicOpts.get(),
+        stepVal = shrStepState.get(),
+        stepSec = +stepVal || 2.5,
+        filterQ = shrFilterQuery.get(),
+        pickerOpen = shrPickerOpen.get(),
+        copied = shrCopiedKind.get(),
+        sticker = shrStickerState.get(),
+        status = shrStatusState.get(),
+        exp = shrExportState.get(),
+        { all, groups, shownCount } = shrFilteredGroups.get();
+      const heading = embed
+        ? "Embed a slide"
+        : reading
+          ? "Download a reading document"
+          : pdf
+            ? "Download a PDF"
+            : vid
+              ? "Record a video"
+              : stickers
+                ? "Print stickers"
+                : "Share a link";
+      const k = linkOpts.kiosk;
+      const parts = [];
+      if (slides[slideIdx]) {
+        if (linkOpts.here) parts.push(`slide=${encodeURIComponent(slides[slideIdx].id)}`);
+        if (linkOpts.here && slideIdx === autoOntology && concept) parts.push(`concept=${encodeURIComponent(concept)}`);
+      }
+      if (tourVal) parts.push(tourVal);
+      if (k) parts.push("kiosk=1");
+      if (config.sound) parts.push(`sound=${linkOpts.sound ? 1 : 0}`);
+      if (k) parts.push(`cc=${linkOpts.cc ? 1 : 0}`);
+      if (k && VOICE) parts.push(`voice=${linkOpts.voice ? 1 : 0}`);
+      if (SKIN_NAMES.length > 1 && linkOpts.skin) parts.push(`skin=${encodeURIComponent(skin)}`);
+      if (layout() === "spatial" && !new URLSearchParams(location.search).has("layout")) parts.push("layout=spatial");
+      const linkUrl = slides.length ? deepLink(parts) : "";
+      const embedMarkup = slides[slideIdx] ? embedCode(slideIdx) : "";
+
+      const pick = pdfPick(all),
+        totalSlides = all.length,
+        order = pick.order || [],
+        pickErr = pick.err || "",
+        pickSummary = order.length === totalSlides && !pickErr ? `All ${totalSlides}` : `${order.length} of ${totalSlides}`,
+        countText = pickErr
+          ? `${totalSlides} slide${totalSlides === 1 ? "" : "s"}`
+          : `${order.length < totalSlides ? `${order.length} of ` : ""}${totalSlides} slide${totalSlides === 1 ? "" : "s"}`,
+        whatText = vid
+          ? `play their steps in real time, ${vidLength(order, vidOpts.cc, vidOpts.voice && REC, stepSec)}, recorded from this tab by the browser: share this tab when it asks`
+          : reading
+            ? "reading text, steps, sources and captions without scripts"
+            : format === "spreads"
+              ? "one illustrated two-page spread per scene"
+              : format === "camera"
+                ? "authored camera beats and each slide's final view"
+                : order.some(i => citations(i).length || isBibliography(i))
+                  ? "each at its last step, with references on additional pages as needed"
+                  : "each at its last step, rendered in this browser into one file that fits a LinkedIn document post";
+
+      const why = out && !exp.pdfBusy && !exp.vidBusy
+        ? pickErr || (vid && !VIDEO_OK ? "This browser cannot record a tab: try Chrome, Edge or Firefox." : "")
+        : "";
+      const statusText = why || ((status.mode === "" || status.mode === mode) ? status.text : "");
+      const statusErr = why ? true : ((status.mode === "" || status.mode === mode) ? status.err : false);
+      const actionDisabled = exp.pdfBusy || exp.vidBusy || !!why;
+      const pct = exp.progress == null ? 0 : exp.progress;
+
+      return [
+        rx.h(
+          "div",
+          { key: "shr-bar", class: "shr-bar" },
+          rx.h("h2", { key: "shr-h", class: "shr-h", id: "shr-h" }, heading),
+          rx.button({ key: "shr-x", class: "fz-x", "aria-label": "Close (Esc)", title: "Close (Esc)", onClick: () => shr.close() }, "Esc")
+        ),
+        rx.h(
+          "div",
+          { key: "shr-seg", class: "shr-seg", role: "radiogroup", "aria-label": "Share as" },
+          ...[
+            ["link", "Link"],
+            ["embed", "Embed"],
+            ["pdf", "PDF"],
+            ["video", "Video"],
+            ["stickers", "Stickers"],
+          ].map(([val, text]) =>
+            rx.h(
+              "label",
+              { key: `mode-${val}` },
+              rx.h("input", {
+                type: "radio",
+                name: "shr-mode",
+                value: val,
+                checked: mode === val,
+                onChange: () => setShrMode(/** @type {any} */ (val)),
+              }),
+              text
+            )
+          )
+        ),
+        rx.h(
+          "label",
+          { key: "shr-slides", class: "shr-tl", for: "shr-tour", hidden: embed || stickers },
+          "Slides",
+          rx.h(
+            "select",
+            {
+              key: "shr-tour",
+              class: "shr-sel",
+              id: "shr-tour",
+              value: tourVal,
+              onChange: e => {
+                pdfOff.clear();
+                Reactive.batch(() => {
+                  shrTourVal.set(e.currentTarget.value);
+                  shrOffRev.update(v => v + 1);
+                });
+              },
+            },
+            ...tourOpts.map(o => rx.h("option", { key: `tour-${o.value || "all"}`, value: o.value }, o.label))
+          )
+        ),
+        rx.h(
+          "div",
+          { key: "shr-link-opts", class: "shr-g", hidden: embed || out || stickers },
+          shrOptView("opt-here", "Start at this slide", slideLabel, linkOpts.here, false, v => shrLinkState.update(s => ({ ...s, here: v }))),
+          shrOptView("opt-kiosk", "Kiosk", "Lobby, then fullscreen auto-advance", linkOpts.kiosk, false, v => shrLinkState.update(s => ({ ...s, kiosk: v }))),
+          config.sound ? shrOptView("opt-sound", "Sound", "Music and action sounds", linkOpts.sound, false, v => shrLinkState.update(s => ({ ...s, sound: v }))) : null,
+          shrOptView("opt-cc", "Captions (CC)", "Kiosk news captions", linkOpts.cc, !k, v => shrLinkState.update(s => ({ ...s, cc: v }))),
+          shrOptView("opt-voice", "Voice", VOICE ? "Captions read aloud" : "Not supported in this browser", linkOpts.voice, !k || !VOICE, v => shrLinkState.update(s => ({ ...s, voice: v }))),
+          SKIN_NAMES.length > 1 ? shrOptView("opt-skin", "Theme", SKINS[skin]?.title || skin, linkOpts.skin, false, v => shrLinkState.update(s => ({ ...s, skin: v }))) : null
+        ),
+        rx.h(
+          "div",
+          { key: "shr-link-row", class: "shr-l", hidden: embed || out || stickers },
+          rx.h("input", {
+            key: "shr-link-in",
+            ref: shrLinkRef,
+            type: "text",
+            class: "shr-in",
+            readOnly: true,
+            value: linkUrl,
+            "aria-label": "Link to share",
+            onFocus: e => e.currentTarget.select(),
+          }),
+          rx.button(
+            {
+              key: "shr-copy",
+              ref: shrCopyRef,
+              class: "shr-db go",
+              onClick: () => copyShrText("link", linkUrl, shrLinkRef.current),
+            },
+            copied === "link" ? "Copied" : "Copy link"
+          ),
+          rx.button(
+            {
+              key: "shr-native",
+              class: "shr-db",
+              hidden: !SHARE_OK,
+              onClick: () => {
+                navigator.share({ title: document.title, url: linkUrl }).catch(e => e?.name !== "AbortError" && shrLinkRef.current?.select());
+              },
+            },
+            "Share…"
+          ),
+          rx.button(
+            {
+              key: "shr-try",
+              class: "shr-db",
+              onClick: () => {
+                shr.close();
+                history.replaceState(null, "", linkUrl);
+                followHash();
+              },
+            },
+            "Try it"
+          )
+        ),
+        rx.h(
+          "div",
+          { key: "shr-sticker-row", class: "shr-l", hidden: !stickers },
+          rx.h(
+            "p",
+            { class: "shr-tl shr-note" },
+            rx.h("b", null, "PixCut S1 · 4 × 7 in · six stickers"),
+            rx.span(
+              null,
+              "Download the PNG, open ",
+              rx.h("a", { href: "https://brencut.brennan.computer/", target: "_blank", rel: "noopener noreferrer" }, "BrenCut"),
+              " and drag the PNG onto the sheet. Press 1 for actual size. Turn on “show cut line” and check for six outlines."
+            )
+          ),
+          rx.button({ key: "shr-sticker-btn", class: "shr-db go", disabled: sticker.busy, onClick: () => exportStickers() }, "Download PNG"),
+          rx.h("p", { key: "shr-sticker-msg", class: ["shr-sticker-s", sticker.err && "err"], role: "status" }, sticker.msg)
+        ),
+        rx.h(
+          "p",
+          { key: "shr-embed-note", class: "shr-tl shr-note", hidden: !embed },
+          rx.h("b", null, slideLabel),
+          rx.span(null, "plays its steps on its own: silent, no navigation")
+        ),
+        rx.h(
+          "div",
+          { key: "shr-embed-row", class: "shr-l", hidden: !embed },
+          rx.h("textarea", {
+            key: "shr-embed",
+            ref: shrEmbedRef,
+            class: "shr-in shr-code",
+            id: "shr-embed",
+            readOnly: true,
+            rows: 3,
+            spellcheck: "false",
+            value: embedMarkup,
+            onFocus: e => e.currentTarget.select(),
+          }),
+          rx.button(
+            {
+              key: "shr-embed-copy",
+              class: "shr-db go",
+              onClick: () => copyShrText("embed", embedMarkup, shrEmbedRef.current),
+            },
+            copied === "embed" ? "Copied" : "Copy embed code"
+          ),
+          rx.button({ key: "shr-preview", class: "shr-db", onClick: () => window.open(embedSrc(cur), "_blank", "noopener") }, "Preview")
+        ),
+        rx.h(
+          "details",
+          {
+            key: "shr-pick",
+            class: "shr-pk",
+            id: "shr-pick",
+            open: pickerOpen,
+            hidden: !out,
+            "aria-invalid": String(!!pickErr),
+            onToggle: e => shrPickerOpen.set(e.currentTarget.open),
           },
-        },
-        ...[1.5, 2.5, 4, 6].map(s => h("option", { value: String(s) }, `${s} s per step`))
-      ),
-      shrStepRow = h("label", { class: "shr-tl", for: "shr-step" }, "Pace", shrStep),
-      shrVidOpts = h("div", { class: "shr-g" }, ...(config.sound ? [vidSound.el] : []), vidCc.el, vidVoice.el, ...(MIC_OK ? [vidMic.el] : [])),
-      shrMic = h(
-        "select",
-        { class: "shr-sel", id: "shr-mic", onchange: () => { try { localStorage.setItem(MIC_KEY, shrMic.value); } catch {} } },
-        h("option", { value: "" }, "Default microphone")
-      ),
-      shrMicRow = h("label", { class: "shr-tl", for: "shr-mic" }, "Mic", shrMic),
-      shrFormat = h("select", { class: "shr-sel", id: "shr-format", onchange: () => shrPaint() },
-        h("option", { value: "slides" }, "Conventional slides (PDF)"),
-        h("option", { value: "spreads" }, "Graphic novel spreads (PDF)"),
-        h("option", { value: "camera" }, "Spatial camera views (PDF)"),
-        h("option", { value: "reading" }, "Static reading document (HTML)")),
-      shrFormatRow = h("label", { class: "shr-tl", for: "shr-format" }, "Format", shrFormat),
-      shrPdfCount = h("b", {}),
-      shrPdfWhat = h("span", {}),
-      shrPdfNote = h("p", { class: "shr-tl shr-note" }, shrPdfCount, shrPdfWhat),
-      shrPdfBtn = h("button", { class: "shr-db go", type: "button", onclick: () => pdfExport() }, "Download PDF"),
-      shrVidBtn = h("button", { class: "shr-db go", type: "button", onclick: () => vidExport() }, "Record video"),
-      shrPdfBar = h("i", {}),
-      shrPdfProg = h("div", { class: "shr-pdf-p", role: "progressbar", "aria-label": "PDF progress", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "0", hidden: true }, shrPdfBar),
-      shrPdfMsg = h("p", { class: "shr-pdf-s", role: "status", "aria-live": "polite" }),
-      shrPdfRow = h("div", { class: "shr-l" }, shrPdfBtn, shrVidBtn),
-      // a finished recording waits here: play it, then save it where you choose, share it or discard it
-      shrVidPlay = h("video", { class: "shr-vid", controls: true, playsInline: true, preload: "metadata", "aria-label": "The recorded video" }),
-      shrVidSave = h("button", { class: "shr-db go", type: "button", onclick: () => vidSave() }, "Save video…"),
-      shrVidShare = h("button", { class: "shr-db", type: "button", hidden: true, onclick: () => vidShare() }, "Share…"),
-      shrVidDrop = h("button", { class: "shr-db", type: "button", onclick: () => vidDrop() }, "Discard"),
-      shrVidOut = h("div", { class: "shr-vo", hidden: true }, shrVidPlay, h("div", { class: "shr-l" }, shrVidSave, shrVidShare, shrVidDrop));
-    // deck indices left out of a PDF or video (ticked = included); the slide choice or a fresh dialog brings them all back
-    const pdfOff = new Set();
-    let pdfKey = "";
-    /** @type {{ n: number, box: HTMLInputElement, row: HTMLElement, text: string }[]} */
-    let pdfItems = [];
-    /** @typedef {{ key: number, box: HTMLInputElement, row: HTMLElement, grid: HTMLElement, name: string, items: typeof pdfItems }} PdfBand */
-    /** @type {PdfBand[]} */
-    let pdfBands = [];
-    const shr = h(
-      "dialog",
-      { class: "shr", "aria-labelledby": "shr-h" },
-      h(
-        "div",
-        { class: "shr-b" },
-        h("div", { class: "shr-bar" }, shrHead, h("button", { class: "fz-x", type: "button", "aria-label": "Close (Esc)", title: "Close (Esc)", onclick: () => shr.close() }, "Esc")),
-        shrSeg,
-        shrSlides,
-        shrLinkOpts,
-        shrLinkRow,
-        shrStickerRow,
-        shrEmbedNote,
-        shrEmbedRow,
-        shrPagesRow,
-        shrFormatRow,
-        shrStepRow,
-        shrVidOpts,
-        shrMicRow,
-        shrPdfNote,
-        shrPdfRow,
-        shrPdfProg,
-        shrPdfMsg,
-        shrVidOut
-      )
-    );
+          rx.h("summary", { key: "shr-pk-sum" }, "Slides", rx.span({ class: "shr-pk-n" }, pickSummary)),
+          rx.h(
+            "div",
+            { key: "shr-pk-b", class: "shr-pk-b" },
+            rx.h(
+              "div",
+              { key: "shr-pk-bar", class: "shr-l" },
+              rx.h("input", {
+                key: "shr-pk-f",
+                class: "shr-in shr-pk-f",
+                type: "search",
+                autocomplete: "off",
+                spellcheck: "false",
+                placeholder: "Filter slides",
+                "aria-label": "Filter slides",
+                value: filterQ,
+                onInput: e => shrFilterQuery.set(e.currentTarget.value),
+              }),
+              rx.button({ key: "shr-pk-all", class: "shr-db", onClick: () => pdfSet(true) }, "All"),
+              rx.button({ key: "shr-pk-none", class: "shr-db", onClick: () => pdfSet(false) }, "None"),
+              rx.button(
+                {
+                  key: "shr-pk-cur",
+                  class: "shr-db",
+                  title: "Tick only the current slide",
+                  disabled: !all.includes(slideIdx),
+                  onClick: () => pdfOnlyCurrent(),
+                },
+                "Current"
+              )
+            ),
+            rx.h("p", { key: "shr-pk-nil", class: "shr-pk-e", hidden: shownCount > 0 }, "No slide matches the filter."),
+            rx.h(
+              "div",
+              { key: "shr-pk-list", class: "shr-pk-l", role: "group", "aria-label": "Slides to include" },
+              ...groups.map(g => {
+                if (g.kind === "band") {
+                  const onCount = g.items.reduce((acc, it) => acc + (pdfOff.has(it.n) ? 0 : 1), 0);
+                  const allOn = onCount === g.items.length;
+                  const mixed = onCount > 0 && onCount < g.items.length;
+                  return rx.h(
+                    "div",
+                    { key: g.key, class: "shr-pk-g", role: "group", "aria-label": g.label, hidden: !g.shown },
+                    rx.h(
+                      "label",
+                      { key: `${g.key}-h`, class: "shr-pk-h", "--c": g.accent, hidden: !g.shown },
+                      rx.h("input", {
+                        type: "checkbox",
+                        "aria-label": `Every slide in ${g.label}`,
+                        checked: allOn,
+                        indeterminate: mixed,
+                        onChange: e => {
+                          const checked = e.currentTarget.checked;
+                          for (const it of g.items) checked ? pdfOff.delete(it.n) : pdfOff.add(it.n);
+                          bumpPdfOff();
+                        },
+                      }),
+                      g.label
+                    ),
+                    ...g.items.map(it =>
+                      rx.h(
+                        "label",
+                        { key: `shr-pk-s-${it.n}`, class: ["shr-pk-s", it.header && "hd"], title: it.title, hidden: !it.shown },
+                        rx.h("input", {
+                          type: "checkbox",
+                          checked: !pdfOff.has(it.n),
+                          onChange: e => {
+                            e.currentTarget.checked ? pdfOff.delete(it.n) : pdfOff.add(it.n);
+                            bumpPdfOff();
+                          },
+                        }),
+                        rx.span(null, it.title)
+                      )
+                    )
+                  );
+                }
+                return rx.h(
+                  "div",
+                  { key: g.key, class: "shr-pk-g solo", hidden: !g.shown },
+                  ...g.items.map(it =>
+                    rx.h(
+                      "label",
+                      { key: `shr-pk-s-${it.n}`, class: ["shr-pk-s", it.header && "hd"], title: it.title, hidden: !it.shown },
+                      rx.h("input", {
+                        type: "checkbox",
+                        checked: !pdfOff.has(it.n),
+                        onChange: e => {
+                          e.currentTarget.checked ? pdfOff.delete(it.n) : pdfOff.add(it.n);
+                          bumpPdfOff();
+                        },
+                      }),
+                      rx.span(null, it.title)
+                    )
+                  )
+                );
+              })
+            )
+          )
+        ),
+        rx.h(
+          "label",
+          { key: "shr-format-row", class: "shr-tl", for: "shr-format", hidden: !pdf },
+          "Format",
+          rx.h(
+            "select",
+            {
+              key: "shr-format",
+              class: "shr-sel",
+              id: "shr-format",
+              value: format,
+              disabled: exp.pdfBusy,
+              onChange: e => shrFormatState.set(e.currentTarget.value),
+            },
+            rx.h("option", { value: "slides" }, "Conventional slides (PDF)"),
+            rx.h("option", { value: "spreads" }, "Graphic novel spreads (PDF)"),
+            rx.h("option", { value: "camera" }, "Spatial camera views (PDF)"),
+            rx.h("option", { value: "reading" }, "Static reading document (HTML)")
+          )
+        ),
+        rx.h(
+          "label",
+          { key: "shr-step-row", class: "shr-tl", for: "shr-step", hidden: !vid },
+          "Pace",
+          rx.h(
+            "select",
+            {
+              key: "shr-step",
+              class: "shr-sel shr-step",
+              id: "shr-step",
+              value: stepVal,
+              onChange: e => {
+                const v = e.currentTarget.value;
+                vidStepS = +v || 2.5;
+                shrStepState.set(v);
+              },
+            },
+            ...[1.5, 2.5, 4, 6].map(s => rx.h("option", { key: `step-${s}`, value: String(s) }, `${s} s per step`))
+          )
+        ),
+        rx.h(
+          "div",
+          { key: "shr-vid-opts", class: "shr-g", hidden: !vid },
+          config.sound ? shrOptView("vid-sound", "Sound", "Music and action sounds", vidOpts.sound, false, v => shrVidOptsState.update(s => ({ ...s, sound: v }))) : null,
+          shrOptView("vid-cc", "Captions (CC)", "Burned into the picture", vidOpts.cc, false, v => shrVidOptsState.update(s => ({ ...s, cc: v }))),
+          shrOptView("vid-voice", "Voice", REC ? "The recorded voice track" : "Needs the recorded voice track", vidOpts.voice, !REC, v => shrVidOptsState.update(s => ({ ...s, voice: v }))),
+          MIC_OK
+            ? shrOptView("vid-mic", "Microphone", "Your live narration, mixed in", vidOpts.mic, false, v => {
+                shrVidOptsState.update(s => ({ ...s, mic: v }));
+                if (v) micList(true);
+              })
+            : null
+        ),
+        rx.h(
+          "label",
+          { key: "shr-mic-row", class: "shr-tl", for: "shr-mic", hidden: !vid || !vidOpts.mic },
+          "Mic",
+          rx.h(
+            "select",
+            {
+              key: "shr-mic",
+              class: "shr-sel",
+              id: "shr-mic",
+              value: micVal,
+              onChange: e => {
+                const v = e.currentTarget.value;
+                shrMicVal.set(v);
+                try {
+                  localStorage.setItem(MIC_KEY, v);
+                } catch {}
+              },
+            },
+            ...micOpts.map(o => rx.h("option", { key: `mic-${o.value || "default"}`, value: o.value }, o.label))
+          )
+        ),
+        rx.h("p", { key: "shr-pdf-note", class: "shr-tl shr-note", hidden: !out }, rx.h("b", null, countText), rx.span(null, whatText)),
+        rx.h(
+          "div",
+          { key: "shr-pdf-row", class: "shr-l", hidden: !out },
+          rx.button(
+            {
+              key: "shr-pdf-btn",
+              class: "shr-db go",
+              hidden: !pdf,
+              disabled: actionDisabled,
+              onClick: () => pdfExport(),
+            },
+            reading ? "Download HTML" : "Download PDF"
+          ),
+          rx.button(
+            {
+              key: "shr-vid-btn",
+              ref: shrVidBtnRef,
+              class: "shr-db go",
+              hidden: !vid,
+              disabled: actionDisabled,
+              onClick: () => vidExport(),
+            },
+            "Record video"
+          )
+        ),
+        rx.h(
+          "div",
+          {
+            key: "shr-pdf-prog",
+            class: "shr-pdf-p",
+            role: "progressbar",
+            "aria-label": "PDF progress",
+            "aria-valuemin": "0",
+            "aria-valuemax": "100",
+            "aria-valuenow": String(Math.round(pct * 100)),
+            hidden: !pdf || reading || exp.progress == null,
+          },
+          rx.h("i", { style: { width: `${(pct * 100).toFixed(1)}%` } })
+        ),
+        rx.h("p", { key: "shr-pdf-s", class: ["shr-pdf-s", statusErr && "err"], role: "status", "aria-live": "polite", hidden: !out }, statusText),
+        rx.h(
+          "div",
+          { key: "shr-vid-out", ref: shrVidOutRef, class: "shr-vo", hidden: !vid || !exp.hasVideo || exp.vidBusy },
+          Reactive.slot(shrVidPlay),
+          rx.h(
+            "div",
+            { key: "shr-vid-actions", class: "shr-l" },
+            rx.button({ key: "shr-vid-save", ref: shrVidSaveRef, class: "shr-db go", onClick: () => vidSave() }, "Save video…"),
+            rx.button({ key: "shr-vid-share", class: "shr-db", hidden: !exp.canShareVideo, onClick: () => vidShare() }, "Share…"),
+            rx.button({ key: "shr-vid-drop", class: "shr-db", onClick: () => vidDrop() }, "Discard")
+          )
+        ),
+      ];
+    }
+    Reactive.render(shrBody, ShareDialogView);
     document.body.append(shr);
     shr.addEventListener("click", e => e.target === shr && shr.close());
     for (const t of ["touchstart", "touchend"]) shr.addEventListener(t, e => e.stopPropagation(), { passive: true });
-    function shrPaint() {
-      // an embed is the current slide alone, silent, without kiosk mode: the link options do not apply; a PDF or a
-      // video keeps only the slide choice (and a video its pace)
-      const e = shrAsEmbed.checked,
-        pdf = shrAsPdf.checked,
-        vid = shrAsVideo.checked,
-        stickers = shrAsStickers.checked,
-        out = pdf || vid,
-        k = shrKiosk.input.checked;
-      const reading = pdf && shrFormat.value === "reading";
-      shrHead.textContent = e ? "Embed a slide" : reading ? "Download a reading document" : pdf ? "Download a PDF" : vid ? "Record a video" : stickers ? "Print stickers" : "Share a link";
-      shrStickerRow.hidden = !stickers;
-      shrStickerMsg.textContent = "";
-      shrSlides.hidden = e || stickers;
-      shrLinkOpts.hidden = shrLinkRow.hidden = e || out || stickers;
-      shrEmbedNote.hidden = shrEmbedRow.hidden = !e;
-      shrPagesRow.hidden = shrPdfNote.hidden = shrPdfRow.hidden = shrPdfMsg.hidden = !out;
-      shrStepRow.hidden = shrVidOpts.hidden = shrVidBtn.hidden = !vid;
-      vidVoice.input.disabled = !REC;
-      shrMicRow.hidden = !vid || !vidMic.input.checked;
-      shrPdfBtn.hidden = !pdf;
-      shrFormatRow.hidden = !pdf;
-      shrPdfBtn.textContent = reading ? "Download HTML" : "Download PDF";
-      shrPdfProg.hidden = !pdf || reading || !pdfRun;
-      shrVidOut.hidden = !vid || !vidOut || !!vidRun;
-      // a result or error line belongs to the tab that wrote it
-      const mode = pdf ? "pdf" : vid ? "video" : "";
-      if (mode && shrPdfMsg.dataset.mode !== mode && !pdfRun && !vidRun) pdfSay("");
-      if (mode) shrPdfMsg.dataset.mode = mode;
-      if (out) {
-        const n = pdfSlides().length,
-          { order, err } = pdfPick();
-        pdfList();
-        shrPickCur.disabled = !pdfSlides().includes(cur);
-        shrPickN.textContent = order?.length === n ? `All ${n}` : `${order?.length || 0} of ${n}`;
-        shrPdfCount.textContent = err ? `${n} slide${n === 1 ? "" : "s"}` : `${order.length < n ? `${order.length} of ` : ""}${n} slide${n === 1 ? "" : "s"}`;
-        shrPdfWhat.textContent = vid
-          ? `play their steps in real time, ${vidLength(order || [])}, recorded from this tab by the browser: share this tab when it asks`
-          : reading ? "reading text, steps, sources and captions without scripts"
-          : shrFormat.value === "spreads" ? "one illustrated two-page spread per scene"
-          : shrFormat.value === "camera" ? "authored camera beats and each slide's final view"
-          : order?.some(i => citations(i).length || isBibliography(i))
-          ? "each at its last step, with references on additional pages as needed"
-          : "each at its last step, rendered in this browser into one file that fits a LinkedIn document post";
-        shrPagesRow.setAttribute("aria-invalid", String(!!err));
-        if (!pdfRun && !vidRun) {
-          const why = err || (vid && !VIDEO_OK ? "This browser cannot record a tab: try Chrome, Edge or Firefox." : "");
-          shrPdfBtn.disabled = shrVidBtn.disabled = !!why;
-          // a slide-choice error owns the status line only while it stands: a valid choice clears it, not a result
-          if (why) pdfSay(why, true);
-          else if (shrPdfMsg.dataset.pages) pdfSay("");
-          shrPdfMsg.dataset.pages = why ? "1" : "";
-        }
-      }
-      shrSlide.textContent = label(slides[cur]);
-      shrCc.input.disabled = !k;
-      shrVoice.input.disabled = !k || !VOICE;
-      const parts = [];
-      if (shrHere.input.checked) parts.push(`slide=${encodeURIComponent(slides[cur].id)}`);
-      if (shrHere.input.checked && cur === autoOntology && concept) parts.push(`concept=${encodeURIComponent(concept)}`);
-      if (shrTour.value) parts.push(shrTour.value);
-      if (k) parts.push("kiosk=1");
-      if (config.sound) parts.push(`sound=${shrSound.input.checked ? 1 : 0}`);
-      if (k) parts.push(`cc=${shrCc.input.checked ? 1 : 0}`);
-      if (k && VOICE) parts.push(`voice=${shrVoice.input.checked ? 1 : 0}`);
-      if (SKIN_NAMES.length > 1 && shrSkin.input.checked) parts.push(`skin=${encodeURIComponent(skin)}`);
-      if (layout() === "spatial" && !new URLSearchParams(location.search).has("layout")) parts.push("layout=spatial");
-      shrLink.value = deepLink(parts);
-      shrEmbed.value = embedCode(cur);
-    }
     function openShare() {
       if (shr.open || lobby) return;
       if (fz.open) fz.close();
       if (smp.open) smp.close();
       if (wizOpen()) wizard.close?.();
-      const opts = [h("option", { value: "" }, "All slides")];
-      if (view && !view.tour) opts.push(h("option", { value: view.key }, `This view: ${view.title}`));
-      for (const [name, t] of Object.entries(TOURS)) if (resolveView(t)) opts.push(h("option", { value: `tour=${name}` }, `Tour: ${t.title || name}`));
-      shrTour.replaceChildren(...opts);
-      shrTour.value = view?.key || "";
-      shrHere.input.checked = true;
-      shrHere.small.textContent = label(slides[cur]);
-      shrKiosk.input.checked = !!kiosk;
-      shrSound.input.checked = !sfx.muted;
-      shrCc.input.checked = capPref;
-      shrVoice.input.checked = !!voicePref;
-      shrSkin.small.textContent = SKINS[skin]?.title || skin;
-      shrSkin.input.checked = skin !== SKIN_DEFAULT;
-      shrAsLink.checked = true;
-      shrFormat.value = "slides";
+      const opts = [{ value: "", label: "All slides" }];
+      if (view && !view.tour) opts.push({ value: view.key, label: `This view: ${view.title}` });
+      for (const [name, t] of Object.entries(TOURS)) if (resolveView(t)) opts.push({ value: `tour=${name}`, label: `Tour: ${t.title || name}` });
       pdfOff.clear();
-      shrPickFind.value = "";
-      pdfFilter();
-      shrPagesRow.open = false;
-      shrStep.value = String(vidStepS);
-      pdfSay("");
-      shrPaint();
+      Reactive.batch(() => {
+        shrTourOpts.set(opts);
+        shrTourVal.set(view?.key || "");
+        shrSlideIdx.set(Math.max(0, cur));
+        shrLinkState.set({
+          here: true,
+          kiosk: !!kiosk,
+          sound: !sfx.muted,
+          cc: !!capPref,
+          voice: !!voicePref,
+          skin: skin !== SKIN_DEFAULT,
+        });
+        shrModeState.set("link");
+        shrFormatState.set("slides");
+        shrFilterQuery.set("");
+        shrPickerOpen.set(false);
+        shrStepState.set(String(vidStepS));
+        shrStickerState.set({ busy: false, msg: "", err: false });
+        shrStatusState.set({ text: "", err: false, mode: "" });
+        shrOffRev.update(v => v + 1);
+        shrActive.set(true);
+      });
       shr.showModal();
-      shrCopy.focus();
+      shrCopyRef.current?.focus();
     }
 
     async function exportStickers() {
-      shrStickerBtn.disabled = true;
-      shrStickerMsg.textContent = "Drawing stickers…";
-      shrStickerMsg.classList.remove("err");
+      shrStickerState.set({ busy: true, msg: "Drawing stickers…", err: false });
       try {
         const logo = new Image();
         logo.src = document.querySelector('meta[name="cracktro-sticker"]')?.getAttribute("content") === "png" ? "./sticker.png" : "./sticker.svg";
@@ -13908,12 +15406,9 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
-        shrStickerMsg.textContent = "Downloaded six stickers.";
+        shrStickerState.set({ busy: false, msg: "Downloaded six stickers.", err: false });
       } catch (e) {
-        shrStickerMsg.classList.add("err");
-        shrStickerMsg.textContent = `Sticker export failed: ${e?.message || e}`;
-      } finally {
-        shrStickerBtn.disabled = false;
+        shrStickerState.set({ busy: false, msg: `Sticker export failed: ${e?.message || e}`, err: true });
       }
     }
 
@@ -13942,104 +15437,6 @@
         pdfLib = null;
         throw e;
       }));
-    // the slide choice's indices in deck order: "" all, else a tour or view key
-    const pdfSlides = () => {
-      const v = shrTour.value && viewFrom(Object.fromEntries(new URLSearchParams(shrTour.value)));
-      return v ? [...v.set].sort((a, b) => a - b) : slides.map((_, i) => i);
-    };
-    // the chosen slides still ticked in the picker: the deck indices to render in order, or why there are none
-    /** @returns {{ order: number[], err?: undefined } | { order?: undefined, err: string }} */
-    function pdfPick() {
-      const order = pdfSlides().filter(n => !pdfOff.has(n));
-      return order.length ? { order } : { err: "No slide is ticked: choose at least one slide." };
-    }
-    // the picker's check boxes for the chosen slides, rebuilt when that choice changes: a band's slides sit under a
-    // band check box (mixed when only some are ticked); slides outside a band stand alone
-    function pdfList() {
-      const all = pdfSlides(),
-        key = all.join();
-      if (key !== pdfKey) {
-        pdfKey = key;
-        pdfItems = [];
-        pdfBands = [];
-        const kids = [];
-        /** @type {PdfBand | null} */
-        let band = null;
-        for (const n of all) {
-          const s = slides[n],
-            text = label(s) || rowName(s.group),
-            box = h("input", { type: "checkbox", onchange: () => (box.checked ? pdfOff.delete(n) : pdfOff.add(n), shrPaint()) }),
-            row = h("label", { class: `shr-pk-s${s.header ? " hd" : ""}`, title: text }, box, h("span", {}, text)),
-            item = { n, box, row, text: text.toLowerCase() };
-          pdfItems.push(item);
-          if (BANDS[s.group]) {
-            if (band?.key !== s.band) {
-              const bbox = h("input", { type: "checkbox", "aria-label": `Every slide in ${rowName(s.group)}` }),
-                grid = h("div", { class: "shr-pk-g", role: "group", "aria-label": rowName(s.group) });
-              const b = (band = {
-                key: s.band,
-                box: bbox,
-                row: h("label", { class: "shr-pk-h", "--c": THEME[s.group].accent[0] }, bbox, rowName(s.group)),
-                grid,
-                name: rowName(s.group).toLowerCase(),
-                items: [],
-              });
-              bbox.onchange = () => {
-                for (const it of b.items) bbox.checked ? pdfOff.delete(it.n) : pdfOff.add(it.n);
-                shrPaint();
-              };
-              grid.append(band.row);
-              pdfBands.push(band);
-              kids.push(grid);
-            }
-            band.items.push(item);
-            band.grid.append(row);
-          } else {
-            band = null;
-            const last = kids.at(-1);
-            if (last?.classList.contains("solo")) last.append(row);
-            else kids.push(h("div", { class: "shr-pk-g solo" }, row));
-          }
-        }
-        shrPickList.replaceChildren(...kids);
-        pdfFilter();
-      }
-      for (const it of pdfItems) it.box.checked = !pdfOff.has(it.n);
-      for (const b of pdfBands) {
-        const on = b.items.filter(it => !pdfOff.has(it.n)).length;
-        b.box.checked = on === b.items.length;
-        b.box.indeterminate = on > 0 && on < b.items.length;
-      }
-    }
-    // the filter hides slides whose title (or band name) misses it, and bands left empty
-    function pdfFilter() {
-      const q = shrPickFind.value.trim().toLowerCase();
-      let shown = 0;
-      for (const it of pdfItems) {
-        const band = pdfBands.find(b => b.items.includes(it));
-        it.row.hidden = !!q && !it.text.includes(q) && !band?.name.includes(q);
-        if (!it.row.hidden) shown++;
-      }
-      for (const b of pdfBands) b.row.hidden = b.grid.hidden = b.items.every(it => it.row.hidden);
-      for (const g of shrPickList.querySelectorAll(".solo")) g.hidden = [...g.children].every(r => r.hidden);
-      shrPickNil.hidden = shown > 0;
-    }
-    // All/None tick or clear the slides the filter shows
-    function pdfSet(on) {
-      for (const it of pdfItems) if (!it.row.hidden) on ? pdfOff.delete(it.n) : pdfOff.add(it.n);
-      shrPaint();
-    }
-    // Current ticks the slide the deck shows and clears every other one, filtered or not
-    function pdfOnlyCurrent() {
-      for (const n of pdfSlides()) n === cur ? pdfOff.delete(n) : pdfOff.add(n);
-      shrPaint();
-      pdfItems.find(it => it.n === cur)?.row.scrollIntoView({ block: "nearest" });
-    }
-    /** @param {string} text */
-    function pdfSay(text, err = false) {
-      shrPdfMsg.textContent = text;
-      shrPdfMsg.classList.toggle("err", err);
-    }
     // a frame, or 50 ms when the tab is hidden and frames stop
     const pdfFrame = () =>
       new Promise(ok => {
@@ -14257,8 +15654,9 @@
     const LINKEDIN = { pages: 300, bytes: 100 * 1048576 };
     // the file name, without its extension, for the current choice: taken once when a run starts, as the picker stays live
     const pdfStem = () => {
-      const v = shrTour.value && viewFrom(Object.fromEntries(new URLSearchParams(shrTour.value))),
-        n = pdfSlides().length,
+      const tourVal = shrTourVal.peek(),
+        v = tourVal && viewFrom(Object.fromEntries(new URLSearchParams(tourVal))),
+        n = pdfSlides(tourVal).length,
         order = pdfPick().order || [],
         pages = order.length && order.length < n && (order.length === 1 ? label(slides[order[0]]) : `${order.length} of ${n} slides`);
       const base = [document.title || "slides", v?.title, pages].filter(Boolean).join(" - ");
@@ -14283,7 +15681,7 @@
         dbgExport("pdf export ignored: %s", pdfRun ? "one is already running" : pick.err);
         return;
       }
-      const format = shrFormat.value;
+      const format = shrFormatState.peek();
       const t0 = performance.now();
       const failed = e => {
         console.warn("CracktroDeck: PDF export failed", e);
@@ -14299,12 +15697,8 @@
         // one page canvas for the whole run: WebKit frees canvas memory lazily and fails a long deck otherwise
         out = reading ? null : h("canvas", { width: W, height: H });
       const say = pdfSay;
-      const bar = f => {
-        shrPdfBar.style.width = `${(f * 100).toFixed(1)}%`;
-        shrPdfProg.setAttribute("aria-valuenow", String(Math.round(f * 100)));
-      };
-      shrPdfBtn.disabled = true;
-      shrFormat.disabled = true;
+      const bar = f => shrExportState.update(s => ({ ...s, progress: f }));
+      shrExportState.update(s => ({ ...s, pdfBusy: true, progress: reading ? null : 0 }));
       try {
         if (reading) {
           say("Preparing the reading document…");
@@ -14314,7 +15708,6 @@
           say(`Downloaded ${name}.`);
           return;
         }
-        shrPdfProg.hidden = false;
         bar(0);
         say("Loading the PDF generator…");
         dbgExport("pdf export: %d slides, from slide %d", order.length, back);
@@ -14337,7 +15730,7 @@
         const pages = [];
         const frames = [];
         const flush = async () => {
-          if (!frames.length) return;
+          if (!frames.length || !spatial || (format !== "camera" && format !== "spreads")) return;
           pages.push(...await spatial.exportPages(format, frames, out, lib, run));
           frames.length = 0;
         };
@@ -14411,15 +15804,15 @@
           if (back >= 0) show(back, true);
         }
         if (loud && format !== "spreads") setSound(true, true);
-        shrPdfBtn.disabled = false;
-        shrFormat.disabled = false;
-        shrPdfProg.hidden = true;
         if (pdfRun === run) pdfRun = null;
-        shrPdfMsg.dataset.pages = "";
-        if (shr.open) shrPaint();
+        Reactive.batch(() => {
+          shrExportState.update(s => ({ ...s, pdfBusy: false, progress: null }));
+          if (shr.open && cur >= 0) shrSlideIdx.set(cur);
+        });
       }
     }
     shr.addEventListener("close", () => {
+      shrActive.set(false);
       if (pdfRun) pdfRun.cancelled = true;
       shrVidPlay.pause();
     });
@@ -14437,7 +15830,6 @@
     // kept on the stage so the crop films them) and Voice (the recorded voice track, captured as tab audio); with
     // captions or voice a slide also holds until its conversation is over (the voice at most VOICE_HOLD_MS).
     // Microphone adds the presenter's live narration from the input chosen under Mic, mixed with the tab audio.
-    const VIDEO_OK = !!(navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder);
     // fills the Mic picker with this machine's audio inputs, keeping the last choice; browsers name devices only after
     // the page may use a microphone, so ask (from the Microphone tick) opens and closes one to get that permission
     async function micList(ask) {
@@ -14450,40 +15842,33 @@
           probe = await md.getUserMedia({ audio: true });
           devs = await inputs();
         }
-        let keep = shrMic.value;
+        let keep = shrMicVal.peek();
         try {
           keep ||= localStorage.getItem(MIC_KEY) || "";
         } catch {}
-        shrMic.replaceChildren(
-          h("option", { value: "" }, "Default microphone"),
-          ...devs.filter(d => d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications").map((d, i) => h("option", { value: d.deviceId }, d.label || `Microphone ${i + 1}`))
-        );
-        shrMic.value = [...shrMic.options].some(o => o.value === keep) ? keep : "";
+        const opts = [
+          { value: "", label: "Default microphone" },
+          ...devs
+            .filter(d => d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications")
+            .map((d, i) => ({ value: d.deviceId, label: d.label || `Microphone ${i + 1}` })),
+        ];
+        Reactive.batch(() => {
+          shrMicOpts.set(opts);
+          shrMicVal.set(opts.some(o => o.value === keep) ? keep : "");
+        });
       } catch (e) {
         if (!ask) return;
-        vidMic.input.checked = false;
-        shrPaint();
-        pdfSay(
-          e?.name === "NotAllowedError" ? "Microphone blocked: allow it in this site's browser settings to narrate the video." : `No microphone available: ${e?.message || e}`,
-          true
-        );
+        Reactive.batch(() => {
+          shrVidOptsState.update(s => ({ ...s, mic: false }));
+          pdfSay(
+            e?.name === "NotAllowedError" ? "Microphone blocked: allow it in this site's browser settings to narrate the video." : `No microphone available: ${e?.message || e}`,
+            true
+          );
+        });
       } finally {
         for (const t of probe?.getTracks() || []) t.stop();
       }
     }
-    let vidStepS = 2.5;
-    const VID_IN_MS = 900; // a slide's entrance transition
-    // a slide's least airtime after it enters: one pace, or its captions' dwell or recorded voice when they run longer
-    const vidHold = (n, cc, voice) => {
-      const v = voice && voiceClip(n) ? +(VT.slides[slides[n].id]?.[1] || 0) * 1000 : 0;
-      return Math.max(vidStepS * 1000, cc ? capDwell(n) : 0, Math.min(v, VOICE_HOLD_MS));
-    };
-    const vidLength = order => {
-      const cc = vidCc.input.checked,
-        voice = vidVoice.input.checked && REC,
-        s = Math.round(order.reduce((t, n) => t + VID_IN_MS + vidHold(n, cc, voice), vidStepS * 1000) / 1000);
-      return `at least ${s < 90 ? `${s} s` : `${Math.round(s / 60)} min`}`;
-    };
     // the first container and codecs this browser records, WebM first; audio only when a type carries it
     const vidType = audio =>
       (audio
@@ -14497,25 +15882,26 @@
         return;
       }
       shrVidPlay.pause();
-      vidStepS = +shrStep.value || 2.5;
+      vidStepS = +shrStepState.peek() || 2.5;
+      const vidOpts = shrVidOptsState.peek();
       const run = (vidRun = /** @type {{ stop: boolean, wake?: () => void }} */ ({ stop: false })),
         order = pick.order,
         back = cur,
         keepView = view,
         keepRet = ret,
-        keepTour = shrTour.value,
+        keepTour = shrTourVal.peek(),
         keepOff = [...pdfOff],
         stem = pdfStem(),
         title = document.title,
         loud = !!config.sound && !sfx.muted,
-        wantSound = !!config.sound && vidSound.input.checked,
+        wantSound = !!config.sound && vidOpts.sound,
         wantScore = wantSound && !!soundtrack,
-        wantCc = vidCc.input.checked,
-        wantVoice = vidVoice.input.checked && REC,
-        wantMic = MIC_OK && vidMic.input.checked,
-        micId = shrMic.value,
+        wantCc = vidOpts.cc,
+        wantVoice = vidOpts.voice && REC,
+        wantMic = MIC_OK && vidOpts.mic,
+        micId = shrMicVal.peek(),
         STEP = vidStepS * 1000;
-      shrVidBtn.disabled = true;
+      shrExportState.update(s => ({ ...s, vidBusy: true }));
       dbgExport("video recording: %d slides, step %s s, sound %s, captions %s, voice %s, mic %s", order.length, vidStepS, wantSound, wantCc, wantVoice, wantMic);
       pdfSay("Choose this tab in the browser's share prompt…");
       if (wantSound) sfx.unlock?.();
@@ -14715,19 +16101,22 @@
           }
         }
         if (vidRun === run) vidRun = null;
-        shrVidBtn.disabled = false;
+        shrExportState.update(s => ({ ...s, vidBusy: false }));
         openShare();
         if (shr.open) {
-          shrAsVideo.checked = true;
-          if ([...shrTour.options].some(o => o.value === keepTour)) shrTour.value = keepTour;
-          for (const n of keepOff) pdfOff.add(n);
-          shrStep.value = String(vidStepS);
-          shrPaint();
-          pdfSay(note, failed);
-          if (failed || !vidOut) shrVidBtn.focus();
+          Reactive.batch(() => {
+            shrModeState.set("video");
+            if (shrTourOpts.peek().some(o => o.value === keepTour)) shrTourVal.set(keepTour);
+            pdfOff.clear();
+            for (const n of keepOff) pdfOff.add(n);
+            shrOffRev.update(v => v + 1);
+            shrStepState.set(String(vidStepS));
+            pdfSay(note, failed);
+          });
+          if (failed || !vidOut) shrVidBtnRef.current?.focus();
           else {
-            shrVidSave.focus();
-            shrVidOut.scrollIntoView({ block: "nearest" });
+            shrVidSaveRef.current?.focus();
+            shrVidOutRef.current?.scrollIntoView({ block: "nearest" });
           }
         }
       }
@@ -14744,7 +16133,7 @@
       const file = new File([blob], name, { type: blob.type.split(";")[0] });
       vidOut = { file, url: URL.createObjectURL(blob) };
       shrVidPlay.src = vidOut.url;
-      shrVidShare.hidden = !navigator.canShare?.({ files: [file] });
+      shrExportState.update(s => ({ ...s, hasVideo: true, canShareVideo: !!navigator.canShare?.({ files: [file] }) }));
     }
     // Save video… asks where to save it (the File System Access picker, Chromium) and names the file it wrote; other
     // browsers get a regular download, and the player's own menu (right-click, Save video as) still works
@@ -14781,9 +16170,11 @@
       vidOut = null;
       shrVidPlay.removeAttribute("src");
       shrVidPlay.load();
-      pdfSay("");
-      shrPaint();
-      shrVidBtn.focus();
+      Reactive.batch(() => {
+        shrExportState.update(s => ({ ...s, hasVideo: false, canShareVideo: false }));
+        pdfSay("");
+      });
+      shrVidBtnRef.current?.focus();
     }
 
     // ---------- kiosk lobby ----------
@@ -16167,5 +17558,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, preview, card, definition, acronym, splitSlide, image, ansi, snippet, registerGrammar, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, icons: semanticIcons, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, svgLabel, rangeInput, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, preview, card, definition, acronym, splitSlide, image, ansi, snippet, registerGrammar, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, icons: semanticIcons, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), reactive: Reactive, release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

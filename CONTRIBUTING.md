@@ -237,6 +237,7 @@ node --test skills/cracktro/room/room.test.mjs skills/cracktro/room/room.browser
 | Area | Source of truth | Debugging focus |
 |---|---|---|
 | Browser deck runtime | `skills/cracktro/engine/runtime.js` and `runtime.d.ts` | Navigation, transitions, rendering, audio, browser APIs |
+| Reactive UI | [Authoring and contract](skills/cracktro/reactive.md), `skills/cracktro/engine/reactive.js`, `reactive.d.ts`, and `createReactiveRuntime` in `engine/runtime.js` | Signals (`state`, `derived`, `effect`, `batch`), `createScope`, linear-time DOM reconciliation (`render`, `keyed`, `slot`), `reactive.test.mjs` fuzz and kernel parity checks |
 | Animation graphs | [Authoring](skills/cracktro/animation-graph.md), [v2 migration](skills/cracktro/animation-graph-v2.md), `skills/cracktro/engine/animation.js`, `engine/operators/`, `engine/worker/`, `engine/applier.js` | Slide signals, graph documents, tracks, worker sampling and applied frames |
 | Cracktro3D | [Authoring and design](skills/cracktro/cracktro3d.md), `skills/cracktro/engine/cracktro3d.js`, `skills/cracktro/cracktro3d/examples/` | Lazy slide adapter, graph samples, GPU resources, WebGL2 browser and export tests |
 | CracktroCAD | [Parametric models](skills/cracktro/cracktrocad.md), `skills/cracktro/engine/cracktrocad.js` and `cracktrocad.d.ts` | Shapes, housings, views, dimensions, Sketch annotations and shader finishes compiled to a Cracktro3D scene; closed-mesh, volume, projection and browser tests |

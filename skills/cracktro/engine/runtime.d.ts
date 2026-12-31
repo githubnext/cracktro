@@ -1,6 +1,7 @@
 /// <reference path="./viz.d.ts" />
 /// <reference path="./sketch.d.ts" />
 /// <reference path="./cracktrocad.d.ts" />
+/// <reference path="./reactive.d.ts" />
 /** Public API of the classic-script cracktro runtime. */
 interface Window {
   CracktroIconRegistry?: (paths: Record<string, string[]>, grids: Record<string, number>) => CracktroDeck.IconRegistry;
@@ -56,6 +57,7 @@ interface Window {
     }): CracktroDeck.EngineHooks;
   };
   CracktroRoom?: { status(): "off" | "locked" | "connecting" | "live" | "offline" | "denied" };
+  CracktroReactive?: CracktroReactive.Runtime;
   cracktroDispose?: (reason: "leave") => void;
 }
 
@@ -939,6 +941,7 @@ declare namespace CracktroDeck {
     snippet: API["snippet"];
     font: API["font"];
     compare: API["compare"];
+    reactive: API["reactive"];
     sound: Sound;
     current(): Slide | undefined;
     /** Opt-in connectors for flex/grid HTML cards; endpoints must be descendants of container. */
@@ -2266,6 +2269,8 @@ declare namespace CracktroDeck {
       /** Score for a window from `bounds`: term length / window width, plus word-start and early-match bonuses. */
       score(text: string, bounds: [number, number], n: number): number;
     }>;
+    /** Reactive UI core (`state`, `derived`, `effect`, `batch`, `untracked`, `onCleanup`, `render`, `reconcileChildren`, `createScope`, `keyed`, `h`, `svg`). Also importable from `./reactive.js`. */
+    readonly reactive: CracktroReactive.Runtime;
     /** The Cracktro release this runtime shipped in, stamped by the runtime bundle or by the scaffold from `gh skill install` metadata; `null` for an unversioned source checkout or copy. */
     readonly release: Release | null;
   }

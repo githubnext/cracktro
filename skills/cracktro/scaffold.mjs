@@ -141,6 +141,8 @@ export function validateDeckSources(root, deckDir, slidesFile, { localization = 
 export const CORE_ENGINE = [
   "runtime.js",
   "runtime.d.ts",
+  "reactive.js",
+  "reactive.d.ts",
   "viz.d.ts", "sketch.d.ts", "cracktrocad.d.ts",
   "localization.js",
   "slide-worker.js",

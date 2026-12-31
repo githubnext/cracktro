@@ -1,6 +1,18 @@
 window.CracktroDeck.slide({
   id: "proposed-portfolio",
   scope: true,
+  graph: {
+    signals: {
+      r1: { duration: 520, bezier: [0, 0, .58, 1] },
+      r2: { delay: 100, duration: 520, bezier: [0, 0, .58, 1] },
+      r3: { delay: 200, duration: 520, bezier: [0, 0, .58, 1] },
+      r4: { delay: 300, duration: 520, bezier: [0, 0, .58, 1] },
+      r5: { delay: 400, duration: 520, bezier: [0, 0, .58, 1] },
+      r6: { delay: 500, duration: 520, bezier: [0, 0, .58, 1] },
+      evidence: { duration: 420, bezier: [0, 0, .58, 1] },
+      policy: { delay: 620, duration: 620, bezier: [.2, .75, .25, 1] },
+    },
+  },
   css: `
     .pp-slide { display:grid; grid-template-rows:auto 1fr auto; gap:20px; padding:68px 100px 58px; color:var(--threshold-ink); }
     .pp-kicker { margin:0 0 10px; color:var(--threshold-signal); font:700 21px/1.2 var(--sans); text-transform:uppercase; letter-spacing:.09em; }
@@ -14,39 +26,27 @@ window.CracktroDeck.slide({
     .pp-row strong { display:block; font:700 24px/1.15 var(--sans); }
     .pp-row small { display:block; margin-top:4px; font:500 18px/1.2 var(--sans); }
     .pp-row p { margin:0; font:500 22px/1.25 var(--sans); color:var(--threshold-muted); }
-    .slide.active .pp-row { animation:pp-row-enter 520ms ease-out both; }
-    .slide.active .pp-row:nth-of-type(2) { animation-delay:0ms; }
-    .slide.active .pp-row:nth-of-type(3) { animation-delay:100ms; }
-    .slide.active .pp-row:nth-of-type(4) { animation-delay:200ms; }
-    .slide.active .pp-row:nth-of-type(5) { animation-delay:300ms; }
-    .slide.active .pp-row:nth-of-type(6) { animation-delay:400ms; }
-    .slide.active .pp-row:nth-of-type(7) { animation-delay:500ms; }
-    .slide.active .pp-row p { animation:pp-evidence-enter 420ms ease-out both; }
-    .slide.active .pp-policy { animation:pp-policy-enter 620ms cubic-bezier(.2,.75,.25,1) 620ms both; }
+    .slide.active .pp-row { opacity:calc(.35 + .65 * var(--pp-r, 1)); transform:translateX(calc(-14px * (1 - var(--pp-r, 1)))); }
+    .slide.active .pp-row:nth-of-type(2) { --pp-r:var(--r1, 1); }
+    .slide.active .pp-row:nth-of-type(3) { --pp-r:var(--r2, 1); }
+    .slide.active .pp-row:nth-of-type(4) { --pp-r:var(--r3, 1); }
+    .slide.active .pp-row:nth-of-type(5) { --pp-r:var(--r4, 1); }
+    .slide.active .pp-row:nth-of-type(6) { --pp-r:var(--r5, 1); }
+    .slide.active .pp-row:nth-of-type(7) { --pp-r:var(--r6, 1); }
+    .slide.active .pp-row p { opacity:calc(.35 + .65 * var(--evidence, 1)); transform:translateX(calc(16px * (1 - var(--evidence, 1)))); }
+    .slide.active .pp-policy { opacity:calc(.35 + .65 * var(--policy, 1)); transform:translateX(calc(22px * (1 - var(--policy, 1)))); }
     :is(html.motion-off,.cr-still,.still,.motion-off) .slide.active .pp-row,
     :is(html.motion-off,.cr-still,.still,.motion-off) .slide.active .pp-row p,
     :is(html.motion-off,.cr-still,.still,.motion-off) .slide.active .pp-policy,
     .slide.active:is(.cr-still,.still,.motion-off) .pp-row,
     .slide.active:is(.cr-still,.still,.motion-off) .pp-row p,
     .slide.active:is(.cr-still,.still,.motion-off) .pp-policy {
-      animation:none;
+      opacity:1; transform:none;
     }
     @media (prefers-reduced-motion:reduce) {
       .slide.active .pp-row,
       .slide.active .pp-row p,
-      .slide.active .pp-policy { animation:none; }
-    }
-    @keyframes pp-row-enter {
-      from { opacity:.35; transform:translateX(-14px); }
-      to { opacity:1; transform:translateX(0); }
-    }
-    @keyframes pp-evidence-enter {
-      from { opacity:.35; transform:translateX(16px); }
-      to { opacity:1; transform:translateX(0); }
-    }
-    @keyframes pp-policy-enter {
-      from { opacity:.35; transform:translateX(22px); }
-      to { opacity:1; transform:translateX(0); }
+      .slide.active .pp-policy { opacity:1; transform:none; }
     }
     .pp-slide a { color:var(--threshold-signal); }
     .pp-policy { display:flex; flex-direction:column; justify-content:center; gap:15px; border-left:3px solid var(--threshold-signal); padding:18px 24px; background:var(--threshold-panel); }
