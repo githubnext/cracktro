@@ -42,6 +42,23 @@ test("workspace member layouts control social thumbnail rendering", async t => {
   assert.equal(existsSync(outFile), false);
 });
 
+test("social-card reads the workspace member's Cracktro.md", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-workspace-social-card-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const member = join(dir, "talk");
+  const deck = join(member, "public");
+  mkdirSync(deck, { recursive: true });
+  writeFileSync(join(dir, "cracktro.workspace.json"), JSON.stringify({ roots: ["talk"] }));
+  writeFileSync(join(member, "Cracktro.md"), "---\ndeck: public\nurl: https://example.test/talk/\nthumbnailGeneration: off\n---\n");
+  writeFileSync(join(member, "slides.md"), "# A short talk\n");
+  writeFileSync(join(deck, "deck.js"), "export {};\n");
+  writeFileSync(join(deck, "favicon.svg"), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"></svg>');
+  writeFileSync(join(deck, "index.html"), '<!doctype html><html><head><link rel="icon" href="./favicon.svg"></head><body></body></html>');
+  const logs = [];
+  await socialCard({ root: member, log: message => logs.push(message) });
+  assert.ok(logs.includes("Social card skipped: thumbnailGeneration: off and no existing cover."));
+});
+
 test("social rendering refuses existing assets before launching a browser", async t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-social-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

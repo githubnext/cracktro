@@ -264,6 +264,9 @@ Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves 
   node <skill-dir>/verify/social-card.mjs
   ```
 
+  For a workspace member, run from its directory or pass `--root <member-path>`
+  so the check reads that member's `Cracktro.md`.
+
   `--write`: render missing `og.png` from `og.html` at **1200 × 630**
   ([Playwright/Chromium](setup-verify.md#optional-screenshot-verification)).
   Sync `og:image`, `twitter:image`, both alt tags and `twitter:card=summary_large_image`

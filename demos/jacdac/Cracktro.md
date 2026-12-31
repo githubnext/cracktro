@@ -7,9 +7,11 @@ deck: public
 slides: slides.md
 stories: stories
 url: https://githubnext.github.io/cracktro/demos/jacdac/
+social-image: https://githubnext.github.io/cracktro/demos/jacdac/og.png
+social-image-alt: "A Jacdac thermometer and lamp send packets to a tiny microcontroller with 64 bytes of RAM."
 audience: Makers, students and software engineers new to embedded buses.
 imageGeneration: off
-thumbnailGeneration: off
+thumbnailGeneration: on
 ---
 
 # A Distributed System in 64 Bytes

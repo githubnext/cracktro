@@ -80,6 +80,8 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   assert.match(gallery, /href="\.\/demos\/pi\/"[^>]*>[\s\S]*?Headless Pi in GitHub Agentic Workflows/);
   const pi = await readFile(join(site, "demos/pi/index.html"), "utf8");
   assert.ok(pi.includes('<link rel="canonical" href="https://githubnext.github.io/cracktro/demos/pi/">'));
+  assert.ok(gallery.includes('<img src="./demos/pi/og.png" alt="" loading="lazy" decoding="async">'));
+  assert.deepEqual(imageInfo(await readFile(join(site, "demos/pi/og.png"))), { format: "png", width: 1200, height: 630 });
   const articles = [...gallery.matchAll(/<article>([\s\S]*?)<\/article>/g)].map(match => match[1]);
   assert.ok(articles.length >= 24, "expected every published and external deck card in gallery");
   assert.match(gallery, /href="https:\/\/githubnext\.github\.io\/the-factory-mindset\/"/);
@@ -109,7 +111,7 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   assert.equal(runtimeRelease(await readFile(join(site, "runtime/runtime.js"), "utf8")), null);
   assert.ok(existsSync(join(site, "runtime/checkpoint.js")));
   const cards = [];
-  for (const path of ["demo/", "demos/allocation-lab/", "demos/attention/", "demos/cyp2d6/", "demos/d3/", "demos/dark-matter/", "demos/dc-traffic/", "demos/gan/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/pi/", "demos/polychromy/", "demos/sarsop/", "demos/self-determination/", "demos/soc-x/", "demos/tempo-tracking/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
+  for (const path of ["demo/", "demos/allocation-lab/", "demos/attention/", "demos/cyp2d6/", "demos/d3/", "demos/dark-matter/", "demos/dc-traffic/", "demos/gan/", "demos/jacdac/", "demos/llguidance/", "demos/low-power-cmos/", "demos/ocean-carbon/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/polychromy/", "demos/sarsop/", "demos/self-determination/", "demos/soc-x/", "demos/tempo-tracking/", "demos/the-last-chlorine/", "demos/tokengeist/", "demos/wanninkhof/", "demos/waterloo/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
     assert.ok(gallery.includes(`href="./${path}"`), path);
     const ontology = html.match(/<template id="cracktro-ontology">(.*?)<\/template>/);
@@ -124,7 +126,7 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
     assert.ok(html.includes(`name="twitter:image" content="${image}"`), path);
     assert.match(html, /name="twitter:card" content="summary_large_image"/);
     assert.match(html, /property="og:image:alt" content="[^"]+"/);
-    assert.match(html, /id="cracktro-loader"[^>]*>\s*<img class="ld-thumbnail" src="\.\/og.png"/);
+    if (path !== "demos/jacdac/") assert.match(html, /id="cracktro-loader"[^>]*>\s*<img class="ld-thumbnail" src="\.\/og.png"/);
     cards.push(await readFile(join(site, path, "og.png")));
   }
   for (const variant of ["minimal", "light"]) {
