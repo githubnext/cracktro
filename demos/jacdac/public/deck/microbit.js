@@ -16,6 +16,7 @@ CracktroDeck.slide({
     .board-action { position:absolute; bottom:3%; width:100%; display:flex; gap:28px;
       align-items:center; justify-content:center; z-index:1; font-size:25px; color:#d5e5dc; }
     .endpoint[data-close=true] .board-action { width:67%; }
+    :scope[data-cr-reframe] .board-action { display:none; }
     .ram-closeup { grid-area:1 / 2; z-index:1; display:grid; justify-items:center; gap:12px;
       font-size:26px; --cr-tween:opacity .45s ease-in; }
     .endpoint[data-close=false] .ram-closeup { opacity:0; pointer-events:none; }
