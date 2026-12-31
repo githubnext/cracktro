@@ -9,7 +9,13 @@ slide in a WebUSB-capable browser on HTTPS or localhost. This connects only afte
 the browser's device picker grants permission. Use **Disconnect USB** to return
 to the virtual bus; a browser reload resets the whole bench.
 
-The **Open lab** starts with two sockets and one `ambient` role. Connect both
+On **Virtual electronics**, read once, warm the air, and read again to replace
+the frozen sample. **Swap boards** changes the catalog illustration, not the
+virtual bus. In **Wire budget**, pause reports to isolate the recurring cost
+of discovery. Resume restores the most recent nonzero report rate.
+
+The **Open lab** shows an illustrative handoff if no thermometer is connected.
+The first live connection replaces both example IDs. Connect both
 thermometers, unplug the bound one and compare the device IDs. The disconnected
 socket retains its last address for comparison. **Open full bench** exposes the
 same running devices, writes, events and packet tools; **Show role switch**

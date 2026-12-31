@@ -2,7 +2,7 @@
 
 #### Summary
 
-Connect two virtual thermometers, pull the bound device and compare the addresses under one ambient role. Test the limit by removing both in the full bench.
+Watch a synthetic handoff, then connect two virtual thermometers and pull the bound device. Compare the addresses under one ambient role. Test the limit by removing both in the full bench.
 
 #### Keywords
 
@@ -11,7 +11,7 @@ electronics laboratory, experiments, substitution, traces
 #### Captions
 
 - If I pull the thermometer that answered, will my program have to know its replacement's address?
-- Watch the solid cable switch sockets. JDOM finds another advertised Temperature service for the same ambient role.
+- In the example, A disappears and the solid cable switches to B. Now connect both on the bench. Unplug the one that answers and watch JDOM find another Temperature service for ambient.
 - What if I pull both?
 - The role still has a name, but nobody can answer. Open the bench, try a read, and compare that silence with a working sensor's report.
 
