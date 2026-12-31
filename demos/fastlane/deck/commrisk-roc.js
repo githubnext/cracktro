@@ -1,6 +1,11 @@
 window.CracktroDeck.slide({
   id: "commrisk-roc",
   scope: true,
+  graph: {
+    signals: {
+      roc: { delay: 120, duration: 900, bezier: [.3, .7, .2, 1] },
+    },
+  },
   css: `
     .cr-slide { display:grid; grid-template-rows:auto 1fr auto; gap:20px; padding:64px 100px 54px; color:var(--threshold-ink); }
     .cr-kicker { margin:0 0 10px; color:var(--threshold-caution); font:700 20px/1.2 var(--sans); letter-spacing:.09em; text-transform:uppercase; }
@@ -19,14 +24,13 @@ window.CracktroDeck.slide({
     .cr-axis { fill:none; stroke:var(--threshold-ink); stroke-width:3; }
     .cr-random { fill:none; stroke:var(--threshold-muted); stroke-width:3; stroke-dasharray:9 8; }
     .cr-curve { fill:none; stroke:var(--threshold-signal); stroke-width:6; stroke-linecap:round; }
-    :where(.slide.active) .cr-curve.cr-motion { stroke-dasharray:1; stroke-dashoffset:1; animation:cr-roc-reveal 900ms cubic-bezier(.3,.7,.2,1) 120ms both; }
+    :where(.slide.active) .cr-curve.cr-motion { stroke-dasharray:1; stroke-dashoffset:calc(1 - var(--roc, 1)); }
     .cr-svg text { fill:var(--threshold-ink); font:600 19px var(--sans); }
     .cr-svg .muted { fill:var(--threshold-muted); font-size:17px; }
-    html.motion-off .cr-curve.cr-motion, .cr-still .cr-curve.cr-motion { animation:none; stroke-dasharray:none; stroke-dashoffset:0; }
+    html.motion-off .cr-curve.cr-motion, :is(.cr-still,.still,.motion-off) .cr-curve.cr-motion { stroke-dasharray:none; stroke-dashoffset:0; }
     @media (prefers-reduced-motion:reduce) {
-      .cr-curve.cr-motion { animation:none; stroke-dasharray:none; stroke-dashoffset:0; }
+      .cr-curve.cr-motion { stroke-dasharray:none; stroke-dashoffset:0; }
     }
-    @keyframes cr-roc-reveal { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     .cr-foot { display:grid; grid-template-columns:1.55fr 1fr; gap:35px; border-top:1px solid color-mix(in srgb, var(--threshold-muted) 40%, transparent); padding-top:17px; }
     .cr-foot p { margin:0; font:500 20px/1.35 var(--sans); }
     .cr-warning { border-left:4px solid var(--threshold-caution); padding-left:17px; }
