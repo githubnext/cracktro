@@ -2,27 +2,27 @@
 
 #### Summary
 
-The BBC micro:bit can host the application. A separate PADAUK module ran its end of the Jacdac protocol with only 64 bytes of RAM.
+The BBC micro:bit can host the application. Flip the historical Jacdac button to find U2, a PADAUK PMS150C that handled its end of the protocol with only 64 bytes of RAM.
 
 #### Keywords
 
-BBC micro:bit, Jacdac adapter, PADAUK endpoint, 64 bytes of RAM, shared cable
+BBC micro:bit, Jacdac adapter, PADAUK PMS150C, 64 bytes of RAM, Jacdac DDK, button module
 
 #### Captions
 
-- Could you squeeze the entire app into those eight rows of memory?
-- You don’t need to. The micro:bit runs the app. Those squares belong to a separate chip that had to listen, understand a request and answer.
-- So what do the two chips share?
-- A cable for data, power and ground. The connector saves you wiring each sensor pin by pin.
+- Where’s the computer in a push button?
+- Turn the board over. That little gold package has to notice your press and tell the host about it.
+- Does the whole app have to fit in those eight rows?
+- No. The micro:bit runs the app. The button only needs to handle its part of the conversation.
 
 #### Steps
 
-- Look down on the three conductors and follow the module chip to its 64-byte memory.
+- Flip the button module and follow the highlighted chip to its 64-byte memory.
 
 #### Reading
 
 [
-  {"type":"text","text":"A Jacdac adapter lets a BBC micro:bit communicate with modules over a shared data line. The 64-byte grid shows the RAM capacity of one historical PADAUK endpoint, not the host’s memory or the size of the firmware."}
+  {"type":"text","text":"The left board is an adapter for a BBC micro:bit, not the micro:bit itself. On the underside of Jacdac Button 10-1.4, U2 is a PMS150C. Each of the eight rows shows eight bytes of its RAM, not flash or host memory. The historical DDK models are shown at different scales and the chip is highlighted in gold."}
 ]
 
 #### Visualization

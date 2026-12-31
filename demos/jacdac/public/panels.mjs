@@ -24,7 +24,8 @@ export function benchPanel(h, mode, observe) {
   const sensorsOnly = isTwins || isWire || mode === "discover";
   const showTrace = isWire || isLab || mode === "packets";
   const showInputs = isLab || mode === "plug" || mode === "packets";
-  const showActions = showTrace || showInputs || isTwins;
+  const isRoutes = mode === "routes";
+  const showActions = showTrace || showInputs || isTwins || isRoutes;
   const message = status(h), bindings = h("div", { class: "jd-bindings" });
   const badge = h("div", { class: "jd-eyebrow" }, "● JDOM BENCH / VIRTUAL MODULES");
   const deviceList = h("p", { class: "jd-devices" });
@@ -64,6 +65,9 @@ export function benchPanel(h, mode, observe) {
   const swap = button(h, "Swap bound thermometer", run(() => b.swapAmbient(), text => text), {
     class: "jd-primary", title: "Plug in both thermometers and wait for their advertisements.", disabled: true,
   });
+  const connectAll = isRoutes && button(h, "Connect all four", run(() => {
+    for (const key of Object.keys(modules)) if (!b.plugged.includes(key)) b.toggle(key);
+  }, "Virtual modules attached. Wait for the roles to bind."));
   const clear = button(h, "Clear trace", () => {
     selected = undefined;
     b.clear();
@@ -183,6 +187,12 @@ export function benchPanel(h, mode, observe) {
     }
     lamp.textContent = b.lampOn ? "Turn lamp off" : "Turn lamp on";
     press.textContent = b.buttonState() ? "Release button" : "Press button";
+    if (isRoutes) {
+      connectAll.disabled = b.plugged.length === plugs.length;
+      read.disabled = !virtualThermometers.includes(b.binding("ambient")?.name);
+      press.disabled = b.binding("trigger")?.name !== modules.button.label;
+      lamp.disabled = b.binding("indicator")?.name !== modules.lamp.label;
+    }
     if (showTrace) paintTrace();
     observe?.(b);
   }
@@ -190,14 +200,15 @@ export function benchPanel(h, mode, observe) {
   const devices = isPlug ? plugs.slice(0, 3) : sensorsOnly ? plugs.slice(0, 2) : plugs;
   const el = h("div", { class: "jd-bench", "aria-label": "Live Jacdac bench" },
     badge,
-    mode === "packets" ? packetGraphic : graphic,
+    mode === "packets" ? packetGraphic : isRoutes ? null : graphic,
     bindings,
-    h("div", { class: "jd-controls" }, ...devices, isLab || isTwins || mode === "discover" ? swap : null),
+    h("div", { class: "jd-controls" }, ...devices, isRoutes ? connectAll : null,
+      isLab || isTwins || isRoutes || mode === "discover" ? swap : null),
     mode === "discover" || isTwins ? deviceList : null,
     showInputs || isTwins ? h("div", { class: "jd-controls" }, ...thermometers.slice(0, isPlug ? 1 : 2).map(item => item.el),
       showInputs && !isPlug ? press : null) : null,
     showActions ? h("div", { class: "jd-controls" }, ...(isWire ? [read, askAck, burst] : isTwins ? [read] :
-      [read, lamp, ...(showTrace ? [askAck, ping] : []), ...(isLab ? [burst] : [])])) : null,
+      [read, lamp, ...(isRoutes ? [press] : []), ...(showTrace ? [askAck, ping] : []), ...(isLab ? [burst] : [])])) : null,
     isTwins ? h("div", { class: "jd-controls" }, usb, disconnect) : null,
     showTrace ? trace : null,
     message,

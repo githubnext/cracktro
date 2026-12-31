@@ -1,6 +1,8 @@
-/* global CracktroDeck */
+/* global CracktroDeck, CracktroDiagram */
 import { benchPanel } from "../panels.mjs";
 import { modules } from "../bench.mjs";
+import { CMD_GET_REG, CMD_SET_REG, LightBulbReg, TemperatureReg } from "../third-party/jacdac.mjs";
+import routes from "../routes.scene.json" with { type: "json" };
 
 CracktroDeck.slide({
   id: "discover",
@@ -14,8 +16,17 @@ CracktroDeck.slide({
     .jd-binding-map .role { fill:#102322; font-size:48px; }
     .jd-binding-map .state { fill:#ffda99; font-size:23px; }
     .jd-binding-map .address { fill:#c0d5cd; font-size:25px; }
-    .jd-bench .swap-tip { font-size:27px; line-height:1.4; margin:20px 0; }
-    .swap-tip b { color:#ffda99; }
+    .discovery { height:100%; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:14px; }
+    .route-switch { display:flex; align-items:center; gap:24px; color:#c0d5cd; font-size:24px; }
+    .routes { grid-template-columns:minmax(0,1fr) 550px; }
+    .routes .jd-bench { padding:18px; gap:16px; }
+    .routes button { font-size:21px; }
+    .route-map { display:grid; grid-template-rows:minmax(0,1fr) auto; --diagram-paper:#102322; }
+    .route-map .cr-diagram [data-id].hot .wire, .route-map .cr-diagram [data-id].hot .head { stroke:#ffda99; }
+    .route-map .sub { font-size:19px; }
+    .route-map p { color:#ffda99; font:600 24px/1.4 ui-monospace,monospace; text-align:center; }
+    :scope[data-cr-reframe] .discovery > .jd-split:first-child[hidden] { display:grid !important; }
+    :scope[data-cr-reframe] .routes { display:none; }
   `,
   build({ h, s, svgLabel, frame }) {
     const label = svgLabel({ "text-anchor": "middle" });
@@ -64,18 +75,75 @@ CracktroDeck.slide({
         state.textContent = bound ? `Bound · #${target.index}` : device ? "Standby" : "";
       });
     }
-    const { el: bench, enter, leave } = benchPanel(h, "discover", observe);
-    bench.append(h("p", { class: "swap-tip" }, h("b", {}, "Try the handoff. "),
-      "Plug both thermometers. Swap removes the bound one. Which 64-bit device ID takes its place?"));
-    return { enter, leave, group: "trace",
-      notes: "What: The amber tether links a local role to a device and service index.\nWhy: The thermostat can keep its name for a replaceable part.\nWhen: Plug both thermometers and swap after both advertise.",
+    const bench = benchPanel(h, "discover", observe);
+    const player = CracktroDiagram.create(routes);
+    const receipt = h("p", { role: "status" });
+    const map = h("div", { class: "route-map" }, player.el, receipt);
+    let last, topology, seen;
+    const traffic = benchPanel(h, "routes", b => {
+      const ambient = b.binding("ambient"), trigger = b.binding("trigger"), indicator = b.binding("indicator");
+      const devices = b.devices;
+      const advertised = key => devices.find(d => d.name === modules[key].label);
+      const bound = (key, target) => !!target && advertised(key)?.id === target.id;
+      const a = bound("temperature", ambient), other = bound("spare", ambient);
+      const button = bound("button", trigger), lamp = bound("lamp", indicator);
+      const key = [ambient, trigger, indicator].map(t => `${t?.id}:${t?.index}`).join("|");
+      if (key !== topology || !b.trace.length) {
+        last = undefined;
+        seen = b.trace[0];
+      }
+      topology = key;
+      const packet = b.trace[0];
+      const matches = target => packet !== seen && target && packet?.address === target.id && packet.index === target.index;
+      if ((a || other) && matches(ambient) && packet.type === "Report" && packet.code === (CMD_GET_REG | TemperatureReg.Temperature))
+        last = { packet, path: `${ambient.name} → ambient → Host app` };
+      if (button && matches(trigger) && packet.type === "Event")
+        last = { packet, path: "Button → trigger → Host app" };
+      if (lamp && matches(indicator) && packet.type === "Write" && packet.code === (CMD_SET_REG | LightBulbReg.Brightness))
+        last = { packet, path: "Host app → indicator → Lamp" };
+      seen = packet;
+      const report = last?.packet.type === "Report";
+      const strength = connected => connected ? 1 : .32;
+      player.seek(0, 1, {
+        "--temperature": strength(advertised("temperature")), "--spare": strength(advertised("spare")),
+        "--button": strength(button), "--lamp": strength(lamp),
+        "--boundA": +a, "--boundB": +other, "--ambient": +(a || other), "--trigger": +button, "--indicator": +lamp,
+        "--reportA": +(a && report), "--reportB": +(other && report), "--report": +report,
+        "--event": +(last?.packet.type === "Event"), "--write": +(last?.packet.type === "Write"),
+      });
+      const text = last ? `${last.packet.type} · ${last.path} · ${last.packet.address} #${last.packet.index}` :
+        "Connect modules, then read, press or write. Only bound routes appear.";
+      if (receipt.textContent !== text) receipt.textContent = text;
+    });
+    const handoff = h("div", { class: "jd-split" }, graphic, bench.el);
+    const network = h("div", { class: "jd-split routes", hidden: true }, map, traffic.el);
+    const hint = h("span");
+    let panel = bench;
+    const toggle = h("button", { type: "button", "aria-expanded": "false", onclick() {
+      panel.leave();
+      network.hidden = !network.hidden;
+      handoff.hidden = !network.hidden;
+      panel = network.hidden ? bench : traffic;
+      topology = undefined;
+      panel.enter();
+      describe();
+    } });
+    function describe() {
+      toggle.setAttribute("aria-expanded", String(!network.hidden));
+      toggle.textContent = network.hidden ? "Show message routes" : "Show role handoff";
+      hint.textContent = network.hidden ? "Plug both thermometers, then swap. Which device ID takes over?" :
+        "Gold marks the last matching packet. Roles are app names, not extra hops on the wire.";
+    }
+    describe();
+    return { enter() { panel.enter(); }, leave() { panel.leave(); }, group: "trace",
+      notes: "What: The amber tether connects a role to a device and service index.\nWhy: A host can replace one sensor without changing the other routes.\nWhen: Show message routes, connect all four, read, swap and read again. Compare a button event and a lamp write.",
       graph: {
         signals: { swap: { delay: 1400, duration: 1000, bezier: [.3, 0, .2, 1] } }, stillMs: 2400,
         render(frame) { if (!live) connect(frame.values["--swap"]); },
       },
       el: frame({ number: 4, topic: "TRACE / ADVERTISEMENTS & BINDING",
       title: "Change the device. Keep the role.", lead: "The device advertises services by index. The app names the job: ambient.",
-      body: h("div", { class: "jd-split" }, graphic, bench), graphic,
+      body: h("div", { class: "discovery" }, handoff, network, h("div", { class: "route-switch" }, toggle, hint)), graphic,
       sources: [["Control advertisements", "https://github.com/microsoft/jacdac/blob/main/services/control.md"]] }) };
   },
 });

@@ -2,11 +2,11 @@
 
 #### Summary
 
-The thermostat asks for ambient, not a particular thermometer. JDOM matches that local role to an advertised temperature service. When a replacement takes over, the device ID changes but the role stays put.
+The thermostat asks for ambient, not a particular thermometer. JDOM binds that role to an advertised temperature service. Swap sensors in the four-module graph: reports change source, while button events and lamp writes retain their routes.
 
 #### Keywords
 
-discovery, advertisements, JDOM, role binding, ambient, device ID, service index, hot swap
+discovery, advertisements, JDOM, role binding, ambient, device ID, service index, hot swap, message routing
 
 #### Captions
 
@@ -14,11 +14,14 @@ discovery, advertisements, JDOM, role binding, ambient, device ID, service index
 - Index one only makes sense on a particular device. Follow the amber line: the device ID changes, but the app still asks for ambient.
 - Could the replacement be measuring soil instead of air?
 - Yes. The service tells us how to read a temperature, not where the sensor sits. We still have to choose the right one.
+- Does replacing that sensor change where a lamp write goes?
+- Try it in the route map. The lamp still answers to indicator. Those role names live in the app, not in the packets.
 
 #### Reading
 
 [
-  {"type":"text","text":"A 64-bit device identifier, a service index and a service class answer different questions: which device, which instance on that device, and which interface. The application role is a separate local name."}
+  {"type":"text","text":"A 64-bit device identifier, a service index and a service class answer different questions: which device, which instance on that device, and which interface. The application role is a separate local name."},
+  {"type":"text","text":"Show message routes and connect all four virtual modules. Read a temperature report via ambient, press the button for an event via trigger, or write to the lamp via indicator. Swap and read again. The highlighted route shows the latest matching packet, not a series of hops or an automatic control loop."}
 ]
 
 #### Visualization
