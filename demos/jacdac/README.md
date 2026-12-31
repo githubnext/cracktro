@@ -1,0 +1,39 @@
+# A Distributed System in 64 Bytes
+
+From the repository root, run `node skills/cracktro/workspace.mjs preview demos/jacdac`.
+The virtual bench needs no hardware or network after loading the deck. To try the
+physical path, connect a supported Jacdac USB bridge from the **Digital twins**
+slide in a WebUSB-capable browser on HTTPS or localhost. This connects only after
+the browser's device picker grants permission. Use **Disconnect USB** to return
+to the virtual bus; a browser reload resets the whole bench.
+
+The bench shares a single JDOM bus between slides. Built-in `jacdac-ts` servers
+provide button, light bulb, and thermometer behavior; JDOM decodes packets,
+manages devices and binds application roles. The trace shows up to 120 logical
+packets with each serialized as a standalone frame. Its counters count frames and
+bytes seen by JDOM, including host background advertisements. It does not show
+electrical wire timing. The PADAUK view illustrates firmware state transitions;
+the separate Cracktro worker estimates offered wire load from
+[published data and assumptions](refresh/wire-budget.md).
+
+## Maintenance
+
+The local `public/third-party/jacdac.mjs` comes from `jacdac-ts@1.33.7` (MIT),
+including its official catalog assets (see the adjacent specification license).
+For a version update, run `npm pack jacdac-ts@1.33.7` in a scratch directory,
+extract the archive, and run:
+
+```sh
+npx --yes esbuild@0.27.0 package/dist/jacdac.mjs --minify --legal-comments=inline --supported:template-literal=false --outfile=jacdac.mjs
+```
+
+Replace the vendored module and copy both upstream license files (trailing
+spaces removed from the specification license). The npm
+package integrity is `sha512-AnP3BQImC7RdqtBRp8fpd9wmwYeZM7Evl7A/Qfr8aylU7XNCyTUmoGvAS6vchg+ED83K7U/HCZKMp9uhwPQCxg==`.
+Refresh the service diagram after editing its source:
+
+```sh
+node skills/cracktro/diagram/cli.mjs compile demos/jacdac/services.diagram.json --strict --out demos/jacdac/public/services.scene.json
+node --test demos/jacdac/bench.test.mjs
+node --test demos/jacdac/interaction.browser.test.mjs
+```

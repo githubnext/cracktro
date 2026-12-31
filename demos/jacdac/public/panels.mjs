@@ -1,0 +1,291 @@
+import { bytes, catalogExample, createBench, hex, modules } from "./bench.mjs";
+import { allocation, capacities, padauk, phases } from "./padauk.mjs";
+
+let bench;
+const getBench = () => {
+  if (!bench) {
+    bench = createBench();
+    window.addEventListener("pagehide", event => {
+      if (!event.persisted) void bench.dispose();
+    }, { once: true });
+  }
+  return bench;
+};
+
+const button = (h, text, onclick, props = {}) => h("button", { type: "button", onclick, ...props }, text);
+const range = (h, label, min, max, value, oninput) => h("input", {
+  type: "range", min, max, value, oninput, "aria-label": label,
+});
+const status = h => h("p", { class: "jd-status", role: "status" });
+
+export function benchPanel(h, mode) {
+  let b, unsubscribe, selected, filter = "", active = false;
+  const isWire = mode === "wire", isLab = mode === "lab", isTwins = mode === "twins";
+  const showTrace = isWire || isLab || mode === "packets";
+  const showInputs = isLab || mode === "plug" || mode === "packets";
+  const showActions = showTrace || showInputs;
+  const message = status(h), bindings = h("div", { class: "jd-bindings" });
+  const badge = h("div", { class: "jd-eyebrow" }, "● JDOM BENCH / VIRTUAL MODULES");
+  const deviceList = h("p", { class: "jd-devices" });
+  const counters = h("span", { class: "jd-counts" });
+  const report = text => { if (active) message.textContent = text; };
+  const run = (action, text) => async event => {
+    const control = event.currentTarget;
+    control.disabled = true;
+    try { report(typeof text === "function" ? text(await action()) : (await action(), text)); }
+    catch (error) { report(error.message); console.error(error); }
+    finally { control.disabled = false; paint(); }
+  };
+  const plugs = Object.entries(modules).map(([key, { label }]) => button(h, `Plug ${label}`, run(
+    () => b.toggle(key), attached => attached ? `${label} attached; waiting for its advertisement.` : `${label} unplugged.`,
+  ), { "aria-pressed": "false", "aria-label": `Toggle ${label}` }));
+  const thermometers = ["temperature", "spare"].map(key => {
+    const { label } = modules[key];
+    const slider = range(h, `${label} temperature`, 0, 50, 22, event => {
+      const value = Number(event.currentTarget.value);
+      b.temperature(key, value);
+      report(`${label} set to ${value} °C. Read the bound sensor to send its value.`);
+    });
+    return { key, slider, el: h("label", {}, label, slider) };
+  });
+  const lamp = button(h, "Turn lamp on", run(() => b.lamp(!b.lampOn), "Brightness register write sent."));
+  const press = button(h, "Press button", run(() => b.press(!b.buttonState()), "Button state changed; see Event in the trace."));
+  const read = button(h, "Read temperature", run(() => b.read(), value =>
+    value === undefined ? "Read sent. Look for its report in the trace." : `Temperature report: ${value.toFixed(1)} °C.`));
+  const askAck = button(h, "Read + request ACK", run(() => b.read(true), "Look for a CRC-ACK and a separate temperature report."));
+  const ping = button(h, "Send No-op", run(() => b.ping(), "No-op command sent to the bound thermometer's Control service."));
+  const burst = button(h, "Send 12 reads", run(async () => {
+    for (let i = 0; i < 12 && active; i++) await b.read();
+  }, "Burst sent on the virtual bus. Browser timestamps are not wire timings."));
+  const swap = button(h, "Swap bound thermometer", run(() => b.swapAmbient(), text => text), {
+    class: "jd-primary", title: "Plug in both thermometers and wait for their advertisements.", disabled: true,
+  });
+  const clear = button(h, "Clear trace", () => { selected = undefined; b.clear(); report("Trace cleared."); });
+  const usb = button(h, "Connect USB bridge", run(() => b.connectUSB(), "Bridge connected. Compatible hardware will advertise on this bus."));
+  const disconnect = button(h, "Disconnect USB", run(() => b.disconnectUSB(), "USB bridge disconnected."));
+  const picker = h("select", { "aria-label": "Packet filter", onchange(event) {
+    filter = event.currentTarget.value; selected = undefined; paintTrace();
+  } }, ...["", "Advertisement", "Read", "Write", "Command", "ACK", "Report", "Event"]
+    .map(type => h("option", { value: type }, type || "All packets")));
+  const rows = Array.from({ length: 5 }, () => button(h, "", event => {
+    selected = b.trace.find(entry => entry.id === Number(event.currentTarget.dataset.packet));
+    paintTrace();
+  }, { class: "jd-packet", hidden: true, "aria-pressed": "false" }));
+  const data = h("div", { class: "jd-fields" });
+  const detail = h("div", { class: "jd-inspect" }, h("h3", {}, "Decoded packet"), data);
+  const trace = h("div", { class: "jd-trace" }, h("div", {},
+    h("div", { class: "jd-tracehead" }, picker, clear, counters), ...rows), detail);
+  const slots = Object.entries(modules).map(([key, { label }]) => ({
+    key, el: h("span", { class: "jd-slot" }, label),
+  }));
+  const graphic = h("div", { class: `jd-bus jd-bus-${mode}`, role: "img", "aria-label": "Host and module positions on the shared bus" },
+    h("span", { class: "jd-slot jd-host", "data-connected": "true" }, "Host"),
+    ...slots.map(slot => slot.el));
+  const packetGraphic = h("div", { class: "jd-packet-layout jd-anatomy", role: "img", "aria-label": "Standalone Jacdac frame layout" },
+    h("span", { style: { flex: 12 } }, "Frame header · 12 B"),
+    h("span", { style: { flex: 4 } }, "Service header · 4 B"),
+    h("span", { style: { flex: 8 } }, "Payload · variable"));
+
+  function paintTrace() {
+    const visible = b.trace.filter(entry => !filter || entry.type === filter).slice(0, rows.length);
+    if (selected && !b.trace.includes(selected)) selected = undefined;
+    const packet = selected ?? visible[0];
+    rows.forEach((row, i) => {
+      const entry = visible[i];
+      row.hidden = !entry;
+      if (!entry) return;
+      row.dataset.packet = entry.id;
+      row.textContent = `${entry.type} · ${entry.endpoint} · ${entry.service}`;
+      row.setAttribute("aria-pressed", String(entry === packet));
+    });
+    const { frames, octets } = b.counters;
+    counters.textContent = `JDOM · ${frames} frames · ${octets} B`;
+    if (data.dataset.packet === String(packet?.id)) return;
+    data.dataset.packet = String(packet?.id);
+    if (!packet) {
+      data.replaceChildren(h("p", {}, filter ? "No matching packets yet." : "Plug a thermometer to capture an advertisement, then read its register."));
+      return;
+    }
+    const field = (label, text) => h("div", {}, h("b", {}, label), h("code", {}, text));
+    data.replaceChildren(
+      field("Type", `${packet.type} · ${packet.command || "unnamed"} · ${packet.time.toFixed(1)} ms`),
+      field("Address", `${packet.address} · service ${packet.index}`),
+      field("Frame header (12 B)", bytes(packet.raw.subarray(0, 12))),
+      field("Service header (4 B)", `${bytes(packet.raw.subarray(12, 16))} · code 0x${hex(packet.code, 4)}`),
+      field("Payload", bytes(packet.raw.subarray(16)) || "Empty"),
+      field("CRC / ACK flag", `0x${hex(packet.crc, 4)} · ${packet.ack ? "Requested" : "Not requested"}`),
+    );
+  }
+
+  function paint() {
+    if (!active) return;
+    badge.textContent = b.usbConnected ? "● JDOM BENCH / USB + VIRTUAL" : "● JDOM BENCH / VIRTUAL MODULES";
+    plugs.forEach((el, i) => {
+      const [key, { label }] = Object.entries(modules)[i];
+      const attached = b.plugged.includes(key), text = `${attached ? "Unplug" : "Plug"} ${label}`;
+      if (el.textContent !== text) el.textContent = text;
+      el.setAttribute("aria-pressed", String(attached));
+    });
+    for (const { key, el } of slots) {
+      el.dataset.connected = String(b.plugged.includes(key));
+      if (key === "temperature" || key === "spare") {
+        const bound = b.binding("ambient")?.name === modules[key].label;
+        const text = `${modules[key].label}${bound ? " · ambient" : ""}`;
+        if (el.textContent !== text) el.textContent = text;
+        el.dataset.bound = String(bound);
+      }
+      if (key === "lamp") {
+        el.dataset.lit = String(b.plugged.includes(key) && b.lampOn);
+        el.textContent = b.plugged.includes(key) && b.lampOn ? "Lamp · on" : "Lamp";
+      }
+    }
+    graphic.setAttribute("aria-label", `Shared bus. Connected: host${b.plugged.map(key => `, ${modules[key].label}`).join("")}.`);
+    const text = [["ambient", "Thermometer"], ["indicator", "Lamp"], ["trigger", "Button"]]
+      .map(([role, label]) => {
+        const target = b.binding(role);
+        return `${role} · ${target ? `${target.name} #${target.index}` : `No ${label.toLowerCase()}`}`;
+      });
+    if (bindings.dataset.roles !== text.join("|")) {
+      bindings.dataset.roles = text.join("|");
+      bindings.replaceChildren(...text.map(role => h("span", {}, role)));
+    }
+    const detected = b.devices;
+    const devices = detected.map(device => `${device.name}: ${device.id}`).join(" · ");
+    deviceList.textContent = devices || "No module advertisements decoded yet.";
+    const virtualThermometers = [modules.temperature.label, modules.spare.label];
+    swap.disabled = !virtualThermometers.includes(b.binding("ambient")?.name)
+      || !virtualThermometers.every(label => detected.some(device => device.name === label));
+    for (const { key, slider } of thermometers) {
+      slider.disabled = !b.plugged.includes(key);
+      slider.value = b.reading(key) ?? 22;
+    }
+    lamp.textContent = b.lampOn ? "Turn lamp off" : "Turn lamp on";
+    press.textContent = b.buttonState() ? "Release button" : "Press button";
+    if (showTrace) paintTrace();
+  }
+
+  const el = h("div", { class: "jd-bench", "aria-label": "Live Jacdac bench" },
+    badge,
+    mode === "packets" ? packetGraphic : graphic,
+    bindings,
+    h("div", { class: "jd-controls" }, ...(isWire ? plugs.slice(0, 2) :
+      isLab || mode === "discover" ? [swap, ...(mode === "discover" ? plugs.slice(0, 2) : plugs)] : plugs)),
+    mode === "discover" || isTwins ? deviceList : null,
+    showInputs ? h("div", { class: "jd-controls" }, ...thermometers.map(item => item.el), press) : null,
+    showActions ? h("div", { class: "jd-controls" }, ...(isWire ? [read, askAck, burst] :
+      [read, lamp, ...(showTrace ? [askAck, ping] : []), ...(isLab ? [burst] : [])])) : null,
+    isTwins ? h("div", { class: "jd-controls" }, usb, disconnect) : null,
+    showTrace ? trace : null,
+    message,
+  );
+  return { el, graphic: mode === "packets" ? packetGraphic : graphic, enter() {
+    active = true;
+    b = getBench();
+    unsubscribe ??= b.subscribe(paint);
+    if (isTwins) report(b.usbConnected ? "USB bridge connected." : "Virtual only. No USB bridge connected.");
+    paint();
+  }, leave() {
+    active = false;
+    unsubscribe?.();
+    unsubscribe = undefined;
+  } };
+}
+
+export function catalogPanel(h) {
+  const example = catalogExample("temperature");
+  return h("div", { class: "jd-card" },
+    h("h3", {}, `Official service: ${example.service.name}`),
+    h("p", {}, "A client reads the same temperature register regardless of module vendor or sensing technology."),
+    h("ul", {}, ...example.devices.map(device => h("li", {}, `${device.name} · ${device.company}`))),
+  );
+}
+
+export function memoryPanel(h) {
+  let model = padauk(), capacity = 64;
+  const cells = h("div", { class: "jd-cells", role: "img", "aria-label": "RAM allocation by byte" });
+  const readout = status(h);
+  const summary = h("p", { class: "jd-memory-summary" });
+  const bits = h("div", { class: "jd-bits" });
+  const buffer = h("div", { class: "jd-packet-layout", "aria-label": "Shared buffer contents" });
+  const uart = h("div", { class: "jd-bits", "aria-label": "Example UART byte, least significant bit first" });
+  const receive = (response, ack) => {
+    if (!model.receive(response, ack)) {
+      readout.textContent = "Finish this transmission before accepting another request.";
+      return;
+    }
+    paint();
+  };
+  function paint() {
+    const { pending, ack, phase, built, requests } = model.state();
+    const used = allocation.reduce((sum, [count]) => sum + count, 0);
+    const classes = allocation.flatMap(([n, , cls]) => Array(n).fill(cls));
+    cells.replaceChildren(...Array.from({ length: capacity }, (_, i) =>
+      h("i", { class: `jd-cell ${classes[i] ?? "other"}` })));
+    cells.dataset.phase = String(phase);
+    summary.textContent = `${capacity} B RAM · ${allocation.map(([n, name]) => `${n} B ${name}`).join(" · ")} · ${capacity - used} B for all other state`;
+    bits.replaceChildren(...["Temperature", "Variant", "Announce", "ACK"].map((name, i) =>
+      h("span", {}, `${name}: ${Number(i === 3 ? ack : !!(pending & (1 << i)))}`)));
+    if (built) {
+      const payload = { temperature: 4, variant: 1, announce: 8 }[built] ?? 0;
+      buffer.replaceChildren(...[[12, "Frame header + CRC"], [4, "Service header"],
+        [payload, "Payload"], [8 - payload, "Unused"]].filter(([length]) => length)
+        .map(([length, label]) => h("span", { style: { flex: length } }, `${label} · ${length} B`)));
+    } else {
+      buffer.replaceChildren(h("span", {}, phase === 0 ? "Shared buffer ready for RX" : "Receive buffer can be reused for TX"));
+    }
+    uart.hidden = phase !== 4;
+    if (phase === 4) {
+      // Teaching byte only: 0x04, UART least-significant bit first.
+      uart.replaceChildren(...["Start 0", "0", "0", "1", "0", "0", "0", "0", "0", "Stop 1"]
+        .map(bit => h("span", {}, bit)), h("strong", {}, "Example 0x04 · 10 µs total"));
+    }
+    readout.textContent = `${phases[phase]} · ${requests} requests seen${built ? ` · Buffer holds ${built}` : ""}`;
+  }
+  const size = h("select", { "aria-label": "PADAUK RAM capacity", onchange(event) {
+    capacity = Number(event.currentTarget.value); paint();
+  } }, ...capacities.map(n => h("option", { value: n }, `${n} B RAM`)));
+  paint();
+  const el = h("div", { class: "jd-card jd-memory" },
+    h("div", { class: "jd-controls" }, size,
+      button(h, "Queue temperature", () => receive("temperature", false)),
+      button(h, "Queue variant + ACK", () => receive("variant", true)),
+      button(h, "Queue announce", () => receive("announce", false))),
+    cells, summary, bits, buffer, uart,
+    h("div", { class: "jd-controls" }, button(h, "Step firmware", () => { model.advance(); paint(); }),
+      button(h, "Reset memory model", () => { model = padauk(); paint(); })),
+    readout,
+  );
+  return { el, graphic: cells };
+}
+
+export function loadPanel(h) {
+  const message = status(h), chart = h("meter", { min: 0, max: 100, low: 60, high: 85, optimum: 0, "aria-label": "Estimated wire occupancy" });
+  const knobs = [["devices", "Streaming devices", 1, 32, 10], ["hz", "Reports per device (Hz)", 0, 200, 50],
+    ["payload", "Payload bytes", 0, 236, 4]].map(([key, name, min, max, value]) => {
+    const input = range(h, name, min, max, value);
+    return { key, input, el: h("label", {}, name, input) };
+  });
+  let cleanup;
+  const graphic = h("div", { class: "jd-load-graphic", role: "img", "aria-label": "Estimated wire occupancy" }, chart,
+    h("div", { class: "jd-scale" }, h("span", {}, "0%"), h("span", {}, "50%"), h("span", {}, "100%")));
+  const el = h("div", { class: "jd-card" }, ...knobs.map(knob => knob.el), graphic, message,
+    h("p", {}, "Ten bits per byte at 1 Mbaud. The paper's average allowance includes framing and inter-frame spacing. No retries, batching or physical contention."));
+  return { el, graphic, ready({ wire }) {
+    cleanup?.();
+    if (wire.status === "FAILED") {
+      message.textContent = "The load model could not start. Reload to try again.";
+      knobs.forEach(({ input }) => { input.disabled = true; });
+      return;
+    }
+    knobs.forEach(({ input }) => { input.disabled = false; });
+    const unwire = knobs.map(({ key, input }) => wire.control(input, key));
+    const stop = wire.onFrame(({ state, inputs }) => {
+      if (!state || !inputs) return;
+      chart.value = Math.min(100, state.percent);
+      const text = `${state.percent.toFixed(1)}% offered wire load · ${inputs.devices} devices × ${inputs.hz} Hz · ${inputs.payload} B${state.percent > 100 ? " · exceeds capacity" : ""}`;
+      graphic.setAttribute("aria-label", text);
+      if (message.textContent !== text) message.textContent = text;
+    });
+    cleanup = () => { stop(); unwire.forEach(fn => fn()); };
+  }, leave() { cleanup?.(); cleanup = undefined; } };
+}
