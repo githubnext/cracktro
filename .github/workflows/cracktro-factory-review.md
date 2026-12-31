@@ -26,7 +26,7 @@ network:
 tools:
   github:
     mode: local
-    min-integrity: approved
+    min-integrity: none
     allowed-repos: ${{ github.repository }}
     toolsets: [repos, issues, pull_requests]
   edit: false
