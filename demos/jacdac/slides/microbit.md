@@ -34,10 +34,10 @@ animation: staged-transition
 
 #### Rank
 
-total: 90.9
-scores: thesis 2, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: bc89c59ac75d
+total: 80.3
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: bf5a4b85eef5
 rubric: 3
 ranked: 2026-12-31
-why: The chip leader locates all 64 squares on one module, though the title leaves the achievement implicit.
-fix: Unit chart: This module spoke Jacdac with 64 bytes of RAM. Expand the chip into its byte grid.
+why: The flip locates a sourced, countable RAM budget, but the headline omits the job and neither board is visibly connected to the other.
+fix: Guided spatial tour: This button reports presses with 64 bytes of RAM. Trace the connection before revealing U2.

@@ -35,8 +35,8 @@ animation: morph
 
 total: 92.4
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 6659b4827810
+fingerprint: 35821bf7000f
 rubric: 3
 ranked: 2026-12-31
-why: The forked lead shows reassignment under a fixed role; an empty live bench competes with the worked example.
-fix: Flow diagram: Swap sensors without renaming ambient. Show the live handoff alone once started.
+why: The separate example and empty bench compete, but the live diagram shows exactly which report arrow rebinds while the event and write paths persist. The address and index are printed with the route.
+fix: Flow diagram: Swap thermometers without renaming ambient. Show the changing ID directly beside the active arrow.
