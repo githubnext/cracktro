@@ -1,6 +1,7 @@
 import {
   CMD_GET_REG, ControlCmd, createUSBTransport, deviceCatalog,
-  FRAME_PROCESS, JDBus, JDServerServiceProvider, LightBulbReg, PACKET_PROCESS, REFRESH, RoleManager, SRV_BUTTON,
+  FRAME_PROCESS, JDBus, JDServerServiceProvider, LightBulbReg, PACKET_PROCESS, REFRESH,
+  REGISTER_REFRESH_TIMEOUT, REPORT_RECEIVE, RoleManager, SRV_BUTTON,
   SRV_LIGHT_BULB, SRV_TEMPERATURE, TemperatureReg, addServiceProvider, randomDeviceId,
   serviceProviderDefinitions, serviceSpecificationFromClassIdentifier,
 } from "./third-party/jacdac.mjs";
@@ -124,8 +125,19 @@ export function createBench() {
   async function read(ack = false) {
     const thermometer = bound("ambient");
     if (!thermometer) throw new Error("Connect a thermometer and wait for its advertisement.");
-    await thermometer.sendCmdAsync(CMD_GET_REG | TemperatureReg.Temperature, undefined, ack);
-    return thermometer.register(TemperatureReg.Temperature).unpackedValue?.[0];
+    const register = thermometer.register(TemperatureReg.Temperature);
+    const { promise: report, resolve } = Promise.withResolvers();
+    const receive = () => resolve(register.unpackedValue?.[0]);
+    register.on(REPORT_RECEIVE, receive);
+    const timeout = setTimeout(resolve, REGISTER_REFRESH_TIMEOUT);
+    try {
+      const [value] = await Promise.all([report,
+        thermometer.sendCmdAsync(CMD_GET_REG | TemperatureReg.Temperature, undefined, ack)]);
+      return value;
+    } finally {
+      clearTimeout(timeout);
+      register.off(REPORT_RECEIVE, receive);
+    }
   }
 
   async function lamp(on) {

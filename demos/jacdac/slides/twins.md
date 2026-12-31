@@ -1,8 +1,8 @@
-### Swap virtual for physical. {#twins}
+### Swap the sensor. Keep the client. {#twins}
 
 #### Summary
 
-Virtual and physical endpoints can implement the same service contract. The optional official WebUSB transport puts a compatible bridge on the bench.
+Read two virtual endpoints through the same role without changing the client. The optional official WebUSB transport can put a compatible physical endpoint on the same bench.
 
 #### Keywords
 
@@ -11,12 +11,13 @@ digital twins, WebUSB, bridge, interoperability
 #### Captions
 
 - A digital twin reproduces the interface, not physical noise, bus timing or power draw.
-- Unplug the virtual thermometer to free the role for a physical device.
+- Read two virtual thermometers with different readings through the same role.
+- Unplug both virtual thermometers to free the role for a physical device.
 
 #### Reading
 
 [
-  {"type":"text","text":"The lab works without hardware. For optional interoperability use a compatible Jacdac USB bridge and a secure WebUSB-capable browser. The browser asks for permission. The Jacdac project catalogs hardware and tools."}
+  {"type":"text","text":"To see substitutability without hardware, set two virtual thermometers to different temperatures. Read, swap the bound device, then read again without changing the client. The virtual exercise shows the shared service interface; it does not test USB or model electrical behavior. For that hardware path use a compatible bridge and a secure WebUSB-capable browser. The browser asks for permission."}
 ]
 
 #### Visualization

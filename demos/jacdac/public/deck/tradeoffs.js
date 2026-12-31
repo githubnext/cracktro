@@ -7,10 +7,10 @@ const columns = ["Jacdac", "I²C", "SPI", "Direct wiring"];
 const rows = [
   ["Throughput", "1 Mbaud shared; ~384 µs + 10 µs/B per packet", "100 k / 400 k / 1 M / 3.4 Mbit/s modes", "50 MHz+ on some parts; no single spec", "Pin speed; no framing"],
   ["Latency", "Typically <500 µs, published setup", "Controller starts every transfer", "Controller clocks every transfer", "Host samples the pin"],
-  ["Module RAM", "64–96 B PADAUK; ~3 kB C99 STM32", "Fixed-function target; host driver per part", "Fixed-function target; host driver per part", "None; host firmware only"],
+  ["Module RAM", "64–96 B PADAUK; ~3 kB C99 STM32", "Device-specific; may be fixed-function", "Device-specific; may be fixed-function", "None for a bare sensor or actuator"],
   ["Cost", "+1 MCU per module ($0.03–0.08, historical)", "2 shared wires + pull-ups", "3 shared wires + 1 select per target", "1+ host pin per signal"],
-  ["Reliability", "CRC per frame; optional ACK; loss typically <1%", "ACK bit per byte; no CRC", "No protocol ACK or CRC", "Electrical only; no framing"],
-  ["Composability", "64-bit IDs advertise services; roles rebind on hot-plug", "7-bit address fixed per part; clashes possible", "No discovery; select line per target", "Rewire and reflash per design"],
+  ["Reliability", "Frame CRC; optional ACK; no loss guarantee", "ACK/NACK bit per byte; no base CRC", "No base ACK or CRC", "Electrical only; no framing"],
+  ["Composability", "Device advertisements; role rebinding on hot-plug", "Usually 7-bit; fixed addresses can clash", "No discovery; select line per target", "Firmware and pins tied to design"],
 ];
 
 CracktroDeck.slide({

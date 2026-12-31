@@ -14,7 +14,7 @@ test("the staged Jacdac deck supports offline bench traffic, worker input and la
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   page.setDefaultTimeout(10000);
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => errors.push(error.stack ?? error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.route("**/*", route => new URL(route.request().url()).origin === new URL(url).origin
     ? route.continue() : route.abort());
@@ -28,6 +28,20 @@ test("the staged Jacdac deck supports offline bench traffic, worker input and la
   await slide.getByRole("button", { name: "Turn lamp on" }).click();
   await slide.getByRole("button", { name: "Read + request ACK" }).click();
   const filter = slide.getByRole("combobox", { name: "Packet filter" });
+  await filter.selectOption("Advertisement");
+  const advertisement = slide.getByRole("button", { name: "Advertisement · Thermometer A · Control" }).first();
+  await advertisement.focus();
+  const focusedPacket = await page.locator(":focus").getAttribute("data-packet");
+  assert.ok(focusedPacket);
+  const counters = slide.getByText(/^JDOM · \d+ frames/);
+  const frameCount = text => Number(text.match(/(\d+) frames/)[1]);
+  const before = frameCount(await counters.textContent());
+  await page.waitForFunction(count =>
+    Number(document.querySelector(".jd-slide.active .jd-counts")?.textContent.match(/(\d+) frames/)?.[1]) >= count + 6, before);
+  assert.equal(await page.locator(":focus").getAttribute("data-packet"), focusedPacket,
+    "background advertisements must not replace the packet under keyboard focus");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator(":focus").getAttribute("aria-pressed"), "true");
   await filter.selectOption("ACK");
   await slide.getByRole("button", { name: "ACK · Thermometer A · CRC-ACK" }).first().click();
   await slide.getByText("CRC / ACK flag", { exact: true }).waitFor();
@@ -54,6 +68,11 @@ test("the staged Jacdac deck supports offline bench traffic, worker input and la
   await slide.getByRole("button", { name: "Toggle Thermometer B" }).click();
   await slide.getByRole("button", { name: "Swap bound thermometer" }).click();
   await slide.getByText("ambient · Thermometer B #1", { exact: true }).waitFor();
+  await page.goto(`${deck}#wire`);
+  await slide.getByText("ambient · Thermometer B #1", { exact: true }).waitFor();
+  await slide.getByRole("button", { name: "Read + request ACK" }).click();
+  await slide.getByRole("combobox", { name: "Packet filter" }).selectOption("ACK");
+  await slide.getByRole("button", { name: "ACK · Thermometer B · CRC-ACK" }).first().waitFor();
   await page.goto(`${deck}#tradeoffs`);
   await slide.getByText(/22.1% offered wire load/).waitFor();
   const compare = slide.getByRole("table", { name: /Bus trade-offs/ });
@@ -64,5 +83,24 @@ test("the staged Jacdac deck supports offline bench traffic, worker input and la
   await slide.getByText(/70.8% offered wire load/).waitFor();
   await slide.getByRole("slider", { name: "Reports per device (Hz)" }).press("End");
   await slide.getByText(/274.3% offered wire load.*exceeds capacity/).waitFor();
+  await page.goto(`${deck}#twins`);
+  await page.reload();
+  const plugA = slide.getByRole("button", { name: "Toggle Thermometer A" });
+  const plugB = slide.getByRole("button", { name: "Toggle Thermometer B" });
+  await plugA.click();
+  await slide.getByText("ambient · Thermometer A #1", { exact: true }).waitFor();
+  await plugB.click();
+  await slide.getByRole("slider", { name: "Thermometer B temperature" }).press("End");
+  const read = slide.getByRole("button", { name: "Read temperature" });
+  const temperature = slide.getByText(/^Temperature report: \d+\.\d °C\.$/);
+  await read.press("Enter");
+  await temperature.waitFor();
+  assert.ok(Math.abs(Number((await temperature.textContent()).match(/[\d.]+/)[0]) - 22) < 1);
+  assert.equal(await read.evaluate(button => button === document.activeElement), true);
+  await slide.getByRole("button", { name: "Swap bound thermometer" }).click();
+  await slide.getByText("ambient · Thermometer B #1", { exact: true }).waitFor();
+  await read.press("Enter");
+  await temperature.waitFor();
+  assert.ok(Math.abs(Number((await temperature.textContent()).match(/[\d.]+/)[0]) - 50) < 1);
   assert.deepEqual(errors, []);
 });

@@ -64,13 +64,13 @@
     {
       "id": "jacdac-reliability",
       "level": "mechanism",
-      "claim": "Jacdac frames carry a CRC, ACKs are optional, and typical packet loss is well under 1%; 64-bit device identifiers advertise services for role binding.",
+      "claim": "Jacdac frames carry a CRC and ACKs are optional; devices with 64-bit identifiers advertise services for role binding. This is not a packet loss guarantee.",
       "source": "https://jacdac.github.io/jacdac-docs/reference/protocol/"
     },
     {
       "id": "i2c-spec",
       "level": "mechanism",
-      "claim": "I²C defines 100 kbit/s, 400 kbit/s, 1 Mbit/s and 3.4 Mbit/s modes, a per-byte acknowledge bit and 7-bit target addressing.",
+      "claim": "I²C defines 100 kbit/s, 400 kbit/s, 1 Mbit/s and 3.4 Mbit/s modes, a per-byte ACK/NACK bit and 7- and 10-bit target addressing.",
       "source": "https://www.nxp.com/docs/en/user-guide/UM10204.pdf"
     },
     {

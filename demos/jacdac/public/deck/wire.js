@@ -18,11 +18,15 @@ CracktroDeck.slide({
       title: "The wire has one speaker at a time.", lead: "Step through the wire budget, then request an ACK and find the separate report.",
       body: h("div", { class: "jd-split" }, timeline, bench), graphic: wave,
       sources: [["PLDI 2024 · §4.4, §5.4.1", "https://doi.org/10.1145/3656405"]] });
-    return { enter, leave, group: "trace", el, ...stepper(4, { el, describe: phases.slice(1),
+    const steps = stepper(4, { el, describe: phases.slice(1),
       onStep(step) {
         nodes.forEach((node, i) => { node.dataset.current = String(i === step); });
         marker.style.transform = `translateX(${[0, 65, 105, 198, 300][step]}px)`;
       },
-    }) };
+    });
+    return { ...steps, leave, group: "trace", el, enter(...args) {
+      steps.enter(...args);
+      enter();
+    } };
   },
 });

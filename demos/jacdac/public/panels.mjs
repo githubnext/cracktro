@@ -23,7 +23,7 @@ export function benchPanel(h, mode) {
   const isWire = mode === "wire", isLab = mode === "lab", isTwins = mode === "twins";
   const showTrace = isWire || isLab || mode === "packets";
   const showInputs = isLab || mode === "plug" || mode === "packets";
-  const showActions = showTrace || showInputs;
+  const showActions = showTrace || showInputs || isTwins;
   const message = status(h), bindings = h("div", { class: "jd-bindings" });
   const badge = h("div", { class: "jd-eyebrow" }, "● JDOM BENCH / VIRTUAL MODULES");
   const deviceList = h("p", { class: "jd-devices" });
@@ -31,10 +31,11 @@ export function benchPanel(h, mode) {
   const report = text => { if (active) message.textContent = text; };
   const run = (action, text) => async event => {
     const control = event.currentTarget;
-    control.disabled = true;
+    if (control.getAttribute("aria-disabled") === "true") return;
+    control.setAttribute("aria-disabled", "true");
     try { report(typeof text === "function" ? text(await action()) : (await action(), text)); }
     catch (error) { report(error.message); console.error(error); }
-    finally { control.disabled = false; paint(); }
+    finally { control.removeAttribute("aria-disabled"); paint(); }
   };
   const plugs = Object.entries(modules).map(([key, { label }]) => button(h, `Plug ${label}`, run(
     () => b.toggle(key), attached => attached ? `${label} attached; waiting for its advertisement.` : `${label} unplugged.`,
@@ -51,8 +52,10 @@ export function benchPanel(h, mode) {
   const lamp = button(h, "Turn lamp on", run(() => b.lamp(!b.lampOn), "Brightness register write sent."));
   const press = button(h, "Press button", run(() => b.press(!b.buttonState()), "Button state changed; see Event in the trace."));
   const read = button(h, "Read temperature", run(() => b.read(), value =>
-    value === undefined ? "Read sent. Look for its report in the trace." : `Temperature report: ${value.toFixed(1)} °C.`));
-  const askAck = button(h, "Read + request ACK", run(() => b.read(true), "Look for a CRC-ACK and a separate temperature report."));
+    value === undefined ? "No temperature report arrived in time." : `Temperature report: ${value.toFixed(1)} °C.`));
+  const askAck = button(h, "Read + request ACK", run(() => b.read(true), value => value === undefined
+    ? "No temperature report arrived in time. Check the trace for a CRC-ACK."
+    : "Look for a CRC-ACK and a separate temperature report."));
   const ping = button(h, "Send No-op", run(() => b.ping(), "No-op command sent to the bound thermometer's Control service."));
   const burst = button(h, "Send 12 reads", run(async () => {
     for (let i = 0; i < 12 && active; i++) await b.read();
@@ -60,22 +63,32 @@ export function benchPanel(h, mode) {
   const swap = button(h, "Swap bound thermometer", run(() => b.swapAmbient(), text => text), {
     class: "jd-primary", title: "Plug in both thermometers and wait for their advertisements.", disabled: true,
   });
-  const clear = button(h, "Clear trace", () => { selected = undefined; b.clear(); report("Trace cleared."); });
+  const clear = button(h, "Clear trace", () => {
+    selected = undefined;
+    b.clear();
+    paintTrace(true);
+    report("Trace cleared.");
+  });
   const usb = button(h, "Connect USB bridge", run(() => b.connectUSB(), "Bridge connected. Compatible hardware will advertise on this bus."));
   const disconnect = button(h, "Disconnect USB", run(() => b.disconnectUSB(), "USB bridge disconnected."));
   const picker = h("select", { "aria-label": "Packet filter", onchange(event) {
-    filter = event.currentTarget.value; selected = undefined; paintTrace();
+    filter = event.currentTarget.value; selected = undefined; paintTrace(true);
   } }, ...["", "Advertisement", "Read", "Write", "Command", "ACK", "Report", "Event"]
     .map(type => h("option", { value: type }, type || "All packets")));
-  const rows = Array.from({ length: 5 }, () => button(h, "", event => {
-    selected = b.trace.find(entry => entry.id === Number(event.currentTarget.dataset.packet));
+  let visible = [];
+  const rows = Array.from({ length: 5 }, (_, i) => button(h, "", () => {
+    selected = visible[i];
     paintTrace();
   }, { class: "jd-packet", hidden: true, "aria-pressed": "false" }));
+  const packetList = h("div", {}, ...rows);
+  packetList.addEventListener("focusout", event => {
+    if (!packetList.contains(event.relatedTarget) && active) paintTrace(true);
+  });
   const data = h("div", { class: "jd-fields" });
   const detail = h("div", { class: "jd-inspect", tabindex: "0", role: "region", "aria-label": "Decoded packet" },
     h("h3", {}, "Decoded packet"), data);
   const trace = h("div", { class: "jd-trace" }, h("div", {},
-    h("div", { class: "jd-tracehead" }, picker, clear, counters), ...rows), detail);
+    h("div", { class: "jd-tracehead" }, picker, clear, counters), packetList), detail);
   const slots = Object.entries(modules).map(([key, { label }]) => ({
     key, el: h("span", { class: "jd-slot" }, label),
   }));
@@ -87,16 +100,19 @@ export function benchPanel(h, mode) {
     h("span", { style: { flex: 4 } }, "Service header · 4 B"),
     h("span", { style: { flex: 8 } }, "Payload · variable"));
 
-  function paintTrace() {
-    const visible = b.trace.filter(entry => !filter || entry.type === filter).slice(0, rows.length);
-    if (selected && !b.trace.includes(selected)) selected = undefined;
+  function paintTrace(refresh = false) {
+    // Keep the packet under keyboard focus stable while the live log advances.
+    if (refresh || !packetList.matches(":focus-within")) {
+      visible = b.trace.filter(entry => !filter || entry.type === filter).slice(0, rows.length);
+    }
     const packet = selected ?? visible[0];
     rows.forEach((row, i) => {
       const entry = visible[i];
       row.hidden = !entry;
       if (!entry) return;
       row.dataset.packet = entry.id;
-      row.textContent = `${entry.type} · ${entry.endpoint} · ${entry.service}`;
+      const label = `${entry.type} · ${entry.endpoint} · ${entry.service}`;
+      if (row.textContent !== label) row.textContent = label;
       row.setAttribute("aria-pressed", String(entry === packet));
     });
     const { frames, octets } = b.counters;
@@ -169,11 +185,11 @@ export function benchPanel(h, mode) {
     badge,
     mode === "packets" ? packetGraphic : graphic,
     bindings,
-    h("div", { class: "jd-controls" }, ...(isWire ? plugs.slice(0, 2) :
+    h("div", { class: "jd-controls" }, ...(isWire ? plugs.slice(0, 2) : isTwins ? [swap, ...plugs.slice(0, 2)] :
       isLab || mode === "discover" ? [swap, ...(mode === "discover" ? plugs.slice(0, 2) : plugs)] : plugs)),
     mode === "discover" || isTwins ? deviceList : null,
-    showInputs ? h("div", { class: "jd-controls" }, ...thermometers.map(item => item.el), press) : null,
-    showActions ? h("div", { class: "jd-controls" }, ...(isWire ? [read, askAck, burst] :
+    showInputs || isTwins ? h("div", { class: "jd-controls" }, ...thermometers.map(item => item.el), showInputs ? press : null) : null,
+    showActions ? h("div", { class: "jd-controls" }, ...(isWire ? [read, askAck, burst] : isTwins ? [read] :
       [read, lamp, ...(showTrace ? [askAck, ping] : []), ...(isLab ? [burst] : [])])) : null,
     isTwins ? h("div", { class: "jd-controls" }, usb, disconnect) : null,
     showTrace ? trace : null,

@@ -1,7 +1,9 @@
 # A Distributed System in 64 Bytes
 
 From the repository root, run `node skills/cracktro/workspace.mjs preview demos/jacdac`.
-The virtual bench needs no hardware or network after loading the deck. To try the
+The virtual bench needs no hardware or network after loading the deck. On
+**Digital twins**, set the virtual thermometers to different values and read
+again after swapping to show that the same client works with either one. To try the
 physical path, connect a supported Jacdac USB bridge from the **Digital twins**
 slide in a WebUSB-capable browser on HTTPS or localhost. This connects only after
 the browser's device picker grants permission. Use **Disconnect USB** to return
@@ -10,8 +12,12 @@ to the virtual bus; a browser reload resets the whole bench.
 The bench shares a single JDOM bus between slides. Built-in `jacdac-ts` servers
 provide button, light bulb, and thermometer behavior; JDOM decodes packets,
 manages devices and binds application roles. The trace shows up to 120 logical
-packets with each serialized as a standalone frame. Its counters count frames and
-bytes seen by JDOM, including host background advertisements. It does not show
+packets with each serialized as a standalone frame. While a packet button has
+focus, incoming traffic does not change the choices under the keyboard. Select
+a packet to keep inspecting it after focus moves or new packets arrive. A
+temperature read waits for a new report from the bound service and does not
+display cached data as a fresh response. The counters count frames and bytes
+seen by JDOM, including host background advertisements. The trace does not show
 electrical wire timing. The PADAUK view illustrates firmware state transitions;
 the separate Cracktro worker estimates offered wire load from
 [published data and assumptions](refresh/wire-budget.md).
