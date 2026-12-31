@@ -1,0 +1,58 @@
+{
+  "id": "plug",
+  "workflows": ["request-temperature", "set-brightness"],
+  "status": "illustrative",
+  "spatial": {"candidate": false, "reason": "The key relationships are message directions and separate user actions, not the depth or physical position of the devices."},
+  "engines": {
+    "considered": ["sim", "diagram", "icons"],
+    "reason": "Use the shared JDOM bus and official providers rather than a second simulated world. CSS device silhouettes expose the actual setting and lamp command beside the bench controls."
+  },
+  "intent": {
+    "source": "prompt", "provenance": ["Cracktro.md", "public/panels.mjs", "public/bench.mjs"],
+    "problem": "A moving slider can look like a successful bus read or an automatic thermostat.",
+    "outcome": "Distinguish the air setting, the sensor report and the independent lamp command.",
+    "mechanism": "Change the provider's environment, ask the bound service for its register and write brightness separately.",
+    "beneficiaries": "First-time makers running the virtual bench without hardware.",
+    "success": ["A viewer can predict which control asks for a report and which turns on the lamp."],
+    "questions": ["Does the slider issue a read?", "Who switches the lamp?"],
+    "evolution": [{"when": "2026-12-31", "change": "Put the three paths above a compact set of live bench controls."}]
+  },
+  "evidence": [
+    {"id": "setting", "level": "mechanism", "claim": "The slider changes the thermometer provider reading locally.", "source": "public/bench.mjs: temperature()"},
+    {"id": "read", "level": "mechanism", "claim": "Read requests the register on the ambient service and waits for a new report.", "source": "public/bench.mjs: read(); bench.test.mjs: fresh report test"},
+    {"id": "write", "level": "mechanism", "claim": "The lamp control sends a distinct brightness register write.", "source": "public/bench.mjs: lamp(); public/panels.mjs: benchPanel()"}
+  ],
+  "narrative": {
+    "patterns": ["discovery"], "structure": "recognition", "techniques": ["juxtaposition", "specificity"],
+    "thesis": "The slider changes the thermometer’s world; the host asks for a report and separately controls the lamp.",
+    "limits": ["The pictured paths are available actions, not recorded traffic. A fresh read can time out. No automatic temperature rule runs."],
+    "beats": [
+      {"assertion": "The slider sets the air around Thermometer A.", "visual": "Thermometer silhouette and setting beside a separate read control.", "evidence": ["setting"]},
+      {"assertion": "A request and its report travel in opposite directions.", "visual": "Two labelled arrows between the host and the thermometer.", "evidence": ["read"]},
+      {"assertion": "Only a separate command switches the lamp.", "visual": "The host points to the lamp along a brightness write path.", "evidence": ["write"]}
+    ]
+  },
+  "concepts": [
+    {"stars": 11, "name": "Automatic greenhouse", "metaphor": "greenhouse", "mechanics": "Warm a room and watch a controller switch the light.",
+      "scores": {"intent": 1, "mapping": 1, "evidence": 0, "surprise": 3, "comprehension": 2, "originality": 3, "feasibility": 1}},
+    {"stars": 9, "name": "Human in the circuit", "metaphor": "none", "mechanics": "Place the host between the sensor and lamp, with separate requests and a return path.", "selected": true,
+      "rationale": "A visible decision point explains the separate write even when the bench is unplugged. Unlike a greenhouse it does not invent a threshold.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3}},
+    {"stars": 5, "name": "Command list", "metaphor": "none", "mechanics": "Stack slider, read and write instructions above a status message.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3}}
+  ],
+  "metaphor": {"world": "none"},
+  "layout": "Scenario console: circuit above three control groups",
+  "interaction": "Plug A and the lamp, move A's slider, ask for a report, then independently toggle the lamp.",
+  "band": {"id": "plug", "role": "Give the host its first question and its first independent command."},
+  "reconsider": ["Revisit arrow directions if the bench starts to stream or automate the lamp."],
+  "review": {
+    "stage": "plan", "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 3, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "Pass: removing the host would suggest direct sensor-to-lamp control.",
+      "substitution": "Pass: a canned number cannot replace the read because the bound service and environment can change.",
+      "causality": "Pass: neither changing the air nor reading a report is depicted as switching the lamp."
+    }
+  }
+}

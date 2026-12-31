@@ -14,16 +14,14 @@ const css = `
 .jd-slide a { color:#ffda99; text-underline-offset:.18em; }
 .jd-slide button,.jd-slide select { font:600 23px/1.2 system-ui,sans-serif; color:#f4f4e4;
   background:#243f38; border:1px solid #71968a; border-radius:9px; padding:10px 15px; }
-.jd-slide button:is(:disabled,[aria-disabled="true"]),.jd-slide input:disabled { opacity:.58; }
+.jd-slide button:is(:disabled,[aria-disabled="true"]),.jd-slide input:disabled { opacity:.72; }
 .jd-slide button[aria-pressed="true"] { background:#b8ee9a; color:#12241a; border-color:#b8ee9a; }
 .jd-slide button.jd-primary { border-color:#ffda99; color:#ffda99; }
 .jd-slide :is(button,input,select,a,[tabindex]):focus-visible { outline:4px solid #ffda99; outline-offset:3px; }
 .jd-slide input[type="range"] { accent-color:#aef28b; width:235px; vertical-align:middle; }
-.jd-slide meter { width:100%; height:52px; }
 .jd-slide [hidden] { display:none !important; }
 .jd-body { min-height:0; }
 .jd-split { display:grid; grid-template-columns: minmax(390px, .75fr) minmax(0, 1.65fr); gap:28px; height:100%; }
-.jd-split-wide { grid-template-columns: minmax(0, 1.55fr) minmax(420px, .8fr); }
 .jd-compare-card { padding:18px 22px; display:flex; flex-direction:column; gap:10px; }
 .jd-compare-card p { margin:0; font-size:22px; }
 .jd-compare { border-collapse:collapse; width:100%; font-size:21px; line-height:1.24; table-layout:fixed; }
@@ -81,14 +79,47 @@ const css = `
 .jd-anatomy span { min-height:54px; display:grid; align-items:center; padding:12px; }
 .jd-anatomy span:nth-child(2) { background:#1b3d58; color:#d5ecff; }
 .jd-anatomy span:nth-child(3) { background:#284b39; color:#d8ffc5; }
-.jd-wireband { display:grid; gap:12px; }
-.jd-wireband span { border-left:5px solid #83ab99; padding:9px 14px; border-radius:4px; background:#102322; }
-.jd-wireband [data-current="true"] { border-color:#ffda99; color:#ffda99; }
-.jd-wave { width:100%; height:104px; }
-.jd-wave path { fill:none; stroke:#aef28b; stroke-width:5; stroke-linejoin:round; }
-.jd-wave circle { fill:#ffda99; }
-.jd-scale { display:flex; justify-content:space-between; color:#c0d5cd; font:21px ui-monospace,monospace; }
-.jd-source-list { font-size:22px; }
+.jd-twin-split { grid-template-columns: 1fr 1.12fr; gap:54px; }
+.jd-twin-task p { font-size:25px; margin:22px 0 0; color:#d5e5dc; }
+.jd-mirror { display:grid; grid-template-columns:1fr 1fr; text-align:center; }
+.jd-probe { display:grid; justify-items:center; gap:6px; position:relative; color:#aef28b; padding-bottom:36px; }
+.jd-probe b { font-size:36px; }
+.jd-probe span { font:24px ui-monospace,monospace; }
+.jd-physical { color:#ffda99; }
+.jd-stem { position:relative; height:166px; width:50px; border:6px solid; border-radius:28px 28px 0 0; margin:4px 0 60px; }
+.jd-stem::before { content:""; position:absolute; left:50%; bottom:-56px; transform:translateX(-50%); width:106px; height:106px; border:6px solid; border-radius:50%; background:#102322; }
+.jd-stem::after { content:"°"; position:absolute; font:96px/1 system-ui; left:50%; transform:translateX(-50%); bottom:-60px; }
+.jd-virtual .jd-stem,.jd-virtual .jd-stem::before { border-style:dashed; }
+.jd-probe::after { content:""; position:absolute; bottom:0; width:50%; height:26px; border-bottom:4px solid; }
+.jd-virtual::after { left:50%; border-left:4px dashed; }
+.jd-physical::after { right:50%; border-right:4px solid; }
+.jd-mirror strong { grid-column:span 2; margin:auto; padding:10px 34px; background:#e9f3dd; color:#102322; font:700 30px ui-monospace,monospace; border-radius:10px; }
+.jd-mirror[data-source="virtual"] .jd-physical,.jd-mirror[data-source="physical"] .jd-virtual { opacity:.55; }
+.jd-lab { height:100%; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:14px; }
+.jd-lab > .jd-controls { justify-content:center; gap:24px; font-size:23px; color:#c0d5cd; }
+.jd-lab .jd-bench { gap:6px; padding:14px 24px; }
+.jd-slide[data-cr-reframe] .jd-experiment[hidden] { display:grid !important; }
+.jd-slide[data-cr-reframe] .jd-lab .jd-bench { display:none; }
+.jd-slide[data-cr-reframe] :is(.jd-3d > p,.jd-binding-map .address,.jd-lens > .direction,.jd-lens > code,.ram-example small,.ram-reserve,.ram-reuse) { display:none; }
+.jd-slide[data-cr-reframe] .ram-example { grid-template-columns:390px 170px 220px; width:780px; }
+.jd-slide[data-cr-reframe] .budget-model[hidden] { display:grid !important; }
+.jd-slide[data-cr-reframe] .budget-equation span { display:none; }
+.jd-slide[data-cr-reframe] .budget-strip [data-cr-chart-mark] { animation:none; }
+.jd-experiment { display:grid; justify-items:center; align-content:center; gap:18px; }
+.jd-experiment p { font-size:32px; }
+.jd-experiment .jd-primary { font-size:29px; padding:14px 24px; }
+.jd-patchboard { display:grid; width:100%; grid-template-columns:1fr 1.15fr 1fr; align-items:center; text-align:center; }
+.jd-jack { position:relative; display:grid; justify-items:center; gap:12px; color:#c0d5cd; }
+.jd-jack b { display:grid; place-items:center; width:164px; height:164px; border-radius:50%; border:16px double currentColor; font:700 82px ui-monospace,monospace; background:#102322; }
+.jd-jack code { font-size:25px; }
+.jd-jack::after { content:""; position:absolute; top:80px; width:calc(50% - 82px); right:0; border-top:8px dashed; }
+.jd-jack:last-child::after { left:0; }
+.jd-switch { display:grid; gap:5px; justify-items:center; align-content:center; height:260px; border:5px solid #ffda99; border-radius:130px; background:#453923; color:#ffda99; }
+.jd-switch strong { font:700 84px/1.05 ui-monospace,monospace; letter-spacing:-.05em; }
+.jd-switch small { font:22px ui-monospace,monospace; letter-spacing:.15em; }
+.jd-patchboard[data-bound="a"] .jd-jack:first-child,.jd-patchboard[data-bound="b"] .jd-jack:last-child { color:#aef28b; }
+.jd-patchboard[data-bound="a"] .jd-jack:first-child::after,.jd-patchboard[data-bound="b"] .jd-jack:last-child::after { border-top-style:solid; }
+.jd-patchboard[data-bound="a"] .jd-jack:first-child b,.jd-patchboard[data-bound="b"] .jd-jack:last-child b { background:#aef28b; color:#102322; outline:5px solid #aef28b; }
 `;
 
 const kit = ({ h, preview }) => ({

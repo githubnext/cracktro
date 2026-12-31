@@ -1,24 +1,26 @@
-### The wire has one speaker at a time. {#wire}
+### One wire means waiting your turn. {#wire}
 
 #### Summary
 
-Single-wire serial uses line availability, spacing and framing. An ACK is not the answer to a read.
+Devices listen and wait before sending a frame. Random spacing reduces collisions but cannot rule them out. A requested CRC-ACK confirms receipt; the temperature arrives in a separate report.
 
 #### Keywords
 
-single-wire serial, UART, arbitration, acknowledgement, backoff
+single-wire serial, UART, arbitration, CRC-ACK, acknowledgement, backoff, collision, report
 
 #### Captions
 
-- Even an empty read spends time just getting permission to speak and framing its bytes.
-- If all you see is an acknowledgement, you still don't know the temperature.
+- We just sent a question with no payload. Why did it take so long?
+- First the sender listens. If everyone jumped in the instant the wire went quiet, they could all talk over each other.
+- And after the wait, we're still sending sixteen bytes of headers. What if I ask for an acknowledgement too?
+- Look for two messages. The CRC-ACK identifies the frame that arrived. If the report goes missing, the thermostat still has no new temperature.
 
 #### Steps
 
-- Start pulse.
-- Gap before UART data.
-- Transmit bytes.
-- Stop pulse.
+- A low start pulse signals a new frame.
+- A gap separates the pulse from the first byte.
+- At ten microseconds per byte, the sixteen header bytes take about 160 microseconds.
+- The stop pulse ends the read frame. Any reply needs another turn.
 
 #### Reading
 
@@ -29,7 +31,7 @@ single-wire serial, UART, arbitration, acknowledgement, backoff
 #### Visualization
 
 slide-type: diagram
-techniques: custom:live-simulation, illustration
+techniques: timeline, custom:live-simulation
 composition: juxtaposed
 animation: playhead
 

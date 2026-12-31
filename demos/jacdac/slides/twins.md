@@ -1,4 +1,4 @@
-### Swap the sensor. Keep the client. {#twins}
+### A twin copies the interface, not the physics. {#twins}
 
 #### Summary
 
@@ -10,9 +10,10 @@ digital twins, WebUSB, bridge, interoperability
 
 #### Captions
 
-- A digital twin reproduces the interface, not physical noise, bus timing or power draw.
-- Read two virtual thermometers with different readings through the same role.
-- Unplug both virtual thermometers to free the role for a physical device.
+- If both return degrees Celsius, can I test my entire circuit without hardware?
+- You can test what the client does with a reading. Measuring response time or battery life takes the real circuit.
+- So if I swap the simulated sensor for a real one, what needs to change?
+- Free the role by unplugging the virtual sensors. The replacement advertises its own address; the client still asks for temperature.
 
 #### Reading
 
@@ -23,8 +24,8 @@ digital twins, WebUSB, bridge, interoperability
 #### Visualization
 
 slide-type: diagram
-techniques: custom:live-simulation
-composition: panels
+techniques: custom:live-simulation, custom:mirrored-probes
+composition: juxtaposed
 animation: outcome-loop
 
 #### Rank

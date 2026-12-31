@@ -1,17 +1,19 @@
-### Find the byte that answers. {#packets}
+### Four bytes answer the temperature read. {#packets}
 
 #### Summary
 
-Inspect decoded advertisements, commands, register read/write traffic, reports, events and CRC-ACKs from the shared bench.
+The read and report share a temperature register code, but only the report carries a four-byte value. Decode the example or inspect the latest temperature report on the shared JDOM bench.
 
 #### Keywords
 
-frame, payload, register, report, event, packet trace
+frame, payload, register, report, packet trace, temperature, fixed point, little-endian
 
 #### Captions
 
-- A read asks for a register value; the report supplies it.
-- Press or release the virtual button to capture unsolicited events.
+- Those bytes don't look much like a temperature. How would a different app know where the decimal point goes?
+- The service definition tells both sides to put the least significant byte first and reserve ten bits for fractions. Divide the signed integer by 1024.
+- So if I turn the temperature up, should the read change?
+- Try it. Plug a thermometer and read it twice at different settings. The question stays the same. Compare the two report payloads in the trace.
 
 #### Reading
 
@@ -22,8 +24,8 @@ frame, payload, register, report, event, packet trace
 #### Visualization
 
 slide-type: diagram
-techniques: custom:live-simulation
-composition: panels
+techniques: custom:packet-cutaway, custom:live-simulation
+composition: juxtaposed
 animation: outcome-loop
 
 #### Rank

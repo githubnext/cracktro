@@ -1,29 +1,35 @@
-### Plug in. Then ask. {#plug}
+### Warming a sensor isn’t reading it. {#plug}
+
+#### Notes
+
+illustrative
 
 #### Summary
 
-Build a virtual circuit with two service providers and send a read and a write.
+Changing the simulated air temperature does not request a report. The host reads the bound thermometer and can separately write the lamp’s brightness.
 
 #### Keywords
 
-simulator, hot plug, thermometer, lamp
+jacdac-ts simulator, JDOM, hot plug, thermometer, read request, lamp brightness, register write
 
 #### Captions
 
-- The thermometer can already exist on the bench before the app knows what to call it.
-- Put your finger on a real thermometer and it gets warmer. On the bench, the slider is your finger; the register read is the question.
+- If I warm the thermometer with my hand, when does the app find out?
+- The slider is your hand. Plug in Thermometer A and move it. That changes the sensor’s world, but the host hasn’t asked a question yet.
+- And if I press Read temperature, will the lamp light up?
+- The answer comes back in degrees Celsius. You’re the thermostat here: decide whether to switch the lamp, then send a separate brightness command.
 
 #### Reading
 
 [
-  {"type":"text","text":"jacdac-ts provides the thermometer, lamp and button simulators. Adjusting the ambient value changes the virtual environment before the client requests a register report."}
+  {"type":"text","text":"The shared JDOM bench uses jacdac-ts providers. The slider sets Thermometer A’s environment. Read temperature asks the currently bound thermometer for a fresh report; a separate write sets the bound lamp’s brightness."}
 ]
 
 #### Visualization
 
 slide-type: diagram
-techniques: custom:live-simulation
-composition: panels
+techniques: custom:live-simulation, flow-diagram
+composition: single
 animation: outcome-loop
 
 #### Rank

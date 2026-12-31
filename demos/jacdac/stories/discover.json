@@ -1,0 +1,63 @@
+{
+  "id": "discover",
+  "status": "illustrative",
+  "workflows": ["bind-thermometer"],
+  "spatial": {
+    "candidate": false,
+    "reason": "The connection is a logical assignment, not a cable route. A flat fork keeps both IDs and the fixed role in view."
+  },
+  "engines": {
+    "considered": ["diagram", "animation-graph"],
+    "reason": "The animation graph interpolates the example tether, svgLabel places its addresses, and the existing JDOM RoleManager owns live assignments. A fixed two-socket SVG needs no automatic routing."
+  },
+  "intent": {
+    "source": "prompt",
+    "provenance": ["Cracktro.md", "public/bench.mjs", "bench.test.mjs"],
+    "problem": "Two thermometers offer the same service at index one, so neither class nor index alone tells the app which to use.",
+    "outcome": "Follow the same role to a different device and name the fields that select a service instance.",
+    "mechanism": "Match the temperature class advertised by a device and bind the local role to its ID and service index.",
+    "beneficiaries": "Makers replacing a sensor while keeping a thermostat application.",
+    "success": ["Identify the changed device ID after the swap without renaming ambient."],
+    "questions": ["Does a matching class tell us where a thermometer is installed?"],
+    "evolution": [{"when": "2026-12-31", "change": "Replaced setup prose with an example handoff and an observed role tether."}]
+  },
+  "evidence": [
+    {"id": "manager", "level": "mechanism", "claim": "JDOM binds ambient to a temperature service and exposes its device ID and index.", "source": "public/bench.mjs: createBench, binding"},
+    {"id": "replacement", "level": "mechanism", "claim": "With both virtual thermometers available, removing the current one allows the other to bind.", "source": "bench.test.mjs: swapAmbient assertions"}
+  ],
+  "narrative": {
+    "patterns": ["discovery", "transformation"],
+    "thesis": "Replacing a thermometer can change the device ID without changing the application's role.",
+    "structure": "recognition",
+    "techniques": ["juxtaposition", "specificity"],
+    "limits": ["The example IDs are placeholders, not bus observations. A compatible service does not establish physical placement."],
+    "beats": [
+      {"assertion": "Both example thermometers provide the same kind of service.", "visual": "Two sockets share an index but have distinct addresses.", "evidence": ["manager"]},
+      {"assertion": "The assigned endpoint can change while the role stays put.", "visual": "The amber tether moves; plugging devices switches to actual JDOM assignments.", "evidence": ["replacement"]}
+    ]
+  },
+  "concepts": [
+    {"stars": 11, "name": "Spinning patch bay", "metaphor": "patch bay", "mechanics": "A 3D plug travels between sensor jacks.", "scores": {"intent": 2, "mapping": 2, "evidence": 2, "surprise": 3, "comprehension": 1, "originality": 3, "feasibility": 1}},
+    {"stars": 9, "name": "Fixed role, moving tether", "metaphor": "tether", "mechanics": "Swing one assignment between two labeled endpoints, then follow JDOM.", "selected": true, "rationale": "A stationary role and a single moving connection make the invariant legible without suggesting a new physical cable.", "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3}},
+    {"stars": 5, "name": "Device register", "metaphor": "none", "mechanics": "Compare two rows of identity fields.", "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3}}
+  ],
+  "metaphor": {
+    "world": "tether",
+    "mapping": [{"source": "anchor", "target": "local role"}, {"source": "sockets", "target": "service instances"}, {"source": "attached line", "target": "current binding"}],
+    "mechanics": ["animation: move the example line without shifting either device", "interaction: substitute live endpoints when a thermometer is plugged in"]
+  },
+  "layout": "Router / hub fan-out: one local role with two possible destinations",
+  "interaction": "Plug both virtual devices, let them advertise, then remove the bound one with Swap.",
+  "band": {"id": "trace", "role": "Resolve the address needed for the next register read."},
+  "reconsider": ["Revisit the two-socket model if the bench adds more virtual thermometers."],
+  "review": {
+    "stage": "plan",
+    "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 2, "metaphor": 3, "delight": 2, "visual": 3, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "Without the fixed anchor, the changing IDs alone cannot show the stable application name.",
+      "substitution": "A pair of unrelated devices would not demonstrate two instances of one class.",
+      "causality": "Only the example moves autonomously. The live path reads RoleManager output, never the button clicked."
+    }
+  }
+}

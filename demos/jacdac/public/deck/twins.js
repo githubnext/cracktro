@@ -4,14 +4,25 @@ import { benchPanel } from "../panels.mjs";
 CracktroDeck.slide({
   id: "twins",
   build({ h, frame }) {
-    const { el: bench, graphic, ...hooks } = benchPanel(h, "twins");
-    const task = h("div", { class: "jd-card" }, h("h3", {}, "Same contract, different endpoint"),
-      h("p", {}, "A virtual module is a behavioral stand-in, not an electrical model. A compatible physical module can fill the same role."),
-      h("p", {}, "Without hardware: plug in both thermometers and set them to different values. Read, swap the bound thermometer, then use the same read again."),
-      h("p", {}, "With hardware: connect a supported Jacdac USB bridge in a WebUSB browser. Unplug both virtual thermometers to free the role. Read again, then disconnect USB here."));
-    return { ...hooks, group: "fit", el: frame({ number: 9, topic: "FIT / DIGITAL TWINS",
-      title: "Swap the sensor. Keep the client.", lead: "A real sensor and its virtual stand-in can advertise the same service class.",
-      body: h("div", { class: "jd-split" }, task, bench), graphic,
+    const client = h("strong", {}, "Read temperature");
+    const probe = (kind, label, source) => h("div", { class: `jd-probe jd-${kind}` },
+      h("div", { class: "jd-stem", role: "img", "aria-label": `${label} thermometer` }), h("b", {}, label), h("span", {}, source));
+    const graphic = h("div", { class: "jd-mirror" },
+      probe("virtual", "Virtual", "Slider → °C"), probe("physical", "Physical", "Sensor → °C"), client);
+    const { el: bench, enter, leave } = benchPanel(h, "twins", b => {
+      const target = b.binding("ambient");
+      graphic.dataset.source = !target ? "none" : target.name.startsWith("External ") ? "physical" : "virtual";
+      const text = target ? `Read → ${target.name}` : "Read temperature";
+      if (text !== client.textContent) client.textContent = text;
+    });
+    const task = h("div", { class: "jd-twin-task" }, graphic,
+      h("p", {}, "Try both virtual sensors at different settings. Read, swap, then read again."),
+      h("p", {}, "Optional: connect a Jacdac bridge via WebUSB. Unplug both virtual sensors, read a compatible physical sensor, then disconnect USB."));
+    return { enter, leave, group: "fit",
+      notes: "What: The dashed and solid probes share a read interface.\nWhy: Software substitution cannot validate a circuit.\nWhen: Change both virtual inputs, swap the bound service and read it again.",
+      el: frame({ number: 9, topic: "FIT / DIGITAL TWINS",
+      title: "A twin copies the interface, not the physics.", lead: "One client can read either source in °C. A slider cannot tell you about sensor noise or power draw.",
+      body: h("div", { class: "jd-split jd-twin-split" }, task, bench), graphic,
       sources: [["Jacdac hardware and tools", "https://jacdac.org/"], ["Jacdac project repositories", "https://github.com/jacdac"]] }) };
   },
 });

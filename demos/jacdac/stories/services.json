@@ -1,0 +1,58 @@
+{
+  "id": "services",
+  "workflows": ["request-temperature"],
+  "status": "illustrative",
+  "spatial": {"candidate": false, "reason": "The invariant is an interface, not the boards’ construction. A flat time sequence and aligned alternatives keep the identical units legible."},
+  "engines": {
+    "considered": ["diagram", "viz"],
+    "reason": "CracktroDiagram owns the sequence and its four presenter steps. The two module labels are direct catalog lookups, not measured series."
+  },
+  "intent": {
+    "source": "prompt", "provenance": ["Cracktro.md", "services.diagram.json", "public/bench.mjs"],
+    "problem": "A first-time user may expect new client logic for every board.",
+    "outcome": "Explain which part of a read survives a change of supplier.",
+    "mechanism": "The Temperature service specifies a read-only temperature register in degrees Celsius; each module handles its own sensor.",
+    "beneficiaries": "Students and developers reusing a client with different modules.",
+    "success": ["A viewer can name two providers and state what the host still requests."],
+    "questions": ["Who handles the sensor?", "Can either board return temperature in the same unit?"],
+    "evolution": [{"when": "2026-12-31", "change": "Distinguished the client, service and local hardware and paired the exchange with two catalog alternatives."}]
+  },
+  "evidence": [
+    {"id": "contract", "level": "mechanism", "claim": "The Temperature service defines a read-only temperature register in degrees Celsius.", "source": "public/bench.mjs: catalogExample('temperature').service.packets"},
+    {"id": "providers", "level": "context", "claim": "KittenBot Env Sensor and Kitronik Air Quality Board are listed for the same service.", "source": "public/bench.mjs: catalogExample('temperature').devices"},
+    {"id": "roles", "level": "mechanism", "claim": "The client addresses a service rather than operating sensor hardware directly.", "source": "https://www.microsoft.com/en-us/research/publication/jacdac-service-based-prototyping-of-embedded-systems/"}
+  ],
+  "narrative": {
+    "patterns": ["discovery"], "structure": "parallel", "techniques": ["juxtaposition", "callback"],
+    "thesis": "The host can ask either board for temperature in degrees Celsius using the same service contract.",
+    "limits": ["Catalog membership does not guarantee identical samples or hardware. Sample timing may vary and the host must bind the new endpoint."],
+    "beats": [
+      {"assertion": "The client requests a register from the module service.", "visual": "Host-to-Temperature request.", "evidence": ["contract", "roles"]},
+      {"assertion": "The module handles its own sensor.", "visual": "Local sample and sensor value between separate lifelines.", "evidence": ["roles"]},
+      {"assertion": "Either implementation reports the same unit.", "visual": "A report returns to the client beside two alternate catalog boards.", "evidence": ["providers", "contract"]}
+    ]
+  },
+  "concepts": [
+    {"stars": 11, "name": "Two parallel laboratories", "metaphor": "laboratory", "mechanics": "Run synchronized exchanges in two rooms and compare outputs.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 1, "surprise": 3, "comprehension": 2, "originality": 3, "feasibility": 1}},
+    {"stars": 9, "name": "Single read, alternate boards", "metaphor": "none", "mechanics": "Keep one sequence beside two candidate implementations of the same register.", "selected": true,
+      "rationale": "The aligned service labels expose the invariant without doubling the sequence or suggesting the boards produce identical readings.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3}},
+    {"stars": 5, "name": "Specification lookup", "metaphor": "none", "mechanics": "List providers under the catalog definition.",
+      "scores": {"intent": 2, "mapping": 1, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3}}
+  ],
+  "metaphor": {"world": "none"},
+  "layout": "custom: one sequence beside interchangeable endpoints",
+  "interaction": "Next and Back step through the example exchange while both possible providers stay visible.",
+  "band": {"id": "plug", "role": "Separate a service from its hardware before discovering a new provider."},
+  "reconsider": ["Recheck device examples and register unit when the bundled catalog changes."],
+  "review": {
+    "stage": "plan", "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 2, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
+    "tests": {
+      "removal": "Pass: a sequence alone does not show that different products implement the contract.",
+      "substitution": "Pass: a brightness-only service could not answer this temperature read.",
+      "causality": "Pass: sampling is one possible implementation, not a guaranteed effect of a read."
+    }
+  }
+}

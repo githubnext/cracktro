@@ -1,8 +1,8 @@
-### Can you keep the role alive? {#lab}
+### The address changes. The role survives. {#lab}
 
 #### Summary
 
-Use the bench to explain what discovery, substitution and acknowledgement do and do not guarantee.
+Connect two virtual thermometers, pull the bound device and compare the addresses under one ambient role. Test the limit by removing both in the full bench.
 
 #### Keywords
 
@@ -10,8 +10,10 @@ electronics laboratory, experiments, substitution, traces
 
 #### Captions
 
-- Make a thermometer and lamp work together, then swap thermometers.
-- Compare the unchanged role and service class with the changed address. Find the ACK and the report separately.
+- If I pull the thermometer that answered, will my program have to know its replacement's address?
+- Watch the solid cable switch sockets. JDOM finds another advertised Temperature service for the same ambient role.
+- What if I pull both?
+- The role still has a name, but nobody can answer. Open the bench, try a read, and compare that silence with a working sensor's report.
 
 #### Reading
 
@@ -22,8 +24,8 @@ electronics laboratory, experiments, substitution, traces
 #### Visualization
 
 slide-type: diagram
-techniques: custom:live-simulation
-composition: dashboard
+techniques: custom:live-simulation, custom:role-switch
+composition: single
 animation: outcome-loop
 
 #### Rank

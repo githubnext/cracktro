@@ -13,7 +13,7 @@
       "sim",
       "viz"
     ],
-    "reason": "Use a CracktroSim worker to keep a reproducible model and native range inputs and meter for exact reading."
+    "reason": "Keep the CracktroSim worker and native range controls. The two estimated cost terms drive a CSS strip with an explicit capacity line and an overflow pattern, plus an accessible text equation."
   },
   "intent": {
     "source": "prompt",
@@ -41,6 +41,10 @@
       {
         "when": "2026-12-31",
         "change": "Added a sourced comparison of throughput, latency, RAM, cost, reliability and composability across Jacdac, I²C, SPI and direct wiring."
+      },
+      {
+        "when": "2026-12-31",
+        "change": "Split demand into advertisements and reports, mark the one-second budget and defer the published table to Compare buses."
       }
     ]
   },
@@ -50,6 +54,12 @@
       "level": "mechanism",
       "claim": "Single-packet transmissions take an average 384 microseconds plus 10 per payload byte in the authors' wire budget.",
       "source": "https://doi.org/10.1145/3656405 §5.4.1"
+    },
+    {
+      "id": "advertisement-cost",
+      "level": "mechanism",
+      "claim": "The model budgets two minimum advertisements of 464 µs per device per second. At the starting settings these add 9.28 ms to 212 ms for sensor reports.",
+      "source": "https://doi.org/10.1145/3656405 §5.4.1; refresh/wire-budget.md · Derived check"
     },
     {
       "id": "typical-latency",
@@ -85,13 +95,29 @@
       "trade-off",
       "accumulation"
     ],
-    "thesis": "Spend wire time where it matters.",
+    "thesis": "Jacdac spends wire time on discovery.",
     "structure": "recognition",
     "techniques": [
       "juxtaposition",
       "specificity"
     ],
     "beats": [
+      {
+        "assertion": "Discovering devices takes a share of the wire even with no sensor reports.",
+        "evidence": [
+          "advertisement-cost",
+          "wire-overhead"
+        ],
+        "visual": "Advertisements use the first sliver of one second. Their 0.928% plus 21.2% for reports rounds to 22.1%."
+      },
+      {
+        "assertion": "More reports or larger payloads can push offered demand past the available second.",
+        "evidence": [
+          "wire-overhead",
+          "advertisement-cost"
+        ],
+        "visual": "The strip extends beyond the one-second marker. Hatching and a millisecond deficit identify unmet demand."
+      },
       {
         "assertion": "No bus wins every trade-off: Jacdac spends wire time and a module MCU to buy discovery and hot-plug.",
         "evidence": [
@@ -100,21 +126,7 @@
           "padauk-cost",
           "typical-latency"
         ],
-        "visual": "Six-row comparison of Jacdac, I²C, SPI and direct wiring."
-      },
-      {
-        "assertion": "Framing and spacing cost time even when the payload is empty.",
-        "evidence": [
-          "wire-overhead"
-        ],
-        "visual": "Initial load meter and report settings."
-      },
-      {
-        "assertion": "Typical service latency does not guarantee capacity for arbitrarily many reports.",
-        "evidence": [
-          "typical-latency"
-        ],
-        "visual": "The capacity meter fills; the exact offered load can exceed 100%."
+        "visual": "Compare buses reveals six rows for Jacdac, I²C, SPI and direct wiring."
       }
     ],
     "limits": [
@@ -122,6 +134,21 @@
     ]
   },
   "concepts": [
+    {
+      "stars": 11,
+      "name": "Share one second",
+      "metaphor": "Time budget",
+      "mechanics": "Add advertisements to reports on one strip. Grow the demand beyond the one-second marker and expose the deficit in stripes.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 3},
+      "visual": {
+        "techniques": ["stacked-bar", "big-number", "custom:live-simulation", "table"],
+        "composition": "sequential",
+        "animation": "outcome-loop",
+        "scores": {"perception": 3, "accuracy": 3, "memorability": 2, "accessibility": 3, "originality": 2, "performance": 3}
+      },
+      "selected": true,
+      "rationale": "The equation names even the narrow advertisement share. Unlike the clamped meter it also shows the excess and leaves the comparison for a separate reading."
+    },
     {
       "stars": 5,
       "name": "Protocol comparison table",
@@ -155,7 +182,7 @@
     {
       "stars": 7,
       "name": "Wire-time budget",
-      "metaphor": "Time budget",
+      "metaphor": "A fuel gauge",
       "mechanics": "Change device count, payload and frequency against the same one-second capacity.",
       "scores": {
         "intent": 3,
@@ -182,9 +209,7 @@
           "originality": 2,
           "performance": 3
         }
-      },
-      "selected": true,
-      "rationale": "One scale makes the threshold comparable and keeps the inputs user-controlled."
+      }
     },
     {
       "stars": 9,
@@ -222,11 +247,11 @@
     "mapping": [
       {
         "source": "Estimated microseconds per second",
-        "target": "Share of a unit-width meter"
+        "target": "Two labeled shares against a one-second marker"
       },
       {
         "source": "Offered work exceeds a second per second",
-        "target": "A full meter with text showing the shortfall"
+        "target": "A striped overrun and millisecond deficit"
       },
       {
         "source": "Changing report frequency",
@@ -239,31 +264,33 @@
       "evidence: published terms with their assumptions"
     ]
   },
-  "layout": "Scenario console: comparison next to a meter and the three reader inputs.",
-  "interaction": "Adjust rate, payload or module count; compare demand above and below 100%.",
+  "layout": "Scenario console: a cost equation and one-second strip above three sliders, with an optional comparison view.",
+  "interaction": "Adjust rate, payload or module count. Compare buses opens the reference table; Back to wire budget restores the settings.",
   "band": {
     "id": "fit",
     "role": "Experiment: test the wire limit after seeing the chip limit."
   },
   "visualization": {
-    "takeaway": "Signalling rate and usable bandwidth are different.",
+    "takeaway": "Discovery and reports spend the same second of wire time.",
     "audience": "Makers and software engineers new to embedded buses.",
     "data": "Published timing constants and reader-selected assumptions.",
     "intent": [
+      "part-to-whole",
       "comparison",
       "intervention"
     ],
     "patterns": [
-      "contrast"
+      "accumulation",
+      "overview-to-detail"
     ],
     "engines": {
       "considered": [
         "plot",
         "dynamics"
       ],
-      "reason": "A single meter carries a single capacity comparison; modelling latency distributions would suggest unavailable evidence."
+      "reason": "A single stack with a movable one-second capacity marker needs neither plot axes nor dynamics. Label both terms directly, including the small advertisement cost."
     },
-    "inventory": "This deck already uses a sequence diagram, a stepped waveform and a byte grid; the meter answers a different capacity question."
+    "inventory": "Unlike the packet trace, waveform and byte grid, a single stacked strip compares aggregate demand with capacity."
   },
   "review": {
     "stage": "plan",
@@ -280,13 +307,13 @@
       "honesty": 3,
       "coherence": 3
     },
-    "notes": "Compare the meter with the textual estimate above saturation.",
+    "notes": "Check the default split, zero report rate and a deficit, then return from the comparison without losing settings.",
     "tests": {
-      "removal": "Without the meter, the exact percentage still answers the question.",
+      "removal": "Without the equation, the thin advertisement segment is too small to explain the difference between reports and total load.",
       "substitution": "Use a time budget because the governing constraint is time on one wire.",
       "causality": "An estimate describes offered work, not observed packet loss.",
-      "diversity": "Use a linear meter instead of duplicating the live packet table.",
-      "encoding": "The meter clamps to capacity while its label retains the unclamped offered demand."
+      "diversity": "Use a part-to-whole strip, not another live packet table.",
+      "encoding": "Scale to the larger of a second and total demand. Keep the one-second marker visible and hatch the excess. Display the individual shares before rounding the total to one decimal."
     }
   },
   "reconsider": [

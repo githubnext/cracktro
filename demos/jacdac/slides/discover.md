@@ -1,17 +1,19 @@
-### A role is not an address. {#discover}
+### Change the device. Keep the role. {#discover}
 
 #### Summary
 
-Advertisements identify service classes at indexed positions. The JDOM role manager binds the local ambient role to an advertised instance.
+The thermostat asks for ambient, not a particular thermometer. JDOM matches that local role to an advertised temperature service. When a replacement takes over, the device ID changes but the role stays put.
 
 #### Keywords
 
-discovery, advertisements, JDOM, role binding
+discovery, advertisements, JDOM, role binding, ambient, device ID, service index, hot swap
 
 #### Captions
 
-- Plug both thermometers and compare the IDs.
-- Unplug the bound one and watch the other take its role.
+- If both thermometers advertise temperature at index one, how does the thermostat tell them apart?
+- Index one only makes sense on a particular device. Follow the amber line: the device ID changes, but the app still asks for ambient.
+- Could the replacement be measuring soil instead of air?
+- Yes. The service tells us how to read a temperature, not where the sensor sits. We still have to choose the right one.
 
 #### Reading
 
@@ -22,9 +24,9 @@ discovery, advertisements, JDOM, role binding
 #### Visualization
 
 slide-type: diagram
-techniques: custom:live-simulation
-composition: panels
-animation: outcome-loop
+techniques: flow-diagram, custom:live-simulation
+composition: juxtaposed
+animation: morph
 
 #### Rank
 

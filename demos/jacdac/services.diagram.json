@@ -1,16 +1,17 @@
 {
   "version": 1,
   "family": "sequence",
-  "title": "One register read",
+  "title": "One possible temperature read",
+  "frame": { "w": 1060, "h": 500 },
   "participants": [
-    { "id": "host", "label": "Host / client" },
-    { "id": "sensor", "label": "Temperature" },
-    { "id": "hardware", "label": "Local sensor" }
+    { "id": "host", "label": "Host", "role": "actor", "sublabel": "client" },
+    { "id": "sensor", "label": "Temperature", "role": "service", "sublabel": "module service" },
+    { "id": "hardware", "label": "Sensor", "role": "source", "sublabel": "hardware" }
   ],
   "messages": [
-    { "id": "read", "from": "host", "to": "sensor", "label": "Get" },
-    { "id": "sample", "from": "sensor", "to": "hardware", "label": "Sample" },
-    { "id": "value", "from": "hardware", "to": "sensor", "label": "Value" },
-    { "id": "report", "from": "sensor", "to": "host", "label": "Report" }
+    { "id": "read", "from": "host", "to": "sensor", "label": "Get temperature" },
+    { "id": "sample", "from": "sensor", "to": "hardware", "label": "Take sample" },
+    { "id": "value", "from": "hardware", "to": "sensor", "label": "Sensor value", "type": "return" },
+    { "id": "report", "from": "sensor", "to": "host", "label": "Report °C", "type": "response" }
   ]
 }

@@ -1,4 +1,4 @@
-import { bytes, catalogExample, createBench, hex, modules } from "./bench.mjs";
+import { bytes, createBench, hex, modules } from "./bench.mjs";
 import { allocation, capacities, padauk, phases } from "./padauk.mjs";
 
 let bench;
@@ -18,9 +18,10 @@ const range = (h, label, min, max, value, oninput) => h("input", {
 });
 const status = h => h("p", { class: "jd-status", role: "status" });
 
-export function benchPanel(h, mode) {
+export function benchPanel(h, mode, observe) {
   let b, unsubscribe, selected, filter = "", active = false;
-  const isWire = mode === "wire", isLab = mode === "lab", isTwins = mode === "twins";
+  const isWire = mode === "wire", isLab = mode === "lab", isTwins = mode === "twins", isPlug = mode === "plug";
+  const sensorsOnly = isTwins || isWire || mode === "discover";
   const showTrace = isWire || isLab || mode === "packets";
   const showInputs = isLab || mode === "plug" || mode === "packets";
   const showActions = showTrace || showInputs || isTwins;
@@ -94,7 +95,8 @@ export function benchPanel(h, mode) {
   }));
   const graphic = h("div", { class: `jd-bus jd-bus-${mode}`, role: "img", "aria-label": "Host and module positions on the shared bus" },
     h("span", { class: "jd-slot jd-host", "data-connected": "true" }, "Host"),
-    ...slots.map(slot => slot.el));
+    ...slots.filter(({ key }) => isPlug ? key !== "button"
+      : !sensorsOnly || key === "temperature" || key === "spare").map(slot => slot.el));
   const packetGraphic = h("div", { class: "jd-packet-layout jd-anatomy", role: "img", "aria-label": "Standalone Jacdac frame layout" },
     h("span", { style: { flex: 12 } }, "Frame header · 12 B"),
     h("span", { style: { flex: 4 } }, "Service header · 4 B"),
@@ -116,7 +118,7 @@ export function benchPanel(h, mode) {
       row.setAttribute("aria-pressed", String(entry === packet));
     });
     const { frames, octets } = b.counters;
-    counters.textContent = `JDOM · ${frames} frames · ${octets} B`;
+    counters.textContent = `JDOM · ${frames} frames · ${octets} B (includes host broadcasts)`;
     if (data.dataset.packet === String(packet?.id)) return;
     data.dataset.packet = String(packet?.id);
     if (!packet) {
@@ -136,7 +138,9 @@ export function benchPanel(h, mode) {
 
   function paint() {
     if (!active) return;
-    badge.textContent = b.usbConnected ? "● JDOM BENCH / USB + VIRTUAL" : "● JDOM BENCH / VIRTUAL MODULES";
+    badge.textContent = b.usbConnected ? "● JDOM / USB + VIRTUAL" : "● JDOM / SYNTHETIC · VIRTUAL MODULES";
+    // Returning from a later experiment must not strand a bound spare on the introductory bench.
+    if (isPlug) plugs[1].hidden = slots[1].el.hidden = !b.plugged.includes("spare");
     plugs.forEach((el, i) => {
       const [key, { label }] = Object.entries(modules)[i];
       const attached = b.plugged.includes(key), text = `${attached ? "Unplug" : "Plug"} ${label}`;
@@ -158,6 +162,7 @@ export function benchPanel(h, mode) {
     }
     graphic.setAttribute("aria-label", `Shared bus. Connected: host${b.plugged.map(key => `, ${modules[key].label}`).join("")}.`);
     const text = [["ambient", "Thermometer"], ["indicator", "Lamp"], ["trigger", "Button"]]
+      .filter(([role]) => isPlug ? role !== "trigger" : !sensorsOnly || role === "ambient")
       .map(([role, label]) => {
         const target = b.binding(role);
         return `${role} · ${target ? `${target.name} #${target.index}` : `No ${label.toLowerCase()}`}`;
@@ -179,16 +184,18 @@ export function benchPanel(h, mode) {
     lamp.textContent = b.lampOn ? "Turn lamp off" : "Turn lamp on";
     press.textContent = b.buttonState() ? "Release button" : "Press button";
     if (showTrace) paintTrace();
+    observe?.(b);
   }
 
+  const devices = isPlug ? plugs.slice(0, 3) : sensorsOnly ? plugs.slice(0, 2) : plugs;
   const el = h("div", { class: "jd-bench", "aria-label": "Live Jacdac bench" },
     badge,
     mode === "packets" ? packetGraphic : graphic,
     bindings,
-    h("div", { class: "jd-controls" }, ...(isWire ? plugs.slice(0, 2) : isTwins ? [swap, ...plugs.slice(0, 2)] :
-      isLab || mode === "discover" ? [swap, ...(mode === "discover" ? plugs.slice(0, 2) : plugs)] : plugs)),
+    h("div", { class: "jd-controls" }, ...devices, isLab || isTwins || mode === "discover" ? swap : null),
     mode === "discover" || isTwins ? deviceList : null,
-    showInputs || isTwins ? h("div", { class: "jd-controls" }, ...thermometers.map(item => item.el), showInputs ? press : null) : null,
+    showInputs || isTwins ? h("div", { class: "jd-controls" }, ...thermometers.slice(0, isPlug ? 1 : 2).map(item => item.el),
+      showInputs && !isPlug ? press : null) : null,
     showActions ? h("div", { class: "jd-controls" }, ...(isWire ? [read, askAck, burst] : isTwins ? [read] :
       [read, lamp, ...(showTrace ? [askAck, ping] : []), ...(isLab ? [burst] : [])])) : null,
     isTwins ? h("div", { class: "jd-controls" }, usb, disconnect) : null,
@@ -206,15 +213,6 @@ export function benchPanel(h, mode) {
     unsubscribe?.();
     unsubscribe = undefined;
   } };
-}
-
-export function catalogPanel(h) {
-  const example = catalogExample("temperature");
-  return h("div", { class: "jd-card" },
-    h("h3", {}, `Official service: ${example.service.name}`),
-    h("p", {}, "A client reads the same temperature register regardless of module vendor or sensing technology."),
-    h("ul", {}, ...example.devices.map(device => h("li", {}, `${device.name} · ${device.company}`))),
-  );
 }
 
 export function memoryPanel(h) {
@@ -239,9 +237,11 @@ export function memoryPanel(h) {
     cells.replaceChildren(...Array.from({ length: capacity }, (_, i) =>
       h("i", { class: `jd-cell ${classes[i] ?? "other"}` })));
     cells.dataset.phase = String(phase);
-    summary.textContent = `${capacity} B RAM · ${allocation.map(([n, name]) => `${n} B ${name}`).join(" · ")} · ${capacity - used} B for all other state`;
-    bits.replaceChildren(...["Temperature", "Variant", "Announce", "ACK"].map((name, i) =>
-      h("span", {}, `${name}: ${Number(i === 3 ? ack : !!(pending & (1 << i)))}`)));
+    summary.textContent = [...allocation.map(([n, name]) => `${n} B  ${name}`), `${capacity - used} B  Other state`].join("\n");
+    bits.replaceChildren(...["Temperature", "Variant", "Announce", "ACK"].map((name, i) => {
+      const on = i === 3 ? ack : !!(pending & (1 << i));
+      return h("span", { "data-on": String(on) }, `${name}: ${Number(on)}`);
+    }));
     if (built) {
       const payload = { temperature: 4, variant: 1, announce: 8 }[built] ?? 0;
       buffer.replaceChildren(...[[12, "Frame header + CRC"], [4, "Service header"],
@@ -256,52 +256,102 @@ export function memoryPanel(h) {
       uart.replaceChildren(...["Start 0", "0", "0", "1", "0", "0", "0", "0", "0", "Stop 1"]
         .map(bit => h("span", {}, bit)), h("strong", {}, "Example 0x04 · 10 µs total"));
     }
-    readout.textContent = `${phases[phase]} · ${requests} requests seen${built ? ` · Buffer holds ${built}` : ""}`;
+    readout.textContent = `${phases[phase]} · ${requests} request${requests === 1 ? "" : "s"} seen${built ? ` · Buffer holds ${built}` : ""}`;
   }
   const size = h("select", { "aria-label": "PADAUK RAM capacity", onchange(event) {
     capacity = Number(event.currentTarget.value); paint();
   } }, ...capacities.map(n => h("option", { value: n }, `${n} B RAM`)));
   paint();
   const el = h("div", { class: "jd-card jd-memory" },
+    h("div", { class: "jd-eyebrow" }, "LIVE MODEL / Queue temperature twice, then step."),
+    readout,
     h("div", { class: "jd-controls" }, size,
       button(h, "Queue temperature", () => receive("temperature", false)),
       button(h, "Queue variant + ACK", () => receive("variant", true)),
-      button(h, "Queue announce", () => receive("announce", false))),
-    cells, summary, bits, buffer, uart,
-    h("div", { class: "jd-controls" }, button(h, "Step firmware", () => { model.advance(); paint(); }),
+      button(h, "Queue announce", () => receive("announce", false)),
+      button(h, "Step firmware", () => { model.advance(); paint(); }),
       button(h, "Reset memory model", () => { model = padauk(); paint(); })),
-    readout,
+    h("div", { class: "ram-allocation" }, cells, summary),
+    h("div", { class: "ram-live" }, bits, buffer, uart),
+    h("div", { class: "ram-clock" }, h("strong", {}, "UART · Eight clock cycles per bit"),
+      " at 8 MHz and 1 Mbaud. A timer detects activity, then software reads or writes each bit."),
   );
-  return { el, graphic: cells };
+  return { el };
 }
 
 export function loadPanel(h) {
-  const message = status(h), chart = h("meter", { min: 0, max: 100, low: 60, high: 85, optimum: 0, "aria-label": "Estimated wire occupancy" });
+  const message = status(h);
+  const ads = h("strong"), reports = h("strong");
+  const adCost = h("span"), reportCost = h("span"), balance = h("span");
+  const strip = h("div", { class: "budget-strip", "data-cr-chart": "", "aria-hidden": "true" },
+    h("div", { class: "budget-ads", "data-cr-chart-mark": "" }),
+    h("div", { class: "budget-reports", "data-cr-chart-mark": "" }),
+    h("div", { class: "budget-excess" }),
+    h("div", { class: "budget-limit" }, "1 second"));
+  const graphic = h("div", { class: "jd-load-graphic" },
+    h("div", { class: "budget-equation" },
+      h("div", { class: "budget-ads" }, "Advertisements", ads, adCost),
+      h("b", {}, "+"),
+      h("div", { class: "budget-reports" }, "Sensor reports", reports, reportCost),
+      h("b", {}, "≈"),
+      h("div", {}, "Estimated demand", message, balance)),
+    strip);
   const knobs = [["devices", "Streaming devices", 1, 32, 10], ["hz", "Reports per device (Hz)", 0, 200, 50],
     ["payload", "Payload bytes", 0, 236, 4]].map(([key, name, min, max, value]) => {
     const input = range(h, name, min, max, value);
-    return { key, input, el: h("label", {}, name, input) };
+    input.disabled = true;
+    const valueLabel = h("b", {}, String(value));
+    return { key, input, valueLabel, el: h("label", {}, name, valueLabel, input) };
   });
   let cleanup;
-  const graphic = h("div", { class: "jd-load-graphic", role: "img", "aria-label": "Estimated wire occupancy" }, chart,
-    h("div", { class: "jd-scale" }, h("span", {}, "0%"), h("span", {}, "50%"), h("span", {}, "100%")));
-  const el = h("div", { class: "jd-card" }, ...knobs.map(knob => knob.el), graphic, message,
-    h("p", {}, "Ten bits per byte at 1 Mbaud. The paper's average allowance includes framing and inter-frame spacing. No retries, batching or physical contention."));
+  const el = h("div", { class: "budget-model" }, graphic,
+    h("div", { class: "budget-controls" }, ...knobs.map(knob => knob.el)),
+    h("div", { class: "budget-method" },
+      h("b", {}, "Published timing · "), "384 µs + 10 µs per payload byte, including framing and spacing. ",
+      h("b", {}, "Estimate · "), "Two ads per device per second. No retries, batching or contention."));
+  const share = us => `${Number((us / 10_000).toFixed(4))}%`;
+  function render({ state, inputs }) {
+    const { advertisements, reports: reportTime, percent } = state;
+    const { devices, hz, payload } = inputs;
+    const demand = advertisements + reportTime;
+    const scale = Math.max(demand, 1_000_000);
+    strip.style.setProperty("--ad-share", `${100 * advertisements / scale}%`);
+    strip.style.setProperty("--report-share", `${100 * reportTime / scale}%`);
+    strip.style.setProperty("--capacity", `${100_000_000 / scale}%`);
+    graphic.dataset.over = String(demand > 1_000_000);
+    ads.textContent = share(advertisements);
+    reports.textContent = share(reportTime);
+    reports.classList.toggle("budget-long", reports.textContent.length > 8);
+    adCost.textContent = `${devices * 2} ads × 464 µs`;
+    const count = devices * hz;
+    reportCost.textContent = `${count} report${count === 1 ? "" : "s"} × ${384 + 10 * payload} µs`;
+    const remaining = (1_000_000 - demand) / 1000;
+    message.replaceChildren(h("strong", {}, `${percent.toFixed(1)}%`),
+      ` offered wire load${remaining < 0 ? " · exceeds capacity" : ""}`);
+    balance.textContent = `${Math.abs(remaining)} ms ${remaining < 0 ? "over budget" : "left"}`;
+    knobs.forEach(({ key, valueLabel }) => { valueLabel.textContent = String(inputs[key]); });
+  }
+  // Cold spatial panels don't start workers. Show the worked example in refresh/wire-budget.md.
+  render({ state: { advertisements: 9280, reports: 212000, percent: 22.128 }, inputs: { devices: 10, hz: 50, payload: 4 } });
   return { el, graphic, ready({ wire }) {
     cleanup?.();
     if (wire.status === "FAILED") {
       message.textContent = "The load model could not start. Reload to try again.";
       knobs.forEach(({ input }) => { input.disabled = true; });
+      strip.hidden = true;
       return;
     }
+    strip.hidden = false;
     knobs.forEach(({ input }) => { input.disabled = false; });
     const unwire = knobs.map(({ key, input }) => wire.control(input, key));
-    const stop = wire.onFrame(({ state, inputs }) => {
-      if (!state || !inputs) return;
-      chart.value = Math.min(100, state.percent);
-      const text = `${state.percent.toFixed(1)}% offered wire load · ${inputs.devices} devices × ${inputs.hz} Hz · ${inputs.payload} B${state.percent > 100 ? " · exceeds capacity" : ""}`;
-      graphic.setAttribute("aria-label", text);
-      if (message.textContent !== text) message.textContent = text;
+    let previous;
+    const stop = wire.onFrame(frame => {
+      if (!frame.state || !frame.inputs) return;
+      const { devices, hz, payload } = frame.inputs;
+      const settings = `${devices}/${hz}/${payload}`;
+      if (previous === settings) return;
+      previous = settings;
+      render(frame);
     });
     cleanup = () => { stop(); unwire.forEach(fn => fn()); };
   }, leave() { cleanup?.(); cleanup = undefined; } };

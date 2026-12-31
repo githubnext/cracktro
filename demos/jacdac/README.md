@@ -9,6 +9,12 @@ slide in a WebUSB-capable browser on HTTPS or localhost. This connects only afte
 the browser's device picker grants permission. Use **Disconnect USB** to return
 to the virtual bus; a browser reload resets the whole bench.
 
+The **Open lab** starts with two sockets and one `ambient` role. Connect both
+thermometers, unplug the bound one and compare the device IDs. The disconnected
+socket retains its last address for comparison. **Open full bench** exposes the
+same running devices, writes, events and packet tools; **Show role switch**
+returns to the experiment without resetting them.
+
 The bench shares a single JDOM bus between slides. Built-in `jacdac-ts` servers
 provide button, light bulb, and thermometer behavior; JDOM decodes packets,
 manages devices and binds application roles. The trace shows up to 120 logical
