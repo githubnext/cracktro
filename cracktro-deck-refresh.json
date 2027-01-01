@@ -1,5 +1,5 @@
 {
-  "last_reviewed_commit": "c38ee497",
+  "last_reviewed_commit": "e7d88814",
   "notes": "Compact history. Environment-blocked tests (Chrome Crashpad SIGABRT, sandbox awf-lib CA read denials, node --allow-net on Node 24) are not starter failures. Bash allowlist refuses pipes, compound commands, heredocs, git grep, git rev-parse and some multi-command lines; run one simple command at a time. The read tool works for files, and the memory file must be read with the read tool.",
   "open_items": [
     "auto-step (fe712fa #500, 10 s autoplay of untouched slides) is not described in steps-before-slides or kiosk notes; consider a wording pass",
@@ -9,6 +9,18 @@
     "voice/index.js is still the preview-derived runtime name in how-the-voice-works (line about the runtime table); acceptable, but a later wording pass could mention the JSON source"
   ],
   "entries": [
+    {
+      "date_utc": "2027-01-01",
+      "range": "c38ee497..e7d88814 (about 11 commits under skills/cracktro)",
+      "classified": [
+        "missing candidate (new, not drafted this run): reactive UI (CracktroReactive, skills/cracktro/reactive.md, #827 7f15710e); starter has no slide mentioning reactive state, render or slot; a Features slide would need deck/<id>.js, slides/<id>.md, slides.md link and rank gate, so deferred",
+        "none: #827 chrome refactor, #816 C4 default (default-deck docs only; no starter architecture mention found), #829 jacdac demo, #831 gallery previews, #833 page metadata lint, #834/#828 debug logging, #822 containerization fixes, #819 containerization demo, #820 blocked-research docs",
+        "none: #817 voice index.json already covered by merged PR 817"
+      ],
+      "slides_touched": [],
+      "validation": "review only; no edits, so scaffold and tests not run",
+      "outcome": "noop; last_reviewed_commit advanced to e7d88814"
+    },
     {
       "date_utc": "2026-12-30",
       "range": "2acabb21..c38ee497 (about 11 commits under skills/cracktro)",
