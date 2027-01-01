@@ -6512,6 +6512,8 @@
     .drb.cl { right: calc(144px + var(--sr)); }
     /* Translate rather than switch anchors so the arrows can slide beneath the toolbar. */
     .arrows { transform: translateX(calc(100vw - 100% - 36px - var(--sl) - var(--sr))); }
+    /* The centered step pips would sit under the right-aligned arrows: park them on the tools row's free left side. */
+    .stp { left: calc(12px + var(--sl)); bottom: calc(66px + var(--sb)); transform: none; }
     .notes { bottom: calc(136px + var(--sb)); padding: 14px 16px; font-size: 16px; line-height: 1.5; }
     .notes .cue { grid-template-columns: 1fr; }
     .notes .cue + .cue { margin-top: 12px; padding-top: 12px; }
