@@ -17,12 +17,12 @@
       "limitations": "No scan, no node tests, no after-scan, no assistive tech. Retry slot 5 when the browser is available."
     },
     "2": {
-      "date": "2026-12-18",
-      "commit": "b66fd9ea8f046c0e460d7d90815dc9c09264e517",
-      "criteria": "1.2.x (none checked: browser scan did not run)",
-      "outcome": "Incomplete; no PR. Scaffold and preview server worked, but Chromium exited at launch, so no scan or reproduction ran.",
-      "evidence": "chrome_crashpad_handler: --database is required; SIGTRAP; scan before exited 1 (same as slots 13 and 14).",
-      "limitations": "No scan, no node tests, no after-scan, no assistive tech. Retry slot 2 when the browser launches."
+      "date": "2027-01-01",
+      "commit": "e7d88814e234fbdc7ab7ac1474ac0c77ed107226",
+      "criteria": "Slot 2 only: 1.2.1-1.2.9. Static review of authored caption fallback, roll-up caption timing, recorded voice hash gating, speech synthesis fallback and voice guide. No rendered criteria/states verified; narration, captions, transcripts, descriptions, synchronization and exports remain unverified.",
+      "outcome": "Incomplete required browser evidence and validation; no source changes or PR. No verified eligible WCAG root cause. Preview helper URL/root mismatch recorded as a tooling blocker, not a media violation.",
+      "evidence": "GitHub default branch is main; checkout SHA matched its API revision. Fresh before/after scaffolds each produced 55 slides and copied 45 voice files. Prescribed start exited 1: readiness URL /before/ returned 404 while the server printed /_site/a11y/before/ and checkout-root serving. Start kills its child on readiness failure. Both prescribed scans launched Chromium but failed with connection refused at /before/ and /after/; no before report was created. Voice unit suite: 5/5 pass. Fast: 856 pass, 1 fail (factory-finisher compiled-reviewer assertion expects an approved integrity setting; unrelated to media). Open a11y PR list and all open PR list were empty. Related low-vision/map/captions/transcript/narration history searched; no fix proposed or declined fix retried.",
+      "limitations": "Mandatory reports and focused rendered reproduction unavailable; no axe or built-in contrast result, no media or WCAG pass claim. Dependency-free voice check was denied by command policy; no bypass attempted. No listening, transcript completeness, audio description, sign language, live media, synchronization, exports or assistive-tech/browser compatibility review. Both scan EXIT traps invoke close; prescribed stop succeeded after failure and after scan. Independent CLI session listing denied; no additional browser session opened. Preview helper and unrelated fast failure need repair outside this slot, then rerun review."
     },
     "7": {
       "date": "2026-12-09",
@@ -65,6 +65,7 @@
     "2.5.3-slide-map-tile-name": {"status": "candidate-needs-criterion-review", "followup": "2026-12-25: experimental axe label-content-name-mismatch flags map tiles before/after, 49 nodes at 1280/1440 and 20 at 390. Snapshot/screenshot: visible 01 Cracktro, name Go to slide 1: Cracktro. Title is included; review whether padded number and supplemental counts are part of the required label and numeric equivalence before declaring a violation. No patch/PR; no overlapping open work."},
     "2.3.3-infinite-css-animations": {"status": "unreviewed", "followup": "starter slides loop animations; confirm reduced-motion coverage"},
     "2.5.8-uas-stage-scaled-controls": {"status": "verified-geometry-pending-equivalent-review", "followup": "2026-12-25: fresh before/after at 390x900 light/dark: axe 43 target-size violations, Chat 16.9x6.8px and 0.4px neighbor gap. Stage scaling shrinks UAS toolbar; center hit confirmed and screenshot inspected. Full-screen sizes grow but usable equivalent not verified. Complete scan and Node 26/permission-supported tests before proposing one reusable UAS sizing root-cause fix. No patch/PR."},
-    "scan-share-menu-name-mismatch": {"status": "verified-tooling-blocker", "followup": "2026-12-25: before/after scanner aborts seeking button Share a link (S). Share moved to role menuitem under More tools. scan.test.mjs reproduces stale runtime-name contract. Outside slot 9; repair scanner journey in a tooling-focused run, then rerun mandatory scans. Prior map locator PR #106 is merged, not overlapping open work."}
+    "scan-share-menu-name-mismatch": {"status": "verified-tooling-blocker", "followup": "2026-12-25: before/after scanner aborts seeking button Share a link (S). Share moved to role menuitem under More tools. scan.test.mjs reproduces stale runtime-name contract. Outside slot 9; repair scanner journey in a tooling-focused run, then rerun mandatory scans. Prior map locator PR #106 is merged, not overlapping open work."},
+    "scan-preview-root-url-mismatch": {"status": "verified-tooling-blocker", "followup": "2027-01-01: prescribed start checks /before/ but current serve prints /_site/a11y/before/ with checkout as root. Readiness returns 404; helper kills server. Before/after scans then fail with connection refused. No patch/PR: helper workflow script is excluded and outside slot 2. Align helper serve root and readiness/scan URLs in a separate authorized tooling change; rerun slot 2. Do not infer media failures from this blocker."}
   }
 }
