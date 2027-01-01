@@ -58,6 +58,12 @@
       "areas": ["architecture/* (cli, cache, scan, evidence, importers, structurizr, c4, catalog xml/yaml, model, registry regexes)", "sink greps over cracktro3d, voxels, sketch, dynamics, experience, learning, simulation, agents, recipes, art-direction (none found)"],
       "findings": [{"status": "dismissed", "where": "architecture/*", "category": "no sinks; scan uses lstat, skips links/private files, never imports target; XML reader has no entities/DTD; null-proto objects; 4 MiB/96 depth limits; cache wx 0600 sha-keyed; regexes linear"}],
       "outcome": "noop; no open security PRs (merged 221, 279, 779)"
+    },
+    {
+      "date": "2027-01-01",
+      "areas": ["build/data.js+images.js+slides.js JSON-in-script escaping (\\u003c)", "bibliography/public.mjs + paper/discover.mjs SSRF guard (https-only, no IP/port, pinned lookup; proxy path relies on proxy DNS, low)", "graph/vendor.mjs (pinned npm+esbuild, execFile argv)", "refresh/fonts.mjs argv", "scaffold.mjs typecheck spawnSync", "runtime.js innerHTML sinks (only safe setter guards)", "Object.assign/__proto__ repo grep", "spawnSync/exec callsite grep", "createServer callsites"],
+      "findings": [],
+      "outcome": "noop; open security PRs: none (merged 221, 279, 779)"
     }
   ],
   "notes": "Run15: bash allowlist rejects grep -E with alternation; use multiple -e flags. Run14: bash allowlist blocks cd/&&/;/heredoc/git stash/cp/fetch (cannot merge origin/main); use edit/write tools for file changes; git checkout FILE reverts edits. Do not grep engine/msagl.js (minified). Use grep -rnF / [(] not \\(. Remaining ideas: runtime.js markdown/inline renderers, paper/discover.mjs ReDoS (low, unfixed). Chrome tests unavailable; test.sh fast has 2 env failures (build/lint.test.mjs cli lint, --allow-net). Only merged [security] PRs: 221, 279."
