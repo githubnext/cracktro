@@ -404,6 +404,13 @@ test("desktop CSS media handling changes only supported viewport features", () =
   assert.equal(helpers.desktopMedia("print and (max-width: 40em)", viewport), "print and (max-width: 40em)");
 });
 
+test("narrow dock keeps the step pips clear of the right-aligned arrows", () => {
+  const narrow = source.slice(source.indexOf("@media (max-width: 640px) {\n    body:not(.kiosk) .cr-toolbar.separate") || source.indexOf("@media (max-width: 640px) {\n    body:not(.kiosk) .toolbar.separate"));
+  const block = narrow.slice(0, narrow.indexOf("/* --- slide search"));
+  assert.match(block, /\.arrows \{ transform: translateX\(/);
+  assert.match(block, /\.stp \{ left: calc\(12px \+ var\(--sl\)\); bottom: calc\(66px \+ var\(--sb\)\); transform: none; \}/);
+});
+
 test("settlement waits for resources and two quiet frames, emitting one snapshot", async () => {
   let busy = true;
   const emitted = [];
