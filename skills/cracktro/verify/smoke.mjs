@@ -3,7 +3,10 @@ import { isMain } from "../is-main.mjs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import createDebug from "../debug.mjs";
 import { withDeckPage } from "./shoot.mjs";
+
+const log = createDebug("cracktro:smoke");
 
 export const HELP = `Usage: node <skill-dir>/verify/smoke.mjs <url> [ids...] [--timeout <ms>]
 
@@ -37,6 +40,7 @@ export function parseCLI(args) {
   const timeout = Number(values.timeout);
   if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
   const ids = positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean);
+  log("parsed %s%s: %d requested ids, timeout %dms", url.host, url.pathname, ids.length, timeout);
   return { url: url.href, ...(ids.length ? { ids } : {}), timeout };
 }
 
@@ -51,9 +55,11 @@ export function validateSlideIds(slides) {
 }
 
 export async function checkSlides(page, slides, { timeout = 10000, allSlides = slides } = {}) {
+  log("checking %d of %d slides (timeout %dms)", slides.length, allSlides.length, timeout);
   validateSlideIds(allSlides);
   validateSlideIds(slides);
   for (const { id, index } of slides) {
+    const started = Date.now();
     try {
       await page.evaluate(id => { location.hash = encodeURIComponent(id); }, id);
       await page.waitForFunction(({ id, index }) => {
@@ -62,7 +68,9 @@ export async function checkSlides(page, slides, { timeout = 10000, allSlides = s
           decodeURIComponent(location.hash.slice(1).split("&")[0]) === id;
       }, { id, index }, { timeout });
       await page.evaluate(timeout => window.CracktroDeck.deck().whenSettled({ timeout }), timeout);
+      log("slide %s (index %d) resolved and settled in %dms", id, index, Date.now() - started);
     } catch (error) {
+      log("slide %s (index %d) did not resolve or settle after %dms: %s", id, index, Date.now() - started, error.name);
       throw new Error(`Slide id "${id}" did not resolve and settle: ${error.message}`);
     }
     const slideIssue = await page.evaluate(index => {
@@ -90,15 +98,20 @@ export async function checkSlides(page, slides, { timeout = 10000, allSlides = s
       }
       return null;
     }, index);
+    if (slideIssue) log("slide %s failed the %s check", id, slideIssue.kind);
     if (slideIssue?.kind === "svg") throw new Error(`Slide id "${id}" contains <${slideIssue.detail}> in the wrong SVG namespace.`);
     if (slideIssue?.kind === "dom-string") throw new Error(`Slide id "${id}" rendered stringified DOM node "${slideIssue.detail}".`);
     if (slideIssue?.kind === "steps") throw new Error(`Slide id "${id}" has an invalid stepped-slide contract: ${slideIssue.detail}.`);
   }
+  log("all %d slides passed", slides.length);
   return { slides: slides.length };
 }
 
 export async function smoke({ log = console.log, timeout = 10000, ...options }) {
+  const started = Date.now();
+  log("smoke start: %d requested ids, timeout %dms", options.ids?.length || 0, timeout);
   const result = await withDeckPage({ ...options, timeout }, (page, selected, allSlides) => checkSlides(page, selected, { timeout, allSlides }));
+  log("smoke finished in %dms", Date.now() - started);
   log(`Smoke passed: ${result.slides} slide ids resolve; no malformed SVG, console errors or page errors.`);
   return result;
 }
@@ -109,6 +122,7 @@ if (isMain(import.meta.url)) {
     if (options.help) console.log(HELP);
     else await smoke(options);
   } catch (error) {
+    log("aborted: %s", error.name);
     console.error(`cracktro smoke: ${error.message}`);
     process.exitCode = 1;
   }
