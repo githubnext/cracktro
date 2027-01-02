@@ -10,6 +10,14 @@
   ],
   "entries": [
     {
+      "date_utc": "2027-01-02",
+      "range": "e7d88814..e7d88814 (no commits under skills/cracktro since last review)",
+      "classified": ["none: no new changes; open_items carried forward"],
+      "slides_touched": [],
+      "validation": "not run; no edits",
+      "outcome": "noop; last_reviewed_commit stays e7d88814"
+    },
+    {
       "date_utc": "2027-01-01",
       "range": "c38ee497..e7d88814 (about 11 commits under skills/cracktro)",
       "classified": [
