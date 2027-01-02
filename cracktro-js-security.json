@@ -64,6 +64,12 @@
       "areas": ["build/data.js+images.js+slides.js JSON-in-script escaping (\\u003c)", "bibliography/public.mjs + paper/discover.mjs SSRF guard (https-only, no IP/port, pinned lookup; proxy path relies on proxy DNS, low)", "graph/vendor.mjs (pinned npm+esbuild, execFile argv)", "refresh/fonts.mjs argv", "scaffold.mjs typecheck spawnSync", "runtime.js innerHTML sinks (only safe setter guards)", "Object.assign/__proto__ repo grep", "spawnSync/exec callsite grep", "createServer callsites"],
       "findings": [],
       "outcome": "noop; open security PRs: none (merged 221, 279, 779)"
+    },
+    {
+      "date": "2027-01-02",
+      "areas": ["verify/* (integrated.mjs validateContext inline-code rejection, runChecks spawnSync shell:false, ci.mjs spawn)", "starter/", "runtime.js localStorage/JSON.parse sources (same-origin self data)", "window.open/location sinks", "TLS-disable/no-sandbox flag greps", "package.json install hooks (none)"],
+      "findings": [{"status": "dismissed", "where": "perf/perf.mjs:142 --no-sandbox only when root in ADC/Playwright sandbox env, low"}],
+      "outcome": "noop; open security PRs: none"
     }
   ],
   "notes": "Run15: bash allowlist rejects grep -E with alternation; use multiple -e flags. Run14: bash allowlist blocks cd/&&/;/heredoc/git stash/cp/fetch (cannot merge origin/main); use edit/write tools for file changes; git checkout FILE reverts edits. Do not grep engine/msagl.js (minified). Use grep -rnF / [(] not \\(. Remaining ideas: runtime.js markdown/inline renderers, paper/discover.mjs ReDoS (low, unfixed). Chrome tests unavailable; test.sh fast has 2 env failures (build/lint.test.mjs cli lint, --allow-net). Only merged [security] PRs: 221, 279."
